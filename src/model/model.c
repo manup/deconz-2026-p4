@@ -549,13 +549,13 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
     return 1;
 }
 
-static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, const char *name)
+static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, DcAtom name)
 {
     uint32_t i;
 
-    for (i = 0; i < resource->itemCount; i++)
+    for (i = 0; name != 0 && i < resource->itemCount; i++)
     {
-        if (Dc_streq(model->items[resource->firstItem + i].ddf->name, name))
+        if (model->items[resource->firstItem + i].ddf->name == name)
             return &model->items[resource->firstItem + i];
     }
 
@@ -603,7 +603,7 @@ static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKe
     for (i = 0; i < device->resourceCount; i++)
     {
         resource = &model->resources[device->firstResource + i];
-        item = modelItemNamed(model, resource, "config/group");
+        item = modelItemNamed(model, resource, model->names.configGroup);
 
         if (!item)
             continue;
@@ -684,7 +684,7 @@ static void modelMakeResources(Model *model, ModelDevice *device, const ModelKep
 
         for (j = 0; j < sub->itemCount; j++)
         {
-            ModelItem_Init(&model->items[model->itemCount], &sub->items[j]);
+            ModelItem_Init(&model->items[model->itemCount], &sub->items[j], model->atoms);
             model->itemCount++;
         }
     }
@@ -955,6 +955,7 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     Dc_memset(model, 0, sizeof(*model));
     model->sink = *sink;
     model->atoms = atoms;
+    (void)DcAtoms_Add(atoms, DC_STR("config/group"), &model->names.configGroup);
     (void)Arena_Init(&model->scratch, model->scratchStorage, sizeof(model->scratchStorage));
 }
 
@@ -1300,7 +1301,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
         {
             item = &model->items[resource->firstItem + j];
 
-            if (Dc_streq(item->ddf->name, "config/group") && item->isSet)
+            if (item->ddf->name == model->names.configGroup && item->isSet)
                 (void)ModelItem_Text(item, out->subs[i].configGroup, sizeof(out->subs[i].configGroup));
         }
     }
@@ -1382,7 +1383,12 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee)
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name)
 {
     const ModelResource *r;
+    DcAtom atom;
     uint32_t i;
+
+    /* a name no DDF has is no atom, and none is made for it */
+    if (DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK || atom == 0)
+        return 0;
 
     if (resource >= device->resourceCount)
         return 0;
@@ -1391,7 +1397,7 @@ const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uin
 
     for (i = 0; i < r->itemCount; i++)
     {
-        if (Dc_streq(model->items[r->firstItem + i].ddf->name, name))
+        if (model->items[r->firstItem + i].ddf->name == atom)
             return &model->items[r->firstItem + i];
     }
 

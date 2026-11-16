@@ -381,7 +381,7 @@ static void testLoadDdf(void)
     int isLoaded = 1;
 
     DdfIndex_Init(&s_ddf, Harness_Atoms());
-    DdfGeneric_Init(&s_generic);
+    DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, sizeof(s_ddfStorage));
     isLoaded = DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/on.json", 0,
                                   &s_ddfArena, s_tokens, 512, &report) == DC_OK &&

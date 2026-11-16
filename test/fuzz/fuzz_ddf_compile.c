@@ -100,7 +100,7 @@ static void fuzzCheck(const DdfDevice *device)
     for (i = 0; i < device->subDeviceCount; i++)
     {
         sub = &device->subDevices[i];
-        FUZZ_REQUIRE(sub->type && fuzzInArena(sub->type) && sub->itemCount >= 1 && fuzzInArena(sub->items));
+        FUZZ_REQUIRE(sub->type != 0 && sub->itemCount >= 1 && fuzzInArena(sub->items));
 
         for (j = 0; j < sub->itemCount; j++)
         {
@@ -115,6 +115,8 @@ static void fuzzCheck(const DdfDevice *device)
         FUZZ_REQUIRE(device->bindings[i].reportCount == 0 || fuzzInArena(device->bindings[i].reports));
 }
 
+static struct DcAtoms *s_atoms;
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     char text[FUZZ_COMPILE_MAX];
@@ -124,9 +126,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint32_t used;
     DcStatus status;
 
-    DdfIndex_Init(&s_index, Fuzz_Atoms());
+    s_atoms = Fuzz_Atoms();
+    DdfIndex_Init(&s_index, s_atoms);
     Arena_Init(&s_arena, s_storage, FUZZ_COMPILE_ARENA);
-    DdfGeneric_Init(&s_genericItems);
+    DdfGeneric_Init(&s_genericItems, s_atoms);
     DdfGeneric_AddFile(&s_genericItems, s_generic, sizeof(s_generic) - 1, "generic/items/x.json", 0, &s_arena,
                        s_tokens, FUZZ_COMPILE_TOKENS,
                        &report);

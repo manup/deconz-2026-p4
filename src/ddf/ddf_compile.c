@@ -25,6 +25,7 @@ typedef struct DdfCompiler
     DdfCompileReport *report;
     const DdfIndex *constants;
     const DdfGeneric *generic;
+    DcAtoms *atoms;                 /* the generic items' */
     const DdfScriptReader *scripts;
     const char *path;               /* the file compiled, which scripts are relative to */
 } DdfCompiler;
@@ -363,6 +364,20 @@ static int ddfNumToStr(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 }
 
 /* A text member: copied, or the DDF refused. */
+/* A name as an atom; an empty one is none. */
+static int ddfAtomMember(DdfCompiler *c, cj_token_ref ref, DcAtom *out)
+{
+    char text[DC_ATOM_LENGTH_MAX + 1];
+
+    if (!DdfJson_IsString(&c->json, ref) || !DdfJson_String(&c->json, ref, text, sizeof(text)))
+        return ddfRefuse(c, "no string where a name is due, or one longer than an atom");
+
+    if (DcAtoms_Add(c->atoms, DcStr_Bounded(text, sizeof(text)), out) != DC_OK)
+        return ddfRefuse(c, "no room for a name");
+
+    return 1;
+}
+
 static int ddfTextMember(DdfCompiler *c, cj_token_ref ref, const char **out)
 {
     *out = ddfString(c, ref);
@@ -571,10 +586,10 @@ static int ddfItemMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfIt
     int64_t interval;
 
     if (ddfKeyIs(c, name, "name") || (c->generic == 0 && ddfKeyIs(c, name, "id")))
-        return ddfTextMember(c, value, &item->name);
+        return ddfAtomMember(c, value, &item->name);
 
     if (ddfKeyIs(c, name, "datatype"))
-        return ddfTextMember(c, value, &item->datatype);
+        return ddfAtomMember(c, value, &item->datatype);
 
     if (ddfKeyIs(c, name, "access"))
         return ddfAccess(c, value, &item->access);
@@ -839,22 +854,14 @@ static int ddfRestApi(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 static int ddfType(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     char text[DDF_ID_MAX];
-    const char *resolved;
-    char *out;
-    uint32_t length;
 
     if (!DdfJson_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a sub-device type that is no string");
 
-    resolved = DdfIndex_Resolve(c->constants, text);
-    length = ddfLength(resolved);
-    out = (char *)Arena_Alloc(c->arena, length + 1, 1);
-
-    if (!out)
+    if (DcAtoms_Add(c->atoms, DcStr_Bounded(DdfIndex_Resolve(c->constants, text), DC_ATOM_LENGTH_MAX + 1),
+                    &sub->type) != DC_OK)
         return ddfRefuse(c, "no room for a type");
 
-    Dc_memcpy(out, resolved, length + 1);
-    sub->type = out;
     return 1;
 }
 
@@ -1189,8 +1196,9 @@ static DcStatus ddfFail(DdfCompiler *c, ArenaMark mark, uint32_t refusedBefore)
     return status;
 }
 
-void DdfGeneric_Init(DdfGeneric *generic)
+void DdfGeneric_Init(DdfGeneric *generic, DcAtoms *atoms)
 {
+    generic->atoms = atoms;
     generic->count = 0;
 }
 
@@ -1205,6 +1213,7 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
     Dc_memset(&c, 0, sizeof(c));
     c.scripts = scripts;
     c.path = path;
+    c.atoms = generic->atoms;
 
     if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
         return DC_ERR_INVALID;
@@ -1222,13 +1231,13 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
     return DC_OK;
 }
 
-const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, const char *name)
+const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, DcAtom name)
 {
     uint32_t i;
 
-    for (i = 0; i < generic->count; i++)
+    for (i = 0; name != 0 && i < generic->count; i++)
     {
-        if (Dc_streq(generic->items[i].name, name))
+        if (generic->items[i].name == name)
             return &generic->items[i];
     }
 
@@ -1247,6 +1256,7 @@ DcStatus Ddf_Compile(const char *text, uint32_t length, const char *path, const 
     Dc_memset(&c, 0, sizeof(c));
     c.constants = constants;
     c.generic = generic;
+    c.atoms = constants->atoms;
     c.scripts = scripts;
     c.path = path;
 

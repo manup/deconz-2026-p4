@@ -130,6 +130,12 @@ typedef struct ModelSink
     void *context;
 } ModelSink;
 
+/* The atoms of the item names the model looks up itself, added when it is made. */
+typedef struct ModelNames
+{
+    DcAtom configGroup;
+} ModelNames;
+
 typedef struct ModelStats
 {
     uint32_t indicationsUnknown;    /* from a device the model does not know */
@@ -164,6 +170,7 @@ typedef struct Model
 {
     ModelSink sink;
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
+    ModelNames names;               /* the items the model looks up itself */
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
     uint32_t ddfStatusMask;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */

@@ -64,8 +64,9 @@ typedef struct ModelItem
 
 ModelItemType ModelItem_TypeOf(const char *datatype);
 
-/* The item of ddf, with its static value or else its default, when it has one. */
-void ModelItem_Init(ModelItem *item, const DdfItem *ddf);
+/* The item of ddf, whose names are atoms of atoms, with its static value or else its
+   default, when it has one. */
+void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms);
 
 /* Item.val: a bool, a number, or a string in arena; DC_ERR_INVALID for a type legacy
    does not read, a TypeError. */

@@ -137,16 +137,18 @@ static int modelHasText(const char *text, const char *word)
 static ModelItem *modelRunItem(const ModelRun *run, const char *name)
 {
     ModelItem *item;
+    DcAtom atom;
     uint32_t i;
 
-    if (!name)
+    /* a script's name is found, never added: one no DDF has is no atom */
+    if (!name || DcAtoms_Find(run->model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK)
         return run->item;
 
-    for (i = 0; i < run->resource->itemCount; i++)
+    for (i = 0; atom != 0 && i < run->resource->itemCount; i++)
     {
         item = &run->model->items[run->resource->firstItem + i];
 
-        if (Dc_streq(item->ddf->name, name))
+        if (item->ddf->name == atom)
             return item;
     }
 

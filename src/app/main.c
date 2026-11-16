@@ -40,7 +40,7 @@ typedef struct Process
 
 static Process s_process;
 static AppSetup s_setup;
-#define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 11.2 MB (docs/plan.md D23) */
+#define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 10.8 MB, their names atoms (docs/plan.md D23) */
 
 static DdfIndex s_ddf;
 static uint8_t s_atomPool[DC_ATOM_POOL_BYTES];
@@ -135,7 +135,7 @@ static void mainLoadDdf(void)
     uint32_t before;
 
     DdfIndex_Init(&s_ddf, &s_atoms);
-    DdfGeneric_Init(&s_ddfGeneric);
+    DdfGeneric_Init(&s_ddfGeneric, &s_atoms);
     Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
 
     if (s_setup.hasDdfRoot)

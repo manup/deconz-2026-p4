@@ -519,18 +519,22 @@ ModelItemResult ModelItem_Set(ModelItem *item, const JsValue *value)
     return modelSetVariant(item, &v);
 }
 
-void ModelItem_Init(ModelItem *item, const DdfItem *ddf)
+void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms)
 {
+    const char *name = DcAtoms_Text(atoms, ddf->name).text;
     ModelVariant v;
     uint32_t i;
 
     Dc_memset(item, 0, sizeof(*item));
     item->ddf = ddf;
-    item->type = (uint8_t)ModelItem_TypeOf(ddf->datatype);
+    item->type = MODEL_ITEM_OTHER;
 
-    for (i = 0; ddf->name && i < sizeof(s_ranges) / sizeof(s_ranges[0]); i++)
+    if (ddf->datatype != 0)
+        item->type = (uint8_t)ModelItem_TypeOf(DcAtoms_Text(atoms, ddf->datatype).text);
+
+    for (i = 0; ddf->name != 0 && i < sizeof(s_ranges) / sizeof(s_ranges[0]); i++)
     {
-        if (Dc_streq(ddf->name, s_ranges[i].name))
+        if (Dc_streq(name, s_ranges[i].name))
         {
             item->hasRange = 1;
             item->rangeMin = s_ranges[i].min;

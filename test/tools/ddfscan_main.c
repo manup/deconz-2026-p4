@@ -39,7 +39,7 @@ static void ddfscanDevice(const DdfDevice *device)
            (unsigned)items, (unsigned)device->bindingCount);
 
     for (i = 0; i < device->subDeviceCount; i++)
-        printf("    %s on endpoint %u, %u items\n", device->subDevices[i].type,
+        printf("    %s on endpoint %u, %u items\n", DcAtoms_Text(Harness_Atoms(), device->subDevices[i].type).text,
                (unsigned)device->subDevices[i].endpoint, (unsigned)device->subDevices[i].itemCount);
 }
 
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     }
 
     DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfGeneric_Init(&s_generic);
+    DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_arenaStorage, DDFSCAN_ARENA_BYTES);
 
     if (DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, argv[1], DDF_LOCATION_SYSTEM) != DC_OK)

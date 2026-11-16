@@ -59,6 +59,19 @@ static DcStatus testCompile(const char *text, const DdfDevice **device, DdfCompi
                        TEST_TOKENS, device, report);
 }
 
+static DcAtom testAtom(const char *text)
+{
+    DcAtom atom = 0;
+
+    (void)DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(text, 64), &atom);
+    return atom;
+}
+
+static const char *testText(DcAtom atom)
+{
+    return DcAtoms_Text(Harness_Atoms(), atom).text;
+}
+
 static void testInit(void)
 {
     DdfCompileReport report;
@@ -66,7 +79,7 @@ static void testInit(void)
     DdfIndex_Init(&s_index, Harness_Atoms());
     DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
-    DdfGeneric_Init(&s_generic);
+    DdfGeneric_Init(&s_generic, Harness_Atoms());
     DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/x.json", 0, &s_arena,
                        s_tokens, TEST_TOKENS, &report);
     DdfGeneric_AddFile(&s_generic, s_genericId, sizeof(s_genericId) - 1, "generic/items/x.json", 0, &s_arena,
@@ -78,9 +91,9 @@ static void testGeneric(void)
     const DdfItem *on;
 
     testInit();
-    on = DdfGeneric_Item(&s_generic, "state/on");
+    on = DdfGeneric_Item(&s_generic, testAtom("state/on"));
     CHECK(s_generic.count == 2 && on != 0, "generic items are read by their id");
-    CHECK(on && Dc_streq(on->datatype, "Bool") && on->access == 'B' && on->hasPublic && on->isPublic,
+    CHECK(on && Dc_streq(testText(on->datatype), "Bool") && on->access == 'B' && on->hasPublic && on->isPublic,
           "with their type, access and visibility");
     CHECK(on && on->parse.fn == DDF_FN_ZCL_ATTR && on->parse.cluster == 0x0006 && on->parse.hasEp &&
           on->parse.ep == DDF_EP_AUTO && on->refreshInterval == 5, "and their functions");
@@ -102,12 +115,12 @@ static void testPlug(void)
         return;
 
     sub = &device->subDevices[0];
-    CHECK(device->subDeviceCount == 1 && Dc_streq(sub->type, "Smart plug") && sub->isLight && sub->endpoint == 1 &&
+    CHECK(device->subDeviceCount == 1 && Dc_streq(testText(sub->type), "Smart plug") && sub->isLight && sub->endpoint == 1 &&
           !sub->hasCluster, "its sub-device: its type resolved, on /lights, endpoint 1 from its uuid");
     CHECK(sub->itemCount == 4 && Dc_streq(device->path, "m/plug.json"), "with its four items");
 
     item = &sub->items[0];
-    CHECK(item->isImplicit && item->access == 'R' && Dc_streq(item->datatype, "String"),
+    CHECK(item->isImplicit && item->access == 'R' && Dc_streq(testText(item->datatype), "String"),
           "an item that states nothing takes all from the generic item of its name");
 
     item = &sub->items[1];

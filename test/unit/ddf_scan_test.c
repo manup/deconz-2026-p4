@@ -57,7 +57,7 @@ static void testScan(const char *root)
     CHECK(s_index.entries[0].device == 0, "read without a generic table and an arena, nothing is compiled");
 
     DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfGeneric_Init(&s_generic);
+    DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&

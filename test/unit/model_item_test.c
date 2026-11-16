@@ -19,17 +19,26 @@
 #include <string.h>
 #include "harness.h"
 #include "model_item.h"
+#include "harness_atoms.h"
 
 #define TEST_LINE_MAX 1024
 
 static Arena s_arena;
 ARENA_STORAGE(s_storage, 64 * 1024);
 
+static DcAtom testAtom(const char *text)
+{
+    DcAtom atom = 0;
+
+    (void)DcAtoms_Add(Harness_Atoms(), DcStr_Bounded(text, 64), &atom);
+    return atom;
+}
+
 static void testDdf(DdfItem *ddf, const char *datatype)
 {
     memset(ddf, 0, sizeof(*ddf));
-    ddf->name = "state/x";
-    ddf->datatype = datatype;
+    ddf->name = testAtom("state/x");
+    ddf->datatype = testAtom(datatype);
     ddf->refreshInterval = -1;
 }
 
@@ -89,9 +98,9 @@ static int testCase(char *line, const char *expected, uint32_t number)
 
     /* legacy's descriptor table gives state/battery 0 to 100 */
     if (strcmp(line, "Int0to100") == 0)
-        ddf.name = "state/battery";
+        ddf.name = testAtom("state/battery");
 
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = testValue(value, storage);
     result = ModelItem_Set(&item, &v);
 
@@ -127,30 +136,30 @@ static void testRead(void)
     Arena_Init(&s_arena, s_storage, sizeof(s_storage));
 
     testDdf(&ddf, "UInt64");
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_Number(3000000000.0);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_OK &&
           out.type == JS_STRING && strcmp(out.text, "-1294967296") == 0,
           "a UInt64 is set through a 32-bit toInt, as legacy sets it, and read as a decimal string");
 
     testDdf(&ddf, "Int16");
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_Number(-25.5);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_OK &&
           out.type == JS_NUMBER && out.number == -26, "an Int16 reads as a number");
 
     testDdf(&ddf, "Double");
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID,
           "a Double is set but not read: legacy's unsupported ApiDataType");
 
     testDdf(&ddf, "Array");
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID,
           "an Array is neither");
 
     testDdf(&ddf, "ISO 8601 timestamp");
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_StaticString("2026-11-16T10:00:00Z", 20);
     CHECK(item.type == MODEL_ITEM_TIME && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED &&
           ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID, "a Time item is not served yet");
@@ -158,7 +167,7 @@ static void testRead(void)
     testDdf(&ddf, "Bool");
     ddf.defaultValue.kind = DDF_VALUE_BOOL;
     ddf.defaultValue.number = 1;
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     CHECK(item.isSet && ModelItem_Get(&item, &s_arena, &out) == DC_OK && out.type == JS_BOOL && out.number == 1,
           "an item starts from its default");
     v = Js_Bool(1);
@@ -171,7 +180,7 @@ static void testRead(void)
     ddf.isStatic = 1;
     ddf.defaultValue.kind = DDF_VALUE_STRING;
     ddf.defaultValue.text = "  0.1.2  ";
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     CHECK(item.textLength == 5 && strcmp(item.text, "0.1.2") == 0, "a static value is set as any value, trimmed");
 
     memset(longText, 'x', sizeof(longText));
@@ -185,12 +194,12 @@ static void testRead(void)
     testDdf(&ddf, "UInt8");
     ddf.hasRange = 1;
     ddf.rangeMax = 10;
-    ModelItem_Init(&item, &ddf);
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_Number(200);
     CHECK(!item.hasRange && ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED,
           "a generic item's own range is not checked, as legacy never reads it");
-    ddf.name = "config/tholdoffset";
-    ModelItem_Init(&item, &ddf);
+    ddf.name = testAtom("config/tholdoffset");
+    ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_Number(0);
     CHECK(item.hasRange && item.rangeMin == 1 && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED,
           "one of legacy's descriptor table is");

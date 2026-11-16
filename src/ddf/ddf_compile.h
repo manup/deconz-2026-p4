@@ -31,6 +31,7 @@
 #include "dc_status.h"
 #include "ddf_index.h"
 #include "js_parse.h"
+#include "dc_atom.h"
 
 #define DDF_AT_MAX 8                    /* attributes one function names: the corpus's most is 7 */
 #define DDF_NUMTOSTR_MAX 16
@@ -107,8 +108,8 @@ typedef struct DdfFunction
 
 typedef struct DdfItem
 {
-    const char *name;
-    const char *datatype;           /* the generic item's; 0: not known */
+    DcAtom name;                    /* atoms of the generic items' table */
+    DcAtom datatype;                /* the generic item's; 0: not known */
     char access;                    /* 'R', 'W', 'B' for RW; 0: not stated */
     uint8_t hasPublic;
     uint8_t isPublic;
@@ -140,7 +141,7 @@ typedef struct DdfFingerprint
 
 typedef struct DdfSubDevice
 {
-    const char *type;               /* resolved from its $TYPE_ constant */
+    DcAtom type;                    /* resolved from its $TYPE_ constant */
     uint8_t isLight;                /* restapi /lights; else /sensors */
     uint8_t endpoint;               /* the uniqueid's endpoint */
     uint8_t hasCluster;             /* the uniqueid's cluster, its third part */
@@ -189,6 +190,7 @@ typedef struct DdfDevice
 
 typedef struct DdfGeneric
 {
+    DcAtoms *atoms;                 /* the names of these items and of every DDF compiled with them */
     uint32_t count;
     DdfItem items[DDF_GENERIC_MAX];
 } DdfGeneric;
@@ -217,7 +219,8 @@ typedef struct DdfScriptReader
     void *context;
 } DdfScriptReader;
 
-void DdfGeneric_Init(DdfGeneric *generic);
+/* No generic items yet; names become atoms of atoms, which outlives generic. */
+void DdfGeneric_Init(DdfGeneric *generic, DcAtoms *atoms);
 /* One generic item file (resourceitem1) at path into generic, its strings and its evals'
    programs in arena. Its scripts are read by each DDF that takes the item, relative to
    that DDF, as legacy reads them after the merge; scripts is for a caller that wants them
@@ -225,10 +228,11 @@ void DdfGeneric_Init(DdfGeneric *generic);
 DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
                             const DdfScriptReader *scripts, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                             DdfCompileReport *report);
-const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, const char *name);
+const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, DcAtom name);
 
 
-/* A device DDF into arena, merged with generic; constants resolve its $TYPE_ names.
+/* A device DDF into arena, merged with generic; constants resolve its $TYPE_ names,
+   and its names join the constants' atom table, which must be generic's too.
    Every eval, script and matchexpr is compiled into the arena (js_parse.h). One that
    does not compile is counted and leaves its function without a program, the DDF
    standing, as legacy keeps a DDF whose JavaScript does not compile. */

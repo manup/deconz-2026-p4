@@ -79,7 +79,7 @@ static void modelActorPutCompiled(DcLogLine *line, const DdfDevice *ddf)
     for (i = 0; i < ddf->subDeviceCount; i++)
     {
         U_sstream_put_str(&line->ss, " ");
-        U_sstream_put_str(&line->ss, ddf->subDevices[i].type);
+        U_sstream_put_str(&line->ss, DcAtoms_Text(s_modelActor.model.atoms, ddf->subDevices[i].type).text);
     }
 }
 
@@ -179,9 +179,9 @@ static void modelActorLogItem(const ModelEvent *event)
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
     modelActorPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, event->resource->ddf->type);
+    U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->resource->ddf->type).text);
     U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, event->item->ddf->name);
+    U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->item->ddf->name).text);
     U_sstream_put_str(&line.ss, " = ");
     U_sstream_put_str(&line.ss, text);
 

@@ -114,7 +114,7 @@ static void fuzzLoad(void)
 
     s_atoms = Fuzz_Atoms();
     DdfIndex_Init(&s_ddfIndex, s_atoms);
-    DdfGeneric_Init(&s_genericItems);
+    DdfGeneric_Init(&s_genericItems, s_atoms);
     Arena_Init(&s_arena, s_storage, sizeof(s_storage));
 
     for (i = 0; i < sizeof(s_generic) / sizeof(s_generic[0]); i++)
