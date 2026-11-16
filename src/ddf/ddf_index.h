@@ -1,0 +1,140 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef DDF_INDEX_H
+#define DDF_INDEX_H
+
+/* Which DDF describes a device: the identity of every DDF read (docs/plan.md A7, G5),
+   and the match of a device's manufacturer name and model to them, as legacy
+   deCONZ's DeviceDescriptions::get makes it.
+
+   A DDF names its devices as pairs, manufacturername[i] with modelid[i], a "$MF_"
+   constant standing for a manufacturer (generic/constants.json). A device matches a
+   pair whose model is its own and whose manufacturer is its own, exactly or but for
+   case. Among the DDFs that match, of the statuses enabled, one in the user's
+   directory wins over the system's, and one that is not a Draft over a Draft;
+   otherwise the first read wins. A DDF with a "matchexpr" applies only when that
+   JavaScript is true of the device: until the interpreter exists (D26) such a DDF is
+   only reported, never chosen, and a choice it might have changed is marked
+   tentative. Bundles (.ddb) are not read yet.
+
+   A pure module over the caller's struct, which is large: static storage. Strings
+   live in its pool, which refuses rather than overwrites; limits are twice what the
+   legacy corpus needs (484 device DDFs, 1105 pairs, 22 KB the largest file). */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "ddf_json.h"
+
+#define DDF_INDEX_MAX 1024
+#define DDF_PAIR_MAX 2048
+#define DDF_CONSTANT_MAX 128
+#define DDF_POOL_BYTES (256 * 1024)
+#define DDF_TOKEN_MAX 8192
+#define DDF_ID_MAX 64                   /* a manufacturer name or model, with its terminator */
+#define DDF_MATCHEXPR_MAX 256
+#define DDF_MATCH_MAX 16                /* candidates kept, as legacy keeps */
+
+typedef enum DdfStatus
+{
+    DDF_STATUS_UNKNOWN = 0,
+    DDF_STATUS_DRAFT = 1,
+    DDF_STATUS_BRONZE = 2,
+    DDF_STATUS_SILVER = 3,
+    DDF_STATUS_GOLD = 4
+} DdfStatus;
+
+#define DDF_STATUS_BIT(status) (1u << (status))
+#define DDF_STATUS_DEFAULT DDF_STATUS_BIT(DDF_STATUS_GOLD)   /* legacy's ddf-filter: gold only */
+
+typedef enum DdfLocation
+{
+    DDF_LOCATION_SYSTEM = 0,        /* the DDFs that come with the program */
+    DDF_LOCATION_USER = 1           /* the user's own, which take precedence */
+} DdfLocation;
+
+struct DdfDevice;
+
+typedef struct DdfEntry
+{
+    const struct DdfDevice *device; /* compiled (ddf_compile.h), 0 when it was not */
+    uint32_t path;                  /* pool offsets */
+    uint32_t matchExpr;             /* 0: none */
+    uint32_t firstPair;
+    uint32_t pairCount;
+    uint8_t status;                 /* DdfStatus */
+    uint8_t location;               /* DdfLocation */
+    uint8_t isSleeper;
+} DdfEntry;
+
+typedef struct DdfPair
+{
+    uint32_t manufacturer;          /* pool offsets */
+    uint32_t model;
+    uint32_t entry;
+} DdfPair;
+
+typedef struct DdfConstant
+{
+    uint32_t name;
+    uint32_t value;
+} DdfConstant;
+
+typedef struct DdfIndexStats
+{
+    uint32_t added;
+    uint32_t notDevices;            /* JSON without modelid: items, sub-devices, constants */
+    uint32_t refused;               /* malformed, or its pairs do not pair */
+    uint32_t full;                  /* did not fit */
+} DdfIndexStats;
+
+typedef struct DdfIndex
+{
+    uint32_t entryCount;
+    DdfEntry entries[DDF_INDEX_MAX];
+    uint32_t pairCount;
+    DdfPair pairs[DDF_PAIR_MAX];
+    uint32_t constantCount;
+    DdfConstant constants[DDF_CONSTANT_MAX];
+    uint32_t poolUsed;
+    char pool[DDF_POOL_BYTES];
+    cj_token tokens[DDF_TOKEN_MAX]; /* scratch for one file */
+    DdfIndexStats stats;
+} DdfIndex;
+
+typedef struct DdfMatch
+{
+    uint32_t count;                 /* candidates of an enabled status, matchexpr or not */
+    uint32_t candidates[DDF_MATCH_MAX];
+    uint32_t withScript;            /* of them, those with a matchexpr not evaluated */
+    int hasChoice;
+    uint32_t chosen;                /* an entry index, when hasChoice */
+    int isTentative;                /* a matchexpr not evaluated might have chosen otherwise */
+} DdfMatch;
+
+void DdfIndex_Init(DdfIndex *index);
+
+/* generic/constants.json: its "manufacturers" and "device-types". */
+DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length);
+/* The constant's value, or text itself when it names none. */
+const char *DdfIndex_Resolve(const DdfIndex *index, const char *text);
+
+/* One JSON file: DC_OK added; DC_ERR_NOT_FOUND no device DDF; DC_ERR_INVALID malformed;
+   DC_ERR_NO_SPACE no room. Each is counted in stats. */
+DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location);
+
+void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
+                    DdfMatch *match);
+
+const char *DdfIndex_Path(const DdfIndex *index, uint32_t entry);
+/* The entry's matchexpr, or 0. */
+const char *DdfIndex_MatchExpr(const DdfIndex *index, uint32_t entry);
+
+#endif /* DDF_INDEX_H */

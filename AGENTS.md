@@ -1,0 +1,38 @@
+# AGENTS.md
+
+Read this first. It points at the document that owns each subject and restates
+none of them. **If `AGENTS.local.md` exists, read it next**: it keeps the bench, its
+rules, its sticks and what is under way, outside the tracked tree.
+
+## Read before you
+
+| Before you… | Read |
+| --- | --- |
+| arrive | `README.md`, then `docs/plan.md` |
+| change code | `docs/internals/coding-rules.md` |
+| add a module or an actor | `docs/internals/architecture.md`, `docs/module-map.html` |
+| add or change a suite | `docs/internals/testing.md` |
+| find out what is built | `docs/status.md` |
+| change the binding rounds | `docs/internals/binding-parity.md` |
+| touch the DDF interpreter | `docs/internals/ddf-js-survey.md`, `docs/internals/ddf-fixes.md` |
+| touch `vendor/` | `vendor/MANIFEST`: nothing there is edited |
+
+## How work is done here
+
+- Every suite green and both audits clean before a change is done, in the plain
+  build and the `address` and `thread` sanitizer builds for a milestone.
+- A decision the owner takes goes into `docs/plan.md` §2 the same day; a lesson a
+  milestone teaches into §5.
+- `vendor/` is never edited. A u_* library is extended in an `_ex` module of this
+  tree, a feature branch of the library being the last resort (`docs/plan.md` D18);
+  what phoscon_zbstack lacks is asked of that project. Open needs are
+  `docs/status.md` §3.
+- phoscon_zbstack is a separate project (D1): it is used through its interfaces,
+  pinned, and what this tree needs from it is asked of that project.
+- No stick is opened from this tree until M6 (`docs/plan.md` §5.1). The bench's
+  rules are the deCONZ prototypes' and its owner's.
+- `docs/module-map.html` is the coarse picture for the owner: a change that adds,
+  removes or rewires a module, an actor or a message updates it in the same change,
+  with its date.
+- Small commits, one concern each, with the documents they change. Commit only when
+  the owner asks.

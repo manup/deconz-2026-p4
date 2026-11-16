@@ -1,0 +1,40 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef MODEL_PARSE_H
+#define MODEL_PARSE_H
+
+/* A ZCL frame from a device with resources, through each of its items' parse function,
+   as legacy deCONZ's parseZclAttribute (device_access_fn.cpp) takes one: zcl:attr only
+   so far, the other functions being skipped.
+
+   An item takes a first frame through a stricter gate (its command, or a Read Attributes
+   Response or a Report; its manufacturer code; its endpoint resolved) and from then on
+   only the cluster, manufacturer code and endpoint are checked, as legacy latches the
+   function with setParseFunction. An item with attributes runs its script once for each
+   attribute of the frame it names; one without, once for the frame. The script runs
+   with legacy's host (DeviceJs): Item is the item, Attr the attribute, ZclFrame the
+   frame, R.item() an item of the same sub-device or else the item itself, SrcEp and
+   ClusterId the frame's. Its result is not used: the work is the setter's. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "js_value.h"
+#include "model.h"
+#include "net_types.h"
+
+void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication);
+
+/* Attr.val of a value of a ZCL type, as legacy's DJS_GetAttributeValue gives it; a
+   string in arena. Undefined for a type it gives none of here (the deCONZ library's
+   toString of an octet string and of the types it does not list is not known). */
+DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out);
+
+#endif /* MODEL_PARSE_H */

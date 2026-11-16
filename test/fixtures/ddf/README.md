@@ -1,0 +1,13 @@
+# DDF fixtures
+
+Copies of legacy deCONZ's DDFs, unchanged, from `src/plugins/de_web/devices/` at
+deCONZ commit d35ca41c35b50fef17766b0335b6978dc21815e8, for `unit.ddf_scan` (`docs/internals/testing.md`): the bench's
+plug and GU10 bulb, the Xiaomi temperature sensor, the SNZB-03 pair that only a
+matchexpr tells apart, a Draft, the constants they name, and nine generic items the plug's DDF takes
+its datatypes and functions from (`generic/items/`): those of its On/Off, power and consumption items
+and of the Basic attributes its interview reads, so that `sim.model` runs their scripts.
+
+Added from the de_web repository at ebb7216d7d254195d72eb2ad4a342ec791374af9, unchanged:
+IKEA's RODRET dimmer (`ikea/rodret_dimmer.json`), whose On/Off and Level bindings are
+groupcast to its `config/group`, and the generic `config/group` and `config/battery` items
+it takes, so that `sim.model` binds a device to a group.

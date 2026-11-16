@@ -1,0 +1,32 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef RT_IDS_H
+#define RT_IDS_H
+
+/* Every actor and message queue id in the process, in one place so that no two
+   collide. 0 is the actor service's empty id. */
+
+#define RT_QUEUE_CORE           1   /* the supervisor and the model */
+#define RT_QUEUE_TIMER          2
+#define RT_QUEUE_NET0           3   /* network 0's thread */
+#define RT_QUEUE_STORE          4
+#define RT_QUEUE_TEST_FIRST     100 /* test/ only */
+
+#define RT_ACTOR_PROCESS        1   /* the main and signal threads: they send, never receive */
+#define RT_ACTOR_SUPERVISOR     2
+#define RT_ACTOR_TIMER          3
+#define RT_ACTOR_STORE          4
+#define RT_ACTOR_MODEL          5
+#define RT_ACTOR_NET0           10  /* network 0 */
+
+#define RT_ACTOR_TEST_FIRST     1000 /* test/ only */
+
+#endif /* RT_IDS_H */

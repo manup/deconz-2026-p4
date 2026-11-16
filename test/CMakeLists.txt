@@ -1,0 +1,221 @@
+# The suites (docs/internals/testing.md). Each level is a directory, each suite one
+# executable registered with ctest under its level's label.
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+add_library(deconz_harness STATIC harness/harness.c)
+target_include_directories(deconz_harness PUBLIC harness)
+deconz_target_rules(deconz_harness)
+
+# ---- unit: one module's core, no thread, no clock
+
+function(deconz_unit_test name)
+    add_executable(unit_${name} unit/${name}_test.c)
+    target_link_libraries(unit_${name} PRIVATE deconz_harness ${ARGN})
+    deconz_target_rules(unit_${name})
+    add_test(NAME unit.${name} COMMAND unit_${name})
+    set_tests_properties(unit.${name} PROPERTIES LABELS unit TIMEOUT 30)
+endfunction()
+
+deconz_unit_test(base deconz_base)
+deconz_unit_test(pl_math deconz_platform)
+deconz_unit_test(dc_log_ring deconz_log)
+deconz_unit_test(timer_table deconz_runtime)
+deconz_unit_test(sup deconz_app)
+deconz_unit_test(net_flow deconz_net)
+deconz_unit_test(sql deconz_store)
+deconz_unit_test(net_state_db deconz_net)
+deconz_unit_test(args deconz_app)
+deconz_unit_test(net_stick deconz_net)
+deconz_unit_test(net_channel deconz_net)
+deconz_unit_test(model_zdp deconz_model)
+deconz_unit_test(model_zcl deconz_model)
+deconz_unit_test(interview deconz_model)
+deconz_unit_test(model_bind deconz_model)
+deconz_unit_test(model_keep deconz_model)
+deconz_unit_test(model_group deconz_model)
+deconz_unit_test(model_uid deconz_model)
+deconz_unit_test(model deconz_model)
+deconz_unit_test(ddf_index deconz_ddf)
+
+add_executable(unit_ddf_compile unit/ddf_compile_test.c)
+target_link_libraries(unit_ddf_compile PRIVATE deconz_harness deconz_ddf)
+deconz_target_rules(unit_ddf_compile)
+add_test(NAME unit.ddf_compile COMMAND unit_ddf_compile ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf/ledvance/ledvance_plug_eu_em_t.json)
+set_tests_properties(unit.ddf_compile PROPERTIES LABELS unit TIMEOUT 30)
+
+# the interpreter held to legacy's Duktape (test/fixtures/js/README.md)
+add_executable(unit_js unit/js_test.c)
+target_link_libraries(unit_js PRIVATE deconz_harness deconz_js)
+deconz_target_rules(unit_js)
+add_test(NAME unit.js COMMAND unit_js ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/cases.txt
+                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/expected.txt)
+set_tests_properties(unit.js PROPERTIES LABELS unit TIMEOUT 30)
+
+# an item set as legacy's ResourceItem::setValue sets it under Qt (test/fixtures/items/README.md)
+add_executable(unit_model_item unit/model_item_test.c)
+target_link_libraries(unit_model_item PRIVATE deconz_harness deconz_model)
+deconz_target_rules(unit_model_item)
+add_test(NAME unit.model_item COMMAND unit_model_item ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/items/setvalue.txt
+                                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/items/setvalue-expected.txt)
+set_tests_properties(unit.model_item PROPERTIES LABELS unit TIMEOUT 30)
+
+# every script of legacy's DDFs, against the same scripted hosts as legacy's Duktape
+add_executable(unit_js_corpus unit/js_corpus_test.c)
+target_link_libraries(unit_js_corpus PRIVATE deconz_harness deconz_js)
+deconz_target_rules(unit_js_corpus)
+add_test(NAME unit.js_corpus COMMAND unit_js_corpus ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/corpus.txt
+                                                    ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/corpus-expected.txt)
+set_tests_properties(unit.js_corpus PROPERTIES LABELS unit TIMEOUT 60)
+
+# the DDF scan reads real DDFs, test/fixtures/ddf (its README.md says from where)
+add_executable(unit_ddf_scan unit/ddf_scan_test.c)
+target_link_libraries(unit_ddf_scan PRIVATE deconz_harness deconz_ddf)
+deconz_target_rules(unit_ddf_scan)
+add_test(NAME unit.ddf_scan COMMAND unit_ddf_scan ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
+set_tests_properties(unit.ddf_scan PROPERTIES LABELS unit TIMEOUT 30)
+
+# ---- sim: the network against simulated devices, on one thread on the suite's own time
+
+add_library(deconz_sim STATIC sim/sim.c)
+target_include_directories(deconz_sim PUBLIC sim)
+target_link_libraries(deconz_sim PUBLIC zb_stack zb_loopback deconz_base)
+deconz_target_rules(deconz_sim)
+
+add_executable(sim_net sim/net_sim_test.c)
+target_link_libraries(sim_net PRIVATE deconz_harness deconz_sim deconz_net)
+deconz_target_rules(sim_net)
+add_test(NAME sim.net COMMAND sim_net)
+set_tests_properties(sim.net PROPERTIES LABELS sim TIMEOUT 120)
+
+# the simulated devices of docs/plan.md D24, on a loopback radio or a stick
+add_library(deconz_devices STATIC devices/dev_device.c devices/dev_ledvance_plug.c devices/dev_ikea_rodret.c)
+target_include_directories(deconz_devices PUBLIC devices)
+target_link_libraries(deconz_devices PUBLIC zb_stack deconz_base)
+deconz_target_rules(deconz_devices)
+
+# a DDF directory read as deconz reads it, for the corpus (docs/internals/testing.md)
+add_executable(ddfscan tools/ddfscan_main.c)
+target_link_libraries(ddfscan PRIVATE deconz_ddf)
+deconz_target_rules(ddfscan)
+
+add_executable(devsim devices/dev_main.c)
+target_link_libraries(devsim PRIVATE deconz_devices deconz_net deconz_store)
+deconz_target_rules(devsim)
+
+add_executable(sim_devices sim/devices_sim_test.c)
+target_link_libraries(sim_devices PRIVATE deconz_harness deconz_sim deconz_devices deconz_net)
+deconz_target_rules(sim_devices)
+add_test(NAME sim.devices COMMAND sim_devices)
+set_tests_properties(sim.devices PROPERTIES LABELS sim TIMEOUT 120)
+
+add_executable(sim_model sim/model_sim_test.c)
+target_link_libraries(sim_model PRIVATE deconz_harness deconz_sim deconz_devices deconz_model)
+deconz_target_rules(sim_model)
+add_test(NAME sim.model COMMAND sim_model ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
+set_tests_properties(sim.model PROPERTIES LABELS sim TIMEOUT 120)
+
+# ---- integration: actors on the real runtime and its threads, in one process
+
+add_executable(integration_lifecycle integration/lifecycle_test.c)
+target_link_libraries(integration_lifecycle PRIVATE deconz_harness deconz_app)
+deconz_target_rules(integration_lifecycle)
+
+foreach (scenario ordered silent failed)
+    add_test(NAME integration.lifecycle.${scenario} COMMAND integration_lifecycle ${scenario})
+    set_tests_properties(integration.lifecycle.${scenario} PROPERTIES LABELS integration TIMEOUT 10)
+endforeach ()
+
+add_executable(integration_net_actor integration/net_actor_test.c)
+target_link_libraries(integration_net_actor PRIVATE deconz_harness deconz_app deconz_sim)
+deconz_target_rules(integration_net_actor)
+add_test(NAME integration.net_actor COMMAND integration_net_actor)
+set_tests_properties(integration.net_actor PROPERTIES LABELS integration TIMEOUT 20)
+
+add_executable(integration_model_actor integration/model_actor_test.c)
+target_link_libraries(integration_model_actor PRIVATE deconz_harness deconz_app)
+deconz_target_rules(integration_model_actor)
+set(MODEL_ACTOR_DB ${CMAKE_CURRENT_BINARY_DIR}/integration_model_actor.db)
+add_test(NAME integration.model_actor.first COMMAND integration_model_actor first ${MODEL_ACTOR_DB})
+add_test(NAME integration.model_actor.second COMMAND integration_model_actor second ${MODEL_ACTOR_DB})
+set_tests_properties(integration.model_actor.first PROPERTIES FIXTURES_SETUP model_actor_kept)
+set_tests_properties(integration.model_actor.second PROPERTIES FIXTURES_REQUIRED model_actor_kept)
+set_tests_properties(integration.model_actor.first integration.model_actor.second
+    PROPERTIES LABELS integration TIMEOUT 20 RESOURCE_LOCK model_actor_db)
+
+add_executable(integration_store integration/store_test.c)
+target_link_libraries(integration_store PRIVATE deconz_harness deconz_app)
+deconz_target_rules(integration_store)
+add_test(NAME integration.store COMMAND integration_store ${CMAKE_CURRENT_BINARY_DIR}/integration_store.db)
+set_tests_properties(integration.store PROPERTIES LABELS integration TIMEOUT 20)
+
+# Network 0 kept in the store across three runs of the process on one file, in order
+add_executable(integration_net_store integration/net_store_test.c)
+target_link_libraries(integration_net_store PRIVATE deconz_harness deconz_app deconz_sim)
+deconz_target_rules(integration_net_store)
+set(NET_STORE_DB ${CMAKE_CURRENT_BINARY_DIR}/integration_net_store.db)
+add_test(NAME integration.net_store.first COMMAND integration_net_store first ${NET_STORE_DB})
+add_test(NAME integration.net_store.second COMMAND integration_net_store second ${NET_STORE_DB})
+add_test(NAME integration.net_store.damaged COMMAND integration_net_store damaged ${NET_STORE_DB})
+set_tests_properties(integration.net_store.first PROPERTIES FIXTURES_SETUP net_store_kept)
+set_tests_properties(integration.net_store.second PROPERTIES FIXTURES_REQUIRED net_store_kept FIXTURES_SETUP net_store_second)
+set_tests_properties(integration.net_store.damaged PROPERTIES FIXTURES_REQUIRED "net_store_kept;net_store_second")
+set_tests_properties(integration.net_store.first integration.net_store.second integration.net_store.damaged
+    PROPERTIES LABELS integration TIMEOUT 20 RESOURCE_LOCK net_store_db)
+
+# The process itself: its options, its signals, its stop and its exit codes, always on a data
+# directory of its own and without a stick
+if (NOT WIN32)
+    foreach (scenario sigterm sigint legacy unknown channel help version)
+        add_test(NAME integration.process.${scenario}
+            COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/integration/process_test.py $<TARGET_FILE:deconz>
+                ${CMAKE_CURRENT_BINARY_DIR}/process_${scenario} ${scenario})
+        set_tests_properties(integration.process.${scenario} PROPERTIES LABELS integration TIMEOUT 10)
+    endforeach ()
+endif ()
+
+# ---- fuzz: libFuzzer targets; without DECONZ_FUZZ each runs its replay set in ctest
+
+function(deconz_fuzz_target name)
+    if (DECONZ_FUZZ)
+        add_executable(fuzz_${name} fuzz/fuzz_${name}.c fuzz/fuzz_input.c)
+        target_compile_options(fuzz_${name} PRIVATE -fsanitize=fuzzer)
+        target_link_options(fuzz_${name} PRIVATE -fsanitize=fuzzer)
+    else ()
+        add_executable(fuzz_${name} fuzz/fuzz_${name}.c fuzz/fuzz_input.c fuzz/fuzz_replay.c)
+    endif ()
+
+    target_include_directories(fuzz_${name} PRIVATE fuzz)
+    target_link_libraries(fuzz_${name} PRIVATE ${ARGN})
+    deconz_target_rules(fuzz_${name})
+
+    if (NOT DECONZ_FUZZ)
+        add_test(NAME fuzz.${name} COMMAND fuzz_${name})
+        set_tests_properties(fuzz.${name} PROPERTIES LABELS fuzz TIMEOUT 60)
+    endif ()
+endfunction()
+
+deconz_fuzz_target(sup deconz_app)
+deconz_fuzz_target(arena deconz_base)
+deconz_fuzz_target(timer_table deconz_runtime)
+deconz_fuzz_target(net_flow deconz_net)
+deconz_fuzz_target(net_msg deconz_net)
+deconz_fuzz_target(net_state_db deconz_net)
+deconz_fuzz_target(net_save deconz_net)
+deconz_fuzz_target(args deconz_app)
+deconz_fuzz_target(net_channel deconz_net)
+deconz_fuzz_target(model_zdp deconz_model)
+deconz_fuzz_target(model_zcl deconz_model)
+deconz_fuzz_target(interview deconz_model)
+deconz_fuzz_target(model_bind deconz_model)
+deconz_fuzz_target(model_group deconz_model)
+deconz_fuzz_target(model_parse deconz_model)
+deconz_fuzz_target(ddf_index deconz_ddf)
+deconz_fuzz_target(ddf_compile deconz_ddf)
+deconz_fuzz_target(js deconz_js)
+
+# ---- audit: the rules a machine can check
+
+add_test(NAME audit.source COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/source_audit.py ${PROJECT_SOURCE_DIR})
+add_test(NAME audit.vendor COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/vendor_audit.py ${PROJECT_SOURCE_DIR})
+set_tests_properties(audit.source audit.vendor PROPERTIES LABELS audit)

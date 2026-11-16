@@ -1,0 +1,4 @@
+/build/
+/build-*/
+/AGENTS.local.md
+.DS_Store

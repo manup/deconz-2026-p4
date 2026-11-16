@@ -1,0 +1,85 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef MODEL_GROUP_H
+#define MODEL_GROUP_H
+
+/* The groups a device's config/group names, allocated as legacy deCONZ's
+   DEV_AllocateGroup allocates them (de_web_plugin.cpp), pure; the caller's struct.
+
+   config/group is a list, "auto,auto" or "20000,null": an entry per group the DDF's
+   groupcast bindings name by index (config.group). Allocation fills it:
+   - an empty list takes the DDF's default; one of another length is cut or padded to
+     the default's;
+   - "auto" becomes the id of the group whose uniqueid is the device's, "mac" for the
+     first entry and "mac-i" for the later ones, else of a new group at the first id
+     from 20000 to 24999 that no group holds;
+   - an id names its group; a group missing for it is made at that id, unless another
+     group holds the address, as one written "0x4E20" beside 20000 does (legacy makes
+     a second group there, whose save overwrites the first's row); one that holds the
+     entry's uniqueid keeps the entry; a uniqueid of the device's in the wrong place is
+     put right;
+   - "null" is left alone: no group.
+   An id named twice moves its group's uniqueid between the two entries at each
+   allocation, as legacy's does. A deleted group (legacy's state "deleted") is neither
+   found nor in the way of a new one. A group made here has the uniqueid and a name; legacy also adds the sub-device's
+   REST id to its device membership, which p4 has none of before M5 (legacy adds it
+   when it runs on the file again). */
+
+#include <stdint.h>
+#include "model_uid.h"
+
+#define MODEL_GROUP_MAX 128
+#define MODEL_GROUP_AUTO_FIRST 20000
+#define MODEL_GROUP_AUTO_LAST 24999
+#define MODEL_GROUP_LIST_MAX 8              /* config/group's entries: the corpus has 4 at most */
+#define MODEL_GROUP_TEXT_MAX 64             /* its text: eight ids and their commas */
+#define MODEL_GROUP_NAME_MAX 48
+#define MODEL_GROUP_UNIQUEID_MAX MODEL_UID_MAX
+
+typedef struct ModelGroup
+{
+    uint16_t address;
+    uint8_t isDeleted;
+    char uniqueId[MODEL_GROUP_UNIQUEID_MAX];
+    char name[MODEL_GROUP_NAME_MAX];
+} ModelGroup;
+
+typedef struct ModelGroups
+{
+    uint32_t count;
+    ModelGroup groups[MODEL_GROUP_MAX];
+    uint32_t refused;                       /* a group to make, and no room */
+} ModelGroups;
+
+void ModelGroups_Init(ModelGroups *groups);
+/* A group read back from zll.db; 0 when there is no room. */
+int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group);
+
+/* Legacy's allocation over value, a config/group text of MODEL_GROUP_TEXT_MAX, in
+   place, for the device of ieee whose sub-device is named name: 1 when a group was
+   found or made for an entry, which legacy then stores; the text is rewritten either
+   way. defaultValue is the DDF's, 0 when it has none. */
+int ModelGroups_Allocate(ModelGroups *groups, uint64_t ieee, const char *defaultValue, const char *name,
+                         char value[MODEL_GROUP_TEXT_MAX]);
+
+/* The group of each entry of a config/group text, as legacy's binding check reads them:
+   the number, decimal or 0x hex; 0 for "auto", "null", 0 or anything else. The count of
+   entries is returned. */
+uint32_t ModelGroups_Parse(const char *value, uint16_t out[MODEL_GROUP_LIST_MAX]);
+
+/* legacy's read of groups.gid, Qt's toUInt(&ok, 16): hex digits, after an optional 0x,
+   at most 0xffff. 1 and the address, else 0. */
+int ModelGroups_ParseGid(const char *gid, uint16_t *address);
+
+/* The device's own groups, those not deleted whose uniqueid starts with its mac: up to max into out. */
+uint32_t ModelGroups_OfDevice(const ModelGroups *groups, uint64_t ieee, ModelGroup *out, uint32_t max);
+
+#endif /* MODEL_GROUP_H */

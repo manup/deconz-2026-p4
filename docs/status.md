@@ -1,0 +1,218 @@
+# Status
+
+What is built, what is not, and what the tree still needs from the libraries it
+vendors. Updated with every milestone (`docs/plan.md` §5.1). 2026-11-15, M3, the options of M6
+and its first run on the bench's stick.
+
+## 1. Built
+
+| Part | State |
+| --- | --- |
+| Platform layer | POSIX: monotonic time, entropy, console, stop signals, thread names (`u_threads_ex`); compiled and run on macOS only (§2). Windows: a stub |
+| Base | byte primitives, the arena, build-time assertions |
+| Log | ring of 256 lines, a writer thread, dropped lines counted and reported |
+| Runtime | the actor service on a 1 MiB static arena; named threads; the timer actor; the lifecycle protocol |
+| Supervisor | start in order, stop in reverse, deadlines, failure handling |
+| Network | one coordinator network on phoscon_zbstack d026794 (pinned, unpatched; the measurements below on a stick were made on 480b138): forms on a stick or on a caller's radio, takes APS requests (32 at once, each confirmed exactly once), reports state, indications, joins, departures and address changes; its actor is a supervisor component |
+| Store | SQLite 3.54.1 on an 8 MiB static heap behind `sql.h`; the store actor, the supervisor's first component, running lent jobs in batches with a savepoint each |
+| Kept network | in prototype 3's `net_*` tables: loaded at start (a new network with a drawn seed when none is kept, a failed start when the kept one cannot be read), saved when it comes up, as the policy says while it runs, and before it stops |
+| `deconz` | runs the store and, when it has a stick, network 0, from its options or their defaults (`deconz --help`); `--permit-join` opens joining once the network is up (D25); stops on SIGINT or SIGTERM; exit 0, 1 after a failure, 2 for an option refused. Legacy deCONZ's options are accepted |
+| Sticks | ConBee I, II and III found over USB by legacy deCONZ's rule and named by serial number; a named one looked up for its baud |
+| Channel choice | a new network with no `--channel` scans 11, 15, 20 and 25 (`Zb_StackEnergyScan`, 15.36 ms x 17 a channel) and forms on the quietest, within 3 dB preferring 15, 20, 25, then 11; nothing measured, or a radio without the scan, leaves 15. The levels and the choice are logged |
+| Model | network 0's client (`src/model/`): a device that announces enters its table (64) and is interviewed, at most 4 at once, each step with bounded attempts: node descriptor, active endpoints, every simple descriptor, and the Basic cluster's manufacturer and model on the first endpoint serving it; the outcome is logged. A device matched to a DDF without doubt gets its resources, one a sub-device, with their items typed by their generic items (pools of 256 and 2048, packed, given back when it leaves); its ZCL frames then go through each item's `zcl:attr` parse function as legacy's `parseZclAttribute` takes them (its first-frame gate and latch, cluster, manufacturer code, endpoint, a Read Attributes Response's failed records skipped) and run the item's script with legacy's host: `Item`, `Attr` by ZCL type, `ZclFrame`, `R.item()` of the sub-device falling back to the item itself, `SrcEp`, `ClusterId`. An item set as legacy's `ResourceItem::setValue` sets it, Qt's conversions included (434 cases as Qt 6 answers them), with the 32 ranges of legacy's descriptor table; a change is an event, and logged. Once the network is up and names the coordinator, such a device's DDF bindings are made and its reports configured in rounds an hour apart, as legacy's binding sub-state machine runs them (`src/model/model_bind.h`): its binding table read, a binding made when missing or older than 1800 s, each report read back and configured when not as the DDF has it, at most 4 rounds at once, a sleeper's only when it is heard; and a binding to the coordinator its DDF no longer names removed (D28). A groupcast binding binds to the group its sub-device's `config/group` names, allocated as legacy's `DEV_AllocateGroup` allocates it (`src/model/model_group.h`); a group binding of its cluster to another group is removed, as legacy removes it. A binding to a device the network does not know (not the coordinator, no device of the table, none of the network's children or link-key holders, no learnt address, no device that left in the run) is removed as legacy removes it, while the kept devices were read whole and no node found no room. Answers are taken as legacy's dispatcher takes them, so a device answering from another endpoint, or reading back with a sequence number of its own, is configured; one that refuses the read-back is configured each round, and one answering a configure with a Default Response is taken at its status, where legacy fails both. Each outcome is set against legacy's in `docs/internals/binding-parity.md` (D29). In the sim the model binds the plug and configures its six reports, an hour later reads them back and changes nothing, and its On/Off reports drive `state/on` both ways. Devices are kept between runs in legacy's own tables of zll.db (`src/model/model_keep.h`), written as legacy's `database.cpp` writes them: `devices`, `device_descriptors`, `sub_devices`, and each sub-device's `attr/manufacturername`, `attr/modelid` and `config/group` in `resource_items`, and the groups allocated in `groups`, a row as legacy's. The actor reads them before it reports started, so before the network comes up. A kept device is known without an interview, matched, given its resources, and its first round starts at once, as legacy's do at startup; a sleeper's starts when it is next heard. One kept without names is interviewed when it announces |
+| DDFs | read at the start from `--ddf-root` (legacy's option; `/usr/share/deCONZ/devices` by default on Linux, none known elsewhere) and the user's `<appdata>/devices`, which wins: each one's manufacturer and model pairs, status, sleeper flag and matchexpr, and each one compiled, its sub-devices, items, functions and bindings, with the generic items merged in as legacy merges them; an interviewed device is matched by legacy's rules, of the Gold DDFs as legacy enables by default. All 484 legacy DDFs and 232 generic items are read and compiled in 63 ms into 6.2 MB, none refused; 9 malformed reports are left out as legacy leaves them out (`docs/internals/ddf-fixes.md`); every device on the bench matches its own |
+| DDF JavaScript | p4's own interpreter (D26): ES5 statements and operators without functions, the built-ins and host objects the DDFs use, completion values as results, legacy's `padStart`; bounded in steps, depth and memory. It gives what legacy's Duktape 2.7.0 gives on all 176 cases of `test/fixtures/js` (number to string, ToInt32, `==`, `Math.round`, ASI, hoisting, `switch`, dates as UTC, `padStart`, `R.item()` as a value), and on every one of the 408 distinct scripts of legacy's DDFs against 18 scripted hosts, 7344 runs (`unit.js_corpus`: results, `Item.val` and `R.item()` writes); every one of the 2396 evals, scripts and matchexprs of legacy's DDFs compiles, at the start, into the DDF arena (11.2 MB in all). Parse scripts of `zcl:attr` run (Model); no item is read or written through one yet, and no matchexpr chosen by |
+| Simulated devices | `docs/plan.md` D24 on the loopback radio, a Zigbee 3.0 joiner that takes a link key of its own, or with `keepJoinedLinkKey` an older device that does not: the LEDVANCE PLUG EU EM T, with the bench plug's active endpoints and simple descriptor octet for octet and its manufacturer code (the node descriptor's other fields are the stack's); it answers Read Attributes, Configure Reporting, Read Reporting Configuration, On/Off and Identify, its stack the binding commands, answers every cluster it advertises, reports through its bindings, and comes back from its captured state without a join (`sim.devices`). Its quirks, set by a test, play devices that answer about reporting from another endpoint, read back with a sequence number of their own, refuse the read-back, or answer Configure Reporting with a Default Response. On a stick: `devsim` (`test/devices/dev_main.c`), which joins only the network and channel it is named and keeps its state in p4's own tables |
+| Suites | 25 unit, 17 integration, 3 sim, 18 fuzz, 2 audit: 65, green in the plain, `address` and `thread` builds |
+
+Measured on macOS 27 (arm64):
+- On the simulated network a router joins at 740 ms of simulated time and answers a
+  Node_Desc_req; the whole `sim.net` suite runs in about 10 ms.
+- The runtime's memory peaks at 539 952 of 1 048 576 bytes with the core and timer
+  queues at 64 messages each.
+- SQLite's heap peaks at 360 512 of 8 388 608 bytes saving and loading one network.
+- A restored coordinator, its link to the router settled before the capture, is
+  answered by the router at once and without a rejoin (`sim.net`).
+- On a copy of the bench's zll.db, p4 reads the network p3 left (state version 2,
+  channel 12, PAN 0x4237, 6 link keys, 1 child, 8 frame-counter windows) and
+  restores it to up on a loopback radio. The copy was deleted after the check.
+- On the bench's stick (ConBee II, phoscon_zbstack 480b138), p4 took over the network
+  p3 left, from a copy of its zll.db: up 28 ms after the start on channel 12, PAN
+  0x4237, with no scan and no formation; saved once up and again at the stop, exit 0.
+  In 272 s it sent a link status every 15 s (its NWK sequence number advanced by 19)
+  and accepted fresh secured frames from 4 of the 8 senders it keeps windows for
+  (their saved incoming counters advanced). Every outgoing counter it saved is ahead
+  of p3's: the network key's by 274, one bank of 256 taken at the start and 18 frames
+  sent; each link key's by one bank.
+- In that run the runtime's memory peaked at 943 936 of 1 048 576 bytes, against
+  539 952 in the suites (§2).
+- The simulated LEDVANCE plug on air, on a XIAO ESP32-C6 with phoscon_rcp's RCP image
+  and phoscon_zbstack 480b138: it joined the bench network through `deconz
+  --permit-join`, came back from its saved state in a second run without a join, after
+  joining had closed, and the coordinator kept its incoming window at exactly the
+  plug's saved outgoing counter, so the restored run was not taken for a replay. The
+  plug in turn heard the coordinator, the real plug and both bulbs. No ZCL was
+  exchanged on air: p4 had no client to send any yet.
+- The model on air: the simulated plug, rejoined afresh on XIAO #2 after phoscon_rcp's
+  EUI-64 fix (now 10BDA3FFFEAFDF4C), was interviewed by p4 over the bench network in
+  116 ms, from its announcement to its manufacturer and model. Restored later from its
+  state, with an announcement, it was not asked again; whether the announcement reached
+  the model the log of that run cannot show (it logs one since). The sim's interview of the same plug runs in
+  simulated time; `integration.model_actor` drives the actor's messages on real threads.
+- And the match on air: restored with its announcement, the plug was interviewed by a
+  fresh p4 in 111 ms and matched to `ledvance/ledvance_plug_eu_em_t.json` of the 484.
+- Bindings on air (2026-11-16, phoscon_zbstack d802f86): the plug, restored on XIAO #2
+  with its announcement, was interviewed in 140 ms, and in the next 210 ms p4 read its
+  binding table, made its 3 bindings and configured its 1 + 1 + 4 reports. The 6 reports
+  the configure set off were lost on the plug's side (Z5); the periodic ones 300 s later
+  set `state/on`, `state/consumption` (1234), `state/voltage` (230), `state/current`
+  (21) and `state/power` (40, then 4 once the divisor 10 was read). p4 stopped with
+  exit 0, its memory peak as before. Z5 is in since (d026794): in the sim the restored
+  plug's reports now all arrive at once, and on air too (2026-11-16, 134 s): the six
+  reached the items 0.9 to 1.1 s after the configure, none lost.
+- Kept devices on air (2026-11-16, two runs of 150 s and 120 s on the bench's zll.db):
+  - **The load:** p4 knew the 7 devices legacy had kept before the network came up,
+    6 of them matched to their DDFs, the coordinator's own row left out.
+  - **The simulated plug:** interviewed in the first run and kept. In the second it
+    was known when it announced, so it was not asked again, and it was bound and
+    configured anew: its binding table does not survive devsim's restore.
+  - **Real devices:** these were the first binding rounds p4 ran on them.
+    - The real plug read back all 6 reports as configured.
+    - Both IKEA bulbs read back 7, and in each run took one Configure Reporting, of
+      Basic's 0x4000: they keep no such configuration to read back, so legacy
+      configures it each round too.
+    - Nothing was bound or unbound on them.
+    - The Xiaomi sensor, asleep, and the repeater, gone and with no DDF bindings, were
+      asked nothing.
+  - **A failed first round:** the first round of each real device failed when its
+    first request's confirm came back failed 10 s after the network came up, in both
+    runs. The next try, 5 s later, went through. phoscon-zbstack-41's reading of R23.1,
+    from the code and the spec with no capture behind it:
+    - A restored coordinator knows no router neighbours (3.6.9 keeps none), and the
+      routers aged it out while p4 was stopped.
+    - So they discard its route request (3.6.4.5.2), and the discovery ends at
+      nwkcRouteDiscoveryTime, 10 s.
+    - The first link statuses, about 15 s in, clear it.
+    The round's retry meets it, as legacy's does.
+  - **zll.db:** p4 added only the new plug's rows. None of legacy's rows changed.
+- Groups on air (2026-11-16, 45 s, p4 alone): p4 read legacy's one group (All,
+  0xFFF0) with the devices, and changed no row. No bench device has a groupcast
+  binding, so only the sim allocates and binds a group. In a run of 90 s with the
+  removal of bindings to unknown devices in, no real device held one: nothing was
+  unbound. Two later runs (60 s and 25 s) count the 7 nodes of the network's own
+  state as known too, and log the removal armed ("every node known"): again nothing
+  was unbound.
+
+## 2. Not yet
+
+- **The interpreter's strings are byte strings**, where Duktape counts UTF-16 code
+  units: a string with non-ASCII text from the host differs in `.length`, `.slice` and
+  indexing. Every literal in the DDFs is ASCII (`ddf-js-survey.md` §7.8), so only host
+  strings could meet it. A script a DDF takes from a generic item is compiled once per
+  DDF (`tuya_swversion.js` 119 times); a cache could share them.
+- **The corpus runs hold the engine, not legacy's host.** `unit.js_corpus` gives both
+  engines the same scripted host, so what legacy's C++ host does is not yet held by
+  anything, and is the host binding's to meet first (`ddf-js-survey.md` §4, §7.5, §7.8):
+  an `R.item()` of an item the resource lacks falling back to the current item;
+  `Item.val` read by the item's type (Int64 and UInt64 as a string, Double and Array a
+  TypeError); `.val` of an unknown item throwing in a matchexpr; strings crossing as
+  Latin-1. The fallback and the read by type are now met in the model, and the matchexpr's
+  ReferenceError in the interpreter only, as nothing evaluates a matchexpr yet; Latin-1 is
+  still open. Which branches the 18 hosts reach is not measured: all but 5 scripts give
+  more than one outcome across them, which says little of, say, `fc03_state.js`'s two
+  `switch`es.
+- **The parse is `zcl:attr` only.** `zcl:cmd`, `ias:zonestatus`, `numtostr`, `tuya`,
+  `xiaomi:special` and `time` items are skipped, as are read and write functions.
+  A group p4 makes has no device membership and the device's model for a name, until
+  the REST API gives sub-devices ids and names (M5). Legacy does not add the membership
+  when it reads such a group back by its id either; it adds one only when it makes the
+  group, finds it by uniqueid, or the sub-device's `config/group` changes. The
+  coordinator hears no group frame, so `config/group` is not taken from what a device
+  is heard sending to; legacy checks that inside its button events, which come with
+  the `zcl:cmd` parse and the button maps. Time items (ISO 8601
+  timestamp) are not served: legacy formats them by name and in local time, so a script
+  reading one gets a TypeError where legacy gives a text. `Attr.val` of an octet string,
+  of a signed 40-bit value and of the types legacy's getter does not list is undefined
+  here, since it is the deCONZ library's `toString`, which is not on the bench. The
+  clock (`new Date()`) reads 0. `R.hasCluster` takes no third argument (the client side).
+- **The setter's conversions are Qt 6's**, the bench's, where legacy builds against Qt
+  5 by default (`test/fixtures/items/README.md`); and out of the 64-bit range a
+  double's conversion is arm64's.
+- **DDF matching is the first stage only.** A matchexpr is kept but not evaluated
+  until the interpreter (D26), so DDFs told apart only by one (25 of them: SNZB-03,
+  the TRADFRI on/off switch's firmware split, Philips' `R.hasCluster` families) are
+  reported and none is chosen, and a plain DDF beside one is chosen as tentative.
+  Bundles (`.ddb`), signatures and `attr/ddf_policy` are not read; the status filter
+  is legacy's default (Gold), not `config.ini`'s `ddf-filter`. A compiled DDF makes
+  resources, items, `zcl:attr` parses and unicast bindings (Model); an item's `values`
+  and a sub-device's `meta`, buttons and button events are skipped (180 in the corpus).
+- **The core queue carries every indication now**, beside the supervisor's lifecycle
+  messages, at 64 slots: a burst of reports could fill it, and a lifecycle message lost
+  fails the supervisor. To be sized under D23 as the model grows.
+- **Devices are kept, their items are not.** A kept device's descriptors and names
+  come back, so its resources and binding rounds do, but its items start empty until
+  it reports, where legacy reads their last values back from `resource_items`. A
+  device that left for good stays kept, as legacy keeps the repeater's row. A
+  device first heard without an announcement, kept without names, waits for one,
+  where legacy interviews it on sight. A save that is due when p4 stops is lost:
+  the device is written again when it next changes.
+  A sleepy end device (the bench's Xiaomi sensor) is not simulated yet: phoscon_zbstack
+  offers one since d802f86 (Z3), and no profile in `test/devices` uses it.
+- **The energy scan has run only in the sim** (scripted levels on the loopback
+  radio); not on a stick yet, here or in phoscon_zbstack.
+- **On a stick, devices are seen only by their frame counters.** p4 has no client of
+  the network until M4: indications are dropped, and a run shows what it received
+  only in the incoming windows it saves.
+- **The runtime's arena is sized for M1 to M3**: 1 MiB, at 90 % in a run of 272 s on
+  the stick with no client, against 52 % in the suites. The application's budget is
+  32 to 64 MiB (`docs/plan.md` D23), so the arena is sized again with the model and
+  the REST API rather than tuned now.
+- **The bench's defaults.** On this bench `deconz` is never started
+  without `--appdata` and `--dev`: its defaults would open legacy deCONZ's own
+  zll.db in `~/Library/Application Support/dresden-elektronik/deCONZ` and the first
+  ConBee found, which is another session's, and form a network on a channel the
+  bench does not allow. The suites always pass a directory of their own and
+  `--dev=none`.
+- **RaspBee I**: on a UART at 57 600, it is not found and not known by its kind, so
+  it needs a baud option, which there is none of yet.
+- **Linux: not compiled yet.** No Linux host or container is on the bench. Expected
+  on glibc under `-std=c99`: vendored `u_threads_pthreads.c` calls `nanosleep`
+  and, under `__linux__`, `pthread_setname_np`, which glibc declares only with
+  `_POSIX_C_SOURCE` and `_GNU_SOURCE`; the fix would be a compile definition on the
+  `u_threads` target in `CMakeLists.txt`, not a change to the vendored file.
+  `pl_posix.c` and `u_threads_ex_posix.c` set their feature macros themselves.
+- **Windows**: `pl_win32.c` and `u_threads_ex_win32.c` answer `DC_ERR_UNSUPPORTED`
+  or 0. No Windows toolchain is on the bench, so nothing Windows-specific has been
+  compiled.
+- **libFuzzer on macOS**: Apple's clang has no libFuzzer runtime, so
+  `DECONZ_FUZZ=ON` needs Linux or Homebrew's llvm. The replay driver runs every
+  target in the meantime.
+- **Fuzz corpora**: none kept yet.
+- **Polling**: the timer thread wakes every 10 ms and the network's every 5 ms, since
+  a queue cannot be waited on with a timeout (§3, R1).
+- **SIGINT in the background**: a shell that starts the process in the background
+  non-interactively sets SIGINT to ignored, and the process keeps it so; SIGTERM
+  stops it there.
+
+## 3. Open needs
+
+How each is to be met, by `docs/plan.md` D18 (a u_* library: an `_ex` module here
+first, a feature branch the last resort), D20 (the actor service: its branch
+`feature/deconz-p4` in `~/src/actor_model`, local and unpushed, meant for upstream)
+and D1 (phoscon_zbstack: asked of it).
+
+| # | Library | Need | Route | Until then |
+| --- | --- | --- | --- | --- |
+| R1 | actor service | waiting on a queue with a timeout, `AM_WaitMessageQueue` with a limit | the branch: its queue and semaphore are private to `am_service.c`, so no `_ex` module reaches them | the timer and network threads poll their queues (§2) |
+| R2 | u_threads | naming the calling thread | **done**: `U_thread_set_name_self` in `src/platform/u_threads_ex.h` | |
+| R3 | u_threads | an opaque handle in `u_threads.h` instead of `pthread_t` and friends | a branch of u_threads, the header being the library's | the platform types reach every module that includes it (`coding-rules.md` §1 deviation) |
+| R4 | actor service | an application hook for `AM_ErrorHandler`, which `am_service.c` defines and leaves empty | the branch | a full queue or an unknown destination is seen only as `send_message` returning 0, counted in `RtStats.sendsFailed` |
+| R5 | actor service | a response timeout per request (`AM_DEFAULT_RESPONSE_TIMEOUT`, 400 ms at build time) | the branch | slow operations are notifications with the timer as deadline |
+| R6 | actor service | its repository | **done**: `git.sr.ht/~cryo/actor_model`, cloned to `~/src/actor_model` | |
+| R7 | actor service | `AM_SERVICE_VERSION_*` in a header rather than from its CMake | the branch | the tree's CMake defines them (0.11.9) |
+| R8 | actor service | `send_message` saying whether a message was queued (upstream answers 1 for a full queue too) | **on the branch** (3f77db8, prototype 2's fix, with a test in d013a10); not upstream yet | |
+| Z1 | phoscon_zbstack | its sanitizers off when it is embedded | **done** in 0b3703e (`ZB_SANITIZE`) | |
+| Z2 | phoscon_zbstack | an energy-detection scan before formation, levels per channel to the application | **done** in dd5bb34 (`Zb_StackEnergyScan`, D-298 there: the peak in dBm, a flag for unmeasured channels) | |
+| Z3 | phoscon_zbstack | a sleepy end device, as the specification defines one: macRxOnWhenIdle 0, capability bit 3 clear, polling its parent with MAC Data Requests | asked of it (D1); the owner wants it (D27); planned (phoscon_zbstack's `tmp/2026-11-15-sleepy-end-device-plan.md`: medium, about 1 000 lines and as many of tests, no firmware change for the base case); the owner's go 2026-11-16; **done** in d802f86 (pinned): `Zb_StackConfig.sleepy`, `pollIntervalMs` (0: 7.5 s), `hearsWhileAsleep` (frames between polls kept, for debugging; discarded by default), `Zb_StackPoll`; 250 ms polls while attaching; every end device's capability octet now follows R23.1 2.3.2.3.7 (0x84 sleepy, 0x8c receiver on). The Ack's Frame Pending bit is measured only on the AT86RF233 (ConBee II): on a ConBee III or XIAO C6 run with `hearsWhileAsleep` until the stack's bench run measures it. On air (2026-11-16): a sleepy child on a XIAO C6, with `hearsWhileAsleep`, joined p4 on DE1997691, and p4 interviewed it through its 2 s polls in 817 ms | p4's simulated devices are not sleepy yet, and a restored sleeper must be given the same config, as `Zb_State` does not keep it |
+| Z5 | phoscon_zbstack | a device restored from `Zb_State` resolving its bindings' IEEE destinations at once: it keeps `trustCenterIeee` but not its address map, so a report bound to the coordinator is confirmed with APS status NO_SHORT_ADDRESS (0xa9) and never sent, until a later frame teaches the map the coordinator's pair | asked of it (D1) on 2026-11-16, with the sim's reproduction (`sim.model`); **done** in d026794 (pinned): a restore maps the pairs the state names, the trust centre at 0x0000, an end device's parent, each child; the map itself is still not kept (3.6.9 does not list it), other destinations learnt from traffic | |
+| Z4 | phoscon_zbstack | a joiner's own Request-Key and Verify-Key, the trust-centre link key update Zigbee 3.0 asks of a joining device (R23.1 4.7.3.8) | **done** in 831a05f (pinned since, now d802f86): a joiner asks by default, `keepJoinedLinkKey` makes an older device; `sim.devices` holds both against p4's coordinator | |

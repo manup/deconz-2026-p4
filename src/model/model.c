@@ -1,0 +1,1377 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "model.h"
+#include "dc_mem.h"
+#include "model_parse.h"
+
+#define MODEL_TX_ACK 0x04               /* APS acknowledged (Table 2-2's TxOptions) */
+#define MODEL_PROFILE_ZDP 0x0000
+#define MODEL_PROFILE_HA 0x0104
+#define MODEL_CLUSTER_BASIC 0x0000
+#define MODEL_ATTR_MANUFACTURER 0x0004
+#define MODEL_ATTR_MODEL 0x0005
+#define MODEL_ZDP_RESPONSE 0x8000
+#define MODEL_TAG_BIND 0x8000           /* a binding round's request; the slot fits in the octet's other bits */
+
+static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATTR_MODEL };
+
+/* what model_keep.h keeps fits the model's table and strings */
+typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_STRING_MAX != MODEL_STRING_MAX)];
+
+/* A request's tag: the device's slot and the low octet of its step, so a confirm finds
+   its interview at once and one of an older step is told apart. */
+static uint16_t modelTag(uint32_t index, uint32_t step)
+{
+    return (uint16_t)(((index + 1) << 8) | (step & 0xff));
+}
+
+/* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
+static int modelIsDue(uint32_t deadlineMs, uint32_t nowMs)
+{
+    return (int32_t)(nowMs - deadlineMs) >= 0;
+}
+
+static uint32_t modelIndexOf(const Model *model, const ModelDevice *device)
+{
+    return (uint32_t)(device - model->devices);
+}
+
+static uint16_t modelBindTag(uint32_t index, uint32_t step)
+{
+    return (uint16_t)(MODEL_TAG_BIND | modelTag(index, step));
+}
+
+static ModelDevice *modelByIeee(Model *model, uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && model->devices[i].ieee == ieee)
+            return &model->devices[i];
+    }
+
+    return 0;
+}
+
+static ModelDevice *modelByAddress(Model *model, uint16_t networkAddress)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && model->devices[i].networkAddress == networkAddress)
+            return &model->devices[i];
+    }
+
+    return 0;
+}
+
+static ModelDevice *modelAdd(Model *model, uint64_t ieee)
+{
+    ModelDevice *device;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &model->devices[i];
+
+        if (device->isUsed)
+            continue;
+
+        Dc_memset(device, 0, sizeof(*device));
+        device->isUsed = 1;
+        device->ieee = ieee;
+        Interview_Init(&device->interview);
+        return device;
+    }
+
+    return 0;
+}
+
+static void modelTell(Model *model, ModelEventType type, const ModelDevice *device, uint64_t ieee)
+{
+    ModelEvent event;
+
+    if (!model->sink.event)
+        return;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = type;
+    event.device = device;
+    event.ieee = ieee;
+    model->sink.event(model->sink.context, &event);
+}
+
+static int modelIsRunning(const ModelDevice *device)
+{
+    uint32_t atMs;
+
+    return Interview_Deadline(&device->interview, &atMs);
+}
+
+static void modelHandle(Model *model, ModelDevice *device, const InterviewEvent *event);
+
+/* The request an action names, on its way to the network. */
+static void modelSend(Model *model, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
+{
+    NetDataRequest request;
+    InterviewEvent busy;
+    uint8_t sequence = (uint8_t)action->step;
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.tag = modelTag(modelIndexOf(model, device), action->step);
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.profileId = MODEL_PROFILE_ZDP;
+    request.txOptions = MODEL_TX_ACK;
+
+    switch (action->request)
+    {
+    case INTERVIEW_REQ_NODE_DESC:
+        request.clusterId = MODEL_ZDP_NODE_DESC_REQ;
+        request.asduLength = (uint16_t)ModelZdp_NodeDescReq(sequence, device->networkAddress, request.asdu,
+                                                            NET_ASDU_MAX);
+        device->awaitedCluster = MODEL_ZDP_NODE_DESC_RSP;
+        break;
+
+    case INTERVIEW_REQ_ACTIVE_EP:
+        request.clusterId = MODEL_ZDP_ACTIVE_EP_REQ;
+        request.asduLength = (uint16_t)ModelZdp_ActiveEpReq(sequence, device->networkAddress, request.asdu,
+                                                            NET_ASDU_MAX);
+        device->awaitedCluster = MODEL_ZDP_ACTIVE_EP_RSP;
+        break;
+
+    case INTERVIEW_REQ_SIMPLE_DESC:
+        request.clusterId = MODEL_ZDP_SIMPLE_DESC_REQ;
+        request.asduLength = (uint16_t)ModelZdp_SimpleDescReq(sequence, device->networkAddress,
+                                                              device->endpoints[action->endpointIndex], request.asdu,
+                                                              NET_ASDU_MAX);
+        device->awaitedCluster = MODEL_ZDP_SIMPLE_DESC_RSP;
+        break;
+
+    default:
+        request.dstEndpoint = device->basicEndpoint;
+        request.srcEndpoint = MODEL_ENDPOINT;
+        request.profileId = MODEL_PROFILE_HA;
+        request.clusterId = MODEL_CLUSTER_BASIC;
+        request.asduLength = (uint16_t)ModelZcl_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
+                                                               NET_ASDU_MAX);
+        device->awaitedCluster = MODEL_CLUSTER_BASIC;
+        break;
+    }
+
+    if (model->sink.request && model->sink.request(model->sink.context, &request) == DC_OK)
+        return;
+
+    /* nothing left: tried again as the network's own full table would be */
+    model->stats.requestsRefused++;
+    Dc_memset(&busy, 0, sizeof(busy));
+    busy.type = INTERVIEW_EV_BUSY;
+    busy.nowMs = nowMs;
+    busy.step = action->step;
+    modelHandle(model, device, &busy);
+}
+
+static void modelStartWaiting(Model *model, uint32_t nowMs);
+
+static uint32_t modelBindRunning(const Model *model)
+{
+    uint32_t running = 0;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && ModelBind_IsRunning(&model->devices[i].bind))
+            running++;
+    }
+
+    return running;
+}
+
+static void modelBindHandle(Model *model, ModelDevice *device, const ModelBindEvent *event);
+
+/* What the round's action notes, counted and told. */
+static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNotes *notes)
+{
+    ModelEvent event;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.device = device;
+    event.ieee = device->ieee;
+
+    if (notes->isBound)
+    {
+        model->stats.bindingsMade++;
+        event.type = MODEL_EVENT_BOUND;
+        event.binding = &device->bind.bindings[notes->binding];
+
+        if (model->sink.event)
+            model->sink.event(model->sink.context, &event);
+    }
+
+    if (notes->configured != 0)
+    {
+        model->stats.reportsConfigured += notes->configured;
+        event.type = MODEL_EVENT_REPORTING;
+        event.binding = &device->bind.bindings[notes->binding];
+        event.count = notes->configured;
+
+        if (model->sink.event)
+            model->sink.event(model->sink.context, &event);
+    }
+
+    model->stats.reportsVerified += notes->verified;
+    event.binding = 0;
+    event.count = 0;
+
+    if (notes->isUnbound || notes->isUnbindRefused)
+    {
+        event.type = MODEL_EVENT_UNBOUND;
+        event.stray = notes->unbound;
+
+        if (notes->isUnbound)
+            model->stats.bindingsRemoved++;
+
+        if (notes->isUnbindRefused)
+        {
+            model->stats.unbindsRefused++;
+            event.type = MODEL_EVENT_UNBIND_REFUSED;
+        }
+
+        if (model->sink.event)
+            model->sink.event(model->sink.context, &event);
+    }
+
+    if (notes->isRoundDone)
+    {
+        model->stats.bindingRounds++;
+        device->bindFailures = 0;
+        event.type = MODEL_EVENT_BINDINGS_CHECKED;
+        event.count = ModelBind_CheckedInRound(&device->bind);
+
+        if (model->sink.event)
+            model->sink.event(model->sink.context, &event);
+    }
+
+    if (notes->isRoundFailed)
+    {
+        model->stats.bindingRoundsFailed++;
+        device->bindFailures++;
+        event.type = MODEL_EVENT_BINDINGS_FAILED;
+
+        /* told once, not at each try again */
+        if (device->bindFailures == 1 && model->sink.event)
+            model->sink.event(model->sink.context, &event);
+    }
+}
+
+/* The request a round's action names, on its way to the network. */
+static void modelBindSend(Model *model, ModelDevice *device, const ModelBindAction *action, uint32_t nowMs)
+{
+    const ModelBindEntry *entry = &device->bind.bindings[action->binding];
+    uint16_t ids[MODEL_ZCL_REPORTING_MAX];
+    NetDataRequest request;
+    ModelBindEvent busy;
+    uint8_t sequence = (uint8_t)action->step;
+    uint32_t i;
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.tag = modelBindTag(modelIndexOf(model, device), action->step);
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.profileId = MODEL_PROFILE_ZDP;
+    request.txOptions = MODEL_TX_ACK;
+
+    switch (action->request)
+    {
+    case MODEL_BIND_REQ_MGMT_BIND:
+        request.clusterId = MODEL_ZDP_MGMT_BIND_REQ;
+        request.asduLength = (uint16_t)ModelZdp_MgmtBindReq(sequence, action->startIndex, request.asdu, NET_ASDU_MAX);
+        break;
+
+    case MODEL_BIND_REQ_UNBIND:
+        request.clusterId = MODEL_ZDP_UNBIND_REQ;
+
+        if (action->stray.dstMode == MODEL_ZDP_BIND_GROUP)
+            request.asduLength = (uint16_t)ModelZdp_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
+                                                                 action->stray.clusterId, action->stray.group,
+                                                                 request.asdu, NET_ASDU_MAX);
+        else
+            request.asduLength = (uint16_t)ModelZdp_UnbindReq(sequence, device->ieee, action->stray.srcEndpoint,
+                                                              action->stray.clusterId, action->stray.dstIeee,
+                                                              action->stray.dstEndpoint, request.asdu, NET_ASDU_MAX);
+
+        break;
+
+    case MODEL_BIND_REQ_BIND:
+        request.clusterId = MODEL_ZDP_BIND_REQ;
+
+        if (entry->isGroupcast)
+            request.asduLength = (uint16_t)ModelZdp_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
+                                                                 entry->ddf->cluster, entry->group, request.asdu,
+                                                                 NET_ASDU_MAX);
+        else
+            request.asduLength = (uint16_t)ModelZdp_BindReq(sequence, device->ieee, entry->ddf->srcEp,
+                                                            entry->ddf->cluster, device->bind.coordinator,
+                                                            entry->dstEndpoint, request.asdu, NET_ASDU_MAX);
+
+        break;
+
+    default:
+        request.dstEndpoint = entry->ddf->srcEp;
+        request.srcEndpoint = MODEL_ENDPOINT;
+        request.profileId = MODEL_PROFILE_HA;
+        request.clusterId = entry->ddf->cluster;
+
+        for (i = 0; i < action->recordCount; i++)
+            ids[i] = action->records[i].attributeId;
+
+        if (action->request == MODEL_BIND_REQ_READ_CONFIG)
+            request.asduLength = (uint16_t)ModelZcl_ReadReportingConfig(sequence, action->manufacturerCode, ids,
+                                                                        action->recordCount, request.asdu,
+                                                                        NET_ASDU_MAX);
+        else
+            request.asduLength = (uint16_t)ModelZcl_ConfigureReporting(sequence, action->manufacturerCode,
+                                                                       action->records, action->recordCount,
+                                                                       request.asdu, NET_ASDU_MAX);
+
+        break;
+    }
+
+    if (model->sink.request && model->sink.request(model->sink.context, &request) == DC_OK)
+        return;
+
+    model->stats.requestsRefused++;
+    Dc_memset(&busy, 0, sizeof(busy));
+    busy.type = MODEL_BIND_EV_BUSY;
+    busy.nowMs = nowMs;
+    busy.step = action->step;
+    modelBindHandle(model, device, &busy);
+}
+
+static void modelBindHandle(Model *model, ModelDevice *device, const ModelBindEvent *event)
+{
+    ModelBindAction action;
+
+    ModelBind_Handle(&device->bind, event, &action);
+    modelBindNotes(model, device, &action.notes);
+
+    if (action.type == MODEL_BIND_ACT_SEND)
+        modelBindSend(model, device, &action, event->nowMs);
+}
+
+/* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
+static void modelBindTell(Model *model, ModelDevice *device, ModelBindEventType type, uint32_t nowMs)
+{
+    ModelBindEvent event;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = type;
+    event.nowMs = nowMs;
+    event.step = device->bind.step;
+    event.isAtCapacity = modelBindRunning(model) >= MODEL_BINDINGS_AT_ONCE;
+    modelBindHandle(model, device, &event);
+}
+
+/* A first round for a device with resources, once the coordinator is known. */
+static void modelBindStart(Model *model, ModelDevice *device, uint32_t nowMs)
+{
+    if (!device->ddfDevice || model->coordinator == 0)
+        return;
+
+    device->bind.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
+    ModelBind_Start(&device->bind, model->coordinator, nowMs, device->isHeard);
+    modelBindTell(model, device, MODEL_BIND_EV_DEADLINE, nowMs);
+}
+
+static int modelIsLearned(const Model *model, uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < model->learnedCount; i++)
+    {
+        if (model->learned[i] == ieee)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
+static void modelLearn(Model *model, uint64_t ieee)
+{
+    if (ieee == 0 || modelIsLearned(model, ieee))
+        return;
+
+    if (model->learnedCount >= MODEL_LEARNED_MAX)
+    {
+        model->isNodeMissed = 1;
+        return;
+    }
+
+    model->learned[model->learnedCount] = ieee;
+    model->learnedCount++;
+}
+
+/* The table's records to a device the network does not know, while every node is known. */
+static uint8_t modelUnknownMask(Model *model, const ModelZdpBindTable *table)
+{
+    const ModelZdpBindRecord *record;
+    uint8_t mask = 0;
+    uint32_t i;
+
+    if (!model->isNodesListed || model->isNodeMissed)
+        return 0;
+
+    for (i = 0; i < table->recordCount && i < 8; i++)
+    {
+        record = &table->records[i];
+
+        if (record->dstMode == MODEL_ZDP_BIND_IEEE && record->dstIeee != model->coordinator &&
+            !modelByIeee(model, record->dstIeee) && !modelIsLearned(model, record->dstIeee))
+            mask = (uint8_t)(mask | (1u << i));
+    }
+
+    return mask;
+}
+
+/* An answer to the round's request; 0 when it is none. */
+static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+{
+    const ModelBind *bind = &device->bind;
+    const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
+    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX];
+    ModelZdpBindTable table;
+    ModelZclHeader header;
+    ModelBindEvent event;
+    const uint8_t *payload;
+    uint32_t length;
+    uint8_t sequence;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.nowMs = nowMs;
+    event.step = bind->step;
+
+    if (indication->profileId == MODEL_PROFILE_ZDP)
+    {
+        if (bind->state == MODEL_BIND_READ_TABLE && indication->clusterId == MODEL_ZDP_MGMT_BIND_RSP &&
+            ModelZdp_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
+            table.sequence == (uint8_t)bind->step)
+        {
+            if (table.isMalformed)
+                model->stats.answersMalformed++;
+
+            event.type = MODEL_BIND_EV_TABLE;
+            event.table = &table;
+            event.unknownMask = modelUnknownMask(model, &table);
+        }
+        /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
+        else if (bind->state == MODEL_BIND_CREATE && (indication->clusterId & MODEL_ZDP_RESPONSE) != 0 &&
+                 ModelZdp_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
+                 sequence == (uint8_t)bind->step)
+        {
+            event.type = MODEL_BIND_EV_BOUND;
+        }
+        else if (bind->state == MODEL_BIND_REMOVE && (indication->clusterId & MODEL_ZDP_RESPONSE) != 0 &&
+                 ModelZdp_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
+                 sequence == (uint8_t)bind->step)
+        {
+            event.type = MODEL_BIND_EV_UNBOUND;
+        }
+        else
+        {
+            return 0;
+        }
+
+        modelBindHandle(model, device, &event);
+        return 1;
+    }
+
+    if ((bind->state != MODEL_BIND_READ_CONFIG && bind->state != MODEL_BIND_CONFIGURE) ||
+        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        return 0;
+
+    payload = indication->asdu + header.payloadOffset;
+    length = indication->asduLength - header.payloadOffset;
+
+    /* legacy takes a Read Reporting Configuration Response of any sequence number and
+       endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
+       the first for its cluster as well, or an On/Off record could pass for a Metering
+       one of the same attribute (D29). */
+    if (bind->state == MODEL_BIND_READ_CONFIG && header.command == MODEL_ZCL_READ_REPORTING_CONFIG_RESPONSE &&
+        indication->clusterId == entry->ddf->cluster)
+    {
+        event.type = MODEL_BIND_EV_CONFIG;
+        event.manufacturerCode = header.manufacturerCode;
+        event.recordCount = ModelZcl_ParseReportingConfig(payload, length, records, MODEL_ZCL_REPORTING_MAX);
+        event.records = records;
+    }
+    else if (header.sequence != (uint8_t)bind->step)
+    {
+        return 0;
+    }
+    else if (bind->state == MODEL_BIND_READ_CONFIG && header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 &&
+             payload[0] == MODEL_ZCL_READ_REPORTING_CONFIG && payload[1] != MODEL_ZCL_SUCCESS)
+    {
+        /* a device that cannot read its configuration back: no record is as the DDF has it,
+           so the reports are configured; legacy waits this out and fails every round */
+        event.type = MODEL_BIND_EV_CONFIG;
+        event.manufacturerCode = bind->manufacturerCode;
+    }
+    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == MODEL_ZCL_CONFIGURE_REPORTING_RESPONSE &&
+             length >= 1)
+    {
+        event.type = MODEL_BIND_EV_CONFIGURED;
+        event.status = payload[0];
+    }
+    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 &&
+             payload[0] == MODEL_ZCL_CONFIGURE_REPORTING)
+    {
+        event.type = MODEL_BIND_EV_CONFIGURED;
+        event.status = payload[1];
+    }
+    else
+    {
+        return 0;
+    }
+
+    modelBindHandle(model, device, &event);
+    return 1;
+}
+
+static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, const char *name)
+{
+    uint32_t i;
+
+    for (i = 0; i < resource->itemCount; i++)
+    {
+        if (Dc_streq(model->items[resource->firstItem + i].ddf->name, name))
+            return &model->items[resource->firstItem + i];
+    }
+
+    return 0;
+}
+
+/* A kept sub-device's config/group, when it had one. */
+static const char *modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResource *resource)
+{
+    const ModelKeptSub *sub;
+    uint32_t i;
+
+    if (!kept)
+        return 0;
+
+    for (i = 0; i < kept->subCount; i++)
+    {
+        sub = &kept->subs[i];
+
+        if (sub->endpoint == resource->endpoint && sub->hasCluster == resource->ddf->hasCluster &&
+            (!sub->hasCluster || sub->cluster == resource->ddf->cluster) && sub->configGroup[0] != '\0')
+            return sub->configGroup;
+    }
+
+    return 0;
+}
+
+/* Each sub-device's config/group, kept or its default, allocated as legacy's
+   DEV_AllocateGroup does; the groupcast bindings take the first sub-device's, as legacy's
+   binding check takes them. The name a group gets is the device's model until the REST
+   API names sub-devices (M5). */
+static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+{
+    char value[MODEL_GROUP_TEXT_MAX];
+    uint16_t groups[MODEL_GROUP_LIST_MAX];
+    const ModelResource *resource;
+    const char *defaultValue;
+    const char *keptValue;
+    ModelItem *item;
+    JsValue text;
+    uint32_t count;
+    uint32_t i;
+    int hasGroups = 0;
+
+    for (i = 0; i < device->resourceCount; i++)
+    {
+        resource = &model->resources[device->firstResource + i];
+        item = modelItemNamed(model, resource, "config/group");
+
+        if (!item)
+            continue;
+
+        defaultValue = 0;
+
+        if (item->ddf->defaultValue.kind == DDF_VALUE_STRING)
+            defaultValue = item->ddf->defaultValue.text;
+
+        keptValue = modelKeptConfigGroup(kept, resource);
+        value[0] = '\0';
+
+        if (keptValue)
+            Dc_memcpy(value, keptValue, Dc_strnlen(keptValue, MODEL_GROUP_TEXT_MAX - 1) + 1);
+        else if (item->isSet)
+            (void)ModelItem_Text(item, value, sizeof(value));
+
+        (void)ModelGroups_Allocate(&model->groups, device->ieee, defaultValue, device->model, value);
+        text = Js_StaticString(value, Dc_strnlen(value, MODEL_GROUP_TEXT_MAX));
+        (void)ModelItem_Set(item, &text);
+
+        if (!hasGroups)
+        {
+            hasGroups = 1;
+            count = ModelGroups_Parse(value, groups);
+            ModelBind_SetGroups(&device->bind, groups, count);
+        }
+    }
+}
+
+/* The resources of a device matched without doubt, one a sub-device, packed after the others'. */
+static void modelMakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+{
+    const DdfDevice *ddf;
+    const DdfSubDevice *sub;
+    ModelResource *resource;
+    uint32_t items = 0;
+    uint32_t i;
+    uint32_t j;
+
+    if (!device->ddf.hasChoice || device->resourceCount > 0)
+        return;
+
+    if (device->ddf.isTentative)
+    {
+        model->stats.resourcesTentative++;
+        return;
+    }
+
+    ddf = model->ddf->entries[device->ddf.chosen].device;
+
+    if (!ddf)
+        return;
+
+    for (i = 0; i < ddf->subDeviceCount; i++)
+        items += ddf->subDevices[i].itemCount;
+
+    if (model->resourceCount + ddf->subDeviceCount > MODEL_RESOURCE_MAX || model->itemCount + items > MODEL_ITEM_MAX)
+    {
+        model->stats.resourcesRefused++;
+        return;
+    }
+
+    device->ddfDevice = ddf;
+    device->firstResource = model->resourceCount;
+    device->resourceCount = ddf->subDeviceCount;
+
+    for (i = 0; i < ddf->subDeviceCount; i++)
+    {
+        sub = &ddf->subDevices[i];
+        resource = &model->resources[model->resourceCount];
+        model->resourceCount++;
+        resource->ddf = sub;
+        resource->endpoint = sub->endpoint;
+        resource->firstItem = model->itemCount;
+        resource->itemCount = sub->itemCount;
+
+        for (j = 0; j < sub->itemCount; j++)
+        {
+            ModelItem_Init(&model->items[model->itemCount], &sub->items[j]);
+            model->itemCount++;
+        }
+    }
+
+    ModelBind_Init(&device->bind, ddf, device->ieee, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
+    model->stats.bindingsNotMade += device->bind.dropped;
+    modelAllocateGroups(model, device, kept);
+    modelTell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
+}
+
+/* A device's resources and items out of the pools, the later ones moved down. */
+static void modelReleaseResources(Model *model, ModelDevice *device)
+{
+    uint32_t first = device->firstResource;
+    uint32_t count = device->resourceCount;
+    uint32_t firstItem;
+    uint32_t items = 0;
+    uint32_t i;
+
+    if (count == 0)
+        return;
+
+    firstItem = model->resources[first].firstItem;
+
+    for (i = 0; i < count; i++)
+        items += model->resources[first + i].itemCount;
+
+    for (i = first + count; i < model->resourceCount; i++)
+    {
+        model->resources[i - count] = model->resources[i];
+        model->resources[i - count].firstItem -= items;
+    }
+
+    for (i = firstItem + items; i < model->itemCount; i++)
+        model->items[i - items] = model->items[i];
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && model->devices[i].resourceCount > 0 && model->devices[i].firstResource > first)
+            model->devices[i].firstResource -= count;
+    }
+
+    model->resourceCount -= count;
+    model->itemCount -= items;
+    device->resourceCount = 0;
+    device->ddfDevice = 0;
+}
+
+/* The DDFs asked for the device's manufacturer and model, when it named both. */
+static void modelMatch(Model *model, ModelDevice *device)
+{
+    if (!model->ddf || device->manufacturer[0] == '\0' || device->model[0] == '\0')
+        return;
+
+    DdfIndex_Match(model->ddf, device->manufacturer, device->model, model->ddfStatusMask, &device->ddf);
+    device->isMatched = 1;
+}
+
+static void modelFinish(Model *model, ModelDevice *device, ModelEventType type, uint32_t nowMs)
+{
+    model->running--;
+
+    if (type == MODEL_EVENT_INTERVIEWED)
+    {
+        device->isKept = 0;
+        modelMatch(model, device);
+    }
+
+    modelTell(model, type, device, device->ieee);
+
+    if (type == MODEL_EVENT_INTERVIEWED && device->isMatched)
+        modelMakeResources(model, device, 0);
+
+    if (type == MODEL_EVENT_INTERVIEWED)
+        modelBindStart(model, device, nowMs);
+
+    modelStartWaiting(model, nowMs);
+}
+
+static void modelHandle(Model *model, ModelDevice *device, const InterviewEvent *event)
+{
+    InterviewAction action;
+
+    Interview_Handle(&device->interview, event, &action);
+
+    switch (action.type)
+    {
+    case INTERVIEW_ACT_SEND:
+        modelSend(model, device, &action, event->nowMs);
+        break;
+
+    case INTERVIEW_ACT_DONE:
+        modelFinish(model, device, MODEL_EVENT_INTERVIEWED, event->nowMs);
+        break;
+
+    case INTERVIEW_ACT_FAILED:
+        modelFinish(model, device, MODEL_EVENT_INTERVIEW_FAILED, event->nowMs);
+        break;
+
+    default:
+        break;
+    }
+}
+
+/* An interview for device, now or once fewer run at once; none for one answered in full. */
+static void modelStart(Model *model, ModelDevice *device, uint32_t nowMs)
+{
+    InterviewEvent event;
+
+    if (device->interview.state != INTERVIEW_IDLE && device->interview.state != INTERVIEW_FAILED)
+        return;
+
+    if (model->running >= MODEL_INTERVIEWS_AT_ONCE)
+    {
+        device->isWaiting = 1;
+        return;
+    }
+
+    device->isWaiting = 0;
+    device->endpointCount = 0;
+    device->simpleCount = 0;
+    device->basicEndpoint = 0;
+    model->running++;
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = INTERVIEW_EV_START;
+    event.nowMs = nowMs;
+    modelHandle(model, device, &event);
+}
+
+static void modelStartWaiting(Model *model, uint32_t nowMs)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX && model->running < MODEL_INTERVIEWS_AT_ONCE; i++)
+    {
+        if (model->devices[i].isUsed && model->devices[i].isWaiting)
+            modelStart(model, &model->devices[i], nowMs);
+    }
+}
+
+static int modelServesBasic(const ModelSimpleDesc *desc)
+{
+    uint32_t i;
+
+    for (i = 0; i < desc->inputCount; i++)
+    {
+        if (desc->inputClusters[i] == MODEL_CLUSTER_BASIC)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* A device profile answer to the current step; 0 when it is not that answer. */
+static int modelReadZdp(Model *model, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event)
+{
+    ModelZdpHeader header;
+    ModelSimpleDesc desc;
+    DcStatus status = DC_OK;
+    uint32_t index = device->interview.endpointIndex;
+
+    if (ModelZdp_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != (uint8_t)device->interview.step)
+        return 0;
+
+    if (header.status != MODEL_ZDP_SUCCESS)
+        return 1;
+
+    if (indication->clusterId == MODEL_ZDP_NODE_DESC_RSP)
+    {
+        status = ModelZdp_ParseNodeDesc(indication->asdu, indication->asduLength, device->nodeDesc);
+        device->hasNodeDesc = status == DC_OK;
+    }
+    else if (indication->clusterId == MODEL_ZDP_ACTIVE_EP_RSP)
+    {
+        status = ModelZdp_ParseActiveEp(indication->asdu, indication->asduLength, device->endpoints,
+                                        &device->endpointCount);
+        event->endpointCount = device->endpointCount;
+    }
+    else
+    {
+        status = ModelZdp_ParseSimpleDesc(indication->asdu, indication->asduLength, &desc);
+
+        if (status == DC_OK && (index >= device->endpointCount || desc.endpoint != device->endpoints[index]))
+            status = DC_ERR_INVALID;
+
+        if (status == DC_OK)
+        {
+            device->simple[index] = desc;
+            device->simpleCount = index + 1;
+            event->servesBasic = modelServesBasic(&desc);
+
+            if (event->servesBasic && device->basicEndpoint == 0)
+                device->basicEndpoint = desc.endpoint;
+        }
+    }
+
+    if (status != DC_OK)
+    {
+        model->stats.answersMalformed++;
+        return 1;
+    }
+
+    event->isSuccess = 1;
+    return 1;
+}
+
+static void modelKeepString(const ModelZclRecord *record, char *out)
+{
+    if (!ModelZcl_StringOf(record, out, MODEL_STRING_MAX))
+        out[0] = '\0';
+}
+
+/* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
+static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndication *indication,
+                          InterviewEvent *event)
+{
+    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
+    ModelZclHeader header;
+    uint32_t count = 0;
+    uint32_t i;
+
+    if (indication->srcEndpoint != device->basicEndpoint ||
+        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != (uint8_t)device->interview.step || header.command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE ||
+        (header.frameControl & (MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_MANUFACTURER)) != 0)
+        return 0;
+
+    if (ModelZcl_ParseReadResponse(indication->asdu + header.payloadOffset,
+                                   indication->asduLength - header.payloadOffset, records, MODEL_ZCL_RECORD_MAX,
+                                   &count) != DC_OK)
+    {
+        model->stats.answersMalformed++;
+        return 1;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        if (records[i].attributeId == MODEL_ATTR_MANUFACTURER)
+            modelKeepString(&records[i], device->manufacturer);
+        else if (records[i].attributeId == MODEL_ATTR_MODEL)
+            modelKeepString(&records[i], device->model);
+    }
+
+    /* an attribute it does not have is an answer too: the interview is over */
+    event->isSuccess = 1;
+    return 1;
+}
+
+void Model_Init(Model *model, const ModelSink *sink)
+{
+    Dc_memset(model, 0, sizeof(*model));
+    model->sink = *sink;
+    (void)Arena_Init(&model->scratch, model->scratchStorage, sizeof(model->scratchStorage));
+}
+
+void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask)
+{
+    model->ddf = ddf;
+    model->ddfStatusMask = statusMask;
+}
+
+void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
+{
+    uint32_t i;
+
+    if (info->state != NET_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
+        return;
+
+    model->coordinator = info->ieee;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && model->devices[i].bind.state == MODEL_BIND_OFF)
+            modelBindStart(model, &model->devices[i], nowMs);
+    }
+}
+
+void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
+{
+    ModelDevice *device = modelByIeee(model, joined->ieee);
+    ModelDevice *other = modelByAddress(model, joined->networkAddress);
+
+    /* an address another device held is now this one's */
+    if (other && other != device)
+        other->networkAddress = 0xffff;
+
+    if (!device)
+    {
+        device = modelAdd(model, joined->ieee);
+
+        if (!device)
+        {
+            model->stats.tableRefused++;
+            model->isNodeMissed = 1;
+            modelTell(model, MODEL_EVENT_TABLE_FULL, 0, joined->ieee);
+            return;
+        }
+
+        device->networkAddress = joined->networkAddress;
+        device->capability = joined->capability;
+        device->isHeard = 1;
+        modelTell(model, MODEL_EVENT_ADDED, device, device->ieee);
+        modelStart(model, device, nowMs);
+        return;
+    }
+
+    device->networkAddress = joined->networkAddress;
+    device->capability = joined->capability;
+    device->isHeard = 1;
+    modelTell(model, MODEL_EVENT_ANNOUNCED, device, device->ieee);
+    modelStart(model, device, nowMs);
+
+    /* as legacy's device starts over at an announcement: its bindings checked afresh, every report read back */
+    if (device->resourceCount > 0)
+        modelBindStart(model, device, nowMs);
+}
+
+void Model_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs)
+{
+    ModelDevice *device = modelByAddress(model, indication->srcAddress);
+    InterviewEvent event;
+    int isAnswer = 0;
+
+    if (!device)
+    {
+        model->stats.indicationsUnknown++;
+        return;
+    }
+
+    device->isHeard = 1;
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = INTERVIEW_EV_ANSWER;
+    event.nowMs = nowMs;
+    event.step = device->interview.step;
+
+    /* a device profile answer is a response cluster (0x8000 set); Basic's is no device profile frame */
+    if (modelIsRunning(device) && indication->clusterId == device->awaitedCluster)
+    {
+        if (indication->profileId == MODEL_PROFILE_ZDP && (device->awaitedCluster & MODEL_ZDP_RESPONSE) != 0)
+            isAnswer = modelReadZdp(model, device, indication, &event);
+        else if (indication->profileId != MODEL_PROFILE_ZDP && device->awaitedCluster == MODEL_CLUSTER_BASIC)
+            isAnswer = modelReadBasic(model, device, indication, &event);
+    }
+
+    if (!isAnswer && device->resourceCount == 0)
+    {
+        model->stats.answersUnmatched++;
+        return;
+    }
+
+    if (isAnswer)
+        modelHandle(model, device, &event);
+
+    if (!isAnswer && ModelBind_IsRunning(&device->bind))
+        (void)modelBindAnswer(model, device, indication, nowMs);
+
+    ModelParse_Indication(model, device, indication);
+
+    /* a device heard is awake: a round due while its receiver slept starts now */
+    modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
+}
+
+static void modelBindConfirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+{
+    ModelBindEvent event;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.nowMs = nowMs;
+    event.step = device->bind.step;
+
+    /* one of an older step is handed on as one, for the round to count */
+    if ((confirm->tag & 0xff) != (device->bind.step & 0xff))
+        event.step = device->bind.step + 1;
+
+    event.type = MODEL_BIND_EV_NOT_SENT;
+
+    if (confirm->status == NET_CONFIRM_SUCCESS)
+        event.type = MODEL_BIND_EV_CONFIRMED;
+    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+        event.type = MODEL_BIND_EV_BUSY;
+
+    modelBindHandle(model, device, &event);
+}
+
+void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs)
+{
+    uint32_t index = (uint32_t)((confirm->tag & ~MODEL_TAG_BIND) >> 8);
+    ModelDevice *device;
+    InterviewEvent event;
+
+    if (index == 0 || index > MODEL_DEVICE_MAX || !model->devices[index - 1].isUsed)
+    {
+        model->stats.confirmsUnmatched++;
+        return;
+    }
+
+    device = &model->devices[index - 1];
+
+    if ((confirm->tag & MODEL_TAG_BIND) != 0)
+    {
+        modelBindConfirm(model, device, confirm, nowMs);
+        return;
+    }
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.nowMs = nowMs;
+    event.step = device->interview.step;
+
+    /* a confirm of an older step is handed on as one, for the interview to count */
+    if ((confirm->tag & 0xff) != (device->interview.step & 0xff))
+        event.step = device->interview.step + 1;
+
+    event.type = INTERVIEW_EV_NOT_SENT;
+
+    if (confirm->status == NET_CONFIRM_SUCCESS)
+        event.type = INTERVIEW_EV_CONFIRMED;
+    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+        event.type = INTERVIEW_EV_BUSY;
+
+    modelHandle(model, device, &event);
+}
+
+void Model_OnLeft(Model *model, const NetLeft *left, uint32_t nowMs)
+{
+    ModelDevice *device = modelByIeee(model, left->ieee);
+
+    /* one that comes back keeps what is known of it; a parent's report is informative only */
+    if (!device || left->rejoin || left->reported)
+        return;
+
+    if (modelIsRunning(device))
+        model->running--;
+
+    /* still known for the rest of the run, as legacy's core keeps the node: a binding to a
+       light that was reset is not removed before it rejoins */
+    modelLearn(model, device->ieee);
+    modelReleaseResources(model, device);
+    Dc_memset(device, 0, sizeof(*device));
+    modelStartWaiting(model, nowMs);
+}
+
+void Model_OnAddress(Model *model, const NetAddressChange *address)
+{
+    ModelDevice *device = modelByIeee(model, address->ieee);
+
+    /* a node the network learnt is known, whether or not the table holds it */
+    if (!device && address->reason != NET_ADDRESS_CONFLICT)
+        modelLearn(model, address->ieee);
+
+    if (!device || address->reason == NET_ADDRESS_CONFLICT || device->networkAddress == address->networkAddress)
+        return;
+
+    device->networkAddress = address->networkAddress;
+    modelTell(model, MODEL_EVENT_ADDRESS, device, device->ieee);
+}
+
+/* A kept device's descriptors and names, as its interview would have left them. */
+static void modelTakeKept(ModelDevice *device, const ModelKeptDevice *kept)
+{
+    uint32_t i;
+
+    device->networkAddress = kept->networkAddress;
+    device->isKept = 1;
+    device->hasNodeDesc = kept->hasNodeDesc;
+    Dc_memcpy(device->nodeDesc, kept->nodeDesc, MODEL_NODE_DESC_LEN);
+
+    /* the node descriptor's MAC capability flags (Figure 2-34), as the announcement carries them */
+    if (kept->hasNodeDesc)
+        device->capability = kept->nodeDesc[2];
+
+    device->simpleCount = kept->simpleCount;
+    device->endpointCount = kept->simpleCount;
+
+    for (i = 0; i < kept->simpleCount; i++)
+    {
+        device->simple[i] = kept->simple[i];
+        device->endpoints[i] = kept->simple[i].endpoint;
+
+        if (device->basicEndpoint == 0 && modelServesBasic(&kept->simple[i]))
+            device->basicEndpoint = kept->simple[i].endpoint;
+    }
+
+    Dc_memcpy(device->manufacturer, kept->manufacturer, MODEL_STRING_MAX);
+    Dc_memcpy(device->model, kept->model, MODEL_STRING_MAX);
+    device->manufacturer[MODEL_STRING_MAX - 1] = '\0';
+    device->model[MODEL_STRING_MAX - 1] = '\0';
+}
+
+void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
+{
+    ModelDevice *device;
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+    {
+        if (modelByIeee(model, kept[i].ieee))
+        {
+            model->stats.devicesKeptHeard++;
+            continue;
+        }
+
+        device = modelAdd(model, kept[i].ieee);
+
+        if (!device)
+        {
+            model->stats.tableRefused++;
+            model->isNodeMissed = 1;
+            modelTell(model, MODEL_EVENT_TABLE_FULL, 0, kept[i].ieee);
+            continue;
+        }
+
+        modelTakeKept(device, &kept[i]);
+        model->stats.devicesRestored++;
+
+        /* without them it is interviewed when it next announces, as a device first seen */
+        if (!device->hasNodeDesc || device->simpleCount == 0 || device->manufacturer[0] == '\0' ||
+            device->model[0] == '\0')
+        {
+            model->stats.devicesRestoredPart++;
+            modelTell(model, MODEL_EVENT_RESTORED, device, device->ieee);
+            continue;
+        }
+
+        Interview_Restore(&device->interview);
+        modelMatch(model, device);
+        modelTell(model, MODEL_EVENT_RESTORED, device, device->ieee);
+
+        if (device->isMatched)
+            modelMakeResources(model, device, &kept[i]);
+
+        modelBindStart(model, device, nowMs);
+    }
+}
+
+void Model_RestoreNodes(Model *model, const uint64_t *ieees, uint32_t count)
+{
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+    {
+        if (!modelByIeee(model, ieees[i]))
+            modelLearn(model, ieees[i]);
+    }
+}
+
+void Model_KnowAllNodes(Model *model)
+{
+    model->isNodesListed = 1;
+}
+
+void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
+{
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+        (void)ModelGroups_Add(&model->groups, &groups[i]);
+}
+
+int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out)
+{
+    const ModelResource *resource;
+    const ModelItem *item;
+    uint32_t i;
+    uint32_t j;
+
+    if (!device->isUsed || device->interview.state != INTERVIEW_DONE || !device->hasNodeDesc)
+        return 0;
+
+    Dc_memset(out, 0, sizeof(*out));
+    out->ieee = device->ieee;
+    out->networkAddress = device->networkAddress;
+    out->hasNodeDesc = 1;
+    Dc_memcpy(out->nodeDesc, device->nodeDesc, MODEL_NODE_DESC_LEN);
+    out->simpleCount = device->simpleCount;
+
+    for (i = 0; i < device->simpleCount; i++)
+        out->simple[i] = device->simple[i];
+
+    Dc_memcpy(out->manufacturer, device->manufacturer, MODEL_STRING_MAX);
+    Dc_memcpy(out->model, device->model, MODEL_STRING_MAX);
+
+    for (i = 0; i < device->resourceCount && i < MODEL_KEEP_SUB_MAX; i++)
+    {
+        resource = &model->resources[device->firstResource + i];
+        out->subs[i].endpoint = resource->endpoint;
+        out->subs[i].hasCluster = resource->ddf->hasCluster;
+        out->subs[i].cluster = resource->ddf->cluster;
+        out->subCount++;
+
+        for (j = 0; j < resource->itemCount; j++)
+        {
+            item = &model->items[resource->firstItem + j];
+
+            if (Dc_streq(item->ddf->name, "config/group") && item->isSet)
+                (void)ModelItem_Text(item, out->subs[i].configGroup, sizeof(out->subs[i].configGroup));
+        }
+    }
+
+    out->groupCount = ModelGroups_OfDevice(&model->groups, device->ieee, out->groups, MODEL_KEEP_GROUPS_MAX);
+    return 1;
+}
+
+void Model_Turn(Model *model, uint32_t nowMs)
+{
+    InterviewEvent event;
+    ModelDevice *device;
+    uint32_t atMs;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &model->devices[i];
+
+        if (device->isUsed && ModelBind_Deadline(&device->bind, &atMs) && modelIsDue(atMs, nowMs))
+            modelBindTell(model, device, MODEL_BIND_EV_DEADLINE, nowMs);
+
+        if (!device->isUsed || !Interview_Deadline(&device->interview, &atMs) || !modelIsDue(atMs, nowMs))
+            continue;
+
+        Dc_memset(&event, 0, sizeof(event));
+        event.type = INTERVIEW_EV_DEADLINE;
+        event.nowMs = nowMs;
+        event.step = device->interview.step;
+        modelHandle(model, device, &event);
+    }
+}
+
+int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
+{
+    uint32_t earliest = 0;
+    uint32_t deadline;
+    int hasOne = 0;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && ModelBind_Deadline(&model->devices[i].bind, &deadline))
+        {
+            if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
+                earliest = deadline;
+
+            hasOne = 1;
+        }
+
+        if (!model->devices[i].isUsed || !Interview_Deadline(&model->devices[i].interview, &deadline))
+            continue;
+
+        if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
+            earliest = deadline;
+
+        hasOne = 1;
+    }
+
+    if (hasOne)
+        *atMs = earliest;
+
+    return hasOne;
+}
+
+const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed && model->devices[i].ieee == ieee)
+            return &model->devices[i];
+    }
+
+    return 0;
+}
+
+const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name)
+{
+    const ModelResource *r;
+    uint32_t i;
+
+    if (resource >= device->resourceCount)
+        return 0;
+
+    r = &model->resources[device->firstResource + resource];
+
+    for (i = 0; i < r->itemCount; i++)
+    {
+        if (Dc_streq(model->items[r->firstItem + i].ddf->name, name))
+            return &model->items[r->firstItem + i];
+    }
+
+    return 0;
+}

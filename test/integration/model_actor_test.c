@@ -1,0 +1,343 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The model actor on the core queue, as a supervisor component, with the suite in
+   network 0's place: a scripted actor under RT_ACTOR_NET0 that confirms the model's
+   requests and answers them as the LEDVANCE plug does, and refuses every request to a
+   second device. The network's state comes first, naming the coordinator; then two
+   devices announce; one is interviewed to the end through the actor's messages, the
+   other fails once its attempts are spent. The store keeps the first in legacy's tables
+   (model_keep.h): its row and descriptors, and no names, as the suite gives the model no
+   DDF and so it has no sub-device to hold them. In a second run on the same file the
+   actor loads it before the network starts, and, as legacy does without the names, its
+   announcement has it interviewed again. */
+
+#include <stdio.h>
+#include <string.h>
+#include "u_threads.h"
+#include "harness.h"
+#include "dc_log.h"
+#include "lifecycle.h"
+#include "rt.h"
+#include "rt_ids.h"
+#include "timer.h"
+#include "supervisor.h"
+#include "model_actor.h"
+#include "model_keep.h"
+#include "net_msg.h"
+#include "store.h"
+
+#define TEST_NET_QUEUE RT_QUEUE_TEST_FIRST
+#define TEST_PLUG_IEEE 0x10BDA3FFFEAFDF4Cu
+#define TEST_PLUG_ADDRESS 0x6409
+#define TEST_QUIET_IEEE 0x00212EFFFF0D0E0Fu
+#define TEST_QUIET_ADDRESS 0x1234
+#define TEST_COORDINATOR_IEEE 0x00212EFFFF0E212Eu
+
+typedef struct Test
+{
+    struct am_actor net;
+    U_Semaphore started;
+    U_Semaphore answered;
+    U_Semaphore done;
+    uint32_t plugRequests;
+    uint32_t quietRequests;
+    int isPlugDone;
+    int isQuietDone;
+    int hasPosted;
+    int hasFailed;
+} Test;
+
+static Test s_test;
+
+/* the scripted network last, as the real one starts after the model has loaded what it keeps */
+static const SupervisorComponent s_components[3] = {
+    { "store", RT_ACTOR_STORE, 2000, 2000 },
+    { "model", RT_ACTOR_MODEL, 1000, 1000 },
+    { "net0", RT_ACTOR_NET0, 1000, 1000 }
+};
+
+static const uint8_t s_nodeDesc[] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00, 0x2a, 0x94, 0x01, 0x00 };
+static const uint8_t s_simple[] = {
+    0x01, 0x04, 0x01, 0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x03, 0x00, 0x04, 0x00, 0x05, 0x00, 0x06, 0x00,
+    0x05, 0x0b, 0x04, 0x0b, 0x02, 0x07, 0x10, 0xfc, 0x07, 0xfc, 0x04, 0x19, 0x00, 0x00, 0x04, 0x01, 0x04,
+    0x06, 0x04
+};
+static const uint8_t s_basic[] = {
+    0x04, 0x00, 0x00, 0x42, 0x08, 'L', 'E', 'D', 'V', 'A', 'N', 'C', 'E',
+    0x05, 0x00, 0x00, 0x42, 0x0c, 'P', 'L', 'U', 'G', ' ', 'E', 'U', ' ', 'E', 'M', ' ', 'T'
+};
+
+static void testSendToModel(struct am_message *msg)
+{
+    if (msg)
+        Rt_Send(msg);
+}
+
+static void testConfirm(const NetDataRequest *request, NetConfirmStatus status)
+{
+    NetDataConfirm confirm;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_DATA_CONFIRM);
+
+    memset(&confirm, 0, sizeof(confirm));
+    confirm.tag = request->tag;
+    confirm.status = (uint8_t)status;
+    confirm.dstAddrMode = request->dstAddrMode;
+    confirm.dstAddress = request->dstAddress;
+
+    if (msg)
+        NetMsg_PutDataConfirm(msg, &confirm);
+
+    testSendToModel(msg);
+}
+
+/* What the plug answers to request, as an indication from it. */
+static void testAnswer(const NetDataRequest *request)
+{
+    NetDataIndication answer;
+    struct am_message *msg;
+    uint8_t *out = answer.asdu;
+
+    memset(&answer, 0, sizeof(answer));
+    answer.srcAddrMode = NET_ADDR_MODE_NWK;
+    answer.srcAddress = TEST_PLUG_ADDRESS;
+    answer.dstAddrMode = NET_ADDR_MODE_NWK;
+    answer.clusterId = (uint16_t)(request->clusterId | 0x8000);
+    out[0] = request->asdu[0];
+    out[1] = 0x00;
+    out[2] = (uint8_t)TEST_PLUG_ADDRESS;
+    out[3] = (uint8_t)(TEST_PLUG_ADDRESS >> 8);
+
+    if (request->clusterId == 0x0002)
+    {
+        memcpy(out + 4, s_nodeDesc, sizeof(s_nodeDesc));
+        answer.asduLength = (uint16_t)(4 + sizeof(s_nodeDesc));
+    }
+    else if (request->clusterId == 0x0005)
+    {
+        out[4] = 1;
+        out[5] = 0x01;
+        answer.asduLength = 6;
+    }
+    else if (request->clusterId == 0x0004)
+    {
+        out[4] = sizeof(s_simple);
+        memcpy(out + 5, s_simple, sizeof(s_simple));
+        answer.asduLength = (uint16_t)(5 + sizeof(s_simple));
+    }
+    else
+    {
+        answer.profileId = 0x0104;
+        answer.clusterId = 0x0000;
+        answer.srcEndpoint = request->dstEndpoint;
+        answer.dstEndpoint = request->srcEndpoint;
+        out[0] = 0x18;
+        out[1] = request->asdu[1];
+        out[2] = 0x01;
+        memcpy(out + 3, s_basic, sizeof(s_basic));
+        answer.asduLength = (uint16_t)(3 + sizeof(s_basic));
+        s_test.isPlugDone = 1;
+    }
+
+    msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_DATA_INDICATION);
+
+    if (msg)
+        NetMsg_PutDataIndication(msg, &answer);
+
+    testSendToModel(msg);
+}
+
+static int testOnMessage(struct am_message *msg)
+{
+    NetDataRequest request;
+    uint16_t tag;
+
+    if (msg->src == RT_ACTOR_SUPERVISOR && Lifecycle_ReadCommand(msg, &tag) == DC_OK)
+    {
+        if (msg->id == LIFECYCLE_M_START)
+        {
+            Lifecycle_Report(RT_ACTOR_NET0, tag, LIFECYCLE_STARTED);
+            U_thread_semaphore_post(&s_test.started);
+            return AM_CB_STATUS_OK;
+        }
+
+        Lifecycle_Report(RT_ACTOR_NET0, tag, LIFECYCLE_STOPPED);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->src != RT_ACTOR_MODEL || msg->id != NET_M_DATA_REQUEST)
+        return AM_CB_STATUS_UNSUPPORTED;
+
+    if (NetMsg_GetDataRequest(msg, &request) != DC_OK)
+        return AM_CB_STATUS_INVALID;
+
+    if (request.dstAddress == TEST_QUIET_ADDRESS)
+    {
+        s_test.quietRequests++;
+        testConfirm(&request, NET_CONFIRM_FAILED);
+
+        if (s_test.quietRequests == 3)
+            s_test.isQuietDone = 1;
+    }
+    else
+    {
+        s_test.plugRequests++;
+        testConfirm(&request, NET_CONFIRM_SUCCESS);
+        testAnswer(&request);
+    }
+
+    if (s_test.isPlugDone && s_test.isQuietDone && !s_test.hasPosted)
+    {
+        s_test.hasPosted = 1;
+        U_thread_semaphore_post(&s_test.answered);
+    }
+
+    return AM_CB_STATUS_OK;
+}
+
+static void testOnDone(int hasFailed)
+{
+    s_test.hasFailed = hasFailed;
+    U_thread_semaphore_post(&s_test.done);
+}
+
+static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
+{
+    NetJoined joined;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_JOINED);
+
+    joined.ieee = ieee;
+    joined.networkAddress = networkAddress;
+    joined.capability = 0x8e;
+
+    if (msg)
+        NetMsg_PutJoined(msg, &joined);
+
+    testSendToModel(msg);
+}
+
+/* The network up, as the net actor tells its client: the model learns the coordinator from it. */
+static void testState(void)
+{
+    NetInfo info;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_STATE);
+
+    memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = TEST_COORDINATOR_IEEE;
+    info.channel = 15;
+
+    if (msg)
+        NetMsg_PutState(msg, &info);
+
+    testSendToModel(msg);
+}
+
+static int testStart(const char *path)
+{
+    struct am_message_queue *core;
+    struct am_message_queue *net;
+
+    if (Rt_Init() != DC_OK)
+        return 0;
+
+    core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
+    net = Rt_CreateQueue(TEST_NET_QUEUE, 32);
+
+    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || ModelActor_Init(0, 0) != DC_OK)
+        return 0;
+
+    AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);
+
+    if (Rt_RegisterActor(&s_test.net, TEST_NET_QUEUE) != DC_OK ||
+        Supervisor_Init(s_components, 3, testOnDone) != DC_OK)
+        return 0;
+
+    if (Rt_StartQueueThread("core", core) != DC_OK || Rt_StartQueueThread("net", net) != DC_OK)
+        return 0;
+
+    return Supervisor_RequestStart() == DC_OK;
+}
+
+/* What the file keeps after the run: the plug, interviewed, without names; the quiet device never was. */
+static void testKept(const char *path)
+{
+    static ModelKept kept;
+    SqlDb *db = 0;
+
+    CHECK(Sql_Open(path, &db) == DC_OK && ModelKeep_Read(db, &kept) == DC_OK, "the file is read after the run");
+    CHECK(kept.count == 1 && kept.devices[0].ieee == TEST_PLUG_IEEE &&
+          kept.devices[0].networkAddress == TEST_PLUG_ADDRESS && kept.devices[0].hasNodeDesc &&
+          kept.devices[0].simpleCount == 1 && kept.devices[0].simple[0].deviceId == 0x010a &&
+          kept.devices[0].model[0] == '\0',
+          "it keeps the plug's descriptors as its interview found them, no names without a sub-device; the device "
+          "that never answered is not kept");
+
+    if (db)
+        Sql_Close(db);
+}
+
+int main(int argc, char **argv)
+{
+    const ModelDevice *plug;
+    const ModelDevice *quiet;
+    const Model *model;
+    RtStats stats;
+    int isSecond;
+
+    if (argc != 3)
+        return 2;
+
+    isSecond = strcmp(argv[1], "second") == 0;
+
+    if (!isSecond)
+        remove(argv[2]);
+
+    U_thread_semaphore_init(&s_test.started, 0);
+    U_thread_semaphore_init(&s_test.answered, 0);
+    U_thread_semaphore_init(&s_test.done, 0);
+    DcLog_Init(DC_LOG_LEVEL_INFO);
+    DcLog_StartWriter();
+
+    CHECK(testStart(argv[2]), "the runtime, the store, the model and the scripted network start");
+    U_thread_semaphore_wait(&s_test.started);
+    testState();
+    testAnnounce(TEST_PLUG_IEEE, TEST_PLUG_ADDRESS);
+    testAnnounce(TEST_QUIET_IEEE, TEST_QUIET_ADDRESS);
+    U_thread_semaphore_wait(&s_test.answered);
+    Supervisor_RequestStop();
+    U_thread_semaphore_wait(&s_test.done);
+    Rt_GetStats(&stats);
+    Rt_Shutdown();
+    DcLog_Shutdown();
+
+    model = ModelActor_Model();
+    plug = Model_DeviceOf(model, TEST_PLUG_IEEE);
+    quiet = Model_DeviceOf(model, TEST_QUIET_IEEE);
+    CHECK(!s_test.hasFailed, "the model starts and stops as a component");
+    CHECK(plug && plug->interview.state == INTERVIEW_DONE, "the plug is interviewed through the actor's messages");
+    CHECK(plug && strcmp(plug->manufacturer, "LEDVANCE") == 0 && strcmp(plug->model, "PLUG EU EM T") == 0 &&
+          plug->basicEndpoint == 0x01, "and the model knows what it is");
+
+    CHECK(s_test.plugRequests == 4, "with four questions: one endpoint, so one simple descriptor");
+
+    if (isSecond)
+        CHECK(model->stats.devicesRestored == 1 && model->stats.devicesRestoredPart == 1 && plug && !plug->isKept,
+              "in the second run it was known before it announced, without the names a match needs, so interviewed");
+
+    CHECK(quiet && quiet->interview.state == INTERVIEW_FAILED && s_test.quietRequests == INTERVIEW_ATTEMPTS,
+          "a device whose every request fails is given up after its attempts");
+    CHECK(model->running == 0, "no interview is left running");
+    CHECK(model->coordinator == TEST_COORDINATOR_IEEE,
+          "the network's state message gives the model the coordinator's address, which every binding names");
+    CHECK(stats.sendsFailed == 0 && stats.messagesRefused == 0, "and no message was lost on the way");
+    testKept(argv[2]);
+    return Harness_Finish("integration.model_actor");
+}

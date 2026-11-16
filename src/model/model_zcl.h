@@ -1,0 +1,126 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef MODEL_ZCL_H
+#define MODEL_ZCL_H
+
+/* The Cluster Library R8's frame (Figure 2-2), the Read Attributes command an
+   interview sends (2.5.1) and the response it reads (2.5.2), with Table 2-18's data
+   types to find where a value ends; and the reporting a binding asks for: Configure
+   Reporting (2.5.7) and Read Reporting Configuration (2.5.9), with their responses.
+   Pure codecs; a response is outside input. */
+
+#include <stdint.h>
+#include "dc_status.h"
+
+#define MODEL_ZCL_FC_CLUSTER 0x01
+#define MODEL_ZCL_FC_MANUFACTURER 0x04
+#define MODEL_ZCL_FC_SERVER_TO_CLIENT 0x08
+#define MODEL_ZCL_FC_NO_DEFAULT_RESPONSE 0x10
+#define MODEL_ZCL_READ_ATTRIBUTES 0x00
+#define MODEL_ZCL_READ_ATTRIBUTES_RESPONSE 0x01
+#define MODEL_ZCL_CONFIGURE_REPORTING 0x06
+#define MODEL_ZCL_CONFIGURE_REPORTING_RESPONSE 0x07
+#define MODEL_ZCL_READ_REPORTING_CONFIG 0x08
+#define MODEL_ZCL_READ_REPORTING_CONFIG_RESPONSE 0x09
+#define MODEL_ZCL_REPORT_ATTRIBUTES 0x0a
+#define MODEL_ZCL_DEFAULT_RESPONSE 0x0b
+#define MODEL_ZCL_SUCCESS 0x00
+#define MODEL_ZCL_TYPE_STRING 0x42
+
+#define MODEL_ZCL_VALUE_MAX 64          /* the longest value kept; Basic's strings are at most 32 */
+#define MODEL_ZCL_RECORD_MAX 8
+#define MODEL_ZCL_REPORTING_MAX 6       /* records in one reporting frame, legacy's MaxRecords */
+
+typedef struct ModelZclHeader
+{
+    uint8_t frameControl;
+    uint16_t manufacturerCode;      /* when the frame control says so */
+    uint8_t sequence;
+    uint8_t command;
+    uint32_t payloadOffset;
+} ModelZclHeader;
+
+/* One record of a Read Attributes Response; type and value only when status is SUCCESS. */
+typedef struct ModelZclRecord
+{
+    uint16_t attributeId;
+    uint8_t status;
+    uint8_t type;
+    uint8_t length;                 /* the value's octets, a string's length octet included */
+    uint8_t value[MODEL_ZCL_VALUE_MAX];
+} ModelZclRecord;
+
+/* One attribute of a Report Attributes (2.5.11) or Read Attributes Response, in its frame. */
+typedef struct ModelZclAttribute
+{
+    uint16_t attributeId;
+    uint8_t status;                 /* SUCCESS in a report, which has none */
+    uint8_t type;                   /* type and value only when status is SUCCESS */
+    const uint8_t *value;
+    uint32_t length;
+} ModelZclAttribute;
+
+/* One attribute's reporting, as Configure Reporting asks for it and Read Reporting
+   Configuration's response tells it; the server's direction (0) only. */
+typedef struct ModelZclReporting
+{
+    uint16_t attributeId;
+    uint8_t status;                 /* a response's; the rest only when it is SUCCESS */
+    uint8_t direction;
+    uint8_t type;
+    uint16_t minInterval;
+    uint16_t maxInterval;
+    uint64_t change;                /* for a type that has one (ModelZcl_ChangeLength) */
+} ModelZclReporting;
+
+DcStatus ModelZcl_ParseHeader(const uint8_t *asdu, uint32_t length, ModelZclHeader *header);
+
+/* The record at *offset of a report's payload or, isReadResponse, a response's, and
+   *offset past it: DC_ERR_NOT_FOUND at the end; DC_ERR_INVALID for one cut short or of a
+   type whose length is not known, which ends the frame. */
+DcStatus ModelZcl_NextAttribute(const uint8_t *payload, uint32_t length, int isReadResponse, uint32_t *offset,
+                                ModelZclAttribute *out);
+
+/* A whole Read Attributes frame, client to server; its length, 0 when cap is too small. */
+uint32_t ModelZcl_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t count, uint8_t *out, uint32_t cap);
+
+/* The octets of a type's reportable change: legacy deCONZ's analog types (zcl.cpp), the
+   integers, the floats, time of day, date and UTC time; 0 for any other, which has none. */
+uint32_t ModelZcl_ChangeLength(uint8_t type);
+
+/* Whole frames, client to server, with no default response asked for and the
+   manufacturer's code when mf is not 0, as legacy sends them: a record each, at most
+   MODEL_ZCL_REPORTING_MAX; their length, 0 when cap is too small. */
+uint32_t ModelZcl_ReadReportingConfig(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count,
+                                      uint8_t *out, uint32_t cap);
+uint32_t ModelZcl_ConfigureReporting(uint8_t sequence, uint16_t mf, const ModelZclReporting *records,
+                                     uint32_t count, uint8_t *out, uint32_t cap);
+
+/* The records of a Read Reporting Configuration Response's payload, as legacy's
+   ZCL_ParseReadReportConfigurationRsp reads them: up to max, the first cut short ending
+   the list; how many. */
+uint32_t ModelZcl_ParseReportingConfig(const uint8_t *payload, uint32_t length, ModelZclReporting *out,
+                                       uint32_t max);
+
+/* The records of a Read Attributes Response payload. DC_ERR_INVALID when a record is
+   cut short or its type's length is not known; DC_ERR_NO_SPACE for more than max
+   records or a value longer than MODEL_ZCL_VALUE_MAX. Nothing is kept unless DC_OK. */
+DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, ModelZclRecord *out, uint32_t max,
+                                    uint32_t *count);
+
+/* The octets of a value of type at value, of which avail are there; 0 when the type's
+   length is not known or the value does not fit avail. */
+uint32_t ModelZcl_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail);
+
+/* A string record's text into out, cut to cap - 1 and terminated; 0 when it is no string. */
+int ModelZcl_StringOf(const ModelZclRecord *record, char *out, uint32_t cap);
+
+#endif /* MODEL_ZCL_H */

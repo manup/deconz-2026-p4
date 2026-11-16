@@ -1,0 +1,490 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include <stdint.h>
+#include "dc_mem.h"
+#include "js_run.h"
+#include "model_parse.h"
+#include "model_zcl.h"
+
+#define MODEL_PROFILE_ZDP 0x0000
+#define MODEL_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
+
+/* One run's host: the frame, the item it runs for and the attribute, when there is one. */
+typedef struct ModelRun
+{
+    Model *model;
+    ModelDevice *device;
+    ModelResource *resource;
+    ModelItem *item;
+    const NetDataIndication *indication;
+    const ModelZclHeader *header;
+    const uint8_t *payload;
+    uint32_t payloadLength;
+    const ModelZclAttribute *attribute;
+    uint32_t attributeIndex;
+} ModelRun;
+
+static uint64_t modelLe(const uint8_t *value, uint32_t length)
+{
+    uint64_t n = 0;
+    uint32_t i;
+
+    for (i = length; i > 0; i--)
+        n = (n << 8) | value[i - 1];
+
+    return n;
+}
+
+static int64_t modelSigned(const uint8_t *value, uint32_t length)
+{
+    uint64_t n = modelLe(value, length);
+    uint64_t sign = (uint64_t)1 << (8 * length - 1);
+
+    if (length < 8 && (n & sign) != 0)
+        n |= ~((sign << 1) - 1);
+
+    return (int64_t)n;
+}
+
+static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
+{
+    char digits[24];
+    char text[24];
+    uint64_t magnitude = (uint64_t)n;
+    uint32_t count = 0;
+    uint32_t length = 0;
+
+    if (n < 0)
+    {
+        magnitude = 0 - (uint64_t)n;
+        text[length] = '-';
+        length++;
+    }
+
+    do
+    {
+        digits[count] = (char)('0' + magnitude % 10);
+        count++;
+        magnitude /= 10;
+    } while (magnitude > 0);
+
+    while (count > 0)
+    {
+        count--;
+        text[length] = digits[count];
+        length++;
+    }
+
+    return Js_NewString(arena, text, length, out);
+}
+
+DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)
+{
+    uint32_t bits;
+    float single;
+
+    *out = Js_Undefined();
+
+    if (type == 0x10 && length == 1)
+    {
+        *out = Js_Bool(value[0] > 0);
+        return DC_OK;
+    }
+
+    /* data, bitmaps and unsigned integers of every width, the enums and the IEEE address: a number */
+    if ((type >= 0x08 && type <= 0x0f) || (type >= 0x18 && type <= 0x27) || type == 0x30 || type == 0x31 ||
+        type == 0xf0)
+    {
+        *out = Js_Number((double)modelLe(value, length));
+        return DC_OK;
+    }
+
+    /* the signed of 8, 16, 24, 32 and 48 bits a number; 56 and 64 a decimal string; 40 is not listed */
+    if (type == 0x28 || type == 0x29 || type == 0x2a || type == 0x2b || type == 0x2d)
+    {
+        *out = Js_Number((double)modelSigned(value, length));
+        return DC_OK;
+    }
+
+    if (type == 0x2e || type == 0x2f)
+        return modelDecimal(arena, modelSigned(value, length), out);
+
+    if (type == 0x39 && length == 4)
+    {
+        bits = (uint32_t)modelLe(value, 4);
+        Dc_memcpy(&single, &bits, sizeof(single));
+        *out = Js_Number((double)single);
+        return DC_OK;
+    }
+
+    if (type == MODEL_ZCL_TYPE_STRING && length >= 1)
+        return Js_NewString(arena, (const char *)value + 1, length - 1, out);
+
+    return DC_OK;
+}
+
+/* legacy's guard, param["eval"].toString().contains("Attr"); a script's text is its eval there too */
+static int modelHasText(const char *text, const char *word)
+{
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; text && text[i]; i++)
+    {
+        j = 0;
+
+        while (word[j] && text[i + j] == word[j])
+            j++;
+
+        if (!word[j])
+            return 1;
+    }
+
+    return 0;
+}
+
+/* The item R.item(name) is: the sub-device's of that name, or else the item itself (DJS_GetItemIndexHelper). */
+static ModelItem *modelRunItem(const ModelRun *run, const char *name)
+{
+    ModelItem *item;
+    uint32_t i;
+
+    if (!name)
+        return run->item;
+
+    for (i = 0; i < run->resource->itemCount; i++)
+    {
+        item = &run->model->items[run->resource->firstItem + i];
+
+        if (Dc_streq(item->ddf->name, name))
+            return item;
+    }
+
+    return run->item;
+}
+
+static DcStatus modelItemGet(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+
+    return ModelItem_Get(modelRunItem(run, name), arena, out);
+}
+
+static DcStatus modelItemSet(void *context, const char *name, const JsValue *value)
+{
+    ModelRun *run = (ModelRun *)context;
+    ModelItem *item = modelRunItem(run, name);
+    ModelItemResult result = ModelItem_Set(item, value);
+    ModelEvent event;
+
+    if (result == MODEL_ITEM_REFUSED)
+        return DC_ERR_INVALID;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_EVENT_ITEM_SET;
+    event.device = run->device;
+    event.ieee = run->device->ieee;
+    event.resource = run->resource;
+    event.item = item;
+
+    if (result == MODEL_ITEM_CHANGED)
+        event.type = MODEL_EVENT_ITEM_CHANGED;
+
+    if (run->model->sink.event)
+        run->model->sink.event(run->model->sink.context, &event);
+
+    return DC_OK;
+}
+
+static DcStatus modelAttrGet(void *context, Arena *arena, const char *member, JsValue *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+    const ModelZclAttribute *attribute = run->attribute;
+
+    if (Dc_streq(member, "val"))
+        return ModelParse_AttrValue(attribute->type, attribute->value, attribute->length, arena, out);
+
+    if (Dc_streq(member, "id"))
+        *out = Js_Number(attribute->attributeId);
+    else if (Dc_streq(member, "index"))
+        *out = Js_Number(run->attributeIndex);
+    else if (Dc_streq(member, "dataType"))
+        *out = Js_Number(attribute->type);
+    else
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+static DcStatus modelFrameAt(void *context, uint32_t index, uint8_t *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+
+    if (index >= run->payloadLength)
+        return DC_ERR_INVALID;
+
+    *out = run->payload[index];
+    return DC_OK;
+}
+
+static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+
+    if (Dc_streq(member, "cmd"))
+        *out = Js_Number(run->header->command);
+    else if (Dc_streq(member, "payloadSize"))
+        *out = Js_Number(run->payloadLength);
+    else if (Dc_streq(member, "isClCmd"))
+        *out = Js_Bool((run->header->frameControl & MODEL_ZCL_FRAME_TYPE_MASK) == MODEL_ZCL_FC_CLUSTER);
+    else
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+/* legacy's R.hasCluster(ep, cluster), the server side, which is all a DDF asks of it */
+static int modelHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
+{
+    const ModelRun *run = (const ModelRun *)context;
+    const ModelSimpleDesc *simple;
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < run->device->simpleCount; i++)
+    {
+        simple = &run->device->simple[i];
+
+        for (j = 0; simple->endpoint == endpoint && j < simple->inputCount; j++)
+        {
+            if (simple->inputClusters[j] == cluster)
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
+static void modelRunScript(ModelRun *run, const DdfFunction *fn)
+{
+    Model *model = run->model;
+    ArenaMark mark = Arena_Mark(&model->scratch);
+    JsHost host;
+    JsValue result;
+    JsError error;
+    DcStatus status;
+    uint32_t i;
+
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = run;
+    host.hasItem = 1;
+    host.hasAttr = run->attribute != 0;
+    host.hasFrame = 1;
+    host.srcEp = run->indication->srcEndpoint;
+    host.clusterId = run->indication->clusterId;
+
+    for (i = 0; i < run->device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
+        host.endpoints[i] = run->device->endpoints[i];
+
+    host.endpointCount = i;
+    host.itemGet = modelItemGet;
+    host.itemSet = modelItemSet;
+    host.attrGet = modelAttrGet;
+    host.frameAt = modelFrameAt;
+    host.frameGet = modelFrameGet;
+    host.hasCluster = modelHasCluster;
+
+    model->stats.scriptRuns++;
+    status = Js_Run(fn->program, &host, &model->scratch, &result, &error);
+
+    if (status == DC_ERR_NO_SPACE)
+        model->stats.scriptsOutOfSpace++;
+    else if (status != DC_OK)
+        model->stats.scriptErrors++;
+
+    Arena_Rewind(&model->scratch, mark);
+}
+
+/* The function's endpoint: its own, or the sub-device's for 0 (legacy's resolveAutoEndpoint); 0 when none. */
+static uint8_t modelEndpointOf(const ModelResource *resource, const DdfFunction *fn)
+{
+    uint8_t endpoint = DDF_EP_AUTO;
+
+    if (fn->hasEp)
+        endpoint = fn->ep;
+
+    if (endpoint != DDF_EP_AUTO)
+        return endpoint;
+
+    if (resource->endpoint == DDF_EP_ANY)
+        return DDF_EP_AUTO;
+
+    return resource->endpoint;
+}
+
+static int modelIsAttribute(const DdfFunction *fn, uint16_t attributeId)
+{
+    uint32_t i;
+
+    for (i = 0; i < fn->atCount; i++)
+    {
+        if (fn->at[i] == attributeId)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* The first frame's gate, before legacy's setParseFunction latches the item's function. */
+static int modelPassesGate(const ModelRun *run, const DdfFunction *fn, uint16_t manufacturer)
+{
+    uint8_t command = run->header->command;
+    uint16_t mf = 0;
+
+    if (fn->hasMf)
+        mf = fn->mf;
+
+    if (fn->hasCmd)
+    {
+        if (fn->cmd != DDF_CMD_ANY && fn->cmd != command)
+            return 0;
+    }
+    else if (fn->atCount > 0 && command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE && command != MODEL_ZCL_REPORT_ATTRIBUTES)
+    {
+        return 0;
+    }
+
+    return mf == manufacturer && modelEndpointOf(run->resource, fn) != DDF_EP_AUTO;
+}
+
+static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufacturer)
+{
+    const ModelZclHeader *header = run->header;
+    ModelZclAttribute attribute;
+    uint8_t endpoint;
+    uint16_t mf = 0;
+    uint32_t offset = 0;
+    int isProfileWide = (header->frameControl & MODEL_ZCL_FRAME_TYPE_MASK) == 0;
+    DcStatus status;
+
+    if (fn->hasMf)
+        mf = fn->mf;
+
+    if (!run->item->isParseReady)
+    {
+        if (!modelPassesGate(run, fn, manufacturer))
+            return;
+
+        run->item->isParseReady = 1;
+    }
+
+    endpoint = modelEndpointOf(run->resource, fn);
+
+    if (run->indication->clusterId != fn->cluster || mf != manufacturer)
+        return;
+
+    if (!fn->hasCmd && isProfileWide && header->command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE &&
+        header->command != MODEL_ZCL_REPORT_ATTRIBUTES)
+        return;
+
+    if (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint)
+        return;
+
+    if (fn->atCount == 0)
+    {
+        if (fn->hasCmd && fn->cmd != DDF_CMD_ANY && fn->cmd != header->command)
+            return;
+
+        modelRunScript(run, fn);
+        return;
+    }
+
+    /* a Read Attributes Response's records have a status, a report's none; one that is no SUCCESS still counts */
+    for (run->attributeIndex = 0;; run->attributeIndex++)
+    {
+        status = ModelZcl_NextAttribute(run->payload, run->payloadLength,
+                                        header->command == MODEL_ZCL_READ_ATTRIBUTES_RESPONSE, &offset, &attribute);
+
+        if (status == DC_ERR_NOT_FOUND)
+            return;
+
+        if (status != DC_OK)
+        {
+            run->model->stats.attributesMalformed++;
+            return;
+        }
+
+        if (attribute.status != MODEL_ZCL_SUCCESS || !modelIsAttribute(fn, attribute.attributeId))
+            continue;
+
+        run->attribute = &attribute;
+        modelRunScript(run, fn);
+        run->attribute = 0;
+    }
+}
+
+void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication)
+{
+    const DdfFunction *fn;
+    ModelZclHeader header;
+    ModelRun run;
+    uint16_t manufacturer = 0;
+    uint32_t r;
+    uint32_t i;
+
+    if (indication->profileId == MODEL_PROFILE_ZDP || device->resourceCount == 0)
+        return;
+
+    if (ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+    {
+        model->stats.framesMalformed++;
+        return;
+    }
+
+    if (header.frameControl & MODEL_ZCL_FC_MANUFACTURER)
+        manufacturer = header.manufacturerCode;
+
+    Dc_memset(&run, 0, sizeof(run));
+    run.model = model;
+    run.device = device;
+    run.indication = indication;
+    run.header = &header;
+    run.payload = indication->asdu + header.payloadOffset;
+    run.payloadLength = indication->asduLength - header.payloadOffset;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        run.resource = &model->resources[device->firstResource + r];
+
+        for (i = 0; i < run.resource->itemCount; i++)
+        {
+            run.item = &model->items[run.resource->firstItem + i];
+            fn = &run.item->ddf->parse;
+
+            /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function */
+            if (fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster)
+                continue;
+
+            if (!fn->program)
+            {
+                if (fn->eval || fn->script)
+                    model->stats.scriptsMissing++;
+
+                continue;
+            }
+
+            if (fn->atCount == 0 && modelHasText(fn->program->source, "Attr"))
+                continue;
+
+            modelParseItem(&run, fn, manufacturer);
+        }
+    }
+}

@@ -1,0 +1,302 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#define _POSIX_C_SOURCE 200809L
+
+#include <dirent.h>
+#include <errno.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "pl.h"
+
+/* SIGUSR1 carries Pl_SignalRelease: it is blocked like the stop signals, so only the waiter sees it */
+static void plStopSignals(sigset_t *set)
+{
+    sigemptyset(set);
+    sigaddset(set, SIGINT);
+    sigaddset(set, SIGTERM);
+    sigaddset(set, SIGUSR1);
+}
+
+uint64_t Pl_MonotonicMs(void)
+{
+    struct timespec ts;
+
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+        return 0;
+
+    return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
+}
+
+/* /dev/urandom, which every POSIX target has: getentropy() is not declared under _POSIX_C_SOURCE everywhere */
+DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
+{
+    FILE *f;
+    size_t got;
+
+    f = fopen("/dev/urandom", "rb");
+
+    if (!f)
+        return DC_ERR_IO;
+
+    got = fread(out, 1, len, f);
+    fclose(f);
+
+    if (got != len)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+#define PL_DATA_SUFFIX "/dresden-elektronik/deCONZ"
+
+/* out = a then b, within cap */
+static DcStatus plJoin(char *out, uint32_t cap, const char *a, const char *b)
+{
+    size_t lenA = strlen(a);
+    size_t lenB = strlen(b);
+
+    if (lenA + lenB + 1 > cap)
+        return DC_ERR_NO_SPACE;
+
+    memcpy(out, a, lenA);
+    memcpy(out + lenA, b, lenB + 1);
+    return DC_OK;
+}
+
+static int plIsDir(const char *path)
+{
+    struct stat st;
+
+    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+DcStatus Pl_DataDir(char *out, uint32_t cap)
+{
+    const char *home = getenv("HOME");
+#if !defined(__APPLE__)
+    static const char *const legacy[] = {
+        "/.local/share/data/dresden-elektronik/deCONZ", "/.local/share/dresden-elektronik/deCONZ", "/.local/share/deCONZ"
+    };
+    const char *xdg = getenv("XDG_DATA_HOME");
+    size_t i;
+#endif
+
+    if (!home || home[0] == '\0')
+        return DC_ERR_NOT_FOUND;
+
+#if defined(__APPLE__)
+    if (plJoin(out, cap, home, "/Library/Application Support" PL_DATA_SUFFIX) != DC_OK)
+        return DC_ERR_NO_SPACE;
+
+    return DC_OK;
+#else
+    for (i = 0; i < sizeof(legacy) / sizeof(legacy[0]); i++)
+    {
+        if (plJoin(out, cap, home, legacy[i]) == DC_OK && plIsDir(out))
+            return DC_OK;
+    }
+
+    if (xdg && xdg[0] == '/')
+        return plJoin(out, cap, xdg, PL_DATA_SUFFIX);
+
+    return plJoin(out, cap, home, "/.local/share" PL_DATA_SUFFIX);
+#endif
+}
+
+DcStatus Pl_DdfRoot(char *out, uint32_t cap)
+{
+#ifdef __linux__
+    static const char root[] = "/usr/share/deCONZ/devices";
+
+    if (cap < sizeof(root))
+        return DC_ERR_NO_SPACE;
+
+    memcpy(out, root, sizeof(root));
+    return DC_OK;
+#else
+    (void)out;
+    (void)cap;
+    return DC_ERR_NOT_FOUND;
+#endif
+}
+
+DcStatus Pl_MakeDirs(const char *path)
+{
+    char partial[1024];
+    size_t len = strlen(path);
+    size_t i;
+
+    if (len == 0 || len >= sizeof(partial))
+        return DC_ERR_INVALID;
+
+    memcpy(partial, path, len + 1);
+
+    /* every prefix that ends before a separator, then the whole path */
+    for (i = 1; i <= len; i++)
+    {
+        if (partial[i] != '/' && partial[i] != '\0')
+            continue;
+
+        partial[i] = '\0';
+
+        if (!plIsDir(partial) && mkdir(partial, 0700) != 0 && errno != EEXIST)
+            return DC_ERR_IO;
+
+        partial[i] = path[i];
+    }
+
+    return DC_OK;
+}
+
+DcStatus Pl_ReadFile(const char *path, uint8_t *out, uint32_t cap, uint32_t *length)
+{
+    FILE *file = fopen(path, "rb");
+    size_t got;
+    int isEnd;
+    int isError;
+
+    if (!file)
+        return DC_ERR_NOT_FOUND;
+
+    got = fread(out, 1, cap, file);
+    isError = ferror(file);
+    isEnd = got < cap || fgetc(file) == EOF;
+    fclose(file);
+
+    if (isError)
+        return DC_ERR_IO;
+
+    if (!isEnd)
+        return DC_ERR_NO_SPACE;
+
+    *length = (uint32_t)got;
+    return DC_OK;
+}
+
+DcStatus Pl_DirOpen(PlDir *dir, const char *path)
+{
+    size_t len = strlen(path);
+
+    dir->handle = 0;
+
+    if (len >= sizeof(dir->path))
+        return DC_ERR_NOT_FOUND;
+
+    memcpy(dir->path, path, len + 1);
+    dir->handle = opendir(path);
+
+    if (!dir->handle)
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+DcStatus Pl_DirNext(PlDir *dir, char *name, uint32_t cap, int *isDirectory)
+{
+    char full[PL_PATH_MAX];
+    struct dirent *entry;
+    size_t len;
+
+    if (!dir->handle)
+        return DC_ERR_NOT_FOUND;
+
+    for (;;)
+    {
+        entry = readdir((DIR *)dir->handle);
+
+        if (!entry)
+            return DC_ERR_NOT_FOUND;
+
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+            continue;
+
+        len = strlen(entry->d_name);
+
+        if (len >= cap || snprintf(full, sizeof(full), "%s/%s", dir->path, entry->d_name) >= (int)sizeof(full))
+            return DC_ERR_NO_SPACE;
+
+        memcpy(name, entry->d_name, len + 1);
+        *isDirectory = plIsDir(full);
+        return DC_OK;
+    }
+}
+
+void Pl_DirClose(PlDir *dir)
+{
+    if (dir->handle)
+        closedir((DIR *)dir->handle);
+
+    dir->handle = 0;
+}
+
+DcStatus Pl_ConsoleWrite(const char *text, uint32_t len)
+{
+    uint32_t done = 0;
+    ssize_t n;
+
+    while (done < len)
+    {
+        n = write(STDERR_FILENO, text + done, len - done);
+
+        if (n < 0 && errno == EINTR)
+            continue;
+
+        if (n <= 0)
+            return DC_ERR_IO;
+
+        done += (uint32_t)n;
+    }
+
+    return DC_OK;
+}
+
+DcStatus Pl_SignalsInit(void)
+{
+    sigset_t set;
+
+    plStopSignals(&set);
+
+    if (pthread_sigmask(SIG_BLOCK, &set, 0) != 0)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+PlSignal Pl_SignalWait(void)
+{
+    sigset_t set;
+    int sig;
+
+    plStopSignals(&set);
+
+    if (sigwait(&set, &sig) != 0)
+        return PL_SIGNAL_ERROR;
+
+    if (sig == SIGINT)
+        return PL_SIGNAL_INTERRUPT;
+
+    if (sig == SIGTERM)
+        return PL_SIGNAL_TERMINATE;
+
+    return PL_SIGNAL_RELEASE;
+}
+
+void Pl_SignalRelease(void)
+{
+    kill(getpid(), SIGUSR1);
+}

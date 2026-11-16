@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The module map: kept current with the code (AGENTS.md). Opens in any browser; also published as a claude.ai artifact. -->
+<title>p4 Module Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+html { color-scheme: light; }
+body { margin: 0; }
+/* Layout: one column of four diagram panels, a module map read top to bottom */
+:root {
+  --bg: #f6f7f8;
+  --panel: #ffffff;
+  --ink: #1b2228;
+  --muted: #5b6670;
+  --line: #8c98a3;
+  --rule: #dde2e6;
+  --accent: #0f6e78;
+  --accent-soft: #e2f0f1;
+  --pure: #6a4fb0;
+  --pure-soft: #efeaf8;
+  --ext: #9a5b12;
+  --ext-soft: #f8efe3;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171b; --panel: #192026; --ink: #e3e8ec; --muted: #9aa6b0; --line: #6d7a85; --rule: #2b343b;
+    --accent: #5cc3cc; --accent-soft: #173539; --pure: #b29cf0; --pure-soft: #2a2340; --ext: #e2a55a; --ext-soft: #3a2a17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171b; --panel: #192026; --ink: #e3e8ec; --muted: #9aa6b0; --line: #6d7a85; --rule: #2b343b;
+  --accent: #5cc3cc; --accent-soft: #173539; --pure: #b29cf0; --pure-soft: #2a2340; --ext: #e2a55a; --ext-soft: #3a2a17;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+main { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 17px; font-weight: 600; margin: 0; text-wrap: balance; }
+header p, .note { color: var(--muted); margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+section { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; border: 1.5px solid; display: inline-block; }
+.sw.actor { background: var(--accent-soft); border-color: var(--accent); }
+.sw.pure { background: var(--pure-soft); border-color: var(--pure); }
+.sw.ext { background: var(--ext-soft); border-color: var(--ext); }
+.sw.plain { background: var(--panel); border-color: var(--line); }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 760px; height: auto; }
+svg text { font-family: var(--sans); fill: var(--ink); font-size: 13px; }
+svg .t-mono { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); }
+svg .t-small { font-size: 11px; fill: var(--muted); }
+svg .t-lane { font-size: 11px; fill: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+svg .lane { fill: none; stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .b-actor { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+svg .b-pure { fill: var(--pure-soft); stroke: var(--pure); stroke-width: 1.5; }
+svg .b-ext { fill: var(--ext-soft); stroke: var(--ext); stroke-width: 1.5; }
+svg .b-plain { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+svg .ar { fill: none; stroke: var(--line); stroke-width: 1.5; }
+svg .ar-in { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+svg .head { fill: var(--line); }
+svg .head-in { fill: var(--accent); }
+svg .badge { fill: var(--accent); }
+svg .badge-t { fill: var(--panel); font-size: 10.5px; font-weight: 600; }
+.layers { display: flex; flex-direction: column; gap: 4px; }
+.layer { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: baseline; padding: 7px 12px; border-radius: 5px; background: var(--bg); }
+.layer b { font-family: var(--mono); font-weight: 500; font-size: 13px; color: var(--accent); }
+.layer span { font-size: 13.5px; min-width: 0; }
+.layer.vendor b { color: var(--ext); }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.flow .st { padding: 4px 9px; border-radius: 4px; background: var(--bg); border: 1px solid var(--rule); white-space: nowrap; }
+.flow .st.a { border-color: var(--accent); }
+.flow .st.p { border-color: var(--pure); }
+.flow .st.x { border-color: var(--ext); }
+.flow .to { color: var(--line); }
+.flowname { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+td, th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; color: var(--accent); }
+@media (max-width: 560px) {
+  .layer { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <h1>p4 Module Map</h1>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+  </header>
+
+  <section>
+    <h2>Runtime: threads, actors, messages</h2>
+    <div class="legend">
+      <span><i class="sw actor"></i>actor</span>
+      <span><i class="sw ext"></i>vendored / outside</span>
+      <span><i class="sw plain"></i>data or helper</span>
+      <span>①②③ start order (stop in reverse)</span>
+    </div>
+    <div class="scroll">
+    <svg viewBox="0 0 960 520" role="img" aria-label="Threads and actors of p4 and the messages between them">
+      <defs>
+        <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-in" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+
+      <!-- lanes -->
+      <rect class="lane" x="20" y="40" width="240" height="90" rx="6"/><text class="t-lane" x="32" y="58">main thread</text>
+      <rect class="lane" x="20" y="150" width="240" height="90" rx="6"/><text class="t-lane" x="32" y="168">timer thread</text>
+      <rect class="lane" x="330" y="40" width="300" height="210" rx="6"/><text class="t-lane" x="342" y="58">core thread</text>
+      <rect class="lane" x="690" y="40" width="250" height="290" rx="6"/><text class="t-lane" x="702" y="58">net0 thread</text>
+      <rect class="lane" x="330" y="300" width="300" height="110" rx="6"/><text class="t-lane" x="342" y="318">store thread</text>
+      <rect class="lane" x="20" y="360" width="240" height="90" rx="6"/><text class="t-lane" x="32" y="378">log thread</text>
+
+      <!-- main -->
+      <rect class="b-plain" x="40" y="70" width="200" height="46" rx="5"/>
+      <text x="52" y="90">process</text><text class="t-mono" x="52" y="106">main.c · signals, args</text>
+
+      <!-- timer -->
+      <rect class="b-actor" x="40" y="180" width="200" height="46" rx="5"/>
+      <text x="52" y="200">timer actor</text><text class="t-mono" x="52" y="216">timer.c · deadlines</text>
+
+      <!-- DDFs -->
+      <rect class="b-plain" x="40" y="262" width="200" height="56" rx="5" stroke-dasharray="4 3"/>
+      <text x="52" y="282">DDFs + JS, in memory</text><text class="t-mono" x="52" y="298">ddf/ js/ · read at start,</text><text class="t-mono" x="52" y="311">read-only after</text>
+
+      <!-- log -->
+      <rect class="b-plain" x="40" y="390" width="200" height="46" rx="5"/>
+      <text x="52" y="410">log writer</text><text class="t-mono" x="52" y="426">drains the ring → console</text>
+
+      <!-- core -->
+      <rect class="b-actor" x="350" y="70" width="260" height="50" rx="5"/>
+      <text x="362" y="91">supervisor</text><text class="t-mono" x="362" y="108">sup.c · lifecycle START/STOP</text>
+      <rect class="b-actor" x="350" y="170" width="260" height="60" rx="5"/>
+      <text x="362" y="192">model actor</text><text class="t-mono" x="362" y="209">model_actor.c → model.c</text><text class="t-mono" x="362" y="222">devices, interview, bindings</text>
+      <circle class="badge" cx="596" cy="184" r="9"/><text class="badge-t" x="592.5" y="188">2</text>
+
+      <!-- net0 -->
+      <rect class="b-actor" x="710" y="170" width="210" height="60" rx="5"/>
+      <text x="722" y="192">network 0 actor</text><text class="t-mono" x="722" y="209">net_actor.c → net.c</text><text class="t-mono" x="722" y="222">turned every 5 ms</text>
+      <circle class="badge" cx="906" cy="184" r="9"/><text class="badge-t" x="902.5" y="188">3</text>
+      <rect class="b-ext" x="760" y="262" width="160" height="50" rx="5"/>
+      <text x="772" y="283">phoscon_zbstack</text><text class="t-mono" x="772" y="300">vendor/, pinned</text>
+
+      <!-- stick -->
+      <rect class="b-ext" x="760" y="370" width="160" height="50" rx="5"/>
+      <text x="772" y="391">stick</text><text class="t-mono" x="772" y="408">ConBee II / RCP</text>
+      <text class="t-small" x="772" y="446">air · channel 12</text>
+
+      <!-- store -->
+      <rect class="b-actor" x="350" y="332" width="260" height="56" rx="5"/>
+      <text x="362" y="353">store actor</text><text class="t-mono" x="362" y="370">store.c · sql.c → SQLite</text><text class="t-mono" x="362" y="382">runs lent jobs, batched</text>
+      <circle class="badge" cx="596" cy="346" r="9"/><text class="badge-t" x="592.5" y="350">1</text>
+      <rect class="b-ext" x="390" y="452" width="180" height="40" rx="5"/>
+      <text x="402" y="471">zll.db</text><text class="t-mono" x="452" y="471">legacy's file</text>
+
+      <!-- arrows -->
+      <line class="ar" x1="240" y1="93" x2="348" y2="93" marker-end="url(#h)"/>
+      <text class="t-small" x="256" y="86">start · stop</text>
+
+      <line class="ar" x1="348" y1="192" x2="242" y2="192" marker-end="url(#h)"/>
+      <text class="t-small" x="270" y="186">arm</text>
+      <line class="ar" x1="242" y1="214" x2="348" y2="214" marker-end="url(#h)"/>
+      <text class="t-small" x="262" y="230">expired</text>
+
+      <line class="ar" x1="240" y1="282" x2="350" y2="232" marker-end="url(#h)"/>
+
+      <line class="ar" x1="612" y1="190" x2="708" y2="190" marker-end="url(#h)"/>
+      <text class="t-small" x="620" y="183">DATA_REQUEST</text>
+      <line class="ar-in" x1="708" y1="214" x2="612" y2="214" marker-end="url(#hi)"/>
+      <text class="t-small" x="618" y="230">indication · confirm</text>
+      <text class="t-small" x="618" y="243">joined · state · address</text>
+
+      <line class="ar" x1="840" y1="230" x2="840" y2="260" marker-end="url(#h)"/>
+      <line class="ar" x1="840" y1="312" x2="840" y2="368" marker-end="url(#h)"/>
+      <text class="t-small" x="848" y="345">serial</text>
+
+      <line class="ar" x1="480" y1="230" x2="480" y2="330" marker-end="url(#h)"/>
+      <text class="t-small" x="488" y="276">job: devices</text>
+      <text class="t-small" x="488" y="289">(model_keep.c)</text>
+
+      <polyline class="ar" points="725,230 725,372 612,372" marker-end="url(#h)"/>
+      <text class="t-small" x="636" y="364">job: network state</text>
+
+      <line class="ar" x1="480" y1="388" x2="480" y2="450" marker-end="url(#h)"/>
+    </svg>
+    </div>
+    <p class="note">Actors share nothing: they exchange encoded messages. The store is the only owner of the database; other actors lend it a job and get <code>JOB_DONE</code> back. The model loads the kept devices before it reports started, so before the network is up.</p>
+  </section>
+
+  <section>
+    <h2>Layers: each links only those below it</h2>
+    <div class="layers">
+      <div class="layer"><b>app</b><span>supervisor, options, <code>main.c</code></span></div>
+      <div class="layer"><b>model</b><span>devices, interview, resources and items, DDF parse, binding rounds, config/group's groups, what is kept in zll.db</span></div>
+      <div class="layer"><b>js</b><span>the DDF JavaScript interpreter (own, D26)</span></div>
+      <div class="layer"><b>ddf</b><span>DDF scan, index and match, compile with generic items</span></div>
+      <div class="layer"><b>net</b><span>a network on phoscon_zbstack, its requests, its saved state</span></div>
+      <div class="layer"><b>store</b><span>the SQLite seam and the store actor</span></div>
+      <div class="layer"><b>runtime</b><span>actor runtime, ids, timer actor, lifecycle protocol</span></div>
+      <div class="layer"><b>log</b><span>process log and its ring</span></div>
+      <div class="layer"><b>platform</b><span>the only code that calls the OS: time, files, console, signals</span></div>
+      <div class="layer"><b>base</b><span>status codes, byte primitives, arena</span></div>
+      <div class="layer vendor"><b>vendor</b><span>phoscon_zbstack, SQLite, CJ, actor service, u_sstream, u_threads: pinned, never edited</span></div>
+    </div>
+    <p class="note">The model sees only <code>net_types.h</code> of the net layer, so no Zigbee stack type reaches it.</p>
+  </section>
+
+  <section>
+    <h2>Inside the model</h2>
+    <div class="legend">
+      <span><i class="sw actor"></i>actor glue</span>
+      <span><i class="sw pure"></i>pure state machine or codec</span>
+      <span><i class="sw plain"></i>module</span>
+      <span><i class="sw ext"></i>other layer</span>
+    </div>
+    <div class="scroll">
+    <svg viewBox="0 0 900 400" role="img" aria-label="The model's modules and which calls which">
+      <defs>
+        <marker id="h2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="b-ext" x="30" y="20" width="230" height="46" rx="5"/>
+      <text x="42" y="40">ddf</text><text class="t-mono" x="42" y="56">DDF index · compiled DDFs</text>
+
+      <rect class="b-actor" x="335" y="20" width="230" height="46" rx="5"/>
+      <text x="347" y="40">model_actor.c</text><text class="t-mono" x="347" y="56">messages ↔ Model, timer, store</text>
+
+      <rect class="b-ext" x="640" y="20" width="230" height="46" rx="5"/>
+      <text x="652" y="40">js</text><text class="t-mono" x="652" y="56">runs DDF scripts</text>
+
+      <rect class="b-pure" x="30" y="100" width="230" height="46" rx="5"/>
+      <text x="42" y="120">interview.c</text><text class="t-mono" x="42" y="136">descriptors, Basic</text>
+
+      <rect class="b-pure" x="30" y="170" width="230" height="46" rx="5"/>
+      <text x="42" y="190">model_bind.c</text><text class="t-mono" x="42" y="206">bind · report · unbind rounds</text>
+
+      <rect class="b-plain" x="335" y="125" width="230" height="64" rx="5"/>
+      <text x="347" y="148">model.c</text><text class="t-mono" x="347" y="164">device table (64), the hub:</text><text class="t-mono" x="347" y="178">routes answers, sends requests</text>
+
+      <rect class="b-plain" x="640" y="100" width="230" height="46" rx="5"/>
+      <text x="652" y="120">model_parse.c</text><text class="t-mono" x="652" y="136">ZCL frame → item, via DDF</text>
+
+      <rect class="b-plain" x="640" y="170" width="230" height="46" rx="5"/>
+      <text x="652" y="190">model_item.c</text><text class="t-mono" x="652" y="206">items, set as legacy sets</text>
+
+      <rect class="b-pure" x="30" y="255" width="230" height="46" rx="5"/>
+      <text x="42" y="275">model_zdp.c · model_zcl.c</text><text class="t-mono" x="42" y="291">frame codecs</text>
+
+      <rect class="b-pure" x="335" y="255" width="230" height="46" rx="5"/>
+      <text x="347" y="275">model_group.c</text><text class="t-mono" x="347" y="291">config/group's groups</text>
+
+      <rect class="b-plain" x="640" y="255" width="230" height="46" rx="5"/>
+      <text x="652" y="275">model_keep.c</text><text class="t-mono" x="652" y="291">legacy's zll.db tables, store thread</text>
+
+      <rect class="b-pure" x="490" y="335" width="230" height="46" rx="5"/>
+      <text x="502" y="355">model_uid.c</text><text class="t-mono" x="502" y="371">legacy's uniqueids</text>
+
+      <line class="ar" x1="450" y1="66" x2="450" y2="123" marker-end="url(#h2)"/>
+      <line class="ar" x1="260" y1="50" x2="345" y2="125" marker-end="url(#h2)"/>
+      <line class="ar" x1="335" y1="140" x2="262" y2="126" marker-end="url(#h2)"/>
+      <line class="ar" x1="335" y1="172" x2="262" y2="190" marker-end="url(#h2)"/>
+      <line class="ar" x1="565" y1="140" x2="638" y2="126" marker-end="url(#h2)"/>
+      <line class="ar" x1="755" y1="146" x2="755" y2="168" marker-end="url(#h2)"/>
+      <line class="ar" x1="755" y1="66" x2="755" y2="98" marker-end="url(#h2)"/>
+      <line class="ar" x1="370" y1="189" x2="200" y2="253" marker-end="url(#h2)"/>
+      <line class="ar" x1="450" y1="189" x2="450" y2="253" marker-end="url(#h2)"/>
+      <line class="ar" x1="530" y1="189" x2="700" y2="253" marker-end="url(#h2)"/>
+      <line class="ar" x1="500" y1="301" x2="560" y2="333" marker-end="url(#h2)"/>
+      <line class="ar" x1="720" y1="301" x2="660" y2="333" marker-end="url(#h2)"/>
+    </svg>
+    </div>
+    <p class="note">Pure modules take events and return actions; they never send, store or read a clock. <code>model.c</code> is turned by its caller (the actor, or a sim test) with the time.</p>
+  </section>
+
+  <section>
+    <h2>Two paths through it</h2>
+    <div class="flowname">A device report reaches an item</div>
+    <div class="flow">
+      <span class="st x">stick</span><span class="to">→</span>
+      <span class="st x">phoscon_zbstack</span><span class="to">→</span>
+      <span class="st a">network 0 actor</span><span class="to">→</span>
+      <span class="st mono">NET_M_DATA_INDICATION</span><span class="to">→</span>
+      <span class="st a">model actor</span><span class="to">→</span>
+      <span class="st">model.c</span><span class="to">→</span>
+      <span class="st">model_parse.c + js</span><span class="to">→</span>
+      <span class="st">model_item.c</span><span class="to">→</span>
+      <span class="st">event, log</span>
+    </div>
+    <div class="flowname">A binding round</div>
+    <div class="flow">
+      <span class="st">deadline or device heard</span><span class="to">→</span>
+      <span class="st p">model_bind.c decides</span><span class="to">→</span>
+      <span class="st">model.c encodes (zdp/zcl)</span><span class="to">→</span>
+      <span class="st mono">DATA_REQUEST</span><span class="to">→</span>
+      <span class="st a">network 0 actor</span><span class="to">→</span>
+      <span class="st x">air</span><span class="to">→</span>
+      <span class="st">answer back the same way</span><span class="to">→</span>
+      <span class="st p">model_bind.c next step</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tests and tools</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Tier</th><th>Exercises</th></tr></thead>
+      <tbody>
+        <tr><td>unit (25)</td><td>each pure module and codec on its own; table modules on SQLite in memory</td></tr>
+        <tr><td>fuzz (18)</td><td>every parser and state machine over arbitrary input</td></tr>
+        <tr><td>integration (17)</td><td>actors on real threads under the supervisor, store on a file</td></tr>
+        <tr><td>sim (3)</td><td><code>Net</code> and simulated devices on a loopback radio, one thread, simulated time</td></tr>
+        <tr><td>audit (2)</td><td>coding rules, layer order, vendor hashes</td></tr>
+        <tr><td>devsim</td><td>a simulated device (the LEDVANCE plug) on a real stick, on air</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

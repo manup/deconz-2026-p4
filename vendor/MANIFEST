@@ -1,0 +1,99 @@
+# Vendored code (docs/internals/coding-rules.md §1).
+
+Every file below is byte-identical to the pinned revision. Nothing here is restyled,
+renamed or patched. A u_* library is extended in this tree's own `_ex` module, which
+includes the upstream header and adds to it (src/platform/u_threads_ex.h); only
+what that cannot do goes to a feature branch of the library, the last resort
+(docs/plan.md D18).
+phoscon_zbstack is a separate project: what it lacks is asked of it (D1).
+test/audit/vendor_audit.py re-hashes this tree and fails the build on drift.
+
+u_bstream and u_sstream are pinned at the revisions phoscon_zbstack pins (its
+vendor/MANIFEST), and this tree links them for the stack (ZB_U_STREAMS_LIBRARY), so
+each is linked once. u_threads has no standalone checkout on the bench yet and is
+taken from the deCONZ tree at the commit named below. The actor service comes from
+its upstream clone, on a local branch whose commits are meant for upstream.
+
+phoscon_zbstack is pinned as a tree: `git archive d026794 -- CMakeLists.txt LICENSE
+README.md src vendor` of the local branch feature/deconz-prototype-3 (unpushed), the
+library sources only, without its documents, tools and suites.
+
+[library]
+name=u_sstream
+upstream=https://git.sr.ht/~cryo/u_sstream
+commit=03f45b897141d1a29a22157a9e0d07089f2d41ed
+latest_tag=v1.5.2
+license=3-clause BSD, vendor/u_sstream/LICENSE.txt
+[files]
+u_sstream.c=16ac95b6f4c9c54cedbed86e44d1514e0c0a01e81c9cf8a88f3b2055a69d3afd
+u_sstream.h=310bf1f0b3f0b58a8e22370ddda4199c5adfd5e87aea03e4d2379791d327eb9f
+LICENSE.txt=fcec6125f57188ed1952c73e9c1a953bc8e109739a93f32d8870c878b8ab8bfe
+README.md=2ee10146c7c5f3d1083f84758eac5009c4d6b4c2136b547403d760d81013c526
+
+[library]
+name=u_threads
+upstream=https://git.sr.ht/~cryo/u_threads
+taken_from=deCONZ d35ca41c35b50fef17766b0335b6978dc21815e8, src/lib/deconz/u_threads.h, src/lib/u_threads_pthreads.c, src/lib/u_threads_win32.c
+license=3-clause BSD, vendor/u_threads/LICENSE.txt (deCONZ's src/lib/LICENSE.txt)
+[files]
+u_threads.h=6902979b8ead6a1303d436fa45fb44cd068c8229baab530345781a482d665603
+u_threads_pthreads.c=085606ad297e9cdeb4b9402588c638ae965f892e19f868586e253c1302f23625
+u_threads_win32.c=b61394582a206d36f21d669eeafbb68686402009f105b0a8ae0d1d43d108e1d1
+LICENSE.txt=9fee962dba917720de056e5632a9cf7bee1e7f00c607839a97b958c077044c20
+
+[library]
+name=actor_model
+upstream=https://git.sr.ht/~cryo/actor_model
+commit=d013a10a104e04dd9d0257b42d91f986cd667719
+branch=feature/deconz-p4 (local in ~/src/actor_model, unpushed): v0.11.9 and its send result fix, for upstream (docs/status.md §3)
+license=BSD, vendor/actor_model/LICENSE.txt
+[files]
+actor/plugin.h=7fcf67d987124bc463301fd559a99840bc70bc507722b06c6132d90e7e97eeec
+actor/service.h=0dda2cddab5c818ce6dd217627c70b0910ed864e1ecbf0878343075df36d8318
+actor/message_rw.h=b2ee0c5afffa564a93fe14782c5f163622cb45d402a04e7d96e1aeb437520914
+am_service/am_service.c=70582a0ca06bcf8142cd3f3f420d2682b021c77c3f70ee891532126fbe9e3b1e
+am_service/am_message_rw.c=51798343aa63cb609f0c799357bdb3f9ad4985c66c3d2ae8990639fda8218029
+LICENSE.txt=fcec6125f57188ed1952c73e9c1a953bc8e109739a93f32d8870c878b8ab8bfe
+README.md=33b1c7bf21ca1619b767e5186a1b2ecc18f3db73f4c6353e79bb9363089d898d
+
+[library]
+name=u_bstream
+upstream=https://git.sr.ht/~cryo/u_bstream
+commit=e4ed3be5c20331f40c388218f308a589ff9f47eb
+latest_tag=v1.3.0
+license=3-clause BSD, vendor/u_bstream/LICENSE.txt
+[files]
+u_bstream.c=01a77bf970c72cf8b8924bcd59e66182a4d5dc0145f295b9c8781ef1eaf31d17
+u_bstream.h=0d679534f2cd4acf57a72511ab4d4ef9e8086fffb470c630194c6b01143476af
+LICENSE.txt=fcec6125f57188ed1952c73e9c1a953bc8e109739a93f32d8870c878b8ab8bfe
+README.md=2c7c4b95cc351e61921398d90d6e41c3cc7dc767207817f5cc6a682725cce71a
+
+[library]
+name=phoscon_zbstack
+upstream=/Users/mpi/src/phoscon_zbstack, branch feature/deconz-prototype-3 (local, unpushed)
+commit=d0267942ec46769f447f242fd073050d44b69fd6
+license=BSD, vendor/phoscon_zbstack/LICENSE
+tree=e44a8f7b0199b01b99a28204f585b5be52123b914e776220d7c4fd5597cc7574
+
+[library]
+name=sqlite3
+upstream=https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip, SHA3-256 92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30 as sqlite.org publishes it, checked on download
+version=3.54.1 (legacy deCONZ pins 3.42.0; the file format is the same)
+license=public domain, the notice at the top of vendor/sqlite3/sqlite3.c
+[files]
+sqlite3.c=0c657666d819f261cc4007526ad57e1669de9949df7a8ea847aa284a2bf0ee52
+sqlite3.h=d6c84557261893439b341d2e6c35187ae3ea24fbfd843ad94616f72d89242b8c
+
+[library]
+name=cj
+upstream=https://git.sr.ht/~cryo/cj
+commit=4cc1d889941010ecbc2d683b72ea87e7221cef49
+latest_tag=v0.9.2
+license=3-clause BSD, vendor/cj/LICENSE.txt
+note=cj.c, cj.h and two of extra/ only (docs/plan.md D19); legacy deCONZ carries an older cj.c
+[files]
+cj.h=f496a6f3a9f22639aebaded81ed3472bf4dcfa59ce8ce83ed6a623fd814bb043
+cj.c=f48d672903b9e9d062963c9470a93d77b14b5734b3dcb5607aab71d603aefc4b
+extra/cj_copy_ref_utf8.c=e8a103a9d63dc077f7d652dab18e59b7adb38ba178749c3d212ff521ccb3ef80
+extra/cj_ref_to_long.c=d6e253ee151516db00f5f483b3e9119a8bbfec83f27b696b24c16e37a9bcedbc
+LICENSE.txt=17f2727ea989aee7acd0f06e05e1217045b4e7c3743a556acd27d5a43cb09a0f

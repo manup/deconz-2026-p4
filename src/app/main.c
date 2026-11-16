@@ -1,0 +1,320 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The process: reads its options, brings up the log, the runtime and the
+   supervisor with the components app_setup.h settles, then waits on the main thread
+   for a stop signal or the supervisor's end, and takes everything down in reverse
+   (docs/internals/architecture.md §3). */
+
+#include "u_threads.h"
+#include "dc_mem.h"
+#include "pl.h"
+#include "dc_log.h"
+#include "rt.h"
+#include "rt_ids.h"
+#include "timer.h"
+#include "store.h"
+#include "net_actor.h"
+#include "model_actor.h"
+#include "ddf_scan.h"
+#include "supervisor.h"
+#include "args.h"
+#include "app_setup.h"
+
+#define MAIN_CORE_QUEUE_CAPACITY 64
+
+typedef struct Process
+{
+    U_Mutex lock;
+    int isDone;
+    int hasFailed;
+} Process;
+
+static Process s_process;
+static AppSetup s_setup;
+#define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 11.2 MB (docs/plan.md D23) */
+
+static DdfIndex s_ddf;
+static DdfScan s_ddfScan;
+static DdfGeneric s_ddfGeneric;
+static Arena s_ddfArena;
+ARENA_STORAGE(s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
+
+static const char s_usage[] =
+    "usage: deconz [options]\n"
+    "  --appdata=<dir>   where zll.db is kept; legacy deCONZ's directory by default\n"
+    "  --dev=<path>      the stick: a device node, or usb-serial:<serial>; the first ConBee found\n"
+    "                    by default, none for no network\n"
+    "  --ddf-root=<dir>  the DDFs that come with the program; legacy deCONZ's place by default.\n"
+    "                    The user's own are <appdata>/devices and win over them\n"
+    "  --channel=<n>     a new network's channel, 11 to 26; a kept network keeps its own\n"
+    "  --permit-join=<s> joining open for s seconds once the network is up, 0 to 254; closed by default\n"
+    "  --help, --version\n"
+    "legacy deCONZ's other options (-platform, --http-port, --dbg-*, ...) are accepted and not used yet\n";
+
+static void mainOnDone(int hasFailed)
+{
+    U_thread_mutex_lock(&s_process.lock);
+    s_process.isDone = 1;
+    s_process.hasFailed = hasFailed;
+    U_thread_mutex_unlock(&s_process.lock);
+    Pl_SignalRelease();
+}
+
+/* 1 once the supervisor is done, and then whether it ended after a failure */
+static int mainIsDone(int *hasFailed)
+{
+    int isDone;
+
+    U_thread_mutex_lock(&s_process.lock);
+    isDone = s_process.isDone;
+    *hasFailed = s_process.hasFailed;
+    U_thread_mutex_unlock(&s_process.lock);
+    return isDone;
+}
+
+static void mainLogDdf(const char *root, uint32_t before)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_ulonglong(&line.ss, s_ddf.stats.added - before);
+    U_sstream_put_str(&line.ss, " DDFs read from ");
+    U_sstream_put_str(&line.ss, root);
+    U_sstream_put_str(&line.ss, ", ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.compiled);
+    U_sstream_put_str(&line.ss, " compiled so far, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericItems);
+    U_sstream_put_str(&line.ss, " generic items, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfArena.used);
+    U_sstream_put_str(&line.ss, " bytes");
+    DcLog_LineEnd(&line);
+}
+
+/* The DDFs, read before any actor runs and read-only after: the program's, then the user's. */
+static void mainLoadDdf(void)
+{
+    DcLogLine line;
+    uint32_t before;
+
+    DdfIndex_Init(&s_ddf);
+    DdfGeneric_Init(&s_ddfGeneric);
+    Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
+
+    if (s_setup.hasDdfRoot)
+    {
+        if (DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfRoot, DDF_LOCATION_SYSTEM) == DC_OK)
+            mainLogDdf(s_setup.ddfRoot, 0);
+        else
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "the DDF directory cannot be read: devices are not matched");
+    }
+
+    before = s_ddf.stats.added;
+
+    if (DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser, DDF_LOCATION_USER) == DC_OK)
+        mainLogDdf(s_setup.ddfUser, before);
+
+    if (s_ddf.stats.refused == 0 && s_ddf.stats.full == 0 && s_ddfScan.stats.unreadable == 0 &&
+        s_ddfScan.stats.compileRefused == 0)
+        return;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "DDFs left out: ");
+    U_sstream_put_ulonglong(&line.ss, s_ddf.stats.refused);
+    U_sstream_put_str(&line.ss, " malformed, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddf.stats.full);
+    U_sstream_put_str(&line.ss, " beyond the index, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.unreadable);
+    U_sstream_put_str(&line.ss, " unreadable, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.compileRefused);
+    U_sstream_put_str(&line.ss, " not compiled");
+
+    if (s_ddfScan.stats.lastRefusal)
+    {
+        U_sstream_put_str(&line.ss, ", the last ");
+        U_sstream_put_str(&line.ss, s_ddfScan.stats.lastRefusedPath);
+        U_sstream_put_str(&line.ss, ": ");
+        U_sstream_put_str(&line.ss, s_ddfScan.stats.lastRefusal);
+    }
+
+    DcLog_LineEnd(&line);
+}
+
+static DcStatus mainStartRuntime(void)
+{
+    struct am_message_queue *core;
+    DcStatus status;
+
+    status = Rt_Init();
+
+    if (status != DC_OK)
+        return status;
+
+    core = Rt_CreateQueue(RT_QUEUE_CORE, MAIN_CORE_QUEUE_CAPACITY);
+
+    if (!core)
+        return DC_ERR_NO_SPACE;
+
+    status = Timer_Init();
+
+    if (status == DC_OK)
+        status = Store_Init(s_setup.database);
+
+    if (status == DC_OK)
+        status = ModelActor_Init(&s_ddf, DDF_STATUS_DEFAULT);
+
+    if (status == DC_OK && s_setup.hasNetwork)
+        status = NetActor_Init(&s_setup.net);
+
+    if (status == DC_OK)
+        status = Supervisor_Init(s_setup.components, s_setup.componentCount, mainOnDone);
+
+    if (status == DC_OK)
+        status = Rt_StartQueueThread("core", core);
+
+    if (status == DC_OK)
+        status = Supervisor_RequestStart();
+
+    return status;
+}
+
+/* Until the supervisor is done: every stop signal asks it to stop, which is idempotent. */
+static void mainWait(void)
+{
+    PlSignal signal;
+    int hasFailed;
+
+    while (!mainIsDone(&hasFailed))
+    {
+        signal = Pl_SignalWait();
+
+        if (signal == PL_SIGNAL_INTERRUPT)
+        {
+            DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "interrupted");
+            Supervisor_RequestStop();
+        }
+        else if (signal == PL_SIGNAL_TERMINATE)
+        {
+            DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "terminated");
+            Supervisor_RequestStop();
+        }
+        else if (signal == PL_SIGNAL_ERROR)
+        {
+            DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_APP, "waiting for signals failed, stopping");
+            Supervisor_RequestStop();
+            break;
+        }
+    }
+}
+
+static void mainLogMemory(void)
+{
+    RtStats stats;
+    DcLogLine line;
+
+    Rt_GetStats(&stats);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_RT);
+    U_sstream_put_str(&line.ss, "runtime memory peak ");
+    U_sstream_put_ulonglong(&line.ss, stats.memoryPeak);
+    U_sstream_put_str(&line.ss, " of ");
+    U_sstream_put_ulonglong(&line.ss, RT_MEMORY_BYTES);
+    U_sstream_put_str(&line.ss, " bytes, refused ");
+    U_sstream_put_ulonglong(&line.ss, stats.memoryRefused);
+    U_sstream_put_str(&line.ss, ", messages refused ");
+    U_sstream_put_ulonglong(&line.ss, stats.messagesRefused);
+    U_sstream_put_str(&line.ss, ", sends failed ");
+    U_sstream_put_ulonglong(&line.ss, stats.sendsFailed);
+    DcLog_LineEnd(&line);
+}
+
+/* 0 to go on, else the exit code: --help, --version, or a refused option. */
+static int mainOptions(int argc, char **argv, AppArgs *args)
+{
+    static const char version[] = "deCONZ prototype 4, version " DECONZ_VERSION "\n";
+    static const char refused[] = "deconz: option not known: ";
+    int bad;
+
+    if (Args_Parse(argc, argv, args, &bad) != DC_OK)
+    {
+        Pl_ConsoleWrite(refused, sizeof(refused) - 1);
+        Pl_ConsoleWrite(argv[bad], Dc_strnlen(argv[bad], 256));
+        Pl_ConsoleWrite("\n", 1);
+        Pl_ConsoleWrite(s_usage, sizeof(s_usage) - 1);
+        return 2;
+    }
+
+    if (args->isHelp)
+    {
+        Pl_ConsoleWrite(s_usage, sizeof(s_usage) - 1);
+        return -1;
+    }
+
+    if (args->isVersion)
+    {
+        Pl_ConsoleWrite(version, sizeof(version) - 1);
+        return -1;
+    }
+
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    AppArgs args;
+    DcStatus status;
+    int hasFailed = 1;
+    int exitCode;
+
+    exitCode = mainOptions(argc, argv, &args);
+
+    if (exitCode == -1)
+        return 0;
+
+    if (exitCode != 0)
+        return exitCode;
+
+    if (Pl_SignalsInit() != DC_OK || DcLog_Init(DC_LOG_LEVEL_INFO) != DC_OK)
+        return 1;
+
+    if (U_thread_mutex_init(&s_process.lock) != 1 || DcLog_StartWriter() != DC_OK)
+    {
+        DcLog_Shutdown();
+        return 1;
+    }
+
+    DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "deCONZ prototype 4, version " DECONZ_VERSION);
+
+    if (args.legacyIgnored != 0)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "legacy deCONZ options given are not used yet");
+
+    status = AppSetup_FromArgs(&args, &s_setup);
+
+    if (status == DC_OK)
+        mainLoadDdf();
+
+    if (status == DC_OK)
+        status = mainStartRuntime();
+
+    if (status == DC_OK)
+        mainWait();
+    else
+        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_APP, "the runtime did not start");
+
+    exitCode = 1;
+
+    if (status == DC_OK && mainIsDone(&hasFailed) && !hasFailed)
+        exitCode = 0;
+
+    mainLogMemory();
+    Rt_Shutdown();
+    U_thread_mutex_destroy(&s_process.lock);
+    DcLog_Shutdown();
+    return exitCode;
+}

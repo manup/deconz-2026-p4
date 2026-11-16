@@ -1,0 +1,239 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef DDF_COMPILE_H
+#define DDF_COMPILE_H
+
+/* A DDF compiled (docs/plan.md A7): its sub-devices with their items, each item's
+   parse, read and write functions, and its bindings with their reports, in an arena
+   of the caller's, immutable once made. The generic items (generic/items/) are
+   compiled the same way, and a DDF's item takes from the generic item of its name
+   what it does not state, as legacy deCONZ's DDF_MergeGenericItems does: the three
+   functions unless the item is static, the refresh interval, access, public and the
+   default, and always the generic item's implicit and managed flags.
+
+   The shape is the DDF schema's (ddf-tools' validator, devcap1 and resourceitem1).
+   What a DDF says that p4 does not use yet (an item's values and description, a
+   sub-device's meta, buttons and button events) is skipped and counted; a key the
+   schema does not know is counted too. A malformed report is left out of its binding
+   and counted, as legacy's DDF_ParseZclReport leaves it out; anything else malformed
+   refuses the DDF, naming where, and leaves the arena as it was. */
+
+#include <stdint.h>
+#include "arena.h"
+#include "dc_status.h"
+#include "ddf_index.h"
+#include "js_parse.h"
+
+#define DDF_AT_MAX 8                    /* attributes one function names: the corpus's most is 7 */
+#define DDF_NUMTOSTR_MAX 16
+#define DDF_FINGERPRINT_CLUSTER_MAX 32
+#define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
+#define DDF_EP_ANY 0xff                 /* a function's endpoint: any */
+#define DDF_EP_AUTO 0x00                /* the sub-device's own */
+#define DDF_CMD_ANY 0x100
+
+typedef enum DdfFn
+{
+    DDF_FN_ABSENT = 0,              /* the item states no such function */
+    DDF_FN_NONE = 1,                /* "none": it explicitly has none */
+    DDF_FN_ZCL_ATTR = 2,            /* the default when an object names no fn */
+    DDF_FN_ZCL_CMD = 3,
+    DDF_FN_IAS_ZONESTATUS = 4,
+    DDF_FN_NUMTOSTR = 5,
+    DDF_FN_TIME = 6,
+    DDF_FN_XIAOMI_SPECIAL = 7,
+    DDF_FN_TUYA = 8
+} DdfFn;
+
+typedef enum DdfValueKind
+{
+    DDF_VALUE_NONE = 0,
+    DDF_VALUE_BOOL = 1,
+    DDF_VALUE_NUMBER = 2,
+    DDF_VALUE_STRING = 3
+} DdfValueKind;
+
+typedef struct DdfValue
+{
+    uint8_t kind;                   /* DdfValueKind */
+    int64_t number;                 /* a bool as 0 or 1 */
+    const char *text;
+} DdfValue;
+
+typedef struct DdfNumToStr
+{
+    int64_t number;
+    const char *text;
+} DdfNumToStr;
+
+typedef struct DdfFunction
+{
+    uint8_t fn;                     /* DdfFn */
+    uint8_t hasEp;
+    uint8_t ep;                     /* DDF_EP_ANY, DDF_EP_AUTO or an endpoint */
+    uint8_t hasCluster;
+    uint16_t cluster;
+    uint8_t atCount;
+    uint16_t at[DDF_AT_MAX];
+    uint8_t hasMf;
+    uint16_t mf;
+    uint8_t hasCmd;
+    uint16_t cmd;                   /* or DDF_CMD_ANY */
+    uint8_t hasFc;
+    uint8_t fc;
+    uint8_t hasDt;
+    uint8_t dt;
+    uint8_t idx;                    /* xiaomi:special */
+    uint8_t dpid;                   /* tuya */
+    uint32_t stateTimeout;          /* write, seconds; 0: none */
+    uint32_t changeTimeout;
+    const char *eval;               /* 0: none */
+    const char *script;             /* a .js file, relative to the DDF's directory; 0: none */
+    const JsProgram *program;       /* the eval, or the script's content, compiled; 0: none, or it did not compile */
+    const char *mask;               /* ias:zonestatus, as written */
+    const char *srcItem;            /* numtostr */
+    const char *op;
+    uint8_t toCount;
+    const DdfNumToStr *to;          /* numtostr's table, in the arena */
+} DdfFunction;
+
+typedef struct DdfItem
+{
+    const char *name;
+    const char *datatype;           /* the generic item's; 0: not known */
+    char access;                    /* 'R', 'W', 'B' for RW; 0: not stated */
+    uint8_t hasPublic;
+    uint8_t isPublic;
+    uint8_t isImplicit;
+    uint8_t isManaged;
+    uint8_t isAwake;
+    uint8_t isStatic;
+    uint8_t hasRange;
+    int64_t rangeMin;
+    int64_t rangeMax;
+    int32_t refreshInterval;        /* seconds; -1: none */
+    DdfValue defaultValue;          /* or the static value, when isStatic */
+    DdfFunction parse;
+    DdfFunction read;
+    DdfFunction write;
+} DdfItem;
+
+typedef struct DdfFingerprint
+{
+    uint8_t isGiven;
+    uint8_t endpoint;
+    uint16_t profileId;
+    uint16_t deviceId;
+    uint8_t inCount;
+    uint16_t in[DDF_FINGERPRINT_CLUSTER_MAX];
+    uint8_t outCount;
+    uint16_t out[DDF_FINGERPRINT_CLUSTER_MAX];
+} DdfFingerprint;
+
+typedef struct DdfSubDevice
+{
+    const char *type;               /* resolved from its $TYPE_ constant */
+    uint8_t isLight;                /* restapi /lights; else /sensors */
+    uint8_t endpoint;               /* the uniqueid's endpoint */
+    uint8_t hasCluster;             /* the uniqueid's cluster, its third part */
+    uint16_t cluster;
+    DdfFingerprint fingerprint;
+    uint32_t itemCount;
+    DdfItem *items;
+} DdfSubDevice;
+
+typedef struct DdfReport
+{
+    uint16_t at;
+    uint8_t dt;
+    uint8_t hasMf;
+    uint16_t mf;
+    uint16_t min;
+    uint16_t max;
+    uint8_t hasChange;
+    uint32_t change;
+} DdfReport;
+
+typedef struct DdfBinding
+{
+    uint8_t isGroupcast;
+    uint8_t srcEp;
+    uint8_t hasDstEp;
+    uint8_t dstEp;
+    uint16_t cluster;
+    uint8_t configGroup;
+    uint32_t reportCount;
+    DdfReport *reports;
+} DdfBinding;
+
+typedef struct DdfDevice
+{
+    const char *path;
+    const JsProgram *matchExpr;     /* compiled; 0: none, or it did not compile */
+    uint8_t isSleeper;
+    uint8_t hasMgmtBind;            /* supportsMgmtBind is stated; legacy reads the table when it is not */
+    uint8_t supportsMgmtBind;
+    uint32_t subDeviceCount;
+    DdfSubDevice *subDevices;
+    uint32_t bindingCount;
+    DdfBinding *bindings;
+} DdfDevice;
+
+typedef struct DdfGeneric
+{
+    uint32_t count;
+    DdfItem items[DDF_GENERIC_MAX];
+} DdfGeneric;
+
+/* What a compile met besides what it made. */
+typedef struct DdfCompileReport
+{
+    const char *refusal;            /* why a DDF was refused, 0 when it was not */
+    uint32_t subDevice;             /* where: the sub-device and item, when they apply */
+    uint32_t item;
+    uint32_t skipped;               /* parts known and not used yet */
+    uint32_t droppedReports;        /* malformed reports left out, as legacy leaves them out */
+    uint32_t scripts;               /* evals, scripts and matchexprs compiled */
+    uint32_t scriptsRefused;        /* that did not compile, or whose file could not be read */
+    const char *scriptRefusal;      /* why the first did not, when one did not */
+    uint32_t scriptPosition;
+    uint32_t unknownKeys;
+} DdfCompileReport;
+
+/* Reads a function's script, named relative to the directory of the file at path: DC_OK,
+   its text, valid until the next read, and its length. The scan gives one; without
+   one, scripts are not compiled. */
+typedef struct DdfScriptReader
+{
+    DcStatus (*read)(void *context, const char *path, const char *script, const char **text, uint32_t *length);
+    void *context;
+} DdfScriptReader;
+
+void DdfGeneric_Init(DdfGeneric *generic);
+/* One generic item file (resourceitem1) at path into generic, its strings and its evals'
+   programs in arena. Its scripts are read by each DDF that takes the item, relative to
+   that DDF, as legacy reads them after the merge; scripts is for a caller that wants them
+   read relative to the item's own file instead, which legacy never does. */
+DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                            const DdfScriptReader *scripts, Arena *arena, cj_token *tokens, uint32_t tokenMax,
+                            DdfCompileReport *report);
+const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, const char *name);
+
+
+/* A device DDF into arena, merged with generic; constants resolve its $TYPE_ names.
+   Every eval, script and matchexpr is compiled into the arena (js_parse.h). One that
+   does not compile is counted and leaves its function without a program, the DDF
+   standing, as legacy keeps a DDF whose JavaScript does not compile. */
+DcStatus Ddf_Compile(const char *text, uint32_t length, const char *path, const DdfIndex *constants,
+                     const DdfGeneric *generic, const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                     uint32_t tokenMax, const DdfDevice **out, DdfCompileReport *report);
+
+#endif /* DDF_COMPILE_H */

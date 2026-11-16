@@ -1,0 +1,174 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/model/model_zdp: the requests an interview sends, and the responses it reads,
+   the bench plug's own among them; the binding's Bind and Mgmt_Bind, written here as
+   the octets Figures 2-28, 2-34 and 2-90 give. */
+
+#include "harness.h"
+#include "model_zdp.h"
+#include "dc_mem.h"
+
+/* The LEDVANCE PLUG EU EM T's Simple_Desc_rsp for endpoint 1, its descriptor as legacy deCONZ kept it. */
+static const uint8_t s_plugSimple[] = {
+    0x33, 0x00, 0x09, 0x64, 0x24,
+    0x01, 0x04, 0x01, 0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x03, 0x00, 0x04, 0x00, 0x05, 0x00, 0x06, 0x00,
+    0x05, 0x0b, 0x04, 0x0b, 0x02, 0x07, 0x10, 0xfc, 0x07, 0xfc, 0x04, 0x19, 0x00, 0x00, 0x04, 0x01, 0x04,
+    0x06, 0x04
+};
+
+static void testRequests(void)
+{
+    static const uint8_t nodeDesc[] = { 0x31, 0x09, 0x64 };
+    static const uint8_t simple[] = { 0x33, 0x09, 0x64, 0xf2 };
+    uint8_t out[8];
+
+    CHECK(ModelZdp_NodeDescReq(0x31, 0x6409, out, sizeof(out)) == 3 && Dc_memcmp(out, nodeDesc, 3) == 0,
+          "a Node_Desc_req is the sequence and the address, low octet first");
+    CHECK(ModelZdp_ActiveEpReq(0x31, 0x6409, out, sizeof(out)) == 3 && Dc_memcmp(out, nodeDesc, 3) == 0,
+          "an Active_EP_req the same");
+    CHECK(ModelZdp_SimpleDescReq(0x33, 0x6409, 0xf2, out, sizeof(out)) == 4 && Dc_memcmp(out, simple, 4) == 0,
+          "a Simple_Desc_req adds the endpoint");
+    CHECK(ModelZdp_SimpleDescReq(0x33, 0x6409, 0xf2, out, 3) == 0, "and is not written into too little room");
+}
+
+static void testNodeDescAndEndpoints(void)
+{
+    static const uint8_t node[] = { 0x31, 0x00, 0x09, 0x64, 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
+                                    0x2a, 0x94, 0x01, 0x00 };
+    static const uint8_t active[] = { 0x32, 0x00, 0x09, 0x64, 0x02, 0x01, 0xf2 };
+    static const uint8_t activeCut[] = { 0x32, 0x00, 0x09, 0x64, 0x03, 0x01, 0xf2 };
+    static const uint8_t failed[] = { 0x31, 0x84, 0x09, 0x64 };
+    uint8_t desc[MODEL_NODE_DESC_LEN];
+    uint8_t endpoints[MODEL_ENDPOINT_MAX];
+    ModelZdpHeader header;
+    uint32_t count = 0;
+
+    CHECK(ModelZdp_ParseHeader(node, sizeof(node), &header) == DC_OK && header.sequence == 0x31 &&
+          header.status == MODEL_ZDP_SUCCESS && header.networkAddress == 0x6409, "a response's header is read");
+    CHECK(ModelZdp_ParseNodeDesc(node, sizeof(node), desc) == DC_OK && ModelZdp_ManufacturerCode(desc) == 0x1189,
+          "a node descriptor names its manufacturer code");
+    CHECK(ModelZdp_ParseNodeDesc(node, sizeof(node) - 1, desc) == DC_ERR_INVALID, "a cut one is refused");
+    CHECK(ModelZdp_ParseActiveEp(active, sizeof(active), endpoints, &count) == DC_OK && count == 2 &&
+          endpoints[0] == 0x01 && endpoints[1] == 0xf2, "the active endpoints are read in order");
+    CHECK(ModelZdp_ParseActiveEp(activeCut, sizeof(activeCut), endpoints, &count) == DC_ERR_INVALID,
+          "a count beyond the octets is refused");
+    CHECK(ModelZdp_ParseHeader(failed, sizeof(failed), &header) == DC_OK && header.status == 0x84,
+          "a failed response still has its header, with its status");
+    CHECK(ModelZdp_ParseHeader(failed, 3, &header) == DC_ERR_INVALID, "a response shorter than a header is refused");
+}
+
+static void testSimpleDesc(void)
+{
+    uint8_t octets[sizeof(s_plugSimple)];
+    uint8_t many[5 + 8 + 2 * 40];
+    ModelSimpleDesc desc;
+    uint32_t i;
+
+    CHECK(ModelZdp_ParseSimpleDesc(s_plugSimple, sizeof(s_plugSimple), &desc) == DC_OK,
+          "the bench plug's simple descriptor is read");
+    CHECK(desc.endpoint == 0x01 && desc.profileId == 0x0104 && desc.deviceId == 0x010a && desc.deviceVersion == 1,
+          "its endpoint, profile, device and version");
+    CHECK(desc.inputCount == 10 && desc.inputClusters[0] == 0x0000 && desc.inputClusters[7] == 0x0702 &&
+          desc.inputClusters[9] == 0xfc07, "its ten input clusters");
+    CHECK(desc.outputCount == 4 && desc.outputClusters[0] == 0x0019 && desc.outputClusters[3] == 0x0406,
+          "its four output clusters");
+
+    Dc_memcpy(octets, s_plugSimple, sizeof(octets));
+    octets[4] = 0x23;
+    CHECK(ModelZdp_ParseSimpleDesc(octets, sizeof(octets), &desc) == DC_ERR_INVALID,
+          "a length that disagrees with its fields is refused");
+    CHECK(ModelZdp_ParseSimpleDesc(s_plugSimple, sizeof(s_plugSimple) - 1, &desc) == DC_ERR_INVALID,
+          "and a descriptor cut short");
+
+    Dc_memset(many, 0, sizeof(many));
+    many[4] = 8 + 2 * 40;
+    many[5] = 0x01;
+    many[11] = 40;
+
+    for (i = 0; i < 40; i++)
+        many[12 + 2 * i] = (uint8_t)i;
+
+    many[12 + 80] = 0;
+    CHECK(ModelZdp_ParseSimpleDesc(many, 5 + 7 + 80 + 1, &desc) == DC_ERR_NO_SPACE,
+          "more clusters than the model keeps are refused, not cut");
+}
+
+static void testBindRequests(void)
+{
+    static const uint8_t bind[] = { 0x41, 0x01, 0x00, 0x00, 0xfe, 0xff, 0xb8, 0xd1, 0xf0, 0x01, 0x06, 0x00, 0x03,
+                                    0x0c, 0x0b, 0x0a, 0xff, 0xff, 0x2e, 0x21, 0x00, 0x01 };
+    static const uint8_t mgmt[] = { 0x42, 0x03 };
+    uint8_t out[32];
+
+    CHECK(ModelZdp_BindReq(0x41, 0xF0D1B8FFFE000001u, 0x01, 0x0006, 0x00212EFFFF0A0B0Cu, 0x01, out, sizeof(out)) == 22 &&
+              Dc_memcmp(out, bind, sizeof(bind)) == 0,
+          "a Bind_req is the sequence, the source's address, endpoint and cluster, mode 3, the destination's "
+          "address and endpoint, low octets first");
+    CHECK(ModelZdp_BindReq(0x41, 1, 1, 6, 2, 1, out, 21) == 0, "and is not written into too little room");
+    CHECK(ModelZdp_BindGroupReq(0x42, 0xF0D1B8FFFE000001u, 0x01, 0x0008, 0x4e20, out, sizeof(out)) == 15 &&
+          out[0] == 0x42 && out[1] == 0x01 && out[8] == 0xf0 && out[9] == 0x01 && out[10] == 0x08 && out[11] == 0x00 &&
+          out[12] == 0x01 && out[13] == 0x20 && out[14] == 0x4e,
+          "a Bind_req to a group: mode 0x01, the group's address low octet first, no endpoint");
+    CHECK(ModelZdp_BindGroupReq(0x42, 1, 1, 6, 1, out, 14) == 0, "nor that one");
+    CHECK(ModelZdp_MgmtBindReq(0x42, 0x03, out, sizeof(out)) == 2 && Dc_memcmp(out, mgmt, sizeof(mgmt)) == 0,
+          "a Mgmt_Bind_req is the sequence and the start index");
+}
+
+static void testBindResponses(void)
+{
+    /* two records of three: a unicast one to the coordinator's endpoint 1, a group one */
+    static const uint8_t table[] = { 0x42, 0x00, 0x03, 0x00, 0x02,
+                                     0x01, 0x00, 0x00, 0xfe, 0xff, 0xb8, 0xd1, 0xf0, 0x01, 0x06, 0x00, 0x03,
+                                     0x0c, 0x0b, 0x0a, 0xff, 0xff, 0x2e, 0x21, 0x00, 0x01,
+                                     0x01, 0x00, 0x00, 0xfe, 0xff, 0xb8, 0xd1, 0xf0, 0x01, 0x08, 0x00, 0x01,
+                                     0x9a, 0x54 };
+    static const uint8_t oddMode[] = { 0x42, 0x00, 0x01, 0x00, 0x01,
+                                       0x01, 0x00, 0x00, 0xfe, 0xff, 0xb8, 0xd1, 0xf0, 0x01, 0x06, 0x00, 0x02,
+                                       0x34, 0x12 };
+    static const uint8_t refused[] = { 0x43, 0x84 };
+    static const uint8_t bound[] = { 0x44, 0x00 };
+    ModelZdpBindTable out;
+    uint8_t sequence = 0;
+    uint8_t status = 0xff;
+
+    CHECK(ModelZdp_ParseStatus(bound, sizeof(bound), &sequence, &status) == DC_OK && sequence == 0x44 &&
+          status == MODEL_ZDP_SUCCESS, "a Bind_rsp is its sequence and status");
+    CHECK(ModelZdp_ParseStatus(bound, 1, &sequence, &status) == DC_ERR_INVALID, "and is no shorter");
+
+    CHECK(ModelZdp_ParseBindTable(table, sizeof(table), &out) == DC_OK && out.sequence == 0x42 &&
+          out.entries == 3 && out.startIndex == 0 && out.count == 2 && out.recordCount == 2 && !out.isMalformed,
+          "a Mgmt_Bind_rsp page: the table holds three, this page two from index 0");
+    CHECK(out.records[0].srcIeee == 0xF0D1B8FFFE000001u && out.records[0].srcEndpoint == 0x01 &&
+          out.records[0].clusterId == 0x0006 && out.records[0].dstMode == MODEL_ZDP_BIND_IEEE &&
+          out.records[0].dstIeee == 0x00212EFFFF0A0B0Cu && out.records[0].dstEndpoint == 0x01,
+          "a unicast record: source, cluster, the destination's address and endpoint");
+    CHECK(out.records[1].clusterId == 0x0008 && out.records[1].dstMode == MODEL_ZDP_BIND_GROUP &&
+          out.records[1].dstGroup == 0x549a, "a group record: the group, and no endpoint");
+    CHECK(ModelZdp_ParseBindTable(table, sizeof(table) - 1, &out) == DC_OK && out.recordCount == 1 && out.isMalformed,
+          "a record cut short ends the list, the whole ones before it kept");
+    CHECK(ModelZdp_ParseBindTable(oddMode, sizeof(oddMode), &out) == DC_OK && out.recordCount == 0 && out.isMalformed,
+          "and so does one of a mode whose length is not known");
+    CHECK(ModelZdp_ParseBindTable(refused, sizeof(refused), &out) == DC_OK && out.status == MODEL_ZDP_NOT_SUPPORTED &&
+          out.entries == 0 && out.recordCount == 0, "a refusal is its status alone");
+    CHECK(ModelZdp_ParseBindTable(table, 4, &out) == DC_OK && out.entries == 0 && out.count == 0,
+          "a success too short for its counts reads as an empty table, as legacy reads it");
+    CHECK(ModelZdp_ParseBindTable(table, 1, &out) == DC_ERR_INVALID, "one without a status is refused");
+}
+
+int main(void)
+{
+    testRequests();
+    testBindRequests();
+    testBindResponses();
+    testNodeDescAndEndpoints();
+    testSimpleDesc();
+    return Harness_Finish("unit.model_zdp");
+}

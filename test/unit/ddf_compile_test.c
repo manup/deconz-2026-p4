@@ -1,0 +1,215 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/ddf/ddf_compile: a DDF's sub-devices, items, functions and bindings, the merge
+   with the generic items as legacy deCONZ merges them, what is left out as legacy
+   leaves it out, and what is refused. */
+
+#include "harness.h"
+#include "ddf_compile.h"
+#include "dc_mem.h"
+#include "pl.h"
+
+#define TEST_ARENA_BYTES (256 * 1024)
+#define TEST_TOKENS 4096
+
+static DdfIndex s_index;
+static DdfGeneric s_generic;
+static Arena s_arena;
+static cj_token s_tokens[TEST_TOKENS];
+ARENA_STORAGE(s_storage, TEST_ARENA_BYTES);
+
+static const char s_constants[] = "{\"manufacturers\": {}, \"device-types\": {\"$TYPE_SMART_PLUG\": \"Smart plug\"}}";
+
+static const char s_genericOn[] =
+    "{\"schema\": \"resourceitem1.schema.json\", \"id\": \"state/on\", \"datatype\": \"Bool\", \"access\": \"RW\", "
+    "\"public\": true, \"default\": false, \"implicit\": false, \"description\": \"On or off.\", "
+    "\"parse\": {\"fn\": \"zcl:attr\", \"ep\": 0, \"cl\": \"0x0006\", \"at\": \"0x0000\", \"eval\": \"Item.val = Attr.val\"}, "
+    "\"read\": {\"fn\": \"zcl:attr\", \"ep\": 0, \"cl\": \"0x0006\", \"at\": \"0x0000\"}, \"refresh.interval\": 5}";
+
+static const char s_genericId[] = "{\"schema\": \"resourceitem1.schema.json\", \"id\": \"attr/id\", \"datatype\": \"String\", "
+                                  "\"access\": \"R\", \"public\": true, \"implicit\": true}";
+
+static const char s_plug[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"plug\", \"status\": \"Gold\", "
+    "\"sleeper\": false, \"subdevices\": [{\"type\": \"$TYPE_SMART_PLUG\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"attr/id\"}, "
+    "{\"name\": \"state/on\", \"refresh.interval\": 360}, "
+    "{\"name\": \"config/on/startup\", \"static\": 255, \"parse\": {\"fn\": \"none\"}}, "
+    "{\"name\": \"state/current\", \"default\": 0, \"parse\": {\"fn\": \"zcl:attr\", \"ep\": 1, \"cl\": \"0x0B04\", "
+    "\"at\": [\"0x0508\", \"0x050B\"], \"eval\": \"if (Attr.val != 65535) { Item.val = Attr.val }\"}, "
+    "\"read\": {\"fn\": \"zcl:attr\", \"ep\": 1, \"cl\": \"0x0B04\", \"at\": \"0x0508\"}, \"values\": [[0, \"zero\"]]}]}], "
+    "\"bindings\": [{\"bind\": \"unicast\", \"src.ep\": 1, \"cl\": \"0x0006\", \"report\": [{\"at\": \"0x0000\", "
+    "\"dt\": \"0x10\", \"min\": 1, \"max\": 300}, {\"at\": \"0x0000\", \"dt\": \"0x10\", \"min\": 1, \"max\": 84600}, "
+    "{\"at\": \"0x0000\", \"dt\": \"0x25\", \"min\": 1, \"max\": 300, \"change\": 1}, "
+    "{\"at\": \"0x0000\", \"dt\": \"0x25\", \"min\": 1, \"max\": 300, \"change\": \"0x000000000000000000000001\"}]}, "
+    "{\"bind\": \"groupcast\", \"src.ep\": 1, \"cl\": \"0x0006\", \"config.group\": 0}]}";
+
+static DcStatus testCompile(const char *text, const DdfDevice **device, DdfCompileReport *report)
+{
+    return Ddf_Compile(text, Dc_strnlen(text, 8192), "m/plug.json", &s_index, &s_generic, 0, &s_arena, s_tokens,
+                       TEST_TOKENS, device, report);
+}
+
+static void testInit(void)
+{
+    DdfCompileReport report;
+
+    DdfIndex_Init(&s_index);
+    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
+    Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
+    DdfGeneric_Init(&s_generic);
+    DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/x.json", 0, &s_arena,
+                       s_tokens, TEST_TOKENS, &report);
+    DdfGeneric_AddFile(&s_generic, s_genericId, sizeof(s_genericId) - 1, "generic/items/x.json", 0, &s_arena,
+                       s_tokens, TEST_TOKENS, &report);
+}
+
+static void testGeneric(void)
+{
+    const DdfItem *on;
+
+    testInit();
+    on = DdfGeneric_Item(&s_generic, "state/on");
+    CHECK(s_generic.count == 2 && on != 0, "generic items are read by their id");
+    CHECK(on && Dc_streq(on->datatype, "Bool") && on->access == 'B' && on->hasPublic && on->isPublic,
+          "with their type, access and visibility");
+    CHECK(on && on->parse.fn == DDF_FN_ZCL_ATTR && on->parse.cluster == 0x0006 && on->parse.hasEp &&
+          on->parse.ep == DDF_EP_AUTO && on->refreshInterval == 5, "and their functions");
+    CHECK(on && on->defaultValue.kind == DDF_VALUE_BOOL && on->defaultValue.number == 0, "and their default");
+}
+
+static void testPlug(void)
+{
+    const DdfDevice *device = 0;
+    const DdfSubDevice *sub;
+    const DdfItem *item;
+    DdfCompileReport report;
+    DdfBinding *binding;
+
+    testInit();
+    CHECK(testCompile(s_plug, &device, &report) == DC_OK && device, "a device DDF compiles");
+
+    if (!device)
+        return;
+
+    sub = &device->subDevices[0];
+    CHECK(device->subDeviceCount == 1 && Dc_streq(sub->type, "Smart plug") && sub->isLight && sub->endpoint == 1 &&
+          !sub->hasCluster, "its sub-device: its type resolved, on /lights, endpoint 1 from its uuid");
+    CHECK(sub->itemCount == 4 && Dc_streq(device->path, "m/plug.json"), "with its four items");
+
+    item = &sub->items[0];
+    CHECK(item->isImplicit && item->access == 'R' && Dc_streq(item->datatype, "String"),
+          "an item that states nothing takes all from the generic item of its name");
+
+    item = &sub->items[1];
+    CHECK(item->refreshInterval == 360, "an item's own refresh interval stands");
+    CHECK(item->parse.fn == DDF_FN_ZCL_ATTR && item->parse.cluster == 0x0006 && item->read.fn == DDF_FN_ZCL_ATTR,
+          "and the functions it does not state are the generic item's");
+    CHECK(item->write.fn == DDF_FN_ABSENT, "one neither states stays absent");
+
+    item = &sub->items[2];
+    CHECK(item->isStatic && item->defaultValue.kind == DDF_VALUE_NUMBER && item->defaultValue.number == 255 &&
+          item->parse.fn == DDF_FN_NONE && item->refreshInterval == -1, "a static item keeps its value, no refresh");
+
+    item = &sub->items[3];
+    CHECK(item->parse.atCount == 2 && item->parse.at[1] == 0x050b && item->parse.hasEp && item->parse.ep == 1,
+          "a function may name several attributes");
+    CHECK(item->parse.eval && Dc_streq(item->parse.eval, "if (Attr.val != 65535) { Item.val = Attr.val }"),
+          "its eval is kept as written");
+    CHECK(report.skipped == 1 && report.unknownKeys == 0, "values, not used yet, are counted as skipped");
+
+    binding = &device->bindings[0];
+    CHECK(device->bindingCount == 2 && !binding->isGroupcast && binding->srcEp == 1 && binding->cluster == 0x0006,
+          "the bindings are read");
+    CHECK(binding->reportCount == 2 && binding->reports[0].max == 300 && binding->reports[1].hasChange &&
+          binding->reports[1].change == 1, "a report with a change in hex is kept, leading zeros aside");
+    CHECK(report.droppedReports == 2,
+          "one past 16 bits, and one whose change is a JSON number, are left out, as legacy leaves them out");
+    CHECK(device->bindings[1].isGroupcast && device->bindings[1].configGroup == 0, "and a groupcast binding");
+}
+
+static void testRefusals(void)
+{
+    static const char *const refused[] = {
+        "{\"modelid\": \"x\", \"subdevices\": []}",
+        "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/groups\", \"uuid\": [\"$a\", \"0x01\"], "
+        "\"items\": [{\"name\": \"a\"}]}]}",
+        "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\"], "
+        "\"items\": [{\"name\": \"a\"}]}]}",
+        "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
+        "\"items\": [{\"name\": \"a\", \"parse\": {\"fn\": \"magic\"}}]}]}",
+        "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
+        "\"items\": [{\"name\": \"a\", \"parse\": {\"cl\": \"0x10000\"}}]}]}",
+        "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
+        "\"items\": [{\"name\": \"a\", \"parse\": {\"eval\": \"1\", \"script\": \"a.js\"}}]}]}",
+        "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
+        "\"items\": [{\"parse\": {}}]}]}"
+    };
+    static const char *const why[] = {
+        "a DDF without sub-devices", "a REST path that is neither /lights nor /sensors", "a uuid without an endpoint",
+        "a function p4 does not know", "a cluster past 16 bits", "both an eval and a script", "an item without a name"
+    };
+    const DdfDevice *device;
+    DdfCompileReport report;
+    uint32_t used;
+    uint32_t i;
+    int isEach = 1;
+    int isClean = 1;
+
+    testInit();
+    used = s_arena.used;
+
+    for (i = 0; i < sizeof(refused) / sizeof(refused[0]); i++)
+    {
+        device = 0;
+
+        if (testCompile(refused[i], &device, &report) != DC_ERR_INVALID || device || !report.refusal)
+        {
+            isEach = 0;
+            Harness_Check(0, why[i], __FILE__, __LINE__);
+        }
+
+        if (s_arena.used != used)
+            isClean = 0;
+    }
+
+    CHECK(isEach, "a malformed DDF is refused, saying why");
+    CHECK(isClean, "and leaves the arena as it was");
+}
+
+static void testFixture(const char *path)
+{
+    static char text[64 * 1024];
+    const DdfDevice *device = 0;
+    DdfCompileReport report;
+    uint32_t length = 0;
+
+    CHECK(Pl_ReadFile(path, (uint8_t *)text, sizeof(text), &length) == DC_OK, "the bench plug's DDF is read");
+    testInit();
+    CHECK(testCompile(text, &device, &report) == DC_OK && device, "and compiles");
+    CHECK(device && device->subDeviceCount == 3 && device->bindingCount == 3, "three sub-devices, three bindings");
+    CHECK(device && device->subDevices[2].hasCluster && device->subDevices[2].cluster == 0x0b04,
+          "the power sensor's uuid names its cluster");
+    CHECK(report.droppedReports == 0 && report.unknownKeys == 0, "nothing left out, no key unknown");
+}
+
+int main(int argc, char **argv)
+{
+    testGeneric();
+    testPlug();
+    testRefusals();
+    CHECK(argc == 2, "the suite is given the plug's DDF");
+
+    if (argc == 2)
+        testFixture(argv[1]);
+
+    return Harness_Finish("unit.ddf_compile");
+}

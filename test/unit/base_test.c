@@ -1,0 +1,114 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/base: the arena's bounds, alignment and lifetimes, and the byte primitives. */
+
+#include <stdint.h>
+#include "harness.h"
+#include "arena.h"
+#include "dc_mem.h"
+
+ARENA_STORAGE(s_memory, 256);
+
+static void testArenaInit(void)
+{
+    Arena arena;
+    uint8_t *misaligned = (uint8_t *)s_memory + 1;
+
+    CHECK(Arena_Init(&arena, s_memory, sizeof(s_memory)) == DC_OK, "aligned storage is accepted");
+    CHECK(Arena_Init(&arena, misaligned, 64) == DC_ERR_INVALID, "storage not aligned to ARENA_ALIGN_MAX is refused");
+    CHECK(Arena_Init(&arena, 0, 64) == DC_ERR_INVALID, "no storage is refused");
+}
+
+static void testArenaAlignment(void)
+{
+    Arena arena;
+    uint8_t *a;
+    uint8_t *b;
+    uint8_t *c;
+
+    Arena_Init(&arena, s_memory, sizeof(s_memory));
+    a = (uint8_t *)Arena_Alloc(&arena, 1, 1);
+    b = (uint8_t *)Arena_Alloc(&arena, 4, 4);
+    c = (uint8_t *)Arena_Alloc(&arena, 8, 8);
+
+    CHECK(a == (uint8_t *)s_memory, "the first allocation starts at the base");
+    CHECK(b - (uint8_t *)s_memory == 4, "a 4-aligned allocation after one byte starts at offset 4");
+    CHECK(c - (uint8_t *)s_memory == 8, "an 8-aligned allocation after eight bytes starts at offset 8");
+    CHECK(arena.used == 16, "used is the end of the last allocation");
+    CHECK(Arena_Alloc(&arena, 4, 3) == 0, "an alignment that is not a power of two is refused");
+    CHECK(Arena_Alloc(&arena, 4, 16) == 0, "an alignment above ARENA_ALIGN_MAX is refused");
+    CHECK(Arena_Alloc(&arena, 0, 1) == 0, "size 0 is refused");
+    CHECK(arena.refused == 3, "every refusal is counted");
+}
+
+static void testArenaFull(void)
+{
+    Arena arena;
+
+    Arena_Init(&arena, s_memory, sizeof(s_memory));
+
+    CHECK(Arena_Alloc(&arena, sizeof(s_memory), 1) != 0, "an allocation of exactly the size fits");
+    CHECK(Arena_Alloc(&arena, 1, 1) == 0, "a full arena refuses");
+    Arena_Reset(&arena);
+    CHECK(Arena_Alloc(&arena, sizeof(s_memory) + 1, 1) == 0, "more than the size never fits");
+    CHECK(Arena_Alloc(&arena, 0xFFFFFFFF, 1) == 0, "a size that would wrap the offset is refused");
+    CHECK(arena.refused == 3, "every refusal is counted");
+    CHECK(arena.used == 0, "a refusal allocates nothing");
+}
+
+static void testArenaLifetimes(void)
+{
+    Arena arena;
+    ArenaMark mark;
+    uint8_t *first;
+    uint8_t *again;
+
+    Arena_Init(&arena, s_memory, sizeof(s_memory));
+    Arena_Alloc(&arena, 10, 1);
+    mark = Arena_Mark(&arena);
+    first = (uint8_t *)Arena_Alloc(&arena, 100, 1);
+    Arena_Rewind(&arena, mark);
+    again = (uint8_t *)Arena_Alloc(&arena, 20, 1);
+
+    CHECK(first == again, "rewinding to a mark releases what came after it");
+    CHECK(arena.peak == 110, "the peak keeps the high-water mark across a rewind");
+    Arena_Rewind(&arena, 200);
+    CHECK(arena.used == 30, "rewinding to a mark beyond the used part changes nothing");
+    Arena_Reset(&arena);
+    CHECK(arena.used == 0 && arena.peak == 110, "a reset releases everything and keeps the peak");
+}
+
+static void testMem(void)
+{
+    uint8_t a[4] = { 1, 2, 3, 4 };
+    uint8_t b[4] = { 0, 0, 0, 0 };
+
+    Dc_memcpy(b, a, sizeof(a));
+    CHECK(Dc_memcmp(a, b, sizeof(a)) == 0, "a copy compares equal");
+    b[2] = 9;
+    CHECK(Dc_memcmp(a, b, sizeof(a)) == -1, "a smaller first difference compares below");
+    CHECK(Dc_memcmp(b, a, sizeof(a)) == 1, "a larger first difference compares above");
+    Dc_memset(b, 7, 3);
+    CHECK(b[0] == 7 && b[2] == 7 && b[3] == 4, "memset fills exactly n bytes");
+    CHECK(Dc_strnlen("abc", 10) == 3, "strnlen counts up to the terminator");
+    CHECK(Dc_strnlen("abcdef", 4) == 4, "strnlen stops at max");
+    CHECK(Dc_streq("abc", "abc") && !Dc_streq("abc", "abd") && !Dc_streq("ab", "abc"), "streq");
+}
+
+int main(void)
+{
+    testArenaInit();
+    testArenaAlignment();
+    testArenaFull();
+    testArenaLifetimes();
+    testMem();
+    return Harness_Finish("base");
+}

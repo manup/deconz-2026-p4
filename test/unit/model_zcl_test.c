@@ -1,0 +1,160 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/model/model_zcl: the frame's header, a Read Attributes command and the records
+   of its response, by Table 2-18's lengths; Configure Reporting and Read Reporting
+   Configuration, written here as the octets 2.5.7 to 2.5.10 give. */
+
+#include "harness.h"
+#include "model_zcl.h"
+#include "dc_mem.h"
+
+static void testHeader(void)
+{
+    static const uint8_t plain[] = { 0x18, 0x10, 0x01 };
+    static const uint8_t vendor[] = { 0x1c, 0x89, 0x11, 0x10, 0x01 };
+    ModelZclHeader header;
+
+    CHECK(ModelZcl_ParseHeader(plain, sizeof(plain), &header) == DC_OK && header.sequence == 0x10 &&
+          header.command == 0x01 && header.payloadOffset == 3, "a header is its frame control, sequence and command");
+    CHECK(ModelZcl_ParseHeader(vendor, sizeof(vendor), &header) == DC_OK && header.manufacturerCode == 0x1189 &&
+          header.sequence == 0x10 && header.payloadOffset == 5, "with a manufacturer code when its bit is set");
+    CHECK(ModelZcl_ParseHeader(vendor, 4, &header) == DC_ERR_INVALID, "a manufacturer bit without the code is refused");
+    CHECK(ModelZcl_ParseHeader(plain, 2, &header) == DC_ERR_INVALID, "and a frame shorter than a header");
+}
+
+static void testReadAttributes(void)
+{
+    static const uint16_t ids[] = { 0x0004, 0x0005 };
+    static const uint8_t expected[] = { 0x00, 0x21, 0x00, 0x04, 0x00, 0x05, 0x00 };
+    uint8_t out[16];
+
+    CHECK(ModelZcl_ReadAttributes(0x21, ids, 2, out, sizeof(out)) == sizeof(expected) &&
+          Dc_memcmp(out, expected, sizeof(expected)) == 0, "a Read Attributes names each identifier, low octet first");
+    CHECK(ModelZcl_ReadAttributes(0x21, ids, 2, out, 6) == 0, "and is not written into too little room");
+}
+
+static void testReadResponse(void)
+{
+    static const uint8_t plug[] = {
+        0x04, 0x00, 0x00, 0x42, 0x08, 'L', 'E', 'D', 'V', 'A', 'N', 'C', 'E',
+        0x05, 0x00, 0x00, 0x42, 0x0c, 'P', 'L', 'U', 'G', ' ', 'E', 'U', ' ', 'E', 'M', ' ', 'T',
+        0x34, 0x12, 0x86,
+        0x00, 0x00, 0x00, 0x20, 0x03,
+        0x0b, 0x05, 0x00, 0x29, 0x28, 0x00
+    };
+    static const uint8_t cut[] = { 0x04, 0x00, 0x00, 0x42, 0x08, 'L', 'E', 'D' };
+    static const uint8_t unknownType[] = { 0x04, 0x00, 0x00, 0x48, 0x01, 0x02 };
+    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
+    char text[33];
+    uint32_t count = 0;
+
+    CHECK(ModelZcl_ParseReadResponse(plug, sizeof(plug), records, MODEL_ZCL_RECORD_MAX, &count) == DC_OK && count == 5,
+          "the plug's answer holds five records");
+    CHECK(ModelZcl_StringOf(&records[0], text, sizeof(text)) && Dc_streq(text, "LEDVANCE"), "its manufacturer");
+    CHECK(ModelZcl_StringOf(&records[1], text, sizeof(text)) && Dc_streq(text, "PLUG EU EM T"), "its model");
+    CHECK(records[2].attributeId == 0x1234 && records[2].status == 0x86, "an attribute it lacks, with no value");
+    CHECK(records[3].type == 0x20 && records[3].length == 1 && records[3].value[0] == 0x03, "a uint8");
+    CHECK(records[4].type == 0x29 && records[4].length == 2 && records[4].value[0] == 0x28, "and an int16");
+    CHECK(ModelZcl_StringOf(&records[0], text, 4) && Dc_streq(text, "LED"), "a string is cut to the room given");
+    CHECK(!ModelZcl_StringOf(&records[3], text, sizeof(text)), "a number is no string");
+
+    CHECK(ModelZcl_ParseReadResponse(cut, sizeof(cut), records, MODEL_ZCL_RECORD_MAX, &count) == DC_ERR_INVALID,
+          "a string longer than the octets is refused");
+    CHECK(ModelZcl_ParseReadResponse(unknownType, sizeof(unknownType), records, MODEL_ZCL_RECORD_MAX, &count) ==
+          DC_ERR_INVALID, "and a type whose length is not known (an array)");
+    CHECK(ModelZcl_ParseReadResponse(plug, sizeof(plug), records, 4, &count) == DC_ERR_NO_SPACE,
+          "more records than room is refused");
+}
+
+static void testValueLengths(void)
+{
+    static const uint8_t invalidString[] = { 0xff };
+    static const uint8_t longString[] = { 0x03, 0x00, 'a', 'b', 'c' };
+    static const uint8_t eight[8] = { 0 };
+
+    CHECK(ModelZcl_ValueLength(0x25, eight, 8) == 6, "a uint48 is six octets");
+    CHECK(ModelZcl_ValueLength(0x31, eight, 8) == 2, "an enum16 two");
+    CHECK(ModelZcl_ValueLength(0xf0, eight, 8) == 8, "an IEEE address eight");
+    CHECK(ModelZcl_ValueLength(0x42, invalidString, 1) == 1, "a string of no value is its length octet only");
+    CHECK(ModelZcl_ValueLength(0x44, longString, 5) == 5, "a long string has a two-octet length");
+    CHECK(ModelZcl_ValueLength(0x25, eight, 5) == 0, "a value cut short has no length");
+}
+
+static void testReporting(void)
+{
+    static const uint16_t ids[] = { 0x0505, 0x0508 };
+    static const uint8_t readPlain[] = { 0x10, 0x51, 0x08, 0x00, 0x05, 0x05, 0x00, 0x08, 0x05 };
+    static const uint8_t readVendor[] = { 0x14, 0x5f, 0x11, 0x52, 0x08, 0x00, 0x05, 0x05 };
+    /* On/Off's boolean, which has no change, and metering's 48-bit summation, which has six octets */
+    static const uint8_t configure[] = { 0x10, 0x53, 0x06,
+                                         0x00, 0x00, 0x00, 0x10, 0x01, 0x00, 0x2c, 0x01,
+                                         0x00, 0x00, 0x00, 0x25, 0x01, 0x00, 0x2c, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00,
+                                         0x00 };
+    /* SUCCESS with a 16-bit change, then a failed record of status and identifier only */
+    static const uint8_t response[] = { 0x00, 0x00, 0x05, 0x05, 0x21, 0x01, 0x00, 0x2c, 0x01, 0x0a, 0x00,
+                                        0x8b, 0x00, 0x08, 0x05 };
+    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX + 1];
+    uint8_t out[64];
+
+    CHECK(ModelZcl_ChangeLength(0x10) == 0 && ModelZcl_ChangeLength(0x18) == 0 && ModelZcl_ChangeLength(0x30) == 0 &&
+          ModelZcl_ChangeLength(0x42) == 0, "a boolean, bitmap, enumeration and string have no reportable change");
+    CHECK(ModelZcl_ChangeLength(0x20) == 1 && ModelZcl_ChangeLength(0x25) == 6 && ModelZcl_ChangeLength(0x29) == 2 &&
+          ModelZcl_ChangeLength(0x2f) == 8 && ModelZcl_ChangeLength(0x38) == 2 && ModelZcl_ChangeLength(0x39) == 4 &&
+          ModelZcl_ChangeLength(0x3a) == 8 && ModelZcl_ChangeLength(0xe2) == 4,
+          "the integers, floats and times have one of their own length, as legacy's analog types");
+
+    CHECK(ModelZcl_ReadReportingConfig(0x51, 0, ids, 2, out, sizeof(out)) == sizeof(readPlain) &&
+              Dc_memcmp(out, readPlain, sizeof(readPlain)) == 0,
+          "a Read Reporting Configuration asks no default response, a direction and identifier a record");
+    CHECK(ModelZcl_ReadReportingConfig(0x52, 0x115f, ids, 1, out, sizeof(out)) == sizeof(readVendor) &&
+              Dc_memcmp(out, readVendor, sizeof(readVendor)) == 0,
+          "with a manufacturer's code, its frame says so");
+    CHECK(ModelZcl_ReadReportingConfig(0x51, 0, ids, 2, out, 8) == 0, "neither is written into too little room");
+
+    Dc_memset(records, 0, sizeof(records));
+    records[0].attributeId = 0x0000;
+    records[0].type = 0x10;
+    records[0].minInterval = 1;
+    records[0].maxInterval = 300;
+    records[0].change = 0xff;
+    records[1].attributeId = 0x0000;
+    records[1].type = 0x25;
+    records[1].minInterval = 1;
+    records[1].maxInterval = 300;
+    records[1].change = 1;
+    CHECK(ModelZcl_ConfigureReporting(0x53, 0, records, 2, out, sizeof(out)) == sizeof(configure) &&
+              Dc_memcmp(out, configure, sizeof(configure)) == 0,
+          "a Configure Reporting record: direction, identifier, type, intervals, and a change only where the type has one");
+    CHECK(ModelZcl_ConfigureReporting(0x53, 0, records, 2, out, sizeof(configure) - 1) == 0, "nor this");
+    CHECK(ModelZcl_ConfigureReporting(0x53, 0, records, MODEL_ZCL_REPORTING_MAX + 1, out, sizeof(out)) == 0,
+          "and no frame takes more records than legacy's six");
+
+    CHECK(ModelZcl_ParseReportingConfig(response, sizeof(response), records, MODEL_ZCL_REPORTING_MAX) == 2,
+          "a Read Reporting Configuration Response's records are read");
+    CHECK(records[0].status == 0 && records[0].attributeId == 0x0505 && records[0].type == 0x21 &&
+          records[0].minInterval == 1 && records[0].maxInterval == 300 && records[0].change == 10,
+          "a configured one with its type, intervals and change");
+    CHECK(records[1].status == 0x8b && records[1].attributeId == 0x0508 && records[1].type == 0,
+          "a failed one with its status and identifier alone");
+    CHECK(ModelZcl_ParseReportingConfig(response, 10, records, MODEL_ZCL_REPORTING_MAX) == 0,
+          "one cut short in its change is not counted, and ends the list");
+    CHECK(ModelZcl_ParseReportingConfig(response, sizeof(response), records, 1) == 1, "nor are more than asked kept");
+}
+
+int main(void)
+{
+    testHeader();
+    testReadAttributes();
+    testReadResponse();
+    testValueLengths();
+    testReporting();
+    return Harness_Finish("unit.model_zcl");
+}

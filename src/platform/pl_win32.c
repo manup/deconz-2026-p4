@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* Windows is first tier (docs/plan.md G3), but this port is a stub until a Windows
+   toolchain is on the bench: every call answers DC_ERR_UNSUPPORTED or its neutral
+   value (docs/status.md). */
+
+#include "pl.h"
+
+uint64_t Pl_MonotonicMs(void)
+{
+    return 0;
+}
+
+DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
+{
+    (void)out;
+    (void)len;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_DataDir(char *out, uint32_t cap)
+{
+    (void)out;
+    (void)cap;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_DdfRoot(char *out, uint32_t cap)
+{
+    (void)out;
+    (void)cap;
+    return DC_ERR_NOT_FOUND;
+}
+
+DcStatus Pl_MakeDirs(const char *path)
+{
+    (void)path;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_ReadFile(const char *path, uint8_t *out, uint32_t cap, uint32_t *length)
+{
+    (void)path;
+    (void)out;
+    (void)cap;
+    (void)length;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_DirOpen(PlDir *dir, const char *path)
+{
+    (void)path;
+    dir->handle = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_DirNext(PlDir *dir, char *name, uint32_t cap, int *isDirectory)
+{
+    (void)dir;
+    (void)name;
+    (void)cap;
+    (void)isDirectory;
+    return DC_ERR_NOT_FOUND;
+}
+
+void Pl_DirClose(PlDir *dir)
+{
+    dir->handle = 0;
+}
+
+DcStatus Pl_ConsoleWrite(const char *text, uint32_t len)
+{
+    (void)text;
+    (void)len;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_SignalsInit(void)
+{
+    return DC_ERR_UNSUPPORTED;
+}
+
+PlSignal Pl_SignalWait(void)
+{
+    return PL_SIGNAL_ERROR;
+}
+
+void Pl_SignalRelease(void)
+{
+}

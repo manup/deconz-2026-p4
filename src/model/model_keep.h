@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef MODEL_KEEP_H
+#define MODEL_KEEP_H
+
+/* What keeps the model's devices between runs: legacy deCONZ's own tables of zll.db, as
+   its database.cpp writes them, so that legacy reads p4's rows as its own and p4 those
+   legacy left (zll.db is extended, never migrated). Run on the store's thread (store.h).
+
+   - devices: a device by its mac ("00:21:2e:ff:ff:0e:21:2e") and network address; the
+     row is inserted with the time of SQLite's clock, and only its address updated after.
+   - device_descriptors: the node descriptor (endpoint 0, type 0x0002) and each simple
+     descriptor (its endpoint, type 0x0004), raw, as the responses carry them after
+     their length; a row is updated in place, or inserted when there is none, as
+     legacy's pushZdpDescriptorDb does, and left alone when it holds the same.
+   - sub_devices and resource_items: each sub-device by its uniqueid, and its
+     attr/manufacturername and attr/modelid, the items a device is matched by, and its
+     config/group (model_group.h).
+   - groups: the groups allocated for a device's config/group, a row as legacy's
+     saveDb writes one (gid "0x4E20", state "normal", type "LightGroup", class
+     "Other", its uniqueid and name), its other columns left empty; a row there
+     already is not touched but for its uniqueid, put right as legacy does.
+   - the network's own tables, net_child and net_keypair (net_state_db.h): only the
+     IEEE addresses of the nodes they name, read and never written here, so that a node
+     the network keeps, a child or a device with a link key of its own, counts as
+     known though no devices row names it. No key column is read.
+
+   A device is read back with what it needs to be matched and bound without an
+   interview: its descriptors, its manufacturer and model (from its sub-devices' items,
+   else legacy's older nodes and sensors tables). The coordinator's own row, of network
+   address 0, is not a device of the model. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "model_group.h"
+#include "model_uid.h"
+#include "model_zdp.h"
+#include "sql.h"
+
+#define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
+#define MODEL_KEEP_STRING_MAX 33            /* its MODEL_STRING_MAX */
+#define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
+#define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
+#define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
+#define MODEL_KEEP_NODE_DESC 0x0002         /* device_descriptors.type: legacy keeps the ZDP request's cluster */
+#define MODEL_KEEP_SIMPLE_DESC 0x0004
+
+/* A sub-device as its uniqueid names it: the mac, its endpoint, and a cluster when the DDF states one. */
+typedef struct ModelKeptSub
+{
+    uint8_t endpoint;
+    uint8_t hasCluster;
+    uint16_t cluster;
+    char configGroup[MODEL_GROUP_TEXT_MAX]; /* "" when it has none */
+} ModelKeptSub;
+
+typedef struct ModelKeptDevice
+{
+    uint64_t ieee;
+    uint16_t networkAddress;
+    int hasNodeDesc;
+    uint8_t nodeDesc[MODEL_NODE_DESC_LEN];
+    uint32_t simpleCount;               /* in endpoint order */
+    ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
+    char manufacturer[MODEL_KEEP_STRING_MAX];
+    char model[MODEL_KEEP_STRING_MAX];
+    uint32_t subCount;                  /* written all; read back, those with a config/group */
+    ModelKeptSub subs[MODEL_KEEP_SUB_MAX];
+    uint32_t groupCount;                /* written only: its own groups (ModelGroups_OfDevice) */
+    ModelGroup groups[MODEL_KEEP_GROUPS_MAX];
+} ModelKeptDevice;
+
+typedef struct ModelKept
+{
+    uint32_t count;
+    ModelKeptDevice devices[MODEL_KEEP_DEVICE_MAX];
+    uint32_t dropped;                   /* beyond MODEL_KEEP_DEVICE_MAX */
+    uint32_t unreadable;                /* a mac, descriptor or group that could not be read: left out */
+    uint32_t groupCount;                /* every group of the file, a deleted one too */
+    ModelGroup groups[MODEL_GROUP_MAX];
+    uint32_t groupsDropped;
+    uint32_t nodeCount;                 /* the network's children and link-key holders, deduplicated */
+    uint64_t nodes[MODEL_KEEP_NODE_MAX];
+    uint32_t nodesDropped;
+} ModelKept;
+
+/* Legacy's tables as its database.cpp creates them, where they are not yet. */
+DcStatus ModelKeep_Create(SqlDb *db);
+/* Every device kept, the coordinator's row left out, and every group. */
+DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out);
+/* The device's row, descriptors, sub-devices and their manufacturer and model. */
+DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
+
+#endif /* MODEL_KEEP_H */

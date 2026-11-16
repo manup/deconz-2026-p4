@@ -1,0 +1,437 @@
+# One case a line: the item's kind (String, Bool, Real, Int, Int0to100: an integer item with the range 0..100),
+# a tab and the value a script sets, as JSON (NaN, Infinity, -Infinity too; a string's octets are taken as they are).
+# README.md says what answers them.
+String	true
+String	false
+String	0
+String	1
+String	-1
+String	0.5
+String	1.5
+String	2.5
+String	-0.5
+String	-1.5
+String	-2.5
+String	255
+String	255.4
+String	255.5
+String	65535
+String	2147483647
+String	2147483647.5
+String	2147483648
+String	4294967295
+String	4294967296
+String	-2147483648
+String	-2147483649
+String	1e10
+String	1e21
+String	NaN
+String	Infinity
+String	-Infinity
+String	0.1
+String	23.5
+String	100000000
+String	1e-7
+String	123456789012
+String	-0
+String	""
+String	"0"
+String	"1"
+String	"12"
+String	" 12 "
+String	"12.5"
+String	"0x10"
+String	"abc"
+String	"true"
+String	"false"
+String	"FALSE"
+String	"on"
+String	" x "
+String	"-5"
+String	"+5"
+String	"1e3"
+String	"007"
+String	"2147483648"
+String	" "
+String	"0.0"
+String	"False"
+String	"\t7"
+Bool	true
+Bool	false
+Bool	0
+Bool	1
+Bool	-1
+Bool	0.5
+Bool	1.5
+Bool	2.5
+Bool	-0.5
+Bool	-1.5
+Bool	-2.5
+Bool	255
+Bool	255.4
+Bool	255.5
+Bool	65535
+Bool	2147483647
+Bool	2147483647.5
+Bool	2147483648
+Bool	4294967295
+Bool	4294967296
+Bool	-2147483648
+Bool	-2147483649
+Bool	1e10
+Bool	1e21
+Bool	NaN
+Bool	Infinity
+Bool	-Infinity
+Bool	0.1
+Bool	23.5
+Bool	100000000
+Bool	1e-7
+Bool	123456789012
+Bool	-0
+Bool	""
+Bool	"0"
+Bool	"1"
+Bool	"12"
+Bool	" 12 "
+Bool	"12.5"
+Bool	"0x10"
+Bool	"abc"
+Bool	"true"
+Bool	"false"
+Bool	"FALSE"
+Bool	"on"
+Bool	" x "
+Bool	"-5"
+Bool	"+5"
+Bool	"1e3"
+Bool	"007"
+Bool	"2147483648"
+Bool	" "
+Bool	"0.0"
+Bool	"False"
+Bool	"\t7"
+Real	true
+Real	false
+Real	0
+Real	1
+Real	-1
+Real	0.5
+Real	1.5
+Real	2.5
+Real	-0.5
+Real	-1.5
+Real	-2.5
+Real	255
+Real	255.4
+Real	255.5
+Real	65535
+Real	2147483647
+Real	2147483647.5
+Real	2147483648
+Real	4294967295
+Real	4294967296
+Real	-2147483648
+Real	-2147483649
+Real	1e10
+Real	1e21
+Real	NaN
+Real	Infinity
+Real	-Infinity
+Real	0.1
+Real	23.5
+Real	100000000
+Real	1e-7
+Real	123456789012
+Real	-0
+Real	""
+Real	"0"
+Real	"1"
+Real	"12"
+Real	" 12 "
+Real	"12.5"
+Real	"0x10"
+Real	"abc"
+Real	"true"
+Real	"false"
+Real	"FALSE"
+Real	"on"
+Real	" x "
+Real	"-5"
+Real	"+5"
+Real	"1e3"
+Real	"007"
+Real	"2147483648"
+Real	" "
+Real	"0.0"
+Real	"False"
+Real	"\t7"
+Int	true
+Int	false
+Int	0
+Int	1
+Int	-1
+Int	0.5
+Int	1.5
+Int	2.5
+Int	-0.5
+Int	-1.5
+Int	-2.5
+Int	255
+Int	255.4
+Int	255.5
+Int	65535
+Int	2147483647
+Int	2147483647.5
+Int	2147483648
+Int	4294967295
+Int	4294967296
+Int	-2147483648
+Int	-2147483649
+Int	1e10
+Int	1e21
+Int	NaN
+Int	Infinity
+Int	-Infinity
+Int	0.1
+Int	23.5
+Int	100000000
+Int	1e-7
+Int	123456789012
+Int	-0
+Int	""
+Int	"0"
+Int	"1"
+Int	"12"
+Int	" 12 "
+Int	"12.5"
+Int	"0x10"
+Int	"abc"
+Int	"true"
+Int	"false"
+Int	"FALSE"
+Int	"on"
+Int	" x "
+Int	"-5"
+Int	"+5"
+Int	"1e3"
+Int	"007"
+Int	"2147483648"
+Int	" "
+Int	"0.0"
+Int	"False"
+Int	"\t7"
+Int0to100	true
+Int0to100	false
+Int0to100	0
+Int0to100	1
+Int0to100	-1
+Int0to100	0.5
+Int0to100	1.5
+Int0to100	2.5
+Int0to100	-0.5
+Int0to100	-1.5
+Int0to100	-2.5
+Int0to100	255
+Int0to100	255.4
+Int0to100	255.5
+Int0to100	65535
+Int0to100	2147483647
+Int0to100	2147483647.5
+Int0to100	2147483648
+Int0to100	4294967295
+Int0to100	4294967296
+Int0to100	-2147483648
+Int0to100	-2147483649
+Int0to100	1e10
+Int0to100	1e21
+Int0to100	NaN
+Int0to100	Infinity
+Int0to100	-Infinity
+Int0to100	0.1
+Int0to100	23.5
+Int0to100	100000000
+Int0to100	1e-7
+Int0to100	123456789012
+Int0to100	-0
+Int0to100	""
+Int0to100	"0"
+Int0to100	"1"
+Int0to100	"12"
+Int0to100	" 12 "
+Int0to100	"12.5"
+Int0to100	"0x10"
+Int0to100	"abc"
+Int0to100	"true"
+Int0to100	"false"
+Int0to100	"FALSE"
+Int0to100	"on"
+Int0to100	" x "
+Int0to100	"-5"
+Int0to100	"+5"
+Int0to100	"1e3"
+Int0to100	"007"
+Int0to100	"2147483648"
+Int0to100	" "
+Int0to100	"0.0"
+Int0to100	"False"
+Int0to100	"\t7"
+String	10
+Real	10
+Int	10
+String	20
+Real	20
+Int	20
+String	100
+Real	100
+Int	100
+String	120
+Real	120
+Int	120
+String	1000
+Real	1000
+Int	1000
+String	1200
+Real	1200
+Int	1200
+String	10000
+Real	10000
+Int	10000
+String	100000
+Real	100000
+Int	100000
+String	1000000
+Real	1000000
+Int	1000000
+String	1500000
+Real	1500000
+Int	1500000
+String	0.001
+Real	0.001
+Int	0.001
+String	0.0001
+Real	0.0001
+Int	0.0001
+String	0.00001
+Real	0.00001
+Int	0.00001
+String	0.00012
+Real	0.00012
+Int	0.00012
+String	1.5e-5
+Real	1.5e-5
+Int	1.5e-5
+String	1e100
+Real	1e100
+Int	1e100
+String	1.7976931348623157e308
+Real	1.7976931348623157e308
+Int	1.7976931348623157e308
+String	5e-324
+Real	5e-324
+Int	5e-324
+String	123456
+Real	123456
+Int	123456
+String	1234567
+Real	1234567
+Int	1234567
+String	"  inf "
+Real	"  inf "
+Int	"  inf "
+String	"nan"
+Real	"nan"
+Int	"nan"
+String	"inf"
+Real	"inf"
+Int	"inf"
+String	"1e5"
+Real	"1e5"
+Int	"1e5"
+String	"1E5"
+Real	"1E5"
+Int	"1E5"
+String	".5"
+Real	".5"
+Int	".5"
+String	"5."
+Real	"5."
+Int	"5."
+String	"0x1p3"
+Real	"0x1p3"
+Int	"0x1p3"
+String	"1,5"
+Real	"1,5"
+Int	"1,5"
+String	"--1"
+Real	"--1"
+Int	"--1"
+String	"9223372036854775808"
+Real	"9223372036854775808"
+Int	"9223372036854775808"
+String	"-9223372036854775809"
+Real	"-9223372036854775809"
+Int	"-9223372036854775809"
+String	"4294967296"
+Real	"4294967296"
+Int	"4294967296"
+String	"   "
+Bool	"   "
+Real	"   "
+Int	"   "
+Int0to100	"   "
+String	"a  b"
+Bool	"a  b"
+Real	"a  b"
+Int	"a  b"
+Int0to100	"a  b"
+String	" 1 2 "
+Bool	" 1 2 "
+Real	" 1 2 "
+Int	" 1 2 "
+Int0to100	" 1 2 "
+String	0.49999999999999994
+Bool	0.49999999999999994
+Real	0.49999999999999994
+Int	0.49999999999999994
+Int0to100	0.49999999999999994
+String	-0.49999999999999994
+Bool	-0.49999999999999994
+Real	-0.49999999999999994
+Int	-0.49999999999999994
+Int0to100	-0.49999999999999994
+String	9.2233720368547758e18
+Bool	9.2233720368547758e18
+Real	9.2233720368547758e18
+Int	9.2233720368547758e18
+Int0to100	9.2233720368547758e18
+String	-9.2233720368547758e18
+Bool	-9.2233720368547758e18
+Real	-9.2233720368547758e18
+Int	-9.2233720368547758e18
+Int0to100	-9.2233720368547758e18
+String	" 12"
+Bool	" 12"
+Real	" 12"
+Int	" 12"
+Int0to100	" 12"
+String	"12…"
+Bool	"12…"
+Real	"12…"
+Int	"12…"
+Int0to100	"12…"
+String	" x "
+Bool	" x "
+Real	" x "
+Int	" x "
+Int0to100	" x "
+String	"…12…"
+Bool	"…12…"
+Real	"…12…"
+Int	"…12…"
+Int0to100	"…12…"
+String	"1 2"
+Bool	"1 2"
+Real	"1 2"
+Int	"1 2"
+Int0to100	"1 2"

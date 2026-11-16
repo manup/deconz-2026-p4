@@ -1,0 +1,1117 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/model/model as the network's client in the sim: the simulated LEDVANCE plug of
+   test/devices joins and is interviewed until the model holds what it is, then the
+   model makes its DDF's bindings and reporting, and its reports reach its items; a
+   round an hour later reads them back and changes nothing, and removes a binding to
+   the coordinator the DDF does not name; one that failed is tried again; answers about
+   reporting are taken as legacy takes them, and a device that cannot read its
+   configuration back is configured all the same; a router with no endpoints ends its interview without Basic; a device
+   that goes quiet in the middle fails its interview once its attempts are spent.
+
+   The network's events are queued and handed to the model after each turn, as the
+   actors' messages would be, so the model never calls back into Net from its sink. */
+
+#include <string.h>
+#include "harness.h"
+#include "model.h"
+#include "ddf_scan.h"
+#include "net.h"
+#include "sim.h"
+#include "dev_ledvance_plug.h"
+#include "dev_ikea_rodret.h"
+#include "model_keep.h"
+#include "dc_mem.h"
+
+#define TEST_CHANNEL 15
+#define TEST_PAN_ID 0x4242
+#define TEST_COORDINATOR_IEEE 0x00212EFFFF0A0B0Cu
+#define TEST_PLUG_IEEE 0xF0D1B8FFFE000001u
+#define TEST_ROUTER_IEEE 0x00212EFFFF0D0E0Fu
+#define TEST_DIMMER_IEEE 0x000B57FFFE2A1B3Cu
+#define TEST_OTHER_GROUP 0x1234
+#define TEST_LEARNED_IEEE 0x00212EFFFF777777u
+#define TEST_UNKNOWN_IEEE 0x00212EFFFF666666u
+#define TEST_CHILD_IEEE 0x10BDA3FFFEB21360u
+#define TEST_KEPT_IEEE 0x00212EFFFF555555u
+#define TEST_QUEUE_MAX 64
+#define TEST_MODEL_EVENT_MAX 2048
+#define TEST_REPORT_WITHIN_MS 3000
+#define TEST_UP_WITHIN_MS 3000
+#define TEST_JOIN_WITHIN_MS 60000
+#define TEST_INTERVIEW_WITHIN_MS 20000
+#define TEST_FAIL_WITHIN_MS 200000
+#define TEST_BIND_WITHIN_MS 20000
+#define TEST_TAG_BIND 0x8000
+
+typedef struct Test
+{
+    SimAir air;
+    SimNode coordinator;
+    SimNode plugNode;
+    DevDevice plug;
+    SimNode dimmerNode;
+    DevDevice dimmer;
+    int hasDimmer;
+    SimDevice router;
+    Net net;
+    NetConfig config;
+    Model model;
+    uint32_t nowMs;
+    int hasPlug;
+    int hasRouter;
+    uint32_t queued;
+    NetEvent queue[TEST_QUEUE_MAX];
+    uint32_t queueDropped;
+    uint32_t modelEventCount;
+    ModelEvent modelEvents[TEST_MODEL_EVENT_MAX];
+    uint32_t requestsSent;
+    uint32_t bindRequestsSent;
+    uint16_t sleeperAddress;        /* a kept sleeper's, whose requests are counted */
+    uint32_t sleeperRequests;
+} Test;
+
+static Test s_test;
+#define TEST_DDF_ARENA_BYTES (8 * 1024 * 1024)
+
+static DdfIndex s_ddf;
+static DdfScan s_ddfScan;
+static DdfGeneric s_ddfGeneric;
+static Arena s_ddfArena;
+ARENA_STORAGE(s_ddfStorage, TEST_DDF_ARENA_BYTES);
+static int s_hasDdf;
+
+static void testNetSink(void *context, const NetEvent *event)
+{
+    (void)context;
+
+    if (s_test.queued == TEST_QUEUE_MAX)
+    {
+        s_test.queueDropped++;
+        return;
+    }
+
+    s_test.queue[s_test.queued] = *event;
+    s_test.queued++;
+}
+
+static DcStatus testModelRequest(void *context, const NetDataRequest *request)
+{
+    (void)context;
+
+    if (request->tag & TEST_TAG_BIND)
+        s_test.bindRequestsSent++;
+    else
+        s_test.requestsSent++;
+
+    if (s_test.sleeperAddress != 0 && request->dstAddress == s_test.sleeperAddress)
+        s_test.sleeperRequests++;
+
+    return Net_Request(&s_test.net, request);
+}
+
+static void testModelEvent(void *context, const ModelEvent *event)
+{
+    (void)context;
+
+    if (s_test.modelEventCount < TEST_MODEL_EVENT_MAX)
+    {
+        s_test.modelEvents[s_test.modelEventCount] = *event;
+        s_test.modelEventCount++;
+    }
+}
+
+static ZbStatus testEntropy(void *context, uint8_t *out, uint32_t len)
+{
+    Sim_Entropy(context, out, len);
+    return ZB_OK;
+}
+
+/* What the model actor does with each network message. */
+static void testDeliver(void)
+{
+    const NetEvent *event;
+    uint32_t i;
+
+    for (i = 0; i < s_test.queued; i++)
+    {
+        event = &s_test.queue[i];
+
+        if (event->type == NET_EVENT_STATE)
+            Model_OnState(&s_test.model, &event->info, s_test.nowMs);
+        else if (event->type == NET_EVENT_JOINED)
+            Model_OnJoined(&s_test.model, &event->joined, s_test.nowMs);
+        else if (event->type == NET_EVENT_INDICATION)
+            Model_OnIndication(&s_test.model, &event->indication, s_test.nowMs);
+        else if (event->type == NET_EVENT_CONFIRM)
+            Model_OnConfirm(&s_test.model, &event->confirm, s_test.nowMs);
+        else if (event->type == NET_EVENT_LEFT)
+            Model_OnLeft(&s_test.model, &event->left, s_test.nowMs);
+        else if (event->type == NET_EVENT_ADDRESS)
+            Model_OnAddress(&s_test.model, &event->address);
+    }
+
+    s_test.queued = 0;
+}
+
+static void testTurn(void)
+{
+    Sim_Pump(&s_test.air, s_test.nowMs);
+    Sim_Cross(&s_test.air);
+    Net_Turn(&s_test.net, s_test.nowMs, 0);
+    testDeliver();
+    Model_Turn(&s_test.model, s_test.nowMs);
+
+    if (s_test.hasPlug)
+        Dev_Turn(&s_test.plug, s_test.nowMs, 0);
+
+    if (s_test.hasDimmer)
+        Dev_Turn(&s_test.dimmer, s_test.nowMs, 0);
+
+    if (s_test.hasRouter)
+        Sim_TurnDevice(&s_test.router, s_test.nowMs);
+
+    s_test.nowMs += SIM_TURN_MS;
+}
+
+static void testRunFor(uint32_t ms)
+{
+    uint32_t endMs = s_test.nowMs + ms;
+
+    while (s_test.nowMs < endMs)
+        testTurn();
+}
+
+static const ModelEvent *testModelEventOf(ModelEventType type, uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_test.modelEventCount; i++)
+    {
+        if (s_test.modelEvents[i].type == type && s_test.modelEvents[i].ieee == ieee)
+            return &s_test.modelEvents[i];
+    }
+
+    return 0;
+}
+
+static uint32_t testCount(ModelEventType type)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < s_test.modelEventCount; i++)
+    {
+        if (s_test.modelEvents[i].type == type)
+            count++;
+    }
+
+    return count;
+}
+
+static void testRunUntil(ModelEventType type, uint64_t ieee, uint32_t withinMs)
+{
+    uint32_t endMs = s_test.nowMs + withinMs;
+
+    while (s_test.nowMs < endMs && !testModelEventOf(type, ieee))
+        testTurn();
+}
+
+static void testSetUp(void)
+{
+    ModelSink sink;
+
+    memset(&s_test, 0, sizeof(s_test));
+    Sim_InitAir(&s_test.air);
+    Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
+    Sim_AddNode(&s_test.air, &s_test.coordinator);
+    Net_Init(&s_test.net, testNetSink, 0);
+    sink.request = testModelRequest;
+    sink.event = testModelEvent;
+    sink.context = 0;
+    Model_Init(&s_test.model, &sink);
+
+    if (s_hasDdf)
+        Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+
+
+    s_test.config.radio = LoopbackRadio_Seam(&s_test.coordinator.radio);
+    s_test.config.channel = TEST_CHANNEL;
+    s_test.config.panId = TEST_PAN_ID;
+    s_test.config.entropy = Sim_Entropy;
+    s_test.config.permitSeconds = 200;
+    memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
+    s_test.config.endpointCount = 1;
+    s_test.config.endpoints[0].endpoint = MODEL_ENDPOINT;
+    s_test.config.endpoints[0].profileId = 0x0104;
+    s_test.config.endpoints[0].deviceId = 0x0005;
+    s_test.config.endpoints[0].inputClusterCount = 1;
+    s_test.config.endpoints[0].inputClusters[0] = 0x0000;
+    s_test.nowMs = 100;
+
+    Net_Start(&s_test.net, &s_test.config, s_test.nowMs);
+
+    while (s_test.nowMs < 100 + TEST_UP_WITHIN_MS && Net_State(&s_test.net) != NET_STATE_UP)
+        testTurn();
+}
+
+static void testStartPlug(void)
+{
+    DevProfile profile;
+    DevStart start;
+
+    Dev_LedvancePlug(&profile);
+    Sim_InitNode(&s_test.plugNode, TEST_PLUG_IEEE);
+    Sim_AddNode(&s_test.air, &s_test.plugNode);
+    memset(&start, 0, sizeof(start));
+    start.radio = LoopbackRadio_Seam(&s_test.plugNode.radio);
+    start.channelMask = (uint32_t)1 << TEST_CHANNEL;
+    start.entropy = testEntropy;
+    Dev_Start(&s_test.plug, &profile, &start);
+    s_test.hasPlug = 1;
+}
+
+static void testPlugIsInterviewed(void)
+{
+    const ModelDevice *device;
+    const ModelSimpleDesc *simple;
+
+    testSetUp();
+    CHECK(Net_State(&s_test.net) == NET_STATE_UP, "the coordinator is up");
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_ADDED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS);
+    CHECK(testModelEventOf(MODEL_EVENT_ADDED, TEST_PLUG_IEEE) != 0, "the plug's announcement adds it to the model");
+
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(testModelEventOf(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE) != 0, "and it is interviewed");
+    CHECK(device && device->networkAddress == s_test.plug.networkAddress, "the model holds it at its address");
+    CHECK(device && device->hasNodeDesc && ModelZdp_ManufacturerCode(device->nodeDesc) == DEV_PLUG_MANUFACTURER_CODE,
+          "with its node descriptor, LEDVANCE's code in it");
+    CHECK(device && device->endpointCount == 2 && device->endpoints[0] == 0x01 && device->endpoints[1] == 0xf2,
+          "its endpoints 1 and 242");
+    simple = 0;
+
+    if (device)
+        simple = &device->simple[0];
+
+    CHECK(device && device->simpleCount == 2 && simple->deviceId == 0x010a && simple->inputCount == 10 &&
+          simple->outputCount == 4 && device->simple[1].profileId == 0xa1e0,
+          "both simple descriptors, the plug's and the Green Power proxy's");
+    CHECK(device && device->basicEndpoint == 0x01, "Basic read on endpoint 1, the one that serves it");
+    CHECK(device && strcmp(device->manufacturer, DEV_PLUG_MANUFACTURER) == 0 &&
+          strcmp(device->model, DEV_PLUG_MODEL) == 0, "and the model knows it: LEDVANCE, PLUG EU EM T");
+    CHECK(device && device->interview.step == 5 && s_test.requestsSent == 5 && device->interview.stale == 0,
+          "each of its five questions asked once");
+    CHECK(s_test.model.coordinator == TEST_COORDINATOR_IEEE, "the model knows the coordinator from the network's state");
+    CHECK(s_test.model.running == 0 && s_test.queueDropped == 0, "no interview is left running");
+    CHECK(device && device->isMatched && device->ddf.hasChoice && !device->ddf.isTentative &&
+          strcmp(DdfIndex_Path(&s_ddf, device->ddf.chosen), "ledvance/ledvance_plug_eu_em_t.json") == 0,
+          "and what it told the model matches it to its own DDF, among the real ones");
+    CHECK(device && device->ddf.hasChoice && s_ddf.entries[device->ddf.chosen].device &&
+          s_ddf.entries[device->ddf.chosen].device->subDeviceCount == 3,
+          "compiled: a smart plug, a consumption sensor and a power sensor");
+
+    testRunFor(5000);
+    CHECK(testCount(MODEL_EVENT_INTERVIEWED) == 1, "nor started again");
+}
+
+static void testSend(uint16_t profileId, uint8_t endpoint, uint16_t clusterId, const uint8_t *asdu, uint32_t length)
+{
+    NetDataRequest request;
+
+    memset(&request, 0, sizeof(request));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = s_test.plug.networkAddress;
+    request.dstEndpoint = endpoint;
+    request.srcEndpoint = endpoint;
+    request.profileId = profileId;
+    request.clusterId = clusterId;
+    memcpy(request.asdu, asdu, length);
+    request.asduLength = (uint16_t)length;
+    CHECK(Net_Request(&s_test.net, &request) == DC_OK, "the network takes the test's request");
+}
+
+static uint32_t testItemEvents(ModelEventType type, const char *name)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < s_test.modelEventCount; i++)
+    {
+        if (s_test.modelEvents[i].type == type && strcmp(s_test.modelEvents[i].item->ddf->name, name) == 0)
+            count++;
+    }
+
+    return count;
+}
+
+/* A frame from the plug as the network gives it, straight to the model. */
+static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t length)
+{
+    NetDataIndication indication;
+
+    memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = s_test.plug.networkAddress;
+    indication.srcEndpoint = srcEndpoint;
+    indication.dstEndpoint = MODEL_ENDPOINT;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0006;
+    memcpy(indication.asdu, asdu, length);
+    indication.asduLength = (uint16_t)length;
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+/* M4: the plug's On/Off reports reach state/on through its DDF's parse function and script. */
+static void testReportsReachItems(void)
+{
+    static const uint8_t toggle[] = { 0x11, 0x15, 0x02 };
+    static const uint8_t reportOff[] = { 0x18, 0x40, 0x0a, 0x00, 0x00, 0x10, 0x00 };
+    static const uint8_t reportOn[] = { 0x18, 0x41, 0x0a, 0x00, 0x00, 0x10, 0x01 };
+    static const uint8_t reportOffBySomeone[] = { 0x1c, 0x5f, 0x11, 0x41, 0x0a, 0x00, 0x00, 0x10, 0x00 };
+    static const uint8_t readFailedThenOther[] = { 0x18, 0x42, 0x01, 0x00, 0x00, 0x86, 0x00, 0x40, 0x00, 0x10, 0x00 };
+    static const uint8_t readOff[] = { 0x18, 0x43, 0x01, 0x00, 0x00, 0x00, 0x10, 0x00 };
+    static const uint8_t readElectrical[] = { 0x00, 0x30, 0x00, 0x05, 0x05, 0x08, 0x05, 0x0b, 0x05, 0x05, 0x06 };
+    static const uint8_t readSummation[] = { 0x00, 0x31, 0x00, 0x00, 0x00 };
+    const ModelDevice *device;
+    const ModelItem *on;
+    const ModelItem *modelId;
+    const ModelItem *voltage;
+    const ModelItem *current;
+    const ModelItem *power;
+    const ModelItem *divisor;
+    const ModelItem *consumption;
+    const DevAttribute *plugOn;
+    uint32_t changes;
+    uint32_t runs;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && testModelEventOf(MODEL_EVENT_RESOURCES, TEST_PLUG_IEEE) != 0 && device->resourceCount == 3,
+          "the interviewed plug gets its DDF's resources: smart plug, power and consumption");
+    on = 0;
+
+    if (device)
+        on = Model_ItemOf(&s_test.model, device, 0, "state/on");
+
+    CHECK(on && on->type == MODEL_ITEM_BOOL && on->isSet && on->number == 0,
+          "its state/on is a Bool, from the generic item, false by its default");
+    modelId = 0;
+
+    if (device)
+        modelId = Model_ItemOf(&s_test.model, device, 2, "attr/modelid");
+
+    CHECK(modelId && strcmp(modelId->text, DEV_PLUG_MODEL) == 0 && s_test.model.stats.scriptRuns == 6,
+          "the Basic answer that ends the interview sets attr/manufacturername and attr/modelid, in each sub-device");
+
+    if (!device || !on)
+        return;
+
+    /* the model binds the plug's On/Off, metering and electrical measurement to the coordinator, as its DDF says */
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
+    CHECK(testModelEventOf(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE) != 0 && device->bind.round == 1,
+          "the interviewed plug's first binding round ends");
+    CHECK(device->bind.bindingCount == 3 && device->bind.reportCount == 6 && testCount(MODEL_EVENT_BOUND) == 3 &&
+          s_test.model.stats.bindingsMade == 3, "its three unicast bindings are made");
+    CHECK(device->bind.mgmtBind == MODEL_BIND_MGMT_SUPPORTED, "after reading its binding table, which it serves");
+    CHECK(s_test.model.stats.reportsConfigured == 6 && testCount(MODEL_EVENT_REPORTING) == 3 &&
+          s_test.plug.stats.configureFrames == 3 && s_test.plug.stats.configReads == 3,
+          "the reports of each read back, not found, and configured: one On/Off, one metering, four electrical");
+    plugOn = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0006, 0x0000);
+    CHECK(plugOn && plugOn->isReported && plugOn->minSeconds == 1 && plugOn->maxSeconds == 300,
+          "the plug reports On/Off every 1 to 300 s, as the DDF asks");
+    CHECK(s_test.model.stats.bindingRoundsFailed == 0 && device->bind.stale == 0 && s_test.queueDropped == 0,
+          "without a failure or a stale answer");
+
+    testRunFor(TEST_REPORT_WITHIN_MS);
+    CHECK(plugOn && plugOn->value[0] == 1 && s_test.plug.stats.reports >= 1 && on->number == 1 &&
+          testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 1,
+          "the first report, on as the plug starts, changes state/on from its default to true");
+    runs = s_test.model.stats.scriptRuns;
+
+    testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0006, toggle, sizeof(toggle));
+    testRunFor(TEST_REPORT_WITHIN_MS);
+    CHECK(plugOn && plugOn->value[0] == 0 && on->number == 0 && testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 2,
+          "a Toggle's report, off, changes it to false");
+
+    testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0006, toggle, sizeof(toggle));
+    testRunFor(TEST_REPORT_WITHIN_MS);
+    CHECK(plugOn && plugOn->value[0] == 1 && on->number == 1 && testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 3,
+          "and the next, on, back");
+    CHECK(s_test.model.stats.scriptErrors == 0 && s_test.model.stats.scriptRuns == runs + 6,
+          "each toggle's three reports, On/Off, current and power, ran their items' scripts once, without an error");
+
+    testIndication(DEV_PLUG_ENDPOINT, reportOn, sizeof(reportOn));
+    CHECK(on->number == 1 && testItemEvents(MODEL_EVENT_ITEM_SET, "state/on") == 1 &&
+          testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 3, "the same value again is set, not changed");
+
+    changes = testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on");
+    runs = s_test.model.stats.scriptRuns;
+
+    testIndication(0x02, reportOff, sizeof(reportOff));
+    CHECK(on->number == 1, "a report from another endpoint than the sub-device's changes nothing");
+    testIndication(DEV_PLUG_ENDPOINT, reportOffBySomeone, sizeof(reportOffBySomeone));
+    CHECK(on->number == 1, "nor does one with a manufacturer code the item does not name");
+    testIndication(DEV_PLUG_ENDPOINT, readFailedThenOther, sizeof(readFailedThenOther));
+    CHECK(on->number == 1, "nor a Read Attributes Response whose OnOff failed, beside another attribute");
+    CHECK(testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == changes && s_test.model.stats.scriptRuns == runs,
+          "and none of them ran the script, or told a change");
+    testIndication(DEV_PLUG_ENDPOINT, readOff, sizeof(readOff));
+    CHECK(on->number == 0 && testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == changes + 1,
+          "while one that read it off does");
+
+    /* the power sub-device's items from one Read Attributes of the electrical measurement cluster */
+    testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0b04, readElectrical, sizeof(readElectrical));
+    testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0702, readSummation, sizeof(readSummation));
+    testRunFor(TEST_REPORT_WITHIN_MS);
+    /* the DDF's sub-devices in its order: the plug, consumption, power */
+    voltage = Model_ItemOf(&s_test.model, device, 2, "state/voltage");
+    current = Model_ItemOf(&s_test.model, device, 2, "state/current");
+    power = Model_ItemOf(&s_test.model, device, 2, "state/power");
+    divisor = Model_ItemOf(&s_test.model, device, 2, "state/power_divisor");
+    consumption = Model_ItemOf(&s_test.model, device, 1, "state/consumption");
+
+    CHECK(voltage && current && voltage->number == 230 && current->number == 21,
+          "a Read Attributes of 0x0B04 sets state/voltage and state/current");
+    CHECK(power && divisor && divisor->number == 10 && power->number == 0,
+          "and state/power: the power script divides 40 by the divisor already reported, 10, and the divisor's own "
+          "divides the power again, to 0 W, as legacy does (docs/internals/ddf-fixes.md)");
+    CHECK(consumption && consumption->type == MODEL_ITEM_INTEGER64 && consumption->number == 1234,
+          "a Read Attributes of metering sets the UInt64 state/consumption");
+    CHECK(s_test.model.stats.scriptErrors == 0, "and no script failed");
+}
+
+/* An hour on, the next round finds the bindings in the table and the reports as configured. */
+static void testBindingsHourLater(void)
+{
+    const ModelDevice *device;
+    uint32_t configureFrames;
+    uint32_t configReads;
+    uint32_t sent;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && device->bind.round == 1, "the first round is done");
+
+    if (!device)
+        return;
+
+    configureFrames = s_test.plug.stats.configureFrames;
+    configReads = s_test.plug.stats.configReads;
+    sent = s_test.bindRequestsSent;
+    testRunFor(MODEL_BIND_CHECK_MS - TEST_BIND_WITHIN_MS);
+    CHECK(device->bind.round == 1 && s_test.bindRequestsSent == sent, "nothing is asked before the hour is up");
+    testRunFor(2 * TEST_BIND_WITHIN_MS);
+    CHECK(device->bind.round == 2 && testCount(MODEL_EVENT_BINDINGS_CHECKED) == 2, "then the second round ends");
+    CHECK(s_test.model.stats.bindingsMade == 3 && testCount(MODEL_EVENT_BOUND) == 3,
+          "the table read holds the three bindings, so none is made again");
+    CHECK(s_test.plug.stats.configReads == configReads + 1 && s_test.model.stats.reportsVerified == 6,
+          "On/Off's report is read back as the DDF has it, and with it every report configured in the first round "
+          "counts as checked, as legacy's busy mark has it: the others are not read for another hour");
+    CHECK(s_test.plug.stats.configureFrames == configureFrames && s_test.model.stats.reportsConfigured == 6,
+          "none is configured again");
+    CHECK(s_test.bindRequestsSent == sent + 2 && s_test.model.stats.bindingRoundsFailed == 0,
+          "two requests in all: the table and one read");
+}
+
+/* A Bind_req from the test, of the plug's On/Off to dst's endpoint. */
+static void testBindPlug(uint64_t dst, uint8_t dstEndpoint)
+{
+    uint8_t bind[22];
+    uint32_t i;
+
+    bind[0] = 0x70;
+
+    for (i = 0; i < 8; i++)
+    {
+        bind[1 + i] = (uint8_t)(TEST_PLUG_IEEE >> (8 * i));
+        bind[13 + i] = (uint8_t)(dst >> (8 * i));
+    }
+
+    bind[9] = DEV_PLUG_ENDPOINT;
+    bind[10] = 0x06;
+    bind[11] = 0x00;
+    bind[12] = 0x03;
+    bind[21] = dstEndpoint;
+    testSend(0x0000, 0x00, 0x0021, bind, sizeof(bind));
+    testRunFor(1000);
+}
+
+/* D28: a binding to the coordinator that the DDF no longer names, as one an updated DDF
+   left behind, is removed in the next round; one to another device is not touched. */
+static void testStrayRemoved(void)
+{
+    const ModelDevice *device;
+    const ModelEvent *unbound;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingsRemoved == 0,
+          "the first round finds nothing to remove");
+
+    if (!device)
+        return;
+
+    /* On/Off to the coordinator's endpoint 2, as a DDF that said dst.ep 2 before would have made it */
+    testBindPlug(TEST_COORDINATOR_IEEE, 0x02);
+    testBindPlug(TEST_ROUTER_IEEE, 0x01);
+    testRunUntil(MODEL_EVENT_UNBOUND, TEST_PLUG_IEEE, MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    unbound = testModelEventOf(MODEL_EVENT_UNBOUND, TEST_PLUG_IEEE);
+    CHECK(unbound && unbound->stray.clusterId == 0x0006 && unbound->stray.srcEndpoint == 0x01 &&
+          unbound->stray.dstEndpoint == 0x02, "the next round unbinds On/Off to the coordinator's endpoint 2");
+    testRunFor(TEST_BIND_WITHIN_MS);
+    CHECK(s_test.model.stats.bindingsRemoved == 1 && testCount(MODEL_EVENT_UNBOUND) == 1 &&
+          s_test.model.stats.unbindsRefused == 0, "that one only: the binding to another device stays");
+    CHECK(device->bind.strayCount == 0 && device->bind.isTableWhole && device->bind.state == MODEL_BIND_READY,
+          "the round after it reads the table again and finds no stray");
+    CHECK(s_test.model.stats.bindingsMade == 3 && s_test.model.stats.bindingRoundsFailed == 0,
+          "while the DDF's own bindings stand, none made again");
+}
+
+/* The plug back from its saved state, as devsim runs it on air: its bindings and address
+   map are not in the state, so the announcement's round binds it again; its reports
+   reach the coordinator at once, as they did not on air before phoscon_zbstack's Z5
+   (docs/status.md), which maps the trust centre the state names at the restore. */
+static void testRestoredPlugReports(void)
+{
+    static Zb_State state;
+    const ModelDevice *device;
+    const ModelItem *voltage;
+    DevProfile profile;
+    DevStart start;
+    uint32_t made;
+    uint32_t endMs;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    CHECK(Zb_StackCapture(&s_test.plug.stack, 1, &state) == ZB_OK, "the bound plug's network is captured");
+    Dev_Stop(&s_test.plug);
+    endMs = s_test.nowMs + 1000;
+
+    while (s_test.nowMs < endMs && !s_test.plug.isStopped)
+        testTurn();
+
+    s_test.hasPlug = 0;
+    testRunFor(5000);
+    made = s_test.model.stats.bindingsMade;
+    Dev_LedvancePlug(&profile);
+    Sim_InitNode(&s_test.plugNode, TEST_PLUG_IEEE);
+    memset(&start, 0, sizeof(start));
+    start.radio = LoopbackRadio_Seam(&s_test.plugNode.radio);
+    start.channelMask = (uint32_t)1 << TEST_CHANNEL;
+    start.entropy = testEntropy;
+    start.state = &state;
+    start.channel = TEST_CHANNEL;
+    start.announceAfterRestore = 1;
+    CHECK(Dev_Start(&s_test.plug, &profile, &start) == DC_OK, "it starts again from its state");
+    s_test.hasPlug = 1;
+    testRunFor(TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && testCount(MODEL_EVENT_ANNOUNCED) == 1 && testCount(MODEL_EVENT_BINDINGS_CHECKED) == 2,
+          "its announcement starts a round, which ends");
+    CHECK(s_test.model.stats.bindingsMade == made + 3, "and binds it again: its table did not survive the restore");
+    voltage = 0;
+
+    if (device)
+        voltage = Model_ItemOf(&s_test.model, device, 2, "state/voltage");
+
+    /* Z5: the restore maps the trust centre the state names, so its bindings resolve at once */
+    CHECK(s_test.plug.stats.reports == 6 && s_test.plug.stats.sendsFailed == 0 && voltage && voltage->number == 230,
+          "the reports the configure sets off after the restore all reach the items: 230 V");
+}
+
+/* A round the plug does not answer fails, is told once, and is tried again until one is done. */
+static void testBindingsRetried(void)
+{
+    const ModelDevice *device;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && ModelBind_IsRunning(&device->bind), "the first round starts with the interview's end");
+
+    if (!device)
+        return;
+
+    /* deaf for a while: the table's request goes unanswered */
+    s_test.hasPlug = 0;
+    testRunFor(4 * MODEL_BIND_TICK_MS);
+    s_test.hasPlug = 1;
+    CHECK(s_test.model.stats.bindingRoundsFailed >= 1 && testCount(MODEL_EVENT_BINDINGS_FAILED) == 1,
+          "the rounds fail, and the first failure is told, once");
+    CHECK(device->bind.round == 0 && s_test.model.stats.bindingsMade == 0, "nothing is bound yet");
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS + MODEL_BIND_TICK_MS);
+    CHECK(device->bind.round == 1 && s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 6,
+          "the plug heard again, the next try makes every binding and report");
+    CHECK(device->bindFailures == 0, "and the count of failures starts over");
+}
+
+/* D29: answers about reporting matched no stricter than legacy matches them. A plug that
+   answers both from its other endpoint, and a read of its configuration with a sequence
+   number of its own, is bound and configured, and an hour later read back as it was. */
+static void testQuirkyReportingAnswers(void)
+{
+    const ModelDevice *device;
+    uint32_t configureFrames;
+
+    testSetUp();
+    testStartPlug();
+    s_test.plug.quirks.reportingEndpoint = 0xf2;
+    s_test.plug.quirks.readSequenceOffset = 0x40;
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0,
+          "the first round ends and none fails, though every answer about reporting comes from endpoint 242");
+    CHECK(s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 6,
+          "the three bindings made and the six reports configured");
+
+    if (!device)
+        return;
+
+    configureFrames = s_test.plug.stats.configureFrames;
+    testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    CHECK(device->bind.round == 2 && s_test.model.stats.reportsVerified == 6 &&
+          s_test.plug.stats.configureFrames == configureFrames && s_test.model.stats.bindingRoundsFailed == 0,
+          "an hour later the read-back, its sequence number not the one asked, finds them as configured");
+}
+
+/* A device that answers Read Reporting Configuration with UNSUP_GENERAL_COMMAND has its
+   reports configured all the same, each round; legacy waits each round out and fails. */
+static void testReportingReadRefused(void)
+{
+    const ModelDevice *device;
+    uint32_t configureFrames;
+
+    testSetUp();
+    testStartPlug();
+    s_test.plug.quirks.refusesReportingRead = 1;
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0 &&
+          s_test.model.stats.reportsConfigured == 6 && s_test.plug.stats.configReads == 0,
+          "every read of the configuration refused, the six reports are configured, and the round ends");
+
+    if (!device)
+        return;
+
+    configureFrames = s_test.plug.stats.configureFrames;
+    testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    CHECK(device->bind.round == 2 && s_test.plug.stats.configureFrames == configureFrames + 3 &&
+          s_test.model.stats.bindingRoundsFailed == 0,
+          "and configured again an hour later, one frame a binding, as nothing can be read back");
+}
+
+/* A device that answers Configure Reporting with a Default Response of its status, where
+   legacy waits for a Configure Reporting Response and fails the round. */
+static void testConfiguredByDefaultResponse(void)
+{
+    const ModelDevice *device;
+
+    testSetUp();
+    testStartPlug();
+    s_test.plug.quirks.configuresByDefaultResponse = 1;
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0 &&
+          s_test.model.stats.reportsConfigured == 6 && s_test.plug.stats.configureFrames == 3,
+          "each Configure Reporting answered by a Default Response of SUCCESS: the six reports configured, the round "
+          "ended");
+}
+
+/* The model of a run started anew, as p4 starts: the kept devices first, then the network's state. */
+static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
+{
+    ModelSink sink;
+    NetInfo info;
+
+    sink.request = testModelRequest;
+    sink.event = testModelEvent;
+    sink.context = 0;
+    Model_Init(&s_test.model, &sink);
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    s_test.modelEventCount = 0;
+    Model_Restore(&s_test.model, kept, count, s_test.nowMs);
+    memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = TEST_COORDINATOR_IEEE;
+    Model_OnState(&s_test.model, &info, s_test.nowMs);
+}
+
+/* The bound plug kept in legacy's tables, through SQL as the store writes and reads them. */
+static void testKeepPlug(ModelKeptDevice *out)
+{
+    static ModelKept kept;
+    const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    ModelKeptDevice written;
+    SqlDb *db = 0;
+
+    Dc_memset(out, 0, sizeof(*out));
+    CHECK(device && Model_Keep(&s_test.model, device, &written) && written.subCount == 3,
+          "the interviewed plug is to be kept with its three sub-devices");
+    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
+          ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1, "written to legacy's tables and read back");
+
+    if (db)
+        Sql_Close(db);
+
+    if (kept.count == 1)
+        *out = kept.devices[0];
+}
+
+/* A restart: the plug known from what was kept, its resources made without a question, and
+   the first round, every report read back, finding them as the last run left them. */
+static void testKeptPlugRestarts(void)
+{
+    ModelKeptDevice kept;
+    const ModelDevice *device;
+    uint32_t configureFrames;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testKeepPlug(&kept);
+    CHECK(Dc_streq(kept.model, "PLUG EU EM T") && kept.simpleCount == 2, "kept with its names and both descriptors");
+    configureFrames = s_test.plug.stats.configureFrames;
+    s_test.requestsSent = 0;
+    s_test.bindRequestsSent = 0;
+    testNewRun(&kept, 1);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device && device->isKept && device->interview.state == INTERVIEW_DONE && device->resourceCount == 3 &&
+          testModelEventOf(MODEL_EVENT_RESTORED, TEST_PLUG_IEEE) != 0,
+          "the new run knows the plug before it is heard: matched, its three sub-devices made");
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
+    CHECK(s_test.requestsSent == 0 && s_test.model.stats.bindingRounds == 1 && device && device->bind.round == 1,
+          "no question of an interview; its first round is done");
+    CHECK(s_test.model.stats.bindingsMade == 0 && s_test.model.stats.reportsVerified == 6 &&
+          s_test.plug.stats.configureFrames == configureFrames,
+          "the table holds its three bindings and every report reads back as configured: nothing is made again");
+}
+
+/* A kept device that left, and five more: their rounds fail and are tried again for good, as
+   legacy's are, without keeping the plug's from its end; a kept sleeper is asked nothing
+   until it is heard. */
+static void testKeptDevicesThatAreGone(void)
+{
+    ModelKeptDevice kept[8];
+    const ModelDevice *device;
+    const ModelDevice *sleeper;
+    uint32_t i;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testKeepPlug(&kept[0]);
+
+    for (i = 1; i < 8; i++)
+    {
+        kept[i] = kept[0];
+        kept[i].ieee = 0x00212EFFFF990000u + i;
+        kept[i].networkAddress = (uint16_t)(0x2200 + i);
+    }
+
+    /* the last a sleeper: its node descriptor's receiver off when idle */
+    kept[7].nodeDesc[2] = (uint8_t)(kept[7].nodeDesc[2] & ~MODEL_CAPABILITY_RX_ON);
+    s_test.sleeperAddress = kept[7].networkAddress;
+    testNewRun(kept, 8);
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, 3 * MODEL_BIND_CONFIRM_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    sleeper = Model_DeviceOf(&s_test.model, kept[7].ieee);
+    CHECK(device && device->bind.round == 1 && s_test.model.stats.devicesRestored == 8,
+          "eight kept, six of them gone: the plug's first round is done all the same");
+    testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
+    CHECK(s_test.model.stats.bindingRoundsFailed >= 6 && testCount(MODEL_EVENT_BINDINGS_FAILED) == 6,
+          "the gone ones' rounds fail, each told once, and are tried again");
+    CHECK(sleeper && sleeper->bind.isWaitingOnAwake && s_test.sleeperRequests == 0,
+          "the kept sleeper, not heard in this run, is asked nothing: its round waits until it is");
+}
+
+static void testStartDimmer(void)
+{
+    DevProfile profile;
+    DevStart start;
+
+    Dev_IkeaRodret(&profile);
+    Sim_InitNode(&s_test.dimmerNode, TEST_DIMMER_IEEE);
+    Sim_AddNode(&s_test.air, &s_test.dimmerNode);
+    memset(&start, 0, sizeof(start));
+    start.radio = LoopbackRadio_Seam(&s_test.dimmerNode.radio);
+    start.channelMask = (uint32_t)1 << TEST_CHANNEL;
+    start.entropy = testEntropy;
+    Dev_Start(&s_test.dimmer, &profile, &start);
+    s_test.hasDimmer = 1;
+}
+
+/* A Bind_req from the test, of the dimmer's Level to a group of the test's choice. */
+static void testBindDimmerToGroup(uint16_t group)
+{
+    NetDataRequest request;
+    uint32_t i;
+
+    memset(&request, 0, sizeof(request));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = s_test.dimmer.networkAddress;
+    request.clusterId = 0x0021;
+    request.asdu[0] = 0x71;
+
+    for (i = 0; i < 8; i++)
+        request.asdu[1 + i] = (uint8_t)(TEST_DIMMER_IEEE >> (8 * i));
+
+    request.asdu[9] = DEV_RODRET_ENDPOINT;
+    request.asdu[10] = 0x08;
+    request.asdu[11] = 0x00;
+    request.asdu[12] = 0x01;
+    request.asdu[13] = (uint8_t)group;
+    request.asdu[14] = (uint8_t)(group >> 8);
+    request.asduLength = 15;
+    CHECK(Net_Request(&s_test.net, &request) == DC_OK, "the network takes the test's Bind_req");
+    testRunFor(1000);
+}
+
+static const ModelItem *testConfigGroup(const ModelDevice *device)
+{
+    return Model_ItemOf(&s_test.model, device, 0, "config/group");
+}
+
+/* D29: the dimmer's config/group allocated as legacy allocates it, its On/Off and Level
+   bound to that group, its battery to the coordinator. */
+static void testDimmerBoundToGroup(void)
+{
+    const ModelDevice *device;
+    const ModelItem *configGroup;
+    const ModelEvent *bound;
+
+    testSetUp();
+    testStartDimmer();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_DIMMER_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_DIMMER_IEEE);
+    configGroup = 0;
+
+    if (device)
+        configGroup = testConfigGroup(device);
+
+    CHECK(device && device->resourceCount == 1 && configGroup && strcmp(configGroup->text, "20000") == 0 &&
+          s_test.model.groups.count == 1 && s_test.model.groups.groups[0].address == 20000 &&
+          strcmp(s_test.model.groups.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c") == 0,
+          "the dimmer is matched; its config/group's auto becomes group 20000, of its own uniqueid");
+    bound = testModelEventOf(MODEL_EVENT_BOUND, TEST_DIMMER_IEEE);
+    CHECK(bound && bound->binding->isGroupcast && bound->binding->group == 20000 &&
+          s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 1 &&
+          s_test.model.stats.bindingRoundsFailed == 0,
+          "On/Off and Level are bound to group 20000, the battery to the coordinator, and its report configured");
+}
+
+/* A restart keeps the group: the dimmer's config/group and group come back from legacy's
+   tables, nothing is bound again; a binding of Level to another group is removed; a kept
+   config/group whose group is gone has it made again at its id. */
+static void testDimmerGroupKept(void)
+{
+    static ModelKept kept;
+    ModelKeptDevice written;
+    const ModelDevice *device;
+    const ModelEvent *unbound;
+    const ModelItem *configGroup;
+    SqlDb *db = 0;
+    uint32_t made;
+
+    testSetUp();
+    testStartDimmer();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_DIMMER_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_DIMMER_IEEE);
+    CHECK(device && Model_Keep(&s_test.model, device, &written) && written.groupCount == 1 &&
+          strcmp(written.subs[0].configGroup, "20000") == 0, "the dimmer is kept with its config/group and its group");
+    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
+          ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1 && kept.groupCount == 1,
+          "through legacy's tables");
+    testBindDimmerToGroup(TEST_OTHER_GROUP);
+    made = s_test.model.stats.bindingsMade;
+
+    testNewRun(0, 0);
+    Model_RestoreGroups(&s_test.model, kept.groups, kept.groupCount);
+    Model_Restore(&s_test.model, kept.devices, kept.count, s_test.nowMs);
+    s_test.model.stats.bindingsMade = 0;
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_DIMMER_IEEE, TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_DIMMER_IEEE);
+    configGroup = 0;
+
+    if (device)
+        configGroup = testConfigGroup(device);
+
+    CHECK(configGroup && strcmp(configGroup->text, "20000") == 0 && s_test.model.groups.count == 1,
+          "the new run takes its config/group as kept: no group allocated");
+    unbound = testModelEventOf(MODEL_EVENT_UNBOUND, TEST_DIMMER_IEEE);
+    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == MODEL_ZDP_BIND_GROUP &&
+          unbound->stray.clusterId == 0x0008 && unbound->stray.group == TEST_OTHER_GROUP && made > 0,
+          "its bindings found in its table, none made again; Level's binding to another group removed");
+
+    /* a kept id whose group row is gone, as when a user deleted it in legacy: made again at that id */
+    if (db)
+        Sql_Close(db);
+
+    memcpy(kept.devices[0].subs[0].configGroup, "20007", 6);
+    testNewRun(0, 0);
+    Model_Restore(&s_test.model, kept.devices, kept.count, s_test.nowMs);
+    CHECK(s_test.model.groups.count == 1 && s_test.model.groups.groups[0].address == 20007,
+          "a kept config/group whose group is missing has the group made again at its id, 20007, not at a new one");
+}
+
+static void testLearn(uint64_t ieee, uint16_t networkAddress)
+{
+    NetAddressChange address;
+
+    memset(&address, 0, sizeof(address));
+    address.ieee = ieee;
+    address.networkAddress = networkAddress;
+    address.reason = NET_ADDRESS_LEARNED;
+    Model_OnAddress(&s_test.model, &address);
+}
+
+/* D29: legacy's removal of a binding to a device its core does not know. With every node
+   known, the plug's binding to an IEEE the network never saw is removed; its bindings to
+   a router that joined, to a kept device that left, to a node whose address the network
+   learnt and to a child only the network's state names stay. Once more
+   addresses were learnt than the model keeps, no binding is taken for one to nobody. */
+static void testUnknownDeviceRemoved(void)
+{
+    static const uint64_t s_child = TEST_CHILD_IEEE;
+    ModelKeptDevice kept;
+    const ModelEvent *unbound;
+    NetLeft left;
+    uint32_t removed;
+    uint32_t i;
+
+    testSetUp();
+    testStartPlug();
+    Sim_StartRouter(&s_test.router, &s_test.air, TEST_ROUTER_IEEE, TEST_CHANNEL);
+    s_test.hasRouter = 1;
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_ROUTER_IEEE, TEST_JOIN_WITHIN_MS);
+    CHECK(Model_DeviceOf(&s_test.model, TEST_ROUTER_IEEE) != 0, "the router that joined is a device of the model");
+    /* a device known only from what was kept, so never a learnt address */
+    testKeepPlug(&kept);
+    kept.ieee = TEST_KEPT_IEEE;
+    kept.networkAddress = 0x2abc;
+    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    Model_KnowAllNodes(&s_test.model);
+    testLearn(TEST_LEARNED_IEEE, 0x3333);
+    Model_RestoreNodes(&s_test.model, &s_child, 1);
+    testBindPlug(TEST_ROUTER_IEEE, 0x01);
+    testBindPlug(TEST_LEARNED_IEEE, 0x01);
+    testBindPlug(TEST_CHILD_IEEE, 0x01);
+    testBindPlug(TEST_KEPT_IEEE, 0x01);
+    testBindPlug(TEST_UNKNOWN_IEEE, 0x01);
+
+    /* the kept device leaves for good: a binding to it is kept for the rest of the run */
+    memset(&left, 0, sizeof(left));
+    left.ieee = TEST_KEPT_IEEE;
+    Model_OnLeft(&s_test.model, &left, s_test.nowMs);
+    CHECK(Model_DeviceOf(&s_test.model, TEST_KEPT_IEEE) == 0, "the kept device has left the model's table");
+    testRunUntil(MODEL_EVENT_UNBOUND, TEST_PLUG_IEEE, MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    testRunFor(TEST_BIND_WITHIN_MS);
+    unbound = testModelEventOf(MODEL_EVENT_UNBOUND, TEST_PLUG_IEEE);
+    CHECK(unbound && unbound->stray.dstIeee == TEST_UNKNOWN_IEEE && s_test.model.stats.bindingsRemoved == 1 &&
+          testCount(MODEL_EVENT_UNBOUND) == 1,
+          "the next round removes the binding to the device nobody knows, and only that one: those to the router, "
+          "to a kept device that left, to a learnt address and to a child only the network's state names stay");
+
+    /* more learnt addresses than the model keeps: a node might be missed, so none is removed */
+    for (i = 0; i <= MODEL_LEARNED_MAX; i++)
+        testLearn(0x00212EFFFF880000u + i, (uint16_t)(0x4000 + i));
+
+    removed = s_test.model.stats.bindingsRemoved;
+    testBindPlug(TEST_UNKNOWN_IEEE, 0x01);
+    testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    CHECK(s_test.model.isNodeMissed && s_test.model.stats.bindingsRemoved == removed &&
+          s_test.model.stats.bindingRounds >= 3, "with a node maybe missed, the next round removes nothing");
+}
+
+static void testRouterWithoutEndpoints(void)
+{
+    const ModelDevice *device;
+
+    testSetUp();
+    Sim_StartRouter(&s_test.router, &s_test.air, TEST_ROUTER_IEEE, TEST_CHANNEL);
+    s_test.hasRouter = 1;
+    testRunUntil(MODEL_EVENT_ADDED, TEST_ROUTER_IEEE, TEST_JOIN_WITHIN_MS);
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_ROUTER_IEEE, TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_ROUTER_IEEE);
+    CHECK(testModelEventOf(MODEL_EVENT_INTERVIEWED, TEST_ROUTER_IEEE) != 0,
+          "a router with no endpoints of its own is interviewed too");
+    CHECK(device && device->endpointCount == 0 && device->basicEndpoint == 0 && device->manufacturer[0] == '\0',
+          "and ends without Basic: there is no endpoint to ask");
+    CHECK(device && !device->isMatched, "a device that names no manufacturer and model is not matched");
+}
+
+static void testQuietDeviceFails(void)
+{
+    const ModelDevice *device;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_ADDED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS);
+
+    /* gone before it answers anything */
+    s_test.hasPlug = 0;
+    testRunUntil(MODEL_EVENT_INTERVIEW_FAILED, TEST_PLUG_IEEE, TEST_FAIL_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(testModelEventOf(MODEL_EVENT_INTERVIEW_FAILED, TEST_PLUG_IEEE) != 0,
+          "a device that falls silent fails its interview");
+    CHECK(device && device->interview.state == INTERVIEW_FAILED && device->interview.attempts == INTERVIEW_ATTEMPTS,
+          "once its attempts are spent, on the step it stopped at");
+    CHECK(s_test.model.running == 0, "and holds no interview slot afterwards");
+    CHECK(testCount(MODEL_EVENT_INTERVIEWED) == 0, "it was never taken as interviewed");
+}
+
+int main(int argc, char **argv)
+{
+    CHECK(argc == 2, "the suite is given the DDF fixtures' directory");
+    DdfIndex_Init(&s_ddf);
+    DdfGeneric_Init(&s_ddfGeneric);
+    Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
+    s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],
+                                              DDF_LOCATION_SYSTEM) == DC_OK;
+    testPlugIsInterviewed();
+    testReportsReachItems();
+    testBindingsHourLater();
+    testStrayRemoved();
+    testRestoredPlugReports();
+    testBindingsRetried();
+    testQuirkyReportingAnswers();
+    testReportingReadRefused();
+    testConfiguredByDefaultResponse();
+    testKeptPlugRestarts();
+    testKeptDevicesThatAreGone();
+    testDimmerBoundToGroup();
+    testDimmerGroupKept();
+    testUnknownDeviceRemoved();
+    testRouterWithoutEndpoints();
+    testQuietDeviceFails();
+    return Harness_Finish("sim.model");
+}

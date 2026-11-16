@@ -1,0 +1,226 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef MODEL_H
+#define MODEL_H
+
+/* The model (docs/plan.md A2, A3): the devices of a network and what they are, as far
+   as M4 knows them. A device enters the table when it announces itself and is then
+   interviewed (interview.h); what the answers say is kept with it, and once its
+   manufacturer and model are known, which DDF describes it (ddf_index.h).
+
+   Like Net, a Model is turned by its caller with the time and has no actor, thread or
+   clock: the network's events go in through the Model_On* calls, its requests come
+   out through the sink, and so do its own events. The caller owns the struct, which
+   is large. Devices it never saw announce are not known to it and are only counted:
+   it keeps nothing between runs yet (M4's later steps).
+
+   A device matched to a DDF without doubt gets its resources: one a sub-device, with
+   its items (model_item.h). A ZCL frame it sends then goes through each item's parse
+   function as legacy deCONZ's does (model_parse.h), and an item set comes out as an
+   event. Its DDF's bindings and reporting are made and checked in rounds
+   (model_bind.h), once the network is up and the coordinator's address known. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "ddf_index.h"
+#include "arena.h"
+#include "ddf_compile.h"
+#include "interview.h"
+#include "model_bind.h"
+#include "model_item.h"
+#include "model_zcl.h"
+#include "model_zdp.h"
+#include "model_keep.h"
+#include "net_types.h"
+
+#define MODEL_DEVICE_MAX 64
+#define MODEL_INTERVIEWS_AT_ONCE 4      /* well below the network's 32 requests at once */
+#define MODEL_ENDPOINT 0x01             /* the coordinator's own, which ZCL frames leave from */
+#define MODEL_STRING_MAX 33             /* a Basic string of 32 and its terminator */
+#define MODEL_RESOURCE_MAX 256          /* every device's sub-devices: 4 a device; one DDF has 12 */
+#define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
+#define MODEL_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
+#define MODEL_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more than 4 requests are out */
+#define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
+#define MODEL_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
+
+/* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
+typedef struct ModelResource
+{
+    const DdfSubDevice *ddf;
+    uint8_t endpoint;               /* the sub-device's own, its uniqueid's */
+    uint32_t firstItem;
+    uint32_t itemCount;
+} ModelResource;
+
+typedef struct ModelDevice
+{
+    int isUsed;
+    int isWaiting;                  /* to be interviewed once fewer run at once */
+    uint64_t ieee;
+    uint16_t networkAddress;
+    uint8_t capability;
+    int hasNodeDesc;
+    uint8_t nodeDesc[MODEL_NODE_DESC_LEN];
+    uint32_t endpointCount;
+    uint8_t endpoints[MODEL_ENDPOINT_MAX];
+    uint32_t simpleCount;           /* simple descriptors read, in endpoint order */
+    ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
+    uint8_t basicEndpoint;          /* 0: none serves Basic */
+    char manufacturer[MODEL_STRING_MAX];
+    char model[MODEL_STRING_MAX];
+    int isMatched;                  /* the DDFs were asked, once it was interviewed */
+    DdfMatch ddf;
+    const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
+    uint32_t firstResource;         /* model->resources[firstResource..] */
+    uint32_t resourceCount;
+    Interview interview;
+    uint16_t awaitedCluster;        /* the answer the current step waits for */
+    ModelBind bind;                 /* its bindings, once it has resources */
+    uint32_t bindFailures;          /* rounds failed in a row */
+    int isKept;                     /* known from an earlier run (model_keep.h), not interviewed in this one */
+    int isHeard;                    /* heard in this run: a kept sleeper's round waits for it */
+} ModelDevice;
+
+typedef enum ModelEventType
+{
+    MODEL_EVENT_ADDED = 1,          /* device */
+    MODEL_EVENT_INTERVIEWED = 2,    /* device: it answered every question */
+    MODEL_EVENT_INTERVIEW_FAILED = 3,
+    MODEL_EVENT_TABLE_FULL = 4,     /* ieee: a device that did not fit */
+    MODEL_EVENT_ANNOUNCED = 5,      /* device: one it knew announced again, perhaps at a new address */
+    MODEL_EVENT_RESOURCES = 6,      /* device: its resources made, from device->ddfDevice */
+    MODEL_EVENT_ITEM_SET = 7,       /* device, resource, item: set to the value it had */
+    MODEL_EVENT_ITEM_CHANGED = 8,   /* device, resource, item: set to another */
+    MODEL_EVENT_BOUND = 9,          /* device, binding: a Bind_rsp said SUCCESS */
+    MODEL_EVENT_REPORTING = 10,     /* device, binding, count: reports a Configure Reporting took */
+    MODEL_EVENT_BINDINGS_CHECKED = 11, /* device, count: a round done; count reports checked in it, each once */
+    MODEL_EVENT_BINDINGS_FAILED = 12,  /* device: a round failed after one that did not; tried again */
+    MODEL_EVENT_UNBOUND = 13,       /* device, stray: a binding the DDF no longer names, removed */
+    MODEL_EVENT_UNBIND_REFUSED = 14, /* device, stray: the device would not remove it */
+    MODEL_EVENT_RESTORED = 15,      /* device: kept from an earlier run; its resources follow when it is matched */
+    MODEL_EVENT_ADDRESS = 16        /* device: at a new network address, which the network told */
+} ModelEventType;
+
+typedef struct ModelEvent
+{
+    ModelEventType type;
+    const ModelDevice *device;
+    uint64_t ieee;
+    const ModelResource *resource;
+    const ModelItem *item;
+    const ModelBindEntry *binding;
+    ModelBindStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
+    uint32_t count;
+} ModelEvent;
+
+typedef struct ModelSink
+{
+    /* DC_OK when the request went to the network, which then confirms it */
+    DcStatus (*request)(void *context, const NetDataRequest *request);
+    void (*event)(void *context, const ModelEvent *event);
+    void *context;
+} ModelSink;
+
+typedef struct ModelStats
+{
+    uint32_t indicationsUnknown;    /* from a device the model does not know */
+    uint32_t answersUnmatched;      /* from a known device, not what it was asked */
+    uint32_t answersMalformed;
+    uint32_t confirmsUnmatched;
+    uint32_t requestsRefused;       /* the sink could not send */
+    uint32_t tableRefused;
+    uint32_t resourcesTentative;    /* a match a matchexpr not evaluated might have changed: none made */
+    uint32_t resourcesRefused;      /* no room in the pools */
+    uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
+    uint32_t attributesMalformed;   /* a record that ended its frame early */
+    uint32_t scriptRuns;
+    uint32_t scriptErrors;          /* a run that threw, a setter's refusal among them */
+    uint32_t scriptsOutOfSpace;     /* a run whose scratch ran out: MODEL_SCRATCH_BYTES too small */
+    uint32_t scriptsMissing;        /* a parse function whose script did not compile */
+    uint32_t bindingRounds;         /* done */
+    uint32_t bindingRoundsFailed;
+    uint32_t bindingsMade;          /* Bind_rsp SUCCESS */
+    uint32_t reportsConfigured;     /* records a Configure Reporting Response took */
+    uint32_t reportsVerified;       /* read back as the DDF has them */
+    uint32_t bindingsNotMade;       /* groupcast, or beyond MODEL_BIND_MAX and MODEL_BIND_REPORT_MAX */
+    uint32_t bindingsRemoved;       /* Unbind_rsp SUCCESS for a binding the DDF no longer names */
+    uint32_t unbindsRefused;
+    uint32_t devicesRestored;       /* kept from an earlier run */
+    uint32_t devicesRestoredPart;   /* of those, without what a match needs: interviewed when they announce */
+    uint32_t devicesKeptHeard;      /* kept, and heard in this run before the load was done: this run's stands */
+} ModelStats;
+
+typedef struct Model
+{
+    ModelSink sink;
+    const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
+    uint32_t ddfStatusMask;
+    uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
+    ModelDevice devices[MODEL_DEVICE_MAX];
+    uint32_t running;               /* interviews running now */
+    uint32_t resourceCount;         /* in use, packed: a device's are released when it leaves */
+    ModelResource resources[MODEL_RESOURCE_MAX];
+    uint32_t itemCount;
+    ModelItem items[MODEL_ITEM_MAX];
+    ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
+    int isNodesListed;              /* the kept devices were read whole (Model_KnowAllNodes) */
+    int isNodeMissed;               /* a device the table had no room for, or a learnt address */
+    uint32_t learnedCount;
+    uint64_t learned[MODEL_LEARNED_MAX];
+    Arena scratch;                  /* a script run's, rewound after it */
+    uint64_t scratchStorage[MODEL_SCRATCH_BYTES / 8];
+    ModelStats stats;
+} Model;
+
+void Model_Init(Model *model, const ModelSink *sink);
+/* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
+   outlives the model and does not change while it is used (docs/plan.md A1, A7). */
+void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask);
+
+/* The network's state: once it is up, its coordinator's address, which every unicast
+   binding names, and the rounds of devices that waited for it start. */
+void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs);
+void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs);
+void Model_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs);
+void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs);
+void Model_OnLeft(Model *model, const NetLeft *left, uint32_t nowMs);
+void Model_OnAddress(Model *model, const NetAddressChange *address);
+
+/* Every deadline due at nowMs. */
+void Model_Turn(Model *model, uint32_t nowMs);
+/* 1 while some interview or binding round waits for a deadline, the earliest in *atMs. */
+int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs);
+
+/* The devices an earlier run kept: each one known without an interview, matched and
+   given its resources when what it holds allows, and its first binding round started
+   once the coordinator is known, a sleeper's when it is next heard. One the model knows
+   already, heard in this run before, keeps what this run learnt. */
+void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs);
+/* Every node of the network is known now: the kept devices were read whole. From then on
+   a node is known when it is the coordinator, a device of the table, or an address the
+   network learnt; a device the table had no room for, or more learnt addresses than
+   MODEL_LEARNED_MAX, end it for the run. */
+void Model_KnowAllNodes(Model *model);
+/* Nodes the network itself keeps, its children and link-key holders, known as learnt
+   addresses are. */
+void Model_RestoreNodes(Model *model, const uint64_t *ieees, uint32_t count);
+/* The groups an earlier run or legacy kept, before the devices are restored. */
+void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
+/* What of device is to be kept: 1 and *out, or 0 while it has not been interviewed. */
+int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);
+
+const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
+
+/* A device's item by its sub-device's index and the item's name; 0: none. */
+const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
+
+#endif /* MODEL_H */

@@ -1,0 +1,582 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/model/model: the table, the interviews it runs at once and those that wait, a
+   device that leaves or moves in the middle, a sink that refuses, and the frames that
+   are not the answer awaited. After each step the count of running interviews is
+   checked against the devices themselves, since one that drifted would stop every
+   later interview without a word. Then the resources of devices matched to a DDF: made
+   from it, packed in the pools and released when a device leaves; and Attr.val of each
+   ZCL type as legacy's script host gives it. */
+
+#include "harness.h"
+#include "model.h"
+#include "model_parse.h"
+#include "dc_mem.h"
+
+#define TEST_REQUEST_MAX 256
+#define TEST_EVENT_MAX 256
+
+typedef struct Test
+{
+    Model model;
+    uint32_t nowMs;
+    int isRefusing;
+    uint32_t requestCount;
+    NetDataRequest requests[TEST_REQUEST_MAX];
+    uint32_t eventCount;
+    ModelEvent events[TEST_EVENT_MAX];
+} Test;
+
+static Test s_test;
+
+static DcStatus testRequest(void *context, const NetDataRequest *request)
+{
+    (void)context;
+
+    if (s_test.isRefusing)
+        return DC_ERR_NO_SPACE;
+
+    if (s_test.requestCount < TEST_REQUEST_MAX)
+    {
+        s_test.requests[s_test.requestCount] = *request;
+        s_test.requestCount++;
+    }
+
+    return DC_OK;
+}
+
+static void testEvent(void *context, const ModelEvent *event)
+{
+    (void)context;
+
+    if (s_test.eventCount < TEST_EVENT_MAX)
+    {
+        s_test.events[s_test.eventCount] = *event;
+        s_test.eventCount++;
+    }
+}
+
+static void testInit(void)
+{
+    ModelSink sink;
+
+    Dc_memset(&s_test, 0, sizeof(s_test));
+    sink.request = testRequest;
+    sink.event = testEvent;
+    sink.context = 0;
+    Model_Init(&s_test.model, &sink);
+    s_test.nowMs = 1000;
+}
+
+static uint64_t testIeee(uint32_t i)
+{
+    return 0x00212EFFFF000000u + i;
+}
+
+static uint16_t testAddress(uint32_t i)
+{
+    return (uint16_t)(0x1000 + i);
+}
+
+static void testAnnounce(uint32_t i)
+{
+    NetJoined joined;
+
+    joined.ieee = testIeee(i);
+    joined.networkAddress = testAddress(i);
+    joined.capability = 0x8e;
+    Model_OnJoined(&s_test.model, &joined, s_test.nowMs);
+}
+
+/* The running count agrees with the devices: each one counted has a deadline armed, and no more than allowed. */
+static int testRunningAgrees(void)
+{
+    uint32_t running = 0;
+    uint32_t atMs;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (s_test.model.devices[i].isUsed && Interview_Deadline(&s_test.model.devices[i].interview, &atMs))
+            running++;
+    }
+
+    return running == s_test.model.running && running <= MODEL_INTERVIEWS_AT_ONCE;
+}
+
+/* The last request sent to address, or 0. */
+static const NetDataRequest *testLastTo(uint16_t address)
+{
+    uint32_t i = s_test.requestCount;
+
+    while (i > 0)
+    {
+        i--;
+
+        if (s_test.requests[i].dstAddress == address)
+            return &s_test.requests[i];
+    }
+
+    return 0;
+}
+
+static void testConfirm(const NetDataRequest *request, NetConfirmStatus status)
+{
+    NetDataConfirm confirm;
+
+    Dc_memset(&confirm, 0, sizeof(confirm));
+    confirm.tag = request->tag;
+    confirm.status = (uint8_t)status;
+    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+}
+
+/* A device profile answer to request, from address, with body after its header. */
+static void testAnswerZdp(const NetDataRequest *request, uint16_t from, const uint8_t *body, uint32_t length)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = from;
+    indication.clusterId = (uint16_t)(request->clusterId | 0x8000);
+    indication.asdu[0] = request->asdu[0];
+    indication.asdu[1] = MODEL_ZDP_SUCCESS;
+    indication.asdu[2] = (uint8_t)from;
+    indication.asdu[3] = (uint8_t)(from >> 8);
+    Dc_memcpy(indication.asdu + 4, body, length);
+    indication.asduLength = (uint16_t)(4 + length);
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+static const uint8_t s_nodeDesc[MODEL_NODE_DESC_LEN] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
+                                                         0x2a, 0x94, 0x01, 0x00 };
+static const uint8_t s_noEndpoints[] = { 0x00 };
+static const uint8_t s_oneEndpoint[] = { 0x01, 0x01 };
+/* the length, then endpoint 1 on Home Automation serving Basic and nothing else */
+static const uint8_t s_basicOnly[] = { 0x0a, 0x01, 0x04, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00 };
+
+/* Device i's node descriptor and an empty endpoint list: its interview ends. */
+static void testFinishWithoutEndpoints(uint32_t i)
+{
+    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_nodeDesc, sizeof(s_nodeDesc));
+    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_noEndpoints, sizeof(s_noEndpoints));
+}
+
+static const ModelDevice *testDevice(uint32_t i)
+{
+    return Model_DeviceOf(&s_test.model, testIeee(i));
+}
+
+static void testAtOnceAndWaiting(void)
+{
+    uint32_t i;
+
+    testInit();
+
+    for (i = 0; i < 5; i++)
+        testAnnounce(i);
+
+    CHECK(s_test.model.running == MODEL_INTERVIEWS_AT_ONCE && s_test.requestCount == MODEL_INTERVIEWS_AT_ONCE,
+          "five announce: four are asked at once");
+    CHECK(testDevice(4) && testDevice(4)->isWaiting && !testLastTo(testAddress(4)), "the fifth waits, unasked");
+    CHECK(testRunningAgrees(), "and the running count agrees with the devices");
+
+    testFinishWithoutEndpoints(0);
+    CHECK(testDevice(0)->interview.state == INTERVIEW_DONE, "one interview ends");
+    CHECK(testLastTo(testAddress(4)) && !testDevice(4)->isWaiting, "and the waiting device is asked in its place");
+    CHECK(testRunningAgrees(), "the count still agrees");
+
+    testAnnounce(5);
+    CHECK(testDevice(5)->isWaiting, "a sixth waits");
+    Model_OnLeft(&s_test.model, &(NetLeft){ testAddress(1), testIeee(1), 0, 0 }, s_test.nowMs);
+    CHECK(!testDevice(1) && testLastTo(testAddress(5)), "one that leaves in the middle frees its place for it");
+    CHECK(testRunningAgrees(), "and the count agrees after a departure");
+
+    Model_OnLeft(&s_test.model, &(NetLeft){ testAddress(2), testIeee(2), 1, 0 }, s_test.nowMs);
+    Model_OnLeft(&s_test.model, &(NetLeft){ testAddress(3), testIeee(3), 0, 1 }, s_test.nowMs);
+    CHECK(testDevice(2) && testDevice(3), "one that says it comes back, or a parent's report, removes nothing");
+}
+
+static void testMovedDevice(void)
+{
+    NetAddressChange moved;
+    const NetDataRequest *asked;
+
+    testInit();
+    testAnnounce(0);
+    asked = testLastTo(testAddress(0));
+    moved.reason = NET_ADDRESS_CHANGED;
+    moved.networkAddress = 0x7777;
+    moved.ieee = testIeee(0);
+    Model_OnAddress(&s_test.model, &moved);
+    testAnswerZdp(asked, 0x7777, s_nodeDesc, sizeof(s_nodeDesc));
+    CHECK(testDevice(0)->hasNodeDesc && testDevice(0)->interview.state == INTERVIEW_ACTIVE_EP,
+          "an answer from a device's new address is its answer");
+    CHECK(testLastTo(0x7777) != 0, "and the next question goes there");
+
+    testAnnounce(0);
+    CHECK(testDevice(0)->networkAddress == testAddress(0) && testDevice(0)->interview.step == 2,
+          "an announcement at yet another address moves it, and does not start over");
+    CHECK(s_test.events[s_test.eventCount - 1].type == MODEL_EVENT_ANNOUNCED, "it is told as announced again");
+}
+
+static void testTableFull(void)
+{
+    uint32_t i;
+
+    testInit();
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+        testAnnounce(i);
+
+    testAnnounce(MODEL_DEVICE_MAX);
+    CHECK(!testDevice(MODEL_DEVICE_MAX) && s_test.model.stats.tableRefused == 1, "the 65th device is refused, counted");
+    CHECK(s_test.events[s_test.eventCount - 1].type == MODEL_EVENT_TABLE_FULL &&
+          s_test.events[s_test.eventCount - 1].ieee == testIeee(MODEL_DEVICE_MAX), "and told, by its address");
+    CHECK(testRunningAgrees(), "the others still run as many at once as allowed");
+}
+
+static void testForeignFrames(void)
+{
+    NetDataConfirm confirm;
+    NetDataIndication indication;
+    const NetDataRequest *asked;
+    const ModelDevice *device;
+
+    testInit();
+    Dc_memset(&confirm, 0, sizeof(confirm));
+    confirm.tag = 0x0001;
+    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    confirm.tag = (uint16_t)((MODEL_DEVICE_MAX + 1) << 8);
+    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    CHECK(s_test.model.stats.confirmsUnmatched == 2, "a confirm naming no device's slot is counted, not taken");
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddress = 0x4321;
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    CHECK(s_test.model.stats.indicationsUnknown == 1, "a frame from a device it does not know is counted");
+
+    /* to the Basic step: one endpoint, which serves Basic */
+    testAnnounce(0);
+    testAnswerZdp(testLastTo(testAddress(0)), testAddress(0), s_nodeDesc, sizeof(s_nodeDesc));
+    testAnswerZdp(testLastTo(testAddress(0)), testAddress(0), s_oneEndpoint, sizeof(s_oneEndpoint));
+    testAnswerZdp(testLastTo(testAddress(0)), testAddress(0), s_basicOnly, sizeof(s_basicOnly));
+    device = testDevice(0);
+    asked = testLastTo(testAddress(0));
+    CHECK(device->interview.state == INTERVIEW_BASIC && asked->clusterId == 0x0000 && asked->profileId == 0x0104,
+          "the interview reaches Basic");
+
+    /* a device profile NWK_addr_req is cluster 0x0000 too, and may carry the step's number */
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddress = testAddress(0);
+    indication.profileId = 0x0000;
+    indication.clusterId = 0x0000;
+    indication.asdu[0] = asked->asdu[1];
+    indication.asduLength = 10;
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    CHECK(device->interview.state == INTERVIEW_BASIC && device->interview.attempts == 1 &&
+          s_test.model.stats.answersMalformed == 0, "a device profile frame on cluster 0 is no answer to Basic");
+    CHECK(s_test.model.stats.answersUnmatched == 1, "it is counted as unmatched");
+}
+
+static void testRefusingSink(void)
+{
+    const ModelDevice *device;
+    uint32_t i;
+
+    testInit();
+    s_test.isRefusing = 1;
+    testAnnounce(0);
+    device = testDevice(0);
+    CHECK(device->interview.isWaitingToSend && device->interview.attempts == 1 &&
+          s_test.model.stats.requestsRefused == 1, "a request the sink cannot send waits, as a full network would");
+
+    for (i = 0; i < 2 * INTERVIEW_ATTEMPTS; i++)
+    {
+        s_test.nowMs += INTERVIEW_BUSY_RETRY_MS;
+        Model_Turn(&s_test.model, s_test.nowMs);
+    }
+
+    CHECK(device->interview.attempts == 1 && device->interview.state == INTERVIEW_NODE_DESC,
+          "however often it is refused, it costs no attempt");
+    s_test.isRefusing = 0;
+    s_test.nowMs += INTERVIEW_BUSY_RETRY_MS;
+    Model_Turn(&s_test.model, s_test.nowMs);
+    CHECK(testLastTo(testAddress(0)) && testLastTo(testAddress(0))->clusterId == 0x0002,
+          "and it is sent once the sink takes it");
+    testConfirm(testLastTo(testAddress(0)), NET_CONFIRM_NO_SPACE);
+    CHECK(device->interview.isWaitingToSend && device->interview.attempts == 1,
+          "the network's full table costs nothing either");
+    CHECK(testRunningAgrees(), "and the count agrees throughout");
+}
+
+static void testDeadlines(void)
+{
+    uint32_t atMs = 0;
+    uint32_t i;
+
+    testInit();
+    CHECK(!Model_NextDeadline(&s_test.model, s_test.nowMs, &atMs), "an idle model has no deadline");
+    testAnnounce(0);
+    s_test.nowMs += 500;
+    testAnnounce(1);
+    CHECK(Model_NextDeadline(&s_test.model, s_test.nowMs, &atMs) && atMs == 1000 + INTERVIEW_CONFIRM_WITHIN_MS,
+          "the earliest of two deadlines is the next");
+
+    for (i = 0; i < INTERVIEW_ATTEMPTS; i++)
+    {
+        s_test.nowMs += INTERVIEW_CONFIRM_WITHIN_MS;
+        Model_Turn(&s_test.model, s_test.nowMs);
+    }
+
+    CHECK(testDevice(0)->interview.state == INTERVIEW_FAILED && testDevice(1)->interview.state == INTERVIEW_FAILED,
+          "deadlines alone fail both, once their attempts are spent");
+    CHECK(s_test.model.running == 0 && testRunningAgrees(), "leaving no interview counted");
+}
+
+/* Two DDFs of one manufacturer, a plug with state/on and one with state/on beside its power. */
+static const char s_ddfX1[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\"}]}]}";
+static const char s_ddfX2[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X2\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"state/power\"}]}]}";
+/* A third whose state/on names a command as well as its attribute: legacy's gate takes the command first. */
+static const char s_ddfX3[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X3\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\", \"parse\": {\"fn\": \"zcl:attr\", \"ep\": 1, \"cl\": \"0x0006\", "
+    "\"cmd\": \"0x0a\", \"at\": \"0x0000\", \"eval\": \"Item.val = Attr.val\"}}]}]}";
+static const char s_genericOn[] =
+    "{\"id\": \"state/on\", \"datatype\": \"Bool\", \"access\": \"RW\", \"public\": true, \"default\": false, "
+    "\"parse\": {\"fn\": \"zcl:attr\", \"ep\": 0, \"cl\": \"0x0006\", \"at\": \"0x0000\", \"eval\": \"Item.val = Attr.val\"}}";
+static const char s_genericPower[] =
+    "{\"id\": \"state/power\", \"datatype\": \"Int16\", \"access\": \"R\", \"public\": true, \"default\": 0, "
+    "\"parse\": {\"fn\": \"zcl:attr\", \"ep\": 0, \"cl\": \"0x0b04\", \"at\": \"0x050b\", \"eval\": \"Item.val = Attr.val\"}}";
+
+static DdfIndex s_ddf;
+static DdfGeneric s_generic;
+static Arena s_ddfArena;
+static cj_token s_tokens[512];
+ARENA_STORAGE(s_ddfStorage, 256 * 1024);
+
+static void testLoadDdf(void)
+{
+    static const char *const texts[] = { s_ddfX1, s_ddfX2, s_ddfX3 };
+    static const char *const paths[] = { "m/x1.json", "m/x2.json", "m/x3.json" };
+    DdfCompileReport report;
+    const DdfDevice *device;
+    uint32_t i;
+    int isLoaded = 1;
+
+    DdfIndex_Init(&s_ddf);
+    DdfGeneric_Init(&s_generic);
+    Arena_Init(&s_ddfArena, s_ddfStorage, sizeof(s_ddfStorage));
+    isLoaded = DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/on.json", 0,
+                                  &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
+               DdfGeneric_AddFile(&s_generic, s_genericPower, sizeof(s_genericPower) - 1, "generic/items/power.json", 0,
+                                  &s_ddfArena, s_tokens, 512, &report) == DC_OK;
+
+    for (i = 0; i < 3; i++)
+    {
+        device = 0;
+        isLoaded = isLoaded && DdfIndex_AddFile(&s_ddf, texts[i], Dc_strnlen(texts[i], 4096), paths[i],
+                                                DDF_LOCATION_SYSTEM) == DC_OK &&
+                   Ddf_Compile(texts[i], Dc_strnlen(texts[i], 4096), paths[i], &s_ddf, &s_generic, 0, &s_ddfArena,
+                               s_tokens, 512, &device, &report) == DC_OK;
+        s_ddf.entries[i].device = device;
+    }
+
+    CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs and their generic items are read and compiled");
+}
+
+/* Device i through its interview to Basic's answer: manufacturer M, model "X" digit. */
+static void testInterview(uint32_t i, char digit)
+{
+    uint8_t basic[] = { 0x18, 0x00, 0x01, 0x04, 0x00, 0x00, 0x42, 0x01, 'M', 0x05, 0x00, 0x00, 0x42, 0x02, 'X', '0' };
+    NetDataIndication indication;
+    const NetDataRequest *asked;
+
+    testAnnounce(i);
+    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_nodeDesc, sizeof(s_nodeDesc));
+    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_oneEndpoint, sizeof(s_oneEndpoint));
+    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_basicOnly, sizeof(s_basicOnly));
+    asked = testLastTo(testAddress(i));
+    basic[1] = asked->asdu[1];
+    basic[15] = (uint8_t)digit;
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0000;
+    Dc_memcpy(indication.asdu, basic, sizeof(basic));
+    indication.asduLength = sizeof(basic);
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+static void testFrame(uint32_t i, uint8_t command, uint8_t on)
+{
+    uint8_t report[] = { 0x18, 0x10, 0x0a, 0x00, 0x00, 0x10, 0x00 };
+    uint8_t read[] = { 0x18, 0x11, 0x01, 0x00, 0x00, 0x00, 0x10, 0x00 };
+    NetDataIndication indication;
+
+    report[6] = on;
+    read[7] = on;
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0006;
+    Dc_memcpy(indication.asdu, report, sizeof(report));
+    indication.asduLength = sizeof(report);
+
+    if (command == 0x01)
+    {
+        Dc_memcpy(indication.asdu, read, sizeof(read));
+        indication.asduLength = sizeof(read);
+    }
+
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+static void testReport(uint32_t i, uint8_t on)
+{
+    testFrame(i, 0x0a, on);
+}
+
+static int testIsOn(uint32_t i)
+{
+    const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(i), 0, "state/on");
+
+    return item && item->number != 0;
+}
+
+static void testResources(void)
+{
+    NetLeft left;
+    const ModelDevice *a;
+    const ModelDevice *b;
+    const ModelDevice *c;
+
+    testInit();
+    testLoadDdf();
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    testInterview(0, '1');
+    testInterview(1, '2');
+    testInterview(2, '1');
+    a = testDevice(0);
+    b = testDevice(1);
+    c = testDevice(2);
+    CHECK(a && b && c && a->resourceCount == 1 && b->resourceCount == 1 && c->resourceCount == 1 &&
+          a->ddfDevice == s_ddf.entries[0].device && b->ddfDevice == s_ddf.entries[1].device,
+          "each interviewed device gets the resources of its DDF");
+    CHECK(s_test.model.resourceCount == 3 && s_test.model.itemCount == 4 && c->firstResource == 2 &&
+          s_test.model.resources[2].firstItem == 3, "packed in the pools in the order they came");
+
+    testReport(1, 1);
+    testReport(2, 0);
+    CHECK(!testIsOn(0) && testIsOn(1) && !testIsOn(2), "a report sets the item of its own device only");
+
+    Dc_memset(&left, 0, sizeof(left));
+    left.ieee = testIeee(0);
+    left.networkAddress = testAddress(0);
+    Model_OnLeft(&s_test.model, &left, s_test.nowMs);
+    CHECK(s_test.model.resourceCount == 2 && s_test.model.itemCount == 3 && b->firstResource == 0 &&
+          c->firstResource == 1 && s_test.model.resources[1].firstItem == 2,
+          "a device that leaves gives its resources back, and the later ones move down");
+    CHECK(testIsOn(1) && !testIsOn(2) && Model_ItemOf(&s_test.model, b, 0, "state/power") != 0 &&
+          Model_ItemOf(&s_test.model, c, 0, "state/power") == 0, "with their items and values");
+
+    testReport(2, 1);
+    testReport(1, 0);
+    CHECK(!testIsOn(1) && testIsOn(2), "and reports still reach the right ones");
+    CHECK(s_test.model.stats.scriptErrors == 0 && s_test.model.stats.scriptRuns == 4, "each report one run");
+}
+
+/* legacy's setParseFunction: an item that names a command takes its first frame only with
+   that command, and from then on any frame of its cluster, manufacturer code and endpoint. */
+static void testLatch(void)
+{
+    const ModelItem *on;
+
+    testInit();
+    testLoadDdf();
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    testInterview(0, '3');
+    on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
+    CHECK(on && !on->isParseReady, "an item's parse function starts unlatched");
+
+    testFrame(0, 0x01, 1);
+    CHECK(on && on->number == 0 && !on->isParseReady && s_test.model.stats.scriptRuns == 0,
+          "a Read Attributes Response, not its command, does not pass the first gate");
+    testFrame(0, 0x0a, 1);
+    CHECK(on && on->number == 1 && on->isParseReady && s_test.model.stats.scriptRuns == 1,
+          "a Report, its command, does: the script runs and the function is latched");
+    testFrame(0, 0x01, 0);
+    CHECK(on && on->number == 0 && s_test.model.stats.scriptRuns == 2,
+          "and then a Read Attributes Response is taken as well, as legacy's latched function takes it");
+}
+
+/* Attr.val, legacy's DJS_GetAttributeValue: every unsigned width a number, the signed of
+   40 bits and the others legacy does not list given none, 56 and 64 bits a decimal string. */
+static void testAttrValues(void)
+{
+    static const uint8_t u48[] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
+    static const uint8_t s16[] = { 0x0c, 0xfe };
+    static const uint8_t s24[] = { 0xff, 0xff, 0xff };
+    static const uint8_t s64[] = { 0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+    static const uint8_t s40[] = { 0x01, 0x00, 0x00, 0x00, 0x00 };
+    static const uint8_t single[] = { 0x00, 0x00, 0xc0, 0x3f };
+    static const uint8_t text[] = { 0x02, 'h', 'i' };
+    static const uint8_t yes[] = { 0x02 };
+    JsValue v;
+    int isEach = 1;
+
+    Arena_Reset(&s_test.model.scratch);
+    isEach = isEach && ModelParse_AttrValue(0x25, u48, 6, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_NUMBER && v.number == 6618611909121.0;
+    isEach = isEach && ModelParse_AttrValue(0x29, s16, 2, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_NUMBER && v.number == -500;
+    isEach = isEach && ModelParse_AttrValue(0x2a, s24, 3, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_NUMBER && v.number == -1;
+    isEach = isEach && ModelParse_AttrValue(0x2f, s64, 8, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_STRING && v.length == 2 && Dc_memcmp(v.text, "-2", 2) == 0;
+    isEach = isEach && ModelParse_AttrValue(0x39, single, 4, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_NUMBER && v.number == 1.5;
+    isEach = isEach && ModelParse_AttrValue(0x42, text, 3, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_STRING && v.length == 2 && Dc_memcmp(v.text, "hi", 2) == 0;
+    isEach = isEach && ModelParse_AttrValue(0x10, yes, 1, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_BOOL && v.number == 1;
+    isEach = isEach && ModelParse_AttrValue(0x30, yes, 1, &s_test.model.scratch, &v) == DC_OK &&
+             v.type == JS_NUMBER && v.number == 2;
+    CHECK(isEach, "the types legacy lists give what it gives");
+    CHECK(ModelParse_AttrValue(0x2c, s40, 5, &s_test.model.scratch, &v) == DC_OK && v.type == JS_UNDEFINED &&
+          ModelParse_AttrValue(0x41, text, 3, &s_test.model.scratch, &v) == DC_OK && v.type == JS_UNDEFINED,
+          "those it does not list, whose text the deCONZ library makes, give none here");
+}
+
+int main(void)
+{
+    testAtOnceAndWaiting();
+    testMovedDevice();
+    testTableFull();
+    testForeignFrames();
+    testRefusingSink();
+    testDeadlines();
+    testResources();
+    testLatch();
+    testAttrValues();
+    return Harness_Finish("unit.model");
+}

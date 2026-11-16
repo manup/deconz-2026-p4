@@ -1,0 +1,137 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef MODEL_ZDP_H
+#define MODEL_ZDP_H
+
+/* The device profile's requests an interview sends and the responses it reads
+   (Zigbee R23.1 2.4.3.1 and 2.4.4.2): Node_Desc, Active_EP and Simple_Desc; and those
+   the bindings take (2.4.3.2, 2.4.3.3.4): Bind and Mgmt_Bind. Pure codecs over the
+   caller's octets; a response is outside input, read as untrusted. */
+
+#include <stdint.h>
+#include "dc_status.h"
+
+#define MODEL_ZDP_NODE_DESC_REQ 0x0002
+#define MODEL_ZDP_SIMPLE_DESC_REQ 0x0004
+#define MODEL_ZDP_ACTIVE_EP_REQ 0x0005
+#define MODEL_ZDP_NODE_DESC_RSP 0x8002
+#define MODEL_ZDP_SIMPLE_DESC_RSP 0x8004
+#define MODEL_ZDP_ACTIVE_EP_RSP 0x8005
+#define MODEL_ZDP_BIND_REQ 0x0021
+#define MODEL_ZDP_UNBIND_REQ 0x0022
+#define MODEL_ZDP_MGMT_BIND_REQ 0x0033
+#define MODEL_ZDP_BIND_RSP 0x8021
+#define MODEL_ZDP_UNBIND_RSP 0x8022
+#define MODEL_ZDP_MGMT_BIND_RSP 0x8033
+#define MODEL_ZDP_SUCCESS 0x00
+#define MODEL_ZDP_NOT_SUPPORTED 0x84    /* Table 2-139 */
+#define MODEL_ZDP_NOT_PERMITTED 0x8b
+
+#define MODEL_NODE_DESC_LEN 13          /* Figure 2-34's fields */
+#define MODEL_ENDPOINT_MAX 8            /* a house size: real devices have one to four */
+#define MODEL_CLUSTER_MAX 32            /* in one list of a simple descriptor */
+#define MODEL_ZDP_BIND_RECORD_MAX 8     /* in one Mgmt_Bind_rsp: a group record is 14 octets */
+#define MODEL_ZDP_BIND_GROUP 0x01       /* a binding record's destination modes (Table 2-106) */
+#define MODEL_ZDP_BIND_IEEE 0x03
+
+typedef struct ModelSimpleDesc
+{
+    uint8_t endpoint;
+    uint16_t profileId;
+    uint16_t deviceId;
+    uint8_t deviceVersion;
+    uint8_t inputCount;
+    uint16_t inputClusters[MODEL_CLUSTER_MAX];
+    uint8_t outputCount;
+    uint16_t outputClusters[MODEL_CLUSTER_MAX];
+} ModelSimpleDesc;
+
+/* The fields every response here starts with: its sequence number, status and the
+   network address it is about. */
+typedef struct ModelZdpHeader
+{
+    uint8_t sequence;
+    uint8_t status;
+    uint16_t networkAddress;
+} ModelZdpHeader;
+
+/* Table 2-106's BindingTableList record; dstGroup for a group, dstIeee and dstEndpoint else. */
+typedef struct ModelZdpBindRecord
+{
+    uint64_t srcIeee;
+    uint8_t srcEndpoint;
+    uint16_t clusterId;
+    uint8_t dstMode;
+    uint16_t dstGroup;
+    uint64_t dstIeee;
+    uint8_t dstEndpoint;
+} ModelZdpBindRecord;
+
+/* A Mgmt_Bind_rsp (Figure 2-90): entries, start and count are 0 when the answer is too
+   short for them, as legacy deCONZ reads it. */
+typedef struct ModelZdpBindTable
+{
+    uint8_t sequence;
+    uint8_t status;
+    uint8_t entries;                /* BindingTableEntries: the device's whole table */
+    uint8_t startIndex;
+    uint8_t count;                  /* BindingTableListCount: this page's */
+    uint32_t recordCount;           /* the records read, at most MODEL_ZDP_BIND_RECORD_MAX */
+    int isMalformed;                /* a record cut short or of a mode not known, which ends the list */
+    ModelZdpBindRecord records[MODEL_ZDP_BIND_RECORD_MAX];
+} ModelZdpBindTable;
+
+/* A request's payload into out; its length, 0 when cap is too small. */
+uint32_t ModelZdp_NodeDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap);
+uint32_t ModelZdp_ActiveEpReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap);
+uint32_t ModelZdp_SimpleDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t endpoint, uint8_t *out,
+                                uint32_t cap);
+
+/* Figure 2-28's Bind_req for a unicast binding: the source's IEEE address, endpoint and
+   cluster, then the destination's IEEE address and endpoint. */
+uint32_t ModelZdp_BindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
+                          uint64_t dstIeee, uint8_t dstEndpoint, uint8_t *out, uint32_t cap);
+/* Figure 2-29's Unbind_req: the same fields. */
+uint32_t ModelZdp_UnbindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
+                            uint64_t dstIeee, uint8_t dstEndpoint, uint8_t *out, uint32_t cap);
+/* Both of a group (Figure 2-28's DstAddrMode 0x01), as legacy binds a groupcast binding:
+   the group's address, no endpoint; an Unbind_req has the same octets under its own cluster. */
+uint32_t ModelZdp_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
+                               uint16_t group, uint8_t *out, uint32_t cap);
+/* Figure 2-34's Mgmt_Bind_req: the index the table is read from. */
+uint32_t ModelZdp_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap);
+
+/* DC_ERR_INVALID when a response is shorter than its header. */
+DcStatus ModelZdp_ParseHeader(const uint8_t *asdu, uint32_t length, ModelZdpHeader *header);
+
+/* The bodies of successful responses: DC_ERR_INVALID when one is cut short, or its
+   lengths disagree with its octets; DC_ERR_NO_SPACE when it holds more than the
+   limits above. Nothing is written to out unless DC_OK. */
+DcStatus ModelZdp_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t out[MODEL_NODE_DESC_LEN]);
+DcStatus ModelZdp_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t out[MODEL_ENDPOINT_MAX],
+                                uint32_t *count);
+DcStatus ModelZdp_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ModelSimpleDesc *out);
+/* Table 2-40's fields alone, end octets of them, as legacy keeps a simple descriptor in
+   zll.db's device_descriptors; and written so, its length returned, 0 when cap is short. */
+DcStatus ModelZdp_ParseSimpleBody(const uint8_t *body, uint32_t end, ModelSimpleDesc *out);
+uint32_t ModelZdp_PutSimpleBody(const ModelSimpleDesc *desc, uint8_t *out, uint32_t cap);
+
+/* A response of a sequence number and a status only, as Bind_rsp and Unbind_rsp are (Figure 2-79):
+   DC_ERR_INVALID when it is shorter than those. */
+DcStatus ModelZdp_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status);
+/* A Mgmt_Bind_rsp: DC_ERR_INVALID when it is shorter than its sequence number and
+   status; the records only when the status is SUCCESS, those that fit and are whole. */
+DcStatus ModelZdp_ParseBindTable(const uint8_t *asdu, uint32_t length, ModelZdpBindTable *out);
+
+/* The manufacturer code of a node descriptor (Figure 2-34). */
+uint16_t ModelZdp_ManufacturerCode(const uint8_t nodeDesc[MODEL_NODE_DESC_LEN]);
+
+#endif /* MODEL_ZDP_H */

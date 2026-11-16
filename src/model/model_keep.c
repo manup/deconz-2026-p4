@@ -1,0 +1,633 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "model_keep.h"
+#include "dc_mem.h"
+
+#define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
+#define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of MODEL_CLUSTER_MAX clusters each way */
+#define MODEL_KEEP_TEXT_MAX 64
+
+/* legacy's database.cpp, as it creates them; the stored schema of a zll.db it made */
+static const char s_schema[] =
+    "CREATE TABLE IF NOT EXISTS devices (id INTEGER PRIMARY KEY, mac TEXT UNIQUE, timestamp INTEGER NOT NULL, nwk INTEGER);"
+    "CREATE TABLE IF NOT EXISTS device_descriptors ( id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) "
+    "ON DELETE CASCADE, flags INTEGER NOT NULL DEFAULT 0, endpoint INTEGER NOT NULL, type INTEGER NOT NULL, data BLOB "
+    "NOT NULL, timestamp INTEGER NOT NULL);"
+    "CREATE TABLE IF NOT EXISTS sub_devices ( id INTEGER PRIMARY KEY, uniqueid TEXT NOT NULL, device_id INTEGER "
+    "REFERENCES devices(id) ON DELETE CASCADE, timestamp INTEGER NOT NULL, UNIQUE(uniqueid) ON CONFLICT IGNORE);"
+    "CREATE TABLE IF NOT EXISTS resource_items ( sub_device_id TEXT REFERENCES sub_devices(id) ON DELETE CASCADE, item "
+    "STRING NOT NULL, value NOT NULL, source STRING NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (sub_device_id, "
+    "item) ON CONFLICT REPLACE);"
+    "CREATE TABLE IF NOT EXISTS groups (gid TEXT PRIMARY KEY, name TEXT, state TEXT, mids TEXT, devicemembership TEXT, "
+    "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);";
+
+DcStatus ModelKeep_Create(SqlDb *db)
+{
+    return Sql_Exec(db, s_schema);
+}
+
+/* A statement that is done when stepped once, its result the step's. */
+static DcStatus modelKeepStepDone(SqlStatement *statement)
+{
+    SqlStep step = Sql_Step(statement);
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* A descriptor row of the device: the node descriptor or a simple one. */
+static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, uint32_t endpoint, uint32_t type,
+                                    const uint8_t *data, uint32_t length)
+{
+    ModelSimpleDesc desc;
+
+    if (type == MODEL_KEEP_NODE_DESC && endpoint == 0)
+    {
+        if (length != MODEL_NODE_DESC_LEN)
+        {
+            kept->unreadable++;
+            return;
+        }
+
+        Dc_memcpy(device->nodeDesc, data, MODEL_NODE_DESC_LEN);
+        device->hasNodeDesc = 1;
+        return;
+    }
+
+    if (type != MODEL_KEEP_SIMPLE_DESC)
+        return;
+
+    if (length > MODEL_KEEP_BLOB_MAX || ModelZdp_ParseSimpleBody(data, length, &desc) != DC_OK ||
+        desc.endpoint != endpoint)
+    {
+        kept->unreadable++;
+        return;
+    }
+
+    /* rows come by endpoint, the newest last: a later row of an endpoint is the one kept */
+    if (device->simpleCount > 0 && device->simple[device->simpleCount - 1].endpoint == desc.endpoint)
+    {
+        device->simple[device->simpleCount - 1] = desc;
+        return;
+    }
+
+    if (device->simpleCount >= MODEL_ENDPOINT_MAX)
+    {
+        kept->unreadable++;
+        return;
+    }
+
+    device->simple[device->simpleCount] = desc;
+    device->simpleCount++;
+}
+
+static DcStatus modelKeepReadDescriptors(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, int64_t id)
+{
+    uint8_t data[MODEL_KEEP_BLOB_MAX];
+    SqlStatement *statement;
+    SqlStep step;
+    uint32_t length;
+
+    if (Sql_Prepare(db, "SELECT endpoint, type, data FROM device_descriptors WHERE device_id = ?1 ORDER BY endpoint, id",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindInt64(statement, 1, id);
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        length = Sql_ColumnBlob(statement, 2, data, sizeof(data));
+        modelKeepTakeDescriptor(kept, device, (uint32_t)Sql_ColumnInt64(statement, 0),
+                                (uint32_t)Sql_ColumnInt64(statement, 1), data, length);
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* The first non-empty value the query gives for each column, as manufacturer and model;
+   ?1 is bound to pattern. */
+static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *pattern, ModelKeptDevice *device)
+{
+    char text[MODEL_KEEP_TEXT_MAX];
+    SqlStatement *statement;
+    SqlStep step;
+    uint32_t length;
+
+    if (Sql_Prepare(db, sql, &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, pattern);
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+
+        if (device->manufacturer[0] == '\0' && length > 0 && length < MODEL_KEEP_STRING_MAX)
+            Dc_memcpy(device->manufacturer, text, length + 1);
+
+        length = Sql_ColumnText(statement, 1, text, sizeof(text));
+
+        if (device->model[0] == '\0' && length > 0 && length < MODEL_KEEP_STRING_MAX)
+            Dc_memcpy(device->model, text, length + 1);
+
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* 1 when the file holds the table: legacy's older ones are its own to make, never p4's. */
+static int modelKeepHasTable(SqlDb *db, const char *name)
+{
+    SqlStatement *statement;
+    SqlStep step;
+
+    if (Sql_Prepare(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1", &statement) != DC_OK)
+        return 0;
+
+    Sql_BindText(statement, 1, name);
+    step = Sql_Step(statement);
+    Sql_Finalize(statement);
+    return step == SQL_STEP_ROW;
+}
+
+/* Its manufacturer and model as legacy keeps them: its sub-devices' items, else the
+   older tables of lights and sensors, each row by a uniqueid that starts with the mac. */
+static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const char *mac)
+{
+    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    DcStatus status;
+
+    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
+    pattern[MODEL_KEEP_MAC_LEN] = '-';
+    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
+    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+
+    status = modelKeepReadNames(db,
+                                "SELECT max(CASE WHEN r.item = 'attr/manufacturername' THEN r.value END), "
+                                "max(CASE WHEN r.item = 'attr/modelid' THEN r.value END) FROM resource_items r "
+                                "JOIN sub_devices s ON s.id = r.sub_device_id WHERE s.uniqueid LIKE ?1 GROUP BY s.id "
+                                "ORDER BY s.id",
+                                pattern, device);
+
+    if (status == DC_OK && (device->manufacturer[0] == '\0' || device->model[0] == '\0') &&
+        modelKeepHasTable(db, "nodes"))
+        status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM nodes WHERE mac LIKE ?1", pattern,
+                                    device);
+
+    if (status == DC_OK && (device->manufacturer[0] == '\0' || device->model[0] == '\0') &&
+        modelKeepHasTable(db, "sensors"))
+        status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM sensors WHERE uniqueid LIKE ?1",
+                                    pattern, device);
+
+    return status;
+}
+
+/* Each sub-device's config/group, by its uniqueid. */
+static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, const char *mac)
+{
+    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    char uniqueId[MODEL_KEEP_TEXT_MAX];
+    char value[MODEL_KEEP_TEXT_MAX];
+    SqlStatement *statement;
+    ModelKeptSub *sub;
+    SqlStep step;
+    uint64_t ieee;
+    uint32_t length;
+    int hasCluster;
+
+    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
+    pattern[MODEL_KEEP_MAC_LEN] = '-';
+    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
+    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+
+    if (Sql_Prepare(db,
+                    "SELECT s.uniqueid, r.value FROM resource_items r JOIN sub_devices s ON s.id = r.sub_device_id "
+                    "WHERE r.item = 'config/group' AND s.uniqueid LIKE ?1 ORDER BY s.id",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, pattern);
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        (void)Sql_ColumnText(statement, 0, uniqueId, sizeof(uniqueId));
+        length = Sql_ColumnText(statement, 1, value, sizeof(value));
+        sub = &device->subs[device->subCount];
+        step = Sql_Step(statement);
+
+        if (device->subCount >= MODEL_KEEP_SUB_MAX || length >= MODEL_GROUP_TEXT_MAX ||
+            ModelUid_ParseSubDevice(uniqueId, &ieee, &sub->endpoint, &hasCluster, &sub->cluster) != DC_OK ||
+            ieee != device->ieee)
+        {
+            kept->unreadable++;
+            continue;
+        }
+
+        sub->hasCluster = (uint8_t)hasCluster;
+        Dc_memcpy(sub->configGroup, value, length + 1);
+        device->subCount++;
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* legacy's group load: a gid in hex, a name, and only "deleted" a state that counts */
+static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
+{
+    char text[MODEL_KEEP_TEXT_MAX];
+    ModelGroup *group;
+    uint16_t address = 0;
+    uint32_t length;
+    int isGid;
+
+    if (kept->groupCount >= MODEL_GROUP_MAX)
+    {
+        kept->groupsDropped++;
+        return;
+    }
+
+    group = &kept->groups[kept->groupCount];
+    Dc_memset(group, 0, sizeof(*group));
+    length = Sql_ColumnText(statement, 0, text, sizeof(text));
+    isGid = length < sizeof(text) && ModelGroups_ParseGid(text, &address);
+    length = Sql_ColumnText(statement, 1, group->name, sizeof(group->name));
+
+    if (!isGid || length == 0 || length >= sizeof(group->name))
+    {
+        kept->unreadable++;
+        return;
+    }
+
+    group->address = address;
+    group->isDeleted = (uint8_t)Sql_ColumnIsText(statement, 2, "deleted");
+    length = Sql_ColumnText(statement, 3, group->uniqueId, sizeof(group->uniqueId));
+
+    if (length >= sizeof(group->uniqueId))
+        group->uniqueId[0] = '\0';
+
+    kept->groupCount++;
+}
+
+static DcStatus modelKeepReadGroups(SqlDb *db, ModelKept *kept)
+{
+    SqlStatement *statement;
+    SqlStep step;
+
+    if (Sql_Prepare(db, "SELECT gid, name, state, uniqueid FROM groups", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        modelKeepTakeGroup(kept, statement);
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* The IEEE addresses of the nodes the network's own tables keep, where it has them. */
+static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
+{
+    SqlStatement *statement;
+    SqlStep step;
+    int64_t ieee;
+
+    if (!modelKeepHasTable(db, "net_child") || !modelKeepHasTable(db, "net_keypair"))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT ieee FROM net_child UNION SELECT ieee FROM net_keypair", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        ieee = Sql_ColumnInt64(statement, 0);
+        step = Sql_Step(statement);
+
+        if (ieee == 0)
+            continue;
+
+        if (kept->nodeCount >= MODEL_KEEP_NODE_MAX)
+        {
+            kept->nodesDropped++;
+            continue;
+        }
+
+        kept->nodes[kept->nodeCount] = (uint64_t)ieee;
+        kept->nodeCount++;
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
+{
+    char mac[MODEL_KEEP_TEXT_MAX];
+    ModelKeptDevice *device;
+    SqlStatement *statement;
+    DcStatus status = DC_OK;
+    SqlStep step;
+    uint64_t ieee;
+    int64_t nwk;
+    int64_t id;
+
+    Dc_memset(out, 0, sizeof(*out));
+
+    if (ModelKeep_Create(db) != DC_OK)
+        return DC_ERR_IO;
+
+    if (Sql_Prepare(db, "SELECT id, mac, nwk FROM devices WHERE nwk IS NOT NULL AND nwk != 0 ORDER BY id",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW && status == DC_OK)
+    {
+        id = Sql_ColumnInt64(statement, 0);
+        nwk = Sql_ColumnInt64(statement, 2);
+        (void)Sql_ColumnText(statement, 1, mac, sizeof(mac));
+        step = Sql_Step(statement);
+
+        if (ModelUid_ParseMac(mac, &ieee) != DC_OK || nwk < 0 || nwk > 0xfff7)
+        {
+            out->unreadable++;
+            continue;
+        }
+
+        if (out->count >= MODEL_KEEP_DEVICE_MAX)
+        {
+            out->dropped++;
+            continue;
+        }
+
+        device = &out->devices[out->count];
+        Dc_memset(device, 0, sizeof(*device));
+        device->ieee = ieee;
+        device->networkAddress = (uint16_t)nwk;
+        status = modelKeepReadDescriptors(db, out, device, id);
+
+        if (status == DC_OK)
+            status = modelKeepReadStrings(db, device, mac);
+
+        if (status == DC_OK)
+            status = modelKeepReadConfigGroups(db, out, device, mac);
+
+        out->count++;
+    }
+
+    Sql_Finalize(statement);
+
+    if (status == DC_OK && step != SQL_STEP_DONE)
+        status = DC_ERR_IO;
+
+    if (status == DC_OK)
+        status = modelKeepReadGroups(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadNodes(db, out);
+
+    return status;
+}
+
+/* legacy's pushDeviceDb: a row inserted with the clock's time, else only its address updated */
+static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAddress)
+{
+    SqlStatement *statement;
+
+    if (Sql_Prepare(db, "UPDATE devices SET nwk = ?2 WHERE mac = ?1 AND (nwk IS NULL OR nwk != ?2)", &statement) !=
+        DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindInt64(statement, 2, networkAddress);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO devices (mac, nwk, timestamp) SELECT ?1, ?2, strftime('%s','now') "
+                    "WHERE NOT EXISTS (SELECT 1 FROM devices WHERE mac = ?1)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindInt64(statement, 2, networkAddress);
+    return modelKeepStepDone(statement);
+}
+
+/* legacy's pushZdpDescriptorDb: nothing when the row holds the same, else updated in place, else inserted */
+static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t type,
+                                         const uint8_t *data, uint32_t length)
+{
+    SqlStatement *statement;
+
+    if (Sql_Prepare(db,
+                    "UPDATE device_descriptors SET data = ?4, timestamp = strftime('%s','now') "
+                    "WHERE device_id = (SELECT id FROM devices WHERE mac = ?1) AND endpoint = ?2 AND type = ?3 "
+                    "AND data != ?4",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindInt64(statement, 2, endpoint);
+    Sql_BindInt64(statement, 3, type);
+    Sql_BindBlob(statement, 4, data, length);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) "
+                    "SELECT id, ?2, ?3, ?4, strftime('%s','now') FROM devices WHERE mac = ?1 AND NOT EXISTS "
+                    "(SELECT 1 FROM device_descriptors WHERE device_id = devices.id AND endpoint = ?2 AND type = ?3)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindInt64(statement, 2, endpoint);
+    Sql_BindInt64(statement, 3, type);
+    Sql_BindBlob(statement, 4, data, length);
+    return modelKeepStepDone(statement);
+}
+
+/* legacy's sub-device row, then an item of it, written only when its value changed, source "dev" */
+static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *uniqueId)
+{
+    SqlStatement *statement;
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO sub_devices (device_id, uniqueid, timestamp) SELECT id, ?2, strftime('%s','now') "
+                    "FROM devices WHERE mac = ?1",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindText(statement, 2, uniqueId);
+    return modelKeepStepDone(statement);
+}
+
+static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *item, const char *value)
+{
+    SqlStatement *statement;
+
+    if (value[0] == '\0')
+        return DC_OK;
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO resource_items (sub_device_id, item, value, source, timestamp) "
+                    "SELECT id, ?2, ?3, 'dev', strftime('%s','now') FROM sub_devices s WHERE uniqueid = ?1 "
+                    "AND NOT EXISTS (SELECT 1 FROM resource_items WHERE sub_device_id = s.id AND item = ?2 "
+                    "AND value = ?3)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, uniqueId);
+    Sql_BindText(statement, 2, item);
+    Sql_BindText(statement, 3, value);
+    return modelKeepStepDone(statement);
+}
+
+/* A group of the device's, as legacy's REPLACE INTO leaves it: its row when there is none
+   of its gid; a deleted row of its gid made normal, with its name and uniqueid; else its
+   uniqueid put right. A row's other columns are left as they are. */
+static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
+{
+    static const char s_upper[] = "0123456789ABCDEF";
+    SqlStatement *statement;
+    char gid[7];
+    uint32_t i;
+
+    gid[0] = '0';
+    gid[1] = 'x';
+
+    for (i = 0; i < 4; i++)
+        gid[2 + i] = s_upper[(group->address >> (12 - 4 * i)) & 0x0f];
+
+    gid[6] = '\0';
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO groups (gid, name, state, mids, devicemembership, lightsequence, hidden, type, class, "
+                    "uniqueid) SELECT ?1, ?2, 'normal', '', '', '', 'false', 'LightGroup', 'Other', ?3 "
+                    "WHERE NOT EXISTS (SELECT 1 FROM groups WHERE gid = ?1)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, gid);
+    Sql_BindText(statement, 2, group->name);
+    Sql_BindText(statement, 3, group->uniqueId);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    if (Sql_Prepare(db, "UPDATE groups SET state = 'normal', name = ?2 WHERE gid = ?1 AND state = 'deleted'",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, gid);
+    Sql_BindText(statement, 2, group->name);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    if (Sql_Prepare(db, "UPDATE groups SET uniqueid = ?2 WHERE gid = ?1 AND uniqueid IS NOT ?2", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, gid);
+    Sql_BindText(statement, 2, group->uniqueId);
+    return modelKeepStepDone(statement);
+}
+
+DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
+{
+    char uniqueId[MODEL_UID_MAX];
+    char mac[MODEL_KEEP_MAC_LEN + 1];
+    uint8_t data[MODEL_KEEP_BLOB_MAX];
+    DcStatus status;
+    uint32_t length;
+    uint32_t i;
+
+    ModelUid_Mac(device->ieee, mac);
+    status = ModelKeep_Create(db);
+
+    if (status == DC_OK)
+        status = modelKeepWriteRow(db, mac, device->networkAddress);
+
+    if (status == DC_OK && device->hasNodeDesc)
+        status = modelKeepWriteDescriptor(db, mac, 0, MODEL_KEEP_NODE_DESC, device->nodeDesc, MODEL_NODE_DESC_LEN);
+
+    for (i = 0; i < device->simpleCount && status == DC_OK; i++)
+    {
+        length = ModelZdp_PutSimpleBody(&device->simple[i], data, sizeof(data));
+
+        if (length == 0)
+            return DC_ERR_INVALID;
+
+        status = modelKeepWriteDescriptor(db, mac, device->simple[i].endpoint, MODEL_KEEP_SIMPLE_DESC, data, length);
+    }
+
+    for (i = 0; i < device->subCount && status == DC_OK; i++)
+    {
+        ModelUid_SubDevice(device->ieee, device->subs[i].endpoint, device->subs[i].hasCluster, device->subs[i].cluster, uniqueId);
+        status = modelKeepWriteSub(db, mac, uniqueId);
+
+        if (status == DC_OK)
+            status = modelKeepWriteItem(db, uniqueId, "attr/manufacturername", device->manufacturer);
+
+        if (status == DC_OK)
+            status = modelKeepWriteItem(db, uniqueId, "attr/modelid", device->model);
+
+        if (status == DC_OK)
+            status = modelKeepWriteItem(db, uniqueId, "config/group", device->subs[i].configGroup);
+    }
+
+    for (i = 0; i < device->groupCount && status == DC_OK; i++)
+        status = modelKeepWriteGroup(db, &device->groups[i]);
+
+    return status;
+}

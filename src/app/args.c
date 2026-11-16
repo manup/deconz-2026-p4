@@ -1,0 +1,176 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "dc_mem.h"
+#include "args.h"
+
+/* legacy deCONZ's options with a value that this tree does not use yet */
+static const char *const s_legacyOptions[] = {
+    "--http-port", "--http-listen", "--ws-port", "--auto-connect", "--upnp", "--baudrate"
+};
+
+/* The value of "--name=value" when arg is that option: 0 when it is another. */
+static const char *argsValue(const char *arg, const char *name)
+{
+    uint32_t len = Dc_strnlen(name, 32);
+
+    if (Dc_strnlen(arg, len) != len || Dc_memcmp(arg, name, len) != 0 || arg[len] != '=')
+        return 0;
+
+    return arg + len + 1;
+}
+
+static int argsStartsWith(const char *arg, const char *prefix)
+{
+    uint32_t len = Dc_strnlen(prefix, 32);
+
+    return Dc_strnlen(arg, len) == len && Dc_memcmp(arg, prefix, len) == 0;
+}
+
+/* A number of min to max in decimal, at most digits long and without a leading zero, nothing else. */
+static int argsDecimal(const char *value, uint32_t digits, uint32_t min, uint32_t max, uint8_t *out)
+{
+    uint32_t number = 0;
+    uint32_t i;
+
+    if (value[0] == '0' && value[1] != '\0')
+        return 0;
+
+    for (i = 0; value[i] != '\0'; i++)
+    {
+        if (value[i] < '0' || value[i] > '9' || i == digits)
+            return 0;
+
+        number = number * 10 + (uint32_t)(value[i] - '0');
+    }
+
+    if (i == 0 || number < min || number > max)
+        return 0;
+
+    *out = (uint8_t)number;
+    return 1;
+}
+
+/* 1, one argument taken, for a value that is not empty; 0 refuses it */
+static int argsNonEmpty(const char *value)
+{
+    if (value[0] == '\0')
+        return 0;
+
+    return 1;
+}
+
+static int argsIsLegacy(const char *arg)
+{
+    uint32_t i;
+
+    if (argsStartsWith(arg, "--dbg-"))
+        return 1;
+
+    for (i = 0; i < sizeof(s_legacyOptions) / sizeof(s_legacyOptions[0]); i++)
+    {
+        if (argsValue(arg, s_legacyOptions[i]))
+            return 1;
+    }
+
+    return 0;
+}
+
+/* One argument, and the next when it is the value of Qt's "-platform"; how many it took, 0 when refused. */
+static int argsOne(int argc, char **argv, int i, AppArgs *args)
+{
+    const char *arg = argv[i];
+    const char *value;
+
+    if (Dc_streq(arg, "--help"))
+    {
+        args->isHelp = 1;
+        return 1;
+    }
+
+    if (Dc_streq(arg, "--version"))
+    {
+        args->isVersion = 1;
+        return 1;
+    }
+
+    value = argsValue(arg, "--appdata");
+
+    if (value)
+    {
+        args->appdata = value;
+        return argsNonEmpty(value);
+    }
+
+    value = argsValue(arg, "--dev");
+
+    if (value)
+    {
+        args->dev = value;
+        args->hasNoNetwork = Dc_streq(value, "none");
+        return argsNonEmpty(value);
+    }
+
+    value = argsValue(arg, "--ddf-root");
+
+    if (value)
+    {
+        args->ddfRoot = value;
+        return argsNonEmpty(value);
+    }
+
+    value = argsValue(arg, "--channel");
+
+    if (value)
+        return argsDecimal(value, 2, ARGS_CHANNEL_MIN, ARGS_CHANNEL_MAX, &args->channel);
+
+    value = argsValue(arg, "--permit-join");
+
+    if (value)
+        return argsDecimal(value, 3, 0, ARGS_PERMIT_MAX, &args->permitSeconds);
+
+    if (Dc_streq(arg, "-platform") && i + 1 < argc)
+    {
+        args->legacyIgnored++;
+        return 2;
+    }
+
+    if (argsIsLegacy(arg))
+    {
+        args->legacyIgnored++;
+        return 1;
+    }
+
+    return 0;
+}
+
+DcStatus Args_Parse(int argc, char **argv, AppArgs *args, int *bad)
+{
+    int taken;
+    int i = 1;
+
+    Dc_memset(args, 0, sizeof(*args));
+    *bad = 0;
+
+    while (i < argc)
+    {
+        taken = argsOne(argc, argv, i, args);
+
+        if (taken == 0)
+        {
+            *bad = i;
+            return DC_ERR_INVALID;
+        }
+
+        i += taken;
+    }
+
+    return DC_OK;
+}

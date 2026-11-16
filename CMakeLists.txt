@@ -1,0 +1,141 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(deconz_p4 VERSION 0.1.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+option(DECONZ_WERROR "Warnings are errors in src/ and test/" ON)
+set(DECONZ_SANITIZE "" CACHE STRING "Build everything with sanitizers: address (ASan and UBSan) or thread (TSan)")
+option(DECONZ_FUZZ "Link the fuzz targets with libFuzzer (needs LLVM clang) instead of the replay driver" OFF)
+
+if (DECONZ_FUZZ AND NOT DECONZ_SANITIZE)
+    set(DECONZ_SANITIZE address)
+endif ()
+
+if (DECONZ_SANITIZE STREQUAL "address")
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+    add_link_options(-fsanitize=address,undefined)
+elseif (DECONZ_SANITIZE STREQUAL "thread")
+    add_compile_options(-fsanitize=thread)
+    add_link_options(-fsanitize=thread)
+elseif (DECONZ_SANITIZE)
+    message(FATAL_ERROR "DECONZ_SANITIZE is address, thread or empty")
+endif ()
+
+# The language rules of docs/internals/coding-rules.md §1, for our own targets only:
+# vendor/ is compiled as it is.
+function(deconz_target_rules target)
+    if (MSVC)
+        target_compile_options(${target} PRIVATE /W4 $<$<BOOL:${DECONZ_WERROR}>:/WX>)
+    else ()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -pedantic -Wshadow -Wstrict-prototypes
+            -Wmissing-prototypes $<$<BOOL:${DECONZ_WERROR}>:-Werror>)
+    endif ()
+endfunction()
+
+# ---- vendor/: the owner's u_* libraries and the actor service, pinned in vendor/MANIFEST
+
+# u_bstream and u_sstream as one library, which phoscon_zbstack links instead of its own copies
+# (ZB_U_STREAMS_LIBRARY): the same pins, so each is linked once.
+add_library(u_streams STATIC vendor/u_bstream/u_bstream.c vendor/u_sstream/u_sstream.c)
+target_include_directories(u_streams PUBLIC vendor/u_bstream vendor/u_sstream)
+file(COPY vendor/u_bstream/u_bstream.h vendor/u_sstream/u_sstream.h DESTINATION ${CMAKE_BINARY_DIR}/u_streams)
+
+find_package(Threads REQUIRED)
+if (WIN32)
+    add_library(u_threads STATIC vendor/u_threads/u_threads_win32.c)
+else ()
+    add_library(u_threads STATIC vendor/u_threads/u_threads_pthreads.c)
+endif ()
+target_include_directories(u_threads PUBLIC vendor/u_threads)
+target_link_libraries(u_threads PUBLIC Threads::Threads)
+
+# AM_Alloc and AM_Free, which the service leaves to the application, are src/runtime/rt.c's.
+add_library(am_service STATIC vendor/actor_model/am_service/am_service.c vendor/actor_model/am_service/am_message_rw.c)
+target_include_directories(am_service PUBLIC vendor/actor_model)
+target_compile_definitions(am_service PRIVATE AM_SERVICE_VERSION_MAJOR=0 AM_SERVICE_VERSION_MINOR=11 AM_SERVICE_VERSION_PATCH=9)
+target_link_libraries(am_service PUBLIC u_threads)
+
+# phoscon_zbstack, pinned and unpatched (docs/plan.md D1): its libraries only, without its own sanitizers
+# (ZB_SANITIZE, off when it is not the top level), since DECONZ_SANITIZE applies to it as to everything.
+set(ZB_U_STREAMS_LIBRARY u_streams CACHE STRING "" FORCE)
+set(ZB_U_STREAMS_INCLUDE_DIR ${CMAKE_BINARY_DIR}/u_streams CACHE PATH "" FORCE)
+add_subdirectory(vendor/phoscon_zbstack EXCLUDE_FROM_ALL)
+
+# CJ (docs/plan.md D19) and the two of its extra/ utilities this tree declares in src/ddf/cj_ex.h (D18)
+add_library(cj STATIC vendor/cj/cj.c src/ddf/cj_ex.c)
+target_include_directories(cj PUBLIC vendor/cj src/ddf)
+
+# SQLite on a static heap (src/store/sql.c gives it one), without extensions loaded at run time.
+add_library(sqlite3 STATIC vendor/sqlite3/sqlite3.c)
+target_include_directories(sqlite3 PUBLIC vendor/sqlite3)
+target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD_EXTENSION SQLITE_DQS=0)
+
+# ---- src/: one library per layer, each linking only the layers below it
+# (docs/internals/architecture.md §1)
+
+add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c)
+target_include_directories(deconz_base PUBLIC src/base)
+deconz_target_rules(deconz_base)
+
+if (WIN32)
+    add_library(deconz_platform STATIC src/platform/pl_win32.c src/platform/pl_math.c src/platform/u_threads_ex_win32.c)
+else ()
+    add_library(deconz_platform STATIC src/platform/pl_posix.c src/platform/pl_math.c src/platform/u_threads_ex_posix.c)
+endif ()
+target_include_directories(deconz_platform PUBLIC src/platform)
+target_link_libraries(deconz_platform PUBLIC deconz_base u_threads)
+if (UNIX AND NOT APPLE)
+    target_link_libraries(deconz_platform PUBLIC m)   # pl_math.c
+endif ()
+deconz_target_rules(deconz_platform)
+
+add_library(deconz_log STATIC src/log/dc_log_ring.c src/log/dc_log.c)
+target_include_directories(deconz_log PUBLIC src/log)
+target_link_libraries(deconz_log PUBLIC deconz_platform u_streams u_threads)
+deconz_target_rules(deconz_log)
+
+add_library(deconz_runtime STATIC src/runtime/rt.c src/runtime/timer_table.c src/runtime/timer.c src/runtime/lifecycle.c)
+target_include_directories(deconz_runtime PUBLIC src/runtime)
+target_link_libraries(deconz_runtime PUBLIC deconz_log am_service)
+deconz_target_rules(deconz_runtime)
+
+add_library(deconz_store STATIC src/store/sql.c src/store/store.c)
+target_include_directories(deconz_store PUBLIC src/store)
+target_link_libraries(deconz_store PUBLIC deconz_runtime PRIVATE sqlite3)
+deconz_target_rules(deconz_store)
+
+add_library(deconz_net STATIC src/net/net_flow.c src/net/net.c src/net/net_msg.c src/net/net_state_db.c src/net/net_save.c src/net/net_keeper.c src/net/net_stick.c src/net/net_channel.c src/net/net_actor.c)
+target_include_directories(deconz_net PUBLIC src/net)
+target_link_libraries(deconz_net PUBLIC deconz_store zb_stack)
+deconz_target_rules(deconz_net)
+
+add_library(deconz_js STATIC src/js/js_lex.c src/js/js_parse.c src/js/js_value.c src/js/js_native.c src/js/js_run.c)
+target_include_directories(deconz_js PUBLIC src/js)
+target_link_libraries(deconz_js PUBLIC deconz_platform)
+deconz_target_rules(deconz_js)
+
+add_library(deconz_ddf STATIC src/ddf/ddf_json.c src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_scan.c)
+target_include_directories(deconz_ddf PUBLIC src/ddf)
+target_link_libraries(deconz_ddf PUBLIC deconz_js cj)
+deconz_target_rules(deconz_ddf)
+
+add_library(deconz_model STATIC src/model/model_zdp.c src/model/model_zcl.c src/model/model_item.c src/model/model_parse.c src/model/model_bind.c src/model/model_uid.c src/model/model_keep.c src/model/model_group.c src/model/interview.c src/model/model.c src/model/model_actor.c)
+target_include_directories(deconz_model PUBLIC src/model)
+target_link_libraries(deconz_model PUBLIC deconz_net deconz_ddf)
+deconz_target_rules(deconz_model)
+
+add_library(deconz_app STATIC src/app/sup.c src/app/supervisor.c src/app/args.c src/app/app_setup.c)
+target_include_directories(deconz_app PUBLIC src/app)
+target_link_libraries(deconz_app PUBLIC deconz_model)
+deconz_target_rules(deconz_app)
+
+add_executable(deconz src/app/main.c)
+target_compile_definitions(deconz PRIVATE DECONZ_VERSION="${PROJECT_VERSION}")
+target_link_libraries(deconz PRIVATE deconz_app)
+deconz_target_rules(deconz)
+
+enable_testing()
+add_subdirectory(test)

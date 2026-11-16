@@ -1,0 +1,299 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/model/model_keep: rows legacy deCONZ wrote, of the bench's LEDVANCE plug, read
+   back as the model's interview would have them, and written back the same without a
+   row more; the coordinator's row left out; a changed address updated in place; a new
+   device written as legacy writes one; names from legacy's older tables; a newer
+   descriptor row of an endpoint over an older one; a mac that is no mac; groups and
+   config/group as legacy writes them. Only rows that hold no key. */
+
+#include "harness.h"
+#include "model_keep.h"
+#include "dc_mem.h"
+
+#define TEST_PLUG 0xF0D1B8BE240AD56Au
+#define TEST_BULB 0x000B57FFFE13053Fu
+
+static ModelKept s_kept;
+
+/* zll.db's rows for the plug as legacy left them on the bench, and the coordinator's */
+static const char s_legacyRows[] =
+    "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (1, '00:21:2e:ff:ff:0e:21:2e', 1794571063, 0);"
+    "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (5, 'f0:d1:b8:be:24:0a:d5:6a', 1794676427, 46861);"
+    "INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) VALUES "
+    "(5, 0, 2, X'01408E89114A9401002A940100', 1794676427),"
+    "(5, 1, 4, X'0104010A01010A00000300040005000600050B040B020710FC07FC041900000401040604', 1794676427),"
+    "(5, 242, 4, X'F2E0A161000000012100', 1794676427);"
+    "INSERT INTO sub_devices (id, uniqueid, device_id, timestamp) VALUES "
+    "(2, 'f0:d1:b8:be:24:0a:d5:6a-01', 5, 1794676427), (3, 'f0:d1:b8:be:24:0a:d5:6a-01-0702', 5, 1794676427);"
+    "INSERT INTO resource_items (sub_device_id, item, value, source, timestamp) VALUES "
+    "(2, 'attr/manufacturername', 'LEDVANCE', 'dev', 1794676427), (2, 'attr/modelid', 'PLUG EU EM T', 'dev', 1794676427),"
+    "(3, 'attr/manufacturername', 'LEDVANCE', 'dev', 1794676427), (3, 'attr/modelid', 'PLUG EU EM T', 'dev', 1794676427);";
+
+static int64_t testCount(SqlDb *db, const char *sql)
+{
+    SqlStatement *statement;
+    int64_t count = -1;
+
+    if (Sql_Prepare(db, sql, &statement) != DC_OK)
+        return -1;
+
+    if (Sql_Step(statement) == SQL_STEP_ROW)
+        count = Sql_ColumnInt64(statement, 0);
+
+    Sql_Finalize(statement);
+    return count;
+}
+
+static const ModelKeptDevice *testKept(uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_kept.count; i++)
+    {
+        if (s_kept.devices[i].ieee == ieee)
+            return &s_kept.devices[i];
+    }
+
+    return 0;
+}
+
+static void testLegacyRows(SqlDb *db)
+{
+    static const uint8_t endpoint1[] = {0x01, 0x04, 0x01, 0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x03, 0x00, 0x04,
+                                        0x00, 0x05, 0x00, 0x06, 0x00, 0x05, 0x0b, 0x04, 0x0b, 0x02, 0x07, 0x10,
+                                        0xfc, 0x07, 0xfc, 0x04, 0x19, 0x00, 0x00, 0x04, 0x01, 0x04, 0x06, 0x04};
+    const ModelKeptDevice *plug;
+    uint8_t data[160];
+    uint32_t length = 0;
+
+    CHECK(ModelKeep_Create(db) == DC_OK && Sql_Exec(db, s_legacyRows) == DC_OK, "legacy's tables hold the plug");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 1 && s_kept.unreadable == 0,
+          "one device read back: the coordinator's own row, at address 0, is none");
+    plug = testKept(TEST_PLUG);
+    CHECK(plug && plug->networkAddress == 46861 && plug->hasNodeDesc && ModelZdp_ManufacturerCode(plug->nodeDesc) == 0x1189,
+          "the plug at its address, its node descriptor naming LEDVANCE's code");
+
+    if (!plug)
+        return;
+
+    CHECK(plug->simpleCount == 2 && plug->simple[0].endpoint == 0x01 && plug->simple[0].profileId == 0x0104 &&
+          plug->simple[0].deviceId == 0x010a && plug->simple[0].inputCount == 10 && plug->simple[0].outputCount == 4 &&
+          plug->simple[1].endpoint == 0xf2 && plug->simple[1].profileId == 0xa1e0,
+          "both simple descriptors, as the interview reads them off the air");
+    length = ModelZdp_PutSimpleBody(&plug->simple[0], data, sizeof(data));
+    CHECK(length == sizeof(endpoint1) && Dc_memcmp(data, endpoint1, length) == 0,
+          "written again, endpoint 1's is the octets legacy wrote");
+    CHECK(Dc_streq(plug->manufacturer, "LEDVANCE") && Dc_streq(plug->model, "PLUG EU EM T"),
+          "its manufacturer and model from its sub-devices' items");
+}
+
+static void testWriteBack(SqlDb *db)
+{
+    ModelKeptDevice plug;
+    int64_t stamp;
+
+    plug = *testKept(TEST_PLUG);
+    plug.subCount = 2;
+    plug.subs[0].endpoint = 0x01;
+    plug.subs[1].endpoint = 0x01;
+    plug.subs[1].hasCluster = 1;
+    plug.subs[1].cluster = 0x0702;
+    CHECK(ModelKeep_Write(db, &plug) == DC_OK, "the plug is written back");
+    CHECK(testCount(db, "SELECT count(*) FROM devices") == 2 && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
+          testCount(db, "SELECT count(*) FROM sub_devices") == 2 && testCount(db, "SELECT count(*) FROM resource_items") == 4,
+          "without a row more");
+    CHECK(testCount(db, "SELECT count(*) FROM device_descriptors WHERE timestamp != 1794676427") == 0 &&
+          testCount(db, "SELECT count(*) FROM resource_items WHERE timestamp != 1794676427") == 0,
+          "and none touched: each holds the same");
+
+    plug.networkAddress = 0x1ff6;
+    plug.subCount = 3;
+    plug.subs[2].endpoint = 0x01;
+    plug.subs[2].hasCluster = 1;
+    plug.subs[2].cluster = 0x0b04;
+    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+          testCount(db, "SELECT nwk FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 0x1ff6 &&
+          testCount(db, "SELECT timestamp FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 1794676427,
+          "at a new address: the row's address updated, its time kept, as legacy's pushDeviceDb");
+    CHECK(testCount(db, "SELECT count(*) FROM sub_devices WHERE uniqueid = 'f0:d1:b8:be:24:0a:d5:6a-01-0b04'") == 1 &&
+          testCount(db, "SELECT count(*) FROM resource_items") == 6, "a third sub-device and its two items added");
+
+    plug.simple[1].deviceId = 0x0066;
+    CHECK(ModelKeep_Write(db, &plug) == DC_OK && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
+          testCount(db, "SELECT count(*) FROM device_descriptors WHERE endpoint = 242 AND timestamp != 1794676427") == 1,
+          "a changed descriptor is updated in place, its time the clock's");
+    stamp = testCount(db, "SELECT timestamp FROM device_descriptors WHERE endpoint = 242");
+    CHECK(stamp > 1794676427, "a time of the clock, in seconds since the epoch");
+}
+
+static void testNewDevice(SqlDb *db)
+{
+    const ModelKeptDevice *bulb;
+    ModelKeptDevice device;
+
+    Dc_memset(&device, 0, sizeof(device));
+    device.ieee = TEST_BULB;
+    device.networkAddress = 15153;
+    device.hasNodeDesc = 1;
+    device.nodeDesc[3] = 0x7c;
+    device.nodeDesc[4] = 0x11;
+    device.simpleCount = 1;
+    device.simple[0].endpoint = 0x01;
+    device.simple[0].profileId = 0x0104;
+    device.simple[0].deviceId = 0x010c;
+    device.simple[0].inputCount = 2;
+    device.simple[0].inputClusters[0] = 0x0000;
+    device.simple[0].inputClusters[1] = 0x0006;
+    Dc_memcpy(device.manufacturer, "IKEA of Sweden", 15);
+    Dc_memcpy(device.model, "TRADFRI bulb E14 WS opal 400lm", 31);
+    device.subCount = 1;
+    device.subs[0].endpoint = 0x01;
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM devices WHERE mac = '00:0b:57:ff:fe:13:05:3f' AND timestamp > 0") == 1,
+          "a new device: its row, the mac as legacy writes it, its time the clock's");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 2, "read back beside the plug");
+    bulb = testKept(TEST_BULB);
+    CHECK(bulb && bulb->networkAddress == 15153 && ModelZdp_ManufacturerCode(bulb->nodeDesc) == 0x117c &&
+          bulb->simpleCount == 1 && bulb->simple[0].deviceId == 0x010c && bulb->simple[0].inputClusters[1] == 0x0006 &&
+          Dc_streq(bulb->model, "TRADFRI bulb E14 WS opal 400lm"), "as it was written");
+}
+
+static void testOlderTables(SqlDb *db)
+{
+    const ModelKeptDevice *sensor;
+    const ModelKeptDevice *light;
+
+    CHECK(Sql_Exec(db, "CREATE TABLE nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, "
+                       "endpoint TEXT, modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);"
+                       "CREATE TABLE sensors (sid TEXT PRIMARY KEY, name TEXT, type TEXT, modelid TEXT, "
+                       "manufacturername TEXT, uniqueid TEXT, swversion TEXT, state TEXT, config TEXT, "
+                       "fingerprint TEXT, deletedState TEXT, mode TEXT, lastseen TEXT, lastannounced TEXT);"
+                       "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (7, '00:15:8d:00:01:0f:fd:66', 1, 40166),"
+                       "(8, '00:0d:6f:ff:fe:9f:7f:52', 1, 17391), (9, 'not a mac', 1, 5);"
+                       "INSERT INTO sensors (sid, modelid, manufacturername, uniqueid) VALUES "
+                       "('2', 'lumi.sensor_ht', 'LUMI', '00:15:8d:00:01:0f:fd:66-01-0402');"
+                       "INSERT INTO nodes (mac, modelid, manufacturername) VALUES "
+                       "('00:0d:6f:ff:fe:9f:7f:52-01', 'TRADFRI signal repeater', 'IKEA of Sweden');"
+                       "INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) VALUES "
+                       "(8, 1, 4, X'0104010A010101000000', 1), (8, 1, 4, X'01040108010101000000', 2);") == DC_OK,
+          "legacy's older tables, and a device with two rows of one endpoint");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 4 && s_kept.unreadable == 1,
+          "four devices; the row whose mac is no mac is left out and counted");
+    sensor = testKept(0x00158D00010FFD66u);
+    light = testKept(0x000D6FFFFE9F7F52u);
+    CHECK(sensor && Dc_streq(sensor->manufacturer, "LUMI") && Dc_streq(sensor->model, "lumi.sensor_ht") &&
+          !sensor->hasNodeDesc && sensor->simpleCount == 0, "the sensor's names from the sensors table, no descriptors");
+    CHECK(light && Dc_streq(light->model, "TRADFRI signal repeater") && light->simpleCount == 1 &&
+          light->simple[0].deviceId == 0x0108, "the repeater's from the nodes table, its newer descriptor row taken");
+}
+
+/* A dimmer's group, written as legacy's saveDb writes one, beside groups legacy left. */
+static void testGroups(SqlDb *db)
+{
+    const ModelKeptDevice *dimmer = 0;
+    ModelKeptDevice device;
+    uint32_t i;
+    int isFound = 0;
+
+    CHECK(Sql_Exec(db, "INSERT INTO groups (gid, name, state, mids, devicemembership, lightsequence, hidden, type, "
+                       "class, uniqueid) VALUES ('0xFFF0', 'All', 'normal', '', '', '', 'false', 'LightGroup', 'Other', ''),"
+                       "('0x4E21', 'Gone', 'deleted', '', '', '', 'false', 'LightGroup', 'Other', ''),"
+                       "('0xZZZZ', 'Bad', 'normal', '', '', '', 'false', 'LightGroup', 'Other', ''),"
+                       "('0x4E22', '', 'normal', '', '', '', 'false', 'LightGroup', 'Other', '');") == DC_OK,
+          "legacy's groups: All, a deleted one, one with no gid, one with no name");
+    Dc_memset(&device, 0, sizeof(device));
+    device.ieee = 0x000B57FFFE2A1B3Cu;
+    device.networkAddress = 0x5a5a;
+    device.hasNodeDesc = 1;
+    device.subCount = 1;
+    device.subs[0].endpoint = 0x01;
+    device.subs[0].hasCluster = 1;
+    device.subs[0].cluster = 0x1000;
+    Dc_memcpy(device.subs[0].configGroup, "20000", 6);
+    device.groupCount = 1;
+    device.groups[0].address = 20000;
+    Dc_memcpy(device.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c", 24);
+    Dc_memcpy(device.groups[0].name, "RODRET Dimmer 0", 16);
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND name = 'RODRET Dimmer 0' AND "
+                        "state = 'normal' AND hidden = 'false' AND type = 'LightGroup' AND class = 'Other' AND "
+                        "uniqueid = '00:0b:57:ff:fe:2a:1b:3c' AND devicemembership = ''") == 1,
+          "its group: a row as legacy's, gid in hex, no device membership until p4 has REST ids");
+    CHECK(testCount(db, "SELECT count(*) FROM resource_items r JOIN sub_devices s ON s.id = r.sub_device_id WHERE "
+                        "s.uniqueid = '00:0b:57:ff:fe:2a:1b:3c-01-1000' AND r.item = 'config/group' AND "
+                        "r.value = '20000'") == 1, "and its sub-device's config/group, the group's id in decimal");
+    CHECK(Sql_Exec(db, "UPDATE groups SET mids = '1', devicemembership = '7' WHERE gid = '0x4E20'") == DC_OK &&
+          ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND devicemembership = '7' AND mids = '1'") == 1 &&
+          testCount(db, "SELECT count(*) FROM groups") == 5, "written again: no row more, legacy's columns as legacy left them");
+
+    /* a deleted row at the gid of a group p4 made, as legacy leaves one: written as legacy's REPLACE would */
+    device.groups[0].address = 0x4e21;
+    Dc_memcpy(device.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c-1", 26);
+    Dc_memcpy(device.groups[0].name, "RODRET Dimmer 1", 16);
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E21' AND state = 'normal' AND "
+                        "name = 'RODRET Dimmer 1' AND uniqueid = '00:0b:57:ff:fe:2a:1b:3c-1'") == 1,
+          "a deleted row at a gid p4 made a group at comes back normal, with p4's name and uniqueid");
+    CHECK(Sql_Exec(db, "UPDATE groups SET state = 'deleted' WHERE gid = '0x4E21'") == DC_OK, "deleted again");
+
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.groupCount == 3 && s_kept.unreadable == 3,
+          "read back: All, the deleted one and the dimmer's; the two legacy would not load are counted");
+
+    for (i = 0; i < s_kept.groupCount; i++)
+    {
+        if (s_kept.groups[i].address == 0x4e21)
+            isFound = s_kept.groups[i].isDeleted;
+
+        if (s_kept.groups[i].address == 0xfff0)
+            isFound = isFound && Dc_streq(s_kept.groups[i].name, "All");
+    }
+
+    CHECK(isFound, "a deleted group is read as deleted");
+    dimmer = testKept(0x000B57FFFE2A1B3Cu);
+    CHECK(dimmer && dimmer->subCount == 1 && dimmer->subs[0].endpoint == 0x01 && dimmer->subs[0].hasCluster &&
+          dimmer->subs[0].cluster == 0x1000 && Dc_streq(dimmer->subs[0].configGroup, "20000"),
+          "and the dimmer's config/group with its sub-device");
+}
+
+/* The network's own tables name nodes no devices row does: their IEEE addresses alone. */
+static void testNetworkNodes(SqlDb *db)
+{
+    CHECK(Sql_Exec(db, "CREATE TABLE net_child (net INTEGER, idx INTEGER, ieee INTEGER, nwk INTEGER);"
+                       "CREATE TABLE net_keypair (net INTEGER, idx INTEGER, ieee INTEGER, short INTEGER);"
+                       "INSERT INTO net_child VALUES (0, 0, 1188188167815380838, 1), (0, 1, 1206960693713720160, 2);"
+                       "INSERT INTO net_keypair VALUES (0, 0, 0, 0), (0, 1, 1206960693713720160, 2), "
+                       "(0, 2, 346985566227570560, 3);") == DC_OK,
+          "the network's children and link-key holders, as net_state_db keeps them");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.nodeCount == 3 && s_kept.nodesDropped == 0,
+          "three nodes read: one named twice counted once, the empty slot's 0 left out");
+}
+
+int main(void)
+{
+    SqlDb *db = 0;
+
+    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK, "a database in memory");
+
+    if (db)
+    {
+        testLegacyRows(db);
+        testWriteBack(db);
+        testNewDevice(db);
+        testOlderTables(db);
+        testGroups(db);
+        testNetworkNodes(db);
+        Sql_Close(db);
+    }
+
+    return Harness_Finish("unit.model_keep");
+}

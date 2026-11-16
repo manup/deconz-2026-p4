@@ -1,0 +1,100 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef PL_H
+#define PL_H
+
+/* The platform layer: the only code that calls the operating system or the C
+   library (docs/internals/coding-rules.md §4). A target is chosen by the file the
+   build links: pl_posix.c (Linux, macOS, the BSDs) or pl_win32.c.
+
+   Threads are u_threads' (vendor/u_threads), not this layer's. */
+
+#include <stdint.h>
+#include "dc_status.h"
+
+typedef enum PlSignal
+{
+    PL_SIGNAL_INTERRUPT = 1,    /* SIGINT, Ctrl-C */
+    PL_SIGNAL_TERMINATE = 2,    /* SIGTERM, a service manager stopping the process */
+    PL_SIGNAL_RELEASE = 3,      /* Pl_SignalRelease() */
+    PL_SIGNAL_ERROR = 4         /* the wait itself failed */
+} PlSignal;
+
+/* Milliseconds from an arbitrary start; never goes back, never wraps. */
+uint64_t Pl_MonotonicMs(void);
+
+/* Fills out with len bytes from the operating system's secure random source, all of them or
+   none: DC_ERR_IO when it could not. */
+DcStatus Pl_Entropy(uint8_t *out, uint32_t len);
+
+/* The directory legacy deCONZ keeps its data in, zll.db among it, as it would find it:
+   on macOS ~/Library/Application Support/dresden-elektronik/deCONZ; on Linux the first
+   of legacy's three places under ~/.local/share that exists, else
+   $XDG_DATA_HOME (or ~/.local/share)/dresden-elektronik/deCONZ. DC_ERR_NO_SPACE when
+   it does not fit cap with its terminator. */
+DcStatus Pl_DataDir(char *out, uint32_t cap);
+/* Where legacy deCONZ's own DDFs are installed: /usr/share/deCONZ/devices on Linux.
+   DC_ERR_NOT_FOUND where that depends on where the application lies (macOS, Windows),
+   which this program does not know: --ddf-root names it there. */
+DcStatus Pl_DdfRoot(char *out, uint32_t cap);
+/* Makes the directory path and those above it that are missing. */
+DcStatus Pl_MakeDirs(const char *path);
+
+#define PL_PATH_MAX 1024
+
+/* A directory being listed: the caller's struct, opened, read entry by entry, closed. */
+typedef struct PlDir
+{
+    void *handle;
+    char path[PL_PATH_MAX];
+} PlDir;
+
+/* The whole file at path into out and its length: DC_ERR_NOT_FOUND when it cannot be
+   opened, DC_ERR_NO_SPACE when it is longer than cap, DC_ERR_IO when reading fails. */
+DcStatus Pl_ReadFile(const char *path, uint8_t *out, uint32_t cap, uint32_t *length);
+/* DC_ERR_NOT_FOUND when path is no directory that can be read. */
+DcStatus Pl_DirOpen(PlDir *dir, const char *path);
+/* The next entry, "." and ".." left out, in the system's order: DC_OK with its name and
+   whether it is a directory; DC_ERR_NOT_FOUND when there are no more; DC_ERR_NO_SPACE for
+   a name longer than cap, which is skipped. */
+DcStatus Pl_DirNext(PlDir *dir, char *name, uint32_t cap, int *isDirectory);
+void Pl_DirClose(PlDir *dir);
+
+/* Numbers for the DDF JavaScript (docs/plan.md D26), the C library's behind this layer
+   (pl_math.c, the same on every platform). Decimal text is read and written in the C
+   locale: this program never calls setlocale. */
+double Pl_Pow(double x, double y);
+double Pl_Log10(double x);
+double Pl_Atan(double x);
+double Pl_Sqrt(double x);
+double Pl_Floor(double x);
+double Pl_Ceil(double x);
+double Pl_Fmod(double x, double y);         /* the sign of x, as JavaScript's % */
+double Pl_Infinity(void);
+/* The shortest decimal digits that read back as value, finite and above 0: d1..dk into
+   out, not terminated, and n with value = 0.d1..dk x 10^n (ECMA-262 9.8.1's k and n).
+   DC_ERR_INVALID for 0, a negative value, infinity or NaN. */
+DcStatus Pl_ShortestDigits(double value, char *out, uint32_t cap, uint32_t *count, int32_t *exponent);
+/* A decimal number at the start of text, as strtod reads one, without hex or infinity:
+   DC_OK, the value and how many octets it took; DC_ERR_INVALID when none starts there. */
+DcStatus Pl_ParseDecimal(const char *text, uint32_t length, double *out, uint32_t *used);
+
+/* Writes to the standard error stream, all of it or nothing. */
+DcStatus Pl_ConsoleWrite(const char *text, uint32_t len);
+
+/* Before any thread starts: from then on the stop signals reach only Pl_SignalWait. */
+DcStatus Pl_SignalsInit(void);
+/* Blocks the calling thread until a stop signal or a Pl_SignalRelease(). */
+PlSignal Pl_SignalWait(void);
+/* Makes a Pl_SignalWait return PL_SIGNAL_RELEASE; callable from any thread. */
+void Pl_SignalRelease(void);
+
+#endif /* PL_H */

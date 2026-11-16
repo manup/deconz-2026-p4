@@ -1,0 +1,224 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The net actor's message readers over any bytes, the first byte choosing which and
+   how: its low three bits the message, its top bit raw bytes (0) or a message
+   written from the input's bytes and then damaged as they say (1): truncated,
+   octets changed. The second way reaches past the first field even in replay.
+
+   Held: a reader never reads past the message; what one accepts is in range (an
+   ASDU no longer than NET_ASDU_MAX, enums among their values); and what it accepts
+   writes back and reads again to the same record. */
+
+#include <string.h>
+#include "actor/message_rw.h"
+#include "fuzz.h"
+#include "net_msg.h"
+
+#define FUZZ_MSG_MAX 512
+
+typedef union FuzzRecord
+{
+    NetDataRequest request;
+    NetInfo info;
+    NetDataConfirm confirm;
+    NetDataIndication indication;
+    NetJoined joined;
+    NetLeft left;
+    NetAddressChange address;
+    NetPermitJoin permit;
+} FuzzRecord;
+
+static uint8_t s_in[FUZZ_MSG_MAX];
+static uint8_t s_out[FUZZ_MSG_MAX];
+
+static DcStatus fuzzRead(uint8_t kind, struct am_message *msg, FuzzRecord *record)
+{
+    switch (kind % 8)
+    {
+    case 0:
+        return NetMsg_GetDataRequest(msg, &record->request);
+
+    case 1:
+        return NetMsg_GetState(msg, &record->info);
+
+    case 2:
+        return NetMsg_GetDataConfirm(msg, &record->confirm);
+
+    case 3:
+        return NetMsg_GetDataIndication(msg, &record->indication);
+
+    case 4:
+        return NetMsg_GetJoined(msg, &record->joined);
+
+    case 5:
+        return NetMsg_GetLeft(msg, &record->left);
+
+    case 6:
+        return NetMsg_GetAddress(msg, &record->address);
+
+    default:
+        return NetMsg_GetPermitJoin(msg, &record->permit);
+    }
+}
+
+static void fuzzWrite(uint8_t kind, struct am_message *msg, const FuzzRecord *record)
+{
+    switch (kind % 8)
+    {
+    case 0:
+        NetMsg_PutDataRequest(msg, &record->request);
+        break;
+
+    case 1:
+        NetMsg_PutState(msg, &record->info);
+        break;
+
+    case 2:
+        NetMsg_PutDataConfirm(msg, &record->confirm);
+        break;
+
+    case 3:
+        NetMsg_PutDataIndication(msg, &record->indication);
+        break;
+
+    case 4:
+        NetMsg_PutJoined(msg, &record->joined);
+        break;
+
+    case 5:
+        NetMsg_PutLeft(msg, &record->left);
+        break;
+
+    case 6:
+        NetMsg_PutAddress(msg, &record->address);
+        break;
+
+    default:
+        NetMsg_PutPermitJoin(msg, &record->permit);
+        break;
+    }
+}
+
+/* Lengths within the record's buffer and enums among their values, so that the
+   message written is valid and only the damage decides whether it reads. */
+static void fuzzNormalise(uint8_t kind, FuzzRecord *record)
+{
+    switch (kind % 8)
+    {
+    case 0:
+        record->request.asduLength = (uint16_t)(record->request.asduLength % (NET_ASDU_MAX + 1));
+        record->request.dstAddrMode = (uint8_t)(NET_ADDR_MODE_GROUP + record->request.dstAddrMode % 3);
+        break;
+
+    case 1:
+        record->info.state = (NetState)((uint32_t)record->info.state % (NET_STATE_SCANNING + 1));
+        break;
+
+    case 2:
+        record->confirm.status = (uint8_t)(record->confirm.status % (NET_CONFIRM_INVALID + 1));
+        break;
+
+    case 3:
+        record->indication.asduLength = (uint16_t)(record->indication.asduLength % (NET_ASDU_MAX + 1));
+        break;
+
+    case 5:
+        record->left.rejoin = record->left.rejoin & 1;
+        record->left.reported = record->left.reported & 1;
+        break;
+
+    case 6:
+        record->address.reason = (uint8_t)(NET_ADDRESS_LEARNED + record->address.reason % 3);
+        break;
+
+    default:
+        break;
+    }
+}
+
+/* A valid message of kind from the input's bytes, then damaged as they say; its length. */
+static uint32_t fuzzBuild(uint8_t kind, FuzzInput *in)
+{
+    struct am_message msg;
+    FuzzRecord record;
+    uint8_t *raw = (uint8_t *)&record;
+    uint32_t len;
+    uint32_t i;
+    uint8_t changes;
+
+    for (i = 0; i < sizeof(record); i++)
+        raw[i] = Fuzz_Byte(in);
+
+    fuzzNormalise(kind, &record);
+
+    AM_MessageInit(&msg, sizeof(s_in), s_in);
+    fuzzWrite(kind, &msg, &record);
+    len = msg.pos;
+
+    if (Fuzz_Byte(in) & 1)
+        len = Fuzz_Byte(in) % (len + 1);
+
+    changes = Fuzz_Byte(in) % 4;
+
+    for (i = 0; i < changes && len != 0; i++)
+        s_in[Fuzz_Byte(in) % len] = Fuzz_Byte(in);
+
+    return len;
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+{
+    struct am_message msg;
+    FuzzRecord first;
+    FuzzRecord second;
+    FuzzInput in;
+    uint8_t kind;
+    uint32_t len;
+
+    if (size == 0 || size > FUZZ_MSG_MAX + 1)
+        return 0;
+
+    kind = data[0];
+
+    if (kind & 0x80)
+    {
+        Fuzz_Begin(&in, data + 1, size - 1);
+        len = fuzzBuild(kind, &in);
+    }
+    else
+    {
+        len = (uint32_t)size - 1;
+        memcpy(s_in, data + 1, len);
+    }
+
+    AM_MessageInit(&msg, len, s_in);
+    memset(&first, 0, sizeof(first));
+
+    if (fuzzRead(kind, &msg, &first) != DC_OK)
+        return 0;
+
+    FUZZ_REQUIRE(msg.pos == len);
+
+    if (kind % 8 == 0)
+        FUZZ_REQUIRE(first.request.asduLength <= NET_ASDU_MAX);
+
+    if (kind % 8 == 3)
+        FUZZ_REQUIRE(first.indication.asduLength <= NET_ASDU_MAX);
+
+    AM_MessageInit(&msg, sizeof(s_out), s_out);
+    fuzzWrite(kind, &msg, &first);
+    FUZZ_REQUIRE(msg.status == AM_MSG_STATUS_OK);
+    AM_MessageInit(&msg, msg.pos, s_out);
+    memset(&second, 0, sizeof(second));
+    FUZZ_REQUIRE(fuzzRead(kind, &msg, &second) == DC_OK);
+    FUZZ_REQUIRE(memcmp(&first, &second, sizeof(first)) == 0);
+    return 0;
+}

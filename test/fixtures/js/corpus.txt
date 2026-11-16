@@ -1,0 +1,408 @@
+parse	\nconst modes = ["hs","xy","ct","hs"];\nif (Attr.val >= 0 && Attr.val < 4)\n\tItem.val = modes[Attr.val];\n
+write	!Item.val
+read	''
+read	'00'
+read	'00' + (15 + R.item('attr/modelid').val.length + R.item('attr/manufacturername').val.length).toString(16) + '00000040'
+read	'0064'
+write	'01' + ('00' + Item.val.toString(16)).slice(-2) + ('00' + Item.val.toString(16)).slice(-4,-2);
+read	'7F01'
+write	((Item.val & 0x00ff) >> 0).toString(16).padStart(2, '0') + ((Item.val & 0xff00) >> 8).toString(16).padStart(2, '0')
+write	(Item.val / 254.0) * 1000.0;
+write	(Item.val <= 2 ? 3 - Item.val : 3 - 2)
+match	(R.endpoints.indexOf(0x15) !== -1) && (R.endpoints.indexOf(0x16) !== -1);
+match	(R.endpoints.indexOf(0x15) !== -1) && (R.endpoints.indexOf(0x1F) !== -1);
+write	({ 'lift': 0, 'lift&tilt' : 1 }[Item.val]) + (R.item('config/locked').val === true ? 0 : 2)
+write	({ 'off': 0, 'auto' : 1, 'unknown' : 2, 'cool' : 3, 'heat' : 4, 'emergency heating' : 5, 'precooling' : 6, 'fan only' : 7, 'dry' : 8, 'sleep' : 9 }[Item.val]);
+write	({ 'off': 0, 'fully closed' : 1, 'fully open' : 2, 'quarter open' : 3, 'half open' : 4, 'three quarters open' : 5 }[Item.val]);
+write	({ 'off': 0, 'low' : 1, 'medium' : 2, 'high' : 3, 'on' : 4, 'auto' : 5, 'smart' : 6 }[Item.val]);
+write	({ true: 0, false : 2 }[Item.val]) + ({ 'lift': 0, 'lift&tilt' : 1 }[R.item('config/mode').val])
+parse	/* global Attr, Item */\n\nconst max = 50.0\nlet speed = Attr.val\n\nspeed = (speed <= max) ? speed : 0\nspeed = speed / max * 100.0\n\n/* eslint-disable no-unused-expressions */\nItem.val = speed\n
+parse	/* global Attr, Item */\n\nconst vmin = 2700\nconst vmax = 3000\nconst v = Math.max(vmin, Math.min(Attr.val, vmax))\nconst bat = Math.round(((v - vmin) / (vmax - vmin)) * 100)\nItem.val = Math.max(0, Math.min(bat, 100))\n
+parse	/* global Attr, Item */\n\nlet mode = Attr.val\n\nif (mode === 0) mode = 'off'\nelse if (mode === 1) mode = 'auto'\nelse if (mode <= 10) mode = 'speed_1'\nelse if (mode <= 20) mode = 'speed_2'\nelse if (mode <= 30) mode = 'speed_3'\nelse if (mode <= 40) mode = 'speed_4'\nelse mode = 'speed_5'\n\nItem.val = mode\n
+parse	/* global Attr, Item */\n// Map battery voltage from 1.9V ... 3.0V to 0% ... 100%\nItem.val = Math.max(0, Math.min(Math.round(9.09090909 * (Attr.val - 19)), 100))\n
+parse	/* global Attr, Item */\nconst v = Attr.val\nItem.val = (v & 0x000000ff).toString() + '.' +\n           ((v & 0x0000ff00) >> 8).toString() + '.' +\n           ((v & 0x00ff0000) >> 16).toString() + '.' +\n           ((v & 0xff000000) >> 24).toString()\n
+parse	/* global Attr, Item, R */\n\n// Translate VOC index to tVOC density.\nconst table = [\n  [0, 50, 0, 220, 'good'],\n  [51, 100, 221, 660, 'moderate'],\n  [101, 150, 661, 1430, 'high'],\n  [151, 200, 1431, 2200, 'very high'],\n  [201, 300, 2201, 3300, 'very high'],\n  [301, 500, 3301, 5500, 'very high']\n]\n\nfor (let i = 0; i < table.length; i++) {\n  const entry = table[i]\n  if (Attr.val <= entry[1]) {\n    const aq = Math.round((Attr.val - entry[0]) / (entry[1] - entry[0]) * (entry[3] - entry[2]) + entry[2])\n    Item.val = aq\n    R.item('state/airqualityppb').val = aq // deprecated\n    // R.item('state/airquality').val = entry[4] // use standard (?) num2str instead\n    break\n  }\n}\n
+parse	/* global Attr, Item, R */\n\nconst v = Attr.val\nconst tholddark = R.item('config/tholddark').val\nconst tholdoffset = R.item('config/tholdoffset').val\n\nItem.val = v\nR.item('state/dark').val = v <= tholddark\nR.item('state/daylight').val = v > tholddark + tholdoffset\nR.item('state/lux').val = Math.round(Math.pow(10, (Math.max(0, Math.min(v, 60001)) - 1) / 10000))\n
+parse	/* global Attr, R */\n\nconst vmin = 27\nconst vmax = 30\nconst v = Math.max(vmin, Math.min(Attr.val, vmax))\nconst bat = Math.round(((v - vmin) / (vmax - vmin)) * 100)\nR.item('config/battery').val = Math.max(0, Math.min(bat, 100))\n
+parse	/* global Attr, R */\n\nconst x = Attr.val << 16 >> 16\nconst y = Attr.val >> 16\nconst z = (Attr.val / 0x10000) >> 16\nR.item('state/orientation_x').val = Math.round(Math.atan(x / Math.sqrt(z * z + y * y)) * 180 / Math.PI)\nR.item('state/orientation_y').val = Math.round(Math.atan(y / Math.sqrt(x * x + z * z)) * 180 / Math.PI)\nR.item('state/orientation_z').val = Math.round(Math.atan(z / Math.sqrt(x * x + y * y)) * 180 / Math.PI)\n
+write	/* global Item */\n\nlet mode = Item.val\n\nif (mode === 'off') mode = 0\nelse if (mode === 'auto') mode = 1\nelse if (mode === 'speed_1') mode = 10\nelse if (mode === 'speed_2') mode = 20\nelse if (mode === 'speed_3') mode = 30\nelse if (mode === 'speed_4') mode = 40\nelse if (mode === 'speed_5') mode = 50\nelse mode = 0\n\n/* eslint-disable no-unused-expressions */\nmode\n
+parse	/* global Item, R, ZclFrame */\n\nItem.val = true\nR.item('state/dark').val = (ZclFrame.at(0) & 0x01) === 0x00\nR.item('config/duration').val = Math.round((ZclFrame.at(1) | ZclFrame.at(2) << 8) / 10)\n
+parse	/* global Item, R, ZclFrame */\n\nconst rotation = 30\nconst duration = 1000\nconst delta = new Date().getTime() - new Date(R.item('state/lastupdated').val).getTime()\nconst expectedrotation = ZclFrame.at(0) === 0x00 ? rotation : -rotation\nconst changed = expectedrotation !== R.item('state/expectedrotation').val\nItem.val = (changed || delta > duration) ? 1 : 2\nR.item('state/expectedeventduration').val = duration\nR.item('state/expectedrotation').val = ZclFrame.at(0) === 0x00 ? rotation : -rotation\n
+parse	/* global Item, R, ZclFrame */\n\nconst rotation = 30\nconst duration = 1000\nconst delta = new Date().getTime() - new Date(R.item('state/lastupdated').val).getTime()\nconst level = ZclFrame.at(0)\nconst up = level > R.item('state/bri').val || level === 255\nconst changed = (up ? rotation : -rotation) !== R.item('state/expectedrotation').val\nItem.val = (changed || delta > duration) ? 1 : 2\nR.item('state/expectedeventduration').val = duration\nR.item('state/expectedrotation').val = up ? rotation : -rotation\nR.item('state/bri').val = level\n
+parse	/* global Item, R, ZclFrame */\n\nif (ZclFrame.at(2) === 0x00) {\n  Item.val = ZclFrame.at(0) * 1000 + ZclFrame.at(4)\n  R.item('state/eventduration').val = ZclFrame.at(7) << 8 | ZclFrame.at(6)\n}\n
+parse	/* global Item, R, ZclFrame */\n\nif (ZclFrame.at(2) === 0x01) {\n  Item.val = ZclFrame.at(4)\n  R.item('state/expectedeventduration').val = ZclFrame.at(22) << 8 | ZclFrame.at(21)\n  const v = ZclFrame.at(13) << 8 | ZclFrame.at(12)\n  R.item('state/expectedrotation').val = v > 0x7FFF ? v - 0x10000 : v\n}\n
+parse	/* global Item, ZclFrame */\n\nconst status = ZclFrame.at(1) << 8 | ZclFrame.at(0)\nconst offset = ZclFrame.at(3) << 8 | ZclFrame.at(2)\n// const totalLength = ZclFrame.at(7) << 8 | ZclFrame.at(6)\n// const length = ZclFrame.at(10) // ostring length\nlet o = 11 // start of ostring data bytes\nlet s = ''\n\nif (status === 0x0000) {\n  if (offset === 0x0000) {\n    if (ZclFrame.at(o++) === 0x0A) { // unknown\n      o += 10 // fixed L\n      if (ZclFrame.at(o++) === 0x0A) { // modelid\n        o += ZclFrame.at(o) + 1\n        if (ZclFrame.at(o++) === 0x12) { // manufacturername\n          o += ZclFrame.at(o) + 1\n          if (ZclFrame.at(o) === 0x42) { // productname\n            s = 'offset: 0x' + ('00000000' + (Number(o) - 11).toString(16)).slice(-8)\n          }\n        }\n      }\n    }\n  } else {\n    if (ZclFrame.at(o++) === 0x42) { // T: productname\n      for (let l = ZclFrame.at(o++); l > 0; l--) {\n        s += String.fromCharCode(ZclFrame.at(o++))\n      }\n      Item.val = s\n    }\n  }\n}\n
+parse	/* global R, ZclFrame */\n\nconst attrid = ZclFrame.at(1) << 8 | ZclFrame.at(0)\nif (attrid === 0x0002) {\n  const status = ZclFrame.at(2)\n  const dt = status === 0 ? ZclFrame.at(3) : status\n  let i = status === 0 ? 4 : 3\n  if (dt === 0x41) {\n    let len = ZclFrame.at(i)\n    i++\n    if (len >= 2) {\n      const mode = ZclFrame.at(i + 1) << 8 | ZclFrame.at(i)\n      i += 2\n      len -= 2\n      if ((mode & 0x0001) !== 0 && len >= 1) {\n        R.item('state/on').val = ZclFrame.at(i) !== 0\n        i += 1\n        len -= 1\n      }\n      if ((mode & 0x0002) !== 0 && len >= 1) {\n        R.item('state/bri').val = ZclFrame.at(i)\n        i += 1\n        len -= 1\n      }\n      if ((mode & 0x0004) !== 0 && len >= 2) {\n        R.item('state/ct').val = ZclFrame.at(i + 1) << 8 | ZclFrame.at(i)\n        R.item('state/colormode').val = 'ct'\n        i += 2\n        len -= 2\n      }\n      if ((mode & 0x0008) !== 0 && len >= 4) {\n        R.item('state/x').val = ZclFrame.at(i + 1) << 8 | ZclFrame.at(i)\n        R.item('state/y').val = ZclFrame.at(i + 3) << 8 | ZclFrame.at(i + 2)\n        i += 4\n        len -= 4\n        if (mode === 0x000B && R.item('state/colormode').val !== 'hs') {\n          R.item('state/colormode').val = 'xy'\n        }\n      }\n      if ((mode & 0x00A0) !== 0 && len >= 2) {\n        const effect = ZclFrame.at(i + 1) << 8 | ZclFrame.at(i)\n        i += 2\n        len -= 2\n        switch (effect) {\n          case 0x8001:\n            R.item('state/effect').val = 'candle'\n            break\n          case 0x8002:\n            R.item('state/effect').val = 'fire'\n            break\n          case 0x8003:\n            R.item('state/effect').val = 'prism'\n            break\n          case 0x8009:\n            R.item('state/effect').val = 'sunrise'\n            break\n          case 0x800A:\n            R.item('state/effect').val = 'sparkle'\n            break\n          case 0x800B:\n            R.item('state/effect').val = 'opal'\n            break\n          case 0x800C:\n            R.item('state/effect').val = 'glisten'\n            break\n          case 0x800D:\n            R.item('state/effect').val = 'sunset'\n            break\n          case 0x800E:\n            R.item('state/effect').val = 'underwater'\n            break\n          case 0x800F:\n            R.item('state/effect').val = 'cosmos'\n            break\n          case 0x8010:\n            R.item('state/effect').val = 'sunbeam'\n            break\n          case 0x8011:\n            R.item('state/effect').val = 'enchant'\n            break\n          default:\n            R.item('state/effect').val = '0x' + effect.toString(16)\n            break\n        }\n        R.item('state/colormode').val = 'effect'\n      } else {\n        if (R.item('state/effect').val !== 'colorloop') {\n          R.item('state/effect').val = 'none'\n        }\n      }\n      if ((mode & 0x0140) !== 0 && len >= 2) {\n        const vLen = ZclFrame.at(i)\n        i++\n        len--\n        if (len >= vLen + 2) {\n          const nPoints = ZclFrame.at(i) >> 4\n          const style = ZclFrame.at(i + 1)\n          i += 4\n          len -= 4\n          const map = { points: [] }\n          switch (style) {\n            case 0x00:\n            case 0x01:\n              map.style = 'linear'\n              break\n            case 0x02:\n              map.style = 'scattered'\n              break\n            case 0x04:\n              map.style = 'mirrored'\n              break\n            default:\n              map.style = '0x' + style.toString(16)\n              break\n          }\n          const maxX = 0.7347\n          const maxY = 0.8431\n          for (let n = 1; n <= nPoints; n++) {\n            const point = ZclFrame.at(i + 2) << 16 | ZclFrame.at(i + 1) << 8 | ZclFrame.at(i)\n            const rawX = point & 0x000FFF\n            const rawY = (point & 0xFFF000) >> 12\n            const x = Math.ceil(rawX * maxX / 0.4095) / 10000\n            const y = Math.ceil(rawY * maxY / 0.4095) / 10000\n            map.points.push([x, y])\n            i += 3\n            len -= 3\n          }\n          map.segments = ZclFrame.at(i) >> 3\n          map.color_adjustment = ZclFrame.at(i) & 0x07\n          map.offset = ZclFrame.at(i + 1) >> 3\n          map.offset_adjustment = ZclFrame.at(i + 1) & 0x07\n          i += 2\n          len -= 2\n          R.item('state/gradient').val = JSON.stringify(map)\n          R.item('state/colormode').val = 'gradient'\n        }\n      }\n    }\n  }\n}\n
+write	// Generate contents for a Group Add command (value 0x00) to a Tuya Smart Knob on the GROUP cluster (ID 0x0004).\n// Uses the first defined group (group 0) only, as the device only supports one group at a time.\n// Does not check for existing membership, we're unable to send a Group View command from this script.\n// global Item (string of comma-separated group ID numbers), R, ZclFrame\n\nlet group = Number(Item.val.split(',')[0]);\n\nif (isNaN(group)) {\n    // Group might be "auto", which this script cannot resolve. Don't try to add a group.\n    throw new TypeError('Invalid group ID: '  + Item.val);\n} else {\n    const group_hexstr = (group & 0xFF).toString(16) + (group >> 8).toString(16).padStart(2, '0');\n    const name_hexstr = '00'; // Empty string for the group name\n    group_hexstr + name_hexstr;\n}\n
+parse	// Handle a Group View Membership Response command (value 0x02) from a Tuya Smart Knob to the GROUP cluster (ID 0x0004).\n// Extracts the last group only. The device only sends groupcasts to the last added group.\n// global Item (string of comma-separated group ID numbers), R, ZclFrame\n\n// const capacity = ZclFrame.at(0); // unused\nconst group_count = ZclFrame.at(1);\n\nif (group_count > 0) {\n    // Groups IDs are a list of uint16s starting at offset 2\n    const last_group = ZclFrame.at(group_count * 2 + 1) << 8 | ZclFrame.at(group_count * 2);\n    Item.val = last_group;\n} else {\n    // No groups set\n    // deCONZ's JS engine won't accept an empty string, so use a single space (which gets converted to an empty string)\n    Item.val = " ";\n}\n
+parse	// Handle a STEP command (value 0x02) from a Tuya Smart Knob to the LEVEL_CONTROL cluster (ID 0x0008).\n// Translate into a button event with accompanying rotation angle and eventduration\n// global Item (here referring to the state/bri is unused), R, ZclFrame\n\nlet btnev;\n\n// Rotate in command mode without holding button down\n// Translate a Zigbee LEVEL_CONTROL STEP command to a rotation\n// Frame is enum8 step mode, uint8 step size, uint16 transition time (tenths of a second)\nconst step_mode = ZclFrame.at(0);\nconst step_size = ZclFrame.at(1);\nconst transition_time = ZclFrame.at(3) << 8 | ZclFrame.at(2);\n// Multiplication factor scaling uint8 to 360 degrees, with actual range for step being 1 to 240, gives:\n// angle = (step_size - step_min) * 360 / (step_max - step_min + 1);\nlet angle = (step_size - 1) * 1.5;\nif (step_mode === 0) { // Up\n    btnev = 1030; // Button 1, rotate clockwise\n} else if (step_mode === 1) { // Down\n    btnev = 1031; // Button 1, rotate counter-clockwise\n    angle = -angle;\n}\n\nif (btnev !== undefined) {\n    R.item('state/angle').val = angle;\n    R.item('state/eventduration').val = transition_time;\n    R.item('state/buttonevent').val = btnev;\n}
+parse	// Handle a command from a Tuya Smart Knob to the COLOR_CONTROL cluster (ID 0x0300).\n// Translate into a button event with accompanying rotation angle and eventduration\n// global Item (here referring to the state/ct is unused), R, ZclFrame\n\nconst cmd = ZclFrame.cmd;\nlet btnev;\nlet angle = 0; // relative angle in degrees, default to no rotation\nlet eventduration = 0; // time in 1/10 seconds\n\nif (cmd === 0x01) { // MOVE_HUE\n    // Sent one second after MOVE_SATURATION when the knob is held down in command mode\n    // Ignore it here, it doesn't provide any extra information\n} else if (cmd === 0x04) { // MOVE_SATURATION\n    btnev = 1001; // Button 1, hold\n} else if (cmd === 0x47) { // STOP_MOVE_STEP\n    btnev = 1003; // Button 1, long release\n} else if (cmd === 0x4C) { // STEP_COLOR_TEMPERATURE\n    // Rotate in command mode while holding down\n    // Translate a Zigbee COLOR_CONTROL STEP_COLOR_TEMPERATURE command to a rotation\n    // Frame is enum8 step mode, uint16 step size, uint16 transition time (tenths of a second), uint16 color temperature minimum (mireds), uint16 color temperature maximum (mireds)\n    const step_mode = ZclFrame.at(0);\n    const step_size = ZclFrame.at(2) << 8 | ZclFrame.at(1);\n    const transition_time = ZclFrame.at(4) << 8 | ZclFrame.at(3);\n    // This time the range is 1 to 340\n    angle = (step_size - 1) * 360 / 340;\n    eventduration = transition_time;\n    if (step_mode === 1) { // Step Hue Up\n        btnev = 2030; // Button 2, rotate clockwise\n    } else if (step_mode === 3) { // Step Hue Down\n        btnev = 2031; // Button 2, rotate counter-clockwise\n        angle = -angle;\n    }\n}\n\nif (btnev !== undefined) {\n    R.item('state/angle').val = angle;\n    R.item('state/eventduration').val = eventduration;\n    R.item('state/buttonevent').val = btnev;\n}
+parse	// Handle a command from a Tuya Smart Knob to the ONOFF cluster (ID 0x0006).\n// Translate into a button event with accompanying rotation angle and eventduration\n// global Item (here referring to the state/on is unused), R, ZclFrame\n\nconst cmd = ZclFrame.cmd;\nlet btnev;\nlet angle = 0; // relative angle in degrees, default to no rotation\nlet eventduration = 0; // time in 1/10 seconds, not sent for ONOFF commands so default to 0\n\nif (cmd === 0x01) { // ON\n    // Sent by knob when twisting after a period of inactivity. Probably to turn on linked lights before adjusting them.\n    // Ignored here, we're only interested in the following STEP command.\n} else if (cmd === 0x02) { // TOGGLE\n    // Single click in command mode\n    btnev = 1002; // Button 1, short release\n} else if (cmd === 0xFC) { // ???\n    const pl0 = ZclFrame.at(0);\n    // Rotate in event mode without holding down\n    if (pl0 === 0) {\n        btnev = 3030; // Button 3, rotate clockwise\n        // No angle or time sent by button in event mode, and doesn't send an event for every notch that it's rotated.\n        // So don't report an angle or time.\n    } else if (pl0 === 1) {\n        btnev = 3031; // Button 3, rotate counter-clockwise\n        // No angle or time sent, as above\n    }\n} else if (cmd === 0xFD) { // LIDL\n    const pl0 = ZclFrame.at(0);\n    // Button presses while in event mode\n    if (pl0 === 0) {\n        btnev = 3002; // Button 3, short release\n    } else if (pl0 === 1) {\n        btnev = 3004; // Button 3, double press\n    } else if (pl0 === 2) {\n        btnev = 3003; // Button 3, long release\n    }\n}\n\nif (btnev !== undefined) {\n    R.item('state/angle').val = angle;\n    R.item('state/eventduration').val = eventduration;\n    R.item('state/buttonevent').val = btnev;\n}
+write	0x04000000 + [0x00010000, 0x00020000, 0x00030000][Item.val];
+write	Attr.val = Item.val;
+parse	Attr.val == 0 ? Item.val = false : Item.val = true
+parse	Attr.val ? Item.val = false : Item.val = true
+write	Far = ['0','1','2','3','4','5','6','7','8','9','10']; Attr.val = Math.max(0,Far.indexOf(Item.val)*100);
+write	Far = ['0','1','2','3','4','5','6','7','8','9']; Attr.val = Math.max(0,Far.indexOf(Item.val)*100);
+write	Far = ['0.5','1','1.5','2','2.5','3','3.5','4','4.5','5']; Attr.val = Math.max(0,Far.indexOf(Item.val));
+write	Far = ['1','2','3','4','5']; Attr.val = Math.max(100,(Far.indexOf(Item.val)+1)*100+50);
+write	Item.val
+write	Item.val + 1
+write	Item.val / 100;
+write	Item.val / 10;
+write	Item.val / 50;
+parse	Item.val = !Attr.val
+parse	Item.val = !Attr.val;
+parse	Item.val = '0.0.0_' + ('0000' + ((Attr.val & 0xFF00) >> 8).toString() + (Attr.val & 0xFF).toString()).slice(-4)
+parse	Item.val = '0.0.0_' + ('0000' + (Attr.val & 0x00FF).toString()).slice(-4)
+parse	Item.val = '0.0.0_' + ('0000' + (Attr.val & 0xFF).toString()).slice(-4)
+parse	Item.val = '0.0.0_' + ('0000' + Attr.val.toString()).slice(-4)
+parse	Item.val = '0.0.0_' + Number(String((Attr.val >> 8) & 0xFF) + String((Attr.val) & 0xFF))
+parse	Item.val = ('00000000' + Attr.val.toString(16)).slice(-8).toUpperCase()
+parse	Item.val = ((Attr.val & 0xC0) >> 6) + '.' + ((Attr.val & 0x30) >> 4) + '.' + (Attr.val & 0x0F)
+parse	Item.val = ((Attr.val >> 1) & 0x01) ? true : false
+parse	Item.val = ((ZclFrame.at(0) << 24 >> 24) + 18) * -1000 + 2
+parse	Item.val = ((ZclFrame.at(6) << 8) | ZclFrame.at(7)) / 10;
+parse	Item.val = ((ZclFrame.at(8) << 16) | (ZclFrame.at(9) << 8) | ZclFrame.at(10)) / 1000;
+parse	Item.val = (10 * Attr.val) + R.item('config/offset').val;
+parse	Item.val = (10 * Attr.val);
+parse	Item.val = (100 * Attr.val) + R.item('config/offset').val;
+parse	Item.val = (254 * Attr.val) / 100;
+parse	Item.val = (Attr.id === 0) ? Attr.val << 8 : Attr.val
+parse	Item.val = (Attr.val != 0)
+parse	Item.val = (Attr.val !== 0); R.item('config/resetpresence').val = false
+parse	Item.val = (Attr.val !== 1 && Attr.val !== 3 && Attr.val !== 5)
+parse	Item.val = (Attr.val & 0x01) !== 0
+parse	Item.val = (Attr.val & 0x02) !== 0
+parse	Item.val = (Attr.val & 0x02) !== 0;
+parse	Item.val = (Attr.val & 0x3) != 0
+parse	Item.val = (Attr.val & 0x80) !== 0;
+parse	Item.val = (Attr.val * 10) + R.item('config/offset').val
+parse	Item.val = (Attr.val * 10) + R.item('config/offset').val;
+parse	Item.val = (Attr.val * 100) + R.item('config/offset').val;
+parse	Item.val = (Attr.val + R.item('config/offset').val) / 100
+parse	Item.val = (Attr.val / 1000.0) * 254.0;
+parse	Item.val = (Attr.val / 255) * 100;
+parse	Item.val = (Attr.val <= 20 ? true : false);
+parse	Item.val = (Attr.val == 0 ? false : true);
+parse	Item.val = (Attr.val == 0 ? true : false);
+parse	Item.val = (Attr.val == 1);
+parse	Item.val = (Attr.val === 1)
+parse	Item.val = (Attr.val >= 0 && Attr.val <= 15) ? 15 - Attr.val : 14
+parse	Item.val = (R.item('config/hostflags') >> 3) & 0x01;
+parse	Item.val = (ZclFrame.at(1) << 8 | ZclFrame.at(0))
+parse	Item.val = (ZclFrame.payloadSize == 1 && ZclFrame.at(0) == 0x00) ? false : true;
+parse	Item.val = 0
+parse	Item.val = 10 * Attr.val + R.item('config/offset').val;
+parse	Item.val = 100 - Attr.val
+parse	Item.val = 100 - Attr.val;
+parse	Item.val = 1000 + ((Attr.val < 3) ? [1,2,4][Attr.val] : 3)
+parse	Item.val = 1002
+parse	Item.val = Attr.val
+parse	Item.val = Attr.val != 0
+parse	Item.val = Attr.val != 0;
+parse	Item.val = Attr.val != 0x000b
+parse	Item.val = Attr.val !=1
+parse	Item.val = Attr.val !== 0
+parse	Item.val = Attr.val * 10
+parse	Item.val = Attr.val * 10 + R.item('config/offset').val
+parse	Item.val = Attr.val * 100
+parse	Item.val = Attr.val * 100 + R.item('config/offset').val
+parse	Item.val = Attr.val * 1000000;
+parse	Item.val = Attr.val * 100;
+parse	Item.val = Attr.val * 10;
+parse	Item.val = Attr.val * 20;
+parse	Item.val = Attr.val * 256
+parse	Item.val = Attr.val * 50;
+parse	Item.val = Attr.val * 60;
+parse	Item.val = Attr.val + R.item('config/offset').val
+parse	Item.val = Attr.val + R.item('config/offset').val;
+parse	Item.val = Attr.val - 1
+parse	Item.val = Attr.val / 10
+parse	Item.val = Attr.val / 100
+parse	Item.val = Attr.val / 1000;
+parse	Item.val = Attr.val / 10;
+parse	Item.val = Attr.val / 2
+parse	Item.val = Attr.val / 2;
+parse	Item.val = Attr.val / 3600000
+parse	Item.val = Attr.val < 0 ? Math.abs(Attr.val) / 10 : 0;
+parse	Item.val = Attr.val < 10 ? ({ 0: 'off', 1: 'auto', 2: 'unknown', 3: 'cool', 4: 'heat', 5: 'emergency heating', 6: 'precooling', 7: 'fan only', 8: 'dry', 9: 'sleep' }[Attr.val]) : null;
+parse	Item.val = Attr.val < 100
+parse	Item.val = Attr.val < 4 ? ({ 0: 'lift', 1: 'lift&tilt' }[Attr.val % 2]) : null;
+parse	Item.val = Attr.val < 6 ? ({ 0: 'off', 1: 'fully closed', 2: 'fully open', 3: 'quarter open', 4: 'half open', 5: 'three quarters open' }[Attr.val]) : null;
+parse	Item.val = Attr.val < 7 ? ({ 0: 'off', 1: 'low', 2: 'medium', 3: 'high', 4: 'on', 5: 'auto', 6: 'smart' }[Attr.val]) : null;
+parse	Item.val = Attr.val << 8
+parse	Item.val = Attr.val <= 3 ? 3 - (Attr.val == 0 ? 1 : Attr.val) : 0
+parse	Item.val = Attr.val == 0 || Attr.val == 1
+parse	Item.val = Attr.val == 0;
+parse	Item.val = Attr.val == 1
+parse	Item.val = Attr.val == 1;
+parse	Item.val = Attr.val == 255 ? 50 : (100 - Attr.val)
+parse	Item.val = Attr.val ==1
+parse	Item.val = Attr.val === 1
+parse	Item.val = Attr.val === 2 ? 0xFF : Attr.val
+parse	Item.val = Attr.val === 45317 ? 'C' : Attr.val === 44236 ? 'B' : Attr.val === 46137 ? 'A' : ''
+parse	Item.val = Attr.val > 0
+parse	Item.val = Attr.val > 0 ? 1003: 1001
+parse	Item.val = Attr.val > 0 ? Attr.val / 10 : 0;
+parse	Item.val = Attr.val > 0 ? true : false
+parse	Item.val = Attr.val > 1
+parse	Item.val = Attr.val > 3;
+parse	Item.val = Attr.val > 5;
+parse	Item.val = Attr.val >> 16
+parse	Item.val = Attr.val >> 3
+parse	Item.val = Attr.val ? 'colorloop' : 'none'
+parse	Item.val = Attr.val ? false : true;
+parse	Item.val = Attr.val*0.001
+parse	Item.val = Attr.val/100;
+parse	Item.val = Attr.val/10;
+parse	Item.val = Attr.val/2
+parse	Item.val = Attr.val;
+parse	Item.val = Math.round((Attr.val * 1123) / 10000);
+parse	Item.val = Math.round(Attr.val * 1000)
+parse	Item.val = Math.round(Attr.val * 1000);
+parse	Item.val = Math.round(Attr.val * 2.54)
+parse	Item.val = Math.round(Attr.val / (R.item('attr/zclversion').val === 2 ? 1 : 2))
+parse	Item.val = Math.round(Attr.val / 10)
+parse	Item.val = Math.round(Attr.val / 10);
+parse	Item.val = Math.round(Attr.val / 100)
+parse	Item.val = Math.round(Attr.val / 100);
+parse	Item.val = Math.round(Attr.val / 2)
+parse	Item.val = Math.round(Attr.val / 2);
+parse	Item.val = Math.round(Attr.val / 3600)
+parse	Item.val = Math.round(Attr.val)
+parse	Item.val = Math.round(Attr.val);
+parse	Item.val = Math.round(Attr.val/(R.item('attr/swversion').val.split('.')[0] >= 24 ? 2 : 1))
+parse	Item.val = String((Attr.val * 0.5)  + 0.5);
+parse	Item.val = String(Attr.val);
+parse	Item.val = String(Attr.val/100);
+parse	Item.val = ['0', '1'][Attr.val];
+parse	Item.val = ['combined', 'mmwave', 'pir'][Attr.val]
+parse	Item.val = ['command', 'event'][Attr.val]
+parse	Item.val = ['enter', 'leave', 'enterleft', 'rightleave', 'enterright', 'leftleave', 'approaching', 'absenting', '8', '9'][Attr.val]
+parse	Item.val = ['excellent', 'good', 'moderate', 'poor', 'unhealthy'][Attr.val - 1]
+parse	Item.val = ['far', 'medium', 'near'][Attr.val]
+parse	Item.val = ['hs', 'xy', 'ct', 'xy'][Attr.val]
+parse	Item.val = ['manual', 'auto', 'holiday'][Attr.val];
+parse	Item.val = ['off', 'heat'][Attr.val];
+parse	Item.val = ['singlerocker', 'singlepushbutton', 'dualrocker', 'dualpushbutton'][Attr.val]
+parse	Item.val = ['toggle', 'state', 'momentary'][Attr.val]
+parse	Item.val = ['undirected', 'leftright'][Attr.val]
+parse	Item.val = [1, 255, 0][Attr.val]
+parse	Item.val = true
+parse	Item.val == 1 ? 0 : 1;
+write	Item.val == 1 ? 1 : 0;
+write	Item.val === 'none' ? null : '01'
+write	Item.val === 'toggle' ?  0 : Item.val === 'state' ? 1 : 2
+write	Item.val === 0xFF ? 2 : Item.val
+write	Item.val === 1 ? 0 : Item.val === 0 ? 2 : 1
+write	Item.val ? 0 : 1;
+write	Item.val ? 0x0000 : 0x000b
+write	Item.val ? 0x01 : 0x00
+write	Item.val ? 1 : 0
+write	Item.val ? 1 : 0;
+write	Item.val ? R.item('config/bri/options').val | 0x01 : R.item('config/bri/options').val & ~0x01
+write	Item.val ? R.item('config/bri/options').val | 0x02 : R.item('config/bri/options').val & ~0x02
+write	Item.val ? false : true
+write	Item.val;
+parse	Item.val={1: 1002, 2: 1004, 0: 1001, 255: 1003}[Number(ZclFrame.at(3))]
+write	Math.max(5, Math.min(Item.val, 50))
+write	Math.round(Item.val / 2.54)
+match	R.endpoints.indexOf(0x0a) !== -1 && R.endpoints.indexOf(0x0b) !== -1
+match	R.endpoints.length === 1
+match	R.endpoints.length === 2
+match	R.endpoints.length === 3
+match	R.endpoints.length === 4
+match	R.hasCluster(0x0b,0xfc03)
+parse	R.item('attr/swversion').val = '0.0.0_' + ('0000' + ((Attr.val & 0xFF00) >> 8).toString() + (Attr.val & 0xFF).toString()).slice(-4)
+match	R.item('attr/zonetype').val === 0x000d
+match	R.item('attr/zonetype').val === 0x0028
+match	R.item('attr/zonetype').val === 0x002B
+match	R.item('attr/zonetype').val === 0x002a
+parse	R.item('config/devicemode').val = ['undirected', 'leftright'][Attr.val]
+parse	R.item('config/sensitivity').val = Attr.val - 1
+parse	R.item('config/triggerdistance').val = ['far', 'medium', 'near'][Attr.val]
+parse	R.item('state/airquality').val = ['excellent', 'good', 'moderate', 'poor', 'unhealthy'][Attr.val - 1]
+parse	R.item('state/airqualityppb').val = Attr.val
+parse	R.item('state/humidity').val = Attr.val + R.item('config/offset').val
+parse	R.item('state/humidiy').val = Attr.val + R.item('config/offset').val
+parse	R.item('state/open').val = Attr.val
+parse	R.item('state/pressure').val = Attr.val + R.item('config/offset').val
+parse	R.item('state/pressure').val = Math.round(Attr.val / 100) + R.item('config/offset').val
+parse	R.item('state/temperature').val = Attr.val + R.item('config/offset').val
+parse	R.item('state/water').val = R.item('state/water').val
+write	['combined', 'mmwave', 'pir'].indexOf(Item.val)
+write	['far', 'medium', 'near'].indexOf(Item.val)
+write	['singlerocker', 'singlepushbutton', 'dualrocker', 'dualpushbutton'].indexOf(Item.val)
+write	['undirected', 'leftright'].indexOf(Item.val)
+write	[0x0000, 0x0001, 0x0002, 0x0100, 0x0101, 0x0102, 0x0103, 0x0104][Item.val - 1];
+write	[1, 3, 4].indexOf(Item.val)
+parse	const eventLookup = [0x03, 0x02, 0x04, 0x01]; Item.val = (ZclFrame.at(0)+1) * 1000 + eventLookup[ZclFrame.at(1)]
+parse	const i = Number(Attr.val).toString(16)[2]; Item.val = [0, 1, 2][i - 1];
+write	const modes = ['holiday','auto','manual','comfort','eco','boost','complex'];\nv = modes.indexOf(Item.val);\nif (v >= 0) { v }
+parse	const t={'-11':1002,'-12':2002,'244':1002,'245':2002};if(ZclFrame.at(0) in t){Item.val=t[ZclFrame.at(0)]}
+parse	const t={'-9':1002,'-10':2002,'247':1002,'246':2002};if(ZclFrame.at(0) in t){Item.val=t[ZclFrame.at(0)]}
+parse	const t={'1':0,'8':2,'2':3,'10':9};if(ZclFrame.at(2) in t){Item.val=ZclFrame.at(1)*1000+t[ZclFrame.at(2)]}
+parse	const t={'128':2,'129':4,'130':3};if(ZclFrame.at(3) in t){Item.val=1000+t[ZclFrame.at(3)]}
+parse	const tholddark = R.item('config/tholddark').val;\nconst tholdoffset = R.item('config/tholdoffset').val;\nconst lux = (Attr.val - 65536);\nvar ll = 0;\n\nif (lux > 0 && lux < 65520) {\n    ll = Math.round(10000 * Math.log10(lux) + 1);\n}\n\nR.item('state/lightlevel').val = ll;\nR.item('state/dark').val = ll <= tholddark;\nR.item('state/daylight').val = ll >= tholddark + tholdoffset;\n\nItem.val = lux < 65520 ? lux : 0;\n
+parse	const tholddark = R.item('config/tholddark').val;\nconst tholdoffset = R.item('config/tholdoffset').val;\nconst lux = Attr.val/50;\nvar ll = 0;\n\nif (lux > 0 && lux < 0xffff) {\n    ll = Math.round(10000 * Math.log10(lux) + 1);\n}\n\nR.item('state/lightlevel').val = ll;\nR.item('state/dark').val = ll <= tholddark;\nR.item('state/daylight').val = ll >= tholddark + tholdoffset;\n\nItem.val = lux;
+parse	const tholddark = R.item('config/tholddark').val;\nconst tholdoffset = R.item('config/tholdoffset').val;\nconst lux = Attr.val;\nvar ll = 0;\n\nif (lux > 0 && lux < 0xffff) {\n    ll = Math.round(10000 * Math.log10(lux) + 1);\n}\n\nR.item('state/lightlevel').val = ll;\nR.item('state/dark').val = ll <= tholddark;\nR.item('state/daylight').val = ll >= tholddark + tholdoffset;\n\nItem.val = lux;\n
+parse	const tholddark = R.item('config/tholddark').val;\nconst tholdoffset = R.item('config/tholdoffset').val;\nconst measuredValue = Attr.val;\n\nR.item('state/dark').val = measuredValue <= tholddark;\nR.item('state/daylight').val = measuredValue >= tholddark + tholdoffset;\nif (measuredValue >= 0 && measuredValue < 0xffff) {\n\tconst exp = measuredValue - 1;\n\tconst l = Math.pow(10, exp / 10000.0);\n\tR.item('state/lux').val = Math.floor(l);\n}\nItem.val = measuredValue;\n
+match	const v = R.item('attr/zonetype').val; (v != 0x0028 && v != 0x002B)
+parse	const vmin = 2000; const vmax = 3000; let bat = Attr.val; if (bat > vmax) { bat = vmax; } else if (bat < vmin) { bat = vmin; } bat = ((bat - vmin) / (vmax - vmin)) * 100; if (bat > 100) { bat = 100; } else if (bat <= 0)  { bat = 1; } Item.val = bat;
+parse	const vmin = 20; const vmax = 30; let bat = Attr.val; if (bat > vmax) { bat = vmax; } else if (bat < vmin) { bat = vmin; } bat = ((bat - vmin) / (vmax - vmin)) * 100; if (bat > 100) { bat = 100; } else if (bat <= 0)  { bat = 1; } Item.val = bat;
+parse	const vmin = 20; const vmax = 30; var bat = Attr.val; if (bat > vmax) { bat = vmax; } else if (bat < vmin) { bat = vmin; } bat = ((bat - vmin) / (vmax - vmin)) * 100; if (bat > 100) { bat = 100; } else if (bat <= 0)  { bat = 1; } Item.val = bat;
+parse	const vmin = 25; const vmax = 30; let bat = Attr.val; if (bat > vmax) { bat = vmax; } else if (bat < vmin) { bat = vmin; } bat = ((bat - vmin) / (vmax - vmin)) * 100; if (bat > 100) { bat = 100; } else if (bat <= 0)  { bat = 1; } Item.val = bat;
+parse	const vmin = 26;\nconst vmax = 30;\nlet bat = Attr.val;\n\nif      (bat > vmax) { bat = vmax; }\nelse if (bat < vmin) { bat = vmin; }\n\nbat = ((bat - vmin) /(vmax - vmin)) * 100;\n\nif      (bat > 100) { bat = 100; }\nelse if (bat <= 0)  { bat = 1; } // ?\n\nItem.val = bat;
+parse	const vmin = 26;\nconst vmax = 30;\nlet bat = Attr.val;\n\nif      (bat > vmax) { bat = vmax; }\nelse if (bat < vmin) { bat = vmin; }\n\nbat = ((bat - vmin) /(vmax - vmin)) * 100;\n\nif      (bat > 100) { bat = 100; }\nelse if (bat <= 0)  { bat = 1; } // ?\n\nItem.val = bat;\n
+parse	const vmin = 36; const vmax = 60; let bat = Attr.val; if (bat > vmax) { bat = vmax; } else if (bat < vmin) { bat = vmin; } bat = ((bat - vmin) / (vmax - vmin)) * 100; if (bat > 100) { bat = 100; } else if (bat <= 0)  { bat = 1; } Item.val = bat;
+parse	const vmin = 44; const vmax = 60; var bat = Attr.val; if (bat > vmax) { bat = vmax; } else if (bat < vmin) { bat = vmin; } bat = ((bat - vmin) / (vmax - vmin)) * 100; if (bat > 100) { bat = 100; } else if (bat <= 0) { bat = 1; } Item.val = bat;
+parse	if ((Attr.val & 0x30) !== 0) { Item.val = 'off' } else if ((Attr.val & 0x04) !== 0) { Item.val = 'heat' } else { Item.val = 'auto' }
+parse	if ((R.item('config/devicemode').val == 'pir' && Attr.id == '0x014F') || Attr.id == '0x0197') { Item.val = Attr.val; }
+parse	if (Attr.val != -16777215 && Attr.val != 16777215) { Item.val = Attr.val; }
+parse	if (Attr.val != -32768 && Attr.val != 32768) { Item.val = Attr.val / 10; }
+parse	if (Attr.val != -32768 && Attr.val != 32768) { Item.val = Attr.val }
+parse	if (Attr.val != -32768 && Attr.val != 32768) { Item.val = Attr.val; }
+parse	if (Attr.val != -32768) { Item.val = Attr.val / 1000 }
+parse	if (Attr.val != -32768) { Item.val = Attr.val / 1000; }
+parse	if (Attr.val != -32768) { Item.val = Attr.val / 10; }
+parse	if (Attr.val != -32768) { Item.val = Attr.val }
+parse	if (Attr.val != -32768) { Item.val = Attr.val; }
+parse	if (Attr.val != -32768) { Item.val = Math.round(Attr.val / R.item('state/power_divisor').val) }
+parse	if (Attr.val != 65535) { Item.val = Attr.val * 10 }
+parse	if (Attr.val != 65535) { Item.val = Attr.val * 100 }
+parse	if (Attr.val != 65535) { Item.val = Attr.val / 10 }
+parse	if (Attr.val != 65535) { Item.val = Attr.val / 1000 }
+parse	if (Attr.val != 65535) { Item.val = Attr.val / 100; }
+parse	if (Attr.val != 65535) { Item.val = Attr.val }
+parse	if (Attr.val != 65535) { Item.val = Attr.val; R.item('state/power').val = Math.round(R.item('state/power').val / R.item('state/power_divisor').val) }
+parse	if (Attr.val != 65535) { Item.val = Attr.val; }
+parse	if (Attr.val != 65535) { Item.val = Math.round(Attr.val / 10) }
+parse	if (Attr.val != 65535) { Item.val = Math.round(Attr.val / 100) }
+parse	if (Attr.val !== -10000) { Item.val = Attr.val + R.item('config/offset').val }
+parse	if (Attr.val !== -10000) { R.item('state/temperature').val = Attr.val + R.item('config/offset').val }
+parse	if (Attr.val !== -32768) { Item.val = Math.round(Attr.val / 10) }
+parse	if (Attr.val !== 65536) { Item.val = Math.round(Attr.val / 10) }
+parse	if (Attr.val < 32767) { Item.val =  Attr.val + R.item('config/offset').val }
+parse	if (Attr.val < 550) { Item.val = 10 * Attr.val + R.item('config/offset').val;}
+parse	if (Attr.val <= 2) Item.val = ['hs', 'xy', 'ct'][Attr.val]
+parse	if (Attr.val <= 3) Item.val = ['hs', 'xy', 'ct', 'xy'][Attr.val]
+parse	if (Attr.val == 0) { Item.val = 'action' } else if (Attr.val == 1) { Item.val = 'scene' } else { Item.val = 'unknown' }
+parse	if (Attr.val == 0) { Item.val = 'auto' } else if (Attr.val == 1) { Item.val = 'heat' } else if (Attr.val == 5) { Item.val = 'off' };
+parse	if (Attr.val == 0) { Item.val = 'auto' } else if (Attr.val == 1) { Item.val = 'heat' } else { Item.val = 'off' }
+parse	if (Attr.val == 0) { Item.val = 'auto' } else if (Attr.val == 1) { Item.val = 'manual' }
+parse	if (Attr.val == 0) { Item.val = 'close' } else { Item.val = 'open' }
+parse	if (Attr.val == 0) { Item.val = 'confort';} else if (Attr.val == 1) { Item.val = 'confort-1';} else if (Attr.val == 2) { Item.val = 'confort-2';} else if (Attr.val == 3) { Item.val = 'eco';} else if (Attr.val == 4) { Item.val = 'hors gel';} else if (Attr.val == 5) { Item.val = 'off';}
+parse	if (Attr.val == 0) { Item.val = 'decoupled' } else if (Attr.val == 1) { Item.val = 'coupled' } else { Item.val = 'unknown' }
+parse	if (Attr.val == 0) { Item.val = 'disabled' } else if (Attr.val == 1) { Item.val = 'shutter' } else  if (Attr.val == 4) { Item.val = 'light' }
+parse	if (Attr.val == 0) { Item.val = 'led' } else if (Attr.val == 1) { Item.val = 'incandescent' } else { Item.val = 'halogen' }
+parse	if (Attr.val == 0) { Item.val = 'not fully locked' } else if (Attr.val == 1) { Item.val = 'locked' } else if (Attr.val == 2) { Item.val = 'unlocked' } else { Item.val = 'undefined' }
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 1) { Item.val = 'auto' } else if (Attr.val == 4) { Item.val = 'heat' }
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 1) { Item.val = 'auto' } else if (Attr.val == 4) { Item.val = 'heat' };
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 1) { Item.val = 'auto' } else { Item.val = 'heat' }
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 1) { Item.val = 'heat' } else if (Attr.val == 2) { Item.val = 'auto' }else if (Attr.val == 3) { Item.val = 'dry' };
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 1) { Item.val = 'heat' };
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 1) { Item.val = 'on' } else { Item.val = 'previous' }
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 3) { Item.val = 'cool' } else if (Attr.val == 4) { Item.val = 'heat' }
+parse	if (Attr.val == 0) { Item.val = 'off' } else if (Attr.val == 4) { Item.val = 'heat' };
+parse	if (Attr.val == 0) { Item.val = 'off' } else { Item.val = 'heat' }
+parse	if (Attr.val == 0) { Item.val = 'off';} else if (Attr.val == 1) { Item.val = 'confort';} else if (Attr.val == 2) { Item.val = 'eco';} else if (Attr.val == 3) { Item.val = 'hors gel';} else if (Attr.val == 4) { Item.val = 'confort-1';} else if (Attr.val == 5) { Item.val = 'confort-2';}
+parse	if (Attr.val == 0) { Item.val = 'only pir' } else if (Attr.val == 1) { Item.val = 'pir and radar' } else { Item.val = 'only radar' }
+parse	if (Attr.val == 0) { Item.val=25 } else if (Attr.val == 1) { Item.val=50 } else { Item.val=100 }
+parse	if (Attr.val == 0x0002) { Item.val = 7000; R.item('state/gesture').val = 0; }      // wakeup\nelse if (Attr.val == 0x0000) { Item.val = 7007; R.item('state/gesture').val = 1; } // shake\nelse if (Attr.val == 0x0003) { Item.val = 7008; R.item('state/gesture').val = 2; } // drop\nelse if (Attr.val == 0x0004) { Item.val = 7011; R.item('state/gesture').val = 7; } // pick up and hold\nelse {\n    var sideMap = [1, 3, 5, 6, 4, 2];\n    if (R.item('attr/modelid').val == 'lumi.remote.cagl02') { sideMap = [1, 2, 3, 4, 5, 6]; }\n    var side = sideMap[Attr.val & 0x0007];\n    var previousSide = sideMap[(Attr.val & 0x0038) >> 3];\n\n    if (Attr.val & 0x0040)  { Item.val = side * 1000 + previousSide; R.item('state/gesture').val = 3; }  // flip 90°\n    else if (Attr.val & 0x0080)  { Item.val = side * 1000 + 7 - side; R.item('state/gesture').val = 4; } // flip 180°\n    else if (Attr.val & 0x0100)  { Item.val = side * 1000; R.item('state/gesture').val = 5; }            // push\n    else if (Attr.val & 0x0200)  { Item.val = side * 1000 + side; R.item('state/gesture').val = 6; }     // double tap\n    else if (Attr.val & 0x0400)  { Item.val = side * 1000; R.item('state/gesture').val = 10; }           // side selection in scene mode\n}
+parse	if (Attr.val == 0xFE) { Item.val = 'decoupled' } else if (Attr.val == 0x12) { Item.val = 'coupled' } else { Item.val = 'unknown' }
+parse	if (Attr.val == 1) { Item.val = 'compatibility' } else if (Attr.val == 2) { Item.val = 'zigbee' } else { Item.val = 'unknown' }
+parse	if (Attr.val == 1) { Item.val = 'highspeed' } else if (Attr.val == 2) { Item.val = 'multiclick' } else { Item.val = 'unknown' }
+parse	if (Attr.val == 1) { Item.val = 'momentary'; } else if (Attr.val == 2) { Item.val = 'momentaryswitched'; } else if (Attr.val == 3) { Item.val = 'rocker'; } else if (Attr.val == 4) { Item.val = 'rockerswitched'; }
+parse	if (Attr.val == 1) { Item.val = 'rocker' } else if (Attr.val == 2) { Item.val = 'momentary' } else { Item.val = 'unknown' }
+parse	if (Attr.val == 1) { Item.val = 0; } else if (Attr.val == 3) { Item.val = 1; } else if (Attr.val == 4) { Item.val = 2; }
+parse	if (Attr.val == 100) { Item.val = true; } else { Item.val = false; }
+parse	if (Attr.val == 255) { Item.val = true; } else if (Attr.val == 0) { Item.val = false; }
+parse	if (Attr.val == 4) {Item.val = 'auto';} else if (Attr.val == 3) {Item.val = 'manu';}
+parse	if (Attr.val === 0) { Item.val = true } else { Item.val = false }
+parse	if (Attr.val === 0x0001) { Item.val = true } else if (Attr.val === 0x0003) { R.item('state/tiltangle').val = 360 }
+parse	if (Attr.val) { Item.val = false }
+parse	if (Item.val !== 'effect' && Attr.val <= 3) Item.val = ['hs', 'xy', 'ct', 'xy'][Attr.val]
+parse	if (Item.val !== 'effect' && Item.val !== 'gradient' && Attr.val <= 3) Item.val = ['hs', 'xy', 'ct', 'xy'][Attr.val]
+parse	if (Item.val !== 'effect') Item.val = ['hs', 'xy', 'ct', 'xy'][Attr.val]
+write	if (Item.val == 'action') { 0 } else if (Item.val == 'scene') { 1 }
+write	if (Item.val == 'auto') { 0 } else if (Item.val == 'heat') { 1 } else if (Item.val == 'off') { 5 };
+write	if (Item.val == 'auto') { 0 } else if (Item.val == 'heat') { 1 } else { 2 }
+write	if (Item.val == 'auto') { 0 } else if (Item.val == 'heat') { 1 } else { 3 }
+write	if (Item.val == 'auto') { 0 } else if (Item.val == 'manual') { 1 }
+write	if (Item.val == 'auto') {4} else if (Item.val == 'manu') {3};
+write	if (Item.val == 'compatibility') { 1 } else if (Item.val == 'zigbee') { 2 }
+write	if (Item.val == 'compatibility') { 1 } else if (Item.val == 'zigbee') { 2 } else { 'unknown' }
+write	if (Item.val == 'confort') {0} else if (Item.val == 'confort-1') {1} else if (Item.val == 'confort-2') {2} else if (Item.val == 'eco') {3} else if (Item.val == 'hors gel') {4} else if (Item.val == 'off') {5}
+write	if (Item.val == 'decoupled') { 0 } else if (Item.val == 'coupled') { 1 }
+write	if (Item.val == 'decoupled') { 0 } else if (Item.val == 'coupled') { 1 } else { 'unknown' }
+write	if (Item.val == 'decoupled') { 0xFE } else if (Item.val == 'coupled') { 0x12 } else { 'unknown' }
+write	if (Item.val == 'disabled') { 0 } else if (Item.val == 'shutter') { 1 } else if (Item.val == 'light') { 4 }
+write	if (Item.val == 'highspeed') { 1 } else if (Item.val == 'multiclick') { 2 }
+write	if (Item.val == 'led') { 0 } else if (Item.val == 'incandescent') { 1 } else { halogen }
+write	if (Item.val == 'manual') { 0 } else if (Item.val == 'auto') { 1 } else if (Item.val == 'holiday') { 2 }
+write	if (Item.val == 'momentary') { '01004841020006000D0206000206010D03060002' } else if (Item.val == 'rocker') { '01004841020006000D0206000206000302060002' } else if (Item.val.slice(0,7) == 'custom_') { '010048' + Item.val.slice(7, Item.val.length) }
+write	if (Item.val == 'momentary') { '01004841020006000D0306000206010D04060002' } else if (Item.val == 'rocker') { '01004841040006000D0306000206010D040600020600030306000206010304060002' } else if (Item.val.slice(0,7) == 'custom_') { '010048' + Item.val.slice(7, Item.val.length) }
+write	if (Item.val == 'momentary') { '01004841040006000D020201000600070202010206010D0202010106010702020102' } else if (Item.val == 'rocker') { '01004841040006000D020201000600030202010206010D0202010106010302020102' } else if (Item.val.slice(0,7) == 'custom_') { '010048' + Item.val.slice(7, Item.val.length) }
+write	if (Item.val == 'momentary') { 1 } else if (Item.val == 'momentaryswitched') { 2 } else if (Item.val == 'rocker') { 3 } else if (Item.val == 'rockerswitched') { 4 }
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'auto') { 1 } else if (Item.val == 'heat') { 4 }
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'auto') { 1 } else if (Item.val == 'heat') { 4 };
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'auto') { 1 } else { 2 }
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'cool') { 3 } else if (Item.val == 'heat') { 4 }
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'heat') { 1 }
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'heat') { 1 } else if (Item.val == 'auto') { 2 } else if (Item.val == 'dry') { 3 };
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'heat') { 1 };
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'heat') { 4 };
+write	if (Item.val == 'off') { 0 } else if (Item.val == 'on') { 1 } else { previous }
+write	if (Item.val == 'off') { R.item('config/hostflags').val & ~0x04 | 0x20 } else if (Item.val == 'heat') { R.item('config/hostflags').val & ~0x20 | 0x04 } else if (Item.val == 'auto') { R.item('config/hostflags').val & ~0x20 & ~0x04 };
+write	if (Item.val == 'off') { false } else { true }
+write	if (Item.val == 'off') {0} else if (Item.val == 'confort') {1} else if (Item.val == 'eco') {2} else if (Item.val == 'hors gel') {3} else if (Item.val == 'confort-1') {4} else if (Item.val == 'confort-2') {5}
+write	if (Item.val == 'only pir') { 0 } else if (Item.val == 'pir and radar') { 1 } else { 'only radar' }
+write	if (Item.val == 'rocker') { 1 } else if (Item.val == 'momentary') { 2 } else { 'unknown' }
+write	if (Item.val == true) { 1 } else { 0 }
+write	if (Item.val == true) { R.item('config/hostflags').val | 0x02 } else { R.item('config/hostflags').val & ~0x02};
+write	if (Item.val == true) { R.item('config/hostflags').val | 0x80 } else { R.item('config/hostflags').val & ~0x80};
+parse	if (Item.val === 'none' || Item.val === 'colorloop') Item.val = Attr.val ? 'colorloop' : 'none'
+write	if (Item.val >= 0 && Item.val <= 15) { 15 - Item.val }
+write	if (Item.val) { '030210013E022301000000' } else { '03021000' }
+write	if (Item.val) { 0x03010000 }
+write	if (Item.val) { Attr.val = 255; } else { Attr.val = 0; }
+write	if (Item.val=='none') { true }
+write	if (Item.val=='select') { '1701000000' } else if (Item.val=='none') { '0000000000' }
+write	if (R.item('config/devicemode').val != 'pir' && Item.val > 0 && Item.val < 4) { Item.val }
+read	if (R.item('config/devicemode').val != 'pir') { '0C01'; }
+read	if (R.item('config/devicemode').val != 'pir') { '9A01'; }
+parse	if (R.item('config/devicemode').val != 'pir') { Item.val = Attr.val; } else { Item.val = 255; }
+parse	if (R.item('config/devicemode').val != 'pir') { var r = 0; for (var i = 0; i < 3; i++) { var start = (ZclFrame.cmd === 0x0A) ? 6 : 7; var v = ZclFrame.at(start + i) & 0xFF; while (v) { r += v & 1; v >>>= 1; } } Item.val = r * 25; } else { Item.val = 65535; }
+write	if (R.item('config/devicemode').val != 'pir') { var v = Item.val; if (v < 25) { v = 25 } else if (v > 600) { v = 600 } var steps = Math.floor(v / 25); const u24 = (1 << steps) - 1; const reversed = ((u24 & 0xFF) << 16) | (u24 & 0xFF00) | ((u24 >> 16) & 0xFF);'980120019A0141050003' + reversed.toString(16).padStart(6, '0'); }
+parse	if (R.item('config/devicemode').val == 'pir' && Attr.id == '0x014D') { Item.val = Number(R.item('state/presenceevent').val); } else if (R.item('config/devicemode').val == 'combined' && Attr.id == '0x014D') { Item.val = Item.val || Attr.val; } else if (R.item('config/devicemode').val == 'combined' && Attr.id == '0x0142') { Item.val = Number(R.item('state/presenceevent').val) || Attr.val; } else { Item.val = Attr.val; }
+read	if (R.item('config/devicemode').val == 'pir') { '4F01'; } else { '9701'; }
+write	if (R.item('config/devicemode').val == 'pir') { ('4F1421' + Item.val.toString(16) + '0000').slice(0, 10); } else { ('970123' + Item.val.toString(16) + '00000000').slice(0, 14); }
+parse	if (ZclFrame.payloadSize >= 9) Item.val = ZclFrame.at(2) << 8 | ZclFrame.at(1)
+parse	if (ZclFrame.payloadSize >= 9) Item.val = ZclFrame.at(4) << 8 | ZclFrame.at(3)
+parse	if (ZclFrame.payloadSize >= 9) Item.val = ZclFrame.at(8) << 24 | ZclFrame.at(7) << 16 | ZclFrame.at(6) << 8 | ZclFrame.at(5)
+parse	if(Attr.val == 100) { Item.val = true; } else { Item.val = false; }
+parse	item.val = '0.0.0_' + ('0000' + (val & 0xFF).toString()).slice(-4)
+parse	let m = ''; for (var i = 4; i < ZclFrame.payloadSize; i++) { m += ('00' + ZclFrame.at(i).toString(16)).slice(-2); } m = m.toUpperCase(); if ( m == '41020006000D0206000206010D03060002') { Item.val = 'momentary'; } else if ( m == '41020006000D0206000206000302060002') { Item.val = 'rocker'; } else { Item.val = 'custom_' + m; }
+parse	let m = ''; for (var i = 4; i < ZclFrame.payloadSize; i++) { m += ('00' + ZclFrame.at(i).toString(16)).slice(-2); } m = m.toUpperCase(); if ( m == '41020006000D0306000206010D04060002') { Item.val = 'momentary'; } else if ( m == '41040006000D0306000206010D040600020600030306000206010304060002') { Item.val = 'rocker'; } else { Item.val = 'custom_' + m; }
+parse	let m = ''; for (var i = 4; i < ZclFrame.payloadSize; i++) { m += ('00' + ZclFrame.at(i).toString(16)).slice(-2); } m = m.toUpperCase(); if ( m == '41040006000D020201000600070202010206010D0202010106010702020102') { Item.val = 'momentary'; } else if ( m == '41040006000D020201000600030202010206010D0202010106010302020102') { Item.val = 'rocker'; } else { Item.val = 'custom_' + m; }
+parse	let s = "";\nfor (var i = 0; i < 3; i++) {\n  s += Number(ZclFrame.at(5 + i)).toString(16);\n  s += (i < 2) ? '.' : '';\n}\nItem.val = s;
+parse	let v = [0x0000, 0x0001, 0x0002, 0x0100, 0x0101, 0x0102, 0x0103, 0x0104].indexOf(Attr.val); Item.val = v != -1 ? v + 1 : 0;
+write	parseInt(Item.val / 100);
+parse	switch (Attr.val) {\n    case 0:\n        Item.val = "quarantine";\n        break;\n    case 1:\n        Item.val = "closed";\n        break;\n    case 2:\n        Item.val = "hold";\n        break;\n    case 3:\n        Item.val = "open";\n        break;\n    case 4:\n        Item.val = "open (external), closed (internal)";\n        break;\n}
+parse	switch (Attr.val) {\n    case 0:\n        Item.val = 'holiday';\n        break;\n    case 1:\n        Item.val = 'auto';\n        break;\n    case 2:\n        Item.val = 'manual';\n        break;\n    case 3:\n        Item.val = 'comfort';\n        break;\n    case 4:\n        Item.val = 'eco';\n        break;\n    case 5:\n        Item.val = 'boost';\n        break;\n    case 6:\n        Item.val = 'complex';\n        break;\n}
+parse	var error = [];\n\nif (Attr.val == 0)\n{\n    error.push("none");\n}\nelse\n{\n    for (i = 0; i < 15; i++)\n    {\n        if (Attr.val >> i & 0x01)\n        {\n            error.push("E" + (i + 1));\n        }\n    }\n}\n\nvar res = error.join(",");\nItem.val = res.toString(16);\n
+parse	var i = R.item("state/buttonevent");\nif (ZclFrame.cmd == 0x4b) {\n\tvar mode = ZclFrame.at(0);\n\tvar rate = ZclFrame.at(1);\n\tvar button;\n\tif (mode == 1) button = 3000;\n\telse if (mode == 3) button = 4000;\n\telse {\n\t\tbutton = i.val >> 2;\n\t\tbutton = ((button << 2) / 1000) * 1000;\n\t}\n\n\tif (mode == 0) button += 3;\n\telse if (rate == 0xfe) button += 2;\n\telse button += 1;\n\n\ti.val = button;\n\tR.item("attr/mode").val = 3;\n}\n
+parse	var i = R.item("state/buttonevent");\nif (ZclFrame.cmd == 1) {\n\ti.val = (SrcEp == 1) ? 1002 : 3002;\n} else if (ZclFrame.cmd == 0) {\n\ti.val = (SrcEp == 1) ? 2002 : 4002;\n}\nif (SrcEp == 2) {\n\tR.item("attr/mode").val = 2;\n}\n
+parse	var i = R.item("state/buttonevent");\nif (ZclFrame.cmd == 1) {\n\ti.val = 1002;\n} else if (ZclFrame.cmd == 0) {\n\ti.val = 2002;\n}\n
+parse	var i = R.item("state/buttonevent");\nif (ZclFrame.cmd == 1) {\n\tif (ZclFrame.at(0) == 0)\n\t\ti.val = (SrcEp == 1) ? 1001 : 3001;\n\telse\n\t\ti.val = (SrcEp == 1) ? 2001 : 4001;\n} else if (ZclFrame.cmd == 3) {\n\tvar v = i.val >> 2;\n\ti.val = ((v << 2) / 1000) * 1000 + 3;\n}\n
+parse	var i = R.item("state/buttonevent");\nif (ZclFrame.cmd == 1) {\n\tif (ZclFrame.at(0) == 0)\n\t\ti.val = 1001;\n\telse\n\t\ti.val = 2001;\n} else if (ZclFrame.cmd == 3) {\n\tvar v = i.val >> 2;\n\ti.val = ((v << 2) / 1000) * 1000 + 3;\n}\n
+parse	var i = R.item("state/buttonevent");\nif (ZclFrame.cmd == 5) {\n\tif (ZclFrame.at(2) == 1)\n\t\ti.val = 3002;\n\telse\n\t\ti.val = 4002;\n} else if (ZclFrame.cmd == 4) {\n\t\tif (ZclFrame.at(2) == 1)\n\t\ti.val = 3003;\n\telse\n\t\ti.val = 4003;\n}\nR.item("attr/mode").val = 1;
+parse	var i = R.item("state/buttonevent");\nvar scene = ZclFrame.at(2);\nif (ZclFrame.cmd == 5) {\n\ti.val = ((scene + 2) * 1000) + 2;\n} else if (ZclFrame.cmd == 4) {\n\ti.val = ((scene + 2) * 1000) + 3;\n}\n
+parse	var res = ''; if (Attr.val & 0x08) { res = 'E1'; } else if (Attr.val & 0x10) { res = 'E2'; } else if (Attr.val & 0x20) { res = 'E3'; } else { res = 'none'; } Item.val = res;
+parse	var s = "0.0.0_";\nvar v = (Attr.val & 0xFF).toString();\nv = v.padStart(4, "0");\nItem.val = s + v;\n
+parse	var v = Attr.val;\nItem.val = String((v & 192) >> 6) + '.' + String((v & 48) >> 4) + '.' + String(v & 15);\n
+parse	var v = Attr.val; Item.val = [(v >> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255].join('.')
+parse	var v = Math.round(Attr.val * 100);\n\nif (v > 0) { R.item('state/gesture').val = 7 }  // Rotate clockwise\nelse { R.item('state/gesture').val = 8 };       // Rotate counter-clockwise\nItem.val = v;
+match	var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);
+match	var v = R.item('attr/otaversion').val; (v == 0 || v >= 0x23079631);

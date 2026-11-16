@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+# All rights reserved.
+#
+# The software in this package is published under the terms of the BSD
+# style license a copy of which has been included with this distribution in
+# the LICENSE.txt file.
+
+"""The source audit: the rules of docs/internals/coding-rules.md that a machine can
+check, over every C file in src/ and, for the rules marked *, in test/. Fails with
+one line per finding.
+
+  include   outside src/platform/, a <...> include other than <stdint.h>
+  call      a C library function or allocator called outside src/platform/
+  ternary*  the conditional operator
+  license*  the file does not start with the license block
+  layer     a layer includes a header of a layer above it
+  seam      a header of SEAMS is included anywhere but its seam
+  collision a header in src/ has the name of one in vendor/, or a function a src/
+            header declares has the name of one a vendored header declares
+"""
+
+import pathlib
+import re
+import sys
+
+ALLOWED_SYSTEM_HEADERS = {"stdint.h"}
+
+FORBIDDEN_CALLS = {
+    "malloc", "calloc", "realloc", "free", "alloca",
+    "printf", "fprintf", "sprintf", "snprintf", "vsnprintf", "puts",
+    "memcpy", "memset", "memcmp", "memmove", "strlen", "strcpy", "strncpy", "strcat", "strcmp",
+    "exit", "abort", "atoi", "strtol",
+}
+
+# Each layer may include its own headers and those of the layers before it
+# (docs/internals/architecture.md §1). vendor/ headers are below every layer.
+LAYERS = ["base", "platform", "log", "runtime", "store", "net", "js", "ddf", "model", "app"]
+
+# A vendored library reached through one seam only (G10): its header, and the one file allowed it.
+SEAMS = {"sqlite3.h": "src/store/sql.c"}
+
+LICENSE_FIRST_LINES = [
+    "/*",
+    " * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.",
+    " * All rights reserved.",
+]
+
+
+def strip_comments_and_strings(text):
+    """Blanks comments, string and character literals, keeping line numbers."""
+    out = []
+    i = 0
+    n = len(text)
+
+    while i < n:
+        c = text[i]
+
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2) + 2
+
+            if end < 2:
+                end = n
+
+            out.append(re.sub(r"[^\n]", " ", text[i:end]))
+            i = end
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+
+            if end < 0:
+                end = n
+
+            out.append(" " * (end - i))
+            i = end
+        elif c == '"' or c == "'":
+            j = i + 1
+
+            while j < n and text[j] != c:
+                if text[j] == "\\":
+                    j += 1
+
+                j += 1
+
+            out.append(c + " " * (j - i - 1) + c)
+            i = j + 1
+        else:
+            out.append(c)
+            i += 1
+
+    return "".join(out)
+
+
+def vendor_names(root):
+    """(header file names, function names) the vendored headers declare."""
+    headers = set()
+    functions = set()
+
+    for path in (root / "vendor").rglob("*.h"):
+        headers.add(path.name)
+        code = strip_comments_and_strings(path.read_text(errors="replace"))
+        functions.update(re.findall(r"\b([A-Za-z]\w*_\w+)\s*\(", code))
+
+    return headers, functions
+
+
+def audit_collisions(root, findings):
+    headers, functions = vendor_names(root)
+
+    for path in sorted((root / "src").rglob("*.h")):
+        rel = path.relative_to(root)
+
+        if path.name in headers:
+            findings.append(f"{rel}:1: collision: vendor/ has a header of this name too")
+
+        code = strip_comments_and_strings(path.read_text())
+
+        for number, line in enumerate(code.splitlines(), start=1):
+            declared = re.match(r"^[A-Za-z][\w\s\*]*?\b([A-Za-z]\w*_\w+)\s*\(", line)
+
+            if declared and declared.group(1) in functions:
+                findings.append(f"{rel}:{number}: collision: {declared.group(1)} is declared in vendor/ too")
+
+
+def header_layer(root, header):
+    for layer in LAYERS:
+        if (root / "src" / layer / header).exists():
+            return layer
+
+    return None
+
+
+def audit_common(rel, raw, code, findings):
+    """The rules for src/ and test/ alike."""
+    if raw.splitlines()[:3] != LICENSE_FIRST_LINES:
+        findings.append(f"{rel}:1: license: the file does not start with the license block")
+
+    for number, line in enumerate(code.splitlines(), start=1):
+        if "?" in line:
+            findings.append(f"{rel}:{number}: ternary: use if and else")
+
+
+def audit_source(root, path, findings):
+    rel = path.relative_to(root)
+    layer = rel.parts[1]
+    raw = path.read_text()
+    code = strip_comments_and_strings(raw)
+
+    audit_common(rel, raw, code, findings)
+
+    for number, (raw_line, line) in enumerate(zip(raw.splitlines(), code.splitlines()), start=1):
+        system = re.match(r"\s*#\s*include\s*<([^>]+)>", raw_line)
+        local = re.match(r'\s*#\s*include\s*"([^"]+)"', raw_line)
+
+        if system and layer != "platform" and system.group(1) not in ALLOWED_SYSTEM_HEADERS:
+            findings.append(f"{rel}:{number}: include: <{system.group(1)}> outside src/platform/")
+
+        if local and local.group(1) in SEAMS and rel.as_posix() != SEAMS[local.group(1)]:
+            findings.append(f"{rel}:{number}: seam: {local.group(1)} belongs to {SEAMS[local.group(1)]} alone")
+
+        if local:
+            other = header_layer(root, local.group(1))
+
+            if other and LAYERS.index(other) > LAYERS.index(layer):
+                findings.append(f"{rel}:{number}: layer: {layer} includes {local.group(1)} of {other}, a layer above it")
+
+        if raw_line.lstrip().startswith("#"):
+            continue
+
+        for name in re.findall(r"\b([A-Za-z_]\w*)\s*\(", line):
+            if name in FORBIDDEN_CALLS and layer != "platform":
+                findings.append(f"{rel}:{number}: call: {name}() is the C library's; use the platform layer or src/base")
+
+
+def main():
+    root = pathlib.Path(sys.argv[1]).resolve()
+    findings = []
+
+    for path in sorted((root / "src").rglob("*.[ch]")):
+        audit_source(root, path, findings)
+
+    audit_collisions(root, findings)
+
+    for path in sorted((root / "test").rglob("*.[ch]")):
+        raw = path.read_text()
+        audit_common(path.relative_to(root), raw, strip_comments_and_strings(raw), findings)
+
+    for finding in findings:
+        print(finding)
+
+    print(f"source audit: {len(findings)} findings")
+
+    if findings:
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
