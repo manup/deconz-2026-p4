@@ -601,3 +601,23 @@ updated with what it taught.
   router that "left" in the sim was still known through the address the stack learnt
   when it joined, so the test of the leave proved nothing until the device was one
   only the kept file named.
+
+### 5.6 Lessons from the text refactor (D30, 2026-11-16)
+
+- A rewrite of a codec held against the old one, both linked into a throwaway driver
+  over millions of random inputs, finds what the suites do not: it was the same for
+  ZDP, but for ZCL it showed a cap the old code got wrong, and for config/group that
+  its cut of each entry to 15 octets had hidden that the list's 64 could overflow.
+- Legacy's reading of text is only learnt by measuring it. Its UTF-8 walk takes
+  `C5 44` as valid, Qt's `fromUtf8` makes a U+FFFD of a lead alone (not of a maximal
+  subpart), and the DDFs carry the result (IKEA's `WS\ufffdclear`). A throwaway oracle
+  running legacy's code on Qt gave `test/fixtures/zcl`, 442 cases.
+- Legacy trims a device's manufacturer and model (`Item.val = Attr.val`, then
+  `setValue`); p4 read them past the item and kept a padding space, which would have
+  matched no DDF.
+- A counted field declared `char[]` compiles where a C string is due and is read from
+  its length octet: the sim did so. Declared `uint8_t[]`, the compiler refuses it.
+- An atom table without a freeze needs its rule where text enters: only kept text is
+  added, a name from outside is looked up. Otherwise a script or a request could fill
+  the table, which never shrinks.
+

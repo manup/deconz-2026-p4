@@ -119,7 +119,8 @@ header comment. The targets today:
 ## 5. Audits
 
 - `audit.source` (`source_audit.py`): in `src/`, system includes outside the
-  platform layer, C library calls and includes from a layer above; in `src/` and
+  platform layer, C library calls, includes from a layer above, and outside the base
+  and platform layers a loop that walks text to its terminator; in `src/` and
   `test/`, the conditional operator and the license block.
 - `audit.vendor` (`vendor_audit.py`): `vendor/` is byte-identical to
   `vendor/MANIFEST`, with no file unlisted.

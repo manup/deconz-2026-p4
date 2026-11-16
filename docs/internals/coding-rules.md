@@ -123,3 +123,33 @@ Any component with more than two meaningful modes is an explicit state machine (
   and counts them rather than blocking a thread (A12).
 - Every refusal, timeout and give-up that changes what the program does is logged
   once, where it happens.
+
+## 8. Text
+
+The shape is `docs/plan.md` D30 and D31; `test/audit/source_audit.py` checks the walk.
+
+- **Text is UTF-8.** A ZCL character string becomes text only through
+  `ModelZcl_StringText`, which reads it as legacy reads it (Latin-1 where legacy's walk
+  fails).
+- **Text is passed as a view**, `DcStr` (`src/base/dc_str.h`): a pointer and a length.
+  A literal is `DC_STR("…")`; a terminated string of outside text is taken with
+  `DcStr_Bounded` and a bound. **No loop walks text to its terminator** outside
+  `src/base/` and `src/platform/`: the audit fails on one.
+- **Text that never changes once made is an atom** (`src/base/dc_atom.h`) of the
+  process's table, which `main` makes: a DDF's names, a device's manufacturer and
+  model. Only text the program keeps is added; a name from outside, a script's
+  `R.item()` or a request's, is looked up with `DcAtoms_Find` and never added, so the
+  table cannot be grown from outside. An id is good for one run: never written to
+  zll.db, never compared across tables.
+- **Text that changes is a `DcText` field**: a `uint8_t` array of `DC_TEXT_SIZE(n)`,
+  written by `DC_TEXT_SET` and read by `DC_TEXT_GET`, its octets never taken for a C
+  string. A path, set once and read only by the platform, is a `char` array written
+  by `Pl_PathJoin`.
+- **Too long is refused and counted, never cut.** The one cut is a value's text for
+  the log (`ModelItem_Text`); a log line is cut at 160 characters (§7).
+- **Text is built with `U_SStream`** and its additions (`src/base/u_sstream_ex.h`), and
+  frames with `U_BStream`; digits, numbers and hex are read and written there, not by
+  a module's own loop. A reading that answers as legacy's Qt or Duktape does is a thin
+  function over them, in the module that needs it (`modelGroupNumber`, `jsHexText`).
+- **`Dc_streq` takes a literal**, or an entry of a table of them, as one operand, which
+  bounds it; two texts from outside are compared as views (`DcStr_Equal`).

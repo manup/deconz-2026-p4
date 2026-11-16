@@ -18,6 +18,9 @@ one line per finding.
   seam      a header of SEAMS is included anywhere but its seam
   collision a header in src/ has the name of one in vendor/, or a function a src/
             header declares has the name of one a vendored header declares
+  text      outside src/base/ and src/platform/, a loop that walks text to its
+            terminator: text is a view or a DcText field (dc_str.h), written with
+            U_SStream (docs/internals/coding-rules.md §8)
 """
 
 import pathlib
@@ -36,6 +39,15 @@ FORBIDDEN_CALLS = {
 # Each layer may include its own headers and those of the layers before it
 # (docs/internals/architecture.md §1). vendor/ headers are below every layer.
 LAYERS = ["base", "platform", "log", "runtime", "store", "net", "js", "ddf", "model", "app"]
+
+# A loop over text to its terminator, outside the layers that hold the text primitives (D30).
+TEXT_LAYERS = {"base", "platform"}
+TEXT_WALKS = [
+    re.compile(r"\b(for|while)\s*\(.*'\\0'"),
+    re.compile(r"\bfor\s*\([^;]*;[^;]*\b\w+\[\w+(\s*[+-]\s*\w+)?\]\s*;"),
+    re.compile(r"\bfor\s*\([^;]*;\s*\*\w+\s*;"),
+    re.compile(r"\bwhile\s*\(\s*(\*\w+|\w+\[\w+(\s*[+-]\s*\w+)?\])\s*(&&|\))"),
+]
 
 # A vendored library reached through one seam only (G10): its header, and the one file allowed it.
 SEAMS = {"sqlite3.h": "src/store/sql.c"}
@@ -165,6 +177,9 @@ def audit_source(root, path, findings):
 
         if raw_line.lstrip().startswith("#"):
             continue
+
+        if layer not in TEXT_LAYERS and any(walk.search(raw_line) for walk in TEXT_WALKS):
+            findings.append(f"{rel}:{number}: text: a loop walks text to its terminator; take a view (dc_str.h)")
 
         for name in re.findall(r"\b([A-Za-z_]\w*)\s*\(", line):
             if name in FORBIDDEN_CALLS and layer != "platform":
