@@ -1,0 +1,62 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef DC_STR_H
+#define DC_STR_H
+
+/* Text as this tree passes and keeps it (docs/plan.md D30). Text is UTF-8.
+
+   A DcStr is a view: a pointer and a length, the text needing no terminator. Text is
+   passed as one, not as a pointer to be measured.
+
+   A DcText field keeps text that changes, a group's name or an item's value, in a
+   char array of the caller's: its length in LEB128, the text, a terminator. A zeroed
+   field is the empty text. It is written only by DcText_Set, which refuses text that
+   does not fit rather than cut it, and read by DcText_Get, which reads a field it did
+   not write, or a broken one, as empty rather than past its end. Text that never
+   changes once made is an atom instead (D30, D31). */
+
+#include <stdint.h>
+#include "dc_status.h"
+
+typedef struct DcStr
+{
+    const char *text;
+    uint32_t length;
+} DcStr;
+
+/* A view of a string literal. */
+#define DC_STR(literal) DcStr_Make((literal), (uint32_t)(sizeof(literal) - 1))
+
+/* The size of a DcText field for text of up to maxLength octets: its prefix of one to
+   three octets (to 2^21 - 1), the text, the terminator. */
+#define DC_TEXT_SIZE(maxLength) \
+    ((maxLength) + 2 + ((maxLength) >= 0x80) + ((maxLength) >= 0x4000))
+
+/* Write and read a DcText array field by its declared size. */
+#define DC_TEXT_SET(field, value) DcText_Set((field), (uint32_t)sizeof(field), (value))
+#define DC_TEXT_GET(field) DcText_Get((field), (uint32_t)sizeof(field))
+
+DcStr DcStr_Make(const char *text, uint32_t length);
+/* A view of a terminated string, of at most max octets. */
+DcStr DcStr_Bounded(const char *text, uint32_t max);
+
+int DcStr_Equal(DcStr a, DcStr b);
+/* Equal but for the case of ASCII letters, as legacy compares a manufacturer name. */
+int DcStr_EqualCaseless(DcStr a, DcStr b);
+int DcStr_StartsWith(DcStr text, DcStr prefix);
+
+/* value into the field of size octets; DC_ERR_NO_SPACE, the field as it was, when it
+   does not fit. */
+DcStatus DcText_Set(char *field, uint32_t size, DcStr value);
+/* The field's text, terminated; the empty text when the field holds none whole. */
+DcStr DcText_Get(const char *field, uint32_t size);
+
+#endif /* DC_STR_H */

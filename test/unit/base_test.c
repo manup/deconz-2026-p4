@@ -8,13 +8,14 @@
  *
  */
 
-/* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, and the
-   additions to u_bstream and u_sstream. */
+/* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, text views
+   and fields, and the additions to u_bstream and u_sstream. */
 
 #include <stdint.h>
 #include "harness.h"
 #include "arena.h"
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "u_bstream_ex.h"
 #include "u_sstream_ex.h"
 
@@ -161,6 +162,51 @@ static void testSstreamGet(void)
           U_digit_value('g', 16) == -1, "a digit's value in its base, either case");
 }
 
+static void testStr(void)
+{
+    DcStr mixed = DC_STR("dresden Elektronik");
+
+    CHECK(mixed.length == 18 && DcStr_Equal(mixed, DcStr_Bounded("dresden Elektronik", 64)),
+          "a literal's view and a terminated string's are the same text");
+    CHECK(!DcStr_Equal(mixed, DC_STR("dresden elektronik")) &&
+          DcStr_EqualCaseless(mixed, DC_STR("DRESDEN elektronik")) &&
+          !DcStr_EqualCaseless(mixed, DC_STR("dresden elektroni")), "equal, and equal but for ASCII case");
+    CHECK(DcStr_StartsWith(DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"), DC_STR("00:0b:57:ff:fe:2a:1b:3c")) &&
+          !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),
+          "starts with a prefix, never one longer than itself");
+    CHECK(DcStr_Bounded("abc", 2).length == 2, "a terminated string is measured to max at most");
+}
+
+static void testText(void)
+{
+    char name[DC_TEXT_SIZE(8)];
+    char path[DC_TEXT_SIZE(200)];
+    char big[200];
+    DcStr got;
+
+    CHECK(sizeof(name) == 10 && sizeof(path) == 203, "a field is its text, a prefix of one or two octets and a terminator");
+    Dc_memset(name, 0, sizeof(name));
+    CHECK(DC_TEXT_GET(name).length == 0 && DC_TEXT_GET(name).text[0] == '\0', "a zeroed field is the empty text");
+
+    CHECK(DC_TEXT_SET(name, DC_STR("Kitchen")) == DC_OK, "a text that fits is set");
+    got = DC_TEXT_GET(name);
+    CHECK(got.length == 7 && Dc_streq(got.text, "Kitchen") && name[0] == 7, "and read back terminated, its length first");
+    CHECK(DC_TEXT_SET(name, DC_STR("Livingroom")) == DC_ERR_NO_SPACE && Dc_streq(DC_TEXT_GET(name).text, "Kitchen"),
+          "one too long is refused, the field as it was");
+    CHECK(DC_TEXT_SET(name, DC_STR("8 octets")) == DC_OK && DC_TEXT_GET(name).length == 8, "the longest fits exactly");
+
+    Dc_memset(big, 'a', sizeof(big));
+    CHECK(DC_TEXT_SET(path, DcStr_Make(big, 200)) == DC_OK && (uint8_t)path[0] == 0xc8 && path[1] == 1 &&
+          DC_TEXT_GET(path).length == 200, "a length from 128 takes two octets of LEB128");
+
+    name[0] = 9;
+    CHECK(DC_TEXT_GET(name).length == 0, "a length past the field reads as empty");
+    name[0] = 3;
+    CHECK(DC_TEXT_GET(name).length == 0, "so does text without its terminator");
+    name[0] = (char)0x80;
+    CHECK(DC_TEXT_GET(name).length == 0, "and a prefix that does not end");
+}
+
 int main(void)
 {
     testArenaInit();
@@ -171,5 +217,7 @@ int main(void)
     testBstreamRead();
     testSstreamPut();
     testSstreamGet();
+    testStr();
+    testText();
     return Harness_Finish("base");
 }

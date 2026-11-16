@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex and u_sstream_ex in base). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex, u_sstream_ex and dc_str in base). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -215,7 +215,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <div class="layer"><b>runtime</b><span>actor runtime, ids, timer actor, lifecycle protocol</span></div>
       <div class="layer"><b>log</b><span>process log and its ring</span></div>
       <div class="layer"><b>platform</b><span>the only code that calls the OS: time, files, console, signals</span></div>
-      <div class="layer"><b>base</b><span>status codes, byte primitives, arena, additions to u_bstream and u_sstream</span></div>
+      <div class="layer"><b>base</b><span>status codes, byte primitives, arena, text views and fields, additions to u_bstream and u_sstream</span></div>
       <div class="layer vendor"><b>vendor</b><span>phoscon_zbstack, SQLite, CJ, actor service, u_sstream, u_threads: pinned, never edited</span></div>
     </div>
     <p class="note">The model sees only <code>net_types.h</code> of the net layer, so no Zigbee stack type reaches it.</p>
