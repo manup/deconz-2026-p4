@@ -223,6 +223,29 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   2026-11-16 (M4 steps 7 to 9), but for two rows of the table: a group's device
   membership and name, which wait for the REST API's ids (M5), and `config/group` taken
   from heard groupcasts, which comes with button events.
+- **D30 Text: atoms, counted fields, shared primitives** (2026-11-16, the owner: "why
+  not use atom Ids for them? at least for any text that doesn't change at all, for
+  dynamic text fields we could use the char array, zero terminated with leb128 length
+  at the beginning"). Text that never changes once made, a DDF's names and values, a
+  device's manufacturer name, model and uniqueids, is an atom id, as legacy deCONZ's
+  atom table keeps it (`atom_table.c`); text that changes, a group's name, an item's
+  value, a path, is a `char` array holding a LEB128 length, the text and a
+  terminator, written only through its module, refused rather than cut when too
+  long. Text is built and parsed with `U_SStream`, frames with `U_BStream`; what
+  they lack is added in `_ex` modules (D18). The byte, digit and number primitives
+  exist once; the functions that answer as Qt or Duktape does stay, thin, over them.
+- **D31 The atom table is the process's, and never frozen** (2026-11-16, the owner:
+  "the atom table is a general thing not just for DDFs I wouldn't freeze it"). Any
+  module may add an atom at any time, from any thread; an atom is never removed, so
+  an id stays valid for the run; the table is static, refuses when full and counts
+  it.
+- **D32 DDFs reload without a restart** (2026-11-16, the owner: "legacy deCONZ
+  supported hot reload of DDFs in order to update/add them without having to restart
+  the application, this should be supported too"). As legacy's
+  `DeviceDescriptions` reloads them (`DDF_ReloadWhat`, a debounce of 2 s, the
+  devices of a reloaded DDF told to take it again, a DDF handle that knows a stale
+  reload). Not built yet; the DDF arena and the devices' references into it are
+  designed for it (§4 Q17).
 - **D26 The DDF interpreter: a minimal one of our own** (2026-11-15), covering what the
   DDFs use (`docs/internals/ddf-js-survey.md`): ES5 statements and operators without
   functions, about 30 built-ins and the host objects. The quirks some DDFs depend on
@@ -322,6 +345,11 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 - **Q16 REST round trip.** Is one message round trip per REST request fast enough
   for bursts from apps, or does the http actor need a published read-only
   snapshot for GET requests (A6)?
+- **Q17 DDF reload (D32).** The compiled DDFs share one arena, rewound only as a
+  whole, and a device holds pointers into it. How is one DDF replaced while devices
+  run on the old one: an arena per DDF from a pool of slots, or the whole set
+  compiled into a second arena and swapped, and a device's references as handles
+  checked against the DDF's reload count, as legacy's are?
 
 ## 5. Prototype 4
 
