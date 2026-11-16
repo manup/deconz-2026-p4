@@ -128,6 +128,27 @@ static DcStatus mainMakeAtoms(void)
     return DcAtoms_Init(&s_atoms, s_atomPool, sizeof(s_atomPool), s_atomOffsets, s_atomSlots, DC_ATOM_SLOTS, &lock);
 }
 
+/* How full the atom table is once the DDFs are in it. */
+static void mainLogAtoms(void)
+{
+    DcAtomStats atoms;
+    DcLogLine line;
+
+    DcAtoms_Stats(&s_atoms, &atoms);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "atoms ");
+    U_sstream_put_ulonglong(&line.ss, atoms.count);
+    U_sstream_put_str(&line.ss, " in ");
+    U_sstream_put_ulonglong(&line.ss, atoms.poolUsed);
+    U_sstream_put_str(&line.ss, " of ");
+    U_sstream_put_ulonglong(&line.ss, DC_ATOM_POOL_BYTES);
+    U_sstream_put_str(&line.ss, " bytes; refused, full ");
+    U_sstream_put_ulonglong(&line.ss, atoms.refusedFull);
+    U_sstream_put_str(&line.ss, ", too long ");
+    U_sstream_put_ulonglong(&line.ss, atoms.refusedLong);
+    DcLog_LineEnd(&line);
+}
+
 /* The DDFs, read before any actor runs and read-only after: the program's, then the user's. */
 static void mainLoadDdf(void)
 {
@@ -150,6 +171,8 @@ static void mainLoadDdf(void)
 
     if (DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser, DDF_LOCATION_USER) == DC_OK)
         mainLogDdf(s_setup.ddfUser, before);
+
+    mainLogAtoms();
 
     if (s_ddf.stats.refused == 0 && s_ddf.stats.full == 0 && s_ddfScan.stats.unreadable == 0 &&
         s_ddfScan.stats.compileRefused == 0)

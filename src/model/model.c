@@ -1191,8 +1191,9 @@ static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevi
             device->basicEndpoint = kept->simple[i].endpoint;
     }
 
-    device->manufacturer = modelName(model, DC_TEXT_GET(kept->manufacturer));
-    device->model = modelName(model, DC_TEXT_GET(kept->model));
+    /* trimmed as Basic's are: p4 kept names untrimmed before 2026-11-16, legacy never did */
+    device->manufacturer = modelName(model, ModelItem_Trimmed(DC_TEXT_GET(kept->manufacturer)));
+    device->model = modelName(model, ModelItem_Trimmed(DC_TEXT_GET(kept->model)));
 }
 
 void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)

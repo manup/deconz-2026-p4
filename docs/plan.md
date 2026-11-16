@@ -243,8 +243,13 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   gives them (`U_sstream_put_mac_address`, `U_sstream_get_hex_byte`). Met on 2026-11-16
   (coding rules §8, lessons §5.6): frames on U_BStream, text on U_SStream and its
   additions, one set of primitives, device names, DDF pairs, item names, datatypes and
-  sub-device types atoms, changing text in DcText fields, setup paths `char` arrays
-  written by `Pl_PathJoin` only; the audit fails on a walk to a terminator.
+  sub-device types atoms, changing text in DcText fields; the audit fails on a walk to
+  a terminator. **Open, for the owner:** setup paths stay `char` arrays written by
+  `Pl_PathJoin` only; a group's uniqueid is a DcText field, as it is rewritten; DDF
+  static string values, `numtostr` texts and the index's constants stay in the arena
+  and the pool; the names the model looks up are ids it adds at its init, not
+  compile-time constants; a kept device's names are DcText in the store's job, atoms
+  in the model.
 - **D31 The atom table is the process's, and never frozen** (2026-11-16, the owner:
   "the atom table is a general thing not just for DDFs I wouldn't freeze it"). Any
   module may add an atom at any time, from any thread; an atom is never removed, so

@@ -24,6 +24,14 @@
 #define MODEL_ACTOR_TAG_LOAD 1
 #define MODEL_ACTOR_TAG_SAVE 2
 
+/* The model's refusals of text, logged once each time one is counted (coding rules §7). */
+typedef struct ModelActorRefusals
+{
+    uint32_t names;
+    uint32_t groupsOverlong;
+    uint32_t groupsRefused;
+} ModelActorRefusals;
+
 typedef struct ModelActor
 {
     struct am_actor actor;
@@ -43,6 +51,7 @@ typedef struct ModelActor
     uint8_t isSaveDue[MODEL_DEVICE_MAX];
     uint32_t saves;
     uint32_t savesFailed;
+    ModelActorRefusals logged;      /* the refusals logged so far */
 } ModelActor;
 
 static ModelActor s_modelActor;
@@ -553,6 +562,49 @@ static void modelActorLogKept(DcStatus status)
     DcLog_LineEnd(&line);
 }
 
+static void modelActorLogRefusal(const char *what, uint32_t count)
+{
+    DcAtomStats atoms;
+    DcLogLine line;
+
+    DcAtoms_Stats(s_modelActor.model.atoms, &atoms);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, what);
+    U_sstream_put_str(&line.ss, " (");
+    U_sstream_put_ulonglong(&line.ss, count);
+    U_sstream_put_str(&line.ss, " so far; atoms ");
+    U_sstream_put_ulonglong(&line.ss, atoms.count);
+    U_sstream_put_str(&line.ss, ", ");
+    U_sstream_put_ulonglong(&line.ss, atoms.poolUsed);
+    U_sstream_put_str(&line.ss, " bytes)");
+    DcLog_LineEnd(&line);
+}
+
+/* Each refusal of text the model counted since the last turn, once. */
+static void modelActorLogRefusals(void)
+{
+    const Model *model = &s_modelActor.model;
+    ModelActorRefusals *logged = &s_modelActor.logged;
+
+    if (model->stats.stringsRefused != logged->names)
+    {
+        logged->names = model->stats.stringsRefused;
+        modelActorLogRefusal("a device's manufacturer or model the atom table refused: it matches no DDF", logged->names);
+    }
+
+    if (model->groups.overlong != logged->groupsOverlong)
+    {
+        logged->groupsOverlong = model->groups.overlong;
+        modelActorLogRefusal("a config/group too long for its 64 octets, left as it is", logged->groupsOverlong);
+    }
+
+    if (model->groups.refused != logged->groupsRefused)
+    {
+        logged->groupsRefused = model->groups.refused;
+        modelActorLogRefusal("a group config/group names had no room", logged->groupsRefused);
+    }
+}
+
 /* The store's answer: the load that the start waits for, or a save. */
 static void modelActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
 {
@@ -671,6 +723,7 @@ static int modelActorOnMessage(struct am_message *msg)
     }
 
     Model_Turn(&s_modelActor.model, nowMs);
+    modelActorLogRefusals();
     modelActorArm(nowMs);
     modelActorSaveNext();
     return status;
