@@ -128,7 +128,7 @@ static DcStatus modelKeepReadDescriptors(SqlDb *db, ModelKept *kept, ModelKeptDe
    ?1 is bound to pattern. */
 static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *pattern, ModelKeptDevice *device)
 {
-    char text[MODEL_KEEP_TEXT_MAX];
+    char name[MODEL_KEEP_NAME_MAX + 1];
     SqlStatement *statement;
     SqlStep step;
     uint32_t length;
@@ -141,15 +141,16 @@ static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *patte
 
     while (step == SQL_STEP_ROW)
     {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        /* the first of each its sub-devices have; one longer than a name is left out */
+        length = Sql_ColumnText(statement, 0, name, sizeof(name));
 
-        if (device->manufacturer[0] == '\0' && length > 0 && length < MODEL_KEEP_STRING_MAX)
-            Dc_memcpy(device->manufacturer, text, length + 1);
+        if (DC_TEXT_GET(device->manufacturer).length == 0 && length < sizeof(name))
+            (void)DC_TEXT_SET(device->manufacturer, DcStr_Make(name, length));
 
-        length = Sql_ColumnText(statement, 1, text, sizeof(text));
+        length = Sql_ColumnText(statement, 1, name, sizeof(name));
 
-        if (device->model[0] == '\0' && length > 0 && length < MODEL_KEEP_STRING_MAX)
-            Dc_memcpy(device->model, text, length + 1);
+        if (DC_TEXT_GET(device->model).length == 0 && length < sizeof(name))
+            (void)DC_TEXT_SET(device->model, DcStr_Make(name, length));
 
         step = Sql_Step(statement);
     }
@@ -196,12 +197,12 @@ static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const c
                                 "ORDER BY s.id",
                                 pattern, device);
 
-    if (status == DC_OK && (device->manufacturer[0] == '\0' || device->model[0] == '\0') &&
+    if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
         modelKeepHasTable(db, "nodes"))
         status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM nodes WHERE mac LIKE ?1", pattern,
                                     device);
 
-    if (status == DC_OK && (device->manufacturer[0] == '\0' || device->model[0] == '\0') &&
+    if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
         modelKeepHasTable(db, "sensors"))
         status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM sensors WHERE uniqueid LIKE ?1",
                                     pattern, device);
@@ -617,10 +618,10 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
         status = modelKeepWriteSub(db, mac, uniqueId);
 
         if (status == DC_OK)
-            status = modelKeepWriteItem(db, uniqueId, "attr/manufacturername", device->manufacturer);
+            status = modelKeepWriteItem(db, uniqueId, "attr/manufacturername", DC_TEXT_GET(device->manufacturer).text);
 
         if (status == DC_OK)
-            status = modelKeepWriteItem(db, uniqueId, "attr/modelid", device->model);
+            status = modelKeepWriteItem(db, uniqueId, "attr/modelid", DC_TEXT_GET(device->model).text);
 
         if (status == DC_OK)
             status = modelKeepWriteItem(db, uniqueId, "config/group", DC_TEXT_GET(device->subs[i].configGroup).text);

@@ -48,7 +48,7 @@
 #include "dc_str.h"
 
 #define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
-#define MODEL_KEEP_STRING_MAX (DC_ATOM_LENGTH_MAX + 1)  /* an atom's text and its terminator */
+#define MODEL_KEEP_NAME_MAX DC_ATOM_LENGTH_MAX       /* a manufacturer's or a model's longest: an atom's */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
@@ -72,8 +72,8 @@ typedef struct ModelKeptDevice
     uint8_t nodeDesc[MODEL_NODE_DESC_LEN];
     uint32_t simpleCount;               /* in endpoint order */
     ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
-    char manufacturer[MODEL_KEEP_STRING_MAX];
-    char model[MODEL_KEEP_STRING_MAX];
+    uint8_t manufacturer[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];    /* DcText fields, empty when not known */
+    uint8_t model[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];
     uint32_t subCount;                  /* written all; read back, those with a config/group */
     ModelKeptSub subs[MODEL_KEEP_SUB_MAX];
     uint32_t groupCount;                /* written only: its own groups (ModelGroups_OfDevice) */

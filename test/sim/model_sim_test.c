@@ -796,7 +796,7 @@ static void testKeptPlugRestarts(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     testKeepPlug(&kept);
-    CHECK(Dc_streq(kept.model, "PLUG EU EM T") && kept.simpleCount == 2, "kept with its names and both descriptors");
+    CHECK(Dc_streq(DC_TEXT_GET(kept.model).text, "PLUG EU EM T") && kept.simpleCount == 2, "kept with its names and both descriptors");
     configureFrames = s_test.plug.stats.configureFrames;
     s_test.requestsSent = 0;
     s_test.bindRequestsSent = 0;

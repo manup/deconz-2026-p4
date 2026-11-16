@@ -92,7 +92,7 @@ static void testLegacyRows(SqlDb *db)
     length = ModelZdp_PutSimpleBody(&plug->simple[0], data, sizeof(data));
     CHECK(length == sizeof(endpoint1) && Dc_memcmp(data, endpoint1, length) == 0,
           "written again, endpoint 1's is the octets legacy wrote");
-    CHECK(Dc_streq(plug->manufacturer, "LEDVANCE") && Dc_streq(plug->model, "PLUG EU EM T"),
+    CHECK(Dc_streq(DC_TEXT_GET(plug->manufacturer).text, "LEDVANCE") && Dc_streq(DC_TEXT_GET(plug->model).text, "PLUG EU EM T"),
           "its manufacturer and model from its sub-devices' items");
 }
 
@@ -153,8 +153,8 @@ static void testNewDevice(SqlDb *db)
     device.simple[0].inputCount = 2;
     device.simple[0].inputClusters[0] = 0x0000;
     device.simple[0].inputClusters[1] = 0x0006;
-    Dc_memcpy(device.manufacturer, "IKEA of Sweden", 15);
-    Dc_memcpy(device.model, "TRADFRI bulb E14 WS opal 400lm", 31);
+    (void)DC_TEXT_SET(device.manufacturer, DC_STR("IKEA of Sweden"));
+    (void)DC_TEXT_SET(device.model, DC_STR("TRADFRI bulb E14 WS opal 400lm"));
     device.subCount = 1;
     device.subs[0].endpoint = 0x01;
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
@@ -164,7 +164,7 @@ static void testNewDevice(SqlDb *db)
     bulb = testKept(TEST_BULB);
     CHECK(bulb && bulb->networkAddress == 15153 && ModelZdp_ManufacturerCode(bulb->nodeDesc) == 0x117c &&
           bulb->simpleCount == 1 && bulb->simple[0].deviceId == 0x010c && bulb->simple[0].inputClusters[1] == 0x0006 &&
-          Dc_streq(bulb->model, "TRADFRI bulb E14 WS opal 400lm"), "as it was written");
+          Dc_streq(DC_TEXT_GET(bulb->model).text, "TRADFRI bulb E14 WS opal 400lm"), "as it was written");
 }
 
 static void testOlderTables(SqlDb *db)
@@ -190,9 +190,9 @@ static void testOlderTables(SqlDb *db)
           "four devices; the row whose mac is no mac is left out and counted");
     sensor = testKept(0x00158D00010FFD66u);
     light = testKept(0x000D6FFFFE9F7F52u);
-    CHECK(sensor && Dc_streq(sensor->manufacturer, "LUMI") && Dc_streq(sensor->model, "lumi.sensor_ht") &&
+    CHECK(sensor && Dc_streq(DC_TEXT_GET(sensor->manufacturer).text, "LUMI") && Dc_streq(DC_TEXT_GET(sensor->model).text, "lumi.sensor_ht") &&
           !sensor->hasNodeDesc && sensor->simpleCount == 0, "the sensor's names from the sensors table, no descriptors");
-    CHECK(light && Dc_streq(light->model, "TRADFRI signal repeater") && light->simpleCount == 1 &&
+    CHECK(light && Dc_streq(DC_TEXT_GET(light->model).text, "TRADFRI signal repeater") && light->simpleCount == 1 &&
           light->simple[0].deviceId == 0x0108, "the repeater's from the nodes table, its newer descriptor row taken");
 }
 

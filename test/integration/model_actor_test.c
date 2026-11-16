@@ -277,7 +277,7 @@ static void testKept(const char *path)
     CHECK(kept.count == 1 && kept.devices[0].ieee == TEST_PLUG_IEEE &&
           kept.devices[0].networkAddress == TEST_PLUG_ADDRESS && kept.devices[0].hasNodeDesc &&
           kept.devices[0].simpleCount == 1 && kept.devices[0].simple[0].deviceId == 0x010a &&
-          kept.devices[0].model[0] == '\0',
+          DC_TEXT_GET(kept.devices[0].model).length == 0,
           "it keeps the plug's descriptors as its interview found them, no names without a sub-device; the device "
           "that never answered is not kept");
 

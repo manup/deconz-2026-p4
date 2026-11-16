@@ -24,7 +24,7 @@
 static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATTR_MODEL };
 
 /* what model_keep.h keeps fits the model's table and an atom's text */
-typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_STRING_MAX <= DC_ATOM_LENGTH_MAX)];
+typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_NAME_MAX < DC_ATOM_LENGTH_MAX)];
 
 /* A request's tag: the device's slot and the low octet of its step, so a confirm finds
    its interview at once and one of an older step is told apart. */
@@ -1165,12 +1165,6 @@ void Model_OnAddress(Model *model, const NetAddressChange *address)
 }
 
 /* A kept device's descriptors and names, as its interview would have left them. */
-/* An atom's text into a kept field, which holds any. */
-static void modelCopyName(char out[MODEL_KEEP_STRING_MAX], DcStr text)
-{
-    Dc_memcpy(out, text.text, text.length);
-    out[text.length] = '\0';
-}
 
 static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
 {
@@ -1197,8 +1191,8 @@ static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevi
             device->basicEndpoint = kept->simple[i].endpoint;
     }
 
-    device->manufacturer = modelName(model, DcStr_Bounded(kept->manufacturer, MODEL_KEEP_STRING_MAX));
-    device->model = modelName(model, DcStr_Bounded(kept->model, MODEL_KEEP_STRING_MAX));
+    device->manufacturer = modelName(model, DC_TEXT_GET(kept->manufacturer));
+    device->model = modelName(model, DC_TEXT_GET(kept->model));
 }
 
 void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
@@ -1290,8 +1284,8 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     for (i = 0; i < device->simpleCount; i++)
         out->simple[i] = device->simple[i];
 
-    modelCopyName(out->manufacturer, DcAtoms_Text(model->atoms, device->manufacturer));
-    modelCopyName(out->model, DcAtoms_Text(model->atoms, device->model));
+    (void)DC_TEXT_SET(out->manufacturer, DcAtoms_Text(model->atoms, device->manufacturer));
+    (void)DC_TEXT_SET(out->model, DcAtoms_Text(model->atoms, device->model));
 
     for (i = 0; i < device->resourceCount && i < MODEL_KEEP_SUB_MAX; i++)
     {
