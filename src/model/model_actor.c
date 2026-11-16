@@ -19,6 +19,7 @@
 #include "rt_ids.h"
 #include "store.h"
 #include "timer.h"
+#include "u_sstream_ex.h"
 
 #define MODEL_ACTOR_TAG_LOAD 1
 #define MODEL_ACTOR_TAG_SAVE 2
@@ -53,26 +54,16 @@ static uint32_t modelActorNowMs(void)
 
 static void modelActorPutIeee(DcLogLine *line, uint64_t ieee)
 {
-    uint8_t octets[8];
-    uint32_t i;
-
-    for (i = 0; i < 8; i++)
-        octets[i] = (uint8_t)(ieee >> (56 - 8 * i));
-
     U_sstream_put_str(&line->ss, "0x");
-    U_sstream_put_hex(&line->ss, octets, sizeof(octets));
+    U_sstream_put_hex_u64(&line->ss, ieee, 16, 1);
 }
 
 static void modelActorPutDevice(DcLogLine *line, const ModelDevice *device)
 {
-    uint8_t address[2];
-
-    address[0] = (uint8_t)(device->networkAddress >> 8);
-    address[1] = (uint8_t)device->networkAddress;
     U_sstream_put_str(&line->ss, "device ");
     modelActorPutIeee(line, device->ieee);
     U_sstream_put_str(&line->ss, " at 0x");
-    U_sstream_put_hex(&line->ss, address, sizeof(address));
+    U_sstream_put_hex_u64(&line->ss, device->networkAddress, 4, 1);
 }
 
 /* What the chosen DDF makes of the device: its sub-devices, by type. */
@@ -151,7 +142,7 @@ static void modelActorLogInterviewed(const ModelDevice *device, const char *how)
     for (i = 0; i < device->endpointCount; i++)
     {
         U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_hex(&line.ss, &device->endpoints[i], 1);
+        U_sstream_put_hex_u64(&line.ss, device->endpoints[i], 2, 1);
     }
 
     if (device->endpointCount == 0)
@@ -204,7 +195,6 @@ static void modelActorLogItem(const ModelEvent *event)
 static void modelActorLogBinding(const ModelEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
-    uint8_t cluster[2];
     DcLogLine line;
 
     if (event->type == MODEL_EVENT_BINDINGS_FAILED || event->type == MODEL_EVENT_UNBIND_REFUSED)
@@ -215,12 +205,10 @@ static void modelActorLogBinding(const ModelEvent *event)
 
     if (event->type == MODEL_EVENT_UNBOUND || event->type == MODEL_EVENT_UNBIND_REFUSED)
     {
-        cluster[0] = (uint8_t)(event->stray.clusterId >> 8);
-        cluster[1] = (uint8_t)event->stray.clusterId;
         U_sstream_put_str(&line.ss, " cluster 0x");
-        U_sstream_put_hex(&line.ss, cluster, sizeof(cluster));
+        U_sstream_put_hex_u64(&line.ss, event->stray.clusterId, 4, 1);
         U_sstream_put_str(&line.ss, " of endpoint 0x");
-        U_sstream_put_hex(&line.ss, &event->stray.srcEndpoint, 1);
+        U_sstream_put_hex_u64(&line.ss, event->stray.srcEndpoint, 2, 1);
 
         if (event->stray.dstMode == MODEL_ZDP_BIND_GROUP)
         {
@@ -232,24 +220,22 @@ static void modelActorLogBinding(const ModelEvent *event)
             U_sstream_put_str(&line.ss, " to ");
             modelActorPutIeee(&line, event->stray.dstIeee);
             U_sstream_put_str(&line.ss, " 0x");
-            U_sstream_put_hex(&line.ss, &event->stray.dstEndpoint, 1);
+            U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
             U_sstream_put_str(&line.ss, ", unknown,");
         }
         else
         {
             U_sstream_put_str(&line.ss, " to the coordinator's 0x");
-            U_sstream_put_hex(&line.ss, &event->stray.dstEndpoint, 1);
+            U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
         }
     }
 
     if (event->binding)
     {
-        cluster[0] = (uint8_t)(event->binding->ddf->cluster >> 8);
-        cluster[1] = (uint8_t)event->binding->ddf->cluster;
         U_sstream_put_str(&line.ss, " cluster 0x");
-        U_sstream_put_hex(&line.ss, cluster, sizeof(cluster));
+        U_sstream_put_hex_u64(&line.ss, event->binding->ddf->cluster, 4, 1);
         U_sstream_put_str(&line.ss, " of endpoint 0x");
-        U_sstream_put_hex(&line.ss, &event->binding->ddf->srcEp, 1);
+        U_sstream_put_hex_u64(&line.ss, event->binding->ddf->srcEp, 2, 1);
     }
 
     if (event->type == MODEL_EVENT_BOUND && event->binding->isGroupcast)

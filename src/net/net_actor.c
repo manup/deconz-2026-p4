@@ -18,6 +18,7 @@
 #include "net_msg.h"
 #include "net_keeper.h"
 #include "net_actor.h"
+#include "u_sstream_ex.h"
 
 /* What the supervisor asked last, so a network state answers it once. */
 typedef enum NetActorPhase
@@ -54,7 +55,6 @@ static void netActorLogState(const NetInfo *info)
     static const char *const names[] = { "idle", "starting", "up", "lost", "stopping", "stopped", "failed", "scanning" };
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
-    uint8_t pan[2];
 
     if (info->state == NET_STATE_LOST || info->state == NET_STATE_FAILED)
         level = DC_LOG_LEVEL_WARN;
@@ -68,12 +68,10 @@ static void netActorLogState(const NetInfo *info)
 
     if (info->state == NET_STATE_UP)
     {
-        pan[0] = (uint8_t)(info->panId >> 8);
-        pan[1] = (uint8_t)info->panId;
         U_sstream_put_str(&line.ss, ", channel ");
         U_sstream_put_ulonglong(&line.ss, info->channel);
         U_sstream_put_str(&line.ss, ", PAN 0x");
-        U_sstream_put_hex(&line.ss, pan, sizeof(pan));
+        U_sstream_put_hex_u64(&line.ss, info->panId, 4, 1);
     }
 
     if (info->stackStatus != 0)
