@@ -400,12 +400,31 @@ static void testLoadDdf(void)
     CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs and their generic items are read and compiled");
 }
 
-/* Device i through its interview to Basic's answer: manufacturer M, model "X" digit. */
-static void testInterview(uint32_t i, char digit)
+/* Device i through its interview to Basic's answer: manufacturer and model as given. */
+static void testInterviewNamed(uint32_t i, const char *manufacturer, const char *model)
 {
-    uint8_t basic[] = { 0x18, 0x00, 0x01, 0x04, 0x00, 0x00, 0x42, 0x01, 'M', 0x05, 0x00, 0x00, 0x42, 0x02, 'X', '0' };
+    uint8_t basic[64] = { 0x18, 0x00, 0x01 };
+    uint32_t length = 3;
     NetDataIndication indication;
     const NetDataRequest *asked;
+    const char *names[2];
+    uint32_t n;
+    uint32_t k;
+
+    names[0] = manufacturer;
+    names[1] = model;
+
+    for (k = 0; k < 2; k++)
+    {
+        n = Dc_strnlen(names[k], 16);
+        basic[length] = (uint8_t)(0x04 + k);
+        basic[length + 1] = 0x00;
+        basic[length + 2] = 0x00;
+        basic[length + 3] = 0x42;
+        basic[length + 4] = (uint8_t)n;
+        Dc_memcpy(basic + length + 5, names[k], n);
+        length += 5 + n;
+    }
 
     testAnnounce(i);
     testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_nodeDesc, sizeof(s_nodeDesc));
@@ -413,16 +432,24 @@ static void testInterview(uint32_t i, char digit)
     testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_basicOnly, sizeof(s_basicOnly));
     asked = testLastTo(testAddress(i));
     basic[1] = asked->asdu[1];
-    basic[15] = (uint8_t)digit;
     Dc_memset(&indication, 0, sizeof(indication));
     indication.srcAddrMode = NET_ADDR_MODE_NWK;
     indication.srcAddress = testAddress(i);
     indication.srcEndpoint = 0x01;
     indication.profileId = 0x0104;
     indication.clusterId = 0x0000;
-    Dc_memcpy(indication.asdu, basic, sizeof(basic));
-    indication.asduLength = sizeof(basic);
+    Dc_memcpy(indication.asdu, basic, length);
+    indication.asduLength = length;
     Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+/* manufacturer M, model "X" digit */
+static void testInterview(uint32_t i, char digit)
+{
+    char model[3] = { 'X', '0', '\0' };
+
+    model[1] = digit;
+    testInterviewNamed(i, "M", model);
 }
 
 static void testFrame(uint32_t i, uint8_t command, uint8_t on)
@@ -503,6 +530,11 @@ static void testResources(void)
     testReport(1, 0);
     CHECK(!testIsOn(1) && testIsOn(2), "and reports still reach the right ones");
     CHECK(s_test.model.stats.scriptErrors == 0 && s_test.model.stats.scriptRuns == 4, "each report one run");
+
+    testInterviewNamed(3, " M\t", "X2 \0");
+    CHECK(testDevice(3) && Dc_streq(testDevice(3)->manufacturer, "M") && Dc_streq(testDevice(3)->model, "X2") &&
+          testDevice(3)->ddfDevice == s_ddf.entries[1].device,
+          "a manufacturer and model padded with space are trimmed as legacy's attr/ items are, and match");
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with

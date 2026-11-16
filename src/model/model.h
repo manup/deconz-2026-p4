@@ -135,6 +135,7 @@ typedef struct ModelStats
     uint32_t indicationsUnknown;    /* from a device the model does not know */
     uint32_t answersUnmatched;      /* from a known device, not what it was asked */
     uint32_t answersMalformed;
+    uint32_t stringsRefused;        /* a manufacturer or model longer than MODEL_STRING_MAX - 1: kept empty */
     uint32_t confirmsUnmatched;
     uint32_t requestsRefused;       /* the sink could not send */
     uint32_t tableRefused;

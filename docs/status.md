@@ -158,6 +158,14 @@ Measured on macOS 27 (arm64):
   the device is written again when it next changes.
   A sleepy end device (the bench's Xiaomi sensor) is not simulated yet: phoscon_zbstack
   offers one since d802f86 (Z3), and no profile in `test/devices` uses it.
+- **Non-ASCII text of an item is kept once encoded, where legacy encodes it twice.**
+  A script's string reaches legacy's `setValue` as `QString(QLatin1String(octets))`
+  (`DJS_SetItemVal`), which `toUtf8()` then writes to zll.db and the REST API: UTF-8
+  read as Latin-1 and encoded again. p4 keeps the script's octets as they are. The DDF
+  match is not touched by it for the ASCII names all of legacy's corpus has but two
+  (IKEA's `WS\ufffdclear` and `WS\ufffdopal`, which date from before legacy's Latin-1
+  fix and do not match there either); what is written to zll.db and answered over REST
+  is decided with M5.
 - **The energy scan has run only in the sim** (scripted levels on the loopback
   radio); not on an RCP yet, here or in phoscon_zbstack.
 - **On an RCP, devices are seen only by their frame counters.** p4 has no client of

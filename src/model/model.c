@@ -891,10 +891,27 @@ static int modelReadZdp(Model *model, ModelDevice *device, const NetDataIndicati
     return 1;
 }
 
-static void modelKeepString(const ModelZclRecord *record, char *out)
+/* A Basic string as legacy's attr/ item takes it: Item.val = Attr.val, which trims it. */
+static void modelKeepString(Model *model, const ModelZclRecord *record, char *out)
 {
-    if (!ModelZcl_StringOf(record, out, MODEL_STRING_MAX))
-        out[0] = '\0';
+    char text[MODEL_ZCL_TEXT_MAX];
+    DcStr trimmed;
+
+    out[0] = '\0';
+
+    if (!ModelZcl_StringOf(record, text, sizeof(text)))
+        return;
+
+    trimmed = ModelItem_Trimmed(DcStr_Bounded(text, sizeof(text)));
+
+    if (trimmed.length >= MODEL_STRING_MAX)
+    {
+        model->stats.stringsRefused++;
+        return;
+    }
+
+    Dc_memcpy(out, trimmed.text, trimmed.length);
+    out[trimmed.length] = '\0';
 }
 
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
@@ -923,9 +940,9 @@ static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndica
     for (i = 0; i < count; i++)
     {
         if (records[i].attributeId == MODEL_ATTR_MANUFACTURER)
-            modelKeepString(&records[i], device->manufacturer);
+            modelKeepString(model, &records[i], device->manufacturer);
         else if (records[i].attributeId == MODEL_ATTR_MODEL)
-            modelKeepString(&records[i], device->model);
+            modelKeepString(model, &records[i], device->model);
     }
 
     /* an attribute it does not have is an answer too: the interview is over */

@@ -129,6 +129,12 @@ static void modelTrim(const char **text, uint32_t *length, int isAscii)
         (*length)--;
 }
 
+DcStr ModelItem_Trimmed(DcStr text)
+{
+    modelTrim(&text.text, &text.length, 0);
+    return text;
+}
+
 /* qRound64, measured: the nearest, a half away from zero, exact (0.49999999999999994 is 0),
    saturated at the ends (arm64's conversion; out of range it is undefined in Qt, and x86
    gives INT64_MIN instead), NaN 0. */

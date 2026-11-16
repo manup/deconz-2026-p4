@@ -23,6 +23,7 @@
 #include <stdint.h>
 #include "arena.h"
 #include "dc_status.h"
+#include "dc_str.h"
 #include "ddf_compile.h"
 #include "js_value.h"
 
@@ -77,6 +78,11 @@ ModelItemResult ModelItem_Set(ModelItem *item, const JsValue *value);
 /* A double as Qt's QVariant::toString writes it (QString::number(d, 'g', shortest)),
    terminated; its length. */
 uint32_t ModelItem_QtNumber(double d, char *out, uint32_t cap);
+
+/* text as a String item keeps it when a script sets it: QString(QLatin1String(text))
+   .trimmed() (DJS_SetItemVal, setValue), the octets of QChar::isSpace's Latin-1 spaces off
+   both ends. */
+DcStr ModelItem_Trimmed(DcStr text);
 
 /* The value as the log shows it, terminated; its length. */
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap);
