@@ -9,7 +9,7 @@ and its first run on the bench's RCP.
 | Part | State |
 | --- | --- |
 | Platform layer | POSIX: monotonic time, entropy, console, stop signals, thread names (`u_threads_ex`); compiled and run on macOS only (§2). Windows: a stub |
-| Base | byte primitives, the arena, build-time assertions |
+| Base | byte primitives, the arena, build-time assertions; text as views and counted fields (`dc_str`), the atom table (`dc_atom`), and what u_sstream and u_bstream lack (`u_sstream_ex`, `u_bstream_ex`), every module's text and frames built and read with them (D30, coding rules §8) |
 | Log | ring of 256 lines, a writer thread, dropped lines counted and reported |
 | Runtime | the actor service on a 1 MiB static arena; named threads; the timer actor; the lifecycle protocol |
 | Supervisor | start in order, stop in reverse, deadlines, failure handling |

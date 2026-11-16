@@ -240,7 +240,11 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   NULs dropped; UTF-8 kept; else, when every octet is a printable Latin-1 one, turned
   into UTF-8, a no-break space made a space and a soft hyphen a minus; else kept as
   octets. The additions to u_sstream take the names legacy's own `u_sstream_ex.h`
-  gives them (`U_sstream_put_mac_address`, `U_sstream_is_valid_utf8`).
+  gives them (`U_sstream_put_mac_address`, `U_sstream_get_hex_byte`). Met on 2026-11-16
+  (coding rules §8, lessons §5.6): frames on U_BStream, text on U_SStream and its
+  additions, one set of primitives, device names, DDF pairs, item names, datatypes and
+  sub-device types atoms, changing text in DcText fields, setup paths `char` arrays
+  written by `Pl_PathJoin` only; the audit fails on a walk to a terminator.
 - **D31 The atom table is the process's, and never frozen** (2026-11-16, the owner:
   "the atom table is a general thing not just for DDFs I wouldn't freeze it"). Any
   module may add an atom at any time, from any thread; an atom is never removed, so
