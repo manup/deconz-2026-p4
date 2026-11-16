@@ -20,6 +20,9 @@ static const char s_hexLower[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
 void U_sstream_init_read(U_SStream *ss, const char *str, unsigned len)
 {
     U_sstream_init(ss, (void *)str, len);
+
+    if (str && len == 0)
+        ss->status = U_SSTREAM_OK;
 }
 
 /* 1 when len octets and the terminator fit; else the status says so. */

@@ -156,6 +156,10 @@ static void testSstreamGet(void)
     CHECK(U_sstream_get_u64(&ss, 10) == 0 && ss.status == U_SSTREAM_ERR_RANGE && U_sstream_pos(&ss) == 20,
           "2^64 is out of range, its digits passed");
 
+    U_sstream_init_read(&ss, "", 0);
+    CHECK(ss.status == U_SSTREAM_OK && U_sstream_at_end(&ss), "empty text is a stream at its end");
+    CHECK(U_sstream_get_u64(&ss, 10) == 0 && ss.status == U_SSTREAM_ERR_INVALID, "with no number in it");
+
     CHECK(U_strtou64("777", 2, 8, &end, &err) == 077 && err == 0 && *end == '7', "len bounds the digits");
     CHECK(U_strtou64("1", 1, 17, &end, &err) == 0 && err == 0x01, "a base past 16 reads nothing");
     CHECK(U_digit_value('f', 16) == 15 && U_digit_value('F', 16) == 15 && U_digit_value('8', 8) == -1 &&

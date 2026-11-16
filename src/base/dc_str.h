@@ -49,7 +49,8 @@ DcStr DcStr_Make(const char *text, uint32_t length);
 DcStr DcStr_Bounded(const char *text, uint32_t max);
 
 int DcStr_Equal(DcStr a, DcStr b);
-/* Equal but for the case of ASCII letters, as legacy compares a manufacturer name. */
+/* Equal but for the case of ASCII letters. Legacy's manufacturer match folds only a
+   name that is all ASCII (DDF_AtomLowerCaseStringHash); that rule is the index's. */
 int DcStr_EqualCaseless(DcStr a, DcStr b);
 int DcStr_StartsWith(DcStr text, DcStr prefix);
 

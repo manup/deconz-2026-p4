@@ -22,7 +22,8 @@
 #define U_SSTREAM_HEX_DIGITS_MAX 16     /* of a 64-bit value */
 
 /* A stream that parses text the caller may not write: U_sstream_init takes no const
-   pointer. len is the text's, its terminator not counted. Only gets are used on it. */
+   pointer. len is the text's, its terminator not counted; empty text is a stream at
+   its end, where U_sstream_init refuses a size of 0. Only gets are used on it. */
 void U_sstream_init_read(U_SStream *ss, const char *str, unsigned len);
 
 void U_sstream_put_char(U_SStream *ss, char c);
