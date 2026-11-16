@@ -13,6 +13,7 @@
 #include "js_run.h"
 #include "model_parse.h"
 #include "model_zcl.h"
+#include "u_sstream.h"
 
 #define MODEL_PROFILE_ZDP 0x0000
 #define MODEL_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
@@ -56,34 +57,12 @@ static int64_t modelSigned(const uint8_t *value, uint32_t length)
 
 static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
 {
-    char digits[24];
     char text[24];
-    uint64_t magnitude = (uint64_t)n;
-    uint32_t count = 0;
-    uint32_t length = 0;
+    U_SStream ss;
 
-    if (n < 0)
-    {
-        magnitude = 0 - (uint64_t)n;
-        text[length] = '-';
-        length++;
-    }
-
-    do
-    {
-        digits[count] = (char)('0' + magnitude % 10);
-        count++;
-        magnitude /= 10;
-    } while (magnitude > 0);
-
-    while (count > 0)
-    {
-        count--;
-        text[length] = digits[count];
-        length++;
-    }
-
-    return Js_NewString(arena, text, length, out);
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_longlong(&ss, n);
+    return Js_NewString(arena, text, U_sstream_pos(&ss), out);
 }
 
 DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)

@@ -12,6 +12,7 @@
 #include "dc_mem.h"
 #include "pl.h"
 #include "dc_log.h"
+#include "u_sstream_ex.h"
 
 /* time, level, component, text and the newline */
 #define DC_LOG_OUTPUT_MAX (DC_LOG_TEXT_MAX + 48)
@@ -38,26 +39,19 @@ static const char *const s_componentNames[DC_LOG_COMP_COUNT] = { "app  ", "rt   
 /* value in decimal, zero-padded to at least width digits */
 static void logPutPadded(U_SStream *ss, uint64_t value, uint32_t width)
 {
-    char text[21];
-    uint32_t n = sizeof(text) - 1;
+    uint64_t rest = value;
+    uint32_t digits = 1;
 
-    text[n] = '\0';
-
-    do
+    while (rest >= 10)
     {
-        n--;
-        text[n] = (char)('0' + value % 10);
-        value /= 10;
-    }
-    while (value != 0 && n > 0);
-
-    while (sizeof(text) - 1 - n < width && n > 0)
-    {
-        n--;
-        text[n] = '0';
+        rest /= 10;
+        digits++;
     }
 
-    U_sstream_put_str(ss, &text[n]);
+    for (; digits < width; digits++)
+        U_sstream_put_char(ss, '0');
+
+    U_sstream_put_ulonglong(ss, value);
 }
 
 static void logOutput(const DcLogRecord *record)
