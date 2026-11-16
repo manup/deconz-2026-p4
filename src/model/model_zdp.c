@@ -10,92 +10,83 @@
 
 #include "model_zdp.h"
 #include "dc_mem.h"
+#include "u_bstream.h"
 
 #define MODEL_ZDP_HEADER_LEN 4          /* sequence, status, NWKAddrOfInterest */
 #define MODEL_ZDP_SIMPLE_FIXED_LEN 6    /* endpoint, profile, device, version */
 
-#define MODEL_ZDP_BIND_REQ_LEN 22       /* sequence and Figure 2-28 for an IEEE destination */
-#define MODEL_ZDP_BIND_GROUP_REQ_LEN 15 /* and for a group: its address, no endpoint */
 #define MODEL_ZDP_BIND_TABLE_HEADER_LEN 5   /* sequence, status, entries, start index, list count */
 #define MODEL_ZDP_BIND_RECORD_FIXED_LEN 12  /* source IEEE and endpoint, cluster, destination mode */
+#define MODEL_ZDP_MANUFACTURER_OFFSET 3     /* in a node descriptor (Figure 2-34) */
 
-static uint16_t modelZdpU16(const uint8_t *octets)
+/* Octets only read: u_bstream takes no const pointer, and nothing writes through this one. */
+static void modelZdpRead(U_BStream *bs, const uint8_t *octets, uint32_t length)
 {
-    return (uint16_t)(octets[0] | (octets[1] << 8));
+    U_bstream_init(bs, (void *)octets, (unsigned long)length);
 }
 
-static uint64_t modelZdpU64(const uint8_t *octets)
+/* The length a request took, 0 when it did not fit. */
+static uint32_t modelZdpLength(U_BStream *bs)
 {
-    uint64_t value = 0;
-    int i;
-
-    for (i = 7; i >= 0; i--)
-        value = (value << 8) | octets[i];
-
-    return value;
-}
-
-static void modelZdpPutU16(uint8_t *out, uint16_t value)
-{
-    out[0] = (uint8_t)value;
-    out[1] = (uint8_t)(value >> 8);
-}
-
-static void modelZdpPutU64(uint8_t *out, uint64_t value)
-{
-    uint32_t i;
-
-    for (i = 0; i < 8; i++)
-        out[i] = (uint8_t)(value >> (8 * i));
-}
-
-/* sequence, then a NWK address, then extra octets: the shape of all three requests */
-static uint32_t modelZdpAddressReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap)
-{
-    if (cap < 3)
+    if (bs->status != U_BSTREAM_OK)
         return 0;
 
-    out[0] = sequence;
-    out[1] = (uint8_t)networkAddress;
-    out[2] = (uint8_t)(networkAddress >> 8);
-    return 3;
+    return (uint32_t)U_bstream_pos(bs);
+}
+
+/* sequence, then a NWK address: the start of all three requests */
+static void modelZdpAddressReq(U_BStream *bs, uint8_t sequence, uint16_t networkAddress)
+{
+    U_bstream_put_u8(bs, sequence);
+    U_bstream_put_u16_le(bs, networkAddress);
 }
 
 uint32_t ModelZdp_NodeDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap)
 {
-    return modelZdpAddressReq(sequence, networkAddress, out, cap);
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    modelZdpAddressReq(&bs, sequence, networkAddress);
+    return modelZdpLength(&bs);
 }
 
 uint32_t ModelZdp_ActiveEpReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap)
 {
-    return modelZdpAddressReq(sequence, networkAddress, out, cap);
+    return ModelZdp_NodeDescReq(sequence, networkAddress, out, cap);
 }
 
 uint32_t ModelZdp_SimpleDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t endpoint, uint8_t *out,
                                 uint32_t cap)
 {
-    if (cap < 4 || modelZdpAddressReq(sequence, networkAddress, out, cap) == 0)
-        return 0;
+    U_BStream bs;
 
-    out[3] = endpoint;
-    return 4;
+    U_bstream_init(&bs, out, cap);
+    modelZdpAddressReq(&bs, sequence, networkAddress);
+    U_bstream_put_u8(&bs, endpoint);
+    return modelZdpLength(&bs);
+}
+
+/* sequence, then Figure 2-28's source: the start of a Bind_req and an Unbind_req */
+static void modelZdpBindSource(U_BStream *bs, uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint,
+                               uint16_t clusterId, uint8_t dstMode)
+{
+    U_bstream_put_u8(bs, sequence);
+    U_bstream_put_u64_le(bs, srcIeee);
+    U_bstream_put_u8(bs, srcEndpoint);
+    U_bstream_put_u16_le(bs, clusterId);
+    U_bstream_put_u8(bs, dstMode);
 }
 
 uint32_t ModelZdp_BindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
                           uint64_t dstIeee, uint8_t dstEndpoint, uint8_t *out, uint32_t cap)
 {
-    if (cap < MODEL_ZDP_BIND_REQ_LEN)
-        return 0;
+    U_BStream bs;
 
-    out[0] = sequence;
-    modelZdpPutU64(out + 1, srcIeee);
-    out[9] = srcEndpoint;
-    out[10] = (uint8_t)clusterId;
-    out[11] = (uint8_t)(clusterId >> 8);
-    out[12] = MODEL_ZDP_BIND_IEEE;
-    modelZdpPutU64(out + 13, dstIeee);
-    out[21] = dstEndpoint;
-    return MODEL_ZDP_BIND_REQ_LEN;
+    U_bstream_init(&bs, out, cap);
+    modelZdpBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, MODEL_ZDP_BIND_IEEE);
+    U_bstream_put_u64_le(&bs, dstIeee);
+    U_bstream_put_u8(&bs, dstEndpoint);
+    return modelZdpLength(&bs);
 }
 
 uint32_t ModelZdp_UnbindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
@@ -107,45 +98,52 @@ uint32_t ModelZdp_UnbindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpo
 uint32_t ModelZdp_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
                                uint16_t group, uint8_t *out, uint32_t cap)
 {
-    if (cap < MODEL_ZDP_BIND_GROUP_REQ_LEN)
-        return 0;
+    U_BStream bs;
 
-    out[0] = sequence;
-    modelZdpPutU64(out + 1, srcIeee);
-    out[9] = srcEndpoint;
-    modelZdpPutU16(out + 10, clusterId);
-    out[12] = MODEL_ZDP_BIND_GROUP;
-    modelZdpPutU16(out + 13, group);
-    return MODEL_ZDP_BIND_GROUP_REQ_LEN;
+    U_bstream_init(&bs, out, cap);
+    modelZdpBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, MODEL_ZDP_BIND_GROUP);
+    U_bstream_put_u16_le(&bs, group);
+    return modelZdpLength(&bs);
 }
 
 uint32_t ModelZdp_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap)
 {
-    if (cap < 2)
-        return 0;
+    U_BStream bs;
 
-    out[0] = sequence;
-    out[1] = startIndex;
-    return 2;
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, sequence);
+    U_bstream_put_u8(&bs, startIndex);
+    return modelZdpLength(&bs);
 }
 
 DcStatus ModelZdp_ParseHeader(const uint8_t *asdu, uint32_t length, ModelZdpHeader *header)
 {
-    if (length < MODEL_ZDP_HEADER_LEN)
+    U_BStream bs;
+    ModelZdpHeader read;
+
+    modelZdpRead(&bs, asdu, length);
+    read.sequence = U_bstream_get_u8(&bs);
+    read.status = U_bstream_get_u8(&bs);
+    read.networkAddress = U_bstream_get_u16_le(&bs);
+
+    if (bs.status != U_BSTREAM_OK)
         return DC_ERR_INVALID;
 
-    header->sequence = asdu[0];
-    header->status = asdu[1];
-    header->networkAddress = modelZdpU16(asdu + 2);
+    *header = read;
     return DC_OK;
 }
 
 DcStatus ModelZdp_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t out[MODEL_NODE_DESC_LEN])
 {
-    if (length < MODEL_ZDP_HEADER_LEN + MODEL_NODE_DESC_LEN)
+    U_BStream bs;
+
+    modelZdpRead(&bs, asdu, length);
+    U_bstream_seek(&bs, MODEL_ZDP_HEADER_LEN);
+    U_bstream_get_bytes(&bs, out, MODEL_NODE_DESC_LEN);
+
+    if (bs.status != U_BSTREAM_OK)
         return DC_ERR_INVALID;
 
-    Dc_memcpy(out, asdu + MODEL_ZDP_HEADER_LEN, MODEL_NODE_DESC_LEN);
     return DC_OK;
 }
 
@@ -153,38 +151,34 @@ DcStatus ModelZdp_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t ou
 DcStatus ModelZdp_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t out[MODEL_ENDPOINT_MAX],
                                 uint32_t *count)
 {
+    U_BStream bs;
     uint32_t endpoints;
 
-    if (length < MODEL_ZDP_HEADER_LEN + 1)
-        return DC_ERR_INVALID;
+    modelZdpRead(&bs, asdu, length);
+    U_bstream_seek(&bs, MODEL_ZDP_HEADER_LEN);
+    endpoints = U_bstream_get_u8(&bs);
 
-    endpoints = asdu[MODEL_ZDP_HEADER_LEN];
-
-    if (length < MODEL_ZDP_HEADER_LEN + 1 + endpoints)
+    if (bs.status != U_BSTREAM_OK || !U_bstream_fits(&bs, endpoints))
         return DC_ERR_INVALID;
 
     if (endpoints > MODEL_ENDPOINT_MAX)
         return DC_ERR_NO_SPACE;
 
-    Dc_memcpy(out, asdu + MODEL_ZDP_HEADER_LEN + 1, endpoints);
+    U_bstream_get_bytes(&bs, out, endpoints);
     *count = endpoints;
     return DC_OK;
 }
 
-/* A cluster list of a simple descriptor: its count, then the clusters; the offset past it, 0 when cut short. */
-static uint32_t modelZdpClusters(const uint8_t *body, uint32_t end, uint32_t offset, uint8_t *count,
-                                 uint16_t *clusters, DcStatus *status)
+/* A cluster list of a simple descriptor: its count, then the clusters; 0 when it is cut
+   short, or longer than the list holds, which status then says. */
+static int modelZdpClusters(U_BStream *bs, uint8_t *count, uint16_t *clusters, DcStatus *status)
 {
     uint32_t n;
     uint32_t i;
 
-    if (offset >= end)
-        return 0;
+    n = U_bstream_get_u8(bs);
 
-    n = body[offset];
-    offset++;
-
-    if (offset + 2 * n > end)
+    if (bs->status != U_BSTREAM_OK || !U_bstream_fits(bs, 2 * n))
         return 0;
 
     if (n > MODEL_CLUSTER_MAX)
@@ -194,50 +188,51 @@ static uint32_t modelZdpClusters(const uint8_t *body, uint32_t end, uint32_t off
     }
 
     for (i = 0; i < n; i++)
-        clusters[i] = modelZdpU16(body + offset + 2 * i);
+        clusters[i] = U_bstream_get_u16_le(bs);
 
     *count = (uint8_t)n;
-    return offset + 2 * n;
+    return 1;
 }
 
 /* Figure 2-61's body: the length of the descriptor, then Table 2-40's fields. */
 DcStatus ModelZdp_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ModelSimpleDesc *out)
 {
+    U_BStream bs;
     uint32_t end;
 
-    if (length < MODEL_ZDP_HEADER_LEN + 1)
+    modelZdpRead(&bs, asdu, length);
+    U_bstream_seek(&bs, MODEL_ZDP_HEADER_LEN);
+    end = U_bstream_get_u8(&bs);
+
+    if (bs.status != U_BSTREAM_OK || !U_bstream_fits(&bs, end))
         return DC_ERR_INVALID;
 
-    end = asdu[MODEL_ZDP_HEADER_LEN];
-
-    if (length < MODEL_ZDP_HEADER_LEN + 1 + end)
-        return DC_ERR_INVALID;
-
-    return ModelZdp_ParseSimpleBody(asdu + MODEL_ZDP_HEADER_LEN + 1, end, out);
+    return ModelZdp_ParseSimpleBody(asdu + U_bstream_pos(&bs), end, out);
 }
 
 DcStatus ModelZdp_ParseSimpleBody(const uint8_t *body, uint32_t end, ModelSimpleDesc *out)
 {
+    U_BStream bs;
     ModelSimpleDesc desc;
     DcStatus status = DC_ERR_INVALID;
-    uint32_t offset;
 
     if (end < MODEL_ZDP_SIMPLE_FIXED_LEN + 2)
         return DC_ERR_INVALID;
 
     Dc_memset(&desc, 0, sizeof(desc));
-    desc.endpoint = body[0];
-    desc.profileId = modelZdpU16(body + 1);
-    desc.deviceId = modelZdpU16(body + 3);
-    desc.deviceVersion = (uint8_t)(body[5] & 0x0f);
-    offset = modelZdpClusters(body, end, MODEL_ZDP_SIMPLE_FIXED_LEN, &desc.inputCount, desc.inputClusters, &status);
+    modelZdpRead(&bs, body, end);
+    desc.endpoint = U_bstream_get_u8(&bs);
+    desc.profileId = U_bstream_get_u16_le(&bs);
+    desc.deviceId = U_bstream_get_u16_le(&bs);
+    desc.deviceVersion = (uint8_t)(U_bstream_get_u8(&bs) & 0x0f);
 
-    if (offset != 0)
-        offset = modelZdpClusters(body, end, offset, &desc.outputCount, desc.outputClusters, &status);
+    if (!modelZdpClusters(&bs, &desc.inputCount, desc.inputClusters, &status) ||
+        !modelZdpClusters(&bs, &desc.outputCount, desc.outputClusters, &status))
+        return status;
 
     /* the descriptor's own length must be exactly its fields */
-    if (offset == 0 || offset != end)
-        return status;
+    if (U_bstream_remaining(&bs) != 0)
+        return DC_ERR_INVALID;
 
     *out = desc;
     return DC_OK;
@@ -245,111 +240,102 @@ DcStatus ModelZdp_ParseSimpleBody(const uint8_t *body, uint32_t end, ModelSimple
 
 uint32_t ModelZdp_PutSimpleBody(const ModelSimpleDesc *desc, uint8_t *out, uint32_t cap)
 {
-    uint32_t length = MODEL_ZDP_SIMPLE_FIXED_LEN + 2 + 2 * ((uint32_t)desc->inputCount + desc->outputCount);
-    uint32_t offset;
+    U_BStream bs;
     uint32_t i;
 
-    if (cap < length || desc->inputCount > MODEL_CLUSTER_MAX || desc->outputCount > MODEL_CLUSTER_MAX)
+    if (desc->inputCount > MODEL_CLUSTER_MAX || desc->outputCount > MODEL_CLUSTER_MAX)
         return 0;
 
-    out[0] = desc->endpoint;
-    modelZdpPutU16(out + 1, desc->profileId);
-    modelZdpPutU16(out + 3, desc->deviceId);
-    out[5] = (uint8_t)(desc->deviceVersion & 0x0f);
-    out[6] = desc->inputCount;
-    offset = 7;
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, desc->endpoint);
+    U_bstream_put_u16_le(&bs, desc->profileId);
+    U_bstream_put_u16_le(&bs, desc->deviceId);
+    U_bstream_put_u8(&bs, (uint8_t)(desc->deviceVersion & 0x0f));
+    U_bstream_put_u8(&bs, desc->inputCount);
 
     for (i = 0; i < desc->inputCount; i++)
-    {
-        modelZdpPutU16(out + offset, desc->inputClusters[i]);
-        offset += 2;
-    }
+        U_bstream_put_u16_le(&bs, desc->inputClusters[i]);
 
-    out[offset] = desc->outputCount;
-    offset++;
+    U_bstream_put_u8(&bs, desc->outputCount);
 
     for (i = 0; i < desc->outputCount; i++)
-    {
-        modelZdpPutU16(out + offset, desc->outputClusters[i]);
-        offset += 2;
-    }
+        U_bstream_put_u16_le(&bs, desc->outputClusters[i]);
 
-    return offset;
+    return modelZdpLength(&bs);
 }
 
 DcStatus ModelZdp_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status)
 {
-    if (length < 2)
+    U_BStream bs;
+    uint8_t readSequence;
+    uint8_t readStatus;
+
+    modelZdpRead(&bs, asdu, length);
+    readSequence = U_bstream_get_u8(&bs);
+    readStatus = U_bstream_get_u8(&bs);
+
+    if (bs.status != U_BSTREAM_OK)
         return DC_ERR_INVALID;
 
-    *sequence = asdu[0];
-    *status = asdu[1];
+    *sequence = readSequence;
+    *status = readStatus;
     return DC_OK;
 }
 
-/* One record at offset of a binding table list; the offset past it, 0 when it is cut
-   short or of a destination mode whose length is not known. */
-static uint32_t modelZdpBindRecord(const uint8_t *asdu, uint32_t length, uint32_t offset, ModelZdpBindRecord *out)
+/* One record of a binding table list; 0 when it is cut short or of a destination mode
+   whose length is not known. */
+static int modelZdpBindRecord(U_BStream *bs, ModelZdpBindRecord *out)
 {
-    const uint8_t *record = asdu + offset;
-
-    if (offset + MODEL_ZDP_BIND_RECORD_FIXED_LEN > length)
+    if (!U_bstream_fits(bs, MODEL_ZDP_BIND_RECORD_FIXED_LEN))
         return 0;
 
     Dc_memset(out, 0, sizeof(*out));
-    out->srcIeee = modelZdpU64(record);
-    out->srcEndpoint = record[8];
-    out->clusterId = modelZdpU16(record + 9);
-    out->dstMode = record[11];
-    offset += MODEL_ZDP_BIND_RECORD_FIXED_LEN;
+    out->srcIeee = U_bstream_get_u64_le(bs);
+    out->srcEndpoint = U_bstream_get_u8(bs);
+    out->clusterId = U_bstream_get_u16_le(bs);
+    out->dstMode = U_bstream_get_u8(bs);
 
     if (out->dstMode == MODEL_ZDP_BIND_GROUP)
     {
-        if (offset + 2 > length)
-            return 0;
-
-        out->dstGroup = modelZdpU16(asdu + offset);
-        return offset + 2;
+        out->dstGroup = U_bstream_get_u16_le(bs);
+        return bs->status == U_BSTREAM_OK;
     }
 
-    if (out->dstMode != MODEL_ZDP_BIND_IEEE || offset + 9 > length)
+    if (out->dstMode != MODEL_ZDP_BIND_IEEE)
         return 0;
 
-    out->dstIeee = modelZdpU64(asdu + offset);
-    out->dstEndpoint = asdu[offset + 8];
-    return offset + 9;
+    out->dstIeee = U_bstream_get_u64_le(bs);
+    out->dstEndpoint = U_bstream_get_u8(bs);
+    return bs->status == U_BSTREAM_OK;
 }
 
 DcStatus ModelZdp_ParseBindTable(const uint8_t *asdu, uint32_t length, ModelZdpBindTable *out)
 {
-    uint32_t offset = MODEL_ZDP_BIND_TABLE_HEADER_LEN;
-    uint32_t next;
+    U_BStream bs;
 
     if (length < 2)
         return DC_ERR_INVALID;
 
     Dc_memset(out, 0, sizeof(*out));
-    out->sequence = asdu[0];
-    out->status = asdu[1];
+    modelZdpRead(&bs, asdu, length);
+    out->sequence = U_bstream_get_u8(&bs);
+    out->status = U_bstream_get_u8(&bs);
 
     if (out->status != MODEL_ZDP_SUCCESS || length < MODEL_ZDP_BIND_TABLE_HEADER_LEN)
         return DC_OK;
 
-    out->entries = asdu[2];
-    out->startIndex = asdu[3];
-    out->count = asdu[4];
+    out->entries = U_bstream_get_u8(&bs);
+    out->startIndex = U_bstream_get_u8(&bs);
+    out->count = U_bstream_get_u8(&bs);
 
     while (out->recordCount < out->count && out->recordCount < MODEL_ZDP_BIND_RECORD_MAX)
     {
-        next = modelZdpBindRecord(asdu, length, offset, &out->records[out->recordCount]);
-
-        if (next == 0)
+        if (!modelZdpBindRecord(&bs, &out->records[out->recordCount]))
         {
             out->isMalformed = 1;
             break;
         }
 
-        offset = next;
         out->recordCount++;
     }
 
@@ -358,5 +344,9 @@ DcStatus ModelZdp_ParseBindTable(const uint8_t *asdu, uint32_t length, ModelZdpB
 
 uint16_t ModelZdp_ManufacturerCode(const uint8_t nodeDesc[MODEL_NODE_DESC_LEN])
 {
-    return modelZdpU16(nodeDesc + 3);
+    U_BStream bs;
+
+    modelZdpRead(&bs, nodeDesc, MODEL_NODE_DESC_LEN);
+    U_bstream_seek(&bs, MODEL_ZDP_MANUFACTURER_OFFSET);
+    return U_bstream_get_u16_le(&bs);
 }
