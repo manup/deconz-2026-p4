@@ -4,7 +4,7 @@
 /*
  * Two tables, one per dialect, both built from what this bench read or wrote (docs/internals/protocol.md
  * §7.1, §7.2 and docs/internals/hardware.md §3). Where a property exists upstream but was never read from
- * a stick here it is left out: an entry is a claim about a device, and a claim this bench has not
+ * an RCP here it is left out: an entry is a claim about a device, and a claim this bench has not
  * earned is a gap in the table rather than an assumption.
  */
 
@@ -37,11 +37,11 @@ static const Prop_Entry openthreadCatalogue[] =
  * answered for each; PHY_RSSI answers -128 on an idle radio, which is a sentinel and not a
  * measurement, and that is a reason to read the shape as signed rather than trust the octet.
  * PHY_TX_POWER and PHY_CCA_THRESHOLD carry a write each: both were written and read back, and the
- * stick echoed both (docs/internals/protocol.md §7.4.3). The CCA threshold is offered no guard by the device
+ * RCP echoed both (docs/internals/protocol.md §7.4.3). The CCA threshold is offered no guard by the device
  * (it stored +127 dBm), so the range in this table is band B's own.
  *
  * MAC_RX_ON_WHEN_IDLE exists here and not on the OpenThread build (docs/internals/hardware.md §3): the
- * same PIB field is carried by one stick and refused by the other.
+ * same PIB field is carried by one RCP and refused by the other.
  *
  * The scan group is in this table because the current revision answers it: a GET of 0x30, 0x31 and
  * 0x32 each returned a value, and each accepted a write (docs/internals/hardware.md §3, docs/internals/protocol.md
@@ -401,7 +401,7 @@ ZbStatus Props_DeriveCaps(Props_Dialect dialect, uint32_t radioCaps, Radio_Caps 
     out->hasAckMetadata = 0;
 
     /* A table the dialect can write is not a table this device has: the discovery read of
-       0x1303 narrows this to what the stick answered (D-123). */
+       0x1303 narrows this to what the RCP answered (D-123). */
     out->hasPendingTable = Props_Supports(dialect, PROP_MAC_SRC_MATCH_ENABLED, PROPS_OP_SET);
 
     out->psduIncludesFcs = dialect == PROPS_DIALECT_DSPINEL;

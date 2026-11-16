@@ -2,7 +2,7 @@
 #define ZB_STACK_H
 
 /* The Phoscon Zigbee Stack as an application meets it: one object, started with one config, reporting what happens as
-   events. It owns the stick, the port, the clock, entropy, bring-up and teardown, so an application is a small state
+   events. It owns the RCP, the port, the clock, entropy, bring-up and teardown, so an application is a small state
    machine over the events and nothing else (docs/internals/decisions.md). */
 
 #include <stdint.h>
@@ -30,14 +30,14 @@ typedef enum Zb_StackEventType
 {
     ZB_EVENT_NONE = 0,
     ZB_EVENT_NETWORK_UP = 1,        /* formed, or joined and holding the network key: `network` says which */
-    ZB_EVENT_NETWORK_FAILED = 2,    /* the stick did not come up, or the join ended without a network: `status` */
+    ZB_EVENT_NETWORK_FAILED = 2,    /* the RCP did not come up, or the join ended without a network: `status` */
     ZB_EVENT_DEVICE_JOINED = 3,     /* a device announced itself: `joined`, and the Device_annce itself in `data` */
     ZB_EVENT_DATA = 4,              /* a frame for the application: `data` */
     ZB_EVENT_SENT = 5,              /* what became of a Zb_StackApsRequest: `sent` */
-    ZB_EVENT_STICK_LOST = 6,        /* DEVICE_LOST: the stick reset or went quiet; NO_DEVICE: its port went away. The
+    ZB_EVENT_RCP_LOST = 6,        /* DEVICE_LOST: the RCP reset or went quiet; NO_DEVICE: its port went away. The
                                        stack brings it back by itself: arms it again, or opens the path again */
-    ZB_EVENT_STICK_BACK = 7,        /* the stick runs again, holding what the stack told it */
-    ZB_EVENT_STOPPED = 8,           /* the stick was reset and the port closed after Zb_StackStop */
+    ZB_EVENT_RCP_BACK = 7,        /* the RCP runs again, holding what the stack told it */
+    ZB_EVENT_STOPPED = 8,           /* the RCP was reset and the port closed after Zb_StackStop */
     ZB_EVENT_ROUTE = 9,             /* a route record or a source route failure changed a source route: `route` */
     ZB_EVENT_DEVICE_LEFT = 10,      /* another device left: `left`. `rejoin` 1: it comes back with its key; `reported`
                                        1: its parent said so, informative only, no key may go on it (R23.1 10591) */
@@ -141,7 +141,7 @@ typedef struct Zb_StackEvent
    application then names its port, its channel or channels, and its endpoints, and leaves the rest. */
 typedef struct Zb_StackConfig
 {
-    const char *path;               /* the stick's device node, or usb-serial:<serial> found wherever it is; never defaulted */
+    const char *path;               /* the RCP's device node, or usb-serial:<serial> found wherever it is; never defaulted */
     uint32_t baud;                  /* 0: 115 200; a ConBee I or a RaspBee I runs at 57 600 */
     uint32_t role;                  /* ZB_STACK_COORDINATOR, ZB_STACK_ROUTER or ZB_STACK_END_DEVICE */
 
@@ -150,7 +150,7 @@ typedef struct Zb_StackConfig
     uint32_t channelMask;           /* a router's channels, bit n for channel n; required, a scan transmits on each */
     uint16_t panId;                 /* a coordinator's PAN; 0 draws one */
     uint64_t extendedPanId;         /* a coordinator's: 0 is its own address. A router's: 0 joins the best it hears */
-    uint64_t ieee;                  /* this device's extended address; 0 is the stick's own */
+    uint64_t ieee;                  /* this device's extended address; 0 is the RCP's own */
     uint32_t scanAttempts;          /* a router's scans before it chooses a network; 0 is the standard's 5 */
     uint32_t scanGapMs;             /* the time between them; 0 is the standard's 100 ms */
 
@@ -167,7 +167,7 @@ typedef struct Zb_StackConfig
     uint32_t endpointCount;
     Af_SimpleDescriptor endpoints[ZB_STACK_ENDPOINT_MAX];
 
-    Radio_Radio *radio;             /* 0: the stick at `path`. A radio of the caller's own, driven by Zb_StackTurn */
+    Radio_Radio *radio;             /* 0: the RCP at `path`. A radio of the caller's own, driven by Zb_StackTurn */
     /* 0: the port's entropy. The application's own source otherwise, `len` octets into `out`, ZB_OK when it filled
        them; the stack draws its seeds, a network key and a link key seed from it, so it must be a secure one */
     ZbStatus (*entropy)(void *context, uint8_t *out, uint32_t len);
@@ -175,7 +175,7 @@ typedef struct Zb_StackConfig
     Log_Log *log;                   /* 0 records nothing; the application's pool, which it drains (log.h) */
 
     /* The network as Zb_StackCapture saved it, 0 to form or join one: the device comes back with the state's address,
-       PAN, extended PAN and network key, a joiner on `channel` with no join. It is read once the stick comes up, so it
+       PAN, extended PAN and network key, a joiner on `channel` with no join. It is read once the RCP comes up, so it
        outlives ZB_EVENT_NETWORK_UP or ZB_EVENT_NETWORK_FAILED, which a state the restore refuses ends in. */
     const Zb_State *state;
     int announceAfterRestore;       /* a joiner restored from `state` sends a Device_annce, as many products do */
@@ -185,7 +185,7 @@ typedef struct Zb_StackConfig
     int sleepy;                     /* an end device's: 1 rests its receiver and polls its parent for what it holds */
     uint32_t pollIntervalMs;        /* a sleepy device's polls once attached; 0 is 7.5 s. It polls at 250 ms while it
                                        attaches, whatever this says */
-    int hearsWhileAsleep;           /* a sleepy device's: 1 keeps what the stick heard between polls, for debugging;
+    int hearsWhileAsleep;           /* a sleepy device's: 1 keeps what the RCP heard between polls, for debugging;
                                        0 discards it, as a sleeping radio would not have heard it */
 } Zb_StackConfig;
 
@@ -194,7 +194,7 @@ typedef struct Zb_StackConfig
 typedef struct Zb_Stack
 {
     Zb_StackConfig config;
-    Rcp_Radio stick;
+    Rcp_Radio rcp;
     Radio_Radio *radio;
     Zb_Core core;
 
@@ -206,12 +206,12 @@ typedef struct Zb_Stack
     uint64_t ieee;
     uint64_t extendedPanId;         /* the network's: a coordinator's own, or the one a router joined */
     uint8_t networkKey[ZB_STACK_KEY_OCTETS];
-    int stickOpen;
-    int stickRunning;
-    int stickGone;                  /* the port faulted: closed, and opened again at reopenAtMs */
-    int stickLostPort;              /* the loss being reported is the port's, not the stick's own reset */
+    int rcpOpen;
+    int rcpRunning;
+    int rcpGone;                  /* the port faulted: closed, and opened again at reopenAtMs */
+    int rcpLostPort;              /* the loss being reported is the port's, not the RCP's own reset */
     uint32_t reopenAtMs;
-    uint32_t stickReopens;
+    uint32_t rcpReopens;
     int coreRunning;
     int stopAsked;
     int energyScan;                 /* this run is a Zb_StackEnergyScan's, which forms and joins nothing */
@@ -226,17 +226,17 @@ void Zb_StackCoordinatorDefaults(Zb_StackConfig *cfg);
 void Zb_StackRouterDefaults(Zb_StackConfig *cfg);
 void Zb_StackEndDeviceDefaults(Zb_StackConfig *cfg);
 
-/* Opens the stick and starts the bring-up; what follows arrives as events. Before anything is armed, a config the
+/* Opens the RCP and starts the bring-up; what follows arrives as events. Before anything is armed, a config the
    stack cannot start from (no path, no channel, a router with no channels, a state of another role or one it
    contradicts) is ZB_ERR_BAD_ARGUMENT, and a port that does not open answers its own status. */
 ZbStatus Zb_StackStart(Zb_Stack *self, const Zb_StackConfig *cfg);
 
-/* NLME-ED-SCAN before a network forms: the stick or radio `cfg` names comes up, each channel `channelMask` names (11
+/* NLME-ED-SCAN before a network forms: the RCP or radio `cfg` names comes up, each channel `channelMask` names (11
    to 26) is measured for ScanDuration `scanDuration` (0 to 14) and nothing is sent. ZB_ERR_BUSY while the stack runs,
    ZB_ERR_BAD_ARGUMENT for another mask or duration; role, channels and network in `cfg` are not read. */
 ZbStatus Zb_StackEnergyScan(Zb_Stack *self, const Zb_StackConfig *cfg, uint32_t channelMask, uint32_t scanDuration);
 
-/* Turns the stack until an event happens or `timeoutMs` passes, sleeping on the stick in between: 1 with `out`
+/* Turns the stack until an event happens or `timeoutMs` passes, sleeping on the RCP in between: 1 with `out`
    written, 0 when nothing happened. A timeout of 0 turns once and does not wait. */
 int Zb_StackNextEvent(Zb_Stack *self, Zb_StackEvent *out, uint32_t timeoutMs);
 
@@ -274,7 +274,7 @@ ZbStatus Zb_StackPermitJoining(Zb_Stack *self, uint8_t seconds);
    `includeKeys` is 1. ZB_ERR_NOT_READY before the network is up. */
 ZbStatus Zb_StackCapture(Zb_Stack *self, int includeKeys, Zb_State *out);
 
-/* Resets the stick and closes the port; ZB_EVENT_STOPPED follows. */
+/* Resets the RCP and closes the port; ZB_EVENT_STOPPED follows. */
 ZbStatus Zb_StackStop(Zb_Stack *self);
 
 /* For an integration that runs its own loop, its own radio, or both: one turn at the caller's time, and the next

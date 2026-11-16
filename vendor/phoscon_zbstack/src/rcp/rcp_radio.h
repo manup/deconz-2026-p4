@@ -2,12 +2,12 @@
 #define RCP_RADIO_H
 
 /*
- * Band B's RCP backend: the seam of docs/internals/architecture.md §4 carried by a real stick. It owns a
+ * Band B's RCP backend: the seam of docs/internals/architecture.md §4 carried by a real RCP. It owns a
  * band C port, the HDLC framing, the Spinel codec and transaction, and the dialect table, and it
  * is the only module in band B that talks to all four. Band A sees `Radio_Ops` and nothing else.
  *
  * The bring-up order is the one docs/internals/protocol.md §6 records, the arm writes come from props.h
- * rather than from a list here, and the values come from the PIB. Which dialect a stick is, what
+ * rather than from a list here, and the values come from the PIB. Which dialect an RCP is, what
  * it can do, and what its EUI-64 is are all *read from it*, never assumed.
  *
  * Nothing here blocks. A seam call either queues work or answers with a stated status; the link
@@ -31,7 +31,7 @@
 
 enum
 {
-    RCP_RADIO_VERSION_MAX = 64,       /* the version string a stick answered, kept for a driver's log */
+    RCP_RADIO_VERSION_MAX = 64,       /* the version string an RCP answered, kept for a driver's log */
     RCP_RADIO_RX_QUEUE_MAX = 16,      /* delivered frames waiting for band A to call rxPoll */
     RCP_RADIO_WRITE_QUEUE_MAX = 6,    /* One whole seam call must fit, so this is the number of PIB fields band B's
        own list carries that a dialect table maps to a property write, four on the OpenThread table and six on
@@ -41,7 +41,7 @@ enum
     RCP_RADIO_TX_TRACK_MAX = 4,       /* transmits taken and not yet collected, waiting for the wire included */
     RCP_RADIO_TX_WAIT_MS = 500,       /* how long a frame waits for the wire, inside band A's MAC_COMPLETION_TIMEOUT_MS */
     RCP_RADIO_TX_KEEP_MS = 2000,      /* how long a result waits to be collected, past band A's MAC_COMPLETION_TIMEOUT_MS */
-    RCP_RADIO_REPLY_TIMEOUT_MS = 1000,  /* how long a stick may take to answer a request before it counts as lost */
+    RCP_RADIO_REPLY_TIMEOUT_MS = 1000,  /* how long an RCP may take to answer a request before it counts as lost */
     RCP_RADIO_READ_CHUNK = 64,        /* octets pulled from the port per pump */
 
     /* The most §8.1 notifications that many octets can hold: the smallest value that shape allows is
@@ -86,7 +86,7 @@ typedef enum RcpRadioScan
     RCP_RADIO_SCAN_DWELL = 4,     /* started; the device has not reported */
     RCP_RADIO_SCAN_LEVEL = 5,     /* the device reported, or its dwell ended with nothing to report */
     RCP_RADIO_SCAN_REFUSED = 6,   /* the device refused this dwell and said why */
-    RCP_RADIO_SCAN_NOTHERE = 7    /* it answered `PROP_NOT_FOUND`: this stick has no dwell to ask for */
+    RCP_RADIO_SCAN_NOTHERE = 7    /* it answered `PROP_NOT_FOUND`: this RCP has no dwell to ask for */
 } Rcp_RadioScan;
 
 /*
@@ -103,7 +103,7 @@ typedef enum RcpRadioPending
 } Rcp_RadioPending;
 
 /*
- * A period above 4095 is clamped by the stick rather than refused (docs/internals/protocol.md §7.4.1); band B refuses at
+ * A period above 4095 is clamped by the RCP rather than refused (docs/internals/protocol.md §7.4.1); band B refuses at
  * that bound instead of leaning on a clamp it cannot read back. The dwell bound is band B's own watchdog in
  * host milliseconds, from what a dwell takes here, 200 units answered in 343 to 505 ms and 1000 in 2128
  * (docs/bench-log.md §6.39), because a dwell cut short by a transmit answers nothing at all (§6.41), and a host
@@ -210,7 +210,7 @@ typedef struct RcpRadio
     uint32_t rxOverflows;         /* the last resort: a frame with nowhere left to wait */
     uint32_t rxUnarmed;           /* frames heard before the bring-up finished */
     uint32_t resetsSeen;          /* unsolicited reset announcements, each of which re-armed us */
-    int lossOwed;                 /* a running stick reset: isLost says so until it runs again and once after */
+    int lossOwed;                 /* a running RCP reset: isLost says so until it runs again and once after */
     uint32_t pumps;
 
     const Radio_Ops *ops;
@@ -220,7 +220,7 @@ typedef struct RcpRadio
 /*
  * Open a link and start bringing it up. The port is opened here (which is the one call allowed to
  * touch a device), the RESET is not sent until the first pump, and a flush flag goes out first
- * because §6 records it and a stick left mid-frame needs it.
+ * because §6 records it and an RCP left mid-frame needs it.
  */
 /* Fill a backend's own state and bind its ops. No device is touched, nothing is sent, and the
    radio is in RCP_RADIO_MODE_CLOSED until RcpRadio_Open. */
@@ -245,7 +245,7 @@ Props_Dialect RcpRadio_Dialect(const Rcp_Radio *self);
 ZbStatus RcpRadio_LastError(const Rcp_Radio *self);
 const uint8_t *RcpRadio_Address(const Rcp_Radio *self);   /* 0 until HWADDR has been answered */
 
-/* The NCP_VERSION string this stick answered, copied out. Kept because a driver has to say which
+/* The NCP_VERSION string this RCP answered, copied out. Kept because a driver has to say which
    firmware it is talking about, and because two builds of one dialect's family differ in what they
    answer (docs/internals/hardware.md §3). Truncated at RCP_RADIO_VERSION_MAX with the length reported. */
 uint32_t RcpRadio_VersionText(const Rcp_Radio *self, uint8_t *out, uint32_t cap);

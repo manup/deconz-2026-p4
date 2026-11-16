@@ -345,7 +345,7 @@ static int loopbackOpIsLost(Radio_Radio *radio)
 
 /*
  * One dwell on one channel, and the level it measured, available at a later call. The model answers the
- * way the stick does: the start is accepted at once, the level arrives after the link has been pumped, and
+ * way the RCP does: the start is accepted at once, the level arrives after the link has been pumped, and
  * a second start while one is outstanding is refused rather than queued (docs/internals/protocol.md §7.4.1).
  */
 static ZbStatus loopbackOpScanStart(Radio_Radio *radio, uint32_t channel, uint32_t dwellUnits)

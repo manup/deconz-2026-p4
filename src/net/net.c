@@ -228,12 +228,12 @@ static void netOnAddress(Net *net, const Zb_StackAddress *address)
 /* The stick is gone or back: only a running network changes state on it. */
 static void netOnStick(Net *net, const Zb_StackEvent *event)
 {
-    if (event->type == ZB_EVENT_STICK_LOST && net->state == NET_STATE_UP)
+    if (event->type == ZB_EVENT_RCP_LOST && net->state == NET_STATE_UP)
     {
         net->stackStatus = event->status;
         netEmitState(net, NET_STATE_LOST);
     }
-    else if (event->type == ZB_EVENT_STICK_BACK && net->state == NET_STATE_LOST)
+    else if (event->type == ZB_EVENT_RCP_BACK && net->state == NET_STATE_LOST)
     {
         net->stackStatus = 0;
         netEmitState(net, NET_STATE_UP);
@@ -261,8 +261,8 @@ static void netOnStackEvent(Net *net, const Zb_StackEvent *event)
         }
         break;
 
-    case ZB_EVENT_STICK_LOST:
-    case ZB_EVENT_STICK_BACK:
+    case ZB_EVENT_RCP_LOST:
+    case ZB_EVENT_RCP_BACK:
         netOnStick(net, event);
         break;
 

@@ -141,7 +141,7 @@ static MacRxFilterVerdict macFirstLevelFilter(const Radio_Pib *pib, int ownExten
     return macRequestSourcePan(header, payload, payloadLen) ? MAC_RX_FILTER_SOURCE_PAN : MAC_RX_FILTER_ACCEPT;
 }
 
-/* The source address is the transmitter's: a stick hands its own transmission back, so a frame naming this
+/* The source address is the transmitter's: an RCP hands its own transmission back, so a frame naming this
    device as its source is no arrival (docs/bench-log.md §6.49, §6.50). 0xfffe and 0xffff are no identity, and an
    unassociated device here holds 0xffff, so matching it would discard other devices' frames. */
 static int macSelfEcho(const Radio_Pib *pib, int ownExtendedKnown, uint64_t ownExtended, const Mac_Frame *header)

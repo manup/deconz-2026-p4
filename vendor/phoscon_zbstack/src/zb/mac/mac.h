@@ -19,7 +19,7 @@ enum
        (docs/bench-log.md §6.22), so it travels as ticks and is never converted here. */
     MAC_NO_STAMP = 0,
 
-    /* docs/internals/protocol.md §8.3: a completion that never arrives means the radio is stuck or the stick reset, and
+    /* docs/internals/protocol.md §8.3: a completion that never arrives means the radio is stuck or the RCP reset, and
        re-arming is the only honest next step. 1000 ms is band A's own number, open. */
     MAC_COMPLETION_TIMEOUT_MS = 1000,
 
@@ -627,7 +627,7 @@ struct Mac_Mac
     uint32_t pibReapplications;
 
     /* The delivery mode band A stated, owed again with the pending table to a device back from its defaults,
-       which a stick re-arms promiscuous and so acknowledging nothing (10.23.1). */
+       which an RCP re-arms promiscuous and so acknowledging nothing (10.23.1). */
     int filterStated;
     int restatePending;
 

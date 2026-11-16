@@ -1,12 +1,12 @@
 # Phoscon Zigbee Stack
 
-A Zigbee stack in portable C99 for dresden elektronik's ConBee and RaspBee sticks.
-It runs on the host: the 802.15.4 MAC, the network layer, application support and the application layer are one library, and the stick, running the Phoscon RCP firmware, is only a radio driven over Spinel.
+A Zigbee stack in portable C99 for dresden elektronik's ConBee and RaspBee.
+It runs on the host: the 802.15.4 MAC, the network layer, application support and the application layer are one library, and the ConBee or RaspBee, running the Phoscon RCP firmware as a radio co-processor (RCP), is only a radio driven over Spinel.
 
-![What runs where, read downwards. On the host: your application, such as a coordinator, a router or a gateway; then the Zigbee stack in amber, four layers: ZDO, ZCL and AF, the application layer; APS, delivery, acknowledgements, binding, groups and keys; NWK, joining, routing, relaying and network security; and the MAC, frames, retries, association and indirect delivery; then the port, the serial device, a millisecond clock and entropy. A rule marked Spinel, HDLC frames over USB or a UART, separates the host from the stick, which holds Phoscon RCP, the radio firmware doing CSMA, the Ack, the address filter and the energy scan, and the PHY. Under them the five sticks, ConBee I, II and III and RaspBee I and II; a rule marked 802.15.4, the air at 2.4 GHz; and the Zigbee devices: lights, sensors, plugs and other routers.](docs/images/where.png)
+![What runs where, read downwards. On the host: your application, such as a coordinator, a router or a gateway; then the Zigbee stack in amber, four layers: ZDO, ZCL and AF, the application layer; APS, delivery, acknowledgements, binding, groups and keys; NWK, joining, routing, relaying and network security; and the MAC, frames, retries, association and indirect delivery; then the port, the serial device, a millisecond clock and entropy. A rule marked Spinel, HDLC frames over USB or a UART, separates the host from the RCP, which holds Phoscon RCP, the radio firmware doing CSMA, the Ack, the address filter and the energy scan, and the PHY. Under them the five RCPs, ConBee I, II and III and RaspBee I and II; a rule marked 802.15.4, the air at 2.4 GHz; and the Zigbee devices: lights, sensors, plugs and other routers.](docs/images/where.png)
 
 *Figure: what runs where.*
-Everything Zigbee runs on the host, the MAC included; the stick acknowledges, backs off and filters in radio time and does nothing else.
+Everything Zigbee runs on the host, the MAC included; the RCP acknowledges, backs off and filters in radio time and does nothing else.
 
 The library allocates nothing and has no thread, clock or file of its own.
 The application turns it, passes the time in milliseconds and lends every buffer, so the same code builds for a desktop host, for WASM, or for a microcontroller beside a co-processor.
@@ -22,12 +22,12 @@ The application turns it, passes the time in milliseconds and lends every buffer
 | Application layer | in part: endpoints, device discovery, binding, permit and leave management, the Basic cluster; not the other clusters |
 | Hosts | macOS, and Linux on a Raspberry Pi with a header module; the Windows port is a stub |
 
-A Zigbee 3.0 bulb joins a coordinator built on the library and has its trust-centre link key updated, and a second stick joins as a router and lets devices join through it.
+A Zigbee 3.0 bulb joins a coordinator built on the library and has its trust-centre link key updated, and a second RCP joins as a router and lets devices join through it.
 `docs/status.md` holds what is next, and what each gap waits on.
 
-## Sticks
+## Hardware
 
-| Stick | Host link |
+| Device | Host link |
 | --- | --- |
 | ConBee II | USB |
 | RaspBee II | Raspberry Pi header UART, 115 200 baud |
@@ -41,13 +41,13 @@ Each runs [Phoscon RCP](https://github.com/dresden-elektronik/phoscon-rcp), rele
 
 ```sh
 cmake -S . -B build/host -DCMAKE_BUILD_TYPE=Debug && cmake --build build/host
-ctest --test-dir build/host --output-on-failure    # every suite and audit; no stick needed
+ctest --test-dir build/host --output-on-failure    # every suite and audit; no RCP needed
 
 # a coordinator on channel 25 that hands the network key to every device that joins
 ./build/host/example_coordinator --path <port> --channel 25
 ```
 
-`<port>` is the stick's device node: `/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Linux.
+`<port>` is the RCP's serial device node: `/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Linux.
 `examples/README.md` walks through both examples and what they print.
 
 ## Documentation
@@ -56,7 +56,7 @@ For using the stack:
 
 | Document | Read it to |
 | --- | --- |
-| `docs/getting-started.md` | build the stack, start a coordinator on a stick, and join a light to it |
+| `docs/getting-started.md` | build the stack, start a coordinator on an RCP, and join a light to it |
 | `docs/guide.md` | write an application: the loop, setting up a device, joining, sending, receiving, saving state |
 | `docs/configuration.md` | choose the build options and size the stack's tables, from a gateway to a small target |
 | `docs/memory.md` | see where memory goes |

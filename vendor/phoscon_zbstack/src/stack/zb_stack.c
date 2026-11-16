@@ -12,9 +12,9 @@
 enum
 {
     ZB_STACK_PHASE_IDLE = 0,
-    ZB_STACK_PHASE_BRINGUP = 1,     /* the stick is reset, identified and armed; then the library adopts it */
+    ZB_STACK_PHASE_BRINGUP = 1,     /* the RCP is reset, identified and armed; then the library adopts it */
     ZB_STACK_PHASE_JOINING = 2,     /* a router's discovery, join and key wait */
-    ZB_STACK_PHASE_OPENING = 3,     /* the permit, which a stick takes only once it acknowledges */
+    ZB_STACK_PHASE_OPENING = 3,     /* the permit, which an RCP takes only once it acknowledges */
     ZB_STACK_PHASE_UP = 4,
     ZB_STACK_PHASE_FAILED = 5,
     ZB_STACK_PHASE_STOPPING = 6,    /* the reset is on the wire; a few pumps carry it before the port closes */
@@ -24,10 +24,10 @@ enum
 
 enum
 {
-    ZB_STACK_BRINGUP_MS = 3000,     /* a stick that is not armed by then is not coming up */
+    ZB_STACK_BRINGUP_MS = 3000,     /* an RCP that is not armed by then is not coming up */
     ZB_STACK_WAIT_MS = 5,           /* the longest sleep between turns: the library's timers run in milliseconds */
     ZB_STACK_REOPEN_MS = 1000,      /* how often a path whose port went away is opened again */
-    ZB_STACK_STOP_TURNS = 3,        /* the pumps a reset is given to reach the stick before the port closes */
+    ZB_STACK_STOP_TURNS = 3,        /* the pumps a reset is given to reach the RCP before the port closes */
     ZB_STACK_SCAN_DURATION = 3,     /* 3.2.2.3's exponent: about 138 ms on each channel */
     ZB_STACK_UNJOINED = 0xffff,     /* macPanId and macShortAddress until a network gives them */
     ZB_STACK_CHANNEL_FIRST = 11,
@@ -127,10 +127,10 @@ static ZbStatus zbStackDraw(Zb_Stack *self, uint8_t *out, uint32_t len)
     if (self->config.entropy != 0)
         return self->config.entropy(self->config.entropyContext, out, len);
 
-    if (!self->stickOpen)
+    if (!self->rcpOpen)
         return ZB_ERR_UNSUPPORTED;
 
-    return Port_Entropy(&self->stick.port, out, len);
+    return Port_Entropy(&self->rcp.port, out, len);
 }
 
 /* The network key a saved state runs on: the active entry's, when the state carries its octets. */
@@ -326,7 +326,7 @@ static void zbStackUp(Zb_Stack *self)
     self->phase = ZB_STACK_PHASE_UP;
 }
 
-/* The scan's end: its levels, or why it measured nothing, and the stick reset as a stop resets it. */
+/* The scan's end: its levels, or why it measured nothing, and the RCP reset as a stop resets it. */
 static void zbStackScanEnd(Zb_Stack *self, ZbStatus status, const Nwk_EdScanConfirmParameters *confirm)
 {
     Zb_StackEvent *event;
@@ -426,7 +426,7 @@ static void zbStackBringUp(Zb_Stack *self, uint32_t nowMs)
         self->deadlineArmed = 1;
     }
 
-    if (self->stickOpen && RcpRadio_Mode(&self->stick) != RCP_RADIO_MODE_RUNNING)
+    if (self->rcpOpen && RcpRadio_Mode(&self->rcp) != RCP_RADIO_MODE_RUNNING)
     {
         if (Zb_timeReached(nowMs, self->deadlineMs))
             zbStackFail(self, ZB_ERR_TIMEOUT);
@@ -434,7 +434,7 @@ static void zbStackBringUp(Zb_Stack *self, uint32_t nowMs)
         return;
     }
 
-    self->stickRunning = 1;
+    self->rcpRunning = 1;
 
     if (self->energyScan)
     {
@@ -523,22 +523,22 @@ static void zbStackPortConfig(const Zb_Stack *self, PortConfig *portCfg)
 }
 
 /* A port that faulted is closed at once, which lets its descriptor go, and opened again at the same path until one
-   opens: a stick put back comes up through its own bring-up. A stick that refused its arming faults with no port
+   opens: an RCP put back comes up through its own bring-up. An RCP that refused its arming faults with no port
    fault, and is left alone. */
 static void zbStackWatchPort(Zb_Stack *self, uint32_t nowMs)
 {
     PortConfig portCfg;
 
-    if (!self->stickOpen)
+    if (!self->rcpOpen)
         return;
 
-    if (!self->stickGone)
+    if (!self->rcpGone)
     {
-        if (Port_Fault(&self->stick.port) == PORT_FAULT_NONE)
+        if (Port_Fault(&self->rcp.port) == PORT_FAULT_NONE)
             return;
 
-        self->stickGone = 1;
-        self->stickLostPort = 1;
+        self->rcpGone = 1;
+        self->rcpLostPort = 1;
         self->reopenAtMs = nowMs;
     }
 
@@ -547,37 +547,37 @@ static void zbStackWatchPort(Zb_Stack *self, uint32_t nowMs)
 
     zbStackPortConfig(self, &portCfg);
 
-    if (RcpRadio_Reopen(&self->stick, &portCfg) == ZB_OK)
+    if (RcpRadio_Reopen(&self->rcp, &portCfg) == ZB_OK)
     {
-        self->stickGone = 0;
-        self->stickReopens++;
+        self->rcpGone = 0;
+        self->rcpReopens++;
         return;
     }
 
     self->reopenAtMs = nowMs + ZB_STACK_REOPEN_MS;
 }
 
-/* A stick that reset, went quiet or went away, and the stick running again: reported, and recovered by the library. */
-static void zbStackWatchStick(Zb_Stack *self)
+/* An RCP that reset, went quiet or went away, and the RCP running again: reported, and recovered by the library. */
+static void zbStackWatchRcp(Zb_Stack *self)
 {
     int running;
 
-    if (!self->stickOpen)
+    if (!self->rcpOpen)
         return;
 
-    running = RcpRadio_Mode(&self->stick) == RCP_RADIO_MODE_RUNNING;
+    running = RcpRadio_Mode(&self->rcp) == RCP_RADIO_MODE_RUNNING;
 
-    if (self->stickRunning && !running)
+    if (self->rcpRunning && !running)
     {
-        zbStackPush(self, ZB_EVENT_STICK_LOST, self->stickLostPort ? ZB_ERR_NO_DEVICE : ZB_ERR_DEVICE_LOST);
+        zbStackPush(self, ZB_EVENT_RCP_LOST, self->rcpLostPort ? ZB_ERR_NO_DEVICE : ZB_ERR_DEVICE_LOST);
     }
-    else if (!self->stickRunning && running)
+    else if (!self->rcpRunning && running)
     {
-        self->stickLostPort = 0;
-        zbStackPush(self, ZB_EVENT_STICK_BACK, ZB_OK);
+        self->rcpLostPort = 0;
+        zbStackPush(self, ZB_EVENT_RCP_BACK, ZB_OK);
     }
 
-    self->stickRunning = running;
+    self->rcpRunning = running;
 }
 
 static void zbStackStopping(Zb_Stack *self)
@@ -588,8 +588,8 @@ static void zbStackStopping(Zb_Stack *self)
         return;
     }
 
-    RcpRadio_Close(&self->stick);
-    self->stickOpen = 0;
+    RcpRadio_Close(&self->rcp);
+    self->rcpOpen = 0;
     self->phase = ZB_STACK_PHASE_STOPPED;
     zbStackPush(self, ZB_EVENT_STOPPED, ZB_OK);
 }
@@ -651,7 +651,7 @@ static ZbStatus zbStackStateFits(const Zb_StackConfig *cfg)
     return ZB_OK;
 }
 
-/* The stick at the config's path opened and armed on `armChannel`, or the caller's radio taken, for the bring-up. */
+/* The RCP at the config's path opened and armed on `armChannel`, or the caller's radio taken, for the bring-up. */
 static ZbStatus zbStackOpen(Zb_Stack *self, const Zb_StackConfig *cfg, uint32_t armChannel)
 {
     PortConfig portCfg;
@@ -668,21 +668,21 @@ static ZbStatus zbStackOpen(Zb_Stack *self, const Zb_StackConfig *cfg, uint32_t 
         return ZB_OK;
     }
 
-    status = RcpRadio_Init(&self->stick, Port_DefaultOps(), RCP_RADIO_REPLY_TIMEOUT_MS);
+    status = RcpRadio_Init(&self->rcp, Port_DefaultOps(), RCP_RADIO_REPLY_TIMEOUT_MS);
 
     if (status != ZB_OK)
         return status;
 
     zbStackPortConfig(self, &portCfg);
-    status = RcpRadio_Open(&self->stick, cfg->path, &portCfg);
+    status = RcpRadio_Open(&self->rcp, cfg->path, &portCfg);
 
     if (status != ZB_OK)
         return status;
 
-    self->stickOpen = 1;
-    self->radio = RcpRadio_Seam(&self->stick);
+    self->rcpOpen = 1;
+    self->radio = RcpRadio_Seam(&self->rcp);
 
-    /* The stick arms on a channel, so it is named before the bring-up; the library states it again when it adopts. */
+    /* The RCP arms on a channel, so it is named before the bring-up; the library states it again when it adopts. */
     Zb_memset(&channel, 0, (uint32_t)sizeof channel);
     channel.present = RADIO_PIB_CHANNEL;
     channel.channel = armChannel;
@@ -691,8 +691,8 @@ static ZbStatus zbStackOpen(Zb_Stack *self, const Zb_StackConfig *cfg, uint32_t 
 
     if (status != ZB_OK)
     {
-        RcpRadio_Close(&self->stick);
-        self->stickOpen = 0;
+        RcpRadio_Close(&self->rcp);
+        self->rcpOpen = 0;
         return status;
     }
 
@@ -786,12 +786,12 @@ void Zb_StackTurn(Zb_Stack *self, uint32_t nowMs)
 
     self->lastNowMs = nowMs;
 
-    /* A stick that did not answer in time has been asked again, and the bring-up's deadline says when that is enough. */
-    status = self->stickOpen ? RcpRadio_Pump(&self->stick, nowMs) : ZB_OK;
+    /* An RCP that did not answer in time has been asked again, and the bring-up's deadline says when that is enough. */
+    status = self->rcpOpen ? RcpRadio_Pump(&self->rcp, nowMs) : ZB_OK;
 
     if (status != ZB_OK && status != ZB_ERR_TIMEOUT && self->phase == ZB_STACK_PHASE_BRINGUP)
     {
-        zbStackFail(self, RcpRadio_LastError(&self->stick));
+        zbStackFail(self, RcpRadio_LastError(&self->rcp));
         return;
     }
 
@@ -813,7 +813,7 @@ void Zb_StackTurn(Zb_Stack *self, uint32_t nowMs)
 
     case ZB_STACK_PHASE_UP:
         zbStackWatchPort(self, nowMs);
-        zbStackWatchStick(self);
+        zbStackWatchRcp(self);
         (void)Zb_CoreStep(&self->core, nowMs);
         break;
 
@@ -939,7 +939,7 @@ int Zb_StackNextEvent(Zb_Stack *self, Zb_StackEvent *out, uint32_t timeoutMs)
     if (Zb_StackPollEvent(self, out))
         return 1;
 
-    if (!self->stickOpen)
+    if (!self->rcpOpen)
         return 0;
 
     startMs = Port_NowMs();
@@ -952,7 +952,7 @@ int Zb_StackNextEvent(Zb_Stack *self, Zb_StackEvent *out, uint32_t timeoutMs)
         if (Zb_StackPollEvent(self, out))
             return 1;
 
-        if (!self->stickOpen)
+        if (!self->rcpOpen)
             return 0;
 
         nowMs = Port_NowMs();
@@ -965,7 +965,7 @@ int Zb_StackNextEvent(Zb_Stack *self, Zb_StackEvent *out, uint32_t timeoutMs)
         if (waitMs > ZB_STACK_WAIT_MS)
             waitMs = ZB_STACK_WAIT_MS;
 
-        if (Port_Wait(&self->stick.port, waitMs) != ZB_OK)
+        if (Port_Wait(&self->rcp.port, waitMs) != ZB_OK)
             Port_SleepMs(waitMs);
 
         nowMs = Port_NowMs();
@@ -1110,14 +1110,14 @@ ZbStatus Zb_StackStop(Zb_Stack *self)
     if (self->phase == ZB_STACK_PHASE_STOPPING || self->phase == ZB_STACK_PHASE_STOPPED)
         return ZB_OK;
 
-    if (!self->stickOpen)
+    if (!self->rcpOpen)
     {
         self->phase = ZB_STACK_PHASE_STOPPED;
         zbStackPush(self, ZB_EVENT_STOPPED, ZB_OK);
         return ZB_OK;
     }
 
-    (void)RcpRadio_Restart(&self->stick, self->lastNowMs);
+    (void)RcpRadio_Restart(&self->rcp, self->lastNowMs);
     self->stopTurns = ZB_STACK_STOP_TURNS;
     self->phase = ZB_STACK_PHASE_STOPPING;
 

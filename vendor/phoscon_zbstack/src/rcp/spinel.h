@@ -68,7 +68,7 @@ enum
     SPINEL_CMD_PROP_VALUE_SET = 3,
 
     /* What a host writes to `MAC_SCAN_STATE` to start a dwell, and what the property reads back once the dwell
-     * is over: 2 put one on the air here and 0 is what the stick reported afterwards (docs/internals/protocol.md §7.4.1,
+     * is over: 2 put one on the air here and 0 is what the RCP reported afterwards (docs/internals/protocol.md §7.4.1,
      * docs/bench-log.md §6.38). The upstream enum names two other states, a beacon scan and a discover, which
      * this stack does not run. */
     SPINEL_SCAN_STATE_IDLE = 0,
@@ -90,7 +90,7 @@ typedef struct SpinelHeader
 /*
  * The header octet of a frame on this family: bits 7:6 are 0b10, IID zero, transaction id in the
  * low nibble (docs/internals/protocol.md §3). A tid outside SPINEL_TID_MIN..SPINEL_TID_MAX is a caller
- * error; masking it is how that error becomes a frame the stick answers with a TID the session
+ * error; masking it is how that error becomes a frame the RCP answers with a TID the session
  * matcher then refuses. Spinel_TidValid is what a driver checks before formatting.
  *
  * The IID field is written as zero because that is what this bench has ever put on the wire, and
@@ -111,7 +111,7 @@ int Spinel_IidValid(const Spinel_Header *header);
  * so a fifth group carrying bits above 31 is a parse failure and not a value: the reference
  * truncates it silently, which is a defect this stack does not inherit. A redundant continuation
  * byte is accepted: the value it decodes to is unambiguous, and a decoder that rejects it would
- * reject frames the sticks accept. A value that does not fit is not written at all.
+ * reject frames the RCPs accept. A value that does not fit is not written at all.
  *
  * Spinel_PackedUintBytes is the sizing half: a caller that must not emit a partial frame
  * computes the length first and checks the buffer once.

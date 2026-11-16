@@ -5,7 +5,7 @@
 
 #include "radio.h"
 
-/* A device made deaf to devices in range, at the radio seam, so sticks that all hear each other can stand for a mesh that
+/* A device made deaf to devices in range, at the radio seam, so RCPs that all hear each other can stand for a mesh that
    has to route. It judges the hop and never the originator, so what an ignored device originates arrives through a relay.
    docs/internals/testing.md §7 says how a run uses it; docs/internals/decisions.md says why it is here. */
 
@@ -24,7 +24,7 @@ typedef struct Hearing_Ignored
     int shortKnown;
 } Hearing_Ignored;
 
-/* The stick acknowledges in firmware before the host can drop a frame, so a unicast to an ignored device never reaches
+/* The RCP acknowledges in firmware before the host can drop a frame, so a unicast to an ignored device never reaches
    the air: `unheard` holds those transmits until their NO_ACK is collected, and `observe` is a tool's trace, 0 for none.
    `framesDropped` counts frames heard from an ignored device and `framesUnsent` the unicasts kept off the air. */
 typedef struct Hearing

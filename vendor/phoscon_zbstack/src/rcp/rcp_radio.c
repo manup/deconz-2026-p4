@@ -8,7 +8,7 @@
  * What band B reads before it writes anything. `NCP_VERSION` first, because it is the only thing
  * that says which dialect the rest of the list means; then the two API levels, which are recorded
  * but not yet acted on (docs/internals/protocol.md §10 question 9); then the capability bitmap, and the
- * stick's own EUI-64. `CAPS` and `PROTOCOL_VERSION` are part of §6's probe and are not asked here:
+ * RCP's own EUI-64. `CAPS` and `PROTOCOL_VERSION` are part of §6's probe and are not asked here:
  * nothing in band A consumes them yet, and a read nobody uses is a round trip nobody needs. The
  * source-match family's enable bit is read last: a dialect whose table names it may still be a device
  * that refuses it, and D-123 makes the device's own answer the gate.
@@ -101,7 +101,7 @@ static void radioEnterReset(Rcp_Radio *self)
 }
 
 /*
- * A stick that announces a reset has thrown away every property this host wrote, so the arm
+ * An RCP that announces a reset has thrown away every property this host wrote, so the arm
  * sequence runs again from the top rather than continuing where it was interrupted
  * (docs/bench-log.md §6.5). Whether the announcement answers the RESET this host sent or arrives on
  * its own does not change what has to happen next, so both go the same way; the distinction is
@@ -143,7 +143,7 @@ static ZbStatus radioCompose(Rcp_Radio *self, uint8_t command, uint32_t propId, 
 
 /*
  * Frame what has been composed and hand it to the port as one write. A request this host could not
- * put on the wire in whole is abandoned rather than left outstanding with a TID the stick never
+ * put on the wire in whole is abandoned rather than left outstanding with a TID the RCP never
  * saw, because an unanswered TID is a timeout the driver would have to guess the cause of.
  */
 static ZbStatus radioFlush(Rcp_Radio *self, U_BStream *stream)
@@ -359,7 +359,7 @@ static int radioScanOwesWrite(const Rcp_Radio *self)
 }
 
 /*
- * What a refusal of a dwell write means. `PROP_NOT_FOUND` says the stick has no dwell to ask for at all, and
+ * What a refusal of a dwell write means. `PROP_NOT_FOUND` says the RCP has no dwell to ask for at all, and
  * that is remembered so no later ask reaches the port. `INVALID_STATE`, which is what this build answers when
  * `PHY_ENABLED` is 0 (§7.4.1), is reported as a device refusal rather than the `ZB_ERR_NOT_READY` the general
  * status mapping gives it, because "not ready" reads as "ask again in a moment" to a caller that is pumping a
@@ -437,7 +437,7 @@ static void radioScanEnd(Rcp_Radio *self, Spinel_Reply *reply)
 
 /* One write of the dwell start. The channel list is a Spinel array (a count then that many channel octets),
    which is why it is composed here and not through the scalar path the other property writes take: §7.4.1
-   measured `01 0c` for a dwell on 12, and the stick echoed those two octets verbatim. */
+   measured `01 0c` for a dwell on 12, and the RCP echoed those two octets verbatim. */
 static ZbStatus radioSendScanStep(Rcp_Radio *self, uint32_t nowMs)
 {
     U_BStream stream;
@@ -486,8 +486,8 @@ static ZbStatus radioSendGet(Rcp_Radio *self, uint32_t propId, uint32_t nowMs)
 
 /*
  * RESET goes out with a TID even though §6 records the harness sending it with TID 0. §5 says a
- * TID-0 command queues no response, and a driver that cannot tell "the stick is rearming" from
- * "the stick is silent" has no way to bound either; a TID makes the silence a timeout. The answer
+ * TID-0 command queues no response, and a driver that cannot tell "the RCP is rearming" from
+ * "the RCP is silent" has no way to bound either; a TID makes the silence a timeout. The answer
  * this bench measured is an unsolicited notification, which this module handles the same way, and
  * whether a TID-bearing RESET is answered with the same TID is docs/internals/protocol.md §10 question 12.
  */
@@ -520,7 +520,7 @@ static void radioDeliver(Rcp_Radio *self, const Radio_Frame *frame)
 {
     uint32_t slot;
 
-    /* Before the stick runs, no band A reads the ring, and a full ring would stop the pull short of the answer
+    /* Before the RCP runs, no band A reads the ring, and a full ring would stop the pull short of the answer
        the bring-up waits for: a frame of that time is counted and let go. */
     if (self->mode != RCP_RADIO_MODE_RUNNING)
     {
@@ -1523,14 +1523,14 @@ static ZbStatus radioOpPibGet(Radio_Radio *radio, Radio_Pib *pib)
 
 /*
  * Delivery selection as this bench has measured it: `MAC_PROMISCUOUS_MODE` full or off, which are
- * the two values §6 puts on the wire. The identity a *filtered* stick would filter to does not
+ * the two values §6 puts on the wire. The identity a *filtered* RCP would filter to does not
  * belong in a filter at all: §6 sets it with `MAC_15_4_LADDR`, `MAC_15_4_SADDR` and
  * `MAC_15_4_PANID`, and those are pibSet's business, so a filter that carries identity is refused
  * instead of writing the same property twice from two places.
  *
- * Promiscuous is not inert. A stick in that mode still acknowledges frames addressed to its own
+ * Promiscuous is not inert. An RCP in that mode still acknowledges frames addressed to its own
  * short address (§6), which is why band B opens with no short address and no PAN id at all and hands
- * the choice to band A: a stick that ACKs everything it hears is not a sniffer.
+ * the choice to band A: an RCP that ACKs everything it hears is not a sniffer.
  */
 static ZbStatus radioOpFilter(Radio_Radio *radio, const Radio_Filter *filter)
 {
@@ -1560,7 +1560,7 @@ static ZbStatus radioOpFilter(Radio_Radio *radio, const Radio_Filter *filter)
     return ZB_OK;
 }
 /*
- * A transmit, taken into the track. The stick carries one request at a time and a frame can spend tens of
+ * A transmit, taken into the track. The RCP carries one request at a time and a frame can spend tens of
  * milliseconds on the air, so waiting for it is this module's work and not band A's: a frame stays in line
  * until the wire is free, and only a full track refuses (docs/internals/protocol.md §7.3).
  *
@@ -1737,10 +1737,10 @@ static int radioOpIsLost(Radio_Radio *radio)
  * pump, and its answer comes later as a notification this module routes like every other. The refusals are named
  * apart because a caller has to react to them differently (D-123): a dialect whose table names no scan group is
  * something this host does not have; a device that answered `PROP_NOT_FOUND` when the group was asked about is
- * something this stick does not have, and that is remembered so a later ask never reaches the port; and a
+ * something this RCP does not have, and that is remembered so a later ask never reaches the port; and a
  * capability bitmap that says "can" is still not a licence to ask. A dwell already outstanding is refused here
  * rather than sent to a device that was measured refusing a second start while one ran (§7.4.1), and a period
- * this stick would clamp is refused rather than clamped for it.
+ * this RCP would clamp is refused rather than clamped for it.
  */
 static ZbStatus radioOpScanStart(Radio_Radio *radio, uint32_t channel, uint32_t dwellUnits)
 {

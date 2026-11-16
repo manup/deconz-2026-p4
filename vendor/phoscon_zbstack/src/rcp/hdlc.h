@@ -23,13 +23,13 @@ enum
 };
 
 /*
- * The escape set is not just the two framing octets: the stick escapes 0x11 and 0x13
+ * The escape set is not just the two framing octets: the RCP escapes 0x11 and 0x13
  * (XON/XOFF, which a terminal would otherwise eat) and 0xF8 as well. 0x13 arriving as
  * `7d 33` is measured on this bench (docs/internals/protocol.md §2).
  */
 int Hdlc_NeedsEscape(uint8_t octet);
 
-/* CRC-16/X.25 as the stick computes it: poly 0x8408 reflected, init 0xFFFF, xorout 0xFFFF. */
+/* CRC-16/X.25 as the RCP computes it: poly 0x8408 reflected, init 0xFFFF, xorout 0xFFFF. */
 uint16_t Hdlc_Fcs(const uint8_t *bytes, uint32_t len);
 
 /*

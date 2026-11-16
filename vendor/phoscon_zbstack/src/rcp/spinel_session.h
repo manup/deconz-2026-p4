@@ -11,12 +11,12 @@
  * decoder copied, and its value is read through a bounded view over that same buffer. `payload` is
  * not const because the vendored stream type has no const reader: `Spinel_Reply.values` aliases the
  * caller's bytes, and nothing in this module writes through them. Two
- * sessions in one process therefore share nothing, which is what makes a two-stick driver possible
+ * sessions in one process therefore share nothing, which is what makes a two-RCP driver possible
  * without a global.
  *
  * One request is outstanding at a time, and its TID is never 0: a frame with TID 0 is unsolicited
  * and is never matched against a request (docs/internals/protocol.md §3). A frame carrying a TID this session
- * did not issue is counted as stale rather than accepted, because a stick that repeats a
+ * did not issue is counted as stale rather than accepted, because an RCP that repeats a
  * notification is a known behaviour here (docs/bench-log.md §6.6) and a matcher that forgave it
  * would hide the difference.
  */

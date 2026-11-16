@@ -6,7 +6,7 @@
 #include "zb_utils.h"
 
 /* M2024 6.2 6.6.1 6.6.2 6.6.3.1 6.6.3.4 7.2.2.4 7.2.2.6 7.2.3 7.2.4 7.2.11 7.3.1 7.3.4.2 7.3.4.3 7.5.2 10.21.5.1
-   10.21.5.2 10.22.2 10.22.4.1 ok; R23.1 3.2.1.1.3 ok; M2024 6.6.1 delegated (the stick runs the unslotted CSMA-CA,
+   10.21.5.2 10.22.2 10.22.4.1 ok; R23.1 3.2.1.1.3 ok; M2024 6.6.1 delegated (the RCP runs the unslotted CSMA-CA,
    and repeats a frame as often as the count it carries); 7.3.7 ok (the 2006 edition's 7.5.2); docs/internals/conformance.md pages. */
 
 static int macIsAssociationRequestCommand(const Mac_DataRequestParameters *req);

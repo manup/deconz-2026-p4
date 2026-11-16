@@ -25,7 +25,7 @@ typedef enum PropsDialect
     PROPS_DIALECT_UNKNOWN = 2
 } Props_Dialect;
 
-/* Property ids this stack drives. Values are Spinel's, measured to be honoured on both sticks. */
+/* Property ids this stack drives. Values are Spinel's, measured to be honoured on both RCPs. */
 enum
 {
     PROP_LAST_STATUS = 0x00,
@@ -67,7 +67,7 @@ enum
 
     /* Ids named here so a table can say they are absent. Upstream defines each of them; this
        bench measured the answer `PROP_NOT_FOUND` (docs/internals/protocol.md §7.2) or never read them. An id
-       moved out of this group only when a stick answered a read or a write of it. */
+       moved out of this group only when an RCP answered a read or a write of it. */
     PROP_VENDOR_ID = 0x04,
     PROP_INTERFACE_COUNT = 0x06,
     PROP_PHY_FREQ = 0x23,
@@ -179,7 +179,7 @@ uint32_t Props_KindBytes(uint8_t kind);
    ZB_ERR_UNSUPPORTED for a shape with no single range. */
 ZbStatus Props_KindRange(uint8_t kind, int32_t *outMin, int32_t *outMax);
 
-/* Which dialect a stick is, from the string it answered NCP_VERSION with. */
+/* Which dialect an RCP is, from the string it answered NCP_VERSION with. */
 Props_Dialect Props_Detect(const uint8_t *ncpVersion, uint32_t len);
 
 /* Bits of a RADIO_CAPS value this stack has no name for: a capability that appears on a new

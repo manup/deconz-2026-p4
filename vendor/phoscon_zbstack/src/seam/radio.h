@@ -43,7 +43,7 @@ typedef struct Radio_Caps
     /* 1: the radio runs the acknowledgement wait itself and its completion says whether the frame was
        answered. This is the flag band A branches on, because the alternative (band A waiting for a frame
        no radio promised to report) is a different machine. `radioCaps` above is one dialect's vocabulary
-       and band A may not read it (docs/internals/coding-rules.md §4.6); both sticks here report the bit
+       and band A may not read it (docs/internals/coding-rules.md §4.6); both RCPs here report the bit
        (docs/internals/hardware.md §4) and the measured pair of outcomes is docs/bench-log.md §6.20. */
     int handlesAckTimeout;
 

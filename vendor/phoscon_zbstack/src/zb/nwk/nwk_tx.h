@@ -89,7 +89,7 @@ int Nwk_TxRetryOwed(ZbStatus status);
 /* Whether the door refused for want of room, so the frame never reached the air: the one refusal a broadcast waits out. */
 int Nwk_TxRefusedForRoom(ZbStatus status);
 
-/* Whether a failed frame says anything of the link to its next hop: not one refused for room, nor one that ended with the stick. */
+/* Whether a failed frame says anything of the link to its next hop: not one refused for room, nor one that ended with the RCP. */
 int Nwk_TxBlamesNextHop(ZbStatus status);
 
 /* A NWK destination as a MAC one: every one of Table 3-80's classes goes to 0xffff (3.2.1.1.3 step 6 a.3). */

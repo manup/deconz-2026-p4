@@ -213,7 +213,7 @@ typedef struct Zb_Core
     uint8_t lastZdpEndpoint;
 
     int joinAnnounced;
-    int filtered;                   /* the radio's mode was stated, which a stick must be told before it acknowledges */
+    int filtered;                   /* the radio's mode was stated, which an RCP must be told before it acknowledges */
     Zb_CoreKeyOwed keysOwed[ZB_CORE_KEY_OWED_MAX];
     uint32_t keysOwedRefused;       /* joins owed a key while every slot already held one */
     uint32_t trustCentreRejoinsRefused; /* trust centre rejoins from a device without a unique link key */

@@ -214,7 +214,7 @@ static void zbDeviceDeliver(Zb_Core *self, const Aps_Indication *indication)
 }
 
 /* The radio's mode, asked for until the seam takes it: adoption queued its PIB writes first and the write queue holds
-   six, so the first turns are refused. A stick left in receive-all mode acknowledges nothing, and every exchange a
+   six, so the first turns are refused. An RCP left in receive-all mode acknowledges nothing, and every exchange a
    device owes an answer to would then fail while its own side looked healthy (docs/bench-log.md §6.20). */
 static void zbDeviceFilter(Zb_Core *self)
 {

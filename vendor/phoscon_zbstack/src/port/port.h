@@ -160,7 +160,7 @@ ZbStatus Port_Entropy(Port *port, uint8_t *out, uint32_t len);
  */
 uint32_t Port_NowMs(void);
 
-/* Sleep `ms` with no port to wait on: the platform's, beside Port_NowMs, so a loop whose stick is gone waits instead
+/* Sleep `ms` with no port to wait on: the platform's, beside Port_NowMs, so a loop whose RCP is gone waits instead
    of spinning. Port_Wait is the call while a port is open. */
 void Port_SleepMs(uint32_t ms);
 

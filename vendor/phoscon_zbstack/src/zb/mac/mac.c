@@ -8,7 +8,7 @@
    docs/bench-log.md); 8.2.2, 8.3.2 unbuilt; Table 8-36's defaults adopted. docs/internals/conformance.md pages. */
 /* Whether this device was given an extended address at all: 6.2 makes the 64-bit address the device's, and a part
    that has none reports zero octets, which is no address rather than the address zero (8.2.2's own reading of the
-   unprogrammed user row a measured stick carries, docs/internals/hardware.md §6). */
+   unprogrammed user row a measured RCP carries, docs/internals/hardware.md §6). */
 static int macExtendedAddressKnown(const Mac_Mac *self)
 {
     uint32_t i;
@@ -433,7 +433,7 @@ static void macDoCompletions(Mac_Mac *self, uint32_t nowMs)
 
 /* The frames one receive pass may take: no more than the indication ring has free slots, and during an active scan,
    when any may be a beacon owing a notification, no more than that ring has; the rest wait in the radio until the
-   layer above drains: a bridged stick hands over a scan's beacons in one read (docs/bench-log.md §6.119). */
+   layer above drains: a bridged RCP hands over a scan's beacons in one read (docs/bench-log.md §6.119). */
 static uint32_t macRxBatchMax(const Mac_Mac *self)
 {
     uint32_t room = MacRx_Room(&self->rx);

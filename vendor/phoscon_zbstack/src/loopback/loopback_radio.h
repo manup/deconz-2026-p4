@@ -3,11 +3,11 @@
 
 /*
  * Band B's backend with no hardware behind it (docs/internals/architecture.md §1). It answers the seam
- * exactly as a stick does (same `Radio_Ops` table, same bounds, same handle discipline,
+ * exactly as an RCP does (same `Radio_Ops` table, same bounds, same handle discipline,
  * same pulled delivery) with one difference that is the whole reason it exists: what
  * it does is *scripted*, so a suite can say which transmit was acknowledged, which was
  * refused, and which never answered at all. Band A's suites run against this rather than
- * against a stick, and a target with no radio at all can link it.
+ * against an RCP, and a target with no radio at all can link it.
  *
  * A model, not a simulation. There is no CSMA here, no timing, no probability and no correlation
  * between the transmit and the receive side: a frame injected is a frame band A receives, and what
@@ -46,7 +46,7 @@ enum
  * result is available, which is how a suite reaches into the "a completion that never arrives" case
  * (docs/internals/protocol.md §8.3) without waiting for anything. `isAcked` and `retries` are the model's own
  * claims: they are only meaningful when the caps this module was given say the radio reports them, which
- * is the capability band B measured as absent on both sticks (docs/internals/hardware.md §4). `framePending`
+ * is the capability band B measured as absent on both RCPs (docs/internals/hardware.md §4). `framePending`
  * is the acknowledgment's bit the model reports, when `framePendingReported` says it reports one.
  */
 typedef struct Loopback_Outcome
@@ -139,7 +139,7 @@ typedef struct Loopback_Radio
 /*
  * Fill a backend and say what kind of radio it pretends to be. The caps are the model's declaration:
  * `hasEnergyScan` decides whether the dwell pair answers or refuses, and `psduIncludesFcs` is carried so
- * band A's FCS decisions can be exercised against both dialect rules without a stick (docs/internals/protocol.md
+ * band A's FCS decisions can be exercised against both dialect rules without an RCP (docs/internals/protocol.md
  * §8.2). No transmit is issued and nothing is queued yet.
  */
 ZbStatus LoopbackRadio_Init(Loopback_Radio *self, const Radio_Caps *caps);
@@ -194,7 +194,7 @@ void LoopbackRadio_RefusePib(Loopback_Radio *self, uint32_t presentBit);
    is recorded as asked and nothing of it is applied. */
 void LoopbackRadio_RefusePibWrites(Loopback_Radio *self, ZbStatus status, uint32_t count);
 
-/* Script the identity this part was given: the factory EUI-64 `pibGet` reports and `pibSet` refuses, as a stick's
+/* Script the identity this part was given: the factory EUI-64 `pibGet` reports and `pibSet` refuses, as an RCP's
    own backend does. All zero is a part that has none, which is then reported as absent; nothing above the seam can
    put it there, so it is the one PIB field a suite scripts rather than writes. */
 void LoopbackRadio_SetFactoryAddress(Loopback_Radio *self, const uint8_t octets[RADIO_ADDR_LEN]);
