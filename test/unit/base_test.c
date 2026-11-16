@@ -180,9 +180,10 @@ static void testSstreamGet(void)
     CHECK(U_sstream_get_u64(&ss, 10) == 0 && ss.status == U_SSTREAM_ERR_INVALID, "with no number in it");
 
     CHECK(U_strtou64("777", 2, 8, &end, &err) == 077 && err == 0 && *end == '7', "len bounds the digits");
-    CHECK(U_strtou64("1", 1, 17, &end, &err) == 0 && err == 0x01, "a base past 16 reads nothing");
+    CHECK(U_strtou64("1", 1, 37, &end, &err) == 0 && err == 0x01, "a base past 36 reads nothing");
+    CHECK(U_strtou64("zZ", 2, 36, &end, &err) == 35 * 36 + 35 && err == 0, "base 36 reads its letters, either case");
     CHECK(U_digit_value('f', 16) == 15 && U_digit_value('F', 16) == 15 && U_digit_value('8', 8) == -1 &&
-          U_digit_value('g', 16) == -1, "a digit's value in its base, either case");
+          U_digit_value('g', 16) == -1 && U_digit_value('g', 17) == 16, "a digit's value in its base, either case");
 }
 
 static void testSplit(void)

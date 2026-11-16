@@ -137,23 +137,19 @@ static double jsHexText(const char *text, uint32_t length)
 {
     double value = 0;
     uint32_t i;
-    char c;
+    int digit;
 
     if (length == 0)
         return jsNaN();
 
     for (i = 0; i < length; i++)
     {
-        c = text[i];
+        digit = U_digit_value(text[i], 16);
 
-        if (c >= '0' && c <= '9')
-            value = value * 16 + (c - '0');
-        else if (c >= 'a' && c <= 'f')
-            value = value * 16 + (c - 'a' + 10);
-        else if (c >= 'A' && c <= 'F')
-            value = value * 16 + (c - 'A' + 10);
-        else
+        if (digit < 0)
             return jsNaN();
+
+        value = value * 16 + digit;
     }
 
     return value;

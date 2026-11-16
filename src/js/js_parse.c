@@ -11,6 +11,7 @@
 #include "js_parse.h"
 #include "dc_mem.h"
 #include "js_lex.h"
+#include "u_sstream_ex.h"
 
 
 typedef struct JsParser
@@ -152,20 +153,6 @@ static int jsTokenText(JsParser *p, JsNode *node)
     return 1;
 }
 
-static int jsHex(char c)
-{
-    if (c >= '0' && c <= '9')
-        return c - '0';
-
-    if (c >= 'a' && c <= 'f')
-        return c - 'a' + 10;
-
-    if (c >= 'A' && c <= 'F')
-        return c - 'A' + 10;
-
-    return -1;
-}
-
 /* A code point as UTF-8; how many octets. */
 static uint32_t jsUtf8(uint32_t code, char *out)
 {
@@ -200,7 +187,7 @@ static int32_t jsHexDigits(const char *s, uint32_t n, uint32_t left)
 
     for (i = 0; i < n; i++)
     {
-        digit = jsHex(s[i]);
+        digit = U_digit_value(s[i], 16);
 
         if (digit < 0)
             return -1;

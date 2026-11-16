@@ -96,7 +96,7 @@ static void fuzzPut(const char *text, unsigned length, unsigned cap)
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    static const char alphabet[] = "0123456789abcdefABCDEFxz-+ ";
+    static const char alphabet[] = "0123456789abcdefABCDEFghxzGZ-+ ";
     char text[FUZZ_TEXT_MAX];
     unsigned long long value = 0;
     unsigned length;
@@ -105,7 +105,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     unsigned i;
 
     Fuzz_Begin(&in, data, size);
-    base = 2 + Fuzz_Byte(&in) % 15;
+    base = 2 + Fuzz_Byte(&in) % 35;
     length = Fuzz_Byte(&in) % (FUZZ_TEXT_MAX + 1);
 
     for (i = 0; i < length; i++)

@@ -141,9 +141,9 @@ int U_digit_value(char c, unsigned base)
 
     if (c >= '0' && c <= '9')
         value = c - '0';
-    else if (c >= 'a' && c <= 'f')
+    else if (c >= 'a' && c <= 'z')
         value = c - 'a' + 10;
-    else if (c >= 'A' && c <= 'F')
+    else if (c >= 'A' && c <= 'Z')
         value = c - 'A' + 10;
     else
         return -1;
@@ -162,7 +162,7 @@ unsigned long long U_strtou64(const char *s, unsigned len, unsigned base, const 
 
     *err = 0;
 
-    if (base < 2 || base > 16)
+    if (base < 2 || base > 36)
         len = 0;
 
     for (i = 0; i < len; i++)

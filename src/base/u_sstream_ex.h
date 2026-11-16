@@ -43,10 +43,11 @@ void U_sstream_put_mac_address(U_SStream *ss, unsigned long long mac);
    read, none when there is none, the status untouched either way. */
 unsigned char U_sstream_get_hex_byte(U_SStream *ss);
 
-/* The value of c as a digit of base, 2 to 16, either case; -1 when it is none. */
+/* The value of c as a digit of base, 2 to 36 (a letter past 9, either case); -1 when
+   it is none. */
 int U_digit_value(char c, unsigned base);
 
-/* An unsigned number in base (2 to 16) at the start of s, at most len octets: digits
+/* An unsigned number in base (2 to 36) at the start of s, at most len octets: digits
    only, no sign, prefix or whitespace, as many as there are. *endp is set past them.
    *err is 0, or 0x01 when there is no digit or the base is none, 0x02 when the
    digits exceed 2^64 - 1; 0 is returned on an error. */

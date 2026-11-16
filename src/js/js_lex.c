@@ -11,6 +11,7 @@
 #include "js_lex.h"
 #include "dc_mem.h"
 #include "pl.h"
+#include "u_sstream_ex.h"
 
 typedef struct JsWord
 {
@@ -64,20 +65,6 @@ static int jsIsNameStart(char c)
 static int jsIsNamePart(char c)
 {
     return jsIsNameStart(c) || jsIsDigit(c);
-}
-
-static int jsHexValue(char c)
-{
-    if (jsIsDigit(c))
-        return c - '0';
-
-    if (c >= 'a' && c <= 'f')
-        return c - 'a' + 10;
-
-    if (c >= 'A' && c <= 'F')
-        return c - 'A' + 10;
-
-    return -1;
 }
 
 /* What is left at `at`, as bytes. */
@@ -197,7 +184,7 @@ static void jsHexNumber(JsLexer *lexer, JsToken *token)
 
     while (lexer->at < lexer->length)
     {
-        digit = jsHexValue(lexer->source[lexer->at]);
+        digit = U_digit_value(lexer->source[lexer->at], 16);
 
         if (digit < 0)
             break;

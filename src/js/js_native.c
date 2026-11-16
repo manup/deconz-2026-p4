@@ -11,6 +11,7 @@
 #include "js_native.h"
 #include "dc_mem.h"
 #include "pl.h"
+#include "u_sstream_ex.h"
 
 #define JS_KEY_MAX 64                   /* a property or member name looked up */
 #define JS_TEXT_MAX 32                  /* a number as text */
@@ -575,20 +576,6 @@ static DcStatus jsMath(uint16_t id, const JsValue *args, uint32_t count, JsValue
     return DC_OK;
 }
 
-static int jsDigitValue(char c)
-{
-    if (c >= '0' && c <= '9')
-        return c - '0';
-
-    if (c >= 'a' && c <= 'z')
-        return c - 'a' + 10;
-
-    if (c >= 'A' && c <= 'Z')
-        return c - 'A' + 10;
-
-    return 99;
-}
-
 /* 15.1.2.2 */
 static DcStatus jsParseInt(JsRun *run, const JsValue *args, uint32_t count, JsValue *out)
 {
@@ -638,9 +625,9 @@ static DcStatus jsParseInt(JsRun *run, const JsValue *args, uint32_t count, JsVa
 
     for (; i < text.length; i++)
     {
-        digit = jsDigitValue(text.text[i]);
+        digit = U_digit_value(text.text[i], (unsigned)radix);
 
-        if (digit >= radix)
+        if (digit < 0)
             break;
 
         value = value * radix + digit;
