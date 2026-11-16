@@ -394,7 +394,7 @@ static void testBindsAndReports(void)
     CHECK(s_test.plug.stats.sendsRefused == 0, "the stack took every frame the plug sent");
 }
 
-/* What devsim does on a stick between two runs: the plug is captured, stopped and started
+/* What devsim does on an RCP between two runs: the plug is captured, stopped and started
    again from its state, without a join, and the coordinator still takes its frames. */
 static void testComesBack(void)
 {

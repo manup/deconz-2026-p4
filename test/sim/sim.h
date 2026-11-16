@@ -50,7 +50,7 @@ typedef struct SimDevice
     uint32_t indications;       /* frames for its endpoints */
 } SimDevice;
 
-/* A radio with ieee as its factory address, as the sticks report one, and an energy scan. */
+/* A radio with ieee as its factory address, as the RCPs report one, and an energy scan. */
 void Sim_InitNode(SimNode *node, uint64_t ieee);
 void Sim_InitAir(SimAir *air);
 void Sim_AddNode(SimAir *air, SimNode *node);

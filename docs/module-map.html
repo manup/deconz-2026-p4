@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -157,9 +157,9 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <rect class="b-ext" x="760" y="262" width="160" height="50" rx="5"/>
       <text x="772" y="283">phoscon_zbstack</text><text class="t-mono" x="772" y="300">vendor/, pinned</text>
 
-      <!-- stick -->
+      <!-- RCP -->
       <rect class="b-ext" x="760" y="370" width="160" height="50" rx="5"/>
-      <text x="772" y="391">stick</text><text class="t-mono" x="772" y="408">ConBee II / RCP</text>
+      <text x="772" y="391">RCP</text><text class="t-mono" x="772" y="408">ConBee II / III</text>
       <text class="t-small" x="772" y="446">air · channel 12</text>
 
       <!-- store -->
@@ -291,7 +291,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
     <h2>Two paths through it</h2>
     <div class="flowname">A device report reaches an item</div>
     <div class="flow">
-      <span class="st x">stick</span><span class="to">→</span>
+      <span class="st x">RCP</span><span class="to">→</span>
       <span class="st x">phoscon_zbstack</span><span class="to">→</span>
       <span class="st a">network 0 actor</span><span class="to">→</span>
       <span class="st mono">NET_M_DATA_INDICATION</span><span class="to">→</span>
@@ -325,7 +325,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
         <tr><td>integration (17)</td><td>actors on real threads under the supervisor, store on a file</td></tr>
         <tr><td>sim (3)</td><td><code>Net</code> and simulated devices on a loopback radio, one thread, simulated time</td></tr>
         <tr><td>audit (2)</td><td>coding rules, layer order, vendor hashes</td></tr>
-        <tr><td>devsim</td><td>a simulated device (the LEDVANCE plug) on a real stick, on air</td></tr>
+        <tr><td>devsim</td><td>a simulated device (the LEDVANCE plug) on a real RCP, on air</td></tr>
       </tbody>
     </table>
     </div>

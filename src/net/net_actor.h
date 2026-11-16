@@ -15,7 +15,7 @@
    the supervisor (lifecycle.h), and its client's messages in and out (net_msg.h).
 
    The thread serves its queue and turns the network every NET_ACTOR_TURN_MS: on a
-   stick it waits on the stick that long, as prototype 3's network did, and on a
+   RCP it waits on the RCP that long, as prototype 3's network did, and on a
    radio of its own it sleeps. The Net lives on that thread only.
 
    With a store, the network comes back as it was kept, or is formed anew when none

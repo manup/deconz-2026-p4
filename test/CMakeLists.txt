@@ -26,7 +26,7 @@ deconz_unit_test(net_flow deconz_net)
 deconz_unit_test(sql deconz_store)
 deconz_unit_test(net_state_db deconz_net)
 deconz_unit_test(args deconz_app)
-deconz_unit_test(net_stick deconz_net)
+deconz_unit_test(net_rcp deconz_net)
 deconz_unit_test(net_channel deconz_net)
 deconz_unit_test(model_zdp deconz_model)
 deconz_unit_test(model_zcl deconz_model)
@@ -88,7 +88,7 @@ deconz_target_rules(sim_net)
 add_test(NAME sim.net COMMAND sim_net)
 set_tests_properties(sim.net PROPERTIES LABELS sim TIMEOUT 120)
 
-# the simulated devices of docs/plan.md D24, on a loopback radio or a stick
+# the simulated devices of docs/plan.md D24, on a loopback radio or an RCP
 add_library(deconz_devices STATIC devices/dev_device.c devices/dev_ledvance_plug.c devices/dev_ikea_rodret.c)
 target_include_directories(deconz_devices PUBLIC devices)
 target_link_libraries(deconz_devices PUBLIC zb_stack deconz_base)
@@ -170,7 +170,7 @@ set_tests_properties(integration.net_store.first integration.net_store.second in
     PROPERTIES LABELS integration TIMEOUT 20 RESOURCE_LOCK net_store_db)
 
 # The process itself: its options, its signals, its stop and its exit codes, always on a data
-# directory of its own and without a stick
+# directory of its own and without an RCP
 if (NOT WIN32)
     foreach (scenario sigterm sigint legacy unknown channel help version)
         add_test(NAME integration.process.${scenario}

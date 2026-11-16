@@ -18,8 +18,8 @@
 #define APP_DATABASE_NAME "/zll.db"
 #define APP_DDF_USER_NAME "/devices"
 #define APP_STORE_DEADLINE_MS 5000
-#define APP_NET_START_DEADLINE_MS 15000     /* a stick's bring-up and the load before it */
-#define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the stick's reset */
+#define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
+#define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
 #define APP_MODEL_DEADLINE_MS 1000          /* nothing to load yet */
 
 static void appLog(DcLogLevel level, const char *before, const char *text, const char *after)
@@ -79,10 +79,10 @@ static DcStatus appData(const AppArgs *args, AppSetup *setup)
     return status;
 }
 
-/* The stick named, or the first ConBee found; none is no error, the process runs without a network. */
+/* The RCP named, or the first ConBee found; none is no error, the process runs without a network. */
 static void appDevice(const AppArgs *args, AppSetup *setup)
 {
-    NetStick stick;
+    NetRcp rcp;
 
     setup->hasNetwork = 0;
 
@@ -94,36 +94,36 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
 
     if (args->dev)
     {
-        appJoin(setup->device, NET_STICK_PATH_MAX, args->dev, "");
+        appJoin(setup->device, NET_RCP_PATH_MAX, args->dev, "");
         setup->hasNetwork = 1;
 
         /* a ConBee named is known by its kind; anything else, a RaspBee's UART, takes the stack's default */
-        if (NetStick_Describe(args->dev, &stick) == DC_OK)
+        if (NetRcp_Describe(args->dev, &rcp) == DC_OK)
         {
-            setup->net.net.baud = stick.baud;
-            appLog(DC_LOG_LEVEL_INFO, NetStick_Name(stick.kind), " at ", setup->device);
+            setup->net.net.baud = rcp.baud;
+            appLog(DC_LOG_LEVEL_INFO, NetRcp_Name(rcp.kind), " at ", setup->device);
         }
         else
         {
             setup->net.net.baud = 0;
-            appLog(DC_LOG_LEVEL_INFO, "the stick at ", setup->device, "");
+            appLog(DC_LOG_LEVEL_INFO, "the RCP at ", setup->device, "");
         }
 
         return;
     }
 
-    if (NetStick_Find(&stick) != DC_OK)
+    if (NetRcp_Find(&rcp) != DC_OK)
     {
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "no ConBee found: running without a network (name one with --dev)");
         return;
     }
 
-    appJoin(setup->device, NET_STICK_PATH_MAX, stick.path, "");
-    setup->net.net.baud = stick.baud;
+    appJoin(setup->device, NET_RCP_PATH_MAX, rcp.path, "");
+    setup->net.net.baud = rcp.baud;
     setup->hasNetwork = 1;
-    appLog(DC_LOG_LEVEL_INFO, "the stick found: ", NetStick_Name(stick.kind), "");
+    appLog(DC_LOG_LEVEL_INFO, "the RCP found: ", NetRcp_Name(rcp.kind), "");
 
-    if (stick.found > 1)
+    if (rcp.found > 1)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "more than one ConBee attached: the first is taken (name one with --dev)");
 }
 

@@ -13,7 +13,7 @@
 
 /* What the supervisor and every component say to each other (docs/plan.md A9).
 
-   Starting and stopping can take long (a database to load, a stick to bring up),
+   Starting and stopping can take long (a database to load, an RCP to bring up),
    longer than the actor service's response tracking allows a request (400 ms), so
    both directions are notifications and the deadline is the supervisor's timer.
    A component answers each LIFECYCLE_M_START with STARTED or FAILED and each

@@ -13,7 +13,7 @@ option it does not know, or a channel out of range, with exit 2; and it accepts
 legacy deCONZ's options.
 
 Every run that starts the process names a data directory of the suite's own and
---dev=none: the process never touches the bench's zll.db or a stick from a suite.
+--dev=none: the process never touches the bench's zll.db or an RCP from a suite.
 
 Usage: process_test.py <deconz executable> <scratch directory> <scenario>
 """

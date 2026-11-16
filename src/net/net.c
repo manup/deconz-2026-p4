@@ -112,7 +112,7 @@ static void netOnEnergy(Net *net, const Zb_StackEvent *event)
     net->sink(net->sinkContext, &out);
 }
 
-/* The scan's stick stopped: the new network forms on the channel chosen. */
+/* The scan's RCP stopped: the new network forms on the channel chosen. */
 static void netStartChosen(Net *net)
 {
     net->pending.channel = net->scan.channel;
@@ -225,8 +225,8 @@ static void netOnAddress(Net *net, const Zb_StackAddress *address)
     net->sink(net->sinkContext, &event);
 }
 
-/* The stick is gone or back: only a running network changes state on it. */
-static void netOnStick(Net *net, const Zb_StackEvent *event)
+/* The RCP is gone or back: only a running network changes state on it. */
+static void netOnRcp(Net *net, const Zb_StackEvent *event)
 {
     if (event->type == ZB_EVENT_RCP_LOST && net->state == NET_STATE_UP)
     {
@@ -263,7 +263,7 @@ static void netOnStackEvent(Net *net, const Zb_StackEvent *event)
 
     case ZB_EVENT_RCP_LOST:
     case ZB_EVENT_RCP_BACK:
-        netOnStick(net, event);
+        netOnRcp(net, event);
         break;
 
     case ZB_EVENT_ENERGY_SCAN:
@@ -561,7 +561,7 @@ void Net_Turn(Net *net, uint32_t nowMs, uint32_t waitMs)
     netExpire(net);
 }
 
-int Net_WaitsOnStick(const Net *net)
+int Net_WaitsOnRcp(const Net *net)
 {
     if (net->hasOwnRadio || net->state == NET_STATE_IDLE || net->state == NET_STATE_STOPPED)
         return 0;

@@ -50,7 +50,7 @@ ARENA_STORAGE(s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
 static const char s_usage[] =
     "usage: deconz [options]\n"
     "  --appdata=<dir>   where zll.db is kept; legacy deCONZ's directory by default\n"
-    "  --dev=<path>      the stick: a device node, or usb-serial:<serial>; the first ConBee found\n"
+    "  --dev=<path>      the RCP: a device node, or usb-serial:<serial>; the first ConBee found\n"
     "                    by default, none for no network\n"
     "  --ddf-root=<dir>  the DDFs that come with the program; legacy deCONZ's place by default.\n"
     "                    The user's own are <appdata>/devices and win over them\n"

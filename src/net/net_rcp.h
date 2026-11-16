@@ -8,47 +8,47 @@
  *
  */
 
-#ifndef NET_STICK_H
-#define NET_STICK_H
+#ifndef NET_RCP_H
+#define NET_RCP_H
 
-/* Finding a stick when none is named, among the USB serial devices phoscon_zbstack's
+/* Finding an RCP when none is named, among the USB serial devices phoscon_zbstack's
    locator lists, by legacy deCONZ's rule (its device_enumerator.cpp): 1cf1:0030 is a
    ConBee II; product "ConBee III" a ConBee III; an FTDI 0403:6015 a ConBee III when
    its serial starts with "DE", else a ConBee I, whose bridge reports only its own
    product name. A RaspBee sits on a UART and is never found this way; it is named
-   with --dev. The stick is named by its serial number (usb-serial:<serial>), which
+   with --dev. The RCP is named by its serial number (usb-serial:<serial>), which
    the stack finds again wherever the system puts it next. */
 
 #include <stdint.h>
 #include "dc_status.h"
 
-#define NET_STICK_PATH_MAX 96
+#define NET_RCP_PATH_MAX 96
 
-typedef enum NetStickKind
+typedef enum NetRcpKind
 {
-    NET_STICK_NONE = 0,
-    NET_STICK_CONBEE_I = 1,
-    NET_STICK_CONBEE_II = 2,
-    NET_STICK_CONBEE_III = 3
-} NetStickKind;
+    NET_RCP_NONE = 0,
+    NET_RCP_CONBEE_I = 1,
+    NET_RCP_CONBEE_II = 2,
+    NET_RCP_CONBEE_III = 3
+} NetRcpKind;
 
-typedef struct NetStick
+typedef struct NetRcp
 {
-    char path[NET_STICK_PATH_MAX];
-    NetStickKind kind;
+    char path[NET_RCP_PATH_MAX];
+    NetRcpKind kind;
     uint32_t baud;              /* 57 600 for a ConBee I, 115 200 for the others */
-    uint32_t found;             /* sticks found in all; the first is the one taken */
-} NetStick;
+    uint32_t found;             /* RCPs found in all; the first is the one taken */
+} NetRcp;
 
 /* DC_ERR_NOT_FOUND when no ConBee is attached. */
-DcStatus NetStick_Find(NetStick *stick);
+DcStatus NetRcp_Find(NetRcp *rcp);
 /* The attached ConBee that path names, as a device node or usb-serial:<serial>;
    DC_ERR_NOT_FOUND when it is none of them, as a RaspBee's UART is not. */
-DcStatus NetStick_Describe(const char *path, NetStick *stick);
+DcStatus NetRcp_Describe(const char *path, NetRcp *rcp);
 
 /* What a USB serial device is, by legacy deCONZ's rule above. */
-NetStickKind NetStick_Classify(uint16_t vendorId, uint16_t productId, const char *product, const char *serial);
-uint32_t NetStick_Baud(NetStickKind kind);
-const char *NetStick_Name(NetStickKind kind);
+NetRcpKind NetRcp_Classify(uint16_t vendorId, uint16_t productId, const char *product, const char *serial);
+uint32_t NetRcp_Baud(NetRcpKind kind);
+const char *NetRcp_Name(NetRcpKind kind);
 
-#endif /* NET_STICK_H */
+#endif /* NET_RCP_H */

@@ -22,7 +22,7 @@ void Sim_InitNode(SimNode *node, uint64_t ieee)
     Radio_Caps caps;
     uint32_t i;
 
-    /* what both measured sticks report (phoscon_zbstack docs/internals/hardware.md §4) */
+    /* what both measured RCPs report (phoscon_zbstack docs/internals/hardware.md §4) */
     memset(&caps, 0, sizeof(caps));
     caps.hasTransmit = 1;
     caps.psduIncludesFcs = 1;

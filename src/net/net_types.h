@@ -28,9 +28,9 @@
 typedef enum NetState
 {
     NET_STATE_IDLE = 0,
-    NET_STATE_STARTING = 1,     /* the stick comes up and the network forms or comes back */
+    NET_STATE_STARTING = 1,     /* the RCP comes up and the network forms or comes back */
     NET_STATE_UP = 2,
-    NET_STATE_LOST = 3,         /* the stick reset or went away; the stack brings it back by itself */
+    NET_STATE_LOST = 3,         /* the RCP reset or went away; the stack brings it back by itself */
     NET_STATE_STOPPING = 4,
     NET_STATE_STOPPED = 5,
     NET_STATE_FAILED = 6,       /* the network did not come up: NetInfo.stackStatus says why */

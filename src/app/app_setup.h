@@ -15,7 +15,7 @@
 
      --appdata   legacy deCONZ's directory (Pl_DataDir), made when missing, so an
                  existing installation keeps its zll.db
-     --dev       the first ConBee attached (net_stick.h), by its serial number;
+     --dev       the first ConBee attached (net_rcp.h), by its serial number;
                  none found, or --dev=none: no network, the rest runs
      --channel   for a new network only: a kept one keeps its own. Without it an
                  energy scan chooses among 11, 15, 20 and 25 (net_channel.h)
@@ -29,7 +29,7 @@
 #include "dc_status.h"
 #include "args.h"
 #include "net_actor.h"
-#include "net_stick.h"
+#include "net_rcp.h"
 #include "supervisor.h"
 
 #define APP_PATH_MAX 1024
@@ -42,7 +42,7 @@ typedef struct AppSetup
     char ddfRoot[APP_PATH_MAX];     /* the DDFs that come with the program, when hasDdfRoot */
     char ddfUser[APP_PATH_MAX];     /* the user's own, <appdata>/devices */
     int hasDdfRoot;
-    char device[NET_STICK_PATH_MAX];
+    char device[NET_RCP_PATH_MAX];
     int hasNetwork;
     NetActorConfig net;
     uint32_t componentCount;

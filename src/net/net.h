@@ -101,7 +101,7 @@ typedef struct NetEndpoint
     uint16_t outputClusters[NET_CLUSTER_MAX];
 } NetEndpoint;
 
-/* A coordinator's network. A stick is named by path; a radio of the caller's own
+/* A coordinator's network. An RCP is named by path; a radio of the caller's own
    (a simulation's) by radio, which is then turned with the caller's time.
 
    With saved the network comes back as it was kept, and channel, panId, the keys and
@@ -146,7 +146,7 @@ typedef struct Net
     void *sinkContext;
     NetEntropy entropy;
     void *entropyContext;
-    int hasOwnRadio;            /* 0: a stick, which Net_Turn waits on */
+    int hasOwnRadio;            /* 0: an RCP, which Net_Turn waits on */
     uint32_t channel;
     uint8_t linkKeySeed[NET_KEY_OCTETS];
     uint32_t nowMs;
@@ -165,11 +165,11 @@ DcStatus Net_Capture(Net *net, NetSaved *out);
 /* Flushes every outstanding request with NET_CONFIRM_STOPPED; NET_STATE_STOPPED follows. */
 void Net_Stop(Net *net);
 
-/* One turn at nowMs. On a stick it waits for it up to waitMs; on a caller's radio it
+/* One turn at nowMs. On an RCP it waits for it up to waitMs; on a caller's radio it
    does not wait, and the caller paces the turns. */
 void Net_Turn(Net *net, uint32_t nowMs, uint32_t waitMs);
-/* 1 when Net_Turn waits on a stick: a stick's network that is neither idle nor stopped. */
-int Net_WaitsOnStick(const Net *net);
+/* 1 when Net_Turn waits on an RCP: an RCP's network that is neither idle nor stopped. */
+int Net_WaitsOnRcp(const Net *net);
 
 /* DC_OK: taken, and a NET_EVENT_CONFIRM follows. DC_ERR_NO_SPACE: the table is full,
    DC_ERR_STATE: the network is not running, DC_ERR_INVALID: the request is malformed;

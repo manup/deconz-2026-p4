@@ -449,7 +449,7 @@ static void netActorMain(void *arg)
         if (s_netActor.config.hasStore && s_netActor.phase == NET_ACTOR_RUNNING)
             NetKeeper_Tick(&s_netActor.keeper, &s_netActor.net, netActorNowMs());
 
-        if (!Net_WaitsOnStick(&s_netActor.net))
+        if (!Net_WaitsOnRcp(&s_netActor.net))
             U_thread_msleep(NET_ACTOR_TURN_MS);
     }
 }

@@ -18,7 +18,7 @@
    Throwaway by intent, one profile per device (dev_*.c); kept to the audits all the same.
    The ZCL here is written as bytes from the Cluster Library's tables and shares no code
    with src/, so a codec bug on one side cannot cancel out on the other. The same device
-   runs on the sim's loopback radio (`radio`) or on a stick (`path`). The caller owns the
+   runs on the sim's loopback radio (`radio`) or on an RCP (`path`). The caller owns the
    struct, which is large: static storage, never a small stack frame. */
 
 #include <stdint.h>
@@ -104,7 +104,7 @@ typedef struct DevProfile
     DevCommandFn command;
 } DevProfile;
 
-/* Where the device runs: a radio of the caller's (the sim's), or a stick at `path`;
+/* Where the device runs: a radio of the caller's (the sim's), or an RCP at `path`;
    a network it joins, or one it comes back to. */
 typedef struct DevStart
 {
@@ -151,7 +151,7 @@ struct DevDevice
     int isUp;
     int hasFailed;
     int isStopped;
-    int isOnOwnRadio;               /* a caller's radio, turned at its time; else a stick */
+    int isOnOwnRadio;               /* a caller's radio, turned at its time; else an RCP */
     uint16_t networkAddress;
     uint64_t ieee;                  /* its own, as the network up told it */
     uint32_t channel;
@@ -165,7 +165,7 @@ struct DevDevice
 /* Joins a network on the start's channels, or comes back to its state, with joining
    through it kept closed. */
 DcStatus Dev_Start(DevDevice *device, const DevProfile *profile, const DevStart *start);
-/* One turn at nowMs: on a caller's radio at once; on a stick waiting up to waitMs for it. */
+/* One turn at nowMs: on a caller's radio at once; on an RCP waiting up to waitMs for it. */
 void Dev_Turn(DevDevice *device, uint32_t nowMs, uint32_t waitMs);
 void Dev_Stop(DevDevice *device);
 

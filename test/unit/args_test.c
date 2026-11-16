@@ -40,7 +40,7 @@ static void testOptions(void)
 
     CHECK(testParse(5, argv) == DC_OK, "the options are taken");
     CHECK(strcmp(s_args.appdata, "/tmp/d") == 0, "--appdata names the data directory");
-    CHECK(strcmp(s_args.dev, "usb-serial:DE1948474") == 0 && !s_args.hasNoNetwork, "--dev the stick, as zbstack names one");
+    CHECK(strcmp(s_args.dev, "usb-serial:DE1948474") == 0 && !s_args.hasNoNetwork, "--dev the RCP, as zbstack names one");
     CHECK(s_args.channel == 25, "--channel a new network's channel");
     CHECK(strcmp(s_args.ddfRoot, "/opt/ddf") == 0, "--ddf-root the DDFs that come with the program, as legacy names it");
     CHECK(testParse(2, none) == DC_OK && s_args.hasNoNetwork, "--dev=none runs without a network");

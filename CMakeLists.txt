@@ -108,7 +108,7 @@ target_include_directories(deconz_store PUBLIC src/store)
 target_link_libraries(deconz_store PUBLIC deconz_runtime PRIVATE sqlite3)
 deconz_target_rules(deconz_store)
 
-add_library(deconz_net STATIC src/net/net_flow.c src/net/net.c src/net/net_msg.c src/net/net_state_db.c src/net/net_save.c src/net/net_keeper.c src/net/net_stick.c src/net/net_channel.c src/net/net_actor.c)
+add_library(deconz_net STATIC src/net/net_flow.c src/net/net.c src/net/net_msg.c src/net/net_state_db.c src/net/net_save.c src/net/net_keeper.c src/net/net_rcp.c src/net/net_channel.c src/net/net_actor.c)
 target_include_directories(deconz_net PUBLIC src/net)
 target_link_libraries(deconz_net PUBLIC deconz_store zb_stack)
 deconz_target_rules(deconz_net)

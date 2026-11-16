@@ -48,12 +48,12 @@ Numbered so later sections and decisions can refer to them.
 ### Zigbee
 
 - **G6 Robust coordinator and device handling.** The network keeps running, and
-  recovers on its own, through sticks restarting, devices rejoining, address
+  recovers on its own, through RCPs restarting, devices rejoining, address
   changes, lost frames, misbehaving firmware and power cuts. Device handling (interview,
   binding, configuration, polling, OTA) converges to the right state without
   user action.
 - **G7 Strong focus on state machines.** Every component with a lifecycle (the
-  network, each device, each request, the stick link, the interview, OTA, …)
+  network, each device, each request, the RCP link, the interview, OTA, …)
   is an explicit state machine: named states, defined events, all transitions
   in one place and observable in the log and tests. No hidden state spread over
   flags and timers.
@@ -253,6 +253,12 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   devices of a reloaded DDF told to take it again, a DDF handle that knows a stale
   reload). Not built yet; the DDF arena and the devices' references into it are
   designed for it (§4 Q17).
+- **D33 The RCP, not a stick** (2026-11-16, the owner: "we should also rename stick
+  to rcp to be more true and consistent"), as phoscon_zbstack named it in D-302: the
+  radio co-processor is the RCP in every name (`net_rcp.c`, `NetRcp`,
+  `Net_WaitsOnRcp`, the log and `--help`), a RaspBee being no stick. "Stick" stays
+  where a sentence means the USB device itself, and older entries keep the names of
+  their time.
 - **D26 The DDF interpreter: a minimal one of our own** (2026-11-15), covering what the
   DDFs use (`docs/internals/ddf-js-survey.md`): ES5 statements and operators without
   functions, about 30 built-ins and the host objects. The quirks some DDFs depend on
@@ -297,7 +303,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   only one that decides what to query and when. The model also holds what
   prototype 3's node_store held: node descriptors and the IEEE↔NWK map.
 - **A4 One net actor per network**, as `net_core` in prototype 3. It owns the
-  stack and the stick and never sees devices (p3 R1). Its interface is what
+  stack and the RCP and never sees devices (p3 R1). Its interface is what
   prototype 3 proved:
   - APS requests and confirms, with capacity-based flow control;
   - indications;
@@ -436,10 +442,10 @@ updated with what it taught.
   match beyond the manufacturer and model: DDFs have finer ways to tell devices apart.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (D13).
-- **M6 The bench:** the same on a real stick. The bench is free since the old
+- **M6 The bench:** the same on a real RCP. The bench is free since the old
   prototypes' deCONZ was stopped (D18). Done towards it: the options and their
   defaults (D22); the store and network 0 run from them; a new network's channel
-  chosen by the stack's energy scan; the first run on the bench's stick
+  chosen by the stack's energy scan; the first run on the bench's RCP
   (2026-11-15), which took over the network p3 left without a re-pairing.
 
 ### 5.2 Lessons from M1

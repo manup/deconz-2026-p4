@@ -1,7 +1,7 @@
 # deCONZ prototype 4
 
 A new deCONZ, written from scratch in C99: one headless application, no Qt,
-cross-platform, on the Phoscon Zigbee stack and Phoscon RCP sticks, compatible with
+cross-platform, on the Phoscon Zigbee stack and a Phoscon RCP, compatible with
 legacy deCONZ's REST API, WebSocket and DDFs. Prototype 4 is the first of the
 prototypes that lead there; `docs/plan.md` holds the goals, the decisions and the
 milestones.
@@ -17,7 +17,7 @@ ctest --test-dir build --output-on-failure
 
 Without options `deconz` takes legacy deCONZ's data directory and the first ConBee
 attached (`deconz --help`), as an installation would; it must not run beside legacy
-deCONZ on the same stick or database.
+deCONZ on the same RCP or database.
 
 Sanitizer builds and fuzzing are in `docs/internals/testing.md` §1.
 

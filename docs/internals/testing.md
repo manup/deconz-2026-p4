@@ -33,9 +33,9 @@ exactly one level, chosen by what it needs:
 **Simulated devices** (`docs/plan.md` D24) are not a level but what the sim suites, and
 later the bench, run against: `test/devices/`, one profile module per real device
 (`dev_ledvance_plug.c`) over a small runtime (`dev_device.c`), each a phoscon_zbstack
-router or end device on a loopback radio or a stick. They are throwaway by intent, so
+router or end device on a loopback radio or an RCP. They are throwaway by intent, so
 they have no unit suite of their own (the suites that use them are theirs), but they
-keep to the audits. `devsim` (`dev_main.c`) runs one on a stick; its state file holds
+keep to the audits. `devsim` (`dev_main.c`) runs one on an RCP; its state file holds
 the network key. Their ZCL is written as octets from the Cluster Library's tables and
 shares no code with `src/`, so a codec bug cannot cancel out between the two sides.
 
@@ -52,7 +52,7 @@ whole legacy corpus.
 
 Planned, added with the milestone that needs them (`docs/plan.md` §5.1):
 **compat**, REST and WebSocket answers compared with legacy deCONZ (M5); **hil**,
-the bench with a stick (M6). No directory exists before its first suite.
+the bench with an RCP (M6). No directory exists before its first suite.
 
 ## 3. Rules for a suite
 

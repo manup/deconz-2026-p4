@@ -2,7 +2,7 @@
 
 Read this first. It points at the document that owns each subject and restates
 none of them. **If `AGENTS.local.md` exists, read it next**: it keeps the bench, its
-rules, its sticks and what is under way, outside the tracked tree.
+rules, its RCPs and what is under way, outside the tracked tree.
 
 ## Read before you
 
@@ -29,7 +29,7 @@ rules, its sticks and what is under way, outside the tracked tree.
   `docs/status.md` §3.
 - phoscon_zbstack is a separate project (D1): it is used through its interfaces,
   pinned, and what this tree needs from it is asked of that project.
-- No stick is opened from this tree until M6 (`docs/plan.md` §5.1). The bench's
+- No RCP is opened from this tree until M6 (`docs/plan.md` §5.1). The bench's
   rules are the deCONZ prototypes' and its owner's.
 - `docs/module-map.html` is the coarse picture for the owner: a change that adds,
   removes or rewires a module, an actor or a message updates it in the same change,
