@@ -11,6 +11,8 @@
 #include "ddf_compile.h"
 #include "dc_mem.h"
 #include "ddf_json.h"
+#include "dc_str.h"
+#include "u_sstream_ex.h"
 
 #define DDF_ROOT 0
 #define DDF_HEX_DIGITS_MAX 16           /* what a uint64_t holds; leading zeros do not count */
@@ -121,44 +123,21 @@ static const char *ddfString(DdfCompiler *c, cj_token_ref ref)
     return out;
 }
 
-static int ddfHexDigit(char ch, uint32_t *value)
-{
-    if (ch >= '0' && ch <= '9')
-        *value = (uint32_t)(ch - '0');
-    else if (ch >= 'a' && ch <= 'f')
-        *value = (uint32_t)(ch - 'a' + 10);
-    else if (ch >= 'A' && ch <= 'F')
-        *value = (uint32_t)(ch - 'A' + 10);
-    else
-        return 0;
-
-    return 1;
-}
-
 /* "0x" and hex digits, at most a uint64_t's worth that are not leading zeros. */
 static int ddfHexText(const char *text, uint64_t *out)
 {
-    uint64_t value = 0;
-    uint32_t significant = 0;
-    uint32_t digit;
-    uint32_t i;
+    DcStr hex = DcStr_Bounded(text, DDF_HEX_DIGITS_MAX * 2 + 4);
+    unsigned long long value;
+    const char *end;
+    int err;
 
-    if (text[0] != '0' || (text[1] != 'x' && text[1] != 'X') || text[2] == '\0')
+    if (hex.length < 3 || text[0] != '0' || (text[1] != 'x' && text[1] != 'X'))
         return 0;
 
-    for (i = 2; text[i] != '\0'; i++)
-    {
-        if (!ddfHexDigit(text[i], &digit))
-            return 0;
+    value = U_strtou64(text + 2, hex.length - 2, 16, &end, &err);
 
-        if (value != 0 || digit != 0)
-            significant++;
-
-        if (significant > DDF_HEX_DIGITS_MAX)
-            return 0;
-
-        value = (value << 4) | digit;
-    }
+    if (err != 0 || end != text + hex.length)
+        return 0;
 
     *out = value;
     return 1;

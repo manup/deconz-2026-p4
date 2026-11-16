@@ -10,6 +10,7 @@
 
 #include "dc_mem.h"
 #include "args.h"
+#include "u_sstream_ex.h"
 
 /* legacy deCONZ's options with a value that this tree does not use yet */
 static const char *const s_legacyOptions[] = {
@@ -37,21 +38,17 @@ static int argsStartsWith(const char *arg, const char *prefix)
 /* A number of min to max in decimal, at most digits long and without a leading zero, nothing else. */
 static int argsDecimal(const char *value, uint32_t digits, uint32_t min, uint32_t max, uint8_t *out)
 {
-    uint32_t number = 0;
-    uint32_t i;
+    uint32_t length = Dc_strnlen(value, digits + 1);
+    unsigned long long number;
+    const char *end;
+    int err;
 
-    if (value[0] == '0' && value[1] != '\0')
+    if (length > digits || (value[0] == '0' && length > 1))
         return 0;
 
-    for (i = 0; value[i] != '\0'; i++)
-    {
-        if (value[i] < '0' || value[i] > '9' || i == digits)
-            return 0;
+    number = U_strtou64(value, length, 10, &end, &err);
 
-        number = number * 10 + (uint32_t)(value[i] - '0');
-    }
-
-    if (i == 0 || number < min || number > max)
+    if (err != 0 || end != value + length || number < min || number > max)
         return 0;
 
     *out = (uint8_t)number;
