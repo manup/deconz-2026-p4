@@ -84,7 +84,8 @@ typedef struct JsNode
 typedef struct JsProgram
 {
     const JsNode *body;
-    const char *source;             /* the program's own copy, for nothing but the log */
+    const char *source;             /* the program's own copy, for nothing but the log and a guard */
+    uint32_t sourceLength;
 } JsProgram;
 
 /* DC_ERR_INVALID with error set for a syntax error or nesting too deep; DC_ERR_NO_SPACE

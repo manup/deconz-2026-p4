@@ -12,6 +12,9 @@
 #include "arena.h"
 #include "dc_mem.h"
 #include "sql.h"
+#include "dc_str.h"
+
+#define SQL_TEXT_COMPARE_MAX 1024        /* the longest text a column is compared with */
 
 /* memsys5's smallest block; SQLite's own advice for a general workload */
 #define SQL_HEAP_MIN_ALLOC 64
@@ -185,7 +188,9 @@ int Sql_ColumnIsText(SqlStatement *statement, uint32_t column, const char *text)
     if (!value)
         return 0;
 
-    return Dc_streq((const char *)value, text);
+    /* the column's own length: a text's octets may hold a NUL */
+    return DcStr_Equal(DcStr_Make((const char *)value, (uint32_t)sqlite3_column_bytes(sqlStatement(statement), (int)column)),
+                       DcStr_Bounded(text, SQL_TEXT_COMPARE_MAX));
 }
 
 uint32_t Sql_ColumnText(SqlStatement *statement, uint32_t column, char *out, uint32_t max)

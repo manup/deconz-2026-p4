@@ -125,7 +125,8 @@ const char *DdfIndex_Resolve(const DdfIndex *index, const char *text)
 
     for (i = 0; i < index->constantCount; i++)
     {
-        if (Dc_streq(index->pool + index->constants[i].name, text))
+        if (DcStr_Equal(DcStr_Bounded(index->pool + index->constants[i].name, DDF_ID_MAX),
+                        DcStr_Bounded(text, DDF_ID_MAX)))
             return index->pool + index->constants[i].value;
     }
 

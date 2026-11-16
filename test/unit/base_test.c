@@ -239,6 +239,11 @@ static void testStr(void)
     CHECK(DcStr_StartsWith(DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"), DC_STR("00:0b:57:ff:fe:2a:1b:3c")) &&
           !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),
           "starts with a prefix, never one longer than itself");
+    CHECK(DcStr_Contains(DC_STR("Item.val = Attr.val"), DC_STR("Attr")) && !DcStr_Contains(DC_STR("Att"), DC_STR("Attr")) &&
+          DcStr_Contains(DC_STR(""), DC_STR("")) && !DcStr_Contains(DC_STR("attr"), DC_STR("Attr")), "a word in a text, exactly");
+    CHECK(DcStr_Compare(DC_STR("a.json"), DC_STR("b.json")) < 0 && DcStr_Compare(DC_STR("ab"), DC_STR("a")) > 0 &&
+          DcStr_Compare(DC_STR("a"), DC_STR("ab")) < 0 && DcStr_Compare(DC_STR("ab"), DC_STR("ab")) == 0 &&
+          DcStr_Compare(DC_STR("\xc3"), DC_STR("z")) > 0, "texts ordered as strcmp orders them, octets unsigned");
     CHECK(DcStr_EndsWith(DC_STR("plug.json"), DC_STR(".json")) && !DcStr_EndsWith(DC_STR("json"), DC_STR(".json")) &&
           !DcStr_EndsWith(DC_STR("plug.ddb"), DC_STR(".json")), "ends with a suffix, never one longer than itself");
     CHECK(DcStr_Bounded("abc", 2).length == 2, "a terminated string is measured to max at most");

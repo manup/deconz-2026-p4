@@ -12,6 +12,7 @@
 #include "dc_mem.h"
 #include "net_rcp.h"
 #include "u_sstream.h"
+#include "dc_str.h"
 
 #define NET_RCP_BAUD 115200
 #define NET_RCP_BAUD_CONBEE_I 57600
@@ -67,6 +68,7 @@ typedef struct NetRcpSearch
 
 static void netRcpVisitNamed(void *context, const PortLocate_Candidate *candidate)
 {
+    DcStr path;
     NetRcpSearch *search = (NetRcpSearch *)context;
     char selector[NET_RCP_PATH_MAX];
     NetRcpKind kind;
@@ -74,7 +76,10 @@ static void netRcpVisitNamed(void *context, const PortLocate_Candidate *candidat
     kind = NetRcp_Classify(candidate->vendorId, candidate->productId, candidate->product, candidate->serial);
     (void)netRcpJoin(selector, sizeof(selector), PORT_LOCATE_PREFIX, candidate->serial);
 
-    if (kind == NET_RCP_NONE || (!Dc_streq(search->path, candidate->device) && !Dc_streq(search->path, selector)))
+    path = DcStr_Bounded(search->path, NET_RCP_PATH_MAX);
+
+    if (kind == NET_RCP_NONE || (!DcStr_Equal(path, DcStr_Bounded(candidate->device, sizeof(candidate->device))) &&
+                                 !DcStr_Equal(path, DcStr_Bounded(selector, sizeof(selector)))))
         return;
 
     search->rcp->found++;

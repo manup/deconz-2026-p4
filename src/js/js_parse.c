@@ -1153,6 +1153,7 @@ DcStatus Js_Compile(const char *source, uint32_t length, Arena *arena, const JsP
     body->first = list.first;
     program->body = body;
     program->source = source;
+    program->sourceLength = length;
     *out = program;
     return DC_OK;
 }

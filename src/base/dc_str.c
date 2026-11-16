@@ -66,6 +66,41 @@ int DcStr_EndsWith(DcStr text, DcStr suffix)
            Dc_memcmp(text.text + text.length - suffix.length, suffix.text, suffix.length) == 0;
 }
 
+int DcStr_Contains(DcStr text, DcStr word)
+{
+    uint32_t i;
+
+    for (i = 0; word.length <= text.length && i <= text.length - word.length; i++)
+    {
+        if (Dc_memcmp(text.text + i, word.text, word.length) == 0)
+            return 1;
+    }
+
+    return 0;
+}
+
+int DcStr_Compare(DcStr a, DcStr b)
+{
+    uint32_t shorter = a.length;
+    int order;
+
+    if (b.length < shorter)
+        shorter = b.length;
+
+    order = Dc_memcmp(a.text, b.text, shorter);
+
+    if (order != 0)
+        return order;
+
+    if (a.length == b.length)
+        return 0;
+
+    if (a.length < b.length)
+        return -1;
+
+    return 1;
+}
+
 int DcStr_Split(DcStr *rest, char separator, DcStr *field)
 {
     uint32_t i;

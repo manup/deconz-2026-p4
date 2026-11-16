@@ -27,12 +27,7 @@ typedef struct DdfScanTarget
 
 static int ddfScanCompare(const char *a, const char *b)
 {
-    uint32_t i;
-
-    for (i = 0; a[i] != '\0' && a[i] == b[i]; i++)
-    {}
-
-    return (int)(unsigned char)a[i] - (int)(unsigned char)b[i];
+    return DcStr_Compare(DcStr_Bounded(a, DDF_SCAN_NAME_MAX), DcStr_Bounded(b, DDF_SCAN_NAME_MAX));
 }
 
 static int ddfScanEndsWith(const char *name, const char *suffix)

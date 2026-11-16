@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "js_run.h"
 #include "model_parse.h"
 #include "model_zcl.h"
@@ -113,25 +114,6 @@ DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t lengt
     return DC_OK;
 }
 
-/* legacy's guard, param["eval"].toString().contains("Attr"); a script's text is its eval there too */
-static int modelHasText(const char *text, const char *word)
-{
-    uint32_t i;
-    uint32_t j;
-
-    for (i = 0; text && text[i]; i++)
-    {
-        j = 0;
-
-        while (word[j] && text[i + j] == word[j])
-            j++;
-
-        if (!word[j])
-            return 1;
-    }
-
-    return 0;
-}
 
 /* The item R.item(name) is: the sub-device's of that name, or else the item itself (DJS_GetItemIndexHelper). */
 static ModelItem *modelRunItem(const ModelRun *run, const char *name)
@@ -465,7 +447,9 @@ void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
                 continue;
             }
 
-            if (fn->atCount == 0 && modelHasText(fn->program->source, "Attr"))
+            /* legacy's guard, param["eval"].toString().contains("Attr"); a script's text is its eval there too */
+            if (fn->atCount == 0 &&
+                DcStr_Contains(DcStr_Make(fn->program->source, fn->program->sourceLength), DC_STR("Attr")))
                 continue;
 
             modelParseItem(&run, fn, manufacturer);
