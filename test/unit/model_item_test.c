@@ -107,7 +107,7 @@ static int testCase(char *line, const char *expected, uint32_t number)
     if (result == MODEL_ITEM_REFUSED)
         snprintf(got, sizeof(got), "refused");
     else if (item.type == MODEL_ITEM_STRING)
-        snprintf(got, sizeof(got), "ok\t\"%s\"", item.text);
+        snprintf(got, sizeof(got), "ok\t\"%s\"", DC_TEXT_GET(item.text).text);
     else if (item.type == MODEL_ITEM_BOOL && item.number != 0)
         snprintf(got, sizeof(got), "ok\ttrue");
     else if (item.type == MODEL_ITEM_BOOL)
@@ -181,14 +181,14 @@ static void testRead(void)
     ddf.defaultValue.kind = DDF_VALUE_STRING;
     ddf.defaultValue.text = "  0.1.2  ";
     ModelItem_Init(&item, &ddf, Harness_Atoms());
-    CHECK(item.textLength == 5 && strcmp(item.text, "0.1.2") == 0, "a static value is set as any value, trimmed");
+    CHECK(DC_TEXT_GET(item.text).length == 5 && strcmp(DC_TEXT_GET(item.text).text, "0.1.2") == 0, "a static value is set as any value, trimmed");
 
     memset(longText, 'x', sizeof(longText));
     v = Js_StaticString(longText, MODEL_ITEM_TEXT_MAX);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && strcmp(item.text, "0.1.2") == 0,
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && strcmp(DC_TEXT_GET(item.text).text, "0.1.2") == 0,
           "a text too long is refused, and the item keeps its value");
     v = Js_StaticString(longText, MODEL_ITEM_TEXT_MAX - 1);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && item.textLength == MODEL_ITEM_TEXT_MAX - 1,
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && DC_TEXT_GET(item.text).length == MODEL_ITEM_TEXT_MAX - 1,
           "the longest that fits is taken");
 
     testDdf(&ddf, "UInt8");

@@ -446,10 +446,8 @@ static int modelSetText(ModelItem *item, const ModelVariant *v, int *isChanged)
     if (length >= MODEL_ITEM_TEXT_MAX)
         return 0;
 
-    *isChanged = length != item->textLength || Dc_memcmp(item->text, from, length) != 0;
-    Dc_memcpy(item->text, from, length);
-    item->text[length] = '\0';
-    item->textLength = length;
+    *isChanged = !DcStr_Equal(DC_TEXT_GET(item->text), DcStr_Make(from, length));
+    (void)DC_TEXT_SET(item->text, DcStr_Make(from, length));
     return 1;
 }
 
@@ -564,6 +562,7 @@ void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms)
 
 DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out)
 {
+    DcStr text;
     char decimal[24];
     U_SStream ss;
 
@@ -583,7 +582,8 @@ DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out)
         return Js_NewString(arena, decimal, U_sstream_pos(&ss), out);
 
     case MODEL_ITEM_STRING:
-        return Js_NewString(arena, item->text, item->textLength, out);
+        text = DC_TEXT_GET(item->text);
+        return Js_NewString(arena, text.text, text.length, out);
 
     default:
         return DC_ERR_INVALID;
@@ -616,7 +616,7 @@ uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
     else if (item->type == MODEL_ITEM_REAL)
         modelPutQtNumber(&ss, item->real);
     else if (item->type == MODEL_ITEM_STRING)
-        U_sstream_put_strn(&ss, item->text, item->textLength);
+        U_sstream_put_strn(&ss, DC_TEXT_GET(item->text).text, DC_TEXT_GET(item->text).length);
     else
         U_sstream_put_char(&ss, '?');
 

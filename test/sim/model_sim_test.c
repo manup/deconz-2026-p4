@@ -414,7 +414,7 @@ static void testReportsReachItems(void)
     if (device)
         modelId = Model_ItemOf(&s_test.model, device, 2, "attr/modelid");
 
-    CHECK(modelId && strcmp(modelId->text, DEV_PLUG_MODEL) == 0 && s_test.model.stats.scriptRuns == 6,
+    CHECK(modelId && strcmp(DC_TEXT_GET(modelId->text).text, DEV_PLUG_MODEL) == 0 && s_test.model.stats.scriptRuns == 6,
           "the Basic answer that ends the interview sets attr/manufacturername and attr/modelid, in each sub-device");
 
     if (!device || !on)
@@ -917,7 +917,7 @@ static void testDimmerBoundToGroup(void)
     if (device)
         configGroup = testConfigGroup(device);
 
-    CHECK(device && device->resourceCount == 1 && configGroup && strcmp(configGroup->text, "20000") == 0 &&
+    CHECK(device && device->resourceCount == 1 && configGroup && strcmp(DC_TEXT_GET(configGroup->text).text, "20000") == 0 &&
           s_test.model.groups.count == 1 && s_test.model.groups.groups[0].address == 20000 &&
           strcmp(s_test.model.groups.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c") == 0,
           "the dimmer is matched; its config/group's auto becomes group 20000, of its own uniqueid");
@@ -965,7 +965,7 @@ static void testDimmerGroupKept(void)
     if (device)
         configGroup = testConfigGroup(device);
 
-    CHECK(configGroup && strcmp(configGroup->text, "20000") == 0 && s_test.model.groups.count == 1,
+    CHECK(configGroup && strcmp(DC_TEXT_GET(configGroup->text).text, "20000") == 0 && s_test.model.groups.count == 1,
           "the new run takes its config/group as kept: no group allocated");
     unbound = testModelEventOf(MODEL_EVENT_UNBOUND, TEST_DIMMER_IEEE);
     CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == MODEL_ZDP_BIND_GROUP &&

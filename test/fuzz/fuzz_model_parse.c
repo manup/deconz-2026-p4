@@ -191,7 +191,8 @@ static void fuzzCheckItems(void)
             FUZZ_REQUIRE(item->number == 0 || item->number == 1);
 
         if (item->type == MODEL_ITEM_STRING)
-            FUZZ_REQUIRE(item->textLength < MODEL_ITEM_TEXT_MAX && item->text[item->textLength] == '\0');
+            FUZZ_REQUIRE(DC_TEXT_GET(item->text).length < MODEL_ITEM_TEXT_MAX &&
+                         DC_TEXT_GET(item->text).text[DC_TEXT_GET(item->text).length] == '\0');
 
         /* a 32-bit int, as legacy's toInt keeps; state/power has no range in legacy's table */
         if (item->type == MODEL_ITEM_INTEGER)
