@@ -12,7 +12,7 @@
 
 /* Which transaction an acknowledgement answers: 2.2.8.4.4's fields on a waiting slot, plus band A's guard on its source
    (docs/internals/conformance.md §3). An ACK format 1 carries no cluster or endpoint, so it answers a slot whose own frame is a
-   command on the counter and the source alone (docs/bench-log.md §6.96). */
+   command on the counter and the source alone. */
 Aps_Tx *Aps_AckSlotForAck(Aps_Tx *txPool, const Nwk_DataIndicationParameters *ind, const Aps_Frame *frame)
 {
     uint32_t i;

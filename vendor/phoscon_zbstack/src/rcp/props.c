@@ -2,9 +2,9 @@
 #include "zb_utils.h"
 
 /*
- * Two tables, one per dialect, both built from what this bench read or wrote (docs/internals/protocol.md
+ * Two tables, one per dialect, both built from what was read or written on a real RCP (docs/internals/protocol.md
  * §7.1, §7.2 and docs/internals/hardware.md §3). Where a property exists upstream but was never read from
- * an RCP here it is left out: an entry is a claim about a device, and a claim this bench has not
+ * an RCP here it is left out: an entry is a claim about a device, and a claim that has not
  * earned is a gap in the table rather than an assumption.
  */
 
@@ -49,7 +49,7 @@ static const Prop_Entry openthreadCatalogue[] =
  * 0x39 is a notification, not a readable property (a GET of it answers PROP_NOT_FOUND) and its
  * value is the channel octet followed by a signed level, so the kind names the level, which is the
  * one band B carries upward (docs/internals/protocol.md §7.4.1). RCP_LOG_CRASH_DUMP arrives unsolicited on
- * this build from the moment the port opens (docs/bench-log.md §6.41): band B recognises the id and
+ * this build from the moment the port opens: band B recognises the id and
  * discards what it carries, and never writes it, because silencing it would change what the radio
  * records for whoever drives the port next.
  *
@@ -57,8 +57,8 @@ static const Prop_Entry openthreadCatalogue[] =
  * (docs/internals/protocol.md §7.2), and D-123 makes the device's own answer the gate.
  *
  * The source-match family is here because the current revision answers it: a GET of 0x1303 returned `00`, and
- * 0x1304 and 0x1305 returned empty lists (docs/bench-log.md §6.67). It is the lever 10.22.3's Frame Pending bit
- * needs, and it is absent from the OpenThread table because this bench has not read it there.
+ * 0x1304 and 0x1305 returned empty lists. It is the lever 10.22.3's Frame Pending bit
+ * needs, and it is absent from the OpenThread table because it has not been read there.
  */
 static const Prop_Entry dspinelCatalogue[] =
 {
@@ -121,7 +121,7 @@ static const Prop_Step teardownSteps[] =
 
 /*
  * The same order with the one write this dialect needs and the other does not have. Three §6 writes
- * leave MAC_RX_ON_WHEN_IDLE set on the AT86RF233 build (docs/bench-log.md §6.17), which the next opener
+ * leave MAC_RX_ON_WHEN_IDLE set on the AT86RF233 build, which the next opener
  * of the port inherits. It goes before PHY_ENABLED rather than after it because the radio is still on
  * there, and after promiscuous mode because §6's order is what keeps a teardown from answering BUSY.
  */

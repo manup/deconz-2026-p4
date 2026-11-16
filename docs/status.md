@@ -13,7 +13,7 @@ and its first run on the bench's RCP.
 | Log | ring of 256 lines, a writer thread, dropped lines counted and reported |
 | Runtime | the actor service on a 1 MiB static arena; named threads; the timer actor; the lifecycle protocol |
 | Supervisor | start in order, stop in reverse, deadlines, failure handling |
-| Network | one coordinator network on phoscon_zbstack b8d8f23 (pinned, unpatched; the measurements below on an RCP were made on 480b138): forms on an RCP or on a caller's radio, takes APS requests (32 at once, each confirmed exactly once), reports state, indications, joins, departures and address changes; its actor is a supervisor component |
+| Network | one coordinator network on phoscon_zbstack v0.5.0 (`dfd7846`, public; pinned, unpatched; the measurements below on an RCP were made on 480b138): forms on an RCP or on a caller's radio, takes APS requests (32 at once, each confirmed exactly once), reports state, indications, joins, departures and address changes; its actor is a supervisor component |
 | Store | SQLite 3.54.1 on an 8 MiB static heap behind `sql.h`; the store actor, the supervisor's first component, running lent jobs in batches with a savepoint each |
 | Kept network | in prototype 3's `net_*` tables: loaded at start (a new network with a drawn seed when none is kept, a failed start when the kept one cannot be read), saved when it comes up, as the policy says while it runs, and before it stops |
 | `deconz` | runs the store and, when it has an RCP, network 0, from its options or their defaults (`deconz --help`); `--permit-join` opens joining once the network is up (D25); stops on SIGINT or SIGTERM; exit 0, 1 after a failure, 2 for an option refused. Legacy deCONZ's options are accepted |

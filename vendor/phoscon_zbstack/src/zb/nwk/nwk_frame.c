@@ -160,13 +160,13 @@ static ZbStatus nwkFrameCommandId(const Nwk_Frame *frame, uint32_t payloadLen)
 static ZbStatus nwkFrameTransmit(const Nwk_Frame *frame, int relayed)
 {
     if (frame->protocolVersion != NWK_PROTOCOL_VERSION)
-        return ZB_ERR_UNSUPPORTED;    /* Table 3-65 pins nwkcProtocolVersion to 0x02, docs/internals/modules.md §2.6 */
+        return ZB_ERR_UNSUPPORTED;    /* Table 3-65 pins nwkcProtocolVersion to 0x02, docs/internals/architecture.md §5 */
 
     if (frame->multicastDeprecated)
         return ZB_ERR_UNSUPPORTED;    /* 3.6.7 deprecates network-level multicast: refused as the printed answer, docs/internals/conformance.md §2 */
 
     /* nwkMaxSourceRoute (NIB 0x93) caps the routes this device builds; a relayed one is bounded by the octets' room
-       alone, which `nwkFrameRoute` tests, docs/internals/modules.md §2.2. */
+       alone, which `nwkFrameRoute` tests, docs/internals/conformance.md §2. */
     if (!relayed && frame->sourceRoute && frame->relayCount > NWK_MAX_SOURCE_ROUTE)
         return ZB_ERR_UNSUPPORTED;
 

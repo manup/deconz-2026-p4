@@ -2,7 +2,7 @@
 #define NWK_COMMAND_H
 
 /*
- * Table 3-54's command identifiers and the two replies; docs/internals/modules.md and docs/internals/conformance.md §2 own their contract.
+ * Table 3-54's command identifiers and the two replies; docs/internals/conformance.md §2 owns their contract.
  */
 
 #include <stdint.h>

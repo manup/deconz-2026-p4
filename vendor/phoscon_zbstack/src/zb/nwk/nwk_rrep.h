@@ -2,7 +2,7 @@
 #define NWK_RREP_H
 
 /*
- * The Route Reply command of 3.4.2.3; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The Route Reply command of 3.4.2.3; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

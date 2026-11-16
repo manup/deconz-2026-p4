@@ -2,7 +2,7 @@
 #define NWK_FRAME_H
 
 /*
- * The NWK frame codec of R23.1 3.3; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The NWK frame codec of R23.1 3.3; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

@@ -102,8 +102,8 @@ static void radioEnterReset(Rcp_Radio *self)
 
 /*
  * An RCP that announces a reset has thrown away every property this host wrote, so the arm
- * sequence runs again from the top rather than continuing where it was interrupted
- * (docs/bench-log.md §6.5). Whether the announcement answers the RESET this host sent or arrives on
+ * sequence runs again from the top rather than continuing where it was interrupted.
+ * Whether the announcement answers the RESET this host sent or arrives on
  * its own does not change what has to happen next, so both go the same way; the distinction is
  * docs/internals/protocol.md §10 question 12 and is recorded by `resetsSeen` rather than by two states.
  */
@@ -488,7 +488,7 @@ static ZbStatus radioSendGet(Rcp_Radio *self, uint32_t propId, uint32_t nowMs)
  * RESET goes out with a TID even though §6 records the harness sending it with TID 0. §5 says a
  * TID-0 command queues no response, and a driver that cannot tell "the RCP is rearming" from
  * "the RCP is silent" has no way to bound either; a TID makes the silence a timeout. The answer
- * this bench measured is an unsolicited notification, which this module handles the same way, and
+ * measured is an unsolicited notification, which this module handles the same way, and
  * whether a TID-bearing RESET is answered with the same TID is docs/internals/protocol.md §10 question 12.
  */
 static ZbStatus radioSendReset(Rcp_Radio *self, uint32_t nowMs)
@@ -541,7 +541,7 @@ static void radioDeliver(Rcp_Radio *self, const Radio_Frame *frame)
 
 /*
  * The three metadata groups are read in the order §8.1 records them, by length rather than by
- * MD_FLAG: on this bench every notification carries all three, with MD_VEND and MD_MAC present and
+ * MD_FLAG: every measured notification carries all three, with MD_VEND and MD_MAC present and
  * zero even when MD_FLAG is zero (docs/internals/protocol.md §8.1). A group whose declared length is not the
  * one the firmware sends is a device this stack does not recognise, and the frame is rejected
  * rather than partially believed.
@@ -1065,10 +1065,10 @@ static void radioStepAccepted(Rcp_Radio *self, uint32_t askedProp)
 /*
  * A tracked transmit was answered. The status band A branches on and the device's own code both come
  * from the reply; what may be said about the acknowledgment is a dialect statement, not an inference
- * from silence. Neither build measured on this bench carries ack metadata (docs/internals/hardware.md §4), so the
+ * from silence. Neither measured build carries ack metadata (docs/internals/hardware.md §4), so the
  * only acknowledgment this kind of radio reports is the outcome of the exchange it ran itself: a frame
  * that asked to be answered and came back OK was answered, and one answered with NO_ACK (code 17,
- * docs/internals/protocol.md §7.3, measured in docs/samples/loopback_ch26_tx_ackreq_promisc.txt) was not. A frame
+ * docs/internals/protocol.md §7.3, measured in test/fixtures/loopback_ch26_tx_ackreq_promisc.txt) was not. A frame
  * that asked for nothing is never claimed to have been answered.
  */
 static void radioTxComplete(Rcp_Radio *self, uint32_t slot, const Spinel_Reply *reply)
@@ -1522,7 +1522,7 @@ static ZbStatus radioOpPibGet(Radio_Radio *radio, Radio_Pib *pib)
 }
 
 /*
- * Delivery selection as this bench has measured it: `MAC_PROMISCUOUS_MODE` full or off, which are
+ * Delivery selection as measured: `MAC_PROMISCUOUS_MODE` full or off, which are
  * the two values §6 puts on the wire. The identity a *filtered* RCP would filter to does not
  * belong in a filter at all: §6 sets it with `MAC_15_4_LADDR`, `MAC_15_4_SADDR` and
  * `MAC_15_4_PANID`, and those are pibSet's business, so a filter that carries identity is refused

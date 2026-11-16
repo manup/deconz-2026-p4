@@ -6,7 +6,7 @@
  * object itself and one binding table the service searches and the object fills.
  * An application registers 2.3.2.5's simple descriptors, sends through one door, and polls one ring; it never
  * allocates or steps a layer, and endpoint 0 never reaches it (docs/internals/decisions.md D-210, D-212).
- * docs/internals/conformance.md §7 owns the clause marks; docs/internals/modules.md §2 the module's duty.
+ * docs/internals/conformance.md §7 owns the clause marks; docs/internals/architecture.md §5 the module's duty.
  */
 
 #include <stdint.h>

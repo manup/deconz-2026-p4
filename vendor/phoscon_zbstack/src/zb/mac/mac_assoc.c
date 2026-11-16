@@ -363,7 +363,7 @@ ZbStatus MacAssoc_Request(Mac_Assoc *assoc, Mac_Mac *self, const Mac_AssociateRe
         || req->capability.securityCapability)
     {
         (*refusedRequests)++;
-        return ZB_ERR_UNSUPPORTED;    /* the capability's fast, suspendable-CSMA and security bits: forms not built, docs/internals/modules.md §2.1 */
+        return ZB_ERR_UNSUPPORTED;    /* the capability's fast, suspendable-CSMA and security bits: forms not built, docs/internals/conformance.md §1 */
     }
 
     if (req->destPan == MAC_FRAME_PAN_BROADCAST)

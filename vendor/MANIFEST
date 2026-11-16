@@ -14,9 +14,10 @@ each is linked once. u_threads has no standalone checkout on the bench yet and i
 taken from the deCONZ tree at the commit named below. The actor service comes from
 its upstream clone, on a local branch whose commits are meant for upstream.
 
-phoscon_zbstack is pinned as a tree: `git archive b8d8f23 -- CMakeLists.txt LICENSE
-README.md src vendor` of the local branch feature/deconz-prototype-3 (unpushed), the
-library sources only, without its documents, tools and suites.
+phoscon_zbstack is pinned as a tree: `git archive v0.5.0 -- CMakeLists.txt LICENSE
+README.md src vendor` of its public repository, the library sources only, without its
+documents, tools and suites. A change not public yet may be pinned from the owner's
+clone, ~/src/phoscon-zbstack-public, as a remote, until the public one has it (D34).
 
 [library]
 name=u_sstream
@@ -70,10 +71,11 @@ README.md=2c7c4b95cc351e61921398d90d6e41c3cc7dc767207817f5cc6a682725cce71a
 
 [library]
 name=phoscon_zbstack
-upstream=/Users/mpi/src/phoscon_zbstack, branch feature/deconz-prototype-3 (local, unpushed)
-commit=b8d8f23ba31c159451a8f067f2877c7f314af96c
+upstream=https://github.com/dresden-elektronik/phoscon-zbstack
+commit=dfd78467ff90650868bd51265ba75562d9cbab30
+latest_tag=v0.5.0
 license=BSD, vendor/phoscon_zbstack/LICENSE
-tree=8d8ca50397087296279054cafa1343dc445b5cc36173da0198315dcb3801fe87
+tree=d725b909d847cf6d1ca7a9122bd85e07cf6b4ac19dbd5ecb6641fc9966dfee37
 
 [library]
 name=sqlite3

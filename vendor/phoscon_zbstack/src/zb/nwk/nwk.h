@@ -2,7 +2,7 @@
 #define NWK_H
 
 /*
- * Band A's NWK façade; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * Band A's NWK façade; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>
@@ -33,7 +33,7 @@ typedef enum Nwk_AttachMechanism
     NWK_ATTACH_ASSOCIATION = 2
 } Nwk_AttachMechanism;
 
-/* docs/internals/modules.md: the type and the two seeds are the config's, identity stays the MAC's PIB mirror (Table 3-75). */
+/* The type and the two seeds are the config's, identity stays the MAC's PIB mirror (Table 3-75). */
 typedef struct Nwk_Config
 {
     uint32_t deviceType;            /* NWK_DEVICE_COORDINATOR, NWK_DEVICE_ROUTER or NWK_DEVICE_END_DEVICE */

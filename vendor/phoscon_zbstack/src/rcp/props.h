@@ -2,7 +2,7 @@
 #define PROPS_H
 
 /*
- * Band B: what each dialect on this bench actually answers, in what shape, and in which order.
+ * Band B: what each measured dialect actually answers, in what shape, and in which order.
  * The catalogue holds a property id, the operations a dialect accepts for it, the value shape,
  * and the seam PIB field it carries. The driver consults it instead of assuming Spinel's
  * numbering exists on a device or that two firmwares implement the same property
@@ -189,10 +189,10 @@ uint32_t Props_RadioCapsUnknown(uint32_t radioCaps);
 /*
  * The seam's capabilities, derived rather than assumed. hasTransmit means the dialect's table offers a
  * write to STREAM_RAW (which is what a capability report is for) and is not a claim about what has been
- * sent: transmits have been authorised and measured on this bench (docs/bench-log.md §6.19, §6.34-§6.36).
+ * sent: transmits have been authorised and measured.
  * hasAckMetadata is 0 for both dialects because no acknowledgment frame is delivered to the host
  * (docs/internals/protocol.md §10 question 11). The Ack's Frame Pending bit is reported per completion
- * instead (docs/bench-log.md §6.67, docs/internals/protocol.md §8.3).
+ * instead (docs/internals/protocol.md §8.3).
  */
 ZbStatus Props_DeriveCaps(Props_Dialect dialect, uint32_t radioCaps, Radio_Caps *out);
 
@@ -246,7 +246,7 @@ const Prop_Step *Props_ArmSteps(Props_Dialect dialect, uint32_t *outLen);
 
 /* A dialect's own teardown: the §6 order, plus the writes only that dialect's table can carry. The
    AT86RF233 build has a property the other does not, and leaving it set leaves the next opener of the
-   port holding a configuration nobody in this session asked for (docs/bench-log.md §6.17). */
+   port holding a configuration nobody in this session asked for. */
 const Prop_Step *Props_TeardownSteps(Props_Dialect dialect, uint32_t *outLen);
 
 #endif /* PROPS_H */

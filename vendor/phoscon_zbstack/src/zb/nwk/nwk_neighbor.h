@@ -2,7 +2,7 @@
 #define NWK_NEIGHBOR_H
 
 /*
- * The neighbor table of Table 3-75; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The neighbor table of Table 3-75; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

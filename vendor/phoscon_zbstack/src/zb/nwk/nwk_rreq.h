@@ -2,7 +2,7 @@
 #define NWK_RREQ_H
 
 /*
- * The Route Request command of 3.4.1.3; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The Route Request command of 3.4.1.3; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

@@ -9,7 +9,7 @@
 
 /* Figure 2-3 up to the extended header: the addressing fields the clauses fix and the counter every frame carries.
    A command's identifier is payload, Figure 2-8's "APS payload" column, so the auxiliary header goes in front of
-   it and it is encrypted with the body (docs/bench-log.md §6.94). */
+   it and it is encrypted with the body. */
 static uint32_t apsFrameBaseLen(const Aps_Frame *frame)
 {
     uint32_t len;

@@ -2,7 +2,7 @@
 #define NWK_STATUS_H
 
 /*
- * The receive half of 3.6.4.8.1's Network Status; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The receive half of 3.6.4.8.1's Network Status; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

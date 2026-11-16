@@ -2,7 +2,7 @@
 #define MAC_ASSOC_H
 
 /*
- * 10.21.2's child sequence and 10.21.5's parent door; docs/internals/modules.md and docs/internals/conformance.md §1 own its contract.
+ * 10.21.2's child sequence and 10.21.5's parent door; docs/internals/conformance.md §1 owns its contract.
  */
 
 #include <stdint.h>

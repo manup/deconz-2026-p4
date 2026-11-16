@@ -68,8 +68,7 @@ enum
     SPINEL_CMD_PROP_VALUE_SET = 3,
 
     /* What a host writes to `MAC_SCAN_STATE` to start a dwell, and what the property reads back once the dwell
-     * is over: 2 put one on the air here and 0 is what the RCP reported afterwards (docs/internals/protocol.md §7.4.1,
-     * docs/bench-log.md §6.38). The upstream enum names two other states, a beacon scan and a discover, which
+     * is over: 2 put one on the air here and 0 is what the RCP reported afterwards (docs/internals/protocol.md §7.4.1). The upstream enum names two other states, a beacon scan and a discover, which
      * this stack does not run. */
     SPINEL_SCAN_STATE_IDLE = 0,
     SPINEL_SCAN_STATE_ENERGY = 2,
@@ -93,7 +92,7 @@ typedef struct SpinelHeader
  * error; masking it is how that error becomes a frame the RCP answers with a TID the session
  * matcher then refuses. Spinel_TidValid is what a driver checks before formatting.
  *
- * The IID field is written as zero because that is what this bench has ever put on the wire, and
+ * The IID field is written as zero because that is all a measured host has ever put on the wire, and
  * Spinel_ReadHeader reports the bits it found: a peer that uses a non-zero IID is legible here
  * rather than silently folded into IID 0.
  */
@@ -138,7 +137,7 @@ uint64_t Spinel_ReadUint64(U_BStream *stream);
 
 /*
  * The same widths the other way round, on the vendored big-endian writers and readers
- * (D-274). docs/internals/hardware.md §5 records a property that is big-endian on the wire.
+ * (docs/internals/coding-rules.md §1). docs/internals/hardware.md §5 records a property that is big-endian on the wire.
  * An EUI-64 is eight octets in address order, which is why the address pair takes a byte array
  * instead of a 64-bit integer: this stack never holds an address as a number.
  */

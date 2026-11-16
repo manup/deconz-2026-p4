@@ -163,7 +163,7 @@ typedef struct Log_Sink
     void (*write)(void *context, const Log_Record *record);
 } Log_Sink;
 
-/* The pool: 64 records, the size every drain window on this bench fits in twice over. */
+/* The pool: 64 records, the size every measured drain window fits in twice over. */
 #define LOG_RING_MAX 64
 
 typedef struct Log_Log

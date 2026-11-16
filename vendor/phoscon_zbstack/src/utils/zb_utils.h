@@ -10,7 +10,7 @@
  * vendored libraries: any band may include them, they include nothing.
  *
  * Counts are uint32_t, as everywhere in this stack, not size_t. The prefix is the stack's own
- * Zb_, since U_ belongs to the u_* libraries an application may link beside it (D-291); the
+ * Zb_, since U_ belongs to the u_* libraries an application may link beside it (docs/internals/coding-rules.md §2); the
  * snake_case names keep the C library's, so a reader knows each one at a glance.
  *
  * No function here reads or writes past the bound stated at the call, and none of them

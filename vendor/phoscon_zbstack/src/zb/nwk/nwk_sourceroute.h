@@ -2,7 +2,7 @@
 #define NWK_SOURCEROUTE_H
 
 /* 3.4.5's route record command, 3.6.4.5.5's initiation and processing of it, and Table 3-67's source route table
-   that its answer fills; docs/internals/conformance.md owns the clause marks and docs/internals/modules.md §2.2 the deferrals. */
+   that its answer fills; docs/internals/conformance.md owns the clause marks and docs/internals/conformance.md §2 the deferrals. */
 
 #include <stdint.h>
 

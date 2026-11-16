@@ -44,13 +44,13 @@ typedef struct Radio_Caps
        answered. This is the flag band A branches on, because the alternative (band A waiting for a frame
        no radio promised to report) is a different machine. `radioCaps` above is one dialect's vocabulary
        and band A may not read it (docs/internals/coding-rules.md §4.6); both RCPs here report the bit
-       (docs/internals/hardware.md §4) and the measured pair of outcomes is docs/bench-log.md §6.20. */
+       (docs/internals/hardware.md §4), and both outcomes are measured. */
     int handlesAckTimeout;
 
     /* 1: the radio sets the acknowledgment's Frame Pending bit from a table the host writes, one entry per
-       address with a transaction waiting (the shape `refs/ziggurat` programs through the source address match
+       address with a transaction waiting (the shape other host stacks program through the source address match
        list). 10.22.3 asks exactly that of the coordinator, and without the property no host can answer it
-       (docs/bench-log.md §6.65, docs/internals/decisions.md D-153). */
+       (docs/internals/decisions.md D-157). */
     int hasPendingTable;
 } Radio_Caps;
 
@@ -132,7 +132,7 @@ typedef struct Radio_Filter
  * One received PSDU, copied: the backend's ring is reused the moment rxPoll returns,
  * so a frame band A holds is band A's. `deviceStampTicks` is the device's own
  * clock, in the device's own unit: Spinel names the field microseconds and the
- * AT86RF233 build ticks at about 2.4 µs (`docs/bench-log.md` §6.22), so nothing
+ * AT86RF233 build ticks at about 2.4 µs, so nothing
  * may convert it or compare it against a host clock. `deviceStampTicks` the
  * metadata (docs/internals/protocol.md §8.1): comparable between frames from one session,
  * not wall time, and not the host clock, which band C does not provide yet.
@@ -143,7 +143,7 @@ typedef struct Radio_Frame
     uint8_t bytes[RADIO_MPDU_MAX];
     int32_t rssiDbm;
     uint32_t lqi;
-    uint64_t deviceStampTicks;    /* device ticks, not microseconds (docs/bench-log.md §6.22) */
+    uint64_t deviceStampTicks;    /* device ticks, not microseconds */
     ZbStatus error;         /* ZB_OK, or why the frame is suspect: it is still delivered */
 
     /* 1: the radio states that the acknowledgment it sent for this frame carried the Frame Pending bit, which is
@@ -224,7 +224,7 @@ typedef struct Radio_Ops
      * An energy dwell, issued and collected, because that is what a device can be asked for.
      *
      * `scanStart` asks for one dwell on one channel and returns without waiting for it: the dialects on
-     * this bench answer a start with an echo, then a level as a notification a period later, then an end
+     * measured answer a start with an echo, then a level as a notification a period later, then an end
      * as a third (docs/internals/protocol.md §7.4.1). `scanCollect` reports the level at a later call, and
      * `ZB_ERR_NOT_READY` while the dwell runs. Nothing in this pair blocks, because a call that pumped the
      * link until a band of dwells finished would run inside `Zb_LayersStep`, where band A's every deadline
@@ -232,8 +232,8 @@ typedef struct Radio_Ops
      *
      * `dwellUnits` is the device's own period, in the unit the device measures its dwell
      * with, the unit of `MAC_SCAN_PERIOD`, not a millisecond of the host's clock: a dwell
-     * asked for as 200 occupies 343 to 505 host milliseconds on this bench and 1000 occupies
-     * about 2130 (docs/bench-log.md §6.39). The name carries no unit because the seam must
+     * asked for as 200 occupies 343 to 505 host milliseconds as measured and 1000 occupies
+     * about 2130. The name carries no unit because the seam must
      * not assert one it has not measured. A band B refuses a number outside the bound the
      * device states rather than leaning on the clamp it measured (docs/internals/protocol.md §7.4.3).
      *

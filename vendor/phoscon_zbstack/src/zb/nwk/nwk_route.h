@@ -2,7 +2,7 @@
 #define NWK_ROUTE_H
 
 /*
- * The route table of Table 3-77 and Table 3-78's statuses; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The route table of Table 3-77 and Table 3-78's statuses; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

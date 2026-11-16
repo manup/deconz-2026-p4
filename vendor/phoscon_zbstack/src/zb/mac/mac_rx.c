@@ -6,7 +6,7 @@
 #include "zb_utils.h"
 
 /* M2024 6.2 6.6.2 7.2.11 7.3.1.4 7.5.2 8.2.4.3 10.21.5.1 10.21.5.2 10.22.4.1 ok; 10.21.4 unbuilt; 10.23.1 ok
-   (promiscuous mode delivers what no duty consumed, measured docs/bench-log.md); docs/internals/conformance.md pages. */
+   (promiscuous mode delivers what no duty consumed, measured); docs/internals/conformance.md pages. */
 
 /* The ring's own admission: a poll asks for no more frames than there are free slots, so no slot is claimed and
    abandoned, and a ring shallower than a batch still polls. */
@@ -142,7 +142,7 @@ static MacRxFilterVerdict macFirstLevelFilter(const Radio_Pib *pib, int ownExten
 }
 
 /* The source address is the transmitter's: an RCP hands its own transmission back, so a frame naming this
-   device as its source is no arrival (docs/bench-log.md §6.49, §6.50). 0xfffe and 0xffff are no identity, and an
+   device as its source is no arrival. 0xfffe and 0xffff are no identity, and an
    unassociated device here holds 0xffff, so matching it would discard other devices' frames. */
 static int macSelfEcho(const Radio_Pib *pib, int ownExtendedKnown, uint64_t ownExtended, const Mac_Frame *header)
 {

@@ -2,7 +2,7 @@
 #define MAC_SCAN_H
 
 /* MLME-SCAN's ED, active and orphan scans and MLME-ORPHAN (802.15.4-2024 8.2.8, 10.18, 10.19, 10.20);
-   docs/internals/modules.md owns its contract. */
+   docs/internals/conformance.md §1 owns its contract. */
 
 #include <stdint.h>
 

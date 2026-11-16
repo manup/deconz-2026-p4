@@ -2,7 +2,7 @@
 #define NWK_RREQRELAY_H
 
 /*
- * 3.6.4.5.1.4's jitter and relay count for a relayed request; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * 3.6.4.5.1.4's jitter and relay count for a relayed request; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

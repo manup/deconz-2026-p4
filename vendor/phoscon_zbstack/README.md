@@ -2,6 +2,9 @@
 
 A Zigbee stack in portable C99 for dresden elektronik's ConBee and RaspBee.
 It runs on the host: the 802.15.4 MAC, the network layer, application support and the application layer are one library, and the ConBee or RaspBee, running the Phoscon RCP firmware as a radio co-processor (RCP), is only a radio driven over Spinel.
+A device built on it takes any of the three Zigbee roles: coordinator, router or end device, sleepy or not.
+The router and end device roles are what deCONZ's coming refactor uses to simulate existing products on a real Zigbee network.
+The current version is 0.5.0: usable, with the API still allowed to change before 1.0.0 (`src/zb/zb_version.h`).
 
 ![What runs where, read downwards. On the host: your application, such as a coordinator, a router or a gateway; then the Zigbee stack in amber, four layers: ZDO, ZCL and AF, the application layer; APS, delivery, acknowledgements, binding, groups and keys; NWK, joining, routing, relaying and network security; and the MAC, frames, retries, association and indirect delivery; then the port, the serial device, a millisecond clock and entropy. A rule marked Spinel, HDLC frames over USB or a UART, separates the host from the RCP, which holds Phoscon RCP, the radio firmware doing CSMA, the Ack, the address filter and the energy scan, and the PHY. Under them the five RCPs, ConBee I, II and III and RaspBee I and II; a rule marked 802.15.4, the air at 2.4 GHz; and the Zigbee devices: lights, sensors, plugs and other routers.](docs/images/where.png)
 
@@ -17,10 +20,11 @@ The application turns it, passes the time in milliseconds and lends every buffer
 | --- | --- |
 | MAC | done: data and command frames, acknowledgements, polls, the indirect queue, association, beacons |
 | Network layer | done: joining and rejoining, network security, broadcasts, relaying, route discovery, source routes |
+| End devices | done: an end device joins, polls its parent and rejoins when the parent goes silent; a sleepy one listens only after its polls |
 | The network key | done: a joining device receives it from the trust centre under the Zigbee 3.0 global link key |
 | Application support | in part: unicast, acknowledgements, groups, fragmentation, binding and APS security; not the APS commands |
 | Application layer | in part: endpoints, device discovery, binding, permit and leave management, the Basic cluster; not the other clusters |
-| Hosts | macOS, and Linux on a Raspberry Pi with a header module; the Windows port is a stub |
+| Hosts | macOS, and Linux on a Raspberry Pi (with a RaspBee on its header) or x86_64; the Windows port is a stub |
 
 A Zigbee 3.0 bulb joins a coordinator built on the library and has its trust-centre link key updated, and a second RCP joins as a router and lets devices join through it.
 `docs/status.md` holds what is next, and what each gap waits on.
@@ -40,6 +44,7 @@ Each runs [Phoscon RCP](https://github.com/dresden-elektronik/phoscon-rcp), rele
 ## Try it
 
 ```sh
+git clone https://github.com/dresden-elektronik/phoscon-zbstack && cd phoscon-zbstack
 cmake -S . -B build/host -DCMAKE_BUILD_TYPE=Debug && cmake --build build/host
 ctest --test-dir build/host --output-on-failure    # every suite and audit; no RCP needed
 
@@ -48,7 +53,7 @@ ctest --test-dir build/host --output-on-failure    # every suite and audit; no R
 ```
 
 `<port>` is the RCP's serial device node: `/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Linux.
-`examples/README.md` walks through both examples and what they print.
+`examples/README.md` walks through the three examples and what they print.
 
 ## Documentation
 
@@ -70,7 +75,6 @@ For changing it, or finding your way inside it:
 | --- | --- |
 | `docs/internals/README.md` | start: the vocabulary, the source map, and which document answers what |
 | `docs/internals/architecture.md` | see the bands, the seam, and why the MAC runs on the host |
-| `docs/internals/modules.md` | find what each module owns and defers |
 | `docs/internals/protocol.md` | read the bytes on the wire: Spinel, HDLC, 802.15.4 and Zigbee framing |
 | `docs/internals/conformance.md` | find the clauses each source file implements |
 | `docs/internals/testing.md` | see what each suite proves, and the bench instruments |
@@ -79,5 +83,5 @@ For changing it, or finding your way inside it:
 
 ## License
 
-BSD-3-Clause, see `LICENSE`.
+BSD-3-Clause, copyright dresden elektronik ingenieurtechnik gmbh, see `LICENSE`.
 `vendor/` holds two pinned libraries under their own BSD licences (`docs/internals/refs.md` §6).

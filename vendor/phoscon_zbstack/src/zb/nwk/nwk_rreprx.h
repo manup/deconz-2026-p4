@@ -2,7 +2,7 @@
 #define NWK_RREPRX_H
 
 /*
- * 3.6.4.5.2's receipt of a Route Reply; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * 3.6.4.5.2's receipt of a Route Reply; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

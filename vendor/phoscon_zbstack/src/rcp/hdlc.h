@@ -25,7 +25,7 @@ enum
 /*
  * The escape set is not just the two framing octets: the RCP escapes 0x11 and 0x13
  * (XON/XOFF, which a terminal would otherwise eat) and 0xF8 as well. 0x13 arriving as
- * `7d 33` is measured on this bench (docs/internals/protocol.md §2).
+ * `7d 33` is measured (docs/internals/protocol.md §2).
  */
 int Hdlc_NeedsEscape(uint8_t octet);
 

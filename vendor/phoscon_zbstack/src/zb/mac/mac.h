@@ -1,7 +1,7 @@
 #ifndef MAC_H
 #define MAC_H
 
-/* Band A's own 802.15.4 MAC: docs/internals/modules.md places it and docs/internals/architecture.md §5.1 names the SAP pair it speaks, and
+/* Band A's own 802.15.4 MAC: docs/internals/architecture.md places it and its §5.1 names the SAP pair it speaks, and
    docs/internals/conformance.md §1 states the coordinator's queue rules it implements. */
 
 #include <stdint.h>
@@ -15,8 +15,7 @@ enum
 {
     MAC_TX_TRACK_MAX = ZB_LIMIT_MAC_TX_TRACK, /* transmits issued, and the confirmations their answers produced */
 
-    /* 8.3.5/8.3.6's `Timestamp` field: the unit is the device's, not a millisecond and not a microsecond
-       (docs/bench-log.md §6.22), so it travels as ticks and is never converted here. */
+    /* 8.3.5/8.3.6's `Timestamp` field: the unit is the device's, not a millisecond and not a microsecond, so it travels as ticks and is never converted here. */
     MAC_NO_STAMP = 0,
 
     /* docs/internals/protocol.md §8.3: a completion that never arrives means the radio is stuck or the RCP reset, and
@@ -643,7 +642,7 @@ struct Mac_Mac
 ZbStatus Mac_Init(Mac_Mac *self, Radio_Radio *radio, const Mac_Config *config);
 
 /* Change the PIB through the seam and mirror only what the backend accepted: a refused field, the
-   acknowledgment wait both builds lack a property for (docs/bench-log.md §6.33), leaves the mirror standing, so
+   acknowledgment wait both builds lack a property for, leaves the mirror standing, so
    band A never believes a value the radio never took. What it accepted is kept as band A's applied record. */
 ZbStatus Mac_SetPib(Mac_Mac *self, const Radio_Pib *pib);
 const Radio_Caps *Mac_Caps(const Mac_Mac *self);

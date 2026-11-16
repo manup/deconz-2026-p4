@@ -151,7 +151,7 @@ uint32_t Nwk_RxReleaseLostChildren(Nwk_NeighborTableEntry *neighbors, uint32_t n
 /* 3.6.2.2's judgement at a joined, authenticated device above level 0: an unsecured data frame discarded, an unsecured 0x06 accepted only where the frame is destined to this device (docs/internals/conformance.md §2) */
 /* 3.6.2.2's second half, for a device not joined and authenticated: an unsecured data frame passes only if "it
    contains an APS command ID of 0x05 (Transport Key)". An APS-secured command encrypts that identifier, so it passes
-   on its shape and `aps` judges the identifier once unsecured (docs/bench-log.md §6.94). */
+   on its shape and `aps` judges the identifier once unsecured. */
 int Nwk_RxCarriesTransportKey(const uint8_t *payload, uint32_t payloadLen)
 {
     if (payload == 0 || payloadLen < NWK_RX_APS_COMMAND_ID_OFFSET + 1)

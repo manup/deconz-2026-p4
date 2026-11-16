@@ -12,7 +12,7 @@
  *
  * Nothing here blocks. A seam call either queues work or answers with a stated status; the link
  * moves when RcpRadio_Pump runs, and time arrives as `nowMs` (docs/internals/coding-rules.md §4.2). A reply
- * that never arrives ends the transaction and re-arms the sequence (§5, docs/bench-log.md §6.5).
+ * that never arrives ends the transaction and re-arms the sequence (§5).
  *
  * Three PIB fields (the CSMA backoff count, the frame retry count and their kin) are carried per
  * transmit in the §8.2 trailer rather than as properties: band B keeps them and writes them on
@@ -105,8 +105,8 @@ typedef enum RcpRadioPending
 /*
  * A period above 4095 is clamped by the RCP rather than refused (docs/internals/protocol.md §7.4.1); band B refuses at
  * that bound instead of leaning on a clamp it cannot read back. The dwell bound is band B's own watchdog in
- * host milliseconds, from what a dwell takes here, 200 units answered in 343 to 505 ms and 1000 in 2128
- * (docs/bench-log.md §6.39), because a dwell cut short by a transmit answers nothing at all (§6.41), and a host
+ * host milliseconds, from what a dwell takes here, 200 units answered in 343 to 505 ms and 1000 in 2128 ms,
+ * because a dwell cut short by a transmit answers nothing at all, and a host
  * that waits forever cannot tell that from a dwell that is still running.
  */
 enum
@@ -254,10 +254,10 @@ uint32_t RcpRadio_FrameRejects(const Rcp_Radio *self);
 uint32_t RcpRadio_ResetsSeen(const Rcp_Radio *self);
 
 /*
- * What a device put after the status code of a completion: §8.9.4.2's `y + sbb`, measured on this bench as
- * three value octets with both bits zero (docs/bench-log.md §6.25-§6.27, D-47). `RCP_RADIO_TAIL_REPORTED` says
+ * What a device put after the status code of a completion: §8.9.4.2's `y + sbb`, measured as
+ * three value octets with both bits zero (D-47). `RCP_RADIO_TAIL_REPORTED` says
  * the device sent the two bits at all, which is a different fact from a reported zero; the other two name what
- * it said. The pending bit is the acknowledgment's, as the radio heard it (docs/bench-log.md §6.67, §6.69), and
+ * it said. The pending bit is the acknowledgment's, as the radio heard it, and
  * the seam's Radio_TxResult carries it with `framePendingReported` set from `RCP_RADIO_TAIL_REPORTED`.
  */
 enum
@@ -277,9 +277,9 @@ uint32_t RcpRadio_ScanAbandons(const Rcp_Radio *self);
 uint32_t RcpRadio_ScanRefusals(const Rcp_Radio *self);
 
 /* How many delivered frames carried a non-zero MD_MAC key id or frame counter: the fields the dialect
- * reserves for a frame the radio transmitted itself. Every frame this bench captured from the air carried
- * zeros in all five (§4), so a delivered frame that does not is telling a different story, and docs/bench-log.md §6.49 is
- * why that is worth counting. */
+ * reserves for a frame the radio transmitted itself. Every frame captured from the air carried zeros in
+ * all five (§4), so a delivered frame that does not is telling a different story: an RCP has been measured
+ * handing back the frame it had just sent. */
 uint32_t RcpRadio_RxWithAckMetadata(const Rcp_Radio *self);
 
 /* How many delivered frames this radio acknowledged with the Frame Pending bit set (MD_FLAG's ACKED_FP):
@@ -323,7 +323,7 @@ void RcpRadio_Transactions(const Rcp_Radio *self, uint32_t *outRequests, uint32_
 ZbStatus RcpRadio_TxStatusCode(const Rcp_Radio *self, Radio_Handle handle, uint32_t *outCode);
 
 /*
- * Send a RESET and start over, without closing the link: what §5 and docs/bench-log.md §6.5 require
+ * Send a RESET and start over, without closing the link: what §5 requires
  * when a completion never arrives. Queued writes and tracked transmits are dropped with a stated
  * status, because a device that reset has forgotten them.
  */

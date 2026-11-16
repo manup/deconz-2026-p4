@@ -2,7 +2,7 @@
 #define NWK_JOIN_H
 
 /*
- * 3.6.1.6.1's two halves of joining; docs/internals/modules.md and docs/internals/conformance.md §2 own the façade's contract.
+ * 3.6.1.6.1's two halves of joining; docs/internals/conformance.md §2 owns the façade's contract.
  */
 
 #include <stdint.h>

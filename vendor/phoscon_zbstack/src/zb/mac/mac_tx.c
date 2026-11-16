@@ -288,7 +288,7 @@ ZbStatus MacTx_ValidateRequest(const Mac_DataRequestParameters *req, const Radio
     if (req->frameType != MAC_FRAME_TYPE_DATA && req->frameType != MAC_FRAME_TYPE_COMMAND)
     {
         (*refusedRequests)++;
-        return ZB_ERR_UNSUPPORTED;    /* a Beacon is mac_beacon's to compose and a schedule of them is forbidden, docs/internals/modules.md §2.1 */
+        return ZB_ERR_UNSUPPORTED;    /* a Beacon is mac_beacon's to compose and a schedule of them is forbidden, docs/internals/conformance.md §1 */
     }
 
     if (req->frameType == MAC_FRAME_TYPE_COMMAND)
@@ -462,7 +462,7 @@ ZbStatus MacTx_IssueFrame(Mac_Tx *tx, const Mac_DataRequestParameters *req, cons
 
 /* The acknowledgment question, asked the only way this seam can answer it: a radio carrying ACK_TIMEOUT runs
    the wait and says in its completion whether the frame was answered, `0 OK` against an addressed peer,
-   `17 NO_ACK` against one that was not (docs/bench-log.md §6.20). A radio without it cannot report one. */
+   `17 NO_ACK` against one that was not. A radio without it cannot report one. */
 static int macTrustsRadioAcknowledgement(const Radio_Caps *caps)
 {
     return caps->handlesAckTimeout;

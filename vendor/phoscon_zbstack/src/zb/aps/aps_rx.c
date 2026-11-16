@@ -13,7 +13,7 @@
  * 4.4.1.2 on the frame `apsDoReceive` stopped at, handed the whole APDU rather than the codec's payload region
  * because the module splits that region itself (4.4.10's boundary). The partner hint is this layer's half of
  * the crossing: a pair's own device address, or for a sender only the global pair answers, the 64-bit address
- * the network layer's map holds for its source (docs/bench-log.md §6.95). A source neither names is refused
+ * the network layer's map holds for its source. A source neither names is refused
  * at step 3 for want of material, not papered over. An acknowledgement is unsecured here like any other frame.
  */
 ZbStatus Aps_RxSecureReceive(Security *security, const Nwk_Nwk *nwk, const Nwk_DataIndicationParameters *ind,

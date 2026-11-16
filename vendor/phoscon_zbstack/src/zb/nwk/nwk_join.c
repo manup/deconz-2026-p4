@@ -993,7 +993,7 @@ static void nwkJoinPendingAdd(Nwk_Nwk *self, uint16_t networkAddress, uint64_t e
 }
 
 /* 3.6.1.6.1.3's last two sentences: a delivered answer is a join the next higher layer is told of, the device's old
-   NWK counter forgotten with it (docs/bench-log.md §6.99), and one that was not delivered ends the procedure, the child
+   NWK counter forgotten with it, and one that was not delivered ends the procedure, the child
    it created removed with it. */
 void Nwk_JoinCommStatus(Nwk_Nwk *self, const Mac_CommStatusParameters *status)
 {
@@ -2747,7 +2747,7 @@ static ZbStatus nwkJoinRequestRejoin(Nwk_Nwk *self, const Nwk_JoinRequestParamet
 
     if (req->securityEnable
         && !(self->security != 0 && Security_Level(self->security) != SECURITY_LEVEL_NONE))
-        return ZB_ERR_UNSUPPORTED;    /* 3.6.1.6.1.1's secured join needs the network key, not built, docs/internals/modules.md §2.2 */
+        return ZB_ERR_UNSUPPORTED;    /* 3.6.1.6.1.1's secured join needs the network key, not built, docs/internals/conformance.md §2 */
 
     if (!nwkJoinCapabilitySet(&self->joinCapability))
         self->joinCapability = req->capability;
@@ -2856,7 +2856,7 @@ uint32_t Nwk_JoinParentCount(const Nwk_Nwk *self)
 
 
 /* A channel change names one channel and sets it on the radio, and the confirm reports it; more than one is
-   INV_REQUESTTYPE, and a radio that cannot be set is UNSUPPORTED_ATTRIBUTE, docs/internals/modules.md §2.2. */
+   INV_REQUESTTYPE, and a radio that cannot be set is UNSUPPORTED_ATTRIBUTE, docs/internals/conformance.md §2. */
 static ZbStatus nwkJoinRequestChannelChange(Nwk_Nwk *self, const Nwk_JoinRequestParameters *req)
 {
     Radio_Pib pib;
@@ -2887,7 +2887,7 @@ static ZbStatus nwkJoinRequestChannelChange(Nwk_Nwk *self, const Nwk_JoinRequest
 
     status = Mac_SetPib(self->mac, &pib);
 
-    /* a radio that cannot be told to change channel: docs/internals/modules.md §2.2 */
+    /* a radio that cannot be told to change channel: docs/internals/conformance.md §2 */
     if (status == ZB_ERR_UNSUPPORTED)
     {
         nwkJoinAnswer(self, req, NWK_STATUS_UNSUPPORTED_ATTRIBUTE);
@@ -2927,10 +2927,10 @@ ZbStatus Nwk_JoinRequest(Nwk_Nwk *self, const Nwk_JoinRequestParameters *req, ui
         return nwkJoinRequestChannelChange(self, req);
 
     if (req->rejoinNetwork != 0)
-        return ZB_ERR_UNSUPPORTED;    /* 3.2.2.13's forms above 0x03: not built, docs/internals/modules.md §2.2 */
+        return ZB_ERR_UNSUPPORTED;    /* 3.2.2.13's forms above 0x03: not built, docs/internals/conformance.md §2 */
 
     if (req->securityEnable != 0)
-        return ZB_ERR_UNSUPPORTED;    /* Table 3-21 sets it FALSE for an association: refused, docs/internals/modules.md §2.2 */
+        return ZB_ERR_UNSUPPORTED;    /* Table 3-21 sets it FALSE for an association: refused, docs/internals/conformance.md §2 */
 
     if (self->joinState == NWK_JOIN_ASSOCIATING || self->joinState == NWK_JOIN_REJOINING
         || self->joinState == NWK_JOIN_COMMISSIONING || self->joinState == NWK_JOIN_ORPHANING

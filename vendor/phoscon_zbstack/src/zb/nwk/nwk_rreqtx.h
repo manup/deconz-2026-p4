@@ -2,7 +2,7 @@
 #define NWK_RREQTX_H
 
 /*
- * 3.6.4.5.1's Route Request broadcast schedule; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * 3.6.4.5.1's Route Request broadcast schedule; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

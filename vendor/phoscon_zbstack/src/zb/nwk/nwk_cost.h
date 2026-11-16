@@ -2,7 +2,7 @@
 #define NWK_COST_H
 
 /*
- * The path cost metric over numbers alone; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The path cost metric over numbers alone; docs/internals/conformance.md §2 owns its contract.
  */
 
 /* 3.6.4.1's C(P) scales each hop by the interface's InterfaceLinkCostScalar, printed with a default of 1. This stack

@@ -1,5 +1,12 @@
 cmake_minimum_required (VERSION 3.11)
-project (phoscon_zbstack C)
+
+# The version is src/zb/zb_version.h's, read here so the two cannot disagree.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/zb/zb_version.h" ZB_VERSION_LINES REGEX "^#define ZB_VERSION_(MAJOR|MINOR|PATCH) ")
+string(REGEX REPLACE ".*ZB_VERSION_MAJOR ([0-9]+).*" "\\1" ZB_VERSION_MAJOR "${ZB_VERSION_LINES}")
+string(REGEX REPLACE ".*ZB_VERSION_MINOR ([0-9]+).*" "\\1" ZB_VERSION_MINOR "${ZB_VERSION_LINES}")
+string(REGEX REPLACE ".*ZB_VERSION_PATCH ([0-9]+).*" "\\1" ZB_VERSION_PATCH "${ZB_VERSION_LINES}")
+
+project (phoscon_zbstack VERSION ${ZB_VERSION_MAJOR}.${ZB_VERSION_MINOR}.${ZB_VERSION_PATCH} LANGUAGES C)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -183,7 +190,7 @@ if (APPLE)
     target_link_libraries(zb_port PUBLIC "-framework IOKit" "-framework CoreFoundation")
 endif ()
 
-# The stack an application meets (D-250, D-251): the library over the Spinel backend and the port, reporting events.
+# The stack an application meets (D-251): the library over the Spinel backend and the port, reporting events.
 add_library(zb_stack STATIC src/stack/zb_stack.c)
 target_include_directories(zb_stack PUBLIC src/stack)
 target_link_libraries(zb_stack PUBLIC zb_mac zb_rcp zb_port)
@@ -206,7 +213,7 @@ if (UNIX AND ZB_BUILD_TREE)
     add_executable(log_probe tools/log_probe.c)
     target_link_libraries(log_probe PRIVATE zb_port)
 
-    # Decision 58's live passive observer: band C port, band B backend, the tool's own deny-tx shim and band A
+    # The live passive observer: band C port, band B backend, the tool's own deny-tx shim and band A
     # above it. It links no transmit path of its own and takes no --tx.
     add_executable(interop_sniff tools/interop_sniff.c)
     target_link_libraries(interop_sniff PRIVATE zb_rcp zb_mac)

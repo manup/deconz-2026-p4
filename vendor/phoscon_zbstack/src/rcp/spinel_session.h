@@ -17,7 +17,7 @@
  * One request is outstanding at a time, and its TID is never 0: a frame with TID 0 is unsolicited
  * and is never matched against a request (docs/internals/protocol.md §3). A frame carrying a TID this session
  * did not issue is counted as stale rather than accepted, because an RCP that repeats a
- * notification is a known behaviour here (docs/bench-log.md §6.6) and a matcher that forgave it
+ * notification is a known behaviour here and a matcher that forgave it
  * would hide the difference.
  */
 
@@ -27,7 +27,7 @@
 #include "zb_bstream.h"
 #include "zb_status.h"
 
-/* The status codes this bench has seen, named as docs/internals/protocol.md §7.3 records them. 112 and 114
+/* The status codes measured on the wire, named as docs/internals/protocol.md §7.3 records them. 112 and 114
    are not answers to a request: they arrive unsolicited and mean the device's configuration is
    gone. 113 and 115 are named nowhere in this repository and are not invented here. */
 enum
@@ -106,7 +106,7 @@ void SpinelSession_Init(Spinel_Session *session, uint32_t timeoutMs);
  * already outstanding (a second TID in flight would make a reply ambiguous), ZB_ERR_NO_SPACE when the
  * buffer cannot hold the header, in which case nothing is written and no request is outstanding, and
  * ZB_ERR_BAD_ARGUMENT for a stream that was never opened. A RESET or NOOP carries no property id on
- * the wire; pass PROP_LAST_STATUS, which is what this bench measured (`7e 80 01 02 92 7e`).
+ * the wire; pass PROP_LAST_STATUS, which is what was measured (`7e 80 01 02 92 7e`).
  */
 ZbStatus SpinelSession_Compose(Spinel_Session *session, uint8_t command, uint32_t propId,
                                uint32_t nowMs, U_BStream *stream);

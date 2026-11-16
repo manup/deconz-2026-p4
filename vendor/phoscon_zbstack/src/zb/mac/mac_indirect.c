@@ -104,7 +104,7 @@ ZbStatus MacIndirect_Request(Mac_Indirect *indirect, const Mac_DataRequestParame
     if (MacTx_IsAssociationResponseCommand(req))
     {
         (*refusedRequests)++;
-        return ZB_ERR_UNSUPPORTED;    /* 10.21.5.2's answer is queued only by Mac_AssociateResponse: not built, docs/internals/modules.md §2.1 */
+        return ZB_ERR_UNSUPPORTED;    /* 10.21.5.2's answer is queued only by Mac_AssociateResponse: not built, docs/internals/conformance.md §1 */
     }
 
     return MacIndirect_Queue(indirect, 0, req, pib, ownExtendedKnown, ownExtended, radio, dsn, refusedRequests,

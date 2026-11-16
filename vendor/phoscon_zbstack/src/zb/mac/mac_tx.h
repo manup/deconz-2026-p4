@@ -2,7 +2,7 @@
 #define MAC_TX_H
 
 /*
- * The transmit track pool and the frame composition; docs/internals/modules.md and docs/internals/protocol.md §9.1 own its contract.
+ * The transmit track pool and the frame composition; docs/internals/protocol.md §9.1 owns its contract.
  */
 
 #include <stdint.h>
@@ -74,7 +74,7 @@ void MacTx_TrackRelease(Mac_Track *slot);
 void MacTx_TrackNoConfirm(Mac_Tx *tx, Radio_Handle handle);
 
 /* The seam's answer for every transmit in flight: the slot's state and status, `acked` only where the radio reports
-   one (docs/bench-log.md §6.20), and a completion that never arrives declared a timeout (6.6.1). */
+   one, and a completion that never arrives declared a timeout (6.6.1). */
 void MacTx_CollectCompletions(Mac_Tx *tx, Radio_Radio *radio, const Radio_Caps *caps, uint32_t nowMs,
                               Mac_TxCompletions *out);
 

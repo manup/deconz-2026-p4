@@ -44,7 +44,7 @@ static ZbStatus nwkDoDiscoverRoute(Nwk_Nwk *self, Nwk_Tx *tx, uint16_t dstAddr, 
 /* 4.3.1.1's protection refused, one count whichever attempt owed it */
 static void nwkDoProtectRefused(Nwk_Nwk *self, ZbStatus status)
 {
-        /* the crossing answered UNSUPPORTED: docs/internals/modules.md §2.2 */
+        /* the crossing answered UNSUPPORTED: docs/internals/conformance.md §2 */
     if (status == ZB_ERR_UNSUPPORTED)
     {
         self->droppedUnsupported++;
@@ -2142,7 +2142,7 @@ static void nwkDoReceive(Nwk_Nwk *self, const Mac_DataIndicationParameters *ind,
 
     status = NwkFrame_Parse(npdu, npduLen, &frame, &payloadOffset, &payloadLen);
 
-    /* the crossing answered UNSUPPORTED: docs/internals/modules.md §2.2 */
+    /* the crossing answered UNSUPPORTED: docs/internals/conformance.md §2 */
     if (status == ZB_ERR_UNSUPPORTED)
     {
         self->droppedUnsupported++;
@@ -2177,7 +2177,7 @@ static void nwkDoReceive(Nwk_Nwk *self, const Mac_DataIndicationParameters *ind,
         status = Security_Unprotect(self->security, npdu, npduLen, headerLen, self->plainScratch,
                                     (uint32_t)sizeof self->plainScratch, &plainLen, &hop);
 
-    /* the crossing answered UNSUPPORTED: docs/internals/modules.md §2.2 */
+    /* the crossing answered UNSUPPORTED: docs/internals/conformance.md §2 */
         if (status == ZB_ERR_UNSUPPORTED)
         {
             self->droppedUnsupported++;
@@ -2618,7 +2618,8 @@ static void nwkDoMarkRoute(Nwk_Nwk *self, uint16_t destAddr, uint32_t status)
     route->status = status;
 }
 
-/* A stack that buffers nothing: the request that started a discovery is confirmed with Table 3-84's ROUTE_ERROR, its frame never sent */
+/* A discovery that timed out: the request that started it, held in its slot, is confirmed with Table 3-84's
+   ROUTE_ERROR, its frame never sent */
 static void nwkDoRouteDiscoveryFailed(Nwk_Nwk *self, uint16_t destAddr, uint8_t requestId)
 {
     uint32_t i;
@@ -2938,7 +2939,7 @@ ZbStatus Nwk_DataRequest(Nwk_Nwk *self, const Nwk_DataRequestParameters *req, ui
     if (req->securityEnable != 0 && !Nwk_TxSecurityRuns(self->security))
     {
         self->refusedRequests++;
-        return ZB_ERR_UNSUPPORTED;    /* 4.2.2 forbids a secured send with no security attached: the printed refusal, docs/internals/modules.md §2.2 */
+        return ZB_ERR_UNSUPPORTED;    /* 4.2.2 forbids a secured send with no security attached: the printed refusal, docs/internals/conformance.md §2 */
     }
 
     if (req->discoverRoute > (uint32_t)NWK_DISCOVER_ENABLE)

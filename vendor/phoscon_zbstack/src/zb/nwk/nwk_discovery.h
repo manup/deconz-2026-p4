@@ -2,7 +2,7 @@
 #define NWK_DISCOVERY_H
 
 /*
- * The route discovery table of Table 3-79; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The route discovery table of Table 3-79; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>
@@ -50,7 +50,7 @@ uint32_t Nwk_DiscoveryHeldForDestination(const Nwk_RouteDiscoveryTableEntry *poo
 uint32_t Nwk_DiscoveryHeldForSource(const Nwk_RouteDiscoveryTableEntry *pool, uint16_t sourceAddr);
 
 /* 3.6.4.5.1.7's timer, deleting what has expired at `nowMs`; a released slot keeps its octets until a claim recycles
-   it (docs/internals/modules.md). */
+   it. */
 uint32_t Nwk_DiscoveryExpire(Nwk_RouteDiscoveryTableEntry *pool, uint32_t nowMs);
 
 /* Delete the entry for that key, answering the released record with its fields intact, or 0 when none matched. */

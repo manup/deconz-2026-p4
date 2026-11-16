@@ -268,6 +268,13 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   `Net_WaitsOnRcp`, the log and `--help`), a RaspBee being no stick. "Stick" stays
   where a sentence means the USB device itself, and older entries keep the names of
   their time.
+- **D34 phoscon_zbstack from its public repository** (2026-11-17, the owner: "we'll
+  use the public version from now on but can also have the private clone … as remote
+  if needed (for changes which aren't public yet)"): the stack is pinned from
+  https://github.com/dresden-elektronik/phoscon-zbstack by tag and commit, v0.5.0
+  (`dfd7846`) first. Its history starts anew there, so older entries' commit ids name
+  the private branch of their time. A change not public yet may come from the owner's
+  clone, `~/src/phoscon-zbstack-public`, until the public repository has it.
 - **D26 The DDF interpreter: a minimal one of our own** (2026-11-15), covering what the
   DDFs use (`docs/internals/ddf-js-survey.md`): ES5 statements and operators without
   functions, about 30 built-ins and the host objects. The quirks some DDFs depend on

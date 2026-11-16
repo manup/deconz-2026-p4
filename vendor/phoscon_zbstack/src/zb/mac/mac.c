@@ -4,8 +4,7 @@
 #include "zb_utils.h"
 
 /* M2024: 6.2, 6.6.1, 6.6.2, 6.6.3.4, 7.2.1.4, 7.2.3, 7.3.1, 7.3.1.2, 7.3.1.6, 7.5.2, 7.5.4, 8.2.4.3, 8.2.8.2, 8.2.8.3, 8.3.4,
-   8.3.5, 8.3.6, 10.19, 10.20, 10.21.2, 10.21.5, 10.21.5.1, 10.21.5.2, 10.21.6.1.5, 10.22.2, 10.22.3, 10.22.4.1, 10.22.5.2, 10.22.5.3 ok; 10.23.1 ok (measured,
-   docs/bench-log.md); 8.2.2, 8.3.2 unbuilt; Table 8-36's defaults adopted. docs/internals/conformance.md pages. */
+   8.3.5, 8.3.6, 10.19, 10.20, 10.21.2, 10.21.5, 10.21.5.1, 10.21.5.2, 10.21.6.1.5, 10.22.2, 10.22.3, 10.22.4.1, 10.22.5.2, 10.22.5.3 ok; 10.23.1 ok (measured); 8.2.2, 8.3.2 unbuilt; Table 8-36's defaults adopted. docs/internals/conformance.md pages. */
 /* Whether this device was given an extended address at all: 6.2 makes the 64-bit address the device's, and a part
    that has none reports zero octets, which is no address rather than the address zero (8.2.2's own reading of the
    unprogrammed user row a measured RCP carries, docs/internals/hardware.md §6). */
@@ -322,7 +321,7 @@ ZbStatus Mac_DataRequest(Mac_Mac *self, const Mac_DataRequestParameters *req, ui
     if (MacTx_IsAssociationResponseCommand(req))
     {
         self->refusedRequests++;
-        return ZB_ERR_UNSUPPORTED;    /* 10.21.2, the Association Response is an indirect transaction: not built here, docs/internals/modules.md §2.1 */
+        return ZB_ERR_UNSUPPORTED;    /* 10.21.2, the Association Response is an indirect transaction: not built here, docs/internals/conformance.md §1 */
     }
 
     status = MacTx_IssueFrame(&self->tx, req, &self->pib, macExtendedValue(self->pib.extendedAddress),
@@ -433,7 +432,7 @@ static void macDoCompletions(Mac_Mac *self, uint32_t nowMs)
 
 /* The frames one receive pass may take: no more than the indication ring has free slots, and during an active scan,
    when any may be a beacon owing a notification, no more than that ring has; the rest wait in the radio until the
-   layer above drains: a bridged RCP hands over a scan's beacons in one read (docs/bench-log.md §6.119). */
+   layer above drains: a bridged RCP hands over a scan's beacons in one read. */
 static uint32_t macRxBatchMax(const Mac_Mac *self)
 {
     uint32_t room = MacRx_Room(&self->rx);

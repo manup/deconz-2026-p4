@@ -2,7 +2,7 @@
 #define NWK_TX_H
 
 /*
- * The transmit slots and the machinery that fills them; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The transmit slots and the machinery that fills them; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

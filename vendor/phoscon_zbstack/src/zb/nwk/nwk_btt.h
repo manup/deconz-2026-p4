@@ -2,7 +2,7 @@
 #define NWK_BTT_H
 
 /*
- * The broadcast transaction table of Table 3-81; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * The broadcast transaction table of Table 3-81; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

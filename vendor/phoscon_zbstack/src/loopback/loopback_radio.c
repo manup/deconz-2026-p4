@@ -3,8 +3,8 @@
 #include "zb_utils.h"
 
 /*
- * The model's own defaults. -128 is the sentinel this bench measured for a radio that has nothing to
- * report (docs/bench-log.md §6.x: PHY_RSSI answers -128 with no frame in front of it), which is a better
+ * The model's own defaults. -128 is the sentinel a ConBee II's PHY_RSSI answers when it has nothing to
+ * report, with no frame in front of it, which is a better
  * lie than a plausible number: an energy script that was never written says so.
  */
 #define LOOPBACK_NO_ENERGY (-128)

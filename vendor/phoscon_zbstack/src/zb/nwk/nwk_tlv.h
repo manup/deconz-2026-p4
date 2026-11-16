@@ -2,7 +2,7 @@
 #define NWK_TLV_H
 
 /*
- * Annex I's tag-length-value walk; docs/internals/modules.md and docs/internals/conformance.md §2 own its contract.
+ * Annex I's tag-length-value walk; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

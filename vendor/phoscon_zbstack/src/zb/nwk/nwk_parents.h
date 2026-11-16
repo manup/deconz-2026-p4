@@ -2,7 +2,7 @@
 #define NWK_PARENTS_H
 
 /*
- * 3.6.1.5's discovery table, the beacons it takes and its ranking; docs/internals/modules.md owns its contract.
+ * 3.6.1.5's discovery table, the beacons it takes and its ranking; docs/internals/conformance.md §2 owns its contract.
  */
 
 #include <stdint.h>

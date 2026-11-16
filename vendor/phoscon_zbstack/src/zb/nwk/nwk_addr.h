@@ -2,7 +2,7 @@
 #define NWK_ADDR_H
 
 /*
- * The address classes and identity predicates; docs/internals/modules.md and docs/internals/conformance.md §2 own their contract.
+ * The address classes and identity predicates; docs/internals/conformance.md §2 owns their contract.
  */
 
 #include <stdint.h>

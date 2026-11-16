@@ -611,7 +611,7 @@ ZbStatus MacFrame_ParseBeaconPayload(const uint8_t *bytes, uint32_t len, MacFram
     gtsSpec = U_bstream_get_u8(&stream);
 
     if ((gtsSpec & 0x07) != 0)
-        return ZB_ERR_UNSUPPORTED;    /* a GTS descriptor count above zero needs the GTS fields: not built, docs/internals/modules.md §2.1 */
+        return ZB_ERR_UNSUPPORTED;    /* a GTS descriptor count above zero needs the GTS fields: not built, docs/internals/conformance.md §1 */
 
     beacon.gtsPermit = ((gtsSpec >> 7) & 1) != 0;
 

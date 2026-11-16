@@ -2,7 +2,7 @@
 #define NWK_RX_H
 
 /*
- * The receive stages of 3.6.2.2's order; docs/internals/modules.md and docs/internals/conformance.md §2 own their contract.
+ * The receive stages of 3.6.2.2's order; docs/internals/conformance.md §2 owns their contract.
  */
 
 #include <stdint.h>
@@ -56,8 +56,8 @@ int Nwk_RxCarriesTransportKey(const uint8_t *payload, uint32_t payloadLen);
 int Nwk_RxUnsecuredAccepted(const Nwk_Frame *frame, const uint8_t *payload, uint32_t payloadLen,
                             int destinedToSelf);
 
-/* The octets a relay puts on the air: the frame as read, its radius already paid for, and nothing else rewritten,
-   3.3.1.1.8's End Device Initiator clear needs parent state this stack has not got. */
+/* The octets a relay puts on the air: the frame as read, its radius already paid for, and nothing else rewritten;
+   the caller clears 3.3.1.1.8's End Device Initiator bit in the frame first, where it applies. */
 ZbStatus Nwk_RxForwardCopy(const Nwk_Frame *frame, const uint8_t *payload, uint32_t payloadLen,
                            uint8_t *npdu, uint32_t npduMax, uint32_t *outLen);
 

@@ -13,7 +13,7 @@
 
 #include "log.h"
 
-/* The sink's write function; a no-op on this bench (see above). */
+/* The sink's write function; a no-op until a Windows host is measured (see above). */
 void PortLogWin32_Write(void *context, const Log_Record *record);
 
 /* Fills a Log_Sink for this platform. */

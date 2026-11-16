@@ -3,7 +3,7 @@
 
 #include "port.h"
 
-/* Stub target: no Windows host is on this bench (docs/porting.md §3). Every
+/* Stub target: no Windows host has been measured (docs/porting.md §3). Every
    call answers ZB_ERR_UNSUPPORTED and no conformance gate counts it as passing. */
 const PortDeviceOps *PortWin32StubOps(void);
 

@@ -2,7 +2,7 @@
 #define NWK_LINKSTATUS_H
 
 /* 3.4.8's link status command and the two metrics 3.6.4.4.2 derives from it, which 3.6.4.4.3's ranking is made
-   of; docs/internals/conformance.md owns the clause marks and docs/internals/modules.md §2.2 the deferrals. */
+   of; docs/internals/conformance.md owns the clause marks and docs/internals/conformance.md §2 the deferrals. */
 
 #include <stdint.h>
 

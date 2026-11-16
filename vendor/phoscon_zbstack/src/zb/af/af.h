@@ -4,7 +4,7 @@
 /*
  * 2.3's application framework: the endpoint table with Table 2-40's simple descriptor, the ASDU path an application
  * sends and receives through, and the dispatch that hands an APS indication to the endpoint it names.
- * docs/internals/conformance.md owns the clause marks; docs/internals/modules.md §2 the module's duty.
+ * docs/internals/conformance.md owns the clause marks; docs/internals/architecture.md §5 the module's duty.
  */
 
 #include <stdint.h>

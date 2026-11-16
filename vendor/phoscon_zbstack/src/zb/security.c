@@ -28,7 +28,7 @@ static int securityDoEncrypts(uint32_t level)
    4.6.3.2.1, 4.6.3.2.3, 4.6.3.4.2, 4.6.3.8, 4.4.7.2.3, 4.4.8.1, 4.4.11.7.4, 4.7.3.1, 4.7.3.8.1 ok (D-218's derived key,
    its unverified entry, the global key it falls back to and the global entry a forgotten key becomes); 4.3.4 deferred
    (no counter is ever zeroed for the APSME-SWITCH-KEY case); 4.6.3.2.4 deferred (the reset it owes a device that got no
-   key is the application's); 4.6.3.8.1 deferred (the challenge it starts is a ZDO command, and the ZDO is not built).
+   key is the application's); 4.6.3.8.1 deferred (the challenge it starts is a ZDO command the device object does not send yet).
    */
 static int securityDoNewer(uint8_t received, uint8_t active)
 {
