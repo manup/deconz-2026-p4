@@ -267,6 +267,7 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
 /* legacy's group load: a gid in hex, a name, and only "deleted" a state that counts */
 static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
 {
+    char name[MODEL_GROUP_NAME_MAX + 1];
     char text[MODEL_KEEP_TEXT_MAX];
     ModelGroup *group;
     uint16_t address = 0;
@@ -283,9 +284,10 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
     Dc_memset(group, 0, sizeof(*group));
     length = Sql_ColumnText(statement, 0, text, sizeof(text));
     isGid = length < sizeof(text) && ModelGroups_ParseGid(text, &address);
-    length = Sql_ColumnText(statement, 1, group->name, sizeof(group->name));
+    length = Sql_ColumnText(statement, 1, name, sizeof(name));
 
-    if (!isGid || length == 0 || length >= sizeof(group->name))
+    /* legacy's load skips a group without a name */
+    if (!isGid || length == 0 || length >= sizeof(name) || DC_TEXT_SET(group->name, DcStr_Make(name, length)) != DC_OK)
     {
         kept->unreadable++;
         return;
@@ -293,10 +295,11 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
 
     group->address = address;
     group->isDeleted = (uint8_t)Sql_ColumnIsText(statement, 2, "deleted");
-    length = Sql_ColumnText(statement, 3, group->uniqueId, sizeof(group->uniqueId));
+    length = Sql_ColumnText(statement, 3, text, sizeof(text));
 
-    if (length >= sizeof(group->uniqueId))
-        group->uniqueId[0] = '\0';
+    /* a uniqueid too long for any of a device's is none */
+    if (length < sizeof(text))
+        (void)DC_TEXT_SET(group->uniqueId, DcStr_Make(text, length));
 
     kept->groupCount++;
 }
@@ -556,8 +559,8 @@ static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
         return DC_ERR_IO;
 
     Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, group->name);
-    Sql_BindText(statement, 3, group->uniqueId);
+    Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
+    Sql_BindText(statement, 3, DC_TEXT_GET(group->uniqueId).text);
 
     if (modelKeepStepDone(statement) != DC_OK)
         return DC_ERR_IO;
@@ -567,7 +570,7 @@ static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
         return DC_ERR_IO;
 
     Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, group->name);
+    Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
 
     if (modelKeepStepDone(statement) != DC_OK)
         return DC_ERR_IO;
@@ -576,7 +579,7 @@ static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
         return DC_ERR_IO;
 
     Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, group->uniqueId);
+    Sql_BindText(statement, 2, DC_TEXT_GET(group->uniqueId).text);
     return modelKeepStepDone(statement);
 }
 

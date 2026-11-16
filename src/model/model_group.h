@@ -29,27 +29,30 @@
    - "null" is left alone: no group.
    An id named twice moves its group's uniqueid between the two entries at each
    allocation, as legacy's does. A deleted group (legacy's state "deleted") is neither
-   found nor in the way of a new one. A group made here has the uniqueid and a name; legacy also adds the sub-device's
+   found nor in the way of a new one. A group made here has the uniqueid and a name, the
+   sub-device's of up to DC_ATOM_LENGTH_MAX, as a model's name is, and " i"; legacy also adds the sub-device's
    REST id to its device membership, which p4 has none of before M5 (legacy adds it
    when it runs on the file again). */
 
 #include <stdint.h>
 #include "model_uid.h"
+#include "dc_atom.h"
+#include "dc_str.h"
 
 #define MODEL_GROUP_MAX 128
 #define MODEL_GROUP_AUTO_FIRST 20000
 #define MODEL_GROUP_AUTO_LAST 24999
 #define MODEL_GROUP_LIST_MAX 8              /* config/group's entries: the corpus has 4 at most */
 #define MODEL_GROUP_TEXT_MAX 64             /* its text: eight ids and their commas */
-#define MODEL_GROUP_NAME_MAX 48
-#define MODEL_GROUP_UNIQUEID_MAX MODEL_UID_MAX
+#define MODEL_GROUP_NAME_MAX (DC_ATOM_LENGTH_MAX + 4) /* the longest: a sub-device's name, " " and an index */
+#define MODEL_GROUP_UNIQUEID_MAX (MODEL_UID_MAX - 1)    /* the longest uniqueid */
 
 typedef struct ModelGroup
 {
     uint16_t address;
     uint8_t isDeleted;
-    char uniqueId[MODEL_GROUP_UNIQUEID_MAX];
-    char name[MODEL_GROUP_NAME_MAX];
+    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_GROUP_UNIQUEID_MAX)];    /* DcText fields: both change */
+    uint8_t name[DC_TEXT_SIZE(MODEL_GROUP_NAME_MAX)];
 } ModelGroup;
 
 typedef struct ModelGroups

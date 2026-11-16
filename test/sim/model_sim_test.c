@@ -919,7 +919,7 @@ static void testDimmerBoundToGroup(void)
 
     CHECK(device && device->resourceCount == 1 && configGroup && strcmp(DC_TEXT_GET(configGroup->text).text, "20000") == 0 &&
           s_test.model.groups.count == 1 && s_test.model.groups.groups[0].address == 20000 &&
-          strcmp(s_test.model.groups.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c") == 0,
+          strcmp(DC_TEXT_GET(s_test.model.groups.groups[0].uniqueId).text, "00:0b:57:ff:fe:2a:1b:3c") == 0,
           "the dimmer is matched; its config/group's auto becomes group 20000, of its own uniqueid");
     bound = testModelEventOf(MODEL_EVENT_BOUND, TEST_DIMMER_IEEE);
     CHECK(bound && bound->binding->isGroupcast && bound->binding->group == 20000 &&

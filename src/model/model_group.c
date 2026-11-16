@@ -134,11 +134,6 @@ static void modelGroupPutId(ModelGroupList *list, uint32_t i, uint16_t address)
     list->entries[i] = DcStr_Make(list->ids[i], U_sstream_pos(&ss));
 }
 
-static DcStr modelGroupText(const char *field, uint32_t size)
-{
-    return DcStr_Bounded(field, size);
-}
-
 /* legacy's search of an entry: a group of the entry's id or of its uniqueid */
 static ModelGroup *modelGroupFind(ModelGroups *groups, DcStr entry, DcStr uniqueId)
 {
@@ -156,7 +151,7 @@ static ModelGroup *modelGroupFind(ModelGroups *groups, DcStr entry, DcStr unique
         modelGroupPutId(&id, 0, group->address);
 
         if (DcStr_Equal(id.entries[0], entry) ||
-            DcStr_Equal(modelGroupText(group->uniqueId, sizeof(group->uniqueId)), uniqueId))
+            DcStr_Equal(DC_TEXT_GET(group->uniqueId), uniqueId))
             return group;
     }
 
@@ -173,7 +168,7 @@ static ModelGroup *modelGroupOfUniqueId(ModelGroups *groups, DcStr uniqueId)
         group = &groups->groups[i];
 
         if (!group->isDeleted && group->address != 0 &&
-            DcStr_Equal(modelGroupText(group->uniqueId, sizeof(group->uniqueId)), uniqueId))
+            DcStr_Equal(DC_TEXT_GET(group->uniqueId), uniqueId))
             return group;
     }
 
@@ -195,23 +190,31 @@ static int modelGroupIsTaken(const ModelGroups *groups, uint32_t address)
 
 static void modelGroupSetUniqueId(ModelGroup *group, DcStr uniqueId)
 {
-    Dc_memset(group->uniqueId, 0, sizeof(group->uniqueId));
-    Dc_memcpy(group->uniqueId, uniqueId.text, uniqueId.length);
+    (void)DC_TEXT_SET(group->uniqueId, uniqueId);
 }
 
 /* A group made for entry i: legacy names it after the sub-device, then " i". */
 static int modelGroupMake(ModelGroups *groups, uint32_t address, DcStr uniqueId, const char *name, uint32_t i)
 {
+    char text[MODEL_GROUP_NAME_MAX + 1];
     ModelGroup group;
     U_SStream ss;
 
     Dc_memset(&group, 0, sizeof(group));
     group.address = (uint16_t)address;
     modelGroupSetUniqueId(&group, uniqueId);
-    U_sstream_init(&ss, group.name, MODEL_GROUP_NAME_MAX);
-    U_sstream_put_strn(&ss, name, Dc_strnlen(name, MODEL_GROUP_NAME_MAX - 5));
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_strn(&ss, name, Dc_strnlen(name, DC_ATOM_LENGTH_MAX + 1));
     U_sstream_put_char(&ss, ' ');
     U_sstream_put_ulonglong(&ss, i);
+
+    /* never cut: a name longer than a model's is refused with the group */
+    if (ss.status != U_SSTREAM_OK || DC_TEXT_SET(group.name, DcStr_Make(text, U_sstream_pos(&ss))) != DC_OK)
+    {
+        groups->refused++;
+        return 0;
+    }
+
     return ModelGroups_Add(groups, &group);
 }
 
@@ -259,7 +262,7 @@ static int modelGroupNamed(ModelGroups *groups, DcStr entry, uint32_t i, DcStr m
         return modelGroupMake(groups, address, uniqueId, name, i);
     }
 
-    kept = modelGroupText(group->uniqueId, sizeof(group->uniqueId));
+    kept = DC_TEXT_GET(group->uniqueId);
 
     if (DcStr_StartsWith(kept, mac) && !DcStr_Equal(kept, uniqueId))
     {
@@ -375,7 +378,7 @@ uint32_t ModelGroups_OfDevice(const ModelGroups *groups, uint64_t ieee, ModelGro
     for (i = 0; i < groups->count && count < max; i++)
     {
         if (!groups->groups[i].isDeleted &&
-            DcStr_StartsWith(modelGroupText(groups->groups[i].uniqueId, sizeof(groups->groups[i].uniqueId)),
+            DcStr_StartsWith(DC_TEXT_GET(groups->groups[i].uniqueId),
                              DcStr_Bounded(mac, sizeof(mac))))
         {
             out[count] = groups->groups[i];

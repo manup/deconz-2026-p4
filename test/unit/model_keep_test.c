@@ -221,8 +221,8 @@ static void testGroups(SqlDb *db)
     Dc_memcpy(device.subs[0].configGroup, "20000", 6);
     device.groupCount = 1;
     device.groups[0].address = 20000;
-    Dc_memcpy(device.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c", 24);
-    Dc_memcpy(device.groups[0].name, "RODRET Dimmer 0", 16);
+    (void)DC_TEXT_SET(device.groups[0].uniqueId, DC_STR("00:0b:57:ff:fe:2a:1b:3c"));
+    (void)DC_TEXT_SET(device.groups[0].name, DC_STR("RODRET Dimmer 0"));
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND name = 'RODRET Dimmer 0' AND "
                         "state = 'normal' AND hidden = 'false' AND type = 'LightGroup' AND class = 'Other' AND "
@@ -238,8 +238,8 @@ static void testGroups(SqlDb *db)
 
     /* a deleted row at the gid of a group p4 made, as legacy leaves one: written as legacy's REPLACE would */
     device.groups[0].address = 0x4e21;
-    Dc_memcpy(device.groups[0].uniqueId, "00:0b:57:ff:fe:2a:1b:3c-1", 26);
-    Dc_memcpy(device.groups[0].name, "RODRET Dimmer 1", 16);
+    (void)DC_TEXT_SET(device.groups[0].uniqueId, DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"));
+    (void)DC_TEXT_SET(device.groups[0].name, DC_STR("RODRET Dimmer 1"));
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E21' AND state = 'normal' AND "
                         "name = 'RODRET Dimmer 1' AND uniqueid = '00:0b:57:ff:fe:2a:1b:3c-1'") == 1,
@@ -255,7 +255,7 @@ static void testGroups(SqlDb *db)
             isFound = s_kept.groups[i].isDeleted;
 
         if (s_kept.groups[i].address == 0xfff0)
-            isFound = isFound && Dc_streq(s_kept.groups[i].name, "All");
+            isFound = isFound && Dc_streq(DC_TEXT_GET(s_kept.groups[i].name).text, "All");
     }
 
     CHECK(isFound, "a deleted group is read as deleted");

@@ -101,6 +101,7 @@ static int fuzzHasTwice(const char *value)
 
 static void fuzzAllocate(FuzzInput *in)
 {
+    char uniqueId[MODEL_UID_MAX];
     char value[MODEL_GROUP_TEXT_MAX];
     char again[MODEL_GROUP_TEXT_MAX];
     uint16_t ids[MODEL_GROUP_LIST_MAX];
@@ -119,8 +120,9 @@ static void fuzzAllocate(FuzzInput *in)
         memset(&group, 0, sizeof(group));
         group.address = (uint16_t)(20000 + i * 2 + (byte & 0x01));
         group.isDeleted = (uint8_t)((byte & 0x02) != 0);
-        ModelUid_Group(fuzzIeee(byte >> 2), (byte >> 4) & 0x03, group.uniqueId);
-        memcpy(group.name, "kept", 5);
+        ModelUid_Group(fuzzIeee(byte >> 2), (byte >> 4) & 0x03, uniqueId);
+        (void)DC_TEXT_SET(group.uniqueId, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+        (void)DC_TEXT_SET(group.name, DC_STR("kept"));
         ModelGroups_Add(&s_groups, &group);
     }
 

@@ -43,8 +43,8 @@ static void testGroupRow(uint16_t address, const char *uniqueId, int isDeleted)
     Dc_memset(&group, 0, sizeof(group));
     group.address = address;
     group.isDeleted = (uint8_t)isDeleted;
-    Dc_memcpy(group.uniqueId, uniqueId, Dc_strnlen(uniqueId, MODEL_GROUP_UNIQUEID_MAX - 1));
-    Dc_memcpy(group.name, "kept", 5);
+    (void)DC_TEXT_SET(group.uniqueId, DcStr_Bounded(uniqueId, MODEL_GROUP_UNIQUEID_MAX + 1));
+    (void)DC_TEXT_SET(group.name, DC_STR("kept"));
     ModelGroups_Add(&s_groups, &group);
 }
 
@@ -58,7 +58,7 @@ static void testAuto(void)
     CHECK(ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto", "RODRET Dimmer", value) && Dc_streq(value, "20000"),
           "an empty config/group takes the default, and auto a new group at 20000, the first id free");
     group = testGroup(20000);
-    CHECK(group && Dc_streq(group->uniqueId, "00:0b:57:ff:fe:2a:1b:3c") && Dc_streq(group->name, "RODRET Dimmer 0"),
+    CHECK(group && Dc_streq(DC_TEXT_GET(group->uniqueId).text, "00:0b:57:ff:fe:2a:1b:3c") && Dc_streq(DC_TEXT_GET(group->name).text, "RODRET Dimmer 0"),
           "the group's uniqueid is the device's mac, its name the sub-device's and its index");
     CHECK(!ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto", "RODRET Dimmer", value) && Dc_streq(value, "20000") &&
           s_groups.count == 2, "allocated again, its id finds its group: nothing made, nothing to store");
@@ -71,8 +71,23 @@ static void testAuto(void)
     CHECK(ModelGroups_Allocate(&s_groups, TEST_OTHER, "auto,auto", "Switch", value) && Dc_streq(value, "20001,20002"),
           "a second device in the same run gets the next free ids, one an entry");
     group = testGroup(20002);
-    CHECK(group && Dc_streq(group->uniqueId, "00:0b:57:ff:fe:2a:1b:3d-1") && Dc_streq(group->name, "Switch 1"),
+    CHECK(group && Dc_streq(DC_TEXT_GET(group->uniqueId).text, "00:0b:57:ff:fe:2a:1b:3d-1") && Dc_streq(DC_TEXT_GET(group->name).text, "Switch 1"),
           "the second entry's uniqueid is the mac and -1");
+}
+
+static void testLongName(void)
+{
+    char value[MODEL_GROUP_TEXT_MAX] = "";
+    char name[201];
+    const ModelGroup *group;
+
+    Dc_memset(name, 'n', 200);
+    name[200] = '\0';
+    ModelGroups_Init(&s_groups);
+    CHECK(ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto", name, value), "a sub-device of a long name gets a group");
+    group = testGroup(20000);
+    CHECK(group && DC_TEXT_GET(group->name).length == 202 && DC_TEXT_GET(group->name).text[201] == '0',
+          "whose name is the sub-device's whole, never cut, and its index");
 }
 
 static void testNamed(void)
@@ -85,13 +100,13 @@ static void testNamed(void)
     CHECK(ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto", "RODRET Dimmer", value) && Dc_streq(value, "20005"),
           "a kept id whose group is missing has it made at that id, not a new one");
     group = testGroup(20005);
-    CHECK(group && Dc_streq(group->uniqueId, "00:0b:57:ff:fe:2a:1b:3c"), "with the device's uniqueid");
+    CHECK(group && Dc_streq(DC_TEXT_GET(group->uniqueId).text, "00:0b:57:ff:fe:2a:1b:3c"), "with the device's uniqueid");
 
     ModelGroups_Init(&s_groups);
     testGroupRow(20007, "00:0b:57:ff:fe:2a:1b:3c-1", 0);
     Dc_memcpy(value, "20007", 6);
     CHECK(ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto", "RODRET Dimmer", value) &&
-          Dc_streq(testGroup(20007)->uniqueId, "00:0b:57:ff:fe:2a:1b:3c"),
+          Dc_streq(DC_TEXT_GET(testGroup(20007)->uniqueId).text, "00:0b:57:ff:fe:2a:1b:3c"),
           "a group of the device under the wrong index's uniqueid is put right");
 
     ModelGroups_Init(&s_groups);
@@ -159,6 +174,7 @@ int main(void)
 {
     testAuto();
     testNamed();
+    testLongName();
     testDeletedAndFull();
     testParse();
     return Harness_Finish("unit.model_group");
