@@ -10,92 +10,76 @@
 
 #include "model_zcl.h"
 #include "dc_mem.h"
+#include "u_bstream_ex.h"
 
 #define MODEL_ZCL_TYPE_OCTET_STRING 0x41
 #define MODEL_ZCL_TYPE_LONG_OCTET_STRING 0x43
 #define MODEL_ZCL_TYPE_LONG_STRING 0x44
 #define MODEL_ZCL_STRING_INVALID 0xff       /* a string's length octet for "no value" (2.6.2.10) */
 
-static uint16_t modelZclU16(const uint8_t *octets)
+/* The length a request took, 0 when it did not fit. */
+static uint32_t modelZclLength(U_BStream *bs)
 {
-    return (uint16_t)(octets[0] | (octets[1] << 8));
+    if (bs->status != U_BSTREAM_OK)
+        return 0;
+
+    return (uint32_t)U_bstream_pos(bs);
 }
 
 DcStatus ModelZcl_ParseHeader(const uint8_t *asdu, uint32_t length, ModelZclHeader *header)
 {
-    uint32_t offset = 1;
+    U_BStream bs;
+    ModelZclHeader read;
 
-    if (length < 3)
+    U_bstream_init_read(&bs, asdu, length);
+    read.frameControl = U_bstream_get_u8(&bs);
+    read.manufacturerCode = 0;
+
+    if (read.frameControl & MODEL_ZCL_FC_MANUFACTURER)
+        read.manufacturerCode = U_bstream_get_u16_le(&bs);
+
+    read.sequence = U_bstream_get_u8(&bs);
+    read.command = U_bstream_get_u8(&bs);
+
+    if (bs.status != U_BSTREAM_OK)
         return DC_ERR_INVALID;
 
-    header->frameControl = asdu[0];
-    header->manufacturerCode = 0;
-
-    if (header->frameControl & MODEL_ZCL_FC_MANUFACTURER)
-    {
-        if (length < 5)
-            return DC_ERR_INVALID;
-
-        header->manufacturerCode = modelZclU16(asdu + 1);
-        offset = 3;
-    }
-
-    header->sequence = asdu[offset];
-    header->command = asdu[offset + 1];
-    header->payloadOffset = offset + 2;
+    read.payloadOffset = (uint32_t)U_bstream_pos(&bs);
+    *header = read;
     return DC_OK;
 }
 
 uint32_t ModelZcl_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t count, uint8_t *out, uint32_t cap)
 {
+    U_BStream bs;
     uint32_t i;
 
-    if (cap < 3 + 2 * count)
-        return 0;
-
-    out[0] = 0x00;
-    out[1] = sequence;
-    out[2] = MODEL_ZCL_READ_ATTRIBUTES;
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, 0x00);
+    U_bstream_put_u8(&bs, sequence);
+    U_bstream_put_u8(&bs, MODEL_ZCL_READ_ATTRIBUTES);
 
     for (i = 0; i < count; i++)
-    {
-        out[3 + 2 * i] = (uint8_t)ids[i];
-        out[4 + 2 * i] = (uint8_t)(ids[i] >> 8);
-    }
+        U_bstream_put_u16_le(&bs, ids[i]);
 
-    return 3 + 2 * count;
+    return modelZclLength(&bs);
 }
 
-static void modelZclPut(uint8_t *out, uint32_t *length, uint8_t octet)
+/* a frame's header, client to server, profile-wide, with no default response */
+static void modelZclRequestHeader(U_BStream *bs, uint8_t sequence, uint16_t mf, uint8_t command)
 {
-    out[*length] = octet;
-    *length += 1;
-}
-
-static void modelZclPutU16(uint8_t *out, uint32_t *length, uint16_t value)
-{
-    modelZclPut(out, length, (uint8_t)value);
-    modelZclPut(out, length, (uint8_t)(value >> 8));
-}
-
-/* a frame's header, client to server, profile-wide, with no default response; its length */
-static uint32_t modelZclRequestHeader(uint8_t sequence, uint16_t mf, uint8_t command, uint8_t *out)
-{
-    uint32_t length = 0;
-
     if (mf == 0)
     {
-        modelZclPut(out, &length, MODEL_ZCL_FC_NO_DEFAULT_RESPONSE);
+        U_bstream_put_u8(bs, MODEL_ZCL_FC_NO_DEFAULT_RESPONSE);
     }
     else
     {
-        modelZclPut(out, &length, MODEL_ZCL_FC_NO_DEFAULT_RESPONSE | MODEL_ZCL_FC_MANUFACTURER);
-        modelZclPutU16(out, &length, mf);
+        U_bstream_put_u8(bs, MODEL_ZCL_FC_NO_DEFAULT_RESPONSE | MODEL_ZCL_FC_MANUFACTURER);
+        U_bstream_put_u16_le(bs, mf);
     }
 
-    modelZclPut(out, &length, sequence);
-    modelZclPut(out, &length, command);
-    return length;
+    U_bstream_put_u8(bs, sequence);
+    U_bstream_put_u8(bs, command);
 }
 
 uint32_t ModelZcl_ChangeLength(uint8_t type)
@@ -118,28 +102,28 @@ uint32_t ModelZcl_ChangeLength(uint8_t type)
 uint32_t ModelZcl_ReadReportingConfig(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count,
                                       uint8_t *out, uint32_t cap)
 {
-    uint32_t length;
+    U_BStream bs;
     uint32_t i;
 
-    if (count > MODEL_ZCL_REPORTING_MAX || cap < 5 + 3 * count)
+    if (count > MODEL_ZCL_REPORTING_MAX)
         return 0;
 
-    length = modelZclRequestHeader(sequence, mf, MODEL_ZCL_READ_REPORTING_CONFIG, out);
+    U_bstream_init(&bs, out, cap);
+    modelZclRequestHeader(&bs, sequence, mf, MODEL_ZCL_READ_REPORTING_CONFIG);
 
     for (i = 0; i < count; i++)
     {
-        modelZclPut(out, &length, 0x00);
-        modelZclPutU16(out, &length, ids[i]);
+        U_bstream_put_u8(&bs, 0x00);
+        U_bstream_put_u16_le(&bs, ids[i]);
     }
 
-    return length;
+    return modelZclLength(&bs);
 }
 
 uint32_t ModelZcl_ConfigureReporting(uint8_t sequence, uint16_t mf, const ModelZclReporting *records,
                                      uint32_t count, uint8_t *out, uint32_t cap)
 {
-    uint32_t need = 5;
-    uint32_t length;
+    U_BStream bs;
     uint32_t change;
     uint32_t i;
     uint32_t j;
@@ -147,47 +131,43 @@ uint32_t ModelZcl_ConfigureReporting(uint8_t sequence, uint16_t mf, const ModelZ
     if (count > MODEL_ZCL_REPORTING_MAX)
         return 0;
 
-    for (i = 0; i < count; i++)
-        need += 8 + ModelZcl_ChangeLength(records[i].type);
-
-    if (cap < need)
-        return 0;
-
-    length = modelZclRequestHeader(sequence, mf, MODEL_ZCL_CONFIGURE_REPORTING, out);
+    U_bstream_init(&bs, out, cap);
+    modelZclRequestHeader(&bs, sequence, mf, MODEL_ZCL_CONFIGURE_REPORTING);
 
     for (i = 0; i < count; i++)
     {
-        modelZclPut(out, &length, 0x00);
-        modelZclPutU16(out, &length, records[i].attributeId);
-        modelZclPut(out, &length, records[i].type);
-        modelZclPutU16(out, &length, records[i].minInterval);
-        modelZclPutU16(out, &length, records[i].maxInterval);
+        U_bstream_put_u8(&bs, 0x00);
+        U_bstream_put_u16_le(&bs, records[i].attributeId);
+        U_bstream_put_u8(&bs, records[i].type);
+        U_bstream_put_u16_le(&bs, records[i].minInterval);
+        U_bstream_put_u16_le(&bs, records[i].maxInterval);
         change = ModelZcl_ChangeLength(records[i].type);
 
         for (j = 0; j < change; j++)
-            modelZclPut(out, &length, (uint8_t)(records[i].change >> (8 * j)));
+            U_bstream_put_u8(&bs, (uint8_t)(records[i].change >> (8 * j)));
     }
 
-    return length;
+    return modelZclLength(&bs);
 }
 
 uint32_t ModelZcl_ParseReportingConfig(const uint8_t *payload, uint32_t length, ModelZclReporting *out,
                                        uint32_t max)
 {
+    U_BStream bs;
     ModelZclReporting *record;
-    uint32_t offset = 0;
     uint32_t count = 0;
     uint32_t change;
     uint32_t i;
 
-    while (count < max && offset + 4 <= length)
+    U_bstream_init_read(&bs, payload, length);
+
+    while (count < max && U_bstream_fits(&bs, 4))
     {
         record = &out[count];
         Dc_memset(record, 0, sizeof(*record));
-        record->status = payload[offset];
-        record->direction = payload[offset + 1];
-        record->attributeId = modelZclU16(payload + offset + 2);
-        offset += 4;
+        record->status = U_bstream_get_u8(&bs);
+        record->direction = U_bstream_get_u8(&bs);
+        record->attributeId = U_bstream_get_u16_le(&bs);
 
         /* a failed record is its status, direction and identifier only */
         if (record->status != MODEL_ZCL_SUCCESS)
@@ -196,22 +176,20 @@ uint32_t ModelZcl_ParseReportingConfig(const uint8_t *payload, uint32_t length, 
             continue;
         }
 
-        if (offset + 5 > length)
+        if (!U_bstream_fits(&bs, 5))
             break;
 
-        record->type = payload[offset];
-        record->minInterval = modelZclU16(payload + offset + 1);
-        record->maxInterval = modelZclU16(payload + offset + 3);
-        offset += 5;
+        record->type = U_bstream_get_u8(&bs);
+        record->minInterval = U_bstream_get_u16_le(&bs);
+        record->maxInterval = U_bstream_get_u16_le(&bs);
         change = ModelZcl_ChangeLength(record->type);
 
-        if (offset + change > length)
+        if (!U_bstream_fits(&bs, change))
             break;
 
         for (i = 0; i < change; i++)
-            record->change |= (uint64_t)payload[offset + i] << (8 * i);
+            record->change |= (uint64_t)U_bstream_get_u8(&bs) << (8 * i);
 
-        offset += change;
         count++;
     }
 
@@ -256,30 +234,30 @@ static uint32_t modelZclFixedLength(uint8_t type)
 
 uint32_t ModelZcl_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail)
 {
+    U_BStream bs;
     uint32_t length = modelZclFixedLength(type);
+    uint32_t n;
+
+    U_bstream_init_read(&bs, value, avail);
 
     if (type == MODEL_ZCL_TYPE_OCTET_STRING || type == MODEL_ZCL_TYPE_STRING)
     {
-        if (avail < 1)
-            return 0;
-
+        n = U_bstream_get_u8(&bs);
         length = 1;
 
-        if (value[0] != MODEL_ZCL_STRING_INVALID)
-            length += value[0];
+        if (n != MODEL_ZCL_STRING_INVALID)
+            length += n;
     }
     else if (type == MODEL_ZCL_TYPE_LONG_OCTET_STRING || type == MODEL_ZCL_TYPE_LONG_STRING)
     {
-        if (avail < 2)
-            return 0;
-
+        n = U_bstream_get_u16_le(&bs);
         length = 2;
 
-        if (modelZclU16(value) != 0xffff)
-            length += modelZclU16(value);
+        if (n != 0xffff)
+            length += n;
     }
 
-    if (length == 0 || length > avail)
+    if (bs.status != U_BSTREAM_OK || length == 0 || length > avail)
         return 0;
 
     return length;
@@ -288,29 +266,29 @@ uint32_t ModelZcl_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
 DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, ModelZclRecord *out, uint32_t max,
                                     uint32_t *count)
 {
+    U_BStream bs;
     ModelZclRecord record;
-    uint32_t offset = 0;
     uint32_t records = 0;
     uint32_t valueLength;
 
-    while (offset < length)
-    {
-        if (offset + 3 > length)
-            return DC_ERR_INVALID;
+    U_bstream_init_read(&bs, payload, length);
 
+    while (U_bstream_remaining(&bs) > 0)
+    {
         Dc_memset(&record, 0, sizeof(record));
-        record.attributeId = modelZclU16(payload + offset);
-        record.status = payload[offset + 2];
-        offset += 3;
+        record.attributeId = U_bstream_get_u16_le(&bs);
+        record.status = U_bstream_get_u8(&bs);
+
+        if (record.status == MODEL_ZCL_SUCCESS)
+            record.type = U_bstream_get_u8(&bs);
+
+        if (bs.status != U_BSTREAM_OK)
+            return DC_ERR_INVALID;
 
         if (record.status == MODEL_ZCL_SUCCESS)
         {
-            if (offset + 1 > length)
-                return DC_ERR_INVALID;
-
-            record.type = payload[offset];
-            offset++;
-            valueLength = ModelZcl_ValueLength(record.type, payload + offset, length - offset);
+            valueLength = ModelZcl_ValueLength(record.type, payload + U_bstream_pos(&bs),
+                                               (uint32_t)U_bstream_remaining(&bs));
 
             if (valueLength == 0)
                 return DC_ERR_INVALID;
@@ -318,9 +296,8 @@ DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, Mod
             if (valueLength > MODEL_ZCL_VALUE_MAX)
                 return DC_ERR_NO_SPACE;
 
-            Dc_memcpy(record.value, payload + offset, valueLength);
+            U_bstream_get_bytes(&bs, record.value, valueLength);
             record.length = (uint8_t)valueLength;
-            offset += valueLength;
         }
 
         if (records == max)
@@ -337,46 +314,40 @@ DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, Mod
 DcStatus ModelZcl_NextAttribute(const uint8_t *payload, uint32_t length, int isReadResponse, uint32_t *offset,
                                 ModelZclAttribute *out)
 {
-    uint32_t at = *offset;
+    U_BStream bs;
+    const uint8_t *value;
 
-    if (at >= length)
+    if (*offset >= length)
         return DC_ERR_NOT_FOUND;
 
     Dc_memset(out, 0, sizeof(*out));
-
-    if (at + 2 > length)
-        return DC_ERR_INVALID;
-
-    out->attributeId = modelZclU16(payload + at);
-    at += 2;
+    U_bstream_init_read(&bs, payload, length);
+    U_bstream_seek(&bs, *offset);
+    out->attributeId = U_bstream_get_u16_le(&bs);
 
     if (isReadResponse)
-    {
-        if (at + 1 > length)
-            return DC_ERR_INVALID;
+        out->status = U_bstream_get_u8(&bs);
 
-        out->status = payload[at];
-        at++;
-    }
+    if (out->status == MODEL_ZCL_SUCCESS)
+        out->type = U_bstream_get_u8(&bs);
+
+    if (bs.status != U_BSTREAM_OK)
+        return DC_ERR_INVALID;
 
     if (out->status != MODEL_ZCL_SUCCESS)
     {
-        *offset = at;
+        *offset = (uint32_t)U_bstream_pos(&bs);
         return DC_OK;
     }
 
-    if (at + 1 > length)
-        return DC_ERR_INVALID;
-
-    out->type = payload[at];
-    at++;
-    out->length = ModelZcl_ValueLength(out->type, payload + at, length - at);
+    value = payload + U_bstream_pos(&bs);
+    out->length = ModelZcl_ValueLength(out->type, value, (uint32_t)U_bstream_remaining(&bs));
 
     if (out->length == 0)
         return DC_ERR_INVALID;
 
-    out->value = payload + at;
-    *offset = at + out->length;
+    out->value = value;
+    *offset = (uint32_t)U_bstream_pos(&bs) + out->length;
     return DC_OK;
 }
 
