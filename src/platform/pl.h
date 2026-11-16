@@ -50,6 +50,10 @@ DcStatus Pl_MakeDirs(const char *path);
 
 #define PL_PATH_MAX 1024
 
+/* dir/name into out, terminated: name alone when dir is empty, dir alone when name
+   is. DC_ERR_NO_SPACE, out empty, when it does not fit cap. */
+DcStatus Pl_PathJoin(char *out, uint32_t cap, const char *dir, const char *name);
+
 /* A directory being listed: the caller's struct, opened, read entry by entry, closed. */
 typedef struct PlDir
 {

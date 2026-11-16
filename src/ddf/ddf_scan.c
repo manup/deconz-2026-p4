@@ -45,40 +45,10 @@ static int ddfScanEndsWith(const char *name, const char *suffix)
     return Dc_streq(name + nameLength - suffixLength, suffix);
 }
 
-/* path = root, then each part joined by '/'; 0 when it does not fit. */
+/* out = root, then relative, joined by a separator (Pl_PathJoin); 0 when it does not fit. */
 static int ddfScanJoin(char *out, const char *root, const char *relative)
 {
-    uint32_t rootLength = Dc_strnlen(root, PL_PATH_MAX);
-    uint32_t relativeLength = Dc_strnlen(relative, PL_PATH_MAX);
-
-    if (rootLength + 1 + relativeLength + 1 > PL_PATH_MAX)
-        return 0;
-
-    Dc_memcpy(out, root, rootLength);
-    out[rootLength] = '/';
-    Dc_memcpy(out + rootLength + 1, relative, relativeLength + 1);
-    return 1;
-}
-
-/* relative = base, then '/' and name when base is not empty; 0 when it does not fit. */
-static int ddfScanChild(char *out, const char *base, const char *name)
-{
-    uint32_t baseLength = Dc_strnlen(base, PL_PATH_MAX);
-    uint32_t nameLength = Dc_strnlen(name, DDF_SCAN_NAME_MAX);
-    uint32_t at = 0;
-
-    if (baseLength + 1 + nameLength + 1 > PL_PATH_MAX)
-        return 0;
-
-    if (baseLength != 0)
-    {
-        Dc_memcpy(out, base, baseLength);
-        out[baseLength] = '/';
-        at = baseLength + 1;
-    }
-
-    Dc_memcpy(out + at, name, nameLength + 1);
-    return 1;
+    return Pl_PathJoin(out, PL_PATH_MAX, root, relative) == DC_OK;
 }
 
 /* A file of root's into scan->file; 0 when it cannot be read. */
@@ -238,9 +208,7 @@ static void ddfScanTree(DdfScan *scan, const DdfScanTarget *target, const char *
         return;
     }
 
-    if (relative[0] == '\0')
-        Dc_memcpy(directory, root, Dc_strnlen(root, PL_PATH_MAX - 1) + 1);
-    else if (!ddfScanJoin(directory, root, relative))
+    if (!ddfScanJoin(directory, root, relative))
         return;
 
     count = ddfScanList(scan, directory, level);
@@ -249,7 +217,7 @@ static void ddfScanTree(DdfScan *scan, const DdfScanTarget *target, const char *
     {
         name = scan->names[level][i];
 
-        if (!ddfScanChild(child, relative, name))
+        if (!ddfScanJoin(child, relative, name))
         {
             scan->stats.skipped++;
             continue;
@@ -289,7 +257,7 @@ static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const cha
     for (i = 0; i < count; i++)
     {
         if (scan->isDirectory[0][i] || !ddfScanEndsWith(scan->names[0][i], ".json") ||
-            !ddfScanChild(relative, DDF_SCAN_GENERIC_ITEMS, scan->names[0][i]) ||
+            !ddfScanJoin(relative, DDF_SCAN_GENERIC_ITEMS, scan->names[0][i]) ||
             !ddfScanRead(scan, root, relative, &length))
             continue;
 

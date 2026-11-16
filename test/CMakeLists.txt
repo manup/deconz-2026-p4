@@ -19,6 +19,7 @@ endfunction()
 
 deconz_unit_test(base deconz_base)
 deconz_unit_test(pl_math deconz_platform)
+deconz_unit_test(pl_path deconz_platform)
 deconz_unit_test(dc_log_ring deconz_log)
 deconz_unit_test(timer_table deconz_runtime)
 deconz_unit_test(sup deconz_app)

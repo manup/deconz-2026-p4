@@ -15,8 +15,8 @@
 #include "rt_ids.h"
 #include "app_setup.h"
 
-#define APP_DATABASE_NAME "/zll.db"
-#define APP_DDF_USER_NAME "/devices"
+#define APP_DATABASE_NAME "zll.db"
+#define APP_DDF_USER_NAME "devices"
 #define APP_STORE_DEADLINE_MS 5000
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
@@ -44,15 +44,10 @@ static void appLogPermit(uint8_t seconds)
     DcLog_LineEnd(&line);
 }
 
-/* out = a then b, cut to cap; 0 when it did not fit */
-static int appJoin(char *out, uint32_t cap, const char *a, const char *b)
+/* text into out; 0 when it does not fit */
+static int appCopy(char *out, uint32_t cap, const char *text)
 {
-    U_SStream ss;
-
-    U_sstream_init(&ss, out, cap);
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    return ss.status == U_SSTREAM_OK;
+    return Pl_PathJoin(out, cap, text, "") == DC_OK;
 }
 
 static DcStatus appData(const AppArgs *args, AppSetup *setup)
@@ -61,14 +56,15 @@ static DcStatus appData(const AppArgs *args, AppSetup *setup)
 
     if (!args->appdata)
         status = Pl_DataDir(setup->appdata, APP_PATH_MAX);
-    else if (appJoin(setup->appdata, APP_PATH_MAX, args->appdata, ""))
+    else if (appCopy(setup->appdata, APP_PATH_MAX, args->appdata))
         status = DC_OK;
 
     if (status == DC_OK)
         status = Pl_MakeDirs(setup->appdata);
 
-    if (status == DC_OK && (!appJoin(setup->database, APP_PATH_MAX, setup->appdata, APP_DATABASE_NAME) ||
-                            !appJoin(setup->ddfUser, APP_PATH_MAX, setup->appdata, APP_DDF_USER_NAME)))
+    if (status == DC_OK &&
+        (Pl_PathJoin(setup->database, APP_PATH_MAX, setup->appdata, APP_DATABASE_NAME) != DC_OK ||
+         Pl_PathJoin(setup->ddfUser, APP_PATH_MAX, setup->appdata, APP_DDF_USER_NAME) != DC_OK))
         status = DC_ERR_NO_SPACE;
 
     if (status == DC_OK)
@@ -94,7 +90,7 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
 
     if (args->dev)
     {
-        appJoin(setup->device, NET_RCP_PATH_MAX, args->dev, "");
+        appCopy(setup->device, NET_RCP_PATH_MAX, args->dev);
         setup->hasNetwork = 1;
 
         /* a ConBee named is known by its kind; anything else, a RaspBee's UART, takes the stack's default */
@@ -118,7 +114,7 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
         return;
     }
 
-    appJoin(setup->device, NET_RCP_PATH_MAX, rcp.path, "");
+    appCopy(setup->device, NET_RCP_PATH_MAX, rcp.path);
     setup->net.net.baud = rcp.baud;
     setup->hasNetwork = 1;
     appLog(DC_LOG_LEVEL_INFO, "the RCP found: ", NetRcp_Name(rcp.kind), "");
@@ -149,7 +145,7 @@ static void appDdf(const AppArgs *args, AppSetup *setup)
 
     if (!args->ddfRoot)
         status = Pl_DdfRoot(setup->ddfRoot, APP_PATH_MAX);
-    else if (appJoin(setup->ddfRoot, APP_PATH_MAX, args->ddfRoot, ""))
+    else if (appCopy(setup->ddfRoot, APP_PATH_MAX, args->ddfRoot))
         status = DC_OK;
 
     setup->hasDdfRoot = status == DC_OK;
