@@ -17,7 +17,8 @@
    passed as one, not as a pointer to be measured.
 
    A DcText field keeps text that changes, a group's name or an item's value, in a
-   char array of the caller's: its length in LEB128, the text, a terminator. A zeroed
+   uint8_t array of the caller's: its length in LEB128, the text, a terminator. Its
+   octets are no C string, and their type keeps them from being taken for one. A zeroed
    field is the empty text. It is written only by DcText_Set, which refuses text that
    does not fit rather than cut it, and read by DcText_Get, which reads a field it did
    not write, or a broken one, as empty rather than past its end. Text that never
@@ -66,8 +67,8 @@ uint32_t DcStr_Utf8Sequence(DcStr text, uint32_t at, int *isWhole);
 
 /* value into the field of size octets; DC_ERR_NO_SPACE, the field as it was, when it
    does not fit. */
-DcStatus DcText_Set(char *field, uint32_t size, DcStr value);
+DcStatus DcText_Set(uint8_t *field, uint32_t size, DcStr value);
 /* The field's text, terminated; the empty text when the field holds none whole. */
-DcStr DcText_Get(const char *field, uint32_t size);
+DcStr DcText_Get(const uint8_t *field, uint32_t size);
 
 #endif /* DC_STR_H */

@@ -121,7 +121,7 @@ DcStatus DcAtoms_Add(DcAtoms *atoms, DcStr text, DcAtom *out)
     }
 
     /* the text and its offset before the id is anywhere to be found */
-    DcText_Set((char *)atoms->pool + atoms->stats.poolUsed, size, text);
+    DcText_Set(atoms->pool + atoms->stats.poolUsed, size, text);
     atoms->offsets[id] = atoms->stats.poolUsed;
     atoms->stats.poolUsed += size;
     atoms->slots[slot] = (uint16_t)id;
@@ -160,7 +160,7 @@ DcStr DcAtoms_Text(const DcAtoms *atoms, DcAtom atom)
         return DcStr_Make((const char *)atoms->pool + 1, 0);
 
     offset = atoms->offsets[atom];
-    return DcText_Get((const char *)atoms->pool + offset, atoms->poolSize - offset);
+    return DcText_Get(atoms->pool + offset, atoms->poolSize - offset);
 }
 
 void DcAtoms_Stats(DcAtoms *atoms, DcAtomStats *out)

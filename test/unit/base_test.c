@@ -248,8 +248,8 @@ static void testStr(void)
 
 static void testText(void)
 {
-    char name[DC_TEXT_SIZE(8)];
-    char path[DC_TEXT_SIZE(200)];
+    uint8_t name[DC_TEXT_SIZE(8)];
+    uint8_t path[DC_TEXT_SIZE(200)];
     char big[200];
     DcStr got;
 
@@ -265,14 +265,14 @@ static void testText(void)
     CHECK(DC_TEXT_SET(name, DC_STR("8 octets")) == DC_OK && DC_TEXT_GET(name).length == 8, "the longest fits exactly");
 
     Dc_memset(big, 'a', sizeof(big));
-    CHECK(DC_TEXT_SET(path, DcStr_Make(big, 200)) == DC_OK && (uint8_t)path[0] == 0xc8 && path[1] == 1 &&
+    CHECK(DC_TEXT_SET(path, DcStr_Make(big, 200)) == DC_OK && path[0] == 0xc8 && path[1] == 1 &&
           DC_TEXT_GET(path).length == 200, "a length from 128 takes two octets of LEB128");
 
     name[0] = 9;
     CHECK(DC_TEXT_GET(name).length == 0, "a length past the field reads as empty");
     name[0] = 3;
     CHECK(DC_TEXT_GET(name).length == 0, "so does text without its terminator");
-    name[0] = (char)0x80;
+    name[0] = 0x80;
     CHECK(DC_TEXT_GET(name).length == 0, "and a prefix that does not end");
 }
 

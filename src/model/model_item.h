@@ -59,7 +59,7 @@ typedef struct ModelItem
     int32_t rangeMax;
     int64_t number;                 /* a bool as 0 or 1, an integer */
     double real;
-    char text[MODEL_ITEM_TEXT_FIELD];  /* a String item's, a DcText field (DC_TEXT_GET) */
+    uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, a DcText field (DC_TEXT_GET) */
 } ModelItem;
 
 ModelItemType ModelItem_TypeOf(const char *datatype);

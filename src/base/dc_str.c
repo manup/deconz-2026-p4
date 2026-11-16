@@ -155,7 +155,7 @@ uint32_t DcStr_Utf8Sequence(DcStr text, uint32_t at, int *isWhole)
     return length;
 }
 
-DcStatus DcText_Set(char *field, uint32_t size, DcStr value)
+DcStatus DcText_Set(uint8_t *field, uint32_t size, DcStr value)
 {
     U_BStream bs;
     uint32_t prefix = (uint32_t)U_bstream_leb128_u32_size(value.length);
@@ -170,7 +170,7 @@ DcStatus DcText_Set(char *field, uint32_t size, DcStr value)
     return DC_OK;
 }
 
-DcStr DcText_Get(const char *field, uint32_t size)
+DcStr DcText_Get(const uint8_t *field, uint32_t size)
 {
     U_BStream bs;
     uint32_t length;
@@ -180,8 +180,8 @@ DcStr DcText_Get(const char *field, uint32_t size)
     length = (uint32_t)U_bstream_get_leb128_u32(&bs);
     prefix = (uint32_t)U_bstream_pos(&bs);
 
-    if (bs.status != U_BSTREAM_OK || length >= size - prefix || field[prefix + length] != '\0')
+    if (bs.status != U_BSTREAM_OK || length >= size - prefix || field[prefix + length] != 0)
         return DcStr_Make("", 0);
 
-    return DcStr_Make(field + prefix, length);
+    return DcStr_Make((const char *)field + prefix, length);
 }

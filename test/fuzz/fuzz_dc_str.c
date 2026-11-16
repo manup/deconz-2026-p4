@@ -32,19 +32,20 @@ static uint32_t fuzzPrefix(uint32_t length)
     return 2;
 }
 
-static void fuzzRead(const char *field, uint32_t size)
+static void fuzzRead(const uint8_t *field, uint32_t size)
 {
     DcStr got = DcText_Get(field, size);
 
     if (got.length == 0)
         return;
 
-    FUZZ_REQUIRE(got.text > field && got.text + got.length < field + size && got.text[got.length] == '\0');
+    FUZZ_REQUIRE(got.text > (const char *)field && got.text + got.length < (const char *)field + size &&
+                 got.text[got.length] == '\0');
 }
 
-static void fuzzSet(char *field, uint32_t size, DcStr value)
+static void fuzzSet(uint8_t *field, uint32_t size, DcStr value)
 {
-    char before[FUZZ_FIELD_MAX];
+    uint8_t before[FUZZ_FIELD_MAX];
     DcStatus status;
     DcStr got;
 
@@ -146,7 +147,7 @@ static void fuzzUtf8(DcStr text)
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    char field[FUZZ_FIELD_MAX];
+    uint8_t field[FUZZ_FIELD_MAX];
     char text[FUZZ_FIELD_MAX];
     char other[FUZZ_FIELD_MAX];
     uint32_t fieldSize;
@@ -159,7 +160,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     length = Fuzz_Byte(&in) % FUZZ_FIELD_MAX;
 
     for (i = 0; i < fieldSize; i++)
-        field[i] = (char)Fuzz_Byte(&in);
+        field[i] = Fuzz_Byte(&in);
 
     fuzzRead(field, fieldSize);
 
@@ -174,7 +175,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     fuzzSet(field, fieldSize, DcStr_Make(text, length));
     fuzzSplit(DcStr_Make(text, length), (char)(0x40 | (Fuzz_Byte(&in) & 0x07)));
-    fuzzUtf8(DcStr_Make(field, fieldSize));
+    fuzzUtf8(DcStr_Make((const char *)field, fieldSize));
     fuzzCompare(DcStr_Make(text, length), DcStr_Make(other, length));
     fuzzCompare(DcStr_Make(text, length), DcStr_Make(other, length / 2));
     return 0;
