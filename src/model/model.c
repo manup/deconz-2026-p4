@@ -563,24 +563,21 @@ static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, Dc
 }
 
 /* A kept sub-device's config/group, when it had one. */
-static const char *modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResource *resource)
+static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResource *resource)
 {
     const ModelKeptSub *sub;
     uint32_t i;
 
-    if (!kept)
-        return 0;
-
-    for (i = 0; i < kept->subCount; i++)
+    for (i = 0; kept && i < kept->subCount; i++)
     {
         sub = &kept->subs[i];
 
         if (sub->endpoint == resource->endpoint && sub->hasCluster == resource->ddf->hasCluster &&
-            (!sub->hasCluster || sub->cluster == resource->ddf->cluster) && sub->configGroup[0] != '\0')
-            return sub->configGroup;
+            (!sub->hasCluster || sub->cluster == resource->ddf->cluster) && DC_TEXT_GET(sub->configGroup).length > 0)
+            return DC_TEXT_GET(sub->configGroup);
     }
 
-    return 0;
+    return DcStr_Make("", 0);
 }
 
 /* Each sub-device's config/group, kept or its default, allocated as legacy's
@@ -593,7 +590,7 @@ static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKe
     uint16_t groups[MODEL_GROUP_LIST_MAX];
     const ModelResource *resource;
     const char *defaultValue;
-    const char *keptValue;
+    DcStr from;
     ModelItem *item;
     JsValue text;
     uint32_t count;
@@ -613,13 +610,20 @@ static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKe
         if (item->ddf->defaultValue.kind == DDF_VALUE_STRING)
             defaultValue = item->ddf->defaultValue.text;
 
-        keptValue = modelKeptConfigGroup(kept, resource);
-        value[0] = '\0';
+        from = modelKeptConfigGroup(kept, resource);
 
-        if (keptValue)
-            Dc_memcpy(value, keptValue, Dc_strnlen(keptValue, MODEL_GROUP_TEXT_MAX - 1) + 1);
-        else if (item->isSet)
-            (void)ModelItem_Text(item, value, sizeof(value));
+        if (from.length == 0 && item->isSet && item->type == MODEL_ITEM_STRING)
+            from = DC_TEXT_GET(item->text);
+
+        /* never cut: a list longer than its text is left as it is, as one that would not fit rewritten */
+        if (from.length >= MODEL_GROUP_TEXT_MAX)
+        {
+            model->groups.overlong++;
+            continue;
+        }
+
+        Dc_memcpy(value, from.text, from.length);
+        value[from.length] = '\0';
 
         (void)ModelGroups_Allocate(&model->groups, device->ieee, defaultValue,
                                    DcAtoms_Text(model->atoms, device->model).text, value);
@@ -1301,8 +1305,9 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
         {
             item = &model->items[resource->firstItem + j];
 
-            if (item->ddf->name == model->names.configGroup && item->isSet)
-                (void)ModelItem_Text(item, out->subs[i].configGroup, sizeof(out->subs[i].configGroup));
+            /* a text too long for the list was never allocated, and is not kept */
+            if (item->ddf->name == model->names.configGroup && item->isSet && item->type == MODEL_ITEM_STRING)
+                (void)DC_TEXT_SET(out->subs[i].configGroup, DC_TEXT_GET(item->text));
         }
     }
 

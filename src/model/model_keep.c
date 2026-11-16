@@ -252,7 +252,7 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
         }
 
         sub->hasCluster = (uint8_t)hasCluster;
-        Dc_memcpy(sub->configGroup, value, length + 1);
+        (void)DC_TEXT_SET(sub->configGroup, DcStr_Make(value, length));
         device->subCount++;
     }
 
@@ -623,7 +623,7 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
             status = modelKeepWriteItem(db, uniqueId, "attr/modelid", device->model);
 
         if (status == DC_OK)
-            status = modelKeepWriteItem(db, uniqueId, "config/group", device->subs[i].configGroup);
+            status = modelKeepWriteItem(db, uniqueId, "config/group", DC_TEXT_GET(device->subs[i].configGroup).text);
     }
 
     for (i = 0; i < device->groupCount && status == DC_OK; i++)

@@ -60,7 +60,7 @@ typedef struct ModelGroups
     uint32_t count;
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t refused;                       /* a group to make, and no room */
-    uint32_t overlong;                      /* a list whose rewritten text might not fit: left as it was */
+    uint32_t overlong;                      /* a list longer than its text, or that might not fit it rewritten: left as it was */
 } ModelGroups;
 
 void ModelGroups_Init(ModelGroups *groups);

@@ -218,7 +218,7 @@ static void testGroups(SqlDb *db)
     device.subs[0].endpoint = 0x01;
     device.subs[0].hasCluster = 1;
     device.subs[0].cluster = 0x1000;
-    Dc_memcpy(device.subs[0].configGroup, "20000", 6);
+    (void)DC_TEXT_SET(device.subs[0].configGroup, DC_STR("20000"));
     device.groupCount = 1;
     device.groups[0].address = 20000;
     (void)DC_TEXT_SET(device.groups[0].uniqueId, DC_STR("00:0b:57:ff:fe:2a:1b:3c"));
@@ -261,7 +261,7 @@ static void testGroups(SqlDb *db)
     CHECK(isFound, "a deleted group is read as deleted");
     dimmer = testKept(0x000B57FFFE2A1B3Cu);
     CHECK(dimmer && dimmer->subCount == 1 && dimmer->subs[0].endpoint == 0x01 && dimmer->subs[0].hasCluster &&
-          dimmer->subs[0].cluster == 0x1000 && Dc_streq(dimmer->subs[0].configGroup, "20000"),
+          dimmer->subs[0].cluster == 0x1000 && Dc_streq(DC_TEXT_GET(dimmer->subs[0].configGroup).text, "20000"),
           "and the dimmer's config/group with its sub-device");
 }
 

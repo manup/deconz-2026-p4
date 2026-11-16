@@ -402,7 +402,7 @@ static void modelPutQtNumber(U_SStream *ss, double d)
 }
 
 /* text, at most cap - 1 octets of it, into out, terminated; the length written. The one
-   place a value's text is cut: for the log, and config/group until it is a DcText field. */
+   place a value's text is cut: for the log. */
 static uint32_t modelCopyCut(const char *text, uint32_t length, char *out, uint32_t cap)
 {
     if (cap == 0)

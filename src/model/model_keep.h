@@ -45,6 +45,7 @@
 #include "model_zdp.h"
 #include "sql.h"
 #include "dc_atom.h"
+#include "dc_str.h"
 
 #define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
 #define MODEL_KEEP_STRING_MAX (DC_ATOM_LENGTH_MAX + 1)  /* an atom's text and its terminator */
@@ -60,7 +61,7 @@ typedef struct ModelKeptSub
     uint8_t endpoint;
     uint8_t hasCluster;
     uint16_t cluster;
-    char configGroup[MODEL_GROUP_TEXT_MAX]; /* "" when it has none */
+    uint8_t configGroup[DC_TEXT_SIZE(MODEL_GROUP_TEXT_MAX - 1)];  /* a DcText field, empty when it has none */
 } ModelKeptSub;
 
 typedef struct ModelKeptDevice

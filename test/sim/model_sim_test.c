@@ -947,7 +947,7 @@ static void testDimmerGroupKept(void)
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_DIMMER_IEEE);
     CHECK(device && Model_Keep(&s_test.model, device, &written) && written.groupCount == 1 &&
-          strcmp(written.subs[0].configGroup, "20000") == 0, "the dimmer is kept with its config/group and its group");
+          strcmp(DC_TEXT_GET(written.subs[0].configGroup).text, "20000") == 0, "the dimmer is kept with its config/group and its group");
     CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
           ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1 && kept.groupCount == 1,
           "through legacy's tables");
@@ -976,7 +976,7 @@ static void testDimmerGroupKept(void)
     if (db)
         Sql_Close(db);
 
-    memcpy(kept.devices[0].subs[0].configGroup, "20007", 6);
+    (void)DC_TEXT_SET(kept.devices[0].subs[0].configGroup, DC_STR("20007"));
     testNewRun(0, 0);
     Model_Restore(&s_test.model, kept.devices, kept.count, s_test.nowMs);
     CHECK(s_test.model.groups.count == 1 && s_test.model.groups.groups[0].address == 20007,
