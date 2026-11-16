@@ -1,0 +1,167 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "u_sstream_ex.h"
+
+#define U_SSTREAM_U64_MAX 0xffffffffffffffffULL
+
+static const char s_hexUpper[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                    '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+static const char s_hexLower[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                    '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
+
+void U_sstream_init_read(U_SStream *ss, const char *str, unsigned len)
+{
+    U_sstream_init(ss, (void *)str, len);
+}
+
+/* 1 when len octets and the terminator fit; else the status says so. */
+static int uSstreamFits(U_SStream *ss, unsigned len)
+{
+    if (ss->status != U_SSTREAM_OK)
+        return 0;
+
+    if (ss->pos >= ss->len || len >= ss->len - ss->pos)
+    {
+        ss->status = U_SSTREAM_ERR_NO_SPACE;
+        return 0;
+    }
+
+    return 1;
+}
+
+void U_sstream_put_char(U_SStream *ss, char c)
+{
+    if (!uSstreamFits(ss, 1))
+        return;
+
+    ss->str[ss->pos] = c;
+    ss->pos++;
+    ss->str[ss->pos] = '\0';
+}
+
+void U_sstream_put_strn(U_SStream *ss, const char *str, unsigned len)
+{
+    unsigned i;
+
+    if (!uSstreamFits(ss, len))
+        return;
+
+    for (i = 0; i < len; i++)
+        ss->str[ss->pos + i] = str[i];
+
+    ss->pos += len;
+    ss->str[ss->pos] = '\0';
+}
+
+void U_sstream_put_hex_u64(U_SStream *ss, unsigned long long value, unsigned digits, int isUpper)
+{
+    char text[U_SSTREAM_HEX_DIGITS_MAX];
+    const char *table = s_hexLower;
+    unsigned count = 0;
+
+    if (isUpper)
+        table = s_hexUpper;
+
+    if (digits > U_SSTREAM_HEX_DIGITS_MAX)
+        digits = U_SSTREAM_HEX_DIGITS_MAX;
+
+    /* the digits from the last, then as many 0 as the width wants */
+    do
+    {
+        text[U_SSTREAM_HEX_DIGITS_MAX - 1 - count] = table[value & 0x0f];
+        count++;
+        value >>= 4;
+    } while (value != 0);
+
+    while (count < digits)
+    {
+        text[U_SSTREAM_HEX_DIGITS_MAX - 1 - count] = '0';
+        count++;
+    }
+
+    U_sstream_put_strn(ss, text + U_SSTREAM_HEX_DIGITS_MAX - count, count);
+}
+
+int U_digit_value(char c, unsigned base)
+{
+    int value;
+
+    if (c >= '0' && c <= '9')
+        value = c - '0';
+    else if (c >= 'a' && c <= 'f')
+        value = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'F')
+        value = c - 'A' + 10;
+    else
+        return -1;
+
+    if ((unsigned)value >= base)
+        return -1;
+
+    return value;
+}
+
+unsigned long long U_strtou64(const char *s, unsigned len, unsigned base, const char **endp, int *err)
+{
+    unsigned long long value = 0;
+    unsigned i;
+    int digit;
+
+    *err = 0;
+
+    if (base < 2 || base > 16)
+        len = 0;
+
+    for (i = 0; i < len; i++)
+    {
+        digit = U_digit_value(s[i], base);
+
+        if (digit < 0)
+            break;
+
+        if (value > (U_SSTREAM_U64_MAX - (unsigned)digit) / base)
+            *err = 0x02;
+
+        value = value * base + (unsigned)digit;
+    }
+
+    *endp = s + i;
+
+    if (i == 0)
+        *err = 0x01;
+
+    if (*err != 0)
+        return 0;
+
+    return value;
+}
+
+unsigned long long U_sstream_get_u64(U_SStream *ss, unsigned base)
+{
+    unsigned long long value;
+    const char *start;
+    const char *end;
+    int err;
+
+    if (ss->status != U_SSTREAM_OK || ss->pos > ss->len)
+        return 0;
+
+    start = ss->str + ss->pos;
+    value = U_strtou64(start, ss->len - ss->pos, base, &end, &err);
+    ss->pos += (unsigned)(end - start);
+
+    if (err == 0x01)
+        ss->status = U_SSTREAM_ERR_INVALID;
+    else if (err == 0x02)
+        ss->status = U_SSTREAM_ERR_RANGE;
+
+    return value;
+}

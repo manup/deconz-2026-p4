@@ -9,13 +9,14 @@
  */
 
 /* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, and the
-   additions to u_bstream. */
+   additions to u_bstream and u_sstream. */
 
 #include <stdint.h>
 #include "harness.h"
 #include "arena.h"
 #include "dc_mem.h"
 #include "u_bstream_ex.h"
+#include "u_sstream_ex.h"
 
 ARENA_STORAGE(s_memory, 256);
 
@@ -116,6 +117,50 @@ static void testBstreamRead(void)
     CHECK(U_bstream_get_u8(&bs) == 0 && bs.status == U_BSTREAM_READ_PAST_END, "and stops at their end");
 }
 
+static void testSstreamPut(void)
+{
+    char text[13];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_hex_u64(&ss, 0x0b57, 4, 0);
+    U_sstream_put_char(&ss, ':');
+    U_sstream_put_hex_u64(&ss, 0x4e20, 0, 1);
+    U_sstream_put_strn(&ss, "-01xyz", 3);
+    CHECK(ss.status == U_SSTREAM_OK && Dc_streq(text, "0b57:4E20-01"), "hex of a width and a case, a char, a slice");
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_hex_u64(&ss, 0, 0, 1);
+    CHECK(Dc_streq(text, "0"), "0 is one digit");
+    U_sstream_put_strn(&ss, "123456789012", 12);
+    CHECK(ss.status == U_SSTREAM_ERR_NO_SPACE && Dc_streq(text, "0"), "a slice that does not fit is not written");
+    U_sstream_put_char(&ss, 'x');
+    CHECK(Dc_streq(text, "0"), "and the status stays");
+}
+
+static void testSstreamGet(void)
+{
+    const char *end;
+    U_SStream ss;
+    int err;
+
+    U_sstream_init_read(&ss, "4E20,x", 6);
+    CHECK(U_sstream_get_u64(&ss, 16) == 0x4e20 && U_sstream_pos(&ss) == 4 && ss.status == U_SSTREAM_OK,
+          "hex digits read up to the first that is none");
+    CHECK(U_sstream_get_u64(&ss, 16) == 0 && ss.status == U_SSTREAM_ERR_INVALID, "none at all is invalid");
+
+    U_sstream_init_read(&ss, "18446744073709551615", 20);
+    CHECK(U_sstream_get_u64(&ss, 10) == 0xffffffffffffffffULL && ss.status == U_SSTREAM_OK, "2^64 - 1 is read");
+    U_sstream_init_read(&ss, "18446744073709551616", 20);
+    CHECK(U_sstream_get_u64(&ss, 10) == 0 && ss.status == U_SSTREAM_ERR_RANGE && U_sstream_pos(&ss) == 20,
+          "2^64 is out of range, its digits passed");
+
+    CHECK(U_strtou64("777", 2, 8, &end, &err) == 077 && err == 0 && *end == '7', "len bounds the digits");
+    CHECK(U_strtou64("1", 1, 17, &end, &err) == 0 && err == 0x01, "a base past 16 reads nothing");
+    CHECK(U_digit_value('f', 16) == 15 && U_digit_value('F', 16) == 15 && U_digit_value('8', 8) == -1 &&
+          U_digit_value('g', 16) == -1, "a digit's value in its base, either case");
+}
+
 int main(void)
 {
     testArenaInit();
@@ -124,5 +169,7 @@ int main(void)
     testArenaLifetimes();
     testMem();
     testBstreamRead();
+    testSstreamPut();
+    testSstreamGet();
     return Harness_Finish("base");
 }
