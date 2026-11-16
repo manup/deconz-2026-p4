@@ -12,7 +12,6 @@
 #include "dc_mem.h"
 #include "js_lex.h"
 
-#define JS_NUMBER_KEY_MAX 32
 
 typedef struct JsParser
 {
@@ -313,7 +312,7 @@ static int jsStringText(JsParser *p, JsNode *node)
 /* An object literal's key: a name, a keyword, a string or a number, as the string 11.1.5 makes of it. */
 static int jsPropertyKey(JsParser *p, JsNode *node)
 {
-    char number[JS_NUMBER_KEY_MAX];
+    char number[JS_NUMBER_TEXT_MAX];
     uint32_t length;
     char *text;
 

@@ -11,8 +11,8 @@
 #include "js_value.h"
 #include "dc_mem.h"
 #include "pl.h"
+#include "u_sstream_ex.h"
 
-#define JS_NUMBER_TEXT_MAX 32           /* "-1.2345678901234567e-308" and its terminator */
 #define JS_TWO_32 4294967296.0
 #define JS_TWO_31 2147483648.0
 #define JS_FIRST_CAPACITY 4
@@ -283,141 +283,92 @@ uint32_t Js_ToUint32(double number)
     return (uint32_t)jsModulo32(number);
 }
 
-static uint32_t jsPut(char *out, uint32_t cap, uint32_t at, char c)
-{
-    if (at + 1 < cap)
-        out[at] = c;
-
-    return at + 1;
-}
-
-static uint32_t jsPutText(char *out, uint32_t cap, uint32_t at, const char *text)
-{
-    uint32_t i;
-
-    for (i = 0; text[i] != '\0'; i++)
-        at = jsPut(out, cap, at, text[i]);
-
-    return at;
-}
-
-static uint32_t jsPutInteger(char *out, uint32_t cap, uint32_t at, uint32_t value)
-{
-    char digits[12];
-    uint32_t count = 0;
-
-    do
-    {
-        digits[count] = (char)('0' + value % 10);
-        count++;
-        value /= 10;
-    }
-    while (value != 0);
-
-    while (count > 0)
-    {
-        count--;
-        at = jsPut(out, cap, at, digits[count]);
-    }
-
-    return at;
-}
-
 /* 9.8.1 for a positive finite number, from its shortest digits d1..dk and n. */
-static uint32_t jsPutPositive(char *out, uint32_t cap, uint32_t at, const char *digits, uint32_t k, int32_t n)
+static void jsPutPositive(U_SStream *ss, const char *digits, uint32_t k, int32_t n)
 {
     uint32_t i;
     int32_t e;
 
     if ((int32_t)k <= n && n <= 21)
     {
-        for (i = 0; i < k; i++)
-            at = jsPut(out, cap, at, digits[i]);
+        U_sstream_put_strn(ss, digits, k);
 
         for (i = k; (int32_t)i < n; i++)
-            at = jsPut(out, cap, at, '0');
+            U_sstream_put_char(ss, '0');
     }
     else if (0 < n && n <= 21)
     {
-        for (i = 0; i < k; i++)
-        {
-            if ((int32_t)i == n)
-                at = jsPut(out, cap, at, '.');
-
-            at = jsPut(out, cap, at, digits[i]);
-        }
+        U_sstream_put_strn(ss, digits, (uint32_t)n);
+        U_sstream_put_char(ss, '.');
+        U_sstream_put_strn(ss, digits + n, k - (uint32_t)n);
     }
     else if (-6 < n && n <= 0)
     {
-        at = jsPutText(out, cap, at, "0.");
+        U_sstream_put_str(ss, "0.");
 
         for (e = n; e < 0; e++)
-            at = jsPut(out, cap, at, '0');
+            U_sstream_put_char(ss, '0');
 
-        for (i = 0; i < k; i++)
-            at = jsPut(out, cap, at, digits[i]);
+        U_sstream_put_strn(ss, digits, k);
     }
     else
     {
-        at = jsPut(out, cap, at, digits[0]);
+        U_sstream_put_char(ss, digits[0]);
 
         if (k > 1)
-            at = jsPut(out, cap, at, '.');
+            U_sstream_put_char(ss, '.');
 
-        for (i = 1; i < k; i++)
-            at = jsPut(out, cap, at, digits[i]);
-
+        U_sstream_put_strn(ss, digits + 1, k - 1);
         e = n - 1;
-        at = jsPut(out, cap, at, 'e');
+        U_sstream_put_char(ss, 'e');
 
         if (e < 0)
         {
-            at = jsPut(out, cap, at, '-');
+            U_sstream_put_char(ss, '-');
             e = -e;
         }
         else
         {
-            at = jsPut(out, cap, at, '+');
+            U_sstream_put_char(ss, '+');
         }
 
-        at = jsPutInteger(out, cap, at, (uint32_t)e);
+        U_sstream_put_ulonglong(ss, (unsigned long long)e);
     }
-
-    return at;
 }
 
 uint32_t Js_NumberText(double number, char *out, uint32_t cap)
 {
     char digits[24];
-    uint32_t at = 0;
+    U_SStream ss;
     uint32_t k = 0;
     int32_t n = 0;
 
+    U_sstream_init(&ss, out, cap);
+
     if (Js_IsNaN(number))
-        at = jsPutText(out, cap, at, "NaN");
+        U_sstream_put_str(&ss, "NaN");
     else if (number == 0)
-        at = jsPut(out, cap, at, '0');
+        U_sstream_put_char(&ss, '0');
     else if (number == Pl_Infinity())
-        at = jsPutText(out, cap, at, "Infinity");
+        U_sstream_put_str(&ss, "Infinity");
     else if (number == -Pl_Infinity())
-        at = jsPutText(out, cap, at, "-Infinity");
+        U_sstream_put_str(&ss, "-Infinity");
     else
     {
         if (number < 0)
         {
-            at = jsPut(out, cap, at, '-');
+            U_sstream_put_char(&ss, '-');
             number = -number;
         }
 
         if (Pl_ShortestDigits(number, digits, sizeof(digits), &k, &n) == DC_OK)
-            at = jsPutPositive(out, cap, at, digits, k, n);
+            jsPutPositive(&ss, digits, k, n);
     }
 
-    if (at >= cap)
-        at = cap - 1;
+    if (ss.status != U_SSTREAM_OK)
+        return 0;
 
-    out[at] = '\0';
-    return at;
+    return U_sstream_pos(&ss);
 }
 
 DcStatus Js_NewString(Arena *arena, const char *text, uint32_t length, JsValue *out)

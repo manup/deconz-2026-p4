@@ -25,6 +25,8 @@
 #include "arena.h"
 #include "dc_status.h"
 
+#define JS_NUMBER_TEXT_MAX 32           /* "-1.2345678901234567e-308" and its terminator */
+
 typedef enum JsType
 {
     JS_UNDEFINED = 0,
@@ -117,7 +119,8 @@ int32_t Js_ToInt32(double number);
 uint32_t Js_ToUint32(double number);
 /* 9.8, and 9.8.1 for numbers; an object or array as its toString would give it. */
 DcStatus Js_ToString(Arena *arena, const JsValue *value, JsValue *out);
-/* 9.8.1 into out, terminated: room for 32 octets suffices. */
+/* 9.8.1 into out, terminated, its length; JS_NUMBER_TEXT_MAX octets hold any number,
+   and fewer may hold none (0). */
 uint32_t Js_NumberText(double number, char *out, uint32_t cap);
 
 /* 11.9.3 and 11.9.6. */
