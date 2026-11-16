@@ -57,6 +57,12 @@ static void testConstantsAndIdentity(void)
           "a device matches the DDF its constant named");
     DdfIndex_Match(&s_index, "ikea of sweden", "TRADFRI bulb GU10 WS 400lm", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice, "its manufacturer but for case too");
+    CHECK(testAdd("{\"manufacturername\": \"\xc3\x84" "BC\", \"modelid\": \"x1\", \"status\": \"Gold\"}", "abc/x1.json",
+                  DDF_LOCATION_SYSTEM) == DC_OK, "a DDF of a manufacturer that is not all ASCII");
+    DdfIndex_Match(&s_index, "\xc3\x84" "bc", "x1", DDF_STATUS_DEFAULT, &match);
+    CHECK(!match.hasChoice, "matches but for case not at all, as legacy's lower case hash leaves such a name as it is");
+    DdfIndex_Match(&s_index, "\xc3\x84" "BC", "x1", DDF_STATUS_DEFAULT, &match);
+    CHECK(match.hasChoice, "and exactly as before");
     DdfIndex_Match(&s_index, "IKEA of Sweden", "tradfri bulb GU10 WS 400lm", DDF_STATUS_DEFAULT, &match);
     CHECK(!match.hasChoice && match.count == 0, "but its model only exactly");
     DdfIndex_Match(&s_index, "LUMI", "lumi.sens", DDF_STATUS_DEFAULT, &match);

@@ -18,7 +18,7 @@
    A DDF names its devices as pairs, manufacturername[i] with modelid[i], a "$MF_"
    constant standing for a manufacturer (generic/constants.json). A device matches a
    pair whose model is its own and whose manufacturer is its own, exactly or but for
-   case. Among the DDFs that match, of the statuses enabled, one in the user's
+   ASCII case when the name is all ASCII. Among the DDFs that match, of the statuses enabled, one in the user's
    directory wins over the system's, and one that is not a Draft over a Draft;
    otherwise the first read wins. A DDF with a "matchexpr" applies only when that
    JavaScript is true of the device: until the interpreter exists (D26) such a DDF is

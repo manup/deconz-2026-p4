@@ -215,6 +215,8 @@ static void testStr(void)
     CHECK(DcStr_StartsWith(DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"), DC_STR("00:0b:57:ff:fe:2a:1b:3c")) &&
           !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),
           "starts with a prefix, never one longer than itself");
+    CHECK(DcStr_EndsWith(DC_STR("plug.json"), DC_STR(".json")) && !DcStr_EndsWith(DC_STR("json"), DC_STR(".json")) &&
+          !DcStr_EndsWith(DC_STR("plug.ddb"), DC_STR(".json")), "ends with a suffix, never one longer than itself");
     CHECK(DcStr_Bounded("abc", 2).length == 2, "a terminated string is measured to max at most");
     testSplit();
 }

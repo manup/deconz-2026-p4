@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "model_item.h"
 #include "pl.h"
 #include "u_sstream_ex.h"
@@ -170,23 +171,10 @@ static int64_t modelLow32(int64_t n)
     return (int64_t)low;
 }
 
+/* text, but for ASCII case, is word, which is lower case */
 static int modelEqualsFolded(const char *text, uint32_t length, const char *word)
 {
-    uint32_t i;
-    char c;
-
-    for (i = 0; i < length; i++)
-    {
-        c = text[i];
-
-        if (c >= 'A' && c <= 'Z')
-            c = (char)(c - 'A' + 'a');
-
-        if (word[i] == '\0' || c != word[i])
-            return 0;
-    }
-
-    return word[length] == '\0';
+    return DcStr_EqualCaseless(DcStr_Make(text, length), DcStr_Bounded(word, length + 1));
 }
 
 /* QVariant::toBool */

@@ -10,31 +10,34 @@
 
 #include "ddf_index.h"
 #include "dc_mem.h"
+#include "dc_str.h"
 
 #define DDF_ROOT 0                      /* the document's first token */
 
 static const char *const s_statusNames[] = { "", "Draft", "Bronze", "Silver", "Gold" };
 
-static char ddfLower(char c)
-{
-    if (c >= 'A' && c <= 'Z')
-        return (char)(c - 'A' + 'a');
-
-    return c;
-}
-
-/* ASCII case aside, as legacy compares manufacturer names and statuses. */
 static int ddfEqualCaseless(const char *a, const char *b)
 {
+    return DcStr_EqualCaseless(DcStr_Bounded(a, DDF_POOL_BYTES), DcStr_Bounded(b, DDF_POOL_BYTES));
+}
+
+/* legacy's match of a manufacturer name (DDF_AtomLowerCaseStringHash): exactly, or but
+   for ASCII case when it is all ASCII; a name of other octets only exactly. */
+static int ddfSameManufacturer(const char *a, const char *b)
+{
+    DcStr text = DcStr_Bounded(a, DDF_POOL_BYTES);
     uint32_t i;
 
-    for (i = 0; a[i] != '\0' && b[i] != '\0'; i++)
+    if (!DcStr_EqualCaseless(text, DcStr_Bounded(b, DDF_POOL_BYTES)))
+        return 0;
+
+    for (i = 0; i < text.length; i++)
     {
-        if (ddfLower(a[i]) != ddfLower(b[i]))
-            return 0;
+        if ((uint8_t)text.text[i] >= 0x80)
+            return Dc_streq(a, b);
     }
 
-    return a[i] == b[i];
+    return 1;
 }
 
 /* The text's offset in the pool, 0 when it does not fit (offset 0 is the empty string). */
@@ -366,8 +369,7 @@ void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char 
         if (!Dc_streq(index->pool + pair->model, model))
             continue;
 
-        if (Dc_streq(index->pool + pair->manufacturer, manufacturer) ||
-            ddfEqualCaseless(index->pool + pair->manufacturer, manufacturer))
+        if (ddfSameManufacturer(index->pool + pair->manufacturer, manufacturer))
         {
             match->candidates[match->count] = pair->entry;
             match->count++;

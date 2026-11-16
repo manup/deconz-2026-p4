@@ -60,6 +60,12 @@ int DcStr_StartsWith(DcStr text, DcStr prefix)
     return prefix.length <= text.length && Dc_memcmp(text.text, prefix.text, prefix.length) == 0;
 }
 
+int DcStr_EndsWith(DcStr text, DcStr suffix)
+{
+    return suffix.length <= text.length &&
+           Dc_memcmp(text.text + text.length - suffix.length, suffix.text, suffix.length) == 0;
+}
+
 int DcStr_Split(DcStr *rest, char separator, DcStr *field)
 {
     uint32_t i;

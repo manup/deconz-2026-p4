@@ -10,6 +10,7 @@
 
 #include "ddf_scan.h"
 #include "dc_mem.h"
+#include "dc_str.h"
 
 #define DDF_SCAN_CONSTANTS "generic/constants.json"
 #define DDF_SCAN_GENERIC "generic"
@@ -36,13 +37,7 @@ static int ddfScanCompare(const char *a, const char *b)
 
 static int ddfScanEndsWith(const char *name, const char *suffix)
 {
-    uint32_t nameLength = Dc_strnlen(name, DDF_SCAN_NAME_MAX);
-    uint32_t suffixLength = Dc_strnlen(suffix, DDF_SCAN_NAME_MAX);
-
-    if (nameLength < suffixLength)
-        return 0;
-
-    return Dc_streq(name + nameLength - suffixLength, suffix);
+    return DcStr_EndsWith(DcStr_Bounded(name, DDF_SCAN_NAME_MAX), DcStr_Bounded(suffix, DDF_SCAN_NAME_MAX));
 }
 
 /* out = root, then relative, joined by a separator (Pl_PathJoin); 0 when it does not fit. */

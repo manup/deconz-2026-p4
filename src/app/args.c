@@ -9,8 +9,11 @@
  */
 
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "args.h"
 #include "u_sstream_ex.h"
+
+#define ARGS_PREFIX_MAX 32              /* the longest prefix an option is known by */
 
 /* legacy deCONZ's options with a value that this tree does not use yet */
 static const char *const s_legacyOptions[] = {
@@ -30,9 +33,7 @@ static const char *argsValue(const char *arg, const char *name)
 
 static int argsStartsWith(const char *arg, const char *prefix)
 {
-    uint32_t len = Dc_strnlen(prefix, 32);
-
-    return Dc_strnlen(arg, len) == len && Dc_memcmp(arg, prefix, len) == 0;
+    return DcStr_StartsWith(DcStr_Bounded(arg, ARGS_PREFIX_MAX), DcStr_Bounded(prefix, ARGS_PREFIX_MAX));
 }
 
 /* A number of min to max in decimal, at most digits long and without a leading zero, nothing else. */
