@@ -11,6 +11,7 @@
 #include "port_locate.h"
 #include "dc_mem.h"
 #include "net_rcp.h"
+#include "u_sstream.h"
 
 #define NET_RCP_BAUD 115200
 #define NET_RCP_BAUD_CONBEE_I 57600
@@ -19,24 +20,33 @@
 #define NET_RCP_VENDOR_FTDI 0x0403
 #define NET_RCP_PRODUCT_FT230X 0x6015
 
-static void netRcpCopy(char *out, uint32_t cap, const char *a, const char *b)
+/* out = a then b; 0, out empty, when it does not fit */
+static int netRcpJoin(char *out, uint32_t cap, const char *a, const char *b)
 {
-    uint32_t lenA = Dc_strnlen(a, cap - 1);
-    uint32_t lenB = Dc_strnlen(b, cap - 1 - lenA);
+    U_SStream ss;
 
-    Dc_memcpy(out, a, lenA);
-    Dc_memcpy(out + lenA, b, lenB);
-    out[lenA + lenB] = '\0';
+    U_sstream_init(&ss, out, cap);
+    U_sstream_put_str(&ss, a);
+    U_sstream_put_str(&ss, b);
+
+    if (ss.status == U_SSTREAM_OK)
+        return 1;
+
+    out[0] = '\0';
+    return 0;
 }
 
 static void netRcpVisit(void *context, const PortLocate_Candidate *candidate)
 {
+    char selector[NET_RCP_PATH_MAX];
     NetRcp *rcp = (NetRcp *)context;
     NetRcpKind kind;
 
     kind = NetRcp_Classify(candidate->vendorId, candidate->productId, candidate->product, candidate->serial);
 
-    if (!candidate->present || kind == NET_RCP_NONE || candidate->serial[0] == '\0')
+    /* a serial number too long for a selector names no RCP */
+    if (!candidate->present || kind == NET_RCP_NONE || candidate->serial[0] == '\0' ||
+        !netRcpJoin(selector, sizeof(selector), PORT_LOCATE_PREFIX, candidate->serial))
         return;
 
     rcp->found++;
@@ -44,7 +54,7 @@ static void netRcpVisit(void *context, const PortLocate_Candidate *candidate)
     if (rcp->found > 1)
         return;
 
-    netRcpCopy(rcp->path, sizeof(rcp->path), PORT_LOCATE_PREFIX, candidate->serial);
+    Dc_memcpy(rcp->path, selector, sizeof(selector));
     rcp->kind = kind;
     rcp->baud = NetRcp_Baud(kind);
 }
@@ -62,7 +72,7 @@ static void netRcpVisitNamed(void *context, const PortLocate_Candidate *candidat
     NetRcpKind kind;
 
     kind = NetRcp_Classify(candidate->vendorId, candidate->productId, candidate->product, candidate->serial);
-    netRcpCopy(selector, sizeof(selector), PORT_LOCATE_PREFIX, candidate->serial);
+    (void)netRcpJoin(selector, sizeof(selector), PORT_LOCATE_PREFIX, candidate->serial);
 
     if (kind == NET_RCP_NONE || (!Dc_streq(search->path, candidate->device) && !Dc_streq(search->path, selector)))
         return;
@@ -77,7 +87,10 @@ DcStatus NetRcp_Describe(const char *path, NetRcp *rcp)
     NetRcpSearch search;
 
     Dc_memset(rcp, 0, sizeof(*rcp));
-    netRcpCopy(rcp->path, sizeof(rcp->path), path, "");
+
+    if (!netRcpJoin(rcp->path, sizeof(rcp->path), path, ""))
+        return DC_ERR_INVALID;
+
     search.path = path;
     search.rcp = rcp;
     PortLocate_EachPlatform(netRcpVisitNamed, &search);

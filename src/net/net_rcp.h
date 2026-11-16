@@ -43,7 +43,8 @@ typedef struct NetRcp
 /* DC_ERR_NOT_FOUND when no ConBee is attached. */
 DcStatus NetRcp_Find(NetRcp *rcp);
 /* The attached ConBee that path names, as a device node or usb-serial:<serial>;
-   DC_ERR_NOT_FOUND when it is none of them, as a RaspBee's UART is not. */
+   DC_ERR_NOT_FOUND when it is none of them, as a RaspBee's UART is not; DC_ERR_INVALID
+   for a path longer than NET_RCP_PATH_MAX - 1. */
 DcStatus NetRcp_Describe(const char *path, NetRcp *rcp);
 
 /* What a USB serial device is, by legacy deCONZ's rule above. */
