@@ -185,6 +185,23 @@ static void testSstreamGet(void)
           U_digit_value('g', 16) == -1, "a digit's value in its base, either case");
 }
 
+static void testSplit(void)
+{
+    DcStr rest = DC_STR("20000,,auto");
+    DcStr field;
+
+    CHECK(DcStr_Split(&rest, ',', &field) && DcStr_Equal(field, DC_STR("20000")), "a field up to the separator");
+    CHECK(DcStr_Split(&rest, ',', &field) && field.length == 0, "an empty one between two");
+    CHECK(DcStr_Split(&rest, ',', &field) && DcStr_Equal(field, DC_STR("auto")) && !DcStr_Split(&rest, ',', &field),
+          "the last, and then none");
+    rest = DC_STR("");
+    CHECK(DcStr_Split(&rest, ',', &field) && field.length == 0 && !DcStr_Split(&rest, ',', &field),
+          "an empty text is one empty field");
+    rest = DC_STR("a,");
+    CHECK(DcStr_Split(&rest, ',', &field) && DcStr_Split(&rest, ',', &field) && field.length == 0 &&
+          !DcStr_Split(&rest, ',', &field), "a separator at the end leaves an empty last field");
+}
+
 static void testStr(void)
 {
     DcStr mixed = DC_STR("dresden Elektronik");
@@ -198,6 +215,7 @@ static void testStr(void)
           !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),
           "starts with a prefix, never one longer than itself");
     CHECK(DcStr_Bounded("abc", 2).length == 2, "a terminated string is measured to max at most");
+    testSplit();
 }
 
 static void testText(void)

@@ -10,13 +10,18 @@
 
 #include "model_group.h"
 #include "dc_mem.h"
+#include "dc_str.h"
+#include "u_sstream_ex.h"
 
-#define MODEL_GROUP_ENTRY_MAX 16            /* "auto", "null", "24999", "0x4E20" and their terminator */
+#define MODEL_GROUP_ID_MAX 6                /* "65535" and its terminator */
+#define MODEL_GROUP_ID_LEN (MODEL_GROUP_ID_MAX - 1)
 
+/* The entries of a config/group text as views of it, or of an id written for one. */
 typedef struct ModelGroupList
 {
     uint32_t count;
-    char entries[MODEL_GROUP_LIST_MAX][MODEL_GROUP_ENTRY_MAX];
+    DcStr entries[MODEL_GROUP_LIST_MAX];
+    char ids[MODEL_GROUP_LIST_MAX][MODEL_GROUP_ID_MAX];
 } ModelGroupList;
 
 void ModelGroups_Init(ModelGroups *groups)
@@ -37,148 +42,107 @@ int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group)
     return 1;
 }
 
-/* A comma-separated text into its entries, the empty ones left out, as Qt's SkipEmptyParts. */
-static void modelGroupSplit(const char *text, ModelGroupList *list)
+/* text into its entries, the empty ones left out, as Qt's SkipEmptyParts; those past
+   MODEL_GROUP_LIST_MAX dropped. */
+static void modelGroupSplit(DcStr text, ModelGroupList *list)
 {
-    uint32_t length = 0;
-    uint32_t i;
+    DcStr entry;
 
-    Dc_memset(list, 0, sizeof(*list));
+    list->count = 0;
 
-    if (!text)
-        return;
-
-    for (i = 0;; i++)
+    while (list->count < MODEL_GROUP_LIST_MAX && DcStr_Split(&text, ',', &entry))
     {
-        if (text[i] != ',' && text[i] != '\0')
-        {
-            if (length + 1 < MODEL_GROUP_ENTRY_MAX && list->count < MODEL_GROUP_LIST_MAX)
-                list->entries[list->count][length] = text[i];
-
-            length++;
+        if (entry.length == 0)
             continue;
-        }
 
-        if (length > 0 && list->count < MODEL_GROUP_LIST_MAX)
-            list->count++;
-
-        length = 0;
-
-        if (text[i] == '\0')
-            return;
+        list->entries[list->count] = entry;
+        list->count++;
     }
 }
 
+/* The entries joined by commas; modelGroupFits made sure they fit. */
 static void modelGroupJoin(const ModelGroupList *list, char out[MODEL_GROUP_TEXT_MAX])
 {
+    U_SStream ss;
+    uint32_t i;
+
+    U_sstream_init(&ss, out, MODEL_GROUP_TEXT_MAX);
+    out[0] = '\0';
+
+    for (i = 0; i < list->count; i++)
+    {
+        if (i > 0)
+            U_sstream_put_char(&ss, ',');
+
+        U_sstream_put_strn(&ss, list->entries[i].text, list->entries[i].length);
+    }
+}
+
+/* 1 when the list, each entry turned into an id at most, surely fits a text. */
+static int modelGroupFits(const ModelGroupList *list)
+{
     uint32_t length = 0;
-    uint32_t n;
     uint32_t i;
 
     for (i = 0; i < list->count; i++)
     {
-        n = Dc_strnlen(list->entries[i], MODEL_GROUP_ENTRY_MAX);
+        length += list->entries[i].length + (i > 0);
 
-        if (length + n + 2 > MODEL_GROUP_TEXT_MAX)
-            break;
-
-        if (i > 0)
-        {
-            out[length] = ',';
-            length++;
-        }
-
-        Dc_memcpy(out + length, list->entries[i], n);
-        length += n;
+        if (list->entries[i].length < MODEL_GROUP_ID_LEN)
+            length += MODEL_GROUP_ID_LEN - list->entries[i].length;
     }
 
-    out[length] = '\0';
+    return length < MODEL_GROUP_TEXT_MAX;
 }
 
 /* Qt's toUInt(&ok, 0): 0x hex, a leading 0 octal, else decimal; the whole text a number. */
-static int modelGroupNumber(const char *text, uint32_t *out)
+static int modelGroupNumber(DcStr text, uint32_t *out)
 {
-    uint32_t base = 10;
-    uint32_t value = 0;
-    uint32_t digit;
-    uint32_t i = 0;
-    char c;
+    unsigned long long value;
+    const char *end;
+    unsigned base = 10;
+    uint32_t at = 0;
+    int err;
 
-    if (text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
+    if (text.length >= 2 && text.text[0] == '0' && (text.text[1] == 'x' || text.text[1] == 'X'))
     {
         base = 16;
-        i = 2;
+        at = 2;
     }
-    else if (text[0] == '0' && text[1] != '\0')
+    else if (text.length >= 2 && text.text[0] == '0')
     {
         base = 8;
-        i = 1;
+        at = 1;
     }
 
-    if (text[i] == '\0')
+    value = U_strtou64(text.text + at, text.length - at, base, &end, &err);
+
+    if (err != 0 || end != text.text + text.length || value > 0xffffffffu)
         return 0;
 
-    for (; text[i] != '\0'; i++)
-    {
-        c = text[i];
-
-        if (c >= '0' && c <= '9')
-            digit = (uint32_t)(c - '0');
-        else if (c >= 'a' && c <= 'f')
-            digit = (uint32_t)(c - 'a' + 10);
-        else if (c >= 'A' && c <= 'F')
-            digit = (uint32_t)(c - 'A' + 10);
-        else
-            return 0;
-
-        if (digit >= base || value > 0x00ffffffu)
-            return 0;
-
-        value = value * base + digit;
-    }
-
-    *out = value;
+    *out = (uint32_t)value;
     return 1;
 }
 
-/* Group::id(): the address in decimal. */
-static void modelGroupId(uint16_t address, char out[MODEL_GROUP_ENTRY_MAX])
+/* Group::id(): the address in decimal, into the list's room for entry i. */
+static void modelGroupPutId(ModelGroupList *list, uint32_t i, uint16_t address)
 {
-    char digits[6];
-    uint32_t count = 0;
-    uint32_t value = address;
-    uint32_t i;
+    U_SStream ss;
 
-    do
-    {
-        digits[count] = (char)('0' + value % 10);
-        count++;
-        value /= 10;
-    } while (value != 0);
-
-    for (i = 0; i < count; i++)
-        out[i] = digits[count - 1 - i];
-
-    out[count] = '\0';
+    U_sstream_init(&ss, list->ids[i], MODEL_GROUP_ID_MAX);
+    U_sstream_put_ulonglong(&ss, address);
+    list->entries[i] = DcStr_Make(list->ids[i], U_sstream_pos(&ss));
 }
 
-static int modelGroupStartsWith(const char *text, const char *prefix)
+static DcStr modelGroupText(const char *field, uint32_t size)
 {
-    uint32_t i;
-
-    for (i = 0; prefix[i] != '\0'; i++)
-    {
-        if (text[i] != prefix[i])
-            return 0;
-    }
-
-    return 1;
+    return DcStr_Bounded(field, size);
 }
 
 /* legacy's search of an entry: a group of the entry's id or of its uniqueid */
-static ModelGroup *modelGroupFind(ModelGroups *groups, const char *entry, const char *uniqueId)
+static ModelGroup *modelGroupFind(ModelGroups *groups, DcStr entry, DcStr uniqueId)
 {
-    char id[MODEL_GROUP_ENTRY_MAX];
+    ModelGroupList id;
     ModelGroup *group;
     uint32_t i;
 
@@ -189,24 +153,28 @@ static ModelGroup *modelGroupFind(ModelGroups *groups, const char *entry, const 
         if (group->isDeleted)
             continue;
 
-        modelGroupId(group->address, id);
+        modelGroupPutId(&id, 0, group->address);
 
-        if (Dc_streq(id, entry) || Dc_streq(group->uniqueId, uniqueId))
+        if (DcStr_Equal(id.entries[0], entry) ||
+            DcStr_Equal(modelGroupText(group->uniqueId, sizeof(group->uniqueId)), uniqueId))
             return group;
     }
 
     return 0;
 }
 
-static ModelGroup *modelGroupOfUniqueId(ModelGroups *groups, const char *uniqueId)
+static ModelGroup *modelGroupOfUniqueId(ModelGroups *groups, DcStr uniqueId)
 {
+    ModelGroup *group;
     uint32_t i;
 
     for (i = 0; i < groups->count; i++)
     {
-        if (!groups->groups[i].isDeleted && groups->groups[i].address != 0 &&
-            Dc_streq(groups->groups[i].uniqueId, uniqueId))
-            return &groups->groups[i];
+        group = &groups->groups[i];
+
+        if (!group->isDeleted && group->address != 0 &&
+            DcStr_Equal(modelGroupText(group->uniqueId, sizeof(group->uniqueId)), uniqueId))
+            return group;
     }
 
     return 0;
@@ -225,32 +193,37 @@ static int modelGroupIsTaken(const ModelGroups *groups, uint32_t address)
     return 0;
 }
 
+static void modelGroupSetUniqueId(ModelGroup *group, DcStr uniqueId)
+{
+    Dc_memset(group->uniqueId, 0, sizeof(group->uniqueId));
+    Dc_memcpy(group->uniqueId, uniqueId.text, uniqueId.length);
+}
+
 /* A group made for entry i: legacy names it after the sub-device, then " i". */
-static int modelGroupMake(ModelGroups *groups, uint32_t address, const char *uniqueId, const char *name, uint32_t i)
+static int modelGroupMake(ModelGroups *groups, uint32_t address, DcStr uniqueId, const char *name, uint32_t i)
 {
     ModelGroup group;
-    uint32_t length;
+    U_SStream ss;
 
     Dc_memset(&group, 0, sizeof(group));
     group.address = (uint16_t)address;
-    Dc_memcpy(group.uniqueId, uniqueId, Dc_strnlen(uniqueId, MODEL_GROUP_UNIQUEID_MAX - 1));
-    length = Dc_strnlen(name, MODEL_GROUP_NAME_MAX - 5);
-    Dc_memcpy(group.name, name, length);
-    group.name[length] = ' ';
-    modelGroupId((uint16_t)i, group.name + length + 1);
+    modelGroupSetUniqueId(&group, uniqueId);
+    U_sstream_init(&ss, group.name, MODEL_GROUP_NAME_MAX);
+    U_sstream_put_strn(&ss, name, Dc_strnlen(name, MODEL_GROUP_NAME_MAX - 5));
+    U_sstream_put_char(&ss, ' ');
+    U_sstream_put_ulonglong(&ss, i);
     return ModelGroups_Add(groups, &group);
 }
 
 /* An "auto" entry: the device's group of that uniqueid, else a new one at the first free id. */
-static int modelGroupAuto(ModelGroups *groups, ModelGroupList *list, uint32_t i, const char *uniqueId,
-                          const char *name)
+static int modelGroupAuto(ModelGroups *groups, ModelGroupList *list, uint32_t i, DcStr uniqueId, const char *name)
 {
     ModelGroup *group = modelGroupOfUniqueId(groups, uniqueId);
     uint32_t address;
 
     if (group)
     {
-        modelGroupId(group->address, list->entries[i]);
+        modelGroupPutId(list, i, group->address);
         return 1;
     }
 
@@ -262,7 +235,7 @@ static int modelGroupAuto(ModelGroups *groups, ModelGroupList *list, uint32_t i,
         if (!modelGroupMake(groups, address, uniqueId, name, i))
             return 0;
 
-        modelGroupId((uint16_t)address, list->entries[i]);
+        modelGroupPutId(list, i, (uint16_t)address);
         return 1;
     }
 
@@ -270,10 +243,10 @@ static int modelGroupAuto(ModelGroups *groups, ModelGroupList *list, uint32_t i,
 }
 
 /* An id entry: its group, made when missing, its uniqueid put right when it is the device's. */
-static int modelGroupNamed(ModelGroups *groups, const char *entry, uint32_t i, const char *mac, const char *uniqueId,
-                           const char *name)
+static int modelGroupNamed(ModelGroups *groups, DcStr entry, uint32_t i, DcStr mac, DcStr uniqueId, const char *name)
 {
     ModelGroup *group = modelGroupFind(groups, entry, uniqueId);
+    DcStr kept;
     uint32_t address;
 
     /* legacy makes one even at an address another group holds, as "0x4E20" beside 20000,
@@ -286,10 +259,11 @@ static int modelGroupNamed(ModelGroups *groups, const char *entry, uint32_t i, c
         return modelGroupMake(groups, address, uniqueId, name, i);
     }
 
-    if (modelGroupStartsWith(group->uniqueId, mac) && !Dc_streq(group->uniqueId, uniqueId))
+    kept = modelGroupText(group->uniqueId, sizeof(group->uniqueId));
+
+    if (DcStr_StartsWith(kept, mac) && !DcStr_Equal(kept, uniqueId))
     {
-        Dc_memset(group->uniqueId, 0, sizeof(group->uniqueId));
-        Dc_memcpy(group->uniqueId, uniqueId, Dc_strnlen(uniqueId, MODEL_GROUP_UNIQUEID_MAX - 1));
+        modelGroupSetUniqueId(group, uniqueId);
         return 1;
     }
 
@@ -299,6 +273,7 @@ static int modelGroupNamed(ModelGroups *groups, const char *entry, uint32_t i, c
 int ModelGroups_Allocate(ModelGroups *groups, uint64_t ieee, const char *defaultValue, const char *name,
                          char value[MODEL_GROUP_TEXT_MAX])
 {
+    char text[MODEL_GROUP_TEXT_MAX];
     char uniqueId[MODEL_GROUP_UNIQUEID_MAX];
     char mac[MODEL_UID_MAC_MAX];
     ModelGroupList defaults;
@@ -306,30 +281,44 @@ int ModelGroups_Allocate(ModelGroups *groups, uint64_t ieee, const char *default
     uint32_t allocated = 0;
     uint32_t i;
 
-    modelGroupSplit(value, &list);
-    modelGroupSplit(defaultValue, &defaults);
+    /* the entries are views of the text, which is rewritten from them */
+    Dc_memcpy(text, value, MODEL_GROUP_TEXT_MAX);
+    text[MODEL_GROUP_TEXT_MAX - 1] = '\0';
+    modelGroupSplit(DcStr_Bounded(text, MODEL_GROUP_TEXT_MAX), &list);
+    defaults.count = 0;
+
+    if (defaultValue)
+        modelGroupSplit(DcStr_Bounded(defaultValue, MODEL_GROUP_TEXT_MAX * 4), &defaults);
+
     ModelUid_Mac(ieee, mac);
 
     /* the default's entries fill what the list lacks, and set its length */
     if (defaults.count > 0 && list.count != defaults.count)
     {
         for (i = list.count; i < defaults.count; i++)
-            Dc_memcpy(list.entries[i], defaults.entries[i], MODEL_GROUP_ENTRY_MAX);
+            list.entries[i] = defaults.entries[i];
 
         list.count = defaults.count;
+    }
+
+    if (!modelGroupFits(&list))
+    {
+        groups->overlong++;
+        return 0;
     }
 
     for (i = 0; i < list.count; i++)
     {
         ModelUid_Group(ieee, i, uniqueId);
 
-        if (Dc_streq(list.entries[i], "null"))
+        if (DcStr_Equal(list.entries[i], DC_STR("null")))
             continue;
 
-        if (Dc_streq(list.entries[i], "auto"))
-            allocated += (uint32_t)modelGroupAuto(groups, &list, i, uniqueId, name);
+        if (DcStr_Equal(list.entries[i], DC_STR("auto")))
+            allocated += (uint32_t)modelGroupAuto(groups, &list, i, DcStr_Bounded(uniqueId, sizeof(uniqueId)), name);
         else
-            allocated += (uint32_t)modelGroupNamed(groups, list.entries[i], i, mac, uniqueId, name);
+            allocated += (uint32_t)modelGroupNamed(groups, list.entries[i], i, DcStr_Bounded(mac, sizeof(mac)),
+                                                   DcStr_Bounded(uniqueId, sizeof(uniqueId)), name);
     }
 
     modelGroupJoin(&list, value);
@@ -342,7 +331,7 @@ uint32_t ModelGroups_Parse(const char *value, uint16_t out[MODEL_GROUP_LIST_MAX]
     uint32_t number;
     uint32_t i;
 
-    modelGroupSplit(value, &list);
+    modelGroupSplit(DcStr_Bounded(value, MODEL_GROUP_TEXT_MAX), &list);
 
     for (i = 0; i < list.count; i++)
     {
@@ -357,34 +346,18 @@ uint32_t ModelGroups_Parse(const char *value, uint16_t out[MODEL_GROUP_LIST_MAX]
 
 int ModelGroups_ParseGid(const char *gid, uint16_t *address)
 {
-    uint32_t value = 0;
-    uint32_t digits = 0;
-    uint32_t i = 0;
-    char c;
+    DcStr text = DcStr_Bounded(gid, MODEL_GROUP_TEXT_MAX);
+    unsigned long long value;
+    const char *end;
+    uint32_t at = 0;
+    int err;
 
-    if (gid[0] == '0' && (gid[1] == 'x' || gid[1] == 'X'))
-        i = 2;
+    if (text.length >= 2 && text.text[0] == '0' && (text.text[1] == 'x' || text.text[1] == 'X'))
+        at = 2;
 
-    for (; gid[i] != '\0'; i++)
-    {
-        c = gid[i];
+    value = U_strtou64(text.text + at, text.length - at, 16, &end, &err);
 
-        if (c >= '0' && c <= '9')
-            value = value * 16 + (uint32_t)(c - '0');
-        else if (c >= 'a' && c <= 'f')
-            value = value * 16 + (uint32_t)(c - 'a' + 10);
-        else if (c >= 'A' && c <= 'F')
-            value = value * 16 + (uint32_t)(c - 'A' + 10);
-        else
-            return 0;
-
-        digits++;
-
-        if (value > 0xffff)
-            return 0;
-    }
-
-    if (digits == 0)
+    if (err != 0 || end != text.text + text.length || value > 0xffff)
         return 0;
 
     *address = (uint16_t)value;
@@ -401,7 +374,9 @@ uint32_t ModelGroups_OfDevice(const ModelGroups *groups, uint64_t ieee, ModelGro
 
     for (i = 0; i < groups->count && count < max; i++)
     {
-        if (!groups->groups[i].isDeleted && modelGroupStartsWith(groups->groups[i].uniqueId, mac))
+        if (!groups->groups[i].isDeleted &&
+            DcStr_StartsWith(modelGroupText(groups->groups[i].uniqueId, sizeof(groups->groups[i].uniqueId)),
+                             DcStr_Bounded(mac, sizeof(mac))))
         {
             out[count] = groups->groups[i];
             count++;

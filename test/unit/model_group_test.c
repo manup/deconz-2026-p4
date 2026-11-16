@@ -101,6 +101,11 @@ static void testNamed(void)
           Dc_streq(value, "20009,null") && s_groups.count == 1,
           "a group of the id that is someone else's is used as it is, and null left alone");
 
+    Dc_memcpy(value, "000000000000000000000020009,000000000000000000000000020009,auto", 64);
+    CHECK(!ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto,auto,auto", "Switch", value) &&
+          value[0] == '0' && Dc_strnlen(value, MODEL_GROUP_TEXT_MAX) == 63 && s_groups.overlong == 1,
+          "a list that might not fit its text rewritten is left as it is, never cut, and counted");
+
     Dc_memcpy(value, "0x4E2A,20009,auto,auto,auto", 28);
     CHECK(ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto,auto", "Switch", value) &&
           Dc_streq(value, "0x4E2A,20009") && testGroup(0x4e2a),

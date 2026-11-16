@@ -57,6 +57,7 @@ typedef struct ModelGroups
     uint32_t count;
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t refused;                       /* a group to make, and no room */
+    uint32_t overlong;                      /* a list whose rewritten text might not fit: left as it was */
 } ModelGroups;
 
 void ModelGroups_Init(ModelGroups *groups);
@@ -66,7 +67,9 @@ int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group);
 /* Legacy's allocation over value, a config/group text of MODEL_GROUP_TEXT_MAX, in
    place, for the device of ieee whose sub-device is named name: 1 when a group was
    found or made for an entry, which legacy then stores; the text is rewritten either
-   way. defaultValue is the DDF's, 0 when it has none. */
+   way. defaultValue is the DDF's, 0 when it has none. A list that might not fit the
+   text once rewritten, its entries each as long as an id or longer, is left as it
+   is, nothing allocated, and counted: legacy's has no bound, and an entry is never cut. */
 int ModelGroups_Allocate(ModelGroups *groups, uint64_t ieee, const char *defaultValue, const char *name,
                          char value[MODEL_GROUP_TEXT_MAX]);
 

@@ -60,6 +60,28 @@ int DcStr_StartsWith(DcStr text, DcStr prefix)
     return prefix.length <= text.length && Dc_memcmp(text.text, prefix.text, prefix.length) == 0;
 }
 
+int DcStr_Split(DcStr *rest, char separator, DcStr *field)
+{
+    uint32_t i;
+
+    if (!rest->text)
+        return 0;
+
+    for (i = 0; i < rest->length && rest->text[i] != separator; i++)
+    {
+    }
+
+    *field = DcStr_Make(rest->text, i);
+
+    /* past the last field the rest is none, so that an empty last field is still one */
+    if (i == rest->length)
+        *rest = DcStr_Make(0, 0);
+    else
+        *rest = DcStr_Make(rest->text + i + 1, rest->length - i - 1);
+
+    return 1;
+}
+
 DcStatus DcText_Set(char *field, uint32_t size, DcStr value)
 {
     U_BStream bs;

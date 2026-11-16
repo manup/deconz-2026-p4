@@ -53,6 +53,10 @@ int DcStr_Equal(DcStr a, DcStr b);
    name that is all ASCII (DDF_AtomLowerCaseStringHash); that rule is the index's. */
 int DcStr_EqualCaseless(DcStr a, DcStr b);
 int DcStr_StartsWith(DcStr text, DcStr prefix);
+/* The next field of rest up to separator, rest then past it: 1, or 0 when rest was
+   used up. A text of n separators has n + 1 fields, empty ones among them; a view of
+   no text (a null pointer) has none. */
+int DcStr_Split(DcStr *rest, char separator, DcStr *field);
 
 /* value into the field of size octets; DC_ERR_NO_SPACE, the field as it was, when it
    does not fit. */

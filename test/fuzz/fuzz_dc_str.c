@@ -14,7 +14,8 @@
    at its terminator, or as the empty text. A text set into a field of any size reads
    back as itself, or is refused exactly when its prefix, octets and terminator do
    not fit, the field then as it was. Equal but for case is equal after folding ASCII
-   letters, and symmetric; a text starts with each of its prefixes. */
+   letters, and symmetric; a text starts with each of its prefixes. A text split at
+   a separator is its fields, one more than its separators, joined by it again. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -80,6 +81,37 @@ static void fuzzCompare(DcStr a, DcStr b)
     FUZZ_REQUIRE(DcStr_StartsWith(a, DcStr_Make(a.text, a.length / 2)));
 }
 
+static void fuzzSplit(DcStr text, char separator)
+{
+    char joined[FUZZ_FIELD_MAX];
+    uint32_t separators = 0;
+    uint32_t fields = 0;
+    uint32_t length = 0;
+    DcStr rest = text;
+    DcStr field;
+    uint32_t i;
+
+    for (i = 0; i < text.length; i++)
+        separators += text.text[i] == separator;
+
+    while (DcStr_Split(&rest, separator, &field))
+    {
+        FUZZ_REQUIRE(field.text >= text.text && field.text + field.length <= text.text + text.length);
+
+        if (fields > 0)
+        {
+            joined[length] = separator;
+            length++;
+        }
+
+        memcpy(joined + length, field.text, field.length);
+        length += field.length;
+        fields++;
+    }
+
+    FUZZ_REQUIRE(fields == separators + 1 && length == text.length && memcmp(joined, text.text, length) == 0);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     char field[FUZZ_FIELD_MAX];
@@ -109,6 +141,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
 
     fuzzSet(field, fieldSize, DcStr_Make(text, length));
+    fuzzSplit(DcStr_Make(text, length), (char)(0x40 | (Fuzz_Byte(&in) & 0x07)));
     fuzzCompare(DcStr_Make(text, length), DcStr_Make(other, length));
     fuzzCompare(DcStr_Make(text, length), DcStr_Make(other, length / 2));
     return 0;
