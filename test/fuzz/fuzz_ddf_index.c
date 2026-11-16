@@ -13,8 +13,9 @@
    that replay reaches past the parser into the pairs.
 
    Held: a file not added leaves the index as it was (entries, pairs, pool); one added
-   adds one entry with one pair or more, each string terminated inside the pool; and a
-   match on its first pair finds it, and never chooses a DDF with a matchexpr. */
+   adds one entry with one pair or more, its path and matchexpr terminated inside the
+   pool and its pairs' names atoms; and a match on its first pair finds it, unless it
+   names no model, and never chooses a DDF with a matchexpr. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -71,6 +72,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     char text[FUZZ_DDF_MAX];
     char model[DDF_ID_MAX];
     char manufacturer[DDF_ID_MAX];
+    DcStr text0;
     const DdfEntry *entry;
     const DdfPair *pair;
     DdfMatch match;
@@ -79,7 +81,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint32_t i;
     DcStatus status;
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Fuzz_Atoms());
     DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
     pool = s_index.poolUsed;
     status = DdfIndex_AddFile(&s_index, text, length, "fuzz.json", DDF_LOCATION_SYSTEM);
@@ -99,13 +101,25 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     for (i = 0; i < s_index.pairCount; i++)
     {
         pair = &s_index.pairs[i];
-        FUZZ_REQUIRE(pair->entry == 0 && fuzzInPool(pair->model) && fuzzInPool(pair->manufacturer));
+        text0 = DcAtoms_Text(s_index.atoms, pair->model);
+        FUZZ_REQUIRE(pair->entry == 0 && text0.text[text0.length] == '\0' && text0.length < DDF_ID_MAX);
+        text0 = DcAtoms_Text(s_index.atoms, pair->manufacturer);
+        FUZZ_REQUIRE(text0.text[text0.length] == '\0');
     }
 
-    memcpy(model, s_index.pool + s_index.pairs[0].model, strlen(s_index.pool + s_index.pairs[0].model) + 1);
-    memcpy(manufacturer, s_index.pool + s_index.pairs[0].manufacturer,
-           strlen(s_index.pool + s_index.pairs[0].manufacturer) + 1);
+    text0 = DcAtoms_Text(s_index.atoms, s_index.pairs[0].model);
+    memcpy(model, text0.text, text0.length + 1);
+    text0 = DcAtoms_Text(s_index.atoms, s_index.pairs[0].manufacturer);
+    memcpy(manufacturer, text0.text, text0.length + 1);
     DdfIndex_Match(&s_index, manufacturer, model, 0xffffffffu, &match);
+
+    /* a pair of no model names no device: an atom 0 matches none */
+    if (s_index.pairs[0].model == 0)
+    {
+        FUZZ_REQUIRE(match.count == 0 && !match.hasChoice);
+        return 0;
+    }
+
     FUZZ_REQUIRE(match.count == 1 && match.candidates[0] == 0);
     FUZZ_REQUIRE(!match.hasChoice || DdfIndex_MatchExpr(&s_index, match.chosen) == 0);
     FUZZ_REQUIRE(match.hasChoice == (entry->matchExpr == 0));

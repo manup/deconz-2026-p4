@@ -30,6 +30,7 @@
 #include "dev_ikea_rodret.h"
 #include "model_keep.h"
 #include "dc_mem.h"
+#include "harness_atoms.h"
 
 #define TEST_CHANNEL 15
 #define TEST_PAN_ID 0x4242
@@ -237,7 +238,7 @@ static void testSetUp(void)
     sink.request = testModelRequest;
     sink.event = testModelEvent;
     sink.context = 0;
-    Model_Init(&s_test.model, &sink);
+    Model_Init(&s_test.model, &sink, Harness_Atoms());
 
     if (s_hasDdf)
         Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
@@ -307,8 +308,9 @@ static void testPlugIsInterviewed(void)
           simple->outputCount == 4 && device->simple[1].profileId == 0xa1e0,
           "both simple descriptors, the plug's and the Green Power proxy's");
     CHECK(device && device->basicEndpoint == 0x01, "Basic read on endpoint 1, the one that serves it");
-    CHECK(device && strcmp(device->manufacturer, DEV_PLUG_MANUFACTURER) == 0 &&
-          strcmp(device->model, DEV_PLUG_MODEL) == 0, "and the model knows it: LEDVANCE, PLUG EU EM T");
+    CHECK(device && strcmp(DcAtoms_Text(s_test.model.atoms, device->manufacturer).text, DEV_PLUG_MANUFACTURER) == 0 &&
+          strcmp(DcAtoms_Text(s_test.model.atoms, device->model).text, DEV_PLUG_MODEL) == 0,
+          "and the model knows it: LEDVANCE, PLUG EU EM T");
     CHECK(device && device->interview.step == 5 && s_test.requestsSent == 5 && device->interview.stale == 0,
           "each of its five questions asked once");
     CHECK(s_test.model.coordinator == TEST_COORDINATOR_IEEE, "the model knows the coordinator from the network's state");
@@ -750,7 +752,7 @@ static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
     sink.request = testModelRequest;
     sink.event = testModelEvent;
     sink.context = 0;
-    Model_Init(&s_test.model, &sink);
+    Model_Init(&s_test.model, &sink, Harness_Atoms());
     Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
     s_test.modelEventCount = 0;
     Model_Restore(&s_test.model, kept, count, s_test.nowMs);
@@ -1064,7 +1066,7 @@ static void testRouterWithoutEndpoints(void)
     device = Model_DeviceOf(&s_test.model, TEST_ROUTER_IEEE);
     CHECK(testModelEventOf(MODEL_EVENT_INTERVIEWED, TEST_ROUTER_IEEE) != 0,
           "a router with no endpoints of its own is interviewed too");
-    CHECK(device && device->endpointCount == 0 && device->basicEndpoint == 0 && device->manufacturer[0] == '\0',
+    CHECK(device && device->endpointCount == 0 && device->basicEndpoint == 0 && device->manufacturer == 0,
           "and ends without Basic: there is no endpoint to ask");
     CHECK(device && !device->isMatched, "a device that names no manufacturer and model is not matched");
 }
@@ -1092,7 +1094,7 @@ static void testQuietDeviceFails(void)
 int main(int argc, char **argv)
 {
     CHECK(argc == 2, "the suite is given the DDF fixtures' directory");
-    DdfIndex_Init(&s_ddf);
+    DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_ddfGeneric);
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
     s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],

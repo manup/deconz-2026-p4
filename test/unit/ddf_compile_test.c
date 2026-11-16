@@ -16,6 +16,7 @@
 #include "ddf_compile.h"
 #include "dc_mem.h"
 #include "pl.h"
+#include "harness_atoms.h"
 
 #define TEST_ARENA_BYTES (256 * 1024)
 #define TEST_TOKENS 4096
@@ -62,7 +63,7 @@ static void testInit(void)
 {
     DdfCompileReport report;
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Harness_Atoms());
     DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     DdfGeneric_Init(&s_generic);

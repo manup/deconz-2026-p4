@@ -124,7 +124,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint32_t used;
     DcStatus status;
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Fuzz_Atoms());
     Arena_Init(&s_arena, s_storage, FUZZ_COMPILE_ARENA);
     DdfGeneric_Init(&s_genericItems);
     DdfGeneric_AddFile(&s_genericItems, s_generic, sizeof(s_generic) - 1, "generic/items/x.json", 0, &s_arena,

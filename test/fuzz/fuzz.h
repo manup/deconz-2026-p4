@@ -42,6 +42,9 @@ void Fuzz_Begin(FuzzInput *in, const uint8_t *data, size_t size);
 uint8_t Fuzz_Byte(FuzzInput *in);
 int Fuzz_AtEnd(const FuzzInput *in);
 
+/* A small atom table, emptied at each call: a target's input starts from none. */
+struct DcAtoms *Fuzz_Atoms(void);
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 #endif /* FUZZ_H */

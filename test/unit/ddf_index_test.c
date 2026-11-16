@@ -14,6 +14,7 @@
 #include "harness.h"
 #include "ddf_index.h"
 #include "dc_mem.h"
+#include "harness_atoms.h"
 
 static DdfIndex s_index;
 
@@ -28,7 +29,7 @@ static DcStatus testAdd(const char *json, const char *path, DdfLocation location
 
 static void testInit(void)
 {
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Harness_Atoms());
     DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
 }
 

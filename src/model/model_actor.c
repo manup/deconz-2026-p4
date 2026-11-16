@@ -155,9 +155,9 @@ static void modelActorLogInterviewed(const ModelDevice *device, const char *how)
     else
     {
         U_sstream_put_str(&line.ss, ", \"");
-        U_sstream_put_str(&line.ss, device->manufacturer);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, device->manufacturer).text);
         U_sstream_put_str(&line.ss, "\" \"");
-        U_sstream_put_str(&line.ss, device->model);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, device->model).text);
         U_sstream_put_str(&line.ss, "\"");
     }
 
@@ -676,7 +676,7 @@ static int modelActorOnMessage(struct am_message *msg)
     return status;
 }
 
-DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask)
+DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, DcAtoms *atoms)
 {
     ModelSink sink;
 
@@ -684,7 +684,7 @@ DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask)
     sink.request = modelActorRequest;
     sink.event = modelActorOnEvent;
     sink.context = 0;
-    Model_Init(&s_modelActor.model, &sink);
+    Model_Init(&s_modelActor.model, &sink, atoms);
     Model_SetDdf(&s_modelActor.model, ddf, ddfStatusMask);
     s_modelActor.loadJob.run = modelActorLoadJob;
     s_modelActor.loadJob.context = &s_modelActor.kept;

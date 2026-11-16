@@ -20,6 +20,7 @@
 #include "model.h"
 #include "model_parse.h"
 #include "dc_mem.h"
+#include "harness_atoms.h"
 
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
@@ -72,7 +73,7 @@ static void testInit(void)
     sink.request = testRequest;
     sink.event = testEvent;
     sink.context = 0;
-    Model_Init(&s_test.model, &sink);
+    Model_Init(&s_test.model, &sink, Harness_Atoms());
     s_test.nowMs = 1000;
 }
 
@@ -379,7 +380,7 @@ static void testLoadDdf(void)
     uint32_t i;
     int isLoaded = 1;
 
-    DdfIndex_Init(&s_ddf);
+    DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_generic);
     Arena_Init(&s_ddfArena, s_ddfStorage, sizeof(s_ddfStorage));
     isLoaded = DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/on.json", 0,
@@ -532,7 +533,8 @@ static void testResources(void)
     CHECK(s_test.model.stats.scriptErrors == 0 && s_test.model.stats.scriptRuns == 4, "each report one run");
 
     testInterviewNamed(3, " M\t", "X2 \0");
-    CHECK(testDevice(3) && Dc_streq(testDevice(3)->manufacturer, "M") && Dc_streq(testDevice(3)->model, "X2") &&
+    CHECK(testDevice(3) && Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->manufacturer).text, "M") &&
+          Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->model).text, "X2") &&
           testDevice(3)->ddfDevice == s_ddf.entries[1].device,
           "a manufacturer and model padded with space are trimmed as legacy's attr/ items are, and match");
 }

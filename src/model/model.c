@@ -23,8 +23,8 @@
 
 static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATTR_MODEL };
 
-/* what model_keep.h keeps fits the model's table and strings */
-typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_STRING_MAX != MODEL_STRING_MAX)];
+/* what model_keep.h keeps fits the model's table and an atom's text */
+typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_STRING_MAX <= DC_ATOM_LENGTH_MAX)];
 
 /* A request's tag: the device's slot and the low octet of its step, so a confirm finds
    its interview at once and one of an older step is told apart. */
@@ -621,7 +621,8 @@ static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKe
         else if (item->isSet)
             (void)ModelItem_Text(item, value, sizeof(value));
 
-        (void)ModelGroups_Allocate(&model->groups, device->ieee, defaultValue, device->model, value);
+        (void)ModelGroups_Allocate(&model->groups, device->ieee, defaultValue,
+                                   DcAtoms_Text(model->atoms, device->model).text, value);
         text = Js_StaticString(value, Dc_strnlen(value, MODEL_GROUP_TEXT_MAX));
         (void)ModelItem_Set(item, &text);
 
@@ -735,10 +736,10 @@ static void modelReleaseResources(Model *model, ModelDevice *device)
 /* The DDFs asked for the device's manufacturer and model, when it named both. */
 static void modelMatch(Model *model, ModelDevice *device)
 {
-    if (!model->ddf || device->manufacturer[0] == '\0' || device->model[0] == '\0')
+    if (!model->ddf || device->manufacturer == 0 || device->model == 0)
         return;
 
-    DdfIndex_Match(model->ddf, device->manufacturer, device->model, model->ddfStatusMask, &device->ddf);
+    DdfIndex_MatchAtoms(model->ddf, device->manufacturer, device->model, model->ddfStatusMask, &device->ddf);
     device->isMatched = 1;
 }
 
@@ -891,27 +892,26 @@ static int modelReadZdp(Model *model, ModelDevice *device, const NetDataIndicati
     return 1;
 }
 
+/* A name as the atom it is; none when the table refuses it, counted. */
+static DcAtom modelName(Model *model, DcStr text)
+{
+    DcAtom atom = 0;
+
+    if (DcAtoms_Add(model->atoms, text, &atom) != DC_OK)
+        model->stats.stringsRefused++;
+
+    return atom;
+}
+
 /* A Basic string as legacy's attr/ item takes it: Item.val = Attr.val, which trims it. */
-static void modelKeepString(Model *model, const ModelZclRecord *record, char *out)
+static DcAtom modelKeepString(Model *model, const ModelZclRecord *record)
 {
     char text[MODEL_ZCL_TEXT_MAX];
-    DcStr trimmed;
-
-    out[0] = '\0';
 
     if (!ModelZcl_StringOf(record, text, sizeof(text)))
-        return;
+        return 0;
 
-    trimmed = ModelItem_Trimmed(DcStr_Bounded(text, sizeof(text)));
-
-    if (trimmed.length >= MODEL_STRING_MAX)
-    {
-        model->stats.stringsRefused++;
-        return;
-    }
-
-    Dc_memcpy(out, trimmed.text, trimmed.length);
-    out[trimmed.length] = '\0';
+    return modelName(model, ModelItem_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
@@ -940,9 +940,9 @@ static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndica
     for (i = 0; i < count; i++)
     {
         if (records[i].attributeId == MODEL_ATTR_MANUFACTURER)
-            modelKeepString(model, &records[i], device->manufacturer);
+            device->manufacturer = modelKeepString(model, &records[i]);
         else if (records[i].attributeId == MODEL_ATTR_MODEL)
-            modelKeepString(model, &records[i], device->model);
+            device->model = modelKeepString(model, &records[i]);
     }
 
     /* an attribute it does not have is an answer too: the interview is over */
@@ -950,10 +950,11 @@ static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndica
     return 1;
 }
 
-void Model_Init(Model *model, const ModelSink *sink)
+void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
 {
     Dc_memset(model, 0, sizeof(*model));
     model->sink = *sink;
+    model->atoms = atoms;
     (void)Arena_Init(&model->scratch, model->scratchStorage, sizeof(model->scratchStorage));
 }
 
@@ -1159,7 +1160,14 @@ void Model_OnAddress(Model *model, const NetAddressChange *address)
 }
 
 /* A kept device's descriptors and names, as its interview would have left them. */
-static void modelTakeKept(ModelDevice *device, const ModelKeptDevice *kept)
+/* An atom's text into a kept field, which holds any. */
+static void modelCopyName(char out[MODEL_KEEP_STRING_MAX], DcStr text)
+{
+    Dc_memcpy(out, text.text, text.length);
+    out[text.length] = '\0';
+}
+
+static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
 {
     uint32_t i;
 
@@ -1184,10 +1192,8 @@ static void modelTakeKept(ModelDevice *device, const ModelKeptDevice *kept)
             device->basicEndpoint = kept->simple[i].endpoint;
     }
 
-    Dc_memcpy(device->manufacturer, kept->manufacturer, MODEL_STRING_MAX);
-    Dc_memcpy(device->model, kept->model, MODEL_STRING_MAX);
-    device->manufacturer[MODEL_STRING_MAX - 1] = '\0';
-    device->model[MODEL_STRING_MAX - 1] = '\0';
+    device->manufacturer = modelName(model, DcStr_Bounded(kept->manufacturer, MODEL_KEEP_STRING_MAX));
+    device->model = modelName(model, DcStr_Bounded(kept->model, MODEL_KEEP_STRING_MAX));
 }
 
 void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
@@ -1213,12 +1219,11 @@ void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, ui
             continue;
         }
 
-        modelTakeKept(device, &kept[i]);
+        modelTakeKept(model, device, &kept[i]);
         model->stats.devicesRestored++;
 
         /* without them it is interviewed when it next announces, as a device first seen */
-        if (!device->hasNodeDesc || device->simpleCount == 0 || device->manufacturer[0] == '\0' ||
-            device->model[0] == '\0')
+        if (!device->hasNodeDesc || device->simpleCount == 0 || device->manufacturer == 0 || device->model == 0)
         {
             model->stats.devicesRestoredPart++;
             modelTell(model, MODEL_EVENT_RESTORED, device, device->ieee);
@@ -1280,8 +1285,8 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     for (i = 0; i < device->simpleCount; i++)
         out->simple[i] = device->simple[i];
 
-    Dc_memcpy(out->manufacturer, device->manufacturer, MODEL_STRING_MAX);
-    Dc_memcpy(out->model, device->model, MODEL_STRING_MAX);
+    modelCopyName(out->manufacturer, DcAtoms_Text(model->atoms, device->manufacturer));
+    modelCopyName(out->model, DcAtoms_Text(model->atoms, device->model));
 
     for (i = 0; i < device->resourceCount && i < MODEL_KEEP_SUB_MAX; i++)
     {

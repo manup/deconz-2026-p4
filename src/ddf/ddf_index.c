@@ -23,18 +23,17 @@ static int ddfEqualCaseless(const char *a, const char *b)
 
 /* legacy's match of a manufacturer name (DDF_AtomLowerCaseStringHash): exactly, or but
    for ASCII case when it is all ASCII; a name of other octets only exactly. */
-static int ddfSameManufacturer(const char *a, const char *b)
+static int ddfSameManufacturer(DcStr a, DcStr b)
 {
-    DcStr text = DcStr_Bounded(a, DDF_POOL_BYTES);
     uint32_t i;
 
-    if (!DcStr_EqualCaseless(text, DcStr_Bounded(b, DDF_POOL_BYTES)))
+    if (!DcStr_EqualCaseless(a, b))
         return 0;
 
-    for (i = 0; i < text.length; i++)
+    for (i = 0; i < a.length; i++)
     {
-        if ((uint8_t)text.text[i] >= 0x80)
-            return Dc_streq(a, b);
+        if ((uint8_t)a.text[i] >= 0x80)
+            return DcStr_Equal(a, b);
     }
 
     return 1;
@@ -54,8 +53,9 @@ static uint32_t ddfPoolAdd(DdfIndex *index, const char *text)
     return offset;
 }
 
-void DdfIndex_Init(DdfIndex *index)
+void DdfIndex_Init(DdfIndex *index, DcAtoms *atoms)
 {
+    index->atoms = atoms;
     index->entryCount = 0;
     index->pairCount = 0;
     index->constantCount = 0;
@@ -214,11 +214,11 @@ static DcStatus ddfAddPairs(DdfIndex *index, DdfJson *json, cj_token_ref models,
             return DC_ERR_INVALID;
 
         pair = &index->pairs[index->pairCount + i];
-        pair->model = ddfPoolAdd(index, model);
-        pair->manufacturer = ddfPoolAdd(index, DdfIndex_Resolve(index, name));
         pair->entry = index->entryCount;
 
-        if (pair->model == 0 || pair->manufacturer == 0)
+        if (DcAtoms_Add(index->atoms, DcStr_Bounded(model, sizeof(model)), &pair->model) != DC_OK ||
+            DcAtoms_Add(index->atoms, DcStr_Bounded(DdfIndex_Resolve(index, name), DDF_POOL_BYTES),
+                        &pair->manufacturer) != DC_OK)
             return DC_ERR_NO_SPACE;
     }
 
@@ -349,8 +349,9 @@ static void ddfChoose(const DdfIndex *index, DdfMatch *match)
     match->isTentative = match->hasChoice && match->withScript != 0;
 }
 
-void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
-                    DdfMatch *match)
+/* the match of a model's atom and a manufacturer's text, its atom when it has one */
+static void ddfMatch(const DdfIndex *index, DcAtom manufacturer, DcStr manufacturerText, DcAtom model,
+                     uint32_t statusMask, DdfMatch *match)
 {
     const DdfPair *pair;
     const DdfEntry *entry;
@@ -358,7 +359,7 @@ void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char 
 
     Dc_memset(match, 0, sizeof(*match));
 
-    for (i = 0; i < index->pairCount && match->count < DDF_MATCH_MAX; i++)
+    for (i = 0; model != 0 && i < index->pairCount && match->count < DDF_MATCH_MAX; i++)
     {
         pair = &index->pairs[i];
         entry = &index->entries[pair->entry];
@@ -366,10 +367,11 @@ void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char 
         if ((statusMask & DDF_STATUS_BIT(entry->status)) == 0 || ddfHasCandidate(match, pair->entry))
             continue;
 
-        if (!Dc_streq(index->pool + pair->model, model))
+        if (pair->model != model)
             continue;
 
-        if (ddfSameManufacturer(index->pool + pair->manufacturer, manufacturer))
+        if ((manufacturer != 0 && pair->manufacturer == manufacturer) ||
+            ddfSameManufacturer(DcAtoms_Text(index->atoms, pair->manufacturer), manufacturerText))
         {
             match->candidates[match->count] = pair->entry;
             match->count++;
@@ -377,6 +379,24 @@ void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char 
     }
 
     ddfChoose(index, match);
+}
+
+void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom model, uint32_t statusMask,
+                         DdfMatch *match)
+{
+    ddfMatch(index, manufacturer, DcAtoms_Text(index->atoms, manufacturer), model, statusMask, match);
+}
+
+void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
+                    DdfMatch *match)
+{
+    DcStr manufacturerText = DcStr_Bounded(manufacturer, DDF_ID_MAX);
+    DcAtom manufacturerAtom = 0;
+    DcAtom modelAtom = 0;
+
+    (void)DcAtoms_Find(index->atoms, manufacturerText, &manufacturerAtom);
+    (void)DcAtoms_Find(index->atoms, DcStr_Bounded(model, DDF_ID_MAX), &modelAtom);
+    ddfMatch(index, manufacturerAtom, manufacturerText, modelAtom, statusMask, match);
 }
 
 const char *DdfIndex_Path(const DdfIndex *index, uint32_t entry)

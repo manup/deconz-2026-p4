@@ -104,13 +104,16 @@ static void fuzzEvent(void *context, const ModelEvent *event)
         s_isEventBad = 1;
 }
 
+static struct DcAtoms *s_atoms;             /* made once, with the DDF */
+
 static void fuzzLoad(void)
 {
     DdfCompileReport report;
     const DdfDevice *device = 0;
     uint32_t i;
 
-    DdfIndex_Init(&s_ddfIndex);
+    s_atoms = Fuzz_Atoms();
+    DdfIndex_Init(&s_ddfIndex, s_atoms);
     DdfGeneric_Init(&s_genericItems);
     Arena_Init(&s_arena, s_storage, sizeof(s_storage));
 
@@ -152,7 +155,7 @@ static const ModelDevice *fuzzDevice(void)
     sink.request = fuzzRequest;
     sink.event = fuzzEvent;
     sink.context = 0;
-    Model_Init(&s_model, &sink);
+    Model_Init(&s_model, &sink, s_atoms);
     Model_SetDdf(&s_model, &s_ddfIndex, DDF_STATUS_DEFAULT);
     joined.ieee = FUZZ_PARSE_IEEE;
     joined.networkAddress = FUZZ_PARSE_ADDRESS;

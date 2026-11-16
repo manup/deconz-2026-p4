@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -200,7 +200,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <line class="ar" x1="480" y1="388" x2="480" y2="450" marker-end="url(#h)"/>
     </svg>
     </div>
-    <p class="note">Actors share nothing: they exchange encoded messages. The store is the only owner of the database; other actors lend it a job and get <code>JOB_DONE</code> back. The model loads the kept devices before it reports started, so before the network is up.</p>
+    <p class="note">Actors share nothing: they exchange encoded messages. The store is the only owner of the database; other actors lend it a job and get <code>JOB_DONE</code> back. The model loads the kept devices before it reports started, so before the network is up. Two things are shared, not sent: the DDFs, read-only once read, and the process's atom table (<code>dc_atom</code>), which <code>main</code> makes before the DDFs are read and hands to the DDF index and the model: any thread adds under its mutex, an id's text is read without it, and an id crosses threads only inside a message.</p>
   </section>
 
   <section>

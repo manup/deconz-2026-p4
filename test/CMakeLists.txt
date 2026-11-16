@@ -3,8 +3,9 @@
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-add_library(deconz_harness STATIC harness/harness.c)
+add_library(deconz_harness STATIC harness/harness.c harness/harness_atoms.c)
 target_include_directories(deconz_harness PUBLIC harness)
+target_link_libraries(deconz_harness PUBLIC deconz_base)
 deconz_target_rules(deconz_harness)
 
 # ---- unit: one module's core, no thread, no clock
@@ -103,7 +104,7 @@ deconz_target_rules(deconz_devices)
 
 # a DDF directory read as deconz reads it, for the corpus (docs/internals/testing.md)
 add_executable(ddfscan tools/ddfscan_main.c)
-target_link_libraries(ddfscan PRIVATE deconz_ddf)
+target_link_libraries(ddfscan PRIVATE deconz_harness deconz_ddf)
 deconz_target_rules(ddfscan)
 
 add_executable(devsim devices/dev_main.c)

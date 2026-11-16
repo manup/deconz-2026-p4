@@ -33,6 +33,7 @@
 #include "model_keep.h"
 #include "net_msg.h"
 #include "store.h"
+#include "harness_atoms.h"
 
 #define TEST_NET_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_PLUG_IEEE 0x10BDA3FFFEAFDF4Cu
@@ -251,7 +252,7 @@ static int testStart(const char *path)
     core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
     net = Rt_CreateQueue(TEST_NET_QUEUE, 32);
 
-    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || ModelActor_Init(0, 0) != DC_OK)
+    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || ModelActor_Init(0, 0, Harness_Atoms()) != DC_OK)
         return 0;
 
     AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);
@@ -323,7 +324,8 @@ int main(int argc, char **argv)
     quiet = Model_DeviceOf(model, TEST_QUIET_IEEE);
     CHECK(!s_test.hasFailed, "the model starts and stops as a component");
     CHECK(plug && plug->interview.state == INTERVIEW_DONE, "the plug is interviewed through the actor's messages");
-    CHECK(plug && strcmp(plug->manufacturer, "LEDVANCE") == 0 && strcmp(plug->model, "PLUG EU EM T") == 0 &&
+    CHECK(plug && strcmp(DcAtoms_Text(model->atoms, plug->manufacturer).text, "LEDVANCE") == 0 &&
+          strcmp(DcAtoms_Text(model->atoms, plug->model).text, "PLUG EU EM T") == 0 &&
           plug->basicEndpoint == 0x01, "and the model knows what it is");
 
     CHECK(s_test.plugRequests == 4, "with four questions: one endpoint, so one simple descriptor");

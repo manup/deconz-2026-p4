@@ -40,11 +40,11 @@
 #include "model_zdp.h"
 #include "model_keep.h"
 #include "net_types.h"
+#include "dc_atom.h"
 
 #define MODEL_DEVICE_MAX 64
 #define MODEL_INTERVIEWS_AT_ONCE 4      /* well below the network's 32 requests at once */
 #define MODEL_ENDPOINT 0x01             /* the coordinator's own, which ZCL frames leave from */
-#define MODEL_STRING_MAX 33             /* a Basic string of 32 and its terminator */
 #define MODEL_RESOURCE_MAX 256          /* every device's sub-devices: 4 a device; one DDF has 12 */
 #define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
 #define MODEL_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
@@ -75,8 +75,8 @@ typedef struct ModelDevice
     uint32_t simpleCount;           /* simple descriptors read, in endpoint order */
     ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
     uint8_t basicEndpoint;          /* 0: none serves Basic */
-    char manufacturer[MODEL_STRING_MAX];
-    char model[MODEL_STRING_MAX];
+    DcAtom manufacturer;            /* atoms of the model's table, as Basic and legacy's items give them; 0: none */
+    DcAtom model;
     int isMatched;                  /* the DDFs were asked, once it was interviewed */
     DdfMatch ddf;
     const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
@@ -135,7 +135,7 @@ typedef struct ModelStats
     uint32_t indicationsUnknown;    /* from a device the model does not know */
     uint32_t answersUnmatched;      /* from a known device, not what it was asked */
     uint32_t answersMalformed;
-    uint32_t stringsRefused;        /* a manufacturer or model longer than MODEL_STRING_MAX - 1: kept empty */
+    uint32_t stringsRefused;        /* a manufacturer or model the atom table refused: kept as none */
     uint32_t confirmsUnmatched;
     uint32_t requestsRefused;       /* the sink could not send */
     uint32_t tableRefused;
@@ -163,6 +163,7 @@ typedef struct ModelStats
 typedef struct Model
 {
     ModelSink sink;
+    DcAtoms *atoms;                 /* the process's, the DDF index's too */
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
     uint32_t ddfStatusMask;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
@@ -182,7 +183,8 @@ typedef struct Model
     ModelStats stats;
 } Model;
 
-void Model_Init(Model *model, const ModelSink *sink);
+/* atoms is the table the DDF index is of, which outlives the model. */
+void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
 /* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
    outlives the model and does not change while it is used (docs/plan.md A1, A7). */
 void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask);

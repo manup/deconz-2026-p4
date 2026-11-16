@@ -44,9 +44,10 @@
 #include "model_uid.h"
 #include "model_zdp.h"
 #include "sql.h"
+#include "dc_atom.h"
 
 #define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
-#define MODEL_KEEP_STRING_MAX 33            /* its MODEL_STRING_MAX */
+#define MODEL_KEEP_STRING_MAX (DC_ATOM_LENGTH_MAX + 1)  /* an atom's text and its terminator */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */

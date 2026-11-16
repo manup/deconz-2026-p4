@@ -17,6 +17,7 @@
 #include "dc_mem.h"
 #include "pl.h"
 #include "dc_log.h"
+#include "u_threads.h"
 #include "rt.h"
 #include "rt_ids.h"
 #include "timer.h"
@@ -42,6 +43,11 @@ static AppSetup s_setup;
 #define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 11.2 MB (docs/plan.md D23) */
 
 static DdfIndex s_ddf;
+static uint8_t s_atomPool[DC_ATOM_POOL_BYTES];
+static uint32_t s_atomOffsets[DC_ATOM_SLOTS / 2];
+static uint16_t s_atomSlots[DC_ATOM_SLOTS];
+static U_Mutex s_atomMutex;
+static DcAtoms s_atoms;                         /* the process's (docs/plan.md D31), for every thread */
 static DdfScan s_ddfScan;
 static DdfGeneric s_ddfGeneric;
 static Arena s_ddfArena;
@@ -98,13 +104,37 @@ static void mainLogDdf(const char *root, uint32_t before)
     DcLog_LineEnd(&line);
 }
 
+static void mainAtomLock(void *context)
+{
+    U_thread_mutex_lock((U_Mutex *)context);
+}
+
+static void mainAtomUnlock(void *context)
+{
+    U_thread_mutex_unlock((U_Mutex *)context);
+}
+
+/* The process's atom table, under a mutex, as any thread may add to it. */
+static DcStatus mainMakeAtoms(void)
+{
+    DcAtomLock lock;
+
+    if (U_thread_mutex_init(&s_atomMutex) != 1)
+        return DC_ERR_INVALID;
+
+    lock.lock = mainAtomLock;
+    lock.unlock = mainAtomUnlock;
+    lock.context = &s_atomMutex;
+    return DcAtoms_Init(&s_atoms, s_atomPool, sizeof(s_atomPool), s_atomOffsets, s_atomSlots, DC_ATOM_SLOTS, &lock);
+}
+
 /* The DDFs, read before any actor runs and read-only after: the program's, then the user's. */
 static void mainLoadDdf(void)
 {
     DcLogLine line;
     uint32_t before;
 
-    DdfIndex_Init(&s_ddf);
+    DdfIndex_Init(&s_ddf, &s_atoms);
     DdfGeneric_Init(&s_ddfGeneric);
     Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
 
@@ -168,7 +198,7 @@ static DcStatus mainStartRuntime(void)
         status = Store_Init(s_setup.database);
 
     if (status == DC_OK)
-        status = ModelActor_Init(&s_ddf, DDF_STATUS_DEFAULT);
+        status = ModelActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_atoms);
 
     if (status == DC_OK && s_setup.hasNetwork)
         status = NetActor_Init(&s_setup.net);
@@ -295,6 +325,9 @@ int main(int argc, char **argv)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "legacy deCONZ options given are not used yet");
 
     status = AppSetup_FromArgs(&args, &s_setup);
+
+    if (status == DC_OK)
+        status = mainMakeAtoms();
 
     if (status == DC_OK)
         mainLoadDdf();

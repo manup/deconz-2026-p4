@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ddf_scan.h"
+#include "harness_atoms.h"
 
 #define DDFSCAN_ARENA_BYTES (32u * 1024 * 1024)
 
@@ -87,6 +88,7 @@ static void ddfscanMatch(const char *manufacturer, const char *model, uint32_t m
 
 int main(int argc, char **argv)
 {
+    DcAtomStats atoms;
     uint32_t mask = DDF_STATUS_DEFAULT;
 
     if (argc != 2 && argc != 4 && argc != 5)
@@ -95,7 +97,7 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Harness_Atoms());
     DdfGeneric_Init(&s_generic);
     Arena_Init(&s_arena, s_arenaStorage, DDFSCAN_ARENA_BYTES);
 
@@ -117,6 +119,9 @@ int main(int argc, char **argv)
            (unsigned)s_scan.stats.compileRefused, (unsigned)s_scan.stats.compileSkipped,
            (unsigned)s_scan.stats.unknownKeys, (unsigned)s_scan.stats.droppedReports, (unsigned)s_arena.peak);
 
+    DcAtoms_Stats(s_index.atoms, &atoms);
+    printf("atoms %u, %u of %u bytes; refused full %u, long %u\n", (unsigned)atoms.count, (unsigned)atoms.poolUsed,
+           (unsigned)DC_ATOM_POOL_BYTES, (unsigned)atoms.refusedFull, (unsigned)atoms.refusedLong);
     printf("JavaScript: %u compiled, %u not\n", (unsigned)s_scan.stats.scripts, (unsigned)s_scan.stats.scriptsRefused);
 
     if (s_scan.stats.firstScriptRefusal)

@@ -15,6 +15,7 @@
 #include "harness.h"
 #include "ddf_scan.h"
 #include "dc_mem.h"
+#include "harness_atoms.h"
 
 #define TEST_ARENA_BYTES (1024 * 1024)
 
@@ -28,7 +29,7 @@ static void testScan(const char *root)
 {
     DdfMatch match;
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Harness_Atoms());
     CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, root, DDF_LOCATION_SYSTEM) == DC_OK, "the fixtures are read");
     CHECK(s_scan.stats.files == 7 && s_index.entryCount == 7 && s_index.stats.refused == 0,
           "every DDF in them, and none refused");
@@ -55,7 +56,7 @@ static void testScan(const char *root)
 
     CHECK(s_index.entries[0].device == 0, "read without a generic table and an arena, nothing is compiled");
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Harness_Atoms());
     DdfGeneric_Init(&s_generic);
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
@@ -69,7 +70,7 @@ static void testScan(const char *root)
           s_index.entries[match.chosen].device->subDevices[0].items[11].parse.cluster == 0x0006,
           "its state/on took its parse function from the generic item");
 
-    DdfIndex_Init(&s_index);
+    DdfIndex_Init(&s_index, Harness_Atoms());
     CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, "/nonexistent/ddf", DDF_LOCATION_SYSTEM) == DC_ERR_NOT_FOUND,
           "a directory that is not there is told");
 }

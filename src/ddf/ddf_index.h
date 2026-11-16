@@ -25,13 +25,16 @@
    only reported, never chosen, and a choice it might have changed is marked
    tentative. Bundles (.ddb) are not read yet.
 
-   A pure module over the caller's struct, which is large: static storage. Strings
-   live in its pool, which refuses rather than overwrites; limits are twice what the
+   A pure module over the caller's struct, which is large: static storage. A pair's
+   manufacturer and model are atoms of the caller's table (dc_atom.h), the one the
+   model names its devices in; paths, matchexprs and constants live in its pool. Both
+   refuse rather than overwrite; limits are twice what the
    legacy corpus needs (484 device DDFs, 1105 pairs, 22 KB the largest file). */
 
 #include <stdint.h>
 #include "dc_status.h"
 #include "ddf_json.h"
+#include "dc_atom.h"
 
 #define DDF_INDEX_MAX 1024
 #define DDF_PAIR_MAX 2048
@@ -76,8 +79,8 @@ typedef struct DdfEntry
 
 typedef struct DdfPair
 {
-    uint32_t manufacturer;          /* pool offsets */
-    uint32_t model;
+    DcAtom manufacturer;            /* a constant resolved */
+    DcAtom model;
     uint32_t entry;
 } DdfPair;
 
@@ -97,6 +100,7 @@ typedef struct DdfIndexStats
 
 typedef struct DdfIndex
 {
+    DcAtoms *atoms;
     uint32_t entryCount;
     DdfEntry entries[DDF_INDEX_MAX];
     uint32_t pairCount;
@@ -119,7 +123,8 @@ typedef struct DdfMatch
     int isTentative;                /* a matchexpr not evaluated might have chosen otherwise */
 } DdfMatch;
 
-void DdfIndex_Init(DdfIndex *index);
+/* An empty index whose pairs are atoms of atoms, which outlives it. */
+void DdfIndex_Init(DdfIndex *index, DcAtoms *atoms);
 
 /* generic/constants.json: its "manufacturers" and "device-types". */
 DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length);
@@ -130,6 +135,11 @@ const char *DdfIndex_Resolve(const DdfIndex *index, const char *text);
    DC_ERR_NO_SPACE no room. Each is counted in stats. */
 DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location);
 
+/* The DDFs for a device of manufacturer and model, atoms of the index's table: a pair
+   of its model, and of its manufacturer or one equal to it but for case. */
+void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom model, uint32_t statusMask,
+                         DdfMatch *match);
+/* The same for the texts, which no device need have been named by yet. */
 void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
                     DdfMatch *match);
 
