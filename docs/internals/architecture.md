@@ -21,8 +21,8 @@ audit fails on an include that goes upwards.
 | runtime | `deconz_runtime` | the actor runtime (`rt.c`), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
 | log | `deconz_log` | the process log and its ring |
 | platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, and the C library's numbers (`pl_math.c`, on every platform); `pl_posix.c`, `pl_win32.c` (a stub) |
-| base | `deconz_base` | `DcStatus`, the byte primitives, the arena |
-| vendor | `u_sstream`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
+| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, the additions to u_bstream (`u_bstream_ex.h`, D30) |
+| vendor | `u_bstream`, `u_sstream`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
 Later layers go between model and app as they come (`docs/plan.md` §5.1): the
 http actor a library of its own, linked by app. The model uses only `net_types.h`

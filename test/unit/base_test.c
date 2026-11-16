@@ -8,12 +8,14 @@
  *
  */
 
-/* src/base: the arena's bounds, alignment and lifetimes, and the byte primitives. */
+/* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, and the
+   additions to u_bstream. */
 
 #include <stdint.h>
 #include "harness.h"
 #include "arena.h"
 #include "dc_mem.h"
+#include "u_bstream_ex.h"
 
 ARENA_STORAGE(s_memory, 256);
 
@@ -103,6 +105,17 @@ static void testMem(void)
     CHECK(Dc_streq("abc", "abc") && !Dc_streq("abc", "abd") && !Dc_streq("ab", "abc"), "streq");
 }
 
+static void testBstreamRead(void)
+{
+    static const uint8_t frame[] = {0x01, 0x34, 0x12};
+    U_BStream bs;
+
+    U_bstream_init_read(&bs, frame, sizeof(frame));
+    CHECK(U_bstream_get_u8(&bs) == 0x01 && U_bstream_get_u16_le(&bs) == 0x1234 && bs.status == U_BSTREAM_OK,
+          "a stream over const octets reads them");
+    CHECK(U_bstream_get_u8(&bs) == 0 && bs.status == U_BSTREAM_READ_PAST_END, "and stops at their end");
+}
+
 int main(void)
 {
     testArenaInit();
@@ -110,5 +123,6 @@ int main(void)
     testArenaFull();
     testArenaLifetimes();
     testMem();
+    testBstreamRead();
     return Harness_Finish("base");
 }

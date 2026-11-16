@@ -10,7 +10,7 @@
 
 #include "model_zdp.h"
 #include "dc_mem.h"
-#include "u_bstream.h"
+#include "u_bstream_ex.h"
 
 #define MODEL_ZDP_HEADER_LEN 4          /* sequence, status, NWKAddrOfInterest */
 #define MODEL_ZDP_SIMPLE_FIXED_LEN 6    /* endpoint, profile, device, version */
@@ -18,12 +18,6 @@
 #define MODEL_ZDP_BIND_TABLE_HEADER_LEN 5   /* sequence, status, entries, start index, list count */
 #define MODEL_ZDP_BIND_RECORD_FIXED_LEN 12  /* source IEEE and endpoint, cluster, destination mode */
 #define MODEL_ZDP_MANUFACTURER_OFFSET 3     /* in a node descriptor (Figure 2-34) */
-
-/* Octets only read: u_bstream takes no const pointer, and nothing writes through this one. */
-static void modelZdpRead(U_BStream *bs, const uint8_t *octets, uint32_t length)
-{
-    U_bstream_init(bs, (void *)octets, (unsigned long)length);
-}
 
 /* The length a request took, 0 when it did not fit. */
 static uint32_t modelZdpLength(U_BStream *bs)
@@ -121,7 +115,7 @@ DcStatus ModelZdp_ParseHeader(const uint8_t *asdu, uint32_t length, ModelZdpHead
     U_BStream bs;
     ModelZdpHeader read;
 
-    modelZdpRead(&bs, asdu, length);
+    U_bstream_init_read(&bs, asdu, length);
     read.sequence = U_bstream_get_u8(&bs);
     read.status = U_bstream_get_u8(&bs);
     read.networkAddress = U_bstream_get_u16_le(&bs);
@@ -137,7 +131,7 @@ DcStatus ModelZdp_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t ou
 {
     U_BStream bs;
 
-    modelZdpRead(&bs, asdu, length);
+    U_bstream_init_read(&bs, asdu, length);
     U_bstream_seek(&bs, MODEL_ZDP_HEADER_LEN);
     U_bstream_get_bytes(&bs, out, MODEL_NODE_DESC_LEN);
 
@@ -154,7 +148,7 @@ DcStatus ModelZdp_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t ou
     U_BStream bs;
     uint32_t endpoints;
 
-    modelZdpRead(&bs, asdu, length);
+    U_bstream_init_read(&bs, asdu, length);
     U_bstream_seek(&bs, MODEL_ZDP_HEADER_LEN);
     endpoints = U_bstream_get_u8(&bs);
 
@@ -200,7 +194,7 @@ DcStatus ModelZdp_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ModelSim
     U_BStream bs;
     uint32_t end;
 
-    modelZdpRead(&bs, asdu, length);
+    U_bstream_init_read(&bs, asdu, length);
     U_bstream_seek(&bs, MODEL_ZDP_HEADER_LEN);
     end = U_bstream_get_u8(&bs);
 
@@ -220,7 +214,7 @@ DcStatus ModelZdp_ParseSimpleBody(const uint8_t *body, uint32_t end, ModelSimple
         return DC_ERR_INVALID;
 
     Dc_memset(&desc, 0, sizeof(desc));
-    modelZdpRead(&bs, body, end);
+    U_bstream_init_read(&bs, body, end);
     desc.endpoint = U_bstream_get_u8(&bs);
     desc.profileId = U_bstream_get_u16_le(&bs);
     desc.deviceId = U_bstream_get_u16_le(&bs);
@@ -270,7 +264,7 @@ DcStatus ModelZdp_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *seq
     uint8_t readSequence;
     uint8_t readStatus;
 
-    modelZdpRead(&bs, asdu, length);
+    U_bstream_init_read(&bs, asdu, length);
     readSequence = U_bstream_get_u8(&bs);
     readStatus = U_bstream_get_u8(&bs);
 
@@ -317,7 +311,7 @@ DcStatus ModelZdp_ParseBindTable(const uint8_t *asdu, uint32_t length, ModelZdpB
         return DC_ERR_INVALID;
 
     Dc_memset(out, 0, sizeof(*out));
-    modelZdpRead(&bs, asdu, length);
+    U_bstream_init_read(&bs, asdu, length);
     out->sequence = U_bstream_get_u8(&bs);
     out->status = U_bstream_get_u8(&bs);
 
@@ -346,7 +340,7 @@ uint16_t ModelZdp_ManufacturerCode(const uint8_t nodeDesc[MODEL_NODE_DESC_LEN])
 {
     U_BStream bs;
 
-    modelZdpRead(&bs, nodeDesc, MODEL_NODE_DESC_LEN);
+    U_bstream_init_read(&bs, nodeDesc, MODEL_NODE_DESC_LEN);
     U_bstream_seek(&bs, MODEL_ZDP_MANUFACTURER_OFFSET);
     return U_bstream_get_u16_le(&bs);
 }
