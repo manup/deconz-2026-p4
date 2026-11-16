@@ -12,8 +12,10 @@
 #include "dc_mem.h"
 #include "model_item.h"
 #include "pl.h"
+#include "u_sstream_ex.h"
 
 #define MODEL_INT64_LIMIT 9223372036854775808.0     /* 2^63 */
+#define MODEL_VALUE_TEXT_MAX (MODEL_ITEM_TEXT_MAX + 32) /* any value's text: a String item's, or a number's */
 
 /* The ranges legacy's setValue checks: those of resource.cpp's descriptor table, which
    wins over a generic item's (DDF_ReadItemFile adds one only for a name it lacks). A
@@ -304,55 +306,9 @@ static int modelToDouble(const ModelVariant *v, double *out)
     return 1;
 }
 
-static uint32_t modelPut(char *out, uint32_t cap, uint32_t at, char c)
-{
-    if (at < cap)
-        out[at] = c;
-
-    return at + 1;
-}
-
-static uint32_t modelPutText(char *out, uint32_t cap, uint32_t at, const char *text)
-{
-    for (; *text; text++)
-        at = modelPut(out, cap, at, *text);
-
-    return at;
-}
-
-static uint32_t modelPutDecimal(char *out, uint32_t cap, uint32_t at, uint64_t n)
-{
-    char digits[20];
-    uint32_t count = 0;
-
-    do
-    {
-        digits[count] = (char)('0' + n % 10);
-        count++;
-        n /= 10;
-    } while (n > 0);
-
-    while (count > 0)
-    {
-        count--;
-        at = modelPut(out, cap, at, digits[count]);
-    }
-
-    return at;
-}
-
-static uint32_t modelPutInteger(char *out, uint32_t cap, uint32_t at, int64_t n)
-{
-    if (n >= 0)
-        return modelPutDecimal(out, cap, at, (uint64_t)n);
-
-    at = modelPut(out, cap, at, '-');
-    return modelPutDecimal(out, cap, at, 0 - (uint64_t)n);
-}
-
 /* QString::number(d, 'g', QLocale::FloatingPointShortest), measured: the shortest digits,
    plain or with an exponent of two digits at least, whichever is shorter, plain on a tie. */
-static uint32_t modelPutQtNumber(char *out, uint32_t cap, uint32_t at, double d)
+static void modelPutQtNumber(U_SStream *ss, double d)
 {
     char digits[24];
     uint32_t k = 0;
@@ -363,19 +319,28 @@ static uint32_t modelPutQtNumber(char *out, uint32_t cap, uint32_t at, double d)
     uint32_t i;
 
     if (d != d)
-        return modelPutText(out, cap, at, "nan");
+    {
+        U_sstream_put_str(ss, "nan");
+        return;
+    }
 
     if (d < 0)
     {
-        at = modelPut(out, cap, at, '-');
+        U_sstream_put_char(ss, '-');
         d = -d;
     }
 
     if (d == Pl_Infinity())
-        return modelPutText(out, cap, at, "inf");
+    {
+        U_sstream_put_str(ss, "inf");
+        return;
+    }
 
     if (d == 0 || Pl_ShortestDigits(d, digits, sizeof(digits), &k, &n) != DC_OK)
-        return modelPutText(out, cap, at, "0");
+    {
+        U_sstream_put_char(ss, '0');
+        return;
+    }
 
     /* value = 0.d1..dk x 10^n */
     x = n - 1;
@@ -397,52 +362,64 @@ static uint32_t modelPutQtNumber(char *out, uint32_t cap, uint32_t at, double d)
 
     if (scientific < plain)
     {
-        at = modelPut(out, cap, at, digits[0]);
+        U_sstream_put_char(ss, digits[0]);
 
         if (k > 1)
-            at = modelPut(out, cap, at, '.');
+            U_sstream_put_char(ss, '.');
 
-        for (i = 1; i < k; i++)
-            at = modelPut(out, cap, at, digits[i]);
-
-        at = modelPut(out, cap, at, 'e');
+        U_sstream_put_strn(ss, digits + 1, k - 1);
+        U_sstream_put_char(ss, 'e');
 
         if (x < 0)
         {
-            at = modelPut(out, cap, at, '-');
+            U_sstream_put_char(ss, '-');
             x = -x;
         }
         else
         {
-            at = modelPut(out, cap, at, '+');
+            U_sstream_put_char(ss, '+');
         }
 
         if (x < 10)
-            at = modelPut(out, cap, at, '0');
+            U_sstream_put_char(ss, '0');
 
-        return modelPutDecimal(out, cap, at, (uint64_t)x);
+        U_sstream_put_ulonglong(ss, (unsigned long long)x);
+        return;
     }
 
     if (n <= 0)
     {
-        at = modelPutText(out, cap, at, "0.");
+        U_sstream_put_str(ss, "0.");
 
         for (i = 0; i < (uint32_t)(-n); i++)
-            at = modelPut(out, cap, at, '0');
+            U_sstream_put_char(ss, '0');
     }
 
     for (i = 0; i < k; i++)
     {
         if ((int32_t)i == n && n > 0)
-            at = modelPut(out, cap, at, '.');
+            U_sstream_put_char(ss, '.');
 
-        at = modelPut(out, cap, at, digits[i]);
+        U_sstream_put_char(ss, digits[i]);
     }
 
     for (i = k; (int32_t)i < n; i++)
-        at = modelPut(out, cap, at, '0');
+        U_sstream_put_char(ss, '0');
+}
 
-    return at;
+/* text, at most cap - 1 octets of it, into out, terminated; the length written. The one
+   place a value's text is cut: for the log, and config/group until it is a DcText field. */
+static uint32_t modelCopyCut(const char *text, uint32_t length, char *out, uint32_t cap)
+{
+    if (cap == 0)
+        return 0;
+
+    if (length >= cap)
+        length = cap - 1;
+
+    Dc_memcpy(out, text, length);
+    out[length] = '\0';
+    return length;
 }
 
 /* QVariant::toString().trimmed() into the item; 0 when it does not fit. */
@@ -450,15 +427,21 @@ static int modelSetText(ModelItem *item, const ModelVariant *v, int *isChanged)
 {
     char text[MODEL_ITEM_TEXT_MAX];
     const char *from = text;
+    U_SStream ss;
     uint32_t length;
 
+    U_sstream_init(&ss, text, sizeof(text));
+
     if (v->type == JS_BOOL && v->number != 0)
-        length = modelPutText(text, sizeof(text), 0, "true");
+        U_sstream_put_str(&ss, "true");
     else if (v->type == JS_BOOL)
-        length = modelPutText(text, sizeof(text), 0, "false");
+        U_sstream_put_str(&ss, "false");
     else if (v->type == JS_NUMBER)
-        length = modelPutQtNumber(text, sizeof(text), 0, v->number);
-    else
+        modelPutQtNumber(&ss, v->number);
+
+    length = U_sstream_pos(&ss);
+
+    if (v->type != JS_BOOL && v->type != JS_NUMBER)
     {
         from = v->text;
         length = v->length;
@@ -584,7 +567,7 @@ void ModelItem_Init(ModelItem *item, const DdfItem *ddf)
 DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out)
 {
     char decimal[24];
-    uint32_t length;
+    U_SStream ss;
 
     switch (item->type)
     {
@@ -597,8 +580,9 @@ DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out)
         return DC_OK;
 
     case MODEL_ITEM_INTEGER64:
-        length = modelPutInteger(decimal, sizeof(decimal), 0, item->number);
-        return Js_NewString(arena, decimal, length, out);
+        U_sstream_init(&ss, decimal, sizeof(decimal));
+        U_sstream_put_longlong(&ss, item->number);
+        return Js_NewString(arena, decimal, U_sstream_pos(&ss), out);
 
     case MODEL_ITEM_STRING:
         return Js_NewString(arena, item->text, item->textLength, out);
@@ -610,43 +594,33 @@ DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out)
 
 uint32_t ModelItem_QtNumber(double d, char *out, uint32_t cap)
 {
-    uint32_t at;
+    char text[MODEL_VALUE_TEXT_MAX];
+    U_SStream ss;
 
-    if (cap == 0)
-        return 0;
-
-    at = modelPutQtNumber(out, cap, 0, d);
-
-    if (at >= cap)
-        at = cap - 1;
-
-    out[at] = '\0';
-    return at;
+    U_sstream_init(&ss, text, sizeof(text));
+    modelPutQtNumber(&ss, d);
+    return modelCopyCut(text, U_sstream_pos(&ss), out, cap);
 }
 
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
 {
-    uint32_t at = 0;
+    char text[MODEL_VALUE_TEXT_MAX];
+    U_SStream ss;
 
-    if (cap == 0)
-        return 0;
+    U_sstream_init(&ss, text, sizeof(text));
 
     if (item->type == MODEL_ITEM_BOOL && item->number != 0)
-        at = modelPutText(out, cap, at, "true");
+        U_sstream_put_str(&ss, "true");
     else if (item->type == MODEL_ITEM_BOOL)
-        at = modelPutText(out, cap, at, "false");
+        U_sstream_put_str(&ss, "false");
     else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
-        at = modelPutInteger(out, cap, at, item->number);
+        U_sstream_put_longlong(&ss, item->number);
     else if (item->type == MODEL_ITEM_REAL)
-        at = modelPutQtNumber(out, cap, at, item->real);
+        modelPutQtNumber(&ss, item->real);
     else if (item->type == MODEL_ITEM_STRING)
-        at = modelPutText(out, cap, at, item->text);
+        U_sstream_put_strn(&ss, item->text, item->textLength);
     else
-        at = modelPutText(out, cap, at, "?");
+        U_sstream_put_char(&ss, '?');
 
-    if (at >= cap)
-        at = cap - 1;
-
-    out[at] = '\0';
-    return at;
+    return modelCopyCut(text, U_sstream_pos(&ss), out, cap);
 }
