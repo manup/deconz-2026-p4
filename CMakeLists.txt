@@ -76,7 +76,7 @@ target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD
 # ---- src/: one library per layer, each linking only the layers below it
 # (docs/internals/architecture.md §1)
 
-add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c)
+add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c)
 target_include_directories(deconz_base PUBLIC src/base)
 target_link_libraries(deconz_base PUBLIC u_streams)
 deconz_target_rules(deconz_base)

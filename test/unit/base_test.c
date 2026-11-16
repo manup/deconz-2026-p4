@@ -9,13 +9,14 @@
  */
 
 /* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, text views
-   and fields, and the additions to u_bstream and u_sstream. */
+   and fields, atoms, and the additions to u_bstream and u_sstream. */
 
 #include <stdint.h>
 #include "harness.h"
 #include "arena.h"
 #include "dc_mem.h"
 #include "dc_str.h"
+#include "dc_atom.h"
 #include "u_bstream_ex.h"
 #include "u_sstream_ex.h"
 
@@ -211,6 +212,57 @@ static void testText(void)
     CHECK(DC_TEXT_GET(name).length == 0, "and a prefix that does not end");
 }
 
+#define TEST_ATOM_SLOTS 8
+
+static uint8_t s_atomPool[32];             /* the empty text, then 30 octets */
+static uint32_t s_atomOffsets[TEST_ATOM_SLOTS / 2];
+static uint16_t s_atomSlots[TEST_ATOM_SLOTS];
+
+static void testAtoms(void)
+{
+    char longText[DC_ATOM_LENGTH_MAX + 1];
+    DcAtomStats stats;
+    DcAtoms atoms;
+    DcAtom group = 0;
+    DcAtom modelId = 0;
+    DcAtom again = 0;
+    DcAtom other = 0;
+
+    CHECK(DcAtoms_Init(&atoms, s_atomPool, sizeof(s_atomPool), s_atomOffsets, s_atomSlots, 6, 0) == DC_ERR_INVALID &&
+          DcAtoms_Init(&atoms, s_atomPool, 1, s_atomOffsets, s_atomSlots, TEST_ATOM_SLOTS, 0) == DC_ERR_INVALID,
+          "slots that are no power of two, or a pool without room for the empty text, are refused");
+    CHECK(DcAtoms_Init(&atoms, s_atomPool, sizeof(s_atomPool), s_atomOffsets, s_atomSlots, TEST_ATOM_SLOTS, 0) ==
+          DC_OK, "a table of 8 slots: 3 atoms");
+
+    CHECK(DcAtoms_Add(&atoms, DC_STR("config/group"), &group) == DC_OK && group == 1 &&
+          DcAtoms_Add(&atoms, DC_STR("modelid"), &modelId) == DC_OK && modelId == 2, "new text takes the next id");
+    CHECK(DcAtoms_Add(&atoms, DcStr_Bounded("config/group", 64), &again) == DC_OK && again == group,
+          "text there already gives its id");
+    CHECK(Dc_streq(DcAtoms_Text(&atoms, modelId).text, "modelid") && DcAtoms_Text(&atoms, modelId).length == 7,
+          "an id reads back as its text, terminated");
+    CHECK(DcAtoms_Find(&atoms, DC_STR("modelid"), &again) == DC_OK && again == modelId &&
+          DcAtoms_Find(&atoms, DC_STR("modelId"), &again) == DC_ERR_NOT_FOUND, "found exactly, not but for case");
+
+    CHECK(DcAtoms_Add(&atoms, DC_STR(""), &again) == DC_OK && again == 0 && DcAtoms_Text(&atoms, 0).length == 0 &&
+          DcAtoms_Text(&atoms, 0).text[0] == '\0', "the empty text is atom 0");
+    CHECK(DcAtoms_Text(&atoms, 3).length == 0 && DcAtoms_Text(&atoms, 4000).length == 0,
+          "an id never given reads as the empty text");
+
+    Dc_memset(longText, 'a', sizeof(longText));
+    CHECK(DcAtoms_Add(&atoms, DcStr_Make(longText, sizeof(longText)), &again) == DC_ERR_INVALID,
+          "text longer than an atom may be is refused");
+    CHECK(DcAtoms_Add(&atoms, DC_STR("12345678901"), &again) == DC_ERR_NO_SPACE,
+          "text the pool has no room for is refused");
+    CHECK(DcAtoms_Add(&atoms, DC_STR("ep"), &other) == DC_OK && other == 3 &&
+          DcAtoms_Add(&atoms, DC_STR("x"), &again) == DC_ERR_NO_SPACE, "and an atom past the table's ids");
+    CHECK(DcAtoms_Add(&atoms, DC_STR("modelid"), &again) == DC_OK && again == modelId,
+          "a full table still gives the ids it has");
+
+    DcAtoms_Stats(&atoms, &stats);
+    CHECK(stats.count == 3 && stats.refusedFull == 2 && stats.refusedLong == 1 && stats.poolUsed == 2 + 14 + 9 + 4,
+          "the refusals are counted");
+}
+
 int main(void)
 {
     testArenaInit();
@@ -223,5 +275,6 @@ int main(void)
     testSstreamGet();
     testStr();
     testText();
+    testAtoms();
     return Harness_Finish("base");
 }
