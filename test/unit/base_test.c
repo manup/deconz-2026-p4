@@ -203,6 +203,30 @@ static void testSplit(void)
           !DcStr_Split(&rest, ',', &field), "a separator at the end leaves an empty last field");
 }
 
+static void testUtf8(void)
+{
+    DcStr text = DC_STR("A\xc3\x85\xe2\x82\xac\xf0\x9f\x92\xa1\xc5" "D\xe0\x80");
+    char out[8];
+    U_SStream ss;
+    int isWhole;
+
+    CHECK(DcStr_Utf8Sequence(text, 0, &isWhole) == 1 && isWhole && DcStr_Utf8Sequence(text, 1, &isWhole) == 2 &&
+          isWhole && DcStr_Utf8Sequence(text, 3, &isWhole) == 3 && isWhole && DcStr_Utf8Sequence(text, 6, &isWhole) == 4 &&
+          isWhole, "well formed sequences of one to four octets");
+    CHECK(DcStr_Utf8Sequence(text, 10, &isWhole) == 1 && !isWhole, "a lead without its continuation is one octet");
+    CHECK(DcStr_Utf8Sequence(text, 12, &isWhole) == 1 && !isWhole && DcStr_Utf8Sequence(text, 13, &isWhole) == 1 &&
+          !isWhole, "an overlong form is no sequence: E0 80, its maximal subpart E0 alone");
+
+    U_sstream_init(&ss, out, sizeof(out));
+    U_sstream_put_utf8(&ss, 0xc5);
+    U_sstream_put_utf8(&ss, 0x20ac);
+    CHECK(ss.status == U_SSTREAM_OK && Dc_streq(out, "\xc3\x85\xe2\x82\xac"), "code points written as UTF-8");
+    U_sstream_init(&ss, out, sizeof(out));
+    U_sstream_put_utf8(&ss, 0xd83d);
+    U_sstream_put_utf8(&ss, 0x110000);
+    CHECK(Dc_streq(out, "\xed\xa0\xbd\xef\xbf\xbd"), "a surrogate as three octets, as Duktape keeps one; past U+10FFFF U+FFFD");
+}
+
 static void testStr(void)
 {
     DcStr mixed = DC_STR("dresden Elektronik");
@@ -219,6 +243,7 @@ static void testStr(void)
           !DcStr_EndsWith(DC_STR("plug.ddb"), DC_STR(".json")), "ends with a suffix, never one longer than itself");
     CHECK(DcStr_Bounded("abc", 2).length == 2, "a terminated string is measured to max at most");
     testSplit();
+    testUtf8();
 }
 
 static void testText(void)

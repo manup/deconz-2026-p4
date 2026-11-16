@@ -88,6 +88,73 @@ int DcStr_Split(DcStr *rest, char separator, DcStr *field)
     return 1;
 }
 
+/* The range Table 3-7 allows the second octet after a lead; 0 for no lead. */
+static uint32_t dcStrUtf8Lead(uint8_t lead, uint8_t *low, uint8_t *high)
+{
+    *low = 0x80;
+    *high = 0xbf;
+
+    if (lead >= 0xc2 && lead <= 0xdf)
+        return 2;
+
+    if (lead == 0xe0)
+        *low = 0xa0;
+    else if (lead == 0xed)
+        *high = 0x9f;
+
+    if (lead >= 0xe0 && lead <= 0xef)
+        return 3;
+
+    if (lead == 0xf0)
+        *low = 0x90;
+    else if (lead == 0xf4)
+        *high = 0x8f;
+
+    if (lead >= 0xf0 && lead <= 0xf4)
+        return 4;
+
+    return 0;
+}
+
+uint32_t DcStr_Utf8Sequence(DcStr text, uint32_t at, int *isWhole)
+{
+    uint8_t lead = (uint8_t)text.text[at];
+    uint8_t low;
+    uint8_t high;
+    uint8_t octet;
+    uint32_t length;
+    uint32_t i;
+
+    *isWhole = 1;
+
+    if (lead < 0x80)
+        return 1;
+
+    length = dcStrUtf8Lead(lead, &low, &high);
+    *isWhole = 0;
+
+    if (length == 0)
+        return 1;
+
+    /* each following octet in its range, the first in the lead's own */
+    for (i = 1; i < length; i++)
+    {
+        if (at + i >= text.length)
+            return i;
+
+        octet = (uint8_t)text.text[at + i];
+
+        if (octet < low || octet > high)
+            return i;
+
+        low = 0x80;
+        high = 0xbf;
+    }
+
+    *isWhole = 1;
+    return length;
+}
+
 DcStatus DcText_Set(char *field, uint32_t size, DcStr value)
 {
     U_BStream bs;

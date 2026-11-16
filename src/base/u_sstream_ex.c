@@ -93,6 +93,41 @@ void U_sstream_put_hex_u64(U_SStream *ss, unsigned long long value, unsigned dig
     U_sstream_put_strn(ss, text + U_SSTREAM_HEX_DIGITS_MAX - count, count);
 }
 
+void U_sstream_put_utf8(U_SStream *ss, unsigned long codepoint)
+{
+    char octets[4];
+
+    if (codepoint > 0x10ffff)
+        codepoint = 0xfffd;
+
+    if (codepoint < 0x80)
+    {
+        octets[0] = (char)codepoint;
+        U_sstream_put_strn(ss, octets, 1);
+    }
+    else if (codepoint < 0x800)
+    {
+        octets[0] = (char)(0xc0 | (codepoint >> 6));
+        octets[1] = (char)(0x80 | (codepoint & 0x3f));
+        U_sstream_put_strn(ss, octets, 2);
+    }
+    else if (codepoint < 0x10000)
+    {
+        octets[0] = (char)(0xe0 | (codepoint >> 12));
+        octets[1] = (char)(0x80 | ((codepoint >> 6) & 0x3f));
+        octets[2] = (char)(0x80 | (codepoint & 0x3f));
+        U_sstream_put_strn(ss, octets, 3);
+    }
+    else
+    {
+        octets[0] = (char)(0xf0 | (codepoint >> 18));
+        octets[1] = (char)(0x80 | ((codepoint >> 12) & 0x3f));
+        octets[2] = (char)(0x80 | ((codepoint >> 6) & 0x3f));
+        octets[3] = (char)(0x80 | (codepoint & 0x3f));
+        U_sstream_put_strn(ss, octets, 4);
+    }
+}
+
 void U_sstream_put_mac_address(U_SStream *ss, unsigned long long mac)
 {
     char text[U_SSTREAM_MAC_ADDRESS_LEN];

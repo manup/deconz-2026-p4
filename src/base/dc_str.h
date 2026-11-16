@@ -58,6 +58,11 @@ int DcStr_EndsWith(DcStr text, DcStr suffix);
    used up. A text of n separators has n + 1 fields, empty ones among them; a view of
    no text (a null pointer) has none. */
 int DcStr_Split(DcStr *rest, char separator, DcStr *field);
+/* The UTF-8 sequence at text's offset at, at < text.length, by the Unicode Standard's
+   Table 3-7: all its octets and *isWhole 1 when it is well formed; else its maximal
+   subpart (3.9), at least one octet, and *isWhole 0, which a decoder replaces with
+   U+FFFD as one. */
+uint32_t DcStr_Utf8Sequence(DcStr text, uint32_t at, int *isWhole);
 
 /* value into the field of size octets; DC_ERR_NO_SPACE, the field as it was, when it
    does not fit. */

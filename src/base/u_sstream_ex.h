@@ -33,6 +33,10 @@ void U_sstream_put_strn(U_SStream *ss, const char *str, unsigned len);
    in upper or lower case; no prefix. */
 void U_sstream_put_hex_u64(U_SStream *ss, unsigned long long value, unsigned digits, int isUpper);
 
+/* A code point to U+10FFFF in UTF-8's form, one to four octets; a surrogate too, as
+   three, as CESU-8 and Duktape keep one; U+FFFD past U+10FFFF. */
+void U_sstream_put_utf8(U_SStream *ss, unsigned long codepoint);
+
 /* As legacy deCONZ's own u_sstream_ex.h has them, under its names and contracts. */
 #define U_SSTREAM_MAC_ADDRESS_LEN 23    /* 00:11:22:33:44:55:66:77 */
 

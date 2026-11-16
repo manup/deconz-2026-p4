@@ -120,7 +120,22 @@ DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, Mod
    length is not known or the value does not fit avail. */
 uint32_t ModelZcl_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail);
 
-/* A string record's text into out, cut to cap - 1 and terminated; 0 when it is no string. */
+#define MODEL_ZCL_STRING_READ_MAX 120   /* legacy reads no character string longer */
+#define MODEL_ZCL_TEXT_MAX (3 * MODEL_ZCL_STRING_READ_MAX + 1)  /* a string's text at its longest, terminated */
+
+/* A character string's octets, its length octet taken off, as the text a DDF script's
+   Attr.val holds in legacy deCONZ (zcl.cpp's readFromStream and toString, then
+   DJS_GetAttribute's qPrintable): trailing NULs dropped; text legacy's own UTF-8 walk
+   (U_utf8_codepoint) takes whole is UTF-8 as Qt's fromUtf8 makes it, U+FFFD for each
+   ill-formed part, up to its first NUL; else, when every octet is a printable Latin-1
+   one, Latin-1 made UTF-8, a no-break space a space and a soft hyphen a minus; else
+   "0x" and the octets in hex. Into out, terminated: DC_ERR_INVALID for more than
+   MODEL_ZCL_STRING_READ_MAX octets, which legacy does not read, DC_ERR_NO_SPACE when
+   the text does not fit cap (MODEL_ZCL_TEXT_MAX always does). */
+DcStatus ModelZcl_StringText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written);
+
+/* A string record's text (ModelZcl_StringText) into out; 0 when it is no string or does
+   not fit cap. */
 int ModelZcl_StringOf(const ModelZclRecord *record, char *out, uint32_t cap);
 
 #endif /* MODEL_ZCL_H */

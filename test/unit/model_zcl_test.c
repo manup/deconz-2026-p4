@@ -12,6 +12,8 @@
    of its response, by Table 2-18's lengths; Configure Reporting and Read Reporting
    Configuration, written here as the octets 2.5.7 to 2.5.10 give. */
 
+#include <stdio.h>
+#include <string.h>
 #include "harness.h"
 #include "model_zcl.h"
 #include "dc_mem.h"
@@ -63,7 +65,7 @@ static void testReadResponse(void)
     CHECK(records[2].attributeId == 0x1234 && records[2].status == 0x86, "an attribute it lacks, with no value");
     CHECK(records[3].type == 0x20 && records[3].length == 1 && records[3].value[0] == 0x03, "a uint8");
     CHECK(records[4].type == 0x29 && records[4].length == 2 && records[4].value[0] == 0x28, "and an int16");
-    CHECK(ModelZcl_StringOf(&records[0], text, 4) && Dc_streq(text, "LED"), "a string is cut to the room given");
+    CHECK(!ModelZcl_StringOf(&records[0], text, 4) && text[0] == '\0', "a string that does not fit is refused, never cut");
     CHECK(!ModelZcl_StringOf(&records[3], text, sizeof(text)), "a number is no string");
 
     CHECK(ModelZcl_ParseReadResponse(cut, sizeof(cut), records, MODEL_ZCL_RECORD_MAX, &count) == DC_ERR_INVALID,
@@ -149,12 +151,85 @@ static void testReporting(void)
     CHECK(ModelZcl_ParseReportingConfig(response, sizeof(response), records, 1) == 1, "nor are more than asked kept");
 }
 
-int main(void)
+static uint32_t testHex(const char *hex, uint8_t *out, uint32_t max)
+{
+    uint32_t count = 0;
+    unsigned value;
+
+    while (count < max && strchr("0123456789abcdef", hex[0]) && hex[0] && strchr("0123456789abcdef", hex[1]) &&
+           hex[1] && sscanf(hex, "%2x", &value) == 1)
+    {
+        out[count] = (uint8_t)value;
+        count++;
+        hex += 2;
+    }
+
+    return count;
+}
+
+/* every case of test/fixtures/zcl as legacy deCONZ on Qt 6 answers it (its README.md) */
+static void testStringTexts(const char *casesPath, const char *expectedPath)
+{
+    char line[1024];
+    char expected[1024];
+    char text[MODEL_ZCL_TEXT_MAX];
+    char hex[2 * MODEL_ZCL_TEXT_MAX + 1];
+    uint8_t octets[256];
+    FILE *cases = fopen(casesPath, "r");
+    FILE *answers = fopen(expectedPath, "r");
+    uint32_t total = 0;
+    uint32_t agreed = 0;
+    uint32_t written;
+    uint32_t count;
+    uint32_t i;
+    DcStatus status;
+
+    CHECK(cases && answers, "the ZCL string fixtures are there");
+
+    if (!cases || !answers)
+        return;
+
+    while (fgets(line, sizeof(line), cases))
+    {
+        if (line[0] == '#' || line[0] == '\n')
+            continue;
+
+        if (!fgets(expected, sizeof(expected), answers))
+            break;
+
+        expected[strcspn(expected, "\n")] = '\0';
+        count = testHex(line, octets, sizeof(octets));
+        status = ModelZcl_StringText(octets, count, text, sizeof(text), &written);
+        hex[0] = '\0';
+
+        for (i = 0; status == DC_OK && i < written; i++)
+            snprintf(hex + 2 * i, 3, "%02x", (unsigned)(uint8_t)text[i]);
+
+        total++;
+
+        if ((status == DC_ERR_INVALID && strcmp(expected, "none") == 0) ||
+            (status == DC_OK && strncmp(expected, "text\t", 5) == 0 && strcmp(expected + 5, hex) == 0 &&
+             strlen(text) == written))
+            agreed++;
+        else
+            printf("  differs: %s    p4 %s, legacy %s\n", line, hex, expected);
+    }
+
+    fclose(cases);
+    fclose(answers);
+    CHECK(total > 400 && agreed == total, "every character string becomes the text legacy's Attr.val holds");
+}
+
+int main(int argc, char **argv)
 {
     testHeader();
     testReadAttributes();
     testReadResponse();
     testValueLengths();
     testReporting();
+
+    if (argc > 2)
+        testStringTexts(argv[1], argv[2]);
+
     return Harness_Finish("unit.model_zcl");
 }

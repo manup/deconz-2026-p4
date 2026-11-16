@@ -67,6 +67,8 @@ static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
 
 DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)
 {
+    char text[MODEL_ZCL_TEXT_MAX];
+    uint32_t textLength;
     uint32_t bits;
     float single;
 
@@ -104,8 +106,9 @@ DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t lengt
         return DC_OK;
     }
 
-    if (type == MODEL_ZCL_TYPE_STRING && length >= 1)
-        return Js_NewString(arena, (const char *)value + 1, length - 1, out);
+    if (type == MODEL_ZCL_TYPE_STRING && length >= 1 &&
+        ModelZcl_StringText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
+        return Js_NewString(arena, text, textLength, out);
 
     return DC_OK;
 }

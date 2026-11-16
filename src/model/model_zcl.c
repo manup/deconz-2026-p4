@@ -10,7 +10,9 @@
 
 #include "model_zcl.h"
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "u_bstream_ex.h"
+#include "u_sstream_ex.h"
 
 #define MODEL_ZCL_TYPE_OCTET_STRING 0x41
 #define MODEL_ZCL_TYPE_LONG_OCTET_STRING 0x43
@@ -351,20 +353,158 @@ DcStatus ModelZcl_NextAttribute(const uint8_t *payload, uint32_t length, int isR
     return DC_OK;
 }
 
+/* legacy's U_utf8_codepoint over the octets: 1 when it takes them all, a lead's following
+   octets needing only not to be 0, nothing but 0 past the end; *firstNul is the offset
+   of the first 0 octet, length when there is none. */
+static int modelZclLegacyUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
+{
+    uint32_t at = 0;
+    uint32_t n;
+    uint32_t i;
+    uint8_t lead;
+
+    *firstNul = length;
+
+    while (at < length)
+    {
+        lead = octets[at];
+
+        if (lead < 0x80)
+            n = 1;
+        else if ((lead & 0xe0) == 0xc0)
+            n = 2;
+        else if ((lead & 0xf0) == 0xe0)
+            n = 3;
+        else if ((lead & 0xf8) == 0xf0)
+            n = 4;
+        else
+            return 0;
+
+        for (i = 1; i < n; i++)
+        {
+            if (at + i >= length || octets[at + i] == 0)
+                return 0;
+        }
+
+        if (lead == 0 && *firstNul == length)
+            *firstNul = at;
+
+        at += n;
+    }
+
+    return 1;
+}
+
+/* isLikelyLatin1String: tab, newline and return, else no control octet of ASCII or Latin-1. */
+static int modelZclIsLatin1(const uint8_t *octets, uint32_t length)
+{
+    uint32_t i;
+    uint8_t c;
+
+    for (i = 0; i < length; i++)
+    {
+        c = octets[i];
+
+        if (c == '\t' || c == '\n' || c == '\r')
+            continue;
+
+        if (c < 0x20 || c == 0x7f || (c >= 0x80 && c <= 0x9f))
+            return 0;
+    }
+
+    return 1;
+}
+
+/* Qt's QString::fromUtf8 and back, measured (test/fixtures/zcl): the well formed sequences
+   as they are; of an ill-formed one its first octet a U+FFFD, the next read again. */
+static void modelZclPutUtf8(U_SStream *ss, const uint8_t *octets, uint32_t length)
+{
+    DcStr text = DcStr_Make((const char *)octets, length);
+    uint32_t at = 0;
+    uint32_t n;
+    int isWhole;
+
+    while (at < length)
+    {
+        n = DcStr_Utf8Sequence(text, at, &isWhole);
+
+        if (isWhole)
+        {
+            U_sstream_put_strn(ss, text.text + at, n);
+            at += n;
+        }
+        else
+        {
+            U_sstream_put_utf8(ss, 0xfffd);
+            at++;
+        }
+    }
+}
+
+DcStatus ModelZcl_StringText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written)
+{
+    U_SStream ss;
+    uint32_t firstNul;
+    uint32_t i;
+    uint8_t c;
+
+    if (length > MODEL_ZCL_STRING_READ_MAX)
+        return DC_ERR_INVALID;
+
+    while (length > 0 && octets[length - 1] == 0)
+        length--;
+
+    U_sstream_init(&ss, out, cap);
+
+    if (cap > 0)
+        out[0] = '\0';
+
+    if (modelZclLegacyUtf8(octets, length, &firstNul))
+    {
+        modelZclPutUtf8(&ss, octets, firstNul);
+    }
+    else if (modelZclIsLatin1(octets, length))
+    {
+        /* latin1ToUtf8Opinionated */
+        for (i = 0; i < length; i++)
+        {
+            c = octets[i];
+
+            if (c == 0xa0)
+                c = ' ';
+            else if (c == 0xad)
+                c = '-';
+
+            U_sstream_put_utf8(&ss, c);
+        }
+    }
+    else
+    {
+        /* the octets of a QByteArray marked Prefix, as toString writes them */
+        U_sstream_put_str(&ss, "0x");
+
+        for (i = 0; i < length; i++)
+            U_sstream_put_hex_u64(&ss, octets[i], 2, 0);
+    }
+
+    if (ss.status != U_SSTREAM_OK)
+    {
+        if (cap > 0)
+            out[0] = '\0';
+
+        return DC_ERR_NO_SPACE;
+    }
+
+    *written = U_sstream_pos(&ss);
+    return DC_OK;
+}
+
 int ModelZcl_StringOf(const ModelZclRecord *record, char *out, uint32_t cap)
 {
-    uint32_t length;
+    uint32_t written;
 
-    if (cap == 0 || record->status != MODEL_ZCL_SUCCESS || record->type != MODEL_ZCL_TYPE_STRING ||
-        record->length < 1)
+    if (record->status != MODEL_ZCL_SUCCESS || record->type != MODEL_ZCL_TYPE_STRING || record->length < 1)
         return 0;
 
-    length = (uint32_t)record->length - 1;
-
-    if (length > cap - 1)
-        length = cap - 1;
-
-    Dc_memcpy(out, record->value + 1, length);
-    out[length] = '\0';
-    return 1;
+    return ModelZcl_StringText(record->value + 1, (uint32_t)record->length - 1, out, cap, &written) == DC_OK;
 }

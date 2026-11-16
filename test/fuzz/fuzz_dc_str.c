@@ -15,7 +15,8 @@
    back as itself, or is refused exactly when its prefix, octets and terminator do
    not fit, the field then as it was. Equal but for case is equal after folding ASCII
    letters, and symmetric; a text starts with each of its prefixes. A text split at
-   a separator is its fields, one more than its separators, joined by it again. */
+   a separator is its fields, one more than its separators, joined by it again. Its
+   UTF-8 sequences tile it, and a whole one is the shortest form of a scalar value. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -112,6 +113,37 @@ static void fuzzSplit(DcStr text, char separator)
     FUZZ_REQUIRE(fields == separators + 1 && length == text.length && memcmp(joined, text.text, length) == 0);
 }
 
+static void fuzzUtf8(DcStr text)
+{
+    unsigned long code;
+    uint32_t at = 0;
+    uint32_t n;
+    uint32_t i;
+    int isWhole;
+
+    while (at < text.length)
+    {
+        n = DcStr_Utf8Sequence(text, at, &isWhole);
+        FUZZ_REQUIRE(n >= 1 && n <= 4 && at + n <= text.length);
+
+        if (isWhole && n > 1)
+        {
+            code = (uint8_t)text.text[at] & (0x7f >> n);
+
+            for (i = 1; i < n; i++)
+            {
+                FUZZ_REQUIRE(((uint8_t)text.text[at + i] & 0xc0) == 0x80);
+                code = (code << 6) | ((uint8_t)text.text[at + i] & 0x3f);
+            }
+
+            FUZZ_REQUIRE(code <= 0x10ffff && (code < 0xd800 || code > 0xdfff));
+            FUZZ_REQUIRE((n == 2 && code >= 0x80) || (n == 3 && code >= 0x800) || (n == 4 && code >= 0x10000));
+        }
+
+        at += n;
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     char field[FUZZ_FIELD_MAX];
@@ -142,6 +174,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     fuzzSet(field, fieldSize, DcStr_Make(text, length));
     fuzzSplit(DcStr_Make(text, length), (char)(0x40 | (Fuzz_Byte(&in) & 0x07)));
+    fuzzUtf8(DcStr_Make(field, fieldSize));
     fuzzCompare(DcStr_Make(text, length), DcStr_Make(other, length));
     fuzzCompare(DcStr_Make(text, length), DcStr_Make(other, length / 2));
     return 0;

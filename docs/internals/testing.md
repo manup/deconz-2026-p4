@@ -46,7 +46,8 @@ legacy's own Duktape gives for them, the expected values of `unit.js`, and every
 distinct script of legacy's DDFs with what Duktape gives for each against 18 scripted
 hosts, those of `unit.js_corpus`; `test/fixtures/items/` the values a script sets on
 an item with what legacy's `ResourceItem::setValue` makes of them under Qt, those of
-`unit.model_item`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
+`unit.model_item`; `test/fixtures/zcl/` ZCL character strings with the text a
+script's `Attr.val` holds of them in legacy under Qt, those of `unit.model_zcl`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
 whole legacy corpus.
 

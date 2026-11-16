@@ -17,11 +17,14 @@
    same octets read as a report's or a response's attributes, one by one: each record
    moves on and ends inside the frame, its value of the length its type gives. Read as
    a Read Reporting Configuration Response, its records are no more than asked for and
-   lie inside the payload record by record. */
+   lie inside the payload record by record. The octets read as a character string give
+   text that is well-formed UTF-8 without a NUL, within MODEL_ZCL_TEXT_MAX, or are
+   refused exactly when they are longer than legacy reads. */
 
 #include <string.h>
 #include "fuzz.h"
 #include "model_zcl.h"
+#include "dc_str.h"
 
 #define FUZZ_ZCL_MAX 128
 
@@ -77,6 +80,29 @@ static void fuzzAttributes(const uint8_t *payload, uint32_t length, int isReadRe
     }
 }
 
+static void fuzzStringText(const uint8_t *octets, uint32_t length)
+{
+    char text[MODEL_ZCL_TEXT_MAX];
+    uint32_t written = 0xffffffffu;
+    uint32_t at = 0;
+    DcStatus status = ModelZcl_StringText(octets, length, text, sizeof(text), &written);
+    int isWhole;
+
+    if (length > MODEL_ZCL_STRING_READ_MAX)
+    {
+        FUZZ_REQUIRE(status == DC_ERR_INVALID);
+        return;
+    }
+
+    FUZZ_REQUIRE(status == DC_OK && written < sizeof(text) && text[written] == '\0' && strlen(text) == written);
+
+    while (at < written)
+    {
+        at += DcStr_Utf8Sequence(DcStr_Make(text, written), at, &isWhole);
+        FUZZ_REQUIRE(isWhole);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
@@ -99,6 +125,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     fuzzAttributes(asdu, length, 0);
     fuzzAttributes(asdu, length, 1);
     fuzzReporting(asdu, length);
+    fuzzStringText(data, (uint32_t)size);
 
     if (ModelZcl_ParseReadResponse(asdu, length, records, MODEL_ZCL_RECORD_MAX, &count) != DC_OK)
     {

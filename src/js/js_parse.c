@@ -153,26 +153,16 @@ static int jsTokenText(JsParser *p, JsNode *node)
     return 1;
 }
 
-/* A code point as UTF-8; how many octets. */
+/* A code point as UTF-8, a surrogate as Duktape keeps one; how many octets. */
 static uint32_t jsUtf8(uint32_t code, char *out)
 {
-    if (code < 0x80)
-    {
-        out[0] = (char)code;
-        return 1;
-    }
+    char octets[5];
+    U_SStream ss;
 
-    if (code < 0x800)
-    {
-        out[0] = (char)(0xc0 | (code >> 6));
-        out[1] = (char)(0x80 | (code & 0x3f));
-        return 2;
-    }
-
-    out[0] = (char)(0xe0 | (code >> 12));
-    out[1] = (char)(0x80 | ((code >> 6) & 0x3f));
-    out[2] = (char)(0x80 | (code & 0x3f));
-    return 3;
+    U_sstream_init(&ss, octets, sizeof(octets));
+    U_sstream_put_utf8(&ss, code);
+    Dc_memcpy(out, octets, U_sstream_pos(&ss));
+    return U_sstream_pos(&ss);
 }
 
 /* n hex digits at s, or -1. */
