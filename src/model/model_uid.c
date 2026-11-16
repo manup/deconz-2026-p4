@@ -10,82 +10,47 @@
 
 #include "model_uid.h"
 #include "dc_mem.h"
+#include "u_sstream_ex.h"
 
 #define MODEL_UID_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 
-static const char s_hex[] = "0123456789abcdef";
-
-static void modelUidPutHex(char *out, uint32_t value, uint32_t digits)
+/* 1 when the next character is c, which is then passed */
+static int modelUidExpect(U_SStream *ss, char c)
 {
-    uint32_t i;
+    if (U_sstream_at_end(ss) || U_sstream_peek_char(ss) != c)
+        return 0;
 
-    for (i = 0; i < digits; i++)
-        out[i] = s_hex[(value >> (4 * (digits - 1 - i))) & 0x0f];
-}
-
-static int modelUidHexDigit(char c)
-{
-    if (c >= '0' && c <= '9')
-        return c - '0';
-
-    if (c >= 'a' && c <= 'f')
-        return c - 'a' + 10;
-
-    if (c >= 'A' && c <= 'F')
-        return c - 'A' + 10;
-
-    return -1;
-}
-
-/* digits hex digits at text: 1 and the value, 0 when one is no hex digit */
-static int modelUidHex(const char *text, uint32_t digits, uint32_t *out)
-{
-    uint32_t value = 0;
-    int digit;
-    uint32_t i;
-
-    for (i = 0; i < digits; i++)
-    {
-        digit = modelUidHexDigit(text[i]);
-
-        if (digit < 0)
-            return 0;
-
-        value = (value << 4) | (uint32_t)digit;
-    }
-
-    *out = value;
+    U_sstream_seek(ss, U_sstream_pos(ss) + 1);
     return 1;
+}
+
+/* An octet of exactly two hex digits. */
+static int modelUidOctet(U_SStream *ss, uint32_t *out)
+{
+    unsigned at = U_sstream_pos(ss);
+
+    *out = U_sstream_get_hex_byte(ss);
+    return U_sstream_pos(ss) == at + 2;
 }
 
 void ModelUid_Mac(uint64_t ieee, char out[MODEL_UID_MAC_MAX])
 {
-    uint32_t i;
+    U_SStream ss;
 
-    for (i = 0; i < 8; i++)
-    {
-        modelUidPutHex(out + 3 * i, (uint32_t)(ieee >> (56 - 8 * i)) & 0xff, 2);
-
-        if (i < 7)
-            out[3 * i + 2] = ':';
-    }
-
-    out[MODEL_UID_MAC_LEN] = '\0';
+    U_sstream_init(&ss, out, MODEL_UID_MAC_MAX);
+    U_sstream_put_mac_address(&ss, ieee);
 }
 
-/* The mac at the start of text, whatever follows it. */
-static DcStatus modelUidMacAt(const char *text, uint64_t *ieee)
+/* The mac at the stream's position, whatever follows it. */
+static DcStatus modelUidMacAt(U_SStream *ss, uint64_t *ieee)
 {
     uint64_t value = 0;
     uint32_t octet;
     uint32_t i;
 
-    if (Dc_strnlen(text, MODEL_UID_MAC_LEN) != MODEL_UID_MAC_LEN)
-        return DC_ERR_INVALID;
-
     for (i = 0; i < 8; i++)
     {
-        if (!modelUidHex(text + 3 * i, 2, &octet) || (i < 7 && text[3 * i + 2] != ':'))
+        if (!modelUidOctet(ss, &octet) || (i < 7 && !modelUidExpect(ss, ':')))
             return DC_ERR_INVALID;
 
         value = (value << 8) | octet;
@@ -97,75 +62,78 @@ static DcStatus modelUidMacAt(const char *text, uint64_t *ieee)
 
 DcStatus ModelUid_ParseMac(const char *mac, uint64_t *ieee)
 {
-    if (Dc_strnlen(mac, MODEL_UID_MAC_LEN + 1) != MODEL_UID_MAC_LEN)
+    U_SStream ss;
+    uint64_t value;
+
+    U_sstream_init_read(&ss, mac, Dc_strnlen(mac, MODEL_UID_MAC_LEN + 1));
+
+    if (modelUidMacAt(&ss, &value) != DC_OK || !U_sstream_at_end(&ss))
         return DC_ERR_INVALID;
 
-    return modelUidMacAt(mac, ieee);
+    *ieee = value;
+    return DC_OK;
 }
 
 void ModelUid_SubDevice(uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster, char out[MODEL_UID_MAX])
 {
-    uint32_t length = MODEL_UID_MAC_LEN;
+    U_SStream ss;
 
-    ModelUid_Mac(ieee, out);
-    out[length] = '-';
-    modelUidPutHex(out + length + 1, endpoint, 2);
-    length += 3;
+    U_sstream_init(&ss, out, MODEL_UID_MAX);
+    U_sstream_put_mac_address(&ss, ieee);
+    U_sstream_put_char(&ss, '-');
+    U_sstream_put_hex_u64(&ss, endpoint, 2, 0);
 
     if (hasCluster)
     {
-        out[length] = '-';
-        modelUidPutHex(out + length + 1, cluster, 4);
-        length += 5;
+        U_sstream_put_char(&ss, '-');
+        U_sstream_put_hex_u64(&ss, cluster, 4, 0);
     }
-
-    out[length] = '\0';
 }
 
 DcStatus ModelUid_ParseSubDevice(const char *uniqueId, uint64_t *ieee, uint8_t *endpoint, int *hasCluster,
                                  uint16_t *cluster)
 {
-    uint32_t length = Dc_strnlen(uniqueId, MODEL_UID_MAX);
-    uint32_t value;
+    U_SStream ss;
+    uint64_t mac;
+    uint32_t ep;
+    uint32_t high;
+    uint32_t low;
 
-    if ((length != MODEL_UID_MAC_LEN + 3 && length != MODEL_UID_MAC_LEN + 8) ||
-        modelUidMacAt(uniqueId, ieee) != DC_OK || uniqueId[MODEL_UID_MAC_LEN] != '-' ||
-        !modelUidHex(uniqueId + MODEL_UID_MAC_LEN + 1, 2, &value))
+    U_sstream_init_read(&ss, uniqueId, Dc_strnlen(uniqueId, MODEL_UID_MAX));
+
+    if (modelUidMacAt(&ss, &mac) != DC_OK || !modelUidExpect(&ss, '-') || !modelUidOctet(&ss, &ep))
         return DC_ERR_INVALID;
 
-    *endpoint = (uint8_t)value;
-    *hasCluster = 0;
-    *cluster = 0;
-
-    if (length == MODEL_UID_MAC_LEN + 3)
+    if (U_sstream_at_end(&ss))
+    {
+        *ieee = mac;
+        *endpoint = (uint8_t)ep;
+        *hasCluster = 0;
+        *cluster = 0;
         return DC_OK;
+    }
 
-    if (uniqueId[MODEL_UID_MAC_LEN + 3] != '-' || !modelUidHex(uniqueId + MODEL_UID_MAC_LEN + 4, 4, &value))
+    if (!modelUidExpect(&ss, '-') || !modelUidOctet(&ss, &high) || !modelUidOctet(&ss, &low) ||
+        !U_sstream_at_end(&ss))
         return DC_ERR_INVALID;
 
+    *ieee = mac;
+    *endpoint = (uint8_t)ep;
     *hasCluster = 1;
-    *cluster = (uint16_t)value;
+    *cluster = (uint16_t)((high << 8) | low);
     return DC_OK;
 }
 
 void ModelUid_Group(uint64_t ieee, uint32_t index, char out[MODEL_UID_MAX])
 {
-    uint32_t length = MODEL_UID_MAC_LEN;
+    U_SStream ss;
 
-    ModelUid_Mac(ieee, out);
+    U_sstream_init(&ss, out, MODEL_UID_MAX);
+    U_sstream_put_mac_address(&ss, ieee);
 
     if (index == 0)
         return;
 
-    out[length] = '-';
-    length++;
-
-    if (index >= 10)
-    {
-        out[length] = (char)('0' + index / 10 % 10);
-        length++;
-    }
-
-    out[length] = (char)('0' + index % 10);
-    out[length + 1] = '\0';
+    U_sstream_put_char(&ss, '-');
+    U_sstream_put_ulonglong(&ss, index);
 }

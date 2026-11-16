@@ -93,6 +93,48 @@ void U_sstream_put_hex_u64(U_SStream *ss, unsigned long long value, unsigned dig
     U_sstream_put_strn(ss, text + U_SSTREAM_HEX_DIGITS_MAX - count, count);
 }
 
+void U_sstream_put_mac_address(U_SStream *ss, unsigned long long mac)
+{
+    char text[U_SSTREAM_MAC_ADDRESS_LEN];
+    unsigned octet;
+    unsigned i;
+
+    for (i = 0; i < 8; i++)
+    {
+        octet = (unsigned)(mac >> (56 - 8 * i)) & 0xff;
+        text[3 * i] = s_hexLower[octet >> 4];
+        text[3 * i + 1] = s_hexLower[octet & 0x0f];
+
+        if (i < 7)
+            text[3 * i + 2] = ':';
+    }
+
+    U_sstream_put_strn(ss, text, U_SSTREAM_MAC_ADDRESS_LEN);
+}
+
+unsigned char U_sstream_get_hex_byte(U_SStream *ss)
+{
+    unsigned value = 0;
+    unsigned i;
+    int digit;
+
+    if (ss->status != U_SSTREAM_OK)
+        return 0;
+
+    for (i = 0; i < 2 && ss->pos < ss->len; i++)
+    {
+        digit = U_digit_value(ss->str[ss->pos], 16);
+
+        if (digit < 0)
+            break;
+
+        value = (value << 4) | (unsigned)digit;
+        ss->pos++;
+    }
+
+    return (unsigned char)value;
+}
+
 int U_digit_value(char c, unsigned base)
 {
     int value;

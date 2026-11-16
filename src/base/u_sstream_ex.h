@@ -33,6 +33,16 @@ void U_sstream_put_strn(U_SStream *ss, const char *str, unsigned len);
    in upper or lower case; no prefix. */
 void U_sstream_put_hex_u64(U_SStream *ss, unsigned long long value, unsigned digits, int isUpper);
 
+/* As legacy deCONZ's own u_sstream_ex.h has them, under its names and contracts. */
+#define U_SSTREAM_MAC_ADDRESS_LEN 23    /* 00:11:22:33:44:55:66:77 */
+
+/* An IEEE address as legacy writes a mac: eight octets, the first the highest, in
+   lower case hex, colons between. */
+void U_sstream_put_mac_address(U_SStream *ss, unsigned long long mac);
+/* Up to two hex digits at the position, as an octet; the position moves past those
+   read, none when there is none, the status untouched either way. */
+unsigned char U_sstream_get_hex_byte(U_SStream *ss);
+
 /* The value of c as a digit of base, 2 to 16, either case; -1 when it is none. */
 int U_digit_value(char c, unsigned base);
 

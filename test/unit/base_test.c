@@ -140,6 +140,24 @@ static void testSstreamPut(void)
     CHECK(Dc_streq(text, "0"), "and the status stays");
 }
 
+static void testSstreamLegacy(void)
+{
+    char text[U_SSTREAM_MAC_ADDRESS_LEN + 1];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_mac_address(&ss, 0x000B57FFFE2A1B3Cull);
+    CHECK(ss.status == U_SSTREAM_OK && Dc_streq(text, "00:0b:57:ff:fe:2a:1b:3c"), "a mac as legacy writes it");
+    U_sstream_init(&ss, text, sizeof(text) - 1);
+    U_sstream_put_mac_address(&ss, 1);
+    CHECK(ss.status == U_SSTREAM_ERR_NO_SPACE && U_sstream_pos(&ss) == 0, "and none where it does not fit");
+
+    U_sstream_init_read(&ss, "3Cx", 3);
+    CHECK(U_sstream_get_hex_byte(&ss) == 0x3c && U_sstream_pos(&ss) == 2, "two hex digits as an octet");
+    CHECK(U_sstream_get_hex_byte(&ss) == 0 && U_sstream_pos(&ss) == 2 && ss.status == U_SSTREAM_OK,
+          "none read where there is no digit, the status untouched, as legacy's");
+}
+
 static void testSstreamGet(void)
 {
     const char *end;
@@ -273,6 +291,7 @@ int main(void)
     testBstreamRead();
     testSstreamPut();
     testSstreamGet();
+    testSstreamLegacy();
     testStr();
     testText();
     testAtoms();
