@@ -993,8 +993,8 @@ static DcStatus jsAppendText(JsRun *run, JsValue *text, const char *more, uint32
 /* 15.12.3's Quote. */
 static DcStatus jsQuote(JsRun *run, JsValue *text, const JsValue *string)
 {
-    static const char hex[] = "0123456789abcdef";
-    char escape[6];
+    char escape[7];
+    U_SStream ss;
     uint32_t i;
     uint8_t c;
     DcStatus status = jsAppendText(run, text, "\"", 1);
@@ -1021,10 +1021,10 @@ static DcStatus jsQuote(JsRun *run, JsValue *text, const JsValue *string)
             status = jsAppendText(run, text, "\\f", 2);
         else if (c < 0x20)
         {
-            Dc_memcpy(escape, "\\u00", 4);
-            escape[4] = hex[c >> 4];
-            escape[5] = hex[c & 0x0f];
-            status = jsAppendText(run, text, escape, 6);
+            U_sstream_init(&ss, escape, sizeof(escape));
+            U_sstream_put_str(&ss, "\\u");
+            U_sstream_put_hex_u64(&ss, c, 4, 0);
+            status = jsAppendText(run, text, escape, U_sstream_pos(&ss));
         }
         else
             status = jsAppendText(run, text, (const char *)&string->text[i], 1);

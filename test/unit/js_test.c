@@ -269,6 +269,9 @@ static void testLimits(void)
           "nesting deeper than the limit is refused, not followed down the stack");
     CHECK(testRun("Item.val = 1", &result, &error) == DC_ERR_INVALID && error.kind == JS_ERROR_REFERENCE,
           "a host object the run has not is no name at all (a matchexpr has no Item)");
+    CHECK(testRun("JSON.stringify('a\\u0001\\u001fb')", &result, &error) == DC_OK && result.type == JS_STRING &&
+              result.length == 16 && memcmp(result.text, "\"a\\u0001\\u001fb\"", 16) == 0,
+          "JSON.stringify escapes a control character as \\u and four lower case hex digits (15.12.3)");
     CHECK(testRun("R.endpoints.length", &result, &error) == DC_OK && result.type == JS_NUMBER && result.number == 0,
           "R is always there");
     CHECK(testRun("R.item('attr/zonetype').val", &result, &error) == DC_ERR_INVALID &&

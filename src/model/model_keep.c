@@ -10,6 +10,7 @@
 
 #include "model_keep.h"
 #include "dc_mem.h"
+#include "u_sstream_ex.h"
 
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 #define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of MODEL_CLUSTER_MAX clusters each way */
@@ -538,18 +539,14 @@ static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *
    uniqueid put right. A row's other columns are left as they are. */
 static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
 {
-    static const char s_upper[] = "0123456789ABCDEF";
     SqlStatement *statement;
     char gid[7];
-    uint32_t i;
+    U_SStream ss;
 
-    gid[0] = '0';
-    gid[1] = 'x';
-
-    for (i = 0; i < 4; i++)
-        gid[2 + i] = s_upper[(group->address >> (12 - 4 * i)) & 0x0f];
-
-    gid[6] = '\0';
+    /* legacy's "0x%04X" */
+    U_sstream_init(&ss, gid, sizeof(gid));
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, group->address, 4, 1);
 
     if (Sql_Prepare(db,
                     "INSERT INTO groups (gid, name, state, mids, devicemembership, lightsequence, hidden, type, class, "
