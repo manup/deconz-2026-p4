@@ -1043,7 +1043,8 @@ void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
 
 /* A frame from an address no device of the table holds, whose sender the network knows by its IEEE
    address: a device it holds at another address, or one it does not hold yet, which enters it, as a node
-   legacy's core learns becomes a device. 0 for one the network does not know either. */
+   legacy's core adds becomes a device (docs/internals/interview-parity.md). 0 for one the network does
+   not know either. */
 static ModelDevice *modelHeard(Model *model, const NetDataIndication *indication)
 {
     ModelDevice *device;

@@ -10,7 +10,7 @@ does, and the test that holds it. A row where p4 does otherwise is marked
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| A device is made for each node the core learns (`NodeAdded`): one that announces, one heard whose IEEE address the core knows, and each in its node table at startup | One that announces; one whose frame comes from an address the network knows by IEEE address (its children, its link-key holders, what its address map learnt from frames), told as heard; each kept in zll.db | `unit.model` heard device; `sim.model` heard plug |
+| A device is made when the core reports a node added (`NodeAdded`), at a sleeper's MAC Data Request, in the light and sensor paths, and from the database at startup; a frame alone makes none (`apsdeDataIndication` only looks one up). Which nodes the core adds is libdeCONZ's, which is not on the bench: that it adds one it hears from and knows by IEEE address is inferred, not read | One that announces; one whose frame comes from an address the network knows by IEEE address (its children, its link-key holders, what its address map learnt from frames), told as heard; each kept in zll.db | `unit.model` heard device; `sim.model` heard plug |
 | A frame from a node the core knows by no IEEE address finds no device (`DEV_GetDevice` by the source's IEEE) | The same: counted as unknown | `unit.model` heard device |
 | The coordinator's own node is no device (`DEV_DeadStateHandler`) | The same | `unit.model` heard device |
 | A device heard at another address is that device | The same: moved there, told as a new address | `unit.model` heard device |
@@ -22,7 +22,7 @@ does, and the test that holds it. A row where p4 does otherwise is marked
 | --- | --- | --- |
 | The init state goes on at a poll (the device tick's, about one device a second in turn), an awake event, a change of `state/reachable`, or its own timeout, while the device can be reached: awake in the last 8 s, or not a sleeper and reachable | At an announcement, and whenever the device is heard and its interview is not done: a frame is an awake event | `unit.model` heard device; `sim.model` heard plug |
 | A device of the database whose descriptors or names are missing is asked at startup once its tick comes, if reachable | A kept device without them: asked as the network comes up when its kept node descriptor says receiver on; a sleeper when it is heard | `sim.model` kept without names |
-| A sleeper is awake on a MAC Data Request (`handleMacDataRequest`), a frame that sets an item marked awake, or one of the Power Configuration cluster | On any frame from it. **Open:** the network tells the model of no MAC Data Request, so a sleeper that only polls is not heard | `unit.model` heard device |
+| A sleeper is awake on a MAC Data Request (`handleMacDataRequest`), a frame that sets an item marked awake, or one of the Power Configuration cluster | On any frame from it. **Open:** the network tells the model of no MAC Data Request, so a sleeper that only polls is not heard; the stack reports none (`docs/status.md` Z7) | `unit.model` heard device |
 | A sleeper's capability (`cap/sleeper`) from its node descriptor | The node descriptor's MAC capability flags, unless it announced | `unit.model` heard device; `sim.model` heard plug |
 
 ## The steps

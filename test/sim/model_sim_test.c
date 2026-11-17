@@ -882,6 +882,24 @@ static void testHeardPlugInterviewed(void)
           "and its round finds the bindings the last run made");
 }
 
+/* A frame from a kept sleeper at address, as the network gives it, straight to the model. */
+static void testHeardFromSleeper(uint16_t address)
+{
+    static const uint8_t report[] = { 0x18, 0x01, 0x0a, 0x00, 0x00, 0x10, 0x01 };
+    NetDataIndication indication;
+
+    memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = address;
+    indication.srcEndpoint = 0x01;
+    indication.dstEndpoint = MODEL_ENDPOINT;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0006;
+    memcpy(indication.asdu, report, sizeof(report));
+    indication.asduLength = (uint16_t)sizeof(report);
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
 /* A kept plug without the names a match needs, as legacy keeps a device whose Basic was never read:
    the new run asks it once the network is up, receiver on; a kept sleeper without them waits. */
 static void testKeptWithoutNames(void)
@@ -916,6 +934,9 @@ static void testKeptWithoutNames(void)
     CHECK(device && device->isMatched && device->resourceCount == 3, "and is matched");
     CHECK(sleeper && sleeper->interview.state == INTERVIEW_IDLE && s_test.sleeperRequests == 0,
           "the sleeper, not heard, is asked nothing");
+    testHeardFromSleeper(kept[1].networkAddress);
+    CHECK(sleeper && sleeper->interview.state == INTERVIEW_NODE_DESC && s_test.sleeperRequests == 1,
+          "heard, it is awake: asked its node descriptor then");
 }
 
 static void testStartDimmer(void)

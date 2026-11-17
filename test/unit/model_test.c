@@ -296,8 +296,11 @@ static void testHeardDevice(void)
           "one the network knows enters the table on its first frame, told as heard");
     CHECK(asked && asked->profileId == 0x0000 && asked->clusterId == 0x0002 && testDevice(0)->interview.state == INTERVIEW_NODE_DESC,
           "and is asked its node descriptor at once, as an announced one is");
-    testAnswerZdp(asked, testAddress(0), sleeperDesc, sizeof(sleeperDesc));
-    CHECK(testDevice(0)->capability == 0x80 && testDevice(0)->interview.state == INTERVIEW_ACTIVE_EP,
+
+    if (asked)
+        testAnswerZdp(asked, testAddress(0), sleeperDesc, sizeof(sleeperDesc));
+
+    CHECK(testDevice(0) && testDevice(0)->capability == 0x80 && testDevice(0)->interview.state == INTERVIEW_ACTIVE_EP,
           "its capability is its node descriptor's, receiver off: a sleeper");
 
     testHeardFrom(testAddress(0), testIeee(0));

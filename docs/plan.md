@@ -453,7 +453,8 @@ updated with what it taught.
      D29's last removal: only while every node is known, the kept devices read whole
      and nothing refused room since. On air no real device held such a binding.
   10. interviewing a device the model first hears from (2026-11-17): added on its first
-     frame when the network knows its IEEE address, as legacy's core learns a node, and a
+     frame when the network knows its IEEE address, as legacy is taken to do for a node its
+     core adds (inferred, libdeCONZ not being on the bench), and a
      kept one without names asked, a sleeper once heard (`docs/internals/interview-parity.md`);
      a sleeper's MAC Data Requests are not seen yet.
   Later in M4: a sleeper's MAC Data Requests as awake events, which the network does
