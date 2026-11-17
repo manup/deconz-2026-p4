@@ -102,6 +102,13 @@ Measured on macOS 27 (arm64):
   unbound. Two later runs (60 s and 25 s) count the 7 nodes of the network's own
   state as known too, and log the removal armed ("every node known"): again nothing
   was unbound.
+- On phoscon_zbstack v0.6.0 and Phoscon RCP 0.3.0 (2026-11-17, 152 s, p4 alone, with
+  the interview on a first frame in): up 11 ms after the start on channel 12, PAN
+  0x4237, from the kept state; the 8 kept devices known, none to interview; the first
+  rounds failed at 10 s and were done by 17 s, as on the older pins; the real plug's
+  and the GU10's reports reached their items; exit 0, the memory peak as before. Every
+  device heard was kept, so no device was added on its first frame: only the sim
+  shows that.
 
 ## 2. Not yet
 
