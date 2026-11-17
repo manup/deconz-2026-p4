@@ -258,8 +258,12 @@ static void testRefusals(void)
     Tls_ClientSession(&client, "localhost", &clientSide);
     CHECK(testHandshake(&clientSide, &serverSide) == DC_OK, "the client trusting it, to localhost, connects");
     Tls_Write(&clientSide, text, sizeof(text));
+    got = 0;
     CHECK(Tls_TakeOutgoing(&clientSide, buffer, sizeof(buffer), &got) == DC_OK && got > 10, "a record on its way");
-    buffer[got - 1] ^= 0x01;
+
+    if (got > 0)
+        buffer[got - 1] ^= 0x01;
+
     Tls_PutReceived(&serverSide, buffer, got);
     CHECK(Tls_Read(&serverSide, buffer, sizeof(buffer), &got) == DC_ERR_IO, "one octet of it changed, the server refuses it");
     Tls_SessionError(&serverSide, error);
