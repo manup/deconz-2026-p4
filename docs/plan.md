@@ -198,7 +198,10 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
     the owner's go, on that plan as it stands, 2026-11-16);
   - a joining device's own Request-Key and Verify-Key, the trust-centre link key update
     of Zigbee 3.0, must be supported; devices that never make it, older ones, keep
-    working as they do.
+    working as they do;
+  - a parent's application told when a child polls it with a MAC Data Request, as
+    legacy's `handleMacDataRequest` takes a sleeper's awake (Z7; the owner, 2026-11-17:
+    "Sleeper polls are also a nice addition").
 - **D28 Unbinding stays in the binding rounds** (2026-11-16, the owner: "unbind has a
   reason to be there, if a ddf is updated and changes bindings"; confirmed the same
   day: "the DDF is the ground truth of what should be configured"). A round ends by
