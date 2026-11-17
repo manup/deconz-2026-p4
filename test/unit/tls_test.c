@@ -1,0 +1,247 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/tls: OpenSSL 3 opened at run time; a self-signed certificate made as legacy makes
+   one, its key private; a server and a client run back to back in memory, no socket:
+   the handshake, text both ways, a write larger than a record, the close; and what the
+   client refuses: a certificate it was not told to trust, one for another host, a record
+   changed on the way. The suite is given a directory of its own for the files. */
+
+#include <string.h>
+#include <sys/stat.h>
+#include "harness.h"
+#include "pl.h"
+#include "tls.h"
+
+#define TEST_ROUNDS 64
+#define TEST_BITS 2048                  /* legacy makes 4096; the suite's own need not take that long */
+
+typedef struct TestPaths
+{
+    char cert[PL_PATH_MAX];
+    char key[PL_PATH_MAX];
+    char otherCert[PL_PATH_MAX];
+    char otherKey[PL_PATH_MAX];
+} TestPaths;
+
+static TestPaths s_paths;
+
+/* Moves what each side has for the other, in chunks of at most chunk octets. */
+static void testCarry(TlsSession *from, TlsSession *to, uint32_t chunk)
+{
+    static uint8_t buffer[4096];
+    uint32_t got;
+
+    if (chunk > sizeof(buffer))
+        chunk = sizeof(buffer);
+
+    while (Tls_TakeOutgoing(from, buffer, chunk, &got) == DC_OK)
+        Tls_PutReceived(to, buffer, got);
+}
+
+/* Both handshakes driven until both are done or one fails; the client's outcome returned. */
+static DcStatus testHandshake(TlsSession *client, TlsSession *server)
+{
+    DcStatus clientStatus = DC_ERR_WOULD_BLOCK;
+    DcStatus serverStatus = DC_ERR_WOULD_BLOCK;
+    uint32_t i;
+
+    for (i = 0; i < TEST_ROUNDS; i++)
+    {
+        clientStatus = Tls_Handshake(client);
+        testCarry(client, server, 1000);
+        serverStatus = Tls_Handshake(server);
+        testCarry(server, client, 1000);
+
+        if ((clientStatus == DC_OK && serverStatus == DC_OK) || clientStatus == DC_ERR_IO || serverStatus == DC_ERR_IO)
+            break;
+    }
+
+    if (clientStatus == DC_OK && serverStatus != DC_OK)
+        return serverStatus;
+
+    return clientStatus;
+}
+
+static int testIsPrivate(const char *path)
+{
+    struct stat info;
+
+    return stat(path, &info) == 0 && (info.st_mode & 0777) == 0600;
+}
+
+static void testMake(const char *dir)
+{
+    char text[TLS_ERROR_TEXT_MAX];
+    char stale[PL_PATH_MAX];
+
+    CHECK(Tls_Init() == DC_OK, "an OpenSSL 3 is found and opened");
+    CHECK(strncmp(Tls_BackendName(), "OpenSSL 3.", 10) == 0, "and names itself");
+    CHECK(Tls_Init() == DC_OK, "opening it again changes nothing");
+
+    CHECK(Pl_MakeDirs(dir) == DC_OK && Pl_PathJoin(s_paths.cert, PL_PATH_MAX, dir, "cert.pem") == DC_OK &&
+          Pl_PathJoin(s_paths.key, PL_PATH_MAX, dir, "key.pem") == DC_OK &&
+          Pl_PathJoin(s_paths.otherCert, PL_PATH_MAX, dir, "other-cert.pem") == DC_OK &&
+          Pl_PathJoin(s_paths.otherKey, PL_PATH_MAX, dir, "other-key.pem") == DC_OK, "the suite's directory");
+    CHECK(Tls_MakeSelfSigned(s_paths.cert, s_paths.key, "localhost", TEST_BITS, 365 * 42) == DC_OK,
+          "a self-signed certificate for localhost, valid 42 years as legacy's");
+    CHECK(testIsPrivate(s_paths.key), "its key readable by the user alone");
+    CHECK(Pl_PathJoin(stale, PL_PATH_MAX, dir, "key.pem.new") == DC_OK &&
+          Pl_WriteFile(stale, (const uint8_t *)"x", 1, 0) == DC_OK && Pl_WriteFile(stale, (const uint8_t *)"x", 1, 0) == DC_OK,
+          "a file the next write of the key goes through, left readable by all");
+    CHECK(Tls_MakeSelfSigned(s_paths.cert, s_paths.key, "localhost", TEST_BITS, 365 * 42) == DC_OK &&
+          testIsPrivate(s_paths.key), "made again over it, the key is still the user's alone");
+    CHECK(Tls_MakeSelfSigned(s_paths.otherCert, s_paths.otherKey, "localhost", TEST_BITS, 30) == DC_OK,
+          "and a second, unrelated one");
+    CHECK(Tls_MakeSelfSigned(s_paths.otherCert, s_paths.otherKey, "localhost", 1024, 30) == DC_ERR_INVALID,
+          "a key shorter than 2048 bits is not made");
+    Tls_LastError(text);
+    CHECK(text[0] == '\0', "no failure is left behind");
+}
+
+static void testContexts(void)
+{
+    TlsContext context;
+    TlsSession session;
+
+    CHECK(Tls_ServerContext(&context, "/nonexistent/cert.pem", s_paths.key) == DC_ERR_NOT_FOUND && !context.ctx,
+          "a server without its certificate's file: not found");
+    CHECK(Tls_ServerContext(&context, s_paths.cert, s_paths.otherKey) == DC_ERR_INVALID && !context.ctx,
+          "a key that is not the certificate's: refused");
+    CHECK(Tls_ServerContext(&context, s_paths.key, s_paths.key) == DC_ERR_INVALID, "a key read as a certificate: refused");
+    CHECK(Tls_ClientContext(&context, s_paths.key) == DC_ERR_INVALID, "a client trusting a file of no certificate: refused");
+    CHECK(Tls_ServerContext(&context, s_paths.cert, s_paths.key) == DC_OK, "a certificate and its own key");
+    CHECK(Tls_ClientSession(&context, "localhost", &session) == DC_ERR_INVALID && !session.isOpen,
+          "a server's context opens no client session");
+    Tls_ContextClose(&context);
+}
+
+static void testSession(void)
+{
+    static uint8_t large[100000];
+    static uint8_t received[100000];
+    static const uint8_t request[] = "GET /api HTTP/1.1\r\n\r\n";
+    TlsContext server;
+    TlsContext client;
+    TlsSession serverSide;
+    TlsSession clientSide;
+    uint32_t total = 0;
+    uint32_t got;
+    uint32_t i;
+    DcStatus status = DC_OK;
+
+    CHECK(Tls_ServerContext(&server, s_paths.cert, s_paths.key) == DC_OK &&
+          Tls_ClientContext(&client, s_paths.cert) == DC_OK, "a server, and a client that trusts its certificate");
+    CHECK(Tls_ServerSession(&server, &serverSide) == DC_OK && Tls_ClientSession(&client, "localhost", &clientSide) == DC_OK,
+          "a session of each");
+    CHECK(Tls_Write(&clientSide, request, 4) == DC_ERR_STATE, "nothing is written before the handshake");
+    CHECK(Tls_Handshake(&serverSide) == DC_ERR_WOULD_BLOCK && Tls_Outgoing(&serverSide) == 0,
+          "the server waits for the client's hello, with nothing to send");
+    CHECK(testHandshake(&clientSide, &serverSide) == DC_OK && clientSide.isEstablished && serverSide.isEstablished,
+          "the handshake ends on both sides, in memory");
+
+    CHECK(Tls_Read(&serverSide, received, sizeof(received), &got) == DC_ERR_WOULD_BLOCK && got == 0,
+          "a read with nothing sent does not wait");
+    CHECK(Tls_Write(&clientSide, request, sizeof(request) - 1) == DC_OK && Tls_Outgoing(&clientSide) > sizeof(request),
+          "the client writes, encrypted for the server");
+    testCarry(&clientSide, &serverSide, 7);
+    CHECK(Tls_Read(&serverSide, received, sizeof(received), &got) == DC_OK && got == sizeof(request) - 1 &&
+          memcmp(received, request, got) == 0, "the server reads it whole, though it came in pieces of 7");
+
+    for (i = 0; i < sizeof(large); i++)
+        large[i] = (uint8_t)(i * 7u);
+
+    CHECK(Tls_Write(&serverSide, large, sizeof(large)) == DC_OK, "the server writes 100000 octets, past a record");
+    testCarry(&serverSide, &clientSide, 4096);
+
+    while (total < sizeof(large) && status == DC_OK)
+    {
+        status = Tls_Read(&clientSide, received + total, sizeof(received) - total, &got);
+        total += got;
+    }
+
+    CHECK(total == sizeof(large) && memcmp(received, large, sizeof(large)) == 0, "the client reads them all, in order");
+
+    CHECK(Tls_Shutdown(&clientSide) == DC_OK && Tls_Outgoing(&clientSide) > 0, "the client closes: a close_notify");
+    testCarry(&clientSide, &serverSide, 4096);
+    CHECK(Tls_Read(&serverSide, received, sizeof(received), &got) == DC_ERR_CLOSED, "which the server reads as closed");
+
+    Tls_SessionClose(&serverSide);
+    Tls_SessionClose(&clientSide);
+    CHECK(!serverSide.isOpen && Tls_Read(&serverSide, received, 1, &got) == DC_ERR_STATE, "a closed session is no session");
+    Tls_ContextClose(&server);
+    Tls_ContextClose(&client);
+}
+
+/* A client that does not trust the server's certificate, or reaches another host by it, ends the handshake. */
+static void testRefusals(void)
+{
+    static uint8_t buffer[256];
+    static const uint8_t text[] = "hello";
+    char error[TLS_ERROR_TEXT_MAX];
+    TlsContext server;
+    TlsContext stranger;
+    TlsContext client;
+    TlsSession serverSide;
+    TlsSession clientSide;
+    uint32_t got;
+
+    CHECK(Tls_ServerContext(&server, s_paths.cert, s_paths.key) == DC_OK &&
+          Tls_ClientContext(&stranger, s_paths.otherCert) == DC_OK && Tls_ClientContext(&client, s_paths.cert) == DC_OK,
+          "a server, a client trusting another certificate, and one trusting its own");
+
+    Tls_ServerSession(&server, &serverSide);
+    Tls_ClientSession(&stranger, "localhost", &clientSide);
+    CHECK(testHandshake(&clientSide, &serverSide) == DC_ERR_IO && !clientSide.isEstablished,
+          "the client trusting another certificate ends the handshake");
+    Tls_SessionError(&clientSide, error);
+    CHECK(strstr(error, "certificate verify failed") != 0, "and keeps why, though the server's side ran after it");
+    Tls_SessionClose(&serverSide);
+    Tls_SessionClose(&clientSide);
+
+    Tls_ServerSession(&server, &serverSide);
+    Tls_ClientSession(&client, "bridge.example.org", &clientSide);
+    CHECK(testHandshake(&clientSide, &serverSide) == DC_ERR_IO, "nor does a client to another host take it");
+    Tls_SessionError(&clientSide, error);
+    CHECK(strstr(error, "certificate verify failed") != 0, "its name not the certificate's");
+    Tls_SessionClose(&serverSide);
+    Tls_SessionClose(&clientSide);
+
+    Tls_ServerSession(&server, &serverSide);
+    Tls_ClientSession(&client, "localhost", &clientSide);
+    CHECK(testHandshake(&clientSide, &serverSide) == DC_OK, "the client trusting it, to localhost, connects");
+    Tls_Write(&clientSide, text, sizeof(text));
+    CHECK(Tls_TakeOutgoing(&clientSide, buffer, sizeof(buffer), &got) == DC_OK && got > 10, "a record on its way");
+    buffer[got - 1] ^= 0x01;
+    Tls_PutReceived(&serverSide, buffer, got);
+    CHECK(Tls_Read(&serverSide, buffer, sizeof(buffer), &got) == DC_ERR_IO, "one octet of it changed, the server refuses it");
+    Tls_SessionError(&serverSide, error);
+    CHECK(error[0] != '\0', "and keeps why");
+    Tls_SessionClose(&serverSide);
+    Tls_SessionClose(&clientSide);
+
+    Tls_ContextClose(&server);
+    Tls_ContextClose(&stranger);
+    Tls_ContextClose(&client);
+}
+
+int main(int argc, char **argv)
+{
+    CHECK(argc == 2, "the suite is given a directory of its own");
+
+    if (argc != 2)
+        return Harness_Finish("unit.tls");
+
+    testMake(argv[1]);
+    testContexts();
+    testSession();
+    testRefusals();
+    return Harness_Finish("unit.tls");
+}

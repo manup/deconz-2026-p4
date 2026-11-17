@@ -64,6 +64,11 @@ typedef struct PlDir
 /* The whole file at path into out and its length: DC_ERR_NOT_FOUND when it cannot be
    opened, DC_ERR_NO_SPACE when it is longer than cap, DC_ERR_IO when reading fails. */
 DcStatus Pl_ReadFile(const char *path, uint8_t *out, uint32_t cap, uint32_t *length);
+/* length octets of data as the whole file at path, all of them or none: written beside it
+   and renamed over it, so a reader sees the old file or the new. isPrivate: readable by
+   the user alone (0600), for a key. DC_ERR_NO_SPACE when path and its suffix do not fit
+   PL_PATH_MAX, DC_ERR_IO when writing fails. */
+DcStatus Pl_WriteFile(const char *path, const uint8_t *data, uint32_t length, int isPrivate);
 /* DC_ERR_NOT_FOUND when path is no directory that can be read. */
 DcStatus Pl_DirOpen(PlDir *dir, const char *path);
 /* The next entry, "." and ".." left out, in the system's order: DC_OK with its name and
@@ -90,6 +95,22 @@ DcStatus Pl_ShortestDigits(double value, char *out, uint32_t cap, uint32_t *coun
 /* A decimal number at the start of text, as strtod reads one, without hex or infinity:
    DC_OK, the value and how many octets it took; DC_ERR_INVALID when none starts there. */
 DcStatus Pl_ParseDecimal(const char *text, uint32_t length, double *out, uint32_t *used);
+
+/* A shared library opened at run time, for an external one that is optional (docs/plan.md
+   D36): the caller's struct. A function is looked up by name, as the library exports it. */
+typedef struct PlLibrary
+{
+    void *handle;
+} PlLibrary;
+
+typedef void (*PlFunction)(void);
+
+/* The library at path, a file name or a full path as the system's loader takes it:
+   DC_ERR_NOT_FOUND when it cannot be loaded. */
+DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path);
+/* The function name exports, or 0; cast to its own type by the caller. */
+PlFunction Pl_LibraryFunction(const PlLibrary *library, const char *name);
+void Pl_LibraryClose(PlLibrary *library);
 
 /* Writes to the standard error stream, all of it or nothing. */
 DcStatus Pl_ConsoleWrite(const char *text, uint32_t len);

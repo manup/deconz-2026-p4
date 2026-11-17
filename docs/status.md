@@ -8,8 +8,9 @@ and its first run on the bench's RCP.
 
 | Part | State |
 | --- | --- |
-| Platform layer | POSIX: monotonic time, entropy, console, stop signals, thread names (`u_threads_ex`); TCP (`pl_net.h`, D35): non-blocking sockets over IPv4 and IPv6, listen, accept, connect, read, write, one poll over up to 256 sockets with a timeout, a peer's close a status and never SIGPIPE; nothing uses it yet (M5). Compiled and run on macOS only (§2). Windows: a stub |
+| Platform layer | POSIX: monotonic time, entropy, console, stop signals, thread names (`u_threads_ex`); TCP (`pl_net.h`, D35): non-blocking sockets over IPv4 and IPv6, listen, accept, connect, read, write, one poll over up to 256 sockets with a timeout, a peer's close a status and never SIGPIPE; nothing uses it yet (M5). A shared library opened at run time; a file written whole, beside it and renamed over, a private one mode 0600. Compiled and run on macOS only (§2). Windows: a stub |
 | Base | byte primitives, the arena, build-time assertions; text as views and counted fields (`dc_str`), the atom table (`dc_atom`), and what u_sstream and u_bstream lack (`u_sstream_ex`, `u_bstream_ex`), every module's text and frames built and read with them (D30, coding rules §8) |
+| TLS | `src/tls/` (D35, D36): OpenSSL 3 opened at run time (on the bench Homebrew's `openssl@3`, 3.5.9; Homebrew's default is 4.1, not taken), sessions over memory buffers, a server's from a PEM certificate and key, a client's trusting the certificates it is given and checking the host name, each session keeping its own failure's text; a self-signed certificate made as legacy makes one, its key mode 0600. Run back to back in memory only; no socket or HTTP uses it yet (M5) |
 | Log | ring of 256 lines, a writer thread, dropped lines counted and reported |
 | Runtime | the actor service on a 1 MiB static arena; named threads; the timer actor; the lifecycle protocol |
 | Supervisor | start in order, stop in reverse, deadlines, failure handling |
@@ -23,7 +24,7 @@ and its first run on the bench's RCP.
 | DDFs | read at the start from `--ddf-root` (legacy's option; `/usr/share/deCONZ/devices` by default on Linux, none known elsewhere) and the user's `<appdata>/devices`, which wins: each one's manufacturer and model pairs, status, sleeper flag and matchexpr, and each one compiled, its sub-devices, items, functions and bindings, with the generic items merged in as legacy merges them; an interviewed device is matched by legacy's rules, of the Gold DDFs as legacy enables by default. All 484 legacy DDFs and 232 generic items are read and compiled in 63 ms into 6.2 MB, none refused; 9 malformed reports are left out as legacy leaves them out (`docs/internals/ddf-fixes.md`); every device on the bench matches its own |
 | DDF JavaScript | p4's own interpreter (D26): ES5 statements and operators without functions, the built-ins and host objects the DDFs use, completion values as results, legacy's `padStart`; bounded in steps, depth and memory. It gives what legacy's Duktape 2.7.0 gives on all 176 cases of `test/fixtures/js` (number to string, ToInt32, `==`, `Math.round`, ASI, hoisting, `switch`, dates as UTC, `padStart`, `R.item()` as a value), and on every one of the 408 distinct scripts of legacy's DDFs against 18 scripted hosts, 7344 runs (`unit.js_corpus`: results, `Item.val` and `R.item()` writes); every one of the 2396 evals, scripts and matchexprs of legacy's DDFs compiles, at the start, into the DDF arena (10.8 MB in all; item names, datatypes and sub-device types are atoms, 1372 with the pairs' in 21 765 bytes). Parse scripts of `zcl:attr` run (Model); no item is read or written through one yet, and no matchexpr chosen by |
 | Simulated devices | `docs/plan.md` D24 on the loopback radio, a Zigbee 3.0 joiner that takes a link key of its own, or with `keepJoinedLinkKey` an older device that does not: the LEDVANCE PLUG EU EM T, with the bench plug's active endpoints and simple descriptor octet for octet and its manufacturer code (the node descriptor's other fields are the stack's); it answers Read Attributes, Configure Reporting, Read Reporting Configuration, On/Off and Identify, its stack the binding commands, answers every cluster it advertises, reports through its bindings, and comes back from its captured state without a join (`sim.devices`). Its quirks, set by a test, play devices that answer about reporting from another endpoint, read back with a sequence number of their own, refuse the read-back, or answer Configure Reporting with a Default Response. On an RCP: `devsim` (`test/devices/dev_main.c`), which joins only the network and channel it is named and keeps its state in p4's own tables |
-| Suites | 27 unit, 18 integration, 3 sim, 21 fuzz, 2 audit: 71, green in the plain, `address` and `thread` builds |
+| Suites | 28 unit, 18 integration, 3 sim, 21 fuzz, 2 audit: 72, green in the plain, `address` and `thread` builds |
 
 Measured on macOS 27 (arm64):
 - On the simulated network a router joins at 740 ms of simulated time and answers a
@@ -203,6 +204,10 @@ Measured on macOS 27 (arm64):
   `DECONZ_FUZZ=ON` needs Linux or Homebrew's llvm. The replay driver runs every
   target in the meantime.
 - **Fuzz corpora**: none kept yet.
+- **A failure not reproduced**: `integration.net_actor` failed once in the `address` build
+  (2026-11-17, all suites at `-j8`, `unit.tls` making RSA keys beside it), and passed
+  in 14 runs after, 10 alone and 4 under the same load. Its output was not kept; it
+  waits on the runtime's real-time deadlines, so a slow machine is the first suspect.
 - **Polling**: the timer thread wakes every 10 ms and the network's every 5 ms, since
   a queue cannot be waited on with a timeout (§3, R1).
 - **SIGINT in the background**: a shell that starts the process in the background

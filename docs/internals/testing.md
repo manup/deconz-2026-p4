@@ -35,6 +35,9 @@ own: `unit.pl_net` uses the clock and real sockets, on one thread. A suite that 
 socket binds the loopback only, 127.0.0.1 or ::1, at a port the system picks (port 0,
 read back), never a fixed port or the any address, so suites run side by side and
 beside a running `deconz`.
+`unit.tls` needs an OpenSSL 3 on the system (`tls_openssl.c` lists where it looks; on
+the bench, Homebrew's `openssl@3`) and fails without one. It makes its certificates in
+its own directory under the build tree.
 
 **Simulated devices** (`docs/plan.md` D24) are not a level but what the sim suites, and
 later the bench, run against: `test/devices/`, one profile module per real device

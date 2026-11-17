@@ -11,7 +11,9 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
@@ -188,6 +190,66 @@ DcStatus Pl_ReadFile(const char *path, uint8_t *out, uint32_t cap, uint32_t *len
     return DC_OK;
 }
 
+DcStatus Pl_WriteFile(const char *path, const uint8_t *data, uint32_t length, int isPrivate)
+{
+    static const char suffix[] = ".new";
+    char temporary[PL_PATH_MAX];
+    size_t pathLength = strlen(path);
+    uint32_t done = 0;
+    mode_t mode = 0644;
+    ssize_t n;
+    int fd;
+
+    if (pathLength + sizeof(suffix) > sizeof(temporary))
+        return DC_ERR_NO_SPACE;
+
+    memcpy(temporary, path, pathLength);
+    memcpy(temporary + pathLength, suffix, sizeof(suffix));
+    if (isPrivate)
+        mode = 0600;
+
+    fd = open(temporary, O_WRONLY | O_CREAT | O_TRUNC, mode);
+
+    if (fd < 0)
+        return DC_ERR_IO;
+
+    /* a file left from a write that broke off keeps its own mode through O_CREAT */
+    if (fchmod(fd, mode) != 0)
+    {
+        close(fd);
+        unlink(temporary);
+        return DC_ERR_IO;
+    }
+
+    while (done < length)
+    {
+        n = write(fd, data + done, length - done);
+
+        if (n < 0 && errno == EINTR)
+            continue;
+
+        if (n <= 0)
+            break;
+
+        done += (uint32_t)n;
+    }
+
+    if (done != length || fsync(fd) != 0)
+    {
+        close(fd);
+        unlink(temporary);
+        return DC_ERR_IO;
+    }
+
+    if (close(fd) != 0 || rename(temporary, path) != 0)
+    {
+        unlink(temporary);
+        return DC_ERR_IO;
+    }
+
+    return DC_OK;
+}
+
 DcStatus Pl_DirOpen(PlDir *dir, const char *path)
 {
     size_t len = strlen(path);
@@ -242,6 +304,41 @@ void Pl_DirClose(PlDir *dir)
         closedir((DIR *)dir->handle);
 
     dir->handle = 0;
+}
+
+DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)
+{
+    out->handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+
+    if (!out->handle)
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+/* POSIX gives an object pointer, which C99 does not convert to a function pointer: copied as octets */
+PlFunction Pl_LibraryFunction(const PlLibrary *library, const char *name)
+{
+    PlFunction function = 0;
+    void *symbol;
+
+    if (!library->handle)
+        return 0;
+
+    symbol = dlsym(library->handle, name);
+
+    if (symbol)
+        memcpy(&function, &symbol, sizeof(function));
+
+    return function;
+}
+
+void Pl_LibraryClose(PlLibrary *library)
+{
+    if (library->handle)
+        dlclose(library->handle);
+
+    library->handle = 0;
 }
 
 DcStatus Pl_ConsoleWrite(const char *text, uint32_t len)

@@ -91,12 +91,19 @@ target_link_libraries(deconz_platform PUBLIC deconz_base u_threads)
 if (UNIX AND NOT APPLE)
     target_link_libraries(deconz_platform PUBLIC m)   # pl_math.c
 endif ()
+target_link_libraries(deconz_platform PUBLIC ${CMAKE_DL_LIBS})   # Pl_LibraryOpen
 deconz_target_rules(deconz_platform)
 
 add_library(deconz_log STATIC src/log/dc_log_ring.c src/log/dc_log.c)
 target_include_directories(deconz_log PUBLIC src/log)
 target_link_libraries(deconz_log PUBLIC deconz_platform u_streams u_threads)
 deconz_target_rules(deconz_log)
+
+# TLS behind one interface, OpenSSL 3 opened at run time (docs/plan.md D36): no OpenSSL at build time
+add_library(deconz_tls STATIC src/tls/tls_openssl.c)
+target_include_directories(deconz_tls PUBLIC src/tls)
+target_link_libraries(deconz_tls PUBLIC deconz_platform)
+deconz_target_rules(deconz_tls)
 
 add_library(deconz_runtime STATIC src/runtime/rt.c src/runtime/timer_table.c src/runtime/timer.c src/runtime/lifecycle.c)
 target_include_directories(deconz_runtime PUBLIC src/runtime)

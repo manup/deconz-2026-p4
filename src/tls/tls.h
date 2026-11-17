@@ -1,0 +1,105 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef TLS_H
+#define TLS_H
+
+/* TLS behind one interface (docs/plan.md G12, D35, D36): OpenSSL 3, opened at run time,
+   is the backend (tls_openssl.c); none found, Tls_Init says so and HTTPS stays off.
+
+   A session holds no socket. What the peer sent goes in with Tls_PutReceived; what is to
+   go to it comes out of Tls_TakeOutgoing; the caller moves both between the session and
+   its socket (pl_net.h), so nothing here waits, and two sessions can be run back to back
+   in memory. The handshake, the reads and the writes each go as far as the octets in hand
+   allow and answer DC_ERR_WOULD_BLOCK for more.
+
+   A client always checks the server's certificate against the certificates it was told to
+   trust, and the host name it was told; one that fails ends the handshake (legacy's
+   client checks neither).
+
+   Contexts are made and sessions opened from one thread at a time; a session is used by
+   one thread. OpenSSL allocates for itself, a stated deviation of G11 (D36). */
+
+#include <stdint.h>
+#include "dc_status.h"
+
+#define TLS_PEM_MAX (64 * 1024)         /* a certificate, a key or the certificates to trust, read whole */
+#define TLS_ERROR_TEXT_MAX 160
+
+/* A server's certificate and key, or a client's certificates to trust: the backend's. */
+typedef struct TlsContext
+{
+    void *ctx;
+    int isServer;
+} TlsContext;
+
+typedef struct TlsSession
+{
+    void *ssl;
+    void *received;                     /* what came from the peer, not read by the backend yet */
+    void *outgoing;                     /* what the backend wrote, to go to the peer */
+    int isOpen;
+    int isEstablished;
+    uint64_t error;                     /* the backend's code for the failure that ended it; 0: none */
+} TlsSession;
+
+/* The backend loaded, once, before the threads start: DC_OK; DC_ERR_UNSUPPORTED when no
+   OpenSSL 3 is found, or this platform loads no library. Again after DC_OK, DC_OK. */
+DcStatus Tls_Init(void);
+/* The backend's name and version, "OpenSSL 3.5.9 29 Sep 2026", or "none". */
+const char *Tls_BackendName(void);
+/* The last failure the backend reported on this thread outside a session, as its text,
+   for a log; "" for none. */
+void Tls_LastError(char out[TLS_ERROR_TEXT_MAX]);
+/* The failure that ended session's handshake or read, kept with it, as its text; "" for none. */
+void Tls_SessionError(const TlsSession *session, char out[TLS_ERROR_TEXT_MAX]);
+
+/* A self-signed certificate and its key, as legacy makes them when there are none: RSA of
+   bits, valid from now for days, its subject and issuer CN=commonName; the key written
+   readable by the user alone. Both files replaced whole, or neither written. */
+DcStatus Tls_MakeSelfSigned(const char *certPath, const char *keyPath, const char *commonName, uint32_t bits,
+                            uint32_t days);
+
+/* A server's context from its PEM certificate and key: DC_ERR_NOT_FOUND when either file
+   is missing, DC_ERR_INVALID when they cannot be read as such or do not belong together. */
+DcStatus Tls_ServerContext(TlsContext *out, const char *certPath, const char *keyPath);
+/* A client's context, trusting the PEM certificates of trustedPath alone: DC_ERR_NOT_FOUND,
+   DC_ERR_INVALID as above, the latter too for a file of none. TLS 1.2 at least, both. */
+DcStatus Tls_ClientContext(TlsContext *out, const char *trustedPath);
+void Tls_ContextClose(TlsContext *context);
+
+/* A session of the context, the server's side, or the client's to host, whose certificate
+   must name it (and which the client gives in SNI). DC_ERR_NO_SPACE when the backend's
+   allocations fail. */
+DcStatus Tls_ServerSession(TlsContext *context, TlsSession *out);
+DcStatus Tls_ClientSession(TlsContext *context, const char *host, TlsSession *out);
+
+/* Octets from the peer, all taken. */
+DcStatus Tls_PutReceived(TlsSession *session, const uint8_t *data, uint32_t length);
+/* As far as the handshake goes with what was received: DC_OK once established,
+   DC_ERR_WOULD_BLOCK while it needs more from the peer (Tls_TakeOutgoing then has what to
+   send it), DC_ERR_IO when it failed, the peer's certificate refused among the reasons. */
+DcStatus Tls_Handshake(TlsSession *session);
+/* Plain text the peer sent, up to cap: DC_OK and *got of at least 1; DC_ERR_WOULD_BLOCK when
+   none is whole yet; DC_ERR_CLOSED after the peer's close_notify; DC_ERR_IO on a broken
+   record. The handshake goes on first, if not done. */
+DcStatus Tls_Read(TlsSession *session, uint8_t *out, uint32_t cap, uint32_t *got);
+/* Plain text to send, all of it encrypted into what Tls_TakeOutgoing gives: DC_ERR_STATE
+   before the handshake is done. */
+DcStatus Tls_Write(TlsSession *session, const uint8_t *data, uint32_t length);
+/* How many octets are waiting to go to the peer. */
+uint32_t Tls_Outgoing(const TlsSession *session);
+/* Up to cap of them: DC_OK and *got of at least 1, DC_ERR_WOULD_BLOCK when there are none. */
+DcStatus Tls_TakeOutgoing(TlsSession *session, uint8_t *out, uint32_t cap, uint32_t *got);
+/* A close_notify for the peer, into what Tls_TakeOutgoing gives. */
+DcStatus Tls_Shutdown(TlsSession *session);
+void Tls_SessionClose(TlsSession *session);
+
+#endif /* TLS_H */

@@ -286,6 +286,16 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   socket, fd 0 as "none", a bind that ignores its address, and a client that checks
   no server certificate. Legacy ignores SIGPIPE for the whole process (`main.cpp`);
   p4 asks each socket not to raise it, leaving the process's signals as they are.
+- **D36 TLS: OpenSSL 3 loaded at run time, its heap a stated deviation** (2026-11-17,
+  the owner's choices of three): OpenSSL is opened at run time by its versioned name, as
+  legacy opens it, with the few types and constants p4 uses declared by p4, so a build
+  needs no OpenSSL and a system without one runs HTTP without HTTPS, logged. Only
+  OpenSSL 3 (`libssl.3`): 1.1.1 is out of support since 2023, and a system on it runs
+  without HTTPS. OpenSSL's own heap is allowed as a deviation of G11, bounded by a
+  fixed number of TLS connections, its failures counted. The TLS state lives in memory
+  buffers apart from the socket (D35), so a suite runs a server and a client back to
+  back without one. Open: Homebrew links OpenSSL 4.1 by default on the bench (3.5.9 is
+  its `openssl@3` keg), so whether 4 is to be taken too is the owner's.
 - **D26 The DDF interpreter: a minimal one of our own** (2026-11-15), covering what the
   DDFs use (`docs/internals/ddf-js-survey.md`): ES5 statements and operators without
   functions, about 30 built-ins and the host objects. The quirks some DDFs depend on

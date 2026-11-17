@@ -55,6 +55,15 @@ DcStatus Pl_ReadFile(const char *path, uint8_t *out, uint32_t cap, uint32_t *len
     return DC_ERR_UNSUPPORTED;
 }
 
+DcStatus Pl_WriteFile(const char *path, const uint8_t *data, uint32_t length, int isPrivate)
+{
+    (void)path;
+    (void)data;
+    (void)length;
+    (void)isPrivate;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_DirOpen(PlDir *dir, const char *path)
 {
     (void)path;
@@ -74,6 +83,25 @@ DcStatus Pl_DirNext(PlDir *dir, char *name, uint32_t cap, int *isDirectory)
 void Pl_DirClose(PlDir *dir)
 {
     dir->handle = 0;
+}
+
+DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)
+{
+    (void)path;
+    out->handle = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
+PlFunction Pl_LibraryFunction(const PlLibrary *library, const char *name)
+{
+    (void)library;
+    (void)name;
+    return 0;
+}
+
+void Pl_LibraryClose(PlLibrary *library)
+{
+    library->handle = 0;
 }
 
 DcStatus Pl_ConsoleWrite(const char *text, uint32_t len)
