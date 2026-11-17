@@ -18,7 +18,9 @@
    go to it comes out of Tls_TakeOutgoing; the caller moves both between the session and
    its socket (pl_net.h), so nothing here waits, and two sessions can be run back to back
    in memory. The handshake, the reads and the writes each go as far as the octets in hand
-   allow and answer DC_ERR_WOULD_BLOCK for more.
+   allow and answer DC_ERR_WOULD_BLOCK for more. After every call, whatever it answered,
+   the caller sends what Tls_Outgoing reports: a handshake that answers DC_OK may have just
+   written its last message (TLS 1.3's client Finished, a server's session tickets).
 
    A client always checks the server's certificate against the certificates it was told to
    trust, and the host name it was told; one that fails ends the handshake (legacy's
@@ -63,7 +65,9 @@ void Tls_SessionError(const TlsSession *session, char out[TLS_ERROR_TEXT_MAX]);
 
 /* A self-signed certificate and its key, as legacy makes them when there are none: RSA of
    bits, valid from now for days, its subject and issuer CN=commonName; the key written
-   readable by the user alone. Both files replaced whole, or neither written. */
+   readable by the user alone. Its serial is drawn at random, where legacy's is the time
+   in seconds: two made in the same second, by two gateways, would collide in a browser
+   that has seen both. Both files replaced whole, or neither written. */
 DcStatus Tls_MakeSelfSigned(const char *certPath, const char *keyPath, const char *commonName, uint32_t bits,
                             uint32_t days);
 
@@ -83,9 +87,10 @@ DcStatus Tls_ClientSession(TlsContext *context, const char *host, TlsSession *ou
 
 /* Octets from the peer, all taken. */
 DcStatus Tls_PutReceived(TlsSession *session, const uint8_t *data, uint32_t length);
-/* As far as the handshake goes with what was received: DC_OK once established,
-   DC_ERR_WOULD_BLOCK while it needs more from the peer (Tls_TakeOutgoing then has what to
-   send it), DC_ERR_IO when it failed, the peer's certificate refused among the reasons. */
+/* As far as the handshake goes with what was received: DC_OK once established, perhaps with
+   its last message still to send; DC_ERR_WOULD_BLOCK while it needs more from the peer;
+   DC_ERR_IO when it failed, the peer's certificate refused among the reasons. Either way,
+   Tls_Outgoing may have what is to go to the peer. */
 DcStatus Tls_Handshake(TlsSession *session);
 /* Plain text the peer sent, up to cap: DC_OK and *got of at least 1; DC_ERR_WOULD_BLOCK when
    none is whole yet; DC_ERR_CLOSED after the peer's close_notify; DC_ERR_IO on a broken

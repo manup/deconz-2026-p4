@@ -10,7 +10,7 @@ and its first run on the bench's RCP.
 | --- | --- |
 | Platform layer | POSIX: monotonic time, entropy, console, stop signals, thread names (`u_threads_ex`); TCP (`pl_net.h`, D35): non-blocking sockets over IPv4 and IPv6, listen, accept, connect, read, write, one poll over up to 256 sockets with a timeout, a peer's close a status and never SIGPIPE; nothing uses it yet (M5). A shared library opened at run time; a file written whole, beside it and renamed over, a private one mode 0600. Compiled and run on macOS only (§2). Windows: a stub |
 | Base | byte primitives, the arena, build-time assertions; text as views and counted fields (`dc_str`), the atom table (`dc_atom`), and what u_sstream and u_bstream lack (`u_sstream_ex`, `u_bstream_ex`), every module's text and frames built and read with them (D30, coding rules §8) |
-| TLS | `src/tls/` (D35, D36): OpenSSL 3 opened at run time (on the bench Homebrew's `openssl@3`, 3.5.9; Homebrew's default is 4.1, not taken), sessions over memory buffers, a server's from a PEM certificate and key, a client's trusting the certificates it is given and checking the host name, each session keeping its own failure's text; a self-signed certificate made as legacy makes one, its key mode 0600. Run back to back in memory only; no socket or HTTP uses it yet (M5) |
+| TLS | `src/tls/` (D35, D36): OpenSSL 3 opened at run time (on the bench Homebrew's `openssl@3`, 3.5.9; Homebrew's default is 4.1, not taken), sessions over memory buffers, a server's from a PEM certificate and key, a client's trusting the certificates it is given and checking the host name, each session keeping its own failure's text; a self-signed certificate made as legacy makes one, its serial random where legacy's is the time, its key mode 0600. Run back to back in memory only; no socket or HTTP uses it yet (M5) |
 | Log | ring of 256 lines, a writer thread, dropped lines counted and reported |
 | Runtime | the actor service on a 1 MiB static arena; named threads; the timer actor; the lifecycle protocol |
 | Supervisor | start in order, stop in reverse, deadlines, failure handling |
@@ -204,10 +204,12 @@ Measured on macOS 27 (arm64):
   `DECONZ_FUZZ=ON` needs Linux or Homebrew's llvm. The replay driver runs every
   target in the meantime.
 - **Fuzz corpora**: none kept yet.
-- **A failure not reproduced**: `integration.net_actor` failed once in the `address` build
-  (2026-11-17, all suites at `-j8`, `unit.tls` making RSA keys beside it), and passed
-  in 14 runs after, 10 alone and 4 under the same load. Its output was not kept; it
-  waits on the runtime's real-time deadlines, so a slow machine is the first suspect.
+- **A failure not reproduced**: `integration.net_actor` failed twice (2026-11-17), once in
+  the `address` build and once in the plain one, each time with all suites at `-j8` and
+  `unit.tls` making RSA keys beside it; it passed in 20 runs after, 10 alone and 10
+  under the same load. Its output was not kept (run `ctest --output-on-failure` to keep
+  it). It waits on the supervisor's real-time start deadlines, so a deadline missed
+  under load is the first suspect; not chased yet.
 - **Polling**: the timer thread wakes every 10 ms and the network's every 5 ms, since
   a queue cannot be waited on with a timeout (§3, R1).
 - **SIGINT in the background**: a shell that starts the process in the background

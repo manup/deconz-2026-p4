@@ -60,7 +60,7 @@ typedef struct TlsApi
     void (*X509_free)(void *x509);
     int (*X509_set_version)(void *x509, long version);
     void *(*X509_get_serialNumber)(void *x509);
-    int (*ASN1_INTEGER_set)(void *integer, long value);
+    int (*ASN1_INTEGER_set_uint64)(void *integer, uint64_t value);
     void *(*X509_gmtime_adj)(void *time, long seconds);
     void *(*X509_getm_notBefore)(const void *x509);
     void *(*X509_getm_notAfter)(const void *x509);
@@ -153,7 +153,7 @@ static int tlsLoadCrypto(const PlLibrary *c)
            TLS_LOAD(c, EVP_PKEY_keygen_init) && TLS_LOAD(c, EVP_PKEY_CTX_set_rsa_keygen_bits) &&
            TLS_LOAD(c, EVP_PKEY_keygen) && TLS_LOAD(c, EVP_PKEY_CTX_free) && TLS_LOAD(c, EVP_PKEY_free) &&
            TLS_LOAD(c, EVP_sha256) && TLS_LOAD(c, X509_new) && TLS_LOAD(c, X509_free) && TLS_LOAD(c, X509_set_version) &&
-           TLS_LOAD(c, X509_get_serialNumber) && TLS_LOAD(c, ASN1_INTEGER_set) && TLS_LOAD(c, X509_gmtime_adj) &&
+           TLS_LOAD(c, X509_get_serialNumber) && TLS_LOAD(c, ASN1_INTEGER_set_uint64) && TLS_LOAD(c, X509_gmtime_adj) &&
            TLS_LOAD(c, X509_getm_notBefore) && TLS_LOAD(c, X509_getm_notAfter) && TLS_LOAD(c, X509_set_pubkey) &&
            TLS_LOAD(c, X509_get_subject_name) && TLS_LOAD(c, X509_NAME_add_entry_by_txt) &&
            TLS_LOAD(c, X509_set_issuer_name) && TLS_LOAD(c, X509_sign) && TLS_LOAD(c, X509_STORE_add_cert) &&
@@ -268,17 +268,31 @@ static DcStatus tlsWriteBio(void *bio, const char *path, int isPrivate)
 
 static DcStatus tlsSignedCertificate(void *key, const char *commonName, uint32_t days, void **out)
 {
-    void *x509 = s_api.X509_new();
+    void *x509;
     void *name;
+    uint8_t octets[8];
+    uint64_t serial = 0;
+    uint32_t i;
     int isOk;
 
     *out = 0;
+
+    /* positive and not 0, as RFC 5280 4.1.2.2 asks */
+    if (Pl_Entropy(octets, sizeof(octets)) != DC_OK)
+        return DC_ERR_IO;
+
+    for (i = 0; i < sizeof(octets); i++)
+        serial = (serial << 8) | octets[i];
+
+    serial = (serial & 0x7fffffffffffffffull) | 1u;
+    x509 = s_api.X509_new();
 
     if (!x509)
         return DC_ERR_NO_SPACE;
 
     name = s_api.X509_get_subject_name(x509);
-    isOk = s_api.X509_set_version(x509, 2) == 1 && s_api.ASN1_INTEGER_set(s_api.X509_get_serialNumber(x509), 1) == 1 &&
+    isOk = s_api.X509_set_version(x509, 2) == 1 &&
+           s_api.ASN1_INTEGER_set_uint64(s_api.X509_get_serialNumber(x509), serial) == 1 &&
            s_api.X509_gmtime_adj(s_api.X509_getm_notBefore(x509), 0) != 0 &&
            s_api.X509_gmtime_adj(s_api.X509_getm_notAfter(x509), (long)days * TLS_SECONDS_A_DAY) != 0 &&
            s_api.X509_set_pubkey(x509, key) == 1 && name &&

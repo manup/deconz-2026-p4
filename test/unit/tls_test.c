@@ -46,6 +46,8 @@ static void testCarry(TlsSession *from, TlsSession *to, uint32_t chunk)
         Tls_PutReceived(to, buffer, got);
 }
 
+static uint32_t s_outgoingAtClientDone;    /* what the client had to send as its handshake first answered DC_OK */
+
 /* Both handshakes driven until both are done or one fails; the client's outcome returned. */
 static DcStatus testHandshake(TlsSession *client, TlsSession *server)
 {
@@ -53,9 +55,17 @@ static DcStatus testHandshake(TlsSession *client, TlsSession *server)
     DcStatus serverStatus = DC_ERR_WOULD_BLOCK;
     uint32_t i;
 
+    s_outgoingAtClientDone = 0;
+
     for (i = 0; i < TEST_ROUNDS; i++)
     {
+        int wasDone = client->isEstablished;
+
         clientStatus = Tls_Handshake(client);
+
+        if (clientStatus == DC_OK && !wasDone)
+            s_outgoingAtClientDone = Tls_Outgoing(client);
+
         testCarry(client, server, 1000);
         serverStatus = Tls_Handshake(server);
         testCarry(server, client, 1000);
@@ -146,6 +156,8 @@ static void testSession(void)
           "the server waits for the client's hello, with nothing to send");
     CHECK(testHandshake(&clientSide, &serverSide) == DC_OK && clientSide.isEstablished && serverSide.isEstablished,
           "the handshake ends on both sides, in memory");
+    CHECK(s_outgoingAtClientDone > 0,
+          "the client's handshake answered done with its Finished still to send: what is outgoing goes after every call");
 
     CHECK(Tls_Read(&serverSide, received, sizeof(received), &got) == DC_ERR_WOULD_BLOCK && got == 0,
           "a read with nothing sent does not wait");
