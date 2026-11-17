@@ -4,7 +4,7 @@ A Zigbee stack in portable C99 for dresden elektronik's ConBee and RaspBee.
 It runs on the host: the 802.15.4 MAC, the network layer, application support and the application layer are one library, and the ConBee or RaspBee, running the Phoscon RCP firmware as a radio co-processor (RCP), is only a radio driven over Spinel.
 A device built on it takes any of the three Zigbee roles: coordinator, router or end device, sleepy or not.
 The router and end device roles are what deCONZ's coming refactor uses to simulate existing products on a real Zigbee network.
-The current version is 0.5.0: usable, with the API still allowed to change before 1.0.0 (`src/zb/zb_version.h`).
+The current version is 0.6.0: usable, with the API still allowed to change before 1.0.0 (`src/zb/zb_version.h`).
 
 ![What runs where, read downwards. On the host: your application, such as a coordinator, a router or a gateway; then the Zigbee stack in amber, four layers: ZDO, ZCL and AF, the application layer; APS, delivery, acknowledgements, binding, groups and keys; NWK, joining, routing, relaying and network security; and the MAC, frames, retries, association and indirect delivery; then the port, the serial device, a millisecond clock and entropy. A rule marked Spinel, HDLC frames over USB or a UART, separates the host from the RCP, which holds Phoscon RCP, the radio firmware doing CSMA, the Ack, the address filter and the energy scan, and the PHY. Under them the five RCPs, ConBee I, II and III and RaspBee I and II; a rule marked 802.15.4, the air at 2.4 GHz; and the Zigbee devices: lights, sensors, plugs and other routers.](docs/images/where.png)
 
@@ -24,7 +24,7 @@ The application turns it, passes the time in milliseconds and lends every buffer
 | The network key | done: a joining device receives it from the trust centre under the Zigbee 3.0 global link key |
 | Application support | in part: unicast, acknowledgements, groups, fragmentation, binding and APS security; not the APS commands |
 | Application layer | in part: endpoints, device discovery, binding, permit and leave management, the Basic cluster; not the other clusters |
-| Hosts | macOS, and Linux on a Raspberry Pi (with a RaspBee on its header) or x86_64; the Windows port is a stub |
+| Hosts | macOS, and Linux on a Raspberry Pi (with a RaspBee on its header) or x86_64; and Windows, measured with a ConBee II and a ConBee III |
 
 A Zigbee 3.0 bulb joins a coordinator built on the library and has its trust-centre link key updated, and a second RCP joins as a router and lets devices join through it.
 `docs/status.md` holds what is next, and what each gap waits on.
@@ -52,8 +52,26 @@ ctest --test-dir build/host --output-on-failure    # every suite and audit; no R
 ./build/host/example_coordinator --path <port> --channel 25
 ```
 
-`<port>` is the RCP's serial device node: `/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Linux.
+`<port>` is the RCP's serial device node: `/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Linux, `COM<n>` on Windows.
+On Windows the same commands run in a Developer Command Prompt for Visual Studio, with `-G Ninja` on the first, and the programs are `build\host\example_coordinator.exe` and the like.
 `examples/README.md` walks through the three examples and what they print.
+
+## Using it in your project
+
+The stack is a CMake project an application adds to its own build; it installs nothing, so `find_package` does not find it.
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(phoscon_zbstack
+    GIT_REPOSITORY https://github.com/dresden-elektronik/phoscon-zbstack
+    GIT_TAG main)
+FetchContent_MakeAvailable(phoscon_zbstack)
+
+target_link_libraries(my_app PRIVATE zb_stack)
+```
+
+`add_subdirectory` on a checkout or a submodule does the same.
+Added either way, it builds the libraries alone, without the tools, examples and suites (`ZB_BUILD_TREE`), and `docs/guide.md` starts the application.
 
 ## Documentation
 
