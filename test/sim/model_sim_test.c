@@ -852,6 +852,72 @@ static void testKeptDevicesThatAreGone(void)
           "the kept sleeper, not heard in this run, is asked nothing: its round waits until it is");
 }
 
+/* A new run that keeps nothing hears the bound plug, which does not announce: the network knows it
+   as its child, so the model takes it on its first frame and interviews it, as legacy does a device
+   its core knows; then matches it and binds it. */
+static void testHeardPlugInterviewed(void)
+{
+    static const uint8_t on[] = { 0x01, 0x42, 0x01 };
+    const ModelDevice *device;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testNewRun(0, 0);
+    CHECK(!Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE), "the new run knows no device");
+
+    /* switched on, the plug answers and reports through its binding */
+    testSend(0x0104, 0x01, 0x0006, on, sizeof(on));
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_REPORT_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(testModelEventOf(MODEL_EVENT_HEARD, TEST_PLUG_IEEE) != 0 && testCount(MODEL_EVENT_ADDED) == 0 &&
+          s_test.model.stats.devicesHeard == 1, "its first frame adds it, told as heard, with no announcement");
+    CHECK(device && device->interview.state == INTERVIEW_DONE && device->networkAddress == s_test.plug.networkAddress &&
+          device->capability == device->nodeDesc[2] && (device->capability & MODEL_CAPABILITY_RX_ON) != 0,
+          "and it is interviewed at its address; its capability, receiver on, from its node descriptor");
+    CHECK(device && device->isMatched && device->resourceCount == 3, "matched, its three sub-devices made");
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
+    CHECK(testModelEventOf(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE) != 0 && s_test.model.stats.bindingsMade == 0,
+          "and its round finds the bindings the last run made");
+}
+
+/* A kept plug without the names a match needs, as legacy keeps a device whose Basic was never read:
+   the new run asks it once the network is up, receiver on; a kept sleeper without them waits. */
+static void testKeptWithoutNames(void)
+{
+    ModelKeptDevice kept[2];
+    const ModelDevice *device;
+    const ModelDevice *sleeper;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testKeepPlug(&kept[0]);
+    (void)DC_TEXT_SET(kept[0].manufacturer, DC_STR(""));
+    (void)DC_TEXT_SET(kept[0].model, DC_STR(""));
+    kept[1] = kept[0];
+    kept[1].ieee = TEST_KEPT_IEEE;
+    kept[1].networkAddress = 0x2299;
+    kept[1].nodeDesc[2] = (uint8_t)(kept[1].nodeDesc[2] & ~MODEL_CAPABILITY_RX_ON);
+    s_test.sleeperAddress = kept[1].networkAddress;
+    s_test.requestsSent = 0;
+    testNewRun(kept, 2);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(s_test.model.stats.devicesRestoredPart == 2 && device && device->interview.state == INTERVIEW_NODE_DESC &&
+          s_test.requestsSent == 1, "both kept without names; the plug is asked as the network comes up, before it is heard");
+    testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    sleeper = Model_DeviceOf(&s_test.model, TEST_KEPT_IEEE);
+    CHECK(device && device->interview.state == INTERVIEW_DONE && s_test.requestsSent > 0 &&
+          strcmp(DcAtoms_Text(s_test.model.atoms, device->model).text, "PLUG EU EM T") == 0,
+          "the plug, receiver on, is interviewed without announcing, and has its names again");
+    CHECK(device && device->isMatched && device->resourceCount == 3, "and is matched");
+    CHECK(sleeper && sleeper->interview.state == INTERVIEW_IDLE && s_test.sleeperRequests == 0,
+          "the sleeper, not heard, is asked nothing");
+}
+
 static void testStartDimmer(void)
 {
     DevProfile profile;
@@ -1110,6 +1176,8 @@ int main(int argc, char **argv)
     testConfiguredByDefaultResponse();
     testKeptPlugRestarts();
     testKeptDevicesThatAreGone();
+    testHeardPlugInterviewed();
+    testKeptWithoutNames();
     testDimmerBoundToGroup();
     testDimmerGroupKept();
     testUnknownDeviceRemoved();

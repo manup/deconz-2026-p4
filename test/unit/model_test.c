@@ -245,6 +245,92 @@ static void testTableFull(void)
     CHECK(testRunningAgrees(), "the others still run as many at once as allowed");
 }
 
+/* A frame as the network gives it from address, its sender's IEEE address known to the network, or not (0). */
+static void testHeardFrom(uint16_t address, uint64_t ieee)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+
+    if (ieee != 0)
+        indication.srcAddrMode = NET_ADDR_MODE_IEEE;
+
+    indication.srcAddress = address;
+    indication.srcExtAddress = ieee;
+    indication.srcEndpoint = 0x01;
+    indication.dstEndpoint = MODEL_ENDPOINT;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0006;
+    indication.asdu[0] = 0x18;
+    indication.asdu[2] = 0x0a;
+    indication.asduLength = 3;
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+/* Legacy interviews a device its core learns of, not only one that announces: a device first heard. */
+static void testHeardDevice(void)
+{
+    static const uint8_t sleeperDesc[MODEL_NODE_DESC_LEN] = { 0x02, 0x40, 0x80, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
+                                                              0x2a, 0x94, 0x01, 0x00 };
+    NetInfo info;
+    const NetDataRequest *asked;
+    uint32_t i;
+
+    testInit();
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Model_OnState(&s_test.model, &info, s_test.nowMs);
+
+    testHeardFrom(testAddress(0), 0);
+    CHECK(!testDevice(0) && s_test.model.stats.indicationsUnknown == 1 && s_test.requestCount == 0,
+          "a frame whose sender the network knows by no IEEE address is only counted");
+    testHeardFrom(0x0000, testIeee(99));
+    CHECK(s_test.model.stats.indicationsUnknown == 2 && s_test.model.stats.devicesHeard == 0,
+          "nor is the coordinator's own taken for a device");
+
+    testHeardFrom(testAddress(0), testIeee(0));
+    asked = testLastTo(testAddress(0));
+    CHECK(testDevice(0) && s_test.model.stats.devicesHeard == 1 && s_test.events[0].type == MODEL_EVENT_HEARD,
+          "one the network knows enters the table on its first frame, told as heard");
+    CHECK(asked && asked->profileId == 0x0000 && asked->clusterId == 0x0002 && testDevice(0)->interview.state == INTERVIEW_NODE_DESC,
+          "and is asked its node descriptor at once, as an announced one is");
+    testAnswerZdp(asked, testAddress(0), sleeperDesc, sizeof(sleeperDesc));
+    CHECK(testDevice(0)->capability == 0x80 && testDevice(0)->interview.state == INTERVIEW_ACTIVE_EP,
+          "its capability is its node descriptor's, receiver off: a sleeper");
+
+    testHeardFrom(testAddress(0), testIeee(0));
+    CHECK(s_test.model.stats.devicesHeard == 1 && testDevice(0)->interview.step == 2,
+          "heard again mid-interview, nothing starts over");
+
+    testAnnounce(1);
+    testFinishWithoutEndpoints(1);
+    testHeardFrom(0x5555, testIeee(1));
+    CHECK(testDevice(1)->networkAddress == 0x5555 && s_test.events[s_test.eventCount - 1].type == MODEL_EVENT_ADDRESS &&
+          s_test.model.stats.devicesHeard == 1, "a device of the table heard at another address is moved there");
+
+    testAnnounce(2);
+
+    for (i = 0; i < INTERVIEW_ATTEMPTS; i++)
+        testConfirm(testLastTo(testAddress(2)), NET_CONFIRM_FAILED);
+
+    CHECK(testDevice(2)->interview.state == INTERVIEW_FAILED, "a device none of whose requests went out fails");
+    testHeardFrom(testAddress(2), 0);
+    CHECK(testDevice(2)->interview.state == INTERVIEW_NODE_DESC && testDevice(2)->interview.attempts == 1,
+          "heard afterwards, it is awake: its interview starts again, as legacy's does on an awake event");
+    CHECK(testRunningAgrees(), "and the running count agrees");
+
+    testInit();
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+        testAnnounce(i);
+
+    testHeardFrom(0x6666, testIeee(MODEL_DEVICE_MAX));
+    CHECK(s_test.model.stats.tableRefused == 1 && s_test.model.stats.indicationsUnknown == 1 &&
+          s_test.model.isNodeMissed, "with the table full, one heard is refused and counted, a node missed");
+}
+
 static void testForeignFrames(void)
 {
     NetDataConfirm confirm;
@@ -606,6 +692,7 @@ int main(void)
     testAtOnceAndWaiting();
     testMovedDevice();
     testTableFull();
+    testHeardDevice();
     testForeignFrames();
     testRefusingSink();
     testDeadlines();

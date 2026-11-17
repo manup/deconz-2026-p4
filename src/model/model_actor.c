@@ -351,8 +351,10 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         U_sstream_put_str(&line.ss, " announced again");
     else if (event->type == MODEL_EVENT_RESOURCES)
         modelActorPutResources(&line, event->device);
+    else if (event->type == MODEL_EVENT_HEARD)
+        U_sstream_put_str(&line.ss, " heard without an announcement: interviewing");
     else if (event->type == MODEL_EVENT_RESTORED)
-        U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed when it announces");
+        U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed, a sleeper when heard");
     else if (event->type == MODEL_EVENT_ADDRESS)
         U_sstream_put_str(&line.ss, " has a new network address");
     else

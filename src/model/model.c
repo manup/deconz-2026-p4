@@ -861,6 +861,10 @@ static int modelReadZdp(Model *model, ModelDevice *device, const NetDataIndicati
     {
         status = ModelZdp_ParseNodeDesc(indication->asdu, indication->asduLength, device->nodeDesc);
         device->hasNodeDesc = status == DC_OK;
+
+        /* the node descriptor's MAC capability flags, for a device heard before it announced */
+        if (device->hasNodeDesc && !device->isAnnounced)
+            device->capability = device->nodeDesc[2];
     }
     else if (indication->clusterId == MODEL_ZDP_ACTIVE_EP_RSP)
     {
@@ -983,6 +987,16 @@ void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
         if (model->devices[i].isUsed && model->devices[i].bind.state == MODEL_BIND_OFF)
             modelBindStart(model, &model->devices[i], nowMs);
     }
+
+    /* a kept device not interviewed whole, as legacy's init state asks one its core can reach */
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        ModelDevice *device = &model->devices[i];
+
+        if (device->isUsed && device->isKept && device->interview.state == INTERVIEW_IDLE &&
+            (device->capability & MODEL_CAPABILITY_RX_ON) != 0)
+            modelStart(model, device, nowMs);
+    }
 }
 
 void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
@@ -1008,6 +1022,7 @@ void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
 
         device->networkAddress = joined->networkAddress;
         device->capability = joined->capability;
+        device->isAnnounced = 1;
         device->isHeard = 1;
         modelTell(model, MODEL_EVENT_ADDED, device, device->ieee);
         modelStart(model, device, nowMs);
@@ -1016,6 +1031,7 @@ void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
 
     device->networkAddress = joined->networkAddress;
     device->capability = joined->capability;
+    device->isAnnounced = 1;
     device->isHeard = 1;
     modelTell(model, MODEL_EVENT_ANNOUNCED, device, device->ieee);
     modelStart(model, device, nowMs);
@@ -1025,11 +1041,49 @@ void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
         modelBindStart(model, device, nowMs);
 }
 
+/* A frame from an address no device of the table holds, whose sender the network knows by its IEEE
+   address: a device it holds at another address, or one it does not hold yet, which enters it, as a node
+   legacy's core learns becomes a device. 0 for one the network does not know either. */
+static ModelDevice *modelHeard(Model *model, const NetDataIndication *indication)
+{
+    ModelDevice *device;
+    uint64_t ieee = indication->srcExtAddress;
+
+    if (indication->srcAddrMode != NET_ADDR_MODE_IEEE || ieee == 0 || ieee == model->coordinator)
+        return 0;
+
+    device = modelByIeee(model, ieee);
+
+    if (device)
+    {
+        device->networkAddress = indication->srcAddress;
+        modelTell(model, MODEL_EVENT_ADDRESS, device, ieee);
+        return device;
+    }
+
+    device = modelAdd(model, ieee);
+
+    if (!device)
+    {
+        model->stats.tableRefused++;
+        model->isNodeMissed = 1;
+        return 0;
+    }
+
+    device->networkAddress = indication->srcAddress;
+    model->stats.devicesHeard++;
+    modelTell(model, MODEL_EVENT_HEARD, device, ieee);
+    return device;
+}
+
 void Model_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs)
 {
     ModelDevice *device = modelByAddress(model, indication->srcAddress);
     InterviewEvent event;
     int isAnswer = 0;
+
+    if (!device)
+        device = modelHeard(model, indication);
 
     if (!device)
     {
@@ -1038,6 +1092,11 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     }
 
     device->isHeard = 1;
+
+    /* heard, so awake: one not interviewed yet, or whose interview failed, is asked now, as legacy's
+       init state asks on an awake event */
+    if (device->interview.state == INTERVIEW_IDLE || device->interview.state == INTERVIEW_FAILED)
+        modelStart(model, device, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
     event.nowMs = nowMs;
@@ -1222,7 +1281,7 @@ void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, ui
         modelTakeKept(model, device, &kept[i]);
         model->stats.devicesRestored++;
 
-        /* without them it is interviewed when it next announces, as a device first seen */
+        /* without them it is interviewed: a receiver-on one once the network is up, a sleeper when it is heard */
         if (!device->hasNodeDesc || device->simpleCount == 0 || device->manufacturer == 0 || device->model == 0)
         {
             model->stats.devicesRestoredPart++;

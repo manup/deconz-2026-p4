@@ -452,10 +452,13 @@ updated with what it taught.
   9. legacy's removal of a binding to a device the network does not know (2026-11-16),
      D29's last removal: only while every node is known, the kept devices read whole
      and nothing refused room since. On air no real device held such a binding.
-  Later in M4: interviewing a device the model first hears from, not only one that
-  announces, as legacy deCONZ's `device.cpp` does for devices joined long ago; for a
-  sleeping device only while it is awake, which is the harder part. And the DDF
-  match beyond the manufacturer and model: DDFs have finer ways to tell devices apart.
+  10. interviewing a device the model first hears from (2026-11-17): added on its first
+     frame when the network knows its IEEE address, as legacy's core learns a node, and a
+     kept one without names asked, a sleeper once heard (`docs/internals/interview-parity.md`);
+     a sleeper's MAC Data Requests are not seen yet.
+  Later in M4: a sleeper's MAC Data Requests as awake events, which the network does
+  not report yet; and the DDF match beyond the manufacturer and model: DDFs have finer
+  ways to tell devices apart.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (D13).
 - **M6 The bench:** the same on a real RCP. The bench is free since the old

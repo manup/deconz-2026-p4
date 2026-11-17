@@ -13,6 +13,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | add a module or an actor | `docs/internals/architecture.md`, `docs/module-map.html` |
 | add or change a suite | `docs/internals/testing.md` |
 | find out what is built | `docs/status.md` |
+| change the interview | `docs/internals/interview-parity.md` |
 | change the binding rounds | `docs/internals/binding-parity.md` |
 | touch the DDF interpreter | `docs/internals/ddf-js-survey.md`, `docs/internals/ddf-fixes.md` |
 | touch `vendor/` | `vendor/MANIFEST`: nothing there is edited |

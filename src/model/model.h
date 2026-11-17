@@ -12,15 +12,16 @@
 #define MODEL_H
 
 /* The model (docs/plan.md A2, A3): the devices of a network and what they are, as far
-   as M4 knows them. A device enters the table when it announces itself and is then
-   interviewed (interview.h); what the answers say is kept with it, and once its
+   as M4 knows them. A device enters the table when it announces itself, or when it is
+   first heard, and is then interviewed (interview.h); what the answers say is kept with it, and once its
    manufacturer and model are known, which DDF describes it (ddf_index.h).
 
    Like Net, a Model is turned by its caller with the time and has no actor, thread or
    clock: the network's events go in through the Model_On* calls, its requests come
    out through the sink, and so do its own events. The caller owns the struct, which
-   is large. Devices it never saw announce are not known to it and are only counted:
-   it keeps nothing between runs yet (M4's later steps).
+   is large. A device it never saw announce enters the table on its first frame, when the
+   network knows the sender's IEEE address, and is interviewed then; one the network does not
+   know either is only counted.
 
    A device matched to a DDF without doubt gets its resources: one a sub-device, with
    its items (model_item.h). A ZCL frame it sends then goes through each item's parse
@@ -88,6 +89,7 @@ typedef struct ModelDevice
     uint32_t bindFailures;          /* rounds failed in a row */
     int isKept;                     /* known from an earlier run (model_keep.h), not interviewed in this one */
     int isHeard;                    /* heard in this run: a kept sleeper's round waits for it */
+    int isAnnounced;                /* announced in this run: its capability is the announcement's */
 } ModelDevice;
 
 typedef enum ModelEventType
@@ -107,7 +109,8 @@ typedef enum ModelEventType
     MODEL_EVENT_UNBOUND = 13,       /* device, stray: a binding the DDF no longer names, removed */
     MODEL_EVENT_UNBIND_REFUSED = 14, /* device, stray: the device would not remove it */
     MODEL_EVENT_RESTORED = 15,      /* device: kept from an earlier run; its resources follow when it is matched */
-    MODEL_EVENT_ADDRESS = 16        /* device: at a new network address, which the network told */
+    MODEL_EVENT_ADDRESS = 16,       /* device: at a new network address, which the network or its frame told */
+    MODEL_EVENT_HEARD = 17          /* device: added on its first frame, without an announcement; interviewed */
 } ModelEventType;
 
 typedef struct ModelEvent
@@ -138,7 +141,7 @@ typedef struct ModelNames
 
 typedef struct ModelStats
 {
-    uint32_t indicationsUnknown;    /* from a device the model does not know */
+    uint32_t indicationsUnknown;    /* from a device neither the model nor the network knows by its IEEE */
     uint32_t answersUnmatched;      /* from a known device, not what it was asked */
     uint32_t answersMalformed;
     uint32_t stringsRefused;        /* a manufacturer or model the atom table refused: kept as none */
@@ -162,7 +165,8 @@ typedef struct ModelStats
     uint32_t bindingsRemoved;       /* Unbind_rsp SUCCESS for a binding the DDF no longer names */
     uint32_t unbindsRefused;
     uint32_t devicesRestored;       /* kept from an earlier run */
-    uint32_t devicesRestoredPart;   /* of those, without what a match needs: interviewed when they announce */
+    uint32_t devicesRestoredPart;   /* of those, without what a match needs: interviewed, a sleeper when heard */
+    uint32_t devicesHeard;          /* added on a first frame, not an announcement */
     uint32_t devicesKeptHeard;      /* kept, and heard in this run before the load was done: this run's stands */
 } ModelStats;
 
