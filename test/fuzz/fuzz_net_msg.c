@@ -23,6 +23,7 @@
 #include "net_msg.h"
 
 #define FUZZ_MSG_MAX 512
+#define FUZZ_KINDS 9
 
 typedef union FuzzRecord
 {
@@ -33,6 +34,7 @@ typedef union FuzzRecord
     NetJoined joined;
     NetLeft left;
     NetAddressChange address;
+    NetPolled polled;
     NetPermitJoin permit;
 } FuzzRecord;
 
@@ -41,7 +43,7 @@ static uint8_t s_out[FUZZ_MSG_MAX];
 
 static DcStatus fuzzRead(uint8_t kind, struct am_message *msg, FuzzRecord *record)
 {
-    switch (kind % 8)
+    switch (kind % FUZZ_KINDS)
     {
     case 0:
         return NetMsg_GetDataRequest(msg, &record->request);
@@ -64,6 +66,9 @@ static DcStatus fuzzRead(uint8_t kind, struct am_message *msg, FuzzRecord *recor
     case 6:
         return NetMsg_GetAddress(msg, &record->address);
 
+    case 7:
+        return NetMsg_GetPolled(msg, &record->polled);
+
     default:
         return NetMsg_GetPermitJoin(msg, &record->permit);
     }
@@ -71,7 +76,7 @@ static DcStatus fuzzRead(uint8_t kind, struct am_message *msg, FuzzRecord *recor
 
 static void fuzzWrite(uint8_t kind, struct am_message *msg, const FuzzRecord *record)
 {
-    switch (kind % 8)
+    switch (kind % FUZZ_KINDS)
     {
     case 0:
         NetMsg_PutDataRequest(msg, &record->request);
@@ -101,6 +106,10 @@ static void fuzzWrite(uint8_t kind, struct am_message *msg, const FuzzRecord *re
         NetMsg_PutAddress(msg, &record->address);
         break;
 
+    case 7:
+        NetMsg_PutPolled(msg, &record->polled);
+        break;
+
     default:
         NetMsg_PutPermitJoin(msg, &record->permit);
         break;
@@ -111,7 +120,7 @@ static void fuzzWrite(uint8_t kind, struct am_message *msg, const FuzzRecord *re
    message written is valid and only the damage decides whether it reads. */
 static void fuzzNormalise(uint8_t kind, FuzzRecord *record)
 {
-    switch (kind % 8)
+    switch (kind % FUZZ_KINDS)
     {
     case 0:
         record->request.asduLength = (uint16_t)(record->request.asduLength % (NET_ASDU_MAX + 1));
@@ -137,6 +146,10 @@ static void fuzzNormalise(uint8_t kind, FuzzRecord *record)
 
     case 6:
         record->address.reason = (uint8_t)(NET_ADDRESS_LEARNED + record->address.reason % 3);
+        break;
+
+    case 7:
+        record->polled.framePending = record->polled.framePending & 1;
         break;
 
     default:
@@ -207,10 +220,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     FUZZ_REQUIRE(msg.pos == len);
 
-    if (kind % 8 == 0)
+    if (kind % FUZZ_KINDS == 0)
         FUZZ_REQUIRE(first.request.asduLength <= NET_ASDU_MAX);
 
-    if (kind % 8 == 3)
+    if (kind % FUZZ_KINDS == 3)
         FUZZ_REQUIRE(first.indication.asduLength <= NET_ASDU_MAX);
 
     AM_MessageInit(&msg, sizeof(s_out), s_out);

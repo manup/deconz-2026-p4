@@ -168,6 +168,8 @@ typedef struct ModelStats
     uint32_t devicesRestoredPart;   /* of those, without what a match needs: interviewed, a sleeper when heard */
     uint32_t devicesHeard;          /* added on a first frame, not an announcement */
     uint32_t devicesKeptHeard;      /* kept, and heard in this run before the load was done: this run's stands */
+    uint32_t polls;                 /* a child's MAC Data Requests, each an awake */
+    uint32_t pollsUnknown;          /* from a child neither the model nor the network knows by its IEEE */
 } ModelStats;
 
 typedef struct Model
@@ -208,6 +210,9 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
 void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs);
 void Model_OnLeft(Model *model, const NetLeft *left, uint32_t nowMs);
 void Model_OnAddress(Model *model, const NetAddressChange *address);
+/* A child's poll: it is awake, as legacy takes a MAC Data Request (`handleMacDataRequest`), and what
+   waited for it, an interview or a binding round, goes on now. */
+void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs);
 
 /* Every deadline due at nowMs. */
 void Model_Turn(Model *model, uint32_t nowMs);

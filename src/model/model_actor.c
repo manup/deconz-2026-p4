@@ -430,6 +430,7 @@ static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     NetDataIndication indication;
     NetDataConfirm confirm;
     NetAddressChange address;
+    NetPolled polled;
     NetJoined joined;
     NetLeft left;
     NetInfo info;
@@ -470,6 +471,13 @@ static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
         if (status == DC_OK)
             Model_OnAddress(&s_modelActor.model, &address);
+    }
+    else if (msg->id == NET_M_POLLED)
+    {
+        status = NetMsg_GetPolled(msg, &polled);
+
+        if (status == DC_OK)
+            Model_OnPolled(&s_modelActor.model, &polled, nowMs);
     }
     else if (msg->id == NET_M_STATE)
     {

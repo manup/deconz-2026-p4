@@ -128,6 +128,15 @@ typedef struct NetLeft
     uint8_t reported;           /* 1: its parent said so, which is informative only */
 } NetLeft;
 
+/* A child of the coordinator polled it with a MAC Data Request: it listens now, as a
+   sleeper does for a moment after each poll (Z7). */
+typedef struct NetPolled
+{
+    uint16_t networkAddress;
+    uint64_t ieee;              /* 0: the network does not know it */
+    uint8_t framePending;       /* 1: a frame was held for it, and goes out as the poll's answer */
+} NetPolled;
+
 typedef enum NetAddressReason
 {
     NET_ADDRESS_LEARNED = 1,

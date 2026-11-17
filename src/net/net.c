@@ -225,6 +225,21 @@ static void netOnAddress(Net *net, const Zb_StackAddress *address)
     net->sink(net->sinkContext, &event);
 }
 
+static void netOnChildPoll(Net *net, const Zb_StackChildPoll *poll)
+{
+    NetEvent event;
+
+    event.type = NET_EVENT_POLLED;
+    event.polled.networkAddress = poll->networkAddress;
+    event.polled.ieee = 0;
+    event.polled.framePending = (uint8_t)(poll->framePending != 0);
+
+    if (poll->ieeeKnown)
+        event.polled.ieee = poll->ieee;
+
+    net->sink(net->sinkContext, &event);
+}
+
 /* The RCP is gone or back: only a running network changes state on it. */
 static void netOnRcp(Net *net, const Zb_StackEvent *event)
 {
@@ -295,6 +310,10 @@ static void netOnStackEvent(Net *net, const Zb_StackEvent *event)
 
     case ZB_EVENT_ADDRESS:
         netOnAddress(net, &event->address);
+        break;
+
+    case ZB_EVENT_CHILD_POLL:
+        netOnChildPoll(net, &event->childPoll);
         break;
 
     default:

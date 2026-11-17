@@ -1041,23 +1041,22 @@ void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
         modelBindStart(model, device, nowMs);
 }
 
-/* A frame from an address no device of the table holds, whose sender the network knows by its IEEE
-   address: a device it holds at another address, or one it does not hold yet, which enters it, as a node
-   legacy's core adds becomes a device (docs/internals/interview-parity.md). 0 for one the network does
-   not know either. */
-static ModelDevice *modelHeard(Model *model, const NetDataIndication *indication)
+/* A frame or a poll from an address no device of the table holds, whose sender the network knows by its
+   IEEE address, ieee: a device it holds at another address, or one it does not hold yet, which enters
+   it, as a node legacy's core adds becomes a device (docs/internals/interview-parity.md). 0 for one the
+   network does not know either, ieee 0. */
+static ModelDevice *modelHeard(Model *model, uint16_t address, uint64_t ieee)
 {
     ModelDevice *device;
-    uint64_t ieee = indication->srcExtAddress;
 
-    if (indication->srcAddrMode != NET_ADDR_MODE_IEEE || ieee == 0 || ieee == model->coordinator)
+    if (ieee == 0 || ieee == model->coordinator)
         return 0;
 
     device = modelByIeee(model, ieee);
 
     if (device)
     {
-        device->networkAddress = indication->srcAddress;
+        device->networkAddress = address;
         modelTell(model, MODEL_EVENT_ADDRESS, device, ieee);
         return device;
     }
@@ -1071,10 +1070,20 @@ static ModelDevice *modelHeard(Model *model, const NetDataIndication *indication
         return 0;
     }
 
-    device->networkAddress = indication->srcAddress;
+    device->networkAddress = address;
     model->stats.devicesHeard++;
     modelTell(model, MODEL_EVENT_HEARD, device, ieee);
     return device;
+}
+
+/* Heard, so awake: one not interviewed yet, or whose interview failed, is asked now, as legacy's init
+   state asks on an awake event. */
+static void modelAwake(Model *model, ModelDevice *device, uint32_t nowMs)
+{
+    device->isHeard = 1;
+
+    if (device->interview.state == INTERVIEW_IDLE || device->interview.state == INTERVIEW_FAILED)
+        modelStart(model, device, nowMs);
 }
 
 void Model_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs)
@@ -1083,8 +1092,8 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     InterviewEvent event;
     int isAnswer = 0;
 
-    if (!device)
-        device = modelHeard(model, indication);
+    if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
+        device = modelHeard(model, indication->srcAddress, indication->srcExtAddress);
 
     if (!device)
     {
@@ -1092,12 +1101,7 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
         return;
     }
 
-    device->isHeard = 1;
-
-    /* heard, so awake: one not interviewed yet, or whose interview failed, is asked now, as legacy's
-       init state asks on an awake event */
-    if (device->interview.state == INTERVIEW_IDLE || device->interview.state == INTERVIEW_FAILED)
-        modelStart(model, device, nowMs);
+    modelAwake(model, device, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
     event.nowMs = nowMs;
@@ -1127,6 +1131,24 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     ModelParse_Indication(model, device, indication);
 
     /* a device heard is awake: a round due while its receiver slept starts now */
+    modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
+}
+
+void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)
+{
+    ModelDevice *device = modelByAddress(model, polled->networkAddress);
+
+    if (!device)
+        device = modelHeard(model, polled->networkAddress, polled->ieee);
+
+    if (!device)
+    {
+        model->stats.pollsUnknown++;
+        return;
+    }
+
+    model->stats.polls++;
+    modelAwake(model, device, nowMs);
     modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
 }
 

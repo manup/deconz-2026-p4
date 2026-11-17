@@ -242,3 +242,22 @@ DcStatus NetMsg_GetAddress(struct am_message *msg, NetAddressChange *address)
 
     return netMsgEnd(msg);
 }
+
+void NetMsg_PutPolled(struct am_message *msg, const NetPolled *polled)
+{
+    AM_MessagePutU16(msg, polled->networkAddress);
+    AM_MessagePutU64(msg, polled->ieee);
+    AM_MessagePutU8(msg, polled->framePending);
+}
+
+DcStatus NetMsg_GetPolled(struct am_message *msg, NetPolled *polled)
+{
+    polled->networkAddress = AM_MessageGetU16(msg);
+    polled->ieee = AM_MessageGetU64(msg);
+    polled->framePending = AM_MessageGetU8(msg);
+
+    if (polled->framePending > 1)
+        return DC_ERR_INVALID;
+
+    return netMsgEnd(msg);
+}

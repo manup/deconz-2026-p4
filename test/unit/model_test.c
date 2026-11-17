@@ -334,6 +334,53 @@ static void testHeardDevice(void)
           s_test.model.isNodeMissed, "with the table full, one heard is refused and counted, a node missed");
 }
 
+/* A child's poll, as the network gives it. */
+static void testPolledBy(uint16_t address, uint64_t ieee)
+{
+    NetPolled polled;
+
+    Dc_memset(&polled, 0, sizeof(polled));
+    polled.networkAddress = address;
+    polled.ieee = ieee;
+    Model_OnPolled(&s_test.model, &polled, s_test.nowMs);
+}
+
+/* A poll is an awake (Z7): it starts what a frame starts, and adds a device as a frame adds one. */
+static void testPolls(void)
+{
+    NetInfo info;
+    uint32_t i;
+
+    testInit();
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Model_OnState(&s_test.model, &info, s_test.nowMs);
+
+    testPolledBy(testAddress(0), 0);
+    CHECK(!testDevice(0) && s_test.model.stats.pollsUnknown == 1 && s_test.requestCount == 0,
+          "a poll from a child the network knows by no IEEE address is only counted");
+    testPolledBy(testAddress(0), testIeee(0));
+    CHECK(testDevice(0) && s_test.model.stats.devicesHeard == 1 && s_test.model.stats.polls == 1 &&
+              testDevice(0)->interview.state == INTERVIEW_NODE_DESC && testDevice(0)->isHeard,
+          "one it knows enters the table and is asked its node descriptor, as a frame's sender is");
+    testPolledBy(testAddress(0), testIeee(0));
+    CHECK(testDevice(0)->interview.step == 1 && s_test.model.stats.devicesHeard == 1,
+          "polling again mid-interview, nothing starts over");
+
+    testAnnounce(1);
+
+    for (i = 0; i < INTERVIEW_ATTEMPTS; i++)
+        testConfirm(testLastTo(testAddress(1)), NET_CONFIRM_FAILED);
+
+    CHECK(testDevice(1)->interview.state == INTERVIEW_FAILED, "a device none of whose requests went out fails");
+    testPolledBy(testAddress(1), 0);
+    CHECK(testDevice(1)->interview.state == INTERVIEW_NODE_DESC && testDevice(1)->interview.attempts == 1 &&
+              s_test.model.stats.polls == 3,
+          "polling afterwards, it is awake: its interview starts again, the IEEE address not needed for one held");
+    CHECK(testRunningAgrees(), "and the running count agrees");
+}
+
 static void testForeignFrames(void)
 {
     NetDataConfirm confirm;
@@ -696,6 +743,7 @@ int main(void)
     testMovedDevice();
     testTableFull();
     testHeardDevice();
+    testPolls();
     testForeignFrames();
     testRefusingSink();
     testDeadlines();

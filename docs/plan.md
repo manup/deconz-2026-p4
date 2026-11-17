@@ -484,9 +484,8 @@ updated with what it taught.
      frame when the network knows its IEEE address, where legacy's core adds one from
      routers' neighbour tables (a deviation, `docs/internals/interview-parity.md`), and a
      kept one without names asked, a sleeper once heard (`docs/internals/interview-parity.md`);
-     a sleeper's MAC Data Requests are not seen yet.
-  Later in M4: a sleeper's MAC Data Requests as awake events, which the network does
-  not report yet; and the DDF match beyond the manufacturer and model: DDFs have finer
+     a sleeper's MAC Data Requests seen as awake events since v0.7.0 (Z7), as legacy's.
+  Later in M4: the DDF match beyond the manufacturer and model: DDFs have finer
   ways to tell devices apart.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (D13).

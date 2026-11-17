@@ -117,6 +117,8 @@ typedef struct DevStart
     uint32_t channel;               /* the state's channel */
     int announceAfterRestore;       /* a Device_annce once back, as many products send after power returns */
     int keepJoinedLinkKey;          /* 1: an older device, which never asks for a link key of its own */
+    int sleepy;                     /* an end device's: 1 rests its receiver and polls its parent */
+    uint32_t pollIntervalMs;        /* a sleepy one's polls once attached; 0: the stack's 7.5 s */
     ZbStatus (*entropy)(void *context, uint8_t *out, uint32_t len);
     void *entropyContext;
 } DevStart;

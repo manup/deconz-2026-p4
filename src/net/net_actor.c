@@ -220,6 +220,13 @@ static void netActorOnEvent(void *context, const NetEvent *event)
         if (msg)
             NetMsg_PutAddress(msg, &event->address);
     }
+    else if (event->type == NET_EVENT_POLLED)
+    {
+        msg = netActorNewMessage(NET_M_POLLED);
+
+        if (msg)
+            NetMsg_PutPolled(msg, &event->polled);
+    }
     else
     {
         netActorLogScan(&event->scan);

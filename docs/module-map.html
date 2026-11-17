@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-17 (TCP sockets in the platform layer and the tls layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-17 (a child's poll, NET_M_POLLED, from the network to the model; TCP sockets in the platform layer and the tls layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -185,6 +185,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <line class="ar-in" x1="708" y1="214" x2="612" y2="214" marker-end="url(#hi)"/>
       <text class="t-small" x="618" y="230">indication · confirm</text>
       <text class="t-small" x="618" y="243">joined · state · address</text>
+      <text class="t-small" x="618" y="256">polled</text>
 
       <line class="ar" x1="840" y1="230" x2="840" y2="260" marker-end="url(#h)"/>
       <line class="ar" x1="840" y1="312" x2="840" y2="368" marker-end="url(#h)"/>
@@ -304,7 +305,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
     </div>
     <div class="flowname">A binding round</div>
     <div class="flow">
-      <span class="st">deadline or device heard</span><span class="to">→</span>
+      <span class="st">deadline, device heard or polled</span><span class="to">→</span>
       <span class="st p">model_bind.c decides</span><span class="to">→</span>
       <span class="st">model.c encodes (zdp/zcl)</span><span class="to">→</span>
       <span class="st mono">DATA_REQUEST</span><span class="to">→</span>

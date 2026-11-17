@@ -17,12 +17,15 @@
 #include "harness.h"
 #include "net.h"
 #include "sim.h"
+#include "dev_ikea_rodret.h"
 #include "dev_ledvance_plug.h"
 
 #define TEST_CHANNEL 15
 #define TEST_PAN_ID 0x4242
 #define TEST_COORDINATOR_IEEE 0x00212EFFFF0A0B0Cu
 #define TEST_PLUG_IEEE 0xF0D1B8FFFE000001u      /* not the bench plug's own address */
+#define TEST_SLEEPER_IEEE 0x8C6FB9FFFE000002u
+#define TEST_POLL_MS 1000
 #define TEST_EVENT_MAX 512
 #define TEST_UP_WITHIN_MS 3000
 #define TEST_JOIN_WITHIN_MS 60000
@@ -42,7 +45,7 @@ typedef struct Test
 {
     SimAir air;
     SimNode coordinator;
-    SimNode plugNode;
+    SimNode plugNode;               /* the device under test: the plug, or a sleeper in its place */
     DevDevice plug;
     Net net;
     NetConfig config;
@@ -175,10 +178,10 @@ static void testPutIeee(uint8_t *out, uint64_t ieee)
         out[i] = (uint8_t)(ieee >> (8 * i));
 }
 
-/* The coordinator up, the plug joined through it, an older device when keepJoinedLinkKey; 0 when it did not join. */
-static int testSetUp(int keepJoinedLinkKey)
+/* The coordinator up, the device of profile joined through it at ieee, an older device when
+   keepJoinedLinkKey, a sleepy end device polling every TEST_POLL_MS when sleepy; 0 when it did not join. */
+static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoinedLinkKey, int sleepy)
 {
-    DevProfile profile;
     DevStart start;
     const NetEvent *joined;
 
@@ -207,22 +210,26 @@ static int testSetUp(int keepJoinedLinkKey)
     while (s_test.nowMs < 100 + TEST_UP_WITHIN_MS && Net_State(&s_test.net) != NET_STATE_UP)
         testTurn();
 
-    Dev_LedvancePlug(&profile);
-    Sim_InitNode(&s_test.plugNode, TEST_PLUG_IEEE);
+    Sim_InitNode(&s_test.plugNode, ieee);
     Sim_AddNode(&s_test.air, &s_test.plugNode);
     memset(&start, 0, sizeof(start));
     start.radio = LoopbackRadio_Seam(&s_test.plugNode.radio);
     start.channelMask = (uint32_t)1 << TEST_CHANNEL;
     start.entropy = testEntropy;
     start.keepJoinedLinkKey = keepJoinedLinkKey;
-    CHECK(Dev_Start(&s_test.plug, &profile, &start) == DC_OK, "the simulated plug starts");
+    start.sleepy = sleepy;
+
+    if (sleepy)
+        start.pollIntervalMs = TEST_POLL_MS;
+
+    CHECK(Dev_Start(&s_test.plug, profile, &start) == DC_OK, "the simulated device starts");
     s_test.hasPlug = 1;
 
     joined = testAwait(0, NET_EVENT_JOINED, 0, TEST_JOIN_WITHIN_MS);
-    CHECK(joined && joined->joined.ieee == TEST_PLUG_IEEE,
-          "joining opened by the config once the network is up, the coordinator hears the plug join");
+    CHECK(joined && joined->joined.ieee == ieee,
+          "joining opened by the config once the network is up, the coordinator hears the device join");
     CHECK(s_test.plug.isUp && joined && joined->joined.networkAddress == s_test.plug.networkAddress,
-          "at the address the plug was given");
+          "at the address the device was given");
 
     if (!joined)
         return 0;
@@ -230,6 +237,15 @@ static int testSetUp(int keepJoinedLinkKey)
     s_test.plugAddress = joined->joined.networkAddress;
     testRunFor(2000);
     return 1;
+}
+
+/* The plug joined, as testSetUpDevice. */
+static int testSetUp(int keepJoinedLinkKey)
+{
+    DevProfile profile;
+
+    Dev_LedvancePlug(&profile);
+    return testSetUpDevice(&profile, TEST_PLUG_IEEE, keepJoinedLinkKey, 0);
 }
 
 /* What an interview asks first. The simple descriptor and the active endpoints are the
@@ -499,6 +515,53 @@ static void testLinkKeys(void)
           "and still answers: it is served on the key it joined with");
 }
 
+/* The first poll since index from whose framePending is pending; 0 when none came within withinMs. */
+static const NetEvent *testAwaitPoll(uint32_t from, int pending, uint32_t withinMs)
+{
+    uint32_t endMs = s_test.nowMs + withinMs;
+    uint32_t i = from;
+
+    for (;;)
+    {
+        for (; i < s_test.eventCount; i++)
+        {
+            if (s_test.events[i].type == NET_EVENT_POLLED && s_test.events[i].polled.framePending == pending)
+                return &s_test.events[i];
+        }
+
+        if (s_test.nowMs >= endMs)
+            return 0;
+
+        testTurn();
+    }
+}
+
+/* A sleepy end device, the coordinator its parent: each of its polls is told (Z7), with whether a
+   frame was held for it. */
+static void testSleeperPolls(void)
+{
+    static const uint8_t read[] = { 0x00, 0x31, 0x00, 0x05, 0x00 };
+    DevProfile profile;
+    const NetEvent *got;
+    uint32_t from;
+
+    Dev_IkeaRodret(&profile);
+
+    if (!testSetUpDevice(&profile, TEST_SLEEPER_IEEE, 0, 1))
+        return;
+
+    got = testAwaitPoll(s_test.eventCount, 0, 2 * TEST_POLL_MS);
+    CHECK(got && got->polled.networkAddress == s_test.plugAddress && got->polled.ieee == TEST_SLEEPER_IEEE,
+          "the sleeper polls its parent, which tells of it, its addresses known");
+    from = testZcl(31, 0x0000, read, sizeof(read));
+    got = testAwaitPoll(from, 1, 2 * TEST_POLL_MS);
+    CHECK(got && got->polled.networkAddress == s_test.plugAddress,
+          "a frame held for it: the poll it is answered with says so");
+    got = testAwait(from, NET_EVENT_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
+    CHECK(got && got->indication.asduLength >= 6 && got->indication.asdu[5] == 0x00,
+          "and the sleeper, given its frame, answers it");
+}
+
 static void testPlugTalks(void)
 {
     if (!testSetUp(0))
@@ -518,5 +581,6 @@ int main(void)
 {
     testPlugTalks();
     testLinkKeys();
+    testSleeperPolls();
     return Harness_Finish("sim.devices");
 }

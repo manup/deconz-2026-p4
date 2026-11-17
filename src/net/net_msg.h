@@ -46,6 +46,8 @@
 #define NET_M_LEFT              AM_MESSAGE_ID_SPECIFIC_NOTIFY(14)
 /* network to client: u8 reason, u16 networkAddress, u64 ieee */
 #define NET_M_ADDRESS           AM_MESSAGE_ID_SPECIFIC_NOTIFY(15)
+/* network to client: u16 networkAddress, u64 ieee, u8 framePending */
+#define NET_M_POLLED            AM_MESSAGE_ID_SPECIFIC_NOTIFY(16)
 
 void NetMsg_PutDataRequest(struct am_message *msg, const NetDataRequest *request);
 DcStatus NetMsg_GetDataRequest(struct am_message *msg, NetDataRequest *request);
@@ -63,5 +65,7 @@ void NetMsg_PutLeft(struct am_message *msg, const NetLeft *left);
 DcStatus NetMsg_GetLeft(struct am_message *msg, NetLeft *left);
 void NetMsg_PutAddress(struct am_message *msg, const NetAddressChange *address);
 DcStatus NetMsg_GetAddress(struct am_message *msg, NetAddressChange *address);
+void NetMsg_PutPolled(struct am_message *msg, const NetPolled *polled);
+DcStatus NetMsg_GetPolled(struct am_message *msg, NetPolled *polled);
 
 #endif /* NET_MSG_H */

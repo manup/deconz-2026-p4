@@ -623,6 +623,8 @@ DcStatus Dev_Start(DevDevice *device, const DevProfile *profile, const DevStart 
     cfg.channel = start->channel;
     cfg.announceAfterRestore = start->announceAfterRestore;
     cfg.keepJoinedLinkKey = start->keepJoinedLinkKey;
+    cfg.sleepy = start->sleepy;
+    cfg.pollIntervalMs = start->pollIntervalMs;
     cfg.path = start->path;
     cfg.baud = start->baud;
     cfg.radio = start->radio;

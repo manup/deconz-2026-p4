@@ -51,7 +51,8 @@ typedef enum NetEventType
     NET_EVENT_JOINED = 4,       /* joined */
     NET_EVENT_LEFT = 5,         /* left */
     NET_EVENT_ADDRESS = 6,      /* address */
-    NET_EVENT_SCAN = 7          /* scan: the levels measured and the channel chosen */
+    NET_EVENT_SCAN = 7,         /* scan: the levels measured and the channel chosen */
+    NET_EVENT_POLLED = 8        /* polled: a child polled the coordinator */
 } NetEventType;
 
 #define NET_SCAN_DURATION 4         /* ScanDuration (R23.1 Table 3-19): 15.36 ms x 17 per channel */
@@ -74,6 +75,7 @@ typedef struct NetEvent
     NetLeft left;
     NetAddressChange address;
     NetScan scan;
+    NetPolled polled;
 } NetEvent;
 
 /* A network as it is kept between runs (net_state_db.h): the stack's state and the

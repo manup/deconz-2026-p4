@@ -158,6 +158,8 @@ static void testDeliver(void)
             Model_OnLeft(&s_test.model, &event->left, s_test.nowMs);
         else if (event->type == NET_EVENT_ADDRESS)
             Model_OnAddress(&s_test.model, &event->address);
+        else if (event->type == NET_EVENT_POLLED)
+            Model_OnPolled(&s_test.model, &event->polled, s_test.nowMs);
     }
 
     s_test.queued = 0;
@@ -813,9 +815,19 @@ static void testKeptPlugRestarts(void)
           "the table holds its three bindings and every report reads back as configured: nothing is made again");
 }
 
+/* A child's poll from address, as the network gives it, straight to the model. */
+static void testPolledBy(uint16_t address)
+{
+    NetPolled polled;
+
+    memset(&polled, 0, sizeof(polled));
+    polled.networkAddress = address;
+    Model_OnPolled(&s_test.model, &polled, s_test.nowMs);
+}
+
 /* A kept device that left, and five more: their rounds fail and are tried again for good, as
    legacy's are, without keeping the plug's from its end; a kept sleeper is asked nothing
-   until it is heard. */
+   until it is heard, or polls. */
 static void testKeptDevicesThatAreGone(void)
 {
     ModelKeptDevice kept[8];
@@ -850,6 +862,11 @@ static void testKeptDevicesThatAreGone(void)
           "the gone ones' rounds fail, each told once, and are tried again");
     CHECK(sleeper && sleeper->bind.isWaitingOnAwake && s_test.sleeperRequests == 0,
           "the kept sleeper, not heard in this run, is asked nothing: its round waits until it is");
+    testPolledBy(kept[7].networkAddress);
+    CHECK(sleeper && sleeper->isHeard && sleeper->bind.isAwake && !sleeper->bind.isWaitingOnAwake,
+          "it polls, so it is awake, as legacy takes a MAC Data Request: its round waits no more");
+    testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
+    CHECK(s_test.sleeperRequests > 0, "and is asked once a round's place is free");
 }
 
 /* A new run that keeps nothing hears the bound plug, which does not announce: the network knows it
