@@ -20,7 +20,9 @@ typedef enum DcStatus
     DC_ERR_NOT_FOUND = 3,
     DC_ERR_STATE = 4,           /* the operation is not allowed in the current state */
     DC_ERR_IO = 5,              /* the platform refused or failed */
-    DC_ERR_UNSUPPORTED = 6      /* not implemented on this platform or in this build */
+    DC_ERR_UNSUPPORTED = 6,     /* not implemented on this platform or in this build */
+    DC_ERR_WOULD_BLOCK = 7,     /* nothing can be done now without waiting: try again when ready */
+    DC_ERR_CLOSED = 8           /* the other end closed or reset the connection */
 } DcStatus;
 
 /* Fails the build when cond is false; name says what it guards. */

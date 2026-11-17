@@ -30,6 +30,12 @@ exactly one level, chosen by what it needs:
 | fuzz | `test/fuzz/` | one module's core | that its invariants hold for any input (§4) |
 | audit | `test/audit/` | the source tree | the rules of `coding-rules.md` a machine can check |
 
+**The platform's suites** (`unit.pl_*`) are unit suites whose module is the system's
+own: `unit.pl_net` uses the clock and real sockets, on one thread. A suite that opens a
+socket binds the loopback only, 127.0.0.1 or ::1, at a port the system picks (port 0,
+read back), never a fixed port or the any address, so suites run side by side and
+beside a running `deconz`.
+
 **Simulated devices** (`docs/plan.md` D24) are not a level but what the sim suites, and
 later the bench, run against: `test/devices/`, one profile module per real device
 (`dev_ledvance_plug.c`) over a small runtime (`dev_device.c`), each a phoscon_zbstack

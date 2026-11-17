@@ -275,6 +275,17 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   (`dfd7846`) first, v0.6.0 (`ce7948c`) since 2026-11-17. Its history starts anew there, so older entries' commit ids name
   the private branch of their time. A change not public yet may come from the owner's
   clone, `~/src/phoscon-zbstack-public`, until the public repository has it.
+- **D35 Sockets and TLS: our own platform layer, legacy's N_* the inspiration**
+  (2026-11-17, the owner: "We wont use deconz-lib directly N_* is just a inspiration
+  for our own platform abstraction"). TCP is `src/platform/pl_net.h`: non-blocking
+  sockets, numeric IPv4 and IPv6 addresses, one poll over many sockets with a timeout,
+  for the http actor's io thread (A6), which cannot wait on its queue (R1). Kept from
+  legacy's `n_tcp`, `n_ssl` and `n_ssl_openssl` (deconz-lib 46b6999): the TLS
+  backend behind an interface (G12), its state over memory buffers and apart from the
+  socket. Not kept: blocking reads, writes and accepts, a zero-timeout `select` per
+  socket, fd 0 as "none", a bind that ignores its address, and a client that checks
+  no server certificate. Legacy ignores SIGPIPE for the whole process (`main.cpp`);
+  p4 asks each socket not to raise it, leaving the process's signals as they are.
 - **D26 The DDF interpreter: a minimal one of our own** (2026-11-15), covering what the
   DDFs use (`docs/internals/ddf-js-survey.md`): ES5 statements and operators without
   functions, about 30 built-ins and the host objects. The quirks some DDFs depend on

@@ -1,0 +1,225 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/platform/pl_net: numeric addresses read and written; on the loopback only, at a port
+   the system picks, a listener, a connect and an accept, reads and writes that never wait,
+   a full send buffer, the peer's close as a status and never a signal, a refused connect,
+   and one poll over several sockets with its timeout. One thread. */
+
+#include <string.h>
+#include "harness.h"
+#include "pl.h"
+#include "pl_net.h"
+
+#define TEST_WAIT_MS 2000
+
+static void testAddresses(void)
+{
+    PlAddress address;
+    char text[PL_ADDRESS_TEXT_MAX];
+
+    CHECK(Pl_AddressParse("127.0.0.1", 9, 80, &address) == DC_OK && address.family == PL_AF_IPV4 &&
+          address.octets[0] == 127 && address.octets[3] == 1 && address.port == 80, "an IPv4 address and its port");
+    CHECK(Pl_AddressText(&address, text, sizeof(text)) == DC_OK && strcmp(text, "127.0.0.1:80") == 0,
+          "written back with its port");
+    CHECK(Pl_AddressParse("::1", 3, 443, &address) == DC_OK && address.family == PL_AF_IPV6 && address.octets[15] == 1,
+          "an IPv6 address");
+    CHECK(Pl_AddressText(&address, text, sizeof(text)) == DC_OK && strcmp(text, "[::1]:443") == 0,
+          "written in brackets, then its port");
+    CHECK(Pl_AddressText(&address, text, 9) == DC_ERR_NO_SPACE && text[0] == '\0',
+          "one octet short of its terminator: refused whole");
+    CHECK(Pl_AddressParse("127.0.0.1x", 9, 0, &address) == DC_OK, "only length octets are read");
+    CHECK(Pl_AddressParse("256.0.0.1", 9, 0, &address) == DC_ERR_INVALID && address.family == 0,
+          "an octet out of range is no address");
+    CHECK(Pl_AddressParse("localhost", 9, 0, &address) == DC_ERR_INVALID, "nor is a name: no name server is asked");
+    CHECK(Pl_AddressParse("", 0, 0, &address) == DC_ERR_INVALID, "nor nothing");
+}
+
+/* Polls entry alone until it has one of flags, or TEST_WAIT_MS pass. */
+static int testWaitFor(PlSocket *socket, uint8_t wants)
+{
+    PlPoll entry;
+    uint32_t ready;
+    uint64_t endMs = Pl_MonotonicMs() + TEST_WAIT_MS;
+
+    entry.socket = socket;
+    entry.wants = wants;
+
+    while (Pl_MonotonicMs() < endMs)
+    {
+        if (Pl_Poll(&entry, 1, 50, &ready) != DC_OK)
+            return 0;
+
+        if (entry.ready & (wants | PL_POLL_ERROR))
+            return 1;
+    }
+
+    return 0;
+}
+
+/* A listener at host, port 0; a client connected to it and the accepted end. */
+static int testPair(const char *host, PlSocket *listener, PlSocket *client, PlSocket *server, PlAddress *peer)
+{
+    PlAddress address;
+    PlAddress bound;
+
+    if (Pl_AddressParse(host, (uint32_t)strlen(host), 0, &address) != DC_OK ||
+        Pl_TcpListen(listener, &address, 4) != DC_OK || Pl_SocketAddress(listener, &bound) != DC_OK || bound.port == 0)
+        return 0;
+
+    if (Pl_TcpConnect(client, &bound) != DC_OK || !testWaitFor(listener, PL_POLL_READ) ||
+        Pl_TcpAccept(listener, server, peer) != DC_OK || !testWaitFor(client, PL_POLL_WRITE))
+        return 0;
+
+    return Pl_TcpConnected(client) == DC_OK;
+}
+
+static void testConnection(const char *host, uint8_t family)
+{
+    static const uint8_t hello[] = "hello";
+    PlSocket listener;
+    PlSocket client;
+    PlSocket server;
+    PlSocket none;
+    PlAddress peer;
+    PlAddress local;
+    uint8_t buffer[64];
+    uint32_t n;
+
+    CHECK(testPair(host, &listener, &client, &server, &peer), "a listener at a port the system picks, connected to and accepted");
+    CHECK(peer.family == family && Pl_SocketAddress(&client, &local) == DC_OK && local.port == peer.port,
+          "the accepted end knows its peer's address: the client's own");
+    CHECK(Pl_TcpAccept(&listener, &none, &peer) == DC_ERR_WOULD_BLOCK && !none.isOpen,
+          "a second accept with nothing waiting does not wait");
+    CHECK(Pl_TcpRead(&server, buffer, sizeof(buffer), &n) == DC_ERR_WOULD_BLOCK && n == 0,
+          "nor does a read with nothing to read");
+
+    CHECK(Pl_TcpWrite(&client, hello, 5, &n) == DC_OK && n == 5, "the client writes");
+    CHECK(testWaitFor(&server, PL_POLL_READ) && Pl_TcpRead(&server, buffer, sizeof(buffer), &n) == DC_OK && n == 5 &&
+          memcmp(buffer, hello, 5) == 0, "the server reads it");
+
+    Pl_SocketClose(&client);
+    CHECK(testWaitFor(&server, PL_POLL_READ) && Pl_TcpRead(&server, buffer, sizeof(buffer), &n) == DC_ERR_CLOSED,
+          "the client's close reaches the server as closed");
+    Pl_SocketClose(&server);
+    Pl_SocketClose(&listener);
+    CHECK(!server.isOpen && Pl_TcpRead(&server, buffer, sizeof(buffer), &n) == DC_ERR_STATE,
+          "a closed socket is no socket to read");
+}
+
+/* The send buffer fills: a write then takes nothing, and the peer's close afterwards is a status. */
+static void testFullAndClosed(void)
+{
+    static uint8_t block[16384];
+    PlSocket listener;
+    PlSocket client;
+    PlSocket server;
+    PlAddress peer;
+    DcStatus status = DC_OK;
+    uint32_t total = 0;
+    uint32_t n;
+    uint32_t i;
+
+    CHECK(testPair("127.0.0.1", &listener, &client, &server, &peer), "a connection");
+
+    for (i = 0; i < 4096 && status == DC_OK; i++)
+    {
+        status = Pl_TcpWrite(&client, block, sizeof(block), &n);
+        total += n;
+    }
+
+    CHECK(status == DC_ERR_WOULD_BLOCK && total > 0, "writing to a peer that reads nothing fills the buffers: then no wait, nothing taken");
+
+    Pl_SocketClose(&server);
+
+    for (i = 0; i < 4096 && status != DC_ERR_CLOSED; i++)
+    {
+        if (testWaitFor(&client, PL_POLL_WRITE))
+            status = Pl_TcpWrite(&client, block, sizeof(block), &n);
+    }
+
+    CHECK(status == DC_ERR_CLOSED, "the peer gone, a write says closed");
+    /* the first after a reset is ECONNRESET; the next, EPIPE, is the one that raises SIGPIPE unguarded */
+    CHECK(Pl_TcpWrite(&client, block, sizeof(block), &n) == DC_ERR_CLOSED && Pl_TcpWrite(&client, block, 1, &n) == DC_ERR_CLOSED,
+          "and so do the writes after it, and no SIGPIPE ends the process");
+    Pl_SocketClose(&client);
+    Pl_SocketClose(&listener);
+}
+
+static void testRefused(void)
+{
+    PlSocket listener;
+    PlSocket client;
+    PlAddress address;
+    PlAddress bound;
+
+    Pl_AddressParse("127.0.0.1", 9, 0, &address);
+    CHECK(Pl_TcpListen(&listener, &address, 1) == DC_OK && Pl_SocketAddress(&listener, &bound) == DC_OK,
+          "a port the system picks");
+    Pl_SocketClose(&listener);
+
+    CHECK(Pl_TcpConnect(&client, &bound) == DC_OK && testWaitFor(&client, PL_POLL_WRITE) &&
+          Pl_TcpConnected(&client) == DC_ERR_IO, "a connect to it, nobody listening now, ends refused");
+    Pl_SocketClose(&client);
+
+    CHECK(Pl_TcpListen(&listener, &address, 0) == DC_ERR_INVALID && !listener.isOpen, "a backlog of 0 is refused");
+    address.family = 0;
+    CHECK(Pl_TcpConnect(&client, &address) == DC_ERR_INVALID && !client.isOpen, "and an address of no family");
+}
+
+static void testPoll(void)
+{
+    static const uint8_t one[] = { 1 };
+    PlSocket listener;
+    PlSocket client;
+    PlSocket server;
+    PlSocket closed;
+    PlAddress peer;
+    PlPoll entries[3];
+    uint32_t ready;
+    uint64_t startMs;
+    uint32_t n;
+
+    CHECK(testPair("127.0.0.1", &listener, &client, &server, &peer), "a connection");
+    entries[0].socket = &listener;
+    entries[0].wants = PL_POLL_READ;
+    entries[1].socket = &server;
+    entries[1].wants = PL_POLL_READ;
+    closed.isOpen = 0;
+    entries[2].socket = &closed;
+    entries[2].wants = PL_POLL_READ;
+
+    startMs = Pl_MonotonicMs();
+    CHECK(Pl_Poll(entries, 3, 30, &ready) == DC_OK && ready == 0 && Pl_MonotonicMs() - startMs >= 25,
+          "with nothing ready, a poll waits out its timeout");
+    CHECK(Pl_Poll(entries, 3, 0, &ready) == DC_OK && ready == 0, "and with 0 only looks");
+
+    Pl_TcpWrite(&client, one, 1, &n);
+    startMs = Pl_MonotonicMs();
+    CHECK(Pl_Poll(entries, 3, TEST_WAIT_MS, &ready) == DC_OK && ready == 1 && entries[1].ready == PL_POLL_READ &&
+          entries[0].ready == 0 && entries[2].ready == 0, "a frame for one socket of three wakes it alone");
+    CHECK(Pl_MonotonicMs() - startMs < TEST_WAIT_MS, "before the timeout");
+    CHECK(Pl_Poll(entries, PL_POLL_MAX + 1, 0, &ready) == DC_ERR_INVALID, "more entries than it holds are refused");
+
+    Pl_SocketClose(&client);
+    Pl_SocketClose(&server);
+    Pl_SocketClose(&listener);
+}
+
+int main(void)
+{
+    testAddresses();
+    testConnection("127.0.0.1", PL_AF_IPV4);
+    testConnection("::1", PL_AF_IPV6);
+    testFullAndClosed();
+    testRefused();
+    testPoll();
+    return Harness_Finish("pl_net");
+}

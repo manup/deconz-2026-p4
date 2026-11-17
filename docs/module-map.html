@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-16 (groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-17 (TCP sockets in the platform layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -214,7 +214,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <div class="layer"><b>store</b><span>the SQLite seam and the store actor</span></div>
       <div class="layer"><b>runtime</b><span>actor runtime, ids, timer actor, lifecycle protocol</span></div>
       <div class="layer"><b>log</b><span>process log and its ring</span></div>
-      <div class="layer"><b>platform</b><span>the only code that calls the OS: time, files, console, signals</span></div>
+      <div class="layer"><b>platform</b><span>the only code that calls the OS: time, files, console, signals, TCP sockets</span></div>
       <div class="layer"><b>base</b><span>status codes, byte primitives, arena, text views and fields, atom table, additions to u_bstream and u_sstream</span></div>
       <div class="layer vendor"><b>vendor</b><span>phoscon_zbstack, SQLite, CJ, actor service, u_sstream, u_threads: pinned, never edited</span></div>
     </div>

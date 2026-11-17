@@ -20,7 +20,7 @@ audit fails on an include that goes upwards.
 | store | `deconz_store` | the database seam (`sql.c`, the only file that sees SQLite) and the store actor (`store.c`) |
 | runtime | `deconz_runtime` | the actor runtime (`rt.c`), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
 | log | `deconz_log` | the process log and its ring |
-| platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, the C library's numbers (`pl_math.c`) and paths joined (`pl_path.c`), both on every platform; `pl_posix.c`, `pl_win32.c` (a stub) |
+| platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, the C library's numbers (`pl_math.c`) and paths joined (`pl_path.c`), both on every platform; `pl_posix.c`, `pl_win32.c` (a stub); `pl_net.h`: non-blocking TCP sockets, numeric addresses and one poll over many sockets (D35), `pl_net_posix.c`, `pl_net_win32.c` (a stub) |
 | base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, D30), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`, D31), the additions to u_bstream and u_sstream (`u_bstream_ex.h`, `u_sstream_ex.h`, D30) |
 | vendor | `u_bstream`, `u_sstream`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
