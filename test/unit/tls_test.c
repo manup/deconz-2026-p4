@@ -87,14 +87,34 @@ static int testIsPrivate(const char *path)
     return stat(path, &info) == 0 && (info.st_mode & 0777) == 0600;
 }
 
+/* The OpenSSL found, or the one named: ssl, crypto and the name it must give, all or none */
+static void testInit(const char *ssl, const char *crypto, const char *name)
+{
+    CHECK(Tls_InitFrom("/nonexistent/libssl", "/nonexistent/libcrypto") == DC_ERR_UNSUPPORTED,
+          "a library that is not there is refused");
+    CHECK(strcmp(Tls_BackendName(), "none") == 0, "and nothing is loaded");
+
+    if (ssl)
+    {
+        CHECK(Tls_InitFrom(ssl, crypto) == DC_OK, "the OpenSSL named is opened");
+        CHECK(strncmp(Tls_BackendName(), name, strlen(name)) == 0, "and names itself as the one asked for");
+    }
+    else
+    {
+        CHECK(Tls_Init() == DC_OK, "an OpenSSL 4 or 3 is found and opened");
+        CHECK(strncmp(Tls_BackendName(), "OpenSSL 4.", 10) == 0 || strncmp(Tls_BackendName(), "OpenSSL 3.", 10) == 0,
+              "and names itself");
+    }
+
+    CHECK(Tls_Init() == DC_OK, "opening it again changes nothing");
+    CHECK(Tls_InitFrom("/nonexistent/libssl", "/nonexistent/libcrypto") == DC_OK, "nor does naming another");
+}
+
 static void testMake(const char *dir)
 {
     char text[TLS_ERROR_TEXT_MAX];
     char stale[PL_PATH_MAX];
-
-    CHECK(Tls_Init() == DC_OK, "an OpenSSL 3 is found and opened");
-    CHECK(strncmp(Tls_BackendName(), "OpenSSL 3.", 10) == 0, "and names itself");
-    CHECK(Tls_Init() == DC_OK, "opening it again changes nothing");
+    char longName[255];
 
     CHECK(Pl_MakeDirs(dir) == DC_OK && Pl_PathJoin(s_paths.cert, PL_PATH_MAX, dir, "cert.pem") == DC_OK &&
           Pl_PathJoin(s_paths.key, PL_PATH_MAX, dir, "key.pem") == DC_OK &&
@@ -112,6 +132,14 @@ static void testMake(const char *dir)
           "and a second, unrelated one");
     CHECK(Tls_MakeSelfSigned(s_paths.otherCert, s_paths.otherKey, "localhost", 1024, 30) == DC_ERR_INVALID,
           "a key shorter than 2048 bits is not made");
+    CHECK(Tls_MakeSelfSigned(s_paths.otherCert, s_paths.otherKey, "localhost,IP:192.0.2.1", TEST_BITS, 30) ==
+                  DC_ERR_INVALID &&
+              Tls_MakeSelfSigned(s_paths.otherCert, s_paths.otherKey, "", TEST_BITS, 30) == DC_ERR_INVALID,
+          "a name that is not a host name is not made: it would be a second subjectAltName, or none");
+    memset(longName, 'a', sizeof(longName) - 1);
+    longName[sizeof(longName) - 1] = '\0';
+    CHECK(Tls_MakeSelfSigned(s_paths.otherCert, s_paths.otherKey, longName, TEST_BITS, 30) == DC_ERR_INVALID,
+          "nor one longer than 253 octets");
     Tls_LastError(text);
     CHECK(text[0] == '\0', "no failure is left behind");
 }
@@ -246,10 +274,16 @@ static void testRefusals(void)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 2, "the suite is given a directory of its own");
+    /* a directory of its own; then, optionally, a libssl, its libcrypto and the name it gives */
+    CHECK(argc == 2 || argc == 5, "the suite is given a directory of its own");
 
-    if (argc != 2)
+    if (argc != 2 && argc != 5)
         return Harness_Finish("unit.tls");
+
+    if (argc == 5)
+        testInit(argv[2], argv[3], argv[4]);
+    else
+        testInit(0, 0, 0);
 
     testMake(argv[1]);
     testContexts();

@@ -11,8 +11,8 @@
 #ifndef TLS_H
 #define TLS_H
 
-/* TLS behind one interface (docs/plan.md G12, D35, D36): OpenSSL 3, opened at run time,
-   is the backend (tls_openssl.c); none found, Tls_Init says so and HTTPS stays off.
+/* TLS behind one interface (docs/plan.md G12, D35, D36): OpenSSL 4 or 3, opened at run
+   time, is the backend (tls_openssl.c); none found, Tls_Init says so and HTTPS stays off.
 
    A session holds no socket. What the peer sent goes in with Tls_PutReceived; what is to
    go to it comes out of Tls_TakeOutgoing; the caller moves both between the session and
@@ -53,9 +53,13 @@ typedef struct TlsSession
 } TlsSession;
 
 /* The backend loaded, once, before the threads start: DC_OK; DC_ERR_UNSUPPORTED when no
-   OpenSSL 3 is found, or this platform loads no library. Again after DC_OK, DC_OK. */
+   OpenSSL 4 or 3 is found, or this platform loads no library. Again after DC_OK, DC_OK.
+   The places are tried in tls_openssl.c's order, of two in one place the newer. */
 DcStatus Tls_Init(void);
-/* The backend's name and version, "OpenSSL 3.5.9 29 Sep 2026", or "none". */
+/* The same from these two files alone, a libssl and its libcrypto: one a bundle carries,
+   or the one a suite names. DC_ERR_UNSUPPORTED too for an OpenSSL other than 3 or 4. */
+DcStatus Tls_InitFrom(const char *sslPath, const char *cryptoPath);
+/* The backend's name and version, "OpenSSL 4.1.0 23 Oct 2026", or "none". */
 const char *Tls_BackendName(void);
 /* The last failure the backend reported on this thread outside a session, as its text,
    for a log; "" for none. */
@@ -65,7 +69,9 @@ void Tls_SessionError(const TlsSession *session, char out[TLS_ERROR_TEXT_MAX]);
 
 /* A self-signed certificate and its key, as legacy makes them when there are none: RSA of
    bits, valid from now for days, its subject and issuer CN=commonName; the key written
-   readable by the user alone. Its serial is drawn at random, where legacy's is the time
+   readable by the user alone. commonName is a host name, of letters, digits, dots and
+   hyphens, else DC_ERR_INVALID; it is the certificate's subjectAltName too, which legacy's
+   lacks and OpenSSL 4 and browsers match a host name against. Its serial is drawn at random, where legacy's is the time
    in seconds: two made in the same second, by two gateways, would collide in a browser
    that has seen both. Both files replaced whole, or neither written. */
 DcStatus Tls_MakeSelfSigned(const char *certPath, const char *keyPath, const char *commonName, uint32_t bits,

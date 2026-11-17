@@ -8,16 +8,19 @@
  *
  */
 
-/* tls.h on OpenSSL 3, opened at run time (docs/plan.md D36), as legacy deCONZ's
+/* tls.h on OpenSSL 4 or 3, opened at run time (docs/plan.md D36), as legacy deCONZ's
    n_ssl_openssl.c opens it: no OpenSSL header is included, its objects are opaque here,
-   and the few constants used are OpenSSL 3's own values, which its ABI keeps. Its
+   and the few constants used are OpenSSL 3's own values, which its ABI keeps and 4 keeps
+   too (4.1's headers compared on 2026-11-17). Only functions both have are used. Its
    sessions run over two memory BIOs each, as legacy's do. */
 
 #include "tls.h"
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "pl.h"
+#include "u_sstream.h"
 
-/* OpenSSL 3's values (ssl.h, prov_ssl.h, obj_mac.h, asn1.h, crypto.h) */
+/* OpenSSL 3's and 4's values (ssl.h, prov_ssl.h, obj_mac.h, asn1.h, crypto.h) */
 #define TLS_SSL_ERROR_WANT_READ 2
 #define TLS_SSL_ERROR_WANT_WRITE 3
 #define TLS_SSL_ERROR_ZERO_RETURN 6
@@ -28,11 +31,13 @@
 #define TLS_TLS1_2_VERSION 0x0303
 #define TLS_EVP_PKEY_RSA 6
 #define TLS_MBSTRING_ASC 0x1001
+#define TLS_NID_SUBJECT_ALT_NAME 85
 #define TLS_OPENSSL_VERSION 0
 #define TLS_VERSION_3 0x30000000ul
-#define TLS_VERSION_4 0x40000000ul
+#define TLS_VERSION_5 0x50000000ul
 
 #define TLS_SECONDS_A_DAY 86400l
+#define TLS_HOST_NAME_MAX 253
 
 typedef struct TlsApi
 {
@@ -65,10 +70,15 @@ typedef struct TlsApi
     void *(*X509_getm_notBefore)(const void *x509);
     void *(*X509_getm_notAfter)(const void *x509);
     int (*X509_set_pubkey)(void *x509, void *key);
-    void *(*X509_get_subject_name)(const void *x509);
+    void *(*X509_NAME_new)(void);
+    void (*X509_NAME_free)(void *name);
     int (*X509_NAME_add_entry_by_txt)(void *name, const char *field, int type, const unsigned char *bytes, int length,
                                       int location, int set);
+    int (*X509_set_subject_name)(void *x509, const void *name);
     int (*X509_set_issuer_name)(void *x509, const void *name);
+    void *(*X509V3_EXT_conf_nid)(void *conf, void *ctx, int nid, const char *value);
+    int (*X509_add_ext)(void *x509, const void *extension, int location);
+    void (*X509_EXTENSION_free)(void *extension);
     int (*X509_sign)(void *x509, void *key, const void *digest);
     int (*X509_STORE_add_cert)(void *store, void *x509);
     int (*PEM_write_bio_X509)(void *bio, void *x509);
@@ -102,7 +112,8 @@ typedef struct TlsApi
     int (*SSL_shutdown)(void *ssl);
 } TlsApi;
 
-/* Where an OpenSSL 3 is looked for, libssl and its libcrypto beside it, in order */
+/* Where an OpenSSL 4 or 3 is looked for, libssl and its libcrypto beside it, in order: of
+   two in one place, the newer */
 typedef struct TlsPlace
 {
     const char *ssl;
@@ -111,16 +122,25 @@ typedef struct TlsPlace
 
 static const TlsPlace s_places[] = {
 #if defined(__APPLE__)
+    { "@executable_path/../Frameworks/libssl.4.dylib", "@executable_path/../Frameworks/libcrypto.4.dylib" },
     { "@executable_path/../Frameworks/libssl.3.dylib", "@executable_path/../Frameworks/libcrypto.3.dylib" },
+    { "/opt/homebrew/opt/openssl@4/lib/libssl.4.dylib", "/opt/homebrew/opt/openssl@4/lib/libcrypto.4.dylib" },
     { "/opt/homebrew/opt/openssl@3/lib/libssl.3.dylib", "/opt/homebrew/opt/openssl@3/lib/libcrypto.3.dylib" },
+    { "/opt/homebrew/lib/libssl.4.dylib", "/opt/homebrew/lib/libcrypto.4.dylib" },
     { "/opt/homebrew/lib/libssl.3.dylib", "/opt/homebrew/lib/libcrypto.3.dylib" },
+    { "/usr/local/opt/openssl@4/lib/libssl.4.dylib", "/usr/local/opt/openssl@4/lib/libcrypto.4.dylib" },
     { "/usr/local/opt/openssl@3/lib/libssl.3.dylib", "/usr/local/opt/openssl@3/lib/libcrypto.3.dylib" },
+    { "/usr/local/lib/libssl.4.dylib", "/usr/local/lib/libcrypto.4.dylib" },
     { "/usr/local/lib/libssl.3.dylib", "/usr/local/lib/libcrypto.3.dylib" },
+    { "/opt/local/lib/libssl.4.dylib", "/opt/local/lib/libcrypto.4.dylib" },
     { "/opt/local/lib/libssl.3.dylib", "/opt/local/lib/libcrypto.3.dylib" },
 #elif defined(_WIN32)
+    { "libssl-4-x64.dll", "libcrypto-4-x64.dll" },
     { "libssl-3-x64.dll", "libcrypto-3-x64.dll" },
+    { "libssl-4.dll", "libcrypto-4.dll" },
     { "libssl-3.dll", "libcrypto-3.dll" },
 #else
+    { "libssl.so.4", "libcrypto.so.4" },
     { "libssl.so.3", "libcrypto.so.3" },
 #endif
 };
@@ -155,8 +175,10 @@ static int tlsLoadCrypto(const PlLibrary *c)
            TLS_LOAD(c, EVP_sha256) && TLS_LOAD(c, X509_new) && TLS_LOAD(c, X509_free) && TLS_LOAD(c, X509_set_version) &&
            TLS_LOAD(c, X509_get_serialNumber) && TLS_LOAD(c, ASN1_INTEGER_set_uint64) && TLS_LOAD(c, X509_gmtime_adj) &&
            TLS_LOAD(c, X509_getm_notBefore) && TLS_LOAD(c, X509_getm_notAfter) && TLS_LOAD(c, X509_set_pubkey) &&
-           TLS_LOAD(c, X509_get_subject_name) && TLS_LOAD(c, X509_NAME_add_entry_by_txt) &&
-           TLS_LOAD(c, X509_set_issuer_name) && TLS_LOAD(c, X509_sign) && TLS_LOAD(c, X509_STORE_add_cert) &&
+           TLS_LOAD(c, X509_NAME_new) && TLS_LOAD(c, X509_NAME_free) && TLS_LOAD(c, X509_NAME_add_entry_by_txt) &&
+           TLS_LOAD(c, X509_set_subject_name) && TLS_LOAD(c, X509_set_issuer_name) &&
+           TLS_LOAD(c, X509V3_EXT_conf_nid) && TLS_LOAD(c, X509_add_ext) && TLS_LOAD(c, X509_EXTENSION_free) &&
+           TLS_LOAD(c, X509_sign) && TLS_LOAD(c, X509_STORE_add_cert) &&
            TLS_LOAD(c, PEM_write_bio_X509) && TLS_LOAD(c, PEM_write_bio_PrivateKey) && TLS_LOAD(c, PEM_read_bio_X509) &&
            TLS_LOAD(c, PEM_read_bio_PrivateKey);
 }
@@ -173,39 +195,47 @@ static int tlsLoadSsl(const PlLibrary *s)
            TLS_LOAD(s, SSL_write) && TLS_LOAD(s, SSL_get_error) && TLS_LOAD(s, SSL_shutdown);
 }
 
-DcStatus Tls_Init(void)
+DcStatus Tls_InitFrom(const char *sslPath, const char *cryptoPath)
 {
-    uint32_t i;
     unsigned long version;
 
     if (s_isLoaded)
         return DC_OK;
 
+    if (Pl_LibraryOpen(&s_crypto, cryptoPath) != DC_OK)
+        return DC_ERR_UNSUPPORTED;
+
+    if (Pl_LibraryOpen(&s_ssl, sslPath) != DC_OK)
+    {
+        Pl_LibraryClose(&s_crypto);
+        return DC_ERR_UNSUPPORTED;
+    }
+
+    if (tlsLoadCrypto(&s_crypto) && tlsLoadSsl(&s_ssl))
+    {
+        version = s_api.OpenSSL_version_num();
+
+        if (version >= TLS_VERSION_3 && version < TLS_VERSION_5)
+        {
+            s_isLoaded = 1;
+            return DC_OK;
+        }
+    }
+
+    Dc_memset(&s_api, 0, sizeof(s_api));
+    Pl_LibraryClose(&s_ssl);
+    Pl_LibraryClose(&s_crypto);
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Tls_Init(void)
+{
+    uint32_t i;
+
     for (i = 0; i < sizeof(s_places) / sizeof(s_places[0]); i++)
     {
-        if (Pl_LibraryOpen(&s_crypto, s_places[i].crypto) != DC_OK)
-            continue;
-
-        if (Pl_LibraryOpen(&s_ssl, s_places[i].ssl) != DC_OK)
-        {
-            Pl_LibraryClose(&s_crypto);
-            continue;
-        }
-
-        if (tlsLoadCrypto(&s_crypto) && tlsLoadSsl(&s_ssl))
-        {
-            version = s_api.OpenSSL_version_num();
-
-            if (version >= TLS_VERSION_3 && version < TLS_VERSION_4)
-            {
-                s_isLoaded = 1;
-                return DC_OK;
-            }
-        }
-
-        Dc_memset(&s_api, 0, sizeof(s_api));
-        Pl_LibraryClose(&s_ssl);
-        Pl_LibraryClose(&s_crypto);
+        if (Tls_InitFrom(s_places[i].ssl, s_places[i].crypto) == DC_OK)
+            return DC_OK;
     }
 
     return DC_ERR_UNSUPPORTED;
@@ -266,6 +296,54 @@ static DcStatus tlsWriteBio(void *bio, const char *path, int isPrivate)
     return status;
 }
 
+/* A host name of letters, digits, dots and hyphens, as RFC 1123 has them: nothing that
+   would be read as a second entry where it goes into the subjectAltName */
+static int tlsIsHostName(const char *name)
+{
+    DcStr host = DcStr_Bounded(name, TLS_HOST_NAME_MAX + 1);
+    uint32_t i;
+    char c;
+
+    if (host.length == 0 || host.length > TLS_HOST_NAME_MAX)
+        return 0;
+
+    for (i = 0; i < host.length; i++)
+    {
+        c = host.text[i];
+
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-'))
+            return 0;
+    }
+
+    return 1;
+}
+
+/* The host name as a subjectAltName too: OpenSSL 4, as browsers do, matches a host name
+   against that alone, no longer against the CN (legacy's certificate has the CN only) */
+static int tlsAddAltName(void *x509, const char *commonName)
+{
+    char value[TLS_HOST_NAME_MAX + 8];
+    U_SStream ss;
+    void *extension;
+    int isOk;
+
+    U_sstream_init(&ss, value, sizeof(value));
+    U_sstream_put_str(&ss, "DNS:");
+    U_sstream_put_str(&ss, commonName);
+
+    if (ss.status != U_SSTREAM_OK)
+        return 0;
+
+    extension = s_api.X509V3_EXT_conf_nid(0, 0, TLS_NID_SUBJECT_ALT_NAME, value);
+
+    if (!extension)
+        return 0;
+
+    isOk = s_api.X509_add_ext(x509, extension, -1) == 1;
+    s_api.X509_EXTENSION_free(extension);
+    return isOk;
+}
+
 static DcStatus tlsSignedCertificate(void *key, const char *commonName, uint32_t days, void **out)
 {
     void *x509;
@@ -290,15 +368,20 @@ static DcStatus tlsSignedCertificate(void *key, const char *commonName, uint32_t
     if (!x509)
         return DC_ERR_NO_SPACE;
 
-    name = s_api.X509_get_subject_name(x509);
-    isOk = s_api.X509_set_version(x509, 2) == 1 &&
+    /* a name of its own: OpenSSL 4 gives the certificate's as const */
+    name = s_api.X509_NAME_new();
+    isOk = name && s_api.X509_set_version(x509, 2) == 1 &&
            s_api.ASN1_INTEGER_set_uint64(s_api.X509_get_serialNumber(x509), serial) == 1 &&
            s_api.X509_gmtime_adj(s_api.X509_getm_notBefore(x509), 0) != 0 &&
            s_api.X509_gmtime_adj(s_api.X509_getm_notAfter(x509), (long)days * TLS_SECONDS_A_DAY) != 0 &&
-           s_api.X509_set_pubkey(x509, key) == 1 && name &&
+           s_api.X509_set_pubkey(x509, key) == 1 &&
            s_api.X509_NAME_add_entry_by_txt(name, "CN", TLS_MBSTRING_ASC, (const unsigned char *)commonName, -1, -1,
                                             0) == 1 &&
-           s_api.X509_set_issuer_name(x509, name) == 1 && s_api.X509_sign(x509, key, s_api.EVP_sha256()) > 0;
+           s_api.X509_set_subject_name(x509, name) == 1 && s_api.X509_set_issuer_name(x509, name) == 1 &&
+           tlsAddAltName(x509, commonName) && s_api.X509_sign(x509, key, s_api.EVP_sha256()) > 0;
+
+    if (name)
+        s_api.X509_NAME_free(name);
 
     if (!isOk)
     {
@@ -324,7 +407,7 @@ DcStatus Tls_MakeSelfSigned(const char *certPath, const char *keyPath, const cha
         return DC_ERR_STATE;
 
     /* past 2^31 seconds a long overflows where it has 32 bits */
-    if (bits < 2048 || days == 0 || days > 24000)
+    if (bits < 2048 || days == 0 || days > 24000 || !tlsIsHostName(commonName))
         return DC_ERR_INVALID;
 
     s_api.ERR_clear_error();

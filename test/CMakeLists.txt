@@ -27,6 +27,18 @@ target_link_libraries(unit_tls PRIVATE deconz_harness deconz_tls)
 deconz_target_rules(unit_tls)
 add_test(NAME unit.tls COMMAND unit_tls ${CMAKE_CURRENT_BINARY_DIR}/tls)
 set_tests_properties(unit.tls PROPERTIES LABELS unit TIMEOUT 60)
+# and once on each OpenSSL major this machine has, named, so both are tested where both are
+foreach(major 3 4)
+    find_file(DECONZ_LIBSSL_${major} NAMES libssl.${major}.dylib libssl.so.${major}
+              HINTS /opt/homebrew/opt/openssl@${major}/lib /usr/local/opt/openssl@${major}/lib)
+    if(DECONZ_LIBSSL_${major})
+        string(REPLACE libssl libcrypto crypto ${DECONZ_LIBSSL_${major}})
+        add_test(NAME unit.tls.openssl${major}
+                 COMMAND unit_tls ${CMAKE_CURRENT_BINARY_DIR}/tls${major} ${DECONZ_LIBSSL_${major}} ${crypto}
+                         "OpenSSL ${major}.")
+        set_tests_properties(unit.tls.openssl${major} PROPERTIES LABELS unit TIMEOUT 60)
+    endif()
+endforeach()
 deconz_unit_test(dc_log_ring deconz_log)
 deconz_unit_test(timer_table deconz_runtime)
 deconz_unit_test(sup deconz_app)

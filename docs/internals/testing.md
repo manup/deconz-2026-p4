@@ -35,9 +35,13 @@ own: `unit.pl_net` uses the clock and real sockets, on one thread. A suite that 
 socket binds the loopback only, 127.0.0.1 or ::1, at a port the system picks (port 0,
 read back), never a fixed port or the any address, so suites run side by side and
 beside a running `deconz`.
-`unit.tls` needs an OpenSSL 3 on the system (`tls_openssl.c` lists where it looks; on
-the bench, Homebrew's `openssl@3`) and fails without one. It makes its certificates in
-its own directory under the build tree.
+`unit.tls` needs an OpenSSL 4 or 3 on the system (`tls_openssl.c` lists where it looks)
+and fails without one. CMake registers it once more for each major it finds,
+`unit.tls.openssl3` and `unit.tls.openssl4`, each given its libssl and libcrypto by
+path, so both are tested where both are (on the bench, Homebrew's `openssl@3` and
+`openssl@4`): the suite count is 72 where none is found beside the one `unit.tls`
+opens, 74 on the bench. Each makes its certificates in its own directory under the
+build tree.
 
 **Simulated devices** (`docs/plan.md` D24) are not a level but what the sim suites, and
 later the bench, run against: `test/devices/`, one profile module per real device
