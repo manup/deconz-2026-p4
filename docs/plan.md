@@ -275,7 +275,7 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   use the public version from now on but can also have the private clone … as remote
   if needed (for changes which aren't public yet)"): the stack is pinned from
   https://github.com/dresden-elektronik/phoscon-zbstack by tag and commit, v0.5.0
-  (`dfd7846`) first, v0.6.0 (`ce7948c`) since 2026-11-17. Its history starts anew there, so older entries' commit ids name
+  (`dfd7846`) first, v0.6.0 (`ce7948c`) since 2026-11-17, v0.7.0 (`f3cc472`) the same day. Its history starts anew there, so older entries' commit ids name
   the private branch of their time. A change not public yet may come from the owner's
   clone, `~/src/phoscon-zbstack-public`, until the public repository has it.
 - **D35 Sockets and TLS: our own platform layer, legacy's N_* the inspiration**
