@@ -22,5 +22,14 @@ Legacy's `Json::serialize` (`json.cpp`) of a `QVariant`; p4's `src/json/json_out
 
 ## HTTP and WebSocket
 
-Open: the rows come with the http actor's steps (`http-plan.md` §5 lists what is known
-to differ).
+Legacy's request handling (`http-plan.md` §1, its row of requests); p4's
+`src/http/http_parse.h` and `http_answer.h`. Rows still to come with the connection
+machine and the routes are marked open.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A head found by peeking for CRLFCRLF in 8 KB, 2048 octets or more refused with 431 | **Deviation:** 8192 octets and 64 fields, more refused with 431; a proxy's own fields make 2048 short. A lone LF also ends a line, as RFC 9112 lets a server | `unit.http_parse`, `fuzz.http_parse` |
+| `HttpHead` and `HttpOptions` both 6, so a HEAD gets the CORS preflight answer | **Deviation:** HEAD is HEAD (its routes come with the REST API: open) | `unit.http_parse` |
+| No chunked body, no `Expect` | **Deviation:** chunked read as the last coding (its body reader: open), `Expect: 100-continue` noted; another coding 501; both a length and a coding 400, as RFC 9112 asks against smuggling | `unit.http_parse` |
+| A pipelined request swallowed into the body of the one before | **Deviation:** a head ends where it ends, the next read after it (answered in order: open, the connection machine) | `unit.http_parse` |
+| A malformed request a bare status line and a close | the status with `Content-Length: 0` and `Connection: close`; 400, 431, 501 and 505 as the reader says | `unit.http_parse` |

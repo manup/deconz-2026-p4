@@ -118,6 +118,11 @@ target_include_directories(deconz_runtime PUBLIC src/runtime)
 target_link_libraries(deconz_runtime PUBLIC deconz_log am_service)
 deconz_target_rules(deconz_runtime)
 
+add_library(deconz_http STATIC src/http/http_parse.c src/http/http_answer.c)
+target_include_directories(deconz_http PUBLIC src/http)
+target_link_libraries(deconz_http PUBLIC deconz_runtime deconz_json u_streams)
+deconz_target_rules(deconz_http)
+
 add_library(deconz_store STATIC src/store/sql.c src/store/store.c)
 target_include_directories(deconz_store PUBLIC src/store)
 target_link_libraries(deconz_store PUBLIC deconz_runtime PRIVATE sqlite3)

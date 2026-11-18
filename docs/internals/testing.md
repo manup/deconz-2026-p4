@@ -112,6 +112,7 @@ header comment. The targets today:
 | `fuzz_dc_str` | a field of any content reads as text inside it, terminated, or as empty; a text set reads back as itself or is refused exactly when it does not fit, the field unchanged; caseless equality is ASCII folding, symmetric |
 | `fuzz_u_base64_ex` | a decode of any octets stays within its buffers and writes nothing past outlen, past 0x7f or into none gives 0, else at most outlen - 1 octets, terminated; a refused one leaves none of its octets; any octets encode whole in `U_BASE64_ENCODED_SIZE`, are refused in less, and decode back |
 | `fuzz_dc_digest` | SHA-1's digest of any octets is the same however they are split between updates |
+| `fuzz_http_parse` | a request head of any octets, half of them heads of real pieces: nothing read past the input, a head read whole has every view inside it, a part of it waits for more and the head arriving in pieces reads as it does whole |
 | `fuzz_json_out` | under any calls and buffer sizes nothing is written past the buffer, a refusal is kept, and a finished text is well-formed UTF-8 without a raw control that CJ parses whole, its primitives true, false, null or JSON numbers |
 | `fuzz_dc_atom` | against a list of the texts added: one id per text, kept all the run, each reading back as its text; an add refused exactly when too long or without id or pool left; the counters agree |
 | `fuzz_timer_table` | the table agrees with a model of it: full exactly when the model is, expiry in deadline order |
