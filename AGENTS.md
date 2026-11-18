@@ -40,5 +40,6 @@ rules, its RCPs and what is under way, outside the tracked tree.
 - `docs/module-map.html` is the coarse picture for the owner: a change that adds,
   removes or rewires a module, an actor or a message updates it in the same change,
   with its date.
-- Small commits, one concern each, with the documents they change. Commit only when
-  the owner asks.
+- Small commits, one concern each, with the documents they change, made freely once
+  green (the owner, 2026-11-18: "you can always commit freely doesn't need my
+  approval"). Push only when the owner asks.
