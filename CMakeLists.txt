@@ -43,6 +43,9 @@ add_library(u_streams STATIC vendor/u_bstream/u_bstream.c vendor/u_sstream/u_sst
 target_include_directories(u_streams PUBLIC vendor/u_bstream vendor/u_sstream)
 file(COPY vendor/u_bstream/u_bstream.h vendor/u_sstream/u_sstream.h DESTINATION ${CMAKE_BINARY_DIR}/u_streams)
 
+add_library(u_base64 STATIC vendor/u_base64/u_base64.c)
+target_include_directories(u_base64 PUBLIC vendor/u_base64)
+
 find_package(Threads REQUIRED)
 if (WIN32)
     add_library(u_threads STATIC vendor/u_threads/u_threads_win32.c)
@@ -76,9 +79,9 @@ target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD
 # ---- src/: one library per layer, each linking only the layers below it
 # (docs/internals/architecture.md §1)
 
-add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c)
+add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c src/base/u_base64_ex.c)
 target_include_directories(deconz_base PUBLIC src/base)
-target_link_libraries(deconz_base PUBLIC u_streams)
+target_link_libraries(deconz_base PUBLIC u_streams u_base64)
 deconz_target_rules(deconz_base)
 
 if (WIN32)

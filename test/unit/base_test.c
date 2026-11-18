@@ -9,7 +9,7 @@
  */
 
 /* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, text views
-   and fields, atoms, and the additions to u_bstream and u_sstream. */
+   and fields, atoms, and the additions to u_bstream, u_sstream and u_base64. */
 
 #include <stdint.h>
 #include "harness.h"
@@ -19,6 +19,7 @@
 #include "dc_atom.h"
 #include "u_bstream_ex.h"
 #include "u_sstream_ex.h"
+#include "u_base64_ex.h"
 
 ARENA_STORAGE(s_memory, 256);
 
@@ -332,6 +333,46 @@ static void testAtoms(void)
           "the refusals are counted");
 }
 
+/* RFC 4648 §10's vectors, each way, and the octets the library's table does not cover. */
+static void testBase64(void)
+{
+    static const char *const plain[] = {"", "f", "fo", "foo", "foob", "fooba", "foobar"};
+    static const char *const coded[] = {"", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "Zm9vYmE=", "Zm9vYmFy"};
+    unsigned char text[U_BASE64_ENCODED_SIZE(6)];
+    unsigned char octets[8];
+    uint32_t agreed = 0;
+    uint32_t length;
+    uint32_t i;
+
+    for (i = 0; i < 7; i++)
+    {
+        length = i;
+
+        if (U_base64_encode(plain[i], length, text, sizeof(text), 0) == 1 && Dc_streq(coded[i], (const char *)text) &&
+            U_base64_decode_text(coded[i], (unsigned)((length + 2) / 3 * 4), octets, sizeof(octets)) == (int)length &&
+            Dc_memcmp(octets, plain[i], length) == 0)
+            agreed++;
+    }
+
+    CHECK(agreed == 7, "RFC 4648's vectors encode and decode");
+    CHECK(U_base64_encode("foob", 4, text, U_BASE64_ENCODED_SIZE(4), U_B64_FLAG_NO_EQUALS) == 1 &&
+              Dc_streq("Zm9vYg", (const char *)text),
+          "without padding");
+    CHECK(U_base64_encode("\xfb\xff", 2, text, U_BASE64_ENCODED_SIZE(2), U_B64_FLAG_URL_ENC) == 1 &&
+              Dc_streq("-_8=", (const char *)text),
+          "in the URL alphabet");
+    CHECK(U_base64_encode("foo", 3, text, U_BASE64_ENCODED_SIZE(3) - 1, 0) == 0, "no room for the terminator is refused");
+    CHECK(U_base64_decode_text("Zm9v", 4, octets, 3) == 0, "nor for the decoded octets and theirs");
+    CHECK(U_base64_decode_text("Zm9\xff", 4, octets, sizeof(octets)) == 0 &&
+              U_base64_decode_text("Zm9\x80", 4, octets, sizeof(octets)) == 0,
+          "an octet past 0x7f is refused before the library's table is read");
+    octets[0] = 0x55;
+    CHECK(U_base64_decode_text("Zm9v", 4, octets, 0) == 0 && octets[0] == 0x55, "an outlen of 0 writes nothing");
+    CHECK(U_base64_decode_text("Zm9", 3, octets, sizeof(octets)) == 2 && U_base64_decode_text("Z", 1, octets, sizeof(octets)) == 0,
+          "padding is optional, a lone sixth is refused");
+    CHECK(U_base64_decode_text("Zm*v", 4, octets, sizeof(octets)) == 0, "an octet outside the alphabet is refused");
+}
+
 int main(void)
 {
     testArenaInit();
@@ -346,5 +387,6 @@ int main(void)
     testStr();
     testText();
     testAtoms();
+    testBase64();
     return Harness_Finish("base");
 }

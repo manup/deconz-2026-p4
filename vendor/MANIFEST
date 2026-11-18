@@ -98,3 +98,16 @@ cj.c=f48d672903b9e9d062963c9470a93d77b14b5734b3dcb5607aab71d603aefc4b
 extra/cj_copy_ref_utf8.c=e8a103a9d63dc077f7d652dab18e59b7adb38ba178749c3d212ff521ccb3ef80
 extra/cj_ref_to_long.c=d6e253ee151516db00f5f483b3e9119a8bbfec83f27b696b24c16e37a9bcedbc
 LICENSE.txt=17f2727ea989aee7acd0f06e05e1217045b4e7c3743a556acd27d5a43cb09a0f
+
+[library]
+name=u_base64
+upstream=https://git.sr.ht/~cryo/u_base64
+commit=f4ef11879fed67739187cc1d492b776aca1f3e94
+latest_tag=none (main, 2026-03-30)
+license=3-clause BSD, vendor/u_base64/LICENSE.txt
+note=its decode is reached through src/base/u_base64_ex.h, which refuses the octets its table does not cover
+[files]
+u_base64.c=9954410ff60468815a97e90947c0b235476872504c1579b49db509c907c710dc
+u_base64.h=fd8d04fbefe658c85886aaff7fc2e82d0d6120383cba59f18a2bb4287453fb01
+LICENSE.txt=b215c606a1feabff07e420addbcbabf3756f4f012efc548addee3551af679f01
+README.md=23d42fdef5f3933f1b901fc9013ac6ed3cd5d25c587e2fa850e82bbf8f16b4a4

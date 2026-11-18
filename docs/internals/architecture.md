@@ -22,8 +22,8 @@ audit fails on an include that goes upwards.
 | tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as legacy makes them |
 | log | `deconz_log` | the process log and its ring |
 | platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, the C library's numbers (`pl_math.c`) and paths joined (`pl_path.c`), both on every platform; `pl_posix.c`, `pl_win32.c` (a stub); `pl_net.h`: non-blocking TCP sockets, numeric addresses and one poll over many sockets (§6), `pl_net_posix.c`, `pl_net_win32.c` (a stub) |
-| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream and u_sstream (`u_bstream_ex.h`, `u_sstream_ex.h`) |
-| vendor | `u_bstream`, `u_sstream`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
+| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream, u_sstream and u_base64 (`u_bstream_ex.h`, `u_sstream_ex.h`, `u_base64_ex.h`) |
+| vendor | `u_bstream`, `u_sstream`, `u_base64`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
 Later layers go between model and app as they come (`docs/plan.md` §5.1): the
 http actor a library of its own, linked by app. The model uses only `net_types.h`
