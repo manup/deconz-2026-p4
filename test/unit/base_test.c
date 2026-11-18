@@ -334,7 +334,7 @@ static void testAtoms(void)
           "the refusals are counted");
 }
 
-/* RFC 4648 §10's vectors, each way, and the octets the library's table does not cover. */
+/* RFC 4648 §10's vectors, each way, and what a decode refuses and leaves. */
 static void testBase64(void)
 {
     static const char *const plain[] = {"", "f", "fo", "foo", "foob", "fooba", "foobar"};
@@ -350,7 +350,7 @@ static void testBase64(void)
         length = i;
 
         if (U_base64_encode(plain[i], length, text, sizeof(text), 0) == 1 && Dc_streq(coded[i], (const char *)text) &&
-            U_base64_decode_text(coded[i], (unsigned)((length + 2) / 3 * 4), octets, sizeof(octets)) == (int)length &&
+            U_base64_decode(coded[i], (unsigned)((length + 2) / 3 * 4), octets, sizeof(octets)) == (int)length &&
             Dc_memcmp(octets, plain[i], length) == 0)
             agreed++;
     }
@@ -363,15 +363,19 @@ static void testBase64(void)
               Dc_streq("-_8=", (const char *)text),
           "in the URL alphabet");
     CHECK(U_base64_encode("foo", 3, text, U_BASE64_ENCODED_SIZE(3) - 1, 0) == 0, "no room for the terminator is refused");
-    CHECK(U_base64_decode_text("Zm9v", 4, octets, 3) == 0, "nor for the decoded octets and theirs");
-    CHECK(U_base64_decode_text("Zm9\xff", 4, octets, sizeof(octets)) == 0 &&
-              U_base64_decode_text("Zm9\x80", 4, octets, sizeof(octets)) == 0,
-          "an octet past 0x7f is refused before the library's table is read");
+    CHECK(U_base64_decode("Zm9v", 4, octets, 3) == 0, "nor for the decoded octets and theirs");
+    CHECK(U_base64_decode("Zm9\xff", 4, octets, sizeof(octets)) == 0 &&
+              U_base64_decode("Zm9\x80", 4, octets, sizeof(octets)) == 0,
+          "an octet past 0x7f is refused, 0xff within the library's table");
     octets[0] = 0x55;
-    CHECK(U_base64_decode_text("Zm9v", 4, octets, 0) == 0 && octets[0] == 0x55, "an outlen of 0 writes nothing");
-    CHECK(U_base64_decode_text("Zm9", 3, octets, sizeof(octets)) == 2 && U_base64_decode_text("Z", 1, octets, sizeof(octets)) == 0,
+    CHECK(U_base64_decode("Zm9v", 4, octets, 0) == 0 && octets[0] == 0x55, "an outlen of 0 writes nothing");
+    CHECK(U_base64_decode("Zm9", 3, octets, sizeof(octets)) == 2 && U_base64_decode("Z", 1, octets, sizeof(octets)) == 0,
           "padding is optional, a lone sixth is refused");
-    CHECK(U_base64_decode_text("Zm*v", 4, octets, sizeof(octets)) == 0, "an octet outside the alphabet is refused");
+    CHECK(U_base64_decode("Zm*v", 4, octets, sizeof(octets)) == 0, "an octet outside the alphabet is refused");
+    Dc_memset(octets, 0x55, sizeof(octets));
+    CHECK(U_base64_decode("Zm9vYm*y", 8, octets, sizeof(octets)) == 0 && octets[0] == 0 && octets[1] != 'o' &&
+              octets[2] != 'o',
+          "a refused decode leaves none of the octets it decoded");
 }
 
 static int testSha1Is(const void *data, uint32_t length, const char *hex)

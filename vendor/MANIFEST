@@ -102,12 +102,11 @@ LICENSE.txt=17f2727ea989aee7acd0f06e05e1217045b4e7c3743a556acd27d5a43cb09a0f
 [library]
 name=u_base64
 upstream=https://git.sr.ht/~cryo/u_base64
-commit=f4ef11879fed67739187cc1d492b776aca1f3e94
-latest_tag=none (main, 2026-03-30)
+commit=8442b4d3a7c2742a243884cb403638289e53d5fb
+latest_tag=none (main, 2026-11-18)
 license=3-clause BSD, vendor/u_base64/LICENSE.txt
-note=its decode is reached through src/base/u_base64_ex.h, which refuses the octets its table does not cover
 [files]
-u_base64.c=9954410ff60468815a97e90947c0b235476872504c1579b49db509c907c710dc
+u_base64.c=9cb2e1faeb1b097eb03f03170f7ef4ff5cf1936295156009dce7da960eade78b
 u_base64.h=fd8d04fbefe658c85886aaff7fc2e82d0d6120383cba59f18a2bb4287453fb01
 LICENSE.txt=b215c606a1feabff07e420addbcbabf3756f4f012efc548addee3551af679f01
-README.md=23d42fdef5f3933f1b901fc9013ac6ed3cd5d25c587e2fa850e82bbf8f16b4a4
+README.md=886b422392bcfd6a3419c2f9c2c9605100f880469c60d4ba718badc06402b0bb

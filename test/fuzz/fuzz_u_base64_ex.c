@@ -8,12 +8,14 @@
  *
  */
 
-/* u_base64 through src/base/u_base64_ex.h, over any octets and buffer sizes.
+/* u_base64 with src/base/u_base64_ex.h, over any octets and buffer sizes.
 
    Held: a decode of any text reads and writes only within its buffers (the sanitizers
-   see the library's table), writes at most outlen - 1 octets and terminates them, and
-   gives 0 for text with an octet past 0x7f. Any octets encode whole and terminated in
-   U_BASE64_ENCODED_SIZE, are refused in less, and decode back to themselves. */
+   see the library's table), writes nothing past outlen, at most outlen - 1 octets and
+   terminated, and gives 0 for text with an octet past 0x7f; a refused decode leaves
+   none of its octets, only the terminator in out[0]. Any octets encode whole and
+   terminated in U_BASE64_ENCODED_SIZE, are refused in less, and decode back to
+   themselves. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -35,7 +37,7 @@ static void fuzzDecode(const char *text, unsigned length, unsigned cap)
     }
 
     memset(out, '#', sizeof(out));
-    got = U_base64_decode_text(text, length, out, cap);
+    got = U_base64_decode(text, length, out, cap);
     FUZZ_REQUIRE(got >= 0);
 
     if (hasHigh || cap == 0)
@@ -43,8 +45,18 @@ static void fuzzDecode(const char *text, unsigned length, unsigned cap)
     else
         FUZZ_REQUIRE((unsigned)got < cap);
 
+    for (i = cap; i < sizeof(out); i++)
+        FUZZ_REQUIRE(out[i] == '#');
+
     if (got > 0)
         FUZZ_REQUIRE(out[got] == '\0');
+    else
+    {
+        FUZZ_REQUIRE(cap == 0 || out[0] == '\0');
+
+        for (i = 1; i < cap; i++)
+            FUZZ_REQUIRE(out[i] == '#' || out[i] == '\0');
+    }
 }
 
 static void fuzzRoundTrip(const unsigned char *octets, unsigned length, int flags)
@@ -60,7 +72,7 @@ static void fuzzRoundTrip(const unsigned char *octets, unsigned length, int flag
     if ((flags & U_B64_FLAG_NO_EQUALS) == 0)
         FUZZ_REQUIRE(strlen((const char *)text) == size - 1);
 
-    FUZZ_REQUIRE(U_base64_decode_text((const char *)text, (unsigned)strlen((const char *)text), back, sizeof(back)) ==
+    FUZZ_REQUIRE(U_base64_decode((const char *)text, (unsigned)strlen((const char *)text), back, sizeof(back)) ==
                  (int)length);
     FUZZ_REQUIRE(memcmp(back, octets, length) == 0);
 }

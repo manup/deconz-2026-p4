@@ -24,7 +24,7 @@ static const char *b64_encode_url = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 #include <stdio.h>
 void generate_b64_decode(void)
 {
-    for (unsigned i = 0; i < 255; i++)
+    for (unsigned i = 0; i < 256; i++)
     {
         if (i && i % 16 == 0)
             printf("\n");
@@ -36,7 +36,7 @@ void generate_b64_decode(void)
         else if (i == '/' || i == '_') printf(" 63");
         else printf("%3u", 64u);
 
-        if (i != 254)
+        if (i != 255)
             printf(",");
 
     }
@@ -45,7 +45,7 @@ void generate_b64_decode(void)
 
 #define b64_data(x) (b64_decode[(x & 0xff)])
 
-static const unsigned char b64_decode[255] = {
+static const unsigned char b64_decode[256] = {
 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 62, 64, 62, 64, 63,
@@ -61,11 +61,11 @@ static const unsigned char b64_decode[255] = {
 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
-64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64
+64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64
 };
 
 /* Returns number of bytes written in out on success,
-   or 0 on error.
+   or 0 on error, leaving no decoded byte in out.
 
    'in' can optionally be '=' padded.
 */
@@ -83,7 +83,8 @@ int U_base64_decode(const char *in, unsigned inlen, void *out_, unsigned outlen)
 
     out = out_;
     o = 0;
-    *out = '\0';
+    if (outlen)
+        *out = '\0';
     err = 0;
     result = 0;
 
@@ -169,8 +170,12 @@ int U_base64_decode(const char *in, unsigned inlen, void *out_, unsigned outlen)
 
     *out = '\0';
 
-    if (err)
-        result = 0;
+    if (err) /* clear what was written, no partial output */
+    {
+        for (out = out_; result >= 0; result--)
+            *out++ = '\0';
+        return 0;
+    }
 
     return result;
 }

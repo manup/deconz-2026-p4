@@ -12,17 +12,11 @@
 #define U_BASE64_EX_H
 
 /* Additions to u_base64 (vendor/u_base64) this tree needs, in the library's own
-   conventions: U_ names, unsigned sizes, int results; the library itself is not edited.
-   Text from outside is decoded only through U_base64_decode_text. */
+   conventions: U_ names, unsigned sizes, int results; the library itself is not edited. */
 
 #include "u_base64.h"
 
 /* The octets U_base64_encode writes for inlen octets, its terminator included. */
 #define U_BASE64_ENCODED_SIZE(inlen) ((((inlen) + 2u) / 3u) * 4u + 1u)
-
-/* As U_base64_decode, for text that may hold any octet: 0 for an octet past 0x7f, which
-   no Base64 text holds and the library's table of 255 entries does not reach for 0xff,
-   and for an outlen of 0, where the library writes its terminator before it checks. */
-int U_base64_decode_text(const char *in, unsigned inlen, void *out, unsigned outlen);
 
 #endif /* U_BASE64_EX_H */

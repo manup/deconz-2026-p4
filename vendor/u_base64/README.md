@@ -31,7 +31,7 @@ int U_base64_decode(const char *in, unsigned inlen, void *out, unsigned outlen);
 ### Return Values
 
 - **Encode:** `1` on success, `0` on failure
-- **Decode:** Bytes written on success, `0` on failure
+- **Decode:** Bytes written on success, `0` on failure, leaving no decoded byte in `out`
 
 ## Usage Examples
 
