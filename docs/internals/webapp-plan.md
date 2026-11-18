@@ -31,7 +31,7 @@ The regions, each with its owner and the constant that sizes it:
 
 | Region | Thread | Size | Kept today |
 | --- | --- | --- | --- |
-| the runtime's messages and allocations | any (the service's lock) | `RT_MEMORY_BYTES`, 1 MiB | used, peak, refused (`RtStats`) |
+| the runtime's messages and allocations | any (the service's lock) | `RT_MEMORY_BYTES`, 2 MiB | used, peak, refused (`RtStats`) |
 | the DDFs and their scripts | filled before any actor runs, read only after | `MAIN_DDF_ARENA_BYTES`, 32 MiB | used, peak, refused (`Arena`) |
 | a DDF script's scratch | core | `MODEL_SCRATCH_BYTES`, 64 KiB | used, peak, refused (`Arena`) |
 | devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX` 64, `MODEL_RESOURCE_MAX` 256, `MODEL_ITEM_MAX` 2048, `MODEL_LEARNED_MAX` 128 | used; peak new |
@@ -206,7 +206,8 @@ WebSocket after them, so the page polls `/stats` first.
    (`test/fixtures/webapp/snapshot.json`, which both sides' suites hold), the stats
    actor as the http actor's handler for `GET /stats`. The stack's own MAC counters wait
    for phoscon_zbstack to offer them; network 0's region is the `Net` whole, fixed.
-3. the bench: the coordinator restarted on it, the page shot from another machine.
+3. **Done 2026-11-18**: the bench: the coordinator serves the page on 3700 since
+   16:31, all seven sources answering, the bench's eight devices listed.
 4. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live without
    polling.
 

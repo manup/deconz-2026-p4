@@ -28,6 +28,7 @@
 #include "dc_status.h"
 
 #define TIMER_TICK_MS 10
+#define TIMER_QUEUE_CAPACITY 64
 
 /* request  tag u16, timerId u32, timeoutMs u32 */
 #define TIMER_M_START       AM_MESSAGE_ID_SPECIFIC_REQUEST(1)

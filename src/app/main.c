@@ -13,6 +13,7 @@
    for a stop signal or the supervisor's end, and takes everything down in reverse
    (docs/internals/architecture.md §3). */
 
+#include "actor/service.h"
 #include "u_threads.h"
 #include "dc_mem.h"
 #include "pl.h"
@@ -32,6 +33,14 @@
 #include "app_setup.h"
 
 #define MAIN_CORE_QUEUE_CAPACITY 64
+#define MAIN_POOL_BYTES (256u * 1024)   /* the service's message pool, beside the queues: 30 KiB at its peak on the bench */
+
+/* Every queue is allocated whole at the start, AM_MAX_MESSAGE_SIZE a message, from the
+   runtime's memory: they must fit it with the message pool beside them, or the process
+   does not start. */
+DC_STATIC_ASSERT(main_queues_fit,
+                 (MAIN_CORE_QUEUE_CAPACITY + TIMER_QUEUE_CAPACITY + NET_ACTOR_QUEUE_CAPACITY + STORE_QUEUE_CAPACITY +
+                  HTTP_ACTOR_QUEUE_CAPACITY) * AM_MAX_MESSAGE_SIZE + MAIN_POOL_BYTES <= RT_MEMORY_BYTES);
 
 typedef struct Process
 {

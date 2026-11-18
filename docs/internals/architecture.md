@@ -79,10 +79,11 @@ Every id is in `src/runtime/rt_ids.h`.
 - **Ids**: `AM_MESSAGE_ID_COMMON_*` for a message every actor of a kind
   understands (`LIFECYCLE_M_*`), `AM_MESSAGE_ID_SPECIFIC_*` for one actor's own
   (`TIMER_M_*`); a receiver of a specific message checks the sender.
-- **Memory**: `AM_Alloc` is an arena of `RT_MEMORY_BYTES` (`rt.c`). The service
-  allocates each queue once (`capacity × 4096` bytes) and its message pool up to
-  the most messages being built at once, then recycles them; `Rt_Shutdown`
-  releases it all. `RtStats` counts what did not fit and what was not delivered,
+- **Memory**: `AM_Alloc` is an arena of `RT_MEMORY_BYTES` (`rt.c`), 2 MiB. The
+  service allocates each queue once (`capacity × 4096` bytes) and its message pool up
+  to the most messages being built at once, then recycles them; `Rt_Shutdown`
+  releases it all. `main.c` checks at build time that the queues and a pool of
+  256 KiB fit. `RtStats` counts what did not fit and what was not delivered,
   and `main.c` logs it at exit.
 
 ## 3. Start and stop

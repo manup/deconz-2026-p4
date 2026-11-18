@@ -505,3 +505,17 @@ updated with what it taught.
   added, a name from outside is looked up. Otherwise a script or a request could fill
   the table, which never shrinks.
 
+### 5.7 Lessons from the web app (2026-11-18)
+
+- Every queue takes its whole ring from the runtime's memory at the start. The io
+  thread's queue made five, 1 MiB of rings in an arena of 1 MiB, and the coordinator did
+  not start on the bench, while every suite passed: none starts the network and the
+  web app together. `main.c` now checks at build time that the rings and the message
+  pool fit (`RT_MEMORY_BYTES`, 2 MiB).
+- `git archive` gives a vendored tree its commit's time, older than the objects built
+  before: Ninja kept objects made with phoscon_zbstack v0.7.0's headers, and a larger
+  `Zb_Stack` overflowed p4's static network. A re-pin touches the files it changes
+  (`vendor/MANIFEST`).
+- A fuzz target's replay of random octets almost never forms a whole HTTP head: half
+  its inputs are made of real pieces, and counting the outcomes showed 0.7 %, then 6 %
+  whole, once the made heads carried Host and left damage to a bit of the input.

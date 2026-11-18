@@ -17,7 +17,6 @@
 #include "timer_table.h"
 #include "timer.h"
 
-#define TIMER_QUEUE_CAPACITY 64
 
 typedef struct Timer
 {

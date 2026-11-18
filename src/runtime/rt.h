@@ -23,7 +23,7 @@
 #include "dc_status.h"
 
 /* What AM_Alloc hands out: the queues' rings and the message pool. */
-#define RT_MEMORY_BYTES (1024 * 1024)
+#define RT_MEMORY_BYTES (2 * 1024 * 1024)   /* five queues of 256 messages in all take 1 MiB; main.c checks they fit */
 #define RT_THREAD_MAX 8
 
 typedef struct RtStats
