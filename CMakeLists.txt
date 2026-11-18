@@ -118,7 +118,7 @@ target_include_directories(deconz_runtime PUBLIC src/runtime)
 target_link_libraries(deconz_runtime PUBLIC deconz_log am_service)
 deconz_target_rules(deconz_runtime)
 
-add_library(deconz_http STATIC src/http/http_parse.c src/http/http_answer.c)
+add_library(deconz_http STATIC src/http/http_parse.c src/http/http_answer.c src/http/http_conn.c)
 target_include_directories(deconz_http PUBLIC src/http)
 target_link_libraries(deconz_http PUBLIC deconz_runtime deconz_json u_streams)
 deconz_target_rules(deconz_http)
