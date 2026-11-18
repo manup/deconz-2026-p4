@@ -23,6 +23,13 @@
    503 when no slot is free; another method is 405, a path with no file and no handler
    404. Every answer carries the config's Content-Security-Policy.
 
+   A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
+   for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While
+   sockets are open, the handler is lent a slot for the next event and gives it back
+   written (http_msg.h); each socket is sent it from there as one text frame. A socket
+   still busy with a control frame misses it and has the next; one that takes no frame
+   in HTTP_CONN_FRAME_MS is closed, as every socket's next event waits for it.
+
    A listener that cannot be bound is logged and left out: the process runs on without
    it. Everything is in static storage; one per process. */
 
@@ -64,6 +71,12 @@ typedef struct HttpActorStats
     uint32_t connsPeak;
     uint32_t slotsLent;
     uint32_t slotsPeak;
+    uint32_t upgrades;              /* WebSockets opened */
+    uint32_t socketsOpen;
+    uint32_t eventsSent;            /* frames, one a socket */
+    uint32_t eventsMissed;          /* a socket busy when an event came: it has the next */
+    uint32_t socketsSlow;           /* closed: a frame not taken in time */
+    uint32_t framesRefused;         /* the client's, by the closed connections */
 } HttpActorStats;
 
 /* Creates the queue, registers the actor and starts its thread; the listeners open on

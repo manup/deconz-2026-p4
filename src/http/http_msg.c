@@ -44,6 +44,7 @@ void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request)
     httpMsgPutText(msg, request->path);
     httpMsgPutText(msg, request->query);
     AM_MessagePutU32(msg, request->slot);
+    AM_MessagePutU8(msg, (uint8_t)(request->isUpgrade != 0));
 }
 
 DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
@@ -53,6 +54,7 @@ DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
     request->path = httpMsgGetText(msg);
     request->query = httpMsgGetText(msg);
     request->slot = AM_MessageGetU32(msg);
+    request->isUpgrade = AM_MessageGetU8(msg) != 0;
     return httpMsgEnd(msg);
 }
 
@@ -74,5 +76,29 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
     answer->length = AM_MessageGetU32(msg);
     answer->contentType = httpMsgGetText(msg);
     answer->cacheControl = httpMsgGetText(msg);
+    return httpMsgEnd(msg);
+}
+
+void HttpMsg_PutEventSlot(struct am_message *msg, uint32_t slot)
+{
+    AM_MessagePutU32(msg, slot);
+}
+
+DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot)
+{
+    *slot = AM_MessageGetU32(msg);
+    return httpMsgEnd(msg);
+}
+
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length)
+{
+    AM_MessagePutU32(msg, slot);
+    AM_MessagePutU32(msg, length);
+}
+
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length)
+{
+    *slot = AM_MessageGetU32(msg);
+    *length = AM_MessageGetU32(msg);
     return httpMsgEnd(msg);
 }

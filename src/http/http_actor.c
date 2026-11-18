@@ -18,6 +18,7 @@
 #include "lifecycle.h"
 #include "u_sstream_ex.h"
 #include "http_conn.h"
+#include "http_ws.h"
 #include "http_msg.h"
 #include "stats.h"
 #include "http_actor.h"
@@ -38,6 +39,9 @@ typedef struct HttpClient
     PlSocket socket;
     uint32_t slot;                  /* lent for its request, or being sent; HTTP_ACTOR_NO_SLOT */
     int isForwarded;                /* its request is with the handler */
+    int isHandshake;                /* that request a WebSocket's */
+    int isSocket;
+    int holdsEvent;                 /* sending the event slot's frame */
     HttpConn conn;
 } HttpClient;
 
@@ -51,6 +55,9 @@ typedef struct HttpActor
     uint16_t ports[HTTP_ACTOR_LISTENER_MAX];
     HttpClient clients[HTTP_ACTOR_CONN_MAX];
     HttpSlotState slotStates[HTTP_ACTOR_SLOT_COUNT];
+    uint32_t eventSlot;             /* lent for the next event, or sent as it; HTTP_ACTOR_NO_SLOT */
+    int isEventLent;
+    uint32_t eventHolders;          /* sockets sending it */
     HttpActorStats stats;
     PlPoll polls[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
     HttpClient *polled[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
@@ -110,6 +117,19 @@ static void httpFreeSlot(uint32_t slot)
     }
 }
 
+/* A socket done with the event's frame: the slot free once none is sending it. */
+static void httpReleaseEvent(HttpClient *client)
+{
+    client->holdsEvent = 0;
+    s_http.eventHolders--;
+
+    if (s_http.eventHolders == 0 && !s_http.isEventLent && s_http.eventSlot != HTTP_ACTOR_NO_SLOT)
+    {
+        httpFreeSlot(s_http.eventSlot);
+        s_http.eventSlot = HTTP_ACTOR_NO_SLOT;
+    }
+}
+
 static void httpCloseClient(HttpClient *client)
 {
     Pl_SocketClose(&client->socket);
@@ -120,8 +140,17 @@ static void httpCloseClient(HttpClient *client)
     if (client->slot != HTTP_ACTOR_NO_SLOT && s_http.slotStates[client->slot] == HTTP_SLOT_SENDING)
         httpFreeSlot(client->slot);
 
+    if (client->holdsEvent)
+        httpReleaseEvent(client);
+
+    if (client->isSocket)
+        s_http.stats.socketsOpen--;
+
+    s_http.stats.framesRefused += client->conn.stats.framesRefused;
     client->slot = HTTP_ACTOR_NO_SLOT;
     client->isForwarded = 0;
+    client->isHandshake = 0;
+    client->isSocket = 0;
     s_http.stats.connsOpen--;
 }
 
@@ -159,6 +188,14 @@ static void httpAnswerEmpty(HttpClient *client, uint16_t status, uint64_t nowMs)
     {
         answer.fields[answer.fieldCount].name = DC_STR("Allow");
         answer.fields[answer.fieldCount].value = DC_STR("GET, HEAD");
+        answer.fieldCount++;
+    }
+
+    /* the one version this server speaks (RFC 6455 §4.4) */
+    if (status == 426)
+    {
+        answer.fields[answer.fieldCount].name = DC_STR("Sec-WebSocket-Version");
+        answer.fields[answer.fieldCount].value = DC_STR("13");
         answer.fieldCount++;
     }
 
@@ -255,6 +292,7 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
     request.path = client->conn.request.path;
     request.query = client->conn.request.query;
     request.slot = slot;
+    request.isUpgrade = client->isHandshake;
     HttpMsg_PutRequest(msg, &request);
 
     if (Rt_Send(msg) != DC_OK)
@@ -269,6 +307,36 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
     s_http.stats.forwarded++;
 }
 
+/* A WebSocket's handshake as RFC 6455 §4.2.1 asks it, then the handler's to take. */
+static void httpHandshake(HttpClient *client, uint64_t nowMs)
+{
+    const HttpRequest *request = &client->conn.request;
+    char accept[HTTP_WS_ACCEPT_LENGTH + 1];
+    DcStr value;
+
+    if (!Http_Header(request, DC_STR("sec-websocket-version"), &value) || !DcStr_Equal(value, DC_STR("13")))
+    {
+        httpAnswerEmpty(client, 426, nowMs);
+        return;
+    }
+
+    if (request->versionMinor != 1 || !Http_Header(request, DC_STR("sec-websocket-key"), &value) ||
+        HttpWs_Accept(value, accept) != DC_OK)
+    {
+        httpAnswerEmpty(client, 400, nowMs);
+        return;
+    }
+
+    if (s_http.config.handler == 0)
+    {
+        httpAnswerEmpty(client, 404, nowMs);
+        return;
+    }
+
+    client->isHandshake = 1;
+    httpForward(client, nowMs);
+}
+
 /* Where a request goes: a file of the table, the handler, or a refusal. */
 static void httpRoute(HttpClient *client, uint64_t nowMs)
 {
@@ -276,6 +344,13 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
     const HttpFile *file = 0;
 
     s_http.stats.requests++;
+
+    /* a WebSocket's handshake is its handler's to take, whatever the path */
+    if (request->wantsWebSocket && request->method == HTTP_METHOD_GET)
+    {
+        httpHandshake(client, nowMs);
+        return;
+    }
 
     if (request->method != HTTP_METHOD_GET && request->method != HTTP_METHOD_HEAD)
     {
@@ -333,6 +408,9 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
 
         HttpConn_Sent(&client->conn, count, nowMs);
 
+        if (client->holdsEvent && !HttpConn_HoldsBody(&client->conn))
+            httpReleaseEvent(client);
+
         if (client->slot != HTTP_ACTOR_NO_SLOT && !client->isForwarded && client->conn.state != HTTP_CONN_WRITING)
         {
             httpFreeSlot(client->slot);
@@ -345,11 +423,14 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         /* the slot stays lent: the handler may still be writing it */
         s_http.stats.answerTimeouts++;
         client->isForwarded = 0;
+        client->isHandshake = 0;
         client->slot = HTTP_ACTOR_NO_SLOT;
         httpAnswerEmpty(client, 504, nowMs);
     }
 
-    HttpConn_Expire(&client->conn, nowMs);
+    /* a socket that takes no frame in time holds the slot every socket is sent from */
+    if (HttpConn_Expire(&client->conn, nowMs) && client->isSocket)
+        s_http.stats.socketsSlow++;
 
     if (client->conn.state == HTTP_CONN_CLOSED)
         httpCloseClient(client);
@@ -381,6 +462,9 @@ static void httpAccept(PlSocket *listener, uint64_t nowMs)
         client->socket = socket;
         client->slot = HTTP_ACTOR_NO_SLOT;
         client->isForwarded = 0;
+        client->isHandshake = 0;
+        client->isSocket = 0;
+        client->holdsEvent = 0;
         HttpConn_Init(&client->conn, nowMs);
         s_http.stats.accepted++;
         s_http.stats.connsOpen++;
@@ -389,6 +473,40 @@ static void httpAccept(PlSocket *listener, uint64_t nowMs)
             s_http.stats.connsPeak = s_http.stats.connsOpen;
         client = 0;
     }
+}
+
+/* A slot lent for the next event while a socket is open and none is out. */
+static void httpLendEvent(void)
+{
+    struct am_message *msg;
+    uint32_t slot;
+
+    if (s_http.stats.socketsOpen == 0 || s_http.eventSlot != HTTP_ACTOR_NO_SLOT)
+        return;
+
+    slot = httpLendSlot();
+
+    if (slot == HTTP_ACTOR_NO_SLOT)
+        return;
+
+    msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.handler, HTTP_M_EVENT_SLOT);
+
+    if (!msg)
+    {
+        httpFreeSlot(slot);
+        return;
+    }
+
+    HttpMsg_PutEventSlot(msg, slot);
+
+    if (Rt_Send(msg) != DC_OK)
+    {
+        httpFreeSlot(slot);
+        return;
+    }
+
+    s_http.eventSlot = slot;
+    s_http.isEventLent = 1;
 }
 
 /* One wait on every socket, then each one's turn. */
@@ -453,6 +571,90 @@ static void httpPoll(void)
         else if (s_http.polled[i]->isOpen)
             httpTurnClient(s_http.polled[i], s_http.polls[i].ready, nowMs);
     }
+
+    httpLendEvent();
+}
+
+/* A handshake the handler took: the 101, and the connection a socket. */
+static void httpOpenSocket(HttpClient *client, uint64_t nowMs)
+{
+    char accept[HTTP_WS_ACCEPT_LENGTH + 1];
+    HttpAnswer head;
+    DcStr key = DC_STR("");
+
+    Http_Header(&client->conn.request, DC_STR("sec-websocket-key"), &key);
+    HttpWs_Accept(key, accept);
+    HttpAnswer_Init(&head, 101, 1);
+    head.fields[0].name = DC_STR("Upgrade");
+    head.fields[0].value = DC_STR("websocket");
+    head.fields[1].name = DC_STR("Connection");
+    head.fields[1].value = DC_STR("Upgrade");
+    head.fields[2].name = DC_STR("Sec-WebSocket-Accept");
+    head.fields[2].value = DcStr_Make(accept, HTTP_WS_ACCEPT_LENGTH);
+    head.fieldCount = 3;
+
+    if (HttpConn_Upgrade(&client->conn, &head, nowMs) != DC_OK)
+    {
+        httpCloseClient(client);
+        return;
+    }
+
+    client->isSocket = 1;
+    s_http.stats.upgrades++;
+    s_http.stats.socketsOpen++;
+    httpTurnClient(client, 0, nowMs);
+}
+
+/* The handler's event: one frame, sent to every socket from the slot it is in. */
+static void httpOnEvent(struct am_message *msg)
+{
+    HttpClient *client;
+    uint32_t length;
+    uint32_t slot;
+    uint64_t nowMs = httpNow();
+    uint32_t i;
+
+    if (HttpMsg_GetEvent(msg, &slot, &length) != DC_OK || !s_http.isEventLent || slot != s_http.eventSlot)
+        return;
+
+    s_http.isEventLent = 0;
+
+    if (length > HTTP_ACTOR_SLOT_BYTES)
+        length = 0;
+
+    for (i = 0; i < HTTP_ACTOR_CONN_MAX && length > 0; i++)
+    {
+        client = &s_http.clients[i];
+
+        if (!client->isOpen || !client->isSocket)
+            continue;
+
+        /* one still busy with a control frame, or its 101, has the next */
+        if (HttpConn_SendFrame(&client->conn, HTTP_WS_OP_TEXT, s_slots[slot], length, nowMs) != DC_OK)
+        {
+            s_http.stats.eventsMissed++;
+            continue;
+        }
+
+        client->holdsEvent = 1;
+        s_http.eventHolders++;
+        s_http.stats.eventsSent++;
+    }
+
+    if (s_http.eventHolders == 0)
+    {
+        httpFreeSlot(slot);
+        s_http.eventSlot = HTTP_ACTOR_NO_SLOT;
+        return;
+    }
+
+    s_http.slotStates[slot] = HTTP_SLOT_SENDING;
+
+    for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
+    {
+        if (s_http.clients[i].isOpen && s_http.clients[i].holdsEvent)
+            httpTurnClient(&s_http.clients[i], 0, nowMs);
+    }
 }
 
 /* A handler's answer: sent from its slot, or, for a connection gone or given up on, the
@@ -481,6 +683,22 @@ static void httpOnAnswer(struct am_message *msg)
         httpFreeSlot(answer.slot);
         return;
     }
+
+    if (client->isHandshake)
+    {
+        client->isHandshake = 0;
+
+        if (answer.status == 101)
+        {
+            httpFreeSlot(answer.slot);
+            client->slot = HTTP_ACTOR_NO_SLOT;
+            client->isForwarded = 0;
+            httpOpenSocket(client, nowMs);
+            return;
+        }
+    }
+    else if (answer.status == 101)
+        answer.status = 500;
 
     if (answer.length > HTTP_ACTOR_SLOT_BYTES)
         answer.length = 0;
@@ -526,6 +744,12 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("files"), s_http.stats.files);
     Stats_Counter(&report, DC_STR("forwarded"), s_http.stats.forwarded);
     Stats_Counter(&report, DC_STR("answerTimeouts"), s_http.stats.answerTimeouts);
+    Stats_Counter(&report, DC_STR("upgrades"), s_http.stats.upgrades);
+    Stats_Counter(&report, DC_STR("socketsOpen"), s_http.stats.socketsOpen);
+    Stats_Counter(&report, DC_STR("eventsSent"), s_http.stats.eventsSent);
+    Stats_Counter(&report, DC_STR("eventsMissed"), s_http.stats.eventsMissed);
+    Stats_Counter(&report, DC_STR("socketsSlow"), s_http.stats.socketsSlow);
+    Stats_Counter(&report, DC_STR("framesRefused"), s_http.stats.framesRefused);
     Stats_Send(RT_ACTOR_HTTP, asker, tag, &report);
 }
 
@@ -568,6 +792,12 @@ static int httpOnMessage(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
+    if (msg->id == HTTP_M_EVENT && msg->src == s_http.config.handler)
+    {
+        httpOnEvent(msg);
+        return AM_CB_STATUS_OK;
+    }
+
     return AM_CB_STATUS_UNSUPPORTED;
 }
 
@@ -602,6 +832,8 @@ DcStatus HttpActor_Init(const HttpActorConfig *config)
 
     for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
         s_http.clients[i].slot = HTTP_ACTOR_NO_SLOT;
+
+    s_http.eventSlot = HTTP_ACTOR_NO_SLOT;
 
     s_http.queue = Rt_CreateQueue(RT_QUEUE_IO, HTTP_ACTOR_QUEUE_CAPACITY);
 

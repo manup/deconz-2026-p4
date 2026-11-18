@@ -18,7 +18,13 @@
    A request lends its handler a body slot, memory of the http actor's own: the handler
    writes the answer's body there and gives the slot back with HTTP_M_ANSWER. From the
    request until the answer the slot is the handler's alone, after it the http actor's;
-   the messages between them are what orders the two threads' writes and reads. */
+   the messages between them are what orders the two threads' writes and reads.
+
+   The WebSocket's events go the same way: while a socket is open, the http actor lends
+   the handler a slot for the next event (HTTP_M_EVENT_SLOT), and the handler gives it
+   back with the event written in it (HTTP_M_EVENT), which every socket is then sent
+   from the slot. One such slot is out at a time, so a handler writes no faster than
+   the sockets take. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
@@ -26,11 +32,17 @@
 #include "dc_str.h"
 
 /* notify, http actor to handler: u32 tag, u8 method, string path, string query,
-   u32 slot */
+   u32 slot, u8 upgrade: 1 for a WebSocket handshake, which the handler takes with a
+   101 or refuses with any other status */
 #define HTTP_M_REQUEST  AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 length of the body
    in the slot, string Content-Type, string Cache-Control */
 #define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
+/* notify, http actor to handler: u32 slot, the next event's */
+#define HTTP_M_EVENT_SLOT AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
+/* notify, handler to http actor: u32 slot, u32 length of the event in it, text; 0
+   gives the slot back with none */
+#define HTTP_M_EVENT    AM_MESSAGE_ID_SPECIFIC_NOTIFY(4)
 
 #define HTTP_MSG_PATH_MAX 1024
 
@@ -41,6 +53,7 @@ typedef struct HttpMsgRequest
     DcStr path;                     /* views into the message, for its handling only */
     DcStr query;
     uint32_t slot;
+    int isUpgrade;
 } HttpMsgRequest;
 
 typedef struct HttpMsgAnswer
@@ -60,5 +73,11 @@ DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request);
 
 void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer);
 DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer);
+
+void HttpMsg_PutEventSlot(struct am_message *msg, uint32_t slot);
+DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot);
+
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length);
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length);
 
 #endif /* HTTP_MSG_H */
