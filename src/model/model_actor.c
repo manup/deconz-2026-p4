@@ -357,6 +357,8 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed, a sleeper when heard");
     else if (event->type == MODEL_EVENT_ADDRESS)
         U_sstream_put_str(&line.ss, " has a new network address");
+    else if (event->type == MODEL_EVENT_POLLED)
+        U_sstream_put_str(&line.ss, " polled: awake, its other polls in this run counted");
     else
         U_sstream_put_str(&line.ss, " did not answer its interview");
 
@@ -615,6 +617,19 @@ static void modelActorLogRefusals(void)
     }
 }
 
+/* The children's polls of the run, at its end: each device's first is logged as it comes. */
+static void modelActorLogPolls(void)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, "children's polls in this run: ");
+    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.polls);
+    U_sstream_put_str(&line.ss, ", of children not known ");
+    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.pollsUnknown);
+    DcLog_LineEnd(&line);
+}
+
 /* The store's answer: the load that the start waits for, or a save. */
 static void modelActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
 {
@@ -681,6 +696,7 @@ static int modelActorOnLifecycle(struct am_message *msg)
         Timer_Stop(RT_ACTOR_MODEL, s_modelActor.timerId);
 
     s_modelActor.isArmed = 0;
+    modelActorLogPolls();
     Lifecycle_Report(RT_ACTOR_MODEL, tag, LIFECYCLE_STOPPED);
     return AM_CB_STATUS_OK;
 }

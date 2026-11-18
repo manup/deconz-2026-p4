@@ -345,6 +345,19 @@ static void testPolledBy(uint16_t address, uint64_t ieee)
     Model_OnPolled(&s_test.model, &polled, s_test.nowMs);
 }
 
+/* How often a device's poll was told. */
+static uint32_t testPolledTold(uint64_t ieee)
+{
+    uint32_t told = 0;
+    uint32_t i;
+
+    for (i = 0; i < s_test.eventCount; i++)
+        if (s_test.events[i].type == MODEL_EVENT_POLLED && s_test.events[i].ieee == ieee)
+            told++;
+
+    return told;
+}
+
 /* A poll is an awake (Z7): it starts what a frame starts, and adds a device as a frame adds one. */
 static void testPolls(void)
 {
@@ -367,6 +380,7 @@ static void testPolls(void)
     testPolledBy(testAddress(0), testIeee(0));
     CHECK(testDevice(0)->interview.step == 1 && s_test.model.stats.devicesHeard == 1,
           "polling again mid-interview, nothing starts over");
+    CHECK(testPolledTold(testIeee(0)) == 1, "its first poll is told, the second only counted");
 
     testAnnounce(1);
 

@@ -1148,6 +1148,13 @@ void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)
     }
 
     model->stats.polls++;
+
+    if (!device->isPolled)
+    {
+        device->isPolled = 1;
+        modelTell(model, MODEL_EVENT_POLLED, device, device->ieee);
+    }
+
     modelAwake(model, device, nowMs);
     modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
 }

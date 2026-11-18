@@ -90,6 +90,7 @@ typedef struct ModelDevice
     int isKept;                     /* known from an earlier run (model_keep.h), not interviewed in this one */
     int isHeard;                    /* heard in this run: a kept sleeper's round waits for it */
     int isAnnounced;                /* announced in this run: its capability is the announcement's */
+    int isPolled;                   /* polled in this run: told once */
 } ModelDevice;
 
 typedef enum ModelEventType
@@ -110,7 +111,8 @@ typedef enum ModelEventType
     MODEL_EVENT_UNBIND_REFUSED = 14, /* device, stray: the device would not remove it */
     MODEL_EVENT_RESTORED = 15,      /* device: kept from an earlier run; its resources follow when it is matched */
     MODEL_EVENT_ADDRESS = 16,       /* device: at a new network address, which the network or its frame told */
-    MODEL_EVENT_HEARD = 17          /* device: added on its first frame, without an announcement; interviewed */
+    MODEL_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
+    MODEL_EVENT_POLLED = 18         /* device: its first poll in this run, an awake; the others are counted */
 } ModelEventType;
 
 typedef struct ModelEvent
