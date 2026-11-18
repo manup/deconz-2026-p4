@@ -29,6 +29,7 @@ exactly one level, chosen by what it needs:
 | sim | `test/sim/` | the network (`Net`) and simulated devices, each a phoscon_zbstack `Zb_Stack` on a loopback radio, on one thread on the suite's own time | that the network does what a coordinator must, against real stacks, the same on every run |
 | fuzz | `test/fuzz/` | one module's core | that its invariants hold for any input (§4) |
 | audit | `test/audit/` | the source tree | the rules of `coding-rules.md` a machine can check |
+| webapp | `webapp/test/` | Node's own runner (`node --test`), no package; not run where no Node is found | the page's modules without a browser: its formatting, its state, and its link to p4 on a fake socket and clock (`webapp-plan.md` §7) |
 
 **The platform's suites** (`unit.pl_*`) are unit suites whose module is the system's
 own: `unit.pl_net` uses the clock and real sockets, on one thread. A suite that opens a
@@ -69,7 +70,9 @@ the element legacy's walk finds in each, those of `unit.model_zcl`; `test/fixtur
 texts and keys with the octets legacy's `Json::serialize` writes for them under Qt, those
 of `unit.json_out`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
-whole legacy corpus.
+whole legacy corpus; `webapp_preview.py` serves the web app's page with made-up values
+until p4 serves it, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,
+dark and at 375 px.
 
 Planned, added with the milestone that needs them (`docs/plan.md` §5.1):
 **compat**, REST and WebSocket answers compared with legacy deCONZ (M5); **hil**,
@@ -148,3 +151,6 @@ header comment. The targets today:
   `test/`, the conditional operator and the license block.
 - `audit.vendor` (`vendor_audit.py`): `vendor/` is byte-identical to
   `vendor/MANIFEST`, with no file unlisted.
+- `audit.webapp` (`webapp_audit.py`): in `webapp/`, markup made from text
+  (`innerHTML` and its kin), `eval` and its kin, a URL of another host, an inline
+  script or style, and the license block.

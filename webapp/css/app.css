@@ -1,0 +1,550 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The overview's look, after the Phoscon design language: warm paper and carbon, one
+   amber for where to look, sans for words and mono for what is measured, hairlines,
+   no boxes and no shadows. One grid: a column of headings hung left of the content. */
+
+:root {
+    color-scheme: light dark;
+
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    --page: #f2f1ed;
+    --well: #e4e3de;
+    --hair: #dcdad4;
+    --hair-strong: #c4c2bb;
+    --rule: #161719;
+    --ink: #161719;
+    --muted: #45474c;
+    --faint: #5c5e63;
+    --fill: #5c5e63;
+    --amber: #f8c448;
+    --amber-edge: #8a5a00;
+    --ochre: #8a5a00;
+    --ok: #1b7340;
+    --err: #b3261e;
+
+    --gutter: clamp(16px, 4vw, 48px);
+    --hang: 15rem;
+    --gap: 2rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #161719;
+        --well: #26272b;
+        --hair: #2c2e33;
+        --hair-strong: #3a3c42;
+        --rule: #8e9096;
+        --ink: #f4f4f2;
+        --muted: #a8aaae;
+        --faint: #8e9096;
+        --fill: #a8aaae;
+        --amber-edge: #f8c448;
+        --ochre: #f8c448;
+        --ok: #4eca7a;
+        --err: #ff6b6b;
+    }
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 16px/1.55 var(--sans);
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+    margin: 0;
+}
+
+.mono,
+.num {
+    font-family: var(--mono);
+}
+
+.num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.label {
+    font: 600 12px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The page: one column, as wide as a device table needs, centred. */
+
+.page {
+    max-width: 82rem;
+    margin: 0 auto;
+    padding: 2.5rem var(--gutter) 4rem;
+}
+
+/* Masthead: the name, the version, and whether the values are live. */
+
+.masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
+    padding-bottom: 1.25rem;
+}
+
+.title {
+    font: 600 28px/1.2 var(--sans);
+    letter-spacing: -0.015em;
+}
+
+.title-sub {
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.version {
+    font-size: 14px;
+    color: var(--faint);
+}
+
+.link {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font: 600 12px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+/* The mark differs by shape as well as colour: a ring while waiting, a disc while
+   live, a square once stale. */
+.link-mark {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+}
+
+.link[data-state="live"] {
+    color: var(--ok);
+}
+
+.link[data-state="live"] .link-mark {
+    background: currentColor;
+}
+
+.link[data-state="stale"] {
+    color: var(--ochre);
+}
+
+.link[data-state="stale"] .link-mark {
+    border-radius: 1px;
+}
+
+/* Status: the figures that matter, label over value, ruled above and below. */
+
+.status {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    border-top: 1px solid var(--rule);
+}
+
+.figure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 1.25rem 1.5rem 1.375rem 0;
+}
+
+.figure + .figure {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--hair);
+}
+
+.figure-line {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+}
+
+.figure-value {
+    font: 400 40px/1 var(--sans);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.figure-unit {
+    font: 400 16px/1 var(--sans);
+    color: var(--faint);
+}
+
+.figure-note {
+    font: 400 14px/1.4 var(--mono);
+    color: var(--faint);
+    min-height: 1.4em;
+}
+
+.status.is-stale .figure-value {
+    color: var(--faint);
+}
+
+/* Sections: a heading and its lead hung in the left column, the content beside. */
+
+.section {
+    display: grid;
+    grid-template-columns: var(--hang) minmax(0, 1fr);
+    column-gap: var(--gap);
+    padding-top: 2.5rem;
+    margin-top: 2.5rem;
+    border-top: 1px solid var(--hair);
+}
+
+.section-head {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+}
+
+.section-title {
+    font: 600 20px/1.25 var(--sans);
+    letter-spacing: -0.01em;
+}
+
+.section-lead {
+    margin-top: 0.5rem;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 32ch;
+}
+
+.section > :not(.section-head) {
+    grid-column: 2;
+}
+
+.empty {
+    color: var(--muted);
+}
+
+/* Tables: ruled, never boxed; a caps header over a strong rule. */
+
+.table-frame {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.table th,
+.table td {
+    padding: 0.625rem 0 0.625rem 1.25rem;
+    border-bottom: 1px solid var(--hair);
+    vertical-align: baseline;
+    text-align: left;
+}
+
+.table th:first-child,
+.table td:first-child {
+    padding-left: 0;
+}
+
+.table thead th {
+    padding-top: 0;
+    font: 600 12px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    border-bottom-color: var(--hair-strong);
+    white-space: nowrap;
+}
+
+.table .num {
+    text-align: right;
+}
+
+.table tbody th {
+    font-weight: 400;
+}
+
+.table td.num {
+    font-size: 14px;
+}
+
+/* Memory: each region's name and owner, a bar, its figures. */
+
+.region-name {
+    display: block;
+    font-family: var(--mono);
+    font-size: 14px;
+}
+
+.region-owner {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 13px;
+    color: var(--faint);
+}
+
+.regions .bar-cell {
+    width: 32%;
+    min-width: 8rem;
+    vertical-align: middle;
+}
+
+.bar {
+    position: relative;
+    display: block;
+    height: 6px;
+    background: var(--well);
+    border-radius: 1px;
+}
+
+.bar-used {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--fill);
+    border-radius: 1px;
+}
+
+.bar-peak {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--ink);
+}
+
+.regions .share {
+    width: 4.5rem;
+    color: var(--faint);
+}
+
+.regions tr.is-attention .bar-used {
+    background: var(--amber);
+    outline: 1px solid var(--amber-edge);
+    outline-offset: -1px;
+}
+
+.regions tr.is-attention .region-name {
+    color: var(--ochre);
+}
+
+.regions tr.is-refused td:last-child {
+    color: var(--err);
+    font-weight: 600;
+}
+
+.regions tr.is-unanswered,
+.counter-group.is-unanswered {
+    opacity: 0.55;
+}
+
+/* Counters: a column per source, name and value on a hairline each. */
+
+.counter-groups {
+    columns: 17rem;
+    column-gap: var(--gap);
+}
+
+.counter-group {
+    break-inside: avoid;
+    padding-bottom: 2rem;
+}
+
+.counter-group .label {
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--hair-strong);
+}
+
+.counter {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--hair);
+    font-size: 14px;
+}
+
+.counter dt {
+    font-family: var(--mono);
+    overflow-wrap: anywhere;
+}
+
+.counter.is-zero {
+    color: var(--faint);
+}
+
+/* Devices: the model over its manufacturer, as a region over its owner. */
+
+.device-model {
+    display: block;
+}
+
+.device-maker {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 13px;
+    color: var(--faint);
+}
+
+.devices tbody .col-ieee,
+.devices tbody .col-nwk {
+    font-size: 14px;
+}
+
+.devices .is-faint,
+.devices tr.is-pending .col-state {
+    color: var(--faint);
+}
+
+.devices tr.is-pending .col-state {
+    font-style: italic;
+}
+
+/* Narrow: the headings above their content, the device table as stacked rows. */
+
+@media (max-width: 60rem) {
+    .section {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .section-head,
+    .section > :not(.section-head) {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .section-head {
+        margin-bottom: 1.25rem;
+    }
+
+    .section-lead {
+        max-width: 60ch;
+    }
+}
+
+@media (max-width: 40rem) {
+    .page {
+        padding-top: 1.5rem;
+    }
+
+    .figure,
+    .figure + .figure {
+        padding: 1rem 0;
+        border-left: 0;
+    }
+
+    .figure + .figure {
+        border-top: 1px solid var(--hair);
+    }
+
+    .figure-value {
+        font-size: 32px;
+    }
+
+    .regions .share {
+        display: none !important;
+    }
+
+    /* A stacked table: a block per row, each value with its label hung left of it. */
+    .table.stack thead {
+        display: none;
+    }
+
+    .table.stack tr {
+        display: block;
+        padding: 0.875rem 0;
+        border-bottom: 1px solid var(--hair);
+    }
+
+    .table.stack th,
+    .table.stack td {
+        display: block;
+        position: relative;
+        padding: 0.125rem 0 0.125rem 7rem;
+        border: 0;
+        text-align: left;
+    }
+
+    .table.stack tbody th:first-child {
+        padding: 0 0 0.375rem;
+    }
+
+    .table.stack [data-head]::before {
+        content: attr(data-head);
+        position: absolute;
+        left: 0;
+        font: 600 12px/1.9 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+    }
+
+    .table.stack .bar-cell {
+        width: auto;
+        padding: 0.5rem 0 0.75rem;
+    }
+}
+
+.colophon {
+    margin-top: 4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--hair);
+    font-size: 14px;
+    color: var(--faint);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bar-used,
+    .bar-peak {
+        transition: width 0.4s ease-out, left 0.4s ease-out;
+    }
+}

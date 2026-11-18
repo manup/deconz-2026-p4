@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>deCONZ p4</title>
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <h1 class="title">deCONZ <span class="title-sub">overview</span></h1>
+  <span class="version mono" id="version"></span>
+  <p class="link" id="link" data-state="waiting" role="status" aria-live="polite"><span class="link-mark" aria-hidden="true"></span><span class="link-word">connecting</span></p>
+</header>
+
+<section class="status" id="status" aria-label="Status"></section>
+
+<section class="section" id="memory" aria-labelledby="memory-title">
+  <header class="section-head">
+    <h2 class="section-title" id="memory-title">Memory</h2>
+    <p class="section-lead">Fixed regions, each sized when p4 is built. The mark on a bar is the peak since the start.</p>
+  </header>
+  <div class="table-frame">
+    <table class="table regions stack">
+      <thead><tr><th scope="col">Region</th><th scope="col" class="bar-cell"><span class="visually-hidden">Used of size</span></th><th scope="col" class="num">Used</th><th scope="col" class="num share"><span class="visually-hidden">Share</span></th><th scope="col" class="num">Peak</th><th scope="col" class="num">Size</th><th scope="col" class="num">Refused</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="empty" hidden>No region reported yet.</p>
+</section>
+
+<section class="section" id="counters" aria-labelledby="counters-title">
+  <header class="section-head">
+    <h2 class="section-title" id="counters-title">Counters</h2>
+    <p class="section-lead">Each layer's counts since the start, as its own thread keeps them.</p>
+  </header>
+  <div class="counter-groups"></div>
+  <p class="empty" hidden>No counters reported yet.</p>
+</section>
+
+<section class="section" id="devices" aria-labelledby="devices-title">
+  <header class="section-head">
+    <h2 class="section-title" id="devices-title">Devices</h2>
+    <p class="section-lead">The model's devices by IEEE address. Heard is the time since p4 last had a frame from it.</p>
+  </header>
+  <div class="table-frame">
+    <table class="table devices stack">
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="empty" hidden>No devices.</p>
+</section>
+
+<footer class="colophon">Values as p4 reports them, read on the thread that owns each. Nothing on this page is estimated.</footer>
+
+</div>
+</body>
+</html>

@@ -90,6 +90,8 @@ A frame is one JSON object, its kind first among keys as the writer orders them:
 ```
 {"kind":"stats","regions":[{"name":"runtime","peak":943936,"refused":0,"size":1048576,
   "source":"runtime","used":412160}, ...],"counters":[...],"status":{...},"t":12345}
+  (a region of a fixed size, the stack's layers, is {"fixed":true,"name":..,"size":..}:
+   used whole from the start, it has no used or peak)
 {"kind":"devices","devices":[{"ddf":"...","ieee":"0x00158d00010ffd66","items":7,
   "lastheard":12001,"manufacturer":"LUMI","model":"lumi.weather","nwk":"0x9ce6",
   "state":"done"}, ...],"t":12345}
@@ -123,15 +125,22 @@ webapp/
   index.html        the shell: the masthead and four sections, the stylesheet, one module
   css/app.css       the page's tokens, light and dark, its type and its grid
   js/main.js        wiring: live → state → views
-  js/live.js        the WebSocket: connect, reconnect (1, 2, 5 s), stale after 3 s
-                    without a frame; the one source of data
+  js/live.js        the WebSocket, the one source of data: one that closed is opened
+                    again after 1 s, one that never opened after 2, then 5 s; after
+                    two that never opened, a GET that is answered means a proxy
+                    without the upgrade, and the page polls each second
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
   js/views/status.js, memory.js, counters.js, devices.js
                     each create(root) → {update(state)}, changing only what changed
-  test/*.test.js    state.js and format.js under node --test
+  test/*.test.js    format.js, state.js, and live.js on a fake socket and clock,
+                    under node --test
 ```
+
+Beside it, until p4 serves the page: `test/tools/webapp_preview.py` serves `webapp/`
+and a made-up `/stats` (no WebSocket, so the page polls), and
+`test/tools/webapp_shoot.mjs` shoots it in headless Chrome, light, dark and at 375 px.
 
 - **No inline script, no `eval`**: the page is served with a strict
   `Content-Security-Policy` (`default-src 'self'`; `connect-src 'self'` takes the same

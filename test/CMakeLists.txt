@@ -264,4 +264,16 @@ deconz_fuzz_target(js deconz_js)
 
 add_test(NAME audit.source COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/source_audit.py ${PROJECT_SOURCE_DIR})
 add_test(NAME audit.vendor COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/vendor_audit.py ${PROJECT_SOURCE_DIR})
-set_tests_properties(audit.source audit.vendor PROPERTIES LABELS audit)
+add_test(NAME audit.webapp COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/webapp_audit.py ${PROJECT_SOURCE_DIR})
+set_tests_properties(audit.source audit.vendor audit.webapp PROPERTIES LABELS audit)
+
+# ---- webapp: the page's own modules under Node's runner, where a Node is found
+
+find_program(DECONZ_NODE node)
+
+if(DECONZ_NODE)
+    add_test(NAME webapp.js COMMAND ${DECONZ_NODE} --test ${PROJECT_SOURCE_DIR}/webapp/test/)
+    set_tests_properties(webapp.js PROPERTIES LABELS webapp TIMEOUT 60)
+else()
+    message(STATUS "no node: the webapp suite is not run")
+endif()
