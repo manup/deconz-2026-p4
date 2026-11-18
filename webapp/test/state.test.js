@@ -11,7 +11,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {apply, counterGroups, deviceRows, freshness, initial, regionRows, STALE_MS, withLink} from '../js/state.js';
+import {apply, cellBytes, counterGroups, deviceRows, freshness, initial, memoryMap, regionRows, STALE_MS, withLink} from '../js/state.js';
 
 /* What p4 writes, as unit.stats_json holds it octet for octet: the two sides agree. */
 const fixture = JSON.parse(readFileSync(new URL('../../test/fixtures/webapp/snapshot.json', import.meta.url), 'utf8'));
@@ -110,7 +110,9 @@ test('p4\'s own snapshot, as the fixture holds it', () => {
 
     assert.equal(state.status.version, '0.1.0');
     assert.equal(state.status.network.state, 'up');
-    assert.deepEqual(rows.map((row) => row.key), ['runtime/messages', 'net/network 0', 'net/requests']);
+    assert.deepEqual(rows.map((row) => row.key),
+                     ['runtime/messages', 'net/network 0', 'net/requests', 'store/sqlite heap']);
+    assert.equal(rows[3].heap, true, 'an allocator\'s region');
     assert.equal(rows[0].attention, true, 'a peak past 90 % of the runtime\'s memory');
     assert.equal(rows[1].fixed, true);
     assert.equal(rows[1].answered, false, 'the network has not answered');
@@ -119,4 +121,55 @@ test('p4\'s own snapshot, as the fixture holds it', () => {
     assert.deepEqual(devices.map((row) => [row.ieee, row.state, row.heardAgo]),
                      [['0x00158d00010ffd66', 'done', 2000], ['0x10bda3fffeb21360', 'kept', null]]);
     assert.equal(devices[0].ddf, 'xiaomi_weather.json');
+});
+
+test('cells: a power of two each, more of them the larger the region, never past the bounds', () => {
+    const MiB = 1024 * 1024;
+
+    assert.deepEqual([32 * MiB, 8 * MiB, 2 * MiB, MiB, 64 * 1024].map((size) => [size / cellBytes(size), cellBytes(size)]),
+                     [[256, 128 * 1024], [128, 64 * 1024], [64, 32 * 1024], [64, 16 * 1024], [16, 4 * 1024]]);
+    assert.equal(cellBytes(2 ** 40), 2 ** 32, 'no more than 256 cells');
+    assert.equal(cellBytes(100), 8, 'no fewer than 16 cells');
+    assert.equal(cellBytes(1), 1, 'a cell is a byte at least');
+});
+
+test('the memory block: bytes only, an arena filled from its start, the peak behind it', () => {
+    const map = memoryMap(apply(initial(), {
+        kind: 'stats', t: 1, sources: [
+            {source: 'runtime', thread: 'any', regions: [
+                {name: 'messages', unit: 'bytes', size: 2097152, used: 1084136, peak: 1150000, refused: 0}]},
+            {source: 'net', thread: 'net0', answered: false, regions: [
+                {name: 'network 0', fixed: true, size: 106608, unit: 'bytes'},
+                {name: 'requests', unit: 'entries', size: 32, used: 2, peak: 2, refused: 0}]},
+            {source: 'store', thread: 'store', regions: [
+                {name: 'sqlite heap', heap: true, unit: 'bytes', size: 8388608, used: 0, peak: 65536, refused: 0},
+                {name: 'nothing', unit: 'bytes', size: 0, used: 0, peak: 0, refused: 0}]},
+        ]}, 0));
+    const [messages, network, heap] = map.bands;
+
+    assert.deepEqual(map.bands.map((band) => [band.key, band.layout]),
+                     [['runtime/messages', 'arena'], ['net/network 0', 'fixed'], ['store/sqlite heap', 'heap']],
+                     'no table of entries, nor a region of no size');
+    assert.equal(map.reserved, 2097152 + 106608 + 8388608);
+    assert.equal(map.used, 1084136 + 106608);
+
+    /* 1084136 bytes in cells of 32 KiB: 33 full, the 34th 8.5 % */
+    assert.equal(messages.chunk, 32768);
+    assert.equal(messages.cells.length, 64);
+    assert.equal(messages.cells.filter((cell) => cell.used === 1).length, 33);
+    assert.equal(messages.cells[33].used.toFixed(4), ((1084136 - 33 * 32768) / 32768).toFixed(4));
+    assert.equal(messages.cells[34].used, 0);
+    assert.equal(messages.cells[34].peak, 1, 'free now, used at the peak');
+    assert.equal(messages.cells[35].peak.toFixed(4), ((1150000 - 35 * 32768) / 32768).toFixed(4));
+    assert.equal(messages.cells[36].peak, 0);
+
+    /* 106608 bytes in cells of 8 KiB: 13 whole and one of what is left */
+    assert.equal(network.chunk, 8192);
+    assert.deepEqual(network.cells.map((cell) => cell.room).slice(-2), [8192, 106608 - 13 * 8192]);
+    assert.ok(network.cells.every((cell) => cell.used === 1));
+    assert.equal(network.answered, false);
+
+    assert.equal(heap.cells.length, 128);
+    assert.equal(heap.cells[0].used, 0);
+    assert.equal(heap.cells[0].peak, 1);
 });

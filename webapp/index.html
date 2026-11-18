@@ -22,8 +22,20 @@
 <section class="section" id="memory" aria-labelledby="memory-title">
   <header class="section-head">
     <h2 class="section-title" id="memory-title">Memory</h2>
-    <p class="section-lead">Fixed regions, each sized when p4 is built. The mark on a bar is the peak since the start.</p>
+    <p class="section-lead">Fixed regions, each sized when p4 is built. The block draws those of bytes in cells of a power of two, more the larger the region; the table gives every region, the mark on a bar its peak.</p>
   </header>
+  <figure class="map" id="memory-map" aria-label="Memory block">
+    <p class="map-total" hidden><span class="map-reserved num"></span> in <span class="map-regions"></span> regions, <span class="map-used num"></span> of it used now (<span class="map-share"></span>)</p>
+    <ul class="map-key">
+      <li><span class="cell key-used" aria-hidden="true"></span>used</li>
+      <li><span class="cell key-peak" aria-hidden="true"></span>used at the peak, free now</li>
+      <li><span class="cell" aria-hidden="true"></span>free</li>
+      <li><span class="cell key-fixed" aria-hidden="true"></span>fixed</li>
+      <li><span class="cell key-heap" aria-hidden="true"></span>an allocator’s, drawn as an amount</li>
+    </ul>
+    <div class="bands"></div>
+    <p class="empty" hidden>No region of bytes reported yet.</p>
+  </figure>
   <div class="table-frame">
     <table class="table regions stack">
       <thead><tr><th scope="col">Region</th><th scope="col" class="bar-cell"><span class="visually-hidden">Used of size</span></th><th scope="col" class="num">Used</th><th scope="col" class="num share"><span class="visually-hidden">Share</span></th><th scope="col" class="num">Peak</th><th scope="col" class="num">Size</th><th scope="col" class="num">Refused</th></tr></thead>

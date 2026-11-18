@@ -22,7 +22,7 @@
 #include "stats_json.h"
 
 static Model s_model;
-static StatsSource s_sources[3];
+static StatsSource s_sources[4];
 static char s_json[16384];
 
 static void testReportMessage(void)
@@ -59,7 +59,7 @@ static DcAtom testAtom(const char *text)
     return atom;
 }
 
-/* The fixture's inputs: three sources, one not answered; two devices and a network up. */
+/* The fixture's inputs: four sources, one not answered, one an allocator's; two devices and a network up. */
 static void testInputs(StatsSnapshot *snapshot)
 {
     static DdfDevice weather;
@@ -83,8 +83,14 @@ static void testInputs(StatsSnapshot *snapshot)
     s_sources[1].hasReport = 1;
     s_sources[1].isAnswered = 0;
 
+    report = &s_sources[2].report;
+    Stats_Begin(report, DC_STR("store"), DC_STR("store"));
+    Stats_Region(report, DC_STR("sqlite heap"), STATS_REGION_HEAP, 8388608, 249664, 401344, 0);
+    s_sources[2].hasReport = 1;
+    s_sources[2].isAnswered = 1;
+
     /* one never reported is left out */
-    s_sources[2].hasReport = 0;
+    s_sources[3].hasReport = 0;
 
     memset(&s_model, 0, sizeof(s_model));
     s_model.atoms = Harness_Atoms();
@@ -121,7 +127,7 @@ static void testInputs(StatsSnapshot *snapshot)
     snapshot->hasProcess = 1;
     snapshot->resident = 41000000;
     snapshot->residentPeak = 43118592;
-    snapshot->sourceCount = 3;
+    snapshot->sourceCount = 4;
     snapshot->sources = s_sources;
     snapshot->model = &s_model;
 }

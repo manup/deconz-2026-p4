@@ -386,6 +386,148 @@ dd {
     opacity: 0.55;
 }
 
+/* The memory block: a band per region, its name hung left of its cells. A cell draws
+   its --used and --peak, set by the page, left to right as memory is laid out. */
+
+.map {
+    margin: 0 0 2.5rem;
+}
+
+.map-total {
+    margin-bottom: 0.75rem;
+    font-size: 15px;
+}
+
+.map-total .num {
+    font-size: 14px;
+}
+
+.map-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.25rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.map-key li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.map-key .cell {
+    width: 12px;
+}
+
+.bands {
+    border-top: 1px solid var(--hair-strong);
+}
+
+.band {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    column-gap: 1.25rem;
+    padding: 0.625rem 0 0.75rem;
+    border-bottom: 1px solid var(--hair);
+}
+
+.band-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.band-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.band-name {
+    font-family: var(--mono);
+    font-size: 14px;
+}
+
+.band-owner,
+.band-layout {
+    font-size: 13px;
+    color: var(--faint);
+}
+
+.band-cells {
+    font: 400 12px/1.5 var(--mono);
+    color: var(--faint);
+    white-space: nowrap;
+}
+
+.band-grid {
+    display: grid;
+    grid-template-columns: repeat(32, minmax(0, 1fr));
+    gap: 2px;
+    align-content: start;
+}
+
+@container (min-width: 50rem) {
+    .band-grid {
+        grid-template-columns: repeat(64, minmax(0, 1fr));
+    }
+}
+
+.cell {
+    --used: 0%;
+    --peak: 0%;
+    --cell-used: var(--fill);
+    --cell-peak: color-mix(in srgb, var(--fill) 28%, var(--well));
+    display: block;
+    aspect-ratio: 1;
+    background: linear-gradient(to right, var(--cell-used) var(--used), var(--cell-peak) var(--used),
+                                var(--cell-peak) var(--peak), var(--well) var(--peak));
+}
+
+/* an allocator's amount is striped, for it is not a place; a fixed region is all of a
+   middle tone, used by design */
+.band[data-layout="heap"] .cell,
+.map-key .key-heap {
+    background-image: repeating-linear-gradient(135deg, transparent 0 2px, var(--well) 2px 3px),
+                      linear-gradient(to right, var(--cell-used) var(--used), var(--cell-peak) var(--used),
+                                      var(--cell-peak) var(--peak), var(--well) var(--peak));
+}
+
+.band[data-layout="fixed"] .cell,
+.map-key .key-fixed {
+    --cell-used: color-mix(in srgb, var(--fill) 55%, var(--well));
+}
+
+.map-key .key-used,
+.map-key .key-fixed,
+.map-key .key-heap {
+    --used: 100%;
+    --peak: 100%;
+}
+
+.map-key .key-peak {
+    --peak: 100%;
+}
+
+.band.is-attention .cell {
+    --cell-used: var(--amber);
+}
+
+.band.is-attention .band-name {
+    color: var(--ochre);
+}
+
+.band.is-unanswered {
+    opacity: 0.55;
+}
+
 /* Counters: a column per source, name and value on a hairline each. */
 
 .counter-groups {
@@ -492,6 +634,15 @@ dd {
 
     .regions .share {
         display: none !important;
+    }
+
+    .band {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.625rem;
+    }
+
+    .band-line {
+        justify-content: flex-start;
     }
 
     /* A stacked table: a block per row, each value with its label hung left of it. */

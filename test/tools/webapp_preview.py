@@ -43,13 +43,16 @@ def snapshot():
     def region(name, size, used, peak, refused=0, unit="bytes"):
         return {"name": name, "peak": peak, "refused": refused, "size": size, "unit": unit, "used": used}
 
+    def heap(name, size, used, peak):
+        return {"heap": True, **region(name, size, used, peak)}
+
     def fixed(name, size):
         return {"fixed": True, "name": name, "size": size, "unit": "bytes"}
 
     runtime_used = int(380_000 + 90_000 * wave)
     sources = [
         {"answered": True, "source": "runtime", "thread": "any", "regions": [
-            region("messages", 1_048_576, runtime_used, 943_936)],
+            region("messages", 2_097_152, runtime_used + 600_000, 1_150_000)],
          "counters": [{"name": "memoryRefused", "value": 0}, {"name": "messagesRefused", "value": 0},
                       {"name": "sendsFailed", "value": 0}]},
         {"answered": True, "source": "ddf", "thread": "start", "regions": [
@@ -66,7 +69,7 @@ def snapshot():
                       {"name": "reportsConfigured", "value": 14}, {"name": "answersUnmatched", "value": 2},
                       {"name": "indicationsUnknown", "value": 0}]},
         {"answered": True, "source": "store", "thread": "store", "regions": [
-            region("sqlite heap", 8_388_608, 312_000, 401_344)],
+            heap("sqlite heap", 8_388_608, 312_000, 401_344)],
          "counters": [{"name": "jobsRun", "value": 418 + t // 60000}, {"name": "jobsFailed", "value": 0},
                       {"name": "batches", "value": 97}, {"name": "commitsFailed", "value": 0}]},
         {"answered": int(t / 1000) % 20 != 0, "source": "net", "thread": "net0", "regions": [

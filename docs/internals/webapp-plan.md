@@ -23,7 +23,7 @@ estimated or animated.
 | Section | What | From |
 | --- | --- | --- |
 | Status | the version, the uptime, the network (up, channel, PAN), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
-| Memory | each fixed region: its size, used and peak, and the allocations it refused | the table below |
+| Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
 | Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
 | Devices | each device: IEEE, short address, manufacturer and model, its DDF, its interview's state, last heard, its items' count | the model's table |
 
@@ -91,7 +91,8 @@ A frame is one JSON object, its kind first among keys as the writer orders them:
 {"kind":"stats","regions":[{"name":"runtime","peak":943936,"refused":0,"size":1048576,
   "source":"runtime","used":412160}, ...],"counters":[...],"status":{...},"t":12345}
   (a region of a fixed size, the stack's layers, is {"fixed":true,"name":..,"size":..}:
-   used whole from the start, it has no used or peak)
+   used whole from the start, it has no used or peak; an allocator's, SQLite's heap,
+   carries "heap":true: its used is an amount, and where it lies is not said)
 {"kind":"devices","devices":[{"ddf":"...","ieee":"0x00158d00010ffd66","items":7,
   "lastheard":12001,"manufacturer":"LUMI","model":"lumi.weather","nwk":"0x9ce6",
   "state":"done"}, ...],"t":12345}
@@ -132,7 +133,7 @@ webapp/
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
-  js/views/status.js, memory.js, counters.js, devices.js
+  js/views/status.js, map.js, memory.js, counters.js, devices.js
                     each create(root) → {update(state)}, changing only what changed
   test/*.test.js    format.js, state.js, and live.js on a fake socket and clock,
                     under node --test
@@ -160,6 +161,21 @@ and a made-up `/stats` (no WebSocket, so the page polls), and
   one amber only where to look (a region near its size or one that refused), sans for
   prose and mono for anything measured, digits grouped with a space, hairlines and no
   shadows. Light and dark by the system's setting.
+- **The memory block** (the owner, 2026-11-18: "what I'd also want to see is some kind
+  of actual memory block hat is divided into the arenas, and the arena depending on
+  its size divided into suitable chunks where we can see how much is filled"): above
+  the table, a band per region of bytes, its name hung left of its cells. A region is
+  cut into cells of a power of two, their number growing with the square root of its
+  size (16 to 256: a region 16 times another has 4 times its cells), so the 32 MiB of
+  the DDFs do not hide the 64 KiB of a script's scratch; a region not a power of two
+  ends in a smaller cell. A cell is filled left to right as far as the region is used,
+  and tinted beyond that as far as its peak went. That is where the bytes lie for an
+  arena, which hands out its room from its start (the runtime's, the DDFs', the
+  scratch, the atoms' pool); SQLite's heap says only how much, so its cells are
+  striped and its band says so; a fixed region is all of one middle tone. The tables
+  of entries stay in the table: some have gaps, and their entries are not bytes.
+  `state.js` cuts the cells (`memoryMap`), `views/map.js` draws them, a cell's fill
+  set as custom properties through the style object, which the policy allows.
 
 ## 6. Options
 
@@ -208,7 +224,9 @@ WebSocket after them, so the page polls `/stats` first.
    for phoscon_zbstack to offer them; network 0's region is the `Net` whole, fixed.
 3. **Done 2026-11-18**: the bench: the coordinator serves the page on 3700 since
    16:31, all seven sources answering, the bench's eight devices listed.
-4. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live without
+4. **Done 2026-11-18**: the memory block (§5), the heap region kind
+   (`STATS_REGION_HEAP`, `"heap":true`).
+5. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live without
    polling.
 
 ## 9. For the owner

@@ -55,6 +55,13 @@ static void statsJsonRegion(JsonOut *out, const StatsRegion *region)
         return;
     }
 
+    /* an allocator's: the page draws its amount, and does not say where it lies */
+    if (region->kind == STATS_REGION_HEAP)
+    {
+        statsJsonKey(out, "heap");
+        JsonOut_Bool(out, 1);
+    }
+
     statsJsonText(out, "name", DcStr_Bounded(region->name, STATS_NAME_MAX));
     statsJsonNumber(out, "peak", region->peak);
     statsJsonNumber(out, "refused", region->refused);

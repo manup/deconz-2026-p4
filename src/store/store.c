@@ -211,7 +211,7 @@ static void storeReport(am_actor_id asker, uint16_t tag)
 
     Sql_GetStats(&sql);
     Stats_Begin(&report, DC_STR("store"), DC_STR("store"));
-    Stats_Region(&report, DC_STR("sqlite heap"), STATS_REGION_BYTES, SQL_HEAP_BYTES, sql.heapUsed, sql.heapPeak, 0);
+    Stats_Region(&report, DC_STR("sqlite heap"), STATS_REGION_HEAP, SQL_HEAP_BYTES, sql.heapUsed, sql.heapPeak, 0);
     Stats_Counter(&report, DC_STR("jobsRun"), s_store.stats.jobsRun);
     Stats_Counter(&report, DC_STR("jobsFailed"), s_store.stats.jobsFailed);
     Stats_Counter(&report, DC_STR("batches"), s_store.stats.batches);

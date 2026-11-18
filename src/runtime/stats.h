@@ -33,6 +33,7 @@
 #define STATS_REGION_BYTES 0                /* its size, used and peak in bytes */
 #define STATS_REGION_ENTRIES 1              /* in entries of a table */
 #define STATS_REGION_FIXED 2                /* bytes, used whole from the start: its size alone */
+#define STATS_REGION_HEAP 3                 /* bytes an allocator hands out: how many, not where */
 
 typedef struct StatsRegion
 {

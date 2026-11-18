@@ -61,7 +61,7 @@ function updateRow(element, row) {
 
 export function create(root) {
     const body = root.querySelector('tbody');
-    const empty = root.querySelector('.empty');
+    const empty = root.querySelector(':scope > .empty');
 
     return {
         update(state) {

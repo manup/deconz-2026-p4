@@ -14,6 +14,7 @@
 import {Live} from './live.js';
 import {apply, initial, withLink} from './state.js';
 import * as status from './views/status.js';
+import * as map from './views/map.js';
 import * as memory from './views/memory.js';
 import * as counters from './views/counters.js';
 import * as devices from './views/devices.js';
@@ -22,6 +23,7 @@ const byId = (id) => document.getElementById(id);
 
 const views = [
     status.create({version: byId('version'), link: byId('link'), status: byId('status')}),
+    map.create(byId('memory-map')),
     memory.create(byId('memory')),
     counters.create(byId('counters')),
     devices.create(byId('devices')),

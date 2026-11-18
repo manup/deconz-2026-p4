@@ -77,6 +77,8 @@ export function regionRows(state) {
 
             /* A region of a fixed size, used whole from the start: its size alone. */
             const fixed = region.fixed === true;
+            /* An allocator's: how much of it is taken, not where. */
+            const heap = !fixed && region.heap === true;
 
             rows.push({
                 key: source.source + '/' + region.name,
@@ -86,6 +88,7 @@ export function regionRows(state) {
                 name: region.name,
                 unit: region.unit === 'entries' ? 'entries' : 'bytes',
                 fixed,
+                heap,
                 size,
                 used: fixed ? null : used,
                 peak: fixed ? null : peak,
@@ -125,4 +128,53 @@ export function deviceRows(state) {
             heardAgo: Number.isFinite(device.lastheard) && state.t !== null ? Math.max(state.t - device.lastheard, 0) : null,
         }))
         .sort((a, b) => (a.ieee < b.ieee ? -1 : a.ieee > b.ieee ? 1 : 0));
+}
+
+/* The memory block: a band for each region measured in bytes, cut into cells of a power
+   of two. The cells grow in number with the square root of the size, so a region 16
+   times another has 4 times its cells, and the largest does not hide the smallest. */
+export const MAP_CELLS_MIN = 16;
+export const MAP_CELLS_MAX = 256;
+
+export function cellBytes(size) {
+    const target = Math.min(Math.max(2 ** Math.round((Math.log2(size) - 9) / 2), MAP_CELLS_MIN), MAP_CELLS_MAX);
+    return Math.max(2 ** Math.ceil(Math.log2(size / target)), 1);
+}
+
+const fillOf = (amount, start, room) => Math.min(Math.max((amount - start) / room, 0), 1);
+
+/* An arena's cells are filled from its start, as it hands out its room; an allocator's
+   are drawn the same, as an amount, for it does not say where. A cell that is free now
+   but was used since the start says so by its peak. */
+function bandCells(row, chunk) {
+    const cells = [];
+
+    for (let start = 0; start < row.size; start += chunk) {
+        const room = Math.min(chunk, row.size - start);
+
+        if (row.fixed)
+            cells.push({start, room, used: 1, peak: 1});
+        else
+            cells.push({start, room, used: fillOf(row.used ?? 0, start, room), peak: fillOf(row.peak ?? 0, start, room)});
+    }
+
+    return cells;
+}
+
+export function memoryMap(state) {
+    const bands = [];
+    let reserved = 0;
+    let used = 0;
+
+    for (const row of regionRows(state)) {
+        if (row.unit !== 'bytes' || !(row.size > 0))
+            continue;
+
+        const chunk = cellBytes(row.size);
+        bands.push({...row, layout: row.fixed ? 'fixed' : row.heap ? 'heap' : 'arena', chunk, cells: bandCells(row, chunk)});
+        reserved += row.size;
+        used += row.fixed ? row.size : Math.min(row.used ?? 0, row.size);
+    }
+
+    return {bands, reserved, used};
 }
