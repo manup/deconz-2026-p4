@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-18 (u_base64 vendored, at the owner's fix of its decode; SHA-1 in base, dc_digest; the json layer, json_out; before, 2026-11-17: a child's poll, NET_M_POLLED, from the network to the model; TCP sockets in the platform layer and the tls layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-18 (the http layer and the io thread: the http actor serves the web app's page on port 3700, its files built into the program, the webapp layer; before, u_base64 vendored, at the owner's fix of its decode; SHA-1 in base, dc_digest; the json layer, json_out; before, 2026-11-17: a child's poll, NET_M_POLLED, from the network to the model; TCP sockets in the platform layer and the tls layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -113,7 +113,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <span>①②③ start order (stop in reverse)</span>
     </div>
     <div class="scroll">
-    <svg viewBox="0 0 960 520" role="img" aria-label="Threads and actors of p4 and the messages between them">
+    <svg viewBox="0 0 960 600" role="img" aria-label="Threads and actors of p4 and the messages between them">
       <defs>
         <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
         <marker id="hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-in" d="M0,0 L10,5 L0,10 z"/></marker>
@@ -126,6 +126,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <rect class="lane" x="690" y="40" width="250" height="290" rx="6"/><text class="t-lane" x="702" y="58">net0 thread</text>
       <rect class="lane" x="330" y="300" width="300" height="110" rx="6"/><text class="t-lane" x="342" y="318">store thread</text>
       <rect class="lane" x="20" y="360" width="240" height="90" rx="6"/><text class="t-lane" x="32" y="378">log thread</text>
+      <rect class="lane" x="20" y="470" width="240" height="110" rx="6"/><text class="t-lane" x="32" y="488">io thread</text>
 
       <!-- main -->
       <rect class="b-plain" x="40" y="70" width="200" height="46" rx="5"/>
@@ -138,6 +139,11 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <!-- DDFs -->
       <rect class="b-plain" x="40" y="262" width="200" height="56" rx="5" stroke-dasharray="4 3"/>
       <text x="52" y="282">DDFs + JS, in memory</text><text class="t-mono" x="52" y="298">ddf/ js/ · read at start,</text><text class="t-mono" x="52" y="311">read-only after</text>
+
+      <!-- io -->
+      <rect class="b-actor" x="40" y="500" width="200" height="62" rx="5"/>
+      <text x="52" y="520">http actor</text><text class="t-mono" x="52" y="537">http_actor.c → http_conn.c</text><text class="t-mono" x="52" y="550">the web app's page, :3700</text>
+      <circle class="badge" cx="226" cy="514" r="9"/><text class="badge-t" x="222.5" y="518">3</text>
 
       <!-- log -->
       <rect class="b-plain" x="40" y="390" width="200" height="46" rx="5"/>
@@ -153,7 +159,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <!-- net0 -->
       <rect class="b-actor" x="710" y="170" width="210" height="60" rx="5"/>
       <text x="722" y="192">network 0 actor</text><text class="t-mono" x="722" y="209">net_actor.c → net.c</text><text class="t-mono" x="722" y="222">turned every 5 ms</text>
-      <circle class="badge" cx="906" cy="184" r="9"/><text class="badge-t" x="902.5" y="188">3</text>
+      <circle class="badge" cx="906" cy="184" r="9"/><text class="badge-t" x="902.5" y="188">4</text>
       <rect class="b-ext" x="760" y="262" width="160" height="50" rx="5"/>
       <text x="772" y="283">phoscon_zbstack</text><text class="t-mono" x="772" y="300">vendor/, pinned</text>
 
@@ -208,11 +214,13 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
     <h2>Layers: each links only those below it</h2>
     <div class="layers">
       <div class="layer"><b>app</b><span>supervisor, options, <code>main.c</code></span></div>
+      <div class="layer"><b>webapp</b><span>the web app's page, built into the program; its stats to come</span></div>
       <div class="layer"><b>model</b><span>devices, interview, resources and items, DDF parse, binding rounds, config/group's groups, what is kept in zll.db</span></div>
       <div class="layer"><b>js</b><span>the DDF JavaScript interpreter (our own)</span></div>
       <div class="layer"><b>ddf</b><span>DDF scan, index and match, compile with generic items</span></div>
       <div class="layer"><b>net</b><span>a network on phoscon_zbstack, its requests, its saved state</span></div>
       <div class="layer"><b>store</b><span>the SQLite seam and the store actor</span></div>
+      <div class="layer"><b>http</b><span>HTTP/1.1: the request reader, the answer writer, the connection machine, files built in, the http actor on the io thread</span></div>
       <div class="layer"><b>runtime</b><span>actor runtime, ids, timer actor, lifecycle protocol</span></div>
       <div class="layer"><b>tls</b><span>TLS over memory buffers: OpenSSL 4 or 3 opened at run time</span></div>
       <div class="layer"><b>log</b><span>process log and its ring</span></div>

@@ -56,6 +56,25 @@ static int argsDecimal(const char *value, uint32_t digits, uint32_t min, uint32_
     return 1;
 }
 
+static int argsPort(const char *value, uint16_t *out)
+{
+    uint32_t length = Dc_strnlen(value, 6);
+    unsigned long long number;
+    const char *end;
+    int err;
+
+    if (length == 0 || length > 5 || (value[0] == '0' && length > 1))
+        return 0;
+
+    number = U_strtou64(value, length, 10, &end, &err);
+
+    if (err != 0 || end != value + length || number > 65535)
+        return 0;
+
+    *out = (uint16_t)number;
+    return 1;
+}
+
 /* 1, one argument taken, for a value that is not empty; 0 refuses it */
 static int argsNonEmpty(const char *value)
 {
@@ -134,6 +153,19 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
     if (value)
         return argsDecimal(value, 3, 0, ARGS_PERMIT_MAX, &args->permitSeconds);
 
+    value = argsValue(arg, "--webapp-port");
+
+    if (value)
+        return argsPort(value, &args->webappPort);
+
+    value = argsValue(arg, "--webapp-listen");
+
+    if (value)
+    {
+        args->webappListen = value;
+        return argsNonEmpty(value);
+    }
+
     if (Dc_streq(arg, "-platform") && i + 1 < argc)
     {
         args->legacyIgnored++;
@@ -155,6 +187,7 @@ DcStatus Args_Parse(int argc, char **argv, AppArgs *args, int *bad)
     int i = 1;
 
     Dc_memset(args, 0, sizeof(*args));
+    args->webappPort = ARGS_WEBAPP_PORT;
     *bad = 0;
 
     while (i < argc)

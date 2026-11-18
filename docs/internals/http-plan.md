@@ -192,10 +192,15 @@ Each ends green in the three builds, as M4's did.
    on `U_SStream`, a json layer above platform so that the http actor's own errors use
    it too (done 2026-11-18).
 2. http, pure: the request parser and chunked reader, the answer writer, the WebSocket
-   frames and handshake; `http-parity.md` begun.
-3. http, pure: the connection machine and the public view.
-4. the http actor, plain HTTP on loopback, a test route; its supervisor component
-   (A9's order: store, model, ddf, net, http).
+   frames and handshake; `http-parity.md` begun. **Done 2026-11-18 but the chunked
+   reader and the WebSocket**, for the web app first (`webapp-plan.md` §8).
+3. http, pure: the connection machine and the public view. **The machine done
+   2026-11-18**; the public view comes with the REST API.
+4. the http actor, plain HTTP on loopback, a test route; its supervisor component.
+   **Done 2026-11-18 for the web app's port**: files of a table, one handler, 16
+   connections and 8 slots of 64 KiB; started before the network, so the page is up
+   while it comes up. The REST ports, their 64 connections and two slot sizes come
+   with step 7.
 5. HTTPS in the same pipeline, both OpenSSL majors.
 6. WebSocket on every listener: pings, fan-out of a test publisher, the full ring.
 7. the rest actor: the request and answer messages, the body slots, the router, the

@@ -169,6 +169,12 @@ deconz_target_rules(integration_atoms)
 add_test(NAME integration.atoms COMMAND integration_atoms)
 set_tests_properties(integration.atoms PROPERTIES LABELS integration TIMEOUT 20)
 
+add_executable(integration_http_actor integration/http_actor_test.c)
+target_link_libraries(integration_http_actor PRIVATE deconz_harness deconz_app)
+deconz_target_rules(integration_http_actor)
+add_test(NAME integration.http_actor COMMAND integration_http_actor)
+set_tests_properties(integration.http_actor PROPERTIES LABELS integration TIMEOUT 30)
+
 add_executable(integration_net_actor integration/net_actor_test.c)
 target_link_libraries(integration_net_actor PRIVATE deconz_harness deconz_app deconz_sim)
 deconz_target_rules(integration_net_actor)
@@ -209,7 +215,7 @@ set_tests_properties(integration.net_store.first integration.net_store.second in
 # The process itself: its options, its signals, its stop and its exit codes, always on a data
 # directory of its own and without an RCP
 if (NOT WIN32)
-    foreach (scenario sigterm sigint legacy unknown channel help version)
+    foreach (scenario sigterm sigint legacy webapp unknown channel help version)
         add_test(NAME integration.process.${scenario}
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/integration/process_test.py $<TARGET_FILE:deconz>
                 ${CMAKE_CURRENT_BINARY_DIR}/process_${scenario} ${scenario})

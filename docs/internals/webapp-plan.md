@@ -190,17 +190,23 @@ both rows when they land.
 
 ## 8. Steps
 
-Each ends green in the three builds.
+Each ends green in the three builds. Reordered on 2026-11-18, when the owner asked for
+the page from the real program ("ok now lets proceed so that it can be served from the
+real application"): the HTTP steps of `http-plan.md` cut down to what serves it, the
+WebSocket after them, so the page polls `/stats` first.
 
-1. stats, pure: the record, each owner's report filled on its own thread (model, net,
-   store, runtime), `Pl_ProcessMemory`, the JSON. Needs no http: it can come now, and the
-   same records then replace the lines each layer logs at the stop.
-2. the stats actor and its tick, the reports collected, a source that does not answer;
-   STATS_M_ASK and STATS_M_REPORT in the module map.
-3. after `http-plan.md` step 4: the embedded files, the listener on 3700, `GET /`,
-   `GET /stats`; the page with polling first.
-4. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live.
-5. the bench: the coordinator's page in a browser, the shots.
+1. **Done 2026-11-18**: an IPv6 listener IPv6 alone, so `0.0.0.0` and `::` share 3700;
+   `http-plan.md` steps 2 and 3 as far as the page needs them (the head reader, the
+   answer writer, the connection machine); the files built in; the http actor on the
+   io thread, `--webapp-port` and `--webapp-listen`, the process serving the page
+   (`integration.process.webapp`).
+2. stats: the records each owner fills on its own thread (the store and net0 answer
+   STATS_M_ASK; the model, the DDF arena, the atoms and the runtime are read on core),
+   `Pl_ProcessMemory`, the JSON as `webapp/test/` expects it, the stats actor as the
+   http actor's handler for `GET /stats`.
+3. the bench: the coordinator restarted on it, the page shot from another machine.
+4. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live without
+   polling.
 
 ## 9. For the owner
 

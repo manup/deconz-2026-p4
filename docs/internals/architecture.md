@@ -13,11 +13,13 @@ audit fails on an include that goes upwards.
 | Layer | Library | Holds |
 | --- | --- | --- |
 | app | `deconz_app` | the supervisor (`sup.c`, its pure state machine; `supervisor.c`, its actor), the options (`args.c`) and what they and their defaults settle (`app_setup.c`), and `main.c` in the executable |
+| webapp | `deconz_webapp` | the web app's page built into the program (`webapp_files.h`, made by `cmake/embed_files.cmake`); its stats to come (`webapp-plan.md`) |
 | model | `deconz_model` | the devices and what they are (`model.c`, turned by its caller like `Net`), each one's interview (`interview.c`, a pure state machine), its DDF's bindings and reporting in rounds (`model_bind.c`, a pure state machine), what is kept of it between runs in legacy's tables (`model_keep.c`, run on the store's thread), the groups its `config/group` names (`model_group.c`, pure), legacy's uniqueids (`model_uid.c`), the device profile and Cluster Library codecs they ask and read with (`model_zdp.c`, `model_zcl.c`), a device's resource items as legacy reads and sets them (`model_item.c`), its frames through the items' parse functions and their scripts (`model_parse.c`), and its actor (`model_actor.c`), network 0's client |
 | js | `deconz_js` | the DDF JavaScript, an interpreter of our own (`ddf-js-survey.md`): its tokens (`js_lex.c`), its tree (`js_parse.c`), its values and conversions (`js_value.c`), its run (`js_run.c`) and its built-ins and host objects (`js_native.c`), all pure; the host answers for Item, Attr, R and ZclFrame through `JsHost` |
 | ddf | `deconz_ddf` | the DDFs: each one's identity and the match of a device to it (`ddf_index.c`, pure), each one compiled with the generic items merged in, into an arena (`ddf_compile.c`, pure), JSON read with CJ (`ddf_json.c`, `cj_ex.h` its `_ex` module), and the scan of a directory tree through the platform's file calls (`ddf_scan.c`) |
 | net | `deconz_net` | a network (`net.c`) on phoscon_zbstack, its request table (`net_flow.c`), its messages (`net_msg.c`), its tables (`net_state_db.c`), its save policy (`net_save.c`) and keeper (`net_keeper.c`), and its actor (`net_actor.c`) |
 | store | `deconz_store` | the database seam (`sql.c`, the only file that sees SQLite) and the store actor (`store.c`) |
+| http | `deconz_http` | HTTP/1.1 as RFC 9112 asks: the request head's reader (`http_parse.c`), the answer head's writer (`http_answer.c`), the connection machine (`http_conn.c`), all pure; files built in (`http_files.c`); the http actor on the io thread (`http_actor.c`) and its messages (`http_msg.c`) |
 | runtime | `deconz_runtime` | the actor runtime (`rt.c`), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
 | tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as legacy makes them |
 | log | `deconz_log` | the process log and its ring |
@@ -26,8 +28,9 @@ audit fails on an include that goes upwards.
 | base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), SHA-1 (`dc_digest.h`), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream, u_sstream and u_base64 (`u_bstream_ex.h`, `u_sstream_ex.h`, `u_base64_ex.h`) |
 | vendor | `u_bstream`, `u_sstream`, `u_base64`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
-Later layers go between model and app as they come (`docs/plan.md` §5.1): the
-http actor a library of its own, linked by app. The model uses only `net_types.h`
+Later layers go between model and app as they come (`docs/plan.md` §5.1). The http
+layer sits above runtime, so the web app and the REST API above model both use it,
+and it knows no route of theirs: the webapp layer hands it its files and its handler. The model uses only `net_types.h`
 of the net layer's headers, so no type of the Zigbee stack reaches it.
 
 The net layer splits in two, as every actor with real work does: `Net` (`net.h`) is
@@ -58,6 +61,7 @@ Every id is in `src/runtime/rt_ids.h`.
 | timer | `RT_QUEUE_TIMER` | the timer actor |
 | net0 | `RT_QUEUE_NET0` | network 0's actor, which also turns its `Net` every 5 ms |
 | store | `RT_QUEUE_STORE` | the store actor, the only owner of the database connection |
+| io | `RT_QUEUE_IO` | the http actor: polls its sockets for 5 ms, then serves its queue (`http_actor.h`) |
 | log | none | the log writer (not an actor: it drains the ring) |
 
 - **Messages are encoded**, not structs: the sender writes typed fields with the
@@ -169,4 +173,8 @@ Phoscon RCP measures: the scan is the stack's, the choice deCONZ's (`net_channel
 `--permit-join=<seconds>`, 0 to 254, closed by default, opens joining once the network
 is up, so a simulated device can join before the REST API exists (the owner,
 2026-11-15: "feel free to do anything needed to proceed"); legacy opens joining only
-through the API.
+through the API. `--webapp-port=<n>`, 3700 by default, 0 for none, and
+`--webapp-listen=<address>`, every IPv4 and IPv6 address by default, serve the web
+app's page (`webapp-plan.md` §6; the owner, 2026-11-18: "by default it should be served
+on port 3700", "listening on 0.0.0.0"); a port that cannot be bound is logged and the
+page is off, the rest runs.

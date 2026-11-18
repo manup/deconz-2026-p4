@@ -9,11 +9,13 @@
 """The process as a whole (src/app/main.c, src/app/args.c, src/platform/pl_posix.c):
 it runs until a stop signal, then stops in order and exits 0, its database made in
 the data directory it was given; it answers --help and --version; it refuses an
-option it does not know, or a channel out of range, with exit 2; and it accepts
-legacy deCONZ's options.
+option it does not know, or a channel out of range, with exit 2; it accepts
+legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
+holds it.
 
 Every run that starts the process names a data directory of the suite's own and
---dev=none: the process never touches the bench's zll.db or an RCP from a suite.
+--dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
+web app is off, but in the one scenario that serves it, on loopback at a free port.
 
 Usage: process_test.py <deconz executable> <scratch directory> <scenario>
 """
@@ -22,25 +24,58 @@ import os
 import pathlib
 import shutil
 import signal
+import socket
 import subprocess
 import sys
+import urllib.request
 
 RUN_TIMEOUT_S = 5
 
 
-def safe_args(scratch):
-    return [f"--appdata={scratch}", "--dev=none"]
+WEBAPP = pathlib.Path(__file__).resolve().parents[2] / "webapp"
 
 
-def check_stop(executable, scratch, sig, extra):
+def safe_args(scratch, webapp_port=0):
+    return [f"--appdata={scratch}", "--dev=none", f"--webapp-port={webapp_port}", "--webapp-listen=127.0.0.1"]
+
+
+def free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def check_webapp(port):
+    """The page and a module as webapp/ holds them, each with its type and tag."""
+    for path, file, kind in (("/", "index.html", "text/html"), ("/js/main.js", "js/main.js", "text/javascript")):
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=RUN_TIMEOUT_S) as answer:
+            body = answer.read()
+
+            if answer.status != 200 or not answer.headers["Content-Type"].startswith(kind) or not answer.headers["ETag"]:
+                print(f"{path}: {answer.status} {answer.headers['Content-Type']}")
+                return 1
+
+            if body != (WEBAPP / file).read_bytes():
+                print(f"{path}: not the octets of webapp/{file}")
+                return 1
+
+    return 0
+
+
+def check_stop(executable, scratch, sig, extra, webapp_port=0):
     shutil.rmtree(scratch, ignore_errors=True)
-    proc = subprocess.Popen([executable] + extra + safe_args(scratch), stderr=subprocess.PIPE, text=True)
+    proc = subprocess.Popen([executable] + extra + safe_args(scratch, webapp_port), stderr=subprocess.PIPE, text=True)
     lines = []
+
+    failed = 0
 
     for line in proc.stderr:
         lines.append(line)
 
         if " running" in line:
+            if webapp_port:
+                failed = check_webapp(webapp_port)
+
             proc.send_signal(sig)
             break
 
@@ -67,7 +102,7 @@ def check_stop(executable, scratch, sig, extra):
         print("no zll.db in the data directory given")
         return 1
 
-    return 0
+    return failed
 
 
 def check_exit(executable, args, code, starts_with):
@@ -92,6 +127,9 @@ def main():
     if scenario == "legacy":
         return check_stop(executable, scratch, signal.SIGTERM,
                           ["-platform", "minimal", "--http-port=80", "--ws-port=443", "--dbg-info=1"])
+
+    if scenario == "webapp":
+        return check_stop(executable, scratch, signal.SIGTERM, [], free_port())
 
     if scenario == "unknown":
         return check_exit(executable, ["unknown-argument"] + safe_args(scratch), 2, "deconz: option not known")

@@ -24,6 +24,7 @@
 #include "store.h"
 #include "net_actor.h"
 #include "model_actor.h"
+#include "http_actor.h"
 #include "ddf_scan.h"
 #include "supervisor.h"
 #include "args.h"
@@ -62,6 +63,8 @@ static const char s_usage[] =
     "                    The user's own are <appdata>/devices and win over them\n"
     "  --channel=<n>     a new network's channel, 11 to 26; a kept network keeps its own\n"
     "  --permit-join=<s> joining open for s seconds once the network is up, 0 to 254; closed by default\n"
+    "  --webapp-port=<n> the web app's port, 3700 by default; 0 for none\n"
+    "  --webapp-listen=<address>  the address it listens on, numeric; every IPv4 and IPv6 one by default\n"
     "  --help, --version\n"
     "legacy deCONZ's other options (-platform, --http-port, --dbg-*, ...) are accepted and not used yet\n";
 
@@ -225,6 +228,9 @@ static DcStatus mainStartRuntime(void)
 
     if (status == DC_OK && s_setup.hasNetwork)
         status = NetActor_Init(&s_setup.net);
+
+    if (status == DC_OK && s_setup.hasWebapp)
+        status = HttpActor_Init(&s_setup.http);
 
     if (status == DC_OK)
         status = Supervisor_Init(s_setup.components, s_setup.componentCount, mainOnDone);

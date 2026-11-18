@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef HTTP_MSG_H
+#define HTTP_MSG_H
+
+/* What the http actor and the actor that answers its requests say (http-plan.md §2).
+   Both are notifications: an answer may take longer than the service lets a request
+   wait, and the http actor keeps its own deadline (a 504).
+
+   A request lends its handler a body slot, memory of the http actor's own: the handler
+   writes the answer's body there and gives the slot back with HTTP_M_ANSWER. From the
+   request until the answer the slot is the handler's alone, after it the http actor's;
+   the messages between them are what orders the two threads' writes and reads. */
+
+#include <stdint.h>
+#include "actor/plugin.h"
+#include "dc_status.h"
+#include "dc_str.h"
+
+/* notify, http actor to handler: u32 tag, u8 method, string path, string query,
+   u32 slot */
+#define HTTP_M_REQUEST  AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
+/* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 length of the body
+   in the slot, string Content-Type, string Cache-Control */
+#define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
+
+#define HTTP_MSG_PATH_MAX 1024
+
+typedef struct HttpMsgRequest
+{
+    uint32_t tag;                   /* the connection's, given back with the answer */
+    uint8_t method;                 /* HttpMethod */
+    DcStr path;                     /* views into the message, for its handling only */
+    DcStr query;
+    uint32_t slot;
+} HttpMsgRequest;
+
+typedef struct HttpMsgAnswer
+{
+    uint32_t tag;
+    uint32_t slot;
+    uint16_t status;
+    uint32_t length;
+    DcStr contentType;
+    DcStr cacheControl;
+} HttpMsgAnswer;
+
+/* A path or query longer than HTTP_MSG_PATH_MAX is cut there: the http actor answers
+   414 before it sends one. */
+void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request);
+DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request);
+
+void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer);
+DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer);
+
+#endif /* HTTP_MSG_H */

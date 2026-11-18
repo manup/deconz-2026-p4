@@ -30,6 +30,7 @@ static void testDefaults(void)
     CHECK(testParse(1, argv) == DC_OK, "no option is fine");
     CHECK(!s_args.appdata && !s_args.dev && !s_args.hasNoNetwork && s_args.channel == 0 && s_args.permitSeconds == 0,
           "and leaves every choice to its default");
+    CHECK(s_args.webappPort == ARGS_WEBAPP_PORT && !s_args.webappListen, "the web app on 3700, every address");
 }
 
 static void testOptions(void)
@@ -98,6 +99,33 @@ static void testPermitJoin(void)
     CHECK(isRefused, "anything but a decimal of 0 to 254 is refused: 255 would open joining for ever");
 }
 
+static void testWebapp(void)
+{
+    static const char *const argv[] = { "deconz", "--webapp-port=8088", "--webapp-listen=192.168.1.5" };
+    static const char *const off[] = { "deconz", "--webapp-port=0" };
+    static const char *const refused[] = { "--webapp-port=65536", "--webapp-port=", "--webapp-port=03700",
+                                           "--webapp-port=-1", "--webapp-port=37a0", "--webapp-listen=" };
+    const char *one[2];
+    uint32_t i;
+    int isRefused = 1;
+
+    CHECK(testParse(3, argv) == DC_OK && s_args.webappPort == 8088 && strcmp(s_args.webappListen, "192.168.1.5") == 0,
+          "--webapp-port and --webapp-listen are taken");
+    CHECK(testParse(2, off) == DC_OK && s_args.webappPort == 0, "--webapp-port=0 turns the web app off");
+
+    one[0] = "deconz";
+
+    for (i = 0; i < sizeof(refused) / sizeof(refused[0]); i++)
+    {
+        one[1] = refused[i];
+
+        if (testParse(2, one) != DC_ERR_INVALID || s_bad != 1)
+            isRefused = 0;
+    }
+
+    CHECK(isRefused, "a port past 65535, with a leading zero or not decimal, and an empty address are refused");
+}
+
 static void testLegacy(void)
 {
     static const char *const argv[] = { "deCONZ", "-platform", "minimal", "--http-port=80", "--ws-port=443",
@@ -135,6 +163,7 @@ int main(void)
     testOptions();
     testChannels();
     testPermitJoin();
+    testWebapp();
     testLegacy();
     testRefused();
     testHelpVersion();

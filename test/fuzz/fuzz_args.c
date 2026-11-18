@@ -26,7 +26,8 @@ static char s_text[FUZZ_ARGS_MAX][FUZZ_ARG_TEXT_MAX];
 static char *s_argv[FUZZ_ARGS_MAX + 1];
 
 static const char *const s_prefixes[] = {
-    "", "--appdata=", "--dev=", "--channel=", "--permit-join=", "--ddf-root=", "--dbg-", "--http-port=", "-platform", "--help", "--dev=none"
+    "", "--appdata=", "--dev=", "--channel=", "--permit-join=", "--ddf-root=", "--dbg-", "--http-port=", "-platform", "--help", "--dev=none",
+    "--webapp-port=", "--webapp-listen="
 };
 
 /* 1 when value lies within one of the arguments */
@@ -88,6 +89,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FUZZ_REQUIRE(!args.appdata || (fuzzInArgv(args.appdata, argc) && args.appdata[0] != '\0'));
     FUZZ_REQUIRE(!args.dev || (fuzzInArgv(args.dev, argc) && args.dev[0] != '\0'));
     FUZZ_REQUIRE(!args.ddfRoot || (fuzzInArgv(args.ddfRoot, argc) && args.ddfRoot[0] != '\0'));
+    FUZZ_REQUIRE(!args.webappListen || (fuzzInArgv(args.webappListen, argc) && args.webappListen[0] != '\0'));
     FUZZ_REQUIRE(!args.hasNoNetwork || strcmp(args.dev, "none") == 0);
     return 0;
 }

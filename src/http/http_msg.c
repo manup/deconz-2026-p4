@@ -1,0 +1,78 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "actor/message_rw.h"
+#include "http_msg.h"
+
+static DcStatus httpMsgEnd(const struct am_message *msg)
+{
+    if (msg->status != AM_MSG_STATUS_OK || msg->pos != msg->size)
+        return DC_ERR_INVALID;
+
+    return DC_OK;
+}
+
+static void httpMsgPutText(struct am_message *msg, DcStr text)
+{
+    if (text.length > HTTP_MSG_PATH_MAX)
+        text.length = HTTP_MSG_PATH_MAX;
+
+    AM_MessagePutString(msg, text.text, text.length);
+}
+
+static DcStr httpMsgGetText(struct am_message *msg)
+{
+    am_string text = AM_MessageGetString(msg);
+
+    if (text.size > HTTP_MSG_PATH_MAX)
+        return DcStr_Make(0, 0);
+
+    return DcStr_Make((const char *)text.data, text.size);
+}
+
+void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request)
+{
+    AM_MessagePutU32(msg, request->tag);
+    AM_MessagePutU8(msg, request->method);
+    httpMsgPutText(msg, request->path);
+    httpMsgPutText(msg, request->query);
+    AM_MessagePutU32(msg, request->slot);
+}
+
+DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
+{
+    request->tag = AM_MessageGetU32(msg);
+    request->method = AM_MessageGetU8(msg);
+    request->path = httpMsgGetText(msg);
+    request->query = httpMsgGetText(msg);
+    request->slot = AM_MessageGetU32(msg);
+    return httpMsgEnd(msg);
+}
+
+void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer)
+{
+    AM_MessagePutU32(msg, answer->tag);
+    AM_MessagePutU32(msg, answer->slot);
+    AM_MessagePutU16(msg, answer->status);
+    AM_MessagePutU32(msg, answer->length);
+    httpMsgPutText(msg, answer->contentType);
+    httpMsgPutText(msg, answer->cacheControl);
+}
+
+DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
+{
+    answer->tag = AM_MessageGetU32(msg);
+    answer->slot = AM_MessageGetU32(msg);
+    answer->status = AM_MessageGetU16(msg);
+    answer->length = AM_MessageGetU32(msg);
+    answer->contentType = httpMsgGetText(msg);
+    answer->cacheControl = httpMsgGetText(msg);
+    return httpMsgEnd(msg);
+}

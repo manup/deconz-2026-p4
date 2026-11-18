@@ -21,19 +21,23 @@
                  energy scan chooses among 11, 15, 20 and 25 (net_channel.h)
      --permit-join  joining closed; opened for that long once the network is up
      --ddf-root  legacy deCONZ's own DDFs (Pl_DdfRoot), and the user's in <appdata>/devices
+     --webapp-port   3700, 0 for none: the web app's page (webapp-plan.md)
+     --webapp-listen every IPv4 and IPv6 address; or the one named
 
-   The components, in the supervisor's order: the store, the model, then network 0,
-   whose client the model is. */
+   The components, in the supervisor's order: the store, the model, the http actor
+   when there is a web app, then network 0, whose client the model is: the page is up
+   while the network comes up. */
 
 #include <stdint.h>
 #include "dc_status.h"
 #include "args.h"
 #include "net_actor.h"
 #include "net_rcp.h"
+#include "http_actor.h"
 #include "supervisor.h"
 
 #define APP_PATH_MAX 1024
-#define APP_COMPONENT_MAX 3
+#define APP_COMPONENT_MAX 5
 
 typedef struct AppSetup
 {
@@ -45,6 +49,8 @@ typedef struct AppSetup
     char device[NET_RCP_PATH_MAX];
     int hasNetwork;
     NetActorConfig net;
+    int hasWebapp;
+    HttpActorConfig http;
     uint32_t componentCount;
     SupervisorComponent components[APP_COMPONENT_MAX];
 } AppSetup;

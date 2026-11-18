@@ -13,6 +13,7 @@
 #include "dc_mem.h"
 #include "pl.h"
 #include "rt_ids.h"
+#include "webapp_files.h"
 #include "app_setup.h"
 
 #define APP_DATABASE_NAME "zll.db"
@@ -21,6 +22,11 @@
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
 #define APP_MODEL_DEADLINE_MS 1000          /* nothing to load yet */
+#define APP_HTTP_DEADLINE_MS 2000
+
+/* The page loads nothing from elsewhere and runs no inline script (webapp-plan.md §5). */
+static const char s_webappPolicy[] =
+    "default-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'";
 
 static void appLog(DcLogLevel level, const char *before, const char *text, const char *after)
 {
@@ -154,6 +160,49 @@ static void appDdf(const AppArgs *args, AppSetup *setup)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "no DDF directory known: name one with --ddf-root");
 }
 
+/* The web app's listeners: the address named, or every IPv4 and every IPv6 one. */
+static void appWebapp(const AppArgs *args, AppSetup *setup)
+{
+    HttpActorConfig *http = &setup->http;
+    DcLogLine line;
+
+    setup->hasWebapp = 0;
+
+    if (args->webappPort == 0)
+    {
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no web app (--webapp-port=0)");
+        return;
+    }
+
+    if (args->webappListen)
+    {
+        if (Pl_AddressParse(args->webappListen, Dc_strnlen(args->webappListen, PL_ADDRESS_TEXT_MAX), args->webappPort,
+                            &http->listeners[0]) != DC_OK)
+        {
+            appLog(DC_LOG_LEVEL_WARN, "no web app: --webapp-listen=", args->webappListen, " is no numeric address");
+            return;
+        }
+
+        http->listenerCount = 1;
+    }
+    else
+    {
+        Pl_AddressParse("0.0.0.0", 7, args->webappPort, &http->listeners[0]);
+        Pl_AddressParse("::", 2, args->webappPort, &http->listeners[1]);
+        http->listenerCount = 2;
+    }
+
+    http->files = WebappFiles();
+    http->handler = 0;
+    http->securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
+    setup->hasWebapp = 1;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "the web app on port ");
+    U_sstream_put_ulonglong(&line.ss, args->webappPort);
+    DcLog_LineEnd(&line);
+}
+
 static void appComponent(AppSetup *setup, const char *name, am_actor_id actor, uint32_t startMs, uint32_t stopMs)
 {
     SupervisorComponent *component = &setup->components[setup->componentCount];
@@ -178,6 +227,11 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     appDdf(args, setup);
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
     appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_DEADLINE_MS);
+    appWebapp(args, setup);
+
+    if (setup->hasWebapp)
+        appComponent(setup, "http", RT_ACTOR_HTTP, APP_HTTP_DEADLINE_MS, APP_HTTP_DEADLINE_MS);
+
     appDevice(args, setup);
 
     if (!setup->hasNetwork)
