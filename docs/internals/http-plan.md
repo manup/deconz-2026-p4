@@ -1,0 +1,217 @@
+# The REST API and WebSocket: their foundation
+
+2026-11-18. Written for the owner to decide on, as `ddf-js-survey.md` was, and decided
+the same day: `docs/plan.md` D37 to D42 answer §8. **After reading** you know what
+legacy deCONZ does on the wire, the shape of M5's http actor and REST layer, how HTTPS
+and a reverse proxy fit it, and the steps.
+
+Legacy is deCONZ `d35ca41` and de_web `ebb7216` (2026-11-14), paths below relative to
+`deconz/src`. What was read is marked with its file and line; the five claims the
+design rests on were read twice (§1, ✓).
+
+## 1. What legacy does
+
+| Subject | Legacy | |
+| --- | --- | --- |
+| HTTP | a Qt `QTcpServer` (`zm_http_server.h:37`), port `--http-port` or `config.ini`'s `http/port`, compiled default 8080 (80 on Windows), the systemd units pass 80; a port that fails tries 80, 8080, 8090, 9042; bound to `--http-listen`, default `0.0.0.0`, IPv4 only | |
+| HTTPS | a port of its own, `--https-port` (443), `--https-cert`, `--https-key`, else `<appdata>/cert.pem` and `key.pem`, made self-signed when missing (RSA 4096, CN=localhost); libssl opened at run time; served by a thread of its own that **relays every TLS client in plain text to `127.0.0.1:<httpPort>`** (`zm_http_server.cpp:212`); its bind ignores the address (`n_tcp_unix.c:130`) | ✓ |
+| WebSocket | `QWebSocketServer`, non-secure; `--ws-port`, **default 0: the upgrade is taken on the HTTP port**, any path, no auth, no Origin check; `wss` only through the relay; incoming messages ignored; every event to every client; no server ping | |
+| `websocketport` | the ws port, or **the HTTP port when it is 0** (`rest_configuration.cpp:1128`); `websocketport_wss` the HTTPS port | ✓ |
+| Phoscon's socket | `ws://` or `wss://` by the page's scheme, then `host + ":" + websocketport`, no path; **`websocketport_wss` is not read** (`build-p3/pwa/js/websocket.js`, a build) | ✓ |
+| Requests | the head found by peeking for CRLFCRLF in 8 KB; a head of 2048 octets or more 431, a URL over 160 characters 414, more than 10 path parts 431; methods GET PUT POST DELETE PATCH OPTIONS HEAD; **`HttpHead` and `HttpOptions` are both 6** (`lib/deconz/qhttprequest_compat.h:41`), so a HEAD gets the CORS preflight answer; no chunked body, no `Expect`; the body is everything buffered (`de_web_plugin.cpp:15715`), **so a pipelined request is swallowed into the one before** | ✓ |
+| Answers | `HTTP/1.1`, `Access-Control-Allow-Origin: *`, `Content-Type: application/json; charset=utf-8`, `Content-Length`, an `ETag` of an MD5; kept alive, 10 s idle; a malformed request a bare status line and a close; OPTIONS for any path: 200, CORS headers, `Gateway-Name`, `Gateway-Uuid` | |
+| JSON | `Json::serialize` of a `QVariantMap` (`json.cpp:117`): **keys in QMap order, sorted**; errors `[{"error":{"type","address","description"}}]` | |
+| Routes | `/api…` split on `/`, the key `path[1]`; unauthenticated: `POST /api`, `GET /api/challenge`, `GET /api/config`, `GET /api/<any>/config`; `/description.xml`; anything else a static file of the web app (`--http-root`), whose `.js` and `.html` get a session hash written in, which Phoscon needs | |
+| Authorisation | the peer address only, `peerAddress()` (`authorisation.cpp:134`): **127.0.0.1 is `ApiAuthLocal`**; a key made with the link button, or from 127.0.0.1 with a `Host` of localhost and `--allow-local` (default on), or HTTP Basic (`delight:delight` by default), or an HMAC over a challenge | ✓ |
+| Proxies | no `Forwarded` or `X-Forwarded-*`; `Host` read only when a key is made; addresses in `/config` and `description.xml` from the interfaces, never the request | |
+| Limits | none on connections, bodies or clients; the idle timer restarts on every read, so a trickling client is never cut off | |
+
+What follows from it:
+
+- **Every HTTPS client is local to legacy**, as is every client behind a proxy on the
+  same host: both reach the REST code from 127.0.0.1, and with nginx's default upstream
+  `Host` (`127.0.0.1:8080`) a key can be made without the link button.
+- **Behind a TLS proxy on 443, Phoscon opens `wss://host:<websocketport>`**, the HTTP
+  port, which the proxy does not serve: `/config` has to say 443 to that client.
+- The upgrade on the HTTP port, legacy's default, is what lets one proxied port carry
+  both. It stays the default.
+- `GET /<anything ending in>deCONZ.tar.gz` serves the data directory's backup without
+  authorisation (`zm_http_client.cpp:722`). p4 serves it behind authorisation (D41).
+
+## 2. The shape
+
+```
+ thread io (new)                               thread core
+  http actor                                    model actor        rest actor (new)
+   listeners, connections, TLS sessions,         devices, items     routes, auth, JSON,
+   HTTP/1.1, WebSocket frames, the proxy  ──►    (unchanged)  ◄──── calls the model's
+   rule, static files later              REST_M_REQUEST            functions: same thread
+        ▲  │  lent body slot                                        events from the model's
+        │  └──────────────────────────────────── REST_M_ANSWER ◄── sink, as JSON
+        └─────────────────────────────── HTTP_M_EVENT (text, or a slot) ─┘
+```
+
+- **Two libraries, two layers above model** (`architecture.md` §1, rows of the audit's
+  table): `deconz_http`, the transport, which knows no resource; `deconz_rest`, the API,
+  which uses model and http's message header, and which model does not know. Events
+  leave the model as they do now, through the sink its actor gives it (`ModelSink.event`);
+  the model actor sends each one the rest layer needs as a message to the actor that
+  subscribed at its start (an id, not a header), so nothing in model includes upwards.
+- **The rest actor lives on the core queue beside the model**, so a GET reads the
+  model's tables by function call, on the thread that owns them, with no copy and no
+  snapshot (A2, A6). That is this plan's answer to Q16: one message in, one out, and
+  the cost of a request is the JSON. A published read-only snapshot is not needed
+  unless a measurement says so.
+- **A request is a notification, not an AM request**: the service answers requests
+  itself after 400 ms (R5), and a full GET of a large network, or a write the model
+  waits on the network for, may take longer. The http actor arms its own deadline per
+  request (a 504 when it fires, counted), as the lifecycle protocol does.
+- **Bodies are lent, never copied into messages** (4096 octets at most): the http actor
+  owns a pool of body slots; a request message names the slot it lends, the rest actor
+  writes the answer's JSON into it and gives it back with the answer, as `Store_Submit`
+  lends a job. Two size classes, named constants: 32 slots of 16 KiB and 4 of 1 MiB,
+  4.5 MiB in all, within D23. An answer that does not fit its
+  small slot is retried once in a large one; one that fits neither, or finds none free,
+  is a 503 with legacy's error JSON, logged and counted. Never cut.
+- **The io thread polls**: `Pl_Poll` over the sockets with a 5 ms timeout, then drains
+  its queue, as net0 turns every 5 ms; 5 ms is then the worst added latency of a
+  WebSocket event and the idle cost a wake-up each 5 ms. R1 on the actor service's
+  branch (a queue wait with a limit, or a wake-up the poll sees) is what removes it.
+- **JSON is written by a writer of our own on `U_SStream`** (D30), as CJ only parses. Objects are written in legacy's key order, sorted as a QMap sorts its
+  `QString` keys, so the compat suite compares bodies octet for octet; the writer
+  refuses a key out of order in the suites. Numbers as `Json::serialize` writes them
+  (to be read before step 7: its double format).
+
+Memory (G11), all static, sized by named constants:
+
+| What | Size |
+| --- | --- |
+| connections | 64, of them at most 16 TLS (D36's bound on OpenSSL's heap); each a 16 KiB input buffer and a 16 KiB output ring |
+| body slots | 32 × 16 KiB, 4 × 1 MiB |
+| a request head | 8 KiB, at most 64 header lines: the 2048 octets of legacy are short behind a proxy that adds its own |
+| a request body | 64 KiB (a REST body); uploads later, streamed |
+| WebSocket | an event 16 KiB at most as text, larger ones from a slot; per client its output ring |
+
+About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's own heap.
+
+## 3. One pipeline for HTTP, HTTPS and WebSocket
+
+- **Listeners**, each an address, a port and whether it is TLS: the HTTP port, the
+  HTTPS port, and the ws port when `--ws-port` names one. Every one takes the WebSocket
+  upgrade. Legacy's options and their defaults are kept (D22): `--http-port`,
+  `--http-listen`, `--https-port`, `--https-cert`, `--https-key`, `--ws-port`,
+  `--allow-local`, and `--http-root` accepted unused (D42); the HTTP port's fallbacks
+  as legacy's. Without `--http-listen`, each port listens on IPv4 and IPv6 (D39).
+- **TLS terminates in the http actor**, on the same connection as the plain one, with
+  `tls.h` between the socket and the parser (D35, D36). No relay: an HTTPS client keeps
+  its own address, and `wss://` on the HTTPS port works directly. No OpenSSL, no HTTPS,
+  logged, as D36 says; legacy's certificate files and its self-signed one when they are
+  missing (`Tls_MakeSelfSigned`).
+- **Each connection is a pure state machine** (`http_conn.c`, G7), time a parameter:
+  TLS handshake, reading the head, reading the body, waiting for the answer, writing,
+  open as a WebSocket, closing. Its timeouts are deadlines from the state's start, not
+  timers restarted on every octet: 10 s for a TLS handshake and for a whole head, 10 s
+  idle between requests as legacy's, 30 s for a body.
+- **HTTP/1.1 as RFC 9112 asks**: requests one after another on a kept connection,
+  pipelined ones answered in order; a chunked body read; `Expect: 100-continue`
+  answered; HEAD answered as GET without the body; an absolute-form target taken; a
+  malformed request a status with `Content-Length: 0` and a close.
+- **WebSocket as RFC 6455 asks**: the handshake (SHA-1 and Base64 in base, as HTTPS may
+  be off), the `Upgrade` token compared without case, frames fragmented and unmasked
+  as the RFC says, close codes; a ping every 30 s, which keeps an idle socket open
+  through a proxy (nginx closes one after 60 s); a client whose ring is full is closed
+  with 1008, logged and counted (legacy buffers without bound).
+- **No static files**: Phoscon's web app is not served, a new one comes later (D42).
+  The backup legacy serves at `…deCONZ.tar.gz` comes with the REST routes, behind
+  authorisation (D41).
+
+## 4. Behind a reverse proxy
+
+- **Trusted proxies are named**, `--http-trusted-proxy=<address>[/<prefix>],…`, none by
+  default. Only from a peer among them are `Forwarded` (RFC 7239) and
+  `X-Forwarded-For`, `-Proto`, `-Host`, `-Port` and `-Prefix` read; from any other peer
+  they are ignored, as legacy ignores them all.
+- **Each request gets its public view**: the client's address, the scheme, the host,
+  the port and a path prefix, from the peer and the socket, or from those headers of a
+  trusted proxy. Everything that names the gateway to a client takes it from the view:
+  `websocketport` (443 to Phoscon behind a TLS proxy on 443), a `Location`, later
+  `description.xml`. One module, pure, with a unit suite of real proxies' heads.
+- **Local is decided on the view**, not on the socket: a request is local only when its
+  client is the loopback and it came neither through TLS from elsewhere nor through a
+  proxy with a client elsewhere. That closes legacy's hole (§1) for HTTPS at once, and
+  for a same-host proxy once it is named trusted; an untrusted peer that sends
+  forwarding headers is never local (D38).
+- **One port carries all**: the upgrade on the HTTP port, as legacy's default, is what a
+  proxy forwards, with no second location for the socket.
+
+## 5. Kept and changed
+
+The full list goes into `docs/internals/http-parity.md` with step 2, a row per legacy
+behaviour with its file and line, as `interview-parity.md` and `binding-parity.md` are
+kept. What G4 needs is the wire as clients see it; where legacy breaks HTTP, p4 does
+not, and says so:
+
+| Legacy | p4 |
+| --- | --- |
+| HEAD answered as OPTIONS | answered as GET without the body |
+| a pipelined request swallowed into the previous body | each answered, in order |
+| a malformed request: a bare status line | the status with `Content-Length: 0` |
+| a head of 2 KiB, a URL of 160 characters | 8 KiB, 2 KiB: larger, as proxies add headers |
+| no limits, a timer restarted per read | the limits of §2, deadlines per state |
+| `Upgrade` compared with case | without, as RFC 6455 says |
+| no server ping | a ping every 30 s |
+| HTTPS relayed as 127.0.0.1 | TLS in the pipeline, the client's own address |
+| IPv4 only by default | IPv4 and IPv6 by default (D39) |
+| the backup served to anyone | to an authorised request only (D41) |
+| the web app's files, with a session hash | not served (D42) |
+| JSON keys sorted, headers as legacy writes them | the same octets for bodies; headers equal by RFC, not by octet (no space after `ETag:` in legacy) |
+
+## 6. Tests
+
+- **unit and fuzz** for every pure module: the request parser, the chunked reader, the
+  WebSocket frames and handshake, SHA-1 and Base64 (their RFCs' vectors), the connection
+  machine, the public view, the router, the JSON writer. Parsers get fuzz targets (D17).
+- **Fixtures** as the ZCL and JS ones were made: real request heads from Phoscon, Home
+  Assistant, curl, and from nginx and Caddy in front, captured once, with a README.
+- **integration**: the http actor on loopback sockets at a port the system picks
+  (`testing.md` §2), with `pl_net.h` and `tls.h` clients: keep-alive, pipelining, TLS,
+  the upgrade on each listener, slow and trickling clients cut at their deadlines, a full
+  ring, every pool refused and counted.
+- **compat** (the level planned for M5): the answers of legacy deCONZ on the bench,
+  recorded once per route and compared octet for octet for bodies, by RFC for heads.
+- **bench**: Phoscon App and Home Assistant against p4, directly and behind nginx,
+  installed with Homebrew when needed (D40); none was on the bench on 2026-11-18.
+
+## 7. Steps
+
+Each ends green in the three builds, as M4's did.
+
+1. base: SHA-1, Base64; the JSON writer on `U_SStream`.
+2. http, pure: the request parser and chunked reader, the answer writer, the WebSocket
+   frames and handshake; `http-parity.md` begun.
+3. http, pure: the connection machine and the public view.
+4. the http actor, plain HTTP on loopback, a test route; its supervisor component
+   (A9's order: store, model, ddf, net, http).
+5. HTTPS in the same pipeline, both OpenSSL majors.
+6. WebSocket on every listener: pings, fan-out of a test publisher, the full ring.
+7. the rest actor: the request and answer messages, the body slots, the router, the
+   error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
+   `lastusedate`) through the store; `POST /api` with the link button, `GET /api/config`,
+   `GET /api/<key>/config`; the compat level begun.
+8. events: the model's item changes as legacy's `changed` events for lights and sensors,
+   `websocketnotifyall` honoured: the WebSocket "basic".
+9. the bench, direct and behind a proxy.
+
+Then the legacy resources one by one, `/devices` (G4), the backup behind authorisation
+(D41), discovery (`description.xml`, SSDP) as an actor of its own.
+
+## 8. The owner's answers (2026-11-18)
+
+| Question | Answer |
+| --- | --- |
+| Q18 the shape of §2, and with it Q16 and Q14 for the io thread | as proposed (D37) |
+| Q19 local, behind TLS and proxies | as §4 proposes; to be changed later if it is a problem (D38) |
+| Q20 IPv6 | IPv4 and IPv6 by default (D39) |
+| Q21 a proxy on the bench | nginx (D40) |
+| Q22 the backup at `…deCONZ.tar.gz` | behind authorisation (D41) |
+| Q23 the web app | not served; a new one later (D42) |

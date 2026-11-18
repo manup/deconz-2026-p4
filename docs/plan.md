@@ -309,6 +309,33 @@ Third round (2026-11-15), the owner's notes while prototype 4 started:
   are reproduced and listed briefly in `docs/internals/ddf-fixes.md`, so those DDFs
   can be corrected later; correcting them is not the prototypes' work.
 
+The owner's answers (2026-11-18) to the questions of the REST API's plan,
+`docs/internals/http-plan.md` §8 (Q18 to Q23):
+
+- **D37 The REST API's shape, as the plan proposes** (Q18, the owner: "as you suggest,
+  I like the plan so far"): an http actor on an io thread doing TCP, TLS, HTTP/1.1 and
+  WebSocket in one pipeline, TLS ended there and not relayed; a rest actor on the core
+  queue beside the model, which reads the model's tables by function call; a request a
+  notification with the http actor's deadline, not an AM request (R5); answers in body
+  slots lent by the http actor (4096-octet messages); JSON written in legacy's key
+  order. That answers Q16 (no snapshot unless measured) and Q14 for the io thread (A6).
+- **D38 Local is decided on the request's public view** (Q19, the owner: "as you
+  recommend, we can change later if it is a problem"): forwarding headers are read
+  only from named trusted proxies, none by default; a request is local only when its
+  client, through them, is the loopback, so an HTTPS client and a same-host proxy's
+  client are no longer local as legacy takes them (http-plan §4).
+- **D39 IPv4 and IPv6** (Q20, the owner: "both ipv4 and ipv6"): the listeners take
+  both families by default, where legacy's `0.0.0.0` takes IPv4 alone.
+- **D40 nginx on the bench** (Q21, the owner: "nginx is fine"): installed with Homebrew
+  when the bench step or its fixtures need it, the request heads it sends captured as
+  fixtures.
+- **D41 The backup behind authorisation** (Q22, the owner: "behind auth is better"):
+  legacy's `…deCONZ.tar.gz` is served to anyone; p4 serves it only to an authorised
+  request.
+- **D42 No web app in p4** (Q23, the owner: "ignore web ap for now, we'll make a new one
+  on our own later on"): Phoscon's files are not served; a new app is made later, so
+  static files and the session hash are not M5's.
+
 ## 3. Recommendations: actor layout
 
 Not decided yet (D14). Based on prototype 3, where `net_core` already runs as
@@ -401,7 +428,8 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   and what would we measure to decide (A2)?
 - **Q16 REST round trip.** Is one message round trip per REST request fast enough
   for bursts from apps, or does the http actor need a published read-only
-  snapshot for GET requests (A6)?
+  snapshot for GET requests (A6)? Answered by D37: the rest actor beside the model,
+  no snapshot unless a measurement asks for one.
 - **Q17 DDF reload (D32).** The compiled DDFs share one arena, rewound only as a
   whole, and a device holds pointers into it. How is one DDF replaced while devices
   run on the old one: an arena per DDF from a pool of slots, or the whole set
@@ -490,7 +518,8 @@ updated with what it taught.
   Later in M4: the DDF match beyond the manufacturer and model: DDFs have finer
   ways to tell devices apart.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
-  compared against legacy deCONZ on the bench (D13).
+  compared against legacy deCONZ on the bench (D13). Its foundation and steps are
+  `docs/internals/http-plan.md` (D37 to D42, 2026-11-18).
 - **M6 The bench:** the same on a real RCP. The bench is free since the old
   prototypes' deCONZ was stopped (D18). Done towards it: the options and their
   defaults (D22); the store and network 0 run from them; a new network's channel
