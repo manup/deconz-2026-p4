@@ -121,7 +121,9 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   as the RFC says, close codes; a ping every 30 s, which keeps an idle socket open
   through a proxy (nginx closes one after 60 s); a client whose ring is full is closed
   with 1008, logged and counted (legacy buffers without bound).
-- **No static files**: Phoscon's web app is not served, a new one comes later (§8).
+- **No static files on the REST ports**: Phoscon's web app is not served (§8). p4's own
+  page, the owner's live overview, has a port of its own, 3700, in the same pipeline
+  (`webapp-plan.md`).
   The backup legacy serves at `…deCONZ.tar.gz` comes with the REST routes, behind
   authorisation (§8).
 
@@ -218,4 +220,4 @@ Then the legacy resources one by one, `/devices` (G4), the backup behind authori
 | IPv6 | "both ipv4 and ipv6" by default, where legacy's `0.0.0.0` takes IPv4 alone |
 | a proxy on the bench | "nginx is fine": installed with Homebrew when the bench step or its fixtures need it |
 | the backup at `…deCONZ.tar.gz` | "behind auth is better" |
-| the web app | "ignore web ap for now, we'll make a new one on our own later on": not served, so static files and the session hash are not M5's |
+| the web app | "ignore web ap for now, we'll make a new one on our own later on": Phoscon's is not served, so its static files and the session hash are not M5's. The new one has begun as a live overview on port 3700, read only (the owner, the same day; `webapp-plan.md`) |

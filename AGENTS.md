@@ -16,6 +16,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | change the interview | `docs/internals/interview-parity.md` |
 | change the binding rounds | `docs/internals/binding-parity.md` |
 | build the REST API or WebSocket | `docs/internals/http-plan.md`, `docs/internals/http-parity.md` |
+| build the web app | `docs/internals/webapp-plan.md` |
 | touch the DDF interpreter | `docs/internals/ddf-js-survey.md`, `docs/internals/ddf-fixes.md` |
 | touch `vendor/` | `vendor/MANIFEST`: nothing there is edited |
 
