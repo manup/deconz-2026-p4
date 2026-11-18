@@ -44,7 +44,8 @@ the case is. Hand-picked cases come first: lumi.sensor_ht's 0xff01 report and ea
 its tags, attributes before and after the special one, a tag twice, values cut short,
 0xff02 structures and 0x00f7 octet strings, arrays, an unknown type. Then every type
 octet, 0x00 to 0xff, as tag 5 between tags 1 and 2, which measures how much of the
-frame each type takes and which end the walk; then 300 random ones from a fixed seed.
+frame each type takes and which end the walk; then 300 random ones from a fixed seed,
+20261118, by `~/src/deconz/tmp/qt-oracle/xiaomitag-cases.py` (run with `python3 -I`).
 `unit.model_zcl` reads each with `ModelZcl_XiaomiTag` (`src/model/model_zcl.h`).
 
 `xiaomi-expected.txt` holds, line for line, what legacy deCONZ finds (deCONZ commit
