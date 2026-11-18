@@ -12,14 +12,16 @@
 #define MODEL_PARSE_H
 
 /* A ZCL frame from a device with resources, through each of its items' parse function,
-   as legacy deCONZ's parseZclAttribute (device_access_fn.cpp) takes one: zcl:attr only
-   so far, the other functions being skipped.
+   as legacy deCONZ's parseZclAttribute and parseXiaomiSpecial (device_access_fn.cpp)
+   take one: zcl:attr and xiaomi:special so far, the other functions being skipped.
 
-   An item takes a first frame through a stricter gate (its command, or a Read Attributes
+   A zcl:attr item takes a first frame through a stricter gate (its command, or a Read Attributes
    Response or a Report; its manufacturer code; its endpoint resolved) and from then on
    only the cluster, manufacturer code and endpoint are checked, as legacy latches the
    function with setParseFunction. An item with attributes runs its script once for each
-   attribute of the frame it names; one without, once for the frame. The script runs
+   attribute of the frame it names; one without, once for the frame. A xiaomi:special
+   item runs its script for the element of a special report its idx tags
+   (ModelZcl_XiaomiTag), Attr its tag, type and value. The script runs
    with legacy's host (DeviceJs): Item is the item, Attr the attribute, ZclFrame the
    frame, R.item() an item of the same sub-device or else the item itself, SrcEp and
    ClusterId the frame's. Its result is not used: the work is the setter's. */

@@ -60,7 +60,8 @@ distinct script of legacy's DDFs with what Duktape gives for each against 18 scr
 hosts, those of `unit.js_corpus`; `test/fixtures/items/` the values a script sets on
 an item with what legacy's `ResourceItem::setValue` makes of them under Qt, those of
 `unit.model_item`; `test/fixtures/zcl/` ZCL character strings with the text a
-script's `Attr.val` holds of them in legacy under Qt, those of `unit.model_zcl`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
+script's `Attr.val` holds of them in legacy under Qt, and Xiaomi special reports with
+the element legacy's walk finds in each, those of `unit.model_zcl`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
 whole legacy corpus.
 
@@ -107,7 +108,7 @@ header comment. The targets today:
 | `fuzz_args` | the option parser over any argument list: a refusal names an argument there is; what it accepts lies inside argv, a channel is 0 or 11 to 26, and a permit at most 254 s |
 | `fuzz_net_channel` | the channel choice over any scan report: a primary channel, measured unless none was, and none measured more than 3 dB quieter |
 | `fuzz_model_zdp` | the device profile responses: a refusal leaves the output as it was; accepted endpoints and clusters are within the model's limits and inside the input, a simple descriptor's own length exactly its fields, and one alone, as zll.db keeps it, written back octet for octet; a binding table's records within its count and the model's room, inside the input, short of either only when one was malformed |
-| `fuzz_model_zcl` | a Read Attributes Response: accepted records fit their room, each value of its type's length, together exactly the payload; a string's text is terminated; the same octets read as a report's or a response's attributes one by one, each record moving on within the frame; read as a Read Reporting Configuration Response, no more records than asked, inside the payload |
+| `fuzz_model_zcl` | a Read Attributes Response: accepted records fit their room, each value of its type's length, together exactly the payload; a string's text is terminated; the same octets read as a report's or a response's attributes one by one, each record moving on within the frame; read as a Read Reporting Configuration Response, no more records than asked, inside the payload; read as a Xiaomi special report, the element found is the tag asked, its value inside the payload |
 | `fuzz_interview` | any event sequence, of the current step or older ones: one request out at a time, no state over its attempts, a stale event changes nothing but its count, and deadlines alone end any interview |
 | `fuzz_model_bind` | the binding rounds over any events and answers, of the current step or older ones, a groupcast binding with a group or none, records marked to unknown devices or not: one request out at a time, a stale event changes nothing but its count, the iterators within the bindings and reports, a frame of at most six records of the binding at hand and one manufacturer code, a deadline while a round runs, and deadlines alone end a round |
 | `fuzz_model_group` | `config/group`'s allocation over any text, default and groups there: the text terminated within 64 octets, at most 8 entries, no two live groups at one address, a group made at 20000 to 24999 or at an id the text names, a second allocation changing nothing unless an id is named twice; legacy's uniqueids and gids read back as written |

@@ -460,8 +460,10 @@ updated with what it taught.
   5. the host binding (2026-11-16): a matched device's resources and items, its frames
      through each item's `zcl:attr` parse function and script as legacy's
      `parseZclAttribute` and `DeviceJs` take them, the item set as legacy's `setValue`
-     under Qt; in the sim the plug's On/Off reports reach `state/on`. The other parse
-     functions, read and write are to come.
+     under Qt; in the sim the plug's On/Off reports reach `state/on`. `xiaomi:special`
+     since 2026-11-18, as legacy's `parseXiaomiSpecial`: a Xiaomi sleeper's hourly
+     special report, which comes with its poll. The other parse functions, read and
+     write are to come.
   6. bindings and reporting (2026-11-16): a device's DDF bindings made, its reports
      read back and configured, in rounds an hour apart, as legacy's binding sub-state
      machine runs them (`src/model/model_bind.h`), with the removal of D28; in the sim
@@ -648,6 +650,11 @@ updated with what it taught.
   router that "left" in the sim was still known through the address the stack learnt
   when it joined, so the test of the leave proved nothing until the device was one
   only the kept file named.
+- A DDF's parameters are not all read: legacy's `xiaomi:special` checks neither `mf`
+  (75 of its 161 items name one) nor `at` (its walk takes the frame's first special
+  attribute, so three items naming 0xff07 read 0xff01's tags), and its endpoint is any
+  where `zcl:attr`'s is the sub-device's. Only its code says so: the DDFs read as if
+  each were checked.
 
 ### 5.6 Lessons from the text refactor (D30, 2026-11-16)
 

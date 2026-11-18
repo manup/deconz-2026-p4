@@ -17,6 +17,8 @@
 #define MODEL_ZCL_TYPE_OCTET_STRING 0x41
 #define MODEL_ZCL_TYPE_LONG_OCTET_STRING 0x43
 #define MODEL_ZCL_TYPE_LONG_STRING 0x44
+#define MODEL_ZCL_TYPE_ARRAY 0x48
+#define MODEL_ZCL_TYPE_STRUCT 0x4c
 #define MODEL_ZCL_STRING_INVALID 0xff       /* a string's length octet for "no value" (2.6.2.10) */
 
 /* The length a request took, 0 when it did not fit. */
@@ -263,6 +265,141 @@ uint32_t ModelZcl_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
         return 0;
 
     return length;
+}
+
+/* A type general.xml lists, which legacy's dataType() finds valid. */
+static int modelZclIsListed(uint8_t type)
+{
+    return type != 0x00 && (modelZclFixedLength(type) != 0 || (type >= 0x41 && type <= 0x44) || type == 0x48 ||
+                            type == 0x4c || type == 0x50 || type == 0x51);
+}
+
+/* The octets legacy's ZclAttribute::readFromStream takes of a value of type, of which
+   avail are there: the types of its knownDataType at general.xml's lengths, which are
+   Table 2-18's; an array the rest of the frame, up to 253 octets after its count, or
+   its header alone when it counts none, 0xffff or more than 32. 0 for one it refuses. */
+static uint32_t modelZclLegacyLength(uint8_t type, const uint8_t *value, uint32_t avail)
+{
+    uint32_t length = modelZclFixedLength(type);
+    uint32_t count;
+
+    if (avail == 0)
+        return 0;
+
+    if (type == MODEL_ZCL_TYPE_OCTET_STRING || type == MODEL_ZCL_TYPE_STRING)
+    {
+        if (type == MODEL_ZCL_TYPE_STRING && value[0] > MODEL_ZCL_STRING_READ_MAX)
+            return 0;
+
+        length = 1 + (uint32_t)value[0];
+    }
+    else if (type == MODEL_ZCL_TYPE_ARRAY)
+    {
+        if (avail < 3 || !modelZclIsListed(value[0]))
+            return 0;
+
+        count = (uint32_t)value[1] | ((uint32_t)value[2] << 8);
+        length = 3;
+
+        if (count != 0 && count != 0xffff && count <= 32 && avail - 3 < 253)
+            length = avail;
+        else if (count != 0 && count != 0xffff && count <= 32)
+            length += 253;
+    }
+    else if (type == 0x38 || type == 0x3a || type == 0xe0 || type == 0xe1 || type == 0xea)
+    {
+        return 0;                               /* semi and double precision, time of day, date, BACnet OID */
+    }
+
+    if (length == 0 || length > avail)
+        return 0;
+
+    return length;
+}
+
+DcStatus ModelZcl_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag, ModelZclAttribute *out)
+{
+    U_BStream bs;
+    uint16_t special = 0;
+    uint16_t id;
+    uint8_t type = 0;
+    uint8_t skip;
+    uint8_t at = 0;
+    uint32_t valueLength;
+    int isIndexed = 0;
+
+    U_bstream_init_read(&bs, payload, length);
+
+    /* a stream read past its end is at its end, which ends both walks with none */
+    while (special == 0 && U_bstream_remaining(&bs) > 0)
+    {
+        id = U_bstream_get_u16_le(&bs);
+        type = U_bstream_get_u8(&bs);
+        skip = 0;
+
+        if (type == MODEL_ZCL_TYPE_STRING || type == MODEL_ZCL_TYPE_OCTET_STRING)
+            skip = U_bstream_get_u8(&bs);
+
+        if (id == 0xff01 && type == MODEL_ZCL_TYPE_STRING)
+        {
+            special = id;
+        }
+        else if (id == 0xff02 && type == MODEL_ZCL_TYPE_STRUCT)
+        {
+            special = id;
+            isIndexed = U_bstream_get_u16_le(&bs) != 0;
+        }
+        else if (id == 0x00f7 && type == MODEL_ZCL_TYPE_OCTET_STRING)
+        {
+            special = id;
+        }
+
+        /* a failed read does not move the stream: there is no more */
+        if (bs.status != U_BSTREAM_OK)
+            return DC_ERR_NOT_FOUND;
+
+        /* an octet string, or any other type, is not skipped; a string's skip stops at the end */
+        if (type == MODEL_ZCL_TYPE_STRING && special != 0xff01 && skip < U_bstream_remaining(&bs))
+            U_bstream_seek(&bs, U_bstream_pos(&bs) + skip);
+        else if (type == MODEL_ZCL_TYPE_STRING && special != 0xff01)
+            U_bstream_seek(&bs, length);
+    }
+
+    if (U_bstream_remaining(&bs) == 0 || special == 0)
+        return DC_ERR_NOT_FOUND;
+
+    while (U_bstream_remaining(&bs) > 0)
+    {
+        if (special != 0xff02)
+            at = U_bstream_get_u8(&bs);
+
+        type = U_bstream_get_u8(&bs);
+
+        if (bs.status != U_BSTREAM_OK)
+            return DC_ERR_NOT_FOUND;
+
+        valueLength = modelZclLegacyLength(type, payload + U_bstream_pos(&bs), (uint32_t)U_bstream_remaining(&bs));
+
+        if (valueLength == 0)
+            return DC_ERR_NOT_FOUND;
+
+        if (at == tag)
+        {
+            Dc_memset(out, 0, sizeof(*out));
+            out->attributeId = at;
+            out->type = type;
+            out->value = payload + U_bstream_pos(&bs);
+            out->length = valueLength;
+            return DC_OK;
+        }
+
+        U_bstream_seek(&bs, U_bstream_pos(&bs) + valueLength);
+
+        if (isIndexed)
+            at++;
+    }
+
+    return DC_ERR_NOT_FOUND;
 }
 
 DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, ModelZclRecord *out, uint32_t max,

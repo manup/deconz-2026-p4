@@ -1,0 +1,616 @@
+01	21	d10b
+04	21	a813
+05	21	0800
+06	24	0100000000
+64	29	4d07
+65	21	3f1a
+0a	21	0000
+none
+none
+64	29	4d07
+none
+01	21	d10b
+05	21	0800
+01	21	d10b
+none
+none
+01	21	d10b
+01	21	d10b
+none
+none
+none
+none
+none
+none
+none
+none
+01	42	03616263
+02	20	07
+01	41	03616263
+02	20	07
+02	20	07
+01	48	2002000102022007
+none
+02	20	07
+01	48	200100
+none
+none
+02	20	07
+01	10	02
+02	20	07
+none
+01	2a	010203
+none
+none
+00	20	01
+01	21	0200
+02	20	03
+none
+02	20	03
+00	20	01
+none
+none
+none
+01	21	d10b
+03	28	1e
+none
+01	21	d10b
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+05	08	03
+05	09	0341
+05	0a	034142
+05	0b	03414243
+05	0c	0341424344
+05	0d	034142434445
+05	0e	03414243444546
+05	0f	0341424344454647
+05	10	03
+none
+none
+none
+none
+none
+none
+none
+05	18	03
+05	19	0341
+05	1a	034142
+05	1b	03414243
+05	1c	0341424344
+05	1d	034142434445
+05	1e	03414243444546
+05	1f	0341424344454647
+05	20	03
+05	21	0341
+05	22	034142
+05	23	03414243
+05	24	0341424344
+05	25	034142434445
+05	26	03414243444546
+05	27	0341424344454647
+05	28	03
+05	29	0341
+05	2a	034142
+05	2b	03414243
+05	2c	0341424344
+05	2d	034142434445
+05	2e	03414243444546
+05	2f	0341424344454647
+05	30	03
+05	31	0341
+none
+none
+none
+none
+none
+none
+none
+05	39	03414243
+none
+none
+none
+none
+none
+none
+none
+05	41	03414243
+05	42	03414243
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+05	e2	03414243
+none
+none
+none
+none
+none
+05	e8	0341
+05	e9	0341
+none
+none
+none
+none
+none
+none
+05	f0	0341424344454647
+05	f1	034142434445464748494a4b4c4d4e4f
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+none
+95	23	afc04fcb
+95	18	21
+none
+none
+01	08	35
+none
+04	25	03115fd92004
+none
+none
+96	20	f4
+66	42	01f9
+none
+65	42	00
+02	28	0e
+01	19	42dc
+none
+none
+none
+none
+none
+06	19	0e06
+0a	42	04f9b56ac1
+65	24	0e87a93ca1
+04	30	e3
+none
+08	10	59
+none
+65	23	176d694c
+none
+none
+none
+03	42	0386ab38
+none
+none
+0a	10	31
+none
+02	41	04cede9b62
+none
+0a	f0	4a1653939f1bc6e7
+none
+05	39	f4622122
+02	24	a583f9a7de
+08	08	bc
+00	41	04a93847df
+none
+none
+none
+none
+01	2b	8444024e
+00	08	82
+01	39	0f64f459
+08	0a	95e9e1
+none
+none
+65	22	d0951b
+66	e2	d9afa208
+00	39	d6ed86a9
+00	20	f7
+none
+05	39	dc108117
+96	39	abf53e5f
+none
+none
+none
+none
+none
+none
+none
+05	22	a5f4e7
+64	2a	719ec1
+none
+none
+none
+none
+95	22	8512f8
+none
+none
+66	2a	829a92
+none
+none
+65	25	763ca1eaff2f
+none
+05	2a	461da3
+01	0a	13caa6
+none
+none
+05	28	e3
+none
+none
+none
+none
+none
+none
+01	19	2935
+03	f0	63a3883d958066b5
+none
+none
+none
+none
+08	25	6d6692e03cbd
+none
+none
+06	25	96a96464148d
+64	42	00
+none
+95	f0	11e9376f13105aa5
+none
+none
+none
+95	23	4ad1e409
+08	0a	80295f
+none
+none
+01	10	17
+none
+none
+none
+none
+95	08	3f
+06	30	84
+none
+64	25	9d028b14e78b
+none
+00	18	f4
+none
+95	e2	b4871681
+none
+64	39	3d09cde9
+01	23	c8d6d6ee
+none
+none
+none
+none
+none
+64	28	4c
+none
+none
+none
+none
+64	2a	3318e4
+none
+none
+00	21	85dc
+64	42	04cc93fd30
+none
+none
+none
+none
+96	19	ea15
+none
+04	0a	26b48d
+none
+65	24	ccfa9e94cb
+none
+96	41	0308573c
+03	21	2c67
+none
+97	18	ac
+04	39	11d929f5
+none
+05	09	c62c
+none
+none
+none
+none
+none
+none
+96	09	2275
+00	27	70b381eaf5fb9fa9
+none
+none
+none
+none
+none
+03	10	c2
+none
+none
+none
+none
+none
+none
+97	23	3e316fd4
+0d	08	e0
+none
+none
+01	10	da
+none
+none
+06	f0	f9d6d06cf54fed3b
+none
+95	f0	a41b41fd10e95694
+none
+none
+97	27	8e38831e2893ab2d
+none
+none
+none
+0d	22	203ddb
+none
+none
+none
+none
+08	20	2c
+96	e2	2289cc27
+none
+none
+64	f0	3156194019c4f67f
+none
+97	20	02
+none
+none
+none
+64	18	bb
+none
+none
+none
+none
+none
+01	24	db879e8e8d
+01	25	d3a8c45e3322
+none
+none
+none
+04	2b	4c6fb846
+05	25	2b5d347a2952
+05	e2	7c48733f
+none
+97	22	f74b83
+none
+01	08	95
+08	25	c52d53c8ec2c
+none
+none
+08	30	93
+none
+0d	24	e61198fcdb
+00	24	d0a920c00c
+96	0a	e24f5f
+none
+none
+none
+none
+none
+03	10	91
+none
+00	30	f6
+none
+none
+none
+05	30	ce
+95	21	531a
+97	10	43
+66	2b	f1adfcee
+none
+none
+none
+none
+none
+none
+none
+none
+none
+0d	25	7ca4b558dc28
+none
+none
+64	f0	80310256f6b45ccf
+none
+64	2a	934d65
+none
+95	22	2660f8
+03	18	97
+06	19	8bcb
+none
+64	f0	b870846a5bfef99f
+64	39	f18cf3c8
+96	21	303b
+65	28	79
+01	08	22
+97	41	05d692cd045f
+03	08	b1
+none
+none
+66	08	f8
+none
+none
+none
+04	23	b5a7449a
+none
+96	0a	5cceeb
+08	2a	c8417e
+none
+none
+none
+04	39	9865aa41
+none
+95	19	906f
+none
+64	42	0382eed4
+none

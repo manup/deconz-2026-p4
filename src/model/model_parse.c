@@ -17,6 +17,8 @@
 #include "u_sstream.h"
 
 #define MODEL_PROFILE_ZDP 0x0000
+#define MODEL_CLUSTER_BASIC 0x0000
+#define MODEL_CLUSTER_LUMI 0xfcc0
 #define MODEL_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
@@ -397,6 +399,35 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     }
 }
 
+/* legacy's parseXiaomiSpecial: a report of Basic or of Lumi's own cluster, whatever its frame type and
+   manufacturer code, from the function's endpoint, any by default; its attribute the element idx tags in
+   the frame's first special attribute, which at does not choose. No latch: nothing is checked differently
+   once one has been taken. */
+static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
+{
+    ModelZclAttribute attribute;
+    uint8_t endpoint = DDF_EP_ANY;
+    uint16_t cluster = run->indication->clusterId;
+
+    if (run->header->command != MODEL_ZCL_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
+        (cluster != MODEL_CLUSTER_BASIC && cluster != MODEL_CLUSTER_LUMI))
+        return;
+
+    if (fn->hasEp)
+        endpoint = modelEndpointOf(run->resource, fn);
+
+    if (endpoint == DDF_EP_AUTO || (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint))
+        return;
+
+    if (ModelZcl_XiaomiTag(run->payload, run->payloadLength, fn->idx, &attribute) != DC_OK)
+        return;
+
+    run->attribute = &attribute;
+    run->attributeIndex = 0;
+    modelRunScript(run, fn);
+    run->attribute = 0;
+}
+
 void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication)
 {
     const DdfFunction *fn;
@@ -436,7 +467,7 @@ void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
             fn = &run.item->ddf->parse;
 
             /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function */
-            if (fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster)
+            if ((fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster) && fn->fn != DDF_FN_XIAOMI_SPECIAL)
                 continue;
 
             if (!fn->program)
@@ -444,6 +475,12 @@ void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
                 if (fn->eval || fn->script)
                     model->stats.scriptsMissing++;
 
+                continue;
+            }
+
+            if (fn->fn == DDF_FN_XIAOMI_SPECIAL)
+            {
+                modelParseXiaomi(&run, fn);
                 continue;
             }
 

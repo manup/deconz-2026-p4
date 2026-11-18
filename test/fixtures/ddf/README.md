@@ -11,3 +11,8 @@ Added from the de_web repository at ebb7216d7d254195d72eb2ad4a342ec791374af9, un
 IKEA's RODRET dimmer (`ikea/rodret_dimmer.json`), whose On/Off and Level bindings are
 groupcast to its `config/group`, and the generic `config/group` and `config/battery` items
 it takes, so that `sim.model` binds a device to a group.
+
+Added from the same de_web commit, unchanged: the bench's older Xiaomi sensor
+(`xiaomi/xiaomi_wsdcgq01lm_temp_hum_sensor.json`), the `xiaomi_battery.js` both Xiaomi DDFs
+name, and the generic `config/offset`, `state/temperature`, `state/humidity` and their
+`_bis` items, so that `sim.model` takes both sensors' special reports (`xiaomi:special`).

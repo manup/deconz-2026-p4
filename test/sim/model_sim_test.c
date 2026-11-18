@@ -43,6 +43,8 @@
 #define TEST_UNKNOWN_IEEE 0x00212EFFFF666666u
 #define TEST_CHILD_IEEE 0x10BDA3FFFEB21360u
 #define TEST_KEPT_IEEE 0x00212EFFFF555555u
+#define TEST_LUMI_HT_IEEE 0x00158D0000A10001u
+#define TEST_LUMI_WEATHER_IEEE 0x00158D0000A10002u
 #define TEST_QUEUE_MAX 64
 #define TEST_MODEL_EVENT_MAX 2048
 #define TEST_REPORT_WITHIN_MS 3000
@@ -1005,6 +1007,119 @@ static const ModelItem *testConfigGroup(const ModelDevice *device)
 
 /* D29: the dimmer's config/group allocated as legacy allocates it, its On/Off and Level
    bound to that group, its battery to the coordinator. */
+/* A Xiaomi sensor kept from an earlier run: a sleepy end device of three endpoints, Basic on the first. */
+static void testKeepLumi(ModelKeptDevice *kept, uint64_t ieee, uint16_t address, const char *model)
+{
+    static const uint16_t clusters[3] = { 0x0402, 0x0405, 0x0403 };
+    uint32_t i;
+
+    memset(kept, 0, sizeof(*kept));
+    kept->ieee = ieee;
+    kept->networkAddress = address;
+    kept->hasNodeDesc = 1;
+    kept->nodeDesc[0] = 0x02;               /* an end device */
+    kept->nodeDesc[2] = 0x80;               /* its receiver off when idle */
+    kept->nodeDesc[3] = 0x37;               /* LUMI's manufacturer code, 0x1037 */
+    kept->nodeDesc[4] = 0x10;
+    kept->simpleCount = 3;
+
+    for (i = 0; i < 3; i++)
+    {
+        kept->simple[i].endpoint = (uint8_t)(i + 1);
+        kept->simple[i].profileId = 0x0104;
+        kept->simple[i].deviceId = 0x5f01;
+        kept->simple[i].inputCount = 2;
+        kept->simple[i].inputClusters[0] = 0x0003;
+        kept->simple[i].inputClusters[1] = clusters[i];
+    }
+
+    kept->simple[0].inputClusters[0] = 0x0000;
+    (void)DC_TEXT_SET(kept->manufacturer, DC_STR("LUMI"));
+    (void)DC_TEXT_SET(kept->model, DcStr_Bounded(model, MODEL_KEEP_NAME_MAX));
+}
+
+/* A ZCL frame from address's endpoint, as the network gives it, straight to the model. */
+static void testFrameFrom(uint16_t address, uint8_t srcEndpoint, uint16_t clusterId, const uint8_t *asdu, uint32_t length)
+{
+    NetDataIndication indication;
+
+    memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = address;
+    indication.srcEndpoint = srcEndpoint;
+    indication.dstEndpoint = MODEL_ENDPOINT;
+    indication.profileId = 0x0104;
+    indication.clusterId = clusterId;
+    memcpy(indication.asdu, asdu, length);
+    indication.asduLength = (uint16_t)length;
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+static int64_t testNumberOf(const ModelDevice *device, uint32_t resource, const char *name)
+{
+    const ModelItem *item = 0;
+
+    if (device)
+        item = Model_ItemOf(&s_test.model, device, resource, name);
+
+    if (!item)
+        return -1;
+
+    return item->number;
+}
+
+/* M4: the hourly special report of a Xiaomi sensor, which comes with its poll, reaches its items through
+   xiaomi:special as legacy's parseXiaomiSpecial takes it: whatever its manufacturer code, from
+   any endpoint where the DDF names none, its tag found in whichever special attribute it is. */
+static void testXiaomiSpecialReports(void)
+{
+    /* lumi.sensor_ht's report: 0xff01, a character string of tagged elements; 2850 mV, 20.50 °C, 67.19 % */
+    static const uint8_t report[] = { 0x18, 0x01, 0x0a, 0x01, 0xff, 0x42, 0x1f,
+                                      0x01, 0x21, 0x22, 0x0b, 0x04, 0x21, 0xa8, 0x13, 0x05, 0x21, 0x08, 0x00,
+                                      0x06, 0x24, 0x01, 0x00, 0x00, 0x00, 0x00, 0x64, 0x29, 0x02, 0x08,
+                                      0x65, 0x21, 0x3f, 0x1a, 0x0a, 0x21, 0x00, 0x00 };
+    /* the same in a Write Attributes, laid out as a report: no report, nothing taken */
+    static const uint8_t write[] = { 0x18, 0x02, 0x02, 0x01, 0xff, 0x42, 0x04, 0x01, 0x21, 0xd1, 0x0b };
+    /* 0x00f7, an octet string, on Lumi's own cluster with LUMI's code: 2790 mV */
+    static const uint8_t lumiReport[] = { 0x1c, 0x5f, 0x11, 0x03, 0x0a, 0xf7, 0x00, 0x41, 0x04, 0x01, 0x21, 0xe6, 0x0a };
+    ModelKeptDevice kept[2];
+    const ModelDevice *ht;
+    const ModelDevice *weather;
+    uint32_t runs;
+
+    testSetUp();
+    testKeepLumi(&kept[0], TEST_LUMI_HT_IEEE, 0x9ce6, "lumi.sensor_ht");
+    testKeepLumi(&kept[1], TEST_LUMI_WEATHER_IEEE, 0x9ce7, "lumi.weather");
+    testNewRun(kept, 2);
+    ht = Model_DeviceOf(&s_test.model, TEST_LUMI_HT_IEEE);
+    weather = Model_DeviceOf(&s_test.model, TEST_LUMI_WEATHER_IEEE);
+    CHECK(ht && ht->resourceCount == 2 && weather && weather->resourceCount == 3 &&
+              testNumberOf(ht, 0, "config/battery") == 0,
+          "both kept sensors are matched to their DDFs and given their resources");
+
+    testFrameFrom(0x9ce6, 0x01, 0x0000, report, sizeof(report));
+    CHECK(testNumberOf(ht, 0, "config/battery") == 50 && testNumberOf(ht, 1, "config/battery") == 50 &&
+              testItemEvents(MODEL_EVENT_ITEM_CHANGED, "config/battery") == 2,
+          "lumi.sensor_ht's report sets both sub-devices' battery from tag 1 through xiaomi_battery.js");
+    testFrameFrom(0x9ce6, 0x02, 0x0000, report, sizeof(report));
+    CHECK(testItemEvents(MODEL_EVENT_ITEM_SET, "config/battery") == 2,
+          "its DDF names no endpoint: the same report from another one is taken too");
+
+    testFrameFrom(0x9ce7, 0x01, 0x0000, report, sizeof(report));
+    CHECK(testNumberOf(weather, 0, "state/temperature") == 2050 && testNumberOf(weather, 1, "state/humidity") == 6719 &&
+              testNumberOf(weather, 0, "config/battery") == 50,
+          "lumi.weather's, its DDF naming LUMI's code, is taken without one: tags 0x64, 0x65 and 1");
+    runs = s_test.model.stats.scriptRuns;
+    testFrameFrom(0x9ce7, 0x02, 0x0000, report, sizeof(report));
+    CHECK(s_test.model.stats.scriptRuns == runs, "its DDF names endpoint 1: a report from 2 is not");
+    testFrameFrom(0x9ce7, 0x01, 0x0000, write, sizeof(write));
+    testFrameFrom(0x9ce7, 0x01, 0x0001, report, sizeof(report));
+    CHECK(s_test.model.stats.scriptRuns == runs, "nor another command, nor a report of another cluster");
+    testFrameFrom(0x9ce7, 0x01, 0xfcc0, lumiReport, sizeof(lumiReport));
+    CHECK(testNumberOf(weather, 0, "config/battery") == 30 && testNumberOf(weather, 0, "state/temperature") == 2050,
+          "a 0x00f7 report on Lumi's cluster gives tag 1 to an item that names 0xff01, as the walk takes any");
+}
+
 static void testDimmerBoundToGroup(void)
 {
     const ModelDevice *device;
@@ -1216,6 +1331,7 @@ int main(int argc, char **argv)
     testKeptDevicesThatAreGone();
     testHeardPlugInterviewed();
     testKeptWithoutNames();
+    testXiaomiSpecialReports();
     testDimmerBoundToGroup();
     testDimmerGroupKept();
     testUnknownDeviceRemoved();

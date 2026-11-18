@@ -13,6 +13,7 @@
    Configuration, written here as the octets 2.5.7 to 2.5.10 give. */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "harness.h"
 #include "model_zcl.h"
@@ -220,6 +221,63 @@ static void testStringTexts(const char *casesPath, const char *expectedPath)
     CHECK(total > 400 && agreed == total, "every character string becomes the text legacy's Attr.val holds");
 }
 
+/* every case of test/fixtures/zcl/xiaomi.txt as legacy's parseXiaomiZclTag answers it (its README.md) */
+static void testXiaomiTags(const char *casesPath, const char *expectedPath)
+{
+    char line[2048];
+    char expected[2048];
+    char answer[2048];
+    uint8_t octets[1024];
+    ModelZclAttribute attribute;
+    FILE *cases = fopen(casesPath, "r");
+    FILE *answers = fopen(expectedPath, "r");
+    uint32_t total = 0;
+    uint32_t agreed = 0;
+    uint32_t count;
+    uint32_t tag;
+    uint32_t i;
+    int at;
+
+    CHECK(cases && answers, "the Xiaomi special report fixtures are there");
+
+    if (!cases || !answers)
+        return;
+
+    while (fgets(line, sizeof(line), cases) && fgets(expected, sizeof(expected), answers))
+    {
+        expected[strcspn(expected, "\n")] = '\0';
+        count = 0;
+
+        if (line[0] != '-')
+            count = testHex(line, octets, sizeof(octets));
+        tag = (uint32_t)strtoul(strchr(line, '\t') + 1, 0, 16);
+
+        if (ModelZcl_XiaomiTag(octets, count, (uint8_t)tag, &attribute) != DC_OK)
+        {
+            snprintf(answer, sizeof(answer), "none");
+        }
+        else
+        {
+            at = snprintf(answer, sizeof(answer), "%02x\t%02x\t", (unsigned)attribute.attributeId,
+                          (unsigned)attribute.type);
+
+            for (i = 0; i < attribute.length; i++)
+                at += snprintf(answer + at, sizeof(answer) - (size_t)at, "%02x", (unsigned)attribute.value[i]);
+        }
+
+        total++;
+
+        if (strcmp(answer, expected) == 0)
+            agreed++;
+        else
+            printf("  differs: %s    p4 %s, legacy %s\n", line, answer, expected);
+    }
+
+    fclose(cases);
+    fclose(answers);
+    CHECK(total > 600 && agreed == total, "every special report gives the tag legacy's walk finds, or none where it does");
+}
+
 int main(int argc, char **argv)
 {
     testHeader();
@@ -230,6 +288,9 @@ int main(int argc, char **argv)
 
     if (argc > 2)
         testStringTexts(argv[1], argv[2]);
+
+    if (argc > 4)
+        testXiaomiTags(argv[3], argv[4]);
 
     return Harness_Finish("unit.model_zcl");
 }

@@ -120,6 +120,16 @@ DcStatus ModelZcl_ParseReadResponse(const uint8_t *payload, uint32_t length, Mod
    length is not known or the value does not fit avail. */
 uint32_t ModelZcl_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail);
 
+/* The element tag of a Xiaomi special report's payload, as legacy's parseXiaomiZclTag
+   (device_access_fn.cpp) finds it: the first special attribute of the frame, 0xff01 a
+   character string or 0x00f7 an octet string of tagged elements, or 0xff02 a structure
+   of elements tagged by their index from 0 (all 0 in one of no elements); an attribute
+   before it skipped only when it is a character string. The walk goes to the frame's
+   end, past the special attribute's own length, and ends at a value of a type legacy's
+   readFromStream does not read, or cut short. Its type and value into out, a string's
+   length octet included, the tag as its attributeId; DC_ERR_NOT_FOUND for none. */
+DcStatus ModelZcl_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag, ModelZclAttribute *out);
+
 #define MODEL_ZCL_STRING_READ_MAX 120   /* legacy reads no character string longer */
 #define MODEL_ZCL_TEXT_MAX (3 * MODEL_ZCL_STRING_READ_MAX + 1)  /* a string's text at its longest, terminated */
 

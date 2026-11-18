@@ -31,7 +31,7 @@ static void testScan(const char *root)
 
     DdfIndex_Init(&s_index, Harness_Atoms());
     CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, root, DDF_LOCATION_SYSTEM) == DC_OK, "the fixtures are read");
-    CHECK(s_scan.stats.files == 7 && s_index.entryCount == 7 && s_index.stats.refused == 0,
+    CHECK(s_scan.stats.files == 8 && s_index.entryCount == 8 && s_index.stats.refused == 0,
           "every DDF in them, and none refused");
     CHECK(s_index.constantCount == 56, "the constants come from generic/, which is not read as DDFs");
 
@@ -46,6 +46,8 @@ static void testScan(const char *root)
           "the RODRET dimmer, whose bindings are groupcast, its own");
     DdfIndex_Match(&s_index, "LUMI", "lumi.weather", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice && s_index.entries[match.chosen].isSleeper, "the Xiaomi sensor its own, a sleeper");
+    DdfIndex_Match(&s_index, "LUMI", "lumi.sensor_ht", DDF_STATUS_DEFAULT, &match);
+    CHECK(match.hasChoice && s_index.entries[match.chosen].isSleeper, "and the bench's older one its own");
     DdfIndex_Match(&s_index, "eWeLink", "SNZB-03", DDF_STATUS_DEFAULT, &match);
     CHECK(match.count == 2 && match.withScript == 2 && !match.hasChoice,
           "the SNZB-03 has two DDFs a matchexpr tells apart: no choice yet");
@@ -61,7 +63,7 @@ static void testScan(const char *root)
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
-          s_scan.stats.genericItems == 11 && s_scan.stats.compiled == 7 && s_scan.stats.compileRefused == 0,
+          s_scan.stats.genericItems == 16 && s_scan.stats.compiled == 8 && s_scan.stats.compileRefused == 0,
           "with them, the generic items are read and every DDF is compiled");
     DdfIndex_Match(&s_index, "LEDVANCE", "PLUG EU EM T", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice && s_index.entries[match.chosen].device &&
