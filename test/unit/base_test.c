@@ -9,7 +9,7 @@
  */
 
 /* src/base: the arena's bounds, alignment and lifetimes, the byte primitives, text views
-   and fields, atoms, and the additions to u_bstream, u_sstream and u_base64. */
+   and fields, atoms, SHA-1, and the additions to u_bstream, u_sstream and u_base64. */
 
 #include <stdint.h>
 #include "harness.h"
@@ -20,6 +20,7 @@
 #include "u_bstream_ex.h"
 #include "u_sstream_ex.h"
 #include "u_base64_ex.h"
+#include "dc_digest.h"
 
 ARENA_STORAGE(s_memory, 256);
 
@@ -373,6 +374,63 @@ static void testBase64(void)
     CHECK(U_base64_decode_text("Zm*v", 4, octets, sizeof(octets)) == 0, "an octet outside the alphabet is refused");
 }
 
+static int testSha1Is(const void *data, uint32_t length, const char *hex)
+{
+    uint8_t digest[DC_SHA1_SIZE];
+    char text[DC_SHA1_SIZE * 2 + 1];
+    U_SStream ss;
+    DcSha1 sha;
+
+    DcSha1_Init(&sha);
+    DcSha1_Update(&sha, data, length);
+    DcSha1_Final(&sha, digest);
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_hex(&ss, digest, DC_SHA1_SIZE);
+    return ss.status == U_SSTREAM_OK && Dc_streq(hex, text);
+}
+
+/* FIPS 180's examples, a block boundary, and RFC 6455 §1.3's handshake. */
+static void testSha1(void)
+{
+    static const char twoBlocks[] = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    static const char key[] = "dGhlIHNhbXBsZSBub25jZQ==258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    uint8_t thousand[1000];
+    uint8_t digest[DC_SHA1_SIZE];
+    unsigned char accept[U_BASE64_ENCODED_SIZE(DC_SHA1_SIZE)];
+    uint32_t total = 0;
+    uint32_t part;
+    DcSha1 sha;
+    uint32_t i;
+
+    CHECK(testSha1Is("", 0, "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709"), "of nothing");
+    CHECK(testSha1Is("abc", 3, "A9993E364706816ABA3E25717850C26C9CD0D89D"), "of abc");
+    CHECK(testSha1Is(twoBlocks, sizeof(twoBlocks) - 1, "84983E441C3BD26EBAAE4AA1F95129E5E54670F1"),
+          "of 56 octets, whose padding takes a second block");
+    Dc_memset(thousand, 'a', sizeof(thousand));
+    DcSha1_Init(&sha);
+
+    for (i = 0; total < 1000000u; i++)
+    {
+        part = 1 + (i * 37u) % sizeof(thousand);
+
+        if (part > 1000000u - total)
+            part = 1000000u - total;
+
+        DcSha1_Update(&sha, thousand, part);
+        total += part;
+    }
+
+    DcSha1_Final(&sha, digest);
+    U_base64_encode(digest, DC_SHA1_SIZE, accept, sizeof(accept), 0);
+    CHECK(Dc_streq("NKqXPNTE2qT2Husr260nMWU0AW8=", (const char *)accept), "of a million a, in parts of every length");
+    DcSha1_Init(&sha);
+    DcSha1_Update(&sha, key, sizeof(key) - 1);
+    DcSha1_Final(&sha, digest);
+    CHECK(U_base64_encode(digest, DC_SHA1_SIZE, accept, sizeof(accept), 0) == 1 &&
+              Dc_streq("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=", (const char *)accept),
+          "RFC 6455's Sec-WebSocket-Accept");
+}
+
 int main(void)
 {
     testArenaInit();
@@ -388,5 +446,6 @@ int main(void)
     testText();
     testAtoms();
     testBase64();
+    testSha1();
     return Harness_Finish("base");
 }
