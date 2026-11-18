@@ -6,7 +6,9 @@ the design from ../phoscon_designsys/ initially we only need to see the stats fr
 deconz like memory usage for the various arenas, devices, by default it should be
 served on port 3700. we'll extend the webapp later on for actual users for now it's
 just for me to have a real time overview." And: "the webapp should be reachable by
-listening on 0.0.0.0 I'll be looking at it from another pc".
+listening on 0.0.0.0 I'll be looking at it from another pc". And, of its look: "I have
+a reluctance to "cards" lets to poper layout and typography. use the design system
+just as inspiration its still in development, lets start we'll iterate on it later".
 
 So: one page, read only, for the owner, that shows what p4 holds and uses while it
 runs, from the http actor of `http-plan.md` on a port of its own. It is the start of
@@ -16,9 +18,9 @@ HTTP port stays legacy's, and this page uses none of it. What is still open is i
 ## 1. What it shows
 
 Every value from a counter p4 already keeps, or one added for the page; nothing is
-estimated or animated (the design system's "progress driven by real data only").
+estimated or animated.
 
-| Card | What | From |
+| Section | What | From |
 | --- | --- | --- |
 | Status | the version, the uptime, the network (up, channel, PAN), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
 | Memory | each fixed region: its size, used and peak, and the allocations it refused | the table below |
@@ -106,16 +108,9 @@ the source audit learns to refuse those field names in `src/webapp/`.
   ETag, so a reload is a 304 until the program changes.
 - **Content types** by extension: `.html`, `.css`, `.js` as `text/javascript`
   (modules need it), `.svg`, `.json`. Anything else is not embedded: the script refuses.
-- **The design system** is vendored unedited as `vendor/phoscon_designsys/`
-  (`tokens.css`, `base.css`, `components.css`, `phoscon.js`) and embedded under
-  `/ds/`. Its README says single-file apps inline them; this page is served, so it
-  links them instead, which caches them and keeps the vendored files as they are.
-  What the page adds is in its own `webapp/css/app.css`, naming only the system's
-  roles and tokens. The design system's session (2026-11-18): nothing in the four
-  assumes it is inlined (no `@import`, no relative `url()`); the stylesheets load in
-  that order, then the page's own; `print.css`, `figure.css` and `spec.css` are not
-  needed. It has no repository, tag or licence yet, and is a draft still changing, so
-  it is pinned by each file's SHA-256 and the date, and re-pinned as the page needs.
+- **The page's own stylesheet**, `webapp/css/app.css`. The Phoscon design language
+  (`~/src/phoscon_designsys`) is the inspiration, not a dependency (the owner,
+  2026-11-18: it is still in development): nothing of it is vendored or served.
 
 ## 5. The page
 
@@ -125,8 +120,8 @@ direction of data:
 
 ```
 webapp/
-  index.html        the shell: titlebar and four cards, the stylesheets, one module
-  css/app.css       the page's layout, in the system's tokens
+  index.html        the shell: the masthead and four sections, the stylesheet, one module
+  css/app.css       the page's tokens, light and dark, its type and its grid
   js/main.js        wiring: live → state → views
   js/live.js        the WebSocket: connect, reconnect (1, 2, 5 s), stale after 3 s
                     without a frame; the one source of data
@@ -138,24 +133,24 @@ webapp/
   test/*.test.js    state.js and format.js under node --test
 ```
 
-- **`phoscon.js` is a classic script**, not a module: a plain `<script src>` in the
-  head, without `defer`, so the theme is set before the first paint. It binds the theme
-  buttons and builds `.matrix` elements once, at `DOMContentLoaded`: the shell holds the
-  theme buttons, and what the views add later calls `Phoscon.buildMatrix(el)` itself.
-  The theme choice is kept per origin, so port 3700 keeps its own. It needs no inline
-  script and no `eval`, so the page is served with a strict `Content-Security-Policy`
-  (`default-src 'self'`; `connect-src 'self'` takes the same port's `ws:`).
+- **No inline script, no `eval`**: the page is served with a strict
+  `Content-Security-Policy` (`default-src 'self'`; `connect-src 'self'` takes the same
+  port's `ws:`).
 - **Pure where it can be**: `state.js` and `format.js` know no DOM and no socket, so
   they are tested as the C is.
 - **No markup from data**: a device's model or manufacturer comes from the device, so
   it is only ever set as text.
-- **The design system's parts**: the titlebar with the version and a lamp (`live`,
-  `stale` with its word, never colour alone); a card each; in Status one readout, the
-  resident memory; in Memory a meter per region (used, peak marked, the size its
-  scale) with its numbers in mono; Counters as a strip per source; Devices as a ruled
-  table that stacks at 375 px. The 980 px chassis, as the system gives docs, since a
-  device table does not fit 780. Light and dark by the system's switch. Amber only for
-  a region near its size or one that refused, the place to look.
+- **Layout and type, no cards** (the owner, 2026-11-18): one page set like a
+  measured document, on one grid and one type scale. A masthead: the name, the
+  version and the live state as a word (`live`, `stale`), then the status as a line of
+  label-over-value pairs. Each section a heading and a hairline, not a box. Memory a
+  ruled table, a row per region: name and owner in sans, used, peak, size and refused
+  in tabular mono, right-aligned, with a thin bar of used and peak against the size;
+  Counters as columns of name and value per source; Devices a ruled table that stacks
+  at 375 px. Taken from the design language: its two grounds (warm paper, carbon), its
+  one amber only where to look (a region near its size or one that refused), sans for
+  prose and mono for anything measured, digits grouped with a space, hairlines and no
+  shadows. Light and dark by the system's setting.
 
 ## 6. Options
 
@@ -182,7 +177,7 @@ both rows when they land.
 - **audit**: the source audit reads `webapp/js/` too: no `innerHTML`, no `eval`, no URL
   of another host.
 - **the bench**: the page in a browser on the running coordinator, light, dark and at
-  375 px, as the design system's own `tools/shoot.sh` renders its pages.
+  375 px, shot with headless Chrome.
 
 ## 8. Steps
 
@@ -205,6 +200,5 @@ Each ends green in the three builds.
   default, IPv6 beside IPv4 as for the HTTP port (§6). Without a login, so anyone on
   the LAN sees the devices and the memory, read only; nothing secret is in it (§3). A
   login, with a REST API key, comes with the users' app.
-- **The design system's licence**, and whether it becomes a repository with tags: the
-  owner's; the design system's session has passed both on (2026-11-18). The pin by
-  hashes (§4) does not wait for it.
+- **The design system**: inspiration only (the owner, 2026-11-18), so neither its
+  licence nor a pin of it is needed by this page.
