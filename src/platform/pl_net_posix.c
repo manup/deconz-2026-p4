@@ -247,8 +247,10 @@ DcStatus Pl_TcpListen(PlSocket *out, const PlAddress *address, uint32_t backlog)
     if (fd < 0)
         return DC_ERR_IO;
 
-    /* a restart binds again at once, past the old connections' TIME_WAIT */
+    /* a restart binds again at once, past the old connections' TIME_WAIT; an IPv6
+       listener takes IPv6 alone, so one for IPv4 can have the same port beside it */
     if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) != 0 ||
+        (address->family == PL_AF_IPV6 && setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &on, sizeof(on)) != 0) ||
         bind(fd, (struct sockaddr *)&addr, length) != 0 || listen(fd, (int)backlog) != 0)
     {
         close(fd);

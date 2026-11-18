@@ -174,6 +174,22 @@ static void testRefused(void)
     CHECK(Pl_TcpConnect(&client, &address) == DC_ERR_INVALID && !client.isOpen, "and an address of no family");
 }
 
+/* An IPv6 listener takes IPv6 only, so IPv4 can listen on the same port beside it. */
+static void testBothFamilies(void)
+{
+    PlSocket six;
+    PlSocket four;
+    PlAddress address;
+    PlAddress bound;
+
+    Pl_AddressParse("::", 2, 0, &address);
+    CHECK(Pl_TcpListen(&six, &address, 4) == DC_OK && Pl_SocketAddress(&six, &bound) == DC_OK, "every IPv6 address");
+    Pl_AddressParse("0.0.0.0", 7, bound.port, &address);
+    CHECK(Pl_TcpListen(&four, &address, 4) == DC_OK, "and every IPv4 address on the same port");
+    Pl_SocketClose(&four);
+    Pl_SocketClose(&six);
+}
+
 static void testPoll(void)
 {
     static const uint8_t one[] = { 1 };
@@ -220,6 +236,7 @@ int main(void)
     testConnection("::1", PL_AF_IPV6);
     testFullAndClosed();
     testRefused();
+    testBothFamilies();
     testPoll();
     return Harness_Finish("pl_net");
 }

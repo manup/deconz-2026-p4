@@ -62,7 +62,8 @@ DcStatus Pl_AddressParse(const char *text, uint32_t length, uint16_t port, PlAdd
 DcStatus Pl_AddressText(const PlAddress *address, char *out, uint32_t cap);
 
 /* A socket listening at address, port 0 for one the system picks (Pl_SocketAddress reads it):
-   DC_ERR_IO when the address cannot be bound, as one in use. */
+   DC_ERR_IO when the address cannot be bound, as one in use. An IPv6 listener takes IPv6
+   alone, so "::" and "0.0.0.0" listen on one port side by side. */
 DcStatus Pl_TcpListen(PlSocket *out, const PlAddress *address, uint32_t backlog);
 /* The next connection waiting on listener and its peer's address, or DC_ERR_WOULD_BLOCK. */
 DcStatus Pl_TcpAccept(PlSocket *listener, PlSocket *out, PlAddress *peer);
