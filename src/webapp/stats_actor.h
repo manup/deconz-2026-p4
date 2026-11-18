@@ -17,7 +17,11 @@
    what core owns: the model, its scratch, the atoms, the DDFs and the runtime. Once all
    have answered, or STATS_ACTOR_WAIT_MS have passed, every request waiting gets the
    snapshot (stats_json.h); a source that has not answered is shown with its last report,
-   as not answered. Nothing is asked while nobody asks it. */
+   as not answered. Nothing is asked while nobody asks it.
+
+   The page's WebSocket on /stats is taken with a 101. While one is open the http actor
+   lends a slot for the sockets' next frame, and the snapshot goes into it a
+   STATS_ACTOR_PUSH_MS after the last one, or with a GET's round under way. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
@@ -28,6 +32,7 @@
 #include "ddf_index.h"
 
 #define STATS_ACTOR_WAIT_MS 250u
+#define STATS_ACTOR_PUSH_MS 1000u
 
 typedef struct StatsActorConfig
 {

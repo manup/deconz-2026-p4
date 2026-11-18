@@ -54,7 +54,8 @@ owner answers with a copy:
                              ◄─ STATS_M_REPORT ── a fixed record by value: up to 16
    the devices by function call,              regions {name, size, used, peak, refused}
    as the rest actor reads them               and 32 counters {name, value}
-   JSON once, to the http actor  ── HTTP_M_EVENT ──► every subscribed WebSocket
+   the snapshot once, into the slot the http actor lent (HTTP_M_EVENT_SLOT)
+                             ── HTTP_M_EVENT ──► every WebSocket, from that slot
 ```
 
 - A record is a value: names are static strings, no pointer into the owner's state.
@@ -65,9 +66,13 @@ owner answers with a copy:
   that source, with its last values greyed; the page never waits on a slow thread.
 - The stats actor is on core beside the model, as the rest actor is, so the device list
   is read on the thread that owns it, with no copy and no snapshot.
-- The model's device table changing (a device added, interviewed, its DDF matched) is
-  an event from its sink, as for the rest actor. The devices go out when they change,
-  at most once a second, and to each page as it connects; the stats go every second.
+- **Built 2026-11-18 as one frame**: each second the whole snapshot, the same JSON as
+  `GET /stats`, devices among it, so a change shows within a second and a page that
+  connects has everything with its first frame. A devices frame of its own, on a
+  change only, waits until the snapshot is too large to send each second (64 devices
+  at their longest fit the 64 KiB slot). The pull keeps the cost where §2 wants it: a
+  slot is lent only while a socket is open, one at a time, so the stats actor writes no
+  faster than the sockets take.
 
 Library and layer: `deconz_webapp`, a layer above model beside rest, holding the stats
 actor and the routes of port 3700; it knows the http actor's message header, the http
@@ -83,9 +88,11 @@ the HTTP port (`http-plan.md` §3), with its own routes:
 | --- | --- |
 | `GET /`, `GET /<file>` | the page's files, embedded in the program (§4) |
 | `GET /stats` | one snapshot as JSON: status, regions, counters, devices |
-| `GET /stats` with `Upgrade: websocket` | the same as frames, live |
+| `GET /stats` with `Upgrade: websocket` | the same snapshot as a text frame each second, live |
 
-A frame is one JSON object, its kind first among keys as the writer orders them:
+A frame is one JSON object, its kind first among keys as the writer orders them. What
+p4 sends today is the `snapshot` of `GET /stats`; the page also reads these two, kept
+for a split if the snapshot grows past a second's frame (§2):
 
 ```
 {"kind":"stats","regions":[{"name":"runtime","peak":943936,"refused":0,"size":1048576,
@@ -139,8 +146,8 @@ webapp/
                     under node --test
 ```
 
-Beside it, until p4 serves the page: `test/tools/webapp_preview.py` serves `webapp/`
-and a made-up `/stats` (no WebSocket, so the page polls), and
+Beside it, to see the page without p4: `test/tools/webapp_preview.py` serves `webapp/`
+and a made-up `/stats` (no WebSocket, so the page polls, as behind a proxy), and
 `test/tools/webapp_shoot.mjs` shoots it in headless Chrome, light, dark and at 375 px.
 
 - **No inline script, no `eval`**: the page is served with a strict
@@ -195,8 +202,8 @@ both rows when they land.
   pure connection machine (`http-plan.md` step 3): a file, a 304, a 404, a HEAD.
 - **integration**: the http actor and the stats actor on loopback at a port the system
   picks: the page and a module fetched, `GET /stats` parsed by CJ, a WebSocket that has
-  a stats frame within 1.5 s and a devices frame on connect; no answer from one owner
-  shown as such.
+  a snapshot within 1.5 s and the next a second later, its close given back
+  (`integration.process.webapp`); no answer from one owner shown as such.
 - **webapp**: `node --test webapp/test/` (Node 26 on the bench), a suite of its own,
   skipped where no Node is found.
 - **audit**: the source audit reads `webapp/js/` too: no `innerHTML`, no `eval`, no URL
@@ -226,8 +233,9 @@ WebSocket after them, so the page polls `/stats` first.
    16:31, all seven sources answering, the bench's eight devices listed.
 4. **Done 2026-11-18**: the memory block (§5), the heap region kind
    (`STATS_REGION_HEAP`, `"heap":true`).
-5. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live without
-   polling.
+5. **Done 2026-11-18**: the WebSocket (`http-plan.md` step 6), the snapshot pushed each
+   second, the page live without polling; it still polls behind a proxy that does not
+   pass the upgrade.
 
 ## 9. For the owner
 

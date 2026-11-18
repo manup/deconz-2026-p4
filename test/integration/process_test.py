@@ -11,7 +11,7 @@ it runs until a stop signal, then stops in order and exits 0, its database made 
 the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
 legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
-holds it, and its stats.
+holds it, and its stats, by GET and pushed each second over a WebSocket.
 
 Every run that starts the process names a data directory of the suite's own and
 --dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
@@ -20,6 +20,8 @@ web app is off, but in the one scenario that serves it, on loopback at a free po
 Usage: process_test.py <deconz executable> <scratch directory> <scenario>
 """
 
+import base64
+import hashlib
 import os
 import pathlib
 import shutil
@@ -28,6 +30,7 @@ import socket
 import json
 import subprocess
 import sys
+import time
 import urllib.request
 
 RUN_TIMEOUT_S = 5
@@ -74,6 +77,83 @@ def check_webapp(port):
     return 0
 
 
+def ws_frame(sock):
+    """One whole frame from p4: its opcode and payload. p4's frames are not masked."""
+    def take(count):
+        octets = b""
+
+        while len(octets) < count:
+            part = sock.recv(count - len(octets))
+
+            if not part:
+                raise ConnectionError("closed")
+
+            octets += part
+
+        return octets
+
+    first, second = take(2)
+    length = second & 0x7F
+
+    if length == 126:
+        length = int.from_bytes(take(2), "big")
+    elif length == 127:
+        length = int.from_bytes(take(8), "big")
+
+    return first & 0x0F, take(length)
+
+
+def check_socket(port):
+    """/stats as a WebSocket: the handshake's answer as RFC 6455 asks, a snapshot within
+    1.5 s and the next a second later, a close given back."""
+    key = base64.b64encode(os.urandom(16)).decode()
+    accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+
+    with socket.create_connection(("127.0.0.1", port), timeout=RUN_TIMEOUT_S) as sock:
+        sock.sendall((f"GET /stats HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
+                      f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+        head = b""
+
+        while b"\r\n\r\n" not in head:
+            head += sock.recv(1)
+
+        if not head.startswith(b"HTTP/1.1 101 ") or f"Sec-WebSocket-Accept: {accept}\r\n".encode() not in head:
+            print(f"/stats upgrade: {head!r}")
+            return 1
+
+        sock.settimeout(1.5)
+        began = time.monotonic()
+        snapshots = []
+
+        while len(snapshots) < 2:
+            opcode, payload = ws_frame(sock)
+
+            if opcode == 0x1:
+                snapshots.append((time.monotonic() - began, json.loads(payload)))
+
+        (first_at, first), (second_at, second) = snapshots
+
+        if first["kind"] != "snapshot" or second["t"] - first["t"] < 900 or second_at - first_at < 0.8:
+            print(f"/stats frames: at {first_at:.2f} s t {first['t']}, at {second_at:.2f} s t {second['t']}")
+            return 1
+
+        # a close, masked as a client's frames are, given back with its code
+        mask = os.urandom(4)
+        sock.sendall(bytes([0x88, 0x82]) + mask + bytes(a ^ b for a, b in zip(b"\x03\xe8", mask)))
+
+        while True:
+            opcode, payload = ws_frame(sock)
+
+            if opcode == 0x8:
+                break
+
+        if payload != b"\x03\xe8":
+            print(f"/stats close: {payload!r}")
+            return 1
+
+    return 0
+
+
 def check_stop(executable, scratch, sig, extra, webapp_port=0):
     shutil.rmtree(scratch, ignore_errors=True)
     proc = subprocess.Popen([executable] + extra + safe_args(scratch, webapp_port), stderr=subprocess.PIPE, text=True)
@@ -86,7 +166,7 @@ def check_stop(executable, scratch, sig, extra, webapp_port=0):
 
         if " running" in line:
             if webapp_port:
-                failed = check_webapp(webapp_port)
+                failed = check_webapp(webapp_port) or check_socket(webapp_port)
 
             proc.send_signal(sig)
             break

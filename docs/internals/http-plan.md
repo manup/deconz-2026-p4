@@ -193,7 +193,8 @@ Each ends green in the three builds, as M4's did.
    it too (done 2026-11-18).
 2. http, pure: the request parser and chunked reader, the answer writer, the WebSocket
    frames and handshake; `http-parity.md` begun. **Done 2026-11-18 but the chunked
-   reader and the WebSocket**, for the web app first (`webapp-plan.md` §8).
+   reader**, for the web app first (`webapp-plan.md` §8); the WebSocket's key and frames
+   in `http_ws.h`.
 3. http, pure: the connection machine and the public view. **The machine done
    2026-11-18**; the public view comes with the REST API.
 4. the http actor, plain HTTP on loopback, a test route; its supervisor component.
@@ -203,6 +204,12 @@ Each ends green in the three builds, as M4's did.
    with step 7.
 5. HTTPS in the same pipeline, both OpenSSL majors.
 6. WebSocket on every listener: pings, fan-out of a test publisher, the full ring.
+   **Done 2026-11-18 but the ring**: the handshake, frames read and refused as RFC 6455
+   asks, a ping each 30 s idle, the handler's events sent to every socket from one slot
+   it fills (`http_msg.h`), a socket that takes no frame in 5 s closed. The web app's
+   snapshot replaces the last, so a socket that misses one has the next; the REST
+   API's `changed` events may not be dropped, so the 16 KiB ring a client (§2) comes
+   with step 8, the first that sends them.
 7. the rest actor: the request and answer messages, the body slots, the router, the
    error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
    `lastusedate`) through the store, with the digests legacy's authorisation takes:
