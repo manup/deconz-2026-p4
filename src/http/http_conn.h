@@ -19,6 +19,7 @@
      BODY      reading its body, of Content-Length octets
      WAITING   a request handed out (HttpConn_Next), its answer not given yet
      WRITING   the answer being sent; once all is, HEAD again, or CLOSED
+     SOCKET    upgraded to a WebSocket (HttpConn_Upgrade): frames both ways
      CLOSED    nothing more: the caller closes the socket
 
    Requests are answered in turn: the next one is read once the last answer is sent,
@@ -29,18 +30,29 @@
    HTTP_CONN_HEAD_MS for a whole head, and between requests, HTTP_CONN_BODY_MS for a
    body, HTTP_CONN_WRITE_MS to send an answer. WAITING has none here: its caller arms
    its own (a 504). The answer's body is the caller's, sent from where it lies, and must
-   stay there until the connection leaves WRITING. */
+   stay there until the connection leaves WRITING.
+
+   As a WebSocket it reads the client's frames, answers a ping and a close, and refuses
+   what RFC 6455 does not allow with a close of its code; a data message is read and
+   left, for no route here takes one yet. The caller sends a frame at a time, its
+   payload sent from where it lies until HttpConn_HoldsBody says no more; a pong, a
+   ping or a close waits for the frame being sent to end. A frame not sent in
+   HTTP_CONN_FRAME_MS closes the connection, as its reader holds a payload others
+   share; one idle HTTP_CONN_PING_MS is sent a ping. */
 
 #include <stdint.h>
 #include "dc_status.h"
 #include "http_parse.h"
 #include "http_answer.h"
+#include "http_ws.h"
 
 #define HTTP_CONN_IN_MAX (16u * 1024)       /* a head and a body: a REST body larger is 413 */
 #define HTTP_CONN_OUT_MAX 2048u             /* an answer's head, and a 100 Continue */
 #define HTTP_CONN_HEAD_MS 10000u            /* legacy's 10 s idle */
 #define HTTP_CONN_BODY_MS 30000u
 #define HTTP_CONN_WRITE_MS 30000u
+#define HTTP_CONN_FRAME_MS 5000u            /* a WebSocket frame, to be sent whole */
+#define HTTP_CONN_PING_MS 30000u            /* a proxy closes an idle socket after 60 s, nginx's */
 
 typedef enum HttpConnState
 {
@@ -48,7 +60,8 @@ typedef enum HttpConnState
     HTTP_CONN_BODY = 1,
     HTTP_CONN_WAITING = 2,
     HTTP_CONN_WRITING = 3,
-    HTTP_CONN_CLOSED = 4
+    HTTP_CONN_CLOSED = 4,
+    HTTP_CONN_SOCKET = 5
 } HttpConnState;
 
 typedef struct HttpConnStats
@@ -56,6 +69,9 @@ typedef struct HttpConnStats
     uint32_t requests;
     uint32_t refused;               /* answered here: malformed, too large, not implemented */
     uint32_t timeouts;
+    uint32_t framesRead;
+    uint32_t framesRefused;         /* closed with 1002 or 1009 */
+    uint32_t pings;
 } HttpConnStats;
 
 typedef struct HttpConn
@@ -71,6 +87,13 @@ typedef struct HttpConn
     uint32_t answerLength;
     uint32_t answerSent;
     int closeAfter;                 /* the connection ends once the answer is sent */
+    int isFragmented;               /* a WebSocket message begun, its continuation awaited */
+    int hasPong;
+    int hasPing;
+    uint16_t closeCode;             /* a close to send, then nothing more; 0: none */
+    int isCloseWritten;
+    uint32_t pongLength;
+    uint8_t pong[HTTP_WS_CONTROL_MAX];
     HttpConnStats stats;
     uint8_t in[HTTP_CONN_IN_MAX];
     uint8_t out[HTTP_CONN_OUT_MAX];
@@ -89,13 +112,34 @@ void HttpConn_Received(HttpConn *conn, uint32_t count, uint64_t nowMs);
 void HttpConn_PeerClosed(HttpConn *conn);
 
 /* 1 and the request, its body in conn->body, when a whole one is there: the connection
-   is then WAITING. A malformed one is answered and refused here, and 0 returned. */
+   is then WAITING. A malformed one is answered and refused here, and 0 returned. A
+   WebSocket's frames that are there are read and answered, and 0 returned. */
 int HttpConn_Next(HttpConn *conn, uint64_t nowMs);
 
 /* The answer to the request WAITING: head and body (body 0 for none, or a HEAD's
    answer, which carries the length alone). DC_ERR_STATE when no request waits,
    DC_ERR_NO_SPACE when the head does not fit. */
 DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t *body, uint64_t nowMs);
+
+/* The request WAITING, a WebSocket handshake its handler took, answered with answer's
+   head (101 and its fields): the connection is then SOCKET, and octets read past the
+   request are its first frames. DC_ERR_STATE when no request waits, DC_ERR_NO_SPACE
+   when the head does not fit. */
+DcStatus HttpConn_Upgrade(HttpConn *conn, const HttpAnswer *answer, uint64_t nowMs);
+
+/* 1 when a frame can be sent now: SOCKET, nothing being sent, no close. */
+int HttpConn_CanSend(const HttpConn *conn);
+
+/* A frame of opcode, final, its payload the caller's until HttpConn_HoldsBody is 0.
+   DC_ERR_STATE unless HttpConn_CanSend. */
+DcStatus HttpConn_SendFrame(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length, uint64_t nowMs);
+
+/* 1 while an answer's or a frame's body given by the caller is not all sent. */
+int HttpConn_HoldsBody(const HttpConn *conn);
+
+/* A WebSocket closed with code once the frame being sent ends; any other connection
+   at once. */
+void HttpConn_Close(HttpConn *conn, uint16_t code, uint64_t nowMs);
 
 /* The octets to send next and their count, 0 for none. */
 const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length);
@@ -104,11 +148,12 @@ const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length);
 void HttpConn_Sent(HttpConn *conn, uint32_t count, uint64_t nowMs);
 
 /* Ends a state past its deadline: a head or body not read in time is answered 408 and
-   closed, an answer not sent in time is given up. 1 when it did. */
+   closed, an answer or a WebSocket frame not sent in time is given up. 1 when it did.
+   A WebSocket idle past its deadline is sent a ping instead, and 0 returned. */
 int HttpConn_Expire(HttpConn *conn, uint64_t nowMs);
 
 /* The time from which the next deadline counts, and its length; 0 for none (WAITING,
-   CLOSED). */
+   CLOSED). A WebSocket's is its frame's, or its ping's when none is being sent. */
 uint32_t HttpConn_Deadline(const HttpConn *conn, uint64_t *sinceMs);
 
 #endif /* HTTP_CONN_H */

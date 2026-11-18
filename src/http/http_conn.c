@@ -27,6 +27,12 @@ void HttpConn_Init(HttpConn *conn, uint64_t nowMs)
     conn->answerLength = 0;
     conn->answerSent = 0;
     conn->closeAfter = 0;
+    conn->isFragmented = 0;
+    conn->hasPong = 0;
+    conn->hasPing = 0;
+    conn->closeCode = 0;
+    conn->isCloseWritten = 0;
+    conn->pongLength = 0;
     conn->body = DcStr_Make(0, 0);
     Dc_memset(&conn->stats, 0, (uint32_t)sizeof(conn->stats));
     httpConnEnter(conn, HTTP_CONN_HEAD, nowMs);
@@ -36,7 +42,11 @@ uint8_t *HttpConn_InSpace(HttpConn *conn, uint32_t *cap)
 {
     *cap = 0;
 
-    if (conn->state != HTTP_CONN_HEAD && conn->state != HTTP_CONN_BODY)
+    /* a WebSocket closing reads no more */
+    if (conn->state == HTTP_CONN_SOCKET && conn->closeCode != 0)
+        return 0;
+
+    if (conn->state != HTTP_CONN_HEAD && conn->state != HTTP_CONN_BODY && conn->state != HTTP_CONN_SOCKET)
         return 0;
 
     *cap = HTTP_CONN_IN_MAX - conn->inLength;
@@ -59,8 +69,9 @@ void HttpConn_Received(HttpConn *conn, uint32_t count, uint64_t nowMs)
 
 void HttpConn_PeerClosed(HttpConn *conn)
 {
-    /* a request under way is still answered; one not read whole is dropped */
-    if (conn->state == HTTP_CONN_HEAD || conn->state == HTTP_CONN_BODY)
+    /* a request under way is still answered; one not read whole is dropped, as is a
+       WebSocket, which has no one left to send to */
+    if (conn->state == HTTP_CONN_HEAD || conn->state == HTTP_CONN_BODY || conn->state == HTTP_CONN_SOCKET)
         conn->state = HTTP_CONN_CLOSED;
     else
         conn->closeAfter = 1;
@@ -140,9 +151,214 @@ static int httpConnHeadDone(HttpConn *conn, uint64_t nowMs)
     return 1;
 }
 
+/* The first count octets of the input gone, the rest moved down. */
+static void httpConnConsume(HttpConn *conn, uint32_t count)
+{
+    uint32_t i;
+
+    if (count > conn->inLength)
+        count = conn->inLength;
+
+    /* forward, as the octets move down */
+    for (i = count; i < conn->inLength; i++)
+        conn->in[i - count] = conn->in[i];
+
+    conn->inLength -= count;
+}
+
+static int httpConnInFlight(const HttpConn *conn)
+{
+    return conn->outSent < conn->outLength || (conn->answerBody != 0 && conn->answerSent < conn->answerLength);
+}
+
+/* A WebSocket refusing what it read: the input dropped, a close of code to send. */
+static void httpConnRefuseFrame(HttpConn *conn, uint16_t code)
+{
+    conn->stats.framesRefused++;
+    conn->inLength = 0;
+
+    if (conn->closeCode == 0)
+        conn->closeCode = code;
+}
+
+/* What one whole frame from the client asks: a pong, a close, or nothing. 0 when it
+   breaks the protocol, and the connection is then closing. */
+static int httpConnTakeFrame(HttpConn *conn, const HttpWsFrame *frame, const uint8_t *payload)
+{
+    uint32_t length = (uint32_t)frame->payloadLength;
+    uint16_t code = HTTP_WS_CLOSE_NORMAL;
+    uint32_t i;
+
+    conn->stats.framesRead++;
+
+    switch (frame->opcode)
+    {
+    case HTTP_WS_OP_PING:
+        /* only the latest ping needs its pong (RFC 6455 §5.5.3) */
+        for (i = 0; i < length; i++)
+            conn->pong[i] = payload[i];
+
+        conn->pongLength = length;
+        conn->hasPong = 1;
+        return 1;
+
+    case HTTP_WS_OP_PONG:
+        return 1;
+
+    case HTTP_WS_OP_CLOSE:
+        if (length == 1)
+            break;
+
+        if (length >= 2)
+            code = (uint16_t)(payload[0] << 8 | payload[1]);
+
+        if (!HttpWs_IsCloseCode(code))
+            break;
+
+        /* the peer's code given back, and nothing more read */
+        conn->closeCode = code;
+        conn->inLength = 0;
+        return 0;
+
+    case HTTP_WS_OP_CONTINUATION:
+        if (!conn->isFragmented)
+            break;
+
+        conn->isFragmented = !frame->isFinal;
+        return 1;
+
+    default:
+        if (conn->isFragmented)
+            break;
+
+        conn->isFragmented = !frame->isFinal;
+        return 1;
+    }
+
+    httpConnRefuseFrame(conn, HTTP_WS_CLOSE_PROTOCOL);
+    return 0;
+}
+
+/* The client's frames that are there whole, each taken and dropped from the input. */
+static void httpConnReadFrames(HttpConn *conn)
+{
+    HttpWsFrame frame;
+    HttpWsParse result;
+    uint32_t total;
+
+    while (conn->closeCode == 0 && conn->inLength > 0)
+    {
+        result = HttpWs_ParseHead(conn->in, conn->inLength, &frame);
+
+        if (result == HTTP_WS_PARSE_BAD || (result == HTTP_WS_PARSE_DONE && !frame.isMasked))
+        {
+            /* a client's frames are masked (RFC 6455 §5.1) */
+            httpConnRefuseFrame(conn, HTTP_WS_CLOSE_PROTOCOL);
+            return;
+        }
+
+        if (result == HTTP_WS_PARSE_MORE)
+        {
+            if (conn->inLength == HTTP_CONN_IN_MAX)
+                httpConnRefuseFrame(conn, HTTP_WS_CLOSE_TOO_BIG);
+
+            return;
+        }
+
+        if (frame.payloadLength > HTTP_CONN_IN_MAX - frame.headLength)
+        {
+            httpConnRefuseFrame(conn, HTTP_WS_CLOSE_TOO_BIG);
+            return;
+        }
+
+        total = frame.headLength + (uint32_t)frame.payloadLength;
+
+        if (conn->inLength < total)
+            return;
+
+        HttpWs_Unmask(conn->in + frame.headLength, (uint32_t)frame.payloadLength, frame.mask);
+
+        if (!httpConnTakeFrame(conn, &frame, conn->in + frame.headLength))
+            return;
+
+        httpConnConsume(conn, total);
+    }
+}
+
+/* A control frame appended to what is to be sent. */
+static void httpConnPutControl(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length)
+{
+    uint32_t head;
+    uint32_t i;
+
+    head = HttpWs_WriteHead(conn->out + conn->outLength, HTTP_CONN_OUT_MAX - conn->outLength, opcode, 1, length, 0);
+
+    if (head == 0 || HTTP_CONN_OUT_MAX - conn->outLength - head < length)
+        return;
+
+    conn->outLength += head;
+
+    for (i = 0; i < length; i++)
+        conn->out[conn->outLength + i] = payload[i];
+
+    conn->outLength += length;
+}
+
+/* Between frames: the pong, the ping and the close waiting are written, and a close
+   once sent ends the connection. */
+static void httpConnFlush(HttpConn *conn, uint64_t nowMs)
+{
+    uint8_t code[2];
+
+    if (conn->state != HTTP_CONN_SOCKET || httpConnInFlight(conn))
+        return;
+
+    if (conn->isCloseWritten)
+    {
+        conn->state = HTTP_CONN_CLOSED;
+        return;
+    }
+
+    conn->outLength = 0;
+    conn->outSent = 0;
+    conn->answerBody = 0;
+    conn->answerLength = 0;
+    conn->answerSent = 0;
+
+    if (conn->hasPong)
+        httpConnPutControl(conn, HTTP_WS_OP_PONG, conn->pong, conn->pongLength);
+
+    if (conn->hasPing)
+    {
+        httpConnPutControl(conn, HTTP_WS_OP_PING, 0, 0);
+        conn->stats.pings++;
+    }
+
+    if (conn->closeCode != 0)
+    {
+        code[0] = (uint8_t)(conn->closeCode >> 8);
+        code[1] = (uint8_t)conn->closeCode;
+        httpConnPutControl(conn, HTTP_WS_OP_CLOSE, code, 2);
+        conn->isCloseWritten = 1;
+    }
+
+    conn->hasPong = 0;
+    conn->hasPing = 0;
+
+    if (conn->outLength > 0)
+        conn->sinceMs = nowMs;
+}
+
 int HttpConn_Next(HttpConn *conn, uint64_t nowMs)
 {
     HttpParse result;
+
+    if (conn->state == HTTP_CONN_SOCKET)
+    {
+        httpConnReadFrames(conn);
+        httpConnFlush(conn, nowMs);
+        return 0;
+    }
 
     if (conn->state == HTTP_CONN_HEAD)
     {
@@ -220,6 +436,75 @@ DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t
     return DC_OK;
 }
 
+DcStatus HttpConn_Upgrade(HttpConn *conn, const HttpAnswer *answer, uint64_t nowMs)
+{
+    U_SStream ss;
+
+    if (conn->state != HTTP_CONN_WAITING)
+        return DC_ERR_STATE;
+
+    U_sstream_init(&ss, conn->out, HTTP_CONN_OUT_MAX);
+
+    if (Http_WriteHead(&ss, answer) != DC_OK)
+        return DC_ERR_NO_SPACE;
+
+    conn->outLength = U_sstream_pos(&ss);
+    conn->outSent = 0;
+    conn->answerBody = 0;
+    conn->answerLength = 0;
+    conn->answerSent = 0;
+    httpConnConsume(conn, conn->request.headLength + conn->body.length);
+    conn->body = DcStr_Make(0, 0);
+    conn->closeAfter = 0;
+    httpConnEnter(conn, HTTP_CONN_SOCKET, nowMs);
+    return DC_OK;
+}
+
+int HttpConn_CanSend(const HttpConn *conn)
+{
+    return conn->state == HTTP_CONN_SOCKET && conn->closeCode == 0 && !httpConnInFlight(conn);
+}
+
+DcStatus HttpConn_SendFrame(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length, uint64_t nowMs)
+{
+    if (!HttpConn_CanSend(conn))
+        return DC_ERR_STATE;
+
+    conn->outLength = HttpWs_WriteHead(conn->out, HTTP_CONN_OUT_MAX, opcode, 1, length, 0);
+    conn->outSent = 0;
+    conn->answerBody = 0;
+    conn->answerLength = 0;
+    conn->answerSent = 0;
+
+    if (length > 0)
+    {
+        conn->answerBody = payload;
+        conn->answerLength = length;
+    }
+
+    conn->sinceMs = nowMs;
+    return DC_OK;
+}
+
+int HttpConn_HoldsBody(const HttpConn *conn)
+{
+    return conn->answerBody != 0 && conn->answerSent < conn->answerLength;
+}
+
+void HttpConn_Close(HttpConn *conn, uint16_t code, uint64_t nowMs)
+{
+    if (conn->state != HTTP_CONN_SOCKET)
+    {
+        conn->state = HTTP_CONN_CLOSED;
+        return;
+    }
+
+    if (conn->closeCode == 0)
+        conn->closeCode = code;
+
+    httpConnFlush(conn, nowMs);
+}
+
 const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length)
 {
     *length = 0;
@@ -233,7 +518,8 @@ const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length)
         return conn->out + conn->outSent;
     }
 
-    if (conn->state == HTTP_CONN_WRITING && conn->answerSent < conn->answerLength)
+    if ((conn->state == HTTP_CONN_WRITING || conn->state == HTTP_CONN_SOCKET) && conn->answerBody != 0 &&
+        conn->answerSent < conn->answerLength)
     {
         *length = conn->answerLength - conn->answerSent;
         return conn->answerBody + conn->answerSent;
@@ -245,25 +531,13 @@ const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length)
 /* The answer sent whole: the request leaves the input, and the next one is read. */
 static void httpConnFinish(HttpConn *conn, uint64_t nowMs)
 {
-    uint32_t used;
-    uint32_t i;
-
     if (conn->closeAfter)
     {
         conn->state = HTTP_CONN_CLOSED;
         return;
     }
 
-    used = conn->request.headLength + conn->body.length;
-
-    if (used > conn->inLength)
-        used = conn->inLength;
-
-    /* forward, as the octets move down */
-    for (i = used; i < conn->inLength; i++)
-        conn->in[i - used] = conn->in[i];
-
-    conn->inLength -= used;
+    httpConnConsume(conn, conn->request.headLength + conn->body.length);
     conn->outLength = 0;
     conn->outSent = 0;
     conn->answerBody = 0;
@@ -284,6 +558,25 @@ void HttpConn_Sent(HttpConn *conn, uint32_t count, uint64_t nowMs)
 
     conn->outSent += part;
     count -= part;
+
+    if (conn->state == HTTP_CONN_SOCKET)
+    {
+        part = conn->answerLength - conn->answerSent;
+
+        if (part > count)
+            part = count;
+
+        conn->answerSent += part;
+
+        /* a frame sent whole: the socket idle from now, and what waited goes */
+        if (!httpConnInFlight(conn))
+        {
+            conn->sinceMs = nowMs;
+            httpConnFlush(conn, nowMs);
+        }
+
+        return;
+    }
 
     if (conn->state == HTTP_CONN_WRITING)
     {
@@ -308,6 +601,14 @@ int HttpConn_Expire(HttpConn *conn, uint64_t nowMs)
 
     if (limit == 0 || nowMs - since < limit)
         return 0;
+
+    if (conn->state == HTTP_CONN_SOCKET && !httpConnInFlight(conn))
+    {
+        conn->hasPing = 1;
+        conn->sinceMs = nowMs;
+        httpConnFlush(conn, nowMs);
+        return 0;
+    }
 
     conn->stats.timeouts++;
 
@@ -334,6 +635,12 @@ uint32_t HttpConn_Deadline(const HttpConn *conn, uint64_t *sinceMs)
 
     if (conn->state == HTTP_CONN_WRITING)
         return HTTP_CONN_WRITE_MS;
+
+    if (conn->state == HTTP_CONN_SOCKET && httpConnInFlight(conn))
+        return HTTP_CONN_FRAME_MS;
+
+    if (conn->state == HTTP_CONN_SOCKET)
+        return HTTP_CONN_PING_MS;
 
     return 0;
 }

@@ -14,7 +14,9 @@
    Held: the input never holds more than its room; what is pending to send lies in the
    machine's buffer or in the answer's body; a request handed out is WAITING, its body
    inside the input; a closed connection reads, sends and hands out nothing; time
-   alone ends every state but WAITING. */
+   alone ends every state but WAITING, a WebSocket's too once its peer reads nothing.
+   A WebSocket handshake is among the pieces, and a quarter of the runs start from a
+   socket it opened, so replay reaches the client's frames. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -22,6 +24,8 @@
 
 static HttpConn s_conn;
 static const uint8_t s_body[] = "the answer's body, from where it lies";
+static const char s_handshake[] = "GET /stats HTTP/1.1\r\nHost: a\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                                  "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
 
 static void fuzzFeed(FuzzInput *in, uint64_t nowMs)
 {
@@ -29,7 +33,8 @@ static void fuzzFeed(FuzzInput *in, uint64_t nowMs)
                                          "PUT /b HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\n\r\n", "body",
                                          "PUT /c HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n",
                                          "Connection: close\r\n", "GET / HTTP/1.1\r\n", "\r\n", "x", "Host : bad\r\n",
-                                         "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n"};
+                                         "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n",
+                                         s_handshake};
     const char *piece = pieces[Fuzz_Byte(in) % (sizeof(pieces) / sizeof(pieces[0]))];
     uint32_t length = (uint32_t)strlen(piece);
     uint32_t cap;
@@ -43,6 +48,45 @@ static void fuzzFeed(FuzzInput *in, uint64_t nowMs)
 
     memcpy(space, piece, length);
     HttpConn_Received(&s_conn, length, nowMs);
+}
+
+/* A client's frame, of the opcodes and lengths that matter: one in eight unmasked, one
+   in eight of an unknown opcode, so most are read rather than refused. */
+static void fuzzFrame(FuzzInput *in, uint64_t nowMs)
+{
+    static const uint8_t opcodes[] = {HTTP_WS_OP_TEXT, HTTP_WS_OP_CONTINUATION, HTTP_WS_OP_BINARY, HTTP_WS_OP_PING,
+                                      HTTP_WS_OP_TEXT, HTTP_WS_OP_PONG, HTTP_WS_OP_CLOSE, 0xb};
+    static const uint8_t mask[4] = {9, 8, 7, 6};
+    uint8_t choice = Fuzz_Byte(in);
+    uint32_t length = Fuzz_Byte(in) % 130;
+    uint32_t head;
+    uint32_t cap;
+    uint8_t *space = HttpConn_InSpace(&s_conn, &cap);
+    uint32_t i;
+
+    if (!space || cap < HTTP_WS_HEAD_MAX + length)
+        return;
+
+    if ((choice & 0x90) == 0x90)
+        head = HttpWs_WriteHead(space, cap, opcodes[choice & 7], (choice & 0x08) == 0, length, 0);
+    else
+        head = HttpWs_WriteHead(space, cap, opcodes[choice & 7], (choice & 0x08) == 0, length, mask);
+
+    /* a close's code, often a good one */
+    for (i = 0; i < length; i++)
+        space[head + i] = Fuzz_Byte(in);
+
+    if (length >= 2 && (choice & 0x20) == 0)
+    {
+        space[head] = 0x03 ^ mask[0];
+        space[head + 1] = 0xe8 ^ mask[1];
+    }
+
+    /* now and then only a part of it */
+    if (choice & 0x40)
+        HttpConn_Received(&s_conn, 1 + (head + length) / 2, nowMs);
+    else
+        HttpConn_Received(&s_conn, head + length, nowMs);
 }
 
 static void fuzzCheck(void)
@@ -76,13 +120,47 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     Fuzz_Begin(&in, data, size);
     HttpConn_Init(&s_conn, nowMs);
 
+    if (size > 0 && (data[0] & 0x03) == 0)
+    {
+        memcpy(s_conn.in, s_handshake, sizeof(s_handshake) - 1);
+        HttpConn_Received(&s_conn, (uint32_t)sizeof(s_handshake) - 1, nowMs);
+        FUZZ_REQUIRE(HttpConn_Next(&s_conn, nowMs) == 1 && s_conn.request.wantsWebSocket);
+        HttpAnswer_Init(&answer, 101, 1);
+        FUZZ_REQUIRE(HttpConn_Upgrade(&s_conn, &answer, nowMs) == DC_OK);
+    }
+
     for (steps = 0; steps < 300 && !Fuzz_AtEnd(&in); steps++)
     {
-        switch (Fuzz_Byte(&in) % 7)
+        switch (Fuzz_Byte(&in) % 9)
         {
         case 0:
         case 1:
-            fuzzFeed(&in, nowMs);
+            if (s_conn.state == HTTP_CONN_SOCKET)
+                fuzzFrame(&in, nowMs);
+            else
+                fuzzFeed(&in, nowMs);
+            break;
+        case 7:
+            if (s_conn.state == HTTP_CONN_SOCKET)
+                fuzzFrame(&in, nowMs);
+            else if (s_conn.state == HTTP_CONN_WAITING && s_conn.request.wantsWebSocket)
+            {
+                HttpAnswer_Init(&answer, 101, 1);
+                FUZZ_REQUIRE(HttpConn_Upgrade(&s_conn, &answer, nowMs) == DC_OK);
+                FUZZ_REQUIRE(s_conn.state == HTTP_CONN_SOCKET && !HttpConn_CanSend(&s_conn));
+            }
+            break;
+        case 8:
+            if (Fuzz_Byte(&in) % 16 == 0)
+                HttpConn_Close(&s_conn, HTTP_WS_CLOSE_GOING_AWAY, nowMs);
+            else if (HttpConn_CanSend(&s_conn))
+            {
+                FUZZ_REQUIRE(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, s_body, Fuzz_Byte(&in) % sizeof(s_body),
+                                                nowMs) == DC_OK);
+                FUZZ_REQUIRE(!HttpConn_CanSend(&s_conn));
+            }
+            else
+                FUZZ_REQUIRE(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, s_body, 1, nowMs) == DC_ERR_STATE);
             break;
         case 2:
             if (HttpConn_Next(&s_conn, nowMs))

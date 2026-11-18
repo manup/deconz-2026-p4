@@ -10,7 +10,8 @@
 
 /* The connection machine (src/http/http_conn.h), driven by hand: octets and a clock
    in, requests and octets out. Every state, its deadline, and the order of answers to
-   pipelined requests. */
+   pipelined requests; as a WebSocket, the client's frames answered or refused, and
+   what is sent kept to the frames' order. */
 
 #include <string.h>
 #include "harness.h"
@@ -240,6 +241,241 @@ static void testPeerClosed(void)
     CHECK(s_conn.state == HTTP_CONN_CLOSED, "then closed");
 }
 
+/* A client's frame, masked as a client's must be, into the input. */
+static void testClientFrame(uint8_t opcode, int isFinal, const uint8_t *payload, uint32_t length, int isMasked,
+                            uint64_t nowMs)
+{
+    static const uint8_t mask[4] = {0x11, 0x22, 0x33, 0x44};
+    uint8_t frame[HTTP_WS_HEAD_MAX + 256];
+    uint32_t head;
+    uint32_t cap;
+    uint8_t *space = HttpConn_InSpace(&s_conn, &cap);
+    uint32_t i;
+
+    if (isMasked)
+        head = HttpWs_WriteHead(frame, HTTP_WS_HEAD_MAX, opcode, isFinal, length, mask);
+    else
+        head = HttpWs_WriteHead(frame, HTTP_WS_HEAD_MAX, opcode, isFinal, length, 0);
+
+    for (i = 0; i < length; i++)
+    {
+        frame[head + i] = payload[i];
+
+        if (isMasked)
+            frame[head + i] ^= mask[i & 3];
+    }
+
+    if (!space || head + length > cap)
+        return;
+
+    memcpy(space, frame, head + length);
+    HttpConn_Received(&s_conn, head + length, nowMs);
+}
+
+/* A WebSocket handshake read and taken, its 101 sent whole: a socket. */
+static void testUpgrade(uint64_t nowMs)
+{
+    HttpAnswer answer;
+
+    testReset(nowMs);
+    testFeed("GET /stats HTTP/1.1\r\nHost: p4\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+             "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n", nowMs);
+    CHECK(HttpConn_Next(&s_conn, nowMs) == 1 && s_conn.request.wantsWebSocket, "a handshake handed out");
+    HttpAnswer_Init(&answer, 101, 1);
+    answer.fields[0].name = DC_STR("Upgrade");
+    answer.fields[0].value = DC_STR("websocket");
+    answer.fieldCount = 1;
+    CHECK(HttpConn_Upgrade(&s_conn, &answer, nowMs) == DC_OK && s_conn.state == HTTP_CONN_SOCKET, "upgraded");
+}
+
+/* The frame at at in what was sent: its head, and where its payload starts. */
+static int testSentFrame(uint32_t at, HttpWsFrame *frame)
+{
+    return HttpWs_ParseHead((const uint8_t *)s_sent + at, s_sentLength - at, frame) == HTTP_WS_PARSE_DONE &&
+           at + frame->headLength + frame->payloadLength <= s_sentLength;
+}
+
+static void testSocketHandshake(void)
+{
+    static const uint8_t hello[] = {'h', 'i'};
+    HttpWsFrame frame;
+    uint32_t cap;
+    uint32_t at;
+
+    testUpgrade(0);
+    CHECK(!HttpConn_CanSend(&s_conn), "no frame while the 101 is being sent");
+    testClientFrame(HTTP_WS_OP_PING, 1, hello, 2, 1, 0);
+    HttpConn_Next(&s_conn, 0);
+    testSendAll(1);
+    CHECK(strncmp(s_sent, "HTTP/1.1 101 Switching Protocols\r\n", 34) == 0, "the 101 first");
+    CHECK(strstr(s_sent, "Content-Length") == 0 && strstr(s_sent, "Connection: keep-alive") == 0,
+          "no length, no keep-alive: the caller's fields say the rest");
+    at = (uint32_t)(strstr(s_sent, "\r\n\r\n") - s_sent) + 4;
+    CHECK(testSentFrame(at, &frame) && frame.opcode == HTTP_WS_OP_PONG && frame.payloadLength == 2 && !frame.isMasked,
+          "then the ping's pong, unmasked");
+    CHECK(memcmp(s_sent + at + frame.headLength, "hi", 2) == 0, "with the ping's payload");
+    CHECK(HttpConn_CanSend(&s_conn) && HttpConn_InSpace(&s_conn, &cap) != 0, "idle: a frame can go, more is read");
+    CHECK(s_conn.inLength == 0 && s_conn.stats.framesRead == 1, "the ping read and gone");
+
+    testReset(0);
+    CHECK(HttpConn_Upgrade(&s_conn, 0, 0) == DC_ERR_STATE, "no request waits: no upgrade");
+
+    /* the request's octets go, and the frames sent behind it in the same read stay */
+    testUpgrade(0);
+    testSendAll(0);
+    CHECK(s_conn.inLength == 0, "the handshake's octets gone");
+}
+
+static void testSocketSend(void)
+{
+    static const uint8_t ping[] = {'p'};
+    uint8_t payload[300];
+    HttpWsFrame frame;
+    uint32_t at;
+
+    memset(payload, 'x', sizeof(payload));
+    testUpgrade(0);
+    testSendAll(0);
+    at = s_sentLength;
+    CHECK(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, payload, sizeof(payload), 10) == DC_OK, "a frame taken");
+    CHECK(!HttpConn_CanSend(&s_conn) && HttpConn_HoldsBody(&s_conn), "the payload the caller's, none other taken");
+    CHECK(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, payload, 1, 10) == DC_ERR_STATE, "a second one refused");
+
+    testSend(100, 10);
+    testClientFrame(HTTP_WS_OP_PING, 1, ping, 1, 1, 11);
+    HttpConn_Next(&s_conn, 11);
+    HttpConn_Close(&s_conn, HTTP_WS_CLOSE_GOING_AWAY, 11);
+    CHECK(s_conn.state == HTTP_CONN_SOCKET && HttpConn_HoldsBody(&s_conn), "a pong and a close wait for the frame's end");
+    testSendAll(12);
+
+    CHECK(testSentFrame(at, &frame) && frame.opcode == HTTP_WS_OP_TEXT && frame.payloadLength == 300 && frame.isFinal,
+          "the frame whole first, its length in two octets");
+    CHECK(frame.headLength == 4 && memcmp(s_sent + at + 4, payload, 300) == 0, "its payload as given");
+    at += 4 + 300;
+    CHECK(testSentFrame(at, &frame) && frame.opcode == HTTP_WS_OP_PONG, "then the pong");
+    at += frame.headLength + (uint32_t)frame.payloadLength;
+    CHECK(testSentFrame(at, &frame) && frame.opcode == HTTP_WS_OP_CLOSE && frame.payloadLength == 2, "then the close");
+    CHECK((uint8_t)s_sent[at + 2] == 0x03 && (uint8_t)s_sent[at + 3] == 0xe9, "1001, going away");
+    CHECK(s_conn.state == HTTP_CONN_CLOSED && !HttpConn_HoldsBody(&s_conn), "and closed once it is sent");
+
+    testUpgrade(0);
+    testSendAll(0);
+    CHECK(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, payload, 0, 0) == DC_OK && !HttpConn_HoldsBody(&s_conn),
+          "an empty frame holds nothing of the caller's");
+    testSendAll(0);
+    CHECK(HttpConn_CanSend(&s_conn), "and is sent at once");
+}
+
+/* A client frame that breaks the protocol: a close of code, sent, then closed. */
+static void testRefusedFrame(uint8_t opcode, int isFinal, const uint8_t *payload, uint32_t length, int isMasked,
+                             uint16_t code, const char *what)
+{
+    HttpWsFrame frame;
+    uint32_t cap;
+    uint32_t at;
+
+    testUpgrade(0);
+    testSendAll(0);
+    at = s_sentLength;
+    testClientFrame(opcode, isFinal, payload, length, isMasked, 0);
+    HttpConn_Next(&s_conn, 0);
+    CHECK(HttpConn_InSpace(&s_conn, &cap) == 0, what);
+    testSendAll(0);
+    CHECK(testSentFrame(at, &frame) && frame.opcode == HTTP_WS_OP_CLOSE &&
+          ((uint8_t)s_sent[at + 2] << 8 | (uint8_t)s_sent[at + 3]) == code, "closed with its code");
+    CHECK(s_conn.state == HTTP_CONN_CLOSED && s_conn.stats.framesRefused == 1, "and counted");
+}
+
+static void testSocketRefusals(void)
+{
+    static const uint8_t text[] = {'a', 'b'};
+    static const uint8_t one[] = {0x03};
+    static const uint8_t reserved[] = {0x03, 0xed};
+    static const uint8_t going[] = {0x03, 0xe9};
+    HttpWsFrame frame;
+    uint32_t cap;
+    uint32_t i;
+
+    testRefusedFrame(HTTP_WS_OP_TEXT, 1, text, 2, 0, HTTP_WS_CLOSE_PROTOCOL, "an unmasked frame refused");
+    testRefusedFrame(HTTP_WS_OP_CONTINUATION, 1, text, 2, 1, HTTP_WS_CLOSE_PROTOCOL, "a continuation of nothing");
+    testRefusedFrame(HTTP_WS_OP_CLOSE, 1, one, 1, 1, HTTP_WS_CLOSE_PROTOCOL, "a close of one octet");
+    testRefusedFrame(HTTP_WS_OP_CLOSE, 1, reserved, 2, 1, HTTP_WS_CLOSE_PROTOCOL, "a close of 1005, never sent");
+
+    /* a message in pieces is read, and another may not start inside it */
+    testUpgrade(0);
+    testSendAll(0);
+    testClientFrame(HTTP_WS_OP_TEXT, 0, text, 2, 1, 0);
+    testClientFrame(HTTP_WS_OP_CONTINUATION, 1, text, 2, 1, 0);
+    testClientFrame(HTTP_WS_OP_BINARY, 0, text, 2, 1, 0);
+    HttpConn_Next(&s_conn, 0);
+    CHECK(s_conn.closeCode == 0 && s_conn.isFragmented && s_conn.stats.framesRead == 3, "a message in pieces read");
+    testClientFrame(HTTP_WS_OP_TEXT, 1, text, 2, 1, 0);
+    HttpConn_Next(&s_conn, 0);
+    CHECK(s_conn.closeCode == HTTP_WS_CLOSE_PROTOCOL, "a new one inside it refused");
+
+    /* the peer's close given back */
+    testUpgrade(0);
+    testSendAll(0);
+    i = s_sentLength;
+    testClientFrame(HTTP_WS_OP_CLOSE, 1, going, 2, 1, 0);
+    HttpConn_Next(&s_conn, 0);
+    testSendAll(0);
+    CHECK(testSentFrame(i, &frame) && frame.opcode == HTTP_WS_OP_CLOSE && (uint8_t)s_sent[i + 3] == 0xe9,
+          "a close answered with its own code");
+    CHECK(s_conn.state == HTTP_CONN_CLOSED && s_conn.stats.framesRefused == 0, "then closed, nothing refused");
+
+    /* a frame larger than the input can hold: 1009, as soon as its head says so */
+    testUpgrade(0);
+    testSendAll(0);
+    {
+        uint8_t head[HTTP_WS_HEAD_MAX];
+        uint8_t *space = HttpConn_InSpace(&s_conn, &cap);
+        uint32_t length = HttpWs_WriteHead(head, sizeof(head), HTTP_WS_OP_BINARY, 1, HTTP_CONN_IN_MAX, head);
+
+        memcpy(space, head, length);
+        HttpConn_Received(&s_conn, length, 0);
+    }
+    HttpConn_Next(&s_conn, 0);
+    CHECK(s_conn.closeCode == HTTP_WS_CLOSE_TOO_BIG, "a frame past the input refused, 1009");
+}
+
+static void testSocketTime(void)
+{
+    uint8_t payload[64];
+    HttpWsFrame frame;
+    uint64_t since;
+    uint32_t at;
+
+    memset(payload, 'y', sizeof(payload));
+    testUpgrade(0);
+    testSendAll(100);
+    CHECK(HttpConn_Deadline(&s_conn, &since) == HTTP_CONN_PING_MS && since == 100, "idle: a ping's time, from then");
+    CHECK(!HttpConn_Expire(&s_conn, 100 + HTTP_CONN_PING_MS - 1), "not yet");
+    at = s_sentLength;
+    CHECK(!HttpConn_Expire(&s_conn, 100 + HTTP_CONN_PING_MS), "idle long enough: not ended");
+    testSendAll(100 + HTTP_CONN_PING_MS);
+    CHECK(testSentFrame(at, &frame) && frame.opcode == HTTP_WS_OP_PING && frame.payloadLength == 0, "but pinged");
+    CHECK(s_conn.state == HTTP_CONN_SOCKET && s_conn.stats.pings == 1, "still open, the ping counted");
+    CHECK(HttpConn_Deadline(&s_conn, &since) == HTTP_CONN_PING_MS && since == 100 + HTTP_CONN_PING_MS,
+          "the next ping's time from it");
+
+    HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, payload, sizeof(payload), 50000);
+    testSend(3, 50000);
+    CHECK(HttpConn_Deadline(&s_conn, &since) == HTTP_CONN_FRAME_MS && since == 50000, "a frame's time from its start");
+    CHECK(!HttpConn_Expire(&s_conn, 50000 + HTTP_CONN_FRAME_MS - 1), "not yet");
+    CHECK(HttpConn_Expire(&s_conn, 50000 + HTTP_CONN_FRAME_MS) && s_conn.state == HTTP_CONN_CLOSED,
+          "a frame not sent in time: closed");
+
+    testUpgrade(0);
+    testSendAll(0);
+    HttpConn_PeerClosed(&s_conn);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "the peer gone: closed at once");
+
+    testReset(0);
+    HttpConn_Close(&s_conn, HTTP_WS_CLOSE_NORMAL, 0);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "a connection not a WebSocket closes at once");
+}
+
 int main(void)
 {
     testOneRequest();
@@ -249,5 +485,9 @@ int main(void)
     testRefusals();
     testDeadlines();
     testPeerClosed();
+    testSocketHandshake();
+    testSocketSend();
+    testSocketRefusals();
+    testSocketTime();
     return Harness_Finish("http_conn");
 }
