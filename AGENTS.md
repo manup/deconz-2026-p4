@@ -42,4 +42,6 @@ rules, its RCPs and what is under way, outside the tracked tree.
   with its date.
 - Small commits, one concern each, with the documents they change, made freely once
   green (the owner, 2026-11-18: "you can always commit freely doesn't need my
-  approval"). Push only when the owner asks.
+  approval"). Push only when the owner asks. A commit message carries no
+  Co-Authored-By line, here nor in the owner's libraries (the owner, 2026-11-18: "drop
+  them too in future commits").
