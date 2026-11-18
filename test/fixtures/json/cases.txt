@@ -1,0 +1,733 @@
+double	0000000000000000	zero
+double	8000000000000000	negative zero
+double	3ff0000000000000	one
+double	bff0000000000000	minus one
+double	4000000000000000	two
+double	3fe0000000000000	a half
+double	3fb999999999999a	a tenth
+double	3fd5555555555555	a third
+double	405edd2f1a9fbe77	decimal
+double	c071126666666666	negative decimal
+double	4059000000000000	a hundred
+double	40efffe000000000	u16 max
+double	41efffffffe00000	u32 max
+double	4340000000000000	2^53
+double	4340000000000001	2^53 + 2
+double	43e0000000000000	2^63
+double	43f0000000000000	2^64
+double	430c6bf526340000	1e15
+double	4341c37937e08000	1e16
+double	4376345785d8a000	1e17
+double	4415af1d78b58c40	1e20
+double	444b1ae4d6e2ef50	1e21, where JavaScript turns to exponents
+double	4480f0cf064dd592	1e22
+double	7e41eb2d66005835	large
+double	7fefffffffffffff	the largest
+double	3eb0c6f7a0b5ed8d	1e-6
+double	3e7ad7f29abcaf48	1e-7
+double	3de12e0be826d695	small
+double	0010000000000000	the smallest normal
+double	0000000000000001	the smallest subnormal
+double	3f201f31f46ed246	small decimal
+double	4340000000000000	past 2^53
+double	43b12210f47de981	nineteen digits
+double	4035800000000000	a temperature
+double	40a0040000000000	a hundredth of a degree
+double	3fd3333333333334	0.1 + 0.2
+double	7ff0000000000000	infinity
+double	fff0000000000000	minus infinity
+double	7ff8000000000000	NaN
+double	fff8000000000001	a negative NaN with payload
+double	a7f8c874e6b9197d	random bits
+double	34296a83d4a8142a	random bits
+double	130e888e57c723ac	random bits
+double	c0a89b830ba3f10b	random bits
+double	39a03de804a199eb	random bits
+double	50eb3506619cd31d	random bits
+double	b40b03947ea321be	random bits
+double	b3a20b6c6c6b0b41	random bits
+double	37a2c26a2a48979d	random bits
+double	df85a2b5ad5d25a6	random bits
+double	3aae19f800e0004a	random bits
+double	8b2de277fdb6c553	random bits
+double	5ebb54ad0db2c520	random bits
+double	355034c9019d8595	random bits
+double	5b066d68468070b7	random bits
+double	18b291c1be526d5f	random bits
+double	f1de610d91ecd560	random bits
+double	84adf59ceba72d50	random bits
+double	63e75ae1355ab402	random bits
+double	36e9715e24e6b6dd	random bits
+double	3b5b9776954adb25	random bits
+double	7e7ee6e81b69ad94	random bits
+double	3756725d6d5a2f46	random bits
+double	db8f1beb0d1f76f6	random bits
+double	7701fc0de62708d6	random bits
+double	fa99bb152e36c590	random bits
+double	f564a4f7d1ecdc98	random bits
+double	4164dcd38f6473b2	random bits
+double	9f1f057aed3a600a	random bits
+double	d6ab400a273a4920	random bits
+double	dcc4b91b66cecc5d	random bits
+double	c62ad0f2603592fc	random bits
+double	5b9bc2a7b8303fca	random bits
+double	1028ecf30eb3f40c	random bits
+double	e551b1b5b8415f73	random bits
+double	579e37fc4bb78c6e	random bits
+double	e1bf1b6998b5f13a	random bits
+double	98d10bceadf3e4bf	random bits
+double	a4e6eeed6073cb29	random bits
+double	27e280ecaa042390	random bits
+double	bf2f078665fb0671	random bits
+double	adfab23945077c06	random bits
+double	563d121fb37c27f8	random bits
+double	a06a7630cc488368	random bits
+double	fb7f93edc4ff3cba	random bits
+double	bc639f8b1c5d1dcc	random bits
+double	ce6d7d2c32494f7a	random bits
+double	46a75ef490671f8f	random bits
+double	f36d54dfd6427402	random bits
+double	78b9d9da6f1b6289	random bits
+double	f363b9b8e0f3bb04	random bits
+double	25d3d1c0a0647726	random bits
+double	26b689398f835017	random bits
+double	eaaa012710d7fa4c	random bits
+double	9be85a73bd46748c	random bits
+double	60c362fb3ddddfa3	random bits
+double	69faf1f07762a46e	random bits
+double	0759aafd88eedea5	random bits
+double	dbe717d9472d2555	random bits
+double	64f755daf559a676	random bits
+double	82f74ee417cd28d6	random bits
+double	ddfd5708307cd4a8	random bits
+double	5858bb870e90155c	random bits
+double	ffbcbb930add7df2	random bits
+double	78f835981acb7ac2	random bits
+double	a329a71143cc2380	random bits
+double	648aca5f8b10a733	random bits
+double	bd3d375e6206e2db	random bits
+double	f969aa30b271b703	random bits
+double	324d7bbabeca5027	random bits
+double	cd97bb92187acfc8	random bits
+double	7371a5cfd48dc2a4	random bits
+double	0481210f2b6353c5	random bits
+double	8cbb2e93cfcbe3f8	random bits
+double	f1fce6b60aa1c12c	random bits
+double	0e60f12a7ae6e4d6	random bits
+double	294a4821e38b6062	random bits
+double	2d98cc5f25194b6a	random bits
+double	85f2774b737c9d63	random bits
+double	54e79c92251442b5	random bits
+double	bf13fdd0fd85850c	random bits
+double	678a447bf340d446	random bits
+double	b2c828ca4d5e30d5	random bits
+double	b03608f7d1110c13	random bits
+double	2ea1af1244489590	random bits
+double	b0fdfac159608782	random bits
+double	6b9698b3d2ce7c34	random bits
+double	940adcbbb9f2d537	random bits
+double	dcfde0730694e7bf	random bits
+double	f3d9fcda5672fa6a	random bits
+double	a85400aa947ae104	random bits
+double	f62d94a290e765a8	random bits
+double	e8fabfd877312cdd	random bits
+double	b4edc3c930124a73	random bits
+double	265ec95759642f93	random bits
+double	23cce3b43b30cb34	random bits
+double	69325df32541b8a6	random bits
+double	b7319291456bec59	random bits
+double	d5730f4c9d940263	random bits
+double	e135e5dfae920e36	random bits
+double	a3ac740d87eb231e	random bits
+double	d04de0576bb88d27	random bits
+double	a3d3f6b69dd3f917	random bits
+double	0030c46c798c709f	random bits
+double	f354ae88d414b8d3	random bits
+double	f6c88bdef581f30f	random bits
+double	e7ef302a25b7ff54	random bits
+double	5c69c66de265c499	random bits
+double	d3dc7c4f8f101f4e	random bits
+double	b2e0e4bcdde63f93	random bits
+double	e47b0d032b8a17ae	random bits
+double	44fb9ec2683d9193	random bits
+double	bc4f72fe411f76c4	random bits
+double	311b84069d1403aa	random bits
+double	c8debda2604c224b	random bits
+double	c0b710204f680207	random bits
+double	f9173d378a123603	random bits
+double	b11a870fef5def71	random bits
+double	ab970e295455f6e3	random bits
+double	db4bc72ea959118b	random bits
+double	05fd242cf6c5f877	random bits
+double	c7adea881ae595a2	random bits
+double	a93abc4078bb1992	random bits
+double	916f0a553a0e747e	random bits
+double	2896edfdee2ad080	random bits
+double	71490cf0e747f5f3	random bits
+double	970ec4963615aec2	random bits
+double	3bd2c0afb656d127	random bits
+double	39e9764287064814	random bits
+double	be5d82381f025013	random bits
+double	ee56b35b653c96f6	random bits
+double	8334df99987c0ed0	random bits
+double	6b1b4b1c6b62b498	random bits
+double	3ec2699089d3380d	random bits
+double	a57964aaae59920f	random bits
+double	7d21b6dae21fcf95	random bits
+double	ebe555a6e9564784	random bits
+double	4924a8f37bb63ca8	random bits
+double	38a0d81b80ca3565	random bits
+double	4b2d2d3128711244	random bits
+double	62a95a722cece8e8	random bits
+double	8eff15dbdf4471d4	random bits
+double	5010b4f499259148	random bits
+double	ff4f4f2f9fc512ac	random bits
+double	c5f8c064bd02cc3f	random bits
+double	514a9e11946c7421	random bits
+double	531c122a1d5b0502	random bits
+double	52051cf8c922cd84	random bits
+double	2b7b0527fb198f9e	random bits
+double	60c7bb2dbec70943	random bits
+double	a9d115d21af73688	random bits
+double	2c62326765f19c6d	random bits
+double	1e426a7fa1ca9aaf	random bits
+double	be0eaa28d048b794	random bits
+double	553d143289175aff	random bits
+double	1270fa1a61c6e98e	random bits
+double	3d16aedd2bc3d502	random bits
+double	9d912f6f123de8ad	random bits
+double	7e2e88db75b85e72	random bits
+double	61cf8c77b3cdee20	random bits
+double	122d05803c2dba04	random bits
+double	04566f1600a7fcf0	random bits
+double	8a76f37bb028960d	random bits
+double	ee71fbdba16937ed	random bits
+double	0da623142a7304ed	random bits
+double	e5f47ada1523ea6e	random bits
+double	d76cfecf89d25ce1	random bits
+double	01a9b7045cf9fc33	random bits
+double	2fa3898808f3ee71	random bits
+double	9fefad1c6cf40352	random bits
+double	e1aa3f3910404ea7	random bits
+double	25dfd9040252bf7a	random bits
+double	f4ca0d68c74c6f19	random bits
+double	6ebad576b8645e68	random bits
+double	4b45c33ebf4f1c39	random bits
+double	fb0a624be91ba960	random bits
+double	900ac4e01496977c	random bits
+double	610e5163b27fda44	random bits
+double	bb6878aefe42e61d	random bits
+double	eb066ca525035c50	random bits
+double	37919f768d5a4fa2	random bits
+double	5b75578321ef72db	random bits
+double	b5a55c1581b54dab	random bits
+double	ec139a84bf594e14	random bits
+double	58671f2f94345feb	random bits
+double	ac51d5877308592b	random bits
+double	a32bf937e5c1b508	random bits
+double	2d8f0fab12130b08	random bits
+double	937ced5e12cab993	random bits
+double	c209301ca65ec836	random bits
+double	b44ecfd1560e0048	random bits
+double	214e44da14c2d9ab	random bits
+double	77df89d80b20e7e5	random bits
+double	4653a2df4f8ebf53	random bits
+double	06ed6ec2e180373c	random bits
+double	d52f914adb498468	random bits
+double	cb0cce9f3d15720d	random bits
+double	477a4bb3f3ce4745	random bits
+double	1ed4df32c13df111	random bits
+double	76d8766c104af9e0	random bits
+double	3f70001242c5c3ec	random of moderate size
+double	bfa7cf304970db12	random of moderate size
+double	3f3b9388204e8531	random of moderate size
+double	431194a86e3b418d	random of moderate size
+double	416246c50161d9ce	random of moderate size
+double	407fbf5bf027f1e2	random of moderate size
+double	c12080a22faf657c	random of moderate size
+double	c3a37d456fd369d2	random of moderate size
+double	4120c97f522668a7	random of moderate size
+double	416238747a4e5591	random of moderate size
+double	40777d1aa7407812	random of moderate size
+double	3ec103e8045ba657	random of moderate size
+double	407e442f75a59f4a	random of moderate size
+double	3d716536eaf6e67c	random of moderate size
+double	3eda15f9bb55713c	random of moderate size
+double	be503dfb96718559	random of moderate size
+double	c22af86fff61819e	random of moderate size
+double	c32fb78c440785f3	random of moderate size
+double	bfb7d82a6c689712	random of moderate size
+double	411367c65561a8b9	random of moderate size
+double	41e33b7e913b5c78	random of moderate size
+double	3f098944c9517f2d	random of moderate size
+double	be4270cb1f2bd1a8	random of moderate size
+double	41296583d65e6eff	random of moderate size
+double	be642b3a42d57ca5	random of moderate size
+double	c0f44d7782a89fbb	random of moderate size
+double	bd55c805df69fbe6	random of moderate size
+double	43752d5c66141d7a	random of moderate size
+double	40f221aeb23bfcb1	random of moderate size
+double	4294057dbe04f2eb	random of moderate size
+double	c4145c8f5c830ff0	random of moderate size
+double	bda31368259ec99e	random of moderate size
+double	3d54b25a3b7c7240	random of moderate size
+double	3f11e1fc5f83659a	random of moderate size
+double	bd67ba9e7fa7572a	random of moderate size
+double	42215db633a0ce70	random of moderate size
+double	bf12acf16226e513	random of moderate size
+double	40c1bb508cad9eb1	random of moderate size
+double	3ea93f299ee4a878	random of moderate size
+double	c307baa9d65ab5e6	random of moderate size
+double	418434c42f17e0b2	random of moderate size
+double	3f8142a7d96c685e	random of moderate size
+double	40e920de3edc98a2	random of moderate size
+double	c30879092f7d7e7f	random of moderate size
+double	3d9b3f2b70b3b69f	random of moderate size
+double	40f0d4edf9a3f4f0	random of moderate size
+double	40f204db2babe202	random of moderate size
+double	bf4ef017561d8a26	random of moderate size
+double	3d9d021d865221d2	random of moderate size
+double	bf19e1128a382de1	random of moderate size
+double	429e11208c67a7c7	random of moderate size
+double	4304eacd3d454846	random of moderate size
+double	c399afc4f4b8886e	random of moderate size
+double	4023146985a4e5ad	random of moderate size
+double	c0b482179e762624	random of moderate size
+double	441463d68e0a52f4	random of moderate size
+double	c3dac4a65bcf7656	random of moderate size
+double	3e448e81ab62fd4d	random of moderate size
+double	c3deebd335e93168	random of moderate size
+double	42cb956d2ca92207	random of moderate size
+double	4401ce6854b04f6f	random of moderate size
+double	c05525bccf18e420	random of moderate size
+double	c117f3ba70ce6311	random of moderate size
+double	4070b366b8c58958	random of moderate size
+double	3de2027a5814003d	random of moderate size
+double	3e6f47ba6adc143e	random of moderate size
+double	41fd522926a24573	random of moderate size
+double	3f7c2080b25857cc	random of moderate size
+double	c0ebfafa5731df22	random of moderate size
+double	41935cfbbecef1f3	random of moderate size
+double	3f35a231dd3c868b	random of moderate size
+double	bfa9819de505fd9f	random of moderate size
+double	bd8582c04045b9f8	random of moderate size
+double	430b91af5697db63	random of moderate size
+double	c3bff1b7db6e57fd	random of moderate size
+double	bfdb545a73d399b4	random of moderate size
+double	bdfc072f002cc684	random of moderate size
+double	436e32bfdfa1cfcb	random of moderate size
+double	c1ab7a1fde9dc443	random of moderate size
+double	be6bdd600fe27a81	random of moderate size
+double	c29dc0e3575b6b5a	random of moderate size
+double	3daea5c5a29df7df	random of moderate size
+double	414660182c6a6a10	random of moderate size
+double	be93ddc1c2e82d88	random of moderate size
+double	c3addce3bacb0dc8	random of moderate size
+double	41900be044a1528d	random of moderate size
+double	41f4a4bda5756ec7	random of moderate size
+double	40ec728756dc6ee9	random of moderate size
+double	c195a8958d270b95	random of moderate size
+double	3d92fd9ac24a43df	random of moderate size
+double	4237305ae519e459	random of moderate size
+double	beaa52dfaf1fd652	random of moderate size
+double	bd2a75c78b688507	random of moderate size
+double	41be98431647151a	random of moderate size
+double	c0f813f223b878ea	random of moderate size
+double	4328e4fbcd7558fd	random of moderate size
+double	4234e125aa6fb5fa	random of moderate size
+double	42668cda7dd44f4e	random of moderate size
+double	437ade6b50e08002	random of moderate size
+double	42a1d6419703ac66	random of moderate size
+double	411b8f9800000000	random integer
+double	411ecf8800000000	random integer
+double	c0de3d4000000000	random integer
+double	c11c2c6400000000	random integer
+double	c0d0434000000000	random integer
+double	c0fba6a000000000	random integer
+double	c127ac2800000000	random integer
+double	41158e6c00000000	random integer
+double	c0d2a58000000000	random integer
+double	c0ff1ce000000000	random integer
+double	c10c4b2000000000	random integer
+double	c1042d8000000000	random integer
+double	c12da73200000000	random integer
+double	c0fc266000000000	random integer
+double	c100920800000000	random integer
+double	411d677c00000000	random integer
+double	c0e2ffc000000000	random integer
+double	41272fb200000000	random integer
+double	c12ccff200000000	random integer
+double	c12686ba00000000	random integer
+double	c102b87800000000	random integer
+double	c123670000000000	random integer
+double	c10f4a0800000000	random integer
+double	411a532c00000000	random integer
+double	411d962c00000000	random integer
+double	c124b30400000000	random integer
+double	c12aa4e600000000	random integer
+double	4127bbbe00000000	random integer
+double	412577c400000000	random integer
+double	411ab42400000000	random integer
+double	41140bb000000000	random integer
+double	c11ca6f400000000	random integer
+double	c12d6f9000000000	random integer
+double	c120265000000000	random integer
+double	41149ef000000000	random integer
+double	4122759a00000000	random integer
+double	c12af35c00000000	random integer
+double	c125a94000000000	random integer
+double	c10fec6800000000	random integer
+double	41261ef400000000	random integer
+string	-	empty
+string	616263	ascii
+string	612262	a quote
+string	615c62	a backslash
+string	2f	a solidus
+string	080c0a0d09	the five escaped controls
+string	000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f	every control
+string	7f	delete
+string	610062	a NUL inside
+string	c3a9e282acf09f9880	UTF-8 of two, three and four octets
+string	c2a0c2ad	a no-break space and a soft hyphen
+string	e280a8e280a9	line and paragraph separators
+string	efbbbf	a byte order mark
+string	efbfbf	U+FFFF
+string	f48fbfbf	U+10FFFF
+string	80	a lone continuation
+string	61c3	a lead at the end
+string	c328	a lead before ASCII
+string	c0af	an overlong solidus
+string	e080af	an overlong of three
+string	eda080	a surrogate
+string	edbfbf	the last surrogate
+string	f4908080	past U+10FFFF
+string	f888808080	a five-octet form
+string	ff	octet 0xff
+string	feff	a UTF-16 mark
+string	e282	three cut to two
+string	f09f98	four cut to three
+string	c544	Latin-1 then ASCII
+string	426af6726b	Latin-1 inside
+string	2531202532	what QString::arg takes
+string	61efbbbf	a byte order mark after text
+string	efbbbfefbbbf	two byte order marks
+string	efbbbf61	a byte order mark before text
+string	efbb	a byte order mark cut short
+string	0a22eda0800101206161e282ac	random pieces
+string	c3a9e282acc3a95cc3a920e282acc3a91f	random pieces
+string	e2820a0120c3f09f988020ff801fc3	random pieces
+string	f09f9880015c20e282c3f4908080	random pieces
+string	7f0af09f9880	random pieces
+string	2061	random pieces
+string	ffc3a9e282ace282eda080e282	random pieces
+string	f09f98807f1f20eda080225affe282ac	random pieces
+string	f4908080200a017fff5c61eda080	random pieces
+string	80f09f9880c3a9e282acff80	random pieces
+string	1fc3a9	random pieces
+string	ffe282ac0a0a61f09f988061c3a9f09f98805c	random pieces
+string	f4908080f09f988022eda0806161ff200a	random pieces
+string	01f09f9880eda080	random pieces
+string	61c3a9ff5cff1f61	random pieces
+string	c3a97fe2825a20eda0800a805a5c22	random pieces
+string	eda080eda080e282acf49080800a5ce282e282f4908080f4908080	random pieces
+string	5cff22e282e282ac615c7f228061c3a9	random pieces
+string	0af4908080	random pieces
+string	800a2201f09f9880c3e282c3a920f09f98805a	random pieces
+string	5af49080808001eda080c31ffff09f988020807f	random pieces
+string	20c3	random pieces
+string	7f1f61e282c3a9f09f9880227fe282ac	random pieces
+string	0ac3a90a2222805a80	random pieces
+string	5ceda0805a5cc3a980eda0800ae282225cf4908080	random pieces
+string	807ff09f9880	random pieces
+string	5aeda080610af09f9880f09f9880e282ac	random pieces
+string	01e282eda080ff5a1f	random pieces
+string	e282ace2825a015ce282ac7fff0a0ac3eda080	random pieces
+string	1f1f2001e282e282	random pieces
+string	e282ace282acc3a91ff09f98801ff09f98808001e282ac1f0a	random pieces
+string	8020e282f4908080f09f98805af09f9880e282	random pieces
+string	c3201fe28280c3a95a	random pieces
+string	c3c3a9fff4908080c35a01c30a7f	random pieces
+string	5a1f1f0a7f	random pieces
+string	227f	random pieces
+string	5c617f5a7f7f	random pieces
+string	1f805cff20eda080015a5a	random pieces
+string	ffe282ac1fc322eda080e282ac5ce282	random pieces
+string	f4908080f09f9880f09f9880c3a91f	random pieces
+string	f09f9880222020	random pieces
+string	0a0ae282ac	random pieces
+string	c3a9e282ac80eda080200a0a	random pieces
+string	5a7f	random pieces
+string	205cc3a9f49080800a	random pieces
+string	1fe282e282ac	random pieces
+string	61	random pieces
+string	e282ac	random pieces
+string	1f22e282f09f9880f09f988020ff	random pieces
+string	805ac36161f49080801f	random pieces
+string	c3c3a9f09f9880	random pieces
+string	5c22c3f09f9880802201ff20e282c3f4908080	random pieces
+string	5af4908080e282ac1ff09f98807f	random pieces
+string	205c7f7f7f1fc380	random pieces
+string	5cff	random pieces
+string	eda080c37ff4908080	random pieces
+string	5affe282acff7f	random pieces
+string	61c3a9f09f98805ae282f49080805c	random pieces
+string	615af4908080	random pieces
+string	e282617fe282ace282ac22	random pieces
+string	22	random pieces
+string	7f5af4908080e282	random pieces
+string	1f1fe282e282ac610affe282	random pieces
+string	8080eda080ff5a5c	random pieces
+string	c320f4908080207f01c3a922	random pieces
+string	220a	random pieces
+string	5cc3	random pieces
+string	0a5aeda080eda080f09f9880ff0a01610ae28280	random pieces
+string	011feda080	random pieces
+string	20221ff09f9880	random pieces
+string	1fc320f4908080c3ff	random pieces
+string	616161c3f09f988022e282ffff225a	random pieces
+string	20e282ac220a1f0ae282ac207f5ce282ac	random pieces
+string	80c3a9f09f9880c3a9ff1f5c017f	random pieces
+string	ffc3a97fc3a9c3a9c3a9ff805c	random pieces
+string	c3e282e282ac1ff09f98800ac3a95c801f7f	random pieces
+string	22f4908080ff0ac322	random pieces
+string	eda0805c7f5a5a7ff4908080ff1fc3a95c1f	random pieces
+string	011f	random pieces
+string	6161c35c	random pieces
+string	c3a96161ff227f5c5ae282ac5a	random pieces
+string	f490808022eda080f4908080c3a9c3a91f7ff09f98801fc3a95c	random pieces
+string	c3a96161f490808022eda080f490808022e282	random pieces
+string	80f4908080ffffeda08001c3a9	random pieces
+string	ff5a5ae282acc3a90af49080805a2001f4908080	random pieces
+string	e282ac5a20c3eda080	random pieces
+string	c35a0a0a01e28201	random pieces
+string	f09f988001	random pieces
+string	e282ace282ac61	random pieces
+string	22	random pieces
+string	e282acfff490808001fff4908080	random pieces
+string	61	random pieces
+string	e282ac5c7f0ac35c	random pieces
+string	c3a95a61	random pieces
+string	22f09f9880eda0807f	random pieces
+string	61ffc3e2825c	random pieces
+string	e282ace282c3a9	random pieces
+string	ff22c32061e2825a5aff7f80	random pieces
+string	617f5c20e282acff5ac3a9	random pieces
+string	7ff09f98807fff5c7f61e282ac	random pieces
+string	8061	random pieces
+string	ff1f22227ff09f988001eda08080e282ac	random pieces
+string	5ce282ac80e282ac	random pieces
+string	c3f49080801ff09f9880c3	random pieces
+string	20c3	random pieces
+string	01c3a9fff09f9880	random pieces
+string	c3a9fff09f988020e282c3	random pieces
+string	5c61ffe282acf49080802080	random pieces
+string	22ff20	random pieces
+string	80	random pieces
+string	f09f9880ffeda0800a80c3	random pieces
+string	20f09f98805c0ae2820a1fc3f4908080	random pieces
+string	c35aeda0801f20f4908080e282c3e2825c	random pieces
+string	61e282ac805a7f5aff0a225c	random pieces
+string	5a5c80f09f9880ff80	random pieces
+string	22eda080ff6122eda080615a	random pieces
+string	200161f4908080c30aff	random pieces
+string	eda080f49080800affc3a9eda080e2820a7f7f7f	random pieces
+string	f09f9880220a205ae282aceda080c3a9	random pieces
+string	205a5c	random pieces
+string	2080e282ace282f09f9880f49080800a20eda080f09f9880	random pieces
+string	f4908080f4908080f49080805cf09f98800a7fffe282205c0a	random pieces
+string	5a	random pieces
+string	ffe282f490808080f09f9880e282ace2827ff49080805af09f988061	random pieces
+string	0af4908080f09f9880f09f9880f09f98801f0af49080801fc3a9e282ac	random pieces
+string	f09f98800122	random pieces
+string	eda080ffc3a922eda08020e282ace282ac	random pieces
+string	c3eda080	random pieces
+string	e2828080f09f9880615a0a	random pieces
+string	c361	random pieces
+string	f4908080802001f09f98805c22c3a9	random pieces
+string	5c7ffff49080800ae282ac5c611ff4908080	random pieces
+string	c3a9f4908080f49080800a610a611f1ff4908080	random pieces
+string	1ff09f988022205af09f9880	random pieces
+string	1feda0800161eda08020c3a9205a7f2061	random pieces
+string	f09f9880	random pieces
+string	227fc380ffffe282ace282ac	random pieces
+string	f4908080e28222800ae282ac61	random pieces
+string	c3a9	random pieces
+string	ffe282ac22ff	random pieces
+string	e282ac1f011f01eda0800af09f9880	random pieces
+string	800af09f9880e282ac61e282ac5aeda080c3e282ac	random pieces
+string	61201fff010aff61eda0805a	random pieces
+string	0a80eda0806122	random pieces
+string	01ffffe282ff5c20eda080ff01	random pieces
+string	0a0a22e282ac0a22	random pieces
+string	e282aceda080eda080f09f9880615c5c8080	random pieces
+string	1f0a	random pieces
+string	1fe282acf09f9880ffeda080e282ac22e282ac7f	random pieces
+string	5c80205c7fff1f	random pieces
+string	38e5021a9c63b3	random octets
+string	1266560826f5c43f6a76	random octets
+string	c3aa13296d310316	random octets
+string	0dbd880bf6	random octets
+string	b2158e45a3a8926f	random octets
+string	724f1020df	random octets
+string	684a0df192	random octets
+string	56ca	random octets
+string	7654bca69e0a	random octets
+string	13	random octets
+string	0acc3a9b45a9ca50f3	random octets
+string	5dd80183632aa3edaf	random octets
+string	bd5751df8704aa	random octets
+string	406023d6eea24d8e90	random octets
+string	f302e31958	random octets
+string	9d0f	random octets
+string	f6fea16b76bfe343a7b4	random octets
+string	f7aecd4d4961	random octets
+string	6031924796140936e732	random octets
+string	5754dfb867789c77	random octets
+string	16a7653d8801d20624b3	random octets
+string	49699677	random octets
+string	354ebf94f09f5b	random octets
+string	5e93f0023be8b2	random octets
+string	1cfa3ffac3	random octets
+string	b3a5c387a4b15d8ab2	random octets
+string	771c69	random octets
+string	0aee0c8d6f3b0dfb	random octets
+string	831d74	random octets
+string	dd	random octets
+string	c7530bd85491ea6ea5	random octets
+string	a9	random octets
+string	408f0b36e4564f3a7c	random octets
+string	e6f7	random octets
+string	bd4a71ccaf4adcd0d4	random octets
+string	8d91a17489d536	random octets
+string	c712c9	random octets
+string	23db0039dcc60946	random octets
+string	51	random octets
+string	94c555e6ea7a	random octets
+string	2fc0	random octets
+string	ef0fc886	random octets
+string	f01bfe5161570f	random octets
+string	092f2e	random octets
+string	215c	random octets
+string	4a9e9b632a9660	random octets
+string	efae2c2f187b1a78	random octets
+string	2bf187daacd31573	random octets
+string	472f665be9c3dc79ad00	random octets
+string	f999dc7226fa86c5	random octets
+string	f9	random octets
+string	e1	random octets
+string	54e4b0e2b46db9	random octets
+string	21b0501d328a60	random octets
+string	6ac7b055d6bed75183fc	random octets
+string	16b2	random octets
+string	2237af	random octets
+string	e7	random octets
+string	4f7ed30c	random octets
+string	24a9d4e0c95110	random octets
+string	b1d13840	random octets
+string	ead2	random octets
+string	08	random octets
+string	9b13	random octets
+string	59	random octets
+string	4393	random octets
+string	8f8809	random octets
+string	5654fe8cfd	random octets
+string	ddb95b6f	random octets
+string	f9c8a55d	random octets
+string	9729b6	random octets
+string	fb1e7db2	random octets
+string	b2732bfe87	random octets
+string	48dd	random octets
+string	deef1d	random octets
+string	ea	random octets
+string	3ba1cc2e9178c89b8b1e	random octets
+string	f8785c9f	random octets
+string	772a7ba5	random octets
+string	969b74e0a4	random octets
+string	9cfdd27ec990f7e214	random octets
+string	0be6	random octets
+string	b8ef5bc15514d541	random octets
+string	ffd390a038	random octets
+string	17715e6a	random octets
+string	9771487a9cec78c084	random octets
+string	8f3301912e5d2001	random octets
+string	736aebf123	random octets
+string	2fbb43	random octets
+string	db707b4c	random octets
+string	92	random octets
+string	2912fa658d01	random octets
+string	8f240e840d0c30a616	random octets
+string	77	random octets
+string	d2b1	random octets
+string	553b9a00dca5b0	random octets
+string	8c1d5f9f	random octets
+string	e6d26c296e908f	random octets
+string	06ec1de731	random octets
+string	effa	random octets
+keys	62,61	two letters
+keys	7374617465,636f6e666967,6e616d65,74797065,756e697175656964,6d6f64656c6964	a light's keys
+keys	31,3130,32,3131,33	ids as text
+keys	42,61,41,62,5f,30	case and punctuation
+keys	6f6e,6f,6f6e78	a prefix
+keys	c3a9,65,66,7a	a Latin letter
+keys	efbfbf,f09f9880,ee8080	past the surrogates, in UTF-16's order
+keys	,61	an empty key
+keys	efbfbf,f09f988031c3a9,31c3a9f09f9880,31	random keys
+keys	31,42f09f9880f09f9880,e282ac,efbfbf4261	random keys
+keys	e282ac5f,e282ace282ac,5f42c3a9,5fc3a931,623142	random keys
+keys	5f5f,f09f9880e282ac,efbfbf,f09f9880	random keys
+keys	42,5f,efbfbfefbfbf42	random keys
+keys	6261f09f9880,5f,61	random keys
+keys	e282ac,f09f9880c3a9f09f9880,f09f9880	random keys
+keys	42,3242,5f6231,efbfbf5f,c3a9	random keys
+keys	31f09f9880c3a9,c3a9,31e282ac	random keys
+keys	f09f98803242,efbfbf31efbfbf,e282ac,615f	random keys
+keys	f09f9880615f,5f,f09f9880c3a9,e282ace282ac42	random keys
+keys	62efbfbf,6242,efbfbf5fc3a9,c3a9e282ac,5f,f09f98805f	random keys
+keys	5f,efbfbf	random keys
+keys	c3a9e282ac,3261e282ac,efbfbfc3a9	random keys
+keys	42,c3a9,5fe282ac,5f6231,3142,31e282ac	random keys
+keys	625f,615f,6131	random keys
+keys	6231,61c3a9,32,4242	random keys
+keys	6231,42,5f62,f09f98805f	random keys
+keys	c3a962,4242	random keys
+keys	61,f09f9880e282acefbfbf,62	random keys
+keys	426142,62,c3a942	random keys
+keys	616131,efbfbf61efbfbf,4231e282ac	random keys
+keys	e282acc3a9,316161	random keys
+keys	61efbfbf31,f09f9880,62	random keys
+keys	efbfbf6142,efbfbf3261,5fe282ac,61	random keys
+keys	62e282ac,5f,e282ac	random keys
+keys	62f09f9880,e282ac5f42,6142	random keys
+keys	6261,efbfbf61,c3a932	random keys
+keys	c3a9e282ac,5f61,e282ac,4261,42315f	random keys
+keys	31,f09f9880e282ac,e282ac32,62	random keys
+keys	5f,61e282ac,c3a9e282ac	random keys
+keys	3262,5f32,6261,61e282ac	random keys
+keys	c3a9f09f9880f09f9880,32efbfbfc3a9,e282ac5f,42f09f9880	random keys
+keys	62,c3a9efbfbf61	random keys
+keys	efbfbfc3a961,efbfbfefbfbf32,3131	random keys
+keys	5f61,e282ac61,f09f9880,efbfbf	random keys
+keys	c3a962,efbfbf,5f	random keys
+keys	32f09f9880,c3a9f09f988042,e282acc3a9e282ac,efbfbf,c3a9,e282ac61	random keys
+keys	c3a9e282ac31,326231,efbfbf32,5f4242,42c3a9	random keys
+keys	3132,5f31efbfbf,61	random keys
+keys	f09f9880f09f9880c3a9,e282ac,e282ac625f	random keys
+keys	6231,324262,5f5f32	random keys
+keys	613261,efbfbf	random keys
+keys	6131f09f9880,62425f,315ff09f9880	random keys
+keys	e282ac,42f09f9880,f09f988032,61efbfbf,e282acefbfbf5f	random keys
+keys	c3a962f09f9880,62,32,c3a942,e282ac	random keys
+keys	efbfbf,616162	random keys
+keys	c3a9,42,3131c3a9,efbfbfc3a9	random keys
+keys	5f32,f09f9880,efbfbf3242,32efbfbf	random keys
+keys	61,31c3a9efbfbf,e282ac4261	random keys
+keys	c3a9,efbfbf,62efbfbf,315f62,61,623232	random keys
+keys	42e282ac5f,62f09f9880,32315f,6132,efbfbf	random keys
+keys	61c3a932,efbfbff09f9880,32	random keys
+keys	c3a9,6162,efbfbf31	random keys
+keys	42,61,62	random keys
+keys	423161,5ff09f9880,5f,61c3a9,42	random keys
+keys	f09f988042e282ac,625f,313132	random keys
+keys	3261,325f61,62,f09f9880f09f988042	random keys
+keys	3162,3131efbfbf,32,32f09f9880	random keys
+keys	61,62efbfbf,31e282ac	random keys

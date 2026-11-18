@@ -97,6 +97,11 @@ endif ()
 target_link_libraries(deconz_platform PUBLIC ${CMAKE_DL_LIBS})   # Pl_LibraryOpen
 deconz_target_rules(deconz_platform)
 
+add_library(deconz_json STATIC src/json/json_out.c)
+target_include_directories(deconz_json PUBLIC src/json)
+target_link_libraries(deconz_json PUBLIC deconz_platform)
+deconz_target_rules(deconz_json)
+
 add_library(deconz_log STATIC src/log/dc_log_ring.c src/log/dc_log.c)
 target_include_directories(deconz_log PUBLIC src/log)
 target_link_libraries(deconz_log PUBLIC deconz_platform u_streams u_threads)

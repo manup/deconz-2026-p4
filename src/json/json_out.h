@@ -1,0 +1,82 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef JSON_OUT_H
+#define JSON_OUT_H
+
+/* JSON written as legacy deCONZ's Json::serialize writes a QVariant (de_web json.cpp),
+   into the caller's buffer, for the REST API's answers and events and the http actor's
+   errors. Where legacy writes what no JSON parser takes, it does not, and
+   docs/internals/http-parity.md lists it.
+
+   - An object's keys come in legacy's order, the order a QMap keeps its QString keys
+     in, UTF-16 code unit by unit: the caller writes them so, and a key out of that order,
+     or one written twice, is refused.
+   - Text is read as Qt's fromUtf8 reads it: a leading byte order mark dropped, every
+     octet of an ill-formed sequence a U+FFFD. Legacy's escapes (\\ \" \b \f \n \r \t);
+     any other control as \u00xx, where legacy writes it as it is.
+   - A double in fixed notation with the fewest digits that read back as it, as
+     QByteArray::number(value, 'f', QLocale::FloatingPointShortest) writes it, -0 as 0;
+     NaN and the infinities as null, where legacy writes nan, inf and -inf.
+
+   A writer is the caller's struct; the first refusal ends the text and is kept. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "dc_str.h"
+#include "u_sstream.h"
+
+#define JSON_DEPTH_MAX 16
+
+typedef struct JsonOutLevel
+{
+    uint8_t isObject;
+    uint8_t hasMember;
+    uint8_t hasKey;                 /* an object's key written, its value due */
+    uint32_t keyAt;                 /* the last key as written: its octets in the buffer */
+    uint32_t keyLength;
+} JsonOutLevel;
+
+typedef struct JsonOut
+{
+    U_SStream ss;
+    DcStatus status;
+    uint32_t depth;
+    int hasValue;                   /* the one value at the top written */
+    JsonOutLevel levels[JSON_DEPTH_MAX];
+} JsonOut;
+
+void JsonOut_Init(JsonOut *out, char *buffer, uint32_t size);
+
+void JsonOut_ObjectBegin(JsonOut *out);
+void JsonOut_ObjectEnd(JsonOut *out);
+void JsonOut_ArrayBegin(JsonOut *out);
+void JsonOut_ArrayEnd(JsonOut *out);
+/* An object's next key: DC_ERR_INVALID where no key is due, or for one not after the last. */
+void JsonOut_Key(JsonOut *out, DcStr key);
+
+void JsonOut_String(JsonOut *out, DcStr text);
+void JsonOut_Double(JsonOut *out, double value);
+void JsonOut_Int(JsonOut *out, int64_t value);
+void JsonOut_UInt(JsonOut *out, uint64_t value);
+void JsonOut_Bool(JsonOut *out, int value);
+void JsonOut_Null(JsonOut *out);
+
+/* The text, terminated in the buffer, once one value is whole: DC_OK. Else the first
+   refusal: DC_ERR_NO_SPACE when the buffer was too small, DC_ERR_INVALID for a value or
+   key where none is due, a key out of order, more than JSON_DEPTH_MAX levels, or a value
+   not whole yet. */
+DcStatus JsonOut_Finish(JsonOut *out, DcStr *text);
+
+/* a against b in a QMap's order of their QString keys, both read as fromUtf8 reads text:
+   <0, 0, >0. For a caller that sorts keys it did not make. */
+int JsonOut_KeyCompare(DcStr a, DcStr b);
+
+#endif /* JSON_OUT_H */

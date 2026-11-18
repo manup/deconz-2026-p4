@@ -39,8 +39,8 @@ beside a running `deconz`.
 and fails without one. CMake registers it once more for each major it finds,
 `unit.tls.openssl3` and `unit.tls.openssl4`, each given its libssl and libcrypto by
 path, so both are tested where both are (on the bench, Homebrew's `openssl@3` and
-`openssl@4`): the suite count is 74 where none is found beside the one `unit.tls`
-opens, 76 on the bench. Each makes its certificates in its own directory under the
+`openssl@4`): the suite count is 76 where none is found beside the one `unit.tls`
+opens, 78 on the bench. Each makes its certificates in its own directory under the
 build tree.
 
 **Simulated devices** (the owner, 2026-11-15) imitate real ones: small, throwaway
@@ -65,7 +65,9 @@ hosts, those of `unit.js_corpus`; `test/fixtures/items/` the values a script set
 an item with what legacy's `ResourceItem::setValue` makes of them under Qt, those of
 `unit.model_item`; `test/fixtures/zcl/` ZCL character strings with the text a
 script's `Attr.val` holds of them in legacy under Qt, and Xiaomi special reports with
-the element legacy's walk finds in each, those of `unit.model_zcl`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
+the element legacy's walk finds in each, those of `unit.model_zcl`; `test/fixtures/json/` values,
+texts and keys with the octets legacy's `Json::serialize` writes for them under Qt, those
+of `unit.json_out`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
 whole legacy corpus.
 
@@ -107,6 +109,7 @@ header comment. The targets today:
 | `fuzz_dc_str` | a field of any content reads as text inside it, terminated, or as empty; a text set reads back as itself or is refused exactly when it does not fit, the field unchanged; caseless equality is ASCII folding, symmetric |
 | `fuzz_u_base64_ex` | a decode of any octets stays within its buffers, past 0x7f or into none gives 0, else at most outlen - 1 octets, terminated; any octets encode whole in `U_BASE64_ENCODED_SIZE`, are refused in less, and decode back |
 | `fuzz_dc_digest` | SHA-1's digest of any octets is the same however they are split between updates |
+| `fuzz_json_out` | under any calls and buffer sizes nothing is written past the buffer, a refusal is kept, and a finished text is well-formed UTF-8 without a raw control that CJ parses whole, its primitives true, false, null or JSON numbers |
 | `fuzz_dc_atom` | against a list of the texts added: one id per text, kept all the run, each reading back as its text; an add refused exactly when too long or without id or pool left; the counters agree |
 | `fuzz_timer_table` | the table agrees with a model of it: full exactly when the model is, expiry in deadline order |
 | `fuzz_net_flow` | every request taken leaves exactly once; sent requests' tags are unique and never the stack's own |

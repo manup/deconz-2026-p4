@@ -146,7 +146,7 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
 
 ## 5. Kept and changed
 
-The full list goes into `docs/internals/http-parity.md` with step 2, a row per legacy
+The full list goes into `docs/internals/http-parity.md`, begun with step 1's JSON, a row per legacy
 behaviour with its file and line, as `interview-parity.md` and `binding-parity.md` are
 kept. What G4 needs is the wire as clients see it; where legacy breaks HTTP, p4 does
 not, and says so:
@@ -186,7 +186,9 @@ not, and says so:
 
 Each ends green in the three builds, as M4's did.
 
-1. base: SHA-1, Base64; the JSON writer on `U_SStream`.
+1. base: SHA-1 (`dc_digest.h`), Base64 (the owner's u_base64, vendored); the JSON writer
+   on `U_SStream`, a json layer above platform so that the http actor's own errors use
+   it too (done 2026-11-18).
 2. http, pure: the request parser and chunked reader, the answer writer, the WebSocket
    frames and handshake; `http-parity.md` begun.
 3. http, pure: the connection machine and the public view.
@@ -196,7 +198,9 @@ Each ends green in the three builds, as M4's did.
 6. WebSocket on every listener: pings, fan-out of a test publisher, the full ring.
 7. the rest actor: the request and answer messages, the body slots, the router, the
    error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
-   `lastusedate`) through the store; `POST /api` with the link button, `GET /api/config`,
+   `lastusedate`) through the store, with the digests legacy's authorisation takes:
+   SHA-256 and its HMAC for the challenge, and MD5-crypt (`$1$`), as `crypt()` makes the
+   `gwpassword` kept in zll.db (`crypto/password.cpp`); `POST /api` with the link button, `GET /api/config`,
    `GET /api/<key>/config`; the compat level begun.
 8. events: the model's item changes as legacy's `changed` events for lights and sensors,
    `websocketnotifyall` honoured: the WebSocket "basic".
