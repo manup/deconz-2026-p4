@@ -75,12 +75,16 @@ def snapshot():
         {"answered": int(t / 1000) % 20 != 0, "source": "net", "thread": "net0", "regions": [
             fixed("stack layers", 74_480),
             region("requests", 32, int(3 * wave), 9, refused=1, unit="entries")],
-         "counters": [{"name": "requestsTaken", "value": 2_317 + t // 3000}, {"name": "requestsRefused", "value": 1},
+         "counters": [{"name": "apsReceived", "value": 9_480 + t // 900 + int(3 * wave)},
+                      {"name": "apsSent", "value": 2_317 + t // 3000}, {"name": "apsDelivered", "value": 2_309 + t // 3000},
+                      {"name": "apsFailed", "value": 8},
+                      {"name": "requestsTaken", "value": 2_317 + t // 3000}, {"name": "requestsRefused", "value": 1},
                       {"name": "requestsExpired", "value": 4}, {"name": "stackRefusals", "value": 0},
                       {"name": "pollsEndedByAck", "value": 26}]},
     ]
     devices = [{"ddf": d, "ieee": i, "items": n, "lastheard": t - 1000 * (k * 37 % 300), "manufacturer": m, "model": mo,
-                "nwk": a, "state": s} for k, (i, a, m, mo, d, s, n) in enumerate(DEVICES)]
+                "nwk": a, "rx": 40 * (k + 1) + t // (4000 * (k + 1)), "state": s, "tx": 12 * (k + 1),
+                "txFailed": int(k == 4) * 3} for k, (i, a, m, mo, d, s, n) in enumerate(DEVICES)]
     status = {"network": {"channel": 12, "pan": "0x4237", "state": "up"},
               "process": {"resident": int(41_000_000 + 600_000 * wave), "residentPeak": 43_118_592},
               "version": "0.1.0 (sample)"}

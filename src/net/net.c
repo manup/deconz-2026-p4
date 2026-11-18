@@ -157,9 +157,15 @@ static void netOnSent(Net *net, const Aps_Confirm *sent)
     }
 
     if (sent->status == ZB_OK)
+    {
+        net->stats.apsDelivered++;
         netEmitConfirm(net, &request, NET_CONFIRM_SUCCESS, sent);
+    }
     else
+    {
+        net->stats.apsFailed++;
         netEmitConfirm(net, &request, NET_CONFIRM_FAILED, sent);
+    }
 }
 
 static void netOnData(Net *net, const Aps_Indication *data)
@@ -181,6 +187,7 @@ static void netOnData(Net *net, const Aps_Indication *data)
     ind->securityStatus = (uint8_t)data->securityStatus;
     ind->asduLength = (uint16_t)data->asduLength;
     Dc_memcpy(ind->asdu, data->asdu, data->asduLength);
+    net->stats.apsReceived++;
     net->sink(net->sinkContext, &event);
 }
 
@@ -365,6 +372,7 @@ static void netSendQueued(Net *net)
         if (status == ZB_OK)
         {
             NetFlow_MarkSent(&net->flow, slot, tag);
+            net->stats.apsSent++;
             continue;
         }
 

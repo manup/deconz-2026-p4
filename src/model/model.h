@@ -92,6 +92,9 @@ typedef struct ModelDevice
     int isAnnounced;                /* announced in this run: its capability is the announcement's */
     int isPolled;                   /* polled in this run: told once */
     uint32_t heardMs;               /* when a frame or a poll of it came last, while isHeard */
+    uint32_t framesIn;              /* in this run: frames from it */
+    uint32_t framesOut;             /* requests to it the network confirmed, sent or failed */
+    uint32_t framesFailed;          /* of those, failed */
 } ModelDevice;
 
 typedef enum ModelEventType

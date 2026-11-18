@@ -166,7 +166,10 @@ static void statsJsonDevice(JsonOut *out, const Model *model, const ModelDevice 
     statsJsonText(out, "manufacturer", DcAtoms_Text(model->atoms, device->manufacturer));
     statsJsonText(out, "model", DcAtoms_Text(model->atoms, device->model));
     statsJsonHex(out, "nwk", device->networkAddress, 4);
+    statsJsonNumber(out, "rx", device->framesIn);
     statsJsonText(out, "state", StatsJson_DeviceState(device));
+    statsJsonNumber(out, "tx", device->framesOut);
+    statsJsonNumber(out, "txFailed", device->framesFailed);
     JsonOut_ObjectEnd(out);
 }
 

@@ -11,7 +11,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {apply, cellBytes, counterGroups, deviceRows, freshness, initial, memoryMap, regionRows, STALE_MS, withLink} from '../js/state.js';
+import {apply, apsTraffic, cellBytes, counterGroups, deviceRows, freshness, initial, memoryMap, regionRows, STALE_MS, TRAFFIC_WINDOW_MS,
+        withLink} from '../js/state.js';
 
 /* What p4 writes, as unit.stats_json holds it octet for octet: the two sides agree. */
 const fixture = JSON.parse(readFileSync(new URL('../../test/fixtures/webapp/snapshot.json', import.meta.url), 'utf8'));
@@ -121,6 +122,9 @@ test('p4\'s own snapshot, as the fixture holds it', () => {
     assert.deepEqual(devices.map((row) => [row.ieee, row.state, row.heardAgo]),
                      [['0x00158d00010ffd66', 'done', 2000], ['0x10bda3fffeb21360', 'kept', null]]);
     assert.equal(devices[0].ddf, 'xiaomi_weather.json');
+    assert.deepEqual([devices[0].rx, devices[0].tx, devices[0].txFailed], [12, 5, 1], 'its frames in, out and failed');
+    assert.deepEqual(apsTraffic(state), {received: 1204, sent: 2310, failed: 7, windowMs: 0, receivedInWindow: 0,
+                                         sentInWindow: 0, bars: []}, 'the network\'s APS counters');
 });
 
 test('cells: a power of two each, more of them the larger the region, never past the bounds', () => {
@@ -172,4 +176,35 @@ test('the memory block: bytes only, an arena filled from its start, the peak beh
     assert.equal(heap.cells.length, 128);
     assert.equal(heap.cells[0].used, 0);
     assert.equal(heap.cells[0].peak, 1);
+});
+
+/* A stats frame at t of the network's APS counters. */
+function traffic(t, received, sent, failed = 0) {
+    return {kind: 'stats', t, status: {}, sources: [
+        {source: 'net', thread: 'net0', regions: [], counters: [
+            {name: 'apsReceived', value: received}, {name: 'apsSent', value: sent}, {name: 'apsFailed', value: failed}]}]};
+}
+
+test('APS traffic: totals, the last minute, a bar a frame', () => {
+    let state = initial();
+
+    assert.equal(apsTraffic(state), null, 'none before a frame');
+    state = apply(state, traffic(1000, 10, 4), 0);
+    state = apply(state, traffic(2000, 13, 5), 0);
+    state = apply(state, traffic(3000, 13, 7, 1), 0);
+    state = apply(state, traffic(3000, 99, 99), 0);
+
+    const seen = apsTraffic(state);
+    assert.deepEqual([seen.received, seen.sent, seen.failed], [13, 7, 1], 'the latest totals; a frame of no later time adds nothing');
+    assert.deepEqual([seen.windowMs, seen.receivedInWindow, seen.sentInWindow], [2000, 3, 3], 'what the window saw');
+    assert.deepEqual(seen.bars.map((bar) => [bar.received, bar.sent]), [[3, 1], [0, 2]], 'a bar a frame');
+
+    state = apply(state, traffic(3000 + TRAFFIC_WINDOW_MS, 20, 9), 0);
+    assert.equal(apsTraffic(state).windowMs, TRAFFIC_WINDOW_MS, 'a minute kept, the older gone');
+
+    state = apply(state, traffic(70000, 2, 1), 0);
+    assert.deepEqual([apsTraffic(state).windowMs, apsTraffic(state).bars.length], [0, 0], 'counters gone down: p4 anew, the window too');
+
+    state = apply(state, {kind: 'stats', t: 71000, status: {}, sources: []}, 0);
+    assert.equal(apsTraffic(state), null, 'no network: none');
 });

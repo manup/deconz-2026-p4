@@ -20,6 +20,7 @@
 
 export const STALE_MS = 3000;          /* no frame for this long: the values are old */
 export const NEAR_FULL = 0.9;          /* a region whose peak reached this share of its size */
+export const TRAFFIC_WINDOW_MS = 60000; /* the network's counters kept this far back */
 
 export function initial() {
     return {
@@ -29,6 +30,7 @@ export function initial() {
         status: null,
         sources: [],
         devices: null,
+        traffic: [],                   /* {t, received, sent, failed}, oldest first, TRAFFIC_WINDOW_MS of them */
     };
 }
 
@@ -45,6 +47,7 @@ export function apply(state, frame, now) {
     if (frame.kind === 'stats' || frame.kind === 'snapshot') {
         next.status = frame.status || null;
         next.sources = Array.isArray(frame.sources) ? frame.sources : [];
+        next.traffic = withSample(state.traffic, apsSample(next.sources, next.t));
     }
 
     if (frame.kind === 'devices' || frame.kind === 'snapshot')
@@ -54,6 +57,66 @@ export function apply(state, frame, now) {
         return state;
 
     return next;
+}
+
+/* The network's APS counters in a frame's sources: null without a network. */
+function apsSample(sources, t) {
+    const net = sources.find((source) => source.source === 'net');
+    const value = (name) => {
+        const counter = (net && Array.isArray(net.counters) ? net.counters : []).find((c) => c.name === name);
+        return counter && Number.isFinite(counter.value) ? counter.value : null;
+    };
+    const received = value('apsReceived');
+    const sent = value('apsSent');
+
+    if (received === null || sent === null || !Number.isFinite(t))
+        return null;
+
+    return {t, received, sent, failed: value('apsFailed') ?? 0};
+}
+
+/* A sample added to the window: a counter gone down is p4 started anew, and starts it
+   again; one of no later time adds nothing. */
+function withSample(traffic, sample) {
+    if (!sample)
+        return [];
+
+    const last = traffic[traffic.length - 1];
+
+    if (last && sample.t <= last.t)
+        return traffic;
+
+    if (last && (sample.received < last.received || sample.sent < last.sent))
+        return [sample];
+
+    return [...traffic, sample].filter((kept) => kept.t >= sample.t - TRAFFIC_WINDOW_MS);
+}
+
+/* The APS frames received and sent: their totals, how many in the window and over how
+   long, and a bar a frame of the window for each; null without a network. */
+export function apsTraffic(state) {
+    const samples = state.traffic;
+
+    if (samples.length === 0)
+        return null;
+
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const bars = samples.slice(1).map((sample, i) => ({
+        t: sample.t,
+        received: sample.received - samples[i].received,
+        sent: sample.sent - samples[i].sent,
+    }));
+
+    return {
+        received: last.received,
+        sent: last.sent,
+        failed: last.failed,
+        windowMs: last.t - first.t,
+        receivedInWindow: last.received - first.received,
+        sentInWindow: last.sent - first.sent,
+        bars,
+    };
 }
 
 /* live: frames arriving; stale: there were some, none lately; waiting: none yet. */

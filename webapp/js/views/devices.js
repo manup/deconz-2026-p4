@@ -14,10 +14,11 @@ import {h, keyed, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {deviceRows} from '../state.js';
 
-const COLUMNS = ['ieee', 'nwk', 'device', 'ddf', 'state', 'heard', 'items'];
-const HEADS = {ieee: 'IEEE', nwk: 'Address', device: 'Device', ddf: 'DDF', state: 'Interview', heard: 'Heard', items: 'Items'};
-const NUMERIC = new Set(['heard', 'items']);
-const MONO = new Set(['ieee', 'nwk', 'heard', 'items']);
+const COLUMNS = ['ieee', 'nwk', 'device', 'ddf', 'state', 'heard', 'frames', 'items'];
+const HEADS = {ieee: 'IEEE', nwk: 'Address', device: 'Device', ddf: 'DDF', state: 'Interview', heard: 'Heard',
+               frames: 'RX · TX', items: 'Items'};
+const NUMERIC = new Set(['heard', 'frames', 'items']);
+const MONO = new Set(['ieee', 'nwk', 'heard', 'frames', 'items']);
 
 function createRow() {
     const cells = {};
@@ -32,6 +33,9 @@ function createRow() {
     cells.model = h('span', {class: 'device-model'});
     cells.maker = h('span', {class: 'device-maker'});
     cells.device.append(cells.model, cells.maker);
+    cells.counts = h('span', {class: 'device-counts'});
+    cells.failed = h('span', {class: 'device-failed'});
+    cells.frames.append(cells.counts, cells.failed);
 
     const element = h('tr', {}, COLUMNS.map((column) => cells[column]));
     element.cells_ = cells;
@@ -49,6 +53,9 @@ function updateRow(element, row) {
     setText(c.ddf, row.ddf || 'none');
     setText(c.state, row.state || '–');
     setText(c.heard, row.heardAgo === null ? '–' : span(row.heardAgo) + ' ago');
+    setText(c.counts, (Number.isFinite(row.rx) ? count(row.rx) : '–') + ' · ' + (Number.isFinite(row.tx) ? count(row.tx) : '–'));
+    setText(c.failed, row.txFailed > 0 ? count(row.txFailed) + ' failed' : '');
+    c.failed.hidden = !(row.txFailed > 0);
     setText(c.items, Number.isFinite(row.items) ? count(row.items) : '–');
     setClass(c.ddf, 'is-faint', !row.ddf);
     setClass(element, 'is-pending', row.state !== 'done' && row.state !== 'kept');

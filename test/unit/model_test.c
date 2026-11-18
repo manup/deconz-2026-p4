@@ -751,6 +751,29 @@ static void testAttrValues(void)
           "those it does not list, whose text the deCONZ library makes, give none here");
 }
 
+/* Each device's frames: in as heard, out as the network confirms them, sent or failed. */
+static void testFrameCounts(void)
+{
+    const NetDataRequest *asked;
+
+    testInit();
+    testAnnounce(0);
+    asked = testLastTo(testAddress(0));
+    CHECK(asked && testDevice(0)->framesOut == 0, "a request on its way is no frame out yet");
+    testConfirm(asked, NET_CONFIRM_NO_SPACE);
+    CHECK(testDevice(0)->framesOut == 0, "one the network had no room for, none either");
+    testConfirm(asked, NET_CONFIRM_SUCCESS);
+    CHECK(testDevice(0)->framesOut == 1 && testDevice(0)->framesFailed == 0, "one confirmed: a frame out");
+    testConfirm(asked, NET_CONFIRM_FAILED);
+    testConfirm(asked, NET_CONFIRM_TIMEOUT);
+    CHECK(testDevice(0)->framesOut == 3 && testDevice(0)->framesFailed == 2, "two that failed: out, and failed");
+
+    testFinishWithoutEndpoints(0);
+    CHECK(testDevice(0)->framesIn == 2, "its two answers: two frames in");
+    testHeardFrom(0x7777, 0x00112233445566ull);
+    CHECK(testDevice(0)->framesIn == 2, "another's frame is not its");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -764,5 +787,6 @@ int main(void)
     testResources();
     testLatch();
     testAttrValues();
+    testFrameCounts();
     return Harness_Finish("unit.model");
 }

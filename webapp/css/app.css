@@ -232,6 +232,70 @@ dd {
     color: var(--faint);
 }
 
+/* APS frames: one slim line under the status, a word, a total, the last minute and its
+   bars for each way, then those that failed. */
+
+.traffic {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 2.25rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--hair);
+    font-size: 14px;
+}
+
+.traffic-series {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.traffic-word {
+    color: var(--muted);
+}
+
+.traffic-total {
+    font-size: 15px;
+}
+
+.traffic-recent,
+.traffic-none {
+    color: var(--faint);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.traffic-failed {
+    margin-left: auto;
+    color: var(--faint);
+    font-size: 13px;
+}
+
+.traffic-failed.is-attention {
+    color: var(--ochre);
+}
+
+.spark {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 1px;
+    width: 120px;
+    height: 16px;
+}
+
+.spark-bar {
+    --h: 0%;
+    flex: 1 1 0;
+    height: var(--h);
+    min-height: 1px;
+    background: var(--fill);
+}
+
+.spark-bar.is-none {
+    background: var(--hair-strong);
+}
+
 /* Sections: a heading and its lead hung in the left column, the content beside. */
 
 .section {
@@ -582,6 +646,12 @@ dd {
     font-size: 14px;
 }
 
+.device-failed {
+    display: block;
+    font-size: 12px;
+    color: var(--ochre);
+}
+
 .devices .is-faint,
 .devices tr.is-pending .col-state {
     color: var(--faint);
@@ -634,6 +704,25 @@ dd {
 
     .regions .share {
         display: none !important;
+    }
+
+    /* each way a row of its own, the bars in one column */
+    .traffic-label {
+        width: 100%;
+    }
+
+    .traffic-series {
+        display: grid;
+        grid-template-columns: 4.5rem 4.5rem minmax(0, 1fr) 72px;
+        width: 100%;
+    }
+
+    .traffic-series .spark {
+        width: 72px;
+    }
+
+    .traffic-failed {
+        margin-left: 0;
     }
 
     .band {

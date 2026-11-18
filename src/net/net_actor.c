@@ -432,6 +432,10 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Region(&report, DC_STR("network 0"), STATS_REGION_FIXED, sizeof(s_netActor.net), 0, 0, 0);
     Stats_Region(&report, DC_STR("requests"), STATS_REGION_ENTRIES, NET_FLOW_CAPACITY,
                  NetFlow_Count(&s_netActor.net.flow), NetFlow_Count(&s_netActor.net.flow), s_netActor.net.flow.refused);
+    Stats_Counter(&report, DC_STR("apsReceived"), stats->apsReceived);
+    Stats_Counter(&report, DC_STR("apsSent"), stats->apsSent);
+    Stats_Counter(&report, DC_STR("apsDelivered"), stats->apsDelivered);
+    Stats_Counter(&report, DC_STR("apsFailed"), stats->apsFailed);
     Stats_Counter(&report, DC_STR("requestsTaken"), stats->requestsTaken);
     Stats_Counter(&report, DC_STR("requestsRefused"), stats->requestsRefused);
     Stats_Counter(&report, DC_STR("requestsExpired"), stats->requestsExpired);

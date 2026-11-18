@@ -52,6 +52,8 @@ typedef struct Test
 
 static Test s_test;
 
+static uint32_t testCount(NetEventType type);
+
 static void testSink(void *context, const NetEvent *event)
 {
     (void)context;
@@ -295,6 +297,10 @@ static void testRouterJoinsAndAnswers(void)
     CHECK(answer && answer->indication.srcAddress == joined->joined.networkAddress, "from its address");
     CHECK(answer && answer->indication.asduLength >= 2 && answer->indication.asdu[0] == 0x55 &&
           answer->indication.asdu[1] == 0x00, "with the request's sequence number and success");
+    CHECK(Net_Stats(&s_test.net)->apsSent == 1 && Net_Stats(&s_test.net)->apsDelivered == 1 &&
+          Net_Stats(&s_test.net)->apsFailed == 0, "one APS request sent, delivered");
+    CHECK(Net_Stats(&s_test.net)->apsReceived == testCount(NET_EVENT_INDICATION) &&
+          Net_Stats(&s_test.net)->apsReceived >= 1, "every indication passed on counted");
     testCheckOneConfirmEach();
 }
 

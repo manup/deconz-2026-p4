@@ -1104,6 +1104,7 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
         return;
     }
 
+    device->framesIn++;
     modelAwake(model, device, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
@@ -1197,6 +1198,15 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
     }
 
     device = &model->devices[index - 1];
+
+    /* sent, well or not; one the network never sent is no frame of it */
+    if (confirm->status == NET_CONFIRM_SUCCESS)
+        device->framesOut++;
+    else if (confirm->status == NET_CONFIRM_FAILED || confirm->status == NET_CONFIRM_TIMEOUT)
+    {
+        device->framesOut++;
+        device->framesFailed++;
+    }
 
     if ((confirm->tag & MODEL_TAG_BIND) != 0)
     {

@@ -79,7 +79,9 @@ static void testInputs(StatsSnapshot *snapshot)
     Stats_Begin(report, DC_STR("net"), DC_STR("net0"));
     Stats_Region(report, DC_STR("network 0"), STATS_REGION_FIXED, 167144, 0, 0, 0);
     Stats_Region(report, DC_STR("requests"), STATS_REGION_ENTRIES, 32, 3, 9, 1);
-    Stats_Counter(report, DC_STR("requestsTaken"), 2317);
+    Stats_Counter(report, DC_STR("apsReceived"), 1204);
+    Stats_Counter(report, DC_STR("apsSent"), 2310);
+    Stats_Counter(report, DC_STR("apsFailed"), 7);
     s_sources[1].hasReport = 1;
     s_sources[1].isAnswered = 0;
 
@@ -112,6 +114,9 @@ static void testInputs(StatsSnapshot *snapshot)
     device->interview.state = INTERVIEW_DONE;
     device->isHeard = 1;
     device->heardMs = 1000 + 3000;
+    device->framesIn = 12;
+    device->framesOut = 5;
+    device->framesFailed = 1;
 
     device = &s_model.devices[7];
     device->isUsed = 1;

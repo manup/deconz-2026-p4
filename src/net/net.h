@@ -137,6 +137,10 @@ typedef struct NetStats
     uint32_t stackRefusals;     /* requests the stack would not take */
     uint32_t requestsExpired;
     uint32_t eventsIgnored;     /* stack events this layer does not pass on */
+    uint32_t apsReceived;       /* data indications passed on */
+    uint32_t apsSent;           /* data requests the stack took */
+    uint32_t apsDelivered;      /* of those, confirmed */
+    uint32_t apsFailed;         /* of those, confirmed failed */
 } NetStats;
 
 typedef struct Net

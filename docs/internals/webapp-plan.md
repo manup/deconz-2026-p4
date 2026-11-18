@@ -23,9 +23,10 @@ estimated or animated.
 | Section | What | From |
 | --- | --- | --- |
 | Status | the version, the uptime, the network (up, channel, PAN), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
+| APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `NetStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on net0 |
 | Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
 | Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
-| Devices | each device: IEEE, short address, manufacturer and model, its DDF, its interview's state, last heard, its items' count | the model's table |
+| Devices | each device: IEEE, short address, manufacturer and model, its DDF, its interview's state, last heard, its APS frames in and out (`rx`, `tx`, `txFailed`), its items' count | the model's table |
 
 The regions, each with its owner and the constant that sizes it:
 
@@ -169,6 +170,14 @@ and a made-up `/stats` (no WebSocket, so the page polls, as behind a proxy), and
   one amber only where to look (a region near its size or one that refused), sans for
   prose and mono for anything measured, digits grouped with a space, hairlines and no
   shadows. Light and dark by the system's setting.
+- **APS frames** (the owner, 2026-11-18: "lets add some view at the top about APS
+  requests received and send. rather slim, also for each device on the bottom APS
+  rx/tx counters"): a line under the status, no section of its own. Received and sent
+  are the network's: indications the stack passed up, requests it took; failed, those
+  it confirmed failed. The last minute is the page's own, kept in `state.js` from the
+  frames it had (`apsTraffic`), started again when a counter goes down, as when p4
+  restarts. A device's RX · TX column is the model's, in this run: frames from it, and
+  requests to it the network confirmed, sent or failed, those failed under it in ochre.
 - **The memory block** (the owner, 2026-11-18: "what I'd also want to see is some kind
   of actual memory block hat is divided into the arenas, and the arena depending on
   its size divided into suitable chunks where we can see how much is filled"): above
