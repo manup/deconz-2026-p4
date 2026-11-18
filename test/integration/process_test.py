@@ -11,7 +11,7 @@ it runs until a stop signal, then stops in order and exits 0, its database made 
 the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
 legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
-holds it.
+holds it, and its stats.
 
 Every run that starts the process names a data directory of the suite's own and
 --dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
@@ -25,6 +25,7 @@ import pathlib
 import shutil
 import signal
 import socket
+import json
 import subprocess
 import sys
 import urllib.request
@@ -58,6 +59,17 @@ def check_webapp(port):
             if body != (WEBAPP / file).read_bytes():
                 print(f"{path}: not the octets of webapp/{file}")
                 return 1
+
+    # the stats: every source asked has answered, the network is none with --dev=none
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/stats", timeout=RUN_TIMEOUT_S) as answer:
+        stats = json.loads(answer.read())
+        sources = {source["source"]: source["answered"] for source in stats["sources"]}
+
+        if (stats["kind"] != "snapshot" or stats["status"]["network"]["state"] != "none" or
+                sources.get("store") is not True or sources.get("http") is not True or "net" in sources or
+                stats["status"]["process"]["resident"] <= 0):
+            print(f"/stats: {stats['status']} {sources}")
+            return 1
 
     return 0
 

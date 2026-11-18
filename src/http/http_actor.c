@@ -19,6 +19,7 @@
 #include "u_sstream_ex.h"
 #include "http_conn.h"
 #include "http_msg.h"
+#include "stats.h"
 #include "http_actor.h"
 
 #define HTTP_ACTOR_NO_SLOT 0xffffffffu
@@ -209,6 +210,9 @@ static uint32_t httpLendSlot(void)
         {
             s_http.slotStates[i] = HTTP_SLOT_LENT;
             s_http.stats.slotsLent++;
+
+            if (s_http.stats.slotsLent > s_http.stats.slotsPeak)
+                s_http.stats.slotsPeak = s_http.stats.slotsLent;
             return i;
         }
     }
@@ -380,6 +384,9 @@ static void httpAccept(PlSocket *listener, uint64_t nowMs)
         HttpConn_Init(&client->conn, nowMs);
         s_http.stats.accepted++;
         s_http.stats.connsOpen++;
+
+        if (s_http.stats.connsOpen > s_http.stats.connsPeak)
+            s_http.stats.connsPeak = s_http.stats.connsOpen;
         client = 0;
     }
 }
@@ -504,9 +511,33 @@ static void httpOnAnswer(struct am_message *msg)
     httpTurnClient(client, 0, nowMs);
 }
 
+/* The http actor's part of the overview, on its own thread (stats.h). */
+static void httpReport(am_actor_id asker, uint16_t tag)
+{
+    StatsReport report;
+
+    Stats_Begin(&report, DC_STR("http"), DC_STR("io"));
+    Stats_Region(&report, DC_STR("connections"), STATS_REGION_ENTRIES, HTTP_ACTOR_CONN_MAX, s_http.stats.connsOpen,
+                 s_http.stats.connsPeak, s_http.stats.refusedFull);
+    Stats_Region(&report, DC_STR("body slots"), STATS_REGION_ENTRIES, HTTP_ACTOR_SLOT_COUNT, s_http.stats.slotsLent,
+                 s_http.stats.slotsPeak, s_http.stats.slotsBusy);
+    Stats_Counter(&report, DC_STR("accepted"), s_http.stats.accepted);
+    Stats_Counter(&report, DC_STR("requests"), s_http.stats.requests);
+    Stats_Counter(&report, DC_STR("files"), s_http.stats.files);
+    Stats_Counter(&report, DC_STR("forwarded"), s_http.stats.forwarded);
+    Stats_Counter(&report, DC_STR("answerTimeouts"), s_http.stats.answerTimeouts);
+    Stats_Send(RT_ACTOR_HTTP, asker, tag, &report);
+}
+
 static int httpOnMessage(struct am_message *msg)
 {
     uint16_t tag;
+
+    if (Stats_IsAsk(msg, &tag))
+    {
+        httpReport(msg->src, tag);
+        return AM_CB_STATUS_OK;
+    }
 
     if (msg->src == RT_ACTOR_SUPERVISOR && (msg->id == LIFECYCLE_M_START || msg->id == LIFECYCLE_M_STOP))
     {

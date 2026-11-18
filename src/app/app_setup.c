@@ -193,7 +193,7 @@ static void appWebapp(const AppArgs *args, AppSetup *setup)
     }
 
     http->files = WebappFiles();
-    http->handler = 0;
+    http->handler = RT_ACTOR_STATS;
     http->securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
     setup->hasWebapp = 1;
 

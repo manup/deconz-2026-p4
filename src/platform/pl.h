@@ -31,6 +31,10 @@ typedef enum PlSignal
 /* Milliseconds from an arbitrary start; never goes back, never wraps. */
 uint64_t Pl_MonotonicMs(void);
 
+/* The process's resident memory now and at its most, in bytes, as the system counts
+   them: its pages in RAM, the program's own static storage among them as it is used. */
+DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak);
+
 /* Fills out with len bytes from the operating system's secure random source, all of them or
    none: DC_ERR_IO when it could not. */
 DcStatus Pl_Entropy(uint8_t *out, uint32_t len);

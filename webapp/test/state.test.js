@@ -10,7 +10,11 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {apply, counterGroups, deviceRows, freshness, initial, regionRows, STALE_MS, withLink} from '../js/state.js';
+
+/* What p4 writes, as unit.stats_json holds it octet for octet: the two sides agree. */
+const fixture = JSON.parse(readFileSync(new URL('../../test/fixtures/webapp/snapshot.json', import.meta.url), 'utf8'));
 
 const stats = {
     kind: 'stats',
@@ -97,4 +101,22 @@ test('counter groups only for sources with counters', () => {
     const groups = counterGroups(apply(initial(), stats, 0));
 
     assert.deepEqual(groups.map((group) => group.source), ['runtime']);
+});
+
+test('p4\'s own snapshot, as the fixture holds it', () => {
+    const state = apply(initial(), fixture, 0);
+    const rows = regionRows(state);
+    const devices = deviceRows(state);
+
+    assert.equal(state.status.version, '0.1.0');
+    assert.equal(state.status.network.state, 'up');
+    assert.deepEqual(rows.map((row) => row.key), ['runtime/messages', 'net/network 0', 'net/requests']);
+    assert.equal(rows[0].attention, true, 'a peak past 90 % of the runtime\'s memory');
+    assert.equal(rows[1].fixed, true);
+    assert.equal(rows[1].answered, false, 'the network has not answered');
+    assert.equal(rows[2].unit, 'entries');
+    assert.equal(rows[2].attention, true, 'a request refused');
+    assert.deepEqual(devices.map((row) => [row.ieee, row.state, row.heardAgo]),
+                     [['0x00158d00010ffd66', 'done', 2000], ['0x10bda3fffeb21360', 'kept', null]]);
+    assert.equal(devices[0].ddf, 'xiaomi_weather.json');
 });

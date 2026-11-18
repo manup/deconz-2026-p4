@@ -25,6 +25,7 @@
 #include "net_actor.h"
 #include "model_actor.h"
 #include "http_actor.h"
+#include "stats_actor.h"
 #include "ddf_scan.h"
 #include "supervisor.h"
 #include "args.h"
@@ -41,6 +42,7 @@ typedef struct Process
 
 static Process s_process;
 static AppSetup s_setup;
+static uint64_t s_startMs;                      /* the clock at the start, the web app's t counts from it */
 #define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 10.8 MB, their names atoms; the application may take 32 MiB */
 
 static DdfIndex s_ddf;
@@ -203,6 +205,27 @@ static void mainLoadDdf(void)
     DcLog_LineEnd(&line);
 }
 
+/* The web app: its stats actor on the core queue, as the http actor's handler. */
+static DcStatus mainStartWebapp(void)
+{
+    StatsActorConfig stats;
+    DcStatus status;
+
+    stats.version = DC_STR(DECONZ_VERSION);
+    stats.hasNetwork = s_setup.hasNetwork;
+    stats.hasHttp = 1;
+    stats.ddfArena = &s_ddfArena;
+    stats.ddf = &s_ddf;
+    stats.atoms = &s_atoms;
+    stats.startMs = s_startMs;
+    status = StatsActor_Init(&stats);
+
+    if (status == DC_OK)
+        status = HttpActor_Init(&s_setup.http);
+
+    return status;
+}
+
 static DcStatus mainStartRuntime(void)
 {
     struct am_message_queue *core;
@@ -230,7 +253,7 @@ static DcStatus mainStartRuntime(void)
         status = NetActor_Init(&s_setup.net);
 
     if (status == DC_OK && s_setup.hasWebapp)
-        status = HttpActor_Init(&s_setup.http);
+        status = mainStartWebapp();
 
     if (status == DC_OK)
         status = Supervisor_Init(s_setup.components, s_setup.componentCount, mainOnDone);
@@ -331,6 +354,7 @@ int main(int argc, char **argv)
     int hasFailed = 1;
     int exitCode;
 
+    s_startMs = Pl_MonotonicMs();
     exitCode = mainOptions(argc, argv, &args);
 
     if (exitCode == -1)

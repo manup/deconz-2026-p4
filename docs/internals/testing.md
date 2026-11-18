@@ -68,7 +68,9 @@ an item with what legacy's `ResourceItem::setValue` makes of them under Qt, thos
 script's `Attr.val` holds of them in legacy under Qt, and Xiaomi special reports with
 the element legacy's walk finds in each, those of `unit.model_zcl`; `test/fixtures/json/` values,
 texts and keys with the octets legacy's `Json::serialize` writes for them under Qt, those
-of `unit.json_out`; all made by throwaway programs outside the tree. **Tools** under `test/tools/` are not suites:
+of `unit.json_out`; all made by throwaway programs outside the tree. `test/fixtures/webapp/`
+holds the snapshot p4 writes for `GET /stats` from fixed inputs, which `unit.stats_json`
+requires octet for octet and the page's own suite reads. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
 whole legacy corpus; `webapp_preview.py` serves the web app's page with made-up values
 until p4 serves it, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,

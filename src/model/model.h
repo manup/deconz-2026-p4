@@ -91,6 +91,7 @@ typedef struct ModelDevice
     int isHeard;                    /* heard in this run: a kept sleeper's round waits for it */
     int isAnnounced;                /* announced in this run: its capability is the announcement's */
     int isPolled;                   /* polled in this run: told once */
+    uint32_t heardMs;               /* when a frame or a poll of it came last, while isHeard */
 } ModelDevice;
 
 typedef enum ModelEventType
@@ -182,6 +183,7 @@ typedef struct Model
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
     uint32_t ddfStatusMask;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
+    NetInfo network;                /* the network's state as it told it last */
     ModelDevice devices[MODEL_DEVICE_MAX];
     uint32_t running;               /* interviews running now */
     uint32_t resourceCount;         /* in use, packed: a device's are released when it leaves */

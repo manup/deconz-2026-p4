@@ -51,7 +51,7 @@ function updateRow(element, row) {
     setText(c.heard, row.heardAgo === null ? '–' : span(row.heardAgo) + ' ago');
     setText(c.items, Number.isFinite(row.items) ? count(row.items) : '–');
     setClass(c.ddf, 'is-faint', !row.ddf);
-    setClass(element, 'is-pending', row.state !== 'done');
+    setClass(element, 'is-pending', row.state !== 'done' && row.state !== 'kept');
 }
 
 export function create(root) {

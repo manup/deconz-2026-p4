@@ -61,7 +61,9 @@ typedef struct HttpActorStats
     uint32_t answerTimeouts;        /* 504 */
     uint32_t slotsBusy;             /* 503 */
     uint32_t connsOpen;
+    uint32_t connsPeak;
     uint32_t slotsLent;
+    uint32_t slotsPeak;
 } HttpActorStats;
 
 /* Creates the queue, registers the actor and starts its thread; the listeners open on

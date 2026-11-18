@@ -19,6 +19,13 @@ uint64_t Pl_MonotonicMs(void)
     return 0;
 }
 
+DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak)
+{
+    *resident = 0;
+    *residentPeak = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
 {
     (void)out;

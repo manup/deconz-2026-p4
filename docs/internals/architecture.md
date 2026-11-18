@@ -13,14 +13,14 @@ audit fails on an include that goes upwards.
 | Layer | Library | Holds |
 | --- | --- | --- |
 | app | `deconz_app` | the supervisor (`sup.c`, its pure state machine; `supervisor.c`, its actor), the options (`args.c`) and what they and their defaults settle (`app_setup.c`), and `main.c` in the executable |
-| webapp | `deconz_webapp` | the web app's page built into the program (`webapp_files.h`, made by `cmake/embed_files.cmake`); its stats to come (`webapp-plan.md`) |
+| webapp | `deconz_webapp` | the web app's page built into the program (`webapp_files.h`, made by `cmake/embed_files.cmake`); its stats actor (`stats_actor.c`), the http actor's handler, and the snapshot's JSON (`stats_json.c`, pure) (`webapp-plan.md`) |
 | model | `deconz_model` | the devices and what they are (`model.c`, turned by its caller like `Net`), each one's interview (`interview.c`, a pure state machine), its DDF's bindings and reporting in rounds (`model_bind.c`, a pure state machine), what is kept of it between runs in legacy's tables (`model_keep.c`, run on the store's thread), the groups its `config/group` names (`model_group.c`, pure), legacy's uniqueids (`model_uid.c`), the device profile and Cluster Library codecs they ask and read with (`model_zdp.c`, `model_zcl.c`), a device's resource items as legacy reads and sets them (`model_item.c`), its frames through the items' parse functions and their scripts (`model_parse.c`), and its actor (`model_actor.c`), network 0's client |
 | js | `deconz_js` | the DDF JavaScript, an interpreter of our own (`ddf-js-survey.md`): its tokens (`js_lex.c`), its tree (`js_parse.c`), its values and conversions (`js_value.c`), its run (`js_run.c`) and its built-ins and host objects (`js_native.c`), all pure; the host answers for Item, Attr, R and ZclFrame through `JsHost` |
 | ddf | `deconz_ddf` | the DDFs: each one's identity and the match of a device to it (`ddf_index.c`, pure), each one compiled with the generic items merged in, into an arena (`ddf_compile.c`, pure), JSON read with CJ (`ddf_json.c`, `cj_ex.h` its `_ex` module), and the scan of a directory tree through the platform's file calls (`ddf_scan.c`) |
 | net | `deconz_net` | a network (`net.c`) on phoscon_zbstack, its request table (`net_flow.c`), its messages (`net_msg.c`), its tables (`net_state_db.c`), its save policy (`net_save.c`) and keeper (`net_keeper.c`), and its actor (`net_actor.c`) |
 | store | `deconz_store` | the database seam (`sql.c`, the only file that sees SQLite) and the store actor (`store.c`) |
 | http | `deconz_http` | HTTP/1.1 as RFC 9112 asks: the request head's reader (`http_parse.c`), the answer head's writer (`http_answer.c`), the connection machine (`http_conn.c`), all pure; files built in (`http_files.c`); the http actor on the io thread (`http_actor.c`) and its messages (`http_msg.c`) |
-| runtime | `deconz_runtime` | the actor runtime (`rt.c`), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
+| runtime | `deconz_runtime` | the actor runtime (`rt.c`) and its stats protocol (`stats.h`: STATS_M_ASK and STATS_M_REPORT, each owner reporting on its own thread), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
 | tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as legacy makes them |
 | log | `deconz_log` | the process log and its ring |
 | json | `deconz_json` | JSON written as legacy's `Json::serialize` writes it, keys in its order, for the REST API and the http actor (`json_out.h`, `http-parity.md`) |
@@ -57,7 +57,7 @@ Every id is in `src/runtime/rt_ids.h`.
 | Thread | Queue | Actors |
 | --- | --- | --- |
 | main | none | the process (`RT_ACTOR_PROCESS`): sends, never receives; waits for signals |
-| core | `RT_QUEUE_CORE` | the supervisor and the model, which arms one timer for its next deadline |
+| core | `RT_QUEUE_CORE` | the supervisor and the model, which arms one timer for its next deadline; the web app's stats actor, which reads the model on the thread that owns it |
 | timer | `RT_QUEUE_TIMER` | the timer actor |
 | net0 | `RT_QUEUE_NET0` | network 0's actor, which also turns its `Net` every 5 ms |
 | store | `RT_QUEUE_STORE` | the store actor, the only owner of the database connection |

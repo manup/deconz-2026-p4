@@ -977,6 +977,8 @@ void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
 {
     uint32_t i;
 
+    model->network = *info;
+
     if (info->state != NET_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
         return;
 
@@ -1081,6 +1083,7 @@ static ModelDevice *modelHeard(Model *model, uint16_t address, uint64_t ieee)
 static void modelAwake(Model *model, ModelDevice *device, uint32_t nowMs)
 {
     device->isHeard = 1;
+    device->heardMs = nowMs;
 
     if (device->interview.state == INTERVIEW_IDLE || device->interview.state == INTERVIEW_FAILED)
         modelStart(model, device, nowMs);

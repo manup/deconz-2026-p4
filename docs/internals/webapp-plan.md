@@ -200,10 +200,12 @@ WebSocket after them, so the page polls `/stats` first.
    answer writer, the connection machine); the files built in; the http actor on the
    io thread, `--webapp-port` and `--webapp-listen`, the process serving the page
    (`integration.process.webapp`).
-2. stats: the records each owner fills on its own thread (the store and net0 answer
-   STATS_M_ASK; the model, the DDF arena, the atoms and the runtime are read on core),
-   `Pl_ProcessMemory`, the JSON as `webapp/test/` expects it, the stats actor as the
-   http actor's handler for `GET /stats`.
+2. **Done 2026-11-18**: stats: the records each owner fills on its own thread (the
+   store, net0 and the http actor answer STATS_M_ASK; the model, the DDF arena, the atoms
+   and the runtime are read on core), `Pl_ProcessMemory`, the JSON as the page reads it
+   (`test/fixtures/webapp/snapshot.json`, which both sides' suites hold), the stats
+   actor as the http actor's handler for `GET /stats`. The stack's own MAC counters wait
+   for phoscon_zbstack to offer them; network 0's region is the `Net` whole, fixed.
 3. the bench: the coordinator restarted on it, the page shot from another machine.
 4. after `http-plan.md` step 6: the WebSocket, frames pushed, the page live without
    polling.

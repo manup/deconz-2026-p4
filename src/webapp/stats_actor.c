@@ -1,0 +1,353 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "actor/service.h"
+#include "dc_mem.h"
+#include "pl.h"
+#include "rt.h"
+#include "rt_ids.h"
+#include "timer.h"
+#include "stats.h"
+#include "http_parse.h"
+#include "http_msg.h"
+#include "http_actor.h"
+#include "model_actor.h"
+#include "stats_json.h"
+#include "stats_actor.h"
+
+/* The sources, in the order the page lists them: those read here, then those asked. */
+typedef enum StatsSourceIndex
+{
+    STATS_SOURCE_RUNTIME = 0,
+    STATS_SOURCE_DDF = 1,
+    STATS_SOURCE_MODEL = 2,
+    STATS_SOURCE_ATOMS = 3,
+    STATS_SOURCE_STORE = 4,
+    STATS_SOURCE_NET = 5,
+    STATS_SOURCE_HTTP = 6,
+    STATS_SOURCE_COUNT = 7
+} StatsSourceIndex;
+
+typedef struct StatsWaiting
+{
+    uint32_t tag;                   /* the http actor's */
+    uint32_t slot;
+} StatsWaiting;
+
+typedef struct StatsActor
+{
+    struct am_actor actor;
+    StatsActorConfig config;
+    int isCollecting;
+    uint16_t round;                 /* the asks' tag and the timer's id: a late report is told apart */
+    uint32_t asked;                 /* sources asked this round, as bits of StatsSourceIndex */
+    uint32_t answered;
+    uint32_t waitingCount;
+    StatsWaiting waiting[HTTP_ACTOR_SLOT_COUNT];
+    StatsSource sources[STATS_SOURCE_COUNT];
+    uint32_t answersFailed;
+} StatsActor;
+
+static StatsActor s_stats;
+
+static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t length)
+{
+    HttpMsgAnswer answer;
+    struct am_message *msg;
+
+    answer.tag = tag;
+    answer.slot = slot;
+    answer.status = status;
+    answer.length = length;
+    answer.contentType = DC_STR("application/json");
+    answer.cacheControl = DC_STR("no-store");
+    msg = Rt_NewMessage(RT_ACTOR_STATS, RT_ACTOR_HTTP, HTTP_M_ANSWER);
+
+    if (!msg)
+    {
+        /* the http actor's deadline answers the client, and the slot stays lent */
+        s_stats.answersFailed++;
+        return;
+    }
+
+    HttpMsg_PutAnswer(msg, &answer);
+
+    if (Rt_Send(msg) != DC_OK)
+        s_stats.answersFailed++;
+}
+
+static void statsRegionOfArena(StatsReport *report, DcStr name, const Arena *arena)
+{
+    Stats_Region(report, name, STATS_REGION_BYTES, arena->size, arena->used, arena->peak, arena->refused);
+}
+
+/* The device table is not packed: its entries in use, counted. */
+static uint32_t statsDevicesUsed(const Model *model)
+{
+    uint32_t used = 0;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (model->devices[i].isUsed)
+            used++;
+    }
+
+    return used;
+}
+
+/* What core owns, read on core: the runtime's memory, the DDFs, the model, the atoms. */
+static void statsReadLocal(void)
+{
+    const Model *model = ModelActor_Model();
+    uint32_t devices = statsDevicesUsed(model);
+    StatsReport *report;
+    DcAtomStats atoms;
+    RtStats rt;
+
+    Rt_GetStats(&rt);
+    report = &s_stats.sources[STATS_SOURCE_RUNTIME].report;
+    Stats_Begin(report, DC_STR("runtime"), DC_STR("any"));
+    Stats_Region(report, DC_STR("messages"), STATS_REGION_BYTES, RT_MEMORY_BYTES, rt.memoryUsed, rt.memoryPeak,
+                 rt.memoryRefused);
+    Stats_Counter(report, DC_STR("messagesRefused"), rt.messagesRefused);
+    Stats_Counter(report, DC_STR("sendsFailed"), rt.sendsFailed);
+
+    report = &s_stats.sources[STATS_SOURCE_DDF].report;
+    Stats_Begin(report, DC_STR("ddf"), DC_STR("start"));
+
+    if (s_stats.config.ddfArena)
+        statsRegionOfArena(report, DC_STR("ddfs"), s_stats.config.ddfArena);
+
+    if (s_stats.config.ddf)
+    {
+        Stats_Counter(report, DC_STR("added"), s_stats.config.ddf->stats.added);
+        Stats_Counter(report, DC_STR("refused"), s_stats.config.ddf->stats.refused);
+        Stats_Counter(report, DC_STR("full"), s_stats.config.ddf->stats.full);
+    }
+
+    report = &s_stats.sources[STATS_SOURCE_MODEL].report;
+    Stats_Begin(report, DC_STR("model"), DC_STR("core"));
+    statsRegionOfArena(report, DC_STR("script scratch"), &model->scratch);
+    Stats_Region(report, DC_STR("devices"), STATS_REGION_ENTRIES, MODEL_DEVICE_MAX, devices, devices,
+                 model->stats.tableRefused);
+    Stats_Region(report, DC_STR("sub-devices"), STATS_REGION_ENTRIES, MODEL_RESOURCE_MAX, model->resourceCount,
+                 model->resourceCount, model->stats.resourcesRefused);
+    Stats_Region(report, DC_STR("items"), STATS_REGION_ENTRIES, MODEL_ITEM_MAX, model->itemCount, model->itemCount, 0);
+    Stats_Region(report, DC_STR("learnt addresses"), STATS_REGION_ENTRIES, MODEL_LEARNED_MAX, model->learnedCount,
+                 model->learnedCount, 0);
+    Stats_Counter(report, DC_STR("scriptRuns"), model->stats.scriptRuns);
+    Stats_Counter(report, DC_STR("scriptErrors"), model->stats.scriptErrors);
+    Stats_Counter(report, DC_STR("scriptsOutOfSpace"), model->stats.scriptsOutOfSpace);
+    Stats_Counter(report, DC_STR("bindingRounds"), model->stats.bindingRounds);
+    Stats_Counter(report, DC_STR("bindingRoundsFailed"), model->stats.bindingRoundsFailed);
+    Stats_Counter(report, DC_STR("bindingsMade"), model->stats.bindingsMade);
+    Stats_Counter(report, DC_STR("reportsConfigured"), model->stats.reportsConfigured);
+    Stats_Counter(report, DC_STR("answersUnmatched"), model->stats.answersUnmatched);
+    Stats_Counter(report, DC_STR("answersMalformed"), model->stats.answersMalformed);
+    Stats_Counter(report, DC_STR("framesMalformed"), model->stats.framesMalformed);
+    Stats_Counter(report, DC_STR("indicationsUnknown"), model->stats.indicationsUnknown);
+    Stats_Counter(report, DC_STR("devicesHeard"), model->stats.devicesHeard);
+    Stats_Counter(report, DC_STR("polls"), model->stats.polls);
+
+    report = &s_stats.sources[STATS_SOURCE_ATOMS].report;
+    Stats_Begin(report, DC_STR("atoms"), DC_STR("any"));
+
+    if (s_stats.config.atoms)
+    {
+        DcAtoms_Stats(s_stats.config.atoms, &atoms);
+        Stats_Region(report, DC_STR("text pool"), STATS_REGION_BYTES, DC_ATOM_POOL_BYTES, atoms.poolUsed, atoms.poolUsed,
+                     atoms.refusedFull + atoms.refusedLong);
+        Stats_Counter(report, DC_STR("count"), atoms.count);
+    }
+
+    s_stats.sources[STATS_SOURCE_RUNTIME].hasReport = 1;
+    s_stats.sources[STATS_SOURCE_DDF].hasReport = 1;
+    s_stats.sources[STATS_SOURCE_MODEL].hasReport = 1;
+    s_stats.sources[STATS_SOURCE_ATOMS].hasReport = s_stats.config.atoms != 0;
+    s_stats.sources[STATS_SOURCE_RUNTIME].isAnswered = 1;
+    s_stats.sources[STATS_SOURCE_DDF].isAnswered = 1;
+    s_stats.sources[STATS_SOURCE_MODEL].isAnswered = 1;
+    s_stats.sources[STATS_SOURCE_ATOMS].isAnswered = 1;
+}
+
+/* The snapshot into every waiting request's slot, and each answered. */
+static void statsFinish(void)
+{
+    StatsSnapshot snapshot;
+    JsonOut out;
+    DcStr text;
+    uint8_t *slot;
+    uint32_t cap;
+    uint32_t i;
+
+    Timer_Stop(RT_ACTOR_STATS, s_stats.round);
+    s_stats.isCollecting = 0;
+    statsReadLocal();
+
+    for (i = STATS_SOURCE_STORE; i < STATS_SOURCE_COUNT; i++)
+        s_stats.sources[i].isAnswered = (s_stats.answered >> i) & 1u;
+
+    Dc_memset(&snapshot, 0, (uint32_t)sizeof(snapshot));
+    snapshot.t = Pl_MonotonicMs() - s_stats.config.startMs;
+    snapshot.startMs = (uint32_t)s_stats.config.startMs;
+    snapshot.version = s_stats.config.version;
+    snapshot.hasNetwork = s_stats.config.hasNetwork;
+    snapshot.hasProcess = Pl_ProcessMemory(&snapshot.resident, &snapshot.residentPeak) == DC_OK;
+    snapshot.sourceCount = STATS_SOURCE_COUNT;
+    snapshot.sources = s_stats.sources;
+    snapshot.model = ModelActor_Model();
+
+    for (i = 0; i < s_stats.waitingCount; i++)
+    {
+        slot = HttpActor_Slot(s_stats.waiting[i].slot, &cap);
+
+        if (!slot)
+            continue;
+
+        JsonOut_Init(&out, (char *)slot, cap);
+        StatsJson_Write(&out, &snapshot);
+
+        if (JsonOut_Finish(&out, &text) == DC_OK)
+            statsAnswer(s_stats.waiting[i].tag, s_stats.waiting[i].slot, 200, text.length);
+        else
+            statsAnswer(s_stats.waiting[i].tag, s_stats.waiting[i].slot, 500, 0);
+    }
+
+    s_stats.waitingCount = 0;
+}
+
+static void statsAskOne(StatsSourceIndex index, am_actor_id owner)
+{
+    if (Stats_Ask(RT_ACTOR_STATS, owner, s_stats.round) == DC_OK)
+        s_stats.asked |= 1u << index;
+}
+
+/* A round of asks, and the wait for their reports. */
+static void statsCollect(void)
+{
+    s_stats.isCollecting = 1;
+    s_stats.round++;
+    s_stats.asked = 0;
+    s_stats.answered = 0;
+    statsAskOne(STATS_SOURCE_STORE, RT_ACTOR_STORE);
+
+    if (s_stats.config.hasNetwork)
+        statsAskOne(STATS_SOURCE_NET, RT_ACTOR_NET0);
+
+    if (s_stats.config.hasHttp)
+        statsAskOne(STATS_SOURCE_HTTP, RT_ACTOR_HTTP);
+
+    if (s_stats.asked == 0 || Timer_Start(RT_ACTOR_STATS, s_stats.round, STATS_ACTOR_WAIT_MS) != DC_OK)
+        statsFinish();
+}
+
+static void statsOnRequest(struct am_message *msg)
+{
+    HttpMsgRequest request;
+
+    if (HttpMsg_GetRequest(msg, &request) != DC_OK)
+        return;
+
+    if (!DcStr_Equal(request.path, DC_STR("/stats")) ||
+        (request.method != HTTP_METHOD_GET && request.method != HTTP_METHOD_HEAD))
+    {
+        statsAnswer(request.tag, request.slot, 404, 0);
+        return;
+    }
+
+    /* every slot is one request: the http actor lends no more than there are */
+    if (s_stats.waitingCount == HTTP_ACTOR_SLOT_COUNT)
+    {
+        statsAnswer(request.tag, request.slot, 503, 0);
+        return;
+    }
+
+    s_stats.waiting[s_stats.waitingCount].tag = request.tag;
+    s_stats.waiting[s_stats.waitingCount].slot = request.slot;
+    s_stats.waitingCount++;
+
+    if (!s_stats.isCollecting)
+        statsCollect();
+}
+
+static StatsSourceIndex statsSourceOf(am_actor_id owner)
+{
+    if (owner == RT_ACTOR_STORE)
+        return STATS_SOURCE_STORE;
+
+    if (owner == RT_ACTOR_NET0)
+        return STATS_SOURCE_NET;
+
+    if (owner == RT_ACTOR_HTTP)
+        return STATS_SOURCE_HTTP;
+
+    return STATS_SOURCE_COUNT;
+}
+
+static void statsOnReport(struct am_message *msg)
+{
+    StatsSourceIndex index = statsSourceOf(msg->src);
+    StatsReport report;
+    uint16_t tag;
+
+    if (index == STATS_SOURCE_COUNT || Stats_GetReport(msg, &tag, &report) != DC_OK)
+        return;
+
+    /* a late one is still the latest there is */
+    s_stats.sources[index].report = report;
+    s_stats.sources[index].hasReport = 1;
+
+    if (!s_stats.isCollecting || tag != s_stats.round)
+        return;
+
+    s_stats.answered |= 1u << index;
+
+    if (s_stats.answered == s_stats.asked)
+        statsFinish();
+}
+
+static int statsOnMessage(struct am_message *msg)
+{
+    uint32_t timerId;
+
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_REQUEST)
+    {
+        statsOnRequest(msg);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->id == STATS_M_REPORT)
+    {
+        statsOnReport(msg);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->src == RT_ACTOR_TIMER && Timer_IsExpired(msg, &timerId))
+    {
+        if (s_stats.isCollecting && timerId == s_stats.round)
+            statsFinish();
+
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->src == RT_ACTOR_TIMER && msg->id == TIMER_M_START_RSP)
+        return AM_CB_STATUS_OK;
+
+    return AM_CB_STATUS_UNSUPPORTED;
+}
+
+DcStatus StatsActor_Init(const StatsActorConfig *config)
+{
+    Dc_memset(&s_stats, 0, (uint32_t)sizeof(s_stats));
+    s_stats.config = *config;
+    AM_INIT_ACTOR(&s_stats.actor, RT_ACTOR_STATS, statsOnMessage);
+    return Rt_RegisterActor(&s_stats.actor, RT_QUEUE_CORE);
+}

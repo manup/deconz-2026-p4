@@ -18,6 +18,7 @@
 #include "net_msg.h"
 #include "net_keeper.h"
 #include "net_actor.h"
+#include "stats.h"
 #include "u_sstream_ex.h"
 
 /* What the supervisor asked last, so a network state answers it once. */
@@ -420,10 +421,37 @@ static int netActorOnLifecycle(struct am_message *msg)
     return AM_CB_STATUS_OK;
 }
 
+/* Network 0's part of the overview, on its own thread (stats.h): the network itself,
+   the stack within it, is of a fixed size. */
+static void netActorReport(am_actor_id asker, uint16_t tag)
+{
+    const NetStats *stats = Net_Stats(&s_netActor.net);
+    StatsReport report;
+
+    Stats_Begin(&report, DC_STR("net"), DC_STR("net0"));
+    Stats_Region(&report, DC_STR("network 0"), STATS_REGION_FIXED, sizeof(s_netActor.net), 0, 0, 0);
+    Stats_Region(&report, DC_STR("requests"), STATS_REGION_ENTRIES, NET_FLOW_CAPACITY,
+                 NetFlow_Count(&s_netActor.net.flow), NetFlow_Count(&s_netActor.net.flow), s_netActor.net.flow.refused);
+    Stats_Counter(&report, DC_STR("requestsTaken"), stats->requestsTaken);
+    Stats_Counter(&report, DC_STR("requestsRefused"), stats->requestsRefused);
+    Stats_Counter(&report, DC_STR("requestsExpired"), stats->requestsExpired);
+    Stats_Counter(&report, DC_STR("confirmsUnknown"), stats->confirmsUnknown);
+    Stats_Counter(&report, DC_STR("stackRefusals"), stats->stackRefusals);
+    Stats_Counter(&report, DC_STR("eventsIgnored"), stats->eventsIgnored);
+    Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
+    Stats_Send(RT_ACTOR_NET0, asker, tag, &report);
+}
+
 static int netActorOnMessage(struct am_message *msg)
 {
     DcStatus status;
     uint16_t tag;
+
+    if (Stats_IsAsk(msg, &tag))
+    {
+        netActorReport(msg->src, tag);
+        return AM_CB_STATUS_OK;
+    }
 
     if (Store_IsJobDone(msg, &tag, &status))
     {

@@ -13,6 +13,7 @@
 #include "rt.h"
 #include "rt_ids.h"
 #include "lifecycle.h"
+#include "stats.h"
 #include "store.h"
 
 /* the answers of one batch, sent once it is committed */
@@ -202,12 +203,34 @@ static void storeOnStart(uint16_t tag)
     Lifecycle_Report(RT_ACTOR_STORE, tag, LIFECYCLE_FAILED);
 }
 
+/* The store's part of the overview, on its own thread (stats.h). */
+static void storeReport(am_actor_id asker, uint16_t tag)
+{
+    StatsReport report;
+    SqlStats sql;
+
+    Sql_GetStats(&sql);
+    Stats_Begin(&report, DC_STR("store"), DC_STR("store"));
+    Stats_Region(&report, DC_STR("sqlite heap"), STATS_REGION_BYTES, SQL_HEAP_BYTES, sql.heapUsed, sql.heapPeak, 0);
+    Stats_Counter(&report, DC_STR("jobsRun"), s_store.stats.jobsRun);
+    Stats_Counter(&report, DC_STR("jobsFailed"), s_store.stats.jobsFailed);
+    Stats_Counter(&report, DC_STR("batches"), s_store.stats.batches);
+    Stats_Counter(&report, DC_STR("commitsFailed"), s_store.stats.commitsFailed);
+    Stats_Send(RT_ACTOR_STORE, asker, tag, &report);
+}
+
 static int storeOnMessage(struct am_message *msg)
 {
     uint16_t tag;
 
     if (msg->id == STORE_M_JOB)
         return storeOnJob(msg);
+
+    if (Stats_IsAsk(msg, &tag))
+    {
+        storeReport(msg->src, tag);
+        return AM_CB_STATUS_OK;
+    }
 
     if (msg->src != RT_ACTOR_SUPERVISOR || (msg->id != LIFECYCLE_M_START && msg->id != LIFECYCLE_M_STOP))
         return AM_CB_STATUS_UNSUPPORTED;
