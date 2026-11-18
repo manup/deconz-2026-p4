@@ -11,7 +11,7 @@
 #ifndef PL_NET_H
 #define PL_NET_H
 
-/* TCP sockets, the platform layer's (docs/plan.md D35): pl_net_posix.c, or pl_net_win32.c,
+/* TCP sockets, the platform layer's own: pl_net_posix.c, or pl_net_win32.c,
    which answers DC_ERR_UNSUPPORTED. Legacy deCONZ's n_tcp is the inspiration, not the code.
 
    Every socket is non-blocking: an accept, a read or a write that would wait answers

@@ -31,7 +31,7 @@
    allocation, as legacy's does. A deleted group (legacy's state "deleted") is neither
    found nor in the way of a new one. A group made here has the uniqueid and a name, the
    sub-device's of up to DC_ATOM_LENGTH_MAX, as a model's name is, and " i"; legacy also adds the sub-device's
-   REST id to its device membership, which p4 has none of before M5 (legacy adds it
+   REST id to its device membership, which p4 has none of before the REST API (legacy adds it
    when it runs on the file again). */
 
 #include <stdint.h>

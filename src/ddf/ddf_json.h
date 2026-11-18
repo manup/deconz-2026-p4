@@ -11,7 +11,7 @@
 #ifndef DDF_JSON_H
 #define DDF_JSON_H
 
-/* Reading a DDF's JSON with CJ (vendor/cj, docs/plan.md D19): a document parsed into
+/* Reading a DDF's JSON with CJ (vendor/cj): a document parsed into
    the caller's tokens, then members, elements and strings looked up by token. Every
    token of a container names it as its parent, so an element is a value token whose
    parent is the array. A string is copied unescaped, or not at all when it does not

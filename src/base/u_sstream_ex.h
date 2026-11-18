@@ -13,7 +13,7 @@
 
 /* Additions to u_sstream (vendor/u_sstream) this tree needs, in the library's own
    conventions: U_ names, unsigned sizes, a sticky status that a put which does not
-   fit sets, writing nothing of it (docs/plan.md D18, D30). Every put keeps the text
+   fit sets, writing nothing of it; the library itself is not edited. Every put keeps the text
    terminated. These are the primitives; a reading as Qt's or Duktape's is built on
    them where it is needed, not here. */
 

@@ -11,7 +11,7 @@
 #ifndef JS_VALUE_H
 #define JS_VALUE_H
 
-/* The values of the DDF JavaScript (docs/plan.md D26) and ECMA-262 5.1's conversions
+/* The values of the DDF JavaScript and ECMA-262 5.1's conversions
    between them (clause 9), what the DDFs need of them: numbers are doubles, strings
    are byte strings in the run's arena, objects and arrays live there too. A host
    object (Item, Attr, R, an item R.item() named, ZclFrame) is a reference the host

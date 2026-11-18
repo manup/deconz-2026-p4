@@ -358,7 +358,7 @@ static uint32_t testPolledTold(uint64_t ieee)
     return told;
 }
 
-/* A poll is an awake (Z7): it starts what a frame starts, and adds a device as a frame adds one. */
+/* A poll is an awake: it starts what a frame starts, and adds a device as a frame adds one. */
 static void testPolls(void)
 {
     NetInfo info;

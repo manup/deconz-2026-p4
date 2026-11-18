@@ -13,7 +13,7 @@
 
 /* What a new device is asked, in order: its node descriptor, its active endpoints,
    each endpoint's simple descriptor, then the Basic cluster's manufacturer name and
-   model on the first endpoint that serves Basic. A pure state machine (G7), one per
+   model on the first endpoint that serves Basic. A pure state machine, one per
    device, the caller's struct; the model sends what it asks for and hands back what
    came of it.
 

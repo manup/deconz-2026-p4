@@ -14,15 +14,15 @@ audit fails on an include that goes upwards.
 | --- | --- | --- |
 | app | `deconz_app` | the supervisor (`sup.c`, its pure state machine; `supervisor.c`, its actor), the options (`args.c`) and what they and their defaults settle (`app_setup.c`), and `main.c` in the executable |
 | model | `deconz_model` | the devices and what they are (`model.c`, turned by its caller like `Net`), each one's interview (`interview.c`, a pure state machine), its DDF's bindings and reporting in rounds (`model_bind.c`, a pure state machine), what is kept of it between runs in legacy's tables (`model_keep.c`, run on the store's thread), the groups its `config/group` names (`model_group.c`, pure), legacy's uniqueids (`model_uid.c`), the device profile and Cluster Library codecs they ask and read with (`model_zdp.c`, `model_zcl.c`), a device's resource items as legacy reads and sets them (`model_item.c`), its frames through the items' parse functions and their scripts (`model_parse.c`), and its actor (`model_actor.c`), network 0's client |
-| js | `deconz_js` | the DDF JavaScript (D26): its tokens (`js_lex.c`), its tree (`js_parse.c`), its values and conversions (`js_value.c`), its run (`js_run.c`) and its built-ins and host objects (`js_native.c`), all pure; the host answers for Item, Attr, R and ZclFrame through `JsHost` |
+| js | `deconz_js` | the DDF JavaScript, an interpreter of our own (`ddf-js-survey.md`): its tokens (`js_lex.c`), its tree (`js_parse.c`), its values and conversions (`js_value.c`), its run (`js_run.c`) and its built-ins and host objects (`js_native.c`), all pure; the host answers for Item, Attr, R and ZclFrame through `JsHost` |
 | ddf | `deconz_ddf` | the DDFs: each one's identity and the match of a device to it (`ddf_index.c`, pure), each one compiled with the generic items merged in, into an arena (`ddf_compile.c`, pure), JSON read with CJ (`ddf_json.c`, `cj_ex.h` its `_ex` module), and the scan of a directory tree through the platform's file calls (`ddf_scan.c`) |
 | net | `deconz_net` | a network (`net.c`) on phoscon_zbstack, its request table (`net_flow.c`), its messages (`net_msg.c`), its tables (`net_state_db.c`), its save policy (`net_save.c`) and keeper (`net_keeper.c`), and its actor (`net_actor.c`) |
 | store | `deconz_store` | the database seam (`sql.c`, the only file that sees SQLite) and the store actor (`store.c`) |
 | runtime | `deconz_runtime` | the actor runtime (`rt.c`), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
-| tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`; G12, D35, D36): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as legacy makes them |
+| tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as legacy makes them |
 | log | `deconz_log` | the process log and its ring |
-| platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, the C library's numbers (`pl_math.c`) and paths joined (`pl_path.c`), both on every platform; `pl_posix.c`, `pl_win32.c` (a stub); `pl_net.h`: non-blocking TCP sockets, numeric addresses and one poll over many sockets (D35), `pl_net_posix.c`, `pl_net_win32.c` (a stub) |
-| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, D30), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`, D31), the additions to u_bstream and u_sstream (`u_bstream_ex.h`, `u_sstream_ex.h`, D30) |
+| platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, the C library's numbers (`pl_math.c`) and paths joined (`pl_path.c`), both on every platform; `pl_posix.c`, `pl_win32.c` (a stub); `pl_net.h`: non-blocking TCP sockets, numeric addresses and one poll over many sockets (§6), `pl_net_posix.c`, `pl_net_win32.c` (a stub) |
+| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream and u_sstream (`u_bstream_ex.h`, `u_sstream_ex.h`) |
 | vendor | `u_bstream`, `u_sstream`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
 Later layers go between model and app as they come (`docs/plan.md` §5.1): the
@@ -36,6 +36,15 @@ messages. A simulation turns the same `Net` beside simulated devices on one thre
 (`test/sim/`).
 
 ## 2. Actors and messages
+
+Concurrency is the actor model on `U_thread` (the owner, 2026-11-15), as in prototype
+3's `net_core`: threads let slow work, as writing the database, run without blocking
+the others, and one address space without isolation between actors is fine for this
+use. The owner's notes of the same day, kept in mind and not built yet: the supervisor
+gets restart policies per component, Erlang-like, before the components multiply; the
+hand-written message codecs are to become more manageable, still testable, before the
+model's and the REST API's messages; the actor service itself is improved on a branch
+of `~/src/actor_model` for general use (`docs/status.md` §3).
 
 The actor service (`vendor/actor_model`) delivers messages between actors. Each
 actor belongs to one message queue, and each queue is served by one thread.
@@ -94,6 +103,10 @@ supervisor      component 0 … n-1 started in order, each within its deadline
 
 ## 4. Keeping data
 
+- **zll.db is kept** (the owner, 2026-11-15): existing installations keep their
+  database. It is extended, never migrated or replaced. Its modern part, the
+  reference, is everything legacy does with the `devices` and resource items tables,
+  with the reads that code makes from the older tables; the boundary is blurry.
 - **The store knows no table.** An actor lends it a job (`StoreJob`: a function and
   its context) with `Store_Submit`; the job runs on the store's thread against the
   connection, and `STORE_M_JOB_DONE` answers it. Until then the requester does not
@@ -119,3 +132,40 @@ supervisor      component 0 … n-1 started in order, each within its deadline
   component table in `main.c`.
 - Anything that calls the operating system: a function in `pl.h`, implemented in
   each `pl_*.c`.
+
+## 6. Sockets and TLS
+
+Settled by the owner on 2026-11-17. TCP is the platform's (`src/platform/pl_net.h`;
+"We wont use deconz-lib directly N_* is just a inspiration for our own platform
+abstraction"): non-blocking sockets, numeric IPv4 and IPv6 addresses, one poll over
+many sockets with a timeout, for an io thread that cannot wait on its queue. Kept from
+legacy's `n_tcp`, `n_ssl` and `n_ssl_openssl` (deconz-lib 46b6999): the TLS backend
+behind an interface, its state over memory buffers and apart from the socket. Not kept:
+blocking reads, writes and accepts, a zero-timeout `select` per socket, fd 0 as
+"none", a bind that ignores its address, and a client that checks no server
+certificate. Legacy ignores SIGPIPE for the whole process; p4 asks each socket not to
+raise it.
+
+TLS is OpenSSL, opened at run time by its versioned name as legacy opens it, with the
+few types and constants p4 uses declared by p4, so a build needs no OpenSSL and a
+system without one runs HTTP without HTTPS, logged. OpenSSL 4 (`libssl.4`) or 3
+(`libssl.3`), of two in one place the newer ("OpenSsl 4 support yes"); 1.1.1 is out of
+support since 2023, and a system on it runs without HTTPS. Only functions and
+constants both majors have are used, and the suites run on each the machine has.
+OpenSSL 4 matches a host name against a certificate's subjectAltName alone, so the
+self-signed certificate carries its name as both CN and subjectAltName. OpenSSL's own
+heap is allowed as a deviation of the no-heap rule, bounded by a fixed number of TLS
+connections, its failures counted.
+
+## 7. Options and defaults
+
+Without options `deconz` runs on reasonable defaults (the owner, 2026-11-15): legacy
+deCONZ's data directory and the first ConBee found, by its serial number as
+phoscon_zbstack's locator names it. Legacy's command-line form (`--name=value`) and
+its options are kept, those not used yet accepted. A new network's channel is chosen
+by an energy-detection scan among the primary channels 11, 15, 20 and 25, which
+Phoscon RCP measures: the scan is the stack's, the choice deCONZ's (`net_channel.c`).
+`--permit-join=<seconds>`, 0 to 254, closed by default, opens joining once the network
+is up, so a simulated device can join before the REST API exists (the owner,
+2026-11-15: "feel free to do anything needed to proceed"); legacy opens joining only
+through the API.

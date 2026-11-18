@@ -1,7 +1,7 @@
 # The REST API and WebSocket: their foundation
 
 2026-11-18. Written for the owner to decide on, as `ddf-js-survey.md` was, and decided
-the same day: `docs/plan.md` D37 to D42 answer §8. **After reading** you know what
+the same day: §8 holds the owner's answers. **After reading** you know what
 legacy deCONZ does on the wire, the shape of M5's http actor and REST layer, how HTTPS
 and a reverse proxy fit it, and the steps.
 
@@ -36,7 +36,7 @@ What follows from it:
 - The upgrade on the HTTP port, legacy's default, is what lets one proxied port carry
   both. It stays the default.
 - `GET /<anything ending in>deCONZ.tar.gz` serves the data directory's backup without
-  authorisation (`zm_http_client.cpp:722`). p4 serves it behind authorisation (D41).
+  authorisation (`zm_http_client.cpp:722`). p4 serves it behind authorisation (§8).
 
 ## 2. The shape
 
@@ -70,14 +70,14 @@ What follows from it:
   owns a pool of body slots; a request message names the slot it lends, the rest actor
   writes the answer's JSON into it and gives it back with the answer, as `Store_Submit`
   lends a job. Two size classes, named constants: 32 slots of 16 KiB and 4 of 1 MiB,
-  4.5 MiB in all, within D23. An answer that does not fit its
+  4.5 MiB in all, within the memory budget (`coding-rules.md` §5). An answer that does not fit its
   small slot is retried once in a large one; one that fits neither, or finds none free,
   is a 503 with legacy's error JSON, logged and counted. Never cut.
 - **The io thread polls**: `Pl_Poll` over the sockets with a 5 ms timeout, then drains
   its queue, as net0 turns every 5 ms; 5 ms is then the worst added latency of a
   WebSocket event and the idle cost a wake-up each 5 ms. R1 on the actor service's
   branch (a queue wait with a limit, or a wake-up the poll sees) is what removes it.
-- **JSON is written by a writer of our own on `U_SStream`** (D30), as CJ only parses. Objects are written in legacy's key order, sorted as a QMap sorts its
+- **JSON is written by a writer of our own on `U_SStream`** (`coding-rules.md` §8), as CJ only parses. Objects are written in legacy's key order, sorted as a QMap sorts its
   `QString` keys, so the compat suite compares bodies octet for octet; the writer
   refuses a key out of order in the suites. Numbers as `Json::serialize` writes them
   (to be read before step 7: its double format).
@@ -86,7 +86,7 @@ Memory (G11), all static, sized by named constants:
 
 | What | Size |
 | --- | --- |
-| connections | 64, of them at most 16 TLS (D36's bound on OpenSSL's heap); each a 16 KiB input buffer and a 16 KiB output ring |
+| connections | 64, of them at most 16 TLS (the bound on OpenSSL's heap, `architecture.md` §6); each a 16 KiB input buffer and a 16 KiB output ring |
 | body slots | 32 × 16 KiB, 4 × 1 MiB |
 | a request head | 8 KiB, at most 64 header lines: the 2048 octets of legacy are short behind a proxy that adds its own |
 | a request body | 64 KiB (a REST body); uploads later, streamed |
@@ -98,14 +98,14 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
 
 - **Listeners**, each an address, a port and whether it is TLS: the HTTP port, the
   HTTPS port, and the ws port when `--ws-port` names one. Every one takes the WebSocket
-  upgrade. Legacy's options and their defaults are kept (D22): `--http-port`,
+  upgrade. Legacy's options and their defaults are kept (`architecture.md` §7): `--http-port`,
   `--http-listen`, `--https-port`, `--https-cert`, `--https-key`, `--ws-port`,
-  `--allow-local`, and `--http-root` accepted unused (D42); the HTTP port's fallbacks
-  as legacy's. Without `--http-listen`, each port listens on IPv4 and IPv6 (D39).
+  `--allow-local`, and `--http-root` accepted unused (§8); the HTTP port's fallbacks
+  as legacy's. Without `--http-listen`, each port listens on IPv4 and IPv6 (§8).
 - **TLS terminates in the http actor**, on the same connection as the plain one, with
-  `tls.h` between the socket and the parser (D35, D36). No relay: an HTTPS client keeps
+  `tls.h` between the socket and the parser (`architecture.md` §6). No relay: an HTTPS client keeps
   its own address, and `wss://` on the HTTPS port works directly. No OpenSSL, no HTTPS,
-  logged, as D36 says; legacy's certificate files and its self-signed one when they are
+  logged, as `architecture.md` §6 says; legacy's certificate files and its self-signed one when they are
   missing (`Tls_MakeSelfSigned`).
 - **Each connection is a pure state machine** (`http_conn.c`, G7), time a parameter:
   TLS handshake, reading the head, reading the body, waiting for the answer, writing,
@@ -121,9 +121,9 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   as the RFC says, close codes; a ping every 30 s, which keeps an idle socket open
   through a proxy (nginx closes one after 60 s); a client whose ring is full is closed
   with 1008, logged and counted (legacy buffers without bound).
-- **No static files**: Phoscon's web app is not served, a new one comes later (D42).
+- **No static files**: Phoscon's web app is not served, a new one comes later (§8).
   The backup legacy serves at `…deCONZ.tar.gz` comes with the REST routes, behind
-  authorisation (D41).
+  authorisation (§8).
 
 ## 4. Behind a reverse proxy
 
@@ -140,7 +140,7 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   client is the loopback and it came neither through TLS from elsewhere nor through a
   proxy with a client elsewhere. That closes legacy's hole (§1) for HTTPS at once, and
   for a same-host proxy once it is named trusted; an untrusted peer that sends
-  forwarding headers is never local (D38).
+  forwarding headers is never local (§8).
 - **One port carries all**: the upgrade on the HTTP port, as legacy's default, is what a
   proxy forwards, with no second location for the socket.
 
@@ -161,16 +161,16 @@ not, and says so:
 | `Upgrade` compared with case | without, as RFC 6455 says |
 | no server ping | a ping every 30 s |
 | HTTPS relayed as 127.0.0.1 | TLS in the pipeline, the client's own address |
-| IPv4 only by default | IPv4 and IPv6 by default (D39) |
-| the backup served to anyone | to an authorised request only (D41) |
-| the web app's files, with a session hash | not served (D42) |
+| IPv4 only by default | IPv4 and IPv6 by default |
+| the backup served to anyone | to an authorised request only |
+| the web app's files, with a session hash | not served |
 | JSON keys sorted, headers as legacy writes them | the same octets for bodies; headers equal by RFC, not by octet (no space after `ETag:` in legacy) |
 
 ## 6. Tests
 
 - **unit and fuzz** for every pure module: the request parser, the chunked reader, the
   WebSocket frames and handshake, SHA-1 and Base64 (their RFCs' vectors), the connection
-  machine, the public view, the router, the JSON writer. Parsers get fuzz targets (D17).
+  machine, the public view, the router, the JSON writer. Parsers get fuzz targets.
 - **Fixtures** as the ZCL and JS ones were made: real request heads from Phoscon, Home
   Assistant, curl, and from nginx and Caddy in front, captured once, with a README.
 - **integration**: the http actor on loopback sockets at a port the system picks
@@ -180,7 +180,7 @@ not, and says so:
 - **compat** (the level planned for M5): the answers of legacy deCONZ on the bench,
   recorded once per route and compared octet for octet for bodies, by RFC for heads.
 - **bench**: Phoscon App and Home Assistant against p4, directly and behind nginx,
-  installed with Homebrew when needed (D40); none was on the bench on 2026-11-18.
+  installed with Homebrew when needed (§8); none was on the bench on 2026-11-18.
 
 ## 7. Steps
 
@@ -203,15 +203,15 @@ Each ends green in the three builds, as M4's did.
 9. the bench, direct and behind a proxy.
 
 Then the legacy resources one by one, `/devices` (G4), the backup behind authorisation
-(D41), discovery (`description.xml`, SSDP) as an actor of its own.
+(§8), discovery (`description.xml`, SSDP) as an actor of its own.
 
 ## 8. The owner's answers (2026-11-18)
 
 | Question | Answer |
 | --- | --- |
-| Q18 the shape of §2, and with it Q16 and Q14 for the io thread | as proposed (D37) |
-| Q19 local, behind TLS and proxies | as §4 proposes; to be changed later if it is a problem (D38) |
-| Q20 IPv6 | IPv4 and IPv6 by default (D39) |
-| Q21 a proxy on the bench | nginx (D40) |
-| Q22 the backup at `…deCONZ.tar.gz` | behind authorisation (D41) |
-| Q23 the web app | not served; a new one later (D42) |
+| the shape of §2, and with it `docs/plan.md` Q16 and Q14 for the io thread | as proposed: "as you suggest, I like the plan so far" |
+| local, behind TLS and proxies | as §4 proposes: "we can change later if it is a problem" |
+| IPv6 | "both ipv4 and ipv6" by default, where legacy's `0.0.0.0` takes IPv4 alone |
+| a proxy on the bench | "nginx is fine": installed with Homebrew when the bench step or its fixtures need it |
+| the backup at `…deCONZ.tar.gz` | "behind auth is better" |
+| the web app | "ignore web ap for now, we'll make a new one on our own later on": not served, so static files and the session hash are not M5's |

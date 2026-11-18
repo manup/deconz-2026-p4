@@ -330,7 +330,7 @@ static void modelBindDone(ModelBind *bind, uint32_t nowMs, ModelBindAction *acti
 
 /* DEV_BindingTableVerifyHandler: the binding at bindingIter made when it is not in the
    table or was made too long ago, its reports read back when it is; after the last, a
-   stray of a table read whole is removed (D28), and else the round is done. */
+   stray of a table read whole is removed, and else the round is done. */
 static void modelBindVerify(ModelBind *bind, uint32_t nowMs, ModelBindAction *action)
 {
     const ModelBindEntry *entry;

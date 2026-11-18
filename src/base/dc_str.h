@@ -11,7 +11,7 @@
 #ifndef DC_STR_H
 #define DC_STR_H
 
-/* Text as this tree passes and keeps it (docs/plan.md D30). Text is UTF-8.
+/* Text as this tree passes and keeps it (docs/internals/coding-rules.md §8). Text is UTF-8.
 
    A DcStr is a view: a pointer and a length, the text needing no terminator. Text is
    passed as one, not as a pointer to be measured.
@@ -22,7 +22,7 @@
    field is the empty text. It is written only by DcText_Set, which refuses text that
    does not fit rather than cut it, and read by DcText_Get, which reads a field it did
    not write, or a broken one, as empty rather than past its end. Text that never
-   changes once made is an atom instead (D30, D31). */
+   changes once made is an atom instead (dc_atom.h). */
 
 #include <stdint.h>
 #include "dc_status.h"

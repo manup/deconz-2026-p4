@@ -12,7 +12,7 @@
 #define U_BSTREAM_EX_H
 
 /* Additions to u_bstream (vendor/u_bstream) this tree needs, in the library's own
-   conventions: U_ names, unsigned long sizes (docs/plan.md D18, D30). */
+   conventions: U_ names, unsigned long sizes; the library itself is not edited. */
 
 #include "u_bstream.h"
 

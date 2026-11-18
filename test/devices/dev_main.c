@@ -8,7 +8,7 @@
  *
  */
 
-/* devsim: a simulated device of docs/plan.md D24 on an RCP, sending real Zigbee traffic.
+/* devsim: a simulated device on an RCP, sending real Zigbee traffic.
 
      devsim --dev=<path or usb-serial:serial> --state=<file> --channel=<n>
             --extended-pan=<16 hex digits> [--seconds=<n>] [--baud=<n>] [--keep-joined-key]

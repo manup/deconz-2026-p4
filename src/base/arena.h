@@ -16,7 +16,7 @@
    Allocation moves a high-water offset; nothing is freed one by one. A lifetime
    (a request, an event, a DDF load) takes a mark and rewinds to it when it ends,
    and the whole arena resets at once. An allocation that does not fit returns 0
-   and is counted: running out is a handled condition (docs/plan.md G11).
+   and is counted: running out is a handled condition.
  */
 
 #include <stdint.h>

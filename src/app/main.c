@@ -40,14 +40,14 @@ typedef struct Process
 
 static Process s_process;
 static AppSetup s_setup;
-#define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 10.8 MB, their names atoms (docs/plan.md D23) */
+#define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 10.8 MB, their names atoms; the application may take 32 MiB */
 
 static DdfIndex s_ddf;
 static uint8_t s_atomPool[DC_ATOM_POOL_BYTES];
 static uint32_t s_atomOffsets[DC_ATOM_SLOTS / 2];
 static uint16_t s_atomSlots[DC_ATOM_SLOTS];
 static U_Mutex s_atomMutex;
-static DcAtoms s_atoms;                         /* the process's (docs/plan.md D31), for every thread */
+static DcAtoms s_atoms;                         /* the process's, for every thread, never frozen */
 static DdfScan s_ddfScan;
 static DdfGeneric s_ddfGeneric;
 static Arena s_ddfArena;

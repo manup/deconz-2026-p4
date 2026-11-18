@@ -11,7 +11,7 @@
 #ifndef NET_SAVE_H
 #define NET_SAVE_H
 
-/* When a network's state is to be written again (docs/plan.md A5), as a pure
+/* When a network's state is to be written again, as a pure
    decision between the state last written, confirmed by the store, and the one
    captured now.
 

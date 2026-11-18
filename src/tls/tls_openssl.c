@@ -8,7 +8,7 @@
  *
  */
 
-/* tls.h on OpenSSL 4 or 3, opened at run time (docs/plan.md D36), as legacy deCONZ's
+/* tls.h on OpenSSL 4 or 3, opened at run time, as legacy deCONZ's
    n_ssl_openssl.c opens it: no OpenSSL header is included, its objects are opaque here,
    and the few constants used are OpenSSL 3's own values, which its ABI keeps and 4 keeps
    too (4.1's headers compared on 2026-11-17). Only functions both have are used. Its

@@ -11,7 +11,7 @@
 #ifndef SUP_H
 #define SUP_H
 
-/* The supervisor's state machine (docs/plan.md A9), without messages or clock.
+/* The supervisor's state machine, without messages or clock.
 
    Components start one at a time in their order, and stop one at a time in the
    reverse order. Every command comes with a deadline named by a step number; a

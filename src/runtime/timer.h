@@ -11,7 +11,7 @@
 #ifndef TIMER_H
 #define TIMER_H
 
-/* The timer actor: timeouts as messages (docs/plan.md A10).
+/* The timer actor: timeouts as messages, so no state machine polls a clock.
 
    An actor arms a one-shot timer with TIMER_M_START and gets TIMER_M_EXPIRED when
    it runs out. A timer is keyed by its owner and the id the owner picked; starting

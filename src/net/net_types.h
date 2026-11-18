@@ -129,7 +129,7 @@ typedef struct NetLeft
 } NetLeft;
 
 /* A child of the coordinator polled it with a MAC Data Request: it listens now, as a
-   sleeper does for a moment after each poll (Z7). */
+   sleeper does for a moment after each poll. */
 typedef struct NetPolled
 {
     uint16_t networkAddress;

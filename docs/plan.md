@@ -36,14 +36,22 @@ Numbered so later sections and decisions can refer to them.
 - **G4 REST API and WebSocket 100 % compatible with legacy deCONZ.** Same
   resources, attributes, value ranges, error codes and event shapes, so existing
   apps (Phoscon App, Home Assistant, ioBroker, …) work unchanged. There are two
-  API surfaces (D6):
+  API surfaces:
   - the **legacy resources** (`/lights`, `/sensors`, `/groups`, …), kept
     compatible;
   - the **general `/devices` path**, which will be extended in future (commands,
     better abstraction, robustness).
 - **G5 Full DDF support.** Existing DDF files and bundles load and behave as in
   legacy deCONZ, including the DDF JavaScript expressions (G12). Device-specific
-  behaviour lives in DDF/JS, not in code (D6).
+  behaviour lives in DDF/JS, not in code.
+
+Compatibility is measured by tests, and by comparing against a live network and
+legacy deCONZ side by side (the owner, 2026-11-15), on bench setups built for it, the
+bench network of prototypes 1–3 first. Legacy has many device-specific quirks in its
+C++ code; the new code handles them through DDF/JS, so what DDF must be extended with
+is found out. They come later: first the many devices that already work fully through
+DDF. The quirks are spread over the legacy code and are found by its heavy use of
+modelid and manufacturer code checks. Extending `/devices` comes later too.
 
 ### Zigbee
 
@@ -58,6 +66,22 @@ Numbered so later sections and decisions can refer to them.
   in one place and observable in the log and tests. No hidden state spread over
   flags and timers.
 
+**The stack is phoscon_zbstack** (the owner, 2026-11-15): it has similar goals and
+style, and its development is in our hands. It is a separate, general project, not
+coupled to deCONZ: deCONZ uses its interfaces and doesn't reach into it, and what
+deCONZ needs is asked of the stack project, not patched locally. It aligns with the
+Zigbee specification, not with deCONZ: a need is put to it as what the specification
+asks of a stack, with the clause, never as a deCONZ need. It is pinned from its public
+repository, https://github.com/dresden-elektronik/phoscon-zbstack, by tag and commit
+(the owner, 2026-11-17: "we'll use the public version from now on but can also have
+the private clone … as remote if needed"); a change not public yet may come from the
+owner's clone, `~/src/phoscon-zbstack-public`. Its history starts anew there, so
+older notes' commit ids name the private branch of their time. What it was asked for
+and when is `docs/status.md` §3.
+
+**The firmware is Phoscon RCP only** (the owner, 2026-11-15): no legacy deCONZ
+firmware protocol.
+
 ### Code
 
 - **G8 C99.** Plain C99 throughout, like `net_core` in prototype 3.
@@ -65,7 +89,7 @@ Numbered so later sections and decisions can refer to them.
   provides: serial ports, sockets, files, time, timers, threads, entropy,
   and process lifecycle. Nothing above it calls the OS or libc directly.
 - **G10 Own base libraries.** Internally the code uses only its own functions and
-  the owner's `U_*` libraries (strings, streams, threads, …; D15). External
+  the owner's `U_*` libraries (strings, streams, threads, …). External
   libraries are reached only through an abstraction, which keeps them replaceable.
 - **G11 Static memory.** No general-purpose heap in steady state. Memory is
   sized up front: static tables, memory arenas and bump allocators with clear
@@ -75,8 +99,9 @@ Numbered so later sections and decisions can refer to them.
   - **TLS:** the SSL backend is abstracted as in legacy deCONZ, so it can be
     switched. OpenSSL is the default.
   - **JavaScript for DDF:** instead of an external JS engine as in legacy deCONZ,
-    consider our own minimal interpreter, which only needs to cover what DDF
-    scripts use (D5). It would fit G10 and G11 (no hidden heap).
+    our own minimal interpreter, which only covers what DDF scripts use; it fits
+    G10 and G11 (no hidden heap). Decided on the survey,
+    `docs/internals/ddf-js-survey.md`.
 - **G13 A high-quality test harness.** Maintained throughout the project, and
   kept structured instead of growing into a pile of random tests. Each test has
   a reason to exist and a place in the structure (unit tests of state machines
@@ -86,259 +111,28 @@ Numbered so later sections and decisions can refer to them.
   ownership of data, defined interfaces between them and dependencies in one
   direction only. A newcomer can find where something happens.
 
-## 2. Decisions
+## 2. Where decisions are kept
 
-The owner's answers (2026-11-15) to the first open questions. D*n* answers Q*n*.
+A decision the owner takes is written, with the owner's words and its date, into the
+document it concerns, not into a list here (the owner, 2026-11-18). Where to look:
 
-- **D1 Zigbee stack: `phoscon_zbstack`.** It has similar goals and style, and its
-  development is in our hands. It is a separate, general project, not coupled to
-  deCONZ: deCONZ uses its interfaces and doesn't reach into it, and what deCONZ
-  needs from it is asked of the stack project, not patched locally. It aligns with the
-  Zigbee specification, not with deCONZ (the owner, 2026-11-15): a need is put to it as
-  what the specification asks of a stack, with the clause, never as a deCONZ need.
-- **D2 Platforms:** Linux, macOS and Windows first tier; BSDs and others easy to
-  port (G3).
-- **D3 Persistence: zll.db is kept.** It has the more modern tables, such as
-  `devices` and the resource items, but also historical cruft. Existing
-  installations keep their database.
-- **D4 Concurrency: actor model and `U_thread`, for now.** As in prototype 3's
-  `net_core`. Threads let slow work run without blocking the others, for example
-  writing the database. The architecture of actors, their messages and who owns
-  which data is a central part of this plan.
-- **D5 JavaScript subset: to be found out.** DDFs generally use only rather
-  simple JS. A survey of the DDF bundle decides what an interpreter must cover.
-- **D6 Compatibility: measured by tests**, and by comparing against a live
-  network and legacy deCONZ side by side. Two things make it more than a copy:
-  - the legacy REST API (`/lights`, `/sensors`, …) and the general `/devices`
-    path, which will be extended in future (G4);
-  - legacy deCONZ has many device-specific quirks in its C++ code. The new code
-    handles all of them via DDF/JS, so we must find out what DDF needs to be
-    extended with (G5).
-- **D7 Firmware: Phoscon RCP only.** No legacy deCONZ firmware protocol.
-- **D8 A completely new project from scratch:** `~/src/deconz-2026-p4`. The
-  legacy code is not rewritten piece by piece. More prototypes will follow, each
-  built on what this document has learned by then.
-
-Second round (2026-11-15), D*n* answers Q*n*:
-
-- **D9 zll.db: the modern part is what the `devices` / resource items code uses.**
-  The boundary between new and old tables is blurry. Everything in legacy deCONZ
-  that works with the `devices` and resource items tables counts as the more
-  modern approach and is the reference. That code sometimes also collects
-  information from the legacy tables, and those reads are part of the reference too.
-- **D10 Legacy quirks: later.** First come the many devices that already work
-  fully via DDF; they must be supported before anything else. The C++ quirks are
-  spread all over the legacy code and are investigated later. They can usually be
-  found by their heavy use of modelid and manufacturer code checks.
-- **D11 DDF JS: to be surveyed.** All DDFs are in the legacy tree under
-  `src/plugins/de_web/devices/` (761 `.json` and 53 `.js` files on 2026-11-15).
-- **D12 `/devices` extension: later.**
-- **D13 Compatibility setups.** Bench setups are built with a live network and
-  legacy deCONZ. To start, the bench network of prototypes 1–3 is used.
-- **D14 Actor layout:** recommendations in §3, for the owner to decide. Prototype 4
-  builds on them as the working assumption (§5); that does not decide Q14.
-
-Third round (2026-11-15), the owner's notes while prototype 4 started:
-
-- **D15 The U_ libraries are the owner's, general and not coupled to deCONZ.** The
-  tree vendors them unmodified; what it needs beyond them is added as D18 says
-  (`docs/status.md` §3 lists what is still open). The tree's own modules take prefixes of
-  their own (`docs/internals/coding-rules.md` §2).
-- **D16 Clean, rather boring code**, with phoscon_zbstack's style as the model; no
-  overuse of the conditional operator (the tree uses none, and the source audit
-  checks it).
-- **D17 libFuzzer is part of the test harness**, for robustness
-  (`docs/internals/testing.md` §4).
-- **D18 Extending a U_ library** (2026-11-15): first in an `_ex` module of this
-  tree's own, which includes the upstream header and adds to it, as deCONZ's
-  `u_sstream_ex` does; only what that cannot do goes to a feature branch of the
-  library, the last resort. The old prototypes' deCONZ may be stopped (it was).
-- **D19 JSON: the CJ library** (2026-11-15), `git.sr.ht/~cryo/cj`, maintained by
-  the owner like the u_* libraries, so D15 and D18 apply to it. It is vendored when
-  the first JSON is parsed (DDF files, REST bodies; M4, M5). Legacy deCONZ already
-  carries a copy in `src/plugins/de_web/cj/`. Vendored 2026-11-15 from upstream v0.9.2
-  (4cc1d88), cloned to `~/src/cj`: legacy's `cj.h` is the same, its `cj.c` an older one.
-- **D20 Review of the approach** (2026-11-15), the owner on the weak spots found:
-  - the supervisor gets restart policies per component, Erlang-like, before the
-    components multiply (kept in mind, not built yet);
-  - one address space without isolation between actors is fine for this use;
-  - the hand-written message codecs are to become more manageable, still testable
-    and on the same foundation, before the model's and the REST API's messages;
-  - the actor service is improved on a feature branch of a local clone
-    (`~/src/actor_model`, `git.sr.ht/~cryo/actor_model`), for general use, so that
-    it can go upstream.
-- **D22 Defaults and the channel** (2026-11-15): without options `deconz` runs on
-  reasonable defaults (legacy deCONZ's data directory, the first ConBee found, by
-  its serial number as phoscon_zbstack's locator names it). A new network's channel
-  is chosen by an energy-detection scan among the primary channels 11, 15, 20 and
-  25, which Phoscon RCP measures; the scan is the stack's (asked of the zbstack
-  session), the choice deCONZ's. Legacy deCONZ's command-line form (`--name=value`)
-  and its options are kept, those not used yet accepted.
-- **D21 SQLite 3.54.1** (2026-11-15), the release current then, not legacy deCONZ's
-  3.42.0: the file format is the same, and the releases between carry security
-  fixes. It is fetched from sqlite.org and checked against the published hash.
-- **D23 Memory budget** (2026-11-15): the complete application may take 32 MiB, even
-  64 MiB, at least. The runtime's 1 MiB arena, at 90 % on the bench's stick, is not
-  to be tuned or chased yet; it is sized again as the model and the REST API arrive.
-- **D24 Simulated devices** (2026-11-15): real devices are imitated by small, throwaway
-  applications on phoscon_zbstack, end devices or routers built from a device's DDF and
-  later from sniffer logs too. They run on ConBee sticks or XIAO boards over USB and
-  send real Zigbee traffic, so that test cases are made against devices that behave
-  like real ones; any of the bench's hardware may carry them. (Working assumption, not the owner's: the same application also runs
-  on the sim's loopback radio, so a suite has the device without hardware.)
-- **D25 Joining opened from the command line** (2026-11-15, the owner: "feel free to do
-  anything needed to proceed"): `--permit-join=<seconds>` opens joining for that long
-  once the network is up, 0 to 254, closed by default, so a simulated device can join
-  before the REST API exists. It adds to legacy deCONZ's options (D22), which open
-  joining only through the API.
-- **D27 What phoscon_zbstack is asked to add** (2026-11-15, the owner on Z3 and Z4):
-  - sleepy end devices are to be supported, so they can be tested; planned first, with
-    an estimate of the code it takes, and decided on that plan before any is written
-    (planned 2026-11-15 in phoscon_zbstack's `tmp/2026-11-15-sleepy-end-device-plan.md`;
-    the owner's go, on that plan as it stands, 2026-11-16);
-  - a joining device's own Request-Key and Verify-Key, the trust-centre link key update
-    of Zigbee 3.0, must be supported; devices that never make it, older ones, keep
-    working as they do;
-  - a parent's application told when a child polls it with a MAC Data Request, as
-    legacy's `handleMacDataRequest` takes a sleeper's awake (Z7; the owner, 2026-11-17:
-    "Sleeper polls are also a nice addition").
-- **D28 Unbinding stays in the binding rounds** (2026-11-16, the owner: "unbind has a
-  reason to be there, if a ddf is updated and changes bindings"; confirmed the same
-  day: "the DDF is the ground truth of what should be configured"). A round ends by
-  removing a device's binding to the coordinator that no binding of its DDF names by
-  cluster, source and destination endpoint, as one an updated DDF dropped or moved;
-  only from a table read whole in that round, at most 16 between two rounds done. A
-  binding to another device or a group is not the DDF's to judge: one a user made,
-  a switch bound to a light, is kept. Legacy keeps such a
-  binding: it removes only a group binding to another group, and a binding to a
-  device its core does not know. Those two wait: the first until p4 allocates groups,
-  the second until devices are kept between runs, or p4 would unbind devices it has
-  not heard from yet.
-- **D29 Bindings at least as robust as legacy's** (2026-11-16, the owner: "for the
-  bind/unbind machinery it should work at least as good as the legacy device.cpp
-  since it was very robust"). Every outcome legacy's binding sub-state machine
-  handles, p4 handles at least as well, each held by a test; where p4 does otherwise
-  it is a recorded deviation that is no weaker (`docs/internals/binding-parity.md`).
-  Answers are matched no stricter than legacy matches them, except a Read Reporting
-  Configuration Response, which must be of the binding's cluster. Legacy's removals and groupcast bindings come in the order
-  that keeps them safe: devices kept between runs, then groups allocated and kept,
-  then groupcast bindings and the two removals. Met for the binding rounds on
-  2026-11-16 (M4 steps 7 to 9), but for two rows of the table: a group's device
-  membership and name, which wait for the REST API's ids (M5), and `config/group` taken
-  from heard groupcasts, which comes with button events.
-- **D30 Text: atoms, counted fields, shared primitives** (2026-11-16, the owner: "why
-  not use atom Ids for them? at least for any text that doesn't change at all, for
-  dynamic text fields we could use the char array, zero terminated with leb128 length
-  at the beginning"). Text that never changes once made, a DDF's names and values, a
-  device's manufacturer name, model and uniqueids, is an atom id, as legacy deCONZ's
-  atom table keeps it (`atom_table.c`); text that changes, a group's name, an item's
-  value, a path, is a `char` array holding a LEB128 length, the text and a
-  terminator, written only through its module, refused rather than cut when too
-  long. Text is built and parsed with `U_SStream`, frames with `U_BStream`; what
-  they lack is added in `_ex` modules (D18). The byte, digit and number primitives
-  exist once; the functions that answer as Qt or Duktape does stay, thin, over them.
-  Text is UTF-8 (the owner, the same day: "all text is 99.9% utf8 encoded", one IKEA
-  device sending its modelid in Latin-1). A ZCL character string becomes text in one
-  place, as legacy's `ZclAttribute::readFromStream` makes it (`zcl.cpp`): trailing
-  NULs dropped; UTF-8 kept; else, when every octet is a printable Latin-1 one, turned
-  into UTF-8, a no-break space made a space and a soft hyphen a minus; else kept as
-  octets. The additions to u_sstream take the names legacy's own `u_sstream_ex.h`
-  gives them (`U_sstream_put_mac_address`, `U_sstream_get_hex_byte`). Met on 2026-11-16
-  (coding rules §8, lessons §5.6): frames on U_BStream, text on U_SStream and its
-  additions, one set of primitives, device names, DDF pairs, item names, datatypes and
-  sub-device types atoms, changing text in DcText fields; the audit fails on a walk to
-  a terminator. Confirmed by the owner on 2026-11-17 ("that's ok let's go with this
-  for now"): setup paths stay `char` arrays written by `Pl_PathJoin` only; a group's
-  uniqueid is a DcText field, as it is rewritten; DDF static string values, `numtostr`
-  texts and the index's constants stay in the arena and the pool; the names the model
-  looks up are ids it adds at its init, not compile-time constants; a kept device's
-  names are DcText in the store's job, atoms in the model.
-- **D31 The atom table is the process's, and never frozen** (2026-11-16, the owner:
-  "the atom table is a general thing not just for DDFs I wouldn't freeze it"). Any
-  module may add an atom at any time, from any thread; an atom is never removed, so
-  an id stays valid for the run; the table is static, refuses when full and counts
-  it.
-- **D32 DDFs reload without a restart** (2026-11-16, the owner: "legacy deCONZ
-  supported hot reload of DDFs in order to update/add them without having to restart
-  the application, this should be supported too"). As legacy's
-  `DeviceDescriptions` reloads them (`DDF_ReloadWhat`, a debounce of 2 s, the
-  devices of a reloaded DDF told to take it again, a DDF handle that knows a stale
-  reload). Not built yet; the DDF arena and the devices' references into it are
-  designed for it (§4 Q17).
-- **D33 The RCP, not a stick** (2026-11-16, the owner: "we should also rename stick
-  to rcp to be more true and consistent"), as phoscon_zbstack named it in D-302: the
-  radio co-processor is the RCP in every name (`net_rcp.c`, `NetRcp`,
-  `Net_WaitsOnRcp`, the log and `--help`), a RaspBee being no stick. "Stick" stays
-  where a sentence means the USB device itself, and older entries keep the names of
-  their time.
-- **D34 phoscon_zbstack from its public repository** (2026-11-17, the owner: "we'll
-  use the public version from now on but can also have the private clone … as remote
-  if needed (for changes which aren't public yet)"): the stack is pinned from
-  https://github.com/dresden-elektronik/phoscon-zbstack by tag and commit, v0.5.0
-  (`dfd7846`) first, v0.6.0 (`ce7948c`) since 2026-11-17, v0.7.0 (`f3cc472`) the same day. Its history starts anew there, so older entries' commit ids name
-  the private branch of their time. A change not public yet may come from the owner's
-  clone, `~/src/phoscon-zbstack-public`, until the public repository has it.
-- **D35 Sockets and TLS: our own platform layer, legacy's N_* the inspiration**
-  (2026-11-17, the owner: "We wont use deconz-lib directly N_* is just a inspiration
-  for our own platform abstraction"). TCP is `src/platform/pl_net.h`: non-blocking
-  sockets, numeric IPv4 and IPv6 addresses, one poll over many sockets with a timeout,
-  for the http actor's io thread (A6), which cannot wait on its queue (R1). Kept from
-  legacy's `n_tcp`, `n_ssl` and `n_ssl_openssl` (deconz-lib 46b6999): the TLS
-  backend behind an interface (G12), its state over memory buffers and apart from the
-  socket. Not kept: blocking reads, writes and accepts, a zero-timeout `select` per
-  socket, fd 0 as "none", a bind that ignores its address, and a client that checks
-  no server certificate. Legacy ignores SIGPIPE for the whole process (`main.cpp`);
-  p4 asks each socket not to raise it, leaving the process's signals as they are.
-- **D36 TLS: OpenSSL 4 or 3 loaded at run time, its heap a stated deviation** (2026-11-17,
-  the owner's choices of three; OpenSSL 4 the same day: "OpenSsl 4 support yes"):
-  OpenSSL is opened at run time by its versioned name, as legacy opens it, with the few
-  types and constants p4 uses declared by p4, so a build needs no OpenSSL and a system
-  without one runs HTTP without HTTPS, logged. OpenSSL 4 (`libssl.4`) or 3 (`libssl.3`),
-  of two in one place the newer; 1.1.1 is out of support since 2023, and a system on it
-  runs without HTTPS. Only functions and constants both majors have are used, and the
-  suites run on each the machine has. OpenSSL 4 matches a host name against a
-  certificate's subjectAltName alone, no longer its CN, so the self-signed certificate
-  carries its name as both (legacy's has the CN only; browsers have ignored the CN for
-  years). OpenSSL's own heap is allowed as a deviation of G11, bounded by a fixed number
-  of TLS connections, its failures counted. The TLS state lives in memory buffers apart
-  from the socket (D35), so a suite runs a server and a client back to back without
-  one.
-- **D26 The DDF interpreter: a minimal one of our own** (2026-11-15), covering what the
-  DDFs use (`docs/internals/ddf-js-survey.md`): ES5 statements and operators without
-  functions, about 30 built-ins and the host objects. The quirks some DDFs depend on
-  are reproduced and listed briefly in `docs/internals/ddf-fixes.md`, so those DDFs
-  can be corrected later; correcting them is not the prototypes' work.
-
-The owner's answers (2026-11-18) to the questions of the REST API's plan,
-`docs/internals/http-plan.md` §8 (Q18 to Q23):
-
-- **D37 The REST API's shape, as the plan proposes** (Q18, the owner: "as you suggest,
-  I like the plan so far"): an http actor on an io thread doing TCP, TLS, HTTP/1.1 and
-  WebSocket in one pipeline, TLS ended there and not relayed; a rest actor on the core
-  queue beside the model, which reads the model's tables by function call; a request a
-  notification with the http actor's deadline, not an AM request (R5); answers in body
-  slots lent by the http actor (4096-octet messages); JSON written in legacy's key
-  order. That answers Q16 (no snapshot unless measured) and Q14 for the io thread (A6).
-- **D38 Local is decided on the request's public view** (Q19, the owner: "as you
-  recommend, we can change later if it is a problem"): forwarding headers are read
-  only from named trusted proxies, none by default; a request is local only when its
-  client, through them, is the loopback, so an HTTPS client and a same-host proxy's
-  client are no longer local as legacy takes them (http-plan §4).
-- **D39 IPv4 and IPv6** (Q20, the owner: "both ipv4 and ipv6"): the listeners take
-  both families by default, where legacy's `0.0.0.0` takes IPv4 alone.
-- **D40 nginx on the bench** (Q21, the owner: "nginx is fine"): installed with Homebrew
-  when the bench step or its fixtures need it, the request heads it sends captured as
-  fixtures.
-- **D41 The backup behind authorisation** (Q22, the owner: "behind auth is better"):
-  legacy's `…deCONZ.tar.gz` is served to anyone; p4 serves it only to an authorised
-  request.
-- **D42 No web app in p4** (Q23, the owner: "ignore web ap for now, we'll make a new one
-  on our own later on"): Phoscon's files are not served; a new app is made later, so
-  static files and the session hash are not M5's.
+| Subject | Document |
+| --- | --- |
+| the stack, the firmware, compatibility, the bench setups | this plan, §1 |
+| actors, the store and zll.db, sockets and TLS, the options and their defaults | `docs/internals/architecture.md` §2, §4, §6, §7 |
+| the vendored libraries and extending them, style, naming, memory and its budget, text and atoms | `docs/internals/coding-rules.md` |
+| simulated devices, fuzzing | `docs/internals/testing.md` |
+| the DDF interpreter | `docs/internals/ddf-js-survey.md`, `ddf-fixes.md` |
+| bindings and their removal | `docs/internals/binding-parity.md` |
+| the interview | `docs/internals/interview-parity.md` |
+| the REST API and WebSocket | `docs/internals/http-plan.md` §8 |
+| what is asked of phoscon_zbstack and the u_* libraries | `docs/status.md` §3 |
 
 ## 3. Recommendations: actor layout
 
-Not decided yet (D14). Based on prototype 3, where `net_core` already runs as
+Concurrency is actors on `U_thread` (`docs/internals/architecture.md` §2); the layout
+below is the working assumption, not decided as a whole (Q14), the io thread's part
+settled for the REST API (`docs/internals/http-plan.md`). Based on prototype 3, where `net_core` already runs as
 actors on the actor model library (deCONZ's `src/3rdparty/actor_model`, on
 u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 
@@ -428,9 +222,15 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   and what would we measure to decide (A2)?
 - **Q16 REST round trip.** Is one message round trip per REST request fast enough
   for bursts from apps, or does the http actor need a published read-only
-  snapshot for GET requests (A6)? Answered by D37: the rest actor beside the model,
-  no snapshot unless a measurement asks for one.
-- **Q17 DDF reload (D32).** The compiled DDFs share one arena, rewound only as a
+  snapshot for GET requests (A6)? Answered with the REST API's shape
+  (`docs/internals/http-plan.md` §8): the rest actor beside the model, no snapshot
+  unless a measurement asks for one.
+- **Q17 DDF reload.** DDFs reload without a restart (the owner, 2026-11-16: "legacy
+  deCONZ supported hot reload of DDFs in order to update/add them without having to
+  restart the application, this should be supported too"), as legacy's
+  `DeviceDescriptions` reloads them: `DDF_ReloadWhat`, a debounce of 2 s, the devices
+  of a reloaded DDF told to take it again, a DDF handle that knows a stale reload. Not
+  built yet. The compiled DDFs share one arena, rewound only as a
   whole, and a device holds pointers into it. How is one DDF replaced while devices
   run on the old one: an arena per DDF from a pool of slots, or the whole set
   compiled into a second arena and swapped, and a device's references as handles
@@ -452,7 +252,7 @@ updated with what it taught.
   on static memory, the timer actor, the supervisor and its lifecycle protocol,
   the harness with unit, integration, fuzz and audit suites, and sanitizer builds.
 - **M2 A network on a simulated radio** (done 2026-11-15): phoscon_zbstack pinned
-  and unpatched (D1); the network (A4) as a `Net` turned by its caller and an actor
+  and unpatched (§1); the network (A4) as a `Net` turned by its caller and an actor
   around it, a supervisor component; its messages and their codec; the sim level,
   where a simulated router joins the coordinator and answers it, on one thread.
 - **M3 The store** (done 2026-11-15): SQLite on a static heap behind one seam; the
@@ -463,9 +263,9 @@ updated with what it taught.
   once, without a rejoin) and on a copy of the bench's zll.db (p4 reads and restores
   the network p3 left).
 - **M4 The model and DDF:** devices and resource items (A2, A3), the DDF loader
-  (A7), and the JavaScript survey of D11 that decides the interpreter (G12). In steps,
+  (A7), and the JavaScript survey that decides the interpreter (G12). In steps,
   each ending green:
-  1. a simulated device of D24, the bench's LEDVANCE plug from its DDF and the
+  1. a simulated device (`docs/internals/testing.md` §2), the bench's LEDVANCE plug from its DDF and the
      descriptors legacy deCONZ kept of it, on the loopback radio first; its frames
      written as bytes from the ZCL tables, not with the model's codec, so a codec bug
      cannot cancel out (done 2026-11-15: in the sim, `sim.devices`, and on air on a
@@ -476,13 +276,13 @@ updated with what it taught.
      2026-11-15: `sim.model`, `integration.model_actor`, and on air, the simulated
      plug interviewed over the bench network; devices are not kept between runs yet,
      and one that never announces while p4 runs is only counted);
-  3. CJ vendored (D19) and the DDF loader, a pure module over an arena, then the
+  3. CJ vendored and the DDF loader, a pure module over an arena, then the
      match of a device to its DDF and its resource items (in part, 2026-11-15: CJ
      v0.9.2, every DDF's identity read and a device matched by its manufacturer and
      model, on air too; every DDF compiled, with the generic items merged in; the
      matchexpr and bundles to come, and the resources made from a compiled DDF);
   4. beside them, the JavaScript survey, a document for the owner to decide G12 on
-     (done 2026-11-15: `docs/internals/ddf-js-survey.md`; decided as D26, and the
+     (done 2026-11-15: `docs/internals/ddf-js-survey.md`; decided there, and the
      interpreter built: Duktape's answers on 176 cases and on every DDF script against 18
      scripted hosts, every DDF's JavaScript compiled).
   5. the host binding (2026-11-16): a matched device's resources and items, its frames
@@ -494,21 +294,21 @@ updated with what it taught.
      write are to come.
   6. bindings and reporting (2026-11-16): a device's DDF bindings made, its reports
      read back and configured, in rounds an hour apart, as legacy's binding sub-state
-     machine runs them (`src/model/model_bind.h`), with the removal of D28; in the sim
+     machine runs them (`src/model/model_bind.h`), with the removal `binding-parity.md` states; in the sim
      the model binds the plug and configures its six reports, and an hour later finds
      them as it left them.
-  7. devices kept between runs (2026-11-16), the first of D29's steps: in legacy's own
+  7. devices kept between runs (2026-11-16), the first of `binding-parity.md`'s steps: in legacy's own
      tables of zll.db as its `database.cpp` writes them (`src/model/model_keep.h`), read
      before the network comes up, so that a kept device is matched and bound at startup
      as legacy's are. On air, the bench's real devices got their first rounds from p4,
      and the rows legacy wrote came back unchanged.
-  8. groups and groupcast bindings (2026-11-16), D29's second step: `config/group`
+  8. groups and groupcast bindings (2026-11-16), `binding-parity.md`'s second step: `config/group`
      allocated as legacy's `DEV_AllocateGroup` does (`src/model/model_group.h`) and kept
      in legacy's `groups` and `resource_items`; groupcast bindings made to it, and a
      group binding to another group removed. In the sim a RODRET dimmer is bound to its
      group, and a restart finds it as it was. No bench device has a groupcast binding.
   9. legacy's removal of a binding to a device the network does not know (2026-11-16),
-     D29's last removal: only while every node is known, the kept devices read whole
+     `binding-parity.md`'s last removal: only while every node is known, the kept devices read whole
      and nothing refused room since. On air no real device held such a binding.
   10. interviewing a device the model first hears from (2026-11-17): added on its first
      frame when the network knows its IEEE address, where legacy's core adds one from
@@ -518,11 +318,11 @@ updated with what it taught.
   Later in M4: the DDF match beyond the manufacturer and model: DDFs have finer
   ways to tell devices apart.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
-  compared against legacy deCONZ on the bench (D13). Its foundation and steps are
-  `docs/internals/http-plan.md` (D37 to D42, 2026-11-18).
+  compared against legacy deCONZ on the bench (§1). Its foundation and steps are
+  `docs/internals/http-plan.md` (decided 2026-11-18).
 - **M6 The bench:** the same on a real RCP. The bench is free since the old
-  prototypes' deCONZ was stopped (D18). Done towards it: the options and their
-  defaults (D22); the store and network 0 run from them; a new network's channel
+  prototypes' deCONZ was stopped (the owner allowed it, 2026-11-15). Done towards it: the options and their
+  defaults (`docs/internals/architecture.md` §7); the store and network 0 run from them; a new network's channel
   chosen by the stack's energy scan; the first run on the bench's RCP
   (2026-11-15), which took over the network p3 left without a re-pairing.
 
@@ -592,7 +392,7 @@ updated with what it taught.
   a frame's MIC checks, so a window that advances is a fresh frame authenticated
   under the kept key.
 - The suites do not predict the runtime's memory on a stick: 943 936 bytes against
-  539 952. Within the budget of D23 that is a sizing input, not a problem.
+  539 952. Within the memory budget (`docs/internals/coding-rules.md` §5) that is a sizing input, not a problem.
 - A simulated device's descriptors are worth checking octet for octet against the real
   one's: the stack sets only the manufacturer code of the node descriptor, and a
   device that answered UNSUPPORTED_CLUSTER for clusters it advertises would mislead an
@@ -685,7 +485,7 @@ updated with what it taught.
   where `zcl:attr`'s is the sub-device's. Only its code says so: the DDFs read as if
   each were checked.
 
-### 5.6 Lessons from the text refactor (D30, 2026-11-16)
+### 5.6 Lessons from the text refactor (2026-11-16)
 
 - A rewrite of a codec held against the old one, both linked into a throwaway driver
   over millions of random inputs, finds what the suites do not: it was the same for

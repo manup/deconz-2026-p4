@@ -11,7 +11,7 @@
 #ifndef TLS_H
 #define TLS_H
 
-/* TLS behind one interface (docs/plan.md G12, D35, D36): OpenSSL 4 or 3, opened at run
+/* TLS behind one interface, so the backend can be switched: OpenSSL 4 or 3, opened at run
    time, is the backend (tls_openssl.c); none found, Tls_Init says so and HTTPS stays off.
 
    A session holds no socket. What the peer sent goes in with Tls_PutReceived; what is to
@@ -27,7 +27,7 @@
    client checks neither).
 
    Contexts are made and sessions opened from one thread at a time; a session is used by
-   one thread. OpenSSL allocates for itself, a stated deviation of G11 (D36). */
+   one thread. OpenSSL allocates for itself, a stated deviation of the no-heap rule. */
 
 #include <stdint.h>
 #include "dc_status.h"

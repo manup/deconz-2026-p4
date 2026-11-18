@@ -1,7 +1,7 @@
 # DDF fixes for later
 
 DDFs that work in legacy deCONZ only through a quirk of its JavaScript engine, and
-that p4's own interpreter therefore reproduces (`docs/plan.md` D26). Each is a DDF to
+that p4's own interpreter therefore reproduces (`ddf-js-survey.md`, decided). Each is a DDF to
 correct once the prototypes are past; none is changed now. The evidence is
 `ddf-js-survey.md` §7; paths are under legacy deCONZ's `src/plugins/de_web/devices/`.
 **After reading** you know which quirks the interpreter must keep, and which DDFs to

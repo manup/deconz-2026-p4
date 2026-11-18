@@ -13,7 +13,7 @@
 
 /* A device's bindings and reporting as its DDF states them, made and checked as legacy
    deCONZ's binding sub-state machine does (device.cpp, DEV_BindingHandler and the states
-   after it); each outcome against legacy's in docs/internals/binding-parity.md (D29). A pure state machine (G7), one per device, the caller's struct; the model
+   after it); each outcome against legacy's in docs/internals/binding-parity.md. A pure state machine, one per device, the caller's struct; the model
    sends what it asks for and hands back what came of it.
 
    A round: the device's binding table is read (Mgmt_Bind_req, page by page), unless the
@@ -40,7 +40,7 @@
    Mgmt_Bind_req:
    - legacy's group binding of a cluster and source endpoint the DDF binds to a group,
      to another group than config/group names (or to any while it names none);
-   - (docs/plan.md D28) a binding of the device to the coordinator that no binding of
+   - a binding of the device to the coordinator that no binding of
      the DDF names by cluster, source and destination endpoint, as when an updated DDF
      dropped it or moved its endpoint; legacy keeps those;
    - legacy's binding to a device its core does not know: the model marks such a

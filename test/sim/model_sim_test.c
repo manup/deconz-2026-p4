@@ -377,7 +377,7 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
-/* M4: the plug's On/Off reports reach state/on through its DDF's parse function and script. */
+/* The plug's On/Off reports reach state/on through its DDF's parse function and script. */
 static void testReportsReachItems(void)
 {
     static const uint8_t toggle[] = { 0x11, 0x15, 0x02 };
@@ -557,7 +557,7 @@ static void testBindPlug(uint64_t dst, uint8_t dstEndpoint)
     testRunFor(1000);
 }
 
-/* D28: a binding to the coordinator that the DDF no longer names, as one an updated DDF
+/* A binding to the coordinator that the DDF no longer names, as one an updated DDF
    left behind, is removed in the next round; one to another device is not touched. */
 static void testStrayRemoved(void)
 {
@@ -593,8 +593,8 @@ static void testStrayRemoved(void)
 
 /* The plug back from its saved state, as devsim runs it on air: its bindings and address
    map are not in the state, so the announcement's round binds it again; its reports
-   reach the coordinator at once, as they did not on air before phoscon_zbstack's Z5
-   (docs/status.md), which maps the trust centre the state names at the restore. */
+   reach the coordinator at once, as they did not on air before phoscon_zbstack mapped
+   the trust centre the state names at the restore. */
 static void testRestoredPlugReports(void)
 {
     static Zb_State state;
@@ -640,7 +640,7 @@ static void testRestoredPlugReports(void)
     if (device)
         voltage = Model_ItemOf(&s_test.model, device, 2, "state/voltage");
 
-    /* Z5: the restore maps the trust centre the state names, so its bindings resolve at once */
+    /* the restore maps the trust centre the state names, so its bindings resolve at once */
     CHECK(s_test.plug.stats.reports == 6 && s_test.plug.stats.sendsFailed == 0 && voltage && voltage->number == 230,
           "the reports the configure sets off after the restore all reach the items: 230 V");
 }
@@ -672,7 +672,7 @@ static void testBindingsRetried(void)
     CHECK(device->bindFailures == 0, "and the count of failures starts over");
 }
 
-/* D29: answers about reporting matched no stricter than legacy matches them. A plug that
+/* Answers about reporting matched no stricter than legacy matches them. A plug that
    answers both from its other endpoint, and a read of its configuration with a sequence
    number of its own, is bound and configured, and an hour later read back as it was. */
 static void testQuirkyReportingAnswers(void)
@@ -1005,7 +1005,7 @@ static const ModelItem *testConfigGroup(const ModelDevice *device)
     return Model_ItemOf(&s_test.model, device, 0, "config/group");
 }
 
-/* D29: the dimmer's config/group allocated as legacy allocates it, its On/Off and Level
+/* The dimmer's config/group allocated as legacy allocates it, its On/Off and Level
    bound to that group, its battery to the coordinator. */
 /* A Xiaomi sensor kept from an earlier run: a sleepy end device of three endpoints, Basic on the first. */
 static void testKeepLumi(ModelKeptDevice *kept, uint64_t ieee, uint16_t address, const char *model)
@@ -1068,7 +1068,7 @@ static int64_t testNumberOf(const ModelDevice *device, uint32_t resource, const 
     return item->number;
 }
 
-/* M4: the hourly special report of a Xiaomi sensor, which comes with its poll, reaches its items through
+/* The hourly special report of a Xiaomi sensor, which comes with its poll, reaches its items through
    xiaomi:special as legacy's parseXiaomiSpecial takes it: whatever its manufacturer code, from
    any endpoint where the DDF names none, its tag found in whichever special attribute it is. */
 static void testXiaomiSpecialReports(void)
@@ -1213,7 +1213,7 @@ static void testLearn(uint64_t ieee, uint16_t networkAddress)
     Model_OnAddress(&s_test.model, &address);
 }
 
-/* D29: legacy's removal of a binding to a device its core does not know. With every node
+/* Legacy's removal of a binding to a device its core does not know. With every node
    known, the plug's binding to an IEEE the network never saw is removed; its bindings to
    a router that joined, to a kept device that left, to a node whose address the network
    learnt and to a child only the network's state names stay. Once more

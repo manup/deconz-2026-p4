@@ -77,7 +77,7 @@ DcStatus Pl_DirOpen(PlDir *dir, const char *path);
 DcStatus Pl_DirNext(PlDir *dir, char *name, uint32_t cap, int *isDirectory);
 void Pl_DirClose(PlDir *dir);
 
-/* Numbers for the DDF JavaScript (docs/plan.md D26), the C library's behind this layer
+/* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C
    locale: this program never calls setlocale. */
 double Pl_Pow(double x, double y);
@@ -96,8 +96,8 @@ DcStatus Pl_ShortestDigits(double value, char *out, uint32_t cap, uint32_t *coun
    DC_OK, the value and how many octets it took; DC_ERR_INVALID when none starts there. */
 DcStatus Pl_ParseDecimal(const char *text, uint32_t length, double *out, uint32_t *used);
 
-/* A shared library opened at run time, for an external one that is optional (docs/plan.md
-   D36): the caller's struct. A function is looked up by name, as the library exports it. */
+/* A shared library opened at run time, for an external one that is optional, as
+   OpenSSL is: the caller's struct. A function is looked up by name, as the library exports it. */
 typedef struct PlLibrary
 {
     void *handle;

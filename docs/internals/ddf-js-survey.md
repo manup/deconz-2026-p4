@@ -1,7 +1,15 @@
 # DDF JavaScript survey
 
 This document lists the JavaScript that the legacy DDFs use, so the owner can decide
-what a minimal interpreter must cover (G12, D5, D11). It makes no recommendation.
+what a minimal interpreter must cover (G12). It makes no recommendation. All DDFs are
+in the legacy tree under `src/plugins/de_web/devices/` (761 `.json` and 53 `.js` files
+on 2026-11-15).
+
+**Decided** (the owner, 2026-11-15): a minimal interpreter of our own, instead of an
+external engine as in legacy, covering what the DDFs use: ES5 statements and
+operators without functions, about 30 built-ins and the host objects. The quirks some
+DDFs depend on are reproduced and listed in `ddf-fixes.md`, so those DDFs can be
+corrected later; correcting them is not the prototypes' work.
 **After reading** you know which syntax, built-ins, host objects and odd behaviour
 the DDFs use, and which they never use.
 

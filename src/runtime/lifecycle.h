@@ -11,7 +11,7 @@
 #ifndef LIFECYCLE_H
 #define LIFECYCLE_H
 
-/* What the supervisor and every component say to each other (docs/plan.md A9).
+/* What the supervisor and every component say to each other.
 
    Starting and stopping can take long (a database to load, an RCP to bring up),
    longer than the actor service's response tracking allows a request (400 ms), so

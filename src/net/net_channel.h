@@ -11,7 +11,7 @@
 #ifndef NET_CHANNEL_H
 #define NET_CHANNEL_H
 
-/* A new network's channel, chosen from an energy-detection scan (docs/plan.md D22).
+/* A new network's channel, chosen from the stack's energy-detection scan.
 
    Only the primary channels 11, 15, 20 and 25 are candidates. The quietest measured
    one wins; channels within NET_CHANNEL_TIE_DB of it count as just as quiet, and among

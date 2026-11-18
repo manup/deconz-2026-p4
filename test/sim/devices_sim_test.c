@@ -8,7 +8,7 @@
  *
  */
 
-/* The simulated devices of docs/plan.md D24 against the coordinator: the LEDVANCE plug
+/* The simulated devices against the coordinator: the LEDVANCE plug
    joins src/net/net's network and answers it as the real plug does. Every frame either
    side writes is spelled out here as octets, so the suite checks the device against the
    Cluster Library and not against itself. */
@@ -484,7 +484,7 @@ static const Zb_StatePair *testPlugPair(NetSaved *saved)
     return 0;
 }
 
-/* Zigbee 3.0's link key update (R23.1 4.7.3.8, docs/plan.md D27): the plug asks for a key
+/* Zigbee 3.0's link key update (R23.1 4.7.3.8): the plug asks for a key
    of its own and verifies it; an older device that never asks keeps working on the one it
    joined with. */
 static void testLinkKeys(void)
@@ -536,7 +536,7 @@ static const NetEvent *testAwaitPoll(uint32_t from, int pending, uint32_t within
     }
 }
 
-/* A sleepy end device, the coordinator its parent: each of its polls is told (Z7), with whether a
+/* A sleepy end device, the coordinator its parent: each of its polls is told, with whether a
    frame was held for it. */
 static void testSleeperPolls(void)
 {

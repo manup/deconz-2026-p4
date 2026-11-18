@@ -23,14 +23,18 @@ rules, its RCPs and what is under way, outside the tracked tree.
 
 - Every suite green and both audits clean before a change is done, in the plain
   build and the `address` and `thread` sanitizer builds for a milestone.
-- A decision the owner takes goes into `docs/plan.md` §2 the same day; a lesson a
-  milestone teaches into §5.
+- A decision the owner takes goes the same day into the document it concerns, with
+  the owner's words and the date, unnumbered: there is no index of decisions
+  (`docs/plan.md` §2 says which document holds what). A lesson a milestone teaches
+  goes into `docs/plan.md` §5.
+- Code comments cite no index of the plan (decisions, goals, the actor layout, open
+  needs, milestones): a comment says the reason in words, or names a document.
 - `vendor/` is never edited. A u_* library is extended in an `_ex` module of this
-  tree, a feature branch of the library being the last resort (`docs/plan.md` D18);
+  tree, a feature branch of the library being the last resort (`coding-rules.md` §1);
   what phoscon_zbstack lacks is asked of that project. Open needs are
   `docs/status.md` §3.
-- phoscon_zbstack is a separate project (D1): it is used through its interfaces,
-  pinned, and what this tree needs from it is asked of that project.
+- phoscon_zbstack is a separate project (`docs/plan.md` §1): it is used through its
+  interfaces, pinned, and what this tree needs from it is asked of that project.
 - No RCP is opened from this tree until M6 (`docs/plan.md` §5.1). The bench's
   rules are the deCONZ prototypes' and its owner's.
 - `docs/module-map.html` is the coarse picture for the owner: a change that adds,

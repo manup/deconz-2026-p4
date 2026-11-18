@@ -12,7 +12,7 @@
 #define NET_H
 
 /* One Zigbee network: phoscon_zbstack's Zb_Stack, its lifecycle and the requests it
-   holds for its clients (docs/plan.md A4).
+   holds for its clients. It owns the stack and the RCP and never sees devices.
 
    It knows no actor, thread or clock: the caller turns it with the time, hands it
    commands, and receives what happens through the sink, as this tree's own types

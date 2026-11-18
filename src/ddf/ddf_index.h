@@ -11,7 +11,7 @@
 #ifndef DDF_INDEX_H
 #define DDF_INDEX_H
 
-/* Which DDF describes a device: the identity of every DDF read (docs/plan.md A7, G5),
+/* Which DDF describes a device: the identity of every DDF read,
    and the match of a device's manufacturer name and model to them, as legacy
    deCONZ's DeviceDescriptions::get makes it.
 
@@ -21,7 +21,7 @@
    ASCII case when the name is all ASCII. Among the DDFs that match, of the statuses enabled, one in the user's
    directory wins over the system's, and one that is not a Draft over a Draft;
    otherwise the first read wins. A DDF with a "matchexpr" applies only when that
-   JavaScript is true of the device: until the interpreter exists (D26) such a DDF is
+   JavaScript is true of the device: until it is evaluated here such a DDF is
    only reported, never chosen, and a choice it might have changed is marked
    tentative. Bundles (.ddb) are not read yet.
 

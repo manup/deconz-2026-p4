@@ -12,7 +12,7 @@
 #define NET_FLOW_H
 
 /* The requests a network holds for its clients, from the moment one is taken until
-   its outcome is known (docs/plan.md A4).
+   its outcome is known.
 
    A request is queued until the stack takes it, then sent until the stack confirms
    it under the tag given here. Every request taken leaves exactly once: confirmed by

@@ -11,7 +11,7 @@
 #ifndef DC_LOG_H
 #define DC_LOG_H
 
-/* The process log (docs/plan.md A12).
+/* The process log.
 
    Any thread writes a line; it is copied into the ring under a short lock and the
    writer thread puts it on the console. A caller never waits for the console, and

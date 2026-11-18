@@ -12,9 +12,9 @@
 #define SQL_H
 
 /* The database seam: SQLite (vendor/sqlite3) behind this tree's own types, so it is
-   reached from one file only and stays replaceable (docs/plan.md G10).
+   reached from one file only and stays replaceable.
 
-   SQLite allocates only from a static heap of SQL_HEAP_BYTES (G11), given to it once
+   SQLite allocates only from a static heap of SQL_HEAP_BYTES, given to it once
    by Sql_Init. A connection is used by one thread at a time; in the application that
    is the store actor's. Indices of bound parameters start at 1, of columns at 0, as
    SQLite counts them. */

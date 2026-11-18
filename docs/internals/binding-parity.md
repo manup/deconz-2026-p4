@@ -2,9 +2,25 @@
 
 What legacy deCONZ's binding sub-state machine (`device.cpp`, `DEV_BindingHandler` and
 the states after it) does with each outcome, what p4's (`src/model/model_bind.h`, its
-answers matched in `src/model/model.c`) does, and the test that holds it. `docs/plan.md`
-D29 asks for every row to be at least as good as legacy; a row where p4 does otherwise
-is marked **deviation**, and one not done yet **open**. 2026-11-16.
+answers matched in `src/model/model.c`) does, and the test that holds it. 2026-11-16.
+
+Settled by the owner on 2026-11-16:
+
+- **At least as robust as legacy's** ("for the bind/unbind machinery it should work at
+  least as good as the legacy device.cpp since it was very robust"): every outcome
+  legacy handles, p4 handles at least as well, each held by a test; a row where p4
+  does otherwise is marked **deviation** and is no weaker, one not done yet **open**.
+  Answers are matched no stricter than legacy matches them, except a Read Reporting
+  Configuration Response, which must be of the binding's cluster. Legacy's removals
+  and groupcast bindings come in the order that keeps them safe: devices kept between
+  runs, then groups allocated and kept, then groupcast bindings and the two removals.
+- **Unbinding stays in the rounds** ("unbind has a reason to be there, if a ddf is
+  updated and changes bindings"; "the DDF is the ground truth of what should be
+  configured"): a round ends by removing a device's binding to the coordinator that no
+  binding of its DDF names by cluster, source and destination endpoint, only from a
+  table read whole in that round, at most 16 between two rounds done. A binding to
+  another device or a group is not the DDF's to judge: one a user made is kept, as
+  legacy keeps it.
 
 ## A round
 
@@ -64,5 +80,5 @@ is marked **deviation**, and one not done yet **open**. 2026-11-16.
 | --- | --- | --- |
 | A group binding of a cluster and endpoint the DDF binds to a group, but to another group, or to any while `config/group` names none: Unbind_req | The same | `unit.model_bind` groupcast; `sim.model` dimmer's group kept |
 | A binding to a device the core does not know: Unbind_req | The same, "known" meaning the coordinator, a device of the table (kept or joined in this run), a node the network's own state keeps (`net_child`, `net_keypair`), a node whose address the network learnt, or a device that left in this run, as legacy's core keeps the node. **Deviation:** none is removed unless the kept devices were read whole, and none after a device or a learnt address found no room, so that a node missed is never taken for one gone | `unit.model_bind` unknown device; `sim.model` unknown device removed |
-| A binding to the coordinator the DDF does not name: kept | **Deviation (D28, the owner: the DDF is the ground truth):** removed, from a table read whole in the round | `unit.model_bind` round; `sim.model` stray removed |
+| A binding to the coordinator the DDF does not name: kept | **Deviation (the owner: the DDF is the ground truth):** removed, from a table read whole in the round | `unit.model_bind` round; `sim.model` stray removed |
 | After an Unbind_rsp of any status, a round at once. A device that refuses is asked again forever | **Deviation:** SUCCESS starts a round at once, at most 16 between two rounds done; a refusal ends the round | `unit.model_bind` unbind refused |

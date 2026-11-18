@@ -507,7 +507,7 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
     /* legacy takes a Read Reporting Configuration Response of any sequence number and
        endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
        the first for its cluster as well, or an On/Off record could pass for a Metering
-       one of the same attribute (D29). */
+       one of the same attribute (docs/internals/binding-parity.md). */
     if (bind->state == MODEL_BIND_READ_CONFIG && header.command == MODEL_ZCL_READ_REPORTING_CONFIG_RESPONSE &&
         indication->clusterId == entry->ddf->cluster)
     {
@@ -583,7 +583,7 @@ static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResour
 /* Each sub-device's config/group, kept or its default, allocated as legacy's
    DEV_AllocateGroup does; the groupcast bindings take the first sub-device's, as legacy's
    binding check takes them. The name a group gets is the device's model until the REST
-   API names sub-devices (M5). */
+   API names sub-devices. */
 static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
 {
     char value[MODEL_GROUP_TEXT_MAX];

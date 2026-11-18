@@ -11,7 +11,7 @@
 #ifndef JS_RUN_H
 #define JS_RUN_H
 
-/* A DDF script run (docs/plan.md D26), as legacy deCONZ runs one with duk_peval_string:
+/* A DDF script run, as legacy deCONZ runs one with duk_peval_string:
    global, non-strict code, whose result is its completion value (ECMA-262 5.1 12),
    undefined when it has none. Every name it declares is hoisted; one it assigns
    without declaring becomes a global; nothing of it outlives the run.

@@ -11,7 +11,7 @@
 #ifndef STORE_H
 #define STORE_H
 
-/* The store actor: the only owner of the database connection (docs/plan.md A5).
+/* The store actor: the only owner of the database connection.
 
    It knows no table. An actor that keeps data lends the store a job, a function and
    its context, which runs on the store's thread against the connection; each actor's

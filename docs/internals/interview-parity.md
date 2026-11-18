@@ -14,7 +14,7 @@ does, and the test that holds it. A row where p4 does otherwise is marked
 | A frame from a node the core knows by no IEEE address finds no device (`DEV_GetDevice` by the source's IEEE) | The same: counted as unknown | `unit.model` heard device |
 | The coordinator's own node is no device (`DEV_DeadStateHandler`) | The same | `unit.model` heard device |
 | A device heard at another address is that device | The same: moved there, told as a new address | `unit.model` heard device |
-| No room: legacy's container has no bound | **Deviation:** 64 devices; the next is counted as refused, and the removal of bindings to unknown devices stops (D29) | `unit.model` heard device, table full |
+| No room: legacy's container has no bound | **Deviation:** 64 devices; the next is counted as refused, and the removal of bindings to unknown devices stops (`binding-parity.md`) | `unit.model` heard device, table full |
 
 ## When it is asked
 

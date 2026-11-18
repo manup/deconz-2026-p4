@@ -11,7 +11,7 @@
 #ifndef JS_LEX_H
 #define JS_LEX_H
 
-/* The tokens of the DDF JavaScript (docs/plan.md D26, ECMA-262 5.1 clause 7): what the
+/* The tokens of the DDF JavaScript (ECMA-262 5.1 clause 7): what the
    DDFs use and the keywords they must not, so that one is refused rather than read as
    a name. Every token says whether a line ended before it, which is what automatic
    semicolon insertion asks (7.9). A slash is always division: no DDF has a regular

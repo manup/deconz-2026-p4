@@ -12,7 +12,7 @@
 #define CJ_EX_H
 
 /* CJ's extra utilities (vendor/cj/extra/), which cj.h does not declare: this tree's
-   _ex module of the library (docs/plan.md D18, D19). cj_ex.c compiles them into the
+   _ex module of the library, which is not edited. cj_ex.c compiles them into the
    cj library, under its own warnings, as vendored code. */
 
 #include "cj.h"

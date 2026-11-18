@@ -11,7 +11,7 @@
 #ifndef DEV_DEVICE_H
 #define DEV_DEVICE_H
 
-/* A simulated device of docs/plan.md D24: a phoscon_zbstack router or end device that
+/* A simulated device: a phoscon_zbstack router or end device that
    holds a real device's endpoints, clusters and attributes, taken from its DDF and from
    what the real one sent, and answers ZCL as that device does.
 

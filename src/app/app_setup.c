@@ -123,7 +123,7 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "more than one ConBee attached: the first is taken (name one with --dev)");
 }
 
-/* The coordinator's endpoint until the model states its own (M4): Home Automation, a
+/* The coordinator's endpoint until the model states its own: Home Automation, a
    configuration tool, serving Basic and OTA Upgrade. */
 static void appEndpoint(NetConfig *config)
 {

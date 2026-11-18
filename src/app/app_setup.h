@@ -19,7 +19,7 @@
                  none found, or --dev=none: no network, the rest runs
      --channel   for a new network only: a kept one keeps its own. Without it an
                  energy scan chooses among 11, 15, 20 and 25 (net_channel.h)
-     --permit-join  joining closed; opened for that long once the network is up (D25)
+     --permit-join  joining closed; opened for that long once the network is up
      --ddf-root  legacy deCONZ's own DDFs (Pl_DdfRoot), and the user's in <appdata>/devices
 
    The components, in the supervisor's order: the store, the model, then network 0,

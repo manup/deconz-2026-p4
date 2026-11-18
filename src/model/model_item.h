@@ -11,7 +11,7 @@
 #ifndef MODEL_ITEM_H
 #define MODEL_ITEM_H
 
-/* A resource item (docs/plan.md A2): one item of a compiled DDF's sub-device with its
+/* A resource item: one item of a compiled DDF's sub-device with its
    value, typed by its generic item's datatype, read and set as a DDF script reads and
    sets Item.val in legacy deCONZ. The read is legacy's DJS_GetItemVal; the set is
    ResourceItem::setValue (resource.cpp) on the QVariant DJS_SetItemVal makes, with

@@ -11,8 +11,8 @@
 #ifndef MODEL_H
 #define MODEL_H
 
-/* The model (docs/plan.md A2, A3): the devices of a network and what they are, as far
-   as M4 knows them. A device enters the table when it announces itself, or when it is
+/* The model: the devices of a network and what they are, as far as
+   p4 knows them yet. A device enters the table when it announces itself, or when it is
    first heard, and is then interviewed (interview.h); what the answers say is kept with it, and once its
    manufacturer and model are known, which DDF describes it (ddf_index.h).
 
@@ -201,7 +201,7 @@ typedef struct Model
 /* atoms is the table the DDF index is of, which outlives the model. */
 void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
 /* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
-   outlives the model and does not change while it is used (docs/plan.md A1, A7). */
+   outlives the model and does not change while it is used. */
 void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast

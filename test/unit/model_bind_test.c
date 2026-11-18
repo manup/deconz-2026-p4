@@ -10,7 +10,7 @@
 
 /* src/model/model_bind: the merge of a DDF's bindings, a round through every state,
    legacy's chunks of six records and its busy mark, the second round's skips, every
-   failure, a sleeper, a stale answer, the removal of a stray (D28), and what devices
+   failure, a sleeper, a stale answer, the removal of a stray, and what devices
    answer that legacy's handlers take too. */
 
 #include "harness.h"

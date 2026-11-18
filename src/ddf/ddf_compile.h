@@ -11,7 +11,7 @@
 #ifndef DDF_COMPILE_H
 #define DDF_COMPILE_H
 
-/* A DDF compiled (docs/plan.md A7): its sub-devices with their items, each item's
+/* A DDF compiled: its sub-devices with their items, each item's
    parse, read and write functions, and its bindings with their reports, in an arena
    of the caller's, immutable once made. The generic items (generic/items/) are
    compiled the same way, and a DDF's item takes from the generic item of its name

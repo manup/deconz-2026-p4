@@ -43,8 +43,12 @@ path, so both are tested where both are (on the bench, Homebrew's `openssl@3` an
 opens, 74 on the bench. Each makes its certificates in its own directory under the
 build tree.
 
-**Simulated devices** (`docs/plan.md` D24) are not a level but what the sim suites, and
-later the bench, run against: `test/devices/`, one profile module per real device
+**Simulated devices** (the owner, 2026-11-15) imitate real ones: small, throwaway
+applications on phoscon_zbstack, end devices or routers built from a device's DDF and
+later from sniffer logs too, which run on the loopback radio, or on a ConBee or XIAO
+over USB with real Zigbee traffic, so that test cases are made against devices that
+behave like real ones. They are not a level but what the sim suites, and later the
+bench, run against: `test/devices/`, one profile module per real device
 (`dev_ledvance_plug.c`) over a small runtime (`dev_device.c`), each a phoscon_zbstack
 router or end device on a loopback radio or an RCP. They are throwaway by intent, so
 they have no unit suite of their own (the suites that use them are theirs), but they
@@ -89,7 +93,8 @@ the bench with an RCP (M6). No directory exists before its first suite.
 
 ## 4. Fuzzing
 
-Each fuzz target is libFuzzer's `LLVMFuzzerTestOneInput` over one module's core,
+libFuzzer is part of the harness, for robustness (the owner, 2026-11-15). Each fuzz
+target is libFuzzer's `LLVMFuzzerTestOneInput` over one module's core,
 and checks the module's invariants after every step with `FUZZ_REQUIRE`, which
 aborts so the fuzzer keeps the input. A target states its invariants in its
 header comment. The targets today:

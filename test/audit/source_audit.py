@@ -40,7 +40,7 @@ FORBIDDEN_CALLS = {
 # (docs/internals/architecture.md §1). vendor/ headers are below every layer.
 LAYERS = ["base", "platform", "log", "tls", "runtime", "store", "net", "js", "ddf", "model", "app"]
 
-# A loop over text to its terminator, outside the layers that hold the text primitives (D30).
+# A loop over text to its terminator, outside the layers that hold the text primitives (coding-rules.md §8).
 TEXT_LAYERS = {"base", "platform"}
 TEXT_WALKS = [
     re.compile(r"\b(for|while)\s*\(.*'\\0'"),
@@ -49,7 +49,7 @@ TEXT_WALKS = [
     re.compile(r"\bwhile\s*\(\s*(\*\w+|\w+\[\w+(\s*[+-]\s*\w+)?\])\s*(&&|\))"),
 ]
 
-# A vendored library reached through one seam only (G10): its header, and the one file allowed it.
+# A vendored library reached through one seam only: its header, and the one file allowed it.
 SEAMS = {"sqlite3.h": "src/store/sql.c"}
 
 LICENSE_FIRST_LINES = [

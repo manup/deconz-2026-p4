@@ -11,7 +11,7 @@
 #ifndef JS_PARSE_H
 #define JS_PARSE_H
 
-/* A DDF script read into a tree (docs/plan.md D26): the ES5 program the DDFs write,
+/* A DDF script read into a tree: the ES5 program the DDFs write,
    without functions (docs/internals/ddf-js-survey.md §2), with automatic semicolon
    insertion as 7.9 has it. `var`, `let` and `const` all declare as `var` does, which
    is what legacy's rewrite of `let` amounts to. Anything else, a function or a
