@@ -19,11 +19,22 @@
 #include "u_sstream_ex.h"
 #include "http_conn.h"
 #include "http_ws.h"
+#include "http_ring.h"
+#include "http_events.h"
 #include "http_msg.h"
 #include "stats.h"
 #include "http_actor.h"
 
 #define HTTP_ACTOR_NO_SLOT 0xffffffffu
+
+DC_STATIC_ASSERT(http_actor_events_clients, HTTP_ACTOR_CONN_MAX <= HTTP_EVENTS_CLIENT_MAX);
+DC_STATIC_ASSERT(http_actor_events_slots, HTTP_ACTOR_SLOT_COUNT <= HTTP_EVENTS_SLOT_MAX);
+DC_STATIC_ASSERT(http_actor_events_cap, HTTP_ACTOR_EVENT_SLOTS < HTTP_ACTOR_SLOT_COUNT);
+
+/* what a socket's frame being sent is */
+#define HTTP_SEND_NONE 0
+#define HTTP_SEND_QUEUED 1
+#define HTTP_SEND_LATEST 2
 
 typedef enum HttpSlotState
 {
@@ -41,7 +52,8 @@ typedef struct HttpClient
     int isForwarded;                /* its request is with the handler */
     int isHandshake;                /* that request a WebSocket's */
     int isSocket;
-    int holdsEvent;                 /* sending the event slot's frame */
+    uint8_t sending;                /* HTTP_SEND_* */
+    HttpRing ring;                  /* its queued events */
     HttpConn conn;
 } HttpClient;
 
@@ -55,9 +67,8 @@ typedef struct HttpActor
     uint16_t ports[HTTP_ACTOR_LISTENER_MAX];
     HttpClient clients[HTTP_ACTOR_CONN_MAX];
     HttpSlotState slotStates[HTTP_ACTOR_SLOT_COUNT];
-    uint32_t eventSlot;             /* lent for the next event, or sent as it; HTTP_ACTOR_NO_SLOT */
-    int isEventLent;
-    uint32_t eventHolders;          /* sockets sending it */
+    HttpEvents events;              /* the slots of latest events, and who holds which */
+    uint32_t eventLengths[HTTP_ACTOR_SLOT_COUNT];
     HttpActorStats stats;
     PlPoll polls[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
     HttpClient *polled[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
@@ -65,6 +76,7 @@ typedef struct HttpActor
 
 static HttpActor s_http;
 static uint8_t s_slots[HTTP_ACTOR_SLOT_COUNT][HTTP_ACTOR_SLOT_BYTES];
+static uint8_t s_rings[HTTP_ACTOR_CONN_MAX][HTTP_ACTOR_RING_BYTES];
 
 static uint64_t httpNow(void)
 {
@@ -117,21 +129,80 @@ static void httpFreeSlot(uint32_t slot)
     }
 }
 
-/* A socket done with the event's frame: the slot free once none is sending it. */
-static void httpReleaseEvent(HttpClient *client)
+static uint32_t httpIndex(const HttpClient *client)
 {
-    client->holdsEvent = 0;
-    s_http.eventHolders--;
+    return (uint32_t)(client - s_http.clients);
+}
 
-    if (s_http.eventHolders == 0 && !s_http.isEventLent && s_http.eventSlot != HTTP_ACTOR_NO_SLOT)
+static void httpFreeEvents(const HttpEventsFreed *freed)
+{
+    uint32_t i;
+
+    for (i = 0; i < freed->count; i++)
+        httpFreeSlot(freed->slots[i]);
+}
+
+static void httpFreeEvent(uint32_t slot)
+{
+    if (slot != HTTP_EVENTS_NONE)
+        httpFreeSlot(slot);
+}
+
+/* A socket's frame sent whole: its queue's entry gone, or its hold on the slot let go. */
+static void httpFrameDone(HttpClient *client)
+{
+    if (client->sending == HTTP_SEND_QUEUED)
+        HttpRing_Drop(&client->ring);
+    else if (client->sending == HTTP_SEND_LATEST)
+        httpFreeEvent(HttpEvents_Sent(&s_http.events, httpIndex(client)));
+
+    client->sending = HTTP_SEND_NONE;
+}
+
+/* A socket's next frame, when it can take one: its queue first, which must arrive, then
+   the newest latest event. One closing lets go of the latest it would never send. */
+static void httpNextFrame(HttpClient *client, uint64_t nowMs)
+{
+    const uint8_t *data;
+    uint32_t length;
+    uint32_t slot;
+
+    if (!client->isSocket)
+        return;
+
+    if (client->conn.closeCode != 0)
     {
-        httpFreeSlot(s_http.eventSlot);
-        s_http.eventSlot = HTTP_ACTOR_NO_SLOT;
+        httpFreeEvent(HttpEvents_DropWaiting(&s_http.events, httpIndex(client)));
+        return;
     }
+
+    if (!HttpConn_CanSend(&client->conn))
+        return;
+
+    data = HttpRing_Peek(&client->ring, &length);
+
+    if (data)
+    {
+        HttpConn_SendFrame(&client->conn, HTTP_WS_OP_TEXT, data, length, nowMs);
+        client->sending = HTTP_SEND_QUEUED;
+        s_http.stats.eventsSent++;
+        return;
+    }
+
+    slot = HttpEvents_Start(&s_http.events, httpIndex(client));
+
+    if (slot == HTTP_EVENTS_NONE)
+        return;
+
+    HttpConn_SendFrame(&client->conn, HTTP_WS_OP_TEXT, s_slots[slot], s_http.eventLengths[slot], nowMs);
+    client->sending = HTTP_SEND_LATEST;
+    s_http.stats.eventsSent++;
 }
 
 static void httpCloseClient(HttpClient *client)
 {
+    HttpEventsFreed freed;
+
     Pl_SocketClose(&client->socket);
     client->isOpen = 0;
     client->generation++;
@@ -140,11 +211,14 @@ static void httpCloseClient(HttpClient *client)
     if (client->slot != HTTP_ACTOR_NO_SLOT && s_http.slotStates[client->slot] == HTTP_SLOT_SENDING)
         httpFreeSlot(client->slot);
 
-    if (client->holdsEvent)
-        httpReleaseEvent(client);
-
     if (client->isSocket)
+    {
+        HttpEvents_Drop(&s_http.events, httpIndex(client), &freed);
+        httpFreeEvents(&freed);
         s_http.stats.socketsOpen--;
+    }
+
+    client->sending = HTTP_SEND_NONE;
 
     s_http.stats.framesRefused += client->conn.stats.framesRefused;
     client->slot = HTTP_ACTOR_NO_SLOT;
@@ -401,6 +475,7 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         if (!client->isForwarded && HttpConn_Next(&client->conn, nowMs))
             httpRoute(client, nowMs);
 
+        httpNextFrame(client, nowMs);
         pending = HttpConn_Pending(&client->conn, &length);
 
         if (!pending || Pl_TcpWrite(&client->socket, pending, length, &count) != DC_OK)
@@ -408,8 +483,8 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
 
         HttpConn_Sent(&client->conn, count, nowMs);
 
-        if (client->holdsEvent && !HttpConn_HoldsBody(&client->conn))
-            httpReleaseEvent(client);
+        if (client->sending != HTTP_SEND_NONE && !HttpConn_HoldsBody(&client->conn))
+            httpFrameDone(client);
 
         if (client->slot != HTTP_ACTOR_NO_SLOT && !client->isForwarded && client->conn.state != HTTP_CONN_WRITING)
         {
@@ -464,7 +539,8 @@ static void httpAccept(PlSocket *listener, uint64_t nowMs)
         client->isForwarded = 0;
         client->isHandshake = 0;
         client->isSocket = 0;
-        client->holdsEvent = 0;
+        client->sending = HTTP_SEND_NONE;
+        HttpRing_Init(&client->ring, s_rings[httpIndex(client)], HTTP_ACTOR_RING_BYTES);
         HttpConn_Init(&client->conn, nowMs);
         s_http.stats.accepted++;
         s_http.stats.connsOpen++;
@@ -481,7 +557,7 @@ static void httpLendEvent(void)
     struct am_message *msg;
     uint32_t slot;
 
-    if (s_http.stats.socketsOpen == 0 || s_http.eventSlot != HTTP_ACTOR_NO_SLOT)
+    if (s_http.stats.socketsOpen == 0 || !HttpEvents_CanLend(&s_http.events))
         return;
 
     slot = httpLendSlot();
@@ -505,8 +581,7 @@ static void httpLendEvent(void)
         return;
     }
 
-    s_http.eventSlot = slot;
-    s_http.isEventLent = 1;
+    HttpEvents_Lend(&s_http.events, slot);
 }
 
 /* One wait on every socket, then each one's turn. */
@@ -605,56 +680,81 @@ static void httpOpenSocket(HttpClient *client, uint64_t nowMs)
     httpTurnClient(client, 0, nowMs);
 }
 
-/* The handler's event: one frame, sent to every socket from the slot it is in. */
-static void httpOnEvent(struct am_message *msg)
+/* A queued event copied to every socket's queue: one whose queue is full is closed. */
+static void httpQueueEvent(uint32_t slot, uint32_t length, uint64_t nowMs)
 {
     HttpClient *client;
+    uint32_t i;
+
+    if (length > HTTP_ACTOR_QUEUED_MAX)
+    {
+        s_http.stats.eventsTooLarge++;
+        return;
+    }
+
+    for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
+    {
+        client = &s_http.clients[i];
+
+        if (!client->isOpen || !client->isSocket || client->conn.closeCode != 0)
+            continue;
+
+        /* an event that must arrive and cannot: the socket is told so, and closed */
+        if (HttpRing_Put(&client->ring, s_slots[slot], length) != DC_OK)
+        {
+            s_http.stats.socketsFull++;
+            HttpConn_Close(&client->conn, HTTP_WS_CLOSE_POLICY, nowMs);
+        }
+    }
+}
+
+/* The handler's event: queued to every socket, or the latest, sent from its slot; then
+   the next slot lent. */
+static void httpOnEvent(struct am_message *msg)
+{
+    HttpEventsFreed freed;
+    uint32_t sockets = 0;
     uint32_t length;
     uint32_t slot;
+    uint8_t kind;
     uint64_t nowMs = httpNow();
     uint32_t i;
 
-    if (HttpMsg_GetEvent(msg, &slot, &length) != DC_OK || !s_http.isEventLent || slot != s_http.eventSlot)
+    if (HttpMsg_GetEvent(msg, &slot, &length, &kind) != DC_OK || slot != s_http.events.lent)
         return;
-
-    s_http.isEventLent = 0;
 
     if (length > HTTP_ACTOR_SLOT_BYTES)
         length = 0;
 
-    for (i = 0; i < HTTP_ACTOR_CONN_MAX && length > 0; i++)
+    if (kind == HTTP_MSG_EVENT_QUEUED || length == 0)
     {
-        client = &s_http.clients[i];
+        if (length > 0)
+            httpQueueEvent(slot, length, nowMs);
 
-        if (!client->isOpen || !client->isSocket)
-            continue;
-
-        /* one still busy with a control frame, or its 101, has the next */
-        if (HttpConn_SendFrame(&client->conn, HTTP_WS_OP_TEXT, s_slots[slot], length, nowMs) != DC_OK)
+        HttpEvents_Return(&s_http.events, slot);
+        httpFreeSlot(slot);
+    }
+    else
+    {
+        for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
         {
-            s_http.stats.eventsMissed++;
-            continue;
+            if (s_http.clients[i].isOpen && s_http.clients[i].isSocket && s_http.clients[i].conn.closeCode == 0)
+                sockets |= 1u << i;
         }
 
-        client->holdsEvent = 1;
-        s_http.eventHolders++;
-        s_http.stats.eventsSent++;
+        s_http.eventLengths[slot] = length;
+        s_http.slotStates[slot] = HTTP_SLOT_SENDING;
+        HttpEvents_Publish(&s_http.events, slot, sockets, &freed);
+        httpFreeEvents(&freed);
     }
-
-    if (s_http.eventHolders == 0)
-    {
-        httpFreeSlot(slot);
-        s_http.eventSlot = HTTP_ACTOR_NO_SLOT;
-        return;
-    }
-
-    s_http.slotStates[slot] = HTTP_SLOT_SENDING;
 
     for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
     {
-        if (s_http.clients[i].isOpen && s_http.clients[i].holdsEvent)
+        if (s_http.clients[i].isOpen && s_http.clients[i].isSocket)
             httpTurnClient(&s_http.clients[i], 0, nowMs);
     }
+
+    httpLendEvent();
 }
 
 /* A handler's answer: sent from its slot, or, for a connection gone or given up on, the
@@ -747,7 +847,9 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("upgrades"), s_http.stats.upgrades);
     Stats_Counter(&report, DC_STR("socketsOpen"), s_http.stats.socketsOpen);
     Stats_Counter(&report, DC_STR("eventsSent"), s_http.stats.eventsSent);
-    Stats_Counter(&report, DC_STR("eventsMissed"), s_http.stats.eventsMissed);
+    Stats_Counter(&report, DC_STR("eventsReplaced"), s_http.events.replaced);
+    Stats_Counter(&report, DC_STR("eventsTooLarge"), s_http.stats.eventsTooLarge);
+    Stats_Counter(&report, DC_STR("socketsFull"), s_http.stats.socketsFull);
     Stats_Counter(&report, DC_STR("socketsSlow"), s_http.stats.socketsSlow);
     Stats_Counter(&report, DC_STR("framesRefused"), s_http.stats.framesRefused);
     Stats_Send(RT_ACTOR_HTTP, asker, tag, &report);
@@ -833,7 +935,7 @@ DcStatus HttpActor_Init(const HttpActorConfig *config)
     for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
         s_http.clients[i].slot = HTTP_ACTOR_NO_SLOT;
 
-    s_http.eventSlot = HTTP_ACTOR_NO_SLOT;
+    HttpEvents_Init(&s_http.events, HTTP_ACTOR_EVENT_SLOTS);
 
     s_http.queue = Rt_CreateQueue(RT_QUEUE_IO, HTTP_ACTOR_QUEUE_CAPACITY);
 
@@ -871,4 +973,5 @@ uint16_t HttpActor_ListenerPort(uint32_t index)
 void HttpActor_GetStats(HttpActorStats *stats)
 {
     *stats = s_http.stats;
+    stats->eventsReplaced = s_http.events.replaced;
 }

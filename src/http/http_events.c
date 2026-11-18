@@ -153,6 +153,22 @@ uint32_t HttpEvents_Sent(HttpEvents *events, uint32_t client)
     return slot;
 }
 
+uint32_t HttpEvents_DropWaiting(HttpEvents *events, uint32_t client)
+{
+    uint32_t slot;
+
+    if (client >= HTTP_EVENTS_CLIENT_MAX)
+        return HTTP_EVENTS_NONE;
+
+    slot = events->clients[client].waiting;
+    events->clients[client].waiting = HTTP_EVENTS_NONE;
+
+    if (!httpEventsRelease(events, slot))
+        return HTTP_EVENTS_NONE;
+
+    return slot;
+}
+
 void HttpEvents_Drop(HttpEvents *events, uint32_t client, HttpEventsFreed *freed)
 {
     HttpEventsClient *at;

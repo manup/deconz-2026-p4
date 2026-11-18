@@ -227,7 +227,7 @@ static void statsPush(const StatsSnapshot *snapshot)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_stats.eventSlot, length);
+    HttpMsg_PutEvent(msg, s_stats.eventSlot, length, HTTP_MSG_EVENT_LATEST);
 
     if (Rt_Send(msg) != DC_OK)
         s_stats.answersFailed++;

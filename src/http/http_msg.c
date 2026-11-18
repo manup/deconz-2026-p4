@@ -90,15 +90,21 @@ DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot)
     return httpMsgEnd(msg);
 }
 
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length)
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind)
 {
     AM_MessagePutU32(msg, slot);
     AM_MessagePutU32(msg, length);
+    AM_MessagePutU8(msg, kind);
 }
 
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length)
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind)
 {
     *slot = AM_MessageGetU32(msg);
     *length = AM_MessageGetU32(msg);
+    *kind = AM_MessageGetU8(msg);
+
+    if (*kind != HTTP_MSG_EVENT_QUEUED && *kind != HTTP_MSG_EVENT_LATEST)
+        return DC_ERR_INVALID;
+
     return httpMsgEnd(msg);
 }

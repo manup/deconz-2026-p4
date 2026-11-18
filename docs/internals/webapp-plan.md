@@ -71,8 +71,9 @@ owner answers with a copy:
   connects has everything with its first frame. A devices frame of its own, on a
   change only, waits until the snapshot is too large to send each second (64 devices
   at their longest fit the 64 KiB slot). The pull keeps the cost where §2 wants it: a
-  slot is lent only while a socket is open, one at a time, so the stats actor writes no
-  faster than the sockets take.
+  slot is lent only while a socket is open, one at a time. The snapshot replaces the
+  last, so a page that reads slowly skips to the newest and holds no other page back
+  (`http-plan.md` step 6).
 
 Library and layer: `deconz_webapp`, a layer above model beside rest, holding the stats
 actor and the routes of port 3700; it knows the http actor's message header, the http

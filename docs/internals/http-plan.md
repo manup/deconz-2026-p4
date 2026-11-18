@@ -90,7 +90,7 @@ Memory (G11), all static, sized by named constants:
 | body slots | 32 × 16 KiB, 4 × 1 MiB |
 | a request head | 8 KiB, at most 64 header lines: the 2048 octets of legacy are short behind a proxy that adds its own |
 | a request body | 64 KiB (a REST body); uploads later, streamed |
-| WebSocket | an event 16 KiB at most as text, larger ones from a slot; per client its output ring |
+| WebSocket | an event that must arrive 16 KiB at most, copied to each client's 16 KiB queue; one that replaces the last sent from its slot, at most 4 slots the events' |
 
 About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's own heap.
 
@@ -204,12 +204,15 @@ Each ends green in the three builds, as M4's did.
    with step 7.
 5. HTTPS in the same pipeline, both OpenSSL majors.
 6. WebSocket on every listener: pings, fan-out of a test publisher, the full ring.
-   **Done 2026-11-18 but the ring**: the handshake, frames read and refused as RFC 6455
-   asks, a ping each 30 s idle, the handler's events sent to every socket from one slot
-   it fills (`http_msg.h`), a socket that takes no frame in 5 s closed. The web app's
-   snapshot replaces the last, so a socket that misses one has the next; the REST
-   API's `changed` events may not be dropped, so the 16 KiB ring a client (§2) comes
-   with step 8, the first that sends them.
+   **Done 2026-11-18**: the handshake, frames read and refused as RFC 6455 asks, a ping
+   each 30 s idle, the handler's events lent a slot each (`http_msg.h`). The ring and
+   the slow reader (the owner, 2026-11-18: "ok lets make the per-client queue and slow
+   reader fix"): an event that must arrive, as the REST API's `changed` events will, is
+   copied to each socket's 16 KiB queue (`http_ring.h`), and a socket whose queue is
+   full is closed with 1008; an event that replaces the last, the web app's snapshot,
+   is sent from its slot, a socket that reads slowly skipping to the newest
+   (`http_events.h`), so no socket holds another back. At most 4 of the 8 slots are the
+   events', the rest the requests'; a socket that takes no frame in 30 s is gone.
 7. the rest actor: the request and answer messages, the body slots, the router, the
    error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
    `lastusedate`) through the store, with the digests legacy's authorisation takes:

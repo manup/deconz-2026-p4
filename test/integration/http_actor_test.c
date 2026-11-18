@@ -15,9 +15,10 @@
    forwarded to the handler and its answer from the slot; one the handler answers late
    gets 504, its slot taken back when the answer comes; 405 and 404. WebSockets: a
    handshake refused for its version, its key or by the handler, one taken; the
-   handler's events to two sockets at once, a 64 KiB one among them; a ping answered, a
-   close given back; a socket dropped mid-frame, and one that reads nothing closed for
-   it, the others' events going on. */
+   handler's events to two sockets at once, queued ones in order and 64 KiB latest ones
+   between; a ping answered, a close given back; a socket dropped mid-frame; one that
+   reads nothing holds no other back nor the requests' slots, and is closed with 1008
+   once its queue is full. */
 
 #include <stdio.h>
 #include <string.h>
@@ -40,6 +41,7 @@
 #define TEST_HANDLER RT_ACTOR_TEST_FIRST
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_POLICY "default-src 'self'"
+#define TEST_QUEUED_BYTES 1024u
 
 static const uint8_t s_index[] = "<!doctype html><title>t</title>";
 static const uint8_t s_module[] = "export const x = 1;\n";
@@ -63,6 +65,7 @@ static Test s_test;
 static char s_reply[8192];
 static uint8_t s_frames[2][HTTP_ACTOR_SLOT_BYTES * 3];
 static uint32_t s_framesLength[2];
+static uint32_t s_framesUsed[2];                /* the last frame handed out, gone at the next read */
 
 static const SupervisorComponent s_components[2] = {
     {"http", RT_ACTOR_HTTP, 2000, 2000},
@@ -88,27 +91,37 @@ static void testAnswer(const HttpMsgRequest *request, uint16_t status, const cha
     Rt_Send(msg);
 }
 
-/* The next event into the slot lent: {"n":N}, every fourth one the whole slot. */
+/* The next event into the slot lent, by turns: one queued, {"q":N} of 1 KiB, numbered
+   in order; one latest, {"n":N}, the whole slot. */
 static void testEvent(uint32_t slot)
 {
     struct am_message *msg;
     uint32_t length;
     uint32_t cap;
     uint8_t *octets = HttpActor_Slot(slot, &cap);
+    uint8_t kind;
 
     /* paced, as a publisher of a second's stats would be, only faster */
     U_thread_msleep(20);
     s_test.events++;
-    length = (uint32_t)snprintf((char *)octets, cap, "{\"n\":%u}", s_test.events);
 
-    if (s_test.events % 4 == 0)
+    if (s_test.events % 2 == 1)
     {
+        kind = HTTP_MSG_EVENT_QUEUED;
+        length = (uint32_t)snprintf((char *)octets, cap, "{\"q\":%u}", (s_test.events + 1) / 2);
+        memset(octets + length, ' ', TEST_QUEUED_BYTES - length);
+        length = TEST_QUEUED_BYTES;
+    }
+    else
+    {
+        kind = HTTP_MSG_EVENT_LATEST;
+        length = (uint32_t)snprintf((char *)octets, cap, "{\"n\":%u}", s_test.events / 2);
         memset(octets + length, ' ', cap - length);
         length = cap;
     }
 
     msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_EVENT);
-    HttpMsg_PutEvent(msg, slot, length);
+    HttpMsg_PutEvent(msg, slot, length, kind);
     Rt_Send(msg);
 }
 
@@ -389,17 +402,16 @@ static int testSendFrame(PlSocket *socket, uint8_t opcode, const uint8_t *payloa
    payload lies in s_frames[which], and the frame then gone from it at the next call. */
 static int testReadFrame(PlSocket *socket, uint32_t which, HttpWsFrame *frame, const uint8_t **payload)
 {
-    static uint32_t s_used[2];
     uint8_t *octets = s_frames[which];
     uint32_t got;
     uint32_t i;
 
     /* the last frame handed out goes */
-    for (i = s_used[which]; i < s_framesLength[which]; i++)
-        octets[i - s_used[which]] = octets[i];
+    for (i = s_framesUsed[which]; i < s_framesLength[which]; i++)
+        octets[i - s_framesUsed[which]] = octets[i];
 
-    s_framesLength[which] -= s_used[which];
-    s_used[which] = 0;
+    s_framesLength[which] -= s_framesUsed[which];
+    s_framesUsed[which] = 0;
 
     for (;;)
     {
@@ -407,7 +419,7 @@ static int testReadFrame(PlSocket *socket, uint32_t which, HttpWsFrame *frame, c
             frame->headLength + frame->payloadLength <= s_framesLength[which])
         {
             *payload = octets + frame->headLength;
-            s_used[which] = frame->headLength + (uint32_t)frame->payloadLength;
+            s_framesUsed[which] = frame->headLength + (uint32_t)frame->payloadLength;
             return 1;
         }
 
@@ -447,6 +459,7 @@ static const char s_handshake[] = "GET /events HTTP/1.1\r\nHost: p4\r\nUpgrade: 
 static int testOpenSocket(uint16_t port, PlSocket *socket, uint32_t which)
 {
     s_framesLength[which] = 0;
+    s_framesUsed[which] = 0;
     return testConnect("127.0.0.1", port, socket) && testWrite(socket, s_handshake) && testReadHead(socket) &&
            strncmp(s_reply, "HTTP/1.1 101 Switching Protocols\r\n", 34) == 0;
 }
@@ -477,6 +490,35 @@ static void testHandshakes(uint16_t port)
     Pl_SocketClose(&socket);
 }
 
+/* Frames of socket which until a deadline, each checked: a queued one the next of its
+   numbers, a latest one the whole slot. The frames read, 0 on a close or an error. */
+static uint32_t testReadEvents(PlSocket *socket, uint32_t which, uint64_t untilMs, uint32_t *queued)
+{
+    const uint8_t *payload;
+    HttpWsFrame frame;
+    uint32_t count = 0;
+    unsigned number;
+
+    while (Pl_MonotonicMs() < untilMs)
+    {
+        if (!testReadFrame(socket, which, &frame, &payload) || frame.opcode != HTTP_WS_OP_TEXT)
+            return 0;
+
+        if (sscanf((const char *)payload, "{\"q\":%u}", &number) == 1)
+        {
+            CHECK(frame.payloadLength == TEST_QUEUED_BYTES && (*queued == 0 || number == *queued + 1),
+                  "a queued event, the next of its numbers");
+            *queued = number;
+        }
+        else
+            CHECK(frame.payloadLength == HTTP_ACTOR_SLOT_BYTES && payload[2] == 'n', "a latest event, the whole slot");
+
+        count++;
+    }
+
+    return count;
+}
+
 static void testSockets(uint16_t port)
 {
     static const uint8_t ping[] = {'p', '4'};
@@ -486,51 +528,56 @@ static void testSockets(uint16_t port)
     PlSocket first;
     PlSocket second;
     PlSocket silent;
-    uint32_t large = 0;
-    uint32_t small = 0;
+    PlSocket request;
+    uint32_t queued = 0;
+    uint32_t secondQueued = 0;
+    uint32_t count;
     int hasPong = 0;
     uint32_t i;
 
     CHECK(testOpenSocket(port, &first, 0) && testOpenSocket(port, &second, 1), "two sockets");
-
-    for (i = 0; i < 12 && testReadFrame(&first, 0, &frame, &payload); i++)
-    {
-        CHECK(frame.opcode == HTTP_WS_OP_TEXT && frame.isFinal && !frame.isMasked && payload[0] == '{',
-              "a text frame, final, unmasked: an event");
-
-        if (frame.payloadLength == HTTP_ACTOR_SLOT_BYTES)
-            large++;
-        else
-            small++;
-    }
-
-    CHECK(large > 0 && small > 0, "events of both sizes, the whole slot's with a length in eight octets");
-    CHECK(testReadFrame(&second, 1, &frame, &payload) && frame.opcode == HTTP_WS_OP_TEXT, "the second has them too");
+    CHECK(testReadEvents(&first, 0, Pl_MonotonicMs() + 600, &queued) > 10 && queued > 3, "the first has the events");
+    CHECK(testReadEvents(&second, 1, Pl_MonotonicMs() + 200, &secondQueued) > 0, "the second too");
 
     testSendFrame(&first, HTTP_WS_OP_PING, ping, sizeof(ping));
 
     for (i = 0; i < 40 && !hasPong && testReadFrame(&first, 0, &frame, &payload); i++)
+    {
         hasPong = frame.opcode == HTTP_WS_OP_PONG && frame.payloadLength == 2 && payload[0] == 'p';
+
+        /* the queued ones among them still counted */
+        if (frame.opcode == HTTP_WS_OP_TEXT && payload[2] == 'q')
+            sscanf((const char *)payload, "{\"q\":%u}", &queued);
+    }
 
     CHECK(hasPong, "a ping answered between the events, with its payload");
 
     /* the second gone mid-frame: what it held is the others' again */
     Pl_SocketClose(&second);
-    CHECK(testReadFrame(&first, 0, &frame, &payload) && testReadFrame(&first, 0, &frame, &payload),
-          "events go on after one socket went");
+    CHECK(testReadEvents(&first, 0, Pl_MonotonicMs() + 300, &queued) > 3, "events go on after one socket went");
 
-    /* one that reads nothing is closed once its frame waits too long, and the rest go on */
+    /* one that reads nothing: the reader keeps the publisher's pace, requests their slots */
     CHECK(testOpenSocket(port, &silent, 1), "a socket that will read nothing");
-    U_thread_msleep(HTTP_CONN_FRAME_MS + 1500);
+    testReadEvents(&first, 0, Pl_MonotonicMs() + 3000, &queued);
+    count = testReadEvents(&first, 0, Pl_MonotonicMs() + 1000, &queued);
+    CHECK(count >= 25, "the reader still has an event every 20 ms or so, the silent one held");
+    CHECK(testConnect("127.0.0.1", port, &request), "a request meanwhile");
+    testWrite(&request, "GET /stats HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&request, 1) == 1 && strncmp(s_reply, "HTTP/1.1 200 ", 13) == 0, "answered, a slot free for it");
+    Pl_SocketClose(&request);
 
-    for (i = 0; i < 8; i++)
-        CHECK(testReadFrame(&first, 0, &frame, &payload) && frame.opcode == HTTP_WS_OP_TEXT, "the reader's events");
+    /* what the silent one was sent, then its close: its queue overflowed */
+    for (i = 0; i < 4000 && testReadFrame(&silent, 1, &frame, &payload) && frame.opcode != HTTP_WS_OP_CLOSE; i++)
+    {
+    }
 
+    CHECK(frame.opcode == HTTP_WS_OP_CLOSE && frame.payloadLength == 2 && payload[0] == 0x03 && payload[1] == 0xf0,
+          "the silent one, read at last, closed with 1008");
     Pl_SocketClose(&silent);
 
     testSendFrame(&first, HTTP_WS_OP_CLOSE, normal, sizeof(normal));
 
-    for (i = 0; i < 40 && testReadFrame(&first, 0, &frame, &payload) && frame.opcode != HTTP_WS_OP_CLOSE; i++)
+    for (i = 0; i < 400 && testReadFrame(&first, 0, &frame, &payload) && frame.opcode != HTTP_WS_OP_CLOSE; i++)
     {
     }
 
@@ -568,12 +615,13 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 8 && stats.forwarded == 8 && stats.answerTimeouts == 1,
-          "three requests and five handshakes forwarded, one too late");
+    CHECK(s_test.requests == 9 && stats.forwarded == 9 && stats.answerTimeouts == 1,
+          "four requests and five handshakes forwarded, one too late");
     CHECK(stats.upgrades == 4 && stats.socketsOpen == 0, "four sockets, none open");
-    CHECK(stats.socketsSlow == 1, "the one that read nothing closed for it");
-    CHECK(stats.eventsSent > 20 && s_test.events > 20, "events sent");
+    CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
+    CHECK(stats.eventsReplaced > 0 && stats.eventsTooLarge == 0, "latest events skipped by the slow ones");
+    CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 8 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 9 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     return Harness_Finish("http_actor");
 }

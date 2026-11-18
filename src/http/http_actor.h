@@ -26,9 +26,13 @@
    A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
    for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While
    sockets are open, the handler is lent a slot for the next event and gives it back
-   written (http_msg.h); each socket is sent it from there as one text frame. A socket
-   still busy with a control frame misses it and has the next; one that takes no frame
-   in HTTP_CONN_FRAME_MS is closed, as every socket's next event waits for it.
+   written (http_msg.h), and the next is lent at once. A queued event is copied to each
+   socket's queue of HTTP_ACTOR_RING_BYTES, sent first; a socket whose queue is full is
+   closed with 1008, and an event longer than a queue can hold is refused. A latest one
+   is sent from its slot, each socket skipping to the newest when it reads slowly
+   (http_events.h), so no socket holds another back; at most HTTP_ACTOR_EVENT_SLOTS
+   slots are the events', the rest kept for requests, and at that cap the next is lent
+   once a socket lets one go. A socket that takes no frame in HTTP_CONN_FRAME_MS is gone.
 
    A listener that cannot be bound is logged and left out: the process runs on without
    it. Everything is in static storage; one per process. */
@@ -38,6 +42,7 @@
 #include "dc_status.h"
 #include "pl_net.h"
 #include "http_files.h"
+#include "http_ring.h"
 
 #define HTTP_ACTOR_POLL_MS 5
 #define HTTP_ACTOR_QUEUE_CAPACITY 32
@@ -46,6 +51,9 @@
 #define HTTP_ACTOR_SLOT_COUNT 8
 #define HTTP_ACTOR_SLOT_BYTES (64u * 1024)  /* the stats with 64 devices at their longest fit */
 #define HTTP_ACTOR_ANSWER_MS 2000u
+#define HTTP_ACTOR_RING_BYTES (16u * 1024)  /* a socket's queue of events that must arrive */
+#define HTTP_ACTOR_QUEUED_MAX (HTTP_ACTOR_RING_BYTES - HTTP_RING_ENTRY_HEAD) /* a queued event at most */
+#define HTTP_ACTOR_EVENT_SLOTS 4u           /* of HTTP_ACTOR_SLOT_COUNT, the events' at most */
 #define HTTP_ACTOR_BACKLOG 16
 
 typedef struct HttpActorConfig
@@ -74,7 +82,9 @@ typedef struct HttpActorStats
     uint32_t upgrades;              /* WebSockets opened */
     uint32_t socketsOpen;
     uint32_t eventsSent;            /* frames, one a socket */
-    uint32_t eventsMissed;          /* a socket busy when an event came: it has the next */
+    uint32_t eventsReplaced;        /* latest events a socket skipped for a newer one */
+    uint32_t eventsTooLarge;        /* queued events longer than a queue */
+    uint32_t socketsFull;           /* closed with 1008: their queue full */
     uint32_t socketsSlow;           /* closed: a frame not taken in time */
     uint32_t framesRefused;         /* the client's, by the closed connections */
 } HttpActorStats;

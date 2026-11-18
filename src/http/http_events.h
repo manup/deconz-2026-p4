@@ -75,7 +75,11 @@ uint32_t HttpEvents_Start(HttpEvents *events, uint32_t client);
    HTTP_EVENTS_NONE. */
 uint32_t HttpEvents_Sent(HttpEvents *events, uint32_t client);
 
-/* client gone, or closing: what it held let go, in freed. */
+/* client closing: the slot waiting let go, which it will never send; the slot, when
+   no one holds it any more, else HTTP_EVENTS_NONE. */
+uint32_t HttpEvents_DropWaiting(HttpEvents *events, uint32_t client);
+
+/* client gone: what it held let go, in freed. */
 void HttpEvents_Drop(HttpEvents *events, uint32_t client, HttpEventsFreed *freed);
 
 #endif /* HTTP_EVENTS_H */

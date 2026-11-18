@@ -70,6 +70,11 @@ static void testSlowClient(void)
     CHECK(HttpEvents_Start(&s_events, 0) == 2 && HttpEvents_Sent(&s_events, 0) == HTTP_EVENTS_NONE,
           "the reader goes on at the publisher's pace");
 
+    CHECK(HttpEvents_DropWaiting(&s_events, 1) == 2 && s_events.refs[0] == 1,
+          "the slow one closing: the newest it would never send let go, the one it sends still held");
+    CHECK(HttpEvents_DropWaiting(&s_events, 1) == HTTP_EVENTS_NONE, "none waits then");
+    HttpEvents_Lend(&s_events, 2);
+    HttpEvents_Publish(&s_events, 2, 0x2, &freed);
     CHECK(HttpEvents_Sent(&s_events, 1) == 0, "the slow one done with the first: free");
     CHECK(HttpEvents_Start(&s_events, 1) == 2 && HttpEvents_Sent(&s_events, 1) == 2 && s_events.inUse == 0,
           "it skips to the newest");

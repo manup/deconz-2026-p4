@@ -22,9 +22,11 @@
 
    The WebSocket's events go the same way: while a socket is open, the http actor lends
    the handler a slot for the next event (HTTP_M_EVENT_SLOT), and the handler gives it
-   back with the event written in it (HTTP_M_EVENT), which every socket is then sent
-   from the slot. One such slot is out at a time, so a handler writes no faster than
-   the sockets take. */
+   back with the event written in it (HTTP_M_EVENT). An event of HTTP_MSG_EVENT_QUEUED
+   is copied to every socket's queue and must arrive, in order; one of
+   HTTP_MSG_EVENT_LATEST replaces the last of its kind, as a snapshot does, and is sent
+   from the slot, a socket that reads slowly skipping to the newest. One slot is lent at
+   a time, the next once the last is back. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
@@ -40,9 +42,12 @@
 #define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
 /* notify, http actor to handler: u32 slot, the next event's */
 #define HTTP_M_EVENT_SLOT AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
-/* notify, handler to http actor: u32 slot, u32 length of the event in it, text; 0
-   gives the slot back with none */
+/* notify, handler to http actor: u32 slot, u32 length of the event in it, text, u8
+   kind (HTTP_MSG_EVENT_*); a length of 0 gives the slot back with none */
 #define HTTP_M_EVENT    AM_MESSAGE_ID_SPECIFIC_NOTIFY(4)
+
+#define HTTP_MSG_EVENT_QUEUED 0
+#define HTTP_MSG_EVENT_LATEST 1
 
 #define HTTP_MSG_PATH_MAX 1024
 
@@ -77,7 +82,7 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer);
 void HttpMsg_PutEventSlot(struct am_message *msg, uint32_t slot);
 DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot);
 
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length);
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length);
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind);
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind);
 
 #endif /* HTTP_MSG_H */

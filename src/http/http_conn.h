@@ -37,8 +37,8 @@
    left, for no route here takes one yet. The caller sends a frame at a time, its
    payload sent from where it lies until HttpConn_HoldsBody says no more; a pong, a
    ping or a close waits for the frame being sent to end. A frame not sent in
-   HTTP_CONN_FRAME_MS closes the connection, as its reader holds a payload others
-   share; one idle HTTP_CONN_PING_MS is sent a ping. */
+   HTTP_CONN_FRAME_MS closes the connection, its peer taken for gone; one idle
+   HTTP_CONN_PING_MS is sent a ping. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -51,7 +51,7 @@
 #define HTTP_CONN_HEAD_MS 10000u            /* legacy's 10 s idle */
 #define HTTP_CONN_BODY_MS 30000u
 #define HTTP_CONN_WRITE_MS 30000u
-#define HTTP_CONN_FRAME_MS 5000u            /* a WebSocket frame, to be sent whole */
+#define HTTP_CONN_FRAME_MS HTTP_CONN_WRITE_MS /* a WebSocket frame: a slow reader holds no other back */
 #define HTTP_CONN_PING_MS 30000u            /* a proxy closes an idle socket after 60 s, nginx's */
 
 typedef enum HttpConnState

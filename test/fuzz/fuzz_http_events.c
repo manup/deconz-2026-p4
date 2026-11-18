@@ -103,7 +103,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         fuzzSnapshot(before);
         freed.count = 0;
 
-        switch (choice % 6)
+        switch (choice % 7)
         {
         case 0:
             /* the caller lends a slot of its own that is free, as the http actor does */
@@ -140,6 +140,16 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             break;
         case 4:
             slot = HttpEvents_Sent(&s_events, client);
+
+            if (slot != HTTP_EVENTS_NONE)
+            {
+                freed.slots[0] = slot;
+                freed.count = 1;
+            }
+            break;
+        case 5:
+            slot = HttpEvents_DropWaiting(&s_events, client);
+            FUZZ_REQUIRE(s_events.clients[client].waiting == HTTP_EVENTS_NONE);
 
             if (slot != HTTP_EVENTS_NONE)
             {
