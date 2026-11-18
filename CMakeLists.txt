@@ -58,13 +58,13 @@ target_include_directories(am_service PUBLIC vendor/actor_model)
 target_compile_definitions(am_service PRIVATE AM_SERVICE_VERSION_MAJOR=0 AM_SERVICE_VERSION_MINOR=11 AM_SERVICE_VERSION_PATCH=9)
 target_link_libraries(am_service PUBLIC u_threads)
 
-# phoscon_zbstack, pinned and unpatched (docs/plan.md D1): its libraries only, without its own sanitizers
+# phoscon_zbstack, pinned and unpatched, a separate project: its libraries only, without its own sanitizers
 # (ZB_SANITIZE, off when it is not the top level), since DECONZ_SANITIZE applies to it as to everything.
 set(ZB_U_STREAMS_LIBRARY u_streams CACHE STRING "" FORCE)
 set(ZB_U_STREAMS_INCLUDE_DIR ${CMAKE_BINARY_DIR}/u_streams CACHE PATH "" FORCE)
 add_subdirectory(vendor/phoscon_zbstack EXCLUDE_FROM_ALL)
 
-# CJ (docs/plan.md D19) and the two of its extra/ utilities this tree declares in src/ddf/cj_ex.h (D18)
+# CJ and the two of its extra/ utilities this tree declares in src/ddf/cj_ex.h
 add_library(cj STATIC vendor/cj/cj.c src/ddf/cj_ex.c)
 target_include_directories(cj PUBLIC vendor/cj src/ddf)
 
@@ -99,7 +99,7 @@ target_include_directories(deconz_log PUBLIC src/log)
 target_link_libraries(deconz_log PUBLIC deconz_platform u_streams u_threads)
 deconz_target_rules(deconz_log)
 
-# TLS behind one interface, OpenSSL 3 opened at run time (docs/plan.md D36): no OpenSSL at build time
+# TLS behind one interface, OpenSSL 4 or 3 opened at run time: no OpenSSL at build time
 add_library(deconz_tls STATIC src/tls/tls_openssl.c)
 target_include_directories(deconz_tls PUBLIC src/tls)
 target_link_libraries(deconz_tls PUBLIC deconz_platform)

@@ -3,9 +3,8 @@
 Every file below is byte-identical to the pinned revision. Nothing here is restyled,
 renamed or patched. A u_* library is extended in this tree's own `_ex` module, which
 includes the upstream header and adds to it (src/platform/u_threads_ex.h); only
-what that cannot do goes to a feature branch of the library, the last resort
-(docs/plan.md D18).
-phoscon_zbstack is a separate project: what it lacks is asked of it (D1).
+what that cannot do goes to a feature branch of the library, the last resort.
+phoscon_zbstack is a separate project: what it lacks is asked of it (docs/plan.md §1).
 test/audit/vendor_audit.py re-hashes this tree and fails the build on drift.
 
 u_bstream and u_sstream are pinned at the revisions phoscon_zbstack pins (its
@@ -17,7 +16,7 @@ its upstream clone, on a local branch whose commits are meant for upstream.
 phoscon_zbstack is pinned as a tree: `git archive v0.7.0 -- CMakeLists.txt LICENSE
 README.md src vendor` of its public repository, the library sources only, without its
 documents, tools and suites. A change not public yet may be pinned from the owner's
-clone, ~/src/phoscon-zbstack-public, as a remote, until the public one has it (D34).
+clone, ~/src/phoscon-zbstack-public, as a remote, until the public one has it.
 
 [library]
 name=u_sstream
@@ -92,7 +91,7 @@ upstream=https://git.sr.ht/~cryo/cj
 commit=4cc1d889941010ecbc2d683b72ea87e7221cef49
 latest_tag=v0.9.2
 license=3-clause BSD, vendor/cj/LICENSE.txt
-note=cj.c, cj.h and two of extra/ only (docs/plan.md D19); legacy deCONZ carries an older cj.c
+note=cj.c, cj.h and two of extra/ only; legacy deCONZ carries an older cj.c
 [files]
 cj.h=f496a6f3a9f22639aebaded81ed3472bf4dcfa59ce8ce83ed6a623fd814bb043
 cj.c=f48d672903b9e9d062963c9470a93d77b14b5734b3dcb5607aab71d603aefc4b

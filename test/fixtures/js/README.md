@@ -1,6 +1,6 @@
 # JavaScript fixtures
 
-`cases.txt` holds one-line programs for p4's DDF interpreter (`docs/plan.md` D26):
+`cases.txt` holds one-line programs for p4's DDF interpreter:
 each with the `Attr.val` it runs with and the `Item.val` it starts from. Its lines
 cover what the DDFs use (`docs/internals/ddf-js-survey.md`), the quirks they depend on
 (`docs/internals/ddf-fixes.md`), and where an interpreter commonly goes wrong.
