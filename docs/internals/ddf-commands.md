@@ -71,13 +71,12 @@ written `_`:
 The functions an item's `write` has, with what a command needs:
 
 - **`zcl:cmd`**: `ep` (0: the sub-device's), `cl`, `cmd`, `mf`, `fc`, as legacy's
-  `writeZclCommand` takes them, and the payload, either way:
-  - `"payload"`: the fields in order, each `{"dt": "0x20", "eval": "Param.bri"}`, its
-    value a number the expression gives, written as the `dt` says, as a Write Attributes
-    value is (`ModelZcl_EncodeInteger`). **New**, and the way proposed: no hand-made hex.
-  - `"eval"`: the payload as a string of hex octets, as legacy's `zcl:cmd` writes give
-    it (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves
-    over as it is.
+  `writeZclCommand` takes them, and the payload as a string of hex octets, static or
+  computed (the owner, 2026-11-19, §9):
+  - `"payload"`: static, `"0102"`; none, or `""`: no payload;
+  - `"eval"`: computed, its result the string, as legacy's `zcl:cmd` writes give it
+    (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves over
+    as it is. Given both, the `eval`'s result is the payload.
 - **`zcl:attr`**: a Write Attributes, as an item's write: for a command that is one
   attribute's write with a parameter in it.
 - **`tuya`**: `dpid`, `dt`, `eval`, as an item's `tuya` write. With Tuya's writes (open).
@@ -90,7 +89,7 @@ Default Response, SUCCESS or not, is what ends it (**new**: legacy asks for none
 The engine of the DDFs (`ddf-js-survey.md`), the result an expression's completion value
 as now. What a run has:
 
-| | target expressions | the send's `eval` and `payload` |
+| | target expressions | the send's `eval` |
 | --- | --- | --- |
 | `Item` | the target's item, as it is now | none |
 | `R.item(name)` | the sub-device's items | the same |
@@ -133,8 +132,7 @@ anything: a run that assigns `Item.val` is refused.
   },
   "requires": [ "state/bri" ],
   "send": { "fn": "zcl:cmd", "ep": 0, "cl": "0x0008", "cmd": "0x04",
-            "payload": [ { "dt": "0x20", "eval": "Param.bri" },
-                         { "dt": "0x21", "eval": "Param.transitiontime" } ] } }
+            "eval": "('00' + Param.bri.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)" } }
 ```
 
 ## 6. A DDF's changes
@@ -204,7 +202,7 @@ then the system's, so a user's file of the same id takes the place of the system
 
 | Question | Answer |
 | --- | --- |
-| 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval": read as a send's payload given as legacy gives it, a plain hex string (`"payload": "0102"`) or an `eval` whose result is one, and no typed fields; **to be confirmed** before §3 and §5 are changed and the `bri` example written in hex |
+| 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval", and "what I mean is that the payload might be a static value or a computed one": a string of hex octets, static in `payload` or computed by an `eval`, as legacy's; no typed fields (§3) |
 | 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants |
 | 3. Where the files are | "this tree": §8 |
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
