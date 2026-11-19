@@ -577,9 +577,10 @@ static void modelReadAnswer(Model *model, ModelDevice *device, const NetDataIndi
                 event.isUnsupported = 1;
         }
     }
-    else if (header.command == MODEL_ZCL_DEFAULT_RESPONSE)
+    else if (header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 && payload[0] == MODEL_ZCL_READ_ATTRIBUTES)
     {
-        event.isUnsupported = length >= 2 && payload[1] == MODEL_ZCL_UNSUPPORTED_ATTRIBUTE;
+        /* a Default Response to another command, a request's write, is no answer to the read */
+        event.isUnsupported = payload[1] == MODEL_ZCL_UNSUPPORTED_ATTRIBUTE;
     }
     else
     {
@@ -1985,12 +1986,12 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     /* a device heard is awake: a round due while its receiver slept starts now */
     modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
 
+    /* heard, it may be sent to: a sleeper's request goes now, before its reads */
+    modelChangeTurn(model, device, nowMs);
+
     /* legacy's awake for reads: an item marked awake set, or Power Configuration's frame */
     if (isAwake || (indication->profileId == MODEL_PROFILE_HA && indication->clusterId == MODEL_CLUSTER_POWER_CONFIG))
         modelReadHeard(model, device, 1, nowMs);
-
-    /* heard, it may be sent to: a sleeper's request goes now */
-    modelChangeTurn(model, device, nowMs);
 }
 
 void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)

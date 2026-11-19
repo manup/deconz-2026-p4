@@ -1450,6 +1450,8 @@ static void testPlugWritten(void)
     DevAttribute *attribute;
     ModelRefusal refusal;
     ModelTarget target;
+    NetInfo info;
+    NetLeft left;
     uint32_t refused;
     uint32_t first;
     uint32_t id;
@@ -1488,6 +1490,36 @@ static void testPlugWritten(void)
           refusal == MODEL_REFUSED_NO_DEVICE, "nor a sub-device or a device it has not");
     CHECK(s_test.model.stats.requestsInvalid == 5 && s_test.changeRequestsSent == 2, "each counted, nothing sent");
 
+    /* every slot taken, by requests of a device the table has not, which are never turned */
+    for (first = 0; first < MODEL_REQUEST_MAX; first++)
+    {
+        s_test.model.requests[first].id = 0x7fff0000u + first;
+        s_test.model.requests[first].device = MODEL_DEVICE_MAX - 1;
+    }
+
+    CHECK(testRequest("config/on/startup", 1, &refusal) == 0 && refusal == MODEL_REFUSED_FULL &&
+          s_test.changeRequestsSent == 2, "32 open: one more refused at once");
+    memset(s_test.model.requests, 0, sizeof(s_test.model.requests));
+
+    /* the network down while the write is out: sent again once it is up; the first
+       write's confirm, when it comes, is no longer waited for */
+    id = testRequest("config/on/startup", 1, &refusal);
+    memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_LOST;
+    Model_OnState(&s_test.model, &info, s_test.nowMs);
+    handled = Model_RequestOf(&s_test.model, id);
+    CHECK(handled && handled->change.state == MODEL_CHANGE_CALL && device && device->changeSending == 0,
+          "the network lost: its write not waited for, to be written again");
+    testRunFor(2000);
+    CHECK(Model_RequestOf(&s_test.model, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
+    info.state = NET_STATE_UP;
+    info.ieee = TEST_COORDINATOR_IEEE;
+    Model_OnState(&s_test.model, &info, s_test.nowMs);
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.writes == 2 &&
+          attribute && attribute->value[0] == 0x01, "up again: written again, and finished");
+
     s_test.plug.quirks.refusesWrite = 1;
     s_test.plug.quirks.refusedAttribute = 0x4003;
     id = testRequest("config/on/startup", 1, &refusal);
@@ -1524,9 +1556,18 @@ static void testPlugWritten(void)
     CHECK(handled && handled->change.result == MODEL_CHANGE_FAILED, "then failed");
     CHECK(handled && handled->change.writes <= MODEL_UNREACHABLE_AFTER + 1 && device && device->isUnreachable,
           "its writes bounded: once its confirms failed 16 times in a row it is unreachable, and not sent to");
-    CHECK(s_test.model.stats.requestsFinished == 2 && s_test.model.stats.requestsFailed == 2 &&
+    CHECK(s_test.model.stats.requestsFinished == 3 && s_test.model.stats.requestsFailed == 2 &&
           s_test.model.stats.requestsCancelled == 1 && s_test.model.stats.requestsReplaced == 1,
-          "two finished, two failed (refused and silent), one cancelled, one replaced");
+          "three finished, two failed (refused and silent), one cancelled, one replaced");
+
+    /* the plug leaves: its requests end with it */
+    id = testRequest("config/on/startup", 0, &refusal);
+    memset(&left, 0, sizeof(left));
+    left.ieee = TEST_PLUG_IEEE;
+    Model_OnLeft(&s_test.model, &left, s_test.nowMs);
+    handled = testHandled(id);
+    CHECK(id != 0 && handled && handled->change.result == MODEL_CHANGE_GONE && Model_RequestOf(&s_test.model, id) == 0,
+          "the plug gone: its open request ends gone, and is forgotten");
     s_test.hasPlug = 1;
 }
 

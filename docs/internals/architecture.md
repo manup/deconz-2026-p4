@@ -88,12 +88,13 @@ Every id is in `src/runtime/rt_ids.h`.
 - **The process's footprint**: 15.5 MiB on the bench with 8 devices (2026-11-18,
   macOS's physical footprint), two thirds of it the 484 DDFs, parsed whole whatever
   the devices are. A device costs about 6.5 KiB in the model (`ModelDevice` 2 640
-  bytes, its items 176 each, about 21 of them), so 200 devices would come to about
+  bytes, its items 176 each, 200 since reads, about 21 of them), so 200 devices would come to about
   19 MiB, with the model's limits raised and SQLite's cache capped as it is. The owner,
   2026-11-18: "19MB is pretty good already, meaning we are on a good path, no change
   needed yet". When it is: only the DDFs in use parsed (about 9 MiB less), and an
-  item's text kept apart from the item, which only a String item uses (176 to about
-  48 bytes).
+  item's text kept apart from the item, which only a String item uses (200 to about
+  70 bytes). The requests' queue adds 55 KiB (2026-11-19): 32 of 1 768 bytes, each
+  target a copy of its item.
 
 ## 3. Start and stop
 
