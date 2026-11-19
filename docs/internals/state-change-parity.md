@@ -103,7 +103,40 @@ What is not one device's items, and so needs more than a change of items:
 - a command with no item to end at: toggle, `alert`, an effect, a step of brightness;
 - a parameter that is no item: `transitiontime`.
 
-## 6. Questions
+## 6. The tree
+
+The owner, 2026-11-19: "For the devices api note that everything could also be seen as
+a tree, the legacy code does present this via the vfs and gui data view I like that
+concept".
+
+What legacy has (`lib/doc/actor_model_vfs.md`, `lib/deconz/am_vfs.h`; de_web's tree in
+`plugin_am.cpp`, std_otau2's in `std_otau_plugin.cpp`; the GUI's data view, which reads
+it, is not in the tree read):
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| Actor-model messages on any actor: list a directory (`url`, `index`, `max_count`; entries of a name, a directory flag, an icon; a `next_index`, 0 when done), read an entry (a type such as `bool`, `u8`, `str`, a mode, the time it was set, the value), and notifications changed (a `recursive` flag for a directory), added, removed, to the subscribers | **open**: the vendored actor model has the common message ranges (`AM_MESSAGE_ID_COMMON_REQUEST`, `_NOTIFY`), not these | |
+| de_web's root: `.actor/name` and `devices`; `devices/<mac>` lists the device's items, an item's suffix split at `/` into directories (`cap/color/ct/min`), and `subdevices`; `devices/<mac>/subdevices/<uniqueid>/<suffix>` a sub-device's items | **open** | |
+| A mode bit says an entry is writeable; no message writes one | **open** | |
+| Every event of the queue is a changed notification of its url (`event_queue.cpp`, `PL_NotifyDeviceEvent`) | **open** | |
+| std_otau2 an actor of its own, its tree its own (`.actor/name` = `ota`) | **open** | |
+
+Proposed, for the owner:
+
+- **One tree, `/devices` its face over HTTP.** The model serves the device part of it as
+  de_web's VFS does; a GET of a directory lists it, or gives its subtree, a GET of an
+  entry its value with its type, whether it is writeable and when it was set; a PUT of
+  a writeable entry is a state change (§5); an entry's changed, added and removed are
+  WebSocket events by its path. Legacy's `GET /devices/<uniqueid>` and its
+  introspection keep their shape (G4); the tree's paths are new beside them, legacy's
+  item paths (`/devices/<uniqueid>/state/on/introspect`) already one level of it.
+- **The legacy resources one more face of it**: `/lights/<id>/state` is a set of the
+  sub-device's entries, its `changed` events the entries' notifications.
+- **Every actor may serve its part**, as std_otau2 does: the network, the store, the
+  OTA later, each under its own name, so the web app can browse it all as the GUI's
+  data view does, and the page's values (`webapp-plan.md`) are entries of it.
+
+## 7. Questions
 
 1. A group's action: a change for each member, whose first send is the group cast and
    whose verification is each member's (legacy verifies none)? Or does a group stay
@@ -113,3 +146,6 @@ What is not one device's items, and so needs more than a change of items:
    Legacy's DDF has no commands; they would be a new part of the format.
 3. A failed change: fall back to the last value heard, with a `changed` event, as §5
    proposes, or keep legacy's target, as clients see it now?
+4. Commands in the tree (§6): an entry one writes to run it (`…/commands/toggle`, its
+   parameters the body), so that list, read, write and the notifications are the whole
+   of `/devices`? The VFS has no write and no command yet.
