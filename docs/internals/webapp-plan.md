@@ -237,8 +237,10 @@ brings its page.
   descriptor table (`src/model/model_item.c`), since legacy never reads a generic
   item's `range` (`ddf-fixes.md`). So the page takes an item's description from p4,
   as p4 enforces it, never from a copy of the DDF JSON: a catalogue of the items p4
-  knows, `{id, type, access, public, range}`, fetched once, as the DDFs do not change
-  while it runs.
+  knows, `{id, type, access, public, range, values}`, fetched once, as the DDFs do not
+  change while it runs. `values`, an enumeration's choices, are in 12 generic items
+  (`config/alert`, `attr/mode` among them); p4 does not compile them yet
+  (`ddf_compile.h`), and will for the catalogue.
 - **A control by what the item is.** Read only: its value, as text in the page's
   type. Written: a Bool a switch, an integer with a range a slider and its figure, an
   enumeration its choices, a String a field. A small table keyed by item id holds

@@ -21,7 +21,7 @@ export function create(root, pages) {
         const count = h('span', {class: 'tab-count num'});
         const note = h('span', {class: 'visually-hidden'});
         const link = h('a', {class: 'tab', href: hashOf(page.id), 'aria-keyshortcuts': i < 9 ? String(i + 1) : null},
-                       h('span', {class: 'tab-title'}, page.title), count, note);
+                       h('span', {class: 'tab-title'}, page.title), h('span', {class: 'visually-hidden'}, ' '), count, note);
         return {page, link, count, note};
     });
 
