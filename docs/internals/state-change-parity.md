@@ -136,16 +136,54 @@ Proposed, for the owner:
   OTA later, each under its own name, so the web app can browse it all as the GUI's
   data view does, and the page's values (`webapp-plan.md`) are entries of it.
 
-## 7. Questions
+## 7. Commands
+
+The owner, 2026-11-19: "For commands I think they should be defined like ddf items in
+json and Javascript that they they can have a default implementation but can also have
+specific changes per ddf".
+
+Legacy has none: no DDF and no schema names a command; toggle, alert, effects, steps and
+scene recall are C++ of the REST routes. So commands are a new part of the format, built
+as items are built:
+
+| Items, as legacy has them | Commands, proposed |
+| --- | --- |
+| A generic item, a file of `generic/items/` (`resourceitem1.schema.json`): its name, datatype, access, and its default `parse`, `read`, `write` | A generic command, a file of its own directory (`generic/commands/`, a schema of its own): its name, its parameters (each a name, a datatype, a range, a default), and its default implementation in JavaScript, as an item's functions are an `eval` or a `script` |
+| A generic sub-device (`generic/subdevices/`) lists its items, `items` and `items_optional` | It lists its commands too: a colour temperature light `on`, `off`, `toggle`, `alert`, `bri/step`, `ct/step` |
+| A DDF's sub-device names its items; each takes from its generic item what it does not give itself (`Ddf_Compile`, as legacy's merge) | A DDF's sub-device names its commands, and gives what it changes: a device of its own On/Off command, a Tuya one its `tuya` send, another script |
+
+A command's implementation runs as a parse function runs, in the DDF JavaScript of
+`ddf-js-survey.md`, and its result is a state change (§5), so that a command and an
+item's write are sent, verified and told the same way:
+
+- the targets it sets, read from the items it may see (`Item`, `R.item(…)`) and its
+  parameters: `toggle`'s `state/on` is the opposite of its value now;
+- what it sends to reach them, when not the targets' own write functions: a ZCL
+  command (`zcl:cmd`'s parameters and payload, as an item's write gives them), or a
+  Tuya one;
+- nothing to verify, where nothing is an item's: `alert`, an effect.
+
+So the default `toggle` is a generic command, On/Off's 0x02 with `state/on` as its
+target; a light that does not take 0x02 gives `toggle` in its DDF with its write of
+`state/on` instead. The tree (§6) lists a sub-device's commands with their parameters,
+and `/devices` runs one by its path; legacy's routes run them too (`"on": true` the
+`on` command, `"alert": "select"` the `alert` command).
+
+The format's part is to be written down before it is built: the schema, its fields, the
+JavaScript a command may use beyond a parse function's (its parameters, its targets,
+what it sends), and how a DDF changes a generic command.
+
+## 8. Questions
 
 1. A group's action: a change for each member, whose first send is the group cast and
    whose verification is each member's (legacy verifies none)? Or does a group stay
    outside `/devices`?
-2. A command on `/devices`: an item's target (`PUT …/state/on`) where there is one, and
-   a named command of the DDF's (toggle, alert, recall a scene) where there is none?
-   Legacy's DDF has no commands; they would be a new part of the format.
+2. ~~A command on `/devices`~~: answered, commands are defined as DDF items are, a
+   generic default per command and a DDF's changes (§7).
 3. A failed change: fall back to the last value heard, with a `changed` event, as §5
    proposes, or keep legacy's target, as clients see it now?
-4. Commands in the tree (§6): an entry one writes to run it (`…/commands/toggle`, its
-   parameters the body), so that list, read, write and the notifications are the whole
-   of `/devices`? The VFS has no write and no command yet.
+4. Commands in the tree (§6, §7): an entry one writes to run it (`…/commands/toggle`,
+   its parameters the body), so that list, read, write and the notifications are the
+   whole of `/devices`? The VFS has no write and no command yet.
+5. Does a scene's recall, or a group's command, become a command of the group's (a group
+   as a sub-device of its members, its commands sent as a group cast), or wait?

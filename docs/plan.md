@@ -50,6 +50,9 @@ Numbered so later sections and decisions can refer to them.
 - **G5 Full DDF support.** Existing DDF files and bundles load and behave as in
   legacy deCONZ, including the DDF JavaScript expressions (G12). Device-specific
   behaviour lives in DDF/JS, not in code.
+  Commands are a new part of the format, defined as items are, in JSON and
+  JavaScript, a generic default per command and a DDF's changes (the owner,
+  2026-11-19; `docs/internals/state-change-parity.md` §7).
 
 Compatibility is measured by tests, and by comparing against a live network and
 legacy deCONZ side by side (the owner, 2026-11-15), on bench setups built for it, the
