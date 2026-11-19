@@ -173,6 +173,38 @@ The format's part is to be written down before it is built: the schema, its fiel
 JavaScript a command may use beyond a parse function's (its parameters, its targets,
 what it sends), and how a DDF changes a generic command.
 
+The owner, 2026-11-19: "Then sending command requests to a device it would be good to
+support one or more commands in one request. Also for a device we need to be able to
+query which commands it supports that allows rest api clients to be more generic".
+
+### Several in one request
+
+Proposed:
+
+- A request names a sub-device and a list of commands, each its name and its
+  parameters, run in the order given. Legacy's `PUT /lights/<id>/state` body is one:
+  `{"on": true, "bri": 120, "ct": 300}` the commands `on`, `bri`, `ct`.
+- Every command is checked before any is sent: a name the sub-device has, its
+  parameters known and within their ranges. On `/devices` a request with a fault runs
+  nothing and its answer names each fault; legacy's routes keep legacy's answer, a
+  success or an error for each attribute, the good ones run.
+- Their targets make one state change, verified together: `on` and `bri` end together
+  or fail together; where two set the same item, the later wins. Their sends go in the
+  request's order.
+- The answer comes at once, a result per command; the outcome later, one event for the
+  change, naming its commands.
+
+### What a sub-device supports
+
+Proposed:
+
+- A GET of a sub-device's commands (the tree's `…/commands`) gives each its name, its
+  parameters (name, datatype, range, default, whether it must be given), the items it
+  sets, and whether it is the generic one or the DDF's: all from the compiled DDF,
+  nothing kept beside it. A device's GET gives each sub-device's.
+- With legacy's introspection of an item (its type, `minval`, `maxval`) and each item's
+  access, a client draws its controls from the answer and knows no device by name.
+
 ## 8. Questions
 
 1. A group's action: a change for each member, whose first send is the group cast and
@@ -182,8 +214,12 @@ what it sends), and how a DDF changes a generic command.
    generic default per command and a DDF's changes (§7).
 3. A failed change: fall back to the last value heard, with a `changed` event, as §5
    proposes, or keep legacy's target, as clients see it now?
-4. Commands in the tree (§6, §7): an entry one writes to run it (`…/commands/toggle`,
-   its parameters the body), so that list, read, write and the notifications are the
-   whole of `/devices`? The VFS has no write and no command yet.
+4. Commands in the tree (§6, §7): listed under the sub-device's `…/commands`, and run
+   by a request to `…/commands` with a list (§7), so that list, read, write and the
+   notifications are the whole of `/devices`? The VFS has no write and no command yet.
+6. Several commands in one request (§7): on `/devices`, one fault refuses the request
+   whole, as proposed, or the good ones run, as legacy's routes do?
+7. A writeable item (`config/locked`): a command of its own, `set`, so the list of
+   commands is all a client can do, or written by its path, apart from the commands?
 5. Does a scene's recall, or a group's command, become a command of the group's (a group
    as a sub-device of its members, its commands sent as a group cast), or wait?
