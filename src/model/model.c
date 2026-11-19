@@ -480,7 +480,11 @@ static void modelReadSend(Model *model, ModelDevice *device, const ModelReadActi
 static void modelReadAct(Model *model, ModelDevice *device, const ModelReadAction *action, uint32_t nowMs)
 {
     if (action->notes.isAnswered)
+    {
         model->stats.readsAnswered++;
+        model->items[action->notes.item].isAnswered = 1;
+        model->items[action->notes.item].answeredAtMs = nowMs;
+    }
 
     if (action->notes.isUnsupported)
     {

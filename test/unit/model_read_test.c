@@ -74,6 +74,14 @@ static void testDue(void)
     item.heardAtMs = 0xfffff000u;
     CHECK(!ModelRead_IsDue(&item, 0x1000) && ModelRead_IsDue(&item, 0xfffff000u + 360000u), "across the clock's wrap");
 
+    item.isHeard = 0;
+    item.isAnswered = 1;
+    item.answeredAtMs = 5000;
+    CHECK(!ModelRead_IsDue(&item, 5000 + 359999) && ModelRead_IsDue(&item, 5000 + 360000),
+          "answered, its value not set: due again only after its interval");
+    item.isHeard = 1;
+    item.isAnswered = 0;
+
     item.isUnsupported = 1;
     CHECK(!ModelRead_IsDue(&item, 0xfffff000u + 360000u), "unsupported: never again");
     item.isUnsupported = 0;

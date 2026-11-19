@@ -127,7 +127,8 @@ typedef enum ModelEventType
     MODEL_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
     MODEL_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
     MODEL_EVENT_UNREACHABLE = 19,   /* device: more than MODEL_UNREACHABLE_AFTER requests failed in a row */
-    MODEL_EVENT_REACHABLE = 20      /* device: heard again */
+    MODEL_EVENT_REACHABLE = 20,     /* device: heard again */
+    MODEL_EVENT_SCRIPT_ERROR = 21   /* device, resource, item, error: its parse's script failed, told once an item */
 } ModelEventType;
 
 typedef struct ModelEvent
@@ -140,6 +141,7 @@ typedef struct ModelEvent
     const ModelBindEntry *binding;
     ModelBindStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
     uint32_t count;
+    const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
 } ModelEvent;
 
 typedef struct ModelSink

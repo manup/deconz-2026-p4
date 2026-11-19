@@ -255,6 +255,7 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
     JsHost host;
     JsValue result;
     JsError error;
+    ModelEvent event;
     DcStatus status;
     uint32_t i;
 
@@ -284,6 +285,22 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
         model->stats.scriptsOutOfSpace++;
     else if (status != DC_OK)
         model->stats.scriptErrors++;
+
+    /* the first failure of an item's script is told, while its message is still in the scratch */
+    if (status != DC_OK && !run->item->isScriptErrorTold)
+    {
+        run->item->isScriptErrorTold = 1;
+        Dc_memset(&event, 0, sizeof(event));
+        event.type = MODEL_EVENT_SCRIPT_ERROR;
+        event.device = run->device;
+        event.ieee = run->device->ieee;
+        event.resource = run->resource;
+        event.item = run->item;
+        event.error = &error;
+
+        if (model->sink.event)
+            model->sink.event(model->sink.context, &event);
+    }
 
     Arena_Rewind(&model->scratch, mark);
 }

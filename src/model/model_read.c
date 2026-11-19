@@ -37,6 +37,9 @@ int ModelRead_IsDue(const ModelItem *item, uint32_t nowMs)
     if (item->ddf->refreshInterval > 0)
         intervalMs = (uint32_t)item->ddf->refreshInterval * 1000u;
 
+    if (item->isAnswered && nowMs - item->answeredAtMs < intervalMs)
+        return 0;
+
     return !item->isHeard || nowMs - item->heardAtMs >= intervalMs;
 }
 

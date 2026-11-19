@@ -331,6 +331,28 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         return;
     }
 
+    if (event->type == MODEL_EVENT_SCRIPT_ERROR)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+        modelActorPutDevice(&line, event->device);
+        U_sstream_put_str(&line.ss, " ");
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->resource->ddf->type).text);
+        U_sstream_put_str(&line.ss, " ");
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->item->ddf->name).text);
+        U_sstream_put_str(&line.ss, " script failed: ");
+        U_sstream_put_str(&line.ss, Js_ErrorName(event->error->kind));
+
+        if (event->error->message)
+        {
+            U_sstream_put_str(&line.ss, ": ");
+            U_sstream_put_str(&line.ss, event->error->message);
+        }
+
+        U_sstream_put_str(&line.ss, " (told once an item in the run)");
+        DcLog_LineEnd(&line);
+        return;
+    }
+
     if (event->type >= MODEL_EVENT_BOUND && event->type <= MODEL_EVENT_UNBIND_REFUSED)
     {
         modelActorLogBinding(event);

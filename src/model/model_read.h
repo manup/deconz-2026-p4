@@ -119,8 +119,10 @@ typedef struct ModelRead
 void ModelRead_Init(ModelRead *read, int isRxOn);
 
 /* 1 when item is to be read at nowMs: its read function a zcl:attr one with a cluster
-   and an attribute, not answered as unsupported, and no value from the device within
-   its refresh interval (MODEL_READ_INTERVAL_DEFAULT_S when it gives none). */
+   and an attribute, not answered as unsupported, and neither a value from the device nor
+   an answer to its read within its refresh interval (MODEL_READ_INTERVAL_DEFAULT_S when
+   it gives none): an answer whose value its script could not set waits its interval
+   too, so it is not read on every visit. */
 int ModelRead_IsDue(const ModelItem *item, uint32_t nowMs);
 
 /* How long the reads rest after the quiet-th visit in a row with nothing answered. */
