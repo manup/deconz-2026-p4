@@ -217,9 +217,9 @@ Proposed:
 4. Commands in the tree (§6, §7): listed under the sub-device's `…/commands`, and run
    by a request to `…/commands` with a list (§7), so that list, read, write and the
    notifications are the whole of `/devices`? The VFS has no write and no command yet.
+5. Does a scene's recall, or a group's command, become a command of the group's (a group
+   as a sub-device of its members, its commands sent as a group cast), or wait?
 6. Several commands in one request (§7): on `/devices`, one fault refuses the request
    whole, as proposed, or the good ones run, as legacy's routes do?
 7. A writeable item (`config/locked`): a command of its own, `set`, so the list of
    commands is all a client can do, or written by its path, apart from the commands?
-5. Does a scene's recall, or a group's command, become a command of the group's (a group
-   as a sub-device of its members, its commands sent as a group cast), or wait?
