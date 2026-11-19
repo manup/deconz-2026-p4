@@ -276,6 +276,89 @@ static void devReadAttributes(DevDevice *device, DevCluster *cluster, const DevF
     devAnswer(device, frame, asdu, writer.length);
 }
 
+/* The octets of a value of type at value, avail there: the analog types, the discrete
+   ones (boolean, data, bitmaps, enumerations) and a character string; 0 when not known
+   or cut short. */
+static uint32_t devValueLength(uint8_t type, const uint8_t *value, uint32_t avail)
+{
+    uint32_t length = devAnalogLength(type);
+
+    if (type == 0x10 || type == 0x30)
+        length = 1;
+    else if (type == 0x31)
+        length = 2;
+    else if (type >= 0x08 && type <= 0x1f)
+        length = (uint32_t)(type & 0x07) + 1;
+    else if (type == DEV_ZCL_STRING && avail > 0)
+        length = (uint32_t)value[0] + 1;
+
+    if (length == 0 || length > avail)
+        return 0;
+
+    return length;
+}
+
+/* 2.5.3 and 2.5.5: each record's value taken when the attribute is the cluster's and of its
+   type; the answer is one SUCCESS when every record was, else a status record for each
+   that was not. */
+static void devWriteAttributes(DevDevice *device, DevCluster *cluster, const DevFrame *frame)
+{
+    uint8_t asdu[DEV_ASDU_MAX];
+    DevWriter writer;
+    DevAttribute *attribute;
+    uint32_t offset = 0;
+    uint32_t length;
+    uint32_t failed = 0;
+    uint8_t status;
+    uint8_t type;
+    uint16_t id;
+
+    devWriterInit(&writer, asdu, DEV_ASDU_MAX);
+    devPutAnswerHeader(&writer, frame, DEV_ZCL_WRITE_ATTRIBUTES_RESPONSE);
+
+    while (offset + 3 <= frame->payloadLength)
+    {
+        id = devGetU16(frame->payload + offset);
+        type = frame->payload[offset + 2];
+        length = devValueLength(type, frame->payload + offset + 3, frame->payloadLength - offset - 3);
+
+        if (length == 0)
+        {
+            device->stats.unsupported++;
+            devDefaultResponse(device, frame, DEV_ZCL_MALFORMED_COMMAND);
+            return;
+        }
+
+        attribute = devAttributeOf(cluster, id);
+        status = DEV_ZCL_SUCCESS;
+
+        if (!attribute)
+            status = DEV_ZCL_UNSUPPORTED_ATTRIBUTE;
+        else if (attribute->type != type)
+            status = DEV_ZCL_INVALID_DATA_TYPE;
+        else if (device->quirks.refusesWrite && device->quirks.refusedAttribute == id)
+            status = DEV_ZCL_INVALID_VALUE;
+        else
+            (void)Dev_SetValue(attribute, frame->payload + offset + 3, length);
+
+        if (status != DEV_ZCL_SUCCESS)
+        {
+            failed++;
+            devPutU8(&writer, status);
+            devPutU16(&writer, id);
+        }
+
+        offset += 3 + length;
+    }
+
+    device->stats.writes++;
+
+    if (failed == 0)
+        devPutU8(&writer, DEV_ZCL_SUCCESS);
+
+    devAnswer(device, frame, asdu, writer.length);
+}
+
 /* 2.5.7 and 2.5.8: each record of a reported attribute takes its intervals; the answer is
    one SUCCESS when every record did, else a status record for each that did not. */
 static void devConfigureReporting(DevDevice *device, DevCluster *cluster, const DevFrame *frame)
@@ -431,6 +514,10 @@ static void devGlobalCommand(DevDevice *device, DevCluster *cluster, const DevFr
     {
     case DEV_ZCL_READ_ATTRIBUTES:
         devReadAttributes(device, cluster, frame);
+        break;
+
+    case DEV_ZCL_WRITE_ATTRIBUTES:
+        devWriteAttributes(device, cluster, frame);
         break;
 
     case DEV_ZCL_CONFIGURE_REPORTING:

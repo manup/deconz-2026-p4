@@ -44,6 +44,52 @@ static void testReadAttributes(void)
     CHECK(ModelZcl_ReadAttributes(0x21, ids, 2, out, 6) == 0, "and is not written into too little room");
 }
 
+static void testWrite(void)
+{
+    static const uint8_t startup[] = { 0x10, 0x07, 0x02, 0x03, 0x40, 0x30, 0x00 };
+    static const uint8_t mfWrite[] = { 0x14, 0x5e, 0x11, 0x07, 0x02, 0x08, 0x00, 0x21, 0x34, 0x12 };
+    static const uint8_t allWritten[] = { 0x00 };
+    static const uint8_t records[] = { 0x86, 0x01, 0x00, 0x87, 0x03, 0x40 };
+    uint8_t value[8];
+    uint8_t out[16];
+    uint8_t status = 0xff;
+    uint32_t length;
+
+    length = ModelZcl_EncodeInteger(0x30, 0, value, sizeof(value));
+    CHECK(length == 1 && ModelZcl_WriteAttribute(0x07, 0, 0x4003, 0x30, value, length, out, sizeof(out)) ==
+          sizeof(startup) && Dc_memcmp(out, startup, sizeof(startup)) == 0,
+          "StartUpOnOff written as legacy writes it: no default response, the record's identifier, type, value");
+    length = ModelZcl_EncodeInteger(0x21, 0x1234, value, sizeof(value));
+    CHECK(length == 2 && ModelZcl_WriteAttribute(0x07, 0x115e, 0x0008, 0x21, value, length, out, sizeof(out)) ==
+          sizeof(mfWrite) && Dc_memcmp(out, mfWrite, sizeof(mfWrite)) == 0,
+          "a manufacturer's: its code after the frame control");
+    CHECK(ModelZcl_WriteAttribute(0x07, 0, 0x4003, 0x30, value, 1, out, 6) == 0, "not into too little room");
+
+    CHECK(ModelZcl_EncodeInteger(0x10, 1, value, sizeof(value)) == 1 && value[0] == 1, "a boolean");
+    CHECK(ModelZcl_EncodeInteger(0x10, 2, value, sizeof(value)) == 0, "2 is none");
+    CHECK(ModelZcl_EncodeInteger(0x20, 255, value, sizeof(value)) == 1 &&
+          ModelZcl_EncodeInteger(0x20, 256, value, sizeof(value)) == 0 &&
+          ModelZcl_EncodeInteger(0x20, -1, value, sizeof(value)) == 0, "a uint8 holds 0 to 255, nothing is cut");
+    CHECK(ModelZcl_EncodeInteger(0x29, -2, value, sizeof(value)) == 2 && value[0] == 0xfe && value[1] == 0xff &&
+          ModelZcl_EncodeInteger(0x29, 32768, value, sizeof(value)) == 0, "an int16, low octet first");
+    CHECK(ModelZcl_EncodeInteger(0x25, 0x010203040506, value, sizeof(value)) == 6 && value[5] == 0x01,
+          "a uint48");
+    CHECK(ModelZcl_EncodeInteger(0x31, 0x1234, value, sizeof(value)) == 2, "an enum16");
+    CHECK(ModelZcl_EncodeInteger(0x39, 1, value, sizeof(value)) == 0, "a float is not an integer");
+    CHECK(ModelZcl_EncodeString("abc", 3, value, sizeof(value)) == 4 && value[0] == 3 && value[3] == 'c',
+          "a character string, its length first");
+    CHECK(ModelZcl_EncodeString("abcdefgh", 8, value, sizeof(value)) == 0, "not into too little room");
+
+    CHECK(ModelZcl_WriteStatus(allWritten, 1, 0x4003, &status) == DC_OK && status == 0x00,
+          "all written: one SUCCESS for every attribute");
+    CHECK(ModelZcl_WriteStatus(records, sizeof(records), 0x4003, &status) == DC_OK && status == 0x87,
+          "else each failure a record");
+    CHECK(ModelZcl_WriteStatus(records, sizeof(records), 0x0002, &status) == DC_ERR_NOT_FOUND,
+          "one it names not");
+    CHECK(ModelZcl_WriteStatus(records, 5, 0x0002, &status) == DC_ERR_INVALID &&
+          ModelZcl_WriteStatus(records, 0, 0x0001, &status) == DC_ERR_INVALID, "one cut short");
+}
+
 static void testReadResponse(void)
 {
     static const uint8_t plug[] = {
@@ -282,6 +328,7 @@ int main(int argc, char **argv)
 {
     testHeader();
     testReadAttributes();
+    testWrite();
     testReadResponse();
     testValueLengths();
     testReporting();

@@ -38,6 +38,8 @@
 #define DEV_ZCL_FC_NO_DEFAULT_RESPONSE 0x10
 #define DEV_ZCL_READ_ATTRIBUTES 0x00
 #define DEV_ZCL_READ_ATTRIBUTES_RESPONSE 0x01
+#define DEV_ZCL_WRITE_ATTRIBUTES 0x02
+#define DEV_ZCL_WRITE_ATTRIBUTES_RESPONSE 0x04
 #define DEV_ZCL_CONFIGURE_REPORTING 0x06
 #define DEV_ZCL_CONFIGURE_REPORTING_RESPONSE 0x07
 #define DEV_ZCL_READ_REPORTING_CONFIG 0x08
@@ -49,6 +51,7 @@
 #define DEV_ZCL_UNSUP_CLUSTER_COMMAND 0x81
 #define DEV_ZCL_UNSUP_GENERAL_COMMAND 0x82
 #define DEV_ZCL_UNSUPPORTED_ATTRIBUTE 0x86
+#define DEV_ZCL_INVALID_VALUE 0x87
 #define DEV_ZCL_NOT_FOUND 0x8b
 #define DEV_ZCL_INVALID_DATA_TYPE 0x8d
 
@@ -131,6 +134,8 @@ typedef struct DevQuirks
     uint8_t reportingEndpoint;      /* it and a Configure Reporting Response sent from this endpoint, when not 0 */
     int refusesReportingRead;       /* Read Reporting Configuration answered UNSUP_GENERAL_COMMAND */
     int configuresByDefaultResponse; /* Configure Reporting answered by a Default Response of its status */
+    int refusesWrite;               /* a write of refusedAttribute answered INVALID_VALUE */
+    uint16_t refusedAttribute;
 } DevQuirks;
 
 typedef struct DevStats
@@ -144,6 +149,7 @@ typedef struct DevStats
     uint32_t sendsFailed;           /* taken, and confirmed as failed: a report to a binding whose address is not known */
     uint32_t lastApsStatus;         /* the last failure's APS status */
     uint32_t unsupported;           /* commands answered as unsupported */
+    uint32_t writes;                /* Write Attributes frames answered */
 } DevStats;
 
 struct DevDevice

@@ -26,6 +26,8 @@
 #define MODEL_ZCL_FC_NO_DEFAULT_RESPONSE 0x10
 #define MODEL_ZCL_READ_ATTRIBUTES 0x00
 #define MODEL_ZCL_READ_ATTRIBUTES_RESPONSE 0x01
+#define MODEL_ZCL_WRITE_ATTRIBUTES 0x02
+#define MODEL_ZCL_WRITE_ATTRIBUTES_RESPONSE 0x04
 #define MODEL_ZCL_CONFIGURE_REPORTING 0x06
 #define MODEL_ZCL_CONFIGURE_REPORTING_RESPONSE 0x07
 #define MODEL_ZCL_READ_REPORTING_CONFIG 0x08
@@ -98,6 +100,27 @@ uint32_t ModelZcl_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t
    cap is too small. */
 uint32_t ModelZcl_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
                            uint32_t cap);
+
+/* A Write Attributes of one attribute as legacy's ZCL_WriteAttribute sends one for an
+   item's write (zcl.cpp): default response disabled, manufacturer specific when mf is
+   not 0; the value's octets as ModelZcl_EncodeInteger or _EncodeString give them; its
+   length, 0 when cap is too small. */
+uint32_t ModelZcl_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uint8_t type, const uint8_t *value,
+                                 uint32_t length, uint8_t *out, uint32_t cap);
+
+/* n as a value of type: the boolean, data, bitmap, unsigned and signed integer and
+   enumeration types; its octets, 0 for another type or an n the type cannot hold, where
+   legacy's library would cut it to the type's width. */
+uint32_t ModelZcl_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t cap);
+
+/* text as a character string (MODEL_ZCL_TYPE_STRING): its length octet and its octets;
+   0 when longer than 254 octets or cap is too small. */
+uint32_t ModelZcl_EncodeString(const char *text, uint32_t length, uint8_t *out, uint32_t cap);
+
+/* The status a Write Attributes Response's payload gives attribute id: its one status
+   octet when all were written, else its record's; DC_ERR_NOT_FOUND when it names none
+   of id, DC_ERR_INVALID when cut short. */
+DcStatus ModelZcl_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status);
 
 /* The octets of a type's reportable change: legacy deCONZ's analog types (zcl.cpp), the
    integers, the floats, time of day, date and UTC time; 0 for any other, which has none. */

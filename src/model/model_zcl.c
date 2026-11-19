@@ -101,6 +101,109 @@ uint32_t ModelZcl_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, u
     return modelZclLength(&bs);
 }
 
+uint32_t ModelZcl_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uint8_t type, const uint8_t *value,
+                                 uint32_t length, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+    uint32_t i;
+
+    U_bstream_init(&bs, out, cap);
+    modelZclRequestHeader(&bs, sequence, mf, MODEL_ZCL_WRITE_ATTRIBUTES);
+    U_bstream_put_u16_le(&bs, id);
+    U_bstream_put_u8(&bs, type);
+
+    for (i = 0; i < length; i++)
+        U_bstream_put_u8(&bs, value[i]);
+
+    return modelZclLength(&bs);
+}
+
+uint32_t ModelZcl_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t cap)
+{
+    uint32_t width = 0;
+    int isSigned = 0;
+    uint32_t i;
+
+    if (type == 0x10)
+    {
+        width = 1;
+
+        if (n != 0 && n != 1)
+            return 0;
+    }
+    else if ((type >= 0x08 && type <= 0x0f) || (type >= 0x18 && type <= 0x1f) || (type >= 0x20 && type <= 0x27))
+    {
+        width = (uint32_t)(type & 0x07) + 1;
+    }
+    else if (type >= 0x28 && type <= 0x2f)
+    {
+        width = (uint32_t)(type & 0x07) + 1;
+        isSigned = 1;
+    }
+    else if (type == 0x30 || type == 0x31)
+    {
+        width = (uint32_t)(type & 0x01) + 1;
+    }
+
+    if (width == 0 || width > cap)
+        return 0;
+
+    /* a value the type cannot hold is refused, never cut */
+    if (width < 8 && isSigned &&
+        (n < -((int64_t)1 << (8 * width - 1)) || n >= ((int64_t)1 << (8 * width - 1))))
+        return 0;
+
+    if (width < 8 && !isSigned && (n < 0 || n >= ((int64_t)1 << (8 * width))))
+        return 0;
+
+    if (width == 8 && !isSigned && n < 0)
+        return 0;
+
+    for (i = 0; i < width; i++)
+        out[i] = (uint8_t)((uint64_t)n >> (8 * i));
+
+    return width;
+}
+
+uint32_t ModelZcl_EncodeString(const char *text, uint32_t length, uint8_t *out, uint32_t cap)
+{
+    if (length > 254 || length + 1 > cap)
+        return 0;
+
+    out[0] = (uint8_t)length;
+    Dc_memcpy(out + 1, text, length);
+    return length + 1;
+}
+
+DcStatus ModelZcl_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status)
+{
+    uint32_t offset;
+
+    if (length == 0)
+        return DC_ERR_INVALID;
+
+    /* every attribute written: the one status of SUCCESS */
+    if (length == 1)
+    {
+        *status = payload[0];
+        return DC_OK;
+    }
+
+    for (offset = 0; offset + 3 <= length; offset += 3)
+    {
+        if ((uint16_t)(payload[offset + 1] | (payload[offset + 2] << 8)) == id)
+        {
+            *status = payload[offset];
+            return DC_OK;
+        }
+    }
+
+    if (offset != length)
+        return DC_ERR_INVALID;
+
+    return DC_ERR_NOT_FOUND;
+}
+
 uint32_t ModelZcl_ChangeLength(uint8_t type)
 {
     if (type >= 0x20 && type <= 0x2f)
