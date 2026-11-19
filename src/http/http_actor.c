@@ -22,6 +22,7 @@
 #include "http_ring.h"
 #include "http_events.h"
 #include "http_msg.h"
+#include "http_view.h"
 #include "stats.h"
 #include "http_actor.h"
 
@@ -52,6 +53,8 @@ typedef struct HttpClient
     int isForwarded;                /* its request is with the handler */
     int isHandshake;                /* that request a WebSocket's */
     int isSocket;
+    uint8_t site;                   /* its listener's, an index of the config's sites */
+    PlAddress peer;
     uint8_t sending;                /* HTTP_SEND_* */
     HttpRing ring;                  /* its queued events */
     HttpConn conn;
@@ -72,6 +75,8 @@ typedef struct HttpActor
     HttpActorStats stats;
     PlPoll polls[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
     HttpClient *polled[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
+    uint8_t polledListener[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
+    uint8_t eventSite;              /* the site the event slot lent is for */
 } HttpActor;
 
 static HttpActor s_http;
@@ -81,6 +86,48 @@ static uint8_t s_rings[HTTP_ACTOR_CONN_MAX][HTTP_ACTOR_RING_BYTES];
 static uint64_t httpNow(void)
 {
     return Pl_MonotonicMs();
+}
+
+static const HttpActorSite *httpSite(const HttpClient *client)
+{
+    return &s_http.config.sites[client->site];
+}
+
+/* The site whose handler sent msg; 0 when none's did. */
+static const HttpActorSite *httpSiteOf(am_actor_id src, uint8_t *index)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_http.config.siteCount; i++)
+    {
+        if (s_http.config.sites[i].handler != 0 && s_http.config.sites[i].handler == src)
+        {
+            *index = (uint8_t)i;
+            return &s_http.config.sites[i];
+        }
+    }
+
+    return 0;
+}
+
+/* The fields every answer of a site carries: its policy, and an API's legacy CORS origin. */
+static void httpSiteFields(const HttpClient *client, HttpAnswer *answer)
+{
+    const HttpActorSite *site = httpSite(client);
+
+    if (site->securityPolicy.length > 0)
+    {
+        answer->fields[answer->fieldCount].name = DC_STR("Content-Security-Policy");
+        answer->fields[answer->fieldCount].value = site->securityPolicy;
+        answer->fieldCount++;
+    }
+
+    if (site->isApi)
+    {
+        answer->fields[answer->fieldCount].name = DC_STR("Access-Control-Allow-Origin");
+        answer->fields[answer->fieldCount].value = DC_STR("*");
+        answer->fieldCount++;
+    }
 }
 
 static void httpLogAddress(DcLogLevel level, const char *what, const PlAddress *address)
@@ -250,13 +297,7 @@ static void httpAnswerEmpty(HttpClient *client, uint16_t status, uint64_t nowMs)
     HttpAnswer answer;
 
     HttpAnswer_Init(&answer, status, 1);
-
-    if (s_http.config.securityPolicy.length > 0)
-    {
-        answer.fields[0].name = DC_STR("Content-Security-Policy");
-        answer.fields[0].value = s_http.config.securityPolicy;
-        answer.fieldCount = 1;
-    }
+    httpSiteFields(client, &answer);
 
     if (status == 405)
     {
@@ -300,14 +341,7 @@ static void httpAnswerFile(HttpClient *client, const HttpFile *file, uint64_t no
     answer.fields[0].name = DC_STR("X-Content-Type-Options");
     answer.fields[0].value = DC_STR("nosniff");
     answer.fieldCount = 1;
-
-    if (s_http.config.securityPolicy.length > 0)
-    {
-        answer.fields[1].name = DC_STR("Content-Security-Policy");
-        answer.fields[1].value = s_http.config.securityPolicy;
-        answer.fieldCount = 2;
-    }
-
+    httpSiteFields(client, &answer);
     HttpConn_Answer(&client->conn, &answer, file->octets, nowMs);
 }
 
@@ -335,6 +369,7 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
 {
     HttpMsgRequest request;
     struct am_message *msg;
+    DcStr host = DC_STR("");
     uint32_t slot;
 
     if (client->conn.request.path.length > HTTP_MSG_PATH_MAX || client->conn.request.query.length > HTTP_MSG_PATH_MAX)
@@ -352,7 +387,7 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
         return;
     }
 
-    msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.handler, HTTP_M_REQUEST);
+    msg = Rt_NewMessage(RT_ACTOR_HTTP, httpSite(client)->handler, HTTP_M_REQUEST);
 
     if (!msg)
     {
@@ -367,6 +402,20 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
     request.query = client->conn.request.query;
     request.slot = slot;
     request.isUpgrade = client->isHandshake;
+    request.isLocal = HttpView_IsLocal(&client->peer, &client->conn.request);
+
+    /* the body at the slot's start, which the handler reads before it writes its answer there */
+    request.bodyLength = client->conn.body.length;
+
+    if (request.bodyLength > HTTP_ACTOR_SLOT_BYTES)
+        request.bodyLength = 0;
+
+    Dc_memcpy(s_slots[slot], client->conn.body.text, request.bodyLength);
+
+    if (Http_Header(&client->conn.request, DC_STR("host"), &host) && host.length > HTTP_MSG_HOST_MAX)
+        host.length = 0;
+
+    request.host = host;
     HttpMsg_PutRequest(msg, &request);
 
     if (Rt_Send(msg) != DC_OK)
@@ -401,7 +450,7 @@ static void httpHandshake(HttpClient *client, uint64_t nowMs)
         return;
     }
 
-    if (s_http.config.handler == 0)
+    if (httpSite(client)->handler == 0)
     {
         httpAnswerEmpty(client, 404, nowMs);
         return;
@@ -411,9 +460,42 @@ static void httpHandshake(HttpClient *client, uint64_t nowMs)
     httpForward(client, nowMs);
 }
 
+/* An API's preflight, as legacy answers OPTIONS on any path (de_web_plugin.cpp): the
+   request's Origin, or *, and the connection closed after it. */
+static void httpAnswerOptions(HttpClient *client, uint64_t nowMs)
+{
+    static const char *const names[] = { "Pragma", "Access-Control-Max-Age", "Access-Control-Allow-Credentials",
+                                         "Access-Control-Allow-Methods", "Access-Control-Allow-Headers",
+                                         "Access-Control-Expose-Headers" };
+    static const char *const values[] = { "no-cache", "0", "true", "POST, GET, OPTIONS, PUT, DELETE",
+                                          "Authorization, Access-Control-Allow-Origin, Content-Type",
+                                          "Gateway-Name, Gateway-Uuid" };
+    HttpAnswer answer;
+    DcStr origin = DC_STR("*");
+    uint32_t i;
+
+    HttpAnswer_Init(&answer, 200, 0);
+    answer.cacheControl = DC_STR("no-store, no-cache, must-revalidate, post-check=0, pre-check=0");
+    answer.contentType = DC_STR("text/html");
+    Http_Header(&client->conn.request, DC_STR("origin"), &origin);
+    answer.fields[0].name = DC_STR("Access-Control-Allow-Origin");
+    answer.fields[0].value = origin;
+    answer.fieldCount = 1;
+
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+    {
+        answer.fields[answer.fieldCount].name = DcStr_Bounded(names[i], 64);
+        answer.fields[answer.fieldCount].value = DcStr_Bounded(values[i], 128);
+        answer.fieldCount++;
+    }
+
+    HttpConn_Answer(&client->conn, &answer, 0, nowMs);
+}
+
 /* Where a request goes: a file of the table, the handler, or a refusal. */
 static void httpRoute(HttpClient *client, uint64_t nowMs)
 {
+    const HttpActorSite *site = httpSite(client);
     const HttpRequest *request = &client->conn.request;
     const HttpFile *file = 0;
 
@@ -426,18 +508,24 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         return;
     }
 
-    if (request->method != HTTP_METHOD_GET && request->method != HTTP_METHOD_HEAD)
+    if (site->isApi && request->method == HTTP_METHOD_OPTIONS)
+    {
+        httpAnswerOptions(client, nowMs);
+        return;
+    }
+
+    if (!site->isApi && request->method != HTTP_METHOD_GET && request->method != HTTP_METHOD_HEAD)
     {
         httpAnswerEmpty(client, 405, nowMs);
         return;
     }
 
-    if (s_http.config.files)
-        file = HttpFiles_Find(s_http.config.files, request->path);
+    if (site->files && (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD))
+        file = HttpFiles_Find(site->files, request->path);
 
     if (file)
         httpAnswerFile(client, file, nowMs);
-    else if (s_http.config.handler != 0)
+    else if (site->handler != 0)
         httpForward(client, nowMs);
     else
         httpAnswerEmpty(client, 404, nowMs);
@@ -511,7 +599,7 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         httpCloseClient(client);
 }
 
-static void httpAccept(PlSocket *listener, uint64_t nowMs)
+static void httpAccept(PlSocket *listener, uint8_t site, uint64_t nowMs)
 {
     HttpClient *client = 0;
     PlSocket socket;
@@ -539,6 +627,8 @@ static void httpAccept(PlSocket *listener, uint64_t nowMs)
         client->isForwarded = 0;
         client->isHandshake = 0;
         client->isSocket = 0;
+        client->site = site;
+        client->peer = peer;
         client->sending = HTTP_SEND_NONE;
         HttpRing_Init(&client->ring, s_rings[httpIndex(client)], HTTP_ACTOR_RING_BYTES);
         HttpConn_Init(&client->conn, nowMs);
@@ -551,13 +641,22 @@ static void httpAccept(PlSocket *listener, uint64_t nowMs)
     }
 }
 
-/* A slot lent for the next event while a socket is open and none is out. */
+/* A slot lent for the next event while a socket is open and none is out: to the handler
+   of the first open socket's site. */
 static void httpLendEvent(void)
 {
     struct am_message *msg;
     uint32_t slot;
+    uint32_t i;
 
     if (s_http.stats.socketsOpen == 0 || !HttpEvents_CanLend(&s_http.events))
+        return;
+
+    for (i = 0; i < HTTP_ACTOR_CONN_MAX && !(s_http.clients[i].isOpen && s_http.clients[i].isSocket); i++)
+    {
+    }
+
+    if (i == HTTP_ACTOR_CONN_MAX)
         return;
 
     slot = httpLendSlot();
@@ -565,7 +664,8 @@ static void httpLendEvent(void)
     if (slot == HTTP_ACTOR_NO_SLOT)
         return;
 
-    msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.handler, HTTP_M_EVENT_SLOT);
+    s_http.eventSite = s_http.clients[i].site;
+    msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.sites[s_http.eventSite].handler, HTTP_M_EVENT_SLOT);
 
     if (!msg)
     {
@@ -602,6 +702,7 @@ static void httpPoll(void)
         s_http.polls[count].socket = &s_http.listeners[i];
         s_http.polls[count].wants = PL_POLL_READ;
         s_http.polled[count] = 0;
+        s_http.polledListener[count] = (uint8_t)i;
         count++;
     }
 
@@ -641,7 +742,7 @@ static void httpPoll(void)
         if (!s_http.polled[i])
         {
             if (s_http.polls[i].ready & PL_POLL_READ)
-                httpAccept(s_http.polls[i].socket, nowMs);
+                httpAccept(s_http.polls[i].socket, s_http.config.listenerSites[s_http.polledListener[i]], nowMs);
         }
         else if (s_http.polled[i]->isOpen)
             httpTurnClient(s_http.polled[i], s_http.polls[i].ready, nowMs);
@@ -680,8 +781,8 @@ static void httpOpenSocket(HttpClient *client, uint64_t nowMs)
     httpTurnClient(client, 0, nowMs);
 }
 
-/* A queued event copied to every socket's queue: one whose queue is full is closed. */
-static void httpQueueEvent(uint32_t slot, uint32_t length, uint64_t nowMs)
+/* A queued event copied to the queue of every socket of its site: one whose queue is full is closed. */
+static void httpQueueEvent(uint8_t site, uint32_t slot, uint32_t length, uint64_t nowMs)
 {
     HttpClient *client;
     uint32_t i;
@@ -696,7 +797,7 @@ static void httpQueueEvent(uint32_t slot, uint32_t length, uint64_t nowMs)
     {
         client = &s_http.clients[i];
 
-        if (!client->isOpen || !client->isSocket || client->conn.closeCode != 0)
+        if (!client->isOpen || !client->isSocket || client->conn.closeCode != 0 || client->site != site)
             continue;
 
         /* an event that must arrive and cannot: the socket is told so, and closed */
@@ -729,7 +830,7 @@ static void httpOnEvent(struct am_message *msg)
     if (kind == HTTP_MSG_EVENT_QUEUED || length == 0)
     {
         if (length > 0)
-            httpQueueEvent(slot, length, nowMs);
+            httpQueueEvent(s_http.eventSite, slot, length, nowMs);
 
         HttpEvents_Return(&s_http.events, slot);
         httpFreeSlot(slot);
@@ -738,7 +839,8 @@ static void httpOnEvent(struct am_message *msg)
     {
         for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
         {
-            if (s_http.clients[i].isOpen && s_http.clients[i].isSocket && s_http.clients[i].conn.closeCode == 0)
+            if (s_http.clients[i].isOpen && s_http.clients[i].isSocket && s_http.clients[i].conn.closeCode == 0 &&
+                s_http.clients[i].site == s_http.eventSite)
                 sockets |= 1u << i;
         }
 
@@ -807,13 +909,7 @@ static void httpOnAnswer(struct am_message *msg)
     head.contentLength = answer.length;
     head.contentType = answer.contentType;
     head.cacheControl = answer.cacheControl;
-
-    if (s_http.config.securityPolicy.length > 0)
-    {
-        head.fields[0].name = DC_STR("Content-Security-Policy");
-        head.fields[0].value = s_http.config.securityPolicy;
-        head.fieldCount = 1;
-    }
+    httpSiteFields(client, &head);
 
     client->isForwarded = 0;
     s_http.slotStates[answer.slot] = HTTP_SLOT_SENDING;
@@ -858,6 +954,7 @@ static void httpReport(am_actor_id asker, uint16_t tag)
 static int httpOnMessage(struct am_message *msg)
 {
     uint16_t tag;
+    uint8_t site = 0;
 
     if (Stats_IsAsk(msg, &tag))
     {
@@ -888,13 +985,13 @@ static int httpOnMessage(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
-    if (msg->id == HTTP_M_ANSWER && msg->src == s_http.config.handler)
+    if (msg->id == HTTP_M_ANSWER && httpSiteOf(msg->src, &site))
     {
         httpOnAnswer(msg);
         return AM_CB_STATUS_OK;
     }
 
-    if (msg->id == HTTP_M_EVENT && msg->src == s_http.config.handler)
+    if (msg->id == HTTP_M_EVENT && httpSiteOf(msg->src, &site) && site == s_http.eventSite)
     {
         httpOnEvent(msg);
         return AM_CB_STATUS_OK;
@@ -931,6 +1028,16 @@ DcStatus HttpActor_Init(const HttpActorConfig *config)
 
     if (s_http.config.listenerCount > HTTP_ACTOR_LISTENER_MAX)
         s_http.config.listenerCount = HTTP_ACTOR_LISTENER_MAX;
+
+    if (s_http.config.siteCount > HTTP_ACTOR_SITE_MAX)
+        s_http.config.siteCount = HTTP_ACTOR_SITE_MAX;
+
+    /* a listener of no site serves the first */
+    for (i = 0; i < s_http.config.listenerCount; i++)
+    {
+        if (s_http.config.listenerSites[i] >= s_http.config.siteCount)
+            s_http.config.listenerSites[i] = 0;
+    }
 
     for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
         s_http.clients[i].slot = HTTP_ACTOR_NO_SLOT;

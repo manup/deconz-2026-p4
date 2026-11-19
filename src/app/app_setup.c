@@ -24,6 +24,9 @@
 #define APP_MODEL_DEADLINE_MS 1000          /* nothing to load yet */
 #define APP_HTTP_DEADLINE_MS 2000
 
+#define APP_SITE_WEBAPP 0               /* the http actor's sites */
+#define APP_SITE_API 1
+
 /* The page loads nothing from elsewhere and runs no inline script (webapp-plan.md §5). */
 static const char s_webappPolicy[] =
     "default-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'";
@@ -192,9 +195,12 @@ static void appWebapp(const AppArgs *args, AppSetup *setup)
         http->listenerCount = 2;
     }
 
-    http->files = WebappFiles();
-    http->handler = RT_ACTOR_STATS;
-    http->securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
+    http->listenerSites[0] = APP_SITE_WEBAPP;
+    http->listenerSites[1] = APP_SITE_WEBAPP;
+    http->sites[APP_SITE_WEBAPP].files = WebappFiles();
+    http->sites[APP_SITE_WEBAPP].handler = RT_ACTOR_STATS;
+    http->sites[APP_SITE_WEBAPP].securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
+    http->siteCount = 1;
     setup->hasWebapp = 1;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);

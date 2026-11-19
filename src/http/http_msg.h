@@ -51,6 +51,8 @@
 
 #define HTTP_MSG_PATH_MAX 1024
 
+#define HTTP_MSG_HOST_MAX 255
+
 typedef struct HttpMsgRequest
 {
     uint32_t tag;                   /* the connection's, given back with the answer */
@@ -59,6 +61,9 @@ typedef struct HttpMsgRequest
     DcStr query;
     uint32_t slot;
     int isUpgrade;
+    uint32_t bodyLength;            /* the request's body, at the slot's start */
+    int isLocal;                    /* its client is this host (http_view.h) */
+    DcStr host;                     /* its Host field, at most HTTP_MSG_HOST_MAX; empty: none */
 } HttpMsgRequest;
 
 typedef struct HttpMsgAnswer

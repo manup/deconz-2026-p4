@@ -34,6 +34,13 @@
    slots are the events', the rest kept for requests, and at that cap the next is lent
    once a socket lets one go. A socket that takes no frame in HTTP_CONN_FRAME_MS is gone.
 
+   Each listener serves a site: its files, its handler and its policy. An API site's
+   (the REST API's, http-plan.md §1) every method goes to its handler with its body in
+   the slot, OPTIONS is answered here as legacy answers it, and every answer carries
+   legacy's Access-Control-Allow-Origin; a request is local only when its peer is the
+   loopback and it names no proxy's forwarding (http_view.h). Events go to the sockets
+   of the site whose handler sent them.
+
    A listener that cannot be bound is logged and left out: the process runs on without
    it. Everything is in static storage; one per process. */
 
@@ -46,8 +53,9 @@
 
 #define HTTP_ACTOR_POLL_MS 5
 #define HTTP_ACTOR_QUEUE_CAPACITY 32
-#define HTTP_ACTOR_LISTENER_MAX 4
-#define HTTP_ACTOR_CONN_MAX 16              /* the web app's few viewers; the REST API's 64 come with it */
+#define HTTP_ACTOR_LISTENER_MAX 6
+#define HTTP_ACTOR_SITE_MAX 2               /* the web app's and the REST API's */
+#define HTTP_ACTOR_CONN_MAX 32              /* every site's: the plan's 64 wait for the events' 32-bit masks */
 #define HTTP_ACTOR_SLOT_COUNT 8
 #define HTTP_ACTOR_SLOT_BYTES (64u * 1024)  /* the stats with 64 devices at their longest fit (unit.stats_json) */
 #define HTTP_ACTOR_ANSWER_MS 2000u
@@ -56,13 +64,21 @@
 #define HTTP_ACTOR_EVENT_SLOTS 4u           /* of HTTP_ACTOR_SLOT_COUNT, the events' at most */
 #define HTTP_ACTOR_BACKLOG 16
 
+typedef struct HttpActorSite
+{
+    const HttpFiles *files;         /* 0 for none; must outlive the actor */
+    am_actor_id handler;            /* what the files do not answer; 0: 404 */
+    DcStr securityPolicy;           /* empty: none; must outlive the actor */
+    int isApi;                      /* every method to the handler, with legacy's CORS headers */
+} HttpActorSite;
+
 typedef struct HttpActorConfig
 {
     uint32_t listenerCount;
     PlAddress listeners[HTTP_ACTOR_LISTENER_MAX];
-    const HttpFiles *files;         /* 0 for none; must outlive the actor */
-    am_actor_id handler;            /* what the files do not answer; 0: 404 */
-    DcStr securityPolicy;           /* empty: none; must outlive the actor */
+    uint8_t listenerSites[HTTP_ACTOR_LISTENER_MAX]; /* each listener's site, an index of sites */
+    uint32_t siteCount;
+    HttpActorSite sites[HTTP_ACTOR_SITE_MAX];
 } HttpActorConfig;
 
 typedef struct HttpActorStats

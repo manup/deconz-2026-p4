@@ -45,6 +45,9 @@ void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request)
     httpMsgPutText(msg, request->query);
     AM_MessagePutU32(msg, request->slot);
     AM_MessagePutU8(msg, (uint8_t)(request->isUpgrade != 0));
+    AM_MessagePutU32(msg, request->bodyLength);
+    AM_MessagePutU8(msg, (uint8_t)(request->isLocal != 0));
+    httpMsgPutText(msg, request->host);
 }
 
 DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
@@ -55,6 +58,9 @@ DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
     request->query = httpMsgGetText(msg);
     request->slot = AM_MessageGetU32(msg);
     request->isUpgrade = AM_MessageGetU8(msg) != 0;
+    request->bodyLength = AM_MessageGetU32(msg);
+    request->isLocal = AM_MessageGetU8(msg) != 0;
+    request->host = httpMsgGetText(msg);
     return httpMsgEnd(msg);
 }
 

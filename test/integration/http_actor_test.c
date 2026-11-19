@@ -198,9 +198,10 @@ static int testStart(void)
     Pl_AddressParse("127.0.0.1", 9, 0, &config.listeners[0]);
     Pl_AddressParse("::1", 3, 0, &config.listeners[1]);
     config.listenerCount = 2;
-    config.files = &s_files;
-    config.handler = TEST_HANDLER;
-    config.securityPolicy = DC_STR(TEST_POLICY);
+    config.siteCount = 1;
+    config.sites[0].files = &s_files;
+    config.sites[0].handler = TEST_HANDLER;
+    config.sites[0].securityPolicy = DC_STR(TEST_POLICY);
 
     if (Rt_Init() != DC_OK)
         return 0;
