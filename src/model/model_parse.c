@@ -628,7 +628,8 @@ static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *nam
     if (index < scope->expectedCount && scope->expected[index])
         return ModelItem_Get(scope->expected[index], arena, out);
 
-    if (!item->isHeard)
+    /* a static item, a capability, is never heard and always known */
+    if (!item->isHeard && !item->ddf->isStatic)
     {
         scope->isUnknownRead = 1;
         return DC_ERR_NOT_FOUND;

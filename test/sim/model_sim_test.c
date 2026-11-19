@@ -1601,6 +1601,7 @@ static uint32_t testCommand(const char *name, ModelRefusal *refusal)
    restart, before the plug is heard, a toggle is refused, its value not known. */
 static void testPlugCommanded(void)
 {
+    static const uint8_t stale[] = { 0x18, 0x40, 0x0a, 0x00, 0x00, 0x10, 0x01 };
     ModelCommandIn commands[2];
     ModelTarget param;
     ModelKeptDevice kept;
@@ -1665,6 +1666,23 @@ static void testPlugCommanded(void)
     handled = testHandled(id);
     CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 && onOff &&
           onOff->value[0] == 1, "both sent, the plug is where it was, and the second was not sent again");
+
+    /* its report of the switch lost, and a stale one of the old value heard: read back
+       before the toggle is sent again, which would undo it */
+    if (onOff)
+        onOff->isReported = 0;
+
+    id = testCommand("toggle", &refusal);
+    testRunFor(1000);
+    testIndication(DEV_PLUG_ENDPOINT, stale, sizeof(stale));
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&
+          handled->change.reads >= 1 && onOff && onOff->value[0] == 0,
+          "a stale report of on after a toggle to off: read back, found off, not toggled again");
+
+    if (onOff)
+        onOff->isReported = 1;
 
     /* a restart: the plug kept, its state not heard in the new run */
     testKeepPlug(&kept);

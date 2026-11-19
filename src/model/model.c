@@ -59,6 +59,13 @@ static uint32_t modelIndexOf(const Model *model, const ModelDevice *device)
 
 /* The request to the network, counted while its confirm is out, as legacy counts its
    unconfirmed APS requests. */
+/* The next ZCL sequence number of a read or a request's frame. */
+static uint8_t modelNextSequence(Model *model)
+{
+    model->zclSequence++;
+    return model->zclSequence;
+}
+
 static DcStatus modelRequest(Model *model, const NetDataRequest *request)
 {
     if (!model->sink.request || model->sink.request(model->sink.context, request) != DC_OK)
@@ -460,7 +467,8 @@ static void modelReadSend(Model *model, ModelDevice *device, const ModelReadActi
     if (fn->hasMf)
         mf = fn->mf;
 
-    request.asduLength = (uint16_t)ModelZcl_ReadItem((uint8_t)action->step, mf, fn->at, fn->atCount, request.asdu,
+    device->readSequence = modelNextSequence(model);
+    request.asduLength = (uint16_t)ModelZcl_ReadItem(device->readSequence, mf, fn->at, fn->atCount, request.asdu,
                                                      NET_ASDU_MAX);
 
     /* an endpoint still not known is no read: as legacy's, which enqueues nothing */
@@ -559,7 +567,7 @@ static void modelReadAnswer(Model *model, ModelDevice *device, const NetDataIndi
     if (!ModelRead_IsWaiting(&device->read) || indication->profileId != MODEL_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
         ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)device->read.step || (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        header.sequence != device->readSequence || (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
         return;
 
     payload = indication->asdu + header.payloadOffset;
@@ -767,9 +775,9 @@ static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t i
     net.srcEndpoint = MODEL_ENDPOINT;
     net.profileId = MODEL_PROFILE_HA;
     net.clusterId = send->cluster;
-    net.asduLength = (uint16_t)ModelZcl_Command(send->frameControl, send->mf, (uint8_t)device->changeStep,
+    send->sequence = modelNextSequence(model);
+    net.asduLength = (uint16_t)ModelZcl_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
                                                 send->command, send->payload, send->length, net.asdu, NET_ASDU_MAX);
-    send->sequence = (uint8_t)device->changeStep;
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
         modelRequest(model, &net) == DC_OK)
@@ -830,13 +838,13 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
         }
 
         net.txOptions = MODEL_TX_ACK;
-        net.asduLength = (uint16_t)ModelZcl_WriteAttribute((uint8_t)device->changeStep, mf, fn->at[0], fn->dt, value,
-                                                           length, net.asdu, NET_ASDU_MAX);
-        request->sequences[action->target] = (uint8_t)device->changeStep;
+        request->sequences[action->target] = modelNextSequence(model);
+        net.asduLength = (uint16_t)ModelZcl_WriteAttribute((uint8_t)request->sequences[action->target], mf,
+                                                           fn->at[0], fn->dt, value, length, net.asdu, NET_ASDU_MAX);
     }
     else
     {
-        net.asduLength = (uint16_t)ModelZcl_ReadItem((uint8_t)device->changeStep, mf, fn->at, fn->atCount, net.asdu,
+        net.asduLength = (uint16_t)ModelZcl_ReadItem(modelNextSequence(model), mf, fn->at, fn->atCount, net.asdu,
                                                      NET_ASDU_MAX);
     }
 

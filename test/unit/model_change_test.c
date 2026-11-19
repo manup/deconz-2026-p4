@@ -218,8 +218,9 @@ static void testRefused(void)
     CHECK(s_change.result == MODEL_CHANGE_FINISHED, "its SUCCESS verifies it");
 }
 
-/* A command's: its sends in order, its target only verified; heard not at its value, the
-   sends again; not heard, read and never sent for; a send the device refuses. */
+/* A command's: its sends in order, its target only verified; heard not at its value, read
+   back, and only when the read disagrees too the sends again; not heard, read and never
+   sent for; a send the device refuses. */
 static void testSends(void)
 {
     ModelChangeSpec spec;
@@ -246,7 +247,15 @@ static void testSends(void)
     s_nowMs += MODEL_CHANGE_STATE_MS;
     testEvent(MODEL_CHANGE_EV_DEADLINE);
     testEvent(MODEL_CHANGE_EV_TURN);
-    CHECK(s_action.type == MODEL_CHANGE_ACT_SEND && s_action.target == 0, "heard not at its value: the sends again");
+    CHECK(s_action.type == MODEL_CHANGE_ACT_READ && s_change.sent == 2,
+          "heard not at its value, a report that may be stale: read back, not sent again");
+    testEvent(MODEL_CHANGE_EV_CONFIRMED);
+    testHeard(0, 0);
+    s_nowMs += MODEL_CHANGE_STATE_MS;
+    testEvent(MODEL_CHANGE_EV_DEADLINE);
+    testEvent(MODEL_CHANGE_EV_TURN);
+    CHECK(s_action.type == MODEL_CHANGE_ACT_SEND && s_action.target == 0,
+          "its read's answer not at its value either: the sends again");
     testEvent(MODEL_CHANGE_EV_CONFIRMED);
     testEvent(MODEL_CHANGE_EV_TURN);
     testEvent(MODEL_CHANGE_EV_CONFIRMED);

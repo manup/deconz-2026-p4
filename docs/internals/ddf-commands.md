@@ -79,8 +79,10 @@ The functions an item's `write` has, with what a command needs:
   skipped (the owner, 2026-11-19, §9):
   - `"payload"`: static, `"0102"`; none, or `""`: no payload;
   - `"eval"`: computed, its result the string, as legacy's `zcl:cmd` writes give it
-    (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves over
-    as it is. Given both, the `eval`'s result is the payload.
+    (`'01' + ('00' + Item.val.toString(16)).slice(-2)`). A send's run has no `Item`
+    (§4): a write function moves over with `Target['<item>']` in `Item.val`'s place
+    (`'01' + ('00' + Target['config/heatsetpoint'].toString(16)).slice(-2)`). Given
+    both, the `eval`'s result is the payload.
 - **`zcl:attr`**: a Write Attributes, as an item's write: for a command that is one
   attribute's write with a parameter in it. **open**.
 - **`tuya`**: `dpid`, `dt`, `eval`, as an item's `tuya` write. With Tuya's writes (**open**).
@@ -103,9 +105,10 @@ as now. What a run has:
 | `Attr`, `ZclFrame` | none | none: there is no frame |
 
 An item **as it is to be** is the target of its newest open request, or the value the
-device gave in this run, or the target an earlier command of the same request gave it. A
-run that reads an item with none of these, one not heard since the start and asked of by
-no open request, is refused at once (`MODEL_REFUSED_NOT_KNOWN`): its value is not known.
+device gave in this run, or the target an earlier command of the same request gave it, or
+its static value. A run that reads an item with none of these, one not heard since the
+start and asked of by no open request, is refused at once (`MODEL_REFUSED_NOT_KNOWN`):
+its value is not known.
 So two toggles at once leave a light where it was, the second toggling the first's
 target, and a toggle before the light is heard is refused rather than sent from a value
 that may be wrong (**new**: legacy's toggle verifies no target at all).
@@ -114,10 +117,11 @@ A target's expression gives its value, which is checked against the item as a re
 value is (its type, its range); a send's `eval` gives the payload. Neither sets
 anything: a run that assigns `Item.val` is refused.
 
-A target a send sets is verified, never written. Heard not at its value after the state
-timeout, the request's sends go again, all of them in order, as legacy calls its function
-again; only then: one not heard is read, never sent for, as a toggle sent again would
-undo itself.
+A target a send sets is verified, never written. A report may be lost or late, and a
+toggle sent again undoes itself: heard not at its value after the state timeout, the
+target is read back first, and only when the read's answer disagrees too do the request's
+sends go again, all of them in order, as legacy calls its function again. One not heard
+is read, never sent for.
 
 ## 5. On, off and toggle
 
@@ -237,6 +241,7 @@ request asks for them, so a user's file reaches every DDF.
 | What a sub-device is offered: by `requires`, a DDF's changes field by field, `disabled`, its own | `Model_CommandAt`, `Model_CommandOf` | `unit.model` commands; `sim.model` commands |
 | `Param` and `Target` | `js_run.h` | `unit.js` |
 | A request of commands: each checked, its targets from the items as they are to be, its frames | `Model_RequestCommands` | `sim.model` commands |
-| A state change with sends: sent in order, verified, sent again only after a value heard wrong | `model_change.h` | `unit.model_change`, `fuzz.model_change` |
+| A state change with sends: sent in order, verified, read back when heard wrong, sent again only when the read disagrees | `model_change.h` | `unit.model_change`, `fuzz.model_change`; `sim.model` commands, a stale report |
+| One ZCL sequence number for reads and a request's frames, as legacy's `zclNextSequenceNumber`, so a Default Response to Off (0x00, as Read Attributes) is taken by its own | `model.c` | |
 | A send's Default Response with another status: refused | `model.c` | `unit.model_change` |
-| **open** | `zcl:attr` and `tuya` sends; a command with no targets (§9); the listing's answer and the request's JSON (§7) with the REST face; `bri` and the rest of the commands | |
+| **open** | `zcl:attr` and `tuya` sends; a command with no targets (§9); the listing's answer and the request's JSON (§7) with the REST face; `bri` and the rest of the commands; the interview's and the binding rounds' frames on the same sequence count; whether a send's run has an `Item`, its command's first target as it is to be, so that a legacy write's `eval` moves over unchanged | |

@@ -24,9 +24,11 @@
    change is FINISHED. MODEL_CHANGE_TIMEOUT_MS after its start it has FAILED.
 
    A command's change has sends too (docs/internals/ddf-commands.md): its frames, sent
-   in order before any target's write, its targets then only verified; one heard not at
-   its value sends them all again, as legacy calls its function again, and only then: a
-   target not heard is read, never sent for, as a toggle sent twice undoes itself.
+   in order before any target's write, its targets then only verified. A report may be
+   lost or late, and a toggle sent twice undoes itself: a target heard not at its value
+   is read back first, and only when the read's answer disagrees too are the sends sent
+   again, all of them, as legacy calls its function again; one not heard is read, never
+   sent for.
 
    Where legacy does otherwise: a change has a deadline of its own, where legacy's is
    seen at the device's next event; a target with no read function is verified by its
@@ -113,6 +115,7 @@ typedef struct ModelChangeTarget
     uint8_t verified;               /* ModelChangeVerified */
     uint8_t isReadable;             /* it has a read function: else its write's answer verifies it */
     uint8_t isBySend;               /* the change's sends set it: verified, never written */
+    uint8_t isReadBack;             /* its read confirmed since the sends were last sent */
     uint8_t isWritten;              /* its write confirmed since the last call */
     uint8_t status;                 /* its write's answer, when the device gave one: 0 SUCCESS */
 } ModelChangeTarget;

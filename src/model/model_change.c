@@ -139,7 +139,13 @@ static void modelChangeAfterSync(ModelChange *change, uint32_t nowMs)
     {
         ModelChangeTarget *target = &change->targets[i];
 
-        if (target->isBySend && target->verified == MODEL_CHANGE_NOT_SYNCED)
+        /* a report heard not at its value may be stale: read back first */
+        if (target->isBySend && target->verified == MODEL_CHANGE_NOT_SYNCED && target->isReadable &&
+            !target->isReadBack)
+        {
+            target->verified = MODEL_CHANGE_UNKNOWN;
+        }
+        else if (target->isBySend && target->verified == MODEL_CHANGE_NOT_SYNCED)
         {
             target->verified = MODEL_CHANGE_UNKNOWN;
             isSendDue = 1;
@@ -232,6 +238,7 @@ static void modelChangeConfirmed(ModelChange *change, uint32_t nowMs)
 
     if (change->state == MODEL_CHANGE_READING)
     {
+        target->isReadBack = 1;
         modelChangeSync(change, nowMs);
         return;
     }
@@ -240,10 +247,15 @@ static void modelChangeConfirmed(ModelChange *change, uint32_t nowMs)
     {
         change->sends[change->head].isSent = 1;
 
-        /* what was heard before the send is no verdict on it */
+        /* what was heard or read before the send is no verdict on it */
         for (i = 0; i < change->targetCount; i++)
         {
-            if (change->targets[i].isBySend && change->targets[i].verified == MODEL_CHANGE_NOT_SYNCED)
+            if (!change->targets[i].isBySend)
+                continue;
+
+            change->targets[i].isReadBack = 0;
+
+            if (change->targets[i].verified == MODEL_CHANGE_NOT_SYNCED)
                 change->targets[i].verified = MODEL_CHANGE_UNKNOWN;
         }
 

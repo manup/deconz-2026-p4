@@ -116,7 +116,8 @@ typedef struct ModelDevice
     uint32_t confirmsFailed;        /* in a row */
     int isUnreachable;              /* more than MODEL_UNREACHABLE_AFTER failed in a row: not visited until heard */
     uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
-    uint32_t changeStep;            /* every send of its requests counted: their tag's step and sequence number */
+    uint32_t changeStep;            /* every send of its requests counted: their tag's step */
+    uint8_t readSequence;           /* the ZCL sequence number of its last read */
 } ModelDevice;
 
 /* An item's target, by its name, as a request gives it. */
@@ -312,6 +313,8 @@ typedef struct Model
     uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
     uint32_t visitStartMs;
     uint32_t requestId;             /* the last given */
+    uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
+                                       zclNextSequenceNumber, so no answer is taken for another's */
     ModelRequest requests[MODEL_REQUEST_MAX];
     ModelStats stats;
 } Model;

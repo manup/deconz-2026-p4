@@ -51,8 +51,8 @@ DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource 
 /* What a command's expressions see (docs/internals/ddf-commands.md §4): its parameters,
    each item of the sub-device as it is to be, an open request's target for it where one
    is, and the targets computed so far, for its send's Target. A run that reads an item
-   neither heard in this run nor the target of an open request is refused: its value
-   is not known. */
+   neither heard in this run, nor static, nor the target of an open request is refused:
+   its value is not known. */
 typedef struct ModelCommandScope
 {
     const DdfCommand *command;
