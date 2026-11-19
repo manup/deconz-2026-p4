@@ -836,6 +836,250 @@ static int ddfItems(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
     return 1;
 }
 
+/* A command's parameter: its name and datatype, a range and a default when it has them. */
+static int ddfParam(DdfCompiler *c, cj_token_ref ref, DdfParam *param)
+{
+    cj_size at = ref + 1;
+    cj_size name;
+    int isOk = 1;
+
+    Dc_memset(param, 0, sizeof(*param));
+
+    if (!DdfJson_IsObject(&c->json, ref))
+        return ddfRefuse(c, "a parameter that is no object");
+
+    while (isOk && ddfNextMember(c, ref, &at, &name))
+    {
+        if (ddfKeyIs(c, name, "name"))
+        {
+            isOk = ddfAtomMember(c, name + 2, &param->name);
+        }
+        else if (ddfKeyIs(c, name, "datatype"))
+        {
+            isOk = ddfAtomMember(c, name + 2, &param->datatype);
+        }
+        else if (ddfKeyIs(c, name, "default"))
+        {
+            isOk = ddfValue(c, name + 2, &param->defaultValue);
+        }
+        else if (ddfKeyIs(c, name, "range"))
+        {
+            param->hasRange = 1;
+            isOk = (DdfJson_Count(&c->json, name + 2) == 2 || ddfRefuse(c, "a range that is no pair")) &&
+                   ddfSigned(c, DdfJson_Element(&c->json, name + 2, 0), &param->rangeMin) &&
+                   ddfSigned(c, DdfJson_Element(&c->json, name + 2, 1), &param->rangeMax);
+        }
+        else
+        {
+            ddfOtherKey(c, name);
+        }
+    }
+
+    if (isOk && (!param->name || !param->datatype))
+        return ddfRefuse(c, "a parameter without its name or datatype");
+
+    return isOk;
+}
+
+static int ddfParams(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
+{
+    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t i;
+
+    if (!DdfJson_IsArray(&c->json, ref) || count > DDF_COMMAND_PARAM_MAX)
+        return ddfRefuse(c, "parameters that are no list, or more than a command holds");
+
+    command->hasParams = 1;
+    command->paramCount = count;
+
+    for (i = 0; i < count; i++)
+    {
+        if (!ddfParam(c, DdfJson_Element(&c->json, ref, i), &command->params[i]))
+            return 0;
+    }
+
+    return 1;
+}
+
+/* Its targets: each member an item's name and the expression of its value, compiled. */
+static int ddfTargets(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
+{
+    cj_size at = ref + 1;
+    cj_size name;
+    DdfTarget *target;
+
+    if (!DdfJson_IsObject(&c->json, ref))
+        return ddfRefuse(c, "targets that are no object");
+
+    command->hasTargets = 1;
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        if (command->targetCount == DDF_COMMAND_TARGET_MAX)
+            return ddfRefuse(c, "more targets than a command holds");
+
+        target = &command->targets[command->targetCount];
+
+        if (!ddfAtomMember(c, name, &target->item))
+            return 0;
+
+        target->expr = ddfString(c, name + 2);
+
+        if (!target->expr)
+            return ddfRefuse(c, "a target whose value is no expression");
+
+        if (!ddfProgram(c, target->expr, ddfLength(target->expr), &target->program))
+            return 0;
+
+        command->targetCount++;
+    }
+
+    return 1;
+}
+
+static int ddfRequires(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
+{
+    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t i;
+
+    if (!DdfJson_IsArray(&c->json, ref) || count > DDF_COMMAND_REQUIRES_MAX)
+        return ddfRefuse(c, "requires that is no list, or longer than a command holds");
+
+    command->hasRequires = 1;
+    command->requiresCount = count;
+
+    for (i = 0; i < count; i++)
+    {
+        if (!ddfAtomMember(c, DdfJson_Element(&c->json, ref, i), &command->requires[i]))
+            return 0;
+    }
+
+    return 1;
+}
+
+/* Its send: a function as an item's write is, and a static payload. */
+static int ddfSend(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
+{
+    DdfFunction *f = &command->send;
+    cj_size at = ref + 1;
+    cj_size name;
+
+    Dc_memset(f, 0, sizeof(*f));
+
+    if (!DdfJson_IsObject(&c->json, ref))
+        return ddfRefuse(c, "a send that is no object");
+
+    command->hasSend = 1;
+    f->fn = DDF_FN_ZCL_ATTR;
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        if (ddfKeyIs(c, name, "payload"))
+        {
+            if (!ddfTextMember(c, name + 2, &command->payload))
+                return 0;
+        }
+        else if (!ddfFunctionMember(c, name, name + 2, f))
+        {
+            return 0;
+        }
+    }
+
+    if (f->eval && f->script)
+        return ddfRefuse(c, "a function with both an eval and a script");
+
+    return ddfFunctionProgram(c, f);
+}
+
+static int ddfCommandMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfCommand *command)
+{
+    if (ddfKeyIs(c, name, "name") || (c->generic == 0 && ddfKeyIs(c, name, "id")))
+        return ddfAtomMember(c, value, &command->name);
+
+    if (ddfKeyIs(c, name, "description"))
+        return ddfTextMember(c, value, &command->description);
+
+    if (ddfKeyIs(c, name, "disabled"))
+        return ddfFlag(c, value, &command->isDisabled);
+
+    if (ddfKeyIs(c, name, "params"))
+        return ddfParams(c, value, command);
+
+    if (ddfKeyIs(c, name, "targets"))
+        return ddfTargets(c, value, command);
+
+    if (ddfKeyIs(c, name, "requires"))
+        return ddfRequires(c, value, command);
+
+    if (ddfKeyIs(c, name, "send"))
+        return ddfSend(c, value, command);
+
+    if (ddfKeyIs(c, name, "state.timeout"))
+    {
+        command->hasStateTimeout = 1;
+        return ddfU32(c, value, &command->stateTimeout);
+    }
+
+    if (ddfKeyIs(c, name, "change.timeout"))
+    {
+        command->hasChangeTimeout = 1;
+        return ddfU32(c, value, &command->changeTimeout);
+    }
+
+    ddfOtherKey(c, name);
+    return 1;
+}
+
+/* A command: a generic command file's root, or an entry of a sub-device's commands. */
+static int ddfCommand(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
+{
+    cj_size at = ref + 1;
+    cj_size name;
+
+    Dc_memset(command, 0, sizeof(*command));
+
+    if (!DdfJson_IsObject(&c->json, ref))
+        return ddfRefuse(c, "a command that is no object");
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        if (!ddfCommandMember(c, name, name + 2, command))
+            return 0;
+    }
+
+    if (!command->name)
+        return ddfRefuse(c, "a command without a name");
+
+    return 1;
+}
+
+static int ddfCommands(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
+{
+    uint32_t i;
+
+    if (!DdfJson_IsArray(&c->json, ref))
+        return ddfRefuse(c, "commands that are no list");
+
+    sub->commandCount = DdfJson_Count(&c->json, ref);
+
+    if (sub->commandCount == 0)
+        return 1;
+
+    sub->commands = (DdfCommand *)Arena_Alloc(c->arena, sub->commandCount * (uint32_t)sizeof(DdfCommand),
+                                              ARENA_ALIGN_MAX);
+
+    if (!sub->commands)
+        return ddfRefuse(c, "no room for its commands");
+
+    for (i = 0; i < sub->commandCount; i++)
+    {
+        if (!ddfCommand(c, DdfJson_Element(&c->json, ref, i), &sub->commands[i]))
+            return 0;
+    }
+
+    return 1;
+}
+
 static int ddfRestApi(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     char text[16];
@@ -899,6 +1143,10 @@ static int ddfSubDevice(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
         {
             hasItems = 1;
             isOk = ddfItems(c, name + 2, sub);
+        }
+        else if (ddfKeyIs(c, name, "commands"))
+        {
+            isOk = ddfCommands(c, name + 2, sub);
         }
         else
         {
@@ -1200,6 +1448,7 @@ void DdfGeneric_Init(DdfGeneric *generic, DcAtoms *atoms)
 {
     generic->atoms = atoms;
     generic->count = 0;
+    generic->commandCount = 0;
 }
 
 DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
@@ -1239,6 +1488,59 @@ const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, DcAtom name)
     {
         if (generic->items[i].name == name)
             return &generic->items[i];
+    }
+
+    return 0;
+}
+
+DcStatus DdfGeneric_AddCommandFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                   const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                                   uint32_t tokenMax, DdfCompileReport *report)
+{
+    ArenaMark mark = Arena_Mark(arena);
+    uint32_t refusedBefore = arena->refused;
+    DdfCommand command;
+    DdfCompiler c;
+    uint32_t i;
+
+    Dc_memset(&c, 0, sizeof(c));
+    c.scripts = scripts;
+    c.path = path;
+    c.atoms = generic->atoms;
+
+    if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
+        return DC_ERR_INVALID;
+
+    if (!ddfCommand(&c, DDF_ROOT, &command))
+        return ddfFail(&c, mark, refusedBefore);
+
+    /* a later location's command of the same id stands */
+    for (i = 0; i < generic->commandCount && generic->commands[i].name != command.name; i++)
+    {
+    }
+
+    if (i == DDF_GENERIC_COMMAND_MAX)
+    {
+        ddfRefuse(&c, "more generic commands than kept");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    generic->commands[i] = command;
+
+    if (i == generic->commandCount)
+        generic->commandCount++;
+
+    return DC_OK;
+}
+
+const DdfCommand *DdfGeneric_Command(const DdfGeneric *generic, DcAtom name)
+{
+    uint32_t i;
+
+    for (i = 0; name != 0 && i < generic->commandCount; i++)
+    {
+        if (generic->commands[i].name == name)
+            return &generic->commands[i];
     }
 
     return 0;

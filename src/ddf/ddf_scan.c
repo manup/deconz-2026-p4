@@ -15,6 +15,7 @@
 #define DDF_SCAN_CONSTANTS "generic/constants.json"
 #define DDF_SCAN_GENERIC "generic"
 #define DDF_SCAN_GENERIC_ITEMS "generic/items"
+#define DDF_SCAN_GENERIC_COMMANDS "generic/commands"
 
 /* What one scan compiles into, when it compiles. */
 typedef struct DdfScanTarget
@@ -259,6 +260,43 @@ static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const cha
 
         ddfScanTally(scan, &report, relative);
     }
+}
+
+DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root)
+{
+    char directory[PL_PATH_MAX];
+    char relative[PL_PATH_MAX];
+    DdfCompileReport report;
+    DdfScriptReader reader;
+    uint32_t length = 0;
+    uint32_t count;
+    uint32_t i;
+
+    if (!ddfScanJoin(directory, root, DDF_SCAN_GENERIC_COMMANDS))
+        return DC_ERR_NOT_FOUND;
+
+    reader.read = ddfScanScript;
+    reader.context = scan;
+    scan->root = root;
+    count = ddfScanList(scan, directory, 0);
+
+    for (i = 0; i < count; i++)
+    {
+        if (scan->isDirectory[0][i] || !ddfScanEndsWith(scan->names[0][i], ".json") ||
+            !ddfScanJoin(relative, DDF_SCAN_GENERIC_COMMANDS, scan->names[0][i]) ||
+            !ddfScanRead(scan, root, relative, &length))
+            continue;
+
+        if (DdfGeneric_AddCommandFile(generic, scan->file, length, relative, &reader, arena, index->tokens,
+                                      DDF_TOKEN_MAX, &report) == DC_OK)
+            scan->stats.genericCommands++;
+        else
+            scan->stats.compileRefused++;
+
+        ddfScanTally(scan, &report, relative);
+    }
+
+    return DC_OK;
 }
 
 DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root,

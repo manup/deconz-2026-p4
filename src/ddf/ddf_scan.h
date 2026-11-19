@@ -38,6 +38,7 @@ typedef struct DdfScanStats
     uint32_t unreadable;            /* could not be read, or too large */
     uint32_t skipped;               /* too deep, a name too long, or a directory too full */
     uint32_t genericItems;
+    uint32_t genericCommands;       /* read by DdfScan_Commands */
     uint32_t compiled;
     uint32_t compileRefused;        /* DDFs whose identity was read and whose compile was refused */
     uint32_t compileSkipped;        /* parts of them known and not used yet */
@@ -69,5 +70,10 @@ typedef struct DdfScan
    identities are read. */
 DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root,
                            DdfLocation location);
+
+/* The generic commands of root/generic/commands, each file one, in name order, into
+   generic: one of an id it has takes its place (DdfGeneric_AddCommandFile). Read before
+   any request is taken; DC_ERR_NOT_FOUND only for a root too long. */
+DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
 
 #endif /* DDF_SCAN_H */

@@ -37,6 +37,10 @@
 #define DDF_NUMTOSTR_MAX 16
 #define DDF_FINGERPRINT_CLUSTER_MAX 32
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
+#define DDF_GENERIC_COMMAND_MAX 64      /* generic commands: this tree has 3 */
+#define DDF_COMMAND_PARAM_MAX 8
+#define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (MODEL_CHANGE_TARGET_MAX) */
+#define DDF_COMMAND_REQUIRES_MAX 8
 #define DDF_EP_ANY 0xff                 /* a function's endpoint: any */
 #define DDF_EP_AUTO 0x00                /* the sub-device's own */
 #define DDF_CMD_ANY 0x100
@@ -139,6 +143,50 @@ typedef struct DdfFingerprint
     uint16_t out[DDF_FINGERPRINT_CLUSTER_MAX];
 } DdfFingerprint;
 
+/* A command's parameter (docs/internals/ddf-commands.md §2). */
+typedef struct DdfParam
+{
+    DcAtom name;
+    DcAtom datatype;                /* an item's datatype's name */
+    uint8_t hasRange;
+    int64_t rangeMin;
+    int64_t rangeMax;
+    DdfValue defaultValue;          /* DDF_VALUE_NONE: it must be given */
+} DdfParam;
+
+/* A target: an item and the expression of its value. */
+typedef struct DdfTarget
+{
+    DcAtom item;
+    const char *expr;
+    const JsProgram *program;       /* 0: it did not compile */
+} DdfTarget;
+
+/* A command: a generic one, or a DDF's entry, which changes the generic one of its name
+   by the fields it has, takes it away, or is the DDF's own (ddf-commands.md §6). */
+typedef struct DdfCommand
+{
+    DcAtom name;
+    const char *description;        /* 0: none */
+    uint8_t isDisabled;             /* a DDF's entry: taken from the sub-device */
+    uint8_t hasParams;              /* the fields it gives, which take the generic's place whole */
+    uint8_t hasTargets;
+    uint8_t hasRequires;
+    uint8_t hasSend;
+    uint8_t hasStateTimeout;
+    uint8_t hasChangeTimeout;
+    uint32_t stateTimeout;          /* seconds */
+    uint32_t changeTimeout;
+    uint32_t paramCount;
+    DdfParam params[DDF_COMMAND_PARAM_MAX];
+    uint32_t targetCount;
+    DdfTarget targets[DDF_COMMAND_TARGET_MAX];
+    uint32_t requiresCount;
+    DcAtom requires[DDF_COMMAND_REQUIRES_MAX];
+    DdfFunction send;               /* fn DDF_FN_ABSENT: none */
+    const char *payload;            /* the send's static payload, hex; 0: none */
+} DdfCommand;
+
 typedef struct DdfSubDevice
 {
     DcAtom type;                    /* resolved from its $TYPE_ constant */
@@ -149,6 +197,8 @@ typedef struct DdfSubDevice
     DdfFingerprint fingerprint;
     uint32_t itemCount;
     DdfItem *items;
+    uint32_t commandCount;          /* its DDF's command entries, which a lookup merges with the generic ones */
+    DdfCommand *commands;
 } DdfSubDevice;
 
 typedef struct DdfReport
@@ -193,6 +243,8 @@ typedef struct DdfGeneric
     DcAtoms *atoms;                 /* the names of these items and of every DDF compiled with them */
     uint32_t count;
     DdfItem items[DDF_GENERIC_MAX];
+    uint32_t commandCount;
+    DdfCommand commands[DDF_GENERIC_COMMAND_MAX];
 } DdfGeneric;
 
 /* What a compile met besides what it made. */
@@ -229,6 +281,14 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
                             const DdfScriptReader *scripts, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                             DdfCompileReport *report);
 const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, DcAtom name);
+/* One generic command file (resourcecommand1, docs/internals/ddf-commands.md §2) into
+   generic, its strings and programs in arena; one of an id generic has takes its place,
+   so a later location's file of the same id stands. Scripts are read relative to the
+   file, by scripts when it is given. */
+DcStatus DdfGeneric_AddCommandFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                   const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                                   uint32_t tokenMax, DdfCompileReport *report);
+const DdfCommand *DdfGeneric_Command(const DdfGeneric *generic, DcAtom name);
 
 
 /* A device DDF into arena, merged with generic; constants resolve its $TYPE_ names,

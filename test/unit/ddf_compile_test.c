@@ -100,6 +100,72 @@ static void testGeneric(void)
     CHECK(on && on->defaultValue.kind == DDF_VALUE_BOOL && on->defaultValue.number == 0, "and their default");
 }
 
+/* A generic command with parameters and a computed payload, as ddf-commands.md §5's bri;
+   one of the same id later takes its place; and a DDF's entries, which change one, take
+   one away and add its own. */
+static const char s_bri[] =
+    "{\"schema\": \"resourcecommand1.schema.json\", \"id\": \"bri\", \"description\": \"To a brightness.\", "
+    "\"params\": [{\"name\": \"bri\", \"datatype\": \"UInt8\", \"range\": [1, 254]}, "
+    "{\"name\": \"transitiontime\", \"datatype\": \"UInt16\", \"default\": 4}], "
+    "\"targets\": {\"state/bri\": \"Param.bri\", \"state/on\": \"true\"}, \"requires\": [\"state/bri\"], "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"ep\": 0, \"cl\": \"0x0008\", \"cmd\": \"0x04\", "
+    "\"eval\": \"('00' + Param.bri.toString(16)).slice(-2)\"}, \"state.timeout\": 8}";
+
+static const char s_briAgain[] =
+    "{\"schema\": \"resourcecommand1.schema.json\", \"id\": \"bri\", \"description\": \"The user's.\", "
+    "\"params\": [], \"targets\": {\"state/bri\": \"254\"}, "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0008\", \"cmd\": \"0x04\", \"payload\": \"fe0a00\"}}";
+
+static const char s_commanded[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"tuyaplug\", "
+    "\"subdevices\": [{\"type\": \"$TYPE_SMART_PLUG\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"state/on\"}], "
+    "\"commands\": [{\"name\": \"toggle\", \"send\": {\"fn\": \"tuya\", \"dpid\": 1, \"dt\": \"0x01\", "
+    "\"eval\": \"Target['state/on'] ? '01' : '00'\"}}, {\"name\": \"identify\", \"disabled\": true}, "
+    "{\"name\": \"vendor/calibrate\", \"description\": \"Calibrates.\", \"targets\": {}, "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x02\", \"mf\": \"0x1234\"}}]}]}";
+
+static void testCommands(void)
+{
+    const DdfDevice *device = 0;
+    const DdfCommand *bri;
+    const DdfSubDevice *sub;
+    DdfCompileReport report;
+
+    testInit();
+    CHECK(DdfGeneric_AddCommandFile(&s_generic, s_bri, sizeof(s_bri) - 1, "generic/commands/bri_command.json", 0,
+                                    &s_arena, s_tokens, TEST_TOKENS, &report) == DC_OK && s_generic.commandCount == 1,
+          "a generic command is read by its id");
+    bri = DdfGeneric_Command(&s_generic, testAtom("bri"));
+    CHECK(bri && Dc_streq(bri->description, "To a brightness.") && bri->paramCount == 2 &&
+          bri->params[0].name == testAtom("bri") && Dc_streq(testText(bri->params[0].datatype), "UInt8") &&
+          bri->params[0].hasRange && bri->params[0].rangeMin == 1 && bri->params[0].rangeMax == 254 &&
+          bri->params[0].defaultValue.kind == DDF_VALUE_NONE && bri->params[1].defaultValue.kind == DDF_VALUE_NUMBER &&
+          bri->params[1].defaultValue.number == 4, "its parameters, a range, one that must be given and one with a default");
+    CHECK(bri && bri->hasTargets && bri->targetCount == 2 && bri->targets[0].item == testAtom("state/bri") &&
+          bri->targets[0].program && bri->targets[1].program, "its targets, each an item and its compiled expression");
+    CHECK(bri && bri->hasRequires && bri->requiresCount == 1 && bri->hasSend && bri->send.fn == DDF_FN_ZCL_CMD &&
+          bri->send.cluster == 0x0008 && bri->send.cmd == 0x04 && bri->send.program && !bri->payload &&
+          bri->hasStateTimeout && bri->stateTimeout == 8, "what it requires, its send with its eval, its state timeout");
+
+    CHECK(DdfGeneric_AddCommandFile(&s_generic, s_briAgain, sizeof(s_briAgain) - 1, "generic/commands/bri_command.json",
+                                    0, &s_arena, s_tokens, TEST_TOKENS, &report) == DC_OK &&
+          s_generic.commandCount == 1, "one of the same id takes its place, as a user's file does");
+    bri = DdfGeneric_Command(&s_generic, testAtom("bri"));
+    CHECK(bri && Dc_streq(bri->description, "The user's.") && bri->paramCount == 0 && bri->payload &&
+          Dc_streq(bri->payload, "fe0a00") && !bri->send.program, "with its own fields: a static payload");
+
+    CHECK(testCompile(s_commanded, &device, &report) == DC_OK && device && device->subDeviceCount == 1,
+          "a DDF with commands compiles");
+    sub = &device->subDevices[0];
+    CHECK(sub->commandCount == 3 && sub->commands[0].name == testAtom("toggle") && sub->commands[0].hasSend &&
+          !sub->commands[0].hasTargets && sub->commands[0].send.fn == DDF_FN_TUYA && sub->commands[0].send.dpid == 1 &&
+          sub->commands[0].send.program, "an entry that changes a generic command gives only what it changes");
+    CHECK(sub->commands[1].isDisabled && sub->commands[2].hasTargets && sub->commands[2].targetCount == 0 &&
+          sub->commands[2].send.hasMf && sub->commands[2].send.mf == 0x1234 && report.unknownKeys == 0,
+          "one taken away, and one of the DDF's own");
+}
+
 static void testPlug(void)
 {
     const DdfDevice *device = 0;
@@ -218,6 +284,7 @@ static void testFixture(const char *path)
 int main(int argc, char **argv)
 {
     testGeneric();
+    testCommands();
     testPlug();
     testRefusals();
     CHECK(argc == 2, "the suite is given the plug's DDF");
