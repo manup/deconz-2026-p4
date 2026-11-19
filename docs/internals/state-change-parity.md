@@ -179,9 +179,10 @@ target; a light that does not take 0x02 gives `toggle` in its DDF with its write
 and `/devices` runs one by its path; legacy's routes run them too (`"on": true` the
 `on` command, `"alert": "select"` the `alert` command).
 
-The format's part is to be written down before it is built: the schema, its fields, the
-JavaScript a command may use beyond a parse function's (its parameters, its targets,
-what it sends), and how a DDF changes a generic command.
+The format's part is written down before it is built, for the owner to decide on:
+`ddf-commands.md` (2026-11-19), its schema and fields, the JavaScript a command has
+beyond a parse function's, how a DDF changes a generic command, and where the generic
+ones are.
 
 The owner, 2026-11-19: "Then sending command requests to a device it would be good to
 support one or more commands in one request. Also for a device we need to be able to

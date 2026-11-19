@@ -137,6 +137,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | the interview | `docs/internals/interview-parity.md` |
 | the REST API and WebSocket | `docs/internals/http-plan.md` §8 |
 | writes, state changes, the legacy resources on `/devices`, the tree | `docs/internals/state-change-parity.md` |
+| commands in DDFs, their format | `docs/internals/ddf-commands.md` |
 | the web app | `docs/internals/webapp-plan.md` |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/status.md` §3 |
 

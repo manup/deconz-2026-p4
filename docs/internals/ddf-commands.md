@@ -1,0 +1,218 @@
+# Commands in DDFs: the format
+
+2026-11-19. Written for the owner to decide on, as `http-plan.md` was; §9 asks what is
+still to be decided. **After reading** you know what a command is in a DDF, how a
+generic one is written and a DDF changes it, what its JavaScript gets, how a request
+runs several, and how a client learns which a sub-device has.
+
+The owner's words this rests on, all 2026-11-19 (`state-change-parity.md` §7): commands
+"should be defined like ddf items in json and Javascript that they they can have a
+default implementation but can also have specific changes per ddf"; "support one or more
+commands in one request"; "query which commands it supports that allows rest api clients
+to be more generic"; a request has an id and "a event could be fired when the command
+was handled"; and a command goes into a command queue, never straight to the APS queue.
+
+## 1. What a command is
+
+A command is something a client asks a sub-device to do that is more than setting one
+item through its write function: switch on, toggle, step the brightness, move to a
+colour over a transition time, identify. It has:
+
+- **parameters**, which are no items (`transitiontime`, a step's size);
+- **targets**: the items it sets and their values, computed from its parameters and the
+  items as they are, which are what verifies it, as a state change's targets do;
+- **a send**: the frame that does it. Without one, its targets are written by their own
+  items' write functions.
+
+A command runs as a request's state change (`state-change-parity.md` §1): sent, its
+targets verified by what the device reports or answers to a read, sent again when not at
+their values after the state timeout, failed after the change's timeout, told once.
+
+Legacy has no commands: none of its 484 DDFs and none of its schemas names one; toggle,
+alert, effects, steps and scene recall are C++ of its REST routes.
+
+## 2. A generic command
+
+A file of its own, as a generic item is (`generic/items/state_bri_item.json`), in
+`generic/commands/` (§8 says where that directory is), named `<id>_command.json`, `/`
+written `_`:
+
+```json
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "toggle",
+  "description": "Switches it to the other of on and off.",
+  "params": [],
+  "targets": {
+    "state/on": "!Item.val"
+  },
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0006",
+    "cmd": "0x02"
+  }
+}
+```
+
+| Field | | |
+| --- | --- | --- |
+| `schema` | always | `resourcecommand1.schema.json` |
+| `id` | always | its name, as items are named: `on`, `bri`, `bri/step`, `color/ct` |
+| `description` | always | one sentence, for the listing (§7) |
+| `params` | may be `[]` | each `{"name", "datatype", "range", "default", "description"}`: `datatype` one of the items' (`Bool`, `UInt8`, `Int16`, `String`, …), `range` `[min, max]` as an item's; without `default` it must be given |
+| `targets` | optional | an object: an item's name, and a JavaScript expression of its value (§4). None: nothing to verify, as for `alert` |
+| `requires` | optional | the items a sub-device must have to be offered it; none: the targets' items |
+| `send` | optional | a function object, as an item's `write` is (§3). None: each target written by its item's own write function, as a request of items is now |
+| `state.timeout`, `change.timeout` | optional | seconds, as a write function's; a move over a transition time longer than 5 s needs a longer state timeout |
+
+## 3. The send
+
+The functions an item's `write` has, with what a command needs:
+
+- **`zcl:cmd`**: `ep` (0: the sub-device's), `cl`, `cmd`, `mf`, `fc`, as legacy's
+  `writeZclCommand` takes them, and the payload, either way:
+  - `"payload"`: the fields in order, each `{"dt": "0x20", "eval": "Param.bri"}`, its
+    value a number the expression gives, written as the `dt` says, as a Write Attributes
+    value is (`ModelZcl_EncodeInteger`). **New**, and the way proposed: no hand-made hex.
+  - `"eval"`: the payload as a string of hex octets, as legacy's `zcl:cmd` writes give
+    it (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves
+    over as it is.
+- **`zcl:attr`**: a Write Attributes, as an item's write: for a command that is one
+  attribute's write with a parameter in it.
+- **`tuya`**: `dpid`, `dt`, `eval`, as an item's `tuya` write. With Tuya's writes (open).
+
+A send asks for no default response unless the command has no targets: then the device's
+Default Response, SUCCESS or not, is what ends it (**new**: legacy asks for none).
+
+## 4. Its JavaScript
+
+The engine of the DDFs (`ddf-js-survey.md`), the result an expression's completion value
+as now. What a run has:
+
+| | target expressions | the send's `eval` and `payload` |
+| --- | --- | --- |
+| `Item` | the target's item, as it is now | none |
+| `R.item(name)` | the sub-device's items | the same |
+| `Param.<name>` | the parameters, a default where one was not given; **new** | the same |
+| `Target['<item>']` | none | the targets' values the run computed; **new** |
+| `Attr`, `ZclFrame` | none | none: there is no frame |
+
+A target's expression gives its value, which is checked against the item as a request's
+value is (its type, its range); a send's `eval` gives the payload. Neither sets
+anything: a run that assigns `Item.val` is refused.
+
+## 5. On, off and toggle
+
+```json
+{ "schema": "resourcecommand1.schema.json", "id": "on",
+  "description": "Switches it on.", "params": [],
+  "targets": { "state/on": "true" },
+  "send": { "fn": "zcl:cmd", "ep": 0, "cl": "0x0006", "cmd": "0x01" } }
+
+{ "schema": "resourcecommand1.schema.json", "id": "off",
+  "description": "Switches it off.", "params": [],
+  "targets": { "state/on": "false" },
+  "send": { "fn": "zcl:cmd", "ep": 0, "cl": "0x0006", "cmd": "0x00" } }
+```
+
+`toggle` is §2's. And one with parameters, to show them, not among the first:
+
+```json
+{ "schema": "resourcecommand1.schema.json", "id": "bri",
+  "description": "Moves to a brightness, switching it on.",
+  "params": [
+    { "name": "bri", "datatype": "UInt8", "range": [1, 254],
+      "description": "The brightness." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4,
+      "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/bri": "Param.bri",
+    "state/on": "true"
+  },
+  "requires": [ "state/bri" ],
+  "send": { "fn": "zcl:cmd", "ep": 0, "cl": "0x0008", "cmd": "0x04",
+            "payload": [ { "dt": "0x20", "eval": "Param.bri" },
+                         { "dt": "0x21", "eval": "Param.transitiontime" } ] } }
+```
+
+## 6. A DDF's changes
+
+A sub-device is offered every generic command whose `requires` items it has: no DDF needs
+to list one. A DDF's sub-device changes them with a `commands` list, beside `items`, its
+entries as an item's are:
+
+```json
+"commands": [
+  { "name": "toggle",
+    "send": { "fn": "tuya", "dpid": 1, "dt": "0x01", "eval": "Target['state/on'] ? 1 : 0" } },
+  { "name": "identify", "disabled": true },
+  { "name": "vendor/calibrate", "description": "Starts the motor's calibration.",
+    "params": [], "send": { "fn": "zcl:cmd", "ep": 1, "cl": "0xfc00", "cmd": "0x02", "mf": "0x1234" } }
+]
+```
+
+- **An entry of a generic command's name** changes it: each field it gives takes the
+  generic's place whole (`params`, `targets`, `send`, `requires`), as a DDF item's
+  `parse`, `read` and `write` take the generic item's. Its other fields stay the generic's.
+- **`"disabled": true`** takes it away from this sub-device.
+- **An entry of a name no generic command has** is the DDF's own, every field its own.
+- A `send` may name a script, `"script": "toggle.js"`, as an item's function may.
+
+The DDF's bundle and its hash carry its commands as they carry its items.
+
+## 7. A request, and the listing
+
+A request names a sub-device and a list of commands, each its name and its parameters:
+
+```json
+[ { "command": "on" },
+  { "command": "bri", "params": { "bri": 120, "transitiontime": 10 } } ]
+```
+
+Every command is checked before any is sent: offered to the sub-device, every parameter
+known, given or defaulted, within its range, and every target's expression giving a
+value its item takes. Their targets make one state change, a later command's target of
+an item taking an earlier one's; their sends go in the request's order, each again when
+its targets are not at their values after the state timeout. One request id, one event
+when it is handled (`state-change-parity.md` §7).
+
+What a sub-device offers, as a GET gives it (its path with the REST face):
+
+```json
+{ "toggle": { "description": "Switches it to the other of on and off.",
+              "params": {}, "targets": [ "state/on" ], "from": "generic" },
+  "bri": { "description": "Moves to a brightness, switching it on.",
+           "params": { "bri": { "datatype": "UInt8", "range": [1, 254] },
+                       "transitiontime": { "datatype": "UInt16", "default": 4 } },
+           "targets": [ "state/bri", "state/on" ], "from": "generic" } }
+```
+
+`from` is `generic`, `ddf` (a generic one the DDF changed) or `own` (the DDF's own). All
+of it comes from the compiled DDF; nothing is kept beside it.
+
+## 8. Where the generic commands are
+
+They cannot be legacy's: `--ddf-root` points at de_web's `devices`, which this tree never
+edits. Proposed:
+
+- **In this tree**, `devices/generic/commands/`, installed beside the program as legacy's
+  `devices` is, and read after the DDFs' generic items from the same places legacy reads
+  its generic files: the user's location first, then the system's, so a user's file of
+  the same id takes the place of the system's.
+- **Later into de_web's `devices`**, once the format has settled and the owner wants it
+  there: then legacy's tree is the one place, and this tree's copy goes.
+
+## 9. To be decided
+
+1. The payload: `payload`'s typed fields as proposed, with legacy's hex `eval` accepted
+   too, or the hex `eval` alone?
+2. Commands with no targets: a default response asked for, so the device's SUCCESS ends
+   them, as proposed, or ended once the send is confirmed?
+3. Where the files are, §8: this tree's `devices/generic/commands/`, and later de_web's?
+4. Offered by `requires`, as proposed, so no DDF and no generic sub-device needs to list
+   a command; or listed in the generic sub-devices' files (`generic/subdevices/`), beside
+   their `items`?
+5. The names: `resourcecommand1.schema.json`, an id written as items are (`bri/step`),
+   and a DDF's own under a vendor's prefix (`vendor/calibrate`)?
