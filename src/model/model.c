@@ -16,21 +16,32 @@
 #define MODEL_PROFILE_ZDP 0x0000
 #define MODEL_PROFILE_HA 0x0104
 #define MODEL_CLUSTER_BASIC 0x0000
+#define MODEL_CLUSTER_POWER_CONFIG 0x0001
 #define MODEL_ATTR_MANUFACTURER 0x0004
 #define MODEL_ATTR_MODEL 0x0005
 #define MODEL_ZDP_RESPONSE 0x8000
-#define MODEL_TAG_BIND 0x8000           /* a binding round's request; the slot fits in the octet's other bits */
+/* A request's tag: the device's slot + 1 in its top 7 bits, what asked in the next 2, the
+   low 7 bits of its step in the rest, so a confirm finds its machine at once and one of
+   an older step is told apart. */
+#define MODEL_TAG_INTERVIEW 0u
+#define MODEL_TAG_BIND 1u
+#define MODEL_TAG_READ 2u
+#define MODEL_TAG_STEP_MASK 0x7fu
 
 static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATTR_MODEL };
 
 /* what model_keep.h keeps fits the model's table and an atom's text */
 typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_NAME_MAX < DC_ATOM_LENGTH_MAX)];
 
-/* A request's tag: the device's slot and the low octet of its step, so a confirm finds
-   its interview at once and one of an older step is told apart. */
-static uint16_t modelTag(uint32_t index, uint32_t step)
+static uint16_t modelTag(uint32_t index, uint32_t kind, uint32_t step)
 {
-    return (uint16_t)(((index + 1) << 8) | (step & 0xff));
+    return (uint16_t)(((index + 1) << 9) | (kind << 7) | (step & MODEL_TAG_STEP_MASK));
+}
+
+/* 1 when tag is of the step's request */
+static int modelTagIsStep(uint16_t tag, uint32_t step)
+{
+    return (tag & MODEL_TAG_STEP_MASK) == (step & MODEL_TAG_STEP_MASK);
 }
 
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
@@ -44,9 +55,15 @@ static uint32_t modelIndexOf(const Model *model, const ModelDevice *device)
     return (uint32_t)(device - model->devices);
 }
 
-static uint16_t modelBindTag(uint32_t index, uint32_t step)
+/* The request to the network, counted while its confirm is out, as legacy counts its
+   unconfirmed APS requests. */
+static DcStatus modelRequest(Model *model, const NetDataRequest *request)
 {
-    return (uint16_t)(MODEL_TAG_BIND | modelTag(index, step));
+    if (!model->sink.request || model->sink.request(model->sink.context, request) != DC_OK)
+        return DC_ERR_NO_SPACE;
+
+    model->requestsOut++;
+    return DC_OK;
 }
 
 static ModelDevice *modelByIeee(Model *model, uint64_t ieee)
@@ -128,7 +145,7 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
     uint8_t sequence = (uint8_t)action->step;
 
     Dc_memset(&request, 0, sizeof(request));
-    request.tag = modelTag(modelIndexOf(model, device), action->step);
+    request.tag = modelTag(modelIndexOf(model, device), MODEL_TAG_INTERVIEW, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = MODEL_PROFILE_ZDP;
@@ -169,7 +186,7 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
         break;
     }
 
-    if (model->sink.request && model->sink.request(model->sink.context, &request) == DC_OK)
+    if (modelRequest(model, &request) == DC_OK)
         return;
 
     /* nothing left: tried again as the network's own full table would be */
@@ -285,7 +302,7 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
     uint32_t i;
 
     Dc_memset(&request, 0, sizeof(request));
-    request.tag = modelBindTag(modelIndexOf(model, device), action->step);
+    request.tag = modelTag(modelIndexOf(model, device), MODEL_TAG_BIND, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = MODEL_PROFILE_ZDP;
@@ -347,7 +364,7 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
         break;
     }
 
-    if (model->sink.request && model->sink.request(model->sink.context, &request) == DC_OK)
+    if (modelRequest(model, &request) == DC_OK)
         return;
 
     model->stats.requestsRefused++;
@@ -391,6 +408,255 @@ static void modelBindStart(Model *model, ModelDevice *device, uint32_t nowMs)
     device->bind.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
     ModelBind_Start(&device->bind, model->coordinator, nowMs, device->isHeard);
     modelBindTell(model, device, MODEL_BIND_EV_DEADLINE, nowMs);
+}
+
+static void modelReadHandle(Model *model, ModelDevice *device, const ModelReadEvent *event);
+
+/* The sub-device whose items hold the model's item at index. */
+static const ModelResource *modelResourceOfItem(const Model *model, const ModelDevice *device, uint32_t index)
+{
+    const ModelResource *resource;
+    uint32_t r;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+
+        if (index >= resource->firstItem && index - resource->firstItem < resource->itemCount)
+            return resource;
+    }
+
+    return 0;
+}
+
+/* An item's Read Attributes, as legacy's readZclAttribute sends it: to its function's
+   endpoint, the sub-device's when it names none, without an APS acknowledgement. */
+static void modelReadSend(Model *model, ModelDevice *device, const ModelReadAction *action, uint32_t nowMs)
+{
+    const ModelItem *item = &model->items[action->item];
+    const ModelResource *resource = modelResourceOfItem(model, device, action->item);
+    const DdfFunction *fn = &item->ddf->read;
+    NetDataRequest request;
+    ModelReadEvent busy;
+    uint16_t mf = 0;
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.tag = modelTag(modelIndexOf(model, device), MODEL_TAG_READ, action->step);
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.dstEndpoint = DDF_EP_AUTO;
+    request.srcEndpoint = MODEL_ENDPOINT;
+    request.profileId = MODEL_PROFILE_HA;
+    request.clusterId = fn->cluster;
+
+    if (fn->hasEp)
+        request.dstEndpoint = fn->ep;
+
+    if (request.dstEndpoint == DDF_EP_AUTO && resource)
+        request.dstEndpoint = resource->endpoint;
+
+    if (fn->hasMf)
+        mf = fn->mf;
+
+    request.asduLength = (uint16_t)ModelZcl_ReadItem((uint8_t)action->step, mf, fn->at, fn->atCount, request.asdu,
+                                                     NET_ASDU_MAX);
+
+    /* an endpoint still not known is no read: as legacy's, which enqueues nothing */
+    if (request.dstEndpoint != DDF_EP_AUTO && request.dstEndpoint != DDF_EP_ANY && request.asduLength > 0 &&
+        modelRequest(model, &request) == DC_OK)
+    {
+        model->stats.readsSent++;
+        return;
+    }
+
+    model->stats.requestsRefused++;
+    Dc_memset(&busy, 0, sizeof(busy));
+    busy.type = MODEL_READ_EV_BUSY;
+    busy.nowMs = nowMs;
+    busy.step = action->step;
+    modelReadHandle(model, device, &busy);
+}
+
+static void modelReadAct(Model *model, ModelDevice *device, const ModelReadAction *action, uint32_t nowMs)
+{
+    if (action->notes.isAnswered)
+        model->stats.readsAnswered++;
+
+    if (action->notes.isUnsupported)
+    {
+        model->items[action->notes.item].isUnsupported = 1;
+        model->stats.attributesUnsupported++;
+    }
+
+    if (action->notes.isGivenUp)
+        model->stats.readsGivenUp++;
+
+    if (action->notes.isVisitDone && model->visiting == modelIndexOf(model, device) + 1)
+        model->visiting = 0;
+
+    if (action->type == MODEL_READ_ACT_SEND)
+        modelReadSend(model, device, action, nowMs);
+}
+
+static void modelReadHandle(Model *model, ModelDevice *device, const ModelReadEvent *event)
+{
+    ModelReadAction action;
+
+    ModelRead_Handle(&device->read, event, &action);
+    modelReadAct(model, device, &action, event->nowMs);
+}
+
+/* A visit of the device's items due, while fewer requests wait than legacy allows and
+   none of its own runs; 1 when one started. */
+static int modelReadVisit(Model *model, ModelDevice *device, uint32_t nowMs)
+{
+    uint32_t items[MODEL_READ_QUEUE_MAX + 1];
+    ModelReadAction action;
+    const ModelResource *resource;
+    uint32_t count = 0;
+    uint32_t r;
+    uint32_t i;
+
+    if (device->resourceCount == 0 || ModelRead_IsRunning(&device->read) || model->requestsOut >= MODEL_REQUESTS_OUT_MAX)
+        return 0;
+
+    for (r = 0; r < device->resourceCount && count <= MODEL_READ_QUEUE_MAX; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+
+        for (i = 0; i < resource->itemCount && count <= MODEL_READ_QUEUE_MAX; i++)
+        {
+            if (ModelRead_IsDue(&model->items[resource->firstItem + i], nowMs))
+                items[count++] = resource->firstItem + i;
+        }
+    }
+
+    device->read.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
+    ModelRead_Visit(&device->read, items, count, nowMs, &action);
+    modelReadAct(model, device, &action, nowMs);
+    return ModelRead_IsRunning(&device->read);
+}
+
+/* A response to the read waited for: of its cluster and sequence number, a Read
+   Attributes Response or a Default Response. Its value was set by the item's parse. */
+static void modelReadAnswer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+{
+    const ModelReadEntry *entry = &device->read.queue[device->read.head];
+    const DdfFunction *fn = &model->items[entry->item].ddf->read;
+    ModelZclAttribute attribute;
+    ModelZclHeader header;
+    ModelReadEvent event;
+    const uint8_t *payload;
+    uint32_t length;
+    uint32_t offset = 0;
+
+    if (!ModelRead_IsWaiting(&device->read) || indication->profileId != MODEL_PROFILE_HA ||
+        indication->clusterId != fn->cluster ||
+        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != (uint8_t)device->read.step || (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        return;
+
+    payload = indication->asdu + header.payloadOffset;
+    length = indication->asduLength - header.payloadOffset;
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_READ_EV_ANSWERED;
+    event.nowMs = nowMs;
+    event.step = device->read.step;
+
+    if (header.command == MODEL_ZCL_READ_ATTRIBUTES_RESPONSE)
+    {
+        while (ModelZcl_NextAttribute(payload, length, 1, &offset, &attribute) == DC_OK)
+        {
+            if (attribute.attributeId == fn->at[0] && attribute.status == MODEL_ZCL_UNSUPPORTED_ATTRIBUTE)
+                event.isUnsupported = 1;
+        }
+    }
+    else if (header.command == MODEL_ZCL_DEFAULT_RESPONSE)
+    {
+        event.isUnsupported = length >= 2 && payload[1] == MODEL_ZCL_UNSUPPORTED_ATTRIBUTE;
+    }
+    else
+    {
+        return;
+    }
+
+    modelReadHandle(model, device, &event);
+}
+
+static void modelReadConfirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+{
+    ModelReadEvent event;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.nowMs = nowMs;
+    event.step = device->read.step;
+
+    if (!modelTagIsStep(confirm->tag, device->read.step))
+        event.step = device->read.step + 1;
+
+    event.type = MODEL_READ_EV_NOT_SENT;
+
+    if (confirm->status == NET_CONFIRM_SUCCESS)
+        event.type = MODEL_READ_EV_CONFIRMED;
+    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+        event.type = MODEL_READ_EV_BUSY;
+
+    modelReadHandle(model, device, &event);
+}
+
+/* Heard: reachable again, and when the frame says it is awake, its items due read now,
+   as legacy's poll states take REventAwake. */
+static void modelReadHeard(Model *model, ModelDevice *device, int isAwake, uint32_t nowMs)
+{
+    ModelRead_Heard(&device->read);
+
+    if (device->isUnreachable)
+    {
+        device->isUnreachable = 0;
+        device->confirmsFailed = 0;
+        modelTell(model, MODEL_EVENT_REACHABLE, device, device->ieee);
+    }
+
+    if (isAwake && model->hasReadTick)
+        (void)modelReadVisit(model, device, nowMs);
+}
+
+/* The device tick: a device each MODEL_READ_TICK_MS, round robin, one whose receiver is
+   on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
+   visited when it is awake. */
+static void modelReadTick(Model *model, uint32_t nowMs)
+{
+    ModelDevice *device;
+    uint32_t i;
+
+    if (!model->hasReadTick || !modelIsDue(model->readAtMs, nowMs))
+        return;
+
+    model->readAtMs = nowMs + MODEL_READ_TICK_MS;
+
+    if (model->requestsOut >= MODEL_REQUESTS_OUT_MAX ||
+        (model->visiting != 0 && nowMs - model->visitStartMs < MODEL_READ_VISIT_MS))
+        return;
+
+    model->visiting = 0;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &model->devices[model->readIter % MODEL_DEVICE_MAX];
+        model->readIter = (model->readIter + 1) % MODEL_DEVICE_MAX;
+
+        if (!device->isUsed || device->resourceCount == 0)
+            continue;
+
+        if ((device->capability & MODEL_CAPABILITY_RX_ON) != 0 && !device->isUnreachable &&
+            modelReadVisit(model, device, nowMs))
+        {
+            model->visiting = modelIndexOf(model, device) + 1;
+            model->visitStartMs = nowMs;
+        }
+
+        return;
+    }
 }
 
 static int modelIsLearned(const Model *model, uint64_t ieee)
@@ -694,6 +960,7 @@ static void modelMakeResources(Model *model, ModelDevice *device, const ModelKep
     }
 
     ModelBind_Init(&device->bind, ddf, device->ieee, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
+    ModelRead_Init(&device->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
     model->stats.bindingsNotMade += device->bind.dropped;
     modelAllocateGroups(model, device, kept);
     modelTell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
@@ -728,13 +995,20 @@ static void modelReleaseResources(Model *model, ModelDevice *device)
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
         if (model->devices[i].isUsed && model->devices[i].resourceCount > 0 && model->devices[i].firstResource > first)
+        {
             model->devices[i].firstResource -= count;
+            ModelRead_Moved(&model->devices[i].read, firstItem, items);
+        }
     }
 
     model->resourceCount -= count;
     model->itemCount -= items;
     device->resourceCount = 0;
     device->ddfDevice = 0;
+    ModelRead_Init(&device->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
+
+    if (model->visiting == modelIndexOf(model, device) + 1)
+        model->visiting = 0;
 }
 
 /* The DDFs asked for the device's manufacturer and model, when it named both. */
@@ -979,6 +1253,15 @@ void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
 
     model->network = *info;
 
+    /* the device tick runs while the network is up, its first visit a while after */
+    if (info->state != NET_STATE_UP)
+        model->hasReadTick = 0;
+    else if (!model->hasReadTick)
+    {
+        model->hasReadTick = 1;
+        model->readAtMs = nowMs + MODEL_READ_BOOT_MS;
+    }
+
     if (info->state != NET_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
         return;
 
@@ -1094,6 +1377,7 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     ModelDevice *device = modelByAddress(model, indication->srcAddress);
     InterviewEvent event;
     int isAnswer = 0;
+    int isAwake;
 
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
         device = modelHeard(model, indication->srcAddress, indication->srcExtAddress);
@@ -1106,6 +1390,7 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
 
     device->framesIn++;
     modelAwake(model, device, nowMs);
+    modelReadHeard(model, device, 0, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
     event.nowMs = nowMs;
@@ -1132,10 +1417,17 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     if (!isAnswer && ModelBind_IsRunning(&device->bind))
         (void)modelBindAnswer(model, device, indication, nowMs);
 
-    ModelParse_Indication(model, device, indication);
+    isAwake = ModelParse_Indication(model, device, indication, nowMs);
+
+    if (!isAnswer)
+        modelReadAnswer(model, device, indication, nowMs);
 
     /* a device heard is awake: a round due while its receiver slept starts now */
     modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
+
+    /* legacy's awake for reads: an item marked awake set, or Power Configuration's frame */
+    if (isAwake || (indication->profileId == MODEL_PROFILE_HA && indication->clusterId == MODEL_CLUSTER_POWER_CONFIG))
+        modelReadHeard(model, device, 1, nowMs);
 }
 
 void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)
@@ -1161,6 +1453,7 @@ void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)
 
     modelAwake(model, device, nowMs);
     modelBindTell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
+    modelReadHeard(model, device, 1, nowMs);
 }
 
 static void modelBindConfirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
@@ -1172,7 +1465,7 @@ static void modelBindConfirm(Model *model, ModelDevice *device, const NetDataCon
     event.step = device->bind.step;
 
     /* one of an older step is handed on as one, for the round to count */
-    if ((confirm->tag & 0xff) != (device->bind.step & 0xff))
+    if (!modelTagIsStep(confirm->tag, device->bind.step))
         event.step = device->bind.step + 1;
 
     event.type = MODEL_BIND_EV_NOT_SENT;
@@ -1187,9 +1480,14 @@ static void modelBindConfirm(Model *model, ModelDevice *device, const NetDataCon
 
 void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs)
 {
-    uint32_t index = (uint32_t)((confirm->tag & ~MODEL_TAG_BIND) >> 8);
+    uint32_t index = (uint32_t)(confirm->tag >> 9);
+    uint32_t kind = (uint32_t)(confirm->tag >> 7) & 3u;
     ModelDevice *device;
     InterviewEvent event;
+
+    /* every confirm is of a request the model sent */
+    if (model->requestsOut > 0)
+        model->requestsOut--;
 
     if (index == 0 || index > MODEL_DEVICE_MAX || !model->devices[index - 1].isUsed)
     {
@@ -1208,9 +1506,30 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
         device->framesFailed++;
     }
 
-    if ((confirm->tag & MODEL_TAG_BIND) != 0)
+    /* legacy's idle state: more than MaxIdleApsConfirmErrors failed in a row, and the
+       device is not reachable; any confirm that went well starts the count again */
+    if (confirm->status == NET_CONFIRM_SUCCESS)
+        device->confirmsFailed = 0;
+    else if (confirm->status == NET_CONFIRM_FAILED || confirm->status == NET_CONFIRM_TIMEOUT)
+        device->confirmsFailed++;
+
+    if (device->confirmsFailed > MODEL_UNREACHABLE_AFTER && !device->isUnreachable)
+    {
+        device->isUnreachable = 1;
+        device->confirmsFailed = 0;
+        model->stats.devicesUnreachable++;
+        modelTell(model, MODEL_EVENT_UNREACHABLE, device, device->ieee);
+    }
+
+    if (kind == MODEL_TAG_BIND)
     {
         modelBindConfirm(model, device, confirm, nowMs);
+        return;
+    }
+
+    if (kind == MODEL_TAG_READ)
+    {
+        modelReadConfirm(model, device, confirm, nowMs);
         return;
     }
 
@@ -1219,7 +1538,7 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
     event.step = device->interview.step;
 
     /* a confirm of an older step is handed on as one, for the interview to count */
-    if ((confirm->tag & 0xff) != (device->interview.step & 0xff))
+    if (!modelTagIsStep(confirm->tag, device->interview.step))
         event.step = device->interview.step + 1;
 
     event.type = INTERVIEW_EV_NOT_SENT;
@@ -1414,6 +1733,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 
 void Model_Turn(Model *model, uint32_t nowMs)
 {
+    ModelReadEvent readEvent;
     InterviewEvent event;
     ModelDevice *device;
     uint32_t atMs;
@@ -1426,6 +1746,14 @@ void Model_Turn(Model *model, uint32_t nowMs)
         if (device->isUsed && ModelBind_Deadline(&device->bind, &atMs) && modelIsDue(atMs, nowMs))
             modelBindTell(model, device, MODEL_BIND_EV_DEADLINE, nowMs);
 
+        if (device->isUsed && ModelRead_Deadline(&device->read, &atMs) && modelIsDue(atMs, nowMs))
+        {
+            Dc_memset(&readEvent, 0, sizeof(readEvent));
+            readEvent.type = MODEL_READ_EV_DEADLINE;
+            readEvent.nowMs = nowMs;
+            modelReadHandle(model, device, &readEvent);
+        }
+
         if (!device->isUsed || !Interview_Deadline(&device->interview, &atMs) || !modelIsDue(atMs, nowMs))
             continue;
 
@@ -1435,6 +1763,8 @@ void Model_Turn(Model *model, uint32_t nowMs)
         event.step = device->interview.step;
         modelHandle(model, device, &event);
     }
+
+    modelReadTick(model, nowMs);
 }
 
 int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
@@ -1454,12 +1784,26 @@ int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
             hasOne = 1;
         }
 
+        if (model->devices[i].isUsed && ModelRead_Deadline(&model->devices[i].read, &deadline))
+        {
+            if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
+                earliest = deadline;
+
+            hasOne = 1;
+        }
+
         if (!model->devices[i].isUsed || !Interview_Deadline(&model->devices[i].interview, &deadline))
             continue;
 
         if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
             earliest = deadline;
 
+        hasOne = 1;
+    }
+
+    if (model->hasReadTick && (!hasOne || (int32_t)(model->readAtMs - nowMs) < (int32_t)(earliest - nowMs)))
+    {
+        earliest = model->readAtMs;
         hasOne = 1;
     }
 

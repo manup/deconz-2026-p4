@@ -40,6 +40,7 @@
 #include "model_zcl.h"
 #include "model_zdp.h"
 #include "model_keep.h"
+#include "model_read.h"
 #include "net_types.h"
 #include "dc_atom.h"
 
@@ -52,6 +53,11 @@
 #define MODEL_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more than 4 requests are out */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
 #define MODEL_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
+#define MODEL_READ_BOOT_MS 8000         /* legacy's DEV_TICK_BOOT_TIME: the first visit after the network is up */
+#define MODEL_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: a device visited each second */
+#define MODEL_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
+#define MODEL_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
+#define MODEL_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
 
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
@@ -95,6 +101,9 @@ typedef struct ModelDevice
     uint32_t framesIn;              /* in this run: frames from it */
     uint32_t framesOut;             /* requests to it the network confirmed, sent or failed */
     uint32_t framesFailed;          /* of those, failed */
+    ModelRead read;                 /* its items read, as legacy polls them (model_read.h) */
+    uint32_t confirmsFailed;        /* in a row */
+    int isUnreachable;              /* more than MODEL_UNREACHABLE_AFTER failed in a row: not visited until heard */
 } ModelDevice;
 
 typedef enum ModelEventType
@@ -116,7 +125,9 @@ typedef enum ModelEventType
     MODEL_EVENT_RESTORED = 15,      /* device: kept from an earlier run; its resources follow when it is matched */
     MODEL_EVENT_ADDRESS = 16,       /* device: at a new network address, which the network or its frame told */
     MODEL_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
-    MODEL_EVENT_POLLED = 18         /* device: its first poll in this run, an awake; the others are counted */
+    MODEL_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
+    MODEL_EVENT_UNREACHABLE = 19,   /* device: more than MODEL_UNREACHABLE_AFTER requests failed in a row */
+    MODEL_EVENT_REACHABLE = 20      /* device: heard again */
 } ModelEventType;
 
 typedef struct ModelEvent
@@ -176,6 +187,11 @@ typedef struct ModelStats
     uint32_t devicesKeptHeard;      /* kept, and heard in this run before the load was done: this run's stands */
     uint32_t polls;                 /* a child's MAC Data Requests, each an awake */
     uint32_t pollsUnknown;          /* from a child neither the model nor the network knows by its IEEE */
+    uint32_t readsSent;             /* an item's Read Attributes the network took */
+    uint32_t readsAnswered;
+    uint32_t readsGivenUp;          /* an item's every attempt failed: read at its next interval */
+    uint32_t attributesUnsupported; /* answered UNSUPPORTED_ATTRIBUTE: its item not read again in the run */
+    uint32_t devicesUnreachable;    /* times a device turned unreachable */
 } ModelStats;
 
 typedef struct Model
@@ -200,6 +216,12 @@ typedef struct Model
     uint64_t learned[MODEL_LEARNED_MAX];
     Arena scratch;                  /* a script run's, rewound after it */
     uint64_t scratchStorage[MODEL_SCRATCH_BYTES / 8];
+    uint32_t requestsOut;           /* sent, not confirmed yet */
+    int hasReadTick;                /* the network is up: devices are visited */
+    uint32_t readAtMs;              /* the next visit */
+    uint32_t readIter;              /* the device the tick visits next */
+    uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
+    uint32_t visitStartMs;
     ModelStats stats;
 } Model;
 
@@ -223,7 +245,8 @@ void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs);
 
 /* Every deadline due at nowMs. */
 void Model_Turn(Model *model, uint32_t nowMs);
-/* 1 while some interview or binding round waits for a deadline, the earliest in *atMs. */
+/* 1 while some interview, binding round or read waits for a deadline, or the network is
+   up and the next visit is due, the earliest in *atMs. */
 int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs);
 
 /* The devices an earlier run kept: each one known without an interview, matched and

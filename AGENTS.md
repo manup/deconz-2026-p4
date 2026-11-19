@@ -15,6 +15,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | find out what is built | `docs/status.md` |
 | change the interview | `docs/internals/interview-parity.md` |
 | change the binding rounds | `docs/internals/binding-parity.md` |
+| change how items are read | `docs/internals/read-parity.md` |
 | build the REST API or WebSocket | `docs/internals/http-plan.md`, `docs/internals/http-parity.md` |
 | build the web app | `docs/internals/webapp-plan.md` |
 | touch the DDF interpreter | `docs/internals/ddf-js-survey.md`, `docs/internals/ddf-fixes.md` |

@@ -54,6 +54,8 @@ typedef struct ModelItem
     uint8_t type;                   /* ModelItemType */
     uint8_t isSet;                  /* set once, its default or static value included */
     uint8_t isHeard;                /* set from the device in this run, by a frame and its script */
+    uint8_t isUnsupported;          /* its read answered UNSUPPORTED_ATTRIBUTE: not read again in the run */
+    uint32_t heardAtMs;             /* when, while isHeard */
     uint8_t isParseReady;           /* its parse function took a first frame: legacy's setParseFunction */
     uint8_t hasRange;               /* an integer's validMin and validMax, by its name (model_item.c) */
     int32_t rangeMin;

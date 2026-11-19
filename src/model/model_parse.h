@@ -32,7 +32,8 @@
 #include "model.h"
 #include "net_types.h"
 
-void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication);
+/* 1 when the frame set an item its DDF marks awake: the device is awake, as legacy takes it. */
+int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 
 /* Attr.val of a value of a ZCL type, as legacy's DJS_GetAttributeValue gives it; a
    string in arena. Undefined for a type it gives none of here (the deCONZ library's

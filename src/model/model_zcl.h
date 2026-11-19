@@ -33,6 +33,7 @@
 #define MODEL_ZCL_REPORT_ATTRIBUTES 0x0a
 #define MODEL_ZCL_DEFAULT_RESPONSE 0x0b
 #define MODEL_ZCL_SUCCESS 0x00
+#define MODEL_ZCL_UNSUPPORTED_ATTRIBUTE 0x86
 #define MODEL_ZCL_TYPE_STRING 0x42
 
 #define MODEL_ZCL_VALUE_MAX 64          /* the longest value kept; Basic's strings are at most 32 */
@@ -91,6 +92,12 @@ DcStatus ModelZcl_NextAttribute(const uint8_t *payload, uint32_t length, int isR
 
 /* A whole Read Attributes frame, client to server; its length, 0 when cap is too small. */
 uint32_t ModelZcl_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t count, uint8_t *out, uint32_t cap);
+
+/* A Read Attributes as legacy's ZCL_ReadAttributes sends one for an item's read (zcl.cpp):
+   default response disabled, manufacturer specific when mf is not 0; its length, 0 when
+   cap is too small. */
+uint32_t ModelZcl_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
+                           uint32_t cap);
 
 /* The octets of a type's reportable change: legacy deCONZ's analog types (zcl.cpp), the
    integers, the floats, time of day, date and UTC time; 0 for any other, which has none. */

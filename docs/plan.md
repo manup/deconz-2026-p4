@@ -291,8 +291,10 @@ updated with what it taught.
      `parseZclAttribute` and `DeviceJs` take them, the item set as legacy's `setValue`
      under Qt; in the sim the plug's On/Off reports reach `state/on`. `xiaomi:special`
      since 2026-11-18, as legacy's `parseXiaomiSpecial`: a Xiaomi sleeper's hourly
-     special report, which comes with its poll. The other parse functions, read and
-     write are to come.
+     special report, which comes with its poll. Reads since 2026-11-19, as legacy's
+     device tick polls (`docs/internals/read-parity.md`): `zcl:attr` read functions, so
+     a restart's state comes within seconds. The other parse functions, the `zcl:cmd`
+     and `tuya` reads, and write are to come.
   6. bindings and reporting (2026-11-16): a device's DDF bindings made, its reports
      read back and configured, in rounds an hour apart, as legacy's binding sub-state
      machine runs them (`src/model/model_bind.h`), with the removal `binding-parity.md` states; in the sim

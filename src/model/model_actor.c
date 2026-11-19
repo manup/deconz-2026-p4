@@ -337,7 +337,7 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         return;
     }
 
-    if (event->type == MODEL_EVENT_INTERVIEW_FAILED)
+    if (event->type == MODEL_EVENT_INTERVIEW_FAILED || event->type == MODEL_EVENT_UNREACHABLE)
         level = DC_LOG_LEVEL_WARN;
 
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
@@ -359,6 +359,10 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         U_sstream_put_str(&line.ss, " has a new network address");
     else if (event->type == MODEL_EVENT_POLLED)
         U_sstream_put_str(&line.ss, " polled: awake, its other polls in this run counted");
+    else if (event->type == MODEL_EVENT_UNREACHABLE)
+        U_sstream_put_str(&line.ss, " not reachable: 17 requests failed in a row; not read until heard");
+    else if (event->type == MODEL_EVENT_REACHABLE)
+        U_sstream_put_str(&line.ss, " heard: reachable again");
     else
         U_sstream_put_str(&line.ss, " did not answer its interview");
 

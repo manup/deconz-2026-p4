@@ -406,7 +406,7 @@ static void testForeignFrames(void)
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = 0x0001;
     Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
-    confirm.tag = (uint16_t)((MODEL_DEVICE_MAX + 1) << 8);
+    confirm.tag = (uint16_t)((MODEL_DEVICE_MAX + 1) << 9);
     Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
     CHECK(s_test.model.stats.confirmsUnmatched == 2, "a confirm naming no device's slot is counted, not taken");
 
@@ -776,6 +776,56 @@ static void testFrameCounts(void)
     CHECK(testDevice(0)->framesIn == 2, "another's frame is not its");
 }
 
+/* Legacy's idle state: more than 16 confirms failed in a row, of any request, and the
+   device is not reachable, so not read; one that went well starts the count again; a
+   frame from it makes it reachable (docs/internals/read-parity.md). */
+static uint32_t testEvents(ModelEventType type)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < s_test.eventCount; i++)
+        count += s_test.events[i].type == type;
+
+    return count;
+}
+
+static void testReachable(void)
+{
+    const NetDataRequest *asked;
+    uint32_t i;
+
+    testInit();
+    testAnnounce(0);
+    asked = testLastTo(testAddress(0));
+
+    for (i = 0; asked && i < MODEL_UNREACHABLE_AFTER; i++)
+        testConfirm(asked, NET_CONFIRM_FAILED);
+
+    testConfirm(asked, NET_CONFIRM_SUCCESS);
+
+    for (i = 0; asked && i < MODEL_UNREACHABLE_AFTER; i++)
+    {
+        if (i % 2)
+            testConfirm(asked, NET_CONFIRM_FAILED);
+        else
+            testConfirm(asked, NET_CONFIRM_TIMEOUT);
+    }
+
+    CHECK(!testDevice(0)->isUnreachable && s_test.model.stats.devicesUnreachable == 0,
+          "16 failed, one well, 16 failed: reachable");
+    testConfirm(asked, NET_CONFIRM_NO_SPACE);
+    CHECK(!testDevice(0)->isUnreachable, "one the network had no room for counts not");
+    testConfirm(asked, NET_CONFIRM_FAILED);
+    CHECK(testDevice(0)->isUnreachable && s_test.model.stats.devicesUnreachable == 1 &&
+          testEvents(MODEL_EVENT_UNREACHABLE) == 1, "the 17th in a row: not reachable, told once");
+    testConfirm(asked, NET_CONFIRM_FAILED);
+    CHECK(testEvents(MODEL_EVENT_UNREACHABLE) == 1, "and not told again");
+
+    testReport(0, 1);
+    CHECK(!testDevice(0)->isUnreachable && testEvents(MODEL_EVENT_REACHABLE) == 1, "a frame from it: reachable again");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -790,5 +840,6 @@ int main(void)
     testLatch();
     testAttrValues();
     testFrameCounts();
+    testReachable();
     return Harness_Finish("unit.model");
 }

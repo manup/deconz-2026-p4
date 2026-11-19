@@ -86,6 +86,21 @@ static void modelZclRequestHeader(U_BStream *bs, uint8_t sequence, uint16_t mf, 
     U_bstream_put_u8(bs, command);
 }
 
+uint32_t ModelZcl_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
+                           uint32_t cap)
+{
+    U_BStream bs;
+    uint32_t i;
+
+    U_bstream_init(&bs, out, cap);
+    modelZclRequestHeader(&bs, sequence, mf, MODEL_ZCL_READ_ATTRIBUTES);
+
+    for (i = 0; i < count; i++)
+        U_bstream_put_u16_le(&bs, ids[i]);
+
+    return modelZclLength(&bs);
+}
+
 uint32_t ModelZcl_ChangeLength(uint8_t type)
 {
     if (type >= 0x20 && type <= 0x2f)

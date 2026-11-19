@@ -34,6 +34,8 @@ typedef struct ModelRun
     uint32_t payloadLength;
     const ModelZclAttribute *attribute;
     uint32_t attributeIndex;
+    uint32_t nowMs;
+    int isAwake;                    /* an item marked awake was set */
 } ModelRun;
 
 static uint64_t modelLe(const uint8_t *value, uint32_t length)
@@ -157,6 +159,10 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
         return DC_ERR_INVALID;
 
     item->isHeard = 1;
+    item->heardAtMs = run->nowMs;
+
+    if (item->ddf->isAwake)
+        run->isAwake = 1;
     Dc_memset(&event, 0, sizeof(event));
     event.type = MODEL_EVENT_ITEM_SET;
     event.device = run->device;
@@ -429,7 +435,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     run->attribute = 0;
 }
 
-void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication)
+int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     const DdfFunction *fn;
     ModelZclHeader header;
@@ -439,12 +445,12 @@ void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
     uint32_t i;
 
     if (indication->profileId == MODEL_PROFILE_ZDP || device->resourceCount == 0)
-        return;
+        return 0;
 
     if (ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
     {
         model->stats.framesMalformed++;
-        return;
+        return 0;
     }
 
     if (header.frameControl & MODEL_ZCL_FC_MANUFACTURER)
@@ -454,6 +460,7 @@ void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
     run.model = model;
     run.device = device;
     run.indication = indication;
+    run.nowMs = nowMs;
     run.header = &header;
     run.payload = indication->asdu + header.payloadOffset;
     run.payloadLength = indication->asduLength - header.payloadOffset;
@@ -493,4 +500,6 @@ void ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
             modelParseItem(&run, fn, manufacturer);
         }
     }
+
+    return run.isAwake;
 }

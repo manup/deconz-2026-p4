@@ -53,7 +53,7 @@
 #define TEST_INTERVIEW_WITHIN_MS 20000
 #define TEST_FAIL_WITHIN_MS 200000
 #define TEST_BIND_WITHIN_MS 20000
-#define TEST_TAG_BIND 0x8000
+#define TEST_TAG_KIND(tag) (((tag) >> 7) & 3u)    /* model.c: 0 an interview, 1 a binding round, 2 a read */
 
 typedef struct Test
 {
@@ -78,6 +78,7 @@ typedef struct Test
     ModelEvent modelEvents[TEST_MODEL_EVENT_MAX];
     uint32_t requestsSent;
     uint32_t bindRequestsSent;
+    uint32_t readRequestsSent;
     uint16_t sleeperAddress;        /* a kept sleeper's, whose requests are counted */
     uint32_t sleeperRequests;
 } Test;
@@ -110,8 +111,10 @@ static DcStatus testModelRequest(void *context, const NetDataRequest *request)
 {
     (void)context;
 
-    if (request->tag & TEST_TAG_BIND)
+    if (TEST_TAG_KIND(request->tag) == 1)
         s_test.bindRequestsSent++;
+    else if (TEST_TAG_KIND(request->tag) == 2)
+        s_test.readRequestsSent++;
     else
         s_test.requestsSent++;
 
@@ -399,6 +402,7 @@ static void testReportsReachItems(void)
     const DevAttribute *plugOn;
     uint32_t changes;
     uint32_t runs;
+    uint32_t reads;
 
     testSetUp();
     testStartPlug();
@@ -445,6 +449,7 @@ static void testReportsReachItems(void)
           testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 1,
           "the first report, on as the plug starts, changes state/on from its default to true");
     runs = s_test.model.stats.scriptRuns;
+    reads = s_test.model.stats.readsAnswered;
 
     testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0006, toggle, sizeof(toggle));
     testRunFor(TEST_REPORT_WITHIN_MS);
@@ -455,8 +460,10 @@ static void testReportsReachItems(void)
     testRunFor(TEST_REPORT_WITHIN_MS);
     CHECK(plugOn && plugOn->value[0] == 1 && on->number == 1 && testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 3,
           "and the next, on, back");
-    CHECK(s_test.model.stats.scriptErrors == 0 && s_test.model.stats.scriptRuns == runs + 6,
-          "each toggle's three reports, On/Off, current and power, ran their items' scripts once, without an error");
+    CHECK(s_test.model.stats.scriptErrors == 0 &&
+          s_test.model.stats.scriptRuns == runs + 6 + (s_test.model.stats.readsAnswered - reads),
+          "each toggle's three reports, On/Off, current and power, ran their items' scripts once, without an error, "
+          "and each read answered meanwhile its item's");
 
     testIndication(DEV_PLUG_ENDPOINT, reportOn, sizeof(reportOn));
     CHECK(on->number == 1 && testItemEvents(MODEL_EVENT_ITEM_SET, "state/on") == 1 &&
@@ -815,6 +822,82 @@ static void testKeptPlugRestarts(void)
     CHECK(s_test.model.stats.bindingsMade == 0 && s_test.model.stats.reportsVerified == 6 &&
           s_test.plug.stats.configureFrames == configureFrames,
           "the table holds its three bindings and every report reads back as configured: nothing is made again");
+}
+
+/* The model's item of the device by its name, in whichever sub-device holds it first. */
+static const ModelItem *testItemOf(const ModelDevice *device, const char *name)
+{
+    const ModelItem *item = 0;
+    uint32_t r;
+
+    for (r = 0; device && !item && r < device->resourceCount; r++)
+        item = Model_ItemOf(&s_test.model, device, r, name);
+
+    return item;
+}
+
+/* A restart, as legacy's device tick reads a device (docs/internals/read-parity.md): the
+   kept plug's items, none heard in the new run, are read once the network has been up
+   8 s; the attribute it has not is not read again; nothing is read again before its
+   interval. Then it falls silent: its reads rest longer after each visit that nothing
+   answered, so what is sent to it stays bounded; heard again, the rest is over. */
+static void testKeptPlugRead(void)
+{
+    static const uint8_t toggle[] = { 0x11, 0x16, 0x02 };
+    ModelKeptDevice kept;
+    const ModelDevice *device;
+    const ModelItem *voltage;
+    const ModelItem *divisor;
+    DevAttribute *hidden;
+    uint32_t reads;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testKeepPlug(&kept);
+
+    /* a plug whose firmware lacks the power divisor: its read is answered unsupported */
+    hidden = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0b04, 0x0605);
+
+    if (hidden)
+        hidden->id = 0xfffe;
+
+    s_test.readRequestsSent = 0;
+    testNewRun(&kept, 1);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    voltage = testItemOf(device, "state/voltage");
+    divisor = testItemOf(device, "state/power_divisor");
+    CHECK(voltage && !voltage->isHeard && divisor, "kept: its voltage not heard in the new run");
+
+    testRunFor(MODEL_READ_BOOT_MS - 100);
+    CHECK(s_test.readRequestsSent == 0, "nothing read before the network has been up 8 s");
+    testRunFor(10000);
+    CHECK(s_test.model.stats.readsSent > 0 && s_test.model.stats.readsAnswered > 0 && voltage && voltage->isHeard &&
+          voltage->number == 230, "then its items are read (the plug says 230 V), and the voltage comes from the plug's answer");
+    CHECK(divisor && divisor->isUnsupported && s_test.model.stats.attributesUnsupported == 1,
+          "the power divisor, an attribute the plug has not, is marked and not read again");
+    CHECK(s_test.model.stats.readsGivenUp == 0 && device && !device->isUnreachable, "every read answered");
+
+    reads = s_test.model.stats.readsSent;
+    testRunFor(60000);
+    CHECK(s_test.model.stats.readsSent == reads, "a minute on, nothing is due again: its intervals are 360 s and more");
+
+    /* silent for two hours: its reads go out without an APS acknowledgement, as legacy's,
+       so the network confirms them; only the rest after each quiet visit bounds them,
+       where reading on as legacy does cost about 3 300 in the same time */
+    s_test.hasPlug = 0;
+    testRunFor(2u * 3600u * 1000u);
+    CHECK(device && device->read.quiet >= 10 && s_test.model.stats.readsSent - reads <= 3 * 13,
+          "silent: each visit ends with its first item, the rests double, and two hours cost it 39 reads at most");
+
+    s_test.hasPlug = 1;
+    testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0006, toggle, sizeof(toggle));
+    testRunFor(TEST_REPORT_WITHIN_MS);
+    CHECK(device && device->read.quiet == 0, "its report heard: the rest is over");
+
+    if (hidden)
+        hidden->id = 0x0605;
 }
 
 /* A child's poll from address, as the network gives it, straight to the model. */
@@ -1330,6 +1413,7 @@ int main(int argc, char **argv)
     testReportingReadRefused();
     testConfiguredByDefaultResponse();
     testKeptPlugRestarts();
+    testKeptPlugRead();
     testKeptDevicesThatAreGone();
     testHeardPlugInterviewed();
     testKeptWithoutNames();

@@ -163,6 +163,11 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("indicationsUnknown"), model->stats.indicationsUnknown);
     Stats_Counter(report, DC_STR("devicesHeard"), model->stats.devicesHeard);
     Stats_Counter(report, DC_STR("polls"), model->stats.polls);
+    Stats_Counter(report, DC_STR("readsSent"), model->stats.readsSent);
+    Stats_Counter(report, DC_STR("readsAnswered"), model->stats.readsAnswered);
+    Stats_Counter(report, DC_STR("readsGivenUp"), model->stats.readsGivenUp);
+    Stats_Counter(report, DC_STR("attributesUnsupported"), model->stats.attributesUnsupported);
+    Stats_Counter(report, DC_STR("devicesUnreachable"), model->stats.devicesUnreachable);
 
     report = &s_stats.sources[STATS_SOURCE_ATOMS].report;
     Stats_Begin(report, DC_STR("atoms"), DC_STR("any"));
