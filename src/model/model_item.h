@@ -57,6 +57,7 @@ typedef struct ModelItem
     uint8_t isUnsupported;          /* its read answered UNSUPPORTED_ATTRIBUTE: not read again in the run */
     uint8_t isScriptErrorTold;      /* a run of its script failed, told once in the run */
     uint32_t heardAtMs;             /* when, while isHeard */
+    uint32_t heardCount;            /* times set from the device in this run: a state change sees each */
     uint8_t isAnswered;             /* its read was answered in this run, its value set or not */
     uint32_t answeredAtMs;          /* when, while isAnswered */
     uint8_t isParseReady;           /* its parse function took a first frame: legacy's setParseFunction */

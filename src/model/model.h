@@ -27,7 +27,12 @@
    its items (model_item.h). A ZCL frame it sends then goes through each item's parse
    function as legacy deCONZ's does (model_parse.h), and an item set comes out as an
    event. Its DDF's bindings and reporting are made and checked in rounds
-   (model_bind.h), once the network is up and the coordinator's address known. */
+   (model_bind.h), once the network is up and the coordinator's address known.
+
+   A request sets a sub-device's items to their targets: a state change (model_change.h)
+   in the model's queue, sent when the device may be sent to, a device's before its
+   reads, its id the model's, its end told once (MODEL_EVENT_REQUEST_HANDLED) and then
+   forgotten (docs/internals/state-change-parity.md). */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -41,6 +46,8 @@
 #include "model_zdp.h"
 #include "model_keep.h"
 #include "model_read.h"
+#include "model_change.h"
+#include "js_value.h"
 #include "net_types.h"
 #include "dc_atom.h"
 
@@ -58,6 +65,8 @@
 #define MODEL_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
 #define MODEL_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
 #define MODEL_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
+#define MODEL_REQUEST_MAX 32            /* requests open, every device's */
+#define MODEL_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
 
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
@@ -104,7 +113,43 @@ typedef struct ModelDevice
     ModelRead read;                 /* its items read, as legacy polls them (model_read.h) */
     uint32_t confirmsFailed;        /* in a row */
     int isUnreachable;              /* more than MODEL_UNREACHABLE_AFTER failed in a row: not visited until heard */
+    uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
+    uint32_t changeStep;            /* every send of its requests counted: their tag's step and sequence number */
 } ModelDevice;
+
+/* An item's target, by its name, as a request gives it. */
+typedef struct ModelTarget
+{
+    const char *name;
+    JsValue value;
+} ModelTarget;
+
+typedef enum ModelRefusal
+{
+    MODEL_REFUSED_NONE = 0,
+    MODEL_REFUSED_NO_DEVICE = 1,    /* none of the ieee, or one without resources */
+    MODEL_REFUSED_NO_RESOURCE = 2,  /* the device has no sub-device of the index */
+    MODEL_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
+    MODEL_REFUSED_NOT_WRITABLE = 4, /* its write is no zcl:attr of one attribute, a dt and an eval */
+    MODEL_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
+    MODEL_REFUSED_COUNT = 6,        /* no target, or more than MODEL_CHANGE_TARGET_MAX */
+    MODEL_REFUSED_FULL = 7          /* MODEL_REQUEST_MAX open */
+} ModelRefusal;
+
+/* An open request: its targets, as copies of their items set to the target, and its change. */
+typedef struct ModelRequest
+{
+    uint32_t id;                    /* the model's, never 0, never again in the run; 0: the slot is free */
+    uint32_t device;                /* the device's slot in the table */
+    uint32_t resource;              /* its sub-device, by its index among the device's */
+    uint32_t count;
+    uint32_t items[MODEL_CHANGE_TARGET_MAX];        /* each target's item, by its index in the sub-device */
+    uint32_t heardCounts[MODEL_CHANGE_TARGET_MAX];  /* the item's ModelItem.heardCount when last looked at */
+    uint16_t sequences[MODEL_CHANGE_TARGET_MAX];    /* the ZCL sequence number of its last write; 0xffff: none */
+    ModelItem targets[MODEL_CHANGE_TARGET_MAX];
+    ModelChange change;
+    uint32_t madeMs;
+} ModelRequest;
 
 typedef enum ModelEventType
 {
@@ -128,7 +173,8 @@ typedef enum ModelEventType
     MODEL_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
     MODEL_EVENT_UNREACHABLE = 19,   /* device: more than MODEL_UNREACHABLE_AFTER requests failed in a row */
     MODEL_EVENT_REACHABLE = 20,     /* device: heard again */
-    MODEL_EVENT_SCRIPT_ERROR = 21   /* device, resource, item, error: its parse's script failed, told once an item */
+    MODEL_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
+    MODEL_EVENT_REQUEST_HANDLED = 22 /* device, request: it ended (its change's result), forgotten after this */
 } ModelEventType;
 
 typedef struct ModelEvent
@@ -142,6 +188,7 @@ typedef struct ModelEvent
     ModelBindStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
     uint32_t count;
     const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
+    const ModelRequest *request;    /* REQUEST_HANDLED: valid while the event is told */
 } ModelEvent;
 
 typedef struct ModelSink
@@ -194,6 +241,14 @@ typedef struct ModelStats
     uint32_t readsGivenUp;          /* an item's every attempt failed: read at its next interval */
     uint32_t attributesUnsupported; /* answered UNSUPPORTED_ATTRIBUTE: its item not read again in the run */
     uint32_t devicesUnreachable;    /* times a device turned unreachable */
+    uint32_t requestsMade;
+    uint32_t requestsInvalid;       /* refused at once, a ModelRefusal */
+    uint32_t requestsFinished;
+    uint32_t requestsFailed;        /* not verified within its timeout, refused by the device, or the device gone */
+    uint32_t requestsCancelled;
+    uint32_t requestsReplaced;
+    uint32_t writesSent;            /* a target's Write Attributes the network took */
+    uint32_t writesRefused;         /* its value not made when it was to be sent */
 } ModelStats;
 
 typedef struct Model
@@ -224,6 +279,8 @@ typedef struct Model
     uint32_t readIter;              /* the device the tick visits next */
     uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
     uint32_t visitStartMs;
+    uint32_t requestId;             /* the last given */
+    ModelRequest requests[MODEL_REQUEST_MAX];
     ModelStats stats;
 } Model;
 
@@ -270,6 +327,19 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);
 
 const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
+
+/* A request of the device's sub-device of index resource: count targets set by its
+   items' write functions, each checked before any is sent, a later target of the same
+   item taking the place of an earlier; it replaces an open one of the same items in the
+   same order. Its id, sent at once when the device may be sent to; 0 and *refusal, with
+   the target refused in *refused, when it is refused whole. */
+uint32_t Model_Request(Model *model, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
+                       uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
+/* The open request of id; 0 when none is open of it, its event told. */
+const ModelRequest *Model_RequestOf(const Model *model, uint32_t id);
+/* The open request of id ended as cancelled, and told; what was sent of it stays sent.
+   DC_ERR_NOT_FOUND when none is open of it. */
+DcStatus Model_Cancel(Model *model, uint32_t id, uint32_t nowMs);
 
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);

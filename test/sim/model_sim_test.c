@@ -53,7 +53,9 @@
 #define TEST_INTERVIEW_WITHIN_MS 20000
 #define TEST_FAIL_WITHIN_MS 200000
 #define TEST_BIND_WITHIN_MS 20000
-#define TEST_TAG_KIND(tag) (((tag) >> 7) & 3u)    /* model.c: 0 an interview, 1 a binding round, 2 a read */
+#define TEST_TAG_KIND(tag) (((tag) >> 7) & 3u)    /* model.c: 0 an interview, 1 a binding round, 2 a read, 3 a request */
+#define TEST_HANDLED_MAX 16
+#define TEST_HANDLED_WITHIN_MS 15000
 
 typedef struct Test
 {
@@ -81,6 +83,9 @@ typedef struct Test
     uint32_t readRequestsSent;
     uint16_t sleeperAddress;        /* a kept sleeper's, whose requests are counted */
     uint32_t sleeperRequests;
+    uint32_t changeRequestsSent;
+    uint32_t handledCount;          /* requests handled, each as its event told it */
+    ModelRequest handled[TEST_HANDLED_MAX];
 } Test;
 
 static Test s_test;
@@ -115,6 +120,8 @@ static DcStatus testModelRequest(void *context, const NetDataRequest *request)
         s_test.bindRequestsSent++;
     else if (TEST_TAG_KIND(request->tag) == 2)
         s_test.readRequestsSent++;
+    else if (TEST_TAG_KIND(request->tag) == 3)
+        s_test.changeRequestsSent++;
     else
         s_test.requestsSent++;
 
@@ -127,6 +134,13 @@ static DcStatus testModelRequest(void *context, const NetDataRequest *request)
 static void testModelEvent(void *context, const ModelEvent *event)
 {
     (void)context;
+
+    /* the request is forgotten once its event is told: what it was is kept here */
+    if (event->type == MODEL_EVENT_REQUEST_HANDLED && s_test.handledCount < TEST_HANDLED_MAX)
+    {
+        s_test.handled[s_test.handledCount] = *event->request;
+        s_test.handledCount++;
+    }
 
     if (s_test.modelEventCount < TEST_MODEL_EVENT_MAX)
     {
@@ -1375,6 +1389,147 @@ static void testRouterWithoutEndpoints(void)
     CHECK(device && !device->isMatched, "a device that names no manufacturer and model is not matched");
 }
 
+/* The plug's sub-device holding name, by its index among the device's. */
+static uint32_t testResourceOf(const ModelDevice *device, const char *name)
+{
+    uint32_t r;
+
+    for (r = 0; device && r < device->resourceCount; r++)
+    {
+        if (Model_ItemOf(&s_test.model, device, r, name))
+            return r;
+    }
+
+    return 0;
+}
+
+/* The request of id as its event told it; 0 while it is open. */
+static const ModelRequest *testHandled(uint32_t id)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_test.handledCount; i++)
+    {
+        if (s_test.handled[i].id == id)
+            return &s_test.handled[i];
+    }
+
+    return 0;
+}
+
+static void testRunUntilHandled(uint32_t id, uint32_t withinMs)
+{
+    uint32_t endMs = s_test.nowMs + withinMs;
+
+    while (s_test.nowMs < endMs && !testHandled(id))
+        testTurn();
+}
+
+static uint32_t testRequest(const char *name, double value, ModelRefusal *refusal)
+{
+    const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    ModelTarget target;
+    uint32_t refused;
+
+    target.name = name;
+    target.value = Js_Number(value);
+    return Model_Request(&s_test.model, TEST_PLUG_IEEE, testResourceOf(device, "config/on/startup"), &target, 1,
+                         s_test.nowMs, refusal, &refused);
+}
+
+/* A request (docs/internals/state-change-parity.md): the plug's StartUpOnOff written as
+   legacy writes a DDF item, its generic write function's, and seen to get there: no
+   report comes of it, so it is read back after the state timeout; handled, it is told
+   once and forgotten. What is refused at once, what the plug refuses, one that gives
+   way to a later one of the same item, one cancelled, and one to a plug gone silent. */
+static void testPlugWritten(void)
+{
+    const ModelDevice *device;
+    const ModelRequest *handled;
+    const ModelItem *startup;
+    DevAttribute *attribute;
+    ModelRefusal refusal;
+    ModelTarget target;
+    uint32_t refused;
+    uint32_t first;
+    uint32_t id;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    startup = testItemOf(device, "config/on/startup");
+    attribute = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0006, 0x4003);
+    CHECK(startup && attribute && attribute->value[0] == 0xff, "the plug's StartUpOnOff is 0xff, its previous state");
+
+    id = testRequest("config/on/startup", 0, &refusal);
+    CHECK(id != 0 && refusal == MODEL_REFUSED_NONE && Model_RequestOf(&s_test.model, id) != 0,
+          "a request to switch it off at start-up: given an id, open");
+    CHECK(s_test.changeRequestsSent == 1, "its write sent at once");
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && attribute && attribute->value[0] == 0x00 &&
+          s_test.plug.stats.writes == 1, "the plug takes the write, and the request is finished");
+    CHECK(handled && handled->change.writes == 1 && handled->change.reads == 1 && startup && startup->isHeard &&
+          startup->number == 0, "verified by a read after 5 s, the item now the plug's 0");
+    CHECK(Model_RequestOf(&s_test.model, id) == 0 && s_test.handledCount == 1, "told once, then forgotten");
+
+    CHECK(testRequest("state/on", 1, &refusal) == 0 && refusal == MODEL_REFUSED_NOT_WRITABLE,
+          "state/on has no write function: refused at once");
+    CHECK(testRequest("config/nothing", 1, &refusal) == 0 && refusal == MODEL_REFUSED_NO_ITEM, "nor an item it has not");
+    CHECK(testRequest("config/on/startup", 300, &refusal) == 0 && refusal == MODEL_REFUSED_INVALID_VALUE,
+          "nor a value its enum8 cannot hold");
+    target.name = "config/on/startup";
+    target.value = Js_Number(1);
+    CHECK(Model_Request(&s_test.model, TEST_PLUG_IEEE, 9, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+          refusal == MODEL_REFUSED_NO_RESOURCE &&
+          Model_Request(&s_test.model, TEST_UNKNOWN_IEEE, 0, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+          refusal == MODEL_REFUSED_NO_DEVICE, "nor a sub-device or a device it has not");
+    CHECK(s_test.model.stats.requestsInvalid == 5 && s_test.changeRequestsSent == 2, "each counted, nothing sent");
+
+    s_test.plug.quirks.refusesWrite = 1;
+    s_test.plug.quirks.refusedAttribute = 0x4003;
+    id = testRequest("config/on/startup", 1, &refusal);
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_REFUSED && handled->change.targets[0].status == 0x87 &&
+          handled->change.writes == 1, "a write the plug answers INVALID_VALUE: refused at its answer, not written again");
+    s_test.plug.quirks.refusesWrite = 0;
+
+    first = testRequest("config/on/startup", 1, &refusal);
+    id = testRequest("config/on/startup", 0xff, &refusal);
+    handled = testHandled(first);
+    CHECK(first != 0 && id > first && handled && handled->change.result == MODEL_CHANGE_REPLACED,
+          "a second request of the same item: the first gives way");
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && attribute && attribute->value[0] == 0xff,
+          "the second is written and finished");
+
+    s_test.hasPlug = 0;
+    id = testRequest("config/on/startup", 1, &refusal);
+    testRunFor(1000);
+    CHECK(Model_RequestOf(&s_test.model, id) != 0 && Model_Cancel(&s_test.model, id, s_test.nowMs) == DC_OK,
+          "the plug silent: its request open, then cancelled");
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_CANCELLED && Model_RequestOf(&s_test.model, id) == 0 &&
+          Model_Cancel(&s_test.model, id, s_test.nowMs) == DC_ERR_NOT_FOUND, "told cancelled, and not to be cancelled again");
+
+    id = testRequest("config/on/startup", 1, &refusal);
+    testRunFor(MODEL_CHANGE_TIMEOUT_MS - 2000);
+    CHECK(Model_RequestOf(&s_test.model, id) != 0, "another to the silent plug: open for the change's 180 s");
+    testRunUntilHandled(id, 4000);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FAILED, "then failed");
+    CHECK(handled && handled->change.writes <= MODEL_UNREACHABLE_AFTER + 1 && device && device->isUnreachable,
+          "its writes bounded: once its confirms failed 16 times in a row it is unreachable, and not sent to");
+    CHECK(s_test.model.stats.requestsFinished == 2 && s_test.model.stats.requestsFailed == 2 &&
+          s_test.model.stats.requestsCancelled == 1 && s_test.model.stats.requestsReplaced == 1,
+          "two finished, two failed (refused and silent), one cancelled, one replaced");
+    s_test.hasPlug = 1;
+}
+
 static void testQuietDeviceFails(void)
 {
     const ModelDevice *device;
@@ -1414,6 +1569,7 @@ int main(int argc, char **argv)
     testConfiguredByDefaultResponse();
     testKeptPlugRestarts();
     testKeptPlugRead();
+    testPlugWritten();
     testKeptDevicesThatAreGone();
     testHeardPlugInterviewed();
     testKeptWithoutNames();

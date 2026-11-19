@@ -40,4 +40,12 @@ int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndica
    toString of an octet string and of the types it does not list is not known). */
 DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out);
 
+/* A write function's value for target, a copy of an item of resource set to its target:
+   the function's eval or script run as legacy's writeZclAttribute runs it, Item the
+   copy, R.item() the sub-device's, and its result written as a value of the function's
+   dt into out; its length in *length. DC_ERR_INVALID when the function has no program
+   or no dt, or the result is no value of dt; the script's own failure else. */
+DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
+                               const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
+
 #endif /* MODEL_PARSE_H */

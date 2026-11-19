@@ -160,6 +160,7 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
 
     item->isHeard = 1;
     item->heardAtMs = run->nowMs;
+    item->heardCount++;
 
     if (item->ddf->isAwake)
         run->isAwake = 1;
@@ -519,4 +520,98 @@ int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndica
     }
 
     return run.isAwake;
+}
+
+/* A write's run may set Item.val, the copy of the target, and nothing of the device's. */
+static DcStatus modelWriteItemSet(void *context, const char *name, const JsValue *value)
+{
+    ModelRun *run = (ModelRun *)context;
+    ModelItem *item = modelRunItem(run, name);
+
+    if (item != run->item || ModelItem_Set(item, value) == MODEL_ITEM_REFUSED)
+        return DC_ERR_INVALID;
+
+    return DC_OK;
+}
+
+/* The script's result as a value of type dt, as legacy's ZclAttribute::setValue takes the
+   QVariant: a number, or a bool as 0 or 1, for the integer types, a string for a
+   character string. */
+static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result, uint8_t *out, uint32_t cap,
+                                 uint32_t *length)
+{
+    JsValue text;
+    double number;
+
+    if (dt == MODEL_ZCL_TYPE_STRING)
+    {
+        if (Js_ToString(&model->scratch, result, &text) != DC_OK)
+            return DC_ERR_INVALID;
+
+        *length = ModelZcl_EncodeString(text.text, text.length, out, cap);
+
+        if (*length == 0)
+            return DC_ERR_INVALID;
+
+        return DC_OK;
+    }
+
+    number = Js_ToNumber(result);
+
+    if (Js_IsNaN(number) || number < -9.2e18 || number > 9.2e18 || (double)(int64_t)number != number)
+        return DC_ERR_INVALID;
+
+    *length = ModelZcl_EncodeInteger(dt, (int64_t)number, out, cap);
+
+    if (*length == 0)
+        return DC_ERR_INVALID;
+
+    return DC_OK;
+}
+
+DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
+                               const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length)
+{
+    ArenaMark mark = Arena_Mark(&model->scratch);
+    ModelRun run;
+    JsHost host;
+    JsValue result;
+    JsError error;
+    DcStatus status;
+    uint32_t i;
+
+    if (!fn->program || !fn->hasDt)
+        return DC_ERR_INVALID;
+
+    Dc_memset(&run, 0, sizeof(run));
+    run.model = model;
+    run.device = device;
+    run.resource = resource;
+    run.item = target;
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = &run;
+    host.hasItem = 1;
+    host.srcEp = 255;
+    host.clusterId = 0xffff;
+
+    for (i = 0; i < device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
+        host.endpoints[i] = device->endpoints[i];
+
+    host.endpointCount = i;
+    host.itemGet = modelItemGet;
+    host.itemSet = modelWriteItemSet;
+    host.hasCluster = modelHasCluster;
+
+    model->stats.scriptRuns++;
+    status = Js_Run(fn->program, &host, &model->scratch, &result, &error);
+
+    if (status == DC_OK)
+        status = modelWriteEncode(model, fn->dt, &result, out, cap, length);
+    else if (status == DC_ERR_NO_SPACE)
+        model->stats.scriptsOutOfSpace++;
+    else
+        model->stats.scriptErrors++;
+
+    Arena_Rewind(&model->scratch, mark);
+    return status;
 }

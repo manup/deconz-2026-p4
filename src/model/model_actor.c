@@ -201,6 +201,45 @@ static void modelActorLogItem(const ModelEvent *event)
 }
 
 /* A binding made, its reports configured, or a round's end. */
+static const char *const s_changeResults[] = { "open", "finished", "failed", "refused", "cancelled", "replaced",
+                                                 "gone" };
+
+/* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
+static void modelActorLogRequest(const ModelEvent *event)
+{
+    const ModelChange *change = &event->request->change;
+    DcLogLevel level = DC_LOG_LEVEL_INFO;
+    DcLogLine line;
+    uint32_t t;
+
+    if (change->result == MODEL_CHANGE_FAILED || change->result == MODEL_CHANGE_REFUSED)
+        level = DC_LOG_LEVEL_WARN;
+
+    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
+    modelActorPutDevice(&line, event->device);
+    U_sstream_put_str(&line.ss, " request ");
+    U_sstream_put_ulonglong(&line.ss, event->request->id);
+    U_sstream_put_str(&line.ss, " ");
+
+    if ((uint32_t)change->result < sizeof(s_changeResults) / sizeof(s_changeResults[0]))
+        U_sstream_put_str(&line.ss, s_changeResults[change->result]);
+
+    for (t = 0; change->result == MODEL_CHANGE_REFUSED && t < change->targetCount; t++)
+    {
+        if (change->targets[t].status != 0)
+        {
+            U_sstream_put_str(&line.ss, " status ");
+            U_sstream_put_hex_u64(&line.ss, change->targets[t].status, 2, 1);
+        }
+    }
+
+    U_sstream_put_str(&line.ss, ", writes ");
+    U_sstream_put_ulonglong(&line.ss, change->writes);
+    U_sstream_put_str(&line.ss, ", reads ");
+    U_sstream_put_ulonglong(&line.ss, change->reads);
+    DcLog_LineEnd(&line);
+}
+
 static void modelActorLogBinding(const ModelEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
@@ -356,6 +395,12 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
     if (event->type >= MODEL_EVENT_BOUND && event->type <= MODEL_EVENT_UNBIND_REFUSED)
     {
         modelActorLogBinding(event);
+        return;
+    }
+
+    if (event->type == MODEL_EVENT_REQUEST_HANDLED)
+    {
+        modelActorLogRequest(event);
         return;
     }
 
