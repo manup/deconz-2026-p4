@@ -1,0 +1,115 @@
+# State changes: p4 against legacy
+
+What legacy deCONZ does to set a device's items to a target and see that they got there
+(`state_change.h`, `state_change.cpp`; driven by `DEV_CheckItemChanges` in `device.cpp`;
+made in `device_ddf_init.cpp`, `zcl_tasks.cpp`, `rest_lights.cpp`, `rest_sensors.cpp`;
+the DDF write functions in `device_access_fn.cpp`), what p4 will do, and the test that
+will hold it. Legacy is de_web `ebb7216`. 2026-11-19.
+
+The owner, 2026-11-19, on the REST API's answers and on StateChange: "Yes Rest api
+should keep mostly the same to not break clients. I'd internally use the StateChange
+fully since the concept is sound but can be improved. Note the legacy api should
+ideally be mapped on top of the modern /devices api which aims for a clean
+implementation but needs to be extended with commands and similar functionality".
+So p4 makes every write a state change, legacy's REST routes are a translation onto
+`/devices`, and a route answers as legacy's does: at once, with the outcome told later.
+
+Nothing of it is built: every p4 cell is **open** until a suite holds it. A row where p4
+is to do otherwise is marked **deviation**.
+
+## 1. A state change
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A sub-device's list of changes; one is targets (an item and its value; several in one change), parameters that are no item (the On/Off command, a transition time), a change function, and the destination endpoint | **open** | |
+| A change equal to one in the list, the same function and the same items in order, replaces it: the newest target wins | **open** | |
+| Change functions: `SC_WriteZclAttribute` calls each target item's DDF `write` function on a copy of the item set to the target, so its `eval` sees the target as `Item.val`; `SC_SetOnOff` sends an On/Off cluster command | **open**: the DDF write functions, `zcl:attr` first | |
+| Starts in CallFunction (send now) or WaitSync (verify first, send only if the device disagrees) | **open** | |
+| Sent: WaitSync. A value set from the device (a report or a read's answer, `ResourceItem::SourceDevice`) checks each target: synced or not. All synced: Finished | **open**: `ModelItem.isHeard`, which a report and a read's answer both set | |
+| WaitSync past the state timeout, 5 s by default: a target heard not synced, the function again; a target not heard, Read: one read of the first such item by its DDF read function, then WaitSync | **open**: `ModelZcl_ReadItem` | |
+| Past the change timeout, 180 s by default: Failed. Finished and Failed are erased, a debug line each | **open**; the outcome told (§4) | |
+| A DDF write function's `state.timeout` and `change.timeout`, seconds, set the two | **open**: `DdfFunction.stateTimeout` and `changeTimeout` are compiled | |
+| No timer of its own: ticked by every event of its device in the idle state, the device tick's poll (one device a second), awake, any item's event, and `REventTick`, which only `setLightState` enqueues | **deviation, open**: a deadline of its own, as `model_read` has | |
+| Ticked only while the device is reachable, one request per event per device, none while more than 5 APS requests are unconfirmed | **open**: the model's `requestsOut` and reachability, as reads use them | |
+
+## 2. Where legacy makes one
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A sub-device set up from its DDF: each item with a `default` and a `zcl` write function (`zcl:attr`, `zcl:cmd`, the deprecated `zcl`) gets one in WaitSync, its target the item's value or else the default, the change timeout an hour; `tuya` ones get none | **open** | |
+| `state/on`: the DDF write function in a change when the item has one, the task queue not used; else the task's command, and a change in WaitSync with `SC_SetOnOff` that verifies it and sends it again | **open**: every route a change (§5) | |
+| `state/bri`: a change only when the item has a DDF write function, with `state/on` when on was asked too | **open** | |
+| `state/alert` none or select; `PUT /lights/<id>/config`'s items (startup values, `bri/min` and `bri/max`, `couple_ct`, `execute_if_off`, gradient, speed, reversed) in one change | **open** | |
+| `PUT /sensors/<id>/config`: about 30 items (`devicemode`, `locked`, `mode`, `heatsetpoint`, …) | **open** | |
+| Never: `ct`, `xy`, `hue`, `sat`, `effect`, scenes, groups; the task queue sends them, nothing verifies them. A group's action removes IKEA lights' `state/on` changes, which the group cast would contradict | **deviation, open** (§5) | |
+| `/devices` (`rest_devices.cpp`): read only, "Unstable API to experiment"; the device and its sub-devices' public items with `value` and `lastupdated`, the DDF, an item's introspection (type, `minval`, `maxval`), DDF reload and policy, an install code | **open**: extended with writes and commands (§5) | |
+
+## 3. The corpus
+
+Of 484 DDFs, their items merged over the generic items as legacy merges them (a DDF
+item's own `read`, `write`, `default` first, else the generic item's):
+
+- 614 items with a `write`: `zcl:attr` 489, `tuya` 104, `zcl:cmd` 21. 597 of them have a
+  `default`; the 505 that are not `tuya` get a change at set-up.
+- 102 of those 505 have no read function: none given, or `"read": {"fn": "none"}`
+  where the attribute is read with another item's, as `config/bri/on_level` is with
+  `config/bri/execute_if_off` in `ICZB-IW11D.json`.
+- 22 write functions give `state.timeout` and `change.timeout`.
+
+## 4. What legacy leaves undone
+
+Each read from the code, not seen on the bench.
+
+1. **A change's end is told to no one.** The REST answer said success before the first
+   send; a change that fails after 180 s, or an hour for a default, leaves a debug line.
+2. **A route's answer is taken for the value.** `setLightState` sets `state/on` to the
+   target before it answers; when the change fails, the item and every GET after say
+   what the device never did.
+3. **A default with no read function is not written** unless the device's value comes
+   within the state timeout: Read finds no read function and the change fails (102
+   items, §3).
+4. **A sensor config of two items sends the first twice**: `PUT /sensors/<id>/config`
+   declares one change before its loop and adds it after each item, so a and b make the
+   changes [a] and [a, b] (`rest_sensors.cpp:743`).
+5. **The state timeout waits for an event**: 5 s is the first event after 5 s, for a
+   sleeper its next wake.
+6. **Half of what a client sets is verified** (§2): which depends on the item and on
+   whether the DDF has a write function.
+
+## 5. Proposed
+
+Not decided; for the owner, with M5's steps.
+
+- **Three layers.** A legacy route (`PUT /lights/<id>/state`) translates its body into a
+  `/devices` operation on the sub-device; a `/devices` operation is a state change in
+  the model; the model's change machine sends, verifies and tells. `/devices` is then
+  the one place a write is defined, and the legacy routes keep their answers on top of
+  it: success at once, as the owner asked.
+- **`model_change`, a pure machine per sub-device,** as `model_read` is: legacy's states
+  and both timeouts, a deadline of its own, a request tag of a fourth kind, the
+  model's `requestsOut` and reachability. Verified by `isHeard`; Read by
+  `ModelZcl_ReadItem`, or, with no read function of its own, by the item whose read
+  covers its attribute (fault 3).
+- **Every write a change**: lights' colour, sensors' and lights' config, the defaults at
+  set-up. A route's targets go into one change, so fault 4 does not arise.
+- **The outcome an event**: a log line, a counter on the page, and with M5 a WebSocket
+  event on `/devices`. On a failure the item falls back to the last value heard and a
+  `changed` event says so (fault 2): a change in the events legacy's clients see, so
+  the owner's to decide.
+
+What is not one device's items, and so needs more than a change of items:
+
+- a group's action, which is a group cast; a scene's recall;
+- a command with no item to end at: toggle, `alert`, an effect, a step of brightness;
+- a parameter that is no item: `transitiontime`.
+
+## 6. Questions
+
+1. A group's action: a change for each member, whose first send is the group cast and
+   whose verification is each member's (legacy verifies none)? Or does a group stay
+   outside `/devices`?
+2. A command on `/devices`: an item's target (`PUT …/state/on`) where there is one, and
+   a named command of the DDF's (toggle, alert, recall a scene) where there is none?
+   Legacy's DDF has no commands; they would be a new part of the format.
+3. A failed change: fall back to the last value heard, with a `changed` event, as §5
+   proposes, or keep legacy's target, as clients see it now?

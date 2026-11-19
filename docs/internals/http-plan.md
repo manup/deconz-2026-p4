@@ -223,8 +223,10 @@ Each ends green in the three builds, as M4's did.
    `websocketnotifyall` honoured: the WebSocket "basic".
 9. the bench, direct and behind a proxy.
 
-Then the legacy resources one by one, `/devices` (G4), the backup behind authorisation
-(§8), discovery (`description.xml`, SSDP) as an actor of its own.
+Then `/devices` (G4) extended with writes and commands, each a state change in the
+model (`state-change-parity.md`), and the legacy resources one by one on top of it
+(§8, 2026-11-19); the backup behind authorisation (§8), discovery (`description.xml`,
+SSDP) as an actor of its own.
 
 ## 8. The owner's answers (2026-11-18)
 
@@ -235,4 +237,6 @@ Then the legacy resources one by one, `/devices` (G4), the backup behind authori
 | IPv6 | "both ipv4 and ipv6" by default, where legacy's `0.0.0.0` takes IPv4 alone |
 | a proxy on the bench | "nginx is fine": installed with Homebrew when the bench step or its fixtures need it |
 | the backup at `…deCONZ.tar.gz` | "behind auth is better" |
+| a write's answer (2026-11-19) | as legacy's, at once, its outcome told later: "Yes Rest api should keep mostly the same to not break clients. I'd internally use the StateChange fully since the concept is sound but can be improved" (`state-change-parity.md`) |
+| the legacy resources and `/devices` (2026-11-19) | "the legacy api should ideally be mapped on top of the modern /devices api which aims for a clean implementation but needs to be extended with commands and similar functionality" |
 | the web app | "ignore web ap for now, we'll make a new one on our own later on": Phoscon's is not served, so its static files and the session hash are not M5's. The new one has begun as a live overview on port 3700, read only (the owner, the same day; `webapp-plan.md`) |

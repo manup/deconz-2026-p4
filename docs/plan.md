@@ -41,6 +41,12 @@ Numbered so later sections and decisions can refer to them.
     compatible;
   - the **general `/devices` path**, which will be extended in future (commands,
     better abstraction, robustness).
+
+  The legacy resources are mapped on top of `/devices`, and every write is a state
+  change in the model (the owner, 2026-11-19: "the legacy api should ideally be mapped
+  on top of the modern /devices api which aims for a clean implementation but needs to
+  be extended with commands and similar functionality";
+  `docs/internals/state-change-parity.md`).
 - **G5 Full DDF support.** Existing DDF files and bundles load and behave as in
   legacy deCONZ, including the DDF JavaScript expressions (G12). Device-specific
   behaviour lives in DDF/JS, not in code.
@@ -51,7 +57,8 @@ bench network of prototypes 1–3 first. Legacy has many device-specific quirks 
 C++ code; the new code handles them through DDF/JS, so what DDF must be extended with
 is found out. They come later: first the many devices that already work fully through
 DDF. The quirks are spread over the legacy code and are found by its heavy use of
-modelid and manufacturer code checks. Extending `/devices` comes later too.
+modelid and manufacturer code checks. `/devices` is extended first, with writes and
+commands, as the legacy resources stand on it (2026-11-19, G4).
 
 ### Zigbee
 
@@ -126,6 +133,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | bindings and their removal | `docs/internals/binding-parity.md` |
 | the interview | `docs/internals/interview-parity.md` |
 | the REST API and WebSocket | `docs/internals/http-plan.md` §8 |
+| writes, state changes, the legacy resources on `/devices` | `docs/internals/state-change-parity.md` |
 | the web app | `docs/internals/webapp-plan.md` |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/status.md` §3 |
 
