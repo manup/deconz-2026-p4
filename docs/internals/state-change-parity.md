@@ -194,6 +194,37 @@ Proposed:
 - The answer comes at once, a result per command; the outcome later, one event for the
   change, naming its commands.
 
+### Its id, and the command queue
+
+The owner, 2026-11-19: "Also such a request should have a ID so that a event could be
+fired when the command was handled. Contrary to some legacy code a command should not
+fill directly the aps queue but should be in a command queue".
+
+What legacy does, read from the code:
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| No request has an id; an answer says success for each attribute, and nothing follows it | **open**: an id and an event (below) | |
+| The task queue (`processTasks`, `de_web_plugin.cpp`): at most 5 tasks running (`MAX_BACKGROUND_TASKS`), 2 to a device, 6 group casts, a task waiting while one to its destination is younger than 5 s, ordered tasks in turn, a task to a device not available dropped | **open**: the command queue (below) | |
+| Beside it, straight into the APS queue (`apsdeDataRequest`): a state change's functions (`SC_SetOnOff`, the DDF write functions through `ZCL_WriteAttribute`), Tuya's sends (`tuya.cpp`), and many of the REST routes' own (35 call sites in `rest_sensors.cpp`, 11 in `rest_lights.cpp`), with no limit of the task queue's | **deviation, open**: nothing a command sends goes to the network but through the queue | |
+
+Proposed:
+
+- **An id for each request.** The client may give one (`"id"`, a string of its own, so
+  an event cannot come before it knows the id); else p4 gives one. The answer names
+  it, and so does every event of the request.
+- **An event when it is handled**: one when its state change ends, finished, failed,
+  or replaced by a later request with the same targets, with each command's result.
+  Whether a client also wants one when its first frame was sent is a question below.
+- **A command queue in the model**, between the requests and the network: a request's
+  state change waits there until the model sends it, within the limits reads keep
+  (`requestsOut`, the device reachable, a sleeper only awake), and with a limit per
+  destination as legacy's task queue has one. Bounded by a named constant; a request
+  that finds it full is refused at once, with an error, and counted. A later request
+  with the same targets replaces the waiting one, as legacy's equal state change does.
+- **Commands before reads**: a device's queued commands go before its due reads, as a
+  user waits for them and not for a read.
+
 ### What a sub-device supports
 
 Proposed:
@@ -223,3 +254,7 @@ Proposed:
    whole, as proposed, or the good ones run, as legacy's routes do?
 7. A writeable item (`config/locked`): a command of its own, `set`, so the list of
    commands is all a client can do, or written by its path, apart from the commands?
+8. A request's id (§7): the client's own when it gives one, else p4's, as proposed, or
+   always p4's?
+9. Its events (§7): one when the request is handled, its state change ended, or also
+   one when its first frame was sent?
