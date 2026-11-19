@@ -352,9 +352,10 @@ static void testFailures(void)
     testEvent(MODEL_BIND_EV_CONFIRMED, s_bind.step);
     s_nowMs += MODEL_BIND_ANSWER_RX_ON_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.notes.isRoundFailed, "an answer that does not come fails it too");
+    CHECK(s_action.notes.isRoundFailed && s_action.deadlineMs == s_nowMs + 2 * MODEL_BIND_TICK_MS,
+          "an answer that does not come fails it too, the second in a row: again in 10 s");
 
-    s_nowMs += MODEL_BIND_TICK_MS;
+    s_nowMs += 2 * MODEL_BIND_TICK_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
     testEvent(MODEL_BIND_EV_BUSY, s_bind.step);
     CHECK(!s_action.notes.isRoundFailed && s_action.deadlineMs == s_nowMs + MODEL_BIND_BUSY_RETRY_MS,
@@ -367,7 +368,7 @@ static void testFailures(void)
     testTable(&table);
     CHECK(s_action.notes.isRoundFailed && s_bind.mgmtBind == MODEL_BIND_MGMT_NOT_SUPPORTED,
           "a device that has no Mgmt_Bind_req says so");
-    s_nowMs += MODEL_BIND_TICK_MS;
+    s_nowMs += 4 * MODEL_BIND_TICK_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
     CHECK(s_action.request == MODEL_BIND_REQ_BIND, "and is bound without its table from then on");
 
@@ -379,8 +380,63 @@ static void testFailures(void)
     testConfig(0);
     testStatus(MODEL_BIND_EV_CONFIGURED, 0x86);
     CHECK(s_action.notes.isRoundFailed, "a Configure Reporting refused fails the round");
-    CHECK(!ModelBind_IsRunning(&s_bind) && ModelBind_Deadline(&s_bind, &atMs) && atMs == s_nowMs + MODEL_BIND_TICK_MS,
-          "which waits for the tick again");
+    CHECK(!ModelBind_IsRunning(&s_bind) && ModelBind_Deadline(&s_bind, &atMs) && atMs == s_nowMs + 8 * MODEL_BIND_TICK_MS,
+          "which waits twice as long again: the fourth in a row");
+}
+
+/* A device that never answers is asked less and less often, down to once an hour; a
+   round done, or the device starting over, asks again at the tick. */
+static void testBackoff(void)
+{
+    uint32_t atMs = 0;
+    uint32_t i;
+
+    CHECK(ModelBind_RetryMs(0) == MODEL_BIND_TICK_MS && ModelBind_RetryMs(1) == MODEL_BIND_TICK_MS &&
+          ModelBind_RetryMs(2) == 2 * MODEL_BIND_TICK_MS && ModelBind_RetryMs(3) == 4 * MODEL_BIND_TICK_MS,
+          "5 s, 10 s, 20 s");
+    CHECK(ModelBind_RetryMs(10) == 512 * MODEL_BIND_TICK_MS && ModelBind_RetryMs(11) == MODEL_BIND_CHECK_MS &&
+          ModelBind_RetryMs(0xffffffffu) == MODEL_BIND_CHECK_MS, "and at most the hour between rounds");
+
+    testReport(0, 0x0000, 0x10, 0);
+    testBinding(0, 0x0006, 0x01, 0, 1);
+    testDdf(1);
+    s_ddf.hasMgmtBind = 1;
+    testStart(1);
+
+    /* switched off: each request confirmed not sent, the round failed */
+    for (i = 1; i <= 14; i++)
+    {
+        testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
+
+        if (!ModelBind_Deadline(&s_bind, &atMs) || atMs != s_nowMs + ModelBind_RetryMs(i))
+            break;
+
+        s_nowMs = atMs;
+        testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    }
+
+    CHECK(i == 15 && s_bind.failures == 14, "fourteen rounds failed, each waited for longer");
+    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
+    CHECK(s_action.deadlineMs == s_nowMs + MODEL_BIND_CHECK_MS, "now an hour apart");
+    s_nowMs += MODEL_BIND_TICK_MS;
+    testEvent(MODEL_BIND_EV_AWAKE, s_bind.step);
+    CHECK(s_action.type == MODEL_BIND_ACT_NONE && s_bind.failures == 15, "heard: no sooner, as one that refuses a step");
+
+    /* it announces itself again: the round starts at once, and a failure waits the tick */
+    ModelBind_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
+    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
+    CHECK(s_bind.failures == 1 && s_action.deadlineMs == s_nowMs + MODEL_BIND_TICK_MS, "started over: 5 s");
+
+    /* a round done starts over too */
+    s_nowMs += MODEL_BIND_TICK_MS;
+    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
+    s_nowMs += 2 * MODEL_BIND_TICK_MS;
+    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testConfig(1);
+    CHECK(s_action.notes.isRoundDone && s_bind.failures == 0, "a round done: none in a row");
 }
 
 static void testSleeper(void)
@@ -633,7 +689,7 @@ static void testDeviceAnswers(void)
     testStatus(MODEL_BIND_EV_BOUND, 0x8c);
     CHECK(s_action.notes.isRoundFailed && !s_bind.bindings[0].isBound, "a Bind_rsp of TABLE_FULL fails the round");
 
-    s_nowMs += MODEL_BIND_TICK_MS;
+    s_nowMs += 2 * MODEL_BIND_TICK_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
     table.startIndex = 0;
     table.entries = 0;
@@ -659,6 +715,7 @@ int main(void)
     testRound();
     testChunks();
     testFailures();
+    testBackoff();
     testSleeper();
     testUnbindRefused();
     testDeviceAnswers();

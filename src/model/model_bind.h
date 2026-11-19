@@ -24,9 +24,14 @@
    read back; in a later one only those not read back as valid for an hour. Last, as
    legacy's DEV_BindingRemoveHandler, a binding the table holds and the DDF no longer
    asks for is removed (Unbind_req), one at a time, each followed by a new round.
-   Rounds come an hour apart; one that fails is tried again MODEL_BIND_TICK_MS later. A
-   device whose receiver sleeps starts a round only when it is heard, as legacy starts
-   one when it is awake.
+   Rounds come an hour apart. One that fails is tried again MODEL_BIND_TICK_MS later,
+   and each that fails after it twice as long as the one before, up to the hour between
+   rounds (the owner, 2026-11-19: "indeed this should be exponatial backoff"), where
+   legacy tries again each tick: a device switched off is asked every 5 s no more. A
+   round done, or the device announcing itself again, starts over at the tick; being
+   heard does not, so a device that reports but refuses a step is not asked each tick
+   either. A device whose receiver sleeps starts a round only when it is heard, as
+   legacy starts one when it is awake.
 
    The bindings are the DDF's, merged as legacy's Device::addBinding merges them (its
    isSame): one a cluster and source endpoint, a unicast one apart from a groupcast one
@@ -204,6 +209,7 @@ typedef struct ModelBind
     uint64_t coordinator;
     ModelBindMgmt mgmtBind;
     uint32_t round;                 /* rounds done since the start */
+    uint32_t failures;              /* rounds failed since the last done, or the start */
     uint32_t roundStartMs;          /* when the round running started */
     uint32_t bindingIter;
     uint32_t reportIter;            /* within the binding's reports */
@@ -225,6 +231,11 @@ typedef struct ModelBind
     uint32_t dropped;               /* bindings and reports beyond the limits above */
     uint32_t stale;                 /* events of an older step, ignored */
 } ModelBind;
+
+/* How long after a round fails the next starts, when it is the failures-th in a row:
+   MODEL_BIND_TICK_MS after the first, doubled for each after it, MODEL_BIND_CHECK_MS at
+   most. */
+uint32_t ModelBind_RetryMs(uint32_t failures);
 
 /* The bindings of ddf, merged; for the device of ieee, whose receiver isRxOn. OFF until started. */
 void ModelBind_Init(ModelBind *bind, const DdfDevice *ddf, uint64_t ieee, int isRxOn);

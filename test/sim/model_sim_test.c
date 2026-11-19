@@ -865,8 +865,10 @@ static void testKeptDevicesThatAreGone(void)
     CHECK(sleeper && sleeper->bind.isWaitingOnAwake && s_test.sleeperRequests == 0,
           "the kept sleeper, not heard in this run, is asked nothing: its round waits until it is");
     testPolledBy(kept[7].networkAddress);
-    CHECK(sleeper && sleeper->isHeard && sleeper->bind.isAwake && !sleeper->bind.isWaitingOnAwake,
-          "it polls, so it is awake, as legacy takes a MAC Data Request: its round waits no more");
+    CHECK(sleeper && sleeper->isHeard && !sleeper->bind.isWaitingOnAwake &&
+          (sleeper->bind.isAwake || ModelBind_IsRunning(&sleeper->bind)),
+          "it polls, so it is awake, as legacy takes a MAC Data Request: its round waits no more, started, or "
+          "awake until a round's place is free");
     testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
     CHECK(s_test.sleeperRequests > 0, "and is asked once a round's place is free");
 }

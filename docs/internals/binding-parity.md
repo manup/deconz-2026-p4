@@ -26,7 +26,7 @@ Settled by the owner on 2026-11-16:
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| A round starts on a poll, awake or binding tick, when the device has bindings and no more than 4 APS requests are unconfirmed | A deadline or the device heard starts one, at most 4 rounds at once; one that fails is tried again 5 s later | `unit.model_bind` failures; `sim.model` bindings retried |
+| A round starts on a poll, awake or binding tick, when the device has bindings and no more than 4 APS requests are unconfirmed; one that fails is tried again on the next tick, without end | A deadline or the device heard starts one, at most 4 rounds at once; one that fails is tried again 5 s later, each failing after it twice as long as the one before, an hour at most, until a round is done or the device announces itself again (the owner, 2026-11-19: "indeed this should be exponatial backoff", after a switched-off plug was asked every 15 s through a night, about 3 700 frames failed) | `unit.model_bind` failures, backoff; `sim.model` bindings retried |
 | A sleeper's round starts when it is awake | When it is heard, a kept one's too, which is not taken as heard at startup; its answers waited for 8 s, not 2 s | `unit.model_bind` sleeper; `sim.model` kept devices that are gone |
 | The next round 1 h after one done (`BindingAutoCheckInterval`) | The same | `sim.model` bindings an hour later |
 | Round 0, every report read back, after each init of the device: at startup for every device in its database, after an announce, when an interview step sends it back to init, on a DDF reload | At startup for every kept device; after the interview; on each announce. p4 reloads no DDF | `sim.model` restored plug, kept plug restarts |

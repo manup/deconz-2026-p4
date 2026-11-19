@@ -212,10 +212,28 @@ static void modelBindReady(ModelBind *bind, uint32_t nowMs, uint32_t afterMs, Mo
     action->deadlineMs = bind->deadlineMs;
 }
 
+uint32_t ModelBind_RetryMs(uint32_t failures)
+{
+    uint32_t ms = MODEL_BIND_TICK_MS;
+    uint32_t i;
+
+    for (i = 1; i < failures && ms < MODEL_BIND_CHECK_MS; i++)
+        ms *= 2;
+
+    if (ms > MODEL_BIND_CHECK_MS)
+        ms = MODEL_BIND_CHECK_MS;
+
+    return ms;
+}
+
 static void modelBindFailed(ModelBind *bind, uint32_t nowMs, ModelBindAction *action)
 {
     action->notes.isRoundFailed = 1;
-    modelBindReady(bind, nowMs, MODEL_BIND_TICK_MS, action);
+
+    if (bind->failures < 0xffffffffu)
+        bind->failures++;
+
+    modelBindReady(bind, nowMs, ModelBind_RetryMs(bind->failures), action);
 }
 
 static void modelBindVerify(ModelBind *bind, uint32_t nowMs, ModelBindAction *action);
@@ -325,6 +343,7 @@ static void modelBindDone(ModelBind *bind, uint32_t nowMs, ModelBindAction *acti
 {
     action->notes.isRoundDone = 1;
     bind->removals = 0;
+    bind->failures = 0;
     modelBindReady(bind, nowMs, MODEL_BIND_CHECK_MS, action);
 }
 
@@ -646,6 +665,7 @@ void ModelBind_Start(ModelBind *bind, uint64_t coordinator, uint32_t nowMs, int 
 
     bind->coordinator = coordinator;
     bind->round = 0;
+    bind->failures = 0;
     bind->state = MODEL_BIND_READY;
     bind->isConfirmed = 0;
     bind->isWaitingOnAwake = 0;
