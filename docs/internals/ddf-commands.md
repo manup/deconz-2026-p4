@@ -195,24 +195,17 @@ of it comes from the compiled DDF; nothing is kept beside it.
 ## 8. Where the generic commands are
 
 They cannot be legacy's: `--ddf-root` points at de_web's `devices`, which this tree never
-edits. Proposed:
+edits. In this tree (the owner, 2026-11-19: "this tree"): `devices/generic/commands/`,
+installed beside the program as legacy's `devices` is, and read after the DDFs' generic
+items from the same places legacy reads its generic files: the user's location first,
+then the system's, so a user's file of the same id takes the place of the system's.
 
-- **In this tree**, `devices/generic/commands/`, installed beside the program as legacy's
-  `devices` is, and read after the DDFs' generic items from the same places legacy reads
-  its generic files: the user's location first, then the system's, so a user's file of
-  the same id takes the place of the system's.
-- **Later into de_web's `devices`**, once the format has settled and the owner wants it
-  there: then legacy's tree is the one place, and this tree's copy goes.
+## 9. The owner's answers (2026-11-19)
 
-## 9. To be decided
-
-1. The payload: `payload`'s typed fields as proposed, with legacy's hex `eval` accepted
-   too, or the hex `eval` alone?
-2. Commands with no targets: a default response asked for, so the device's SUCCESS ends
-   them, as proposed, or ended once the send is confirmed?
-3. Where the files are, §8: this tree's `devices/generic/commands/`, and later de_web's?
-4. Offered by `requires`, as proposed, so no DDF and no generic sub-device needs to list
-   a command; or listed in the generic sub-devices' files (`generic/subdevices/`), beside
-   their `items`?
-5. The names: `resourcecommand1.schema.json`, an id written as items are (`bri/step`),
-   and a DDF's own under a vendor's prefix (`vendor/calibrate`)?
+| Question | Answer |
+| --- | --- |
+| 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval": read as a send's payload given as legacy gives it, a plain hex string (`"payload": "0102"`) or an `eval` whose result is one, and no typed fields; **to be confirmed** before §3 and §5 are changed and the `bri` example written in hex |
+| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants |
+| 3. Where the files are | "this tree": §8 |
+| 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
+| 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |
