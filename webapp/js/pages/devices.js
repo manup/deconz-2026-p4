@@ -8,12 +8,9 @@
  *
  */
 
-/* The model's devices, the table as wide as the page. Its tab counts them, and marks
-   when one has frames the network confirmed failed. */
+/* The model's devices, the table as wide as the page. */
 
 import * as devices from '../views/devices.js';
-import {count} from '../format.js';
-import {deviceSummary} from '../state.js';
 
 export const page = {
     id: 'devices',
@@ -21,18 +18,5 @@ export const page = {
 
     create(root) {
         return devices.create(root.querySelector('#devices'));
-    },
-
-    badge(state) {
-        const summary = deviceSummary(state);
-
-        if (!summary)
-            return null;
-
-        return {
-            text: count(summary.count),
-            attention: summary.failing > 0,
-            note: summary.failing > 0 ? count(summary.failing) + ' with failed frames' : '',
-        };
     },
 };

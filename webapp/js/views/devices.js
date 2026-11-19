@@ -8,14 +8,15 @@
  *
  */
 
-/* The model's devices, a row each, by IEEE address. */
+/* The model's devices, a row each, by IEEE address: what each is, what it reports now
+   (values.js says how), and how p4 has heard from it. */
 
 import {h, keyed, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {deviceRows} from '../state.js';
 
-const COLUMNS = ['ieee', 'nwk', 'device', 'ddf', 'state', 'heard', 'frames', 'items'];
-const HEADS = {ieee: 'IEEE', nwk: 'Address', device: 'Device', ddf: 'DDF', state: 'Interview', heard: 'Heard',
+const COLUMNS = ['ieee', 'nwk', 'device', 'values', 'state', 'heard', 'frames', 'items'];
+const HEADS = {ieee: 'IEEE', nwk: 'Address', device: 'Device', values: 'State', state: 'Interview', heard: 'Heard',
                frames: 'RX · TX', items: 'Items'};
 const NUMERIC = new Set(['heard', 'frames', 'items']);
 const MONO = new Set(['ieee', 'nwk', 'heard', 'frames', 'items']);
@@ -42,6 +43,20 @@ function createRow() {
     return element;
 }
 
+/* A value a span, an alarm that went off in ochre; drawn again only when one changed.
+   None heard yet is a dash. */
+function drawValues(cell, shown) {
+    const drawn = JSON.stringify(shown);
+
+    if (cell.drawn_ === drawn)
+        return;
+
+    cell.drawn_ = drawn;
+    cell.replaceChildren(...(shown.length > 0
+        ? shown.map((value) => h('span', {class: value.attention ? 'value is-attention' : 'value'}, value.text))
+        : [h('span', {class: 'is-faint'}, '–')]));
+}
+
 function updateRow(element, row) {
     const c = element.cells_;
 
@@ -50,14 +65,13 @@ function updateRow(element, row) {
     setText(c.model, row.model || 'unknown model');
     setText(c.maker, row.manufacturer || '');
     setClass(c.model, 'is-faint', !row.model);
-    setText(c.ddf, row.ddf || 'none');
+    drawValues(c.values, row.shown);
     setText(c.state, row.state || '–');
     setText(c.heard, row.heardAgo === null ? '–' : span(row.heardAgo) + ' ago');
     setText(c.counts, (Number.isFinite(row.rx) ? count(row.rx) : '–') + ' · ' + (Number.isFinite(row.tx) ? count(row.tx) : '–'));
     setText(c.failed, row.txFailed > 0 ? count(row.txFailed) + ' failed' : '');
     c.failed.hidden = !(row.txFailed > 0);
     setText(c.items, Number.isFinite(row.items) ? count(row.items) : '–');
-    setClass(c.ddf, 'is-faint', !row.ddf);
     setClass(element, 'is-pending', row.state !== 'done' && row.state !== 'kept');
 }
 

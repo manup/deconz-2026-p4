@@ -49,7 +49,7 @@
 #define HTTP_ACTOR_LISTENER_MAX 4
 #define HTTP_ACTOR_CONN_MAX 16              /* the web app's few viewers; the REST API's 64 come with it */
 #define HTTP_ACTOR_SLOT_COUNT 8
-#define HTTP_ACTOR_SLOT_BYTES (64u * 1024)  /* the stats with 64 devices at their longest fit */
+#define HTTP_ACTOR_SLOT_BYTES (64u * 1024)  /* the stats with 64 devices at their longest fit (unit.stats_json) */
 #define HTTP_ACTOR_ANSWER_MS 2000u
 #define HTTP_ACTOR_RING_BYTES (16u * 1024)  /* a socket's queue of events that must arrive */
 #define HTTP_ACTOR_QUEUED_MAX (HTTP_ACTOR_RING_BYTES - HTTP_RING_ENTRY_HEAD) /* a queued event at most */

@@ -186,7 +186,7 @@ dd {
 }
 
 /* Tabs: a page each, a word in caps; the one shown in ink, its bar laid on the status's
-   rule. A count beside it, in ochre after a square when it asks to be looked at. */
+   rule. */
 
 .tabs {
     display: flex;
@@ -228,26 +228,6 @@ dd {
     bottom: -1px;
     height: 3px;
     background: var(--ink);
-}
-
-.tab-count {
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--faint);
-}
-
-.tab-count.is-attention {
-    color: var(--ochre);
-}
-
-.tab-count.is-attention::before {
-    content: "";
-    display: inline-block;
-    width: 0.5em;
-    height: 0.5em;
-    margin-right: 0.35em;
-    vertical-align: 0.1em;
-    background: currentColor;
 }
 
 /* A wide page: its headings above their content, the content the page's width. */
@@ -729,6 +709,28 @@ dd {
 .devices tbody .col-ieee,
 .devices tbody .col-nwk {
     font-size: 14px;
+}
+
+/* A device's values: each kept whole, a line wrapping between them; an alarm that went
+   off in ochre, and bold, so it is not told by colour alone. */
+.devices .col-values {
+    min-width: 12rem;
+}
+
+.value {
+    display: inline-block;
+    margin-right: 1rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.value:last-child {
+    margin-right: 0;
+}
+
+.value.is-attention {
+    font-weight: 600;
+    color: var(--ochre);
 }
 
 .device-failed {

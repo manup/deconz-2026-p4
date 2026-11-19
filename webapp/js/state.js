@@ -18,6 +18,8 @@
      {kind: "snapshot", t, status, sources, devices}   GET /stats
    t is milliseconds since p4 started. */
 
+import {deviceValues} from './values.js';
+
 export const STALE_MS = 3000;          /* no frame for this long: the values are old */
 export const NEAR_FULL = 0.9;          /* a region whose peak reached this share of its size */
 export const TRAFFIC_WINDOW_MS = 60000; /* the network's counters kept this far back */
@@ -179,7 +181,8 @@ export function counterGroups(state) {
         }));
 }
 
-/* The devices by IEEE address, each with how long ago it was last heard, in p4's clock. */
+/* The devices by IEEE address, each with how long ago it was last heard, in p4's clock,
+   and its values as the table shows them. */
 export function deviceRows(state) {
     if (!state.devices)
         return null;
@@ -189,17 +192,9 @@ export function deviceRows(state) {
             ...device,
             key: device.ieee,
             heardAgo: Number.isFinite(device.lastheard) && state.t !== null ? Math.max(state.t - device.lastheard, 0) : null,
+            shown: deviceValues(device.values),
         }))
         .sort((a, b) => (a.ieee < b.ieee ? -1 : a.ieee > b.ieee ? 1 : 0));
-}
-
-/* How many devices, and how many of them have frames the network confirmed failed:
-   null before the devices came. */
-export function deviceSummary(state) {
-    if (!state.devices)
-        return null;
-
-    return {count: state.devices.length, failing: state.devices.filter((device) => device.txFailed > 0).length};
 }
 
 /* The memory block: a band for each region measured in bytes, cut into cells of a power

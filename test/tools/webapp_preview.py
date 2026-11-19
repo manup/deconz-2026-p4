@@ -27,13 +27,28 @@ TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
 START = time.monotonic()
 
 DEVICES = [
-    ("0x00124b0000a1b2c3", "0x1a2b", "LUMI", "lumi.weather", "xiaomi_weather.json", "done", 7),
-    ("0x000b57fffe000001", "0x3c4d", "IKEA of Sweden", "TRADFRI control outlet", "ikea_outlet.json", "done", 9),
-    ("0x000b57fffe000002", "0x5e6f", "IKEA of Sweden", "TRADFRI bulb GU10 WS 400lm", "ikea_gu10_ws.json", "done", 14),
-    ("0x000b57fffe000003", "0x7081", "IKEA of Sweden", "TRADFRI bulb E14 W op/ch 400lm", "ikea_e14_w.json", "done", 12),
-    ("0x10bda3fffe000004", "0x92a3", "LEDVANCE", "PLUG EU EM T", "ledvance_plug_eu_em_t.json", "done", 11),
-    ("0x10bda3fffe000005", "0xb4c5", "", "", "", "simple descriptor", 0),
+    ("0x00124b0000a1b2c3", "0x1a2b", "LUMI", "lumi.weather", "done", 7),
+    ("0x000b57fffe000001", "0x3c4d", "IKEA of Sweden", "TRADFRI control outlet", "done", 9),
+    ("0x000b57fffe000002", "0x5e6f", "IKEA of Sweden", "TRADFRI bulb GU10 WS 400lm", "done", 14),
+    ("0x000b57fffe000003", "0x7081", "IKEA of Sweden", "TRADFRI bulb E14 W op/ch 400lm", "done", 12),
+    ("0x10bda3fffe000004", "0x92a3", "LEDVANCE", "PLUG EU EM T", "done", 11),
+    ("0x10bda3fffe000005", "0xb4c5", "", "", "simple descriptor", 0),
 ]
+
+
+def values(k, t, wave):
+    """Each sub-device's values, as p4 sends those it heard: a sensor below zero, a
+    plug's energy, lights, and a device not heard from yet."""
+    return [
+        [[["state/temperature", -350 + int(40 * wave)], ["config/battery", 87]],
+         [["state/humidity", 8120], ["config/battery", 87]], [["state/pressure", 1009]]],
+        [[["state/on", True]]],
+        [[["state/on", True], ["state/bri", 203], ["state/ct", 370]]],
+        [[["state/on", False], ["state/bri", 1]]],
+        [[["state/on", True]], [["state/current", 412], ["state/power", int(92 + 8 * wave)], ["state/voltage", 231]],
+         [["state/consumption", 18_342 + t // 60000]]],
+        [],
+    ][k]
 
 
 def snapshot():
@@ -82,9 +97,10 @@ def snapshot():
                       {"name": "requestsExpired", "value": 4}, {"name": "stackRefusals", "value": 0},
                       {"name": "pollsEndedByAck", "value": 26}]},
     ]
-    devices = [{"ddf": d, "ieee": i, "items": n, "lastheard": t - 1000 * (k * 37 % 300), "manufacturer": m, "model": mo,
+    devices = [{"ieee": i, "items": n, "lastheard": t - 1000 * (k * 37 % 300), "manufacturer": m, "model": mo,
                 "nwk": a, "rx": 40 * (k + 1) + t // (4000 * (k + 1)), "state": s, "tx": 12 * (k + 1),
-                "txFailed": int(k == 4) * 3} for k, (i, a, m, mo, d, s, n) in enumerate(DEVICES)]
+                "txFailed": int(k == 4) * 3, "values": values(k, t, wave)}
+               for k, (i, a, m, mo, s, n) in enumerate(DEVICES)]
     status = {"network": {"channel": 12, "pan": "0x4237", "state": "up"},
               "process": {"resident": int(41_000_000 + 600_000 * wave), "residentPeak": 43_118_592},
               "version": "0.1.0 (sample)"}

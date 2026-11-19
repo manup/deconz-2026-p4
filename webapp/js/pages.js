@@ -11,7 +11,7 @@
 /* The pages, in the order of their tabs and their keys; the first is the one an
    address without a page opens. A page is
 
-     {id, title, create(root) → {update(state, now)}, badge?(state) → {text, attention, note} | null}
+     {id, title, create(root) → {update(state, now)}}
 
    its root the element of index.html whose data-page is its id. A page is made the
    first time it is shown, and brought up to date only while it is. Adding one is an

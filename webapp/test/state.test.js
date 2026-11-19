@@ -11,7 +11,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {apply, apsTraffic, cellBytes, counterGroups, deviceRows, deviceSummary, freshness, initial, memoryMap, regionRows, STALE_MS, TRAFFIC_WINDOW_MS,
+import {apply, apsTraffic, cellBytes, counterGroups, deviceRows, freshness, initial, memoryMap, regionRows, STALE_MS, TRAFFIC_WINDOW_MS,
         withLink} from '../js/state.js';
 
 /* What p4 writes, as unit.stats_json holds it octet for octet: the two sides agree. */
@@ -121,7 +121,9 @@ test('p4\'s own snapshot, as the fixture holds it', () => {
     assert.equal(rows[2].attention, true, 'a request refused');
     assert.deepEqual(devices.map((row) => [row.ieee, row.state, row.heardAgo]),
                      [['0x00158d00010ffd66', 'done', 2000], ['0x10bda3fffeb21360', 'kept', null]]);
-    assert.equal(devices[0].ddf, 'xiaomi_weather.json');
+    assert.deepEqual(devices[0].shown.map((value) => value.text), ['−12.5 °C', 'open', 'battery 87 %'],
+                     'its values, in the table\'s order, the battery each sub-device reports once');
+    assert.deepEqual(devices[1].shown, [], 'none heard');
     assert.deepEqual([devices[0].rx, devices[0].tx, devices[0].txFailed], [12, 5, 1], 'its frames in, out and failed');
     assert.deepEqual(apsTraffic(state), {received: 1204, sent: 2310, failed: 7, windowMs: 0, receivedInWindow: 0,
                                          sentInWindow: 0, bars: []}, 'the network\'s APS counters');
@@ -209,10 +211,3 @@ test('APS traffic: totals, the last minute, a bar a frame', () => {
     assert.equal(apsTraffic(state), null, 'no network: none');
 });
 
-test('the devices counted, those with failed frames apart', () => {
-    assert.equal(deviceSummary(initial()), null);
-
-    const state = apply(initial(), {kind: 'devices', t: 1, devices: [{ieee: '0x1', txFailed: 0}, {ieee: '0x2', txFailed: 3}, {ieee: '0x3'}]}, 0);
-    assert.deepEqual(deviceSummary(state), {count: 3, failing: 1});
-    assert.deepEqual(deviceSummary(apply(initial(), {kind: 'devices', t: 1, devices: []}, 0)), {count: 0, failing: 0});
-});

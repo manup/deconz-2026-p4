@@ -22,6 +22,7 @@
 #include "model.h"
 
 #define STATS_JSON_SOURCE_MAX 8
+#define STATS_JSON_VALUES_MAX 16        /* a device's values at most, its sub-devices' together */
 
 typedef struct StatsSource
 {
@@ -50,5 +51,9 @@ void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot);
 /* What a device's interview is at, as the page shows it: "done", "kept", "node
    descriptor", ... */
 DcStr StatsJson_DeviceState(const ModelDevice *device);
+
+/* 1 when the item is one the device table shows, a value of a user's: on, brightness,
+   a temperature, a battery, ... by its name. */
+int StatsJson_IsShown(DcStr name);
 
 #endif /* STATS_JSON_H */

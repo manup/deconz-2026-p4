@@ -20,6 +20,7 @@
 #include "harness_atoms.h"
 #include "actor/message_rw.h"
 #include "stats_json.h"
+#include "http_actor.h"
 
 static Model s_model;
 static StatsSource s_sources[4];
@@ -59,15 +60,28 @@ static DcAtom testAtom(const char *text)
     return atom;
 }
 
+/* An item of the model's, named as a DDF names it, heard from the device or only set
+   to its default. */
+static void testItem(ModelItem *item, DdfItem *ddf, const char *name, uint8_t type, int64_t number, int isHeard)
+{
+    memset(ddf, 0, sizeof(*ddf));
+    ddf->name = testAtom(name);
+    memset(item, 0, sizeof(*item));
+    item->ddf = ddf;
+    item->type = type;
+    item->number = number;
+    item->isSet = 1;
+    item->isHeard = (uint8_t)isHeard;
+}
+
 /* The fixture's inputs: four sources, one not answered, one an allocator's; two devices and a network up. */
 static void testInputs(StatsSnapshot *snapshot)
 {
-    static DdfDevice weather;
+    static DdfItem ddf[7];
     StatsReport *report;
     ModelDevice *device;
 
     memset(snapshot, 0, sizeof(*snapshot));
-    weather.path = "/usr/share/deCONZ/devices/xiaomi/xiaomi_weather.json";
     report = &s_sources[0].report;
     Stats_Begin(report, DC_STR("runtime"), DC_STR("any"));
     Stats_Region(report, DC_STR("messages"), STATS_REGION_BYTES, 1048576, 412160, 943936, 0);
@@ -100,7 +114,17 @@ static void testInputs(StatsSnapshot *snapshot)
     s_model.network.channel = 12;
     s_model.network.panId = 0x4237;
     s_model.resources[0].itemCount = 4;
+    s_model.resources[1].firstItem = 4;
     s_model.resources[1].itemCount = 3;
+
+    /* shown and heard, below zero among them; not shown; a text; shown, but only its default */
+    testItem(&s_model.items[0], &ddf[0], "state/temperature", MODEL_ITEM_INTEGER, -1250, 1);
+    testItem(&s_model.items[1], &ddf[1], "config/battery", MODEL_ITEM_INTEGER, 87, 1);
+    testItem(&s_model.items[2], &ddf[2], "state/lightlevel", MODEL_ITEM_INTEGER, 21000, 1);
+    testItem(&s_model.items[3], &ddf[3], "attr/modelid", MODEL_ITEM_STRING, 0, 1);
+    testItem(&s_model.items[4], &ddf[4], "state/open", MODEL_ITEM_BOOL, 1, 1);
+    testItem(&s_model.items[5], &ddf[5], "config/battery", MODEL_ITEM_INTEGER, 87, 1);
+    testItem(&s_model.items[6], &ddf[6], "state/pressure", MODEL_ITEM_INTEGER, 0, 0);
 
     device = &s_model.devices[3];
     device->isUsed = 1;
@@ -108,7 +132,6 @@ static void testInputs(StatsSnapshot *snapshot)
     device->networkAddress = 0x9ce6;
     device->manufacturer = testAtom("LUMI");
     device->model = testAtom("lumi.weather");
-    device->ddfDevice = &weather;
     device->firstResource = 0;
     device->resourceCount = 2;
     device->interview.state = INTERVIEW_DONE;
@@ -179,6 +202,68 @@ static void testSnapshot(const char *fixture)
           "without a network, its state is none");
 }
 
+/* Every device of the table at its longest: names of 32 octets, the ZCL's longest for a
+   manufacturer and a model, and more values than are written, each its longest; it
+   fits a slot of the http actor's, which the snapshot is written into. */
+static void testLongest(void)
+{
+    static char json[2 * HTTP_ACTOR_SLOT_BYTES];
+    static DdfItem ddf;
+    StatsSnapshot snapshot;
+    ModelDevice *device;
+    JsonOut out;
+    DcStr text;
+    uint32_t perDevice = STATS_JSON_VALUES_MAX + 4;
+    uint32_t i;
+    uint32_t k;
+
+    testInputs(&snapshot);
+    memset(&s_model, 0, sizeof(s_model));
+    s_model.atoms = Harness_Atoms();
+    s_model.network.state = NET_STATE_UP;
+    memset(&ddf, 0, sizeof(ddf));
+    ddf.name = testAtom("state/carbonmonoxide");
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &s_model.devices[i];
+        device->isUsed = 1;
+        device->ieee = 0xffffffffffffffffu - i;
+        device->networkAddress = 0xfff0;
+        device->manufacturer = testAtom("Manufacturer of thirty-two octet");
+        device->model = testAtom("A model identifier, thirty-two .");
+        device->interview.state = INTERVIEW_SIMPLE_DESC;
+        device->isHeard = 1;
+        device->heardMs = 0xffffffffu;
+        device->framesIn = 0xffffffffu;
+        device->framesOut = 0xffffffffu;
+        device->framesFailed = 0xffffffffu;
+        device->firstResource = i;
+        device->resourceCount = 1;
+        s_model.resources[i].firstItem = i * perDevice;
+        s_model.resources[i].itemCount = perDevice;
+
+        for (k = 0; k < perDevice; k++)
+        {
+            ModelItem *item = &s_model.items[i * perDevice + k];
+
+            item->ddf = &ddf;
+            item->type = MODEL_ITEM_INTEGER64;
+            item->number = INT64_MIN;
+            item->isSet = 1;
+            item->isHeard = 1;
+        }
+    }
+
+    JsonOut_Init(&out, json, sizeof(json));
+    StatsJson_Write(&out, &snapshot);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK, "the longest snapshot written");
+    CHECK(text.length <= HTTP_ACTOR_SLOT_BYTES, "and it fits a slot");
+    printf("the longest snapshot: %u of %u octets\n", text.length, HTTP_ACTOR_SLOT_BYTES);
+    CHECK(strstr(text.text, "\"values\":[[") != 0 && StatsJson_IsShown(DC_STR("state/on")) &&
+          !StatsJson_IsShown(DC_STR("state/x")), "values written, by a list of names");
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2)
@@ -186,5 +271,6 @@ int main(int argc, char **argv)
 
     testReportMessage();
     testSnapshot(argv[1]);
+    testLongest();
     return Harness_Finish("stats_json");
 }

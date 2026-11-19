@@ -124,24 +124,84 @@ DcStr StatsJson_DeviceState(const ModelDevice *device)
     return DcStr_Bounded(names[state], 32);
 }
 
-/* A DDF's file name, without its directory: what the page names it by. */
-static DcStr statsJsonDdfName(const ModelDevice *device)
+/* The items the device table shows: what a user would look at, not how the device is
+   run (no attr/, no reachable, no colour mode, no x and y). The page says how each is
+   shown (webapp/js/values.js). Light level is left for lux, which says the same. */
+static const char *const s_shown[] = {
+    "config/battery", "config/heatsetpoint",
+    "state/airqualityppb", "state/alarm", "state/bri", "state/buttonevent", "state/carbonmonoxide",
+    "state/consumption", "state/ct", "state/current", "state/fire", "state/heating", "state/humidity",
+    "state/lift", "state/lowbattery", "state/lux", "state/moisture", "state/on", "state/open", "state/pm2_5",
+    "state/power", "state/presence", "state/pressure", "state/tampered", "state/temperature", "state/tilt",
+    "state/valve", "state/vibration", "state/voltage", "state/water",
+};
+
+int StatsJson_IsShown(DcStr name)
 {
-    DcStr path;
     uint32_t i;
 
-    if (!device->ddfDevice || !device->ddfDevice->path)
-        return DC_STR("");
-
-    path = DcStr_Bounded(device->ddfDevice->path, 1024);
-
-    for (i = path.length; i > 0; i--)
+    for (i = 0; i < sizeof(s_shown) / sizeof(s_shown[0]); i++)
     {
-        if (path.text[i - 1] == '/' || path.text[i - 1] == '\\')
-            return DcStr_Make(path.text + i, path.length - i);
+        if (DcStr_Equal(name, DcStr_Bounded(s_shown[i], 32)))
+            return 1;
     }
 
-    return path;
+    return 0;
+}
+
+/* A shown item's value as the device gave it in this run; 0 for one not shown, not
+   heard, or of a type the table has no use for. */
+static int statsJsonIsValue(const Model *model, const ModelItem *item)
+{
+    if (!item->isHeard || !item->ddf || (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER &&
+                                         item->type != MODEL_ITEM_INTEGER64))
+        return 0;
+
+    return StatsJson_IsShown(DcAtoms_Text(model->atoms, item->ddf->name));
+}
+
+/* Each sub-device's values, an array of [name, value] pairs, in the DDF's order: a
+   sub-device apart from the next, so the second of two switches is not taken for the
+   first. At most STATS_JSON_VALUES_MAX for the device, the rest left out. */
+static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice *device)
+{
+    const ModelResource *resource;
+    const ModelItem *item;
+    uint32_t written = 0;
+    uint32_t r;
+    uint32_t i;
+
+    statsJsonKey(out, "values");
+    JsonOut_ArrayBegin(out);
+
+    for (r = 0; r < device->resourceCount && device->firstResource + r < MODEL_RESOURCE_MAX; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+        JsonOut_ArrayBegin(out);
+
+        for (i = 0; i < resource->itemCount && resource->firstItem + i < MODEL_ITEM_MAX; i++)
+        {
+            item = &model->items[resource->firstItem + i];
+
+            if (written == STATS_JSON_VALUES_MAX || !statsJsonIsValue(model, item))
+                continue;
+
+            JsonOut_ArrayBegin(out);
+            JsonOut_String(out, DcAtoms_Text(model->atoms, item->ddf->name));
+
+            if (item->type == MODEL_ITEM_BOOL)
+                JsonOut_Bool(out, item->number != 0);
+            else
+                JsonOut_Int(out, item->number);
+
+            JsonOut_ArrayEnd(out);
+            written++;
+        }
+
+        JsonOut_ArrayEnd(out);
+    }
+
+    JsonOut_ArrayEnd(out);
 }
 
 static void statsJsonDevice(JsonOut *out, const Model *model, const ModelDevice *device, uint32_t startMs)
@@ -153,7 +213,6 @@ static void statsJsonDevice(JsonOut *out, const Model *model, const ModelDevice 
         items += model->resources[device->firstResource + i].itemCount;
 
     JsonOut_ObjectBegin(out);
-    statsJsonText(out, "ddf", statsJsonDdfName(device));
     statsJsonHex(out, "ieee", device->ieee, 16);
     statsJsonNumber(out, "items", items);
     statsJsonKey(out, "lastheard");
@@ -170,6 +229,7 @@ static void statsJsonDevice(JsonOut *out, const Model *model, const ModelDevice 
     statsJsonText(out, "state", StatsJson_DeviceState(device));
     statsJsonNumber(out, "tx", device->framesOut);
     statsJsonNumber(out, "txFailed", device->framesFailed);
+    statsJsonValues(out, model, device);
     JsonOut_ObjectEnd(out);
 }
 

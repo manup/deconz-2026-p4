@@ -156,6 +156,7 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
     if (result == MODEL_ITEM_REFUSED)
         return DC_ERR_INVALID;
 
+    item->isHeard = 1;
     Dc_memset(&event, 0, sizeof(event));
     event.type = MODEL_EVENT_ITEM_SET;
     event.device = run->device;

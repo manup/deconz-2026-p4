@@ -701,6 +701,7 @@ static void testLatch(void)
     testInterview(0, '3');
     on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
     CHECK(on && !on->isParseReady, "an item's parse function starts unlatched");
+    CHECK(on && on->isSet && !on->isHeard, "its default set, nothing heard from the device");
 
     testFrame(0, 0x01, 1);
     CHECK(on && on->number == 0 && !on->isParseReady && s_test.model.stats.scriptRuns == 0,
@@ -708,6 +709,7 @@ static void testLatch(void)
     testFrame(0, 0x0a, 1);
     CHECK(on && on->number == 1 && on->isParseReady && s_test.model.stats.scriptRuns == 1,
           "a Report, its command, does: the script runs and the function is latched");
+    CHECK(on && on->isHeard, "the value the device's");
     testFrame(0, 0x01, 0);
     CHECK(on && on->number == 0 && s_test.model.stats.scriptRuns == 2,
           "and then a Read Attributes Response is taken as well, as legacy's latched function takes it");

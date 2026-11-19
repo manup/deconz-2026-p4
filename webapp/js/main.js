@@ -32,7 +32,6 @@ const nav = tabs.create(byId('tabs'), PAGES);
 const shell = [
     status.create({version: byId('version'), link: byId('link'), status: byId('status')}),
     traffic.create(byId('traffic')),
-    nav,
 ];
 
 const pages = new Map(PAGES.map((page) => [page.id, {

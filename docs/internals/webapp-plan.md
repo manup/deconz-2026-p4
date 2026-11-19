@@ -26,7 +26,7 @@ estimated or animated.
 | APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `NetStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on net0 |
 | Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
 | Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
-| Devices | each device: IEEE, short address, manufacturer and model, its DDF, its interview's state, last heard, its APS frames in and out (`rx`, `tx`, `txFailed`), its items' count | the model's table |
+| Devices | each device: IEEE, short address, manufacturer and model, what it reported in this run (on, brightness, a temperature, a battery, …: §5), its interview's state, last heard, its APS frames in and out (`rx`, `tx`, `txFailed`), its items' count | the model's table and its items |
 
 The regions, each with its owner and the constant that sizes it:
 
@@ -102,9 +102,13 @@ for a split if the snapshot grows past a second's frame (§2):
   (a region of a fixed size, the stack's layers, is {"fixed":true,"name":..,"size":..}:
    used whole from the start, it has no used or peak; an allocator's, SQLite's heap,
    carries "heap":true: its used is an amount, and where it lies is not said)
-{"kind":"devices","devices":[{"ddf":"...","ieee":"0x00158d00010ffd66","items":7,
+{"kind":"devices","devices":[{"ieee":"0x00158d00010ffd66","items":7,
   "lastheard":12001,"manufacturer":"LUMI","model":"lumi.weather","nwk":"0x9ce6",
-  "state":"done"}, ...],"t":12345}
+  "rx":12,"state":"done","tx":5,"txFailed":1,
+  "values":[[["state/temperature",-1250],["config/battery",87]],
+            [["state/humidity",4520],["config/battery",87]]]}, ...],"t":12345}
+  (values: each sub-device's, [name, value] pairs, an array and not an object so no
+   order of keys binds them)
 ```
 
 `t` is milliseconds since p4 started, the clock the log uses, so a frame and a log line
@@ -140,6 +144,7 @@ webapp/
   js/pages.js       the pages in the order of their tabs and their keys
   js/pages/stats.js, devices.js
                     a page each: {id, title, create(root) → {update(state)}, badge?}
+  js/values.js      pure: how a device's values read, by their items' names
   js/route.js       pure: the address to a page ("#/devices", what follows its own),
                     the digit keys to a page
   js/live.js        the WebSocket, the one source of data: one that closed is opened
@@ -151,7 +156,7 @@ webapp/
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
   js/views/status.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
                     each create(root) → {update(state)}, changing only what changed
-  test/*.test.js    format.js, state.js, route.js, and live.js on a fake socket and
+  test/*.test.js    format.js, state.js, route.js, values.js, and live.js on a fake socket and
                     clock, under node --test
 ```
 
@@ -212,8 +217,8 @@ each page named by its address.
   room for what is a page's own (`#/devices/<ieee>`, a device's). The masthead, the
   tabs, the status and the APS line are on every page. Stats holds the memory and the
   counters; Devices the table, as wide as the page, its heading above it. The tabs
-  are links, the page shown marked `aria-current`; Devices counts the devices, in
-  ochre after a square while one has frames the network confirmed failed. The digits
+  are links, the page shown marked `aria-current`, a title and nothing beside it (the
+  owner, 2026-11-19: "yes the count next to device can be removed"). The digits
   1 to 9 open the pages in their order, unless held with a modifier (Cmd+1 is the
   browser's) or typed into a field. A page is made the first time it is shown and
   drawn only while it is: shown again, it is drawn at once and scrolled to where it
@@ -223,6 +228,24 @@ each page named by its address.
   follow it: a page is an entry and a root in `index.html`. A page owns its root and
   makes its views of it; the views it has today find the sections' markup in
   `index.html`, and a page to come makes its own with `h()`.
+- **A device's values** (the owner, 2026-11-19: "on the devices page remove the DDF
+  column, instead show the actual device state like on/off brightness, temperature,
+  battery etc (not all items are worth showing only what could be useful too see for
+  a user)"): the table's State column, in the DDF's place; the DDF's name left the
+  snapshot with it. p4 picks the items, a list by name in `stats_json.c` of what a
+  user looks at (on, brightness, colour temperature, temperature, humidity, pressure,
+  power, voltage, current, consumption, lux, presence, open, the alarms, the battery,
+  …; not attr/, reachable, the colour mode or x and y), and sends those a device gave
+  in this run, by a frame and its script (`ModelItem.isHeard`): an item's default is
+  never sent, so a sensor that reports hourly shows a dash until it does, not 0 °C.
+  Each sub-device's values apart, so the second of two switches is not taken for the
+  first; at most 16 a device. The page says how each reads (`js/values.js`): units as
+  the generic items' descriptions give them (hundredths of a degree and of a percent,
+  mired shown in kelvin, Wh in kWh), the battery last, one a sub-device repeats shown
+  once, an alarm that went off in ochre and bold; a name it does not know is shown by
+  its name, so nothing p4 sends is lost. `unit.stats_json` writes all 64 devices at
+  their longest, names of 32 octets (the ZCL's longest for a manufacturer and a
+  model), and holds them to a slot: 65 078 of 65 536 octets.
 
 ### Where it grows: device state and control, from the DDFs
 
@@ -249,10 +272,11 @@ brings its page.
   as a share), and nothing else: an item it does not name is shown by its type.
 - **State apart from the snapshot.** The snapshot goes out each second, the newest
   replacing the one before, from one slot, and a client's queue is 16 KiB: devices
-  times items does not belong in it. A device's items come on asking, a request for
-  the device its page shows, and then as changes, a queued event each (the model
-  already makes an event of every change), so a change is never skipped as a
-  snapshot may be.
+  times items does not belong in it. The table's few values a device ride it (§5,
+  bounded and tested against the slot); a device's page, all its items, does not: they
+  come on asking, a request for the device its page shows, and then as changes, a
+  queued event each (the model already makes an event of every change), so a change
+  is never skipped as a snapshot may be.
 - **Control writes after the login.** The page is read only on the LAN today, without
   a login (§9). A write goes through the REST API on the HTTP port with a key, as
   Phoscon's do, once that decision is taken; the page sends nothing until then.
@@ -311,6 +335,8 @@ WebSocket after them, so the page polls `/stats` first.
    pass the upgrade.
 6. **Done 2026-11-19**: pages (§5): Stats and Devices, switched by the address and the
    digit keys, from a list of pages that device state and control will join.
+7. **Done 2026-11-19**: a device's values in the table (§5), in the DDF's place; the
+   tab's count gone.
 
 ## 9. For the owner
 
