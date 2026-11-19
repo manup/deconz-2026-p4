@@ -255,19 +255,7 @@ static DcStatus testParamGet(void *context, Arena *arena, const char *name, JsVa
     return DC_OK;
 }
 
-static DcStatus testTargetGet(void *context, Arena *arena, const char *item, JsValue *out)
-{
-    (void)context;
-    (void)arena;
-
-    if (strcmp(item, "state/on") != 0)
-        return DC_ERR_NOT_FOUND;
-
-    *out = Js_Bool(1);
-    return DC_OK;
-}
-
-/* A command's run (docs/internals/ddf-commands.md §4): Param and Target, which only it has. */
+/* A command's run (docs/internals/ddf-commands.md §4): Param, which only it has. */
 static DcStatus testCommandRun(const char *source, int hasCommand, JsValue *result, JsError *error)
 {
     const JsProgram *program = 0;
@@ -276,9 +264,7 @@ static DcStatus testCommandRun(const char *source, int hasCommand, JsValue *resu
 
     memset(&host, 0, sizeof(host));
     host.hasParam = hasCommand;
-    host.hasTarget = hasCommand;
     host.paramGet = testParamGet;
-    host.targetGet = testTargetGet;
     Arena_Reset(&s_arena);
     status = Js_Compile(source, (uint32_t)strlen(source), &s_arena, &program, error);
 
@@ -295,16 +281,13 @@ static void testCommandHost(void)
 
     CHECK(testCommandRun("Param.bri + 1", 1, &result, &error) == DC_OK && result.type == JS_NUMBER &&
           result.number == 121, "Param.bri is the parameter's value");
-    CHECK(testCommandRun("Target['state/on']", 1, &result, &error) == DC_OK && result.type == JS_BOOL &&
-          result.number == 1, "Target['state/on'] the target's");
-    CHECK(testCommandRun("Param.none", 1, &result, &error) == DC_OK && result.type == JS_UNDEFINED &&
-          testCommandRun("Target['state/bri']", 1, &result, &error) == DC_OK && result.type == JS_UNDEFINED,
-          "a parameter or target it has not: undefined");
+    CHECK(testCommandRun("Param.none", 1, &result, &error) == DC_OK && result.type == JS_UNDEFINED,
+          "a parameter it has not: undefined");
     CHECK(testCommandRun("Param.bri = 5; Param.bri", 1, &result, &error) == DC_OK && result.number == 120,
           "an assignment to a parameter is ignored");
     CHECK(testCommandRun("Param.bri", 0, &result, &error) == DC_ERR_INVALID && error.kind == JS_ERROR_REFERENCE &&
-          testCommandRun("Target", 0, &result, &error) == DC_ERR_INVALID && error.kind == JS_ERROR_REFERENCE,
-          "a run that is no command's has neither");
+          testCommandRun("Target", 1, &result, &error) == DC_ERR_INVALID && error.kind == JS_ERROR_REFERENCE,
+          "a run that is no command's has no Param, and none has a Target");
 }
 
 static void testLimits(void)

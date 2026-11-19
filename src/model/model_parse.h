@@ -49,8 +49,9 @@ DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource 
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 
 /* What a command's expressions see (docs/internals/ddf-commands.md §4): its parameters,
-   each item of the sub-device as it is to be, an open request's target for it where one
-   is, and the targets computed so far, for its send's Target. A run that reads an item
+   and each item of the sub-device as it is to be, an open request's target for it where
+   one is, this request's where it has computed one; its send's Item is its first
+   target, the state change's copy at its value. A run that reads an item
    neither heard in this run, nor static, nor the target of an open request is refused:
    its value is not known. */
 typedef struct ModelCommandScope
@@ -59,8 +60,7 @@ typedef struct ModelCommandScope
     const JsValue *params;          /* each of command->params' values, in its order */
     ModelItem *const *expected;     /* by the item's index in the sub-device, its target; 0: none */
     uint32_t expectedCount;
-    uint32_t targetCount;
-    const ModelItem *const *targets; /* Target['<item>']: the values computed for its targets */
+    uint32_t sendItem;              /* the send's Item: its first target, by its index in the sub-device */
     int isUnknownRead;              /* set by a run that read an item whose value is not known */
 } ModelCommandScope;
 

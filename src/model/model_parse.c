@@ -668,22 +668,7 @@ static DcStatus modelCommandParamGet(void *context, Arena *arena, const char *na
     return DC_ERR_NOT_FOUND;
 }
 
-static DcStatus modelCommandTargetGet(void *context, Arena *arena, const char *item, JsValue *out)
-{
-    const ModelRun *run = (const ModelRun *)context;
-    const ModelCommandScope *scope = run->scope;
-    uint32_t i;
-
-    for (i = 0; i < scope->targetCount; i++)
-    {
-        if (Dc_streq(DcAtoms_Text(run->model->atoms, scope->targets[i]->ddf->name).text, item))
-            return ModelItem_Get(scope->targets[i], arena, out);
-    }
-
-    return DC_ERR_NOT_FOUND;
-}
-
-static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, int hasTarget, JsValue *result)
+static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue *result)
 {
     JsHost host;
     JsError error;
@@ -692,9 +677,8 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, int has
 
     Dc_memset(&host, 0, sizeof(host));
     host.context = run;
-    host.hasItem = !hasTarget;      /* a send's has Target in Item's place */
+    host.hasItem = 1;
     host.hasParam = 1;
-    host.hasTarget = hasTarget;
     host.srcEp = 255;
     host.clusterId = 0xffff;
 
@@ -705,7 +689,6 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, int has
     host.itemGet = modelCommandItemGet;
     host.itemSet = modelCommandItemSet;
     host.paramGet = modelCommandParamGet;
-    host.targetGet = modelCommandTargetGet;
     host.hasCluster = modelHasCluster;
     run->model->stats.scriptRuns++;
     status = Js_Run(program, &host, &run->model->scratch, result, &error);
@@ -738,7 +721,7 @@ DcStatus ModelParse_CommandTarget(Model *model, ModelDevice *device, ModelResour
     run.resource = resource;
     run.item = &model->items[resource->firstItem + itemIndex];
     run.scope = scope;
-    status = modelCommandRun(&run, target->program, 0, &result);
+    status = modelCommandRun(&run, target->program, &result);
 
     if (status == DC_OK && ModelItem_Set(out, &result) == MODEL_ITEM_REFUSED)
         status = DC_ERR_INVALID;
@@ -839,9 +822,10 @@ DcStatus ModelParse_CommandPayload(Model *model, ModelDevice *device, ModelResou
     run.model = model;
     run.device = device;
     run.resource = resource;
-    run.item = &model->items[resource->firstItem];
+    /* its Item the first target, as legacy's write function sees the item at its target */
+    run.item = &model->items[resource->firstItem + scope->sendItem];
     run.scope = scope;
-    status = modelCommandRun(&run, command->send.program, 1, &result);
+    status = modelCommandRun(&run, command->send.program, &result);
 
     if (status == DC_OK && Js_ToString(&model->scratch, &result, &text) != DC_OK)
         status = DC_ERR_NO_SPACE;

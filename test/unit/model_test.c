@@ -504,7 +504,12 @@ static const char s_ddfX2[] =
     "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"state/power\"}], "
     "\"commands\": [{\"name\": \"on\", \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0006\", \"cmd\": \"0x42\"}}, "
     "{\"name\": \"off\", \"disabled\": true}, {\"name\": \"vendor/reset\", \"description\": \"Its own.\", "
-    "\"targets\": {\"state/power\": \"0\"}}]}]}";
+    "\"targets\": {\"state/power\": \"0\"}}, "
+    "{\"name\": \"vendor/pulse\", \"description\": \"Its send sees its target.\", \"targets\": {\"state/on\": \"true\"}, "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0006\", \"cmd\": \"0x42\", \"eval\": \"Item.val ? '01ff' : '00'\"}}, "
+    "{\"name\": \"vendor/metered\", \"description\": \"Its send reads another item.\", "
+    "\"targets\": {\"state/on\": \"true\"}, \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0006\", "
+    "\"cmd\": \"0x43\", \"eval\": \"R.item('state/power').val > 0 ? '01' : '00'\"}}]}]}";
 /* generic commands: on and off by state/on, meter by the state/power it requires */
 static const char s_commandOn[] =
     "{\"id\": \"on\", \"description\": \"On.\", \"params\": [], \"targets\": {\"state/on\": \"true\"}, "
@@ -736,12 +741,42 @@ static void testCommandLookup(void)
           "X2: its on is the generic one with its DDF's send, the rest the generic's");
     CHECK(Model_CommandAt(&s_test.model, testDevice(1), 0, 1, &command) && testIsCommand(&command, "meter") &&
           Model_CommandAt(&s_test.model, testDevice(1), 0, 2, &command) && testIsCommand(&command, "vendor/reset") &&
-          Dc_streq(command.description, "Its own.") && !Model_CommandAt(&s_test.model, testDevice(1), 0, 3, &command),
+          Dc_streq(command.description, "Its own.") && Model_CommandAt(&s_test.model, testDevice(1), 0, 4, &command) &&
+          testIsCommand(&command, "vendor/metered") && !Model_CommandAt(&s_test.model, testDevice(1), 0, 5, &command),
           "then meter, which it has the items of, and its own; off it takes away");
     CHECK(!Model_CommandOf(&s_test.model, testDevice(1), 0, "off", &command) &&
           Model_CommandOf(&s_test.model, testDevice(0), 0, "off", &command) &&
           !Model_CommandOf(&s_test.model, testDevice(0), 0, "nothing", &command) &&
           !Model_CommandOf(&s_test.model, testDevice(0), 1, "on", &command), "and by name the same");
+}
+
+/* A send's eval (docs/internals/ddf-commands.md §4): its Item the command's first target at
+   its value, as legacy's write function sees its item; another item by R.item(), refused
+   while its value is not known. */
+static void testCommandSend(void)
+{
+    const ModelRequest *request;
+    ModelCommandIn command;
+    ModelRefusal refusal;
+    uint32_t refused;
+    uint32_t id;
+
+    testInit();
+    testLoadDdf();
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetCommands(&s_test.model, &s_generic);
+    testInterview(0, '2');
+    Dc_memset(&command, 0, sizeof(command));
+    command.name = "vendor/pulse";
+    id = Model_RequestCommands(&s_test.model, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused);
+    request = Model_RequestOf(&s_test.model, id);
+    CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x42 && request->sends[0].length == 2 &&
+          request->sends[0].payload[0] == 0x01 && request->sends[0].payload[1] == 0xff,
+          "Item is its target, state/on at true: the payload 01ff");
+
+    command.name = "vendor/metered";
+    CHECK(Model_RequestCommands(&s_test.model, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+          refusal == MODEL_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with
@@ -916,6 +951,7 @@ int main(void)
     testDeadlines();
     testResources();
     testCommandLookup();
+    testCommandSend();
     testLatch();
     testAttrValues();
     testFrameCounts();

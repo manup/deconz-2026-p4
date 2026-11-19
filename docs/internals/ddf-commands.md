@@ -79,10 +79,9 @@ The functions an item's `write` has, with what a command needs:
   skipped (the owner, 2026-11-19, §9):
   - `"payload"`: static, `"0102"`; none, or `""`: no payload;
   - `"eval"`: computed, its result the string, as legacy's `zcl:cmd` writes give it
-    (`'01' + ('00' + Item.val.toString(16)).slice(-2)`). A send's run has no `Item`
-    (§4): a write function moves over with `Target['<item>']` in `Item.val`'s place
-    (`'01' + ('00' + Target['config/heatsetpoint'].toString(16)).slice(-2)`). Given
-    both, the `eval`'s result is the payload.
+    (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves over
+    as it is: its `Item` is the command's first target at its value (§4). Given both, the
+    `eval`'s result is the payload.
 - **`zcl:attr`**: a Write Attributes, as an item's write: for a command that is one
   attribute's write with a parameter in it. **open**.
 - **`tuya`**: `dpid`, `dt`, `eval`, as an item's `tuya` write. With Tuya's writes (**open**).
@@ -98,11 +97,16 @@ as now. What a run has:
 
 | | target expressions | the send's `eval` |
 | --- | --- | --- |
-| `Item` | the target's item as it is to be | none |
-| `R.item(name)` | the sub-device's items, as they are to be | the same |
+| `Item` | the target's item as it is to be | the command's first target, its state change's copy of the item at its value |
+| `R.item(name)` | the sub-device's items, as they are to be | the same: its other targets at their values |
 | `Param.<name>` | the parameters, a default where one was not given; **new** | the same |
-| `Target['<item>']` | none | the targets' values the run computed; **new** |
 | `Attr`, `ZclFrame` | none | none: there is no frame |
+
+A send sees its targets as legacy's write function sees its item (`SC_WriteZclAttribute`
+hands it a copy of the item set to the target): they are its state change's targets, the
+items it verifies. The owner, 2026-11-20, of a send's items: "isnt the send target
+related to StateChange which also has the item(s) to observe?", and of `Item` the first
+target: "yes I agree for further items R.item() is the right way".
 
 An item **as it is to be** is the target of its newest open request, or the value the
 device gave in this run, or the target an earlier command of the same request gave it, or
@@ -166,7 +170,7 @@ entries as an item's are:
 ```json
 "commands": [
   { "name": "toggle",
-    "send": { "fn": "tuya", "dpid": 1, "dt": "0x01", "eval": "Target['state/on'] ? 1 : 0" } },
+    "send": { "fn": "tuya", "dpid": 1, "dt": "0x01", "eval": "Item.val ? 1 : 0" } },
   { "name": "identify", "disabled": true },
   { "name": "vendor/calibrate", "description": "Starts the motor's calibration.",
     "params": [], "send": { "fn": "zcl:cmd", "ep": 1, "cl": "0xfc00", "cmd": "0x02", "mf": "0x1234" } }
@@ -239,9 +243,9 @@ request asks for them, so a user's file reaches every DDF.
 | A generic command's file, and a DDF's `commands` | `DdfGeneric_AddCommandFile`, `ddf_compile.c` | `unit.ddf_compile` |
 | `on`, `off`, `toggle`, built in; a user's of the same id in its place | `devices/generic/commands/`, `DdfCommands_Load`, `DdfScan_Commands` | `sim.model` commands |
 | What a sub-device is offered: by `requires`, a DDF's changes field by field, `disabled`, its own | `Model_CommandAt`, `Model_CommandOf` | `unit.model` commands; `sim.model` commands |
-| `Param` and `Target` | `js_run.h` | `unit.js` |
+| `Param`; a send's `Item` its first target, `R.item()` its others, at their values | `js_run.h`, `model_parse.c` | `unit.js`; `unit.model` commands |
 | A request of commands: each checked, its targets from the items as they are to be, its frames | `Model_RequestCommands` | `sim.model` commands |
 | A state change with sends: sent in order, verified, read back when heard wrong, sent again only when the read disagrees | `model_change.h` | `unit.model_change`, `fuzz.model_change`; `sim.model` commands, a stale report |
 | One ZCL sequence number for reads and a request's frames, as legacy's `zclNextSequenceNumber`, so a Default Response to Off (0x00, as Read Attributes) is taken by its own | `model.c` | |
 | A send's Default Response with another status: refused | `model.c` | `unit.model_change` |
-| **open** | `zcl:attr` and `tuya` sends; a command with no targets (§9); the listing's answer and the request's JSON (§7) with the REST face; `bri` and the rest of the commands; the interview's and the binding rounds' frames on the same sequence count; whether a send's run has an `Item`, its command's first target as it is to be, so that a legacy write's `eval` moves over unchanged | |
+| **open** | `zcl:attr` and `tuya` sends; a command with no targets (§9); the listing's answer and the request's JSON (§7) with the REST face; `bri` and the rest of the commands; the interview's and the binding rounds' frames on the same sequence count | |

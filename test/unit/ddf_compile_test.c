@@ -121,7 +121,7 @@ static const char s_commanded[] =
     "\"subdevices\": [{\"type\": \"$TYPE_SMART_PLUG\", \"restapi\": \"/lights\", "
     "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"state/on\"}], "
     "\"commands\": [{\"name\": \"toggle\", \"send\": {\"fn\": \"tuya\", \"dpid\": 1, \"dt\": \"0x01\", "
-    "\"eval\": \"Target['state/on'] ? '01' : '00'\"}}, {\"name\": \"identify\", \"disabled\": true}, "
+    "\"eval\": \"Item.val ? '01' : '00'\"}}, {\"name\": \"identify\", \"disabled\": true}, "
     "{\"name\": \"vendor/calibrate\", \"description\": \"Calibrates.\", \"targets\": {}, "
     "\"send\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x02\", \"mf\": \"0x1234\"}}]}]}";
 

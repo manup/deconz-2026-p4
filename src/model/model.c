@@ -1518,7 +1518,6 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
                                        uint32_t *refused)
 {
     ModelItem *expected[MODEL_SUB_ITEMS_MAX];
-    const ModelItem *values[MODEL_CHANGE_TARGET_MAX];
     JsValue params[DDF_COMMAND_PARAM_MAX];
     ModelCommandScope scope;
     DdfCommand command;
@@ -1557,7 +1556,6 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
         scope.params = params;
         scope.expected = expected;
         scope.expectedCount = expectedCount;
-        scope.targets = values;
 
         for (k = 0; k < command.targetCount; k++)
         {
@@ -1574,7 +1572,8 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
             if (!command.hasSend && !modelIsWritable(item))
                 return MODEL_REFUSED_NOT_WRITABLE;
 
-            /* a later command's target of the same item takes the earlier's place */
+            /* a later command's target of the same item takes the earlier's place; this
+           request's targets are what its later commands and its send see */
             for (t = 0; t < made->count && made->items[t] != index; t++)
             {
             }
@@ -1599,7 +1598,9 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
             made->heardCounts[t] = item->heardCount;
             made->sequences[t] = 0xffff;
             spec->isBySend[t] = command.hasSend;
-            values[scope.targetCount++] = &made->targets[t];
+
+            if (k == 0)
+                scope.sendItem = index;
 
             if (index < expectedCount)
                 expected[index] = &made->targets[t];
