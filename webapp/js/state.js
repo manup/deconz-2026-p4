@@ -193,6 +193,15 @@ export function deviceRows(state) {
         .sort((a, b) => (a.ieee < b.ieee ? -1 : a.ieee > b.ieee ? 1 : 0));
 }
 
+/* How many devices, and how many of them have frames the network confirmed failed:
+   null before the devices came. */
+export function deviceSummary(state) {
+    if (!state.devices)
+        return null;
+
+    return {count: state.devices.length, failing: state.devices.filter((device) => device.txFailed > 0).length};
+}
+
 /* The memory block: a band for each region measured in bytes, cut into cells of a power
    of two. The cells grow in number with the square root of the size, so a region 16
    times another has 4 times its cells, and the largest does not hide the smallest. */

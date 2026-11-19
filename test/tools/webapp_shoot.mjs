@@ -8,9 +8,10 @@
 /* Shots of the web app's page in headless Chrome, in real time, so the page's own
    socket and timers run as in a browser (docs/internals/webapp-plan.md §7).
 
-     node test/tools/webapp_shoot.mjs <url> <out-dir> [seconds]
+     node test/tools/webapp_shoot.mjs <url> <out-dir> [seconds] [page,page...]
 
-   Writes wide-light.png, wide-dark.png and narrow-light.png (375 px). Chrome is
+   Writes wide-light.png, wide-dark.png and narrow-light.png (375 px), for each page
+   named its address's hash (#/devices) and the file names after it (devices-wide-light.png). Chrome is
    driven over its DevTools protocol with Node's own WebSocket: no package. */
 
 import {spawn} from 'node:child_process';
@@ -18,7 +19,7 @@ import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-const [url, out, seconds = '5'] = process.argv.slice(2);
+const [url, out, seconds = '5', named = ''] = process.argv.slice(2);
 const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const profile = mkdtempSync(join(tmpdir(), 'webapp-shoot-'));
 const port = 9300 + Math.floor(Math.random() * 500);
@@ -58,12 +59,16 @@ async function main() {
         socket.send(JSON.stringify({id, method, params}));
     });
 
-    const shots = [['wide-light', 1440, 'light'], ['wide-dark', 1440, 'dark'], ['narrow-light', 375, 'light']];
+    const kinds = [['wide-light', 1440, 'light'], ['wide-dark', 1440, 'dark'], ['narrow-light', 375, 'light']];
+    const pages = named ? named.split(',') : [''];
+    const shots = pages.flatMap((page) => kinds.map(([kind, width, scheme]) => [page ? page + '-' + kind : kind, width, scheme,
+                                                                               page ? url.split('#')[0] + '#/' + page : url]));
 
-    for (const [name, width, scheme] of shots) {
+    for (const [name, width, scheme, address] of shots) {
         await send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: width < 500});
         await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: scheme}]});
-        await send('Page.navigate', {url});
+        await send('Page.navigate', {url: 'about:blank'});
+        await send('Page.navigate', {url: address});
         await sleep(Number(seconds) * 1000);
         const {result} = await send('Runtime.evaluate', {expression: 'document.documentElement.scrollHeight', returnByValue: true});
         await send('Emulation.setDeviceMetricsOverride', {width, height: result.value, deviceScaleFactor: 1, mobile: width < 500});

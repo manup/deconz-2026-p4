@@ -132,9 +132,16 @@ direction of data:
 
 ```
 webapp/
-  index.html        the shell: the masthead and four sections, the stylesheet, one module
+  index.html        the shell: the masthead, the tabs, the status and the APS line;
+                    then a root for each page, data-page its id, its sections in it
   css/app.css       the page's tokens, light and dark, its type and its grid
-  js/main.js        wiring: live → state → views
+  js/main.js        wiring: live → state → views; the shell drawn always, of the
+                    pages only the one the address names, which keeps its scroll
+  js/pages.js       the pages in the order of their tabs and their keys
+  js/pages/stats.js, devices.js
+                    a page each: {id, title, create(root) → {update(state)}, badge?}
+  js/route.js       pure: the address to a page ("#/devices", what follows its own),
+                    the digit keys to a page
   js/live.js        the WebSocket, the one source of data: one that closed is opened
                     again after 1 s, one that never opened after 2, then 5 s; after
                     two that never opened, a GET that is answered means a proxy
@@ -142,15 +149,16 @@ webapp/
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
-  js/views/status.js, map.js, memory.js, counters.js, devices.js
+  js/views/status.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
                     each create(root) → {update(state)}, changing only what changed
-  test/*.test.js    format.js, state.js, and live.js on a fake socket and clock,
-                    under node --test
+  test/*.test.js    format.js, state.js, route.js, and live.js on a fake socket and
+                    clock, under node --test
 ```
 
 Beside it, to see the page without p4: `test/tools/webapp_preview.py` serves `webapp/`
 and a made-up `/stats` (no WebSocket, so the page polls, as behind a proxy), and
-`test/tools/webapp_shoot.mjs` shoots it in headless Chrome, light, dark and at 375 px.
+`test/tools/webapp_shoot.mjs` shoots it in headless Chrome, light, dark and at 375 px,
+each page named by its address.
 
 - **No inline script, no `eval`**: the page is served with a strict
   `Content-Security-Policy` (`default-src 'self'`; `connect-src 'self'` takes the same
@@ -193,6 +201,59 @@ and a made-up `/stats` (no WebSocket, so the page polls, as behind a proxy), and
   of entries stay in the table: some have gaps, and their entries are not bytes.
   `state.js` cuts the cells (`memoryMap`), `views/map.js` draws them, a cell's fill
   set as custom properties through the style object, which the policy allows.
+- **Pages** (the owner, 2026-11-19: "next I'd like the webapp to improve, what would
+  you suggest to move devices to it's own sub page, I need to click quickly between
+  stats and devices", then "ok do this, note the webapp needs a proper architecture, as
+  we will extend it with various things, like device state and device control. since
+  DDFs are rather modular and declarative we may make use of this, so the webapp
+  doesn't need to be too hard coded."): one document, its pages switched by the
+  address's hash, so a switch fetches nothing, the socket stays open and the APS
+  line's minute is kept; back, forward and a bookmark work, and the address leaves
+  room for what is a page's own (`#/devices/<ieee>`, a device's). The masthead, the
+  tabs, the status and the APS line are on every page. Stats holds the memory and the
+  counters; Devices the table, as wide as the page, its heading above it. The tabs
+  are links, the page shown marked `aria-current`; Devices counts the devices, in
+  ochre after a square while one has frames the network confirmed failed. The digits
+  1 to 9 open the pages in their order, unless held with a modifier (Cmd+1 is the
+  browser's) or typed into a field. A page is made the first time it is shown and
+  drawn only while it is: shown again, it is drawn at once and scrolled to where it
+  was left. Stats is the first, the one an address without a page opens.
+
+  The pages are a list (`js/pages.js`), and the tabs, the addresses and the keys
+  follow it: a page is an entry and a root in `index.html`. A page owns its root and
+  makes its views of it; the views it has today find the sections' markup in
+  `index.html`, and a page to come makes its own with `h()`.
+
+### Where it grows: device state and control, from the DDFs
+
+Planned with the pages (the owner's words above), built when asked for. A device's
+page shows its sub-devices and their items; an item's control is not written per
+device or per item but chosen by what the item is, so a DDF that brings a device
+brings its page.
+
+- **What an item is, from p4.** A DDF's item, merged with its generic item, says its
+  datatype, its access (R, W, RW), whether it is public, and its range; p4 compiles
+  that (`DdfItem`) and the model checks values against its own ranges, legacy's
+  descriptor table (`src/model/model_item.c`), since legacy never reads a generic
+  item's `range` (`ddf-fixes.md`). So the page takes an item's description from p4,
+  as p4 enforces it, never from a copy of the DDF JSON: a catalogue of the items p4
+  knows, `{id, type, access, public, range}`, fetched once, as the DDFs do not change
+  while it runs.
+- **A control by what the item is.** Read only: its value, as text in the page's
+  type. Written: a Bool a switch, an integer with a range a slider and its figure, an
+  enumeration its choices, a String a field. A small table keyed by item id holds
+  only how a value is shown where its type alone does not say it (`state/ct` in
+  kelvin beside its mired, `state/temperature` in hundredths of a degree, a battery
+  as a share), and nothing else: an item it does not name is shown by its type.
+- **State apart from the snapshot.** The snapshot goes out each second, the newest
+  replacing the one before, from one slot, and a client's queue is 16 KiB: devices
+  times items does not belong in it. A device's items come on asking, a request for
+  the device its page shows, and then as changes, a queued event each (the model
+  already makes an event of every change), so a change is never skipped as a
+  snapshot may be.
+- **Control writes after the login.** The page is read only on the LAN today, without
+  a login (§9). A write goes through the REST API on the HTTP port with a key, as
+  Phoscon's do, once that decision is taken; the page sends nothing until then.
 
 ## 6. Options
 
@@ -246,6 +307,8 @@ WebSocket after them, so the page polls `/stats` first.
 5. **Done 2026-11-18**: the WebSocket (`http-plan.md` step 6), the snapshot pushed each
    second, the page live without polling; it still polls behind a proxy that does not
    pass the upgrade.
+6. **Done 2026-11-19**: pages (§5): Stats and Devices, switched by the address and the
+   digit keys, from a list of pages that device state and control will join.
 
 ## 9. For the owner
 

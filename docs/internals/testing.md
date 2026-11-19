@@ -74,7 +74,7 @@ requires octet for octet and the page's own suite reads. **Tools** under `test/t
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
 whole legacy corpus; `webapp_preview.py` serves the web app's page with made-up values
 until p4 serves it, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,
-dark and at 375 px.
+dark and at 375 px, each of its pages by its address.
 
 Planned, added with the milestone that needs them (`docs/plan.md` §5.1):
 **compat**, REST and WebSocket answers compared with legacy deCONZ (M5); **hil**,

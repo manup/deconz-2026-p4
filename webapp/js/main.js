@@ -9,27 +9,40 @@
  */
 
 /* The wiring: live → state → views. A frame folds into the state, and the views are
-   brought up to date once a frame of the screen; a tick each second ages the link. */
+   brought up to date once a frame of the screen; a tick each second ages the link.
+
+   The shell, the status and the APS line, is on every page and always drawn; of the
+   pages (pages.js) only the one the address names is, the others hidden and left as
+   they were. A page shown is drawn at once from the state as it is, and scrolled to
+   where it was left. */
 
 import {Live} from './live.js';
 import {apply, initial, withLink} from './state.js';
+import {hashOf, pageOfKey, routeOf} from './route.js';
+import {PAGES} from './pages.js';
 import * as status from './views/status.js';
 import * as traffic from './views/traffic.js';
-import * as map from './views/map.js';
-import * as memory from './views/memory.js';
-import * as counters from './views/counters.js';
-import * as devices from './views/devices.js';
+import * as tabs from './views/tabs.js';
 
 const byId = (id) => document.getElementById(id);
+const ids = PAGES.map((page) => page.id);
+const title = document.title;
 
-const views = [
+const nav = tabs.create(byId('tabs'), PAGES);
+const shell = [
     status.create({version: byId('version'), link: byId('link'), status: byId('status')}),
     traffic.create(byId('traffic')),
-    map.create(byId('memory-map')),
-    memory.create(byId('memory')),
-    counters.create(byId('counters')),
-    devices.create(byId('devices')),
+    nav,
 ];
+
+const pages = new Map(PAGES.map((page) => [page.id, {
+    page,
+    root: document.querySelector('[data-page="' + page.id + '"]'),
+    view: null,
+    scrollY: 0,
+}]));
+
+let current = null;
 
 let state = initial();
 let drawn = null;
@@ -40,8 +53,11 @@ function draw() {
 
     const now = performance.now();
 
-    for (const view of views)
+    for (const view of shell)
         view.update(state, now);
+
+    if (current && current.view)
+        current.view.update(state, now);
 
     drawn = state;
 }
@@ -70,6 +86,55 @@ const live = new Live({
         schedule();
     },
 });
+
+/* The page the address names shown, the one before hidden, each keeping its place. */
+function show() {
+    const next = pages.get(routeOf(location.hash, ids).page);
+
+    if (!next || next === current)
+        return;
+
+    if (current) {
+        current.scrollY = window.scrollY;
+        current.root.hidden = true;
+    }
+
+    current = next;
+    current.view = current.view || current.page.create(current.root);
+    current.root.hidden = false;
+    nav.select(current.page.id);
+    document.title = title + ' · ' + current.page.title;
+
+    if (drawn !== null)
+        draw();
+
+    window.scrollTo(0, current.scrollY);
+}
+
+function isTyping(target) {
+    return Boolean(target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)));
+}
+
+/* Back and forward would scroll to where the address was before hashchange tells: the
+   pages keep their own places. */
+history.scrollRestoration = 'manual';
+
+window.addEventListener('hashchange', show);
+window.addEventListener('keydown', (event) => {
+    const id = pageOfKey({key: event.key, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey,
+                          isTyping: isTyping(event.target)}, ids);
+
+    if (id === null || event.defaultPrevented)
+        return;
+
+    event.preventDefault();
+    location.hash = hashOf(id);
+});
+
+for (const entry of pages.values())
+    entry.root.hidden = true;
+
+show();
 
 setInterval(() => {
     if (drawn !== null)

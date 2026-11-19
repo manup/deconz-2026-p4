@@ -17,9 +17,13 @@
   <p class="link" id="link" data-state="waiting" role="status" aria-live="polite"><span class="link-mark" aria-hidden="true"></span><span class="link-word">connecting</span></p>
 </header>
 
+<nav class="tabs" id="tabs" aria-label="Pages"></nav>
+
 <section class="status" id="status" aria-label="Status"></section>
 
 <section class="traffic" id="traffic" aria-label="APS frames"></section>
+
+<div class="view" data-page="stats">
 
 <section class="section" id="memory" aria-labelledby="memory-title">
   <header class="section-head">
@@ -56,6 +60,10 @@
   <p class="empty" hidden>No counters reported yet.</p>
 </section>
 
+</div>
+
+<div class="view view-wide" data-page="devices" hidden>
+
 <section class="section" id="devices" aria-labelledby="devices-title">
   <header class="section-head">
     <h2 class="section-title" id="devices-title">Devices</h2>
@@ -69,6 +77,8 @@
   </div>
   <p class="empty" hidden>No devices.</p>
 </section>
+
+</div>
 
 <footer class="colophon">Values as p4 reports them, read on the thread that owns each. Nothing on this page is estimated.</footer>
 
