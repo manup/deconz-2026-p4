@@ -159,6 +159,10 @@ DcStatus JsNative_Global(JsRun *run, const char *name, uint32_t length, JsValue 
         *out = jsHost(JS_HOST_ATTR);
     else if (host->hasFrame && jsIs(name, length, "ZclFrame"))
         *out = jsHost(JS_HOST_ZCLFRAME);
+    else if (host->hasParam && jsIs(name, length, "Param"))
+        *out = jsHost(JS_HOST_PARAM);
+    else if (host->hasTarget && jsIs(name, length, "Target"))
+        *out = jsHost(JS_HOST_TARGET);
     else
         return DC_ERR_NOT_FOUND;
 
@@ -244,6 +248,18 @@ static DcStatus jsHostMember(JsRun *run, const JsValue *base, const JsValue *nam
     case JS_HOST_ATTR:
         if (host->attrGet)
             status = host->attrGet(host->context, run->arena, name->text, out);
+
+        break;
+
+    case JS_HOST_PARAM:
+        if (host->paramGet)
+            status = host->paramGet(host->context, run->arena, name->text, out);
+
+        break;
+
+    case JS_HOST_TARGET:
+        if (host->targetGet)
+            status = host->targetGet(host->context, run->arena, name->text, out);
 
         break;
 

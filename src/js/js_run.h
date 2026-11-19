@@ -19,7 +19,8 @@
    The built-ins are those the DDFs use (docs/internals/ddf-js-survey.md §3), with
    legacy's own String.prototype.padStart. The host objects, Item, Attr, R and the
    items R.item() names, and ZclFrame, are the host's to answer through JsHost; which
-   of them a run has depends on what it runs for, as in legacy. An uncaught throw, an
+   of them a run has depends on what it runs for, as in legacy. A command's run has
+   Param and Target too, which legacy has not (docs/internals/ddf-commands.md §4). An uncaught throw, an
    error the language raises or a limit reached ends the run, with the error.
 
    Everything a run makes is in the scratch arena, which the caller rewinds after. */
@@ -39,6 +40,8 @@ typedef struct JsHost
     int hasItem;                    /* parse, read and write have Item; matchexpr has not */
     int hasAttr;                    /* parse of an attribute */
     int hasFrame;                   /* parse of a frame */
+    int hasParam;                   /* a command's: Param */
+    int hasTarget;                  /* its send's: Target */
     int32_t srcEp;                  /* 255 without an indication, as legacy sets it */
     int32_t clusterId;              /* 0xFFFF without one */
     double nowMs;                   /* the wall clock, for new Date() */
@@ -62,6 +65,11 @@ typedef struct JsHost
     /* ZclFrame's other members: cmd, payloadSize, isClCmd; DC_ERR_NOT_FOUND gives undefined. */
     DcStatus (*frameGet)(void *context, const char *member, JsValue *out);
     int (*hasCluster)(void *context, uint32_t endpoint, uint32_t cluster);
+    /* Param.<name> and Target['<item>']: a parameter's value, a target's; DC_ERR_NOT_FOUND
+       gives undefined. Neither takes a value: an assignment is ignored, as non-strict code
+       ignores one to a property without a setter. */
+    DcStatus (*paramGet)(void *context, Arena *arena, const char *name, JsValue *out);
+    DcStatus (*targetGet)(void *context, Arena *arena, const char *item, JsValue *out);
 } JsHost;
 
 /* DC_OK with the result; DC_ERR_INVALID with error for a throw, an error or a limit;

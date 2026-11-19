@@ -243,6 +243,70 @@ static DcStatus testRun(const char *source, JsValue *result, JsError *error)
     return status;
 }
 
+static DcStatus testParamGet(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    (void)context;
+    (void)arena;
+
+    if (strcmp(name, "bri") != 0)
+        return DC_ERR_NOT_FOUND;
+
+    *out = Js_Number(120);
+    return DC_OK;
+}
+
+static DcStatus testTargetGet(void *context, Arena *arena, const char *item, JsValue *out)
+{
+    (void)context;
+    (void)arena;
+
+    if (strcmp(item, "state/on") != 0)
+        return DC_ERR_NOT_FOUND;
+
+    *out = Js_Bool(1);
+    return DC_OK;
+}
+
+/* A command's run (docs/internals/ddf-commands.md §4): Param and Target, which only it has. */
+static DcStatus testCommandRun(const char *source, int hasCommand, JsValue *result, JsError *error)
+{
+    const JsProgram *program = 0;
+    JsHost host;
+    DcStatus status;
+
+    memset(&host, 0, sizeof(host));
+    host.hasParam = hasCommand;
+    host.hasTarget = hasCommand;
+    host.paramGet = testParamGet;
+    host.targetGet = testTargetGet;
+    Arena_Reset(&s_arena);
+    status = Js_Compile(source, (uint32_t)strlen(source), &s_arena, &program, error);
+
+    if (status == DC_OK)
+        status = Js_Run(program, &host, &s_arena, result, error);
+
+    return status;
+}
+
+static void testCommandHost(void)
+{
+    JsValue result;
+    JsError error;
+
+    CHECK(testCommandRun("Param.bri + 1", 1, &result, &error) == DC_OK && result.type == JS_NUMBER &&
+          result.number == 121, "Param.bri is the parameter's value");
+    CHECK(testCommandRun("Target['state/on']", 1, &result, &error) == DC_OK && result.type == JS_BOOL &&
+          result.number == 1, "Target['state/on'] the target's");
+    CHECK(testCommandRun("Param.none", 1, &result, &error) == DC_OK && result.type == JS_UNDEFINED &&
+          testCommandRun("Target['state/bri']", 1, &result, &error) == DC_OK && result.type == JS_UNDEFINED,
+          "a parameter or target it has not: undefined");
+    CHECK(testCommandRun("Param.bri = 5; Param.bri", 1, &result, &error) == DC_OK && result.number == 120,
+          "an assignment to a parameter is ignored");
+    CHECK(testCommandRun("Param.bri", 0, &result, &error) == DC_ERR_INVALID && error.kind == JS_ERROR_REFERENCE &&
+          testCommandRun("Target", 0, &result, &error) == DC_ERR_INVALID && error.kind == JS_ERROR_REFERENCE,
+          "a run that is no command's has neither");
+}
+
 static void testLimits(void)
 {
     static const char *const refused[] = {
@@ -437,6 +501,7 @@ int main(int argc, char **argv)
 
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     testLimits();
+    testCommandHost();
     testStack();
 
     while (fgets(line, sizeof(line), cases))
