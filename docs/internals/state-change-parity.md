@@ -208,14 +208,26 @@ What legacy does, read from the code:
 | The task queue (`processTasks`, `de_web_plugin.cpp`): at most 5 tasks running (`MAX_BACKGROUND_TASKS`), 2 to a device, 6 group casts, a task waiting while one to its destination is younger than 5 s, ordered tasks in turn, a task to a device not available dropped | **open**: the command queue (below) | |
 | Beside it, straight into the APS queue (`apsdeDataRequest`): a state change's functions (`SC_SetOnOff`, the DDF write functions through `ZCL_WriteAttribute`), Tuya's sends (`tuya.cpp`), and many of the REST routes' own (35 call sites in `rest_sensors.cpp`, 11 in `rest_lights.cpp`), with no limit of the task queue's | **deviation, open**: nothing a command sends goes to the network but through the queue | |
 
-Proposed:
+The owner, 2026-11-19, of the id and the events: "request id asigned by our code",
+"only handled/result. id might also be nice to be able to query still open requests for
+the current status, and also to be able to cancel them".
 
-- **An id for each request.** The client may give one (`"id"`, a string of its own, so
-  an event cannot come before it knows the id); else p4 gives one. The answer names
-  it, and so does every event of the request.
-- **An event when it is handled**: one when its state change ends, finished, failed,
-  or replaced by a later request with the same targets, with each command's result.
-  Whether a client also wants one when its first frame was sent is a question below.
+Proposed, the id and the events as the owner answered:
+
+- **An id for each request, p4's**: the answer names it, and so does the request's
+  event. A client that gets the event before the answer (they come on two
+  connections) matches it when the answer comes, or asks by the id.
+- **One event, when it is handled**: its state change ended, finished, failed,
+  cancelled, or replaced by a later request with the same targets, with each
+  command's result. None when a frame is sent.
+- **An open request asked by its id**: its state (waiting in the queue, sent, verifying),
+  each command's, and how long it has left of its change timeout. Proposed: a GET of
+  `/devices/requests/<id>`, the tree's `requests/<id>`; an id not open, or not known,
+  404.
+- **An open request cancelled by its id**: a DELETE of the same path. One still waiting
+  leaves the queue unsent; one sent sends nothing more and is no more verified, what
+  went out staying out; either way its event says cancelled. One that has ended cannot
+  be.
 - **A command queue in the model**, between the requests and the network: a request's
   state change waits there until the model sends it, within the limits reads keep
   (`requestsOut`, the device reachable, a sleeper only awake), and with a limit per
@@ -254,7 +266,8 @@ Proposed:
    whole, as proposed, or the good ones run, as legacy's routes do?
 7. A writeable item (`config/locked`): a command of its own, `set`, so the list of
    commands is all a client can do, or written by its path, apart from the commands?
-8. A request's id (§7): the client's own when it gives one, else p4's, as proposed, or
-   always p4's?
-9. Its events (§7): one when the request is handled, its state change ended, or also
-   one when its first frame was sent?
+8. ~~A request's id~~: answered, p4's (§7).
+9. ~~Its events~~: answered, one when it is handled, and an open request asked for and
+   cancelled by its id (§7).
+10. A request that has ended: forgotten at once, so its id is 404, or its result kept
+    for a while (the last n, or some minutes) to be asked for?
