@@ -23,6 +23,7 @@
 #include <string.h>
 #include "harness.h"
 #include "model.h"
+#include "ddf_commands.h"
 #include "ddf_scan.h"
 #include "net.h"
 #include "sim.h"
@@ -263,6 +264,8 @@ static void testSetUp(void)
 
     if (s_hasDdf)
         Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+
+    Model_SetCommands(&s_test.model, &s_ddfGeneric);
 
 
     s_test.config.radio = LoopbackRadio_Seam(&s_test.coordinator.radio);
@@ -779,6 +782,7 @@ static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
     Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetCommands(&s_test.model, &s_ddfGeneric);
     s_test.modelEventCount = 0;
     Model_Restore(&s_test.model, kept, count, s_test.nowMs);
     memset(&info, 0, sizeof(info));
@@ -1571,6 +1575,109 @@ static void testPlugWritten(void)
     s_test.hasPlug = 1;
 }
 
+static uint32_t testCommands(const ModelCommandIn *commands, uint32_t count, ModelRefusal *refusal)
+{
+    const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    uint32_t refused;
+
+    return Model_RequestCommands(&s_test.model, TEST_PLUG_IEEE, testResourceOf(device, "state/on"), commands, count,
+                                 s_test.nowMs, refusal, &refused);
+}
+
+static uint32_t testCommand(const char *name, ModelRefusal *refusal)
+{
+    ModelCommandIn command;
+
+    memset(&command, 0, sizeof(command));
+    command.name = name;
+    return testCommands(&command, 1, refusal);
+}
+
+/* Commands (docs/internals/ddf-commands.md), the program's own on, off and toggle: offered
+   to the plug's switch by the item they set, to its sensors not; each its On/Off frame,
+   seen to take by the plug's report; two in one request sent in order; one unknown, or a
+   parameter none has, refused at once. A toggle's target is the item as it is to be:
+   two at once leave the plug where it was, the second not sent again, and after a
+   restart, before the plug is heard, a toggle is refused, its value not known. */
+static void testPlugCommanded(void)
+{
+    ModelCommandIn commands[2];
+    ModelTarget param;
+    ModelKeptDevice kept;
+    const ModelDevice *device;
+    const ModelRequest *handled;
+    DevAttribute *onOff;
+    ModelRefusal refusal;
+    DdfCommand command;
+    uint32_t first;
+    uint32_t id;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    onOff = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0006, 0x0000);
+    CHECK(Model_CommandAt(&s_test.model, device, testResourceOf(device, "state/on"), 0, &command) &&
+          Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "off") &&
+          Model_CommandAt(&s_test.model, device, testResourceOf(device, "state/on"), 2, &command) &&
+          Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "toggle") &&
+          !Model_CommandAt(&s_test.model, device, testResourceOf(device, "state/on"), 3, &command),
+          "the switch is offered off, on and toggle, in the order of their files");
+    CHECK(!Model_CommandAt(&s_test.model, device, testResourceOf(device, "state/power"), 0, &command) &&
+          !Model_CommandOf(&s_test.model, device, testResourceOf(device, "state/power"), "on", &command),
+          "its power sensor, which has no state/on, none");
+
+    id = testCommand("off", &refusal);
+    CHECK(id != 0 && refusal == MODEL_REFUSED_NONE, "off: asked for");
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&
+          handled->change.writes == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
+
+    memset(commands, 0, sizeof(commands));
+    commands[0].name = "off";
+    commands[1].name = "on";
+    id = testCommands(commands, 2, &refusal);
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->sendCount == 2 &&
+          handled->count == 1 && handled->targets[0].number == 1 && onOff && onOff->value[0] == 1,
+          "off and on in one request: both sent in order, one target, on, and on it ends");
+
+    CHECK(testCommand("dance", &refusal) == 0 && refusal == MODEL_REFUSED_NO_COMMAND, "a command not offered: refused");
+    param.name = "bri";
+    param.value = Js_Number(1);
+    commands[0].name = "on";
+    commands[0].paramCount = 1;
+    commands[0].params = &param;
+    CHECK(testCommands(commands, 1, &refusal) == 0 && refusal == MODEL_REFUSED_NO_PARAM,
+          "a parameter it has not: refused");
+
+    first = testCommand("toggle", &refusal);
+    id = testCommand("toggle", &refusal);
+    handled = testHandled(first);
+    CHECK(first != 0 && id != 0 && handled && handled->change.result == MODEL_CHANGE_REPLACED &&
+          handled->targets[0].number == 0, "a toggle of the plug on is to switch it off; a second gives way to it");
+    handled = Model_RequestOf(&s_test.model, id);
+    CHECK(handled && handled->targets[0].number == 1, "the second, from off as the first left it to be, switches it on");
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 && onOff &&
+          onOff->value[0] == 1, "both sent, the plug is where it was, and the second was not sent again");
+
+    /* a restart: the plug kept, its state not heard in the new run */
+    testKeepPlug(&kept);
+    testNewRun(&kept, 1);
+    CHECK(testCommand("toggle", &refusal) == 0 && refusal == MODEL_REFUSED_NOT_KNOWN,
+          "before the plug is heard, a toggle is refused: what it is to switch from is not known");
+    id = testCommand("on", &refusal);
+    CHECK(id != 0, "on asks nothing of it: taken");
+    testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(id);
+    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED, "and finished");
+}
+
 static void testQuietDeviceFails(void)
 {
     const ModelDevice *device;
@@ -1593,10 +1700,14 @@ static void testQuietDeviceFails(void)
 
 int main(int argc, char **argv)
 {
+    const char *refusal = 0;
+
     CHECK(argc == 2, "the suite is given the DDF fixtures' directory");
     DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_ddfGeneric, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
+    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 3 && !refusal,
+          "the program's commands, on, off and toggle, are read as it builds them in");
     s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],
                                               DDF_LOCATION_SYSTEM) == DC_OK;
     testPlugIsInterviewed();
@@ -1611,6 +1722,7 @@ int main(int argc, char **argv)
     testKeptPlugRestarts();
     testKeptPlugRead();
     testPlugWritten();
+    testPlugCommanded();
     testKeptDevicesThatAreGone();
     testHeardPlugInterviewed();
     testKeptWithoutNames();

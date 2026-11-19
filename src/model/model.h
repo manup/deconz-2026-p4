@@ -67,6 +67,8 @@
 #define MODEL_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
 #define MODEL_REQUEST_MAX 32            /* requests open, every device's */
 #define MODEL_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
+#define MODEL_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: an APS frame of 82 octets less the ZCL head */
+#define MODEL_REQUEST_COMMAND_MAX 8     /* commands in one request */
 
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
@@ -133,8 +135,34 @@ typedef enum ModelRefusal
     MODEL_REFUSED_NOT_WRITABLE = 4, /* its write is no zcl:attr of one attribute, a dt and an eval */
     MODEL_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
     MODEL_REFUSED_COUNT = 6,        /* no target, or more than MODEL_CHANGE_TARGET_MAX */
-    MODEL_REFUSED_FULL = 7          /* MODEL_REQUEST_MAX open */
+    MODEL_REFUSED_FULL = 7,         /* MODEL_REQUEST_MAX open */
+    MODEL_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
+    MODEL_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
+    MODEL_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
+    MODEL_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided (ddf-commands.md §9) */
+    MODEL_REFUSED_NO_SEND = 12      /* its send is no zcl:cmd with a cluster and a command */
 } ModelRefusal;
+
+/* A command, by its name, with the parameters a request gives it. */
+typedef struct ModelCommandIn
+{
+    const char *name;
+    uint32_t paramCount;
+    const ModelTarget *params;      /* each a parameter's name and its value */
+} ModelCommandIn;
+
+/* A command's frame, made when it was asked for (ddf-commands.md §3). */
+typedef struct ModelSend
+{
+    uint16_t cluster;
+    uint8_t endpoint;
+    uint8_t command;
+    uint8_t frameControl;
+    uint16_t mf;
+    uint16_t sequence;              /* the ZCL sequence number it was sent with last; 0xffff: none */
+    uint8_t length;
+    uint8_t payload[MODEL_SEND_PAYLOAD_MAX];
+} ModelSend;
 
 /* An open request: its targets, as copies of their items set to the target, and its change. */
 typedef struct ModelRequest
@@ -147,6 +175,8 @@ typedef struct ModelRequest
     uint32_t heardCounts[MODEL_CHANGE_TARGET_MAX];  /* the item's ModelItem.heardCount when last looked at */
     uint16_t sequences[MODEL_CHANGE_TARGET_MAX];    /* the ZCL sequence number of its last write; 0xffff: none */
     ModelItem targets[MODEL_CHANGE_TARGET_MAX];
+    uint32_t sendCount;             /* a request of commands: their frames, in order */
+    ModelSend sends[MODEL_CHANGE_SEND_MAX];
     ModelChange change;
     uint32_t madeMs;
 } ModelRequest;
@@ -249,6 +279,7 @@ typedef struct ModelStats
     uint32_t requestsReplaced;
     uint32_t writesSent;            /* a target's Write Attributes the network took */
     uint32_t writesRefused;         /* its value not made when it was to be sent */
+    uint32_t commandsSent;          /* a command's frame the network took */
 } ModelStats;
 
 typedef struct Model
@@ -257,6 +288,7 @@ typedef struct Model
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
     ModelNames names;               /* the items the model looks up itself */
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
+    const DdfGeneric *generic;      /* the generic commands, read-only; 0: none */
     uint32_t ddfStatusMask;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     NetInfo network;                /* the network's state as it told it last */
@@ -289,6 +321,9 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
 /* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
    outlives the model and does not change while it is used. */
 void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask);
+/* The generic commands a sub-device is offered, with its DDF's changes (ddf-commands.md
+   §6); generic outlives the model and does not change while it is used. */
+void Model_SetCommands(Model *model, const DdfGeneric *generic);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast
    binding names, and the rounds of devices that waited for it start. */
@@ -335,6 +370,24 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
    the target refused in *refused, when it is refused whole. */
 uint32_t Model_Request(Model *model, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
                        uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
+/* A request of the device's sub-device of index resource: count commands, each with its
+   parameters, run in order (ddf-commands.md §7). Every command checked before any is
+   sent: offered to the sub-device, its parameters known, given or defaulted and in range,
+   its targets' values computed, each from the items as they are to be, and its send's
+   payload. Their targets make one state change, a later command's target of an item
+   taking an earlier one's place; their sends go in order. As Model_Request otherwise. */
+uint32_t Model_RequestCommands(Model *model, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
+                               uint32_t count, uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
+
+/* The commands the device's sub-device of index resource is offered: the generic ones
+   whose required items it has, as its DDF changes them, and its DDF's own; *out the
+   index-th, merged, 1, or 0 past the last. */
+int Model_CommandAt(const Model *model, const ModelDevice *device, uint32_t resource, uint32_t index,
+                    DdfCommand *out);
+/* The command of name the sub-device is offered, merged into *out; 0 when none. */
+int Model_CommandOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name,
+                    DdfCommand *out);
+
 /* The open request of id; 0 when none is open of it, its event told. */
 const ModelRequest *Model_RequestOf(const Model *model, uint32_t id);
 /* The open request of id ended as cancelled, and told; what was sent of it stays sent.

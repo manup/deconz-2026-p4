@@ -56,12 +56,27 @@ static void testWritten(uint32_t target, uint8_t status)
     ModelChange_Handle(&s_change, &event, &s_action);
 }
 
+static void testStartAs(uint32_t count, int isReadable, int isVerifyFirst, uint32_t stateMs, uint32_t changeMs)
+{
+    ModelChangeSpec spec;
+    uint32_t i;
+
+    memset(&spec, 0, sizeof(spec));
+    spec.targetCount = count;
+    spec.isVerifyFirst = isVerifyFirst;
+    spec.stateMs = stateMs;
+    spec.changeMs = changeMs;
+
+    for (i = 0; i < MODEL_CHANGE_TARGET_MAX; i++)
+        spec.isReadable[i] = (uint8_t)isReadable;
+
+    ModelChange_Start(&s_change, &spec, s_nowMs);
+}
+
 static void testStart(uint32_t count, int isVerifyFirst)
 {
-    static const uint8_t readable[MODEL_CHANGE_TARGET_MAX] = { 1, 1, 1, 1, 1, 1, 1, 1 };
-
     s_nowMs = 1000;
-    ModelChange_Start(&s_change, readable, count, isVerifyFirst, 0, 0, s_nowMs);
+    testStartAs(count, 1, isVerifyFirst, 0, 0);
 }
 
 static void testWrites(void)
@@ -155,7 +170,7 @@ static void testTimeout(void)
     CHECK(s_action.isDone && s_change.result == MODEL_CHANGE_FAILED, "then failed");
 
     s_nowMs = 0xfffff000u;
-    ModelChange_Start(&s_change, (const uint8_t *)"\1", 1, 1, 2000, 10000, s_nowMs);
+    testStartAs(1, 1, 1, 2000, 10000);
     CHECK(ModelChange_Deadline(&s_change, &atMs) && atMs == 0xfffff000u + 2000u, "its own timeouts, across the wrap");
     s_nowMs += 2000;
     testEvent(MODEL_CHANGE_EV_DEADLINE);
@@ -192,7 +207,7 @@ static void testRefused(void)
     CHECK(s_action.isDone && s_change.result == MODEL_CHANGE_REFUSED && s_change.targets[1].status == 0x87,
           "INVALID_VALUE: refused, its status kept");
 
-    ModelChange_Start(&s_change, (const uint8_t *)"\0", 1, 0, 0, 0, s_nowMs);
+    testStartAs(1, 0, 0, 0, 0);
     testEvent(MODEL_CHANGE_EV_TURN);
     testEvent(MODEL_CHANGE_EV_CONFIRMED);
     s_nowMs += MODEL_CHANGE_STATE_MS;
@@ -201,6 +216,57 @@ static void testRefused(void)
     testEvent(MODEL_CHANGE_EV_TURN);
     testWritten(0, 0);
     CHECK(s_change.result == MODEL_CHANGE_FINISHED, "its SUCCESS verifies it");
+}
+
+/* A command's: its sends in order, its target only verified; heard not at its value, the
+   sends again; not heard, read and never sent for; a send the device refuses. */
+static void testSends(void)
+{
+    ModelChangeSpec spec;
+    ModelChangeEvent event;
+
+    memset(&spec, 0, sizeof(spec));
+    spec.targetCount = 1;
+    spec.isReadable[0] = 1;
+    spec.isBySend[0] = 1;
+    spec.sendCount = 2;
+    s_nowMs = 1000;
+    ModelChange_Start(&s_change, &spec, s_nowMs);
+    testEvent(MODEL_CHANGE_EV_TURN);
+    CHECK(s_action.type == MODEL_CHANGE_ACT_SEND && s_action.target == 0 && ModelChange_IsSending(&s_change),
+          "the first send sent");
+    testEvent(MODEL_CHANGE_EV_CONFIRMED);
+    testEvent(MODEL_CHANGE_EV_TURN);
+    CHECK(s_action.type == MODEL_CHANGE_ACT_SEND && s_action.target == 1, "then the second");
+    testEvent(MODEL_CHANGE_EV_CONFIRMED);
+    CHECK(s_change.state == MODEL_CHANGE_SYNC && s_change.writes == 0 && s_change.sent == 2,
+          "both sent, its target never written: the value waited for");
+
+    testHeard(0, 0);
+    s_nowMs += MODEL_CHANGE_STATE_MS;
+    testEvent(MODEL_CHANGE_EV_DEADLINE);
+    testEvent(MODEL_CHANGE_EV_TURN);
+    CHECK(s_action.type == MODEL_CHANGE_ACT_SEND && s_action.target == 0, "heard not at its value: the sends again");
+    testEvent(MODEL_CHANGE_EV_CONFIRMED);
+    testEvent(MODEL_CHANGE_EV_TURN);
+    testEvent(MODEL_CHANGE_EV_CONFIRMED);
+    s_nowMs += MODEL_CHANGE_STATE_MS;
+    testEvent(MODEL_CHANGE_EV_DEADLINE);
+    CHECK(s_change.state == MODEL_CHANGE_READ && s_change.sent == 4, "not heard since: read, not sent again");
+    testEvent(MODEL_CHANGE_EV_TURN);
+    testEvent(MODEL_CHANGE_EV_CONFIRMED);
+    testHeard(0, 1);
+    CHECK(s_change.result == MODEL_CHANGE_FINISHED, "its answer at the value: finished");
+
+    ModelChange_Start(&s_change, &spec, s_nowMs);
+    testEvent(MODEL_CHANGE_EV_TURN);
+    memset(&event, 0, sizeof(event));
+    event.type = MODEL_CHANGE_EV_SEND_STATUS;
+    event.target = 0;
+    event.status = 0x81;
+    ModelChange_Handle(&s_change, &event, &s_action);
+    CHECK(s_action.isDone && s_change.result == MODEL_CHANGE_REFUSED && s_change.sends[0].status == 0x81,
+          "UNSUP_CLUSTER_COMMAND in a Default Response: refused");
 }
 
 static void testEnd(void)
@@ -232,6 +298,7 @@ int main(void)
     testTimeout();
     testVerifyFirst();
     testRefused();
+    testSends();
     testEnd();
     return Harness_Finish("model_change");
 }

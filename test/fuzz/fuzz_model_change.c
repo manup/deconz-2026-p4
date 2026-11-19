@@ -8,9 +8,10 @@
  *
  */
 
-/* A state change over any sequence of events, at any time.
+/* A state change over any sequence of events, at any time, with sends or without.
 
-   Held: a send names a target of the change and leaves it sending; a change that ended
+   Held: a send names a send of the change, a write or a read a target of it, a write
+   never a target its sends set, and each leaves it sending; a change that ended
    sends nothing and stays ended; an open change always has a deadline, never later than
    its own end; and a change ends: from any point, deadlines alone end it by its
    timeout. */
@@ -32,15 +33,21 @@ static void fuzzCheck(const ModelChange *change, const ModelChangeAction *action
     if (before != MODEL_CHANGE_OPEN)
         FUZZ_REQUIRE(change->result == before && action->type == MODEL_CHANGE_ACT_NONE && !action->isDone);
 
-    if (action->type != MODEL_CHANGE_ACT_NONE)
+    if (action->type == MODEL_CHANGE_ACT_SEND)
+        FUZZ_REQUIRE(action->target < change->sendCount && ModelChange_IsSending(change));
+    else if (action->type != MODEL_CHANGE_ACT_NONE)
         FUZZ_REQUIRE(action->target < change->targetCount && ModelChange_IsSending(change));
+
+    /* a target the sends set is read back, never written */
+    if (action->type == MODEL_CHANGE_ACT_WRITE)
+        FUZZ_REQUIRE(!change->targets[action->target].isBySend);
 
     FUZZ_REQUIRE(action->isDone == (before == MODEL_CHANGE_OPEN && change->result != MODEL_CHANGE_OPEN));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    uint8_t readable[MODEL_CHANGE_TARGET_MAX];
+    ModelChangeSpec spec;
     ModelChange change;
     ModelChangeAction action;
     ModelChangeEvent event;
@@ -53,22 +60,32 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint8_t choice;
 
     Fuzz_Begin(&in, data, size);
+    memset(&spec, 0, sizeof(spec));
     nowMs = (uint32_t)Fuzz_Byte(&in) << 24;
     count = 1 + Fuzz_Byte(&in) % MODEL_CHANGE_TARGET_MAX;
+    spec.targetCount = count;
     choice = Fuzz_Byte(&in);
 
     for (i = 0; i < MODEL_CHANGE_TARGET_MAX; i++)
-        readable[i] = (choice >> i) & 1;
+        spec.isReadable[i] = (choice >> i) & 1;
 
-    ModelChange_Start(&change, readable, count, Fuzz_Byte(&in) & 1, (uint32_t)Fuzz_Byte(&in) * 100u,
-                      (uint32_t)Fuzz_Byte(&in) * 1000u, nowMs);
+    choice = Fuzz_Byte(&in);
+
+    for (i = 0; i < MODEL_CHANGE_TARGET_MAX; i++)
+        spec.isBySend[i] = (choice >> i) & 1;
+
+    spec.sendCount = Fuzz_Byte(&in) % (MODEL_CHANGE_SEND_MAX + 2);
+    spec.isVerifyFirst = Fuzz_Byte(&in) & 1;
+    spec.stateMs = (uint32_t)Fuzz_Byte(&in) * 100u;
+    spec.changeMs = (uint32_t)Fuzz_Byte(&in) * 1000u;
+    ModelChange_Start(&change, &spec, nowMs);
 
     for (steps = 0; steps < FUZZ_CHANGE_EVENTS && !Fuzz_AtEnd(&in); steps++)
     {
         choice = Fuzz_Byte(&in);
         nowMs += (uint32_t)Fuzz_Byte(&in) * 100u;
         memset(&event, 0, sizeof(event));
-        event.type = (ModelChangeEventType)(1 + choice % 7);
+        event.type = (ModelChangeEventType)(1 + choice % 8);
         event.nowMs = nowMs;
         event.target = (choice >> 3) % (MODEL_CHANGE_TARGET_MAX + 1);
         event.isSynced = (choice >> 7) & 1;

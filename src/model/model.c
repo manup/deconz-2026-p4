@@ -751,6 +751,38 @@ static void modelChangeEnd(Model *model, ModelRequest *request, ModelChangeResul
     modelChangeApply(model, request, &event);
 }
 
+/* A command's frame, as legacy's ZCL_SendCommand sends one: without an APS acknowledgement. */
+static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t index, uint32_t nowMs)
+{
+    ModelDevice *device = &model->devices[request->device];
+    ModelSend *send = &request->sends[index];
+    NetDataRequest net;
+
+    device->changeStep++;
+    Dc_memset(&net, 0, sizeof(net));
+    net.tag = modelTag(request->device, MODEL_TAG_CHANGE, device->changeStep);
+    net.dstAddrMode = NET_ADDR_MODE_NWK;
+    net.dstAddress = device->networkAddress;
+    net.dstEndpoint = send->endpoint;
+    net.srcEndpoint = MODEL_ENDPOINT;
+    net.profileId = MODEL_PROFILE_HA;
+    net.clusterId = send->cluster;
+    net.asduLength = (uint16_t)ModelZcl_Command(send->frameControl, send->mf, (uint8_t)device->changeStep,
+                                                send->command, send->payload, send->length, net.asdu, NET_ASDU_MAX);
+    send->sequence = (uint8_t)device->changeStep;
+
+    if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
+        modelRequest(model, &net) == DC_OK)
+    {
+        device->changeSending = modelSlotOf(model, request) + 1;
+        model->stats.commandsSent++;
+        return;
+    }
+
+    model->stats.requestsRefused++;
+    modelChangeEvent(model, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
+}
+
 /* A target's write, as legacy's ZCL_WriteAttribute sends one: APS acknowledged, to its
    function's endpoint, the sub-device's when it names none; or its read, as a read's. */
 static void modelChangeSend(Model *model, ModelRequest *request, const ModelChangeAction *action, uint32_t nowMs)
@@ -840,7 +872,9 @@ static void modelChangeApply(Model *model, ModelRequest *request, const ModelCha
         return;
     }
 
-    if (action.type != MODEL_CHANGE_ACT_NONE)
+    if (action.type == MODEL_CHANGE_ACT_SEND)
+        modelChangeSendFrame(model, request, action.target, event->nowMs);
+    else if (action.type != MODEL_CHANGE_ACT_NONE)
         modelChangeSend(model, request, &action, event->nowMs);
 }
 
@@ -968,6 +1002,27 @@ static void modelChangeAnswer(Model *model, ModelDevice *device, const NetDataIn
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
 
+    /* a command's: of its frame's cluster, sequence number and command */
+    for (i = 0; header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 && i < MODEL_REQUEST_MAX; i++)
+    {
+        request = &model->requests[i];
+
+        for (t = 0; request->id != 0 && request->device == index && t < request->sendCount; t++)
+        {
+            if (request->sends[t].cluster != indication->clusterId ||
+                request->sends[t].sequence != header.sequence || request->sends[t].command != payload[0])
+                continue;
+
+            request->sends[t].sequence = 0xffff;
+            Dc_memset(&event, 0, sizeof(event));
+            event.type = MODEL_CHANGE_EV_SEND_STATUS;
+            event.nowMs = nowMs;
+            event.target = t;
+            event.status = payload[1];
+            modelChangeApply(model, request, &event);
+        }
+    }
+
     if (header.command != MODEL_ZCL_WRITE_ATTRIBUTES_RESPONSE &&
         (header.command != MODEL_ZCL_DEFAULT_RESPONSE || length < 2 || payload[0] != MODEL_ZCL_WRITE_ATTRIBUTES))
         return;
@@ -980,7 +1035,9 @@ static void modelChangeAnswer(Model *model, ModelDevice *device, const NetDataIn
         {
             fn = &modelRequestItem(model, request, t)->ddf->write;
 
-            if (fn->cluster != indication->clusterId || request->sequences[t] != header.sequence)
+            /* a target a command's frame sets is never written: its sequence number is none */
+            if (fn->cluster != indication->clusterId || request->sequences[t] != header.sequence ||
+                request->change.targets[t].isBySend)
                 continue;
 
             status = payload[1];
@@ -1106,29 +1163,489 @@ static ModelRefusal modelRequestCheck(Model *model, ModelDevice *device, ModelRe
     return MODEL_REFUSED_NONE;
 }
 
-static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceIndex, const ModelTarget *targets,
-                                 uint32_t count, int isVerifyFirst, uint32_t nowMs, ModelRefusal *refusal,
-                                 uint32_t *refused)
+#define MODEL_SUB_ITEMS_MAX 128         /* a sub-device's items a command's expressions see as they are to be */
+
+/* Commands: the generic ones a sub-device is offered, as its DDF changes them (ddf-commands.md §6). */
+
+static const DdfCommand *modelEntryOf(const DdfSubDevice *sub, DcAtom name)
+{
+    uint32_t i;
+
+    for (i = 0; i < sub->commandCount; i++)
+    {
+        if (sub->commands[i].name == name)
+            return &sub->commands[i];
+    }
+
+    return 0;
+}
+
+static int modelHasItem(const DdfSubDevice *sub, DcAtom name)
+{
+    uint32_t i;
+
+    for (i = 0; i < sub->itemCount; i++)
+    {
+        if (sub->items[i].name == name)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* The generic command, each field the entry gives taking its place whole. */
+static void modelCommandMerge(const DdfCommand *generic, const DdfCommand *entry, DdfCommand *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+
+    if (generic)
+        *out = *generic;
+
+    if (!entry)
+        return;
+
+    out->name = entry->name;
+    out->isDisabled = entry->isDisabled;
+
+    if (entry->description)
+        out->description = entry->description;
+
+    if (entry->hasParams)
+    {
+        out->hasParams = 1;
+        out->paramCount = entry->paramCount;
+        Dc_memcpy(out->params, entry->params, sizeof(out->params));
+    }
+
+    if (entry->hasTargets)
+    {
+        out->hasTargets = 1;
+        out->targetCount = entry->targetCount;
+        Dc_memcpy(out->targets, entry->targets, sizeof(out->targets));
+    }
+
+    if (entry->hasRequires)
+    {
+        out->hasRequires = 1;
+        out->requiresCount = entry->requiresCount;
+        Dc_memcpy(out->requires, entry->requires, sizeof(out->requires));
+    }
+
+    if (entry->hasSend)
+    {
+        out->hasSend = 1;
+        out->send = entry->send;
+        out->payload = entry->payload;
+    }
+
+    if (entry->hasStateTimeout)
+    {
+        out->hasStateTimeout = 1;
+        out->stateTimeout = entry->stateTimeout;
+    }
+
+    if (entry->hasChangeTimeout)
+    {
+        out->hasChangeTimeout = 1;
+        out->changeTimeout = entry->changeTimeout;
+    }
+}
+
+/* A generic command is offered when the sub-device has its required items, its targets'
+   when it names none; one the DDF names, unless it takes it away. */
+static int modelIsOffered(const DdfSubDevice *sub, const DdfCommand *command, int isNamed)
+{
+    uint32_t i;
+
+    if (command->isDisabled)
+        return 0;
+
+    if (isNamed)
+        return 1;
+
+    for (i = 0; command->hasRequires && i < command->requiresCount; i++)
+    {
+        if (!modelHasItem(sub, command->requires[i]))
+            return 0;
+    }
+
+    for (i = 0; !command->hasRequires && i < command->targetCount; i++)
+    {
+        if (!modelHasItem(sub, command->targets[i].item))
+            return 0;
+    }
+
+    return 1;
+}
+
+static const DdfSubDevice *modelSubDeviceOf(const Model *model, const ModelDevice *device, uint32_t resource)
+{
+    if (!device || resource >= device->resourceCount)
+        return 0;
+
+    return model->resources[device->firstResource + resource].ddf;
+}
+
+int Model_CommandAt(const Model *model, const ModelDevice *device, uint32_t resource, uint32_t index,
+                    DdfCommand *out)
+{
+    const DdfSubDevice *sub = modelSubDeviceOf(model, device, resource);
+    const DdfCommand *entry;
+    uint32_t n = 0;
+    uint32_t i;
+
+    if (!sub)
+        return 0;
+
+    for (i = 0; model->generic && i < model->generic->commandCount; i++)
+    {
+        entry = modelEntryOf(sub, model->generic->commands[i].name);
+        modelCommandMerge(&model->generic->commands[i], entry, out);
+
+        if (!modelIsOffered(sub, out, entry != 0))
+            continue;
+
+        if (n == index)
+            return 1;
+
+        n++;
+    }
+
+    /* the DDF's own, of names no generic command has */
+    for (i = 0; i < sub->commandCount; i++)
+    {
+        if (model->generic && DdfGeneric_Command(model->generic, sub->commands[i].name))
+            continue;
+
+        modelCommandMerge(0, &sub->commands[i], out);
+
+        if (!modelIsOffered(sub, out, 1))
+            continue;
+
+        if (n == index)
+            return 1;
+
+        n++;
+    }
+
+    return 0;
+}
+
+int Model_CommandOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name,
+                    DdfCommand *out)
+{
+    const DdfSubDevice *sub = modelSubDeviceOf(model, device, resource);
+    const DdfCommand *generic = 0;
+    const DdfCommand *entry;
+    DcAtom atom;
+
+    if (!sub || !name || DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK ||
+        atom == 0)
+        return 0;
+
+    if (model->generic)
+        generic = DdfGeneric_Command(model->generic, atom);
+
+    entry = modelEntryOf(sub, atom);
+
+    if (!generic && !entry)
+        return 0;
+
+    modelCommandMerge(generic, entry, out);
+    return modelIsOffered(sub, out, entry != 0);
+}
+
+/* What a request asks: its items' targets, or its commands. */
+typedef struct ModelAsk
+{
+    const ModelTarget *targets;
+    const ModelCommandIn *commands;
+    uint32_t count;
+    int isVerifyFirst;
+} ModelAsk;
+
+/* Each item of the sub-device as it is to be: the target of its newest open request. */
+static void modelExpected(Model *model, const ModelRequest *made, ModelItem **expected, uint32_t count)
+{
+    uint32_t ids[MODEL_SUB_ITEMS_MAX];
+    ModelRequest *request;
+    uint32_t index;
+    uint32_t i;
+    uint32_t t;
+
+    Dc_memset(expected, 0, count * sizeof(expected[0]));
+    Dc_memset(ids, 0, sizeof(ids));
+
+    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    {
+        request = &model->requests[i];
+
+        for (t = 0; request->id != 0 && request->device == made->device && request->resource == made->resource &&
+                    t < request->count; t++)
+        {
+            index = request->items[t];
+
+            if (index < count && request->id > ids[index])
+            {
+                ids[index] = request->id;
+                expected[index] = &request->targets[t];
+            }
+        }
+    }
+}
+
+/* Its parameters' values, in the command's order: the request's, or else their defaults,
+   each of its type and in its range. */
+static ModelRefusal modelCommandParams(Model *model, const DdfCommand *command, const ModelCommandIn *in,
+                                       JsValue *values)
+{
+    const DdfParam *param;
+    const char *type;
+    uint8_t isGiven[DDF_COMMAND_PARAM_MAX];
+    uint32_t i;
+    uint32_t j;
+
+    Dc_memset(isGiven, 0, sizeof(isGiven));
+
+    for (i = 0; i < in->paramCount; i++)
+    {
+        for (j = 0; j < command->paramCount; j++)
+        {
+            if (in->params[i].name &&
+                Dc_streq(DcAtoms_Text(model->atoms, command->params[j].name).text, in->params[i].name))
+                break;
+        }
+
+        if (j == command->paramCount)
+            return MODEL_REFUSED_NO_PARAM;
+
+        isGiven[j] = 1;
+        values[j] = in->params[i].value;
+    }
+
+    for (j = 0; j < command->paramCount; j++)
+    {
+        param = &command->params[j];
+        type = DcAtoms_Text(model->atoms, param->datatype).text;
+
+        if (!isGiven[j] && param->defaultValue.kind == DDF_VALUE_BOOL)
+            values[j] = Js_Bool(param->defaultValue.number != 0);
+        else if (!isGiven[j] && param->defaultValue.kind == DDF_VALUE_NUMBER)
+            values[j] = Js_Number((double)param->defaultValue.number);
+        else if (!isGiven[j] && param->defaultValue.kind == DDF_VALUE_STRING)
+            values[j] = Js_StaticString(param->defaultValue.text, Dc_strnlen(param->defaultValue.text, 0xffffu));
+        else if (!isGiven[j])
+            return MODEL_REFUSED_NO_PARAM;
+
+        if (Dc_streq(type, "Bool"))
+        {
+            if (values[j].type != JS_BOOL)
+                return MODEL_REFUSED_NO_PARAM;
+        }
+        else if (Dc_streq(type, "String") || Dc_streq(type, "TimePattern"))
+        {
+            if (values[j].type != JS_STRING)
+                return MODEL_REFUSED_NO_PARAM;
+        }
+        else if (values[j].type != JS_NUMBER || Js_IsNaN(values[j].number) ||
+                 (!Dc_streq(type, "Double") && values[j].number != (double)(int64_t)values[j].number) ||
+                 (param->hasRange && (values[j].number < (double)param->rangeMin ||
+                                      values[j].number > (double)param->rangeMax)))
+        {
+            return MODEL_REFUSED_NO_PARAM;
+        }
+    }
+
+    return MODEL_REFUSED_NONE;
+}
+
+/* A command's send as a frame of the request's, its payload made now. */
+static ModelRefusal modelCommandSend(Model *model, ModelDevice *device, ModelResource *resource,
+                                     const DdfCommand *command, ModelCommandScope *scope, ModelSend *send)
+{
+    const DdfFunction *fn = &command->send;
+    uint32_t length = 0;
+    DcStatus status;
+
+    if (fn->fn != DDF_FN_ZCL_CMD || !fn->hasCluster || !fn->hasCmd || fn->cmd == DDF_CMD_ANY)
+        return MODEL_REFUSED_NO_SEND;
+
+    status = ModelParse_CommandPayload(model, device, resource, scope, send->payload, sizeof(send->payload),
+                                       &length);
+
+    if (status == DC_ERR_NOT_FOUND)
+        return MODEL_REFUSED_NOT_KNOWN;
+
+    if (status != DC_OK)
+        return MODEL_REFUSED_INVALID_VALUE;
+
+    send->length = (uint8_t)length;
+    send->cluster = fn->cluster;
+    send->command = (uint8_t)fn->cmd;
+    send->sequence = 0xffff;
+    send->endpoint = resource->endpoint;
+
+    if (fn->hasEp && fn->ep != DDF_EP_AUTO)
+        send->endpoint = fn->ep;
+
+    if (fn->hasMf)
+        send->mf = fn->mf;
+
+    /* as legacy's ZCL_SendCommand: the cluster's own, no default response asked for, or the DDF's own */
+    send->frameControl = MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_NO_DEFAULT_RESPONSE;
+
+    if (fn->hasMf && fn->mf != 0)
+        send->frameControl |= MODEL_ZCL_FC_MANUFACTURER;
+
+    if (fn->hasFc)
+        send->frameControl = fn->fc;
+
+    return MODEL_REFUSED_NONE;
+}
+
+/* A request's commands checked and made: their targets, from the items as they are to
+   be, and their frames; *spec what its change is made of. */
+static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelResource *resource,
+                                       const ModelAsk *ask, ModelRequest *made, ModelChangeSpec *spec,
+                                       uint32_t *refused)
+{
+    ModelItem *expected[MODEL_SUB_ITEMS_MAX];
+    const ModelItem *values[MODEL_CHANGE_TARGET_MAX];
+    JsValue params[DDF_COMMAND_PARAM_MAX];
+    ModelCommandScope scope;
+    DdfCommand command;
+    ModelItem value;
+    const ModelItem *item;
+    ModelRefusal refusal;
+    DcStatus status;
+    uint32_t expectedCount = resource->itemCount;
+    uint32_t index;
+    uint32_t i;
+    uint32_t k;
+    uint32_t t;
+
+    if (expectedCount > MODEL_SUB_ITEMS_MAX)
+        expectedCount = MODEL_SUB_ITEMS_MAX;
+
+    modelExpected(model, made, expected, expectedCount);
+
+    for (i = 0; i < ask->count; i++)
+    {
+        *refused = i;
+
+        if (!Model_CommandOf(model, device, made->resource, ask->commands[i].name, &command))
+            return MODEL_REFUSED_NO_COMMAND;
+
+        if (command.targetCount == 0)
+            return MODEL_REFUSED_NO_TARGETS;
+
+        refusal = modelCommandParams(model, &command, &ask->commands[i], params);
+
+        if (refusal != MODEL_REFUSED_NONE)
+            return refusal;
+
+        Dc_memset(&scope, 0, sizeof(scope));
+        scope.command = &command;
+        scope.params = params;
+        scope.expected = expected;
+        scope.expectedCount = expectedCount;
+        scope.targets = values;
+
+        for (k = 0; k < command.targetCount; k++)
+        {
+            for (index = 0; index < resource->itemCount &&
+                            model->items[resource->firstItem + index].ddf->name != command.targets[k].item; index++)
+            {
+            }
+
+            if (index == resource->itemCount)
+                return MODEL_REFUSED_NO_ITEM;
+
+            item = &model->items[resource->firstItem + index];
+
+            if (!command.hasSend && !modelIsWritable(item))
+                return MODEL_REFUSED_NOT_WRITABLE;
+
+            /* a later command's target of the same item takes the earlier's place */
+            for (t = 0; t < made->count && made->items[t] != index; t++)
+            {
+            }
+
+            if (t == MODEL_CHANGE_TARGET_MAX)
+                return MODEL_REFUSED_COUNT;
+
+            value = *item;
+            status = ModelParse_CommandTarget(model, device, resource, index, &command.targets[k], &scope, &value);
+
+            if (status == DC_ERR_NOT_FOUND)
+                return MODEL_REFUSED_NOT_KNOWN;
+
+            if (status != DC_OK)
+                return MODEL_REFUSED_INVALID_VALUE;
+
+            if (t == made->count)
+                made->count++;
+
+            made->items[t] = index;
+            made->targets[t] = value;
+            made->heardCounts[t] = item->heardCount;
+            made->sequences[t] = 0xffff;
+            spec->isBySend[t] = command.hasSend;
+            values[scope.targetCount++] = &made->targets[t];
+
+            if (index < expectedCount)
+                expected[index] = &made->targets[t];
+        }
+
+        if (command.hasSend)
+        {
+            if (made->sendCount == MODEL_CHANGE_SEND_MAX)
+                return MODEL_REFUSED_COUNT;
+
+            refusal = modelCommandSend(model, device, resource, &command, &scope, &made->sends[made->sendCount]);
+
+            if (refusal != MODEL_REFUSED_NONE)
+                return refusal;
+
+            made->sendCount++;
+        }
+
+        /* the longest timeouts of its commands, as of a request's items */
+        if (command.hasStateTimeout && command.stateTimeout * 1000u > spec->stateMs)
+            spec->stateMs = command.stateTimeout * 1000u;
+
+        if (command.hasChangeTimeout && command.changeTimeout * 1000u > spec->changeMs)
+            spec->changeMs = command.changeTimeout * 1000u;
+    }
+
+    spec->sendCount = made->sendCount;
+    return MODEL_REFUSED_NONE;
+}
+
+static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceIndex, const ModelAsk *ask,
+                                 uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
 {
     ModelRequest made;
-    uint8_t readable[MODEL_CHANGE_TARGET_MAX];
+    ModelChangeSpec spec;
     ModelDevice *device = modelByIeee(model, ieee);
     ModelResource *resource;
     const ModelItem *item;
-    uint32_t stateS = 0;
-    uint32_t changeS = 0;
     uint32_t slot = MODEL_REQUEST_MAX;
+    uint32_t max = MODEL_CHANGE_TARGET_MAX;
     uint32_t i;
     uint32_t t;
 
     *refusal = MODEL_REFUSED_NONE;
     *refused = 0;
 
+    if (ask->commands)
+        max = MODEL_REQUEST_COMMAND_MAX;
+
     if (!device || device->resourceCount == 0)
         *refusal = MODEL_REFUSED_NO_DEVICE;
     else if (resourceIndex >= device->resourceCount)
         *refusal = MODEL_REFUSED_NO_RESOURCE;
-    else if (count == 0 || count > MODEL_CHANGE_TARGET_MAX)
+    else if (ask->count == 0 || ask->count > max)
         *refusal = MODEL_REFUSED_COUNT;
 
     if (*refusal != MODEL_REFUSED_NONE)
@@ -1139,9 +1656,14 @@ static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceI
 
     resource = &model->resources[device->firstResource + resourceIndex];
     Dc_memset(&made, 0, sizeof(made));
+    Dc_memset(&spec, 0, sizeof(spec));
     made.device = modelIndexOf(model, device);
     made.resource = resourceIndex;
-    *refusal = modelRequestCheck(model, device, resource, targets, count, &made, refused);
+
+    if (ask->commands)
+        *refusal = modelCommandsCheck(model, device, resource, ask, &made, &spec, refused);
+    else
+        *refusal = modelRequestCheck(model, device, resource, ask->targets, ask->count, &made, refused);
 
     if (*refusal != MODEL_REFUSED_NONE)
     {
@@ -1169,18 +1691,18 @@ static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceI
         return 0;
     }
 
-    /* the longest of its targets' timeouts, each its write function's or legacy's */
+    /* the longest of its written targets' timeouts, each its write function's or legacy's */
     for (t = 0; t < made.count; t++)
     {
         item = &model->items[resource->firstItem + made.items[t]];
-        readable[t] = item->ddf->read.fn == DDF_FN_ZCL_ATTR && item->ddf->read.hasCluster &&
-                      item->ddf->read.atCount > 0;
+        spec.isReadable[t] = item->ddf->read.fn == DDF_FN_ZCL_ATTR && item->ddf->read.hasCluster &&
+                             item->ddf->read.atCount > 0;
 
-        if (item->ddf->write.stateTimeout > stateS)
-            stateS = item->ddf->write.stateTimeout;
+        if (!spec.isBySend[t] && item->ddf->write.stateTimeout * 1000u > spec.stateMs)
+            spec.stateMs = item->ddf->write.stateTimeout * 1000u;
 
-        if (item->ddf->write.changeTimeout > changeS)
-            changeS = item->ddf->write.changeTimeout;
+        if (!spec.isBySend[t] && item->ddf->write.changeTimeout * 1000u > spec.changeMs)
+            spec.changeMs = item->ddf->write.changeTimeout * 1000u;
     }
 
     model->requestId++;
@@ -1190,7 +1712,9 @@ static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceI
 
     made.id = model->requestId;
     made.madeMs = nowMs;
-    ModelChange_Start(&made.change, readable, made.count, isVerifyFirst, stateS * 1000u, changeS * 1000u, nowMs);
+    spec.targetCount = made.count;
+    spec.isVerifyFirst = ask->isVerifyFirst;
+    ModelChange_Start(&made.change, &spec, nowMs);
     model->requests[slot] = made;
     model->stats.requestsMade++;
     modelChangeTurn(model, device, nowMs);
@@ -1778,6 +2302,11 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     model->atoms = atoms;
     (void)DcAtoms_Add(atoms, DC_STR("config/group"), &model->names.configGroup);
     (void)Arena_Init(&model->scratch, model->scratchStorage, sizeof(model->scratchStorage));
+}
+
+void Model_SetCommands(Model *model, const DdfGeneric *generic)
+{
+    model->generic = generic;
 }
 
 void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask)
@@ -2445,7 +2974,23 @@ const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uin
 uint32_t Model_Request(Model *model, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
                        uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
 {
-    return modelRequestMake(model, ieee, resource, targets, count, 0, nowMs, refusal, refused);
+    ModelAsk ask;
+
+    Dc_memset(&ask, 0, sizeof(ask));
+    ask.targets = targets;
+    ask.count = count;
+    return modelRequestMake(model, ieee, resource, &ask, nowMs, refusal, refused);
+}
+
+uint32_t Model_RequestCommands(Model *model, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
+                               uint32_t count, uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
+{
+    ModelAsk ask;
+
+    Dc_memset(&ask, 0, sizeof(ask));
+    ask.commands = commands;
+    ask.count = count;
+    return modelRequestMake(model, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
 const ModelRequest *Model_RequestOf(const Model *model, uint32_t id)

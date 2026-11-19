@@ -28,6 +28,7 @@
 #include "http_actor.h"
 #include "stats_actor.h"
 #include "ddf_scan.h"
+#include "ddf_commands.h"
 #include "supervisor.h"
 #include "args.h"
 #include "app_setup.h"
@@ -163,6 +164,33 @@ static void mainLogAtoms(void)
     DcLog_LineEnd(&line);
 }
 
+/* The generic commands: this tree's, built in, then the user's, one of the same id taking
+   its place (docs/internals/ddf-commands.md §8). */
+static void mainLoadCommands(void)
+{
+    const char *refusal = 0;
+    DcLogLine line;
+    uint32_t taken = DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal);
+
+    (void)DdfScan_Commands(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "commands: ");
+    U_sstream_put_ulonglong(&line.ss, taken);
+    U_sstream_put_str(&line.ss, " built in, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericCommands);
+    U_sstream_put_str(&line.ss, " the user's, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfGeneric.commandCount);
+    U_sstream_put_str(&line.ss, " in all");
+
+    if (refusal)
+    {
+        U_sstream_put_str(&line.ss, "; one refused: ");
+        U_sstream_put_str(&line.ss, refusal);
+    }
+
+    DcLog_LineEnd(&line);
+}
+
 /* The DDFs, read before any actor runs and read-only after: the program's, then the user's. */
 static void mainLoadDdf(void)
 {
@@ -172,6 +200,7 @@ static void mainLoadDdf(void)
     DdfIndex_Init(&s_ddf, &s_atoms);
     DdfGeneric_Init(&s_ddfGeneric, &s_atoms);
     Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
+    mainLoadCommands();
 
     if (s_setup.hasDdfRoot)
     {
@@ -256,7 +285,7 @@ static DcStatus mainStartRuntime(void)
         status = Store_Init(s_setup.database);
 
     if (status == DC_OK)
-        status = ModelActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_atoms);
+        status = ModelActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
 
     if (status == DC_OK && s_setup.hasNetwork)
         status = NetActor_Init(&s_setup.net);

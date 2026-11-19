@@ -24,7 +24,7 @@
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
    table the index is of, does. */
-DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, DcAtoms *atoms);
+DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms);
 
 /* The model, for a test that has stopped the runtime; its devices and counters. */
 const Model *ModelActor_Model(void);

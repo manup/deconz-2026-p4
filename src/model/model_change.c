@@ -16,15 +16,22 @@ static int modelChangeIsDue(uint32_t deadlineMs, uint32_t nowMs)
     return (int32_t)(nowMs - deadlineMs) >= 0;
 }
 
-void ModelChange_Start(ModelChange *change, const uint8_t *isReadable, uint32_t count, int isVerifyFirst,
-                       uint32_t stateMs, uint32_t changeMs, uint32_t nowMs)
+void ModelChange_Start(ModelChange *change, const ModelChangeSpec *spec, uint32_t nowMs)
 {
+    uint32_t count = spec->targetCount;
+    uint32_t stateMs = spec->stateMs;
+    uint32_t changeMs = spec->changeMs;
     uint32_t i;
 
     Dc_memset(change, 0, sizeof(*change));
 
     if (count > MODEL_CHANGE_TARGET_MAX)
         count = MODEL_CHANGE_TARGET_MAX;
+
+    change->sendCount = spec->sendCount;
+
+    if (change->sendCount > MODEL_CHANGE_SEND_MAX)
+        change->sendCount = MODEL_CHANGE_SEND_MAX;
 
     if (stateMs == 0)
         stateMs = MODEL_CHANGE_STATE_MS;
@@ -38,11 +45,14 @@ void ModelChange_Start(ModelChange *change, const uint8_t *isReadable, uint32_t 
     change->result = MODEL_CHANGE_OPEN;
 
     for (i = 0; i < count; i++)
-        change->targets[i].isReadable = isReadable[i] != 0;
+    {
+        change->targets[i].isReadable = spec->isReadable[i] != 0;
+        change->targets[i].isBySend = spec->isBySend[i] != 0;
+    }
 
     change->state = MODEL_CHANGE_CALL;
 
-    if (isVerifyFirst)
+    if (spec->isVerifyFirst)
     {
         change->state = MODEL_CHANGE_SYNC;
         change->deadlineMs = nowMs + stateMs;
@@ -56,19 +66,32 @@ static void modelChangeEnd(ModelChange *change, ModelChangeResult result, ModelC
     action->isDone = 1;
 }
 
-/* The first target from `from` on not at its value and not written since the last call;
-   targetCount when none. */
+/* The first target from `from` on not at its value and not written since the last call,
+   one the sends set never; targetCount when none. */
 static uint32_t modelChangeNextWrite(const ModelChange *change, uint32_t from)
 {
     uint32_t i;
 
     for (i = from; i < change->targetCount; i++)
     {
-        if (change->targets[i].verified != MODEL_CHANGE_SYNCED && !change->targets[i].isWritten)
+        if (change->targets[i].verified != MODEL_CHANGE_SYNCED && !change->targets[i].isWritten &&
+            !change->targets[i].isBySend)
             return i;
     }
 
     return change->targetCount;
+}
+
+/* The first send not sent since the last call; sendCount when none. */
+static uint32_t modelChangeNextSend(const ModelChange *change)
+{
+    uint32_t i;
+
+    for (i = 0; i < change->sendCount && change->sends[i].isSent; i++)
+    {
+    }
+
+    return i;
 }
 
 static uint32_t modelChangeNextRead(const ModelChange *change)
@@ -104,19 +127,25 @@ static void modelChangeSync(ModelChange *change, uint32_t nowMs)
 }
 
 /* The values' wait is over: a target heard not at its value, or written and neither heard
-   nor answered, is written again, as legacy calls its function again; else one not heard
-   is read. */
+   nor answered, is written again, as legacy calls its function again; one the sends set,
+   heard not at its value, has them all sent again, and one not heard is only read. */
 static void modelChangeAfterSync(ModelChange *change, uint32_t nowMs)
 {
     int isWriteDue = 0;
+    int isSendDue = 0;
     uint32_t i;
 
     for (i = 0; i < change->targetCount; i++)
     {
         ModelChangeTarget *target = &change->targets[i];
 
-        if (target->verified == MODEL_CHANGE_NOT_SYNCED ||
-            (target->verified == MODEL_CHANGE_UNKNOWN && !target->isReadable))
+        if (target->isBySend && target->verified == MODEL_CHANGE_NOT_SYNCED)
+        {
+            target->verified = MODEL_CHANGE_UNKNOWN;
+            isSendDue = 1;
+        }
+        else if (!target->isBySend && (target->verified == MODEL_CHANGE_NOT_SYNCED ||
+                                       (target->verified == MODEL_CHANGE_UNKNOWN && !target->isReadable)))
         {
             target->verified = MODEL_CHANGE_UNKNOWN;
             target->isWritten = 0;
@@ -124,7 +153,10 @@ static void modelChangeAfterSync(ModelChange *change, uint32_t nowMs)
         }
     }
 
-    if (isWriteDue)
+    for (i = 0; isSendDue && i < change->sendCount; i++)
+        change->sends[i].isSent = 0;
+
+    if (isWriteDue || isSendDue)
     {
         change->state = MODEL_CHANGE_CALL;
         return;
@@ -142,6 +174,18 @@ static void modelChangeAfterSync(ModelChange *change, uint32_t nowMs)
 static void modelChangeTurn(ModelChange *change, uint32_t nowMs, ModelChangeAction *action)
 {
     uint32_t next;
+
+    if (change->state == MODEL_CHANGE_CALL && modelChangeNextSend(change) < change->sendCount)
+    {
+        next = modelChangeNextSend(change);
+        change->head = next;
+        change->state = MODEL_CHANGE_SENDING;
+        change->deadlineMs = nowMs + MODEL_CHANGE_CONFIRM_WITHIN_MS;
+        change->sent++;
+        action->type = MODEL_CHANGE_ACT_SEND;
+        action->target = next;
+        return;
+    }
 
     if (change->state == MODEL_CHANGE_CALL)
     {
@@ -184,9 +228,32 @@ static void modelChangeTurn(ModelChange *change, uint32_t nowMs, ModelChangeActi
 static void modelChangeConfirmed(ModelChange *change, uint32_t nowMs)
 {
     ModelChangeTarget *target = &change->targets[change->head];
+    uint32_t i;
 
     if (change->state == MODEL_CHANGE_READING)
     {
+        modelChangeSync(change, nowMs);
+        return;
+    }
+
+    if (change->state == MODEL_CHANGE_SENDING)
+    {
+        change->sends[change->head].isSent = 1;
+
+        /* what was heard before the send is no verdict on it */
+        for (i = 0; i < change->targetCount; i++)
+        {
+            if (change->targets[i].isBySend && change->targets[i].verified == MODEL_CHANGE_NOT_SYNCED)
+                change->targets[i].verified = MODEL_CHANGE_UNKNOWN;
+        }
+
+        if (modelChangeNextSend(change) < change->sendCount ||
+            modelChangeNextWrite(change, 0) < change->targetCount)
+        {
+            change->state = MODEL_CHANGE_CALL;
+            return;
+        }
+
         modelChangeSync(change, nowMs);
         return;
     }
@@ -211,7 +278,7 @@ static void modelChangeConfirmed(ModelChange *change, uint32_t nowMs)
 
 static void modelChangeNotSent(ModelChange *change)
 {
-    if (change->state == MODEL_CHANGE_WRITING)
+    if (change->state == MODEL_CHANGE_WRITING || change->state == MODEL_CHANGE_SENDING)
         change->state = MODEL_CHANGE_CALL;
     else if (change->state == MODEL_CHANGE_READING)
         change->state = MODEL_CHANGE_READ;
@@ -225,7 +292,8 @@ static void modelChangeDeadline(ModelChange *change, uint32_t nowMs, ModelChange
         return;
     }
 
-    if ((change->state == MODEL_CHANGE_WRITING || change->state == MODEL_CHANGE_READING) &&
+    if ((change->state == MODEL_CHANGE_WRITING || change->state == MODEL_CHANGE_READING ||
+         change->state == MODEL_CHANGE_SENDING) &&
         modelChangeIsDue(change->deadlineMs, nowMs))
     {
         modelChangeNotSent(change);
@@ -300,6 +368,17 @@ void ModelChange_Handle(ModelChange *change, const ModelChangeEvent *event, Mode
 
         break;
 
+    case MODEL_CHANGE_EV_SEND_STATUS:
+        if (event->target >= change->sendCount)
+            break;
+
+        change->sends[event->target].status = event->status;
+
+        if (event->status != 0)
+            modelChangeEnd(change, MODEL_CHANGE_REFUSED, action);
+
+        break;
+
     case MODEL_CHANGE_EV_END:
         if (event->result != MODEL_CHANGE_OPEN)
             modelChangeEnd(change, event->result, action);
@@ -324,8 +403,9 @@ int ModelChange_WantsTurn(const ModelChange *change)
 
 int ModelChange_IsSending(const ModelChange *change)
 {
-    return ModelChange_IsOpen(change) &&
-           (change->state == MODEL_CHANGE_WRITING || change->state == MODEL_CHANGE_READING);
+    return ModelChange_IsOpen(change) && (change->state == MODEL_CHANGE_WRITING ||
+                                          change->state == MODEL_CHANGE_READING ||
+                                          change->state == MODEL_CHANGE_SENDING);
 }
 
 int ModelChange_Deadline(const ModelChange *change, uint32_t *atMs)

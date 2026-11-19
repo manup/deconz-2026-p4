@@ -48,4 +48,33 @@ DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t lengt
 DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 
+/* What a command's expressions see (docs/internals/ddf-commands.md §4): its parameters,
+   each item of the sub-device as it is to be, an open request's target for it where one
+   is, and the targets computed so far, for its send's Target. A run that reads an item
+   neither heard in this run nor the target of an open request is refused: its value
+   is not known. */
+typedef struct ModelCommandScope
+{
+    const DdfCommand *command;
+    const JsValue *params;          /* each of command->params' values, in its order */
+    ModelItem *const *expected;     /* by the item's index in the sub-device, its target; 0: none */
+    uint32_t expectedCount;
+    uint32_t targetCount;
+    const ModelItem *const *targets; /* Target['<item>']: the values computed for its targets */
+    int isUnknownRead;              /* set by a run that read an item whose value is not known */
+} ModelCommandScope;
+
+/* A target's value: its expression run, Item the target's item as it is to be, and the
+   result set on out, a copy of the item. DC_ERR_NOT_FOUND when it read a value not known
+   (scope->isUnknownRead), DC_ERR_INVALID when the item does not take the result, the
+   script's own failure else. */
+DcStatus ModelParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
+                                  const DdfTarget *target, ModelCommandScope *scope, ModelItem *out);
+
+/* The command's send's payload into out: its eval's result, else its static payload, as
+   legacy's QByteArray::fromHex reads hex, other characters skipped; none, length 0.
+   DC_ERR_NO_SPACE for more than cap octets; errors as ModelParse_CommandTarget's. */
+DcStatus ModelParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
+                                   ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length);
+
 #endif /* MODEL_PARSE_H */

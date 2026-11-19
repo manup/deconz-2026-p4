@@ -1,0 +1,15 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "toggle",
+  "description": "Switches it to the other of on and off.",
+  "params": [],
+  "targets": {
+    "state/on": "!Item.val"
+  },
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0006",
+    "cmd": "0x02"
+  }
+}

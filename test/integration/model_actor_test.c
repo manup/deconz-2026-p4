@@ -252,7 +252,7 @@ static int testStart(const char *path)
     core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
     net = Rt_CreateQueue(TEST_NET_QUEUE, 32);
 
-    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || ModelActor_Init(0, 0, Harness_Atoms()) != DC_OK)
+    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || ModelActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK)
         return 0;
 
     AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);

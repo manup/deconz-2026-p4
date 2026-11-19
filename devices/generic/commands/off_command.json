@@ -1,0 +1,15 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "off",
+  "description": "Switches it off.",
+  "params": [],
+  "targets": {
+    "state/on": "false"
+  },
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0006",
+    "cmd": "0x00"
+  }
+}

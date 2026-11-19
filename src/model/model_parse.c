@@ -36,6 +36,7 @@ typedef struct ModelRun
     uint32_t attributeIndex;
     uint32_t nowMs;
     int isAwake;                    /* an item marked awake was set */
+    ModelCommandScope *scope;       /* a command's run; 0 else */
 } ModelRun;
 
 static uint64_t modelLe(const uint8_t *value, uint32_t length)
@@ -611,6 +612,241 @@ DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource 
         model->stats.scriptsOutOfSpace++;
     else
         model->stats.scriptErrors++;
+
+    Arena_Rewind(&model->scratch, mark);
+    return status;
+}
+
+/* A command's run: an item as it is to be, known only when heard or the target of an open request. */
+static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    ModelRun *run = (ModelRun *)context;
+    ModelCommandScope *scope = run->scope;
+    const ModelItem *item = modelRunItem(run, name);
+    uint32_t index = (uint32_t)(item - &run->model->items[run->resource->firstItem]);
+
+    if (index < scope->expectedCount && scope->expected[index])
+        return ModelItem_Get(scope->expected[index], arena, out);
+
+    if (!item->isHeard)
+    {
+        scope->isUnknownRead = 1;
+        return DC_ERR_NOT_FOUND;
+    }
+
+    return ModelItem_Get(item, arena, out);
+}
+
+static DcStatus modelCommandItemSet(void *context, const char *name, const JsValue *value)
+{
+    (void)context;
+    (void)name;
+    (void)value;
+
+    /* a command's expression sets nothing */
+    return DC_ERR_INVALID;
+}
+
+static DcStatus modelCommandParamGet(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+    const DdfCommand *command = run->scope->command;
+    uint32_t i;
+
+    (void)arena;
+
+    for (i = 0; i < command->paramCount; i++)
+    {
+        if (Dc_streq(DcAtoms_Text(run->model->atoms, command->params[i].name).text, name))
+        {
+            *out = run->scope->params[i];
+            return DC_OK;
+        }
+    }
+
+    return DC_ERR_NOT_FOUND;
+}
+
+static DcStatus modelCommandTargetGet(void *context, Arena *arena, const char *item, JsValue *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+    const ModelCommandScope *scope = run->scope;
+    uint32_t i;
+
+    for (i = 0; i < scope->targetCount; i++)
+    {
+        if (Dc_streq(DcAtoms_Text(run->model->atoms, scope->targets[i]->ddf->name).text, item))
+            return ModelItem_Get(scope->targets[i], arena, out);
+    }
+
+    return DC_ERR_NOT_FOUND;
+}
+
+static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, int hasTarget, JsValue *result)
+{
+    JsHost host;
+    JsError error;
+    DcStatus status;
+    uint32_t i;
+
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = run;
+    host.hasItem = !hasTarget;      /* a send's has Target in Item's place */
+    host.hasParam = 1;
+    host.hasTarget = hasTarget;
+    host.srcEp = 255;
+    host.clusterId = 0xffff;
+
+    for (i = 0; i < run->device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
+        host.endpoints[i] = run->device->endpoints[i];
+
+    host.endpointCount = i;
+    host.itemGet = modelCommandItemGet;
+    host.itemSet = modelCommandItemSet;
+    host.paramGet = modelCommandParamGet;
+    host.targetGet = modelCommandTargetGet;
+    host.hasCluster = modelHasCluster;
+    run->model->stats.scriptRuns++;
+    status = Js_Run(program, &host, &run->model->scratch, result, &error);
+
+    if (run->scope->isUnknownRead)
+        return DC_ERR_NOT_FOUND;
+
+    if (status == DC_ERR_NO_SPACE)
+        run->model->stats.scriptsOutOfSpace++;
+    else if (status != DC_OK)
+        run->model->stats.scriptErrors++;
+
+    return status;
+}
+
+DcStatus ModelParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
+                                  const DdfTarget *target, ModelCommandScope *scope, ModelItem *out)
+{
+    ArenaMark mark = Arena_Mark(&model->scratch);
+    ModelRun run;
+    JsValue result;
+    DcStatus status;
+
+    if (!target->program)
+        return DC_ERR_INVALID;
+
+    Dc_memset(&run, 0, sizeof(run));
+    run.model = model;
+    run.device = device;
+    run.resource = resource;
+    run.item = &model->items[resource->firstItem + itemIndex];
+    run.scope = scope;
+    status = modelCommandRun(&run, target->program, 0, &result);
+
+    if (status == DC_OK && ModelItem_Set(out, &result) == MODEL_ITEM_REFUSED)
+        status = DC_ERR_INVALID;
+
+    Arena_Rewind(&model->scratch, mark);
+    return status;
+}
+
+static int modelHexDigit(char c, uint8_t *out)
+{
+    if (c >= '0' && c <= '9')
+        *out = (uint8_t)(c - '0');
+    else if (c >= 'a' && c <= 'f')
+        *out = (uint8_t)(c - 'a' + 10);
+    else if (c >= 'A' && c <= 'F')
+        *out = (uint8_t)(c - 'A' + 10);
+    else
+        return 0;
+
+    return 1;
+}
+
+/* QByteArray::fromHex: read from the end, two digits an octet, a lone first digit an
+   octet of its own; other characters skipped. */
+static DcStatus modelFromHex(const char *text, uint32_t length, uint8_t *out, uint32_t cap, uint32_t *written)
+{
+    uint8_t octets[NET_ASDU_MAX];
+    uint32_t count = 0;
+    uint32_t digits = 0;
+    uint8_t digit;
+    uint8_t octet = 0;
+    uint32_t i;
+
+    for (i = length; i > 0; i--)
+    {
+        if (!modelHexDigit(text[i - 1], &digit))
+            continue;
+
+        if (digits % 2 == 0)
+            octet = digit;
+        else
+            octet = (uint8_t)(octet | (digit << 4));
+
+        digits++;
+
+        if (digits % 2 == 0)
+        {
+            if (count == sizeof(octets))
+                return DC_ERR_NO_SPACE;
+
+            octets[count++] = octet;
+        }
+    }
+
+    if (digits % 2 == 1)
+    {
+        if (count == sizeof(octets))
+            return DC_ERR_NO_SPACE;
+
+        octets[count++] = octet;
+    }
+
+    if (count > cap)
+        return DC_ERR_NO_SPACE;
+
+    for (i = 0; i < count; i++)
+        out[i] = octets[count - 1 - i];
+
+    *written = count;
+    return DC_OK;
+}
+
+DcStatus ModelParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
+                                   ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length)
+{
+    const DdfCommand *command = scope->command;
+    ArenaMark mark;
+    ModelRun run;
+    JsValue result;
+    JsValue text;
+    DcStatus status;
+
+    *length = 0;
+
+    if (!command->send.program && !command->send.eval && !command->send.script)
+    {
+        if (!command->payload)
+            return DC_OK;
+
+        return modelFromHex(command->payload, Dc_strnlen(command->payload, 2 * NET_ASDU_MAX + 2), out, cap, length);
+    }
+
+    if (!command->send.program)
+        return DC_ERR_INVALID;
+
+    mark = Arena_Mark(&model->scratch);
+    Dc_memset(&run, 0, sizeof(run));
+    run.model = model;
+    run.device = device;
+    run.resource = resource;
+    run.item = &model->items[resource->firstItem];
+    run.scope = scope;
+    status = modelCommandRun(&run, command->send.program, 1, &result);
+
+    if (status == DC_OK && Js_ToString(&model->scratch, &result, &text) != DC_OK)
+        status = DC_ERR_NO_SPACE;
+
+    if (status == DC_OK)
+        status = modelFromHex(text.text, text.length, out, cap, length);
 
     Arena_Rewind(&model->scratch, mark);
     return status;

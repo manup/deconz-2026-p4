@@ -108,6 +108,12 @@ uint32_t ModelZcl_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, u
 uint32_t ModelZcl_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uint8_t type, const uint8_t *value,
                                  uint32_t length, uint8_t *out, uint32_t cap);
 
+/* A command's frame as legacy's ZCL_SendCommand writes one (zcl.cpp): frameControl as
+   given, the manufacturer's code after it when its bit is set, the sequence number, the
+   command and the payload; its length, 0 when cap is too small. */
+uint32_t ModelZcl_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command,
+                          const uint8_t *payload, uint32_t length, uint8_t *out, uint32_t cap);
+
 /* n as a value of type: the boolean, data, bitmap, unsigned and signed integer and
    enumeration types; its octets, 0 for another type or an n the type cannot hold, where
    legacy's library would cut it to the type's width. */

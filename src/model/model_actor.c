@@ -826,7 +826,7 @@ static int modelActorOnMessage(struct am_message *msg)
     return status;
 }
 
-DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, DcAtoms *atoms)
+DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
 {
     ModelSink sink;
 
@@ -836,6 +836,7 @@ DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, DcAtoms *a
     sink.context = 0;
     Model_Init(&s_modelActor.model, &sink, atoms);
     Model_SetDdf(&s_modelActor.model, ddf, ddfStatusMask);
+    Model_SetCommands(&s_modelActor.model, generic);
     s_modelActor.loadJob.run = modelActorLoadJob;
     s_modelActor.loadJob.context = &s_modelActor.kept;
     s_modelActor.saveJob.run = modelActorSaveJob;

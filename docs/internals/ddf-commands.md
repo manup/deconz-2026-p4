@@ -1,7 +1,8 @@
 # Commands in DDFs: the format
 
-2026-11-19. Written for the owner to decide on, as `http-plan.md` was; §9 asks what is
-still to be decided. **After reading** you know what a command is in a DDF, how a
+2026-11-19. Written for the owner to decide on, as `http-plan.md` was, and decided:
+§9 holds the owner's answers. Built 2026-11-20 (§10): the format, `on`, `off` and
+`toggle`, and requests of commands in the model, without the REST face. **After reading** you know what a command is in a DDF, how a
 generic one is written and a DDF changes it, what its JavaScript gets, how a request
 runs several, and how a client learns which a sub-device has.
 
@@ -71,18 +72,22 @@ written `_`:
 The functions an item's `write` has, with what a command needs:
 
 - **`zcl:cmd`**: `ep` (0: the sub-device's), `cl`, `cmd`, `mf`, `fc`, as legacy's
-  `writeZclCommand` takes them, and the payload as a string of hex octets, static or
-  computed (the owner, 2026-11-19, §9):
+  `writeZclCommand` takes them, sent as its `ZCL_SendCommand` sends: the cluster's own
+  command, no default response asked for, the manufacturer's code when `mf` is given,
+  `fc` in their place when it is, and no APS acknowledgement; the payload a string of hex
+  octets, static or computed, read as `QByteArray::fromHex` reads one, other characters
+  skipped (the owner, 2026-11-19, §9):
   - `"payload"`: static, `"0102"`; none, or `""`: no payload;
   - `"eval"`: computed, its result the string, as legacy's `zcl:cmd` writes give it
     (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves over
     as it is. Given both, the `eval`'s result is the payload.
 - **`zcl:attr`**: a Write Attributes, as an item's write: for a command that is one
-  attribute's write with a parameter in it.
-- **`tuya`**: `dpid`, `dt`, `eval`, as an item's `tuya` write. With Tuya's writes (open).
+  attribute's write with a parameter in it. **open**.
+- **`tuya`**: `dpid`, `dt`, `eval`, as an item's `tuya` write. With Tuya's writes (**open**).
 
-A send asks for no default response unless the command has no targets: then the device's
-Default Response, SUCCESS or not, is what ends it (**new**: legacy asks for none).
+A send asks for no default response; a Default Response the device sends anyway, of the
+send's cluster, sequence number and command, with another status than SUCCESS, ends the
+request refused. A command with no targets is refused for now: how it ends is open (§9).
 
 ## 4. Its JavaScript
 
@@ -91,15 +96,28 @@ as now. What a run has:
 
 | | target expressions | the send's `eval` |
 | --- | --- | --- |
-| `Item` | the target's item, as it is now | none |
-| `R.item(name)` | the sub-device's items | the same |
+| `Item` | the target's item as it is to be | none |
+| `R.item(name)` | the sub-device's items, as they are to be | the same |
 | `Param.<name>` | the parameters, a default where one was not given; **new** | the same |
 | `Target['<item>']` | none | the targets' values the run computed; **new** |
 | `Attr`, `ZclFrame` | none | none: there is no frame |
 
+An item **as it is to be** is the target of its newest open request, or the value the
+device gave in this run, or the target an earlier command of the same request gave it. A
+run that reads an item with none of these, one not heard since the start and asked of by
+no open request, is refused at once (`MODEL_REFUSED_NOT_KNOWN`): its value is not known.
+So two toggles at once leave a light where it was, the second toggling the first's
+target, and a toggle before the light is heard is refused rather than sent from a value
+that may be wrong (**new**: legacy's toggle verifies no target at all).
+
 A target's expression gives its value, which is checked against the item as a request's
 value is (its type, its range); a send's `eval` gives the payload. Neither sets
 anything: a run that assigns `Item.val` is refused.
+
+A target a send sets is verified, never written. Heard not at its value after the state
+timeout, the request's sends go again, all of them in order, as legacy calls its function
+again; only then: one not heard is read, never sent for, as a toggle sent again would
+undo itself.
 
 ## 5. On, off and toggle
 
@@ -194,9 +212,11 @@ of it comes from the compiled DDF; nothing is kept beside it.
 
 They cannot be legacy's: `--ddf-root` points at de_web's `devices`, which this tree never
 edits. In this tree (the owner, 2026-11-19: "this tree"): `devices/generic/commands/`,
-installed beside the program as legacy's `devices` is, and read after the DDFs' generic
-items from the same places legacy reads its generic files: the user's location first,
-then the system's, so a user's file of the same id takes the place of the system's.
+built into the program as the web app's files are (`cmake/embed_files.cmake`,
+`src/ddf/ddf_commands.h`), which needs no installing; then the user's,
+`<appdata>/devices/generic/commands/`, a file of the same id taking the built-in one's
+place. Both are read before the DDFs, and a sub-device's commands are looked up when a
+request asks for them, so a user's file reaches every DDF.
 
 ## 9. The owner's answers (2026-11-19)
 
@@ -207,3 +227,16 @@ then the system's, so a user's file of the same id takes the place of the system
 | 3. Where the files are | "this tree": §8 |
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
 | 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |
+
+## 10. What is built (2026-11-20)
+
+| Part | Where | Held by |
+| --- | --- | --- |
+| A generic command's file, and a DDF's `commands` | `DdfGeneric_AddCommandFile`, `ddf_compile.c` | `unit.ddf_compile` |
+| `on`, `off`, `toggle`, built in; a user's of the same id in its place | `devices/generic/commands/`, `DdfCommands_Load`, `DdfScan_Commands` | `sim.model` commands |
+| What a sub-device is offered: by `requires`, a DDF's changes field by field, `disabled`, its own | `Model_CommandAt`, `Model_CommandOf` | `unit.model` commands; `sim.model` commands |
+| `Param` and `Target` | `js_run.h` | `unit.js` |
+| A request of commands: each checked, its targets from the items as they are to be, its frames | `Model_RequestCommands` | `sim.model` commands |
+| A state change with sends: sent in order, verified, sent again only after a value heard wrong | `model_change.h` | `unit.model_change`, `fuzz.model_change` |
+| A send's Default Response with another status: refused | `model.c` | `unit.model_change` |
+| **open** | `zcl:attr` and `tuya` sends; a command with no targets (§9); the listing's answer and the request's JSON (§7) with the REST face; `bri` and the rest of the commands | |

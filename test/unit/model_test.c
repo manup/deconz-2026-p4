@@ -501,7 +501,20 @@ static const char s_ddfX1[] =
 static const char s_ddfX2[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X2\", \"status\": \"Gold\", "
     "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
-    "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"state/power\"}]}]}";
+    "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"state/power\"}], "
+    "\"commands\": [{\"name\": \"on\", \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0006\", \"cmd\": \"0x42\"}}, "
+    "{\"name\": \"off\", \"disabled\": true}, {\"name\": \"vendor/reset\", \"description\": \"Its own.\", "
+    "\"targets\": {\"state/power\": \"0\"}}]}]}";
+/* generic commands: on and off by state/on, meter by the state/power it requires */
+static const char s_commandOn[] =
+    "{\"id\": \"on\", \"description\": \"On.\", \"params\": [], \"targets\": {\"state/on\": \"true\"}, "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0006\", \"cmd\": \"0x01\"}}";
+static const char s_commandOff[] =
+    "{\"id\": \"off\", \"description\": \"Off.\", \"params\": [], \"targets\": {\"state/on\": \"false\"}, "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0006\", \"cmd\": \"0x00\"}}";
+static const char s_commandMeter[] =
+    "{\"id\": \"meter\", \"description\": \"Meters.\", \"params\": [], \"targets\": {\"state/on\": \"true\"}, "
+    "\"requires\": [\"state/power\"], \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0b04\", \"cmd\": \"0x00\"}}";
 /* A third whose state/on names a command as well as its attribute: legacy's gate takes the command first. */
 static const char s_ddfX3[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X3\", \"status\": \"Gold\", "
@@ -548,7 +561,14 @@ static void testLoadDdf(void)
         s_ddf.entries[i].device = device;
     }
 
-    CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs and their generic items are read and compiled");
+    isLoaded = isLoaded &&
+               DdfGeneric_AddCommandFile(&s_generic, s_commandOn, sizeof(s_commandOn) - 1, "generic/commands/on.json",
+                                         0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
+               DdfGeneric_AddCommandFile(&s_generic, s_commandOff, sizeof(s_commandOff) - 1,
+                                         "generic/commands/off.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
+               DdfGeneric_AddCommandFile(&s_generic, s_commandMeter, sizeof(s_commandMeter) - 1,
+                                         "generic/commands/meter.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK;
+    CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs, their generic items and commands are read and compiled");
 }
 
 /* Device i through its interview to Basic's answer: manufacturer and model as given. */
@@ -687,6 +707,41 @@ static void testResources(void)
           Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->model).text, "X2") &&
           testDevice(3)->ddfDevice == s_ddf.entries[1].device,
           "a manufacturer and model padded with space are trimmed as legacy's attr/ items are, and match");
+}
+
+static int testIsCommand(const DdfCommand *command, const char *name)
+{
+    return Dc_streq(DcAtoms_Text(Harness_Atoms(), command->name).text, name);
+}
+
+/* The commands a sub-device is offered (docs/internals/ddf-commands.md §6): the generic
+   ones whose items it has; its DDF's entry changes one by the fields it gives, takes one
+   away, or adds its own. */
+static void testCommandLookup(void)
+{
+    DdfCommand command;
+
+    testInit();
+    testLoadDdf();
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetCommands(&s_test.model, &s_generic);
+    testInterview(0, '1');
+    testInterview(1, '2');
+    CHECK(Model_CommandAt(&s_test.model, testDevice(0), 0, 0, &command) && testIsCommand(&command, "on") &&
+          Model_CommandAt(&s_test.model, testDevice(0), 0, 1, &command) && testIsCommand(&command, "off") &&
+          !Model_CommandAt(&s_test.model, testDevice(0), 0, 2, &command),
+          "X1, state/on alone: on and off, not meter, which requires state/power");
+    CHECK(Model_CommandAt(&s_test.model, testDevice(1), 0, 0, &command) && testIsCommand(&command, "on") &&
+          command.send.cmd == 0x42 && Dc_streq(command.description, "On.") && command.targetCount == 1,
+          "X2: its on is the generic one with its DDF's send, the rest the generic's");
+    CHECK(Model_CommandAt(&s_test.model, testDevice(1), 0, 1, &command) && testIsCommand(&command, "meter") &&
+          Model_CommandAt(&s_test.model, testDevice(1), 0, 2, &command) && testIsCommand(&command, "vendor/reset") &&
+          Dc_streq(command.description, "Its own.") && !Model_CommandAt(&s_test.model, testDevice(1), 0, 3, &command),
+          "then meter, which it has the items of, and its own; off it takes away");
+    CHECK(!Model_CommandOf(&s_test.model, testDevice(1), 0, "off", &command) &&
+          Model_CommandOf(&s_test.model, testDevice(0), 0, "off", &command) &&
+          !Model_CommandOf(&s_test.model, testDevice(0), 0, "nothing", &command) &&
+          !Model_CommandOf(&s_test.model, testDevice(0), 1, "on", &command), "and by name the same");
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with
@@ -860,6 +915,7 @@ int main(void)
     testRefusingSink();
     testDeadlines();
     testResources();
+    testCommandLookup();
     testLatch();
     testAttrValues();
     testFrameCounts();

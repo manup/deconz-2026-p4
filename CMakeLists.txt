@@ -163,9 +163,24 @@ target_include_directories(deconz_webapp PUBLIC src/webapp)
 target_link_libraries(deconz_webapp PUBLIC deconz_model deconz_http)
 deconz_target_rules(deconz_webapp)
 
+# this tree's generic commands, built into the program as the web app's files are
+file(GLOB DECONZ_COMMAND_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/commands/*)
+add_custom_command(
+    OUTPUT ${PROJECT_BINARY_DIR}/ddf_commands_files.c
+    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/devices/generic/commands
+            -DOUT=${PROJECT_BINARY_DIR}/ddf_commands_files.c -DHEADER=ddf_commands.h -DFUNCTION=DdfCommandFiles
+            -P ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    DEPENDS ${DECONZ_COMMAND_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    COMMENT "the generic commands")
+
+add_library(deconz_ddf_commands STATIC ${PROJECT_BINARY_DIR}/ddf_commands_files.c src/ddf/ddf_commands.c)
+target_include_directories(deconz_ddf_commands PUBLIC src/ddf)
+target_link_libraries(deconz_ddf_commands PUBLIC deconz_ddf deconz_http)
+deconz_target_rules(deconz_ddf_commands)
+
 add_library(deconz_app STATIC src/app/sup.c src/app/supervisor.c src/app/args.c src/app/app_setup.c)
 target_include_directories(deconz_app PUBLIC src/app)
-target_link_libraries(deconz_app PUBLIC deconz_model deconz_webapp)
+target_link_libraries(deconz_app PUBLIC deconz_model deconz_webapp deconz_ddf_commands)
 deconz_target_rules(deconz_app)
 
 add_executable(deconz src/app/main.c)

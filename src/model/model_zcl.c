@@ -118,6 +118,27 @@ uint32_t ModelZcl_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uin
     return modelZclLength(&bs);
 }
 
+uint32_t ModelZcl_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command,
+                          const uint8_t *payload, uint32_t length, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+    uint32_t i;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, frameControl);
+
+    if (frameControl & MODEL_ZCL_FC_MANUFACTURER)
+        U_bstream_put_u16_le(&bs, mf);
+
+    U_bstream_put_u8(&bs, sequence);
+    U_bstream_put_u8(&bs, command);
+
+    for (i = 0; i < length; i++)
+        U_bstream_put_u8(&bs, payload[i]);
+
+    return modelZclLength(&bs);
+}
+
 uint32_t ModelZcl_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t cap)
 {
     uint32_t width = 0;

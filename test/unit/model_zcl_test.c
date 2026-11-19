@@ -64,6 +64,16 @@ static void testWrite(void)
           sizeof(mfWrite) && Dc_memcmp(out, mfWrite, sizeof(mfWrite)) == 0,
           "a manufacturer's: its code after the frame control");
     CHECK(ModelZcl_WriteAttribute(0x07, 0, 0x4003, 0x30, value, 1, out, 6) == 0, "not into too little room");
+    {
+        static const uint8_t toggle[] = { 0x11, 0x09, 0x02 };
+        static const uint8_t mfCommand[] = { 0x15, 0x34, 0x12, 0x09, 0xc0, 0x01, 0x02 };
+
+        CHECK(ModelZcl_Command(0x11, 0, 0x09, 0x02, 0, 0, out, sizeof(out)) == sizeof(toggle) &&
+              Dc_memcmp(out, toggle, sizeof(toggle)) == 0, "a Toggle as legacy sends a command: no payload");
+        CHECK(ModelZcl_Command(0x15, 0x1234, 0x09, 0xc0, (const uint8_t *)"\x01\x02", 2, out, sizeof(out)) ==
+              sizeof(mfCommand) && Dc_memcmp(out, mfCommand, sizeof(mfCommand)) == 0,
+              "a manufacturer's command, its code and its payload");
+    }
 
     CHECK(ModelZcl_EncodeInteger(0x10, 1, value, sizeof(value)) == 1 && value[0] == 1, "a boolean");
     CHECK(ModelZcl_EncodeInteger(0x10, 2, value, sizeof(value)) == 0, "2 is none");
