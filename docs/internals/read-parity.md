@@ -51,5 +51,8 @@ marked **deviation**, one not done yet **open**.
 
 - **open**: `zcl:cmd` reads (16 items in the corpus) and `tuya` reads (26).
 - **open**: `noseq`.
+- **open**: an octet string's `Attr.val` (`ModelParse_AttrValue` gives none: what legacy's
+  library makes of one is not known). The IKEA bulbs' `attr/productid`, Basic's 0x000A,
+  is one: its read is answered, and its item is never set.
 - **open**: writes (`write`: `zcl:attr` 222, `tuya` 104, `zcl:cmd` 21 in the corpus), after
   reads are on the bench.

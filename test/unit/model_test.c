@@ -826,6 +826,29 @@ static void testReachable(void)
     CHECK(!testDevice(0)->isUnreachable && testEvents(MODEL_EVENT_REACHABLE) == 1, "a frame from it: reachable again");
 }
 
+/* The requests waiting for a confirm: counted as sent, down as confirmed, never below 0,
+   and none once the network is down, which confirmed what it held. */
+static void testRequestsOut(void)
+{
+    const NetDataRequest *asked;
+    NetInfo info;
+
+    testInit();
+    testAnnounce(0);
+    asked = testLastTo(testAddress(0));
+    CHECK(asked && s_test.model.requestsOut == 1, "an interview's first question: one out");
+    testConfirm(asked, NET_CONFIRM_SUCCESS);
+    testConfirm(asked, NET_CONFIRM_SUCCESS);
+    CHECK(s_test.model.requestsOut == 0, "confirmed, and a second confirm leaves none, not fewer");
+
+    testAnnounce(1);
+    CHECK(s_test.model.requestsOut == 1, "another out");
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_LOST;
+    Model_OnState(&s_test.model, &info, s_test.nowMs);
+    CHECK(s_test.model.requestsOut == 0 && !s_test.model.hasReadTick, "the network down: none waited for, no visits");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -841,5 +864,6 @@ int main(void)
     testAttrValues();
     testFrameCounts();
     testReachable();
+    testRequestsOut();
     return Harness_Finish("unit.model");
 }

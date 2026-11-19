@@ -1257,9 +1257,14 @@ void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
 
     model->network = *info;
 
-    /* the device tick runs while the network is up, its first visit a while after */
+    /* the device tick runs while the network is up, its first visit a while after; down,
+       the network has confirmed what it held, and a confirm lost on its way is not
+       waited for any more */
     if (info->state != NET_STATE_UP)
+    {
         model->hasReadTick = 0;
+        model->requestsOut = 0;
+    }
     else if (!model->hasReadTick)
     {
         model->hasReadTick = 1;
