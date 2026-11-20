@@ -233,6 +233,8 @@ static void modelActorLogRequest(const ModelEvent *event)
         }
     }
 
+    U_sstream_put_str(&line.ss, ", sends ");
+    U_sstream_put_ulonglong(&line.ss, change->sent);
     U_sstream_put_str(&line.ss, ", writes ");
     U_sstream_put_ulonglong(&line.ss, change->writes);
     U_sstream_put_str(&line.ss, ", reads ");
