@@ -160,7 +160,7 @@ add_test(NAME sim.devices COMMAND sim_devices)
 set_tests_properties(sim.devices PROPERTIES LABELS sim TIMEOUT 120)
 
 add_executable(sim_model sim/model_sim_test.c)
-target_link_libraries(sim_model PRIVATE deconz_harness deconz_sim deconz_devices deconz_model deconz_ddf_commands)
+target_link_libraries(sim_model PRIVATE deconz_harness deconz_sim deconz_devices deconz_ddf_commands deconz_rest)
 deconz_target_rules(sim_model)
 add_test(NAME sim.model COMMAND sim_model ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
 set_tests_properties(sim.model PROPERTIES LABELS sim TIMEOUT 120)

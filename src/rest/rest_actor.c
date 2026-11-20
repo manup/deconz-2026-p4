@@ -19,6 +19,7 @@
 #include "lifecycle.h"
 #include "model_actor.h"
 #include "pl.h"
+#include "rest_devices.h"
 #include "rest_keys.h"
 #include "rest_route.h"
 #include "rt.h"
@@ -63,6 +64,7 @@ typedef struct RestActor
 typedef struct RestAnswer
 {
     uint16_t status;
+    int isEmpty;                    /* no body */
     JsonOut json;
 } RestAnswer;
 
@@ -254,30 +256,6 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     JsonOut_ArrayEnd(&answer->json);
 }
 
-/* GET /api/<key>/devices: every device's uniqueid, as legacy's getAllDevices. */
-static void restDevices(RestAnswer *answer)
-{
-    const Model *model = ModelActor_Model();
-    char text[32];
-    U_SStream ss;
-    uint32_t i;
-
-    answer->status = 200;
-    JsonOut_ArrayBegin(&answer->json);
-
-    for (i = 0; model && i < MODEL_DEVICE_MAX; i++)
-    {
-        if (!model->devices[i].isUsed)
-            continue;
-
-        U_sstream_init(&ss, text, sizeof(text));
-        U_sstream_put_mac_address(&ss, model->devices[i].ieee);
-        JsonOut_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
-    }
-
-    JsonOut_ArrayEnd(&answer->json);
-}
-
 static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
 {
     RestRoute route;
@@ -308,7 +286,21 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
 
     if (route.kind == REST_ROUTE_DEVICES && route.isMethodKnown)
     {
-        restDevices(answer);
+        answer->status = 200;
+        RestDevices_List(ModelActor_Model(), &answer->json);
+        return;
+    }
+
+    /* legacy's getDevice: a device not known is a 404 of no body */
+    if (route.kind == REST_ROUTE_DEVICE && route.isMethodKnown)
+    {
+        answer->status = 404;
+        answer->isEmpty = !RestDevices_Device(ModelActor_Model(), RestDevices_Find(ModelActor_Model(), route.device),
+                                              (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &answer->json);
+
+        if (!answer->isEmpty)
+            answer->status = 200;
+
         return;
     }
 
@@ -369,6 +361,12 @@ static void restOnRequest(struct am_message *msg)
     Dc_memset(&answer, 0, sizeof(answer));
     JsonOut_Init(&answer.json, (char *)slot, cap);
     restHandle(&request, bodyLength, &answer);
+
+    if (answer.isEmpty)
+    {
+        restAnswer(&request, answer.status, 0);
+        return;
+    }
 
     if (JsonOut_Finish(&answer.json, &text) != DC_OK)
     {

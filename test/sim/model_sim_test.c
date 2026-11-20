@@ -24,6 +24,7 @@
 #include "harness.h"
 #include "model.h"
 #include "ddf_commands.h"
+#include "rest_devices.h"
 #include "ddf_scan.h"
 #include "net.h"
 #include "sim.h"
@@ -1575,6 +1576,29 @@ static void testPlugWritten(void)
     s_test.hasPlug = 1;
 }
 
+/* The plug as GET /devices/<uniqueid> gives it (src/rest/rest_devices.h), its state/on heard
+   off just now: legacy's shape, its keys in legacy's order, which the writer holds. */
+static void testDeviceJson(const ModelDevice *device)
+{
+    static char json[16384];
+    JsonOut out;
+    DcStr text;
+
+    JsonOut_Init(&out, json, sizeof(json));
+    CHECK(RestDevices_Device(&s_test.model, device, s_test.nowMs, 1763640896999u, &out) &&
+          JsonOut_Finish(&out, &text) == DC_OK, "GET /devices/<uniqueid>: the plug, its keys in legacy's order");
+    CHECK(strstr(json, "\"manufacturername\":\"LEDVANCE\",\"modelid\":\"PLUG EU EM T\"") &&
+          strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01\"}") &&
+          strstr(json, "\"type\":\"Smart plug\",\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"") &&
+          strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01-0702\"") &&
+          strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01-0b04\""),
+          "its names at the top, its three sub-devices by their type and uniqueid");
+    CHECK(strstr(json, "\"on\":{\"lastupdated\":\"2025-11-20T12:14:56Z\",\"value\":false}") != 0,
+          "state/on as {lastupdated, value}, heard just now by the wall clock");
+    CHECK(strstr(json, "\"startup\"") == 0 && strstr(json, "\"id\"") == 0,
+          "no item of three parts (config/on/startup), nor attr/id, as legacy leaves them out");
+}
+
 static uint32_t testCommands(const ModelCommandIn *commands, uint32_t count, ModelRefusal *refusal)
 {
     const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
@@ -1635,6 +1659,7 @@ static void testPlugCommanded(void)
     handled = testHandled(id);
     CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&
           handled->change.writes == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
+    testDeviceJson(device);
 
     memset(commands, 0, sizeof(commands));
     commands[0].name = "off";

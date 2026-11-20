@@ -274,6 +274,12 @@ static void testNotAvailable(uint16_t port)
 {
     const char *body;
 
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "") && strstr(s_reply, "Content-Length: 0\r\n"),
+          "a device not known: legacy's 404 of no body");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/notamac HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", ""), "nor one that is no mac");
+
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights\",\"description\":\"resource, /lights, not available\",\"type\":3}}]"),
           "a resource this tree has not yet: legacy's resource not available");
