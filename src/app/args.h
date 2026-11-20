@@ -24,8 +24,7 @@
 #define ARGS_CHANNEL_MIN 11
 #define ARGS_CHANNEL_MAX 26
 #define ARGS_PERMIT_MAX 254          /* 255 would be for ever (Mgmt_Permit_Joining_req) */
-#define ARGS_WEBAPP_PORT 3700        /* the web app's port by default (webapp-plan.md §6) */
-#define ARGS_HTTP_PORT 8080          /* the REST API's, legacy's compiled default (http-plan.md §1) */
+#define ARGS_HTTP_PORT 8080          /* the REST API's and the web app's, legacy's compiled default (http-plan.md §1) */
 
 typedef struct AppArgs
 {
@@ -35,9 +34,9 @@ typedef struct AppArgs
     int hasNoNetwork;           /* --dev=none */
     uint8_t channel;            /* --channel=<11..26> for a new network; 0: chosen */
     uint8_t permitSeconds;      /* --permit-join=<0..254>, once the network is up; 0: closed */
-    uint16_t webappPort;        /* --webapp-port=<0..65535>; ARGS_WEBAPP_PORT by default, 0: no web app */
+    uint16_t webappPort;        /* --webapp-port=<0..65535>, the web app's own besides --http-port; 0, the default: none */
     const char *webappListen;   /* --webapp-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
-    uint16_t httpPort;          /* --http-port=<0..65535>; ARGS_HTTP_PORT by default, 0: no REST API */
+    uint16_t httpPort;          /* --http-port=<0..65535>; ARGS_HTTP_PORT by default, 0: no REST API, the web app not on it */
     const char *httpListen;     /* --http-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
     int isHelp;                 /* --help */
     int isVersion;              /* --version */

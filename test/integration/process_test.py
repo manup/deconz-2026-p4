@@ -11,11 +11,13 @@ it runs until a stop signal, then stops in order and exits 0, its database made 
 the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
 legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
-holds it, and its stats, by GET and pushed each second over a WebSocket.
+holds it, and its stats, by GET and pushed each second over a WebSocket, on the REST
+API's port, which answers in legacy's shape beside them.
 
 Every run that starts the process names a data directory of the suite's own and
 --dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
-web app is off, but in the one scenario that serves it, on loopback at a free port.
+port is off, but in the one scenario that serves it, on loopback at a free port; a
+later option wins, so the legacy scenario's --http-port is overridden.
 
 Usage: process_test.py <deconz executable> <scratch directory> <scenario>
 """
@@ -31,6 +33,7 @@ import json
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 RUN_TIMEOUT_S = 5
@@ -39,8 +42,8 @@ RUN_TIMEOUT_S = 5
 WEBAPP = pathlib.Path(__file__).resolve().parents[2] / "webapp"
 
 
-def safe_args(scratch, webapp_port=0):
-    return [f"--appdata={scratch}", "--dev=none", f"--webapp-port={webapp_port}", "--webapp-listen=127.0.0.1"]
+def safe_args(scratch, http_port=0):
+    return [f"--appdata={scratch}", "--dev=none", f"--http-port={http_port}", "--http-listen=127.0.0.1"]
 
 
 def free_port():
@@ -55,8 +58,10 @@ def check_webapp(port):
         with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=RUN_TIMEOUT_S) as answer:
             body = answer.read()
 
-            if answer.status != 200 or not answer.headers["Content-Type"].startswith(kind) or not answer.headers["ETag"]:
-                print(f"{path}: {answer.status} {answer.headers['Content-Type']}")
+            if (answer.status != 200 or not answer.headers["Content-Type"].startswith(kind) or
+                    not answer.headers["ETag"] or not answer.headers["Content-Security-Policy"] or
+                    answer.headers["Access-Control-Allow-Origin"]):
+                print(f"{path}: {answer.status} {answer.headers}")
                 return 1
 
             if body != (WEBAPP / file).read_bytes():
@@ -72,6 +77,24 @@ def check_webapp(port):
                 sources.get("store") is not True or sources.get("http") is not True or "net" in sources or
                 stats["status"]["process"]["resident"] <= 0):
             print(f"/stats: {stats['status']} {sources}")
+            return 1
+
+    return 0
+
+
+def check_api(port):
+    """The REST API beside the page: a key not known, refused in legacy's shape with its
+    CORS origin and no page's policy."""
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/api/0000000000/devices", timeout=RUN_TIMEOUT_S)
+        print("/api: a key not known answered")
+        return 1
+    except urllib.error.HTTPError as answer:
+        body = json.loads(answer.read())
+
+        if (answer.code != 403 or body[0]["error"]["type"] != 1 or answer.headers["Access-Control-Allow-Origin"] != "*"
+                or answer.headers["Content-Security-Policy"]):
+            print(f"/api: {answer.code} {body} {answer.headers}")
             return 1
 
     return 0
@@ -154,9 +177,9 @@ def check_socket(port):
     return 0
 
 
-def check_stop(executable, scratch, sig, extra, webapp_port=0):
+def check_stop(executable, scratch, sig, extra, http_port=0):
     shutil.rmtree(scratch, ignore_errors=True)
-    proc = subprocess.Popen([executable] + extra + safe_args(scratch, webapp_port), stderr=subprocess.PIPE, text=True)
+    proc = subprocess.Popen([executable] + extra + safe_args(scratch, http_port), stderr=subprocess.PIPE, text=True)
     lines = []
 
     failed = 0
@@ -165,8 +188,8 @@ def check_stop(executable, scratch, sig, extra, webapp_port=0):
         lines.append(line)
 
         if " running" in line:
-            if webapp_port:
-                failed = check_webapp(webapp_port) or check_socket(webapp_port)
+            if http_port:
+                failed = check_webapp(http_port) or check_socket(http_port) or check_api(http_port)
 
             proc.send_signal(sig)
             break

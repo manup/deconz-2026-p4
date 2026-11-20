@@ -24,7 +24,7 @@
 #define APP_MODEL_DEADLINE_MS 1000          /* nothing to load yet */
 #define APP_HTTP_DEADLINE_MS 2000
 
-#define APP_SITE_WEBAPP 0               /* the http actor's sites */
+#define APP_SITE_WEBAPP 0               /* the http actor's sites, in the order it looks */
 #define APP_SITE_API 1
 
 /* The page loads nothing from elsewhere and runs no inline script (webapp-plan.md §5). */
@@ -163,98 +163,81 @@ static void appDdf(const AppArgs *args, AppSetup *setup)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "no DDF directory known: name one with --ddf-root");
 }
 
-/* The web app's listeners: the address named, or every IPv4 and every IPv6 one. */
-static void appWebapp(const AppArgs *args, AppSetup *setup)
+/* Listeners on port for sites: the address named, or every IPv4 and every IPv6 one; 0
+   when the address is no numeric one. */
+static int appListen(HttpActorConfig *http, const char *address, uint16_t port, uint8_t sites)
 {
-    HttpActorConfig *http = &setup->http;
+    uint32_t first = http->listenerCount;
+
+    if (address)
+    {
+        if (Pl_AddressParse(address, Dc_strnlen(address, PL_ADDRESS_TEXT_MAX), port, &http->listeners[first]) != DC_OK)
+            return 0;
+
+        http->listenerSites[first] = sites;
+        http->listenerCount = first + 1;
+        return 1;
+    }
+
+    Pl_AddressParse("0.0.0.0", 7, port, &http->listeners[first]);
+    Pl_AddressParse("::", 2, port, &http->listeners[first + 1]);
+    http->listenerSites[first] = sites;
+    http->listenerSites[first + 1] = sites;
+    http->listenerCount = first + 2;
+    return 1;
+}
+
+static void appLogPort(const char *what, uint16_t port)
+{
     DcLogLine line;
 
-    setup->hasWebapp = 0;
-
-    if (args->webappPort == 0)
-    {
-        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no web app (--webapp-port=0)");
-        return;
-    }
-
-    if (args->webappListen)
-    {
-        if (Pl_AddressParse(args->webappListen, Dc_strnlen(args->webappListen, PL_ADDRESS_TEXT_MAX), args->webappPort,
-                            &http->listeners[0]) != DC_OK)
-        {
-            appLog(DC_LOG_LEVEL_WARN, "no web app: --webapp-listen=", args->webappListen, " is no numeric address");
-            return;
-        }
-
-        http->listenerCount = 1;
-    }
-    else
-    {
-        Pl_AddressParse("0.0.0.0", 7, args->webappPort, &http->listeners[0]);
-        Pl_AddressParse("::", 2, args->webappPort, &http->listeners[1]);
-        http->listenerCount = 2;
-    }
-
-    http->listenerSites[0] = APP_SITE_WEBAPP;
-    http->listenerSites[1] = APP_SITE_WEBAPP;
-    http->sites[APP_SITE_WEBAPP].files = WebappFiles();
-    http->sites[APP_SITE_WEBAPP].handler = RT_ACTOR_STATS;
-    http->sites[APP_SITE_WEBAPP].securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
-    http->siteCount = 1;
-    setup->hasWebapp = 1;
-
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
-    U_sstream_put_str(&line.ss, "the web app on port ");
-    U_sstream_put_ulonglong(&line.ss, args->webappPort);
+    U_sstream_put_str(&line.ss, what);
+    U_sstream_put_ulonglong(&line.ss, port);
     DcLog_LineEnd(&line);
 }
 
-/* The REST API's listeners, after the web app's: the address named, or every IPv4 and
-   every IPv6 one, on --http-port (http-plan.md §3). */
-static void appRest(const AppArgs *args, AppSetup *setup)
+/* The web app and the REST API on --http-port, one port as legacy's (http-plan.md §3);
+   the web app on --webapp-port too when one is named. The page is the REST API's
+   neighbour: its files and /stats, every other path the API's. */
+static void appHttp(const AppArgs *args, AppSetup *setup)
 {
     HttpActorConfig *http = &setup->http;
-    uint32_t first = http->listenerCount;
-    DcLogLine line;
 
+    setup->hasWebapp = 0;
     setup->hasRest = 0;
+    http->sites[APP_SITE_WEBAPP].files = WebappFiles();
+    http->sites[APP_SITE_WEBAPP].handler = RT_ACTOR_STATS;
+    http->sites[APP_SITE_WEBAPP].path = DC_STR("/stats");
+    http->sites[APP_SITE_WEBAPP].securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
+    http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
+    http->sites[APP_SITE_API].isApi = 1;
+    http->sites[APP_SITE_API].eventSlots = 1;   /* legacy's events must all arrive: queued */
+    http->siteCount = 2;
 
     if (args->httpPort == 0)
-    {
         DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no REST API (--http-port=0)");
+    else if (!appListen(http, args->httpListen, args->httpPort, 1u << APP_SITE_WEBAPP | 1u << APP_SITE_API))
+        appLog(DC_LOG_LEVEL_WARN, "no REST API: --http-listen=", args->httpListen, " is no numeric address");
+    else
+    {
+        setup->hasWebapp = 1;
+        setup->hasRest = 1;
+        appLogPort("the web app and the REST API on port ", args->httpPort);
+    }
+
+    if (args->webappPort == 0)
+        return;
+
+    if (!appListen(http, args->webappListen, args->webappPort, 1u << APP_SITE_WEBAPP))
+    {
+        appLog(DC_LOG_LEVEL_WARN, "no port of the web app's own: --webapp-listen=", args->webappListen,
+               " is no numeric address");
         return;
     }
 
-    if (args->httpListen)
-    {
-        if (Pl_AddressParse(args->httpListen, Dc_strnlen(args->httpListen, PL_ADDRESS_TEXT_MAX), args->httpPort,
-                            &http->listeners[first]) != DC_OK)
-        {
-            appLog(DC_LOG_LEVEL_WARN, "no REST API: --http-listen=", args->httpListen, " is no numeric address");
-            return;
-        }
-
-        http->listenerSites[first] = APP_SITE_API;
-        http->listenerCount = first + 1;
-    }
-    else
-    {
-        Pl_AddressParse("0.0.0.0", 7, args->httpPort, &http->listeners[first]);
-        Pl_AddressParse("::", 2, args->httpPort, &http->listeners[first + 1]);
-        http->listenerSites[first] = APP_SITE_API;
-        http->listenerSites[first + 1] = APP_SITE_API;
-        http->listenerCount = first + 2;
-    }
-
-    http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
-    http->sites[APP_SITE_API].isApi = 1;
-    http->siteCount = APP_SITE_API + 1;
-    setup->hasRest = 1;
-
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
-    U_sstream_put_str(&line.ss, "the REST API on port ");
-    U_sstream_put_ulonglong(&line.ss, args->httpPort);
-    DcLog_LineEnd(&line);
+    setup->hasWebapp = 1;
+    appLogPort("the web app on port ", args->webappPort);
 }
 
 static void appComponent(AppSetup *setup, const char *name, am_actor_id actor, uint32_t startMs, uint32_t stopMs)
@@ -281,8 +264,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     appDdf(args, setup);
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
     appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_DEADLINE_MS);
-    appWebapp(args, setup);
-    appRest(args, setup);
+    appHttp(args, setup);
 
     /* the keys known before the API's port opens */
     if (setup->hasRest)

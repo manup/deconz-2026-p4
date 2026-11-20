@@ -17,11 +17,10 @@
    queue, so a message waits at most that long.
 
    Each connection is an HttpConn (http_conn.h); the actor reads and writes its socket.
-   A GET or HEAD of a file of its table is answered here, 304 when the client has it;
-   any other GET or HEAD goes to the handler as HTTP_M_REQUEST (http_msg.h) with a body
-   slot, and is answered 504 when the answer has not come in HTTP_ACTOR_ANSWER_MS, or
-   503 when no slot is free; another method is 405, a path with no file and no handler
-   404. Every answer carries the config's Content-Security-Policy.
+   A GET or HEAD of a file of a site's table is answered here, 304 when the client has
+   it; any other GET or HEAD goes to its site's handler as HTTP_M_REQUEST (http_msg.h)
+   with a body slot, and is answered 504 when the answer has not come in
+   HTTP_ACTOR_ANSWER_MS, or 503 when no slot is free; another method is 405.
 
    A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
    for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While
@@ -30,16 +29,24 @@
    socket's queue of HTTP_ACTOR_RING_BYTES, sent first; a socket whose queue is full is
    closed with 1008, and an event longer than a queue can hold is refused. A latest one
    is sent from its slot, each socket skipping to the newest when it reads slowly
-   (http_events.h), so no socket holds another back; at most HTTP_ACTOR_EVENT_SLOTS
-   slots are the events', the rest kept for requests, and at that cap the next is lent
-   once a socket lets one go. A socket that takes no frame in HTTP_CONN_FRAME_MS is gone.
+   (http_events.h), so no socket holds another back; at most a site's eventSlots are
+   its events', and at that cap the next is lent once a socket lets one go. Of every
+   site's together at most HTTP_ACTOR_EVENTS_MAX, the rest kept for requests. A socket
+   that takes no frame in HTTP_CONN_FRAME_MS is gone.
 
-   Each listener serves a site: its files, its handler and its policy. An API site's
-   (the REST API's, http-plan.md §1) every method goes to its handler with its body in
-   the slot, OPTIONS is answered here as legacy answers it, and every answer carries
-   legacy's Access-Control-Allow-Origin; a request is local only when its peer is the
-   loopback and it names no proxy's forwarding (http_view.h). Events go to the sockets
-   of the site whose handler sent them.
+   A site is a handler with its files, its policy and its paths; a listener serves one
+   or more sites, so the web app and the REST API share one port (http-plan.md §3).
+   Each request is a site's, by its path: a GET or HEAD of a file of a site's table;
+   else the site whose own path it is; else the one that takes every path no other
+   does, the REST API's, as legacy's port serves any path not a file. A WebSocket's
+   handshake is so too, its files left out: on the web app's path its, on any other
+   the REST API's, as legacy upgrades on any path. A path no site takes is 404. Every
+   answer carries its site's Content-Security-Policy. An API site's (http-plan.md §1)
+   every method goes to its handler with its body in the slot, OPTIONS is answered here
+   as legacy answers it, and every answer carries legacy's Access-Control-Allow-Origin;
+   a request is local only when its peer is the loopback and it names no proxy's
+   forwarding (http_view.h). Each site's events go to its own sockets from slots of its
+   own, lent to its handler, so no site's events wait for another's.
 
    A listener that cannot be bound is logged and left out: the process runs on without
    it. Everything is in static storage; one per process. */
@@ -56,27 +63,30 @@
 #define HTTP_ACTOR_LISTENER_MAX 6
 #define HTTP_ACTOR_SITE_MAX 2               /* the web app's and the REST API's */
 #define HTTP_ACTOR_CONN_MAX 32              /* every site's: the plan's 64 wait for the events' 32-bit masks */
-#define HTTP_ACTOR_SLOT_COUNT 8
+#define HTTP_ACTOR_SLOT_COUNT 9           /* HTTP_ACTOR_EVENTS_MAX for events, 4 always for requests */
 #define HTTP_ACTOR_SLOT_BYTES (64u * 1024)  /* the stats with 64 devices at their longest fit (unit.stats_json) */
 #define HTTP_ACTOR_ANSWER_MS 2000u
 #define HTTP_ACTOR_RING_BYTES (16u * 1024)  /* a socket's queue of events that must arrive */
 #define HTTP_ACTOR_QUEUED_MAX (HTTP_ACTOR_RING_BYTES - HTTP_RING_ENTRY_HEAD) /* a queued event at most */
-#define HTTP_ACTOR_EVENT_SLOTS 4u           /* of HTTP_ACTOR_SLOT_COUNT, the events' at most */
+#define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's by default: a latest event's slow readers need 4 */
+#define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's 4, the REST API's 1 */
 #define HTTP_ACTOR_BACKLOG 16
 
 typedef struct HttpActorSite
 {
     const HttpFiles *files;         /* 0 for none; must outlive the actor */
     am_actor_id handler;            /* what the files do not answer; 0: 404 */
+    DcStr path;                     /* the one its handler takes; empty: every path no other site takes */
     DcStr securityPolicy;           /* empty: none; must outlive the actor */
     int isApi;                      /* every method to the handler, with legacy's CORS headers */
+    uint32_t eventSlots;            /* its events' at most; 0: HTTP_ACTOR_EVENT_SLOTS; 1 is enough when all are queued */
 } HttpActorSite;
 
 typedef struct HttpActorConfig
 {
     uint32_t listenerCount;
     PlAddress listeners[HTTP_ACTOR_LISTENER_MAX];
-    uint8_t listenerSites[HTTP_ACTOR_LISTENER_MAX]; /* each listener's site, an index of sites */
+    uint8_t listenerSites[HTTP_ACTOR_LISTENER_MAX]; /* each listener's sites, a bit each of sites; 0: all */
     uint32_t siteCount;
     HttpActorSite sites[HTTP_ACTOR_SITE_MAX];
 } HttpActorConfig;

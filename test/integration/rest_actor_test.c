@@ -14,7 +14,10 @@
    POST /api from this host with a Host of localhost makes a key, which then lists them
    too and is in the table after the run; from elsewhere, a body that is no JSON or
    lacks its devicetype, legacy's errors; a resource or method this tree has not,
-   legacy's not available; OPTIONS legacy's preflight. */
+   legacy's not available; OPTIONS legacy's preflight. The web app's site on the same
+   port, as the process has it, the probe its handler: its file and its path its, with
+   its policy and no CORS origin, its WebSocket its and with its events; every other
+   path, method and upgrade the API's. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,10 +38,18 @@
 #include "http_actor.h"
 #include "rest_actor.h"
 #include "harness_atoms.h"
+#include "http_msg.h"
 
 #define TEST_PROBE RT_ACTOR_TEST_FIRST
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_KEY "1234567890"
+#define TEST_POLICY "default-src 'self'"
+
+static const uint8_t s_index[] = "<!doctype html><title>p</title>";
+static const HttpFile s_rows[] = {
+    {"/index.html", 11, "text/html; charset=utf-8", s_index, sizeof(s_index) - 1, "\"i1\""},
+};
+static const HttpFiles s_files = {s_rows, 1};
 
 typedef struct Test
 {
@@ -60,9 +71,58 @@ static const SupervisorComponent s_components[5] = {
     {"probe", TEST_PROBE, 2000, 2000},
 };
 
+/* The page's handler: its path answered, its socket taken, its events {"page":N}. */
+static int testOnPage(struct am_message *msg)
+{
+    static uint32_t events;
+    HttpMsgRequest request;
+    HttpMsgAnswer answer;
+    struct am_message *out;
+    uint32_t slot;
+    uint32_t cap;
+    uint8_t *octets;
+
+    if (msg->id == HTTP_M_EVENT_SLOT && HttpMsg_GetEventSlot(msg, &slot) == DC_OK)
+    {
+        U_thread_msleep(20);
+        octets = HttpActor_Slot(slot, &cap);
+        events++;
+        out = Rt_NewMessage(TEST_PROBE, RT_ACTOR_HTTP, HTTP_M_EVENT);
+        HttpMsg_PutEvent(out, slot, (uint32_t)snprintf((char *)octets, cap, "{\"page\":%u}", events),
+                         HTTP_MSG_EVENT_LATEST);
+        Rt_Send(out);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (HttpMsg_GetRequest(msg, &request) != DC_OK || !HttpActor_Slot(request.slot, &cap))
+        return AM_CB_STATUS_INVALID;
+
+    memcpy(HttpActor_Slot(request.slot, &cap), "{\"page\":true}", 13);
+    answer.tag = request.tag;
+    answer.slot = request.slot;
+    answer.status = 200;
+    answer.length = 13;
+    answer.contentType = DC_STR("application/json");
+    answer.cacheControl = DC_STR("no-store");
+
+    if (request.isUpgrade)
+    {
+        answer.status = 101;
+        answer.length = 0;
+    }
+
+    out = Rt_NewMessage(TEST_PROBE, RT_ACTOR_HTTP, HTTP_M_ANSWER);
+    HttpMsg_PutAnswer(out, &answer);
+    Rt_Send(out);
+    return AM_CB_STATUS_OK;
+}
+
 static int testOnMessage(struct am_message *msg)
 {
     uint16_t tag;
+
+    if (msg->src == RT_ACTOR_HTTP)
+        return testOnPage(msg);
 
     if (Lifecycle_ReadCommand(msg, &tag) != DC_OK)
         return AM_CB_STATUS_INVALID;
@@ -134,9 +194,14 @@ static int testStart(const char *path)
     Pl_AddressParse("127.0.0.1", 9, 0, &config.listeners[0]);
     Pl_AddressParse("::1", 3, 0, &config.listeners[1]);
     config.listenerCount = 2;
-    config.siteCount = 1;
-    config.sites[0].handler = RT_ACTOR_REST;
-    config.sites[0].isApi = 1;
+    config.siteCount = 2;
+    config.sites[0].files = &s_files;
+    config.sites[0].handler = TEST_PROBE;
+    config.sites[0].path = DC_STR("/stats");
+    config.sites[0].securityPolicy = DC_STR(TEST_POLICY);
+    config.sites[1].handler = RT_ACTOR_REST;
+    config.sites[1].isApi = 1;
+    config.sites[1].eventSlots = 1;
 
     if (Rt_Init() != DC_OK)
         return 0;
@@ -219,6 +284,21 @@ static const char *testAsk(const char *host, uint16_t port, const char *request)
     return end + 4;
 }
 
+/* 1 when text is in the length octets at octets, zeros among them. */
+static int testFind(const char *octets, uint32_t length, const char *text)
+{
+    uint32_t size = (uint32_t)strlen(text);
+    uint32_t i;
+
+    for (i = 0; i + size <= length; i++)
+    {
+        if (memcmp(octets + i, text, size) == 0)
+            return 1;
+    }
+
+    return 0;
+}
+
 static int testIs(const char *body, const char *status, const char *expected)
 {
     return body && strncmp(s_reply, status, strlen(status)) == 0 && strcmp(body, expected) == 0;
@@ -233,8 +313,9 @@ static void testKeys(uint16_t port, uint16_t port6)
     body = testAsk("127.0.0.1", port, "GET /api/NOTAKEY000/devices HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/devices\",\"description\":\"unauthorized user\",\"type\":1}}]"),
           "a key not known: legacy's unauthorized user, 403, its address the path after the key");
-    CHECK(strstr(s_reply, "Access-Control-Allow-Origin: *\r\n") && strstr(s_reply, "Content-Type: application/json; charset=utf-8\r\n"),
-          "with legacy's CORS origin and its type");
+    CHECK(strstr(s_reply, "Access-Control-Allow-Origin: *\r\n") && strstr(s_reply, "Content-Type: application/json; charset=utf-8\r\n") &&
+          !strstr(s_reply, "Content-Security-Policy"),
+          "with legacy's CORS origin and its type, not the page's policy");
 
     body = testAsk("::1", port6, "GET /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: [::1]:8080\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "[]"), "the key of zll.db's auth table: the devices, none yet");
@@ -307,6 +388,73 @@ static void testNotAvailable(uint16_t port)
           "OPTIONS: legacy's preflight, the request's origin echoed");
 }
 
+/* A WebSocket's handshake on path: what came within a second, the head and any frames, in s_reply. */
+static void testUpgrade(uint16_t port, const char *path, const char *until)
+{
+    char request[512];
+    uint32_t have = 0;
+    uint32_t got;
+    uint32_t sent;
+    uint64_t untilMs = Pl_MonotonicMs() + 1000;
+    PlAddress address;
+    PlSocket socket;
+
+    s_reply[0] = '\0';
+    snprintf(request, sizeof(request),
+             "GET %s HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+             "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
+             path);
+
+    if (Pl_AddressParse("127.0.0.1", 9, port, &address) != DC_OK || Pl_TcpConnect(&socket, &address) != DC_OK ||
+        !testWait(&socket, PL_POLL_WRITE) || Pl_TcpConnected(&socket) != DC_OK ||
+        Pl_TcpWrite(&socket, (const uint8_t *)request, (uint32_t)strlen(request), &sent) != DC_OK)
+        return;
+
+    /* a frame's head is binary: the payload looked for past it, by memmem's way */
+    while (Pl_MonotonicMs() < untilMs && have < sizeof(s_reply) - 1 && testWait(&socket, PL_POLL_READ) &&
+           Pl_TcpRead(&socket, (uint8_t *)s_reply + have, sizeof(s_reply) - 1 - have, &got) == DC_OK && got > 0)
+    {
+        have += got;
+        s_reply[have] = '\0';
+
+        if (strstr(s_reply, "\r\n\r\n") && (!until || strncmp(s_reply, "HTTP/1.1 101", 12) != 0 ||
+                                              testFind(s_reply, have, until)))
+            break;
+    }
+
+    Pl_SocketClose(&socket);
+}
+
+static void testMerged(uint16_t port)
+{
+    const char *body;
+
+    body = testAsk("127.0.0.1", port, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "<!doctype html><title>p</title>") &&
+          strstr(s_reply, "Content-Security-Policy: " TEST_POLICY "\r\n") && !strstr(s_reply, "Access-Control-Allow-Origin"),
+          "the page's file on the API's port: with its policy, no CORS origin");
+    body = testAsk("127.0.0.1", port, "GET /stats HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "{\"page\":true}") && strstr(s_reply, "Content-Security-Policy: ") &&
+          !strstr(s_reply, "Access-Control-Allow-Origin"),
+          "its path its handler's, with its policy");
+    body = testAsk("127.0.0.1", port, "POST /stats HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 405", 12) == 0, "another method on its path: 405, the page's");
+    body = testAsk("127.0.0.1", port, "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(body, "\"type\":3") &&
+          strstr(s_reply, "Access-Control-Allow-Origin: *\r\n"),
+          "another method on its file's path: the API's, resource not available");
+    body = testAsk("127.0.0.1", port, "OPTIONS / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(s_reply, "Access-Control-Allow-Methods: "),
+          "OPTIONS on any path: legacy's preflight");
+
+    testUpgrade(port, "/stats", "{\"page\":");
+    CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0 && testFind(s_reply, sizeof(s_reply) - 1, "{\"page\":"),
+          "a WebSocket on the page's path: its handler's, with its events");
+    testUpgrade(port, "/", 0);
+    CHECK(strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(s_reply, "Access-Control-Allow-Origin: *\r\n"),
+          "one on any other path: the API's, which has none yet");
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -326,6 +474,7 @@ int main(int argc, char **argv)
     CHECK(port != 0, "listening on loopback");
     testKeys(port, HttpActor_ListenerPort(1));
     testNotAvailable(port);
+    testMerged(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

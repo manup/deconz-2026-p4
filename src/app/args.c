@@ -200,7 +200,6 @@ DcStatus Args_Parse(int argc, char **argv, AppArgs *args, int *bad)
     int i = 1;
 
     Dc_memset(args, 0, sizeof(*args));
-    args->webappPort = ARGS_WEBAPP_PORT;
     args->httpPort = ARGS_HTTP_PORT;
     *bad = 0;
 

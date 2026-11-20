@@ -18,7 +18,9 @@
    handler's events to two sockets at once, queued ones in order and 64 KiB latest ones
    between; a ping answered, a close given back; a socket dropped mid-frame; one that
    reads nothing holds no other back nor the requests' slots, and is closed with 1008
-   once its queue is full. */
+   once its queue is full. A second site on the same listeners, a handler of its own at
+   its path: its socket has its events only, and has them while the first site's handler
+   holds the slot lent to it. */
 
 #include <stdio.h>
 #include <string.h>
@@ -39,6 +41,7 @@
 #include "http_ws.h"
 
 #define TEST_HANDLER RT_ACTOR_TEST_FIRST
+#define TEST_SECOND (RT_ACTOR_TEST_FIRST + 1)   /* the second site's */
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_POLICY "default-src 'self'"
 #define TEST_QUEUED_BYTES 1024u
@@ -54,25 +57,32 @@ static const HttpFiles s_files = {s_rows, 2};
 typedef struct Test
 {
     struct am_actor handler;
+    struct am_actor second;
     U_Semaphore started;
     U_Semaphore done;
     int hasFailed;
     uint32_t requests;
     uint32_t events;
+    U_Mutex lock;                   /* the two below, the main thread's and the handler's */
+    int isHolding;                  /* the handler keeps the event slot lent, as a slow one would */
+    int hasHeld;
+    uint32_t heldSlot;
+    uint32_t secondRequests;
+    uint32_t secondEvents;
 } Test;
 
 static Test s_test;
 static char s_reply[8192];
-static uint8_t s_frames[2][HTTP_ACTOR_SLOT_BYTES * 3];
-static uint32_t s_framesLength[2];
-static uint32_t s_framesUsed[2];                /* the last frame handed out, gone at the next read */
+static uint8_t s_frames[3][HTTP_ACTOR_SLOT_BYTES * 3];
+static uint32_t s_framesLength[3];
+static uint32_t s_framesUsed[3];                /* the last frame handed out, gone at the next read */
 
 static const SupervisorComponent s_components[2] = {
     {"http", RT_ACTOR_HTTP, 2000, 2000},
     {"handler", TEST_HANDLER, 2000, 2000},
 };
 
-static void testAnswer(const HttpMsgRequest *request, uint16_t status, const char *body)
+static void testAnswerAs(am_actor_id handler, const HttpMsgRequest *request, uint16_t status, const char *body)
 {
     HttpMsgAnswer answer;
     struct am_message *msg;
@@ -86,9 +96,14 @@ static void testAnswer(const HttpMsgRequest *request, uint16_t status, const cha
     answer.length = (uint32_t)strlen(body);
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
-    msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_ANSWER);
+    msg = Rt_NewMessage(handler, RT_ACTOR_HTTP, HTTP_M_ANSWER);
     HttpMsg_PutAnswer(msg, &answer);
     Rt_Send(msg);
+}
+
+static void testAnswer(const HttpMsgRequest *request, uint16_t status, const char *body)
+{
+    testAnswerAs(TEST_HANDLER, request, status, body);
 }
 
 /* The next event into the slot lent, by turns: one queued, {"q":N} of 1 KiB, numbered
@@ -125,15 +140,62 @@ static void testEvent(uint32_t slot)
     Rt_Send(msg);
 }
 
+/* The second site's handler: its socket taken, its events {"s":N}, latest ones. */
+static int testOnSecond(struct am_message *msg)
+{
+    HttpMsgRequest request;
+    struct am_message *event;
+    uint32_t length;
+    uint32_t slot;
+    uint32_t cap;
+    uint8_t *octets;
+
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_SLOT && HttpMsg_GetEventSlot(msg, &slot) == DC_OK)
+    {
+        U_thread_msleep(20);
+        s_test.secondEvents++;
+        octets = HttpActor_Slot(slot, &cap);
+        length = (uint32_t)snprintf((char *)octets, cap, "{\"s\":%u}", s_test.secondEvents);
+        event = Rt_NewMessage(TEST_SECOND, RT_ACTOR_HTTP, HTTP_M_EVENT);
+        HttpMsg_PutEvent(event, slot, length, HTTP_MSG_EVENT_LATEST);
+        Rt_Send(event);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_REQUEST && HttpMsg_GetRequest(msg, &request) == DC_OK)
+    {
+        s_test.secondRequests++;
+        testAnswerAs(TEST_SECOND, &request, 101, "");
+        return AM_CB_STATUS_OK;
+    }
+
+    return AM_CB_STATUS_UNSUPPORTED;
+}
+
 static int testOnMessage(struct am_message *msg)
 {
     HttpMsgRequest request;
     uint32_t slot;
+    int isHeld;
     uint16_t tag;
 
     if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_SLOT)
     {
-        if (HttpMsg_GetEventSlot(msg, &slot) == DC_OK)
+        if (HttpMsg_GetEventSlot(msg, &slot) != DC_OK)
+            return AM_CB_STATUS_INVALID;
+
+        U_thread_mutex_lock(&s_test.lock);
+        isHeld = s_test.isHolding;
+
+        if (isHeld)
+        {
+            s_test.heldSlot = slot;
+            s_test.hasHeld = 1;
+        }
+
+        U_thread_mutex_unlock(&s_test.lock);
+
+        if (!isHeld)
             testEvent(slot);
 
         return AM_CB_STATUS_OK;
@@ -145,6 +207,16 @@ static int testOnMessage(struct am_message *msg)
             return AM_CB_STATUS_INVALID;
 
         s_test.requests++;
+
+        /* a slot held, given back before anything else */
+        U_thread_mutex_lock(&s_test.lock);
+        isHeld = s_test.hasHeld && !s_test.isHolding;
+        s_test.hasHeld = s_test.hasHeld && !isHeld;
+        slot = s_test.heldSlot;
+        U_thread_mutex_unlock(&s_test.lock);
+
+        if (isHeld)
+            testEvent(slot);
 
         if (request.isUpgrade)
         {
@@ -198,10 +270,12 @@ static int testStart(void)
     Pl_AddressParse("127.0.0.1", 9, 0, &config.listeners[0]);
     Pl_AddressParse("::1", 3, 0, &config.listeners[1]);
     config.listenerCount = 2;
-    config.siteCount = 1;
+    config.siteCount = 2;
     config.sites[0].files = &s_files;
     config.sites[0].handler = TEST_HANDLER;
     config.sites[0].securityPolicy = DC_STR(TEST_POLICY);
+    config.sites[1].handler = TEST_SECOND;
+    config.sites[1].path = DC_STR("/second");
 
     if (Rt_Init() != DC_OK)
         return 0;
@@ -213,8 +287,9 @@ static int testStart(void)
         return 0;
 
     AM_INIT_ACTOR(&s_test.handler, TEST_HANDLER, testOnMessage);
+    AM_INIT_ACTOR(&s_test.second, TEST_SECOND, testOnSecond);
 
-    if (Rt_RegisterActor(&s_test.handler, TEST_QUEUE) != DC_OK ||
+    if (Rt_RegisterActor(&s_test.handler, TEST_QUEUE) != DC_OK || Rt_RegisterActor(&s_test.second, TEST_QUEUE) != DC_OK ||
         Supervisor_Init(s_components, 2, testOnSupervisorDone) != DC_OK)
         return 0;
 
@@ -456,13 +531,20 @@ static int testReadHead(PlSocket *socket)
 
 static const char s_handshake[] = "GET /events HTTP/1.1\r\nHost: p4\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                                   "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
+static const char s_secondHandshake[] = "GET /second HTTP/1.1\r\nHost: p4\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                                        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
 
-static int testOpenSocket(uint16_t port, PlSocket *socket, uint32_t which)
+static int testOpenSocketBy(uint16_t port, PlSocket *socket, uint32_t which, const char *handshake)
 {
     s_framesLength[which] = 0;
     s_framesUsed[which] = 0;
-    return testConnect("127.0.0.1", port, socket) && testWrite(socket, s_handshake) && testReadHead(socket) &&
+    return testConnect("127.0.0.1", port, socket) && testWrite(socket, handshake) && testReadHead(socket) &&
            strncmp(s_reply, "HTTP/1.1 101 Switching Protocols\r\n", 34) == 0;
+}
+
+static int testOpenSocket(uint16_t port, PlSocket *socket, uint32_t which)
+{
+    return testOpenSocketBy(port, socket, which, s_handshake);
 }
 
 static void testHandshakes(uint16_t port)
@@ -588,6 +670,68 @@ static void testSockets(uint16_t port)
     Pl_SocketClose(&first);
 }
 
+static void testHold(int isHolding)
+{
+    U_thread_mutex_lock(&s_test.lock);
+    s_test.isHolding = isHolding;
+    U_thread_mutex_unlock(&s_test.lock);
+}
+
+static int testHasHeld(void)
+{
+    int hasHeld;
+
+    U_thread_mutex_lock(&s_test.lock);
+    hasHeld = s_test.hasHeld;
+    U_thread_mutex_unlock(&s_test.lock);
+    return hasHeld;
+}
+
+/* The first site's handler holding the slot lent for its next event: the second site's
+   handler is lent one all the same, and its socket has its events only. */
+static void testSites(uint16_t port)
+{
+    const uint8_t *payload;
+    HttpWsFrame frame;
+    PlSocket first;
+    PlSocket second;
+    PlSocket request;
+    uint32_t count = 0;
+    uint32_t i;
+    int isOwn = 1;
+    uint64_t untilMs;
+
+    testHold(1);
+    CHECK(testOpenSocket(port, &first, 0), "a socket of the first site");
+
+    for (i = 0; i < 100 && !testHasHeld(); i++)
+        U_thread_msleep(10);
+
+    CHECK(testHasHeld(), "its handler holds the slot lent for its next event");
+
+    CHECK(testOpenSocketBy(port, &second, 1, s_secondHandshake), "the second site's socket, on its path");
+    untilMs = Pl_MonotonicMs() + 600;
+
+    while (Pl_MonotonicMs() < untilMs && testReadFrame(&second, 1, &frame, &payload))
+    {
+        isOwn = isOwn && frame.opcode == HTTP_WS_OP_TEXT && payload[2] == 's';
+        count++;
+    }
+
+    CHECK(count >= 10 && isOwn, "has its own events meanwhile, one every 20 ms or so, and only its own");
+    Pl_SocketClose(&second);
+
+    /* the held slot given back at the handler's next request */
+    testHold(0);
+    CHECK(testConnect("127.0.0.1", port, &request), "a request to the first site's handler");
+    testWrite(&request, "GET /stats HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&request, 1) == 1 && strstr(s_reply, "{\"stats\":true}"), "answered");
+    Pl_SocketClose(&request);
+    CHECK(testReadFrame(&first, 0, &frame, &payload) && frame.opcode == HTTP_WS_OP_TEXT && payload[2] != 's',
+          "and the first site's socket has its handler's events again, none of the second's");
+    Pl_SocketClose(&first);
+}
+
 int main(void)
 {
     HttpActorStats stats;
@@ -595,6 +739,7 @@ int main(void)
 
     U_thread_semaphore_init(&s_test.started, 0);
     U_thread_semaphore_init(&s_test.done, 0);
+    U_thread_mutex_init(&s_test.lock);
     DcLog_Init(DC_LOG_LEVEL_INFO);
     DcLog_StartWriter();
 
@@ -608,6 +753,7 @@ int main(void)
     testForwarded(port);
     testHandshakes(port);
     testSockets(port);
+    testSites(port);
 
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
@@ -616,13 +762,13 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 9 && stats.forwarded == 9 && stats.answerTimeouts == 1,
-          "four requests and five handshakes forwarded, one too late");
-    CHECK(stats.upgrades == 4 && stats.socketsOpen == 0, "four sockets, none open");
+    CHECK(s_test.requests == 11 && s_test.secondRequests == 1 && stats.forwarded == 12 && stats.answerTimeouts == 1,
+          "five requests and six handshakes forwarded to the first site, one too late; a handshake to the second");
+    CHECK(stats.upgrades == 6 && stats.socketsOpen == 0, "six sockets, none open");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
     CHECK(stats.eventsReplaced > 0 && stats.eventsTooLarge == 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 9 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 12 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     return Harness_Finish("http_actor");
 }

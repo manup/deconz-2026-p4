@@ -30,7 +30,8 @@ static void testDefaults(void)
     CHECK(testParse(1, argv) == DC_OK, "no option is fine");
     CHECK(!s_args.appdata && !s_args.dev && !s_args.hasNoNetwork && s_args.channel == 0 && s_args.permitSeconds == 0,
           "and leaves every choice to its default");
-    CHECK(s_args.webappPort == ARGS_WEBAPP_PORT && !s_args.webappListen, "the web app on 3700, every address");
+    CHECK(s_args.httpPort == ARGS_HTTP_PORT && !s_args.httpListen && s_args.webappPort == 0 && !s_args.webappListen,
+          "the REST API and the web app on 8080, every address; no port of the web app's own");
 }
 
 static void testOptions(void)
@@ -111,7 +112,7 @@ static void testWebapp(void)
 
     CHECK(testParse(3, argv) == DC_OK && s_args.webappPort == 8088 && strcmp(s_args.webappListen, "192.168.1.5") == 0,
           "--webapp-port and --webapp-listen are taken");
-    CHECK(testParse(2, off) == DC_OK && s_args.webappPort == 0, "--webapp-port=0 turns the web app off");
+    CHECK(testParse(2, off) == DC_OK && s_args.webappPort == 0, "--webapp-port=0: no port of its own");
 
     one[0] = "deconz";
 
