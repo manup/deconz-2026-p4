@@ -101,7 +101,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 <main>
   <header>
     <h1>p4 Module Map</h1>
-    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-20 (commands: the ddf_commands library builds this tree's devices/generic/commands into the program, the model offers them to sub-devices and sends their frames as a request's state change; before, 2026-11-19, requests: model_change.c, a pure machine the model turns, sets a sub-device's items by their DDF write functions and sees them get there, as legacy's StateChange; before, reads: model_read.c, a pure machine the model turns, reads a device's items as legacy's device tick polls them; before, 2026-11-18: WebSockets: the http actor upgrades a connection its handler takes, and while sockets are open lends the handler a slot for the next event, HTTP_M_EVENT_SLOT, given back written, HTTP_M_EVENT: queued to every socket when it must arrive, or the newest sent from its slot, a slow reader skipping; the web app's stats: the stats actor on core answers GET /stats, asking the store, network 0 and the http actor with STATS_M_ASK, each reporting on its own thread with STATS_M_REPORT; the http layer and the io thread: the http actor serves the web app's page on port 3700, its files built into the program, the webapp layer; before, u_base64 vendored, at the owner's fix of its decode; SHA-1 in base, dc_digest; the json layer, json_out; before, 2026-11-17: a child's poll, NET_M_POLLED, from the network to the model; TCP sockets in the platform layer and the tls layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
+    <p>deCONZ prototype 4, <code>~/src/deconz-2026-p4</code>, as of 2026-11-20 (the REST API begun: the rest layer's actor on core is the http actor's handler for the API's site, HTTP_M_REQUEST and HTTP_M_ANSWER as the stats actor's, its keys read and written through the store's jobs; before, commands: the ddf_commands library builds this tree's devices/generic/commands into the program, the model offers them to sub-devices and sends their frames as a request's state change; before, 2026-11-19, requests: model_change.c, a pure machine the model turns, sets a sub-device's items by their DDF write functions and sees them get there, as legacy's StateChange; before, reads: model_read.c, a pure machine the model turns, reads a device's items as legacy's device tick polls them; before, 2026-11-18: WebSockets: the http actor upgrades a connection its handler takes, and while sockets are open lends the handler a slot for the next event, HTTP_M_EVENT_SLOT, given back written, HTTP_M_EVENT: queued to every socket when it must arrive, or the newest sent from its slot, a slow reader skipping; the web app's stats: the stats actor on core answers GET /stats, asking the store, network 0 and the http actor with STATS_M_ASK, each reporting on its own thread with STATS_M_REPORT; the http layer and the io thread: the http actor serves the web app's page on port 3700, its files built into the program, the webapp layer; before, u_base64 vendored, at the owner's fix of its decode; SHA-1 in base, dc_digest; the json layer, json_out; before, 2026-11-17: a child's poll, NET_M_POLLED, from the network to the model; TCP sockets in the platform layer and the tls layer, for the http actor to come; before, 2026-11-16: groups added; u_bstream_ex, u_sstream_ex, dc_str and dc_atom in base; the RCP so named; device names and DDF pairs as atoms). Coarse picture only; the detail is in <code>docs/internals/architecture.md</code>.</p>
   </header>
 
   <section>
@@ -142,7 +142,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
 
       <!-- io -->
       <rect class="b-actor" x="40" y="500" width="200" height="62" rx="5"/>
-      <text x="52" y="520">http actor</text><text class="t-mono" x="52" y="537">http_actor.c → http_conn.c</text><text class="t-mono" x="52" y="550">the page and its sockets, :3700</text>
+      <text x="52" y="520">http actor</text><text class="t-mono" x="52" y="537">http_actor.c → http_conn.c</text><text class="t-mono" x="52" y="550">the page :3700, the API :8080</text>
       <circle class="badge" cx="226" cy="514" r="9"/><text class="badge-t" x="222.5" y="518">3</text>
 
       <!-- log -->
@@ -153,7 +153,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <rect class="b-actor" x="350" y="70" width="260" height="50" rx="5"/>
       <text x="362" y="91">supervisor</text><text class="t-mono" x="362" y="108">sup.c · lifecycle START/STOP</text>
       <rect class="b-actor" x="350" y="128" width="260" height="34" rx="5"/>
-      <text x="362" y="150">stats actor</text><text class="t-mono" x="452" y="150">/stats, events ⇄ http</text>
+      <text x="362" y="150">stats · rest</text><text class="t-mono" x="452" y="150">/stats · /api ⇄ http</text>
       <rect class="b-actor" x="350" y="170" width="260" height="60" rx="5"/>
       <text x="362" y="192">model actor</text><text class="t-mono" x="362" y="209">model_actor.c → model.c</text><text class="t-mono" x="362" y="222">devices, interview, bindings</text>
       <circle class="badge" cx="596" cy="184" r="9"/><text class="badge-t" x="592.5" y="188">2</text>
@@ -217,6 +217,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
     <div class="layers">
       <div class="layer"><b>app</b><span>supervisor, options, <code>main.c</code></span></div>
       <div class="layer"><b>webapp</b><span>the web app's page, built into the program; its stats actor and their JSON</span></div>
+      <div class="layer"><b>rest</b><span>the REST API: its router, legacy's keys, its actor on core beside the model</span></div>
       <div class="layer"><b>model</b><span>devices, interview, resources and items, DDF parse, binding rounds, config/group's groups, what is kept in zll.db</span></div>
       <div class="layer"><b>js</b><span>the DDF JavaScript interpreter (our own)</span></div>
       <div class="layer"><b>ddf</b><span>DDF scan, index and match, compile with generic items</span></div>

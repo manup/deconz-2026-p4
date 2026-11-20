@@ -133,7 +133,8 @@ static void testLegacy(void)
     static const char *const dangling[] = { "deCONZ", "-platform" };
 
     CHECK(testParse(9, argv) == DC_OK, "a legacy deCONZ service file's options are accepted");
-    CHECK(s_args.legacyIgnored == 7, "and counted as not used yet, -platform with its value");
+    CHECK(s_args.legacyIgnored == 6 && s_args.httpPort == 80,
+          "and counted as not used yet, -platform with its value; --http-port taken");
     CHECK(testParse(2, dangling) == DC_ERR_INVALID, "-platform with no value is refused");
 }
 

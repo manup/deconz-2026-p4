@@ -44,6 +44,16 @@ uint64_t Pl_MonotonicMs(void)
     return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
 }
 
+uint64_t Pl_WallClockMs(void)
+{
+    struct timespec ts;
+
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0 || ts.tv_sec < 0)
+        return 0;
+
+    return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
+}
+
 /* /dev/urandom, which every POSIX target has: getentropy() is not declared under _POSIX_C_SOURCE everywhere */
 DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
 {

@@ -1,0 +1,318 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The REST API on loopback (src/rest/rest_actor.h): the store, the model, the rest actor
+   and the http actor started by the supervisor, a zll.db with a key of legacy's auth
+   table. A key not known is legacy's unauthorized user, the key known lists the devices;
+   POST /api from this host with a Host of localhost makes a key, which then lists them
+   too and is in the table after the run; from elsewhere, a body that is no JSON or
+   lacks its devicetype, legacy's errors; a resource or method this tree has not,
+   legacy's not available; OPTIONS legacy's preflight. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "u_threads.h"
+#include "harness.h"
+#include "dc_log.h"
+#include "pl.h"
+#include "pl_net.h"
+#include "rt.h"
+#include "rt_ids.h"
+#include "timer.h"
+#include "lifecycle.h"
+#include "supervisor.h"
+#include "sql.h"
+#include "store.h"
+#include "model_actor.h"
+#include "http_actor.h"
+#include "rest_actor.h"
+#include "harness_atoms.h"
+
+#define TEST_PROBE RT_ACTOR_TEST_FIRST
+#define TEST_QUEUE RT_QUEUE_TEST_FIRST
+#define TEST_KEY "1234567890"
+
+typedef struct Test
+{
+    struct am_actor probe;
+    U_Semaphore started;
+    U_Semaphore done;
+    int hasFailed;
+} Test;
+
+static Test s_test;
+static char s_reply[16384];
+
+/* the probe last: once it starts, every component before it has */
+static const SupervisorComponent s_components[5] = {
+    {"store", RT_ACTOR_STORE, 2000, 2000},
+    {"model", RT_ACTOR_MODEL, 2000, 2000},
+    {"rest", RT_ACTOR_REST, 2000, 2000},
+    {"http", RT_ACTOR_HTTP, 2000, 2000},
+    {"probe", TEST_PROBE, 2000, 2000},
+};
+
+static int testOnMessage(struct am_message *msg)
+{
+    uint16_t tag;
+
+    if (Lifecycle_ReadCommand(msg, &tag) != DC_OK)
+        return AM_CB_STATUS_INVALID;
+
+    if (msg->id == LIFECYCLE_M_START)
+    {
+        Lifecycle_Report(TEST_PROBE, tag, LIFECYCLE_STARTED);
+        U_thread_semaphore_post(&s_test.started);
+    }
+    else
+    {
+        Lifecycle_Report(TEST_PROBE, tag, LIFECYCLE_STOPPED);
+    }
+
+    return AM_CB_STATUS_OK;
+}
+
+static void testOnDone(int hasFailed)
+{
+    s_test.hasFailed = hasFailed;
+    U_thread_semaphore_post(&s_test.done);
+}
+
+/* A zll.db as legacy left one: its auth table, one key in it. */
+static int testSeed(const char *path)
+{
+    SqlDb *db = 0;
+    int isSeeded;
+
+    remove(path);
+    isSeeded = Sql_Init() == DC_OK && Sql_Open(path, &db) == DC_OK &&
+               Sql_Exec(db, "CREATE TABLE auth (apikey TEXT PRIMARY KEY, devicetype TEXT, createdate TEXT, "
+                            "lastusedate TEXT, useragent TEXT)") == DC_OK &&
+               Sql_Exec(db, "INSERT INTO auth VALUES ('" TEST_KEY "', 'legacy#client', '2025-01-01T00:00:00', "
+                            "'2025-01-01T00:00:00', 'curl')") == DC_OK;
+
+    if (db)
+        Sql_Close(db);
+
+    return isSeeded;
+}
+
+static uint32_t testKeysKept(const char *path)
+{
+    SqlStatement *statement = 0;
+    SqlDb *db = 0;
+    uint32_t count = 0;
+
+    if (Sql_Open(path, &db) == DC_OK && Sql_Prepare(db, "SELECT count(*) FROM auth", &statement) == DC_OK &&
+        Sql_Step(statement) == SQL_STEP_ROW)
+        count = (uint32_t)Sql_ColumnInt64(statement, 0);
+
+    if (statement)
+        Sql_Finalize(statement);
+
+    if (db)
+        Sql_Close(db);
+
+    return count;
+}
+
+static int testStart(const char *path)
+{
+    struct am_message_queue *core;
+    struct am_message_queue *queue;
+    HttpActorConfig config;
+
+    memset(&config, 0, sizeof(config));
+    Pl_AddressParse("127.0.0.1", 9, 0, &config.listeners[0]);
+    Pl_AddressParse("::1", 3, 0, &config.listeners[1]);
+    config.listenerCount = 2;
+    config.siteCount = 1;
+    config.sites[0].handler = RT_ACTOR_REST;
+    config.sites[0].isApi = 1;
+
+    if (Rt_Init() != DC_OK)
+        return 0;
+
+    core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
+    queue = Rt_CreateQueue(TEST_QUEUE, 32);
+
+    if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
+        ModelActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK || RestActor_Init() != DC_OK ||
+        HttpActor_Init(&config) != DC_OK)
+        return 0;
+
+    AM_INIT_ACTOR(&s_test.probe, TEST_PROBE, testOnMessage);
+
+    if (Rt_RegisterActor(&s_test.probe, TEST_QUEUE) != DC_OK || Supervisor_Init(s_components, 5, testOnDone) != DC_OK)
+        return 0;
+
+    return Rt_StartQueueThread("core", core) == DC_OK && Rt_StartQueueThread("probe", queue) == DC_OK &&
+           Supervisor_RequestStart() == DC_OK;
+}
+
+static int testWait(PlSocket *socket, uint8_t wants)
+{
+    PlPoll entry;
+    uint32_t ready;
+
+    entry.socket = socket;
+    entry.wants = wants;
+    entry.ready = 0;
+    return Pl_Poll(&entry, 1, 5000, &ready) == DC_OK && ready == 1;
+}
+
+/* One request on a connection of its own, the answer whole in s_reply; its body, or 0. */
+static const char *testAsk(const char *host, uint16_t port, const char *request)
+{
+    uint32_t length = (uint32_t)strlen(request);
+    uint32_t have = 0;
+    uint32_t got;
+    uint32_t sent;
+    unsigned long body;
+    const char *end;
+    PlAddress address;
+    PlSocket socket;
+
+    s_reply[0] = '\0';
+
+    if (Pl_AddressParse(host, (uint32_t)strlen(host), port, &address) != DC_OK ||
+        Pl_TcpConnect(&socket, &address) != DC_OK || !testWait(&socket, PL_POLL_WRITE) ||
+        Pl_TcpConnected(&socket) != DC_OK)
+        return 0;
+
+    while (length > 0 && testWait(&socket, PL_POLL_WRITE) &&
+           Pl_TcpWrite(&socket, (const uint8_t *)request, length, &sent) == DC_OK)
+    {
+        request += sent;
+        length -= sent;
+    }
+
+    while (have < sizeof(s_reply) - 1 && testWait(&socket, PL_POLL_READ) &&
+           Pl_TcpRead(&socket, (uint8_t *)s_reply + have, sizeof(s_reply) - 1 - have, &got) == DC_OK && got > 0)
+    {
+        have += got;
+        s_reply[have] = '\0';
+        end = strstr(s_reply, "\r\n\r\n");
+        body = 0;
+
+        if (end && strstr(s_reply, "Content-Length: "))
+            body = strtoul(strstr(s_reply, "Content-Length: ") + 16, 0, 10);
+
+        if (end && (uint32_t)(end + 4 + body - s_reply) <= have)
+            break;
+    }
+
+    Pl_SocketClose(&socket);
+    end = strstr(s_reply, "\r\n\r\n");
+
+    if (!end)
+        return 0;
+
+    return end + 4;
+}
+
+static int testIs(const char *body, const char *status, const char *expected)
+{
+    return body && strncmp(s_reply, status, strlen(status)) == 0 && strcmp(body, expected) == 0;
+}
+
+static void testKeys(uint16_t port, uint16_t port6)
+{
+    char request[512];
+    char key[16];
+    const char *body;
+
+    body = testAsk("127.0.0.1", port, "GET /api/NOTAKEY000/devices HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/devices\",\"description\":\"unauthorized user\",\"type\":1}}]"),
+          "a key not known: legacy's unauthorized user, 403, its address the path after the key");
+    CHECK(strstr(s_reply, "Access-Control-Allow-Origin: *\r\n") && strstr(s_reply, "Content-Type: application/json; charset=utf-8\r\n"),
+          "with legacy's CORS origin and its type");
+
+    body = testAsk("::1", port6, "GET /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: [::1]:8080\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "[]"), "the key of zll.db's auth table: the devices, none yet");
+
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost:8080\r\nContent-Length: 24\r\n\r\n"
+                                      "{\"devicetype\":\"p4#test\"}");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, "[{\"success\":{\"username\":\"", 25) == 0 &&
+          strlen(body) == 25 + 10 + 4 && strcmp(body + 35, "\"}}]") == 0,
+          "POST /api from this host, Host localhost: a key, ten characters as legacy makes one");
+    memset(key, 0, sizeof(key));
+
+    if (body && strlen(body) >= 35)
+        memcpy(key, body + 25, 10);
+
+    CHECK(strspn(key, "0123456789ABCDEF") == 10, "in upper-case hex");
+    snprintf(request, sizeof(request), "GET /api/%s/devices HTTP/1.1\r\nHost: localhost\r\n\r\n", key);
+    body = testAsk("127.0.0.1", port, request);
+    CHECK(testIs(body, "HTTP/1.1 200", "[]"), "which is known at once");
+
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: 192.168.178.47\r\nContent-Length: 24\r\n\r\n"
+                                      "{\"devicetype\":\"p4#test\"}");
+    CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/\",\"description\":\"link button not pressed\",\"type\":101}}]"),
+          "a Host not this host's name: link button not pressed");
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost\r\nX-Forwarded-For: 192.168.178.20\r\n"
+                                      "Content-Length: 24\r\n\r\n{\"devicetype\":\"p4#test\"}");
+    CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/\",\"description\":\"link button not pressed\",\"type\":101}}]"),
+          "nor through a proxy on this host");
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\n{\"de\"");
+    CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/\",\"description\":\"body contains invalid JSON\",\"type\":2}}]"),
+          "a body that is no JSON: invalid JSON");
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
+    CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/\",\"description\":\"missing parameters in body\",\"type\":5}}]"),
+          "no devicetype: missing parameters");
+}
+
+static void testNotAvailable(uint16_t port)
+{
+    const char *body;
+
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights\",\"description\":\"resource, /lights, not available\",\"type\":3}}]"),
+          "a resource this tree has not yet: legacy's resource not available");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
+    CHECK(testIs(body, "HTTP/1.1 404",
+                 "[{\"error\":{\"address\":\"/devices\",\"description\":\"method, PUT, not available for resource, /devices\",\"type\":4}}]"),
+          "a method a resource has not: legacy's method not available");
+    body = testAsk("127.0.0.1", port, "OPTIONS /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\nOrigin: http://phoscon\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 &&
+          strstr(s_reply, "Access-Control-Allow-Origin: http://phoscon\r\n") &&
+          strstr(s_reply, "Access-Control-Allow-Methods: POST, GET, OPTIONS, PUT, DELETE\r\n") &&
+          strstr(s_reply, "Access-Control-Allow-Headers: Authorization, Access-Control-Allow-Origin, Content-Type\r\n"),
+          "OPTIONS: legacy's preflight, the request's origin echoed");
+}
+
+int main(int argc, char **argv)
+{
+    uint16_t port;
+
+    CHECK(argc == 2 && testSeed(argv[1]), "a zll.db with legacy's auth table and a key");
+
+    if (argc != 2)
+        return Harness_Finish("integration.rest_actor");
+
+    U_thread_semaphore_init(&s_test.started, 0);
+    U_thread_semaphore_init(&s_test.done, 0);
+    DcLog_Init(DC_LOG_LEVEL_WARN);
+    DcLog_StartWriter();
+    CHECK(testStart(argv[1]), "the store, the model, the rest and the http actor start");
+    U_thread_semaphore_wait(&s_test.started);
+    port = HttpActor_ListenerPort(0);
+    CHECK(port != 0, "listening on loopback");
+    testKeys(port, HttpActor_ListenerPort(1));
+    testNotAvailable(port);
+    Supervisor_RequestStop();
+    U_thread_semaphore_wait(&s_test.done);
+    Rt_Shutdown();
+    DcLog_Shutdown();
+    CHECK(!s_test.hasFailed, "every component starts and stops");
+    CHECK(testKeysKept(argv[1]) == 2, "the key made is in the auth table after the run, beside legacy's");
+    return Harness_Finish("integration.rest_actor");
+}

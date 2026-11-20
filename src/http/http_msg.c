@@ -19,17 +19,27 @@ static DcStatus httpMsgEnd(const struct am_message *msg)
     return DC_OK;
 }
 
+/* A text: an octet that says whether there is one, as the actor model reads no empty
+   string back, then the string. */
 static void httpMsgPutText(struct am_message *msg, DcStr text)
 {
     if (text.length > HTTP_MSG_PATH_MAX)
         text.length = HTTP_MSG_PATH_MAX;
 
-    AM_MessagePutString(msg, text.text, text.length);
+    AM_MessagePutU8(msg, (uint8_t)(text.length > 0));
+
+    if (text.length > 0)
+        AM_MessagePutString(msg, text.text, text.length);
 }
 
 static DcStr httpMsgGetText(struct am_message *msg)
 {
-    am_string text = AM_MessageGetString(msg);
+    am_string text;
+
+    if (AM_MessageGetU8(msg) == 0)
+        return DC_STR("");
+
+    text = AM_MessageGetString(msg);
 
     if (text.size > HTTP_MSG_PATH_MAX)
         return DcStr_Make(0, 0);

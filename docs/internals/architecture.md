@@ -14,6 +14,7 @@ audit fails on an include that goes upwards.
 | --- | --- | --- |
 | app | `deconz_app` | the supervisor (`sup.c`, its pure state machine; `supervisor.c`, its actor), the options (`args.c`) and what they and their defaults settle (`app_setup.c`), and `main.c` in the executable |
 | webapp | `deconz_webapp` | the web app's page built into the program (`webapp_files.h`, made by `cmake/embed_files.cmake`); its stats actor (`stats_actor.c`), the http actor's handler, and the snapshot's JSON (`stats_json.c`, pure) (`webapp-plan.md`) |
+| rest | `deconz_rest` | the REST API (`http-plan.md`): its router (`rest_route.c`, pure), legacy's keys (`rest_keys.c`, pure but for its reads and writes on the store's thread) and its actor (`rest_actor.c`) |
 | model | `deconz_model` | the devices and what they are (`model.c`, turned by its caller like `Net`), each one's interview (`interview.c`, a pure state machine), its DDF's bindings and reporting in rounds (`model_bind.c`, a pure state machine), its items read as legacy's device tick polls them (`model_read.c`, a pure state machine, `read-parity.md`), a request's items set and verified as legacy's StateChange does it (`model_change.c`, a pure state machine, `state-change-parity.md`), what is kept of it between runs in legacy's tables (`model_keep.c`, run on the store's thread), the groups its `config/group` names (`model_group.c`, pure), legacy's uniqueids (`model_uid.c`), the device profile and Cluster Library codecs they ask and read with (`model_zdp.c`, `model_zcl.c`), a device's resource items as legacy reads and sets them (`model_item.c`), its frames through the items' parse functions and their scripts (`model_parse.c`), and its actor (`model_actor.c`), network 0's client |
 | js | `deconz_js` | the DDF JavaScript, an interpreter of our own (`ddf-js-survey.md`): its tokens (`js_lex.c`), its tree (`js_parse.c`), its values and conversions (`js_value.c`), its run (`js_run.c`) and its built-ins and host objects (`js_native.c`), all pure; the host answers for Item, Attr, R and ZclFrame through `JsHost`, and for a command's Param |
 | ddf | `deconz_ddf` | the DDFs: each one's identity and the match of a device to it (`ddf_index.c`, pure), each one compiled with the generic items merged in, into an arena (`ddf_compile.c`, pure), JSON read with CJ (`ddf_json.c`, `cj_ex.h` its `_ex` module), the scan of a directory tree through the platform's file calls (`ddf_scan.c`), and this tree's generic commands built into the program (`ddf_commands.c`, `deconz_ddf_commands`, `ddf-commands.md`) |
@@ -57,7 +58,7 @@ Every id is in `src/runtime/rt_ids.h`.
 | Thread | Queue | Actors |
 | --- | --- | --- |
 | main | none | the process (`RT_ACTOR_PROCESS`): sends, never receives; waits for signals |
-| core | `RT_QUEUE_CORE` | the supervisor and the model, which arms one timer for its next deadline; the web app's stats actor, which reads the model on the thread that owns it |
+| core | `RT_QUEUE_CORE` | the supervisor and the model, which arms one timer for its next deadline; the REST API's actor, which reads the model by function call; the web app's stats actor, which reads the model on the thread that owns it |
 | timer | `RT_QUEUE_TIMER` | the timer actor |
 | net0 | `RT_QUEUE_NET0` | network 0's actor, which also turns its `Net` every 5 ms |
 | store | `RT_QUEUE_STORE` | the store actor, the only owner of the database connection |
@@ -93,7 +94,8 @@ Every id is in `src/runtime/rt_ids.h`.
   2026-11-18: "19MB is pretty good already, meaning we are on a good path, no change
   needed yet". When it is: only the DDFs in use parsed (about 9 MiB less), and an
   item's text kept apart from the item, which only a String item uses (200 to about
-  70 bytes). The requests' queue adds 75 KiB (2026-11-20): 32 of 2 416 bytes, each
+  70 bytes). The http actor's 32 connections, with the REST API (2026-11-20), are
+  32 × 16 KiB of queue and 16 KiB of input: 1 MiB, from 512 KiB. The requests' queue adds 75 KiB (2026-11-20): 32 of 2 416 bytes, each
   target a copy of its item, each command's frame made; the generic commands 48 KiB, 64
   of 768 bytes, 3 of them used.
 
@@ -189,4 +191,6 @@ through the API. `--webapp-port=<n>`, 3700 by default, 0 for none, and
 `--webapp-listen=<address>`, every IPv4 and IPv6 address by default, serve the web
 app's page (`webapp-plan.md` §6; the owner, 2026-11-18: "by default it should be served
 on port 3700", "listening on 0.0.0.0"); a port that cannot be bound is logged and the
-page is off, the rest runs.
+page is off, the rest runs. `--http-port=<n>`, legacy's 8080 by default, 0 for none, and
+`--http-listen=<address>`, every IPv4 and IPv6 address by default, serve the REST API
+(`http-plan.md` §7 step 7, 2026-11-20); the same rule for a port that cannot be bound.

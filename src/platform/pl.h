@@ -31,6 +31,10 @@ typedef enum PlSignal
 /* Milliseconds from an arbitrary start; never goes back, never wraps. */
 uint64_t Pl_MonotonicMs(void);
 
+/* The wall clock: milliseconds since 1970-01-01T00:00:00Z; 0 when the system has none.
+   It may jump; nothing is timed by it. */
+uint64_t Pl_WallClockMs(void);
+
 /* The process's resident memory now and at its most, in bytes, as the system counts
    them: its pages in RAM, the program's own static storage among them as it is used. */
 DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak);

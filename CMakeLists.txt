@@ -79,7 +79,7 @@ target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD
 # ---- src/: one library per layer, each linking only the layers below it
 # (docs/internals/architecture.md §1)
 
-add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c src/base/dc_digest.c)
+add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c src/base/dc_digest.c src/base/dc_time.c)
 target_include_directories(deconz_base PUBLIC src/base)
 target_link_libraries(deconz_base PUBLIC u_streams u_base64)
 deconz_target_rules(deconz_base)
@@ -178,9 +178,14 @@ target_include_directories(deconz_ddf_commands PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_commands PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_commands)
 
+add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_keys.c src/rest/rest_actor.c)
+target_include_directories(deconz_rest PUBLIC src/rest)
+target_link_libraries(deconz_rest PUBLIC deconz_model deconz_http deconz_store)
+deconz_target_rules(deconz_rest)
+
 add_library(deconz_app STATIC src/app/sup.c src/app/supervisor.c src/app/args.c src/app/app_setup.c)
 target_include_directories(deconz_app PUBLIC src/app)
-target_link_libraries(deconz_app PUBLIC deconz_model deconz_webapp deconz_ddf_commands)
+target_link_libraries(deconz_app PUBLIC deconz_model deconz_webapp deconz_ddf_commands deconz_rest)
 deconz_target_rules(deconz_app)
 
 add_executable(deconz src/app/main.c)

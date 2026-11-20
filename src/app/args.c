@@ -17,7 +17,7 @@
 
 /* legacy deCONZ's options with a value that this tree does not use yet */
 static const char *const s_legacyOptions[] = {
-    "--http-port", "--http-listen", "--ws-port", "--auto-connect", "--upnp", "--baudrate"
+    "--ws-port", "--auto-connect", "--upnp", "--baudrate"
 };
 
 /* The value of "--name=value" when arg is that option: 0 when it is another. */
@@ -158,6 +158,19 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
     if (value)
         return argsPort(value, &args->webappPort);
 
+    value = argsValue(arg, "--http-port");
+
+    if (value)
+        return argsPort(value, &args->httpPort);
+
+    value = argsValue(arg, "--http-listen");
+
+    if (value)
+    {
+        args->httpListen = value;
+        return argsNonEmpty(value);
+    }
+
     value = argsValue(arg, "--webapp-listen");
 
     if (value)
@@ -188,6 +201,7 @@ DcStatus Args_Parse(int argc, char **argv, AppArgs *args, int *bad)
 
     Dc_memset(args, 0, sizeof(*args));
     args->webappPort = ARGS_WEBAPP_PORT;
+    args->httpPort = ARGS_HTTP_PORT;
     *bad = 0;
 
     while (i < argc)

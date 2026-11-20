@@ -28,6 +28,7 @@
 #define RT_ACTOR_MODEL          5
 #define RT_ACTOR_HTTP           6
 #define RT_ACTOR_STATS          7   /* the web app's stats, on the core queue */
+#define RT_ACTOR_REST           8   /* the REST API, on the core queue */
 #define RT_ACTOR_NET0           10  /* network 0 */
 
 #define RT_ACTOR_TEST_FIRST     1000 /* test/ only */

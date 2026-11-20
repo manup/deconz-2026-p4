@@ -209,6 +209,54 @@ static void appWebapp(const AppArgs *args, AppSetup *setup)
     DcLog_LineEnd(&line);
 }
 
+/* The REST API's listeners, after the web app's: the address named, or every IPv4 and
+   every IPv6 one, on --http-port (http-plan.md §3). */
+static void appRest(const AppArgs *args, AppSetup *setup)
+{
+    HttpActorConfig *http = &setup->http;
+    uint32_t first = http->listenerCount;
+    DcLogLine line;
+
+    setup->hasRest = 0;
+
+    if (args->httpPort == 0)
+    {
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no REST API (--http-port=0)");
+        return;
+    }
+
+    if (args->httpListen)
+    {
+        if (Pl_AddressParse(args->httpListen, Dc_strnlen(args->httpListen, PL_ADDRESS_TEXT_MAX), args->httpPort,
+                            &http->listeners[first]) != DC_OK)
+        {
+            appLog(DC_LOG_LEVEL_WARN, "no REST API: --http-listen=", args->httpListen, " is no numeric address");
+            return;
+        }
+
+        http->listenerSites[first] = APP_SITE_API;
+        http->listenerCount = first + 1;
+    }
+    else
+    {
+        Pl_AddressParse("0.0.0.0", 7, args->httpPort, &http->listeners[first]);
+        Pl_AddressParse("::", 2, args->httpPort, &http->listeners[first + 1]);
+        http->listenerSites[first] = APP_SITE_API;
+        http->listenerSites[first + 1] = APP_SITE_API;
+        http->listenerCount = first + 2;
+    }
+
+    http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
+    http->sites[APP_SITE_API].isApi = 1;
+    http->siteCount = APP_SITE_API + 1;
+    setup->hasRest = 1;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "the REST API on port ");
+    U_sstream_put_ulonglong(&line.ss, args->httpPort);
+    DcLog_LineEnd(&line);
+}
+
 static void appComponent(AppSetup *setup, const char *name, am_actor_id actor, uint32_t startMs, uint32_t stopMs)
 {
     SupervisorComponent *component = &setup->components[setup->componentCount];
@@ -234,8 +282,13 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
     appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_DEADLINE_MS);
     appWebapp(args, setup);
+    appRest(args, setup);
 
-    if (setup->hasWebapp)
+    /* the keys known before the API's port opens */
+    if (setup->hasRest)
+        appComponent(setup, "rest", RT_ACTOR_REST, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
+
+    if (setup->hasWebapp || setup->hasRest)
         appComponent(setup, "http", RT_ACTOR_HTTP, APP_HTTP_DEADLINE_MS, APP_HTTP_DEADLINE_MS);
 
     appDevice(args, setup);

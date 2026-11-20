@@ -51,6 +51,7 @@ typedef struct AppSetup
     NetActorConfig net;
     int hasWebapp;
     HttpActorConfig http;
+    int hasRest;                    /* the REST API's site, the rest actor */
     uint32_t componentCount;
     SupervisorComponent components[APP_COMPONENT_MAX];
 } AppSetup;

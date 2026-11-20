@@ -218,7 +218,14 @@ Each ends green in the three builds, as M4's did.
    `lastusedate`) through the store, with the digests legacy's authorisation takes:
    SHA-256 and its HMAC for the challenge, and MD5-crypt (`$1$`), as `crypt()` makes the
    `gwpassword` kept in zll.db (`crypto/password.cpp`); `POST /api` with the link button, `GET /api/config`,
-   `GET /api/<key>/config`; the compat level begun.
+   `GET /api/<key>/config`; the compat level begun. **Begun 2026-11-20** (the owner: "lets
+   do the rest actor and /devices"): the API's site on `--http-port`, 8080, every method
+   with its body, legacy's preflight and origin; the rest actor on core, its router,
+   legacy's errors, the keys of the `auth` table and a key made from this host
+   (`http-parity.md`); `/devices` (`state-change-parity.md`). Left for later: the link
+   button, Basic and the challenge with their digests, `/config`, the ETag, the 64
+   connections (32 now, as the events' masks are of 32 bits), and the compat level, whose
+   recordings need legacy deCONZ on the stick, so a switch-over the owner schedules.
 8. events: the model's item changes as legacy's `changed` events for lights and sensors,
    `websocketnotifyall` honoured: the WebSocket "basic".
 9. the bench, direct and behind a proxy.

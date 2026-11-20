@@ -19,6 +19,11 @@ uint64_t Pl_MonotonicMs(void)
     return 0;
 }
 
+uint64_t Pl_WallClockMs(void)
+{
+    return 0;
+}
+
 DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak)
 {
     *resident = 0;

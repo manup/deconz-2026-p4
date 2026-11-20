@@ -37,3 +37,26 @@ machine and the routes are marked open.
 | `QWebSocketServer`'s handshake: any path, any version it knows | **Deviation:** RFC 6455 §4.2 checked here: version 13 or 426 with `Sec-WebSocket-Version: 13`, a key of 16 octets or 400; the path the handler's to take (101) or refuse. No Origin check, as legacy | `unit.http_ws`, `integration.http_actor` |
 | Incoming messages ignored; Qt's frames as Qt reads them | the same, read and left; a frame RFC 6455 forbids (unmasked, a continuation of nothing, a reserved bit, a broken close) closed with 1002, one past 16 KiB with 1009; a ping answered, a close given back | `unit.http_conn`, `fuzz.http_conn` |
 | No server ping; a socket buffered without bound | **Deviation:** a ping after 30 s idle, which keeps a proxy's socket open; an event that must arrive queued per socket in 16 KiB, a socket whose queue is full closed with 1008 and counted; one that replaces the last sent as the newest only, so a slow reader skips and holds no other back; a socket that takes no frame in 30 s gone | `unit.http_ring`, `unit.http_events`, `unit.http_conn`, `integration.http_actor` |
+
+## The REST API: keys, errors and the preflight
+
+Legacy's `authorisation.cpp`, `rest_configuration.cpp` (`createUser`) and the request
+dispatch of `de_web_plugin.cpp`; p4's `src/rest/`. 2026-11-20.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| Port 8080 by default (`--http-port`), every IPv4 address | 8080, `--http-port=0` none; every IPv4 and IPv6 address, or `--http-listen`'s (http-plan.md §8) | |
+| The keys of zll.db's `auth` table, read at the start | the same, by column; a key is compared, never logged | `integration.rest_actor` |
+| A key of /api/<key>/… not known: 403, `[{"error":{"address":"/<the path after the key>","description":"unauthorized user","type":1}}]` | the same | `integration.rest_actor` |
+| `POST /api` without the link button: made only from 127.0.0.1 with a Host of 127.0.0.1 or localhost while `--allow-local` holds (on by default) | **deviation**: from 127.0.0.1, ::1 or ::ffff:127.0.0.1, and only when the request names no proxy's forwarding (`http_view.h`, §4 of the plan); `--allow-local` is on, the option not read yet | `unit.http_view`; `integration.rest_actor` |
+| Else the link button, HTTP Basic with the gateway's password, or the HMAC challenge; none of them: 403, link button not pressed (101) | the 403 alone: **open** the link button, Basic and the challenge (MD5-crypt and SHA-256's HMAC) | `integration.rest_actor` |
+| `devicetype` required (5, missing parameters); a `username` of ten or more characters taken as the key; else five random octets in upper-case hex; `[{"success":{"username":"…"}}]` | the same | `integration.rest_actor` |
+| A body that is no JSON: 400, invalid JSON (2) | the same | `integration.rest_actor` |
+| The same devicetype again within 30 s: the key made then, given again (Amazon Echo's glitch) | **open** | |
+| A key's `lastusedate` written on every request, the table saved every 30 minutes | **deviation**: written with the key only, as it was made; nothing written per request | |
+| A key inserted into `auth` | the same, the table made with legacy's columns when zll.db has none | `integration.rest_actor` |
+| A resource it has not: 404, resource not available (3); a method one has not: method not available (4), their texts | the same | `integration.rest_actor` |
+| OPTIONS on any path: 200, the request's Origin or `*`, its methods and headers, `Gateway-Name` and `Gateway-Uuid`, the connection closed | the same, **open** `Gateway-Name` and `Gateway-Uuid`: p4 has no gateway name yet | `integration.rest_actor` |
+| Every answer `Access-Control-Allow-Origin: *`, JSON `application/json; charset=utf-8` | the same | `integration.rest_actor` |
+| An ETag on every answer | **open** | |
+| `GET /api/<key>/devices`: every device's uniqueid | the same, every device of the model's table | `integration.rest_actor` |

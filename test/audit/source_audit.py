@@ -38,7 +38,7 @@ FORBIDDEN_CALLS = {
 
 # Each layer may include its own headers and those of the layers before it
 # (docs/internals/architecture.md §1). vendor/ headers are below every layer.
-LAYERS = ["base", "platform", "json", "log", "tls", "runtime", "http", "store", "net", "js", "ddf", "model", "webapp", "app"]
+LAYERS = ["base", "platform", "json", "log", "tls", "runtime", "http", "store", "net", "js", "ddf", "model", "rest", "webapp", "app"]
 
 # A loop over text to its terminator, outside the layers that hold the text primitives (coding-rules.md §8).
 TEXT_LAYERS = {"base", "platform"}

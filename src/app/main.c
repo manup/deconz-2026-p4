@@ -29,6 +29,7 @@
 #include "stats_actor.h"
 #include "ddf_scan.h"
 #include "ddf_commands.h"
+#include "rest_actor.h"
 #include "supervisor.h"
 #include "args.h"
 #include "app_setup.h"
@@ -257,10 +258,6 @@ static DcStatus mainStartWebapp(void)
     stats.atoms = &s_atoms;
     stats.startMs = s_startMs;
     status = StatsActor_Init(&stats);
-
-    if (status == DC_OK)
-        status = HttpActor_Init(&s_setup.http);
-
     return status;
 }
 
@@ -292,6 +289,12 @@ static DcStatus mainStartRuntime(void)
 
     if (status == DC_OK && s_setup.hasWebapp)
         status = mainStartWebapp();
+
+    if (status == DC_OK && s_setup.hasRest)
+        status = RestActor_Init();
+
+    if (status == DC_OK && (s_setup.hasWebapp || s_setup.hasRest))
+        status = HttpActor_Init(&s_setup.http);
 
     if (status == DC_OK)
         status = Supervisor_Init(s_setup.components, s_setup.componentCount, mainOnDone);

@@ -1,0 +1,474 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "actor/plugin.h"
+#include "dc_log.h"
+#include "dc_mem.h"
+#include "dc_time.h"
+#include "ddf_json.h"
+#include "http_actor.h"
+#include "http_msg.h"
+#include "json_out.h"
+#include "lifecycle.h"
+#include "model_actor.h"
+#include "pl.h"
+#include "rest_keys.h"
+#include "rest_route.h"
+#include "rt.h"
+#include "rt_ids.h"
+#include "store.h"
+#include "u_sstream_ex.h"
+#include "rest_actor.h"
+
+#define REST_TAG_LOAD 1u
+#define REST_TAG_WRITE 2u
+#define REST_BODY_MAX (16u * 1024)      /* the http actor's largest: HTTP_CONN_IN_MAX */
+#define REST_TOKENS_MAX 256
+#define REST_WRITES_MAX 8               /* keys made and not written yet */
+
+/* legacy's error types (rest_api.h) */
+#define REST_ERR_UNAUTHORIZED 1
+#define REST_ERR_INVALID_JSON 2
+#define REST_ERR_RESOURCE_NOT_AVAILABLE 3
+#define REST_ERR_METHOD_NOT_AVAILABLE 4
+#define REST_ERR_MISSING_PARAMETER 5
+#define REST_ERR_INVALID_VALUE 7
+#define REST_ERR_LINK_BUTTON 101
+#define REST_ERR_INTERNAL 901
+
+typedef struct RestActor
+{
+    struct am_actor actor;
+    uint16_t startTag;
+    int isStarted;
+    RestKeys keys;                  /* the store's while loading, then the actor's */
+    StoreJob loadJob;
+    StoreJob writeJob;
+    int isWriting;
+    RestKey writing;                /* lent to the store */
+    uint32_t writeCount;
+    RestKey writes[REST_WRITES_MAX];
+    uint32_t keysMade;
+    uint32_t writesLost;
+} RestActor;
+
+/* One request's answer: its status and its JSON, written into the slot. */
+typedef struct RestAnswer
+{
+    uint16_t status;
+    JsonOut json;
+} RestAnswer;
+
+static RestActor s_rest;
+static char s_body[REST_BODY_MAX];
+static cj_token s_tokens[REST_TOKENS_MAX];
+
+static DcStatus restLoadJob(SqlDb *db, void *context)
+{
+    return RestKeys_Read(db, (RestKeys *)context);
+}
+
+static DcStatus restWriteJob(SqlDb *db, void *context)
+{
+    return RestKeys_Write(db, (const RestKey *)context);
+}
+
+/* The next key made, lent to the store; one at a time. */
+static void restWriteNext(void)
+{
+    uint32_t i;
+
+    if (s_rest.isWriting || s_rest.writeCount == 0)
+        return;
+
+    s_rest.writing = s_rest.writes[0];
+
+    for (i = 1; i < s_rest.writeCount; i++)
+        s_rest.writes[i - 1] = s_rest.writes[i];
+
+    s_rest.writeCount--;
+    s_rest.isWriting = Store_Submit(RT_ACTOR_REST, REST_TAG_WRITE, &s_rest.writeJob) == DC_OK;
+
+    if (!s_rest.isWriting)
+    {
+        s_rest.writesLost++;
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_REST, "a key made could not be kept: it holds for this run");
+    }
+}
+
+/* [{"error": {"address", "description", "type"}}], as legacy's errorToMap */
+static void restError(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description)
+{
+    answer->status = status;
+    JsonOut_ArrayBegin(&answer->json);
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("error"));
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("address"));
+    JsonOut_String(&answer->json, address);
+    JsonOut_Key(&answer->json, DC_STR("description"));
+    JsonOut_String(&answer->json, description);
+    JsonOut_Key(&answer->json, DC_STR("type"));
+    JsonOut_UInt(&answer->json, type);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ArrayEnd(&answer->json);
+}
+
+/* "resource, <r>, not available" or "method, <m>, not available for resource, <r>" */
+static void restNotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method)
+{
+    static const char *const methods[] = { "OTHER", "GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH" };
+    char text[HTTP_MSG_PATH_MAX + 64];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+
+    if (method == HTTP_METHOD_GET && route->kind == REST_ROUTE_OTHER)
+    {
+        U_sstream_put_str(&ss, "resource, ");
+        U_sstream_put_strn(&ss, route->resource.text, route->resource.length);
+        U_sstream_put_str(&ss, ", not available");
+        restError(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+        return;
+    }
+
+    U_sstream_put_str(&ss, "method, ");
+
+    if ((uint32_t)method < sizeof(methods) / sizeof(methods[0]))
+        U_sstream_put_str(&ss, methods[method]);
+
+    U_sstream_put_str(&ss, ", not available for resource, ");
+    U_sstream_put_strn(&ss, route->resource.text, route->resource.length);
+    restError(answer, 404, REST_ERR_METHOD_NOT_AVAILABLE, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+}
+
+/* legacy's local key: the Host is 127.0.0.1 or localhost, its port aside */
+static int restIsLocalHost(DcStr host)
+{
+    uint32_t i;
+
+    for (i = 0; i < host.length && host.text[i] != ':'; i++)
+    {
+    }
+
+    host.length = i;
+    return DcStr_Equal(host, DC_STR("127.0.0.1")) || DcStr_Equal(host, DC_STR("localhost"));
+}
+
+/* POST /api, as legacy's createUser: devicetype required, a username of ten or more
+   characters taken as the key, else one made; a key known already answered again. */
+static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
+{
+    char devicetype[REST_KEY_TYPE_MAX];
+    char username[REST_KEY_TEXT_MAX];
+    char date[DC_TIME_TEXT_LENGTH + 1];
+    uint8_t random[5];
+    DdfJson json;
+    cj_token_ref ref;
+    DcStr key;
+
+    if (!request->isLocal || !restIsLocalHost(request->host))
+    {
+        restError(answer, 403, REST_ERR_LINK_BUTTON, DC_STR("/"), DC_STR("link button not pressed"));
+        return;
+    }
+
+    if (bodyLength == 0 || DdfJson_Parse(&json, s_body, bodyLength, s_tokens, REST_TOKENS_MAX) != DC_OK ||
+        !DdfJson_IsObject(&json, 0))
+    {
+        restError(answer, 400, REST_ERR_INVALID_JSON, DC_STR("/"), DC_STR("body contains invalid JSON"));
+        return;
+    }
+
+    ref = DdfJson_Member(&json, 0, "devicetype");
+
+    if (ref == DDF_JSON_NONE || !DdfJson_String(&json, ref, devicetype, sizeof(devicetype)))
+    {
+        restError(answer, 400, REST_ERR_MISSING_PARAMETER, DC_STR("/"), DC_STR("missing parameters in body"));
+        return;
+    }
+
+    ref = DdfJson_Member(&json, 0, "username");
+
+    if (ref != DDF_JSON_NONE)
+    {
+        if (!DdfJson_String(&json, ref, username, sizeof(username)) ||
+            Dc_strnlen(username, sizeof(username)) < REST_KEY_MADE_LENGTH)
+        {
+            restError(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/"),
+                      DC_STR("invalid value for parameter, username"));
+            return;
+        }
+    }
+    else if (Pl_Entropy(random, sizeof(random)) == DC_OK)
+    {
+        RestKeys_Make(random, username);
+    }
+    else
+    {
+        restError(answer, 503, REST_ERR_INTERNAL, DC_STR("/"), DC_STR("internal error, no randomness"));
+        return;
+    }
+
+    key = DcStr_Bounded(username, sizeof(username));
+
+    if (!RestKeys_Has(&s_rest.keys, key))
+    {
+        DcTime_UtcText(Pl_WallClockMs(), date);
+
+        if (RestKeys_Add(&s_rest.keys, key, DcStr_Bounded(devicetype, sizeof(devicetype)),
+                         DcStr_Bounded(date, sizeof(date))) != DC_OK)
+        {
+            restError(answer, 503, REST_ERR_INTERNAL, DC_STR("/"), DC_STR("internal error, no room for a key"));
+            return;
+        }
+
+        s_rest.keysMade++;
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_REST, "a key made, from this host");
+
+        if (s_rest.writeCount < REST_WRITES_MAX)
+            s_rest.writes[s_rest.writeCount++] = s_rest.keys.keys[s_rest.keys.count - 1];
+        else
+            s_rest.writesLost++;
+
+        restWriteNext();
+    }
+
+    answer->status = 200;
+    JsonOut_ArrayBegin(&answer->json);
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("success"));
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("username"));
+    JsonOut_String(&answer->json, key);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ArrayEnd(&answer->json);
+}
+
+/* GET /api/<key>/devices: every device's uniqueid, as legacy's getAllDevices. */
+static void restDevices(RestAnswer *answer)
+{
+    const Model *model = ModelActor_Model();
+    char text[32];
+    U_SStream ss;
+    uint32_t i;
+
+    answer->status = 200;
+    JsonOut_ArrayBegin(&answer->json);
+
+    for (i = 0; model && i < MODEL_DEVICE_MAX; i++)
+    {
+        if (!model->devices[i].isUsed)
+            continue;
+
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_mac_address(&ss, model->devices[i].ieee);
+        JsonOut_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
+    }
+
+    JsonOut_ArrayEnd(&answer->json);
+}
+
+static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
+{
+    RestRoute route;
+
+    RestRoute_Parse(request->path, (HttpMethod)request->method, &route);
+
+    if (route.kind == REST_ROUTE_NONE)
+    {
+        restError(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, request->path, DC_STR("resource not available"));
+        return;
+    }
+
+    if (route.kind == REST_ROUTE_CREATE_USER)
+    {
+        if (route.isMethodKnown)
+            restCreateUser(request, bodyLength, answer);
+        else
+            restNotAvailable(answer, &route, (HttpMethod)request->method);
+
+        return;
+    }
+
+    if (!RestKeys_Has(&s_rest.keys, route.key))
+    {
+        restError(answer, 403, REST_ERR_UNAUTHORIZED, route.resource, DC_STR("unauthorized user"));
+        return;
+    }
+
+    if (route.kind == REST_ROUTE_DEVICES && route.isMethodKnown)
+    {
+        restDevices(answer);
+        return;
+    }
+
+    restNotAvailable(answer, &route, (HttpMethod)request->method);
+}
+
+static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t length)
+{
+    HttpMsgAnswer answer;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_ANSWER);
+
+    if (!msg)
+        return;
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    answer.tag = request->tag;
+    answer.slot = request->slot;
+    answer.status = status;
+    answer.length = length;
+    answer.contentType = DC_STR("application/json; charset=utf-8");
+    answer.cacheControl = DC_STR("");               /* none; a view of no text would not go into a message */
+    HttpMsg_PutAnswer(msg, &answer);
+
+    (void)Rt_Send(msg);
+}
+
+static void restOnRequest(struct am_message *msg)
+{
+    HttpMsgRequest request;
+    RestAnswer answer;
+    uint8_t *slot;
+    uint32_t cap = 0;
+    uint32_t bodyLength;
+    DcStr text;
+
+    if (HttpMsg_GetRequest(msg, &request) != DC_OK)
+        return;
+
+    slot = HttpActor_Slot(request.slot, &cap);
+
+    if (!slot)
+        return;
+
+    /* no WebSocket on the API's site yet; the slot back with the refusal */
+    if (request.isUpgrade)
+    {
+        restAnswer(&request, 404, 0);
+        return;
+    }
+
+    /* the body is read before the answer is written over it */
+    bodyLength = request.bodyLength;
+
+    if (bodyLength > REST_BODY_MAX)
+        bodyLength = 0;
+
+    Dc_memcpy(s_body, slot, bodyLength);
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, (char *)slot, cap);
+    restHandle(&request, bodyLength, &answer);
+
+    if (JsonOut_Finish(&answer.json, &text) != DC_OK)
+    {
+        restAnswer(&request, 500, 0);
+        return;
+    }
+
+    restAnswer(&request, answer.status, text.length);
+}
+
+static void restLogKeys(void)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_REST);
+    U_sstream_put_str(&line.ss, "");
+    U_sstream_put_ulonglong(&line.ss, s_rest.keys.count);
+    U_sstream_put_str(&line.ss, " keys of the auth table");
+
+    if (s_rest.keys.refused > 0)
+    {
+        U_sstream_put_str(&line.ss, ", ");
+        U_sstream_put_ulonglong(&line.ss, s_rest.keys.refused);
+        U_sstream_put_str(&line.ss, " left out: too long, or beyond the table");
+    }
+
+    DcLog_LineEnd(&line);
+}
+
+static int restOnMessage(struct am_message *msg)
+{
+    DcStatus status;
+    uint16_t tag;
+
+    if (msg->id == HTTP_M_REQUEST && msg->src == RT_ACTOR_HTTP)
+    {
+        /* no keys yet: nobody is known */
+        restOnRequest(msg);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (Store_IsJobDone(msg, &tag, &status))
+    {
+        if (tag == REST_TAG_LOAD)
+        {
+            if (status != DC_OK)
+                DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_REST, "the auth table could not be read: no key is known");
+
+            restLogKeys();
+            s_rest.isStarted = 1;
+            Lifecycle_Report(RT_ACTOR_REST, s_rest.startTag, LIFECYCLE_STARTED);
+        }
+        else if (tag == REST_TAG_WRITE)
+        {
+            s_rest.isWriting = 0;
+
+            if (status != DC_OK)
+            {
+                s_rest.writesLost++;
+                DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_REST, "a key made could not be kept: it holds for this run");
+            }
+
+            restWriteNext();
+        }
+
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->src == RT_ACTOR_SUPERVISOR && (msg->id == LIFECYCLE_M_START || msg->id == LIFECYCLE_M_STOP))
+    {
+        if (Lifecycle_ReadCommand(msg, &tag) != DC_OK)
+            return AM_CB_STATUS_INVALID;
+
+        if (msg->id == LIFECYCLE_M_STOP)
+        {
+            Lifecycle_Report(RT_ACTOR_REST, tag, LIFECYCLE_STOPPED);
+            return AM_CB_STATUS_OK;
+        }
+
+        s_rest.startTag = tag;
+
+        if (Store_Submit(RT_ACTOR_REST, REST_TAG_LOAD, &s_rest.loadJob) != DC_OK)
+        {
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_REST, "the store took no read: no key is known");
+            Lifecycle_Report(RT_ACTOR_REST, tag, LIFECYCLE_STARTED);
+        }
+
+        return AM_CB_STATUS_OK;
+    }
+
+    return AM_CB_STATUS_UNSUPPORTED;
+}
+
+DcStatus RestActor_Init(void)
+{
+    Dc_memset(&s_rest, 0, sizeof(s_rest));
+    s_rest.loadJob.run = restLoadJob;
+    s_rest.loadJob.context = &s_rest.keys;
+    s_rest.writeJob.run = restWriteJob;
+    s_rest.writeJob.context = &s_rest.writing;
+    AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
+    return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
+}
