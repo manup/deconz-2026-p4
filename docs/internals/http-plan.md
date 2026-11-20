@@ -121,9 +121,18 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   as the RFC says, close codes; a ping every 30 s, which keeps an idle socket open
   through a proxy (nginx closes one after 60 s); a client whose ring is full is closed
   with 1008, logged and counted (legacy buffers without bound).
-- **No static files on the REST ports**: Phoscon's web app is not served (§8). p4's own
-  page, the owner's live overview, has a port of its own, 3700, in the same pipeline
-  (`webapp-plan.md`).
+- **One port for the page, the API and the WebSocket**, as legacy's (the owner,
+  2026-11-20: "ideally this could all run on the same port, webapp, rest api and
+  websocket", then "it's good to just expose minimal ports"). Phoscon's web app is not
+  served (§8); p4's own page, the owner's live overview (`webapp-plan.md`), is a site
+  of the http actor beside the API's on the HTTP port. A request is a site's by its
+  path: a GET or HEAD of one of the page's files, its; `/stats`, a WebSocket's too, its
+  handler's; every other path, method and upgrade the API's, so a client's socket on
+  `/`, as Phoscon and Home Assistant open it, is the API's. Each answer carries its
+  site's headers, the page's Content-Security-Policy or legacy's CORS origin, and
+  each site's events go to its own sockets from slots of its own, so the snapshot and
+  the API's events do not wait for each other. `--webapp-port` gives the page a port
+  of its own besides, none by default.
   The backup legacy serves at `…deCONZ.tar.gz` comes with the REST routes, behind
   authorisation (§8).
 
@@ -212,7 +221,9 @@ Each ends green in the three builds, as M4's did.
    full is closed with 1008; an event that replaces the last, the web app's snapshot,
    is sent from its slot, a socket that reads slowly skipping to the newest
    (`http_events.h`), so no socket holds another back. At most 4 of the 8 slots are the
-   events', the rest the requests'; a socket that takes no frame in 30 s is gone.
+   events', the rest the requests'; a socket that takes no frame in 30 s is gone. Since
+   2026-11-20 each site has its own (§3): 9 slots, the page's events 4 at most, the
+   API's 1, as all of them are queued, and 4 always the requests'.
 7. the rest actor: the request and answer messages, the body slots, the router, the
    error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
    `lastusedate`) through the store, with the digests legacy's authorisation takes:
@@ -226,6 +237,7 @@ Each ends green in the three builds, as M4's did.
    button, Basic and the challenge with their digests, `/config`, the ETag, the 64
    connections (32 now, as the events' masks are of 32 bits), and the compat level, whose
    recordings need legacy deCONZ on the stick, so a switch-over the owner schedules.
+   The page joined the API's port the same day (§3).
 8. events: the model's item changes as legacy's `changed` events for lights and sensors,
    `websocketnotifyall` honoured: the WebSocket "basic".
 9. the bench, direct and behind a proxy.

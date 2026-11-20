@@ -95,7 +95,9 @@ Every id is in `src/runtime/rt_ids.h`.
   needed yet". When it is: only the DDFs in use parsed (about 9 MiB less), and an
   item's text kept apart from the item, which only a String item uses (200 to about
   70 bytes). The http actor's 32 connections, with the REST API (2026-11-20), are
-  32 × 16 KiB of queue and 16 KiB of input: 1 MiB, from 512 KiB. The requests' queue adds 75 KiB (2026-11-20): 32 of 2 416 bytes, each
+  32 × 16 KiB of queue and 16 KiB of input: 1 MiB, from 512 KiB; its body slots 9 of 64 KiB, one more
+  than the 8 before the page joined the API's port, so that each site's events have slots of
+  their own and the requests keep 4. The requests' queue adds 75 KiB (2026-11-20): 32 of 2 416 bytes, each
   target a copy of its item, each command's frame made; the generic commands 48 KiB, 64
   of 768 bytes, 3 of them used.
 
@@ -187,10 +189,10 @@ Phoscon RCP measures: the scan is the stack's, the choice deCONZ's (`net_channel
 `--permit-join=<seconds>`, 0 to 254, closed by default, opens joining once the network
 is up, so a simulated device can join before the REST API exists (the owner,
 2026-11-15: "feel free to do anything needed to proceed"); legacy opens joining only
-through the API. `--webapp-port=<n>`, 3700 by default, 0 for none, and
-`--webapp-listen=<address>`, every IPv4 and IPv6 address by default, serve the web
-app's page (`webapp-plan.md` §6; the owner, 2026-11-18: "by default it should be served
-on port 3700", "listening on 0.0.0.0"); a port that cannot be bound is logged and the
-page is off, the rest runs. `--http-port=<n>`, legacy's 8080 by default, 0 for none, and
+through the API. `--http-port=<n>`, legacy's 8080 by default, 0 for none, and
 `--http-listen=<address>`, every IPv4 and IPv6 address by default, serve the REST API
-(`http-plan.md` §7 step 7, 2026-11-20); the same rule for a port that cannot be bound.
+and the web app's page on one port (`http-plan.md` §3; the owner, 2026-11-20: "it's
+good to just expose minimal ports"). `--webapp-port=<n>`, none by default, and
+`--webapp-listen=<address>` give the page a port of its own besides (`webapp-plan.md`
+§6); it was 3700 until then. A port that cannot be bound is logged and left out, the
+rest runs.

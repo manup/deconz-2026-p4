@@ -10,6 +10,13 @@ listening on 0.0.0.0 I'll be looking at it from another pc". And, of its look: "
 a reluctance to "cards" lets to poper layout and typography. use the design system
 just as inspiration its still in development, lets start we'll iterate on it later".
 
+The owner, 2026-11-20, of the port: "ideally this could all run on the same port,
+webapp, rest api and websocket, do you see any problem?", and, on the proposal to put
+the page on the HTTP port at `/` with `--webapp-port` kept for a port of its own,
+none by default: "ok proceed on your own recommendations to make it happen, it's good
+to just expose minimal ports". So the page is served on the REST API's port, 8080,
+beside it, since 2026-11-20; 3700 is no longer its default.
+
 So: one page, read only, for the owner, that shows what p4 holds and uses while it
 runs, from the http actor of `http-plan.md` on a port of its own. It is the start of
 the web app that `http-plan.md` §8 left for later, not Phoscon's: the REST API on the
@@ -83,8 +90,9 @@ thin (`stats_actor.c`), as the coding rules ask.
 
 ## 3. On the wire
 
-A listener of its own in the http actor, port 3700, plain HTTP, the same pipeline as
-the HTTP port (`http-plan.md` §3), with its own routes:
+A site of the http actor on the HTTP port, 8080, beside the REST API's (`http-plan.md`
+§3), plain HTTP, and on `--webapp-port` too when one is named. Its routes are its
+files and `/stats`; every other path, method and upgrade is the API's:
 
 | Route | What |
 | --- | --- |
@@ -285,10 +293,11 @@ brings its page.
 
 | Option | Default | What |
 | --- | --- | --- |
-| `--webapp-port` | 3700 | the page's port; 0 turns it off |
-| `--webapp-listen` | every interface, IPv4 and IPv6 | the address it listens on, as `--http-listen` for the HTTP port |
+| `--http-port` | 8080 | the REST API's port, the page's too; 0: neither on it |
+| `--webapp-port` | none | a port of the page's own besides, the page alone on it |
+| `--webapp-listen` | every interface, IPv4 and IPv6 | the address that one listens on, as `--http-listen` for the HTTP port |
 
-A port that cannot be bound is logged and the page is off; p4 runs on. `--http-root`
+A port that cannot be bound is logged and left out; p4 runs on. `--http-root`
 stays legacy's, accepted and unused (`http-plan.md` §3). `architecture.md` §7 gets
 both rows when they land.
 
@@ -333,6 +342,10 @@ WebSocket after them, so the page polls `/stats` first.
 5. **Done 2026-11-18**: the WebSocket (`http-plan.md` step 6), the snapshot pushed each
    second, the page live without polling; it still polls behind a proxy that does not
    pass the upgrade.
+6. **Done 2026-11-20**: one port (the owner: "it's good to just expose minimal
+   ports"): the page on the HTTP port beside the REST API, its files and `/stats` its,
+   the rest the API's; `--webapp-port` a port of its own besides, none by default
+   (`integration.process.webapp`, `integration.rest_actor`).
 6. **Done 2026-11-19**: pages (§5): Stats and Devices, switched by the address and the
    digit keys, from a list of pages that device state and control will join.
 7. **Done 2026-11-19**: a device's values in the table (§5), in the DDF's place; the
