@@ -239,7 +239,14 @@ Each ends green in the three builds, as M4's did.
    recordings need legacy deCONZ on the stick, so a switch-over the owner schedules.
    The page joined the API's port the same day (§3).
 8. events: the model's item changes as legacy's `changed` events for lights and sensors,
-   `websocketnotifyall` honoured: the WebSocket "basic".
+   `websocketnotifyall` honoured: the WebSocket "basic". A site's events go to every
+   socket of the site, and a site is known by its handler (§3), so the legacy stream on
+   `/` and an opt-in socket of the API's for a request's "handled" event, should one
+   come (`state-change-parity.md`), would have the same events: a legacy client such as
+   pydeconz fails on an event it does not know. Such a socket needs a kind of its own,
+   named in the upgrade's answer and in each event and kept apart by the http actor, or
+   a site of its own named in the messages; as a third site `HTTP_ACTOR_SITE_MAX` and
+   `HTTP_ACTOR_EVENTS_MAX` grow.
 9. the bench, direct and behind a proxy.
 
 Then `/devices` (G4) extended with writes and commands, each a state change in the

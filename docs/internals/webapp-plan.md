@@ -84,7 +84,7 @@ owner answers with a copy:
   (`http-plan.md` step 6).
 
 Library and layer: `deconz_webapp`, a layer above model beside rest, holding the stats
-actor and the routes of port 3700; it knows the http actor's message header, the http
+actor and the page's routes on the HTTP port; it knows the http actor's message header, the http
 actor knows no route of it. The records and their JSON are pure (`stats.c`), the actor
 thin (`stats_actor.c`), as the coding rules ask.
 
@@ -304,7 +304,7 @@ both rows when they land.
 ## 7. Tests
 
 - **unit**: a stats record and its JSON (`stats.c`), key order and every field; the
-  embedded table (types, ETags, a refused extension); the routes of port 3700 on the
+  embedded table (types, ETags, a refused extension); the page's routes on the
   pure connection machine (`http-plan.md` step 3): a file, a 304, a 404, a HEAD.
 - **integration**: the http actor and the stats actor on loopback at a port the system
   picks: the page and a module fetched, `GET /stats` parsed by CJ, a WebSocket that has
