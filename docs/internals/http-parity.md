@@ -65,4 +65,4 @@ dispatch of `de_web_plugin.cpp`; p4's `src/rest/`. 2026-11-20.
 | `lastupdated`: when the item last changed, else when it was set; an item set by its default at the start has one | **deviation**: when it was last heard from the device, by the wall clock less the time since; `""` for one not heard in this run, its default's time not kept. A jump of the wall clock moves every lastupdated with it | `sim.model` commands |
 | `productid` (the DDF's product), `ddf_policy`, `ddf_hash` of a bundle's | **open**: the compiled DDF keeps no product yet; bundles are not read | |
 | attr/name, attr/swversion, attr/lastseen and attr/lastannounced with their values | **open**: p4 sets none of them yet, so `""` | |
-
+| No commands, no requests: `/devices` is read only | **new**, p4's extension (`ddf-commands.md` §10): a sub-device's commands listed and asked for, a request's state and its cancel | `unit.rest`; `sim.model` commands; `integration.rest_actor` |

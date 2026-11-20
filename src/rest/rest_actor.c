@@ -46,6 +46,7 @@
 
 typedef struct RestActor
 {
+    RestCommands commands;          /* a POST's, read */
     struct am_actor actor;
     uint16_t startTag;
     int isStarted;
@@ -152,6 +153,19 @@ static void restNotAvailable(RestAnswer *answer, const RestRoute *route, HttpMet
     restError(answer, 404, REST_ERR_METHOD_NOT_AVAILABLE, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
+/* "resource, <r>, not available", whatever the method */
+static void restNotAvailableResource(RestAnswer *answer, const RestRoute *route)
+{
+    char text[HTTP_MSG_PATH_MAX + 64];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_str(&ss, "resource, ");
+    U_sstream_put_strn(&ss, route->resource.text, route->resource.length);
+    U_sstream_put_str(&ss, ", not available");
+    restError(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+}
+
 /* legacy's local key: the Host is 127.0.0.1 or localhost, its port aside */
 static int restIsLocalHost(DcStr host)
 {
@@ -256,6 +270,134 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     JsonOut_ArrayEnd(&answer->json);
 }
 
+/* [{"success": {"id": id}}], as legacy answers what it made or removed */
+static void restSuccessId(RestAnswer *answer, uint32_t id)
+{
+    answer->status = 200;
+    JsonOut_ArrayBegin(&answer->json);
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("success"));
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("id"));
+    JsonOut_UInt(&answer->json, id);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ArrayEnd(&answer->json);
+}
+
+/* A request refused whole (ModelRefusal), as legacy's errors: the command refused and why. */
+static void restRefused(RestAnswer *answer, const RestRoute *route, ModelRefusal refusal, uint32_t refused)
+{
+    static const char *const why[] = {
+        "", "no such device", "no such sub-device", "an item it has not", "an item that is not writable",
+        "a value it does not take", "no command, or more than one request takes", "too many requests open",
+        "a command it is not offered", "a parameter it has not, or one missing or out of range",
+        "a value it reads is not known yet", "a command with nothing to verify", "a command that cannot be sent"
+    };
+    uint32_t type = REST_ERR_INVALID_VALUE;
+    uint16_t status = 400;
+    char text[160];
+    U_SStream ss;
+
+    if (refusal == MODEL_REFUSED_NO_COMMAND || refusal == MODEL_REFUSED_NO_PARAM)
+        type = 6;                       /* legacy's parameter not available */
+    else if (refusal == MODEL_REFUSED_COUNT)
+        type = 11;                      /* too many items */
+    else if (refusal == MODEL_REFUSED_FULL)
+        type = 951;                     /* bridge busy */
+
+    if (refusal == MODEL_REFUSED_FULL)
+        status = 503;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_str(&ss, "command ");
+    U_sstream_put_ulonglong(&ss, refused);
+    U_sstream_put_str(&ss, ": ");
+
+    if ((uint32_t)refusal < sizeof(why) / sizeof(why[0]))
+        U_sstream_put_str(&ss, why[refusal]);
+
+    restError(answer, status, type, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+}
+
+/* …/subdevices/<uniqueid>/commands: its listing, or a request of the POST's commands */
+static void restCommands(const RestRoute *route, HttpMethod method, uint32_t bodyLength, RestAnswer *answer)
+{
+    const Model *model = ModelActor_Model();
+    const ModelDevice *device = RestDevices_Find(model, route->device);
+    ModelRefusal refusal = MODEL_REFUSED_NONE;
+    uint32_t refused = 0;
+    uint32_t resource;
+    uint32_t id;
+
+    if (!device || !RestDevices_SubDevice(model, device, route->subDevice, &resource))
+    {
+        restNotAvailableResource(answer, route);
+        return;
+    }
+
+    if (method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD)
+    {
+        answer->status = 200;
+        RestDevices_Commands(model, device, resource, &answer->json);
+        return;
+    }
+
+    if (RestDevices_ParseCommands(s_body, bodyLength, &s_rest.commands, &refused) != DC_OK)
+    {
+        restError(answer, 400, REST_ERR_INVALID_JSON, route->resource,
+                  DC_STR("body contains invalid JSON: a list of {\"command\", \"params\"} is due"));
+        return;
+    }
+
+    id = ModelActor_RequestCommands(device->ieee, resource, s_rest.commands.commands, s_rest.commands.count, &refusal,
+                                    &refused);
+
+    if (id == 0)
+    {
+        restRefused(answer, route, refusal, refused);
+        return;
+    }
+
+    restSuccessId(answer, id);
+}
+
+/* /devices/requests/<id>: an open request's state, or cancelled */
+static void restRequest(const RestRoute *route, HttpMethod method, RestAnswer *answer)
+{
+    const ModelRequest *request = 0;
+    uint64_t id = 0;
+    uint32_t i;
+
+    for (i = 0; i < route->requestId.length && route->requestId.length <= 10; i++)
+    {
+        if (route->requestId.text[i] < '0' || route->requestId.text[i] > '9')
+            break;
+
+        id = id * 10 + (uint64_t)(route->requestId.text[i] - '0');
+    }
+
+    if (i == route->requestId.length && id > 0 && id <= 0xffffffffu)
+        request = Model_RequestOf(ModelActor_Model(), (uint32_t)id);
+
+    /* forgotten once handled: an id not open is no resource */
+    if (!request)
+    {
+        restNotAvailableResource(answer, route);
+        return;
+    }
+
+    if (method == HTTP_METHOD_DELETE)
+    {
+        (void)ModelActor_Cancel((uint32_t)id);
+        restSuccessId(answer, (uint32_t)id);
+        return;
+    }
+
+    answer->status = 200;
+    RestDevices_Request(ModelActor_Model(), request, &answer->json);
+}
+
 static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
 {
     RestRoute route;
@@ -301,6 +443,18 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         if (!answer->isEmpty)
             answer->status = 200;
 
+        return;
+    }
+
+    if (route.kind == REST_ROUTE_COMMANDS && route.isMethodKnown)
+    {
+        restCommands(&route, (HttpMethod)request->method, bodyLength, answer);
+        return;
+    }
+
+    if (route.kind == REST_ROUTE_REQUEST && route.isMethodKnown)
+    {
+        restRequest(&route, (HttpMethod)request->method, answer);
         return;
     }
 

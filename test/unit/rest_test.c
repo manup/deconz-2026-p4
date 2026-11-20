@@ -1,0 +1,101 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The REST API's pure parts: a path as legacy splits it and what it names
+   (src/rest/rest_route.h), and a POST of commands read (rest_devices.h). */
+
+#include <string.h>
+#include "harness.h"
+#include "rest_route.h"
+#include "rest_devices.h"
+
+static RestRoute s_route;
+static RestCommands s_commands;
+
+static void testParse(const char *path, HttpMethod method)
+{
+    RestRoute_Parse(DcStr_Bounded(path, 1024), method, &s_route);
+}
+
+static int testIs(DcStr text, const char *expected)
+{
+    return DcStr_Equal(text, DcStr_Bounded(expected, 1024));
+}
+
+static void testRoutes(void)
+{
+    testParse("/api", HTTP_METHOD_POST);
+    CHECK(s_route.kind == REST_ROUTE_CREATE_USER && s_route.isMethodKnown, "POST /api makes a key");
+    testParse("/api/", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_CREATE_USER && !s_route.isMethodKnown, "GET /api is no method of it");
+    testParse("/description.xml", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_NONE, "a path not under /api: none");
+
+    testParse("/api/KEY/devices", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_DEVICES && s_route.isMethodKnown && testIs(s_route.key, "KEY") &&
+          testIs(s_route.resource, "/devices"), "GET /api/<key>/devices, its key and its resource");
+    testParse("//api//KEY//devices/", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_DEVICES && testIs(s_route.resource, "/devices"),
+          "empty parts skipped, as legacy's split skips them");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_DEVICE && testIs(s_route.device, "00:21:2e:ff:ff:00:00:01"), "a device");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_PUT);
+    CHECK(s_route.kind == REST_ROUTE_DEVICE && !s_route.isMethodKnown, "no PUT of a device");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/subdevices/00:21:2e:ff:ff:00:00:01-01/commands",
+              HTTP_METHOD_POST);
+    CHECK(s_route.kind == REST_ROUTE_COMMANDS && s_route.isMethodKnown &&
+          testIs(s_route.subDevice, "00:21:2e:ff:ff:00:00:01-01"), "a sub-device's commands, POST");
+    testParse("/api/KEY/devices/requests/12", HTTP_METHOD_DELETE);
+    CHECK(s_route.kind == REST_ROUTE_REQUEST && s_route.isMethodKnown && testIs(s_route.requestId, "12"),
+          "a request, DELETE");
+    testParse("/api/KEY/lights/1/state", HTTP_METHOD_PUT);
+    CHECK(s_route.kind == REST_ROUTE_OTHER && testIs(s_route.resource, "/lights/1/state"),
+          "a legacy resource not built: other, its address the path after the key");
+}
+
+static DcStatus testRead(const char *body, uint32_t *bad)
+{
+    return RestDevices_ParseCommands(body, (uint32_t)strlen(body), &s_commands, bad);
+}
+
+static void testCommands(void)
+{
+    uint32_t bad = 0;
+
+    CHECK(testRead("[{\"command\": \"on\"}, {\"command\": \"bri\", \"params\": {\"bri\": 120, \"transitiontime\": 4.5, "
+                   "\"name\": \"x\", \"fast\": true}}]", &bad) == DC_OK && s_commands.count == 2,
+          "two commands, the second with four parameters");
+    CHECK(strcmp(s_commands.commands[0].name, "on") == 0 && s_commands.commands[0].paramCount == 0 &&
+          strcmp(s_commands.commands[1].name, "bri") == 0 && s_commands.commands[1].paramCount == 4,
+          "each its name, its parameters with it");
+    CHECK(strcmp(s_commands.commands[1].params[0].name, "bri") == 0 &&
+          s_commands.commands[1].params[0].value.type == JS_NUMBER && s_commands.commands[1].params[0].value.number == 120 &&
+          s_commands.commands[1].params[1].value.number == 4.5 &&
+          s_commands.commands[1].params[2].value.type == JS_STRING &&
+          strcmp(s_commands.commands[1].params[2].value.text, "x") == 0 &&
+          s_commands.commands[1].params[3].value.type == JS_BOOL, "a number, a decimal, a string and a bool");
+    CHECK(testRead("{\"command\": \"on\"}", &bad) == DC_ERR_INVALID && bad == 0xffffffffu, "no list: refused");
+    CHECK(testRead("[{\"command\": \"on\"}, {\"cmd\": \"off\"}]", &bad) == DC_ERR_INVALID && bad == 1,
+          "an element without its command: refused, its index told");
+    CHECK(testRead("[{\"command\": \"on\", \"params\": [1]}]", &bad) == DC_ERR_INVALID && bad == 0,
+          "params that are no object: refused");
+    CHECK(testRead("[{\"command\": \"on\", \"params\": {\"x\": null}}]", &bad) == DC_ERR_INVALID,
+          "a value that is null: refused");
+    CHECK(testRead("[{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},"
+                   "{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"}]", &bad) ==
+          DC_ERR_NO_SPACE, "more commands than a request takes: refused");
+}
+
+int main(void)
+{
+    testRoutes();
+    testCommands();
+    return Harness_Finish("unit.rest");
+}

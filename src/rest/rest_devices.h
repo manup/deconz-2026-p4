@@ -16,8 +16,25 @@
    the caller's, on the thread that owns the model. */
 
 #include <stdint.h>
+#include "cj_ex.h"
 #include "json_out.h"
 #include "model.h"
+
+#define REST_COMMANDS_TEXT_MAX 2048     /* a request's parameters' strings */
+#define REST_COMMANDS_TOKENS_MAX 512
+
+/* A POST of commands read (ddf-commands.md §7): each its name and its parameters, views
+   and values into this struct's own text. */
+typedef struct RestCommands
+{
+    uint32_t count;
+    ModelCommandIn commands[MODEL_REQUEST_COMMAND_MAX];
+    ModelTarget params[MODEL_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX];
+    uint32_t paramCount;
+    char text[REST_COMMANDS_TEXT_MAX];
+    uint32_t textUsed;
+    cj_token tokens[REST_COMMANDS_TOKENS_MAX];
+} RestCommands;
 
 /* GET /devices: every device's uniqueid. */
 void RestDevices_List(const Model *model, JsonOut *out);
@@ -30,5 +47,22 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 
 /* The device of a uniqueid's text, a mac; 0 for none. */
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
+
+/* The index of device's sub-device whose uniqueid is subDevice; 1 and *index, or 0. */
+int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index);
+
+/* GET …/subdevices/<uniqueid>/commands: what the sub-device is offered, by name: each
+   its description, where it comes from (generic, ddf, own), its parameters by name with
+   their datatype, default and range, and its targets' items. */
+void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_t resource, JsonOut *out);
+
+/* GET /devices/requests/<id>: an open request's id, its state and each target's item,
+   value and verdict. */
+void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out);
+
+/* A POST's body, a list of {"command": name, "params": {name: value}}, into out:
+   DC_ERR_INVALID with *bad the index of the first element that is no such object, or
+   ~0 when the body is no list; DC_ERR_NO_SPACE for more than out holds. */
+DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestCommands *out, uint32_t *bad);
 
 #endif /* REST_DEVICES_H */

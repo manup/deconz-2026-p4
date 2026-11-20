@@ -849,3 +849,22 @@ const Model *ModelActor_Model(void)
 {
     return &s_modelActor.model;
 }
+
+uint32_t ModelActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
+                                    ModelRefusal *refusal, uint32_t *refused)
+{
+    uint32_t nowMs = modelActorNowMs();
+    uint32_t id = Model_RequestCommands(&s_modelActor.model, ieee, resource, commands, count, nowMs, refusal, refused);
+
+    modelActorArm(nowMs);
+    return id;
+}
+
+DcStatus ModelActor_Cancel(uint32_t id)
+{
+    uint32_t nowMs = modelActorNowMs();
+    DcStatus status = Model_Cancel(&s_modelActor.model, id, nowMs);
+
+    modelActorArm(nowMs);
+    return status;
+}

@@ -280,6 +280,18 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/notamac HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", ""), "nor one that is no mac");
 
+    body = testAsk("127.0.0.1", port, "POST /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/subdevices/"
+                                      "00:21:2e:ff:ff:00:00:01-01/commands HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 18\r\n\r\n[{\"command\":\"on\"}]");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(body, "\"type\":3"),
+          "commands to a device not known: resource not available");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/requests/7 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/devices/requests/7\","
+                                      "\"description\":\"resource, /devices/requests/7, not available\",\"type\":3}}]"),
+          "a request not open: resource not available, as one handled is forgotten");
+    body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/devices/requests/7 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "nor to be cancelled");
+
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights\",\"description\":\"resource, /lights, not available\",\"type\":3}}]"),
           "a resource this tree has not yet: legacy's resource not available");

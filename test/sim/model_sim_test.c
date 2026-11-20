@@ -20,6 +20,7 @@
    The network's events are queued and handed to the model after each turn, as the
    actors' messages would be, so the model never calls back into Net from its sink. */
 
+#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "model.h"
@@ -1578,6 +1579,46 @@ static void testPlugWritten(void)
 
 /* The plug as GET /devices/<uniqueid> gives it (src/rest/rest_devices.h), its state/on heard
    off just now: legacy's shape, its keys in legacy's order, which the writer holds. */
+/* GET …/commands of the switch, and GET /devices/requests/<id> of one open
+   (src/rest/rest_devices.h): by name in a QMap's order, and the request's state. */
+static void testCommandsJson(const ModelDevice *device)
+{
+    static char json[8192];
+    JsonOut out;
+    DcStr text;
+
+    JsonOut_Init(&out, json, sizeof(json));
+    RestDevices_Commands(&s_test.model, device, testResourceOf(device, "state/on"), &out);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK &&
+          strcmp(json, "{\"off\":{\"description\":\"Switches it off.\",\"from\":\"generic\",\"params\":{},"
+                       "\"targets\":[\"state/on\"]},\"on\":{\"description\":\"Switches it on.\",\"from\":\"generic\","
+                       "\"params\":{},\"targets\":[\"state/on\"]},\"toggle\":{\"description\":\"Switches it to the "
+                       "other of on and off.\",\"from\":\"generic\",\"params\":{},\"targets\":[\"state/on\"]}}") == 0,
+          "the switch's commands listed, each its description, where it comes from, its parameters and targets");
+}
+
+static void testRequestJson(uint32_t id)
+{
+    static char json[2048];
+    char expected[256];
+    const ModelRequest *request = Model_RequestOf(&s_test.model, id);
+    JsonOut out;
+    DcStr text;
+
+    JsonOut_Init(&out, json, sizeof(json));
+    CHECK(request != 0, "the request open");
+
+    if (!request)
+        return;
+
+    RestDevices_Request(&s_test.model, request, &out);
+    snprintf(expected, sizeof(expected),
+             "{\"id\":%u,\"state\":\"sending\",\"targets\":[{\"item\":\"state/on\",\"value\":false,"
+             "\"verified\":\"unknown\"}]}", id);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(json, expected) == 0,
+          "its id, its state, sending, and its target not verified yet");
+}
+
 static void testDeviceJson(const ModelDevice *device)
 {
     static char json[16384];
@@ -1652,9 +1693,11 @@ static void testPlugCommanded(void)
     CHECK(!Model_CommandAt(&s_test.model, device, testResourceOf(device, "state/power"), 0, &command) &&
           !Model_CommandOf(&s_test.model, device, testResourceOf(device, "state/power"), "on", &command),
           "its power sensor, which has no state/on, none");
+    testCommandsJson(device);
 
     id = testCommand("off", &refusal);
     CHECK(id != 0 && refusal == MODEL_REFUSED_NONE, "off: asked for");
+    testRequestJson(id);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
     CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&

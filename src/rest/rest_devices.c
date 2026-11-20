@@ -10,6 +10,8 @@
 
 #include "dc_mem.h"
 #include "dc_time.h"
+#include "ddf_json.h"
+#include "pl.h"
 #include "model_uid.h"
 #include "rest_devices.h"
 
@@ -304,4 +306,324 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
     JsonOut_String(out, DcStr_Bounded(mac, sizeof(mac)));
     JsonOut_ObjectEnd(out);
     return 1;
+}
+
+int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index)
+{
+    const ModelResource *resource;
+    char uniqueId[MODEL_UID_MAX];
+    uint32_t r;
+
+    for (r = 0; device && r < device->resourceCount; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+        ModelUid_SubDevice(device->ieee, resource->endpoint, resource->ddf->hasCluster, resource->ddf->cluster,
+                           uniqueId);
+
+        if (DcStr_Equal(DcStr_Bounded(uniqueId, sizeof(uniqueId)), subDevice))
+        {
+            *index = r;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* a DDF value as JSON */
+static void restDdfValue(const DdfValue *value, JsonOut *out)
+{
+    if (value->kind == DDF_VALUE_BOOL)
+        JsonOut_Bool(out, value->number != 0);
+    else if (value->kind == DDF_VALUE_NUMBER)
+        JsonOut_Int(out, value->number);
+    else if (value->kind == DDF_VALUE_STRING)
+        JsonOut_String(out, DcStr_Bounded(value->text, 0xffffu));
+    else
+        JsonOut_Null(out);
+}
+
+static void restCommand(const Model *model, const DdfSubDevice *sub, const DdfCommand *command, JsonOut *out)
+{
+    const DdfCommand *entry = 0;
+    const DdfParam *param;
+    uint32_t order[DDF_COMMAND_PARAM_MAX];
+    uint32_t i;
+    uint32_t j;
+    uint32_t k;
+
+    for (i = 0; i < sub->commandCount && !entry; i++)
+    {
+        if (sub->commands[i].name == command->name)
+            entry = &sub->commands[i];
+    }
+
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("description"));
+
+    if (command->description)
+        JsonOut_String(out, DcStr_Bounded(command->description, 0xffffu));
+    else
+        JsonOut_String(out, DC_STR(""));
+
+    JsonOut_Key(out, DC_STR("from"));
+
+    if (!entry)
+        JsonOut_String(out, DC_STR("generic"));
+    else if (model->generic && DdfGeneric_Command(model->generic, command->name))
+        JsonOut_String(out, DC_STR("ddf"));
+    else
+        JsonOut_String(out, DC_STR("own"));
+
+    /* its parameters by name, in a QMap's order */
+    for (i = 0; i < command->paramCount; i++)
+    {
+        for (j = i; j > 0 && JsonOut_KeyCompare(DcAtoms_Text(model->atoms, command->params[order[j - 1]].name),
+                                                DcAtoms_Text(model->atoms, command->params[i].name)) > 0; j--)
+            order[j] = order[j - 1];
+
+        order[j] = i;
+    }
+
+    JsonOut_Key(out, DC_STR("params"));
+    JsonOut_ObjectBegin(out);
+
+    for (k = 0; k < command->paramCount; k++)
+    {
+        param = &command->params[order[k]];
+        JsonOut_Key(out, DcAtoms_Text(model->atoms, param->name));
+        JsonOut_ObjectBegin(out);
+        JsonOut_Key(out, DC_STR("datatype"));
+        JsonOut_String(out, DcAtoms_Text(model->atoms, param->datatype));
+
+        if (param->defaultValue.kind != DDF_VALUE_NONE)
+        {
+            JsonOut_Key(out, DC_STR("default"));
+            restDdfValue(&param->defaultValue, out);
+        }
+
+        if (param->hasRange)
+        {
+            JsonOut_Key(out, DC_STR("range"));
+            JsonOut_ArrayBegin(out);
+            JsonOut_Int(out, param->rangeMin);
+            JsonOut_Int(out, param->rangeMax);
+            JsonOut_ArrayEnd(out);
+        }
+
+        JsonOut_ObjectEnd(out);
+    }
+
+    JsonOut_ObjectEnd(out);
+    JsonOut_Key(out, DC_STR("targets"));
+    JsonOut_ArrayBegin(out);
+
+    for (i = 0; i < command->targetCount; i++)
+        JsonOut_String(out, DcAtoms_Text(model->atoms, command->targets[i].item));
+
+    JsonOut_ArrayEnd(out);
+    JsonOut_ObjectEnd(out);
+}
+
+void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_t resource, JsonOut *out)
+{
+    DdfCommand command;
+    DcAtom names[DDF_GENERIC_COMMAND_MAX];
+    uint32_t order[DDF_GENERIC_COMMAND_MAX];
+    const DdfSubDevice *sub = model->resources[device->firstResource + resource].ddf;
+    uint32_t count = 0;
+    uint32_t i;
+    uint32_t j;
+
+    /* every command offered, by name in a QMap's order */
+    while (count < DDF_GENERIC_COMMAND_MAX && Model_CommandAt(model, device, resource, count, &command))
+    {
+        names[count] = command.name;
+
+        for (j = count; j > 0 && JsonOut_KeyCompare(DcAtoms_Text(model->atoms, names[order[j - 1]]),
+                                                    DcAtoms_Text(model->atoms, command.name)) > 0; j--)
+            order[j] = order[j - 1];
+
+        order[j] = count;
+        count++;
+    }
+
+    JsonOut_ObjectBegin(out);
+
+    for (i = 0; i < count; i++)
+    {
+        if (!Model_CommandAt(model, device, resource, order[i], &command))
+            continue;
+
+        JsonOut_Key(out, DcAtoms_Text(model->atoms, command.name));
+        restCommand(model, sub, &command, out);
+    }
+
+    JsonOut_ObjectEnd(out);
+}
+
+static DcStr restState(const ModelChange *change)
+{
+    if (change->state == MODEL_CHANGE_WRITING || change->state == MODEL_CHANGE_SENDING)
+        return DC_STR("sending");
+
+    if (change->state == MODEL_CHANGE_READING)
+        return DC_STR("reading");
+
+    if (change->state == MODEL_CHANGE_SYNC)
+        return DC_STR("verifying");
+
+    return DC_STR("queued");
+}
+
+void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out)
+{
+    const ModelChangeTarget *target;
+    uint32_t t;
+
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("id"));
+    JsonOut_UInt(out, request->id);
+    JsonOut_Key(out, DC_STR("state"));
+    JsonOut_String(out, restState(&request->change));
+    JsonOut_Key(out, DC_STR("targets"));
+    JsonOut_ArrayBegin(out);
+
+    for (t = 0; t < request->count; t++)
+    {
+        target = &request->change.targets[t];
+        JsonOut_ObjectBegin(out);
+        JsonOut_Key(out, DC_STR("item"));
+        JsonOut_String(out, DcAtoms_Text(model->atoms, request->targets[t].ddf->name));
+        JsonOut_Key(out, DC_STR("value"));
+        restValue(&request->targets[t], out);
+        JsonOut_Key(out, DC_STR("verified"));
+
+        if (target->verified == MODEL_CHANGE_SYNCED)
+            JsonOut_String(out, DC_STR("synced"));
+        else if (target->verified == MODEL_CHANGE_NOT_SYNCED)
+            JsonOut_String(out, DC_STR("not synced"));
+        else
+            JsonOut_String(out, DC_STR("unknown"));
+
+        JsonOut_ObjectEnd(out);
+    }
+
+    JsonOut_ArrayEnd(out);
+    JsonOut_ObjectEnd(out);
+}
+
+/* A JSON value as a parameter's: a string into the struct's text, a bool, a number. */
+static int restJsonValue(DdfJson *json, cj_token_ref ref, RestCommands *out, JsValue *value)
+{
+    const cj_token *token = &json->ctx.tokens[ref];
+    char number[48];
+    uint32_t used = 0;
+    double parsed;
+
+    if (DdfJson_IsString(json, ref))
+    {
+        if (!DdfJson_String(json, ref, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
+            return 0;
+
+        *value = Js_StaticString(out->text + out->textUsed,
+                                 Dc_strnlen(out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed));
+        out->textUsed += value->length + 1;
+        return 1;
+    }
+
+    if (token->type != CJ_TOKEN_PRIMITIVE || token->len == 0 || token->len >= sizeof(number))
+        return 0;
+
+    if (json->ctx.buf[token->pos] == 't' || json->ctx.buf[token->pos] == 'f')
+    {
+        *value = Js_Bool(json->ctx.buf[token->pos] == 't');
+        return 1;
+    }
+
+    Dc_memcpy(number, json->ctx.buf + token->pos, token->len);
+    number[token->len] = '\0';
+
+    if (Pl_ParseDecimal(number, token->len, &parsed, &used) != DC_OK || used != token->len)
+        return 0;
+
+    *value = Js_Number(parsed);
+    return 1;
+}
+
+DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestCommands *out, uint32_t *bad)
+{
+    ModelCommandIn *command;
+    cj_token_ref element;
+    cj_token_ref field;
+    cj_size at;
+    cj_size name;
+    DdfJson json;
+    uint32_t count;
+    uint32_t i;
+
+    Dc_memset(out->commands, 0, sizeof(out->commands));
+    out->count = 0;
+    out->paramCount = 0;
+    out->textUsed = 0;
+    *bad = 0xffffffffu;
+
+    if (DdfJson_Parse(&json, body, length, out->tokens, REST_COMMANDS_TOKENS_MAX) != DC_OK ||
+        !DdfJson_IsArray(&json, 0))
+        return DC_ERR_INVALID;
+
+    count = DdfJson_Count(&json, 0);
+
+    if (count > MODEL_REQUEST_COMMAND_MAX)
+        return DC_ERR_NO_SPACE;
+
+    for (i = 0; i < count; i++)
+    {
+        *bad = i;
+        element = DdfJson_Element(&json, 0, i);
+        command = &out->commands[i];
+        field = DDF_JSON_NONE;
+
+        if (DdfJson_IsObject(&json, element))
+            field = DdfJson_Member(&json, element, "command");
+
+        if (field == DDF_JSON_NONE ||
+            !DdfJson_String(&json, field, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
+            return DC_ERR_INVALID;
+
+        command->name = out->text + out->textUsed;
+        out->textUsed += Dc_strnlen(command->name, REST_COMMANDS_TEXT_MAX) + 1;
+        command->params = &out->params[out->paramCount];
+        field = DdfJson_Member(&json, element, "params");
+
+        if (field != DDF_JSON_NONE && !DdfJson_IsObject(&json, field))
+            return DC_ERR_INVALID;
+
+        /* each parameter a member of params: its name, then its value */
+        for (at = field + 1; field != DDF_JSON_NONE && at + 2 < json.ctx.tokens_pos; at++)
+        {
+            if (json.ctx.tokens[at].parent != field || json.ctx.tokens[at + 1].type != CJ_TOKEN_NAME_SEP)
+                continue;
+
+            name = at;
+
+            if (out->paramCount == MODEL_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
+                !DdfJson_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
+                return DC_ERR_NO_SPACE;
+
+            out->params[out->paramCount].name = out->text + out->textUsed;
+            out->textUsed += Dc_strnlen(out->params[out->paramCount].name, REST_COMMANDS_TEXT_MAX) + 1;
+
+            if (!restJsonValue(&json, name + 2, out, &out->params[out->paramCount].value))
+                return DC_ERR_INVALID;
+
+            out->paramCount++;
+            command->paramCount++;
+            at = name + 2;
+        }
+    }
+
+    out->count = count;
+    *bad = 0xffffffffu;
+    return DC_OK;
 }

@@ -26,7 +26,14 @@
    table the index is of, does. */
 DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms);
 
-/* The model, for a test that has stopped the runtime; its devices and counters. */
+/* The model, for a test that has stopped the runtime; its devices and counters. Also
+   for an actor beside it on the core queue, the REST API's, which reads it there. */
 const Model *ModelActor_Model(void);
+
+/* On the core queue, for the REST API's actor: Model_RequestCommands and Model_Cancel
+   on the actor's model, its timer armed again for what they changed. */
+uint32_t ModelActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
+                                    ModelRefusal *refusal, uint32_t *refused);
+DcStatus ModelActor_Cancel(uint32_t id);
 
 #endif /* MODEL_ACTOR_H */
