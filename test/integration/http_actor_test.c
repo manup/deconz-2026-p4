@@ -20,7 +20,8 @@
    reads nothing holds no other back nor the requests' slots, and is closed with 1008
    once its queue is full. A second site on the same listeners, a handler of its own at
    its path: its socket has its events only, and has them while the first site's handler
-   holds the slot lent to it. */
+   holds the slot lent to it; a socket of another stream its handler named in the 101,
+   on the same path, has that stream's events, and the site's own socket none of them. */
 
 #include <stdio.h>
 #include <string.h>
@@ -45,6 +46,7 @@
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_POLICY "default-src 'self'"
 #define TEST_QUEUED_BYTES 1024u
+#define TEST_STREAM 1                           /* the second site's other sockets' */
 
 static const uint8_t s_index[] = "<!doctype html><title>t</title>";
 static const uint8_t s_module[] = "export const x = 1;\n";
@@ -82,7 +84,8 @@ static const SupervisorComponent s_components[2] = {
     {"handler", TEST_HANDLER, 2000, 2000},
 };
 
-static void testAnswerAs(am_actor_id handler, const HttpMsgRequest *request, uint16_t status, const char *body)
+static void testAnswerOf(am_actor_id handler, const HttpMsgRequest *request, uint16_t status, const char *body,
+                         uint8_t stream)
 {
     HttpMsgAnswer answer;
     struct am_message *msg;
@@ -96,9 +99,15 @@ static void testAnswerAs(am_actor_id handler, const HttpMsgRequest *request, uin
     answer.length = (uint32_t)strlen(body);
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
+    answer.stream = stream;
     msg = Rt_NewMessage(handler, RT_ACTOR_HTTP, HTTP_M_ANSWER);
     HttpMsg_PutAnswer(msg, &answer);
     Rt_Send(msg);
+}
+
+static void testAnswerAs(am_actor_id handler, const HttpMsgRequest *request, uint16_t status, const char *body)
+{
+    testAnswerOf(handler, request, status, body, HTTP_MSG_STREAM_SITE);
 }
 
 static void testAnswer(const HttpMsgRequest *request, uint16_t status, const char *body)
@@ -136,11 +145,12 @@ static void testEvent(uint32_t slot)
     }
 
     msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_EVENT);
-    HttpMsg_PutEvent(msg, slot, length, kind);
+    HttpMsg_PutEvent(msg, slot, length, kind, HTTP_MSG_STREAM_SITE);
     Rt_Send(msg);
 }
 
-/* The second site's handler: its socket taken, its events {"s":N}, latest ones. */
+/* The second site's handler: its socket taken, of stream 1 when its query asks; its
+   events by turns {"s":N}, latest ones, and {"k":N}, queued to stream 1. */
 static int testOnSecond(struct am_message *msg)
 {
     HttpMsgRequest request;
@@ -155,9 +165,19 @@ static int testOnSecond(struct am_message *msg)
         U_thread_msleep(20);
         s_test.secondEvents++;
         octets = HttpActor_Slot(slot, &cap);
-        length = (uint32_t)snprintf((char *)octets, cap, "{\"s\":%u}", s_test.secondEvents);
         event = Rt_NewMessage(TEST_SECOND, RT_ACTOR_HTTP, HTTP_M_EVENT);
-        HttpMsg_PutEvent(event, slot, length, HTTP_MSG_EVENT_LATEST);
+
+        if (s_test.secondEvents % 2 == 1)
+        {
+            length = (uint32_t)snprintf((char *)octets, cap, "{\"s\":%u}", s_test.secondEvents);
+            HttpMsg_PutEvent(event, slot, length, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
+        }
+        else
+        {
+            length = (uint32_t)snprintf((char *)octets, cap, "{\"k\":%u}", s_test.secondEvents);
+            HttpMsg_PutEvent(event, slot, length, HTTP_MSG_EVENT_QUEUED, TEST_STREAM);
+        }
+
         Rt_Send(event);
         return AM_CB_STATUS_OK;
     }
@@ -165,7 +185,11 @@ static int testOnSecond(struct am_message *msg)
     if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_REQUEST && HttpMsg_GetRequest(msg, &request) == DC_OK)
     {
         s_test.secondRequests++;
-        testAnswerAs(TEST_SECOND, &request, 101, "");
+
+        if (DcStr_Equal(request.query, DC_STR("stream=1")))
+            testAnswerOf(TEST_SECOND, &request, 101, "", TEST_STREAM);
+        else
+            testAnswerAs(TEST_SECOND, &request, 101, "");
         return AM_CB_STATUS_OK;
     }
 
@@ -534,6 +558,10 @@ static const char s_handshake[] = "GET /events HTTP/1.1\r\nHost: p4\r\nUpgrade: 
 static const char s_secondHandshake[] = "GET /second HTTP/1.1\r\nHost: p4\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                                         "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
 
+static const char s_streamHandshake[] = "GET /second?stream=1 HTTP/1.1\r\nHost: p4\r\nUpgrade: websocket\r\n"
+                                        "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                                        "Sec-WebSocket-Version: 13\r\n\r\n";
+
 static int testOpenSocketBy(uint16_t port, PlSocket *socket, uint32_t which, const char *handshake)
 {
     s_framesLength[which] = 0;
@@ -695,10 +723,13 @@ static void testSites(uint16_t port)
     HttpWsFrame frame;
     PlSocket first;
     PlSocket second;
+    PlSocket stream;
     PlSocket request;
     uint32_t count = 0;
+    uint32_t streamCount = 0;
     uint32_t i;
     int isOwn = 1;
+    int isStreams = 1;
     uint64_t untilMs;
 
     testHold(1);
@@ -718,7 +749,28 @@ static void testSites(uint16_t port)
         count++;
     }
 
-    CHECK(count >= 10 && isOwn, "has its own events meanwhile, one every 20 ms or so, and only its own");
+    CHECK(count >= 5 && isOwn, "has its own events meanwhile, one every 40 ms or so, and only its own");
+
+    /* a socket of another stream beside it: each has its stream's events alone */
+    CHECK(testOpenSocketBy(port, &stream, 2, s_streamHandshake), "a socket of the second site's other stream");
+    untilMs = Pl_MonotonicMs() + 600;
+    count = 0;
+
+    while (Pl_MonotonicMs() < untilMs && testReadFrame(&stream, 2, &frame, &payload))
+    {
+        isStreams = isStreams && frame.opcode == HTTP_WS_OP_TEXT && payload[2] == 'k';
+        streamCount++;
+
+        if (!testReadFrame(&second, 1, &frame, &payload))
+            break;
+
+        isStreams = isStreams && frame.opcode == HTTP_WS_OP_TEXT && payload[2] == 's';
+        count++;
+    }
+
+    CHECK(streamCount >= 5 && count >= 5 && isStreams,
+          "the stream's socket has the queued events of its stream, the site's own the latest ones alone");
+    Pl_SocketClose(&stream);
     Pl_SocketClose(&second);
 
     /* the held slot given back at the handler's next request */
@@ -762,13 +814,13 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 11 && s_test.secondRequests == 1 && stats.forwarded == 12 && stats.answerTimeouts == 1,
-          "five requests and six handshakes forwarded to the first site, one too late; a handshake to the second");
-    CHECK(stats.upgrades == 6 && stats.socketsOpen == 0, "six sockets, none open");
+    CHECK(s_test.requests == 11 && s_test.secondRequests == 2 && stats.forwarded == 13 && stats.answerTimeouts == 1,
+          "five requests and six handshakes forwarded to the first site, one too late; two handshakes to the second");
+    CHECK(stats.upgrades == 7 && stats.socketsOpen == 0, "seven sockets, none open");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
     CHECK(stats.eventsReplaced > 0 && stats.eventsTooLarge == 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 12 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 13 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     return Harness_Finish("http_actor");
 }

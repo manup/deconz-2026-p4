@@ -58,7 +58,7 @@ Every id is in `src/runtime/rt_ids.h`.
 | Thread | Queue | Actors |
 | --- | --- | --- |
 | main | none | the process (`RT_ACTOR_PROCESS`): sends, never receives; waits for signals |
-| core | `RT_QUEUE_CORE` | the supervisor and the model, which arms one timer for its next deadline; the REST API's actor, which reads the model by function call; the web app's stats actor, which reads the model on the thread that owns it |
+| core | `RT_QUEUE_CORE` | the supervisor and the model, which arms one timer for its next deadline; the REST API's actor, which reads the model by function call and watches its events (`ModelActor_Watch`); the web app's stats actor, which reads the model on the thread that owns it |
 | timer | `RT_QUEUE_TIMER` | the timer actor |
 | net0 | `RT_QUEUE_NET0` | network 0's actor, which also turns its `Net` every 5 ms |
 | store | `RT_QUEUE_STORE` | the store actor, the only owner of the database connection |

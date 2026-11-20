@@ -36,4 +36,10 @@ uint32_t ModelActor_RequestCommands(uint64_t ieee, uint32_t resource, const Mode
                                     ModelRefusal *refusal, uint32_t *refused);
 DcStatus ModelActor_Cancel(uint32_t id);
 
+/* The model's every event, told to watch as the model tells it, on the core queue: for
+   the REST API's actor, which sends a request's handled event to its WebSocket. The
+   event's pointers hold while it is told. One watcher; set before the runtime runs. */
+typedef void (*ModelActorWatch)(void *context, const ModelEvent *event);
+void ModelActor_Watch(ModelActorWatch watch, void *context);
+
 #endif /* MODEL_ACTOR_H */

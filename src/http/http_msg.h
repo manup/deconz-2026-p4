@@ -26,7 +26,13 @@
    is copied to every socket's queue and must arrive, in order; one of
    HTTP_MSG_EVENT_LATEST replaces the last of its kind, as a snapshot does, and is sent
    from the slot, a socket that reads slowly skipping to the newest. One slot is lent at
-   a time, the next once the last is back. */
+   a time, the next once the last is back.
+
+   A site's sockets are of streams: a handler that takes a handshake names the socket's
+   in its 101, 0 the site's own, and an event goes to the sockets of the stream it names
+   alone. So a handler keeps a socket a client asked for apart from the site's others,
+   whose clients would not know its events; a latest event is of stream 0 only, as one
+   replaces the last of the site's. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
@@ -38,16 +44,19 @@
    101 or refuses with any other status */
 #define HTTP_M_REQUEST  AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 length of the body
-   in the slot, string Content-Type, string Cache-Control */
+   in the slot, string Content-Type, string Cache-Control, u8 stream: a 101's socket's */
 #define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
 /* notify, http actor to handler: u32 slot, the next event's */
 #define HTTP_M_EVENT_SLOT AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
 /* notify, handler to http actor: u32 slot, u32 length of the event in it, text, u8
-   kind (HTTP_MSG_EVENT_*); a length of 0 gives the slot back with none */
+   kind (HTTP_MSG_EVENT_*), u8 stream: the sockets it goes to; a length of 0 gives the
+   slot back with none */
 #define HTTP_M_EVENT    AM_MESSAGE_ID_SPECIFIC_NOTIFY(4)
 
 #define HTTP_MSG_EVENT_QUEUED 0
 #define HTTP_MSG_EVENT_LATEST 1
+
+#define HTTP_MSG_STREAM_SITE 0          /* a site's own sockets' */
 
 #define HTTP_MSG_PATH_MAX 1024
 
@@ -74,6 +83,7 @@ typedef struct HttpMsgAnswer
     uint32_t length;
     DcStr contentType;
     DcStr cacheControl;
+    uint8_t stream;                 /* a 101's: its socket's; HTTP_MSG_STREAM_SITE for the site's own */
 } HttpMsgAnswer;
 
 /* A path or query longer than HTTP_MSG_PATH_MAX is cut there: the http actor answers
@@ -87,7 +97,8 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer);
 void HttpMsg_PutEventSlot(struct am_message *msg, uint32_t slot);
 DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot);
 
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind);
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind);
+/* A latest event of a stream other than the site's own is refused, DC_ERR_INVALID. */
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind, uint8_t stream);
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind, uint8_t *stream);
 
 #endif /* HTTP_MSG_H */

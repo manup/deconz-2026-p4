@@ -33,6 +33,10 @@
 #define REST_BODY_MAX (16u * 1024)      /* the http actor's largest: HTTP_CONN_IN_MAX */
 #define REST_TOKENS_MAX 256
 #define REST_WRITES_MAX 8               /* keys made and not written yet */
+#define REST_STREAM_REQUESTS 1          /* the API site's sockets of handled requests (http_msg.h) */
+#define REST_EVENTS_MAX 8               /* handled events waiting for the slot lent for the next */
+#define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
+#define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
 
 /* legacy's error types (rest_api.h) */
 #define REST_ERR_UNAUTHORIZED 1
@@ -59,7 +63,21 @@ typedef struct RestActor
     RestKey writes[REST_WRITES_MAX];
     uint32_t keysMade;
     uint32_t writesLost;
+    int hasEventSlot;               /* the http actor's slot for the next event is held */
+    uint32_t eventSlot;
+    uint32_t eventHead;             /* the oldest of the handled events waiting */
+    uint32_t eventCount;
+    uint32_t eventsSent;
+    uint32_t eventsDropped;         /* the oldest when full, a stale one, one too long */
 } RestActor;
+
+/* A request's handled event, written when the model tells it, sent once a slot is held. */
+typedef struct RestEvent
+{
+    uint32_t madeMs;
+    uint32_t length;
+    char text[REST_EVENT_BYTES];
+} RestEvent;
 
 /* One request's answer: its status and its JSON, written into the slot. */
 typedef struct RestAnswer
@@ -70,6 +88,7 @@ typedef struct RestAnswer
 } RestAnswer;
 
 static RestActor s_rest;
+static RestEvent s_events[REST_EVENTS_MAX];
 static char s_body[REST_BODY_MAX];
 static cj_token s_tokens[REST_TOKENS_MAX];
 
@@ -458,10 +477,17 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         return;
     }
 
+    /* its WebSocket's path: a list of the open requests is not built */
+    if (route.kind == REST_ROUTE_REQUESTS && route.isMethodKnown)
+    {
+        restNotAvailableResource(answer, &route);
+        return;
+    }
+
     restNotAvailable(answer, &route, (HttpMethod)request->method);
 }
 
-static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t length)
+static void restAnswerOf(const HttpMsgRequest *request, uint16_t status, uint32_t length, uint8_t stream)
 {
     HttpMsgAnswer answer;
     struct am_message *msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_ANSWER);
@@ -476,9 +502,114 @@ static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t 
     answer.length = length;
     answer.contentType = DC_STR("application/json; charset=utf-8");
     answer.cacheControl = DC_STR("");               /* none; a view of no text would not go into a message */
+    answer.stream = stream;
     HttpMsg_PutAnswer(msg, &answer);
 
     (void)Rt_Send(msg);
+}
+
+static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t length)
+{
+    restAnswerOf(request, status, length, HTTP_MSG_STREAM_SITE);
+}
+
+/* A handshake: on /api/<key>/devices/requests with a key known, a socket of the handled
+   requests' stream; with a key not known, legacy's unauthorized user's status. Any other
+   path is legacy's event stream, not built yet. */
+static void restUpgrade(const HttpMsgRequest *request)
+{
+    RestRoute route;
+
+    RestRoute_Parse(request->path, HTTP_METHOD_GET, &route);
+
+    if (route.kind != REST_ROUTE_REQUESTS)
+        restAnswer(request, 404, 0);
+    else if (!RestKeys_Has(&s_rest.keys, route.key))
+        restAnswer(request, 403, 0);
+    else
+        restAnswerOf(request, 101, 0, REST_STREAM_REQUESTS);
+}
+
+static void restDropEvent(void)
+{
+    s_rest.eventHead = (s_rest.eventHead + 1) % REST_EVENTS_MAX;
+    s_rest.eventCount--;
+    s_rest.eventsDropped++;
+}
+
+/* The oldest handled event into the slot held, queued to the requests' sockets: the
+   slot the http actor's again, and the next lent once it has it. */
+static void restSendEvent(void)
+{
+    struct am_message *msg;
+    RestEvent *event;
+    uint8_t *octets;
+    uint32_t cap = 0;
+    uint32_t nowMs = (uint32_t)Pl_MonotonicMs();
+
+    while (s_rest.eventCount > 0 && nowMs - s_events[s_rest.eventHead].madeMs > REST_EVENT_STALE_MS)
+        restDropEvent();
+
+    if (!s_rest.hasEventSlot || s_rest.eventCount == 0)
+        return;
+
+    event = &s_events[s_rest.eventHead];
+    octets = HttpActor_Slot(s_rest.eventSlot, &cap);
+
+    if (!octets || event->length > cap)
+    {
+        restDropEvent();
+        return;
+    }
+
+    msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_EVENT);
+
+    /* kept, and sent at the next event or slot */
+    if (!msg)
+        return;
+
+    Dc_memcpy(octets, event->text, event->length);
+    HttpMsg_PutEvent(msg, s_rest.eventSlot, event->length, HTTP_MSG_EVENT_QUEUED, REST_STREAM_REQUESTS);
+
+    if (Rt_Send(msg) != DC_OK)
+        return;
+
+    s_rest.hasEventSlot = 0;
+    s_rest.eventHead = (s_rest.eventHead + 1) % REST_EVENTS_MAX;
+    s_rest.eventCount--;
+    s_rest.eventsSent++;
+}
+
+/* The model's events: a request's end written as its handled event while the request
+   is still there to read, the oldest dropped when as many wait as are kept. */
+static void restOnModelEvent(void *context, const ModelEvent *event)
+{
+    RestEvent *entry;
+    JsonOut out;
+    DcStr text;
+
+    (void)context;
+
+    if (event->type != MODEL_EVENT_REQUEST_HANDLED || !event->request)
+        return;
+
+    if (s_rest.eventCount == REST_EVENTS_MAX)
+        restDropEvent();
+
+    entry = &s_events[(s_rest.eventHead + s_rest.eventCount) % REST_EVENTS_MAX];
+    JsonOut_Init(&out, entry->text, sizeof(entry->text));
+    RestDevices_Handled(ModelActor_Model(), event->device, event->request, &out);
+
+    if (JsonOut_Finish(&out, &text) != DC_OK)
+    {
+        s_rest.eventsDropped++;
+        return;
+    }
+
+    entry->madeMs = (uint32_t)Pl_MonotonicMs();
+    entry->length = text.length;
+    s_rest.eventCount++;
+    restSendEvent();
 }
 
 static void restOnRequest(struct am_message *msg)
@@ -498,10 +629,9 @@ static void restOnRequest(struct am_message *msg)
     if (!slot)
         return;
 
-    /* no WebSocket on the API's site yet; the slot back with the refusal */
     if (request.isUpgrade)
     {
-        restAnswer(&request, 404, 0);
+        restUpgrade(&request);
         return;
     }
 
@@ -559,6 +689,16 @@ static int restOnMessage(struct am_message *msg)
     {
         /* no keys yet: nobody is known */
         restOnRequest(msg);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->id == HTTP_M_EVENT_SLOT && msg->src == RT_ACTOR_HTTP)
+    {
+        if (HttpMsg_GetEventSlot(msg, &s_rest.eventSlot) != DC_OK)
+            return AM_CB_STATUS_INVALID;
+
+        s_rest.hasEventSlot = 1;
+        restSendEvent();
         return AM_CB_STATUS_OK;
     }
 
@@ -622,5 +762,6 @@ DcStatus RestActor_Init(void)
     s_rest.writeJob.run = restWriteJob;
     s_rest.writeJob.context = &s_rest.writing;
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
+    ModelActor_Watch(restOnModelEvent, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }

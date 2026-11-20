@@ -248,6 +248,32 @@ Proposed, the id and the events as the owner answered:
 - **Commands before reads**: a device's queued commands go before its due reads, as a
   user waits for them and not for a read.
 
+### Its handled event, on a WebSocket of its own
+
+The owner, 2026-11-20, after the GU10 was switched off over `/devices` on the bench and
+its request was found forgotten at the first look, half a second later: "Ok let's fix
+these". A request forgotten once handled is as the owner chose (2026-11-19), so its
+outcome reaches a client by its event alone.
+
+Built so, the path and the event's shape p4's, for the owner to confirm:
+
+- **The socket**: a WebSocket on `/api/<key>/devices/requests`, its key known; one
+  with a key not known is refused 403, as legacy's unauthorized user. Each request's
+  handled event goes to these sockets alone: legacy's stream on `/` (not built yet)
+  never has it, as a legacy client such as pydeconz fails on an event it does not know.
+  The http actor keeps them apart as a stream of the API's site, which the rest actor
+  names in its 101 (`http_msg.h`).
+- **The event**: `{"e": "handled", "id", "r": "requests", "result", "t": "event",
+  "targets": [{"item", "value", "verified"}], "uniqueid"}`, its keys in legacy's order,
+  the uniqueid its sub-device's; result one of finished, failed, refused, cancelled,
+  replaced, gone; each target as `GET /devices/requests/<id>` gives it.
+- **Its order**: a client opens the socket before it posts, as the answer and the
+  event come on two connections. An event waits for the http actor's slot, 8 at most,
+  the oldest dropped when more come; one that no socket was open to take in 10 s is
+  dropped. Every one is counted.
+- A plain `GET` of the path is resource not available: no list of the open requests is
+  built.
+
 ### What a sub-device supports
 
 Proposed:

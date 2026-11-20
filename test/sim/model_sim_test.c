@@ -1619,6 +1619,30 @@ static void testRequestJson(uint32_t id)
           "its id, its state, sending, and its target not verified yet");
 }
 
+/* Its handled event, for the requests' WebSocket (RestDevices_Handled): legacy's event keys
+   in their order, its result and its target, verified, and its sub-device's uniqueid. */
+static void testHandledJson(const ModelDevice *device, const ModelRequest *handled)
+{
+    static char json[2048];
+    char expected[320];
+    JsonOut out;
+    DcStr text;
+
+    JsonOut_Init(&out, json, sizeof(json));
+    CHECK(handled != 0, "the request handled");
+
+    if (!handled)
+        return;
+
+    RestDevices_Handled(&s_test.model, device, handled, &out);
+    snprintf(expected, sizeof(expected),
+             "{\"e\":\"handled\",\"id\":%u,\"r\":\"requests\",\"result\":\"finished\",\"t\":\"event\","
+             "\"targets\":[{\"item\":\"state/on\",\"value\":false,\"verified\":\"synced\"}],"
+             "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"}", handled->id);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(json, expected) == 0,
+          "its handled event: finished, its target synced, its sub-device named");
+}
+
 static void testDeviceJson(const ModelDevice *device)
 {
     static char json[16384];
@@ -1702,6 +1726,7 @@ static void testPlugCommanded(void)
     handled = testHandled(id);
     CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&
           handled->change.writes == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
+    testHandledJson(device, handled);
     testDeviceJson(device);
 
     memset(commands, 0, sizeof(commands));

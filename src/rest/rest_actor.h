@@ -23,10 +23,18 @@
    legacy refuses it, link button not pressed. A request of /api/<key>/… with a key
    not known is legacy's unauthorized user. What it answers of /devices is
    docs/internals/state-change-parity.md's; everything else is legacy's resource not
-   available, or method not available. A WebSocket is not taken here yet. */
+   available, or method not available.
+
+   A WebSocket on /api/<key>/devices/requests, its key known, is a socket of a stream of
+   its own (http_msg.h): each request's handled event goes there and to no other socket,
+   as a legacy client knows no such event (RestDevices_Handled). The events wait for the
+   slot lent for the next, REST_EVENTS_MAX at most, and one no socket took in
+   REST_EVENT_STALE_MS is dropped. A WebSocket on any other path is legacy's event
+   stream, not built yet: 404. */
 
 #include "dc_status.h"
 
+/* After ModelActor_Init: it watches the model's events (model_actor.h). */
 DcStatus RestActor_Init(void);
 
 #endif /* REST_ACTOR_H */

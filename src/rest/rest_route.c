@@ -53,6 +53,11 @@ static void restRouteDevices(HttpMethod method, RestRoute *out)
         out->requestId = parts[4];
         out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
     }
+    else if (out->partCount == 4 && restRouteIs(parts[3], "requests"))
+    {
+        out->kind = REST_ROUTE_REQUESTS;
+        out->isMethodKnown = method == HTTP_METHOD_GET;
+    }
     else if (out->partCount == 4)
     {
         out->kind = REST_ROUTE_DEVICE;

@@ -52,6 +52,8 @@ typedef struct ModelActor
     uint32_t saves;
     uint32_t savesFailed;
     ModelActorRefusals logged;      /* the refusals logged so far */
+    ModelActorWatch watch;          /* 0: none */
+    void *watchContext;
 } ModelActor;
 
 static ModelActor s_modelActor;
@@ -344,6 +346,9 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
 
     if (event->device)
         modelActorSaveDue(event);
+
+    if (s_modelActor.watch)
+        s_modelActor.watch(s_modelActor.watchContext, event);
 
     if (event->type == MODEL_EVENT_INTERVIEWED)
     {
@@ -850,6 +855,12 @@ DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfG
 const Model *ModelActor_Model(void)
 {
     return &s_modelActor.model;
+}
+
+void ModelActor_Watch(ModelActorWatch watch, void *context)
+{
+    s_modelActor.watch = watch;
+    s_modelActor.watchContext = context;
 }
 
 uint32_t ModelActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,

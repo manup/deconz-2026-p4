@@ -30,7 +30,8 @@ typedef enum RestRouteKind
     REST_ROUTE_DEVICES = 3,         /* GET /api/<key>/devices */
     REST_ROUTE_DEVICE = 4,          /* GET /api/<key>/devices/<uniqueid> */
     REST_ROUTE_COMMANDS = 5,        /* GET, POST /api/<key>/devices/<uniqueid>/subdevices/<uniqueid>/commands */
-    REST_ROUTE_REQUEST = 6          /* GET, DELETE /api/<key>/devices/requests/<id> */
+    REST_ROUTE_REQUEST = 6,         /* GET, DELETE /api/<key>/devices/requests/<id> */
+    REST_ROUTE_REQUESTS = 7         /* GET /api/<key>/devices/requests: the WebSocket of their handled events */
 } RestRouteKind;
 
 typedef struct RestRoute

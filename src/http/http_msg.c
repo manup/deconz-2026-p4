@@ -82,6 +82,7 @@ void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer)
     AM_MessagePutU32(msg, answer->length);
     httpMsgPutText(msg, answer->contentType);
     httpMsgPutText(msg, answer->cacheControl);
+    AM_MessagePutU8(msg, answer->stream);
 }
 
 DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
@@ -92,6 +93,7 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
     answer->length = AM_MessageGetU32(msg);
     answer->contentType = httpMsgGetText(msg);
     answer->cacheControl = httpMsgGetText(msg);
+    answer->stream = AM_MessageGetU8(msg);
     return httpMsgEnd(msg);
 }
 
@@ -106,20 +108,25 @@ DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot)
     return httpMsgEnd(msg);
 }
 
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind)
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind, uint8_t stream)
 {
     AM_MessagePutU32(msg, slot);
     AM_MessagePutU32(msg, length);
     AM_MessagePutU8(msg, kind);
+    AM_MessagePutU8(msg, stream);
 }
 
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind)
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind, uint8_t *stream)
 {
     *slot = AM_MessageGetU32(msg);
     *length = AM_MessageGetU32(msg);
     *kind = AM_MessageGetU8(msg);
+    *stream = AM_MessageGetU8(msg);
 
     if (*kind != HTTP_MSG_EVENT_QUEUED && *kind != HTTP_MSG_EVENT_LATEST)
+        return DC_ERR_INVALID;
+
+    if (*kind == HTTP_MSG_EVENT_LATEST && *stream != HTTP_MSG_STREAM_SITE)
         return DC_ERR_INVALID;
 
     return httpMsgEnd(msg);

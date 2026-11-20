@@ -52,6 +52,11 @@ static void testRoutes(void)
               HTTP_METHOD_POST);
     CHECK(s_route.kind == REST_ROUTE_COMMANDS && s_route.isMethodKnown &&
           testIs(s_route.subDevice, "00:21:2e:ff:ff:00:00:01-01"), "a sub-device's commands, POST");
+    testParse("/api/KEY/devices/requests", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_REQUESTS && s_route.isMethodKnown && testIs(s_route.key, "KEY"),
+          "the requests' WebSocket, its key");
+    testParse("/api/KEY/devices/requests", HTTP_METHOD_POST);
+    CHECK(s_route.kind == REST_ROUTE_REQUESTS && !s_route.isMethodKnown, "no POST of it");
     testParse("/api/KEY/devices/requests/12", HTTP_METHOD_DELETE);
     CHECK(s_route.kind == REST_ROUTE_REQUEST && s_route.isMethodKnown && testIs(s_route.requestId, "12"),
           "a request, DELETE");

@@ -476,17 +476,12 @@ static DcStr restState(const ModelChange *change)
     return DC_STR("queued");
 }
 
-void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out)
+/* Each target's item, the value it is to have and whether the device was heard at it. */
+static void restTargets(const Model *model, const ModelRequest *request, JsonOut *out)
 {
     const ModelChangeTarget *target;
     uint32_t t;
 
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("id"));
-    JsonOut_UInt(out, request->id);
-    JsonOut_Key(out, DC_STR("state"));
-    JsonOut_String(out, restState(&request->change));
-    JsonOut_Key(out, DC_STR("targets"));
     JsonOut_ArrayBegin(out);
 
     for (t = 0; t < request->count; t++)
@@ -510,6 +505,57 @@ void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOu
     }
 
     JsonOut_ArrayEnd(out);
+}
+
+void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out)
+{
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("id"));
+    JsonOut_UInt(out, request->id);
+    JsonOut_Key(out, DC_STR("state"));
+    JsonOut_String(out, restState(&request->change));
+    JsonOut_Key(out, DC_STR("targets"));
+    restTargets(model, request, out);
+    JsonOut_ObjectEnd(out);
+}
+
+/* a change's result by its ModelChangeResult */
+static const char *const s_results[] = {"open", "finished", "failed", "refused", "cancelled", "replaced", "gone"};
+
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const ModelRequest *request, JsonOut *out)
+{
+    const ModelResource *resource;
+    char uniqueId[MODEL_UID_MAX];
+
+    /* legacy's key order, as an event's: e, id, r, … t, …, uniqueid */
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("e"));
+    JsonOut_String(out, DC_STR("handled"));
+    JsonOut_Key(out, DC_STR("id"));
+    JsonOut_UInt(out, request->id);
+    JsonOut_Key(out, DC_STR("r"));
+    JsonOut_String(out, DC_STR("requests"));
+    JsonOut_Key(out, DC_STR("result"));
+
+    if ((uint32_t)request->change.result < sizeof(s_results) / sizeof(s_results[0]))
+        JsonOut_String(out, DcStr_Bounded(s_results[request->change.result], 16));
+    else
+        JsonOut_String(out, DC_STR("unknown"));
+
+    JsonOut_Key(out, DC_STR("t"));
+    JsonOut_String(out, DC_STR("event"));
+    JsonOut_Key(out, DC_STR("targets"));
+    restTargets(model, request, out);
+
+    if (device && request->resource < device->resourceCount)
+    {
+        resource = &model->resources[device->firstResource + request->resource];
+        ModelUid_SubDevice(device->ieee, resource->endpoint, resource->ddf->hasCluster, resource->ddf->cluster,
+                           uniqueId);
+        JsonOut_Key(out, DC_STR("uniqueid"));
+        JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+    }
+
     JsonOut_ObjectEnd(out);
 }
 

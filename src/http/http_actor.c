@@ -58,6 +58,7 @@ typedef struct HttpClient
     int isSocket;
     uint8_t sites;                  /* its listener's, a bit each of the config's sites */
     uint8_t site;                   /* its request's, a socket's for good: an index of the config's sites */
+    uint8_t stream;                 /* a socket's, which its handler named in the 101 (http_msg.h) */
     PlAddress peer;
     uint8_t sending;                /* HTTP_SEND_* */
     HttpRing ring;                  /* its queued events */
@@ -275,6 +276,7 @@ static void httpCloseClient(HttpClient *client)
     client->isForwarded = 0;
     client->isHandshake = 0;
     client->isSocket = 0;
+    client->stream = HTTP_MSG_STREAM_SITE;
     s_http.stats.connsOpen--;
 }
 
@@ -677,6 +679,7 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->isSocket = 0;
         client->sites = sites;
         client->site = 0;
+        client->stream = HTTP_MSG_STREAM_SITE;
         client->peer = peer;
         client->sending = HTTP_SEND_NONE;
         HttpRing_Init(&client->ring, s_rings[httpIndex(client)], HTTP_ACTOR_RING_BYTES);
@@ -807,8 +810,8 @@ static void httpPoll(void)
     httpLendEvent();
 }
 
-/* A handshake the handler took: the 101, and the connection a socket. */
-static void httpOpenSocket(HttpClient *client, uint64_t nowMs)
+/* A handshake the handler took: the 101, and the connection a socket of stream. */
+static void httpOpenSocket(HttpClient *client, uint8_t stream, uint64_t nowMs)
 {
     char accept[HTTP_WS_ACCEPT_LENGTH + 1];
     HttpAnswer head;
@@ -832,13 +835,14 @@ static void httpOpenSocket(HttpClient *client, uint64_t nowMs)
     }
 
     client->isSocket = 1;
+    client->stream = stream;
     s_http.stats.upgrades++;
     s_http.stats.socketsOpen++;
     httpTurnClient(client, 0, nowMs);
 }
 
-/* A queued event copied to the queue of every socket of its site: one whose queue is full is closed. */
-static void httpQueueEvent(uint8_t site, uint32_t slot, uint32_t length, uint64_t nowMs)
+/* A queued event copied to the queue of every socket of its site and stream: one whose queue is full is closed. */
+static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t slot, uint32_t length, uint64_t nowMs)
 {
     HttpClient *client;
     uint32_t i;
@@ -853,7 +857,8 @@ static void httpQueueEvent(uint8_t site, uint32_t slot, uint32_t length, uint64_
     {
         client = &s_http.clients[i];
 
-        if (!client->isOpen || !client->isSocket || client->conn.closeCode != 0 || client->site != site)
+        if (!client->isOpen || !client->isSocket || client->conn.closeCode != 0 || client->site != site ||
+            client->stream != stream)
             continue;
 
         /* an event that must arrive and cannot: the socket is told so, and closed */
@@ -865,8 +870,8 @@ static void httpQueueEvent(uint8_t site, uint32_t slot, uint32_t length, uint64_
     }
 }
 
-/* A site's handler's event: queued to every socket of the site, or the latest, sent from
-   its slot; then the next slot lent. */
+/* A site's handler's event: queued to every socket of the site and its stream, or the
+   latest, sent from its slot to the site's own; then the next slot lent. */
 static void httpOnEvent(struct am_message *msg, uint8_t site)
 {
     HttpEventsFreed freed;
@@ -874,10 +879,11 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
     uint32_t length;
     uint32_t slot;
     uint8_t kind;
+    uint8_t stream;
     uint64_t nowMs = httpNow();
     uint32_t i;
 
-    if (HttpMsg_GetEvent(msg, &slot, &length, &kind) != DC_OK || slot != s_http.events[site].lent)
+    if (HttpMsg_GetEvent(msg, &slot, &length, &kind, &stream) != DC_OK || slot != s_http.events[site].lent)
         return;
 
     if (length > HTTP_ACTOR_SLOT_BYTES)
@@ -886,7 +892,7 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
     if (kind == HTTP_MSG_EVENT_QUEUED || length == 0)
     {
         if (length > 0)
-            httpQueueEvent(site, slot, length, nowMs);
+            httpQueueEvent(site, stream, slot, length, nowMs);
 
         HttpEvents_Return(&s_http.events[site], slot);
         httpFreeSlot(slot);
@@ -896,7 +902,7 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
         for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
         {
             if (s_http.clients[i].isOpen && s_http.clients[i].isSocket && s_http.clients[i].conn.closeCode == 0 &&
-                s_http.clients[i].site == site)
+                s_http.clients[i].site == site && s_http.clients[i].stream == HTTP_MSG_STREAM_SITE)
                 sockets |= 1u << i;
         }
 
@@ -951,7 +957,7 @@ static void httpOnAnswer(struct am_message *msg)
             httpFreeSlot(answer.slot);
             client->slot = HTTP_ACTOR_NO_SLOT;
             client->isForwarded = 0;
-            httpOpenSocket(client, nowMs);
+            httpOpenSocket(client, answer.stream, nowMs);
             return;
         }
     }

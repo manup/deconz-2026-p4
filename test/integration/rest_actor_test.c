@@ -17,7 +17,8 @@
    legacy's not available; OPTIONS legacy's preflight. The web app's site on the same
    port, as the process has it, the probe its handler: its file and its path its, with
    its policy and no CORS origin, its WebSocket its and with its events; every other
-   path, method and upgrade the API's. */
+   path, method and upgrade the API's; an upgrade on /api/<key>/devices/requests the
+   socket of the handled requests' events, its key known. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -89,7 +90,7 @@ static int testOnPage(struct am_message *msg)
         events++;
         out = Rt_NewMessage(TEST_PROBE, RT_ACTOR_HTTP, HTTP_M_EVENT);
         HttpMsg_PutEvent(out, slot, (uint32_t)snprintf((char *)octets, cap, "{\"page\":%u}", events),
-                         HTTP_MSG_EVENT_LATEST);
+                         HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
         Rt_Send(out);
         return AM_CB_STATUS_OK;
     }
@@ -104,6 +105,7 @@ static int testOnPage(struct am_message *msg)
     answer.length = 13;
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
+    answer.stream = HTTP_MSG_STREAM_SITE;
 
     if (request.isUpgrade)
     {
@@ -453,6 +455,14 @@ static void testMerged(uint16_t port)
     testUpgrade(port, "/", 0);
     CHECK(strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(s_reply, "Access-Control-Allow-Origin: *\r\n"),
           "one on any other path: the API's, which has none yet");
+    testUpgrade(port, "/api/" TEST_KEY "/devices/requests", 0);
+    CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0, "one on /devices/requests with its key: the requests' socket");
+    testUpgrade(port, "/api/0000000000/devices/requests", 0);
+    CHECK(strncmp(s_reply, "HTTP/1.1 403", 12) == 0 && strstr(s_reply, "Access-Control-Allow-Origin: *\r\n"),
+          "with a key not known: refused, unauthorized");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/requests HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(body, "\"type\":3"),
+          "its path as a GET: resource not available, as no list of the open requests is built");
 }
 
 int main(int argc, char **argv)

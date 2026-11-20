@@ -60,6 +60,12 @@ void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_
    value and verdict. */
 void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out);
 
+/* A request's handled event, for the WebSocket of /devices/requests: {"e": "handled",
+   "id", "r": "requests", "result" (finished, failed, refused, cancelled, replaced, gone),
+   "t": "event", "targets" as RestDevices_Request's, "uniqueid" its sub-device's}; device
+   the request's, 0 to leave out the uniqueid. */
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const ModelRequest *request, JsonOut *out);
+
 /* A POST's body, a list of {"command": name, "params": {name: value}}, into out:
    DC_ERR_INVALID with *bad the index of the first element that is no such object, or
    ~0 when the body is no list; DC_ERR_NO_SPACE for more than out holds. */

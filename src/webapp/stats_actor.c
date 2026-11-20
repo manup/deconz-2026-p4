@@ -75,6 +75,7 @@ static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t l
     answer.length = length;
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
+    answer.stream = HTTP_MSG_STREAM_SITE;
     msg = Rt_NewMessage(RT_ACTOR_STATS, RT_ACTOR_HTTP, HTTP_M_ANSWER);
 
     if (!msg)
@@ -233,7 +234,7 @@ static void statsPush(const StatsSnapshot *snapshot)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_stats.eventSlot, length, HTTP_MSG_EVENT_LATEST);
+    HttpMsg_PutEvent(msg, s_stats.eventSlot, length, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
 
     if (Rt_Send(msg) != DC_OK)
         s_stats.answersFailed++;

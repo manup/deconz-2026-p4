@@ -240,13 +240,16 @@ Each ends green in the three builds, as M4's did.
    The page joined the API's port the same day (§3).
 8. events: the model's item changes as legacy's `changed` events for lights and sensors,
    `websocketnotifyall` honoured: the WebSocket "basic". A site's events go to every
-   socket of the site, and a site is known by its handler (§3), so the legacy stream on
-   `/` and an opt-in socket of the API's for a request's "handled" event, should one
-   come (`state-change-parity.md`), would have the same events: a legacy client such as
-   pydeconz fails on an event it does not know. Such a socket needs a kind of its own,
-   named in the upgrade's answer and in each event and kept apart by the http actor, or
-   a site of its own named in the messages; as a third site `HTTP_ACTOR_SITE_MAX` and
-   `HTTP_ACTOR_EVENTS_MAX` grow.
+   socket of the site, and a site is known by its handler (§3), so a socket of the
+   API's for a request's "handled" event would have the legacy stream's events, and the
+   legacy stream its: a legacy client such as pydeconz fails on an event it does not
+   know. **Built 2026-11-20** (the owner: "Ok let's fix these"): a site's sockets are of
+   streams, the handler naming a socket's in its 101 and each event the stream it goes
+   to (`http_msg.h`), a latest event of the site's own stream alone; the rest actor
+   takes `/api/<key>/devices/requests`, its key known, as the handled requests' stream
+   (`state-change-parity.md` §7). No site was added, so no slot. A third site would not
+   have done: it would share the rest actor as its handler, and its fixed path could
+   not carry the key.
 9. the bench, direct and behind a proxy.
 
 Then `/devices` (G4) extended with writes and commands, each a state change in the
