@@ -46,6 +46,7 @@
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_POLICY "default-src 'self'"
 #define TEST_QUEUED_BYTES 1024u
+#define TEST_LATEST_BYTES (64u * 1024)          /* a latest event, longer than a piece */
 #define TEST_STREAM 1                           /* the second site's other sockets' */
 
 static const uint8_t s_index[] = "<!doctype html><title>t</title>";
@@ -77,7 +78,7 @@ typedef struct Test
 
 static Test s_test;
 static char s_reply[8192];
-static uint8_t s_frames[3][HTTP_ACTOR_SLOT_BYTES * 3];
+static uint8_t s_frames[3][TEST_LATEST_BYTES * 3];
 static uint32_t s_framesLength[3];
 static uint32_t s_framesUsed[3];                /* the last frame handed out, gone at the next read */
 
@@ -141,19 +142,20 @@ static void testAnswer(const HttpMsgRequest *request, uint16_t status, const cha
     testAnswerAs(TEST_HANDLER, request, status, body);
 }
 
-/* The next event into the slot lent, by turns: one queued, {"q":N} of 1 KiB, numbered
-   in order; one latest, {"n":N}, the whole slot. */
-static void testEvent(uint32_t slot)
+/* The next event kept in the store and sent to the place lent, by turns: one queued,
+   {"q":N} of 1 KiB, numbered in order; one latest, {"n":N} of 64 KiB. */
+static void testEvent(uint32_t place)
 {
     struct am_message *msg;
     uint32_t length;
     uint32_t cap;
-    uint8_t *octets = HttpActor_Slot(slot, &cap);
+    uint8_t *octets;
     uint8_t kind;
 
     /* paced, as a publisher of a second's stats would be, only faster */
     U_thread_msleep(20);
     s_test.events++;
+    octets = HttpStore_Begin(HttpActor_Store(), &cap);
 
     if (s_test.events % 2 == 1)
     {
@@ -166,12 +168,12 @@ static void testEvent(uint32_t slot)
     {
         kind = HTTP_MSG_EVENT_LATEST;
         length = (uint32_t)snprintf((char *)octets, cap, "{\"n\":%u}", s_test.events / 2);
-        memset(octets + length, ' ', cap - length);
-        length = cap;
+        memset(octets + length, ' ', TEST_LATEST_BYTES - length);
+        length = TEST_LATEST_BYTES;
     }
 
     msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_EVENT);
-    HttpMsg_PutEvent(msg, slot, length, kind, HTTP_MSG_STREAM_SITE);
+    HttpMsg_PutEvent(msg, place, HttpStore_Commit(HttpActor_Store(), length, 1), kind, HTTP_MSG_STREAM_SITE);
     Rt_Send(msg);
 }
 
@@ -186,22 +188,24 @@ static int testOnSecond(struct am_message *msg)
     uint32_t cap;
     uint8_t *octets;
 
-    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_SLOT && HttpMsg_GetEventSlot(msg, &slot) == DC_OK)
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_READY && HttpMsg_GetEventReady(msg, &slot) == DC_OK)
     {
         U_thread_msleep(20);
         s_test.secondEvents++;
-        octets = HttpActor_Slot(slot, &cap);
+        octets = HttpStore_Begin(HttpActor_Store(), &cap);
         event = Rt_NewMessage(TEST_SECOND, RT_ACTOR_HTTP, HTTP_M_EVENT);
 
         if (s_test.secondEvents % 2 == 1)
         {
             length = (uint32_t)snprintf((char *)octets, cap, "{\"s\":%u}", s_test.secondEvents);
-            HttpMsg_PutEvent(event, slot, length, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
+            HttpMsg_PutEvent(event, slot, HttpStore_Commit(HttpActor_Store(), length, 1), HTTP_MSG_EVENT_LATEST,
+                             HTTP_MSG_STREAM_SITE);
         }
         else
         {
             length = (uint32_t)snprintf((char *)octets, cap, "{\"k\":%u}", s_test.secondEvents);
-            HttpMsg_PutEvent(event, slot, length, HTTP_MSG_EVENT_QUEUED, TEST_STREAM);
+            HttpMsg_PutEvent(event, slot, HttpStore_Commit(HttpActor_Store(), length, 1), HTTP_MSG_EVENT_QUEUED,
+                             TEST_STREAM);
         }
 
         Rt_Send(event);
@@ -229,9 +233,9 @@ static int testOnMessage(struct am_message *msg)
     int isHeld;
     uint16_t tag;
 
-    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_SLOT)
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_READY)
     {
-        if (HttpMsg_GetEventSlot(msg, &slot) != DC_OK)
+        if (HttpMsg_GetEventReady(msg, &slot) != DC_OK)
             return AM_CB_STATUS_INVALID;
 
         U_thread_mutex_lock(&s_test.lock);
@@ -712,7 +716,7 @@ static uint32_t testReadEvents(PlSocket *socket, uint32_t which, uint64_t untilM
             *queued = number;
         }
         else
-            CHECK(frame.payloadLength == HTTP_ACTOR_SLOT_BYTES && payload[2] == 'n', "a latest event, the whole slot");
+            CHECK(frame.payloadLength == TEST_LATEST_BYTES && payload[2] == 'n', "a latest event, sent whole in pieces");
 
         count++;
     }
@@ -909,7 +913,7 @@ int main(void)
           "seven requests and six handshakes forwarded to the first site, one too late; two handshakes to the second");
     CHECK(stats.upgrades == 7 && stats.socketsOpen == 0, "seven sockets, none open");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
-    CHECK(stats.eventsReplaced > 0 && stats.eventsTooLarge == 0, "latest events skipped by the slow ones");
+    CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
     CHECK(stats.accepted == 15 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");

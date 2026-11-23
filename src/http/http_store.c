@@ -253,5 +253,6 @@ void HttpStore_GetStats(HttpStore *store, HttpStoreStats *stats)
 {
     (void)U_thread_mutex_lock(&store->lock);
     *stats = store->stats;
+    stats->topChunks = store->top;
     (void)U_thread_mutex_unlock(&store->lock);
 }

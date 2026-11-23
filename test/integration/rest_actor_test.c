@@ -83,13 +83,15 @@ static int testOnPage(struct am_message *msg)
     uint32_t cap;
     uint8_t *octets;
 
-    if (msg->id == HTTP_M_EVENT_SLOT && HttpMsg_GetEventSlot(msg, &slot) == DC_OK)
+    if (msg->id == HTTP_M_EVENT_READY && HttpMsg_GetEventReady(msg, &slot) == DC_OK)
     {
         U_thread_msleep(20);
-        octets = HttpActor_Slot(slot, &cap);
+        octets = HttpStore_Begin(HttpActor_Store(), &cap);
         events++;
         out = Rt_NewMessage(TEST_PROBE, RT_ACTOR_HTTP, HTTP_M_EVENT);
-        HttpMsg_PutEvent(out, slot, (uint32_t)snprintf((char *)octets, cap, "{\"page\":%u}", events),
+        HttpMsg_PutEvent(out, slot,
+                         HttpStore_Commit(HttpActor_Store(),
+                                          (uint32_t)snprintf((char *)octets, cap, "{\"page\":%u}", events), 1),
                          HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
         Rt_Send(out);
         return AM_CB_STATUS_OK;

@@ -57,6 +57,7 @@ typedef struct HttpStoreStats
     uint32_t movedChunks;
     uint32_t live;                  /* objects now */
     uint32_t peakChunks;            /* the top's highest */
+    uint32_t topChunks;             /* the top now: the room in use, freed objects below it among it */
 } HttpStoreStats;
 
 typedef struct HttpStore

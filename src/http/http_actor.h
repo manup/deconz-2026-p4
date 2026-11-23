@@ -27,15 +27,15 @@
 
    A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
    for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While
-   sockets are open, the handler is lent a slot for the next event and gives it back
-   written (http_msg.h), and the next is lent at once. A queued event is copied to each
-   socket's queue of HTTP_ACTOR_RING_BYTES, sent first; a socket whose queue is full is
-   closed with 1008, and an event longer than a queue can hold is refused. A latest one
-   is sent from its slot, each socket skipping to the newest when it reads slowly
-   (http_events.h), so no socket holds another back; at most a site's eventSlots are
-   its events', and at that cap the next is lent once a socket lets one go. Of every
-   site's together at most HTTP_ACTOR_EVENTS_MAX, the rest kept for requests. A socket
-   that takes no frame in HTTP_CONN_FRAME_MS is gone.
+   sockets are open, the handler is told it may send the next event, its object in the
+   store, to a place lent for it (http_msg.h), and the next is told once it comes. A
+   queued event goes to each socket's queue of HTTP_ACTOR_QUEUE_MAX, sent first; a
+   socket whose queue is full is closed with 1008. A latest one is held at its place,
+   each socket skipping to the newest when it reads slowly (http_events.h), so no socket
+   holds another back; at most a site's eventSlots places are its events', and at that
+   cap the next is lent once a socket lets one go; of every site's together at most
+   HTTP_ACTOR_EVENTS_MAX. Frames are sent from the store in pieces, as answers are. A
+   socket that takes no frame in HTTP_CONN_FRAME_MS is gone.
 
    A site is a handler with its files, its policy and its paths; a listener serves one
    or more sites, so the web app and the REST API share one port (http-plan.md §3).
@@ -58,8 +58,8 @@
 #include "actor/plugin.h"
 #include "dc_status.h"
 #include "pl_net.h"
+#include "http_conn.h"
 #include "http_files.h"
-#include "http_ring.h"
 #include "http_store.h"
 
 #define HTTP_ACTOR_POLL_MS 5
@@ -67,17 +67,16 @@
 #define HTTP_ACTOR_LISTENER_MAX 6
 #define HTTP_ACTOR_SITE_MAX 2               /* the web app's and the REST API's */
 #define HTTP_ACTOR_CONN_MAX 32              /* every site's: the plan's 64 wait for the events' 32-bit masks */
-#define HTTP_ACTOR_SLOT_COUNT 9           /* HTTP_ACTOR_EVENTS_MAX for events, 4 always for requests */
-#define HTTP_ACTOR_SLOT_BYTES (64u * 1024)  /* the stats with 64 devices at their longest fit (unit.stats_json) */
+#define HTTP_ACTOR_SLOT_COUNT 4             /* requests at the handlers at once, each its body's slot */
+#define HTTP_ACTOR_SLOT_BYTES HTTP_CONN_IN_MAX  /* a request's body at most */
 #define HTTP_ACTOR_ANSWER_MS 2000u
-#define HTTP_ACTOR_RING_BYTES (16u * 1024)  /* a socket's queue of events that must arrive */
-#define HTTP_ACTOR_QUEUED_MAX (HTTP_ACTOR_RING_BYTES - HTTP_RING_ENTRY_HEAD) /* a queued event at most */
-#define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's by default: a latest event's slow readers need 4 */
+#define HTTP_ACTOR_QUEUE_MAX 32u            /* a socket's events that must arrive, not sent yet */
+#define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default: its slow readers need 4 */
 #define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's 4, the REST API's 1 */
 #define HTTP_ACTOR_BACKLOG 16
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 
-/* The store of the answers' bodies (http_store.h): for 1 to 2 clients of a network of up
+/* The store of the answers' bodies and the events (http_store.h): for 1 to 2 clients of a network of up
    to 350 devices, whose full state is some 1 MB (http-plan.md §9); a build may set it
    larger (DECONZ_HTTP_STORE_BYTES). */
 #ifndef HTTP_ACTOR_STORE_BYTES
@@ -91,7 +90,7 @@ typedef struct HttpActorSite
     DcStr path;                     /* the one its handler takes; empty: every path no other site takes */
     DcStr securityPolicy;           /* empty: none; must outlive the actor */
     int isApi;                      /* every method to the handler, with legacy's CORS headers */
-    uint32_t eventSlots;            /* its events' at most; 0: HTTP_ACTOR_EVENT_SLOTS; 1 is enough when all are queued */
+    uint32_t eventSlots;            /* its latest events' places at most; 0: HTTP_ACTOR_EVENT_SLOTS; 1 is enough when all are queued */
 } HttpActorSite;
 
 typedef struct HttpActorConfig
@@ -121,7 +120,6 @@ typedef struct HttpActorStats
     uint32_t socketsOpen;
     uint32_t eventsSent;            /* frames, one a socket */
     uint32_t eventsReplaced;        /* latest events a socket skipped for a newer one */
-    uint32_t eventsTooLarge;        /* queued events longer than a queue */
     uint32_t socketsFull;           /* closed with 1008: their queue full */
     uint32_t socketsSlow;           /* closed: a frame not taken in time */
     uint32_t framesRefused;         /* the client's, by the closed connections */

@@ -19,7 +19,6 @@
 #include "u_sstream_ex.h"
 #include "http_conn.h"
 #include "http_ws.h"
-#include "http_ring.h"
 #include "http_events.h"
 #include "http_msg.h"
 #include "http_view.h"
@@ -29,9 +28,9 @@
 #define HTTP_ACTOR_NO_SLOT 0xffffffffu
 
 DC_STATIC_ASSERT(http_actor_events_clients, HTTP_ACTOR_CONN_MAX <= HTTP_EVENTS_CLIENT_MAX);
-DC_STATIC_ASSERT(http_actor_events_slots, HTTP_ACTOR_SLOT_COUNT <= HTTP_EVENTS_SLOT_MAX);
+DC_STATIC_ASSERT(http_actor_events_places, HTTP_ACTOR_EVENTS_MAX <= HTTP_EVENTS_SLOT_MAX);
 DC_STATIC_ASSERT(http_actor_events_cap, HTTP_ACTOR_EVENT_SLOTS <= HTTP_ACTOR_EVENTS_MAX);
-DC_STATIC_ASSERT(http_actor_events_max, HTTP_ACTOR_EVENTS_MAX < HTTP_ACTOR_SLOT_COUNT);
+DC_STATIC_ASSERT(http_actor_queue_count, HTTP_ACTOR_QUEUE_MAX <= 255);
 DC_STATIC_ASSERT(http_actor_events_sites, HTTP_ACTOR_SITE_MAX <= HTTP_ACTOR_EVENTS_MAX);
 DC_STATIC_ASSERT(http_actor_site_bits, HTTP_ACTOR_SITE_MAX <= 8);
 
@@ -43,8 +42,7 @@ DC_STATIC_ASSERT(http_actor_site_bits, HTTP_ACTOR_SITE_MAX <= 8);
 typedef enum HttpSlotState
 {
     HTTP_SLOT_FREE = 0,
-    HTTP_SLOT_LENT = 1,             /* the handler's until its answer comes, however late */
-    HTTP_SLOT_SENDING = 2           /* a connection's answer body */
+    HTTP_SLOT_LENT = 1              /* the handler's until its answer comes, however late */
 } HttpSlotState;
 
 typedef struct HttpClient
@@ -61,8 +59,11 @@ typedef struct HttpClient
     uint8_t stream;                 /* a socket's, which its handler named in the 101 (http_msg.h) */
     PlAddress peer;
     uint8_t sending;                /* HTTP_SEND_* */
-    uint32_t object;                /* its answer's body in the store, being sent; HTTP_STORE_NONE */
-    HttpRing ring;                  /* its queued events */
+    uint32_t object;                /* in the store: its answer's body or its frame's, being sent; HTTP_STORE_NONE */
+    uint8_t ownsObject;             /* an answer's, let go once sent; a frame's is its queue's or its place's */
+    uint8_t queueHead;
+    uint8_t queueCount;
+    uint32_t queue[HTTP_ACTOR_QUEUE_MAX];   /* its queued events, oldest first, a reader each */
     HttpConn conn;
     uint8_t piece[HTTP_ACTOR_PIECE_BYTES];  /* the answer's octets being sent, copied out of the store */
 } HttpClient;
@@ -78,7 +79,8 @@ typedef struct HttpActor
     HttpClient clients[HTTP_ACTOR_CONN_MAX];
     HttpSlotState slotStates[HTTP_ACTOR_SLOT_COUNT];
     HttpEvents events[HTTP_ACTOR_SITE_MAX]; /* each site's slots of latest events, and who holds which */
-    uint32_t eventLengths[HTTP_ACTOR_SLOT_COUNT];
+    uint32_t places[HTTP_ACTOR_EVENTS_MAX];     /* a latest event's object, by its place in s_http.events */
+    uint8_t placeUsed[HTTP_ACTOR_EVENTS_MAX];
     HttpActorStats stats;
     PlPoll polls[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
     HttpClient *polled[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
@@ -89,7 +91,6 @@ static HttpActor s_http;
 static HttpStore s_store;
 static uint8_t s_storeMemory[HTTP_ACTOR_STORE_BYTES];
 static uint8_t s_slots[HTTP_ACTOR_SLOT_COUNT][HTTP_ACTOR_SLOT_BYTES];
-static uint8_t s_rings[HTTP_ACTOR_CONN_MAX][HTTP_ACTOR_RING_BYTES];
 
 static uint64_t httpNow(void)
 {
@@ -189,14 +190,25 @@ static uint32_t httpIndex(const HttpClient *client)
     return (uint32_t)(client - s_http.clients);
 }
 
-/* Its answer's body let go: sent, or never to be. */
+/* What it sends no more: its answer's body let go, sent or never to be; a frame's is not its own. */
 static void httpReleaseObject(HttpClient *client)
 {
-    if (client->object == HTTP_STORE_NONE)
+    if (client->object != HTTP_STORE_NONE && client->ownsObject)
+        HttpStore_Release(&s_store, client->object);
+
+    client->object = HTTP_STORE_NONE;
+    client->ownsObject = 0;
+}
+
+/* Its oldest queued event, sent or never to be, let go. */
+static void httpDropQueued(HttpClient *client)
+{
+    if (client->queueCount == 0)
         return;
 
-    HttpStore_Release(&s_store, client->object);
-    client->object = HTTP_STORE_NONE;
+    HttpStore_Release(&s_store, client->queue[client->queueHead]);
+    client->queueHead = (uint8_t)((client->queueHead + 1u) % HTTP_ACTOR_QUEUE_MAX);
+    client->queueCount--;
 }
 
 /* The next piece of the answer being sent, when the connection asks for one; 0 when the
@@ -218,38 +230,54 @@ static int httpFillPiece(HttpClient *client)
     return 1;
 }
 
+/* A latest event's place free, no socket holding it any more: its object let go. */
+static void httpFreeEvent(uint32_t place)
+{
+    if (place >= HTTP_ACTOR_EVENTS_MAX || !s_http.placeUsed[place])
+        return;
+
+    if (s_http.places[place] != HTTP_STORE_NONE)
+        HttpStore_Release(&s_store, s_http.places[place]);
+
+    s_http.places[place] = HTTP_STORE_NONE;
+    s_http.placeUsed[place] = 0;
+}
+
 static void httpFreeEvents(const HttpEventsFreed *freed)
 {
     uint32_t i;
 
     for (i = 0; i < freed->count; i++)
-        httpFreeSlot(freed->slots[i]);
+        httpFreeEvent(freed->slots[i]);
 }
 
-static void httpFreeEvent(uint32_t slot)
-{
-    if (slot != HTTP_EVENTS_NONE)
-        httpFreeSlot(slot);
-}
-
-/* A socket's frame sent whole: its queue's entry gone, or its hold on the slot let go. */
+/* A socket's frame sent whole: its queue's oldest let go, or its hold on the place. */
 static void httpFrameDone(HttpClient *client)
 {
     if (client->sending == HTTP_SEND_QUEUED)
-        HttpRing_Drop(&client->ring);
+        httpDropQueued(client);
     else if (client->sending == HTTP_SEND_LATEST)
         httpFreeEvent(HttpEvents_Sent(&s_http.events[client->site], httpIndex(client)));
 
     client->sending = HTTP_SEND_NONE;
+    httpReleaseObject(client);
+}
+
+/* A frame of the store's object id, sent in pieces as an answer's body is. */
+static void httpSendObject(HttpClient *client, uint32_t id, uint8_t sending, uint64_t nowMs)
+{
+    HttpConn_SendFramePieced(&client->conn, HTTP_WS_OP_TEXT, HttpStore_Length(&s_store, id), nowMs);
+    client->object = id;
+    client->ownsObject = 0;
+    client->sending = sending;
+    s_http.stats.eventsSent++;
 }
 
 /* A socket's next frame, when it can take one: its queue first, which must arrive, then
    the newest latest event. One closing lets go of the latest it would never send. */
 static void httpNextFrame(HttpClient *client, uint64_t nowMs)
 {
-    const uint8_t *data;
-    uint32_t length;
-    uint32_t slot;
+    uint32_t place;
 
     if (!client->isSocket)
         return;
@@ -263,24 +291,16 @@ static void httpNextFrame(HttpClient *client, uint64_t nowMs)
     if (!HttpConn_CanSend(&client->conn))
         return;
 
-    data = HttpRing_Peek(&client->ring, &length);
-
-    if (data)
+    if (client->queueCount > 0)
     {
-        HttpConn_SendFrame(&client->conn, HTTP_WS_OP_TEXT, data, length, nowMs);
-        client->sending = HTTP_SEND_QUEUED;
-        s_http.stats.eventsSent++;
+        httpSendObject(client, client->queue[client->queueHead], HTTP_SEND_QUEUED, nowMs);
         return;
     }
 
-    slot = HttpEvents_Start(&s_http.events[client->site], httpIndex(client));
+    place = HttpEvents_Start(&s_http.events[client->site], httpIndex(client));
 
-    if (slot == HTTP_EVENTS_NONE)
-        return;
-
-    HttpConn_SendFrame(&client->conn, HTTP_WS_OP_TEXT, s_slots[slot], s_http.eventLengths[slot], nowMs);
-    client->sending = HTTP_SEND_LATEST;
-    s_http.stats.eventsSent++;
+    if (place < HTTP_ACTOR_EVENTS_MAX)
+        httpSendObject(client, s_http.places[place], HTTP_SEND_LATEST, nowMs);
 }
 
 static void httpCloseClient(HttpClient *client)
@@ -291,16 +311,16 @@ static void httpCloseClient(HttpClient *client)
     client->isOpen = 0;
     client->generation++;
 
-    /* a slot being sent is free with it; one lent stays the handler's until it answers */
-    if (client->slot != HTTP_ACTOR_NO_SLOT && s_http.slotStates[client->slot] == HTTP_SLOT_SENDING)
-        httpFreeSlot(client->slot);
-
+    /* a slot lent stays the handler's until it answers */
     if (client->isSocket)
     {
         HttpEvents_Drop(&s_http.events[client->site], httpIndex(client), &freed);
         httpFreeEvents(&freed);
         s_http.stats.socketsOpen--;
     }
+
+    while (client->queueCount > 0)
+        httpDropQueued(client);
 
     client->sending = HTTP_SEND_NONE;
     httpReleaseObject(client);
@@ -734,7 +754,10 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->stream = HTTP_MSG_STREAM_SITE;
         client->peer = peer;
         client->sending = HTTP_SEND_NONE;
-        HttpRing_Init(&client->ring, s_rings[httpIndex(client)], HTTP_ACTOR_RING_BYTES);
+        client->object = HTTP_STORE_NONE;
+        client->ownsObject = 0;
+        client->queueHead = 0;
+        client->queueCount = 0;
         HttpConn_Init(&client->conn, nowMs);
         s_http.stats.accepted++;
         s_http.stats.connsOpen++;
@@ -746,10 +769,30 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
 }
 
 /* A slot lent for the next event of each site with a socket open and none out: to its handler. */
+/* A latest event's place, free: HTTP_ACTOR_NO_SLOT when every one is in use. */
+static uint32_t httpTakePlace(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < HTTP_ACTOR_EVENTS_MAX; i++)
+    {
+        if (!s_http.placeUsed[i])
+        {
+            s_http.placeUsed[i] = 1;
+            s_http.places[i] = HTTP_STORE_NONE;
+            return i;
+        }
+    }
+
+    return HTTP_ACTOR_NO_SLOT;
+}
+
+/* Each site with sockets, at most one at a time, its handler told it may send the next
+   event, at a place that is its until the event comes. */
 static void httpLendEvent(void)
 {
     struct am_message *msg;
-    uint32_t slot;
+    uint32_t place;
     uint32_t site;
     uint32_t i;
 
@@ -770,28 +813,28 @@ static void httpLendEvent(void)
         if (i == HTTP_ACTOR_CONN_MAX)
             continue;
 
-        slot = httpLendSlot();
+        place = httpTakePlace();
 
-        if (slot == HTTP_ACTOR_NO_SLOT)
+        if (place == HTTP_ACTOR_NO_SLOT)
             return;
 
-        msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.sites[site].handler, HTTP_M_EVENT_SLOT);
+        msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.sites[site].handler, HTTP_M_EVENT_READY);
 
         if (!msg)
         {
-            httpFreeSlot(slot);
+            httpFreeEvent(place);
             return;
         }
 
-        HttpMsg_PutEventSlot(msg, slot);
+        HttpMsg_PutEventReady(msg, place);
 
         if (Rt_Send(msg) != DC_OK)
         {
-            httpFreeSlot(slot);
+            httpFreeEvent(place);
             return;
         }
 
-        HttpEvents_Lend(&s_http.events[site], slot);
+        HttpEvents_Lend(&s_http.events[site], place);
     }
 }
 
@@ -893,17 +936,12 @@ static void httpOpenSocket(HttpClient *client, uint8_t stream, uint64_t nowMs)
     httpTurnClient(client, 0, nowMs);
 }
 
-/* A queued event copied to the queue of every socket of its site and stream: one whose queue is full is closed. */
-static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t slot, uint32_t length, uint64_t nowMs)
+/* A queued event to the queue of every socket of its site and stream, a reader each: one
+   whose queue is full is closed. */
+static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t object, uint64_t nowMs)
 {
     HttpClient *client;
     uint32_t i;
-
-    if (length > HTTP_ACTOR_QUEUED_MAX)
-    {
-        s_http.stats.eventsTooLarge++;
-        return;
-    }
 
     for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
     {
@@ -914,40 +952,54 @@ static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t slot, uint32_t
             continue;
 
         /* an event that must arrive and cannot: the socket is told so, and closed */
-        if (HttpRing_Put(&client->ring, s_slots[slot], length) != DC_OK)
+        if (client->queueCount == HTTP_ACTOR_QUEUE_MAX || !HttpStore_Retain(&s_store, object, 1))
         {
             s_http.stats.socketsFull++;
             HttpConn_Close(&client->conn, HTTP_WS_CLOSE_POLICY, nowMs);
+            continue;
         }
+
+        client->queue[(client->queueHead + client->queueCount) % HTTP_ACTOR_QUEUE_MAX] = object;
+        client->queueCount++;
     }
 }
 
-/* A site's handler's event: queued to every socket of the site and its stream, or the
-   latest, sent from its slot to the site's own; then the next slot lent. */
+/* A site's handler's event, its object in the store: queued to every socket of the site
+   and its stream, the handler's reader let go; or the latest, held at its place for the
+   site's own; then the next lent. */
 static void httpOnEvent(struct am_message *msg, uint8_t site)
 {
     HttpEventsFreed freed;
     uint32_t sockets = 0;
-    uint32_t length;
-    uint32_t slot;
+    uint32_t object;
+    uint32_t place;
     uint8_t kind;
     uint8_t stream;
     uint64_t nowMs = httpNow();
     uint32_t i;
 
-    if (HttpMsg_GetEvent(msg, &slot, &length, &kind, &stream) != DC_OK || slot != s_http.events[site].lent)
+    if (HttpMsg_GetEvent(msg, &place, &object, &kind, &stream) != DC_OK)
         return;
 
-    if (length > HTTP_ACTOR_SLOT_BYTES)
-        length = 0;
-
-    if (kind == HTTP_MSG_EVENT_QUEUED || length == 0)
+    /* not at the place lent: never to be sent */
+    if (place != s_http.events[site].lent)
     {
-        if (length > 0)
-            httpQueueEvent(site, stream, slot, length, nowMs);
+        if (object != HTTP_STORE_NONE)
+            HttpStore_Release(&s_store, object);
 
-        HttpEvents_Return(&s_http.events[site], slot);
-        httpFreeSlot(slot);
+        return;
+    }
+
+    if (kind == HTTP_MSG_EVENT_QUEUED || object == HTTP_STORE_NONE)
+    {
+        if (object != HTTP_STORE_NONE)
+        {
+            httpQueueEvent(site, stream, object, nowMs);
+            HttpStore_Release(&s_store, object);
+        }
+
+        HttpEvents_Return(&s_http.events[site], place);
+        httpFreeEvent(place);
     }
     else
     {
@@ -958,9 +1010,8 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
                 sockets |= 1u << i;
         }
 
-        s_http.eventLengths[slot] = length;
-        s_http.slotStates[slot] = HTTP_SLOT_SENDING;
-        HttpEvents_Publish(&s_http.events[site], slot, sockets, &freed);
+        s_http.places[place] = object;
+        HttpEvents_Publish(&s_http.events[site], place, sockets, &freed);
         httpFreeEvents(&freed);
     }
 
@@ -1052,6 +1103,7 @@ static void httpOnAnswer(struct am_message *msg)
     }
 
     client->object = answer.object;
+    client->ownsObject = 1;
 
     if (HttpConn_AnswerPieced(&client->conn, &head, nowMs) != DC_OK)
     {
@@ -1081,6 +1133,7 @@ static uint32_t httpReplaced(void)
 /* The http actor's part of the overview, on its own thread (stats.h). */
 static void httpReport(am_actor_id asker, uint16_t tag)
 {
+    HttpStoreStats store;
     StatsReport report;
 
     Stats_Begin(&report, DC_STR("http"), DC_STR("io"));
@@ -1088,6 +1141,10 @@ static void httpReport(am_actor_id asker, uint16_t tag)
                  s_http.stats.connsPeak, s_http.stats.refusedFull);
     Stats_Region(&report, DC_STR("body slots"), STATS_REGION_ENTRIES, HTTP_ACTOR_SLOT_COUNT, s_http.stats.slotsLent,
                  s_http.stats.slotsPeak, s_http.stats.slotsBusy);
+    HttpStore_GetStats(&s_store, &store);
+    Stats_Region(&report, DC_STR("answers and events"), STATS_REGION_BYTES, HTTP_ACTOR_STORE_BYTES,
+                 (uint64_t)store.topChunks * HTTP_STORE_CHUNK, (uint64_t)store.peakChunks * HTTP_STORE_CHUNK,
+                 store.refused);
     Stats_Counter(&report, DC_STR("accepted"), s_http.stats.accepted);
     Stats_Counter(&report, DC_STR("requests"), s_http.stats.requests);
     Stats_Counter(&report, DC_STR("files"), s_http.stats.files);
@@ -1097,7 +1154,6 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("socketsOpen"), s_http.stats.socketsOpen);
     Stats_Counter(&report, DC_STR("eventsSent"), s_http.stats.eventsSent);
     Stats_Counter(&report, DC_STR("eventsReplaced"), httpReplaced());
-    Stats_Counter(&report, DC_STR("eventsTooLarge"), s_http.stats.eventsTooLarge);
     Stats_Counter(&report, DC_STR("socketsFull"), s_http.stats.socketsFull);
     Stats_Counter(&report, DC_STR("socketsSlow"), s_http.stats.socketsSlow);
     Stats_Counter(&report, DC_STR("framesRefused"), s_http.stats.framesRefused);

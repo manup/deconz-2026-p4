@@ -23,13 +23,14 @@
    http_store.h), of any length: its id goes with the answer, the http actor its one
    reader, who lets it go once it is sent or no longer can be.
 
-   The WebSocket's events go the same way: while a socket is open, the http actor lends
-   the handler a slot for the next event (HTTP_M_EVENT_SLOT), and the handler gives it
-   back with the event written in it (HTTP_M_EVENT). An event of HTTP_MSG_EVENT_QUEUED
-   is copied to every socket's queue and must arrive, in order; one of
-   HTTP_MSG_EVENT_LATEST replaces the last of its kind, as a snapshot does, and is sent
-   from the slot, a socket that reads slowly skipping to the newest. One slot is lent at
-   a time, the next once the last is back.
+   The WebSocket's events go the same way: while a socket is open, the http actor tells
+   the handler it may send the next event, at a place of its own (HTTP_M_EVENT_READY),
+   and the handler sends it, an object it kept in the store, back to that place
+   (HTTP_M_EVENT); one at a time, the next told once the last is there. An event of
+   HTTP_MSG_EVENT_QUEUED goes to every socket's queue, a reader each, and must arrive,
+   in order; one of HTTP_MSG_EVENT_LATEST replaces the last of its kind, as a snapshot
+   does, held at its place until no socket holds it, a socket that reads slowly
+   skipping to the newest.
 
    A site's sockets are of streams: a handler that takes a handshake names the socket's
    in its 101, 0 the site's own, and an event goes to the sockets of the stream it names
@@ -50,11 +51,11 @@
    in the store, HTTP_STORE_NONE for none, string Content-Type, string Cache-Control, u8
    stream: a 101's socket's */
 #define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
-/* notify, http actor to handler: u32 slot, the next event's */
-#define HTTP_M_EVENT_SLOT AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
-/* notify, handler to http actor: u32 slot, u32 length of the event in it, text, u8
-   kind (HTTP_MSG_EVENT_*), u8 stream: the sockets it goes to; a length of 0 gives the
-   slot back with none */
+/* notify, http actor to handler: u32 place, the next event's */
+#define HTTP_M_EVENT_READY AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
+/* notify, handler to http actor: u32 place, u32 object: the event's id in the store, u8
+   kind (HTTP_MSG_EVENT_*), u8 stream: the sockets it goes to; HTTP_STORE_NONE gives the
+   place back with none */
 #define HTTP_M_EVENT    AM_MESSAGE_ID_SPECIFIC_NOTIFY(4)
 
 #define HTTP_MSG_EVENT_QUEUED 0
@@ -98,11 +99,11 @@ DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request);
 void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer);
 DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer);
 
-void HttpMsg_PutEventSlot(struct am_message *msg, uint32_t slot);
-DcStatus HttpMsg_GetEventSlot(struct am_message *msg, uint32_t *slot);
+void HttpMsg_PutEventReady(struct am_message *msg, uint32_t place);
+DcStatus HttpMsg_GetEventReady(struct am_message *msg, uint32_t *place);
 
 /* A latest event of a stream other than the site's own is refused, DC_ERR_INVALID. */
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t slot, uint32_t length, uint8_t kind, uint8_t stream);
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *slot, uint32_t *length, uint8_t *kind, uint8_t *stream);
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t place, uint32_t object, uint8_t kind, uint8_t stream);
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *place, uint32_t *object, uint8_t *kind, uint8_t *stream);
 
 #endif /* HTTP_MSG_H */

@@ -54,8 +54,8 @@ typedef struct StatsActor
     uint32_t answered;
     uint32_t waitingCount;
     StatsWaiting waiting[HTTP_ACTOR_SLOT_COUNT];
-    int hasEventSlot;               /* lent by the http actor for the sockets' next frame */
-    uint32_t eventSlot;
+    int hasEventPlace;              /* lent by the http actor for the sockets' next frame */
+    uint32_t eventPlace;
     int hasPushed;
     uint64_t pushedMs;
     StatsSource sources[STATS_SOURCE_COUNT];
@@ -222,55 +222,42 @@ static void statsReadLocal(void)
     s_stats.sources[STATS_SOURCE_ATOMS].isAnswered = 1;
 }
 
-/* The snapshot into a slot: its length, or 0 when it does not fit. */
-static uint32_t statsWrite(uint32_t slot, const StatsSnapshot *snapshot)
-{
-    uint8_t *octets;
-    JsonOut out;
-    DcStr text;
-    uint32_t cap;
-
-    octets = HttpActor_Slot(slot, &cap);
-
-    if (!octets)
-        return 0;
-
-    JsonOut_Init(&out, (char *)octets, cap);
-    StatsJson_Write(&out, snapshot);
-
-    if (JsonOut_Finish(&out, &text) != DC_OK)
-        return 0;
-
-    return text.length;
-}
-
-/* The sockets' frame: the slot given back with the snapshot in it, or empty. */
+/* The sockets' frame: the snapshot kept in the store, sent to the place lent, or none. */
 static void statsPush(const StatsSnapshot *snapshot)
 {
     struct am_message *msg;
-    uint32_t length;
+    uint32_t object;
 
     Timer_Stop(RT_ACTOR_STATS, STATS_ACTOR_PUSH_TIMER);
-    length = statsWrite(s_stats.eventSlot, snapshot);
-    s_stats.hasEventSlot = 0;
+    object = statsKeep(snapshot);
+    s_stats.hasEventPlace = 0;
     s_stats.hasPushed = 1;
     s_stats.pushedMs = Pl_MonotonicMs();
     msg = Rt_NewMessage(RT_ACTOR_STATS, RT_ACTOR_HTTP, HTTP_M_EVENT);
 
     if (!msg)
     {
-        /* the slot stays lent, and the sockets get no more frames */
+        /* the place stays lent, and the sockets get no more frames */
         s_stats.answersFailed++;
+
+        if (object != HTTP_STORE_NONE)
+            HttpStore_Release(HttpActor_Store(), object);
+
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_stats.eventSlot, length, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
+    HttpMsg_PutEvent(msg, s_stats.eventPlace, object, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
 
     if (Rt_Send(msg) != DC_OK)
+    {
         s_stats.answersFailed++;
+
+        if (object != HTTP_STORE_NONE)
+            HttpStore_Release(HttpActor_Store(), object);
+    }
 }
 
-/* The snapshot kept for every waiting request, each answered, and into the sockets' slot. */
+/* The snapshot kept for every waiting request, each answered, and for the sockets. */
 static void statsFinish(void)
 {
     StatsSnapshot snapshot;
@@ -306,7 +293,7 @@ static void statsFinish(void)
 
     s_stats.waitingCount = 0;
 
-    if (s_stats.hasEventSlot)
+    if (s_stats.hasEventPlace)
         statsPush(&snapshot);
 }
 
@@ -380,10 +367,10 @@ static void statsOnEventSlot(struct am_message *msg)
 {
     uint64_t sinceMs;
 
-    if (HttpMsg_GetEventSlot(msg, &s_stats.eventSlot) != DC_OK)
+    if (HttpMsg_GetEventReady(msg, &s_stats.eventPlace) != DC_OK)
         return;
 
-    s_stats.hasEventSlot = 1;
+    s_stats.hasEventPlace = 1;
 
     /* a round under way for a GET fills it too */
     if (s_stats.isCollecting)
@@ -442,7 +429,7 @@ static int statsOnMessage(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
-    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_SLOT)
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_READY)
     {
         statsOnEventSlot(msg);
         return AM_CB_STATUS_OK;
@@ -456,7 +443,7 @@ static int statsOnMessage(struct am_message *msg)
 
     if (msg->src == RT_ACTOR_TIMER && Timer_IsExpired(msg, &timerId))
     {
-        if (timerId == STATS_ACTOR_PUSH_TIMER && s_stats.hasEventSlot && !s_stats.isCollecting)
+        if (timerId == STATS_ACTOR_PUSH_TIMER && s_stats.hasEventPlace && !s_stats.isCollecting)
             statsCollect();
         else if (s_stats.isCollecting && timerId == s_stats.round)
             statsFinish();

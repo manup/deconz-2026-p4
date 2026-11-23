@@ -63,8 +63,9 @@ typedef struct RestActor
     RestKey writes[REST_WRITES_MAX];
     uint32_t keysMade;
     uint32_t writesLost;
-    int hasEventSlot;               /* the http actor's slot for the next event is held */
-    uint32_t eventSlot;
+    int hasEventPlace;              /* the http actor's place for the next event is held */
+    int isAnswering;                /* an answer is being written into the store */
+    uint32_t eventPlace;
     uint32_t eventHead;             /* the oldest of the handled events waiting */
     uint32_t eventCount;
     uint32_t eventsSent;
@@ -545,44 +546,54 @@ static void restDropEvent(void)
     s_rest.eventsDropped++;
 }
 
-/* The oldest handled event into the slot held, queued to the requests' sockets: the
-   slot the http actor's again, and the next lent once it has it. */
+/* The oldest handled event kept in the store and sent to the place lent, queued to the
+   requests' sockets; the next told once the http actor has it. Not while an answer is
+   being written: the store is the answer's writer's then, and the event goes after it. */
 static void restSendEvent(void)
 {
+    HttpStore *store = HttpActor_Store();
     struct am_message *msg;
     RestEvent *event;
-    uint8_t *octets;
+    uint8_t *room;
     uint32_t cap = 0;
+    uint32_t object;
     uint32_t nowMs = (uint32_t)Pl_MonotonicMs();
 
     while (s_rest.eventCount > 0 && nowMs - s_events[s_rest.eventHead].madeMs > REST_EVENT_STALE_MS)
         restDropEvent();
 
-    if (!s_rest.hasEventSlot || s_rest.eventCount == 0)
+    if (!s_rest.hasEventPlace || s_rest.eventCount == 0 || s_rest.isAnswering)
         return;
 
     event = &s_events[s_rest.eventHead];
-    octets = HttpActor_Slot(s_rest.eventSlot, &cap);
+    room = HttpStore_Begin(store, &cap);
 
-    if (!octets || event->length > cap)
-    {
-        restDropEvent();
+    if (event->length <= cap)
+        Dc_memcpy(room, event->text, event->length);
+
+    object = HttpStore_Commit(store, event->length, 1);
+
+    /* no room: kept, and tried again at the next event or place */
+    if (object == HTTP_STORE_NONE)
         return;
-    }
 
     msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_EVENT);
 
-    /* kept, and sent at the next event or slot */
     if (!msg)
+    {
+        HttpStore_Release(store, object);
         return;
+    }
 
-    Dc_memcpy(octets, event->text, event->length);
-    HttpMsg_PutEvent(msg, s_rest.eventSlot, event->length, HTTP_MSG_EVENT_QUEUED, REST_STREAM_REQUESTS);
+    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_QUEUED, REST_STREAM_REQUESTS);
 
     if (Rt_Send(msg) != DC_OK)
+    {
+        HttpStore_Release(store, object);
         return;
+    }
 
-    s_rest.hasEventSlot = 0;
+    s_rest.hasEventPlace = 0;
     s_rest.eventHead = (s_rest.eventHead + 1) % REST_EVENTS_MAX;
     s_rest.eventCount--;
     s_rest.eventsSent++;
@@ -657,6 +668,7 @@ static void restOnRequest(struct am_message *msg)
 
     /* the answer written into the store's room, however long, and kept there: no room, 503 */
     Dc_memset(&answer, 0, sizeof(answer));
+    s_rest.isAnswering = 1;
     room = HttpStore_Begin(store, &cap);
     JsonOut_Init(&answer.json, (char *)room, cap);
     restHandle(&request, bodyLength, &answer);
@@ -668,6 +680,8 @@ static void restOnRequest(struct am_message *msg)
     if (answer.isEmpty || status != DC_OK)
     {
         (void)HttpStore_Commit(store, 0, 1);
+        s_rest.isAnswering = 0;
+        restSendEvent();
 
         if (status == DC_ERR_NO_SPACE)
             restAnswer(&request, 503, HTTP_STORE_NONE);
@@ -680,6 +694,8 @@ static void restOnRequest(struct am_message *msg)
     }
 
     object = HttpStore_Commit(store, text.length, 1);
+    s_rest.isAnswering = 0;
+    restSendEvent();
 
     if (object == HTTP_STORE_NONE)
         restAnswer(&request, 503, HTTP_STORE_NONE);
@@ -718,12 +734,12 @@ static int restOnMessage(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
-    if (msg->id == HTTP_M_EVENT_SLOT && msg->src == RT_ACTOR_HTTP)
+    if (msg->id == HTTP_M_EVENT_READY && msg->src == RT_ACTOR_HTTP)
     {
-        if (HttpMsg_GetEventSlot(msg, &s_rest.eventSlot) != DC_OK)
+        if (HttpMsg_GetEventReady(msg, &s_rest.eventPlace) != DC_OK)
             return AM_CB_STATUS_INVALID;
 
-        s_rest.hasEventSlot = 1;
+        s_rest.hasEventPlace = 1;
         restSendEvent();
         return AM_CB_STATUS_OK;
     }

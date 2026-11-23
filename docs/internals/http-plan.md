@@ -223,7 +223,9 @@ Each ends green in the three builds, as M4's did.
    (`http_events.h`), so no socket holds another back. At most 4 of the 8 slots are the
    events', the rest the requests'; a socket that takes no frame in 30 s is gone. Since
    2026-11-20 each site has its own (§3): 9 slots, the page's events 4 at most, the
-   API's 1, as all of them are queued, and 4 always the requests'.
+   API's 1, as all of them are queued, and 4 always the requests'. Since 2026-11-23
+   events and answers are objects of the store (§9): a socket's queue holds their ids,
+   32 at most, and the slots, 4 of 16 KiB, hold the requests' bodies only.
 7. the rest actor: the request and answer messages, the body slots, the router, the
    error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
    `lastusedate`) through the store, with the digests legacy's authorisation takes:
