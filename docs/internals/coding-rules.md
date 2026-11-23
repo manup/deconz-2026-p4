@@ -97,7 +97,8 @@ Any component with more than two meaningful modes is an explicit state machine (
 
 - **Layers in one direction** (`docs/internals/architecture.md` §1): base,
   platform, log, runtime, app. A layer includes its own headers and those below;
-  the audit fails on an include from a layer above.
+  the audit fails on an include from a layer above. Layers of one rank are peers
+  (`layers-plan.md`): none includes another's headers, they meet in the model's events.
 - **State is owned.** A module's state is one struct. A pure module's is the
   caller's (`Arena`, `TimerTable`, `Sup`), so two can coexist and a test can make
   a fresh one. A module that is one per process by nature (the log, the runtime,

@@ -14,7 +14,9 @@ one line per finding.
   call      a C library function or allocator called outside src/platform/
   ternary*  the conditional operator
   license*  the file does not start with the license block
-  layer     a layer includes a header of a layer above it
+  layer     a layer includes a header of a layer above it, or a directory of src/ is
+            in no rank
+  peer      a layer includes a header of a peer, a layer of its own rank
   seam      a header of SEAMS is included anywhere but its seam
   inner     a module's inner header (<module>_inner.h), what the files of a module
             of several share, included outside its layer
@@ -38,9 +40,20 @@ FORBIDDEN_CALLS = {
     "exit", "abort", "atoi", "strtol",
 }
 
-# Each layer may include its own headers and those of the layers before it
-# (docs/internals/architecture.md §1). vendor/ headers are below every layer.
-LAYERS = ["base", "platform", "json", "log", "tls", "runtime", "http", "store", "net", "js", "ddf", "model", "rest", "webapp", "app"]
+# The layers in ranks, bottom up (docs/internals/architecture.md §1, layers-plan.md): a
+# layer may include its own headers and those of the ranks below it, and none of a peer
+# of its own rank. vendor/ headers are below every layer.
+RANKS = [["base"], ["platform"], ["json"], ["log"], ["tls"], ["runtime"], ["http"], ["store"], ["net"], ["js"],
+         ["ddf"], ["model"], ["rest"], ["webapp"], ["app"]]
+LAYERS = [layer for rank in RANKS for layer in rank]
+
+
+def rank_of(layer):
+    for index, rank in enumerate(RANKS):
+        if layer in rank:
+            return index
+
+    return None
 
 # A loop over text to its terminator, outside the layers that hold the text primitives (coding-rules.md §8).
 TEXT_LAYERS = {"base", "platform"}
@@ -161,6 +174,10 @@ def audit_source(root, path, findings):
 
     audit_common(rel, raw, code, findings)
 
+    if rank_of(layer) is None:
+        findings.append(f"{rel}: layer: src/{layer} is in no rank of the audit")
+        return
+
     for number, (raw_line, line) in enumerate(zip(raw.splitlines(), code.splitlines()), start=1):
         system = re.match(r"\s*#\s*include\s*<([^>]+)>", raw_line)
         local = re.match(r'\s*#\s*include\s*"([^"]+)"', raw_line)
@@ -174,8 +191,11 @@ def audit_source(root, path, findings):
         if local:
             other = header_layer(root, local.group(1))
 
-            if other and LAYERS.index(other) > LAYERS.index(layer):
+            if other and rank_of(other) > rank_of(layer):
                 findings.append(f"{rel}:{number}: layer: {layer} includes {local.group(1)} of {other}, a layer above it")
+
+            if other and other != layer and rank_of(other) == rank_of(layer):
+                findings.append(f"{rel}:{number}: peer: {layer} includes {local.group(1)} of {other}, a peer")
 
             if other and other != layer and local.group(1).endswith("_inner.h"):
                 findings.append(f"{rel}:{number}: inner: {local.group(1)} is {other}'s own")
