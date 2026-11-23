@@ -313,7 +313,7 @@ typedef struct Model
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
     ModelNames names;               /* the items the model looks up itself */
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
-    const DdfGeneric *generic;      /* the generic commands, read-only; 0: none */
+    const DdfGeneric *generic;      /* the generic commands and items, read-only; 0: none */
     uint32_t ddfStatusMask;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     NetInfo network;                /* the network's state as it told it last */
@@ -349,7 +349,8 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
    outlives the model and does not change while it is used. */
 void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask);
 /* The generic commands a sub-device is offered, with its DDF's changes (ddf-commands.md
-   §6); generic outlives the model and does not change while it is used. */
+   §6), and the generic items whose reads the interview takes before the match;
+   generic outlives the model and does not change while it is used. */
 void Model_SetCommands(Model *model, const DdfGeneric *generic);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast
