@@ -130,6 +130,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | --- | --- |
 | the stack, the firmware, compatibility, the bench setups | this plan, §1 |
 | actors, the store and zll.db, sockets and TLS, the options and their defaults | `docs/internals/architecture.md` §2, §4, §6, §7 |
+| the layers p4 grows into, what lands where | `docs/internals/layers-plan.md` |
 | the vendored libraries and extending them, style, naming, memory and its budget, text and atoms | `docs/internals/coding-rules.md` |
 | simulated devices, fuzzing | `docs/internals/testing.md` |
 | the DDF interpreter | `docs/internals/ddf-js-survey.md`, `ddf-fixes.md` |

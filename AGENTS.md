@@ -11,6 +11,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | arrive | `README.md`, then `docs/plan.md` |
 | change code | `docs/internals/coding-rules.md` |
 | add a module or an actor | `docs/internals/architecture.md`, `docs/module-map.html` |
+| move code between layers, or add a layer | `docs/internals/layers-plan.md` |
 | add or change a suite | `docs/internals/testing.md` |
 | find out what is built | `docs/status.md` |
 | change the interview | `docs/internals/interview-parity.md` |

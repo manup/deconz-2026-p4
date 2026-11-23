@@ -8,7 +8,8 @@ part goes. The same in one picture, without the detail: `docs/module-map.html`.
 ## 1. Layers
 
 Each layer is one CMake library and links only the layers below it; the source
-audit fails on an include that goes upwards.
+audit fails on an include that goes upwards. Where they go, and what lands where as
+legacy's features come: `layers-plan.md`.
 
 | Layer | Library | Holds |
 | --- | --- | --- |
