@@ -23,7 +23,7 @@ int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t now
     const DdfFunction *fn;
     uint32_t intervalMs;
 
-    if (!beside->ddf || item->isUnsupported)
+    if (!beside->ddf || beside->isUnsupported)
         return 0;
 
     fn = &beside->ddf->read;
@@ -37,7 +37,7 @@ int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t now
     if (beside->ddf->refreshInterval > 0)
         intervalMs = (uint32_t)beside->ddf->refreshInterval * 1000u;
 
-    if (item->isAnswered && nowMs - item->answeredAtMs < intervalMs)
+    if (beside->isAnswered && nowMs - beside->answeredAtMs < intervalMs)
         return 0;
 
     return !item->isHeard || nowMs - item->heardAtMs >= intervalMs;

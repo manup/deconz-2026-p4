@@ -874,14 +874,14 @@ static void testLatch(void)
     Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
     testInterview(0, '3');
     on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
-    CHECK(on && !on->isParseReady, "an item's parse function starts unlatched");
+    CHECK(on && !Device_ItemOfConst(&s_test.devices, on)->isParseReady, "an item's parse function starts unlatched");
     CHECK(on && on->isSet && !on->isHeard, "its default set, nothing heard from the device");
 
     testFrame(0, 0x01, 1);
-    CHECK(on && on->number == 0 && !on->isParseReady && s_test.model.stats.scriptRuns == 0,
+    CHECK(on && on->number == 0 && !Device_ItemOfConst(&s_test.devices, on)->isParseReady && s_test.model.stats.scriptRuns == 0,
           "a Read Attributes Response, not its command, does not pass the first gate");
     testFrame(0, 0x0a, 1);
-    CHECK(on && on->number == 1 && on->isParseReady && s_test.model.stats.scriptRuns == 1,
+    CHECK(on && on->number == 1 && Device_ItemOfConst(&s_test.devices, on)->isParseReady && s_test.model.stats.scriptRuns == 1,
           "a Report, its command, does: the script runs and the function is latched");
     CHECK(on && on->isHeard, "the value the device's");
     testFrame(0, 0x01, 0);

@@ -14,8 +14,8 @@
 /* A device's items read, as legacy deCONZ's poll states read them (device.cpp,
    DEV_GetPollItems and DEV_Poll*StateHandler); each outcome against legacy's in
    docs/internals/read-parity.md. A pure state machine, one per device, the caller's
-   struct; the model says which items are due, sends what it asks for and hands back
-   what came of it.
+   struct; the device layer says which items are due, sends what it asks for and hands
+   back what came of it.
 
    A visit: the items due, in the DDF's order, each read in turn with a Read Attributes
    of its read function (zcl:attr). Its confirm is waited for ITEM_READ_CONFIRM_WITHIN_MS,

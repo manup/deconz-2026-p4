@@ -420,9 +420,9 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
         model->stats.scriptErrors++;
 
     /* the first failure of an item's script is told, while its message is still in the scratch */
-    if (status != DC_OK && !run->item->isScriptErrorTold)
+    if (status != DC_OK && !Device_ItemOf(run->devices, run->item)->isScriptErrorTold)
     {
-        run->item->isScriptErrorTold = 1;
+        Device_ItemOf(run->devices, run->item)->isScriptErrorTold = 1;
         Dc_memset(&event, 0, sizeof(event));
         event.type = DEVICE_EVENT_SCRIPT_ERROR;
         event.device = run->device;
@@ -503,12 +503,12 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     if (fn->hasMf)
         mf = fn->mf;
 
-    if (!run->item->isParseReady)
+    if (!Device_ItemOf(run->devices, run->item)->isParseReady)
     {
         if (!modelPassesGate(run, fn, manufacturer))
             return;
 
-        run->item->isParseReady = 1;
+        Device_ItemOf(run->devices, run->item)->isParseReady = 1;
     }
 
     endpoint = modelEndpointOf(run->resource, fn);

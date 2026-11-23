@@ -962,7 +962,7 @@ static void testKeptPlugRead(void)
     testRunFor(10000);
     CHECK(s_test.model.stats.readsSent > 0 && s_test.model.stats.readsAnswered > 0 && voltage && voltage->isHeard &&
           voltage->number == 230, "then its items are read (the plug says 230 V), and the voltage comes from the plug's answer");
-    CHECK(divisor && divisor->isUnsupported && s_test.model.stats.attributesUnsupported == 1,
+    CHECK(divisor && Device_ItemOfConst(&s_test.devices, divisor)->isUnsupported && s_test.model.stats.attributesUnsupported == 1,
           "the power divisor, an attribute the plug has not, is marked and not read again");
     CHECK(s_test.model.stats.readsGivenUp == 0 && device && !device->isUnreachable, "every read answered");
 

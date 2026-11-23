@@ -90,13 +90,13 @@ static void modelReadAct(Devices *devices, ModelDevice *device, const ItemReadAc
     if (action->notes.isAnswered)
     {
         model->stats.readsAnswered++;
-        model->items[action->notes.item].isAnswered = 1;
-        model->items[action->notes.item].answeredAtMs = nowMs;
+        devices->items[action->notes.item].isAnswered = 1;
+        devices->items[action->notes.item].answeredAtMs = nowMs;
     }
 
     if (action->notes.isUnsupported)
     {
-        model->items[action->notes.item].isUnsupported = 1;
+        devices->items[action->notes.item].isUnsupported = 1;
         model->stats.attributesUnsupported++;
     }
 
