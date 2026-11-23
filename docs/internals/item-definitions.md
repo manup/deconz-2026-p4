@@ -83,6 +83,19 @@ nothing; the cases below are those real attributes give, found from the attribut
 None copies a ZCL boolean into a number item; none sets a real string into a number or a
 Bool item.
 
+The other values the rules see, checked the same day:
+- **Defaults and static values**, of the item files and of every DDF item: 37 the rules
+  refuse, all but two refused by legacy's Qt setter too (hex texts such as `"0xfeff"`,
+  which `toInt` reads in base 10; thermostats' setpoints of 0 below their ranges). The two:
+  `config/sensitivity`'s `"1"` in two DDFs (frient MOSZB-153, a Tuya radar), which Qt read
+  as 1; a DDF's default as text of a number or a Bool is therefore read as a kept row's
+  text is.
+- **Kept rows**: the bench's zll.db, read only, its 117 `resource_items` rows of 29 items:
+  none refused. A row refused is counted (`keptRefused`).
+- **Requests**: a `/devices` write's values go through the same setter, so a string into a
+  Bool or a number, a bool into an integer, a value past a datatype or a range is refused
+  there now, where legacy's Qt took it.
+
 ## 4. p4's rules
 
 **A definition** is read from the item files into the model's table at start (the files

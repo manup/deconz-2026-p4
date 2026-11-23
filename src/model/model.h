@@ -172,6 +172,7 @@ typedef struct ModelStats
     uint32_t ddfsRematched;         /* devices given another DDF when their OTA version changed */
     uint32_t resourcesRefused;      /* no room in the pools */
     uint32_t definitionsRefused;    /* no room in the item definitions' table */
+    uint32_t keptRefused;           /* kept items' rows whose value their item does not take */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */
     uint32_t scriptRuns;

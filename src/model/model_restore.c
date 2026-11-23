@@ -85,7 +85,10 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
                     continue;
 
                 if (ModelItem_SetText(item, DC_TEXT_GET(row->value)) == MODEL_ITEM_REFUSED)
+                {
+                    model->stats.keptRefused++;
                     continue;
+                }
 
                 /* its age at most what the millisecond clock spans: an item older is read at once */
                 ageMs = 0;

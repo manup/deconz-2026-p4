@@ -1511,6 +1511,41 @@ static void testItemsKept(void)
           "and is kept at the stop, its delay or not");
 }
 
+/* Resources made from specs alone, as the device layer gives them: a default as text of a
+   number read as a kept row's text, one its type does not take left unset. */
+static void testSpecDefaults(void)
+{
+    ModelItemDef def;
+    ModelItemSpec items[2];
+    ModelResourceSpec spec;
+    ModelGroupList first;
+    ModelDevice *device;
+    const ModelItemDef *defined;
+    DcAtom name = 0;
+
+    testInit();
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("config/sensitivity"), &name);
+    ModelItem_Define(&def, name, "UInt8");
+    defined = Model_DefineItem(&s_test.model, &def);
+    CHECK(defined && Model_ItemDef(&s_test.model, name) == defined && defined->valueMax == 255,
+          "an item defined is found by its name");
+    Dc_memset(items, 0, sizeof(items));
+    items[0].def = defined;
+    items[0].defaultValue.kind = MODEL_VALUE_STRING;
+    items[0].defaultValue.text = DC_STR("1");
+    items[1].def = defined;
+    items[1].defaultValue.kind = MODEL_VALUE_STRING;
+    items[1].defaultValue.text = DC_STR("0xfeff");
+    Dc_memset(&spec, 0, sizeof(spec));
+    spec.endpoint = 0x01;
+    spec.itemCount = 2;
+    spec.items = items;
+    device = Model_Add(&s_test.model, testIeee(0));
+    CHECK(device && Model_MakeResources(&s_test.model, device, &spec, 1, 0, s_test.nowMs, &first) &&
+          s_test.model.items[0].isSet && s_test.model.items[0].number == 1 && !s_test.model.items[1].isSet,
+          "a DDF's \"1\" is 1, as legacy's setter took it; its \"0xfeff\" is no decimal, unset as in legacy");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -1533,5 +1568,6 @@ int main(void)
     testReadBeforeMatch();
     testOtaVersion();
     testItemsKept();
+    testSpecDefaults();
     return Harness_Finish("unit.model");
 }
