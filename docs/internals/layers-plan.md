@@ -17,7 +17,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | Layer | Holds | Sees not |
 | --- | --- | --- |
 | `zcl` | ZDP and ZCL frames, bytes both ways | anything above |
-| `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, an alarm system, the config) and their items, each item with a model descriptor (name, type, range, flags, as legacy's `ResourceItemDescriptor`); setters, change events, a read-only view | the network, DDFs, scripts, REST |
+| `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, an alarm system, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
 | `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
@@ -45,7 +45,21 @@ rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside i
   `device`'s, in a table of its own keyed by the device.
 - **A DDF is one producer of items, not their definition.** An item's DDF link and its
   parse, read and write functions are `device`'s, beside the item; the model's setter
-  takes the model's own value, and legacy's Qt conversions are `device`'s adapter over it.
+  takes the model's own value.
+- **The item files are the items' definition.** The generic items' JSON
+  (`devices/generic/items/`) defines each item, its datatype, access, range, values and
+  default; the C code holds nothing keyed by an item's name, so an item is added or
+  changed without touching it. What legacy keys by name and the files cannot yet say
+  becomes a key of the item schema, or a behaviour's own. The owner, 2026-11-23: "ideally
+  this should be generic, since the item json files are supposed to contain everything in
+  order for the c code base to be generic and doesn't need to hard code anything here,
+  this would allow us to add/modify items without having to touch the c code base".
+- **No Qt conversions.** An item's value is of p4's own types, with p4's own rules of
+  what each takes, written by p4's JSON writer; legacy's Qt conversions, and the fixtures
+  that hold them, go. The owner, 2026-11-23: "the Qt style vonversion should go, the
+  reason this was done in legacy code is to provide proper json output and internal Qt
+  oddities. since we jave our own json write and parse functions, we should only care
+  about the proper input/outputs". The rules are chosen from what the DDFs' scripts set.
 - **One owner for each write.** A write that touches several behaviours goes to one;
   the others follow its events (a group's lights, a sensor's `config/group` bindings).
 - **REST answers from validation and queueing**, never waiting on a device.
@@ -73,9 +87,14 @@ documents that cite paths, `module-map.html`.
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
    splits, and with it what `/stats` shows (`stats_json.c`).
-5. **Generic resources and items**: the descriptor, the kinds, the read-only view;
-   REST and the web app read through the view only. Done when `model` is below `ddf` in
-   the audit's order.
+5. **Generic resources and items**: the item definitions read from the item files, the
+   kinds, the read-only view; REST and the web app read through the view only. Done when
+   `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
+   to find it. First two surveys: what legacy does by an item's name, and which
+   conversions the DDFs' scripts make. Open, the owner's: the item files lack 65 of
+   legacy's items and most of its ranges, and two ranges disagree with legacy's
+   (`config/coolsetpoint`, `config/temperature`); whether they are fixed in legacy's
+   devices tree or p4 keeps its own.
 6. **`keep`**: `model_keep`, `model_restore` moved. Done when the model knows no table.
 7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
    `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
