@@ -16,6 +16,8 @@ one line per finding.
   license*  the file does not start with the license block
   layer     a layer includes a header of a layer above it
   seam      a header of SEAMS is included anywhere but its seam
+  inner     a module's inner header (<module>_inner.h), what the files of a module
+            of several share, included outside its layer
   collision a header in src/ has the name of one in vendor/, or a function a src/
             header declares has the name of one a vendored header declares
   text      outside src/base/ and src/platform/, a loop that walks text to its
@@ -174,6 +176,9 @@ def audit_source(root, path, findings):
 
             if other and LAYERS.index(other) > LAYERS.index(layer):
                 findings.append(f"{rel}:{number}: layer: {layer} includes {local.group(1)} of {other}, a layer above it")
+
+            if other and other != layer and local.group(1).endswith("_inner.h"):
+                findings.append(f"{rel}:{number}: inner: {local.group(1)} is {other}'s own")
 
         if raw_line.lstrip().startswith("#"):
             continue
