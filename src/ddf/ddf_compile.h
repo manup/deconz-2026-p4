@@ -39,7 +39,7 @@
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
 #define DDF_GENERIC_COMMAND_MAX 64      /* generic commands: this tree has 3 */
 #define DDF_COMMAND_PARAM_MAX 8
-#define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (MODEL_CHANGE_TARGET_MAX) */
+#define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (STATE_CHANGE_TARGET_MAX) */
 #define DDF_COMMAND_REQUIRES_MAX 8
 #define DDF_MATCH_ITEMS_MAX 4           /* items a matchexpr names: the corpus's most is 1 */
 #define DDF_EP_ANY 0xff                 /* a function's endpoint: any */

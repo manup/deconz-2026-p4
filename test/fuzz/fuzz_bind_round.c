@@ -23,7 +23,7 @@
 
 #include <string.h>
 #include "fuzz.h"
-#include "model_bind.h"
+#include "bind_round.h"
 
 #define FUZZ_BIND_EVENTS 256
 #define FUZZ_BIND_IEEE 0xF0D1B8FFFE000001u
@@ -78,24 +78,24 @@ static void fuzzDdf(void)
     s_ddf.bindingCount = 4;
 }
 
-static ModelBindEventType fuzzAwaited(const ModelBind *bind, ModelBindEventType otherwise)
+static BindRoundEventType fuzzAwaited(const BindRound *bind, BindRoundEventType otherwise)
 {
     switch (bind->state)
     {
-    case MODEL_BIND_READ_TABLE:
-        return MODEL_BIND_EV_TABLE;
+    case BIND_ROUND_READ_TABLE:
+        return BIND_ROUND_EV_TABLE;
 
-    case MODEL_BIND_CREATE:
-        return MODEL_BIND_EV_BOUND;
+    case BIND_ROUND_CREATE:
+        return BIND_ROUND_EV_BOUND;
 
-    case MODEL_BIND_READ_CONFIG:
-        return MODEL_BIND_EV_CONFIG;
+    case BIND_ROUND_READ_CONFIG:
+        return BIND_ROUND_EV_CONFIG;
 
-    case MODEL_BIND_CONFIGURE:
-        return MODEL_BIND_EV_CONFIGURED;
+    case BIND_ROUND_CONFIGURE:
+        return BIND_ROUND_EV_CONFIGURED;
 
-    case MODEL_BIND_REMOVE:
-        return MODEL_BIND_EV_UNBOUND;
+    case BIND_ROUND_REMOVE:
+        return BIND_ROUND_EV_UNBOUND;
 
     default:
         return otherwise;
@@ -144,7 +144,7 @@ static void fuzzTable(FuzzInput *in, ZdpCodecBindTable *table)
 }
 
 /* The records asked, each as the DDF has it or changed by the input. */
-static uint32_t fuzzConfig(FuzzInput *in, const ModelBind *bind, ZclCodecReporting *records, uint16_t *mf)
+static uint32_t fuzzConfig(FuzzInput *in, const BindRound *bind, ZclCodecReporting *records, uint16_t *mf)
 {
     const DdfReport *ddf;
     uint32_t count = Fuzz_Byte(in) % (ZCL_CODEC_REPORTING_MAX + 1);
@@ -182,31 +182,31 @@ static uint32_t fuzzConfig(FuzzInput *in, const ModelBind *bind, ZclCodecReporti
     return count;
 }
 
-static void fuzzCheck(const ModelBind *before, const ModelBind *after, const ModelBindEvent *event,
-                      const ModelBindAction *action)
+static void fuzzCheck(const BindRound *before, const BindRound *after, const BindRoundEvent *event,
+                      const BindRoundAction *action)
 {
-    const ModelBindEntry *entry;
+    const BindRoundEntry *entry;
     uint16_t mf;
     uint32_t atMs;
     uint32_t i;
     uint32_t j;
     int isOfBinding;
 
-    if (action->type == MODEL_BIND_ACT_SEND)
+    if (action->type == BIND_ROUND_ACT_SEND)
         FUZZ_REQUIRE(after->step == before->step + 1 && action->step == after->step);
     else
         FUZZ_REQUIRE(after->step == before->step);
 
-    if (ModelBind_IsRunning(before) && event->type != MODEL_BIND_EV_AWAKE && event->step != before->step)
+    if (BindRound_IsRunning(before) && event->type != BIND_ROUND_EV_AWAKE && event->step != before->step)
     {
-        FUZZ_REQUIRE(action->type == MODEL_BIND_ACT_NONE && after->state == before->state);
+        FUZZ_REQUIRE(action->type == BIND_ROUND_ACT_NONE && after->state == before->state);
         FUZZ_REQUIRE(after->stale == before->stale + 1);
     }
 
     FUZZ_REQUIRE(after->bindingIter <= after->bindingCount && after->askedCount <= ZCL_CODEC_REPORTING_MAX);
-    FUZZ_REQUIRE(after->strayCount <= MODEL_BIND_STRAY_MAX && after->removals <= MODEL_BIND_REMOVALS_MAX);
-    FUZZ_REQUIRE(after->state == MODEL_BIND_OFF || ModelBind_Deadline(after, &atMs) ||
-                 (after->state == MODEL_BIND_READY && after->isWaitingOnAwake));
+    FUZZ_REQUIRE(after->strayCount <= BIND_ROUND_STRAY_MAX && after->removals <= BIND_ROUND_REMOVALS_MAX);
+    FUZZ_REQUIRE(after->state == BIND_ROUND_OFF || BindRound_Deadline(after, &atMs) ||
+                 (after->state == BIND_ROUND_READY && after->isWaitingOnAwake));
 
     if (after->bindingIter < after->bindingCount)
     {
@@ -214,24 +214,24 @@ static void fuzzCheck(const ModelBind *before, const ModelBind *after, const Mod
         FUZZ_REQUIRE(after->reportIter <= entry->reportCount && after->configIter <= entry->reportCount);
     }
 
-    if (action->type != MODEL_BIND_ACT_SEND)
+    if (action->type != BIND_ROUND_ACT_SEND)
         return;
 
-    FUZZ_REQUIRE(ModelBind_IsRunning(after));
+    FUZZ_REQUIRE(BindRound_IsRunning(after));
 
     /* a groupcast binding is bound to its group only, and only while config/group names one */
-    if (action->request == MODEL_BIND_REQ_BIND && after->bindings[action->binding].isGroupcast)
+    if (action->request == BIND_ROUND_REQ_BIND && after->bindings[action->binding].isGroupcast)
         FUZZ_REQUIRE(after->bindings[action->binding].group == 0x4e20);
 
     /* a unicast binding removed is the coordinator's or one a table named, to a device the model marked unknown */
-    if (action->request == MODEL_BIND_REQ_UNBIND && action->stray.dstMode == ZDP_CODEC_BIND_IEEE)
+    if (action->request == BIND_ROUND_REQ_UNBIND && action->stray.dstMode == ZDP_CODEC_BIND_IEEE)
         FUZZ_REQUIRE(action->stray.dstIeee == FUZZ_BIND_COORDINATOR || action->stray.dstIeee == FUZZ_BIND_IEEE);
 
-    if (action->request == MODEL_BIND_REQ_UNBIND && action->stray.dstMode == ZDP_CODEC_BIND_GROUP)
+    if (action->request == BIND_ROUND_REQ_UNBIND && action->stray.dstMode == ZDP_CODEC_BIND_GROUP)
         FUZZ_REQUIRE(action->stray.clusterId == 0x0008 && action->stray.srcEndpoint == 0x01 &&
                      action->stray.group != after->bindings[3].group);
 
-    if (action->request != MODEL_BIND_REQ_READ_CONFIG && action->request != MODEL_BIND_REQ_CONFIGURE)
+    if (action->request != BIND_ROUND_REQ_READ_CONFIG && action->request != BIND_ROUND_REQ_CONFIGURE)
         return;
 
     entry = &after->bindings[action->binding];
@@ -260,12 +260,12 @@ static void fuzzCheck(const ModelBind *before, const ModelBind *after, const Mod
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    static ModelBind bind;
-    static ModelBind before;
+    static BindRound bind;
+    static BindRound before;
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ZdpCodecBindTable table;
-    ModelBindEvent event;
-    ModelBindAction action;
+    BindRoundEvent event;
+    BindRoundAction action;
     FuzzInput in;
     uint32_t nowMs = 1000;
     uint32_t i;
@@ -276,21 +276,21 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     byte = Fuzz_Byte(&in);
     s_ddf.hasMgmtBind = (byte & 0x01) != 0;
     s_ddf.supportsMgmtBind = (byte & 0x02) != 0;
-    ModelBind_Init(&bind, &s_ddf, FUZZ_BIND_IEEE, (byte & 0x04) != 0);
+    BindRound_Init(&bind, &s_ddf, FUZZ_BIND_IEEE, (byte & 0x04) != 0);
     FUZZ_REQUIRE(bind.bindingCount == 4 && bind.reportCount == 10 && bind.bindings[3].isGroupcast &&
                  bind.bindings[3].reportCount == 0);
 
     /* the groupcast binding's group, or none, as config/group names it */
     if ((byte & 0x08) != 0)
-        ModelBind_SetGroups(&bind, s_group, 1);
+        BindRound_SetGroups(&bind, s_group, 1);
 
-    ModelBind_Start(&bind, FUZZ_BIND_COORDINATOR, nowMs, 1);
+    BindRound_Start(&bind, FUZZ_BIND_COORDINATOR, nowMs, 1);
 
     for (i = 0; i < FUZZ_BIND_EVENTS && !Fuzz_AtEnd(&in); i++)
     {
         memset(&event, 0, sizeof(event));
         byte = Fuzz_Byte(&in);
-        event.type = (ModelBindEventType)(1 + byte % 10);
+        event.type = (BindRoundEventType)(1 + byte % 10);
 
         /* half the time the answer the round waits for, so that rounds reach their end */
         if ((byte & 0x08) != 0)
@@ -300,7 +300,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
         /* now and then a long way on: past the hour, past a binding's 1800 s */
         if ((byte & 0x10) != 0)
-            nowMs += MODEL_BIND_FRESH_MS;
+            nowMs += BIND_ROUND_FRESH_MS;
 
         event.nowMs = nowMs;
         event.step = bind.step;
@@ -314,34 +314,34 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         if ((Fuzz_Byte(&in) & 0x07) == 0)
             event.status = 0x86;
 
-        if (event.type == MODEL_BIND_EV_TABLE)
+        if (event.type == BIND_ROUND_EV_TABLE)
         {
             fuzzTable(&in, &table);
             event.table = &table;
             event.unknownMask = Fuzz_Byte(&in);
         }
-        else if (event.type == MODEL_BIND_EV_CONFIG)
+        else if (event.type == BIND_ROUND_EV_CONFIG)
         {
             event.recordCount = fuzzConfig(&in, &bind, records, &event.manufacturerCode);
             event.records = records;
         }
 
         before = bind;
-        ModelBind_Handle(&bind, &event, &action);
+        BindRound_Handle(&bind, &event, &action);
         fuzzCheck(&before, &bind, &event, &action);
     }
 
     /* deadlines alone end a running round */
-    for (i = 0; i < 2 && ModelBind_IsRunning(&bind); i++)
+    for (i = 0; i < 2 && BindRound_IsRunning(&bind); i++)
     {
         memset(&event, 0, sizeof(event));
-        event.type = MODEL_BIND_EV_DEADLINE;
-        nowMs += MODEL_BIND_CONFIRM_WITHIN_MS;
+        event.type = BIND_ROUND_EV_DEADLINE;
+        nowMs += BIND_ROUND_CONFIRM_WITHIN_MS;
         event.nowMs = nowMs;
         event.step = bind.step;
-        ModelBind_Handle(&bind, &event, &action);
+        BindRound_Handle(&bind, &event, &action);
     }
 
-    FUZZ_REQUIRE(!ModelBind_IsRunning(&bind));
+    FUZZ_REQUIRE(!BindRound_IsRunning(&bind));
     return 0;
 }

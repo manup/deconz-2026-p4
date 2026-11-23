@@ -8,25 +8,25 @@
  *
  */
 
-/* src/model/model_bind: the merge of a DDF's bindings, a round through every state,
+/* src/device/bind_round: the merge of a DDF's bindings, a round through every state,
    legacy's chunks of six records and its busy mark, the second round's skips, every
    failure, a sleeper, a stale answer, the removal of a stray, and what devices
    answer that legacy's handlers take too. */
 
 #include "harness.h"
-#include "model_bind.h"
+#include "bind_round.h"
 #include "dc_mem.h"
 
 #define TEST_IEEE 0xF0D1B8FFFE000001u
 #define TEST_COORDINATOR 0x00212EFFFF0A0B0Cu
 #define TEST_OTHER 0x00212EFFFF0D0E0Fu
 
-static ModelBind s_bind;
-static ModelBindAction s_action;
+static BindRound s_bind;
+static BindRoundAction s_action;
 static uint32_t s_nowMs;
 static DdfDevice s_ddf;
-static DdfBinding s_bindings[MODEL_BIND_MAX + 2];
-static DdfReport s_reports[MODEL_BIND_REPORT_MAX + 8];
+static DdfBinding s_bindings[BIND_ROUND_MAX + 2];
+static DdfReport s_reports[BIND_ROUND_REPORT_MAX + 8];
 
 static DdfReport *testReport(uint32_t index, uint16_t at, uint8_t dt, uint16_t mf)
 {
@@ -60,46 +60,46 @@ static void testDdf(uint32_t bindings)
     s_ddf.bindingCount = bindings;
 }
 
-static void testEvent(ModelBindEventType type, uint32_t step)
+static void testEvent(BindRoundEventType type, uint32_t step)
 {
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.type = type;
     event.nowMs = s_nowMs;
     event.step = step;
-    ModelBind_Handle(&s_bind, &event, &s_action);
+    BindRound_Handle(&s_bind, &event, &s_action);
 }
 
-static void testStatus(ModelBindEventType type, uint8_t status)
+static void testStatus(BindRoundEventType type, uint8_t status)
 {
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.type = type;
     event.nowMs = s_nowMs;
     event.step = s_bind.step;
     event.status = status;
-    ModelBind_Handle(&s_bind, &event, &s_action);
+    BindRound_Handle(&s_bind, &event, &s_action);
 }
 
 static void testTable(const ZdpCodecBindTable *table)
 {
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_BIND_EV_TABLE;
+    event.type = BIND_ROUND_EV_TABLE;
     event.nowMs = s_nowMs;
     event.step = s_bind.step;
     event.table = table;
-    ModelBind_Handle(&s_bind, &event, &s_action);
+    BindRound_Handle(&s_bind, &event, &s_action);
 }
 
 /* A Read Reporting Configuration Response: the records asked, as the DDF has them or not. */
 static void testConfig(int isValid)
 {
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
-    ModelBindEvent event;
+    BindRoundEvent event;
     const DdfReport *ddf;
     uint32_t i;
 
@@ -120,12 +120,12 @@ static void testConfig(int isValid)
             records[i].status = 0x8b;
     }
 
-    event.type = MODEL_BIND_EV_CONFIG;
+    event.type = BIND_ROUND_EV_CONFIG;
     event.nowMs = s_nowMs;
     event.step = s_bind.step;
     event.recordCount = s_bind.askedCount;
     event.records = records;
-    ModelBind_Handle(&s_bind, &event, &s_action);
+    BindRound_Handle(&s_bind, &event, &s_action);
 }
 
 static void testRecord(ZdpCodecBindRecord *record, uint64_t dst, uint16_t cluster, uint8_t dstEndpoint)
@@ -141,10 +141,10 @@ static void testRecord(ZdpCodecBindRecord *record, uint64_t dst, uint16_t cluste
 
 static void testStart(int isRxOn)
 {
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, isRxOn);
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, isRxOn);
     s_nowMs = 1000;
-    ModelBind_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    BindRound_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
 }
 
 static void testMerge(void)
@@ -162,35 +162,35 @@ static void testMerge(void)
     s_bindings[3].hasDstEp = 1;
     s_bindings[3].dstEp = 0x02;
     testDdf(4);
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
     CHECK(s_bind.bindingCount == 3 && s_bind.bindings[1].isGroupcast && s_bind.bindings[1].reportCount == 0 &&
-          s_bind.state == MODEL_BIND_OFF,
+          s_bind.state == BIND_ROUND_OFF,
           "one binding a cluster and source endpoint; the groupcast one an entry of its own, without reports");
     CHECK(s_bind.bindings[0].reportCount == 2 && s_bind.reports[0].ddf == &s_reports[0] &&
           s_bind.reports[1].ddf == &s_reports[2], "the later's reports join the first's, the first of each attribute kept");
     CHECK(s_bind.bindings[0].dstEndpoint == 0x01 && s_bind.bindings[2].dstEndpoint == 0x02,
           "a destination endpoint not stated is the coordinator's 0x01");
-    CHECK(s_bind.mgmtBind == MODEL_BIND_MGMT_UNKNOWN, "a DDF silent on supportsMgmtBind leaves it to the device");
+    CHECK(s_bind.mgmtBind == BIND_ROUND_MGMT_UNKNOWN, "a DDF silent on supportsMgmtBind leaves it to the device");
     s_ddf.hasMgmtBind = 1;
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
-    CHECK(s_bind.mgmtBind == MODEL_BIND_MGMT_NOT_SUPPORTED, "one that says false is taken at its word");
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
+    CHECK(s_bind.mgmtBind == BIND_ROUND_MGMT_NOT_SUPPORTED, "one that says false is taken at its word");
 
-    for (i = 0; i < MODEL_BIND_MAX + 1; i++)
+    for (i = 0; i < BIND_ROUND_MAX + 1; i++)
         testBinding(i, (uint16_t)(0x0100 + i), 0x01, 0, 0);
 
-    testDdf(MODEL_BIND_MAX + 1);
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
-    CHECK(s_bind.bindingCount == MODEL_BIND_MAX && s_bind.dropped == 1, "bindings past the limit are counted, not made");
+    testDdf(BIND_ROUND_MAX + 1);
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
+    CHECK(s_bind.bindingCount == BIND_ROUND_MAX && s_bind.dropped == 1, "bindings past the limit are counted, not made");
 
     testDdf(0);
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
-    ModelBind_Start(&s_bind, TEST_COORDINATOR, 1000, 1);
-    CHECK(s_bind.state == MODEL_BIND_OFF && !ModelBind_Deadline(&s_bind, &i), "a DDF without bindings never starts");
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
+    BindRound_Start(&s_bind, TEST_COORDINATOR, 1000, 1);
+    CHECK(s_bind.state == BIND_ROUND_OFF && !BindRound_Deadline(&s_bind, &i), "a DDF without bindings never starts");
     testBinding(0, 0x0006, 0x01, 0, 1);
     testDdf(1);
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
-    ModelBind_Start(&s_bind, 0, 1000, 1);
-    CHECK(s_bind.state == MODEL_BIND_OFF, "nor one without the coordinator's address");
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
+    BindRound_Start(&s_bind, 0, 1000, 1);
+    CHECK(s_bind.state == BIND_ROUND_OFF, "nor one without the coordinator's address");
 }
 
 /* Two bindings, On/Off bound already, metering not; a stray to the coordinator's endpoint 2. */
@@ -206,12 +206,12 @@ static void testRound(void)
     testBinding(1, 0x0702, 0x01, 1, 1);
     testDdf(2);
     testStart(1);
-    CHECK(s_action.type == MODEL_BIND_ACT_SEND && s_action.request == MODEL_BIND_REQ_MGMT_BIND &&
+    CHECK(s_action.type == BIND_ROUND_ACT_SEND && s_action.request == BIND_ROUND_REQ_MGMT_BIND &&
           s_action.startIndex == 0 && s_action.step == 1, "a round starts with the table, from index 0");
-    CHECK(ModelBind_IsRunning(&s_bind) && ModelBind_Deadline(&s_bind, &atMs) &&
-          atMs == s_nowMs + MODEL_BIND_CONFIRM_WITHIN_MS, "and waits for the confirm");
-    testEvent(MODEL_BIND_EV_CONFIRMED, 1);
-    CHECK(s_action.type == MODEL_BIND_ACT_WAIT && s_action.deadlineMs == s_nowMs + MODEL_BIND_ANSWER_RX_ON_MS,
+    CHECK(BindRound_IsRunning(&s_bind) && BindRound_Deadline(&s_bind, &atMs) &&
+          atMs == s_nowMs + BIND_ROUND_CONFIRM_WITHIN_MS, "and waits for the confirm");
+    testEvent(BIND_ROUND_EV_CONFIRMED, 1);
+    CHECK(s_action.type == BIND_ROUND_ACT_WAIT && s_action.deadlineMs == s_nowMs + BIND_ROUND_ANSWER_RX_ON_MS,
           "then for the answer, 2 s for a device that is awake");
 
     Dc_memset(&table, 0, sizeof(table));
@@ -221,7 +221,7 @@ static void testRound(void)
     testRecord(&table.records[0], TEST_COORDINATOR, 0x0006, 0x01);
     testRecord(&table.records[1], TEST_OTHER, 0x0702, 0x01);
     testTable(&table);
-    CHECK(s_action.request == MODEL_BIND_REQ_MGMT_BIND && s_action.startIndex == 2 && s_bind.bindings[0].isBound &&
+    CHECK(s_action.request == BIND_ROUND_REQ_MGMT_BIND && s_action.startIndex == 2 && s_bind.bindings[0].isBound &&
           !s_bind.bindings[1].isBound, "a page names On/Off bound; metering to another device is not ours; next page");
 
     table.startIndex = 2;
@@ -230,27 +230,27 @@ static void testRound(void)
     testTable(&table);
     CHECK(s_bind.isTableWhole && s_bind.strayCount == 1 && s_bind.strays[0].dstEndpoint == 0x02,
           "the last page: On/Off to the coordinator's endpoint 2 is a stray, another device's record is not looked at");
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.binding == 0 && s_action.recordCount == 1 &&
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.binding == 0 && s_action.recordCount == 1 &&
           s_action.records[0].attributeId == 0x0000, "On/Off is bound now, so its report is read back");
 
     testConfig(1);
-    CHECK(s_action.notes.verified == 1 && s_bind.reports[0].isChecked && s_action.request == MODEL_BIND_REQ_BIND &&
+    CHECK(s_action.notes.verified == 1 && s_bind.reports[0].isChecked && s_action.request == BIND_ROUND_REQ_BIND &&
           s_action.binding == 1, "read back as the DDF has it; metering is not in the table, so it is bound");
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.notes.isBound && s_action.notes.binding == 1 && s_bind.bindings[1].isBound &&
-          s_action.request == MODEL_BIND_REQ_READ_CONFIG, "the Bind_rsp makes it bound, and its report is read back");
+          s_action.request == BIND_ROUND_REQ_READ_CONFIG, "the Bind_rsp makes it bound, and its report is read back");
     testConfig(0);
-    CHECK(s_action.request == MODEL_BIND_REQ_CONFIGURE && s_action.recordCount == 1 && s_action.records[0].type == 0x25 &&
+    CHECK(s_action.request == BIND_ROUND_REQ_CONFIGURE && s_action.recordCount == 1 && s_action.records[0].type == 0x25 &&
           s_action.records[0].change == 1 && s_action.records[0].maxInterval == 300,
           "not found, so it is configured as the DDF has it");
-    testStatus(MODEL_BIND_EV_CONFIGURED, 0);
+    testStatus(BIND_ROUND_EV_CONFIGURED, 0);
     CHECK(s_action.notes.configured == 1 && s_action.notes.binding == 1 && s_bind.round == 1 &&
-          s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.clusterId == 0x0006 &&
+          s_action.request == BIND_ROUND_REQ_UNBIND && s_action.stray.clusterId == 0x0006 &&
           s_action.stray.dstEndpoint == 0x02 && !s_action.notes.isRoundDone,
           "taken; with every binding checked, the stray is unbound before the round is done");
-    testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
+    testStatus(BIND_ROUND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.notes.isUnbound && s_action.notes.unbound.dstEndpoint == 0x02 &&
-          s_action.request == MODEL_BIND_REQ_MGMT_BIND && s_bind.strayCount == 0,
+          s_action.request == BIND_ROUND_REQ_MGMT_BIND && s_bind.strayCount == 0,
           "removed, and a round starts again at once, as legacy's does");
 
     table.startIndex = 0;
@@ -258,17 +258,17 @@ static void testRound(void)
     testRecord(&table.records[0], TEST_COORDINATOR, 0x0006, 0x01);
     testRecord(&table.records[1], TEST_COORDINATOR, 0x0702, 0x01);
     testTable(&table);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.binding == 1,
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.binding == 1,
           "that round finds both bound; On/Off's report was checked an instant ago, metering's only configured: "
           "it is read back");
     testConfig(1);
-    CHECK(s_action.type == MODEL_BIND_ACT_WAIT && s_action.notes.isRoundDone && s_bind.round == 2 &&
-          s_bind.state == MODEL_BIND_READY && s_action.deadlineMs == s_nowMs + MODEL_BIND_CHECK_MS,
+    CHECK(s_action.type == BIND_ROUND_ACT_WAIT && s_action.notes.isRoundDone && s_bind.round == 2 &&
+          s_bind.state == BIND_ROUND_READY && s_action.deadlineMs == s_nowMs + BIND_ROUND_CHECK_MS,
           "as configured: done, the next an hour away");
     CHECK(s_bind.stale == 0, "nothing was stale");
 
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_bind.stale == 1 && s_action.type == MODEL_BIND_ACT_NONE, "an answer while ready is stale");
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_bind.stale == 1 && s_action.type == BIND_ROUND_ACT_NONE, "an answer while ready is stale");
 }
 
 /* Eight reports of one manufacturer code and two of another, on one binding. */
@@ -285,43 +285,43 @@ static void testChunks(void)
     testDdf(1);
     s_ddf.hasMgmtBind = 1;
     testStart(1);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND, "a device without Mgmt_Bind_req is bound at once");
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND, "a device without Mgmt_Bind_req is bound at once");
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
           s_action.records[5].attributeId == 0x0505 && s_bind.reportIter == 5,
           "six records read back in one frame, legacy's most; its loop stops before it counts the sixth");
     testConfig(0);
-    CHECK(s_action.request == MODEL_BIND_REQ_CONFIGURE && s_action.recordCount == 5 &&
+    CHECK(s_action.request == BIND_ROUND_REQ_CONFIGURE && s_action.recordCount == 5 &&
           s_action.records[4].attributeId == 0x0504, "so five are configured");
-    testStatus(MODEL_BIND_EV_CONFIGURED, 0);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.recordCount == 3 &&
+    testStatus(BIND_ROUND_EV_CONFIGURED, 0);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.recordCount == 3 &&
           s_action.records[0].attributeId == 0x0505 && s_action.manufacturerCode == 0,
           "and the sixth is read again with the rest of its manufacturer code");
     testConfig(1);
-    CHECK(s_action.notes.verified == 8 && s_action.request == MODEL_BIND_REQ_READ_CONFIG &&
+    CHECK(s_action.notes.verified == 8 && s_action.request == BIND_ROUND_REQ_READ_CONFIG &&
           s_action.manufacturerCode == 0x115f && s_action.recordCount == 2,
           "valid: every report marked busy counts as checked, the five configured too; the other code's in a frame "
           "of their own");
     testConfig(0);
-    CHECK(s_action.request == MODEL_BIND_REQ_CONFIGURE && s_action.recordCount == 2 && s_action.manufacturerCode == 0x115f,
+    CHECK(s_action.request == BIND_ROUND_REQ_CONFIGURE && s_action.recordCount == 2 && s_action.manufacturerCode == 0x115f,
           "configured from the binding's first report on, those of the code read only");
-    testStatus(MODEL_BIND_EV_CONFIGURED, 0);
+    testStatus(BIND_ROUND_EV_CONFIGURED, 0);
     CHECK(s_action.notes.isRoundDone && s_bind.round == 1, "the round is done");
 
-    s_nowMs += MODEL_BIND_CHECK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND, "an hour on, a binding made 3600 s ago is made again, past 1800 s");
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
+    s_nowMs += BIND_ROUND_CHECK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND, "an hour on, a binding made 3600 s ago is made again, past 1800 s");
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
           s_action.records[0].attributeId == 0x0500, "and its reports, checked an hour ago, are read back again");
 
     s_nowMs += 10;
     testConfig(1);
-    s_bind.state = MODEL_BIND_READY;
+    s_bind.state = BIND_ROUND_READY;
     s_bind.round = 1;
     s_bind.deadlineMs = s_nowMs;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.records[0].attributeId == 0x0506,
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.records[0].attributeId == 0x0506,
           "in a later round, a report checked within the hour is skipped");
 }
 
@@ -336,51 +336,51 @@ static void testFailures(void)
     testDdf(1);
     testStart(1);
     step = s_bind.step;
-    testEvent(MODEL_BIND_EV_NOT_SENT, step);
-    CHECK(s_action.notes.isRoundFailed && s_bind.state == MODEL_BIND_READY &&
-          s_action.deadlineMs == s_nowMs + MODEL_BIND_TICK_MS, "a request not delivered fails the round: again in 5 s");
-    testEvent(MODEL_BIND_EV_CONFIRMED, step);
+    testEvent(BIND_ROUND_EV_NOT_SENT, step);
+    CHECK(s_action.notes.isRoundFailed && s_bind.state == BIND_ROUND_READY &&
+          s_action.deadlineMs == s_nowMs + BIND_ROUND_TICK_MS, "a request not delivered fails the round: again in 5 s");
+    testEvent(BIND_ROUND_EV_CONFIRMED, step);
     CHECK(s_bind.stale == 1, "and its late confirm is stale");
 
-    s_nowMs += MODEL_BIND_TICK_MS - 1;
-    testEvent(MODEL_BIND_EV_DEADLINE, step);
-    CHECK(s_action.type == MODEL_BIND_ACT_NONE, "not before the tick");
+    s_nowMs += BIND_ROUND_TICK_MS - 1;
+    testEvent(BIND_ROUND_EV_DEADLINE, step);
+    CHECK(s_action.type == BIND_ROUND_ACT_NONE, "not before the tick");
     s_nowMs++;
-    testEvent(MODEL_BIND_EV_DEADLINE, step);
-    CHECK(s_action.request == MODEL_BIND_REQ_MGMT_BIND && s_bind.step == step + 1, "then the round starts over");
+    testEvent(BIND_ROUND_EV_DEADLINE, step);
+    CHECK(s_action.request == BIND_ROUND_REQ_MGMT_BIND && s_bind.step == step + 1, "then the round starts over");
 
-    testEvent(MODEL_BIND_EV_CONFIRMED, s_bind.step);
-    s_nowMs += MODEL_BIND_ANSWER_RX_ON_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.notes.isRoundFailed && s_action.deadlineMs == s_nowMs + 2 * MODEL_BIND_TICK_MS,
+    testEvent(BIND_ROUND_EV_CONFIRMED, s_bind.step);
+    s_nowMs += BIND_ROUND_ANSWER_RX_ON_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.notes.isRoundFailed && s_action.deadlineMs == s_nowMs + 2 * BIND_ROUND_TICK_MS,
           "an answer that does not come fails it too, the second in a row: again in 10 s");
 
-    s_nowMs += 2 * MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    testEvent(MODEL_BIND_EV_BUSY, s_bind.step);
-    CHECK(!s_action.notes.isRoundFailed && s_action.deadlineMs == s_nowMs + MODEL_BIND_BUSY_RETRY_MS,
+    s_nowMs += 2 * BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    testEvent(BIND_ROUND_EV_BUSY, s_bind.step);
+    CHECK(!s_action.notes.isRoundFailed && s_action.deadlineMs == s_nowMs + BIND_ROUND_BUSY_RETRY_MS,
           "a full network is no failure: again in a second");
 
-    s_nowMs += MODEL_BIND_BUSY_RETRY_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    s_nowMs += BIND_ROUND_BUSY_RETRY_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     Dc_memset(&table, 0, sizeof(table));
     table.status = ZDP_CODEC_NOT_SUPPORTED;
     testTable(&table);
-    CHECK(s_action.notes.isRoundFailed && s_bind.mgmtBind == MODEL_BIND_MGMT_NOT_SUPPORTED,
+    CHECK(s_action.notes.isRoundFailed && s_bind.mgmtBind == BIND_ROUND_MGMT_NOT_SUPPORTED,
           "a device that has no Mgmt_Bind_req says so");
-    s_nowMs += 4 * MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND, "and is bound without its table from then on");
+    s_nowMs += 4 * BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND, "and is bound without its table from then on");
 
     /* an answer before its confirm is taken */
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG, "a Bind_rsp ahead of its confirm moves on");
-    testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_bind.stale == 2 && s_bind.state == MODEL_BIND_READ_CONFIG, "an answer of another state is stale");
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG, "a Bind_rsp ahead of its confirm moves on");
+    testStatus(BIND_ROUND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_bind.stale == 2 && s_bind.state == BIND_ROUND_READ_CONFIG, "an answer of another state is stale");
     testConfig(0);
-    testStatus(MODEL_BIND_EV_CONFIGURED, 0x86);
+    testStatus(BIND_ROUND_EV_CONFIGURED, 0x86);
     CHECK(s_action.notes.isRoundFailed, "a Configure Reporting refused fails the round");
-    CHECK(!ModelBind_IsRunning(&s_bind) && ModelBind_Deadline(&s_bind, &atMs) && atMs == s_nowMs + 8 * MODEL_BIND_TICK_MS,
+    CHECK(!BindRound_IsRunning(&s_bind) && BindRound_Deadline(&s_bind, &atMs) && atMs == s_nowMs + 8 * BIND_ROUND_TICK_MS,
           "which waits twice as long again: the fourth in a row");
 }
 
@@ -391,11 +391,11 @@ static void testBackoff(void)
     uint32_t atMs = 0;
     uint32_t i;
 
-    CHECK(ModelBind_RetryMs(0) == MODEL_BIND_TICK_MS && ModelBind_RetryMs(1) == MODEL_BIND_TICK_MS &&
-          ModelBind_RetryMs(2) == 2 * MODEL_BIND_TICK_MS && ModelBind_RetryMs(3) == 4 * MODEL_BIND_TICK_MS,
+    CHECK(BindRound_RetryMs(0) == BIND_ROUND_TICK_MS && BindRound_RetryMs(1) == BIND_ROUND_TICK_MS &&
+          BindRound_RetryMs(2) == 2 * BIND_ROUND_TICK_MS && BindRound_RetryMs(3) == 4 * BIND_ROUND_TICK_MS,
           "5 s, 10 s, 20 s");
-    CHECK(ModelBind_RetryMs(10) == 512 * MODEL_BIND_TICK_MS && ModelBind_RetryMs(11) == MODEL_BIND_CHECK_MS &&
-          ModelBind_RetryMs(0xffffffffu) == MODEL_BIND_CHECK_MS, "and at most the hour between rounds");
+    CHECK(BindRound_RetryMs(10) == 512 * BIND_ROUND_TICK_MS && BindRound_RetryMs(11) == BIND_ROUND_CHECK_MS &&
+          BindRound_RetryMs(0xffffffffu) == BIND_ROUND_CHECK_MS, "and at most the hour between rounds");
 
     testReport(0, 0x0000, 0x10, 0);
     testBinding(0, 0x0006, 0x01, 0, 1);
@@ -406,35 +406,35 @@ static void testBackoff(void)
     /* switched off: each request confirmed not sent, the round failed */
     for (i = 1; i <= 14; i++)
     {
-        testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
+        testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
 
-        if (!ModelBind_Deadline(&s_bind, &atMs) || atMs != s_nowMs + ModelBind_RetryMs(i))
+        if (!BindRound_Deadline(&s_bind, &atMs) || atMs != s_nowMs + BindRound_RetryMs(i))
             break;
 
         s_nowMs = atMs;
-        testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+        testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     }
 
     CHECK(i == 15 && s_bind.failures == 14, "fourteen rounds failed, each waited for longer");
-    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
-    CHECK(s_action.deadlineMs == s_nowMs + MODEL_BIND_CHECK_MS, "now an hour apart");
-    s_nowMs += MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_AWAKE, s_bind.step);
-    CHECK(s_action.type == MODEL_BIND_ACT_NONE && s_bind.failures == 15, "heard: no sooner, as one that refuses a step");
+    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    CHECK(s_action.deadlineMs == s_nowMs + BIND_ROUND_CHECK_MS, "now an hour apart");
+    s_nowMs += BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_AWAKE, s_bind.step);
+    CHECK(s_action.type == BIND_ROUND_ACT_NONE && s_bind.failures == 15, "heard: no sooner, as one that refuses a step");
 
     /* it announces itself again: the round starts at once, and a failure waits the tick */
-    ModelBind_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
-    CHECK(s_bind.failures == 1 && s_action.deadlineMs == s_nowMs + MODEL_BIND_TICK_MS, "started over: 5 s");
+    BindRound_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    CHECK(s_bind.failures == 1 && s_action.deadlineMs == s_nowMs + BIND_ROUND_TICK_MS, "started over: 5 s");
 
     /* a round done starts over too */
-    s_nowMs += MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
-    s_nowMs += 2 * MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    s_nowMs += BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    s_nowMs += 2 * BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
     testConfig(1);
     CHECK(s_action.notes.isRoundDone && s_bind.failures == 0, "a round done: none in a row");
 }
@@ -442,45 +442,45 @@ static void testBackoff(void)
 static void testSleeper(void)
 {
     uint32_t atMs = 0;
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     testReport(0, 0x0000, 0x10, 0);
     testBinding(0, 0x0006, 0x01, 0, 1);
     testDdf(1);
     s_ddf.hasMgmtBind = 1;
     testStart(0);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND, "a sleeper's first round runs at once: it was just heard");
-    testEvent(MODEL_BIND_EV_CONFIRMED, s_bind.step);
-    CHECK(s_action.deadlineMs == s_nowMs + MODEL_BIND_ANSWER_RX_OFF_MS, "its answers are waited for 8 s");
-    testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
-    s_nowMs += MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.type == MODEL_BIND_ACT_NONE && s_bind.isWaitingOnAwake && !ModelBind_Deadline(&s_bind, &atMs),
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND, "a sleeper's first round runs at once: it was just heard");
+    testEvent(BIND_ROUND_EV_CONFIRMED, s_bind.step);
+    CHECK(s_action.deadlineMs == s_nowMs + BIND_ROUND_ANSWER_RX_OFF_MS, "its answers are waited for 8 s");
+    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    s_nowMs += BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.type == BIND_ROUND_ACT_NONE && s_bind.isWaitingOnAwake && !BindRound_Deadline(&s_bind, &atMs),
           "after a failure the next waits until it is heard, with no deadline");
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.type == MODEL_BIND_ACT_NONE, "a deadline meanwhile changes nothing");
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.type == BIND_ROUND_ACT_NONE, "a deadline meanwhile changes nothing");
 
     Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_BIND_EV_AWAKE;
+    event.type = BIND_ROUND_EV_AWAKE;
     event.nowMs = s_nowMs;
     event.isAtCapacity = 1;
-    ModelBind_Handle(&s_bind, &event, &s_action);
-    CHECK(s_action.type == MODEL_BIND_ACT_WAIT && s_action.deadlineMs == s_nowMs + MODEL_BIND_BUSY_RETRY_MS,
+    BindRound_Handle(&s_bind, &event, &s_action);
+    CHECK(s_action.type == BIND_ROUND_ACT_WAIT && s_action.deadlineMs == s_nowMs + BIND_ROUND_BUSY_RETRY_MS,
           "heard while too many rounds run: it waits a second");
-    s_nowMs += MODEL_BIND_BUSY_RETRY_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND, "and starts then, still counted awake");
-    testEvent(MODEL_BIND_EV_AWAKE, s_bind.step);
-    CHECK(s_action.type == MODEL_BIND_ACT_NONE && s_bind.stale == 0, "heard while a round runs: nothing to do");
+    s_nowMs += BIND_ROUND_BUSY_RETRY_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND, "and starts then, still counted awake");
+    testEvent(BIND_ROUND_EV_AWAKE, s_bind.step);
+    CHECK(s_action.type == BIND_ROUND_ACT_NONE && s_bind.stale == 0, "heard while a round runs: nothing to do");
 
     /* kept from an earlier run, not heard yet */
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 0);
-    ModelBind_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 0);
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.type == MODEL_BIND_ACT_NONE && s_bind.isWaitingOnAwake,
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 0);
+    BindRound_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 0);
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.type == BIND_ROUND_ACT_NONE && s_bind.isWaitingOnAwake,
           "a kept sleeper's first round waits until it is heard");
-    testEvent(MODEL_BIND_EV_AWAKE, s_bind.step);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND, "and starts when it is");
+    testEvent(BIND_ROUND_EV_AWAKE, s_bind.step);
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND, "and starts when it is");
 }
 
 static void testUnbindRefused(void)
@@ -499,24 +499,24 @@ static void testUnbindRefused(void)
     testRecord(&table.records[0], TEST_COORDINATOR, 0x0006, 0x01);
     testRecord(&table.records[1], TEST_COORDINATOR, 0x0300, 0x01);
     testTable(&table);
-    CHECK(s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.clusterId == 0x0300,
+    CHECK(s_action.request == BIND_ROUND_REQ_UNBIND && s_action.stray.clusterId == 0x0300,
           "a binding to the coordinator of a cluster the DDF has none for is a stray");
-    testStatus(MODEL_BIND_EV_UNBOUND, 0x88);
-    CHECK(s_action.notes.isUnbindRefused && s_action.notes.isRoundDone && s_bind.state == MODEL_BIND_READY,
+    testStatus(BIND_ROUND_EV_UNBOUND, 0x88);
+    CHECK(s_action.notes.isUnbindRefused && s_action.notes.isRoundDone && s_bind.state == BIND_ROUND_READY,
           "a device that will not remove it ends the round, asked again in the next one, not at each tick");
 
-    s_nowMs += MODEL_BIND_CHECK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    s_nowMs += BIND_ROUND_CHECK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
 
-    for (i = 0; i < MODEL_BIND_REMOVALS_MAX + 1 && s_action.request != 0; i++)
+    for (i = 0; i < BIND_ROUND_REMOVALS_MAX + 1 && s_action.request != 0; i++)
     {
         testTable(&table);
 
-        if (s_action.request == MODEL_BIND_REQ_UNBIND)
-            testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
+        if (s_action.request == BIND_ROUND_REQ_UNBIND)
+            testStatus(BIND_ROUND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
     }
 
-    CHECK(s_bind.removals == 0 && s_action.notes.isRoundDone && i == MODEL_BIND_REMOVALS_MAX + 1,
+    CHECK(s_bind.removals == 0 && s_action.notes.isRoundDone && i == BIND_ROUND_REMOVALS_MAX + 1,
           "one that says it removed it but keeps it is unbound 16 times, then left until the next hour");
 }
 
@@ -541,15 +541,15 @@ static void testGroupcast(void)
     s_bindings[1].isGroupcast = 1;
     testBinding(2, 0x0001, 0x01, 0, 1);
     testDdf(3);
-    ModelBind_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
+    BindRound_Init(&s_bind, &s_ddf, TEST_IEEE, 1);
     CHECK(s_bind.bindingCount == 3 && s_bind.bindings[0].isGroupcast && s_bind.bindings[0].group == 0,
           "both groupcast bindings are entries, no group until config/group names one");
-    ModelBind_SetGroups(&s_bind, s_groups, 1);
+    BindRound_SetGroups(&s_bind, s_groups, 1);
     CHECK(s_bind.bindings[0].group == 20000 && s_bind.bindings[1].group == 20000 && s_bind.bindings[2].group == 0,
           "config/group's first entry is both groupcast bindings' group");
     s_nowMs = 1000;
-    ModelBind_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    BindRound_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
 
     Dc_memset(&table, 0, sizeof(table));
     table.entries = 3;
@@ -564,25 +564,25 @@ static void testGroupcast(void)
           s_bind.strays[0].group == 0x1234,
           "On/Off to its group is bound; Level to another group is a stray; a cluster the DDF binds to no group is "
           "none of its business");
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND && s_action.binding == 1,
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND && s_action.binding == 1,
           "On/Off is passed over without a read of reports; Level is bound to its group");
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND && s_action.binding == 2, "then the battery to the coordinator");
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND && s_action.binding == 2, "then the battery to the coordinator");
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
     testConfig(0);
-    testStatus(MODEL_BIND_EV_CONFIGURED, 0);
-    CHECK(s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.dstMode == ZDP_CODEC_BIND_GROUP &&
+    testStatus(BIND_ROUND_EV_CONFIGURED, 0);
+    CHECK(s_action.request == BIND_ROUND_REQ_UNBIND && s_action.stray.dstMode == ZDP_CODEC_BIND_GROUP &&
           s_action.stray.group == 0x1234, "and last, Level's binding to the other group is removed");
-    testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
+    testStatus(BIND_ROUND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
 
     /* config/group set to null: no group, so the group bindings are strays */
-    ModelBind_SetGroups(&s_bind, s_groups, 0);
+    BindRound_SetGroups(&s_bind, s_groups, 0);
     table.count = 1;
     table.recordCount = 1;
     table.entries = 1;
     testGroupRecord(&table.records[0], 0x0006, 20000);
     testTable(&table);
-    CHECK(s_bind.strayCount == 1 && s_bind.strays[0].group == 20000 && s_action.request == MODEL_BIND_REQ_BIND &&
+    CHECK(s_bind.strayCount == 1 && s_bind.strays[0].group == 20000 && s_action.request == BIND_ROUND_REQ_BIND &&
           s_action.binding == 2, "with config/group naming no group, the groupcast bindings are passed over, and a "
           "group binding of theirs is a stray, as legacy removes it");
 }
@@ -591,7 +591,7 @@ static void testGroupcast(void)
 static void testUnknownDevice(void)
 {
     ZdpCodecBindTable table;
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     testReport(0, 0x0000, 0x10, 0);
     testBinding(0, 0x0006, 0x01, 0, 0);
@@ -605,15 +605,15 @@ static void testUnknownDevice(void)
     testRecord(&table.records[1], TEST_OTHER, 0x0006, 0x01);
     testRecord(&table.records[2], TEST_OTHER + 1, 0x0006, 0x0b);
     Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_BIND_EV_TABLE;
+    event.type = BIND_ROUND_EV_TABLE;
     event.nowMs = s_nowMs;
     event.step = s_bind.step;
     event.table = &table;
     event.unknownMask = 0x04;
-    ModelBind_Handle(&s_bind, &event, &s_action);
+    BindRound_Handle(&s_bind, &event, &s_action);
     CHECK(s_bind.strayCount == 1 && s_bind.strays[0].dstIeee == TEST_OTHER + 1 && s_bind.strays[0].dstEndpoint == 0x0b,
           "the binding to the device the model marks unknown is a stray; the one to a device it knows is not");
-    CHECK(s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.dstIeee == TEST_OTHER + 1 &&
+    CHECK(s_action.request == BIND_ROUND_REQ_UNBIND && s_action.stray.dstIeee == TEST_OTHER + 1 &&
           s_action.stray.dstMode == ZDP_CODEC_BIND_IEEE, "and it is unbound, its Unbind_req naming that device");
 }
 
@@ -628,24 +628,24 @@ static void testBusyCountedOnce(void)
     testDdf(2);
     s_ddf.hasMgmtBind = 1;
     testStart(1);
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
     testConfig(1);
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.records[0].attributeId == 0x0000 &&
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.records[0].attributeId == 0x0000 &&
           s_bind.reports[1].isBusy, "metering's report asked: busy");
-    s_nowMs += MODEL_BIND_CONFIRM_WITHIN_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    s_nowMs += BIND_ROUND_CONFIRM_WITHIN_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     CHECK(s_action.notes.isRoundFailed && s_bind.reports[1].isBusy, "no answer: the round fails, the mark stays");
 
-    s_nowMs += MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.binding == 0,
+    s_nowMs += BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.binding == 0,
           "the next round: both bound a moment ago, On/Off's report read first");
     testConfig(1);
-    CHECK(s_action.notes.verified == 2 && s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.binding == 1,
+    CHECK(s_action.notes.verified == 2 && s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.binding == 1,
           "On/Off read back valid: metering's busy report is counted checked with it, unread, then read itself");
     testConfig(1);
-    CHECK(s_action.notes.isRoundDone && ModelBind_CheckedInRound(&s_bind) == 2,
+    CHECK(s_action.notes.isRoundDone && BindRound_CheckedInRound(&s_bind) == 2,
           "read again in round 0, and the round ends with two reports checked, not three");
 }
 
@@ -653,7 +653,7 @@ static void testBusyCountedOnce(void)
 static void testDeviceAnswers(void)
 {
     ZdpCodecBindTable table;
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     testReport(0, 0x0000, 0x10, 0);
     testBinding(0, 0x0006, 0x01, 0, 1);
@@ -662,11 +662,11 @@ static void testDeviceAnswers(void)
     Dc_memset(&table, 0, sizeof(table));
     table.status = 0x80;
     testTable(&table);
-    CHECK(s_action.notes.isRoundFailed && s_bind.mgmtBind == MODEL_BIND_MGMT_UNKNOWN,
+    CHECK(s_action.notes.isRoundFailed && s_bind.mgmtBind == BIND_ROUND_MGMT_UNKNOWN,
           "a Mgmt_Bind_rsp of another error fails the round and says nothing of the command");
 
-    s_nowMs += MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    s_nowMs += BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     Dc_memset(&table, 0, sizeof(table));
     table.entries = 3;
     table.count = 2;
@@ -676,36 +676,36 @@ static void testDeviceAnswers(void)
     testRecord(&table.records[1], TEST_COORDINATOR, 0x0300, 0x01);
     table.records[1].dstMode = ZDP_CODEC_BIND_GROUP;
     testTable(&table);
-    CHECK(s_action.request == MODEL_BIND_REQ_MGMT_BIND && s_bind.strayCount == 0 && !s_bind.bindings[0].isBound,
+    CHECK(s_action.request == BIND_ROUND_REQ_MGMT_BIND && s_bind.strayCount == 0 && !s_bind.bindings[0].isBound,
           "group records are neither ours nor strays");
     table.startIndex = 2;
     table.count = 0;
     table.recordCount = 0;
     testTable(&table);
-    CHECK(s_action.request == MODEL_BIND_REQ_BIND && s_bind.isTableWhole,
+    CHECK(s_action.request == BIND_ROUND_REQ_BIND && s_bind.isTableWhole,
           "a page of no records ends the table, short of the entries it names, where legacy would ask the same page "
           "again until the round fails");
 
-    testStatus(MODEL_BIND_EV_BOUND, 0x8c);
+    testStatus(BIND_ROUND_EV_BOUND, 0x8c);
     CHECK(s_action.notes.isRoundFailed && !s_bind.bindings[0].isBound, "a Bind_rsp of TABLE_FULL fails the round");
 
-    s_nowMs += 2 * MODEL_BIND_TICK_MS;
-    testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
+    s_nowMs += 2 * BIND_ROUND_TICK_MS;
+    testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     table.startIndex = 0;
     table.entries = 0;
     testTable(&table);
-    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
-    CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG, "bound the next time");
+    testStatus(BIND_ROUND_EV_BOUND, ZDP_CODEC_SUCCESS);
+    CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG, "bound the next time");
 
     /* a Default Response refusing the read reaches the machine with no records */
     Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_BIND_EV_CONFIG;
+    event.type = BIND_ROUND_EV_CONFIG;
     event.nowMs = s_nowMs;
     event.step = s_bind.step;
-    ModelBind_Handle(&s_bind, &event, &s_action);
-    CHECK(s_action.request == MODEL_BIND_REQ_CONFIGURE && s_action.recordCount == 1,
+    BindRound_Handle(&s_bind, &event, &s_action);
+    CHECK(s_action.request == BIND_ROUND_REQ_CONFIGURE && s_action.recordCount == 1,
           "a read of the configuration refused: the report is configured");
-    testStatus(MODEL_BIND_EV_CONFIGURED, 0);
+    testStatus(BIND_ROUND_EV_CONFIGURED, 0);
     CHECK(s_action.notes.isRoundDone && s_bind.stale == 0, "and the round is done");
 }
 
@@ -722,5 +722,5 @@ int main(void)
     testGroupcast();
     testBusyCountedOnce();
     testUnknownDevice();
-    return Harness_Finish("unit.model_bind");
+    return Harness_Finish("unit.bind_round");
 }

@@ -35,7 +35,7 @@ static const ModelResource *modelResourceOfItem(const Devices *devices, const Mo
 
 /* An item's Read Attributes, as legacy's readZclAttribute sends it: to its function's
    endpoint, the sub-device's when it names none, without an APS acknowledgement. */
-static void modelReadSend(Devices *devices, ModelDevice *device, const ModelReadAction *action, uint32_t nowMs)
+static void modelReadSend(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -43,7 +43,7 @@ static void modelReadSend(Devices *devices, ModelDevice *device, const ModelRead
     const ModelResource *resource = modelResourceOfItem(devices, device, action->item);
     const DdfFunction *fn = &item->ddf->read;
     NetDataRequest request;
-    ModelReadEvent busy;
+    ItemReadEvent busy;
     uint16_t mf = 0;
 
     Dc_memset(&request, 0, sizeof(request));
@@ -78,13 +78,13 @@ static void modelReadSend(Devices *devices, ModelDevice *device, const ModelRead
 
     model->stats.requestsRefused++;
     Dc_memset(&busy, 0, sizeof(busy));
-    busy.type = MODEL_READ_EV_BUSY;
+    busy.type = ITEM_READ_EV_BUSY;
     busy.nowMs = nowMs;
     busy.step = action->step;
     DeviceRead_Handle(devices, device, &busy);
 }
 
-static void modelReadAct(Devices *devices, ModelDevice *device, const ModelReadAction *action, uint32_t nowMs)
+static void modelReadAct(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
 
@@ -107,16 +107,16 @@ static void modelReadAct(Devices *devices, ModelDevice *device, const ModelReadA
     if (action->notes.isVisitDone && devices->visiting == Model_IndexOf(model, device) + 1)
         devices->visiting = 0;
 
-    if (action->type == MODEL_READ_ACT_SEND)
+    if (action->type == ITEM_READ_ACT_SEND)
         modelReadSend(devices, device, action, nowMs);
 }
 
-void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ModelReadEvent *event)
+void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEvent *event)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelReadAction action;
+    ItemReadAction action;
 
-    ModelRead_Handle(&state->read, event, &action);
+    ItemRead_Handle(&state->read, event, &action);
     modelReadAct(devices, device, &action, event->nowMs);
 }
 
@@ -126,31 +126,31 @@ static int modelReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    uint32_t items[MODEL_READ_QUEUE_MAX + 1];
-    ModelReadAction action;
+    uint32_t items[ITEM_READ_QUEUE_MAX + 1];
+    ItemReadAction action;
     const ModelResource *resource;
     uint32_t count = 0;
     uint32_t r;
     uint32_t i;
 
-    if (device->resourceCount == 0 || ModelRead_IsRunning(&state->read) || devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX)
+    if (device->resourceCount == 0 || ItemRead_IsRunning(&state->read) || devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX)
         return 0;
 
-    for (r = 0; r < device->resourceCount && count <= MODEL_READ_QUEUE_MAX; r++)
+    for (r = 0; r < device->resourceCount && count <= ITEM_READ_QUEUE_MAX; r++)
     {
         resource = &model->resources[device->firstResource + r];
 
-        for (i = 0; i < resource->itemCount && count <= MODEL_READ_QUEUE_MAX; i++)
+        for (i = 0; i < resource->itemCount && count <= ITEM_READ_QUEUE_MAX; i++)
         {
-            if (ModelRead_IsDue(&model->items[resource->firstItem + i], nowMs))
+            if (ItemRead_IsDue(&model->items[resource->firstItem + i], nowMs))
                 items[count++] = resource->firstItem + i;
         }
     }
 
     state->read.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
-    ModelRead_Visit(&state->read, items, count, nowMs, &action);
+    ItemRead_Visit(&state->read, items, count, nowMs, &action);
     modelReadAct(devices, device, &action, nowMs);
-    return ModelRead_IsRunning(&state->read);
+    return ItemRead_IsRunning(&state->read);
 }
 
 /* A response to the read waited for: of its cluster and sequence number, a Read
@@ -159,16 +159,16 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    const ModelReadEntry *entry = &state->read.queue[state->read.head];
+    const ItemReadEntry *entry = &state->read.queue[state->read.head];
     const DdfFunction *fn = &model->items[entry->item].ddf->read;
     ZclCodecAttribute attribute;
     ZclCodecHeader header;
-    ModelReadEvent event;
+    ItemReadEvent event;
     const uint8_t *payload;
     uint32_t length;
     uint32_t offset = 0;
 
-    if (!ModelRead_IsWaiting(&state->read) || indication->profileId != DEVICE_PROFILE_HA ||
+    if (!ItemRead_IsWaiting(&state->read) || indication->profileId != DEVICE_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         header.sequence != state->readSequence || (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
@@ -177,7 +177,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
     Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_READ_EV_ANSWERED;
+    event.type = ITEM_READ_EV_ANSWERED;
     event.nowMs = nowMs;
     event.step = state->read.step;
 
@@ -205,7 +205,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
 void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelReadEvent event;
+    ItemReadEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.nowMs = nowMs;
@@ -214,12 +214,12 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
     if (!DeviceTag_IsStep(confirm->tag, state->read.step))
         event.step = state->read.step + 1;
 
-    event.type = MODEL_READ_EV_NOT_SENT;
+    event.type = ITEM_READ_EV_NOT_SENT;
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
-        event.type = MODEL_READ_EV_CONFIRMED;
+        event.type = ITEM_READ_EV_CONFIRMED;
     else if (confirm->status == NET_CONFIRM_NO_SPACE)
-        event.type = MODEL_READ_EV_BUSY;
+        event.type = ITEM_READ_EV_BUSY;
 
     DeviceRead_Handle(devices, device, &event);
 }
@@ -231,7 +231,7 @@ void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
 
-    ModelRead_Heard(&state->read);
+    ItemRead_Heard(&state->read);
 
     if (device->isUnreachable)
     {

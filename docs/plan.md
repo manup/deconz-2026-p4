@@ -311,7 +311,7 @@ updated with what it taught.
      and `tuya` reads, and write are to come.
   6. bindings and reporting (2026-11-16): a device's DDF bindings made, its reports
      read back and configured, in rounds an hour apart, as legacy's binding sub-state
-     machine runs them (`src/model/model_bind.h`), with the removal `binding-parity.md` states; in the sim
+     machine runs them (`src/device/bind_round.h`), with the removal `binding-parity.md` states; in the sim
      the model binds the plug and configures its six reports, and an hour later finds
      them as it left them.
   7. devices kept between runs (2026-11-16), the first of `binding-parity.md`'s steps: in legacy's own

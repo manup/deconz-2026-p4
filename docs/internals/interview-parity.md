@@ -2,7 +2,7 @@
 
 When legacy deCONZ's device state machine (`device.cpp`, `DEV_InitStateHandler` and the
 states up to `DEV_BasicClusterStateHandler`; devices made in `de_web_plugin.cpp`) asks a
-device what it is, what p4's (`src/model/interview.h`, driven in `src/device/device_interview.c`)
+device what it is, what p4's (`src/device/interview.h`, driven in `src/device/device_interview.c`)
 does, and the test that holds it; then the match of the device to its DDF that ends it
 (legacy's `DeviceDescriptions::get`, `device_descriptions.cpp`; p4's `src/ddf/ddf_index.h`
 and `DeviceParse_MatchExpr`). A row where p4 does otherwise is marked **deviation**, and

@@ -223,12 +223,12 @@ static const char *const s_changeResults[] = { "open", "finished", "failed", "re
 /* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
 static void coreActorLogRequest(const DeviceEvent *event)
 {
-    const ModelChange *change = &event->request->change;
+    const StateChange *change = &event->request->change;
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
     uint32_t t;
 
-    if (change->result == MODEL_CHANGE_FAILED || change->result == MODEL_CHANGE_REFUSED)
+    if (change->result == STATE_CHANGE_FAILED || change->result == STATE_CHANGE_REFUSED)
         level = DC_LOG_LEVEL_WARN;
 
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
@@ -240,7 +240,7 @@ static void coreActorLogRequest(const DeviceEvent *event)
     if ((uint32_t)change->result < sizeof(s_changeResults) / sizeof(s_changeResults[0]))
         U_sstream_put_str(&line.ss, s_changeResults[change->result]);
 
-    for (t = 0; change->result == MODEL_CHANGE_REFUSED && t < change->targetCount; t++)
+    for (t = 0; change->result == STATE_CHANGE_REFUSED && t < change->targetCount; t++)
     {
         if (change->targets[t].status != 0)
         {

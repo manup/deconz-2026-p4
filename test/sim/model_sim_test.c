@@ -70,8 +70,8 @@ typedef struct TestEvent
     uint64_t ieee;
     const ModelResource *resource;
     const ModelItem *item;
-    const ModelBindEntry *binding;
-    ModelBindStray stray;
+    const BindRoundEntry *binding;
+    BindRoundStray stray;
     uint32_t count;
 } TestEvent;
 
@@ -513,7 +513,7 @@ static void testReportsReachItems(void)
           "the interviewed plug's first binding round ends");
     CHECK(Device_StateOf(&s_test.devices, device)->bind.bindingCount == 3 && Device_StateOf(&s_test.devices, device)->bind.reportCount == 6 && testCount(DEVICE_EVENT_BOUND) == 3 &&
           s_test.model.stats.bindingsMade == 3, "its three unicast bindings are made");
-    CHECK(Device_StateOf(&s_test.devices, device)->bind.mgmtBind == MODEL_BIND_MGMT_SUPPORTED, "after reading its binding table, which it serves");
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.mgmtBind == BIND_ROUND_MGMT_SUPPORTED, "after reading its binding table, which it serves");
     CHECK(s_test.model.stats.reportsConfigured == 6 && testCount(DEVICE_EVENT_REPORTING) == 3 &&
           s_test.plug.stats.configureFrames == 3 && s_test.plug.stats.configReads == 3,
           "the reports of each read back, not found, and configured: one On/Off, one metering, four electrical");
@@ -605,7 +605,7 @@ static void testBindingsHourLater(void)
     configureFrames = s_test.plug.stats.configureFrames;
     configReads = s_test.plug.stats.configReads;
     sent = s_test.bindRequestsSent;
-    testRunFor(MODEL_BIND_CHECK_MS - TEST_BIND_WITHIN_MS);
+    testRunFor(BIND_ROUND_CHECK_MS - TEST_BIND_WITHIN_MS);
     CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.bindRequestsSent == sent, "nothing is asked before the hour is up");
     testRunFor(2 * TEST_BIND_WITHIN_MS);
     CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 2 && testCount(DEVICE_EVENT_BINDINGS_CHECKED) == 2, "then the second round ends");
@@ -664,14 +664,14 @@ static void testStrayRemoved(void)
     /* On/Off to the coordinator's endpoint 2, as a DDF that said dst.ep 2 before would have made it */
     testBindPlug(TEST_COORDINATOR_IEEE, 0x02);
     testBindPlug(TEST_ROUTER_IEEE, 0x01);
-    testRunUntil(DEVICE_EVENT_UNBOUND, TEST_PLUG_IEEE, MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    testRunUntil(DEVICE_EVENT_UNBOUND, TEST_PLUG_IEEE, BIND_ROUND_CHECK_MS + TEST_BIND_WITHIN_MS);
     unbound = testModelEventOf(DEVICE_EVENT_UNBOUND, TEST_PLUG_IEEE);
     CHECK(unbound && unbound->stray.clusterId == 0x0006 && unbound->stray.srcEndpoint == 0x01 &&
           unbound->stray.dstEndpoint == 0x02, "the next round unbinds On/Off to the coordinator's endpoint 2");
     testRunFor(TEST_BIND_WITHIN_MS);
     CHECK(s_test.model.stats.bindingsRemoved == 1 && testCount(DEVICE_EVENT_UNBOUND) == 1 &&
           s_test.model.stats.unbindsRefused == 0, "that one only: the binding to another device stays");
-    CHECK(Device_StateOf(&s_test.devices, device)->bind.strayCount == 0 && Device_StateOf(&s_test.devices, device)->bind.isTableWhole && Device_StateOf(&s_test.devices, device)->bind.state == MODEL_BIND_READY,
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.strayCount == 0 && Device_StateOf(&s_test.devices, device)->bind.isTableWhole && Device_StateOf(&s_test.devices, device)->bind.state == BIND_ROUND_READY,
           "the round after it reads the table again and finds no stray");
     CHECK(s_test.model.stats.bindingsMade == 3 && s_test.model.stats.bindingRoundsFailed == 0,
           "while the DDF's own bindings stand, none made again");
@@ -740,19 +740,19 @@ static void testBindingsRetried(void)
     testStartPlug();
     testRunUntil(DEVICE_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && ModelBind_IsRunning(&Device_StateOf(&s_test.devices, device)->bind), "the first round starts with the interview's end");
+    CHECK(device && BindRound_IsRunning(&Device_StateOf(&s_test.devices, device)->bind), "the first round starts with the interview's end");
 
     if (!device)
         return;
 
     /* deaf for a while: the table's request goes unanswered */
     s_test.hasPlug = 0;
-    testRunFor(4 * MODEL_BIND_TICK_MS);
+    testRunFor(4 * BIND_ROUND_TICK_MS);
     s_test.hasPlug = 1;
     CHECK(s_test.model.stats.bindingRoundsFailed >= 1 && testCount(DEVICE_EVENT_BINDINGS_FAILED) == 1,
           "the rounds fail, and the first failure is told, once");
     CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 0 && s_test.model.stats.bindingsMade == 0, "nothing is bound yet");
-    testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS + MODEL_BIND_TICK_MS);
+    testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS + BIND_ROUND_TICK_MS);
     CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 6,
           "the plug heard again, the next try makes every binding and report");
     CHECK(Device_StateOf(&s_test.devices, device)->bindFailures == 0, "and the count of failures starts over");
@@ -782,7 +782,7 @@ static void testQuirkyReportingAnswers(void)
         return;
 
     configureFrames = s_test.plug.stats.configureFrames;
-    testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    testRunFor(BIND_ROUND_CHECK_MS + TEST_BIND_WITHIN_MS);
     CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 2 && s_test.model.stats.reportsVerified == 6 &&
           s_test.plug.stats.configureFrames == configureFrames && s_test.model.stats.bindingRoundsFailed == 0,
           "an hour later the read-back, its sequence number not the one asked, finds them as configured");
@@ -809,7 +809,7 @@ static void testReportingReadRefused(void)
         return;
 
     configureFrames = s_test.plug.stats.configureFrames;
-    testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    testRunFor(BIND_ROUND_CHECK_MS + TEST_BIND_WITHIN_MS);
     CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 2 && s_test.plug.stats.configureFrames == configureFrames + 3 &&
           s_test.model.stats.bindingRoundsFailed == 0,
           "and configured again an hour later, one frame a binding, as nothing can be read back");
@@ -1071,22 +1071,22 @@ static void testKeptDevicesThatAreGone(void)
     kept[7].nodeDesc[2] = (uint8_t)(kept[7].nodeDesc[2] & ~MODEL_CAPABILITY_RX_ON);
     s_test.sleeperAddress = kept[7].networkAddress;
     testNewRun(kept, 8);
-    testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, 3 * MODEL_BIND_CONFIRM_WITHIN_MS);
+    testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, 3 * BIND_ROUND_CONFIRM_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     sleeper = Model_DeviceOf(&s_test.model, kept[7].ieee);
     CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.devicesRestored == 8,
           "eight kept, six of them gone: the plug's first round is done all the same");
-    testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
+    testRunFor(2 * BIND_ROUND_CONFIRM_WITHIN_MS);
     CHECK(s_test.model.stats.bindingRoundsFailed >= 6 && testCount(DEVICE_EVENT_BINDINGS_FAILED) == 6,
           "the gone ones' rounds fail, each told once, and are tried again");
     CHECK(sleeper && Device_StateOf(&s_test.devices, sleeper)->bind.isWaitingOnAwake && s_test.sleeperRequests == 0,
           "the kept sleeper, not heard in this run, is asked nothing: its round waits until it is");
     testPolledBy(kept[7].networkAddress);
     CHECK(sleeper && sleeper->isHeard && !Device_StateOf(&s_test.devices, sleeper)->bind.isWaitingOnAwake &&
-          (Device_StateOf(&s_test.devices, sleeper)->bind.isAwake || ModelBind_IsRunning(&Device_StateOf(&s_test.devices, sleeper)->bind)),
+          (Device_StateOf(&s_test.devices, sleeper)->bind.isAwake || BindRound_IsRunning(&Device_StateOf(&s_test.devices, sleeper)->bind)),
           "it polls, so it is awake, as legacy takes a MAC Data Request: its round waits no more, started, or "
           "awake until a round's place is free");
-    testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
+    testRunFor(2 * BIND_ROUND_CONFIRM_WITHIN_MS);
     CHECK(s_test.sleeperRequests > 0, "and is asked once a round's place is free");
 }
 
@@ -1473,7 +1473,7 @@ static void testUnknownDeviceRemoved(void)
     left.ieee = TEST_KEPT_IEEE;
     Device_OnLeft(&s_test.devices, &left, s_test.nowMs);
     CHECK(Model_DeviceOf(&s_test.model, TEST_KEPT_IEEE) == 0, "the kept device has left the model's table");
-    testRunUntil(DEVICE_EVENT_UNBOUND, TEST_PLUG_IEEE, MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    testRunUntil(DEVICE_EVENT_UNBOUND, TEST_PLUG_IEEE, BIND_ROUND_CHECK_MS + TEST_BIND_WITHIN_MS);
     testRunFor(TEST_BIND_WITHIN_MS);
     unbound = testModelEventOf(DEVICE_EVENT_UNBOUND, TEST_PLUG_IEEE);
     CHECK(unbound && unbound->stray.dstIeee == TEST_UNKNOWN_IEEE && s_test.model.stats.bindingsRemoved == 1 &&
@@ -1487,7 +1487,7 @@ static void testUnknownDeviceRemoved(void)
 
     removed = s_test.model.stats.bindingsRemoved;
     testBindPlug(TEST_UNKNOWN_IEEE, 0x01);
-    testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
+    testRunFor(BIND_ROUND_CHECK_MS + TEST_BIND_WITHIN_MS);
     CHECK(s_test.devices.isNodeMissed && s_test.model.stats.bindingsRemoved == removed &&
           s_test.model.stats.bindingRounds >= 3, "with a node maybe missed, the next round removes nothing");
 }
@@ -1591,7 +1591,7 @@ static void testPlugWritten(void)
     CHECK(s_test.changeRequestsSent == 1, "its write sent at once");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && attribute && attribute->value[0] == 0x00 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && attribute && attribute->value[0] == 0x00 &&
           s_test.plug.stats.writes == 1, "the plug takes the write, and the request is finished");
     CHECK(handled && handled->change.writes == 1 && handled->change.reads == 1 && startup && startup->isHeard &&
           startup->number == 0, "verified by a read after 5 s, the item now the plug's 0");
@@ -1628,7 +1628,7 @@ static void testPlugWritten(void)
     info.state = NET_STATE_LOST;
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
     handled = Device_RequestOf(&s_test.devices, id);
-    CHECK(handled && handled->change.state == MODEL_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
+    CHECK(handled && handled->change.state == STATE_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
           "the network lost: its write not waited for, to be written again");
     testRunFor(2000);
     CHECK(Device_RequestOf(&s_test.devices, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
@@ -1637,7 +1637,7 @@ static void testPlugWritten(void)
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.writes == 2 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.writes == 2 &&
           attribute && attribute->value[0] == 0x01, "up again: written again, and finished");
 
     s_test.plug.quirks.refusesWrite = 1;
@@ -1645,18 +1645,18 @@ static void testPlugWritten(void)
     id = testRequest("config/on/startup", 1, &refusal);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_REFUSED && handled->change.targets[0].status == 0x87 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_REFUSED && handled->change.targets[0].status == 0x87 &&
           handled->change.writes == 1, "a write the plug answers INVALID_VALUE: refused at its answer, not written again");
     s_test.plug.quirks.refusesWrite = 0;
 
     first = testRequest("config/on/startup", 1, &refusal);
     id = testRequest("config/on/startup", 0xff, &refusal);
     handled = testHandled(first);
-    CHECK(first != 0 && id > first && handled && handled->change.result == MODEL_CHANGE_REPLACED,
+    CHECK(first != 0 && id > first && handled && handled->change.result == STATE_CHANGE_REPLACED,
           "a second request of the same item: the first gives way");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && attribute && attribute->value[0] == 0xff,
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && attribute && attribute->value[0] == 0xff,
           "the second is written and finished");
 
     s_test.hasPlug = 0;
@@ -1665,15 +1665,15 @@ static void testPlugWritten(void)
     CHECK(Device_RequestOf(&s_test.devices, id) != 0 && Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_OK,
           "the plug silent: its request open, then cancelled");
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_CANCELLED && Device_RequestOf(&s_test.devices, id) == 0 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_CANCELLED && Device_RequestOf(&s_test.devices, id) == 0 &&
           Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_ERR_NOT_FOUND, "told cancelled, and not to be cancelled again");
 
     id = testRequest("config/on/startup", 1, &refusal);
-    testRunFor(MODEL_CHANGE_TIMEOUT_MS - 2000);
+    testRunFor(STATE_CHANGE_TIMEOUT_MS - 2000);
     CHECK(Device_RequestOf(&s_test.devices, id) != 0, "another to the silent plug: open for the change's 180 s");
     testRunUntilHandled(id, 4000);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FAILED, "then failed");
+    CHECK(handled && handled->change.result == STATE_CHANGE_FAILED, "then failed");
     CHECK(handled && handled->change.writes <= DEVICE_UNREACHABLE_AFTER + 1 && device && device->isUnreachable,
           "its writes bounded: once its confirms failed 16 times in a row it is unreachable, and not sent to");
     CHECK(s_test.model.stats.requestsFinished == 3 && s_test.model.stats.requestsFailed == 2 &&
@@ -1686,7 +1686,7 @@ static void testPlugWritten(void)
     left.ieee = TEST_PLUG_IEEE;
     Device_OnLeft(&s_test.devices, &left, s_test.nowMs);
     handled = testHandled(id);
-    CHECK(id != 0 && handled && handled->change.result == MODEL_CHANGE_GONE && Device_RequestOf(&s_test.devices, id) == 0,
+    CHECK(id != 0 && handled && handled->change.result == STATE_CHANGE_GONE && Device_RequestOf(&s_test.devices, id) == 0,
           "the plug gone: its open request ends gone, and is forgotten");
     s_test.hasPlug = 1;
 }
@@ -1838,7 +1838,7 @@ static void testPlugCommanded(void)
     testRequestJson(id);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sent == 1 &&
           handled->change.writes == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
     testHandledJson(device, handled);
     testDeviceJson(device);
@@ -1849,7 +1849,7 @@ static void testPlugCommanded(void)
     id = testCommands(commands, 2, &refusal);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->sendCount == 2 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->sendCount == 2 &&
           handled->count == 1 && handled->targets[0].number == 1 && onOff && onOff->value[0] == 1,
           "off and on in one request: both sent in order, one target, on, and on it ends");
 
@@ -1865,13 +1865,13 @@ static void testPlugCommanded(void)
     first = testCommand("toggle", &refusal);
     id = testCommand("toggle", &refusal);
     handled = testHandled(first);
-    CHECK(first != 0 && id != 0 && handled && handled->change.result == MODEL_CHANGE_REPLACED &&
+    CHECK(first != 0 && id != 0 && handled && handled->change.result == STATE_CHANGE_REPLACED &&
           handled->targets[0].number == 0, "a toggle of the plug on is to switch it off; a second gives way to it");
     handled = Device_RequestOf(&s_test.devices, id);
     CHECK(handled && handled->targets[0].number == 1, "the second, from off as the first left it to be, switches it on");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 && onOff &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sent == 1 && onOff &&
           onOff->value[0] == 1, "both sent, the plug is where it was, and the second was not sent again");
 
     /* its report of the switch lost, and a stale one of the old value heard: read back
@@ -1884,7 +1884,7 @@ static void testPlugCommanded(void)
     testIndication(DEV_PLUG_ENDPOINT, stale, sizeof(stale));
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.sent == 1 &&
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sent == 1 &&
           handled->change.reads >= 1 && onOff && onOff->value[0] == 0,
           "a stale report of on after a toggle to off: read back, found off, not toggled again");
 
@@ -1900,7 +1900,7 @@ static void testPlugCommanded(void)
     CHECK(id != 0, "on asks nothing of it: taken");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED, "and finished");
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED, "and finished");
 }
 
 static void testQuietDeviceFails(void)

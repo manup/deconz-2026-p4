@@ -35,8 +35,8 @@ typedef struct TestEvent
     uint64_t ieee;
     const ModelResource *resource;
     const ModelItem *item;
-    const ModelBindEntry *binding;
-    ModelBindStray stray;
+    const BindRoundEntry *binding;
+    BindRoundStray stray;
     uint32_t count;
 } TestEvent;
 

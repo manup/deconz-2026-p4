@@ -85,7 +85,7 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
 /* device_bind.c */
 
 /* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
-void DeviceBind_Tell(Devices *devices, ModelDevice *device, ModelBindEventType type, uint32_t nowMs);
+void DeviceBind_Tell(Devices *devices, ModelDevice *device, BindRoundEventType type, uint32_t nowMs);
 /* A first round for a device with resources, once the coordinator is known. */
 void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs);
 /* An answer to the round's request; 0 when it is none. */
@@ -94,7 +94,7 @@ void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 
 /* device_read.c */
 
-void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ModelReadEvent *event);
+void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEvent *event);
 /* A response to the read waited for: of its cluster and sequence number, a Read
    Attributes Response or a Default Response. Its value was set by the item's parse. */
 void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
@@ -109,7 +109,7 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs);
 
 /* device_request.c */
 
-void DeviceRequest_Event(Devices *devices, DeviceRequest *request, ModelChangeEventType type, uint32_t nowMs);
+void DeviceRequest_Event(Devices *devices, DeviceRequest *request, StateChangeEventType type, uint32_t nowMs);
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */
 void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs);
 void DeviceRequest_Tick(Devices *devices, uint32_t nowMs);
@@ -120,6 +120,6 @@ void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs);
    target's cluster and its last write's sequence number: the device's status for it. */
 void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 /* Every open request of the device ended with result. */
-void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, ModelChangeResult result, uint32_t nowMs);
+void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResult result, uint32_t nowMs);
 
 #endif /* DEVICE_INNER_H */

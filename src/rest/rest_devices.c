@@ -513,15 +513,15 @@ void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uin
     JsonOut_ObjectEnd(out);
 }
 
-static DcStr restState(const ModelChange *change)
+static DcStr restState(const StateChange *change)
 {
-    if (change->state == MODEL_CHANGE_WRITING || change->state == MODEL_CHANGE_SENDING)
+    if (change->state == STATE_CHANGE_WRITING || change->state == STATE_CHANGE_SENDING)
         return DC_STR("sending");
 
-    if (change->state == MODEL_CHANGE_READING)
+    if (change->state == STATE_CHANGE_READING)
         return DC_STR("reading");
 
-    if (change->state == MODEL_CHANGE_SYNC)
+    if (change->state == STATE_CHANGE_SYNC)
         return DC_STR("verifying");
 
     return DC_STR("queued");
@@ -530,7 +530,7 @@ static DcStr restState(const ModelChange *change)
 /* Each target's item, the value it is to have and whether the device was heard at it. */
 static void restTargets(const Model *model, const DeviceRequest *request, JsonOut *out)
 {
-    const ModelChangeTarget *target;
+    const StateChangeTarget *target;
     uint32_t t;
 
     JsonOut_ArrayBegin(out);
@@ -545,9 +545,9 @@ static void restTargets(const Model *model, const DeviceRequest *request, JsonOu
         restValue(&request->targets[t], out);
         JsonOut_Key(out, DC_STR("verified"));
 
-        if (target->verified == MODEL_CHANGE_SYNCED)
+        if (target->verified == STATE_CHANGE_SYNCED)
             JsonOut_String(out, DC_STR("synced"));
-        else if (target->verified == MODEL_CHANGE_NOT_SYNCED)
+        else if (target->verified == STATE_CHANGE_NOT_SYNCED)
             JsonOut_String(out, DC_STR("not synced"));
         else
             JsonOut_String(out, DC_STR("unknown"));
@@ -570,7 +570,7 @@ void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonO
     JsonOut_ObjectEnd(out);
 }
 
-/* a change's result by its ModelChangeResult */
+/* a change's result by its StateChangeResult */
 static const char *const s_results[] = {"open", "finished", "failed", "refused", "cancelled", "replaced", "gone"};
 
 void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonOut *out)

@@ -50,8 +50,10 @@ rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside i
   the others follow its events (a group's lights, a sensor's `config/group` bindings).
 - **REST answers from validation and queueing**, never waiting on a device.
 - **Names unique in the tree** (include paths are flat): `device_bind.c`, not `bind.c`.
-  One file a concern, its pure machine and its glue; a file splits by concern, never by
-  size alone. A layer only named gets no directory until its first module.
+  One file a concern, its glue; a concern's pure state machine a module beside it,
+  named for what it is (`state_change.c`, `bind_round.c`), as `coding-rules.md` §2 keeps
+  a machine's core apart from what drives it. A file splits by concern, never by size
+  alone. A layer only named gets no directory until its first module.
 
 ## 3. Steps
 
@@ -66,8 +68,8 @@ documents that cite paths, `module-map.html`.
 3. **`device`**: the interview, bind, read, change, parse, requests, match and the
    tag moved from `model` with the glue of `model.c`, still on today's structs. Done when
    `model.c` holds only the tables and their setters.
-4. **State out of the model**: `ModelDevice` and `Model` lose `Interview`, `ModelBind`,
-   `ModelRead`, the requests, the read tick, the send counts, the learnt nodes, the DDF
+4. **State out of the model**: `ModelDevice` and `Model` lose `Interview`, `BindRound`,
+   `ItemRead`, the requests, the read tick, the send counts, the learnt nodes, the DDF
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
    splits, and with it what `/stats` shows (`stats_json.c`).

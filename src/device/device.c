@@ -80,12 +80,12 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
     if (!Model_MakeResources(model, device, devices->ddf->entries[state->ddf.chosen].device, kept, nowMs, &first))
         return;
 
-    ModelBind_Init(&state->bind, device->ddfDevice, device->ieee, isRxOn);
-    ModelRead_Init(&state->read, isRxOn);
+    BindRound_Init(&state->bind, device->ddfDevice, device->ieee, isRxOn);
+    ItemRead_Init(&state->read, isRxOn);
     model->stats.bindingsNotMade += state->bind.dropped;
 
     if (first.isNamed)
-        ModelBind_SetGroups(&state->bind, first.groups, first.count);
+        BindRound_SetGroups(&state->bind, first.groups, first.count);
 
     Model_Tell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
 }
@@ -197,7 +197,7 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
     if (count == 0)
         return;
 
-    DeviceRequest_EndAll(devices, device, MODEL_CHANGE_GONE, 0);
+    DeviceRequest_EndAll(devices, device, STATE_CHANGE_GONE, 0);
     firstItem = model->resources[first].firstItem;
 
     for (i = 0; i < count; i++)
@@ -217,7 +217,7 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
         if (model->devices[i].isUsed && model->devices[i].resourceCount > 0 && model->devices[i].firstResource > first)
         {
             model->devices[i].firstResource -= count;
-            ModelRead_Moved(&devices->states[i].read, firstItem, items);
+            ItemRead_Moved(&devices->states[i].read, firstItem, items);
         }
     }
 
@@ -225,7 +225,7 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
     model->itemCount -= items;
     device->resourceCount = 0;
     device->ddfDevice = 0;
-    ModelRead_Init(&state->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
+    ItemRead_Init(&state->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
 
     if (devices->visiting == Model_IndexOf(model, device) + 1)
         devices->visiting = 0;
@@ -278,7 +278,7 @@ void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
 
             request = &devices->requests[Device_StateOf(devices, device)->changeSending - 1];
             Device_StateOf(devices, device)->changeSending = 0;
-            DeviceRequest_Event(devices, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
+            DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
         }
     }
     else if (!devices->hasReadTick)
@@ -294,7 +294,7 @@ void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && devices->states[i].bind.state == MODEL_BIND_OFF)
+        if (model->devices[i].isUsed && devices->states[i].bind.state == BIND_ROUND_OFF)
             DeviceBind_Start(devices, &model->devices[i], nowMs);
     }
 
@@ -451,7 +451,7 @@ void Device_OnIndication(Devices *devices, const NetDataIndication *indication, 
     if (isAnswer)
         DeviceInterview_Handle(devices, device, &event);
 
-    if (!isAnswer && ModelBind_IsRunning(&state->bind))
+    if (!isAnswer && BindRound_IsRunning(&state->bind))
         (void)DeviceBind_Answer(devices, device, indication, nowMs);
 
     isAwake = DeviceParse_Indication(devices, device, indication, nowMs);
@@ -464,7 +464,7 @@ void Device_OnIndication(Devices *devices, const NetDataIndication *indication, 
     DeviceRequest_Heard(devices, device, nowMs);
 
     /* a device heard is awake: a round due while its receiver slept starts now */
-    DeviceBind_Tell(devices, device, MODEL_BIND_EV_AWAKE, nowMs);
+    DeviceBind_Tell(devices, device, BIND_ROUND_EV_AWAKE, nowMs);
 
     /* heard, it may be sent to: a sleeper's request goes now, before its reads */
     DeviceRequest_Turn(devices, device, nowMs);
@@ -499,7 +499,7 @@ void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
     }
 
     modelAwake(devices, device, nowMs);
-    DeviceBind_Tell(devices, device, MODEL_BIND_EV_AWAKE, nowMs);
+    DeviceBind_Tell(devices, device, BIND_ROUND_EV_AWAKE, nowMs);
     DeviceRequest_Turn(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 1, nowMs);
 }
@@ -627,7 +627,7 @@ void Device_OnAddress(Devices *devices, const NetAddressChange *address)
 void Device_Turn(Devices *devices, uint32_t nowMs)
 {
     Model *model = devices->model;
-    ModelReadEvent readEvent;
+    ItemReadEvent readEvent;
     InterviewEvent event;
     ModelDevice *device;
     uint32_t atMs;
@@ -639,13 +639,13 @@ void Device_Turn(Devices *devices, uint32_t nowMs)
         device = &model->devices[i];
 
         state = Device_StateOf(devices, device);
-        if (device->isUsed && ModelBind_Deadline(&state->bind, &atMs) && Device_IsDue(atMs, nowMs))
-            DeviceBind_Tell(devices, device, MODEL_BIND_EV_DEADLINE, nowMs);
+        if (device->isUsed && BindRound_Deadline(&state->bind, &atMs) && Device_IsDue(atMs, nowMs))
+            DeviceBind_Tell(devices, device, BIND_ROUND_EV_DEADLINE, nowMs);
 
-        if (device->isUsed && ModelRead_Deadline(&state->read, &atMs) && Device_IsDue(atMs, nowMs))
+        if (device->isUsed && ItemRead_Deadline(&state->read, &atMs) && Device_IsDue(atMs, nowMs))
         {
             Dc_memset(&readEvent, 0, sizeof(readEvent));
-            readEvent.type = MODEL_READ_EV_DEADLINE;
+            readEvent.type = ITEM_READ_EV_DEADLINE;
             readEvent.nowMs = nowMs;
             DeviceRead_Handle(devices, device, &readEvent);
         }
@@ -664,8 +664,8 @@ void Device_Turn(Devices *devices, uint32_t nowMs)
     {
         DeviceRequest *request = &devices->requests[i];
 
-        if (request->id != 0 && ModelChange_Deadline(&request->change, &atMs) && Device_IsDue(atMs, nowMs))
-            DeviceRequest_Event(devices, request, MODEL_CHANGE_EV_DEADLINE, nowMs);
+        if (request->id != 0 && StateChange_Deadline(&request->change, &atMs) && Device_IsDue(atMs, nowMs))
+            DeviceRequest_Event(devices, request, STATE_CHANGE_EV_DEADLINE, nowMs);
     }
 
     /* a user waits for a request, not for a read: requests are sent first */
@@ -683,7 +683,7 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && ModelBind_Deadline(&devices->states[i].bind, &deadline))
+        if (model->devices[i].isUsed && BindRound_Deadline(&devices->states[i].bind, &deadline))
         {
             if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
                 earliest = deadline;
@@ -691,7 +691,7 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
             hasOne = 1;
         }
 
-        if (model->devices[i].isUsed && ModelRead_Deadline(&devices->states[i].read, &deadline))
+        if (model->devices[i].isUsed && ItemRead_Deadline(&devices->states[i].read, &deadline))
         {
             if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
                 earliest = deadline;
@@ -710,7 +710,7 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
 
     for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
-        if (devices->requests[i].id == 0 || !ModelChange_Deadline(&devices->requests[i].change, &deadline))
+        if (devices->requests[i].id == 0 || !StateChange_Deadline(&devices->requests[i].change, &deadline))
             continue;
 
         if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))

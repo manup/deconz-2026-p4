@@ -157,7 +157,7 @@ typedef struct ModelStats
     uint32_t bindingsMade;          /* Bind_rsp SUCCESS */
     uint32_t reportsConfigured;     /* records a Configure Reporting Response took */
     uint32_t reportsVerified;       /* read back as the DDF has them */
-    uint32_t bindingsNotMade;       /* groupcast, or beyond MODEL_BIND_MAX and MODEL_BIND_REPORT_MAX */
+    uint32_t bindingsNotMade;       /* groupcast, or beyond BIND_ROUND_MAX and BIND_ROUND_REPORT_MAX */
     uint32_t bindingsRemoved;       /* Unbind_rsp SUCCESS for a binding the DDF no longer names */
     uint32_t unbindsRefused;
     uint32_t devicesRestored;       /* kept from an earlier run */

@@ -9,16 +9,16 @@
  */
 
 #include "dc_mem.h"
-#include "model_read.h"
+#include "item_read.h"
 
-void ModelRead_Init(ModelRead *read, int isRxOn)
+void ItemRead_Init(ItemRead *read, int isRxOn)
 {
     Dc_memset(read, 0, sizeof(*read));
-    read->state = MODEL_READ_IDLE;
+    read->state = ITEM_READ_IDLE;
     read->isRxOn = isRxOn;
 }
 
-int ModelRead_IsDue(const ModelItem *item, uint32_t nowMs)
+int ItemRead_IsDue(const ModelItem *item, uint32_t nowMs)
 {
     const DdfFunction *fn;
     uint32_t intervalMs;
@@ -32,7 +32,7 @@ int ModelRead_IsDue(const ModelItem *item, uint32_t nowMs)
         return 0;
 
     /* none, or 0: legacy's 30 s (device_ddf_init.cpp) */
-    intervalMs = MODEL_READ_INTERVAL_DEFAULT_S * 1000u;
+    intervalMs = ITEM_READ_INTERVAL_DEFAULT_S * 1000u;
 
     if (item->ddf->refreshInterval > 0)
         intervalMs = (uint32_t)item->ddf->refreshInterval * 1000u;
@@ -43,39 +43,39 @@ int ModelRead_IsDue(const ModelItem *item, uint32_t nowMs)
     return !item->isHeard || nowMs - item->heardAtMs >= intervalMs;
 }
 
-uint32_t ModelRead_RestMs(uint32_t quiet)
+uint32_t ItemRead_RestMs(uint32_t quiet)
 {
-    uint32_t ms = MODEL_READ_REST_MS;
+    uint32_t ms = ITEM_READ_REST_MS;
     uint32_t i;
 
-    for (i = 1; i < quiet && ms < MODEL_READ_REST_MAX_MS; i++)
+    for (i = 1; i < quiet && ms < ITEM_READ_REST_MAX_MS; i++)
         ms *= 2;
 
-    if (ms > MODEL_READ_REST_MAX_MS)
-        ms = MODEL_READ_REST_MAX_MS;
+    if (ms > ITEM_READ_REST_MAX_MS)
+        ms = ITEM_READ_REST_MAX_MS;
 
     return ms;
 }
 
-void ModelRead_Heard(ModelRead *read)
+void ItemRead_Heard(ItemRead *read)
 {
     read->quiet = 0;
 }
 
-static void modelReadWait(ModelRead *read, uint32_t deadlineMs, ModelReadAction *action)
+static void itemReadWait(ItemRead *read, uint32_t deadlineMs, ItemReadAction *action)
 {
     read->deadlineMs = deadlineMs;
-    action->type = MODEL_READ_ACT_WAIT;
+    action->type = ITEM_READ_ACT_WAIT;
     action->step = read->step;
     action->deadlineMs = deadlineMs;
 }
 
 /* The entry at head sent, or the visit done when none is left. */
-static void modelReadNext(ModelRead *read, uint32_t nowMs, ModelReadAction *action)
+static void itemReadNext(ItemRead *read, uint32_t nowMs, ItemReadAction *action)
 {
     if (read->head >= read->count)
     {
-        read->state = MODEL_READ_IDLE;
+        read->state = ITEM_READ_IDLE;
         read->head = 0;
         read->count = 0;
         action->notes.isVisitDone = 1;
@@ -89,28 +89,28 @@ static void modelReadNext(ModelRead *read, uint32_t nowMs, ModelReadAction *acti
         if (read->quiet < 0xffffffffu)
             read->quiet++;
 
-        read->restUntilMs = nowMs + ModelRead_RestMs(read->quiet);
+        read->restUntilMs = nowMs + ItemRead_RestMs(read->quiet);
         action->notes.isQuiet = 1;
         return;
     }
 
     read->step++;
-    read->state = MODEL_READ_SENT;
-    read->deadlineMs = nowMs + MODEL_READ_CONFIRM_WITHIN_MS;
-    action->type = MODEL_READ_ACT_SEND;
+    read->state = ITEM_READ_SENT;
+    read->deadlineMs = nowMs + ITEM_READ_CONFIRM_WITHIN_MS;
+    action->type = ITEM_READ_ACT_SEND;
     action->item = read->queue[read->head].item;
     action->step = read->step;
     action->deadlineMs = read->deadlineMs;
 }
 
 /* The read at head failed: tried again, or given up after its last attempt; then the next. */
-static void modelReadFailed(ModelRead *read, uint32_t nowMs, ModelReadAction *action)
+static void itemReadFailed(ItemRead *read, uint32_t nowMs, ItemReadAction *action)
 {
-    ModelReadEntry *entry = &read->queue[read->head];
+    ItemReadEntry *entry = &read->queue[read->head];
 
     entry->attempts++;
 
-    if (entry->attempts >= MODEL_READ_ATTEMPTS)
+    if (entry->attempts >= ITEM_READ_ATTEMPTS)
     {
         action->notes.isGivenUp = 1;
         action->notes.item = entry->item;
@@ -121,17 +121,17 @@ static void modelReadFailed(ModelRead *read, uint32_t nowMs, ModelReadAction *ac
             read->head = read->count;
     }
 
-    modelReadNext(read, nowMs, action);
+    itemReadNext(read, nowMs, action);
 }
 
-void ModelRead_Visit(ModelRead *read, const uint32_t *items, uint32_t count, uint32_t nowMs, ModelReadAction *action)
+void ItemRead_Visit(ItemRead *read, const uint32_t *items, uint32_t count, uint32_t nowMs, ItemReadAction *action)
 {
     uint32_t i;
 
     Dc_memset(action, 0, sizeof(*action));
-    action->type = MODEL_READ_ACT_NONE;
+    action->type = ITEM_READ_ACT_NONE;
 
-    if (read->state != MODEL_READ_IDLE || count == 0 ||
+    if (read->state != ITEM_READ_IDLE || count == 0 ||
         (read->quiet > 0 && (int32_t)(nowMs - read->restUntilMs) < 0))
         return;
 
@@ -141,7 +141,7 @@ void ModelRead_Visit(ModelRead *read, const uint32_t *items, uint32_t count, uin
 
     for (i = 0; i < count; i++)
     {
-        if (read->count == MODEL_READ_QUEUE_MAX)
+        if (read->count == ITEM_READ_QUEUE_MAX)
         {
             read->dropped += count - i;
             break;
@@ -152,20 +152,20 @@ void ModelRead_Visit(ModelRead *read, const uint32_t *items, uint32_t count, uin
         read->count++;
     }
 
-    modelReadNext(read, nowMs, action);
+    itemReadNext(read, nowMs, action);
 }
 
-void ModelRead_Handle(ModelRead *read, const ModelReadEvent *event, ModelReadAction *action)
+void ItemRead_Handle(ItemRead *read, const ItemReadEvent *event, ItemReadAction *action)
 {
-    uint32_t answerMs = MODEL_READ_ANSWER_RX_OFF_MS;
+    uint32_t answerMs = ITEM_READ_ANSWER_RX_OFF_MS;
 
     Dc_memset(action, 0, sizeof(*action));
-    action->type = MODEL_READ_ACT_NONE;
+    action->type = ITEM_READ_ACT_NONE;
 
     if (read->isRxOn)
-        answerMs = MODEL_READ_ANSWER_RX_ON_MS;
+        answerMs = ITEM_READ_ANSWER_RX_ON_MS;
 
-    if (read->state == MODEL_READ_IDLE || (event->type != MODEL_READ_EV_DEADLINE && event->step != read->step))
+    if (read->state == ITEM_READ_IDLE || (event->type != ITEM_READ_EV_DEADLINE && event->step != read->step))
     {
         read->stale++;
         return;
@@ -173,40 +173,40 @@ void ModelRead_Handle(ModelRead *read, const ModelReadEvent *event, ModelReadAct
 
     switch (event->type)
     {
-    case MODEL_READ_EV_DEADLINE:
+    case ITEM_READ_EV_DEADLINE:
         if ((int32_t)(event->nowMs - read->deadlineMs) < 0)
             break;
 
-        if (read->state == MODEL_READ_WAIT)
-            modelReadNext(read, event->nowMs, action);
+        if (read->state == ITEM_READ_WAIT)
+            itemReadNext(read, event->nowMs, action);
         else
-            modelReadFailed(read, event->nowMs, action);
+            itemReadFailed(read, event->nowMs, action);
 
         break;
 
-    case MODEL_READ_EV_CONFIRMED:
-        if (read->state != MODEL_READ_SENT)
+    case ITEM_READ_EV_CONFIRMED:
+        if (read->state != ITEM_READ_SENT)
         {
             read->stale++;
             break;
         }
 
-        read->state = MODEL_READ_ANSWER;
-        modelReadWait(read, event->nowMs + answerMs, action);
+        read->state = ITEM_READ_ANSWER;
+        itemReadWait(read, event->nowMs + answerMs, action);
         break;
 
-    case MODEL_READ_EV_NOT_SENT:
-        if (read->state != MODEL_READ_SENT && read->state != MODEL_READ_ANSWER)
+    case ITEM_READ_EV_NOT_SENT:
+        if (read->state != ITEM_READ_SENT && read->state != ITEM_READ_ANSWER)
         {
             read->stale++;
             break;
         }
 
-        modelReadFailed(read, event->nowMs, action);
+        itemReadFailed(read, event->nowMs, action);
         break;
 
-    case MODEL_READ_EV_BUSY:
-        if (read->state != MODEL_READ_SENT)
+    case ITEM_READ_EV_BUSY:
+        if (read->state != ITEM_READ_SENT)
         {
             read->stale++;
             break;
@@ -215,20 +215,20 @@ void ModelRead_Handle(ModelRead *read, const ModelReadEvent *event, ModelReadAct
         /* legacy counts a request not enqueued as an attempt, and waits the answer's time */
         read->queue[read->head].attempts++;
 
-        if (read->queue[read->head].attempts >= MODEL_READ_ATTEMPTS)
+        if (read->queue[read->head].attempts >= ITEM_READ_ATTEMPTS)
         {
             action->notes.isGivenUp = 1;
             action->notes.item = read->queue[read->head].item;
             read->head++;
         }
 
-        read->state = MODEL_READ_WAIT;
-        modelReadWait(read, event->nowMs + answerMs, action);
+        read->state = ITEM_READ_WAIT;
+        itemReadWait(read, event->nowMs + answerMs, action);
         break;
 
-    case MODEL_READ_EV_ANSWERED:
+    case ITEM_READ_EV_ANSWERED:
         /* an answer ahead of its confirm is taken, as legacy's busy state takes it */
-        if (read->state != MODEL_READ_SENT && read->state != MODEL_READ_ANSWER)
+        if (read->state != ITEM_READ_SENT && read->state != ITEM_READ_ANSWER)
         {
             read->stale++;
             break;
@@ -239,7 +239,7 @@ void ModelRead_Handle(ModelRead *read, const ModelReadEvent *event, ModelReadAct
         action->notes.isUnsupported = event->isUnsupported;
         action->notes.item = read->queue[read->head].item;
         read->head++;
-        modelReadNext(read, event->nowMs, action);
+        itemReadNext(read, event->nowMs, action);
         break;
 
     default:
@@ -248,7 +248,7 @@ void ModelRead_Handle(ModelRead *read, const ModelReadEvent *event, ModelReadAct
     }
 }
 
-void ModelRead_Moved(ModelRead *read, uint32_t first, uint32_t count)
+void ItemRead_Moved(ItemRead *read, uint32_t first, uint32_t count)
 {
     uint32_t i;
 
@@ -259,21 +259,21 @@ void ModelRead_Moved(ModelRead *read, uint32_t first, uint32_t count)
     }
 }
 
-int ModelRead_IsRunning(const ModelRead *read)
+int ItemRead_IsRunning(const ItemRead *read)
 {
-    return read->state != MODEL_READ_IDLE;
+    return read->state != ITEM_READ_IDLE;
 }
 
-int ModelRead_Deadline(const ModelRead *read, uint32_t *atMs)
+int ItemRead_Deadline(const ItemRead *read, uint32_t *atMs)
 {
-    if (read->state == MODEL_READ_IDLE)
+    if (read->state == ITEM_READ_IDLE)
         return 0;
 
     *atMs = read->deadlineMs;
     return 1;
 }
 
-int ModelRead_IsWaiting(const ModelRead *read)
+int ItemRead_IsWaiting(const ItemRead *read)
 {
-    return read->state == MODEL_READ_SENT || read->state == MODEL_READ_ANSWER;
+    return read->state == ITEM_READ_SENT || read->state == ITEM_READ_ANSWER;
 }

@@ -264,7 +264,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <text x="42" y="120">interview.c</text><text class="t-mono" x="42" y="136">descriptors, Basic</text>
 
       <rect class="b-pure" x="30" y="170" width="230" height="46" rx="5"/>
-      <text x="42" y="190">model_bind · _read · _change</text><text class="t-mono" x="42" y="206">bindings · reads · requests</text>
+      <text x="42" y="190">bind_round · item_read · state_change</text><text class="t-mono" x="42" y="206">bindings · reads · requests</text>
 
       <rect class="b-plain" x="335" y="125" width="230" height="64" rx="5"/>
       <text x="347" y="148">device: device.c + device_*</text><text class="t-mono" x="347" y="164">routes frames and confirms,</text><text class="t-mono" x="347" y="178">interview, match, bind, read, request</text>
@@ -325,13 +325,13 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
     <div class="flowname">A binding round</div>
     <div class="flow">
       <span class="st">deadline, device heard or polled</span><span class="to">→</span>
-      <span class="st p">model_bind.c decides</span><span class="to">→</span>
+      <span class="st p">bind_round.c decides</span><span class="to">→</span>
       <span class="st">device_bind.c encodes (zdp/zcl)</span><span class="to">→</span>
       <span class="st mono">DATA_REQUEST</span><span class="to">→</span>
       <span class="st a">network 0 actor</span><span class="to">→</span>
       <span class="st x">air</span><span class="to">→</span>
       <span class="st">answer back the same way</span><span class="to">→</span>
-      <span class="st p">model_bind.c next step</span>
+      <span class="st p">bind_round.c next step</span>
     </div>
   </section>
 

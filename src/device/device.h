@@ -21,9 +21,9 @@
 #include <stdint.h>
 #include "model.h"
 #include "interview.h"
-#include "model_bind.h"
-#include "model_read.h"
-#include "model_change.h"
+#include "bind_round.h"
+#include "item_read.h"
+#include "state_change.h"
 
 #define DEVICE_INTERVIEWS_AT_ONCE 4      /* well below the network's 32 requests at once */
 #define DEVICE_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
@@ -55,7 +55,7 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
     DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is no zcl:attr of one attribute, a dt and an eval */
     DEVICE_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
-    DEVICE_REFUSED_COUNT = 6,        /* no target, or more than MODEL_CHANGE_TARGET_MAX */
+    DEVICE_REFUSED_COUNT = 6,        /* no target, or more than STATE_CHANGE_TARGET_MAX */
     DEVICE_REFUSED_FULL = 7,         /* DEVICE_REQUEST_MAX open */
     DEVICE_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
     DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
@@ -92,13 +92,13 @@ typedef struct DeviceRequest
     uint32_t device;                /* the device's slot in the table */
     uint32_t resource;              /* its sub-device, by its index among the device's */
     uint32_t count;
-    uint32_t items[MODEL_CHANGE_TARGET_MAX];        /* each target's item, by its index in the sub-device */
-    uint32_t heardCounts[MODEL_CHANGE_TARGET_MAX];  /* the item's ModelItem.heardCount when last looked at */
-    uint16_t sequences[MODEL_CHANGE_TARGET_MAX];    /* the ZCL sequence number of its last write; 0xffff: none */
-    ModelItem targets[MODEL_CHANGE_TARGET_MAX];
+    uint32_t items[STATE_CHANGE_TARGET_MAX];        /* each target's item, by its index in the sub-device */
+    uint32_t heardCounts[STATE_CHANGE_TARGET_MAX];  /* the item's ModelItem.heardCount when last looked at */
+    uint16_t sequences[STATE_CHANGE_TARGET_MAX];    /* the ZCL sequence number of its last write; 0xffff: none */
+    ModelItem targets[STATE_CHANGE_TARGET_MAX];
     uint32_t sendCount;             /* a request of commands: their frames, in order */
-    DeviceCommandFrame sends[MODEL_CHANGE_SEND_MAX];
-    ModelChange change;
+    DeviceCommandFrame sends[STATE_CHANGE_SEND_MAX];
+    StateChange change;
     uint32_t madeMs;
 } DeviceRequest;
 
@@ -128,8 +128,8 @@ typedef struct DeviceEvent
     uint64_t ieee;
     const ModelResource *resource;
     const ModelItem *item;
-    const ModelBindEntry *binding;
-    ModelBindStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
+    const BindRoundEntry *binding;
+    BindRoundStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
     uint32_t count;
     const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
     const DeviceRequest *request;   /* REQUEST_HANDLED: valid while the event is told */
@@ -157,10 +157,10 @@ typedef struct DeviceState
     DdfMatch ddf;
     Interview interview;
     uint16_t awaitedCluster;        /* the answer the current step waits for */
-    ModelBind bind;                 /* its bindings, once it has resources */
+    BindRound bind;                 /* its bindings, once it has resources */
     uint32_t bindFailures;          /* rounds failed in a row */
     int isPolled;                   /* polled in this run: told once */
-    ModelRead read;                 /* its items read, as legacy polls them (model_read.h) */
+    ItemRead read;                 /* its items read, as legacy polls them (item_read.h) */
     uint32_t confirmsFailed;        /* in a row */
     uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
     uint32_t changeStep;            /* every send of its requests counted: their tag's step */

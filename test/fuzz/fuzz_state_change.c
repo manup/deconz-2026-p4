@@ -18,40 +18,40 @@
 
 #include <string.h>
 #include "fuzz.h"
-#include "model_change.h"
+#include "state_change.h"
 
 #define FUZZ_CHANGE_EVENTS 256
 
-static void fuzzCheck(const ModelChange *change, const ModelChangeAction *action, ModelChangeResult before)
+static void fuzzCheck(const StateChange *change, const StateChangeAction *action, StateChangeResult before)
 {
     uint32_t atMs;
 
-    FUZZ_REQUIRE(change->targetCount <= MODEL_CHANGE_TARGET_MAX);
-    FUZZ_REQUIRE(!ModelChange_IsOpen(change) || ModelChange_Deadline(change, &atMs));
-    FUZZ_REQUIRE(!ModelChange_IsOpen(change) || (int32_t)(atMs - change->endMs) <= 0);
+    FUZZ_REQUIRE(change->targetCount <= STATE_CHANGE_TARGET_MAX);
+    FUZZ_REQUIRE(!StateChange_IsOpen(change) || StateChange_Deadline(change, &atMs));
+    FUZZ_REQUIRE(!StateChange_IsOpen(change) || (int32_t)(atMs - change->endMs) <= 0);
 
-    if (before != MODEL_CHANGE_OPEN)
-        FUZZ_REQUIRE(change->result == before && action->type == MODEL_CHANGE_ACT_NONE && !action->isDone);
+    if (before != STATE_CHANGE_OPEN)
+        FUZZ_REQUIRE(change->result == before && action->type == STATE_CHANGE_ACT_NONE && !action->isDone);
 
-    if (action->type == MODEL_CHANGE_ACT_SEND)
-        FUZZ_REQUIRE(action->target < change->sendCount && ModelChange_IsSending(change));
-    else if (action->type != MODEL_CHANGE_ACT_NONE)
-        FUZZ_REQUIRE(action->target < change->targetCount && ModelChange_IsSending(change));
+    if (action->type == STATE_CHANGE_ACT_SEND)
+        FUZZ_REQUIRE(action->target < change->sendCount && StateChange_IsSending(change));
+    else if (action->type != STATE_CHANGE_ACT_NONE)
+        FUZZ_REQUIRE(action->target < change->targetCount && StateChange_IsSending(change));
 
     /* a target the sends set is read back, never written */
-    if (action->type == MODEL_CHANGE_ACT_WRITE)
+    if (action->type == STATE_CHANGE_ACT_WRITE)
         FUZZ_REQUIRE(!change->targets[action->target].isBySend);
 
-    FUZZ_REQUIRE(action->isDone == (before == MODEL_CHANGE_OPEN && change->result != MODEL_CHANGE_OPEN));
+    FUZZ_REQUIRE(action->isDone == (before == STATE_CHANGE_OPEN && change->result != STATE_CHANGE_OPEN));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    ModelChangeSpec spec;
-    ModelChange change;
-    ModelChangeAction action;
-    ModelChangeEvent event;
-    ModelChangeResult before;
+    StateChangeSpec spec;
+    StateChange change;
+    StateChangeAction action;
+    StateChangeEvent event;
+    StateChangeResult before;
     FuzzInput in;
     uint32_t nowMs;
     uint32_t count;
@@ -62,54 +62,54 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     Fuzz_Begin(&in, data, size);
     memset(&spec, 0, sizeof(spec));
     nowMs = (uint32_t)Fuzz_Byte(&in) << 24;
-    count = 1 + Fuzz_Byte(&in) % MODEL_CHANGE_TARGET_MAX;
+    count = 1 + Fuzz_Byte(&in) % STATE_CHANGE_TARGET_MAX;
     spec.targetCount = count;
     choice = Fuzz_Byte(&in);
 
-    for (i = 0; i < MODEL_CHANGE_TARGET_MAX; i++)
+    for (i = 0; i < STATE_CHANGE_TARGET_MAX; i++)
         spec.isReadable[i] = (choice >> i) & 1;
 
     choice = Fuzz_Byte(&in);
 
-    for (i = 0; i < MODEL_CHANGE_TARGET_MAX; i++)
+    for (i = 0; i < STATE_CHANGE_TARGET_MAX; i++)
         spec.isBySend[i] = (choice >> i) & 1;
 
-    spec.sendCount = Fuzz_Byte(&in) % (MODEL_CHANGE_SEND_MAX + 2);
+    spec.sendCount = Fuzz_Byte(&in) % (STATE_CHANGE_SEND_MAX + 2);
     spec.isVerifyFirst = Fuzz_Byte(&in) & 1;
     spec.stateMs = (uint32_t)Fuzz_Byte(&in) * 100u;
     spec.changeMs = (uint32_t)Fuzz_Byte(&in) * 1000u;
-    ModelChange_Start(&change, &spec, nowMs);
+    StateChange_Start(&change, &spec, nowMs);
 
     for (steps = 0; steps < FUZZ_CHANGE_EVENTS && !Fuzz_AtEnd(&in); steps++)
     {
         choice = Fuzz_Byte(&in);
         nowMs += (uint32_t)Fuzz_Byte(&in) * 100u;
         memset(&event, 0, sizeof(event));
-        event.type = (ModelChangeEventType)(1 + choice % 8);
+        event.type = (StateChangeEventType)(1 + choice % 8);
         event.nowMs = nowMs;
-        event.target = (choice >> 3) % (MODEL_CHANGE_TARGET_MAX + 1);
+        event.target = (choice >> 3) % (STATE_CHANGE_TARGET_MAX + 1);
         event.isSynced = (choice >> 7) & 1;
         event.status = (uint8_t)(((choice >> 6) & 1) * 0x87);
-        event.result = (ModelChangeResult)((choice >> 4) % 7);
+        event.result = (StateChangeResult)((choice >> 4) % 7);
         before = change.result;
-        ModelChange_Handle(&change, &event, &action);
+        StateChange_Handle(&change, &event, &action);
         fuzzCheck(&change, &action, before);
     }
 
     /* deadlines alone end it, and by its timeout */
-    for (i = 0; ModelChange_IsOpen(&change) && i < 4; i++)
+    for (i = 0; StateChange_IsOpen(&change) && i < 4; i++)
     {
         uint32_t atMs;
 
-        FUZZ_REQUIRE(ModelChange_Deadline(&change, &atMs));
+        FUZZ_REQUIRE(StateChange_Deadline(&change, &atMs));
         memset(&event, 0, sizeof(event));
-        event.type = MODEL_CHANGE_EV_DEADLINE;
+        event.type = STATE_CHANGE_EV_DEADLINE;
         event.nowMs = change.endMs;
         before = change.result;
-        ModelChange_Handle(&change, &event, &action);
+        StateChange_Handle(&change, &event, &action);
         fuzzCheck(&change, &action, before);
     }
 
-    FUZZ_REQUIRE(!ModelChange_IsOpen(&change));
+    FUZZ_REQUIRE(!StateChange_IsOpen(&change));
     return 0;
 }

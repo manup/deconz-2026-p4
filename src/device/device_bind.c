@@ -15,7 +15,7 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-static void modelBindHandle(Devices *devices, ModelDevice *device, const ModelBindEvent *event);
+static void modelBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event);
 
 static uint32_t modelBindRunning(const Devices *devices)
 {
@@ -25,7 +25,7 @@ static uint32_t modelBindRunning(const Devices *devices)
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && ModelBind_IsRunning(&devices->states[i].bind))
+        if (model->devices[i].isUsed && BindRound_IsRunning(&devices->states[i].bind))
             running++;
     }
 
@@ -33,7 +33,7 @@ static uint32_t modelBindRunning(const Devices *devices)
 }
 
 /* What the round's action notes, counted and told. */
-static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBindNotes *notes)
+static void modelBindNotes(Devices *devices, ModelDevice *device, const BindRoundNotes *notes)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -91,7 +91,7 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBin
         model->stats.bindingRounds++;
         state->bindFailures = 0;
         event.type = DEVICE_EVENT_BINDINGS_CHECKED;
-        event.count = ModelBind_CheckedInRound(&state->bind);
+        event.count = BindRound_CheckedInRound(&state->bind);
 
         if (devices->sink.event)
             devices->sink.event(devices->sink.context, &event);
@@ -110,14 +110,14 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBin
 }
 
 /* The request a round's action names, on its way to the network. */
-static void modelBindSend(Devices *devices, ModelDevice *device, const ModelBindAction *action, uint32_t nowMs)
+static void modelBindSend(Devices *devices, ModelDevice *device, const BindRoundAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    const ModelBindEntry *entry = &state->bind.bindings[action->binding];
+    const BindRoundEntry *entry = &state->bind.bindings[action->binding];
     uint16_t ids[ZCL_CODEC_REPORTING_MAX];
     NetDataRequest request;
-    ModelBindEvent busy;
+    BindRoundEvent busy;
     uint8_t sequence = (uint8_t)action->step;
     uint32_t i;
 
@@ -130,12 +130,12 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const ModelBind
 
     switch (action->request)
     {
-    case MODEL_BIND_REQ_MGMT_BIND:
+    case BIND_ROUND_REQ_MGMT_BIND:
         request.clusterId = ZDP_CODEC_MGMT_BIND_REQ;
         request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, NET_ASDU_MAX);
         break;
 
-    case MODEL_BIND_REQ_UNBIND:
+    case BIND_ROUND_REQ_UNBIND:
         request.clusterId = ZDP_CODEC_UNBIND_REQ;
 
         if (action->stray.dstMode == ZDP_CODEC_BIND_GROUP)
@@ -149,7 +149,7 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const ModelBind
 
         break;
 
-    case MODEL_BIND_REQ_BIND:
+    case BIND_ROUND_REQ_BIND:
         request.clusterId = ZDP_CODEC_BIND_REQ;
 
         if (entry->isGroupcast)
@@ -172,7 +172,7 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const ModelBind
         for (i = 0; i < action->recordCount; i++)
             ids[i] = action->records[i].attributeId;
 
-        if (action->request == MODEL_BIND_REQ_READ_CONFIG)
+        if (action->request == BIND_ROUND_REQ_READ_CONFIG)
             request.asduLength = (uint16_t)ZclCodec_ReadReportingConfig(sequence, action->manufacturerCode, ids,
                                                                         action->recordCount, request.asdu,
                                                                         NET_ASDU_MAX);
@@ -189,29 +189,29 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const ModelBind
 
     model->stats.requestsRefused++;
     Dc_memset(&busy, 0, sizeof(busy));
-    busy.type = MODEL_BIND_EV_BUSY;
+    busy.type = BIND_ROUND_EV_BUSY;
     busy.nowMs = nowMs;
     busy.step = action->step;
     modelBindHandle(devices, device, &busy);
 }
 
-static void modelBindHandle(Devices *devices, ModelDevice *device, const ModelBindEvent *event)
+static void modelBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelBindAction action;
+    BindRoundAction action;
 
-    ModelBind_Handle(&state->bind, event, &action);
+    BindRound_Handle(&state->bind, event, &action);
     modelBindNotes(devices, device, &action.notes);
 
-    if (action.type == MODEL_BIND_ACT_SEND)
+    if (action.type == BIND_ROUND_ACT_SEND)
         modelBindSend(devices, device, &action, event->nowMs);
 }
 
 /* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
-void DeviceBind_Tell(Devices *devices, ModelDevice *device, ModelBindEventType type, uint32_t nowMs)
+void DeviceBind_Tell(Devices *devices, ModelDevice *device, BindRoundEventType type, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.type = type;
@@ -231,20 +231,20 @@ void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
         return;
 
     state->bind.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
-    ModelBind_Start(&state->bind, model->coordinator, nowMs, device->isHeard);
-    DeviceBind_Tell(devices, device, MODEL_BIND_EV_DEADLINE, nowMs);
+    BindRound_Start(&state->bind, model->coordinator, nowMs, device->isHeard);
+    DeviceBind_Tell(devices, device, BIND_ROUND_EV_DEADLINE, nowMs);
 }
 
 /* An answer to the round's request; 0 when it is none. */
 int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
-    const ModelBind *bind = &Device_StateOf(devices, device)->bind;
-    const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
+    const BindRound *bind = &Device_StateOf(devices, device)->bind;
+    const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ZdpCodecBindTable table;
     ZclCodecHeader header;
-    ModelBindEvent event;
+    BindRoundEvent event;
     const uint8_t *payload;
     uint32_t length;
     uint8_t sequence;
@@ -255,29 +255,29 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
 
     if (indication->profileId == DEVICE_PROFILE_ZDP)
     {
-        if (bind->state == MODEL_BIND_READ_TABLE && indication->clusterId == ZDP_CODEC_MGMT_BIND_RSP &&
+        if (bind->state == BIND_ROUND_READ_TABLE && indication->clusterId == ZDP_CODEC_MGMT_BIND_RSP &&
             ZdpCodec_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
             table.sequence == (uint8_t)bind->step)
         {
             if (table.isMalformed)
                 model->stats.answersMalformed++;
 
-            event.type = MODEL_BIND_EV_TABLE;
+            event.type = BIND_ROUND_EV_TABLE;
             event.table = &table;
             event.unknownMask = Device_UnknownMask(devices, &table);
         }
         /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
-        else if (bind->state == MODEL_BIND_CREATE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
+        else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
-            event.type = MODEL_BIND_EV_BOUND;
+            event.type = BIND_ROUND_EV_BOUND;
         }
-        else if (bind->state == MODEL_BIND_REMOVE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
+        else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
-            event.type = MODEL_BIND_EV_UNBOUND;
+            event.type = BIND_ROUND_EV_UNBOUND;
         }
         else
         {
@@ -288,7 +288,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
         return 1;
     }
 
-    if ((bind->state != MODEL_BIND_READ_CONFIG && bind->state != MODEL_BIND_CONFIGURE) ||
+    if ((bind->state != BIND_ROUND_READ_CONFIG && bind->state != BIND_ROUND_CONFIGURE) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
         return 0;
@@ -300,10 +300,10 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
        endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
        the first for its cluster as well, or an On/Off record could pass for a Metering
        one of the same attribute (docs/internals/binding-parity.md). */
-    if (bind->state == MODEL_BIND_READ_CONFIG && header.command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE &&
+    if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE &&
         indication->clusterId == entry->ddf->cluster)
     {
-        event.type = MODEL_BIND_EV_CONFIG;
+        event.type = BIND_ROUND_EV_CONFIG;
         event.manufacturerCode = header.manufacturerCode;
         event.recordCount = ZclCodec_ParseReportingConfig(payload, length, records, ZCL_CODEC_REPORTING_MAX);
         event.records = records;
@@ -312,24 +312,24 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     {
         return 0;
     }
-    else if (bind->state == MODEL_BIND_READ_CONFIG && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
+    else if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
              payload[0] == ZCL_CODEC_READ_REPORTING_CONFIG && payload[1] != ZCL_CODEC_SUCCESS)
     {
         /* a device that cannot read its configuration back: no record is as the DDF has it,
            so the reports are configured; legacy waits this out and fails every round */
-        event.type = MODEL_BIND_EV_CONFIG;
+        event.type = BIND_ROUND_EV_CONFIG;
         event.manufacturerCode = bind->manufacturerCode;
     }
-    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE &&
+    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE &&
              length >= 1)
     {
-        event.type = MODEL_BIND_EV_CONFIGURED;
+        event.type = BIND_ROUND_EV_CONFIGURED;
         event.status = payload[0];
     }
-    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
+    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
              payload[0] == ZCL_CODEC_CONFIGURE_REPORTING)
     {
-        event.type = MODEL_BIND_EV_CONFIGURED;
+        event.type = BIND_ROUND_EV_CONFIGURED;
         event.status = payload[1];
     }
     else
@@ -344,7 +344,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
 void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelBindEvent event;
+    BindRoundEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.nowMs = nowMs;
@@ -354,12 +354,12 @@ void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
     if (!DeviceTag_IsStep(confirm->tag, state->bind.step))
         event.step = state->bind.step + 1;
 
-    event.type = MODEL_BIND_EV_NOT_SENT;
+    event.type = BIND_ROUND_EV_NOT_SENT;
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
-        event.type = MODEL_BIND_EV_CONFIRMED;
+        event.type = BIND_ROUND_EV_CONFIRMED;
     else if (confirm->status == NET_CONFIRM_NO_SPACE)
-        event.type = MODEL_BIND_EV_BUSY;
+        event.type = BIND_ROUND_EV_BUSY;
 
     modelBindHandle(devices, device, &event);
 }

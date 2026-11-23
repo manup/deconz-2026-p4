@@ -8,7 +8,7 @@
  *
  */
 
-/* src/model/interview: every transition, every bound and every late event. */
+/* src/device/interview: every transition, every bound and every late event. */
 
 #include "harness.h"
 #include "interview.h"

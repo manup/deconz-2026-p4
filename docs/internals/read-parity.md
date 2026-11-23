@@ -3,7 +3,7 @@
 What legacy deCONZ does to read a device's items (`device.cpp`: `DEV_GetPollItems` and
 the poll states `DEV_PollIdleStateHandler`, `DEV_PollNextStateHandler`,
 `DEV_PollBusyStateHandler`; `device_tick.cpp`, which visits the devices;
-`device_access_fn.cpp`, `readZclAttribute`), what p4's does (`src/model/model_read.h`,
+`device_access_fn.cpp`, `readZclAttribute`), what p4's does (`src/device/item_read.h`,
 its answers matched in `src/device/device_read.c`), and the test that holds it. 2026-11-19.
 
 The owner, 2026-11-19, of the next steps proposed ("2. The DDF read and write functions
@@ -16,37 +16,37 @@ marked **deviation**, one not done yet **open**.
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| The device tick starts 8 s after the plugin (`DEV_TICK_BOOT_TIME`), then visits one device a second (`TICK_INTERVAL_IDLE`), round robin, while fewer than 4 APS requests are unconfirmed (`DA_ApsUnconfirmedRequests`); a visit is `REventPoll` | The same: 8 s after the network is up, one device a second, round robin over those with resources, while fewer than 4 of the model's requests are unconfirmed (`MODEL_READ_REQUESTS_OUT_MAX`, every request of the model's counted, as legacy counts every APS request) | `unit.model_read`; `sim.model` reads |
+| The device tick starts 8 s after the plugin (`DEV_TICK_BOOT_TIME`), then visits one device a second (`TICK_INTERVAL_IDLE`), round robin, while fewer than 4 APS requests are unconfirmed (`DA_ApsUnconfirmedRequests`); a visit is `REventPoll` | The same: 8 s after the network is up, one device a second, round robin over those with resources, while fewer than 4 of the model's requests are unconfirmed (`ITEM_READ_REQUESTS_OUT_MAX`, every request of the model's counted, as legacy counts every APS request) | `unit.item_read`; `sim.model` reads |
 | The tick skips a device that is not reachable (`Device::reachable`): its receiver on and `state/reachable` false, or a sleeper not heard in the last 8 s | The same: a device not reachable is not visited; a sleeper only when heard | `sim.model` reads |
 | A device turns unreachable after more than 16 APS confirms failed in a row (`MaxIdleApsConfirmErrors`), any request's; reachable again when heard | The same count, of every request the model sends (`ModelDevice.confirmsFailed`), reachable again on any frame from it | `unit.model` testReachable |
 | A device is read when it is awake (`REventAwake`): a frame that set an item its DDF marks `awake`, a Power Configuration frame, or a MAC Data Request; a sleeper only so, not by the tick | The same (`DeviceParse_Indication`'s answer, `Device_OnPolled`) | `sim.model` reads |
-| The tick waits for the visit's end, or 10 s (`TICK_INTERVAL_POLL_TIMOUT`) | It moves on when the visit ends or after 10 s; a visit still running carries on | `unit.model_read` |
+| The tick waits for the visit's end, or 10 s (`TICK_INTERVAL_POLL_TIMOUT`) | It moves on when the visit ends or after 10 s; a visit still running carries on | `unit.item_read` |
 
 ## Which items
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| An item with read parameters whose function is not `none` | The same, `zcl:attr` only (`DdfItem.read`) | `unit.model_read` due |
-| Its refresh interval the DDF's or the generic item's `refresh.interval`; none, or 0, with a read function: 30 s (`device_ddf_init.cpp`) | The same | `unit.model_read` due |
-| Due when no ZCL report came within the interval, and no value from the device was set within it | Due when no value came from the device within it (`ModelItem.heardAtMs`): a report and a read's answer both set it. **deviation**: nor when its read was answered within it (`ModelItem.answeredAtMs`), its value set or not. On the bench the IKEA bulbs' `attr/productid`, Basic's 0x000A, an octet string, to which p4 gives a script no `Attr.val` (what legacy's library makes of one is not known), was set never and read on every visit, about 15 times a minute, where its interval is a day | `unit.model_read` due |
+| An item with read parameters whose function is not `none` | The same, `zcl:attr` only (`DdfItem.read`) | `unit.item_read` due |
+| Its refresh interval the DDF's or the generic item's `refresh.interval`; none, or 0, with a read function: 30 s (`device_ddf_init.cpp`) | The same | `unit.item_read` due |
+| Due when no ZCL report came within the interval, and no value from the device was set within it | Due when no value came from the device within it (`ModelItem.heardAtMs`): a report and a read's answer both set it. **deviation**: nor when its read was answered within it (`ModelItem.answeredAtMs`), its value set or not. On the bench the IKEA bulbs' `attr/productid`, Basic's 0x000A, an octet string, to which p4 gives a script no `Attr.val` (what legacy's library makes of one is not known), was set never and read on every visit, about 15 times a minute, where its interval is a day | `unit.item_read` due |
 | An item restored from zll.db is set at its row's time (`lastSet`), so read once its interval has passed since | The same (`docs/internals/keep-parity.md`) | `sim.model` kept plug's items |
-| An attribute the device answered as unsupported (0x86) is never read again in the run (`setZclUnsupportedAttribute`) | The same (`ModelItem.isUnsupported`) | `unit.model_read`; `sim.model` reads |
+| An attribute the device answered as unsupported (0x86) is never read again in the run (`setZclUnsupportedAttribute`) | The same (`ModelItem.isUnsupported`) | `unit.item_read`; `sim.model` reads |
 
 ## A read
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| One item at a time: a Read Attributes of its attributes, to its endpoint (0: the sub-device's), of its manufacturer code, default response disabled, without an APS acknowledgement (`ZCL_ReadAttributes`, its `ApsTxAcknowledgedTransmission` commented out) | The same (`ZclCodec_ReadItem`) | `unit.model_read`; `sim.model` reads |
-| The confirm waited for 20 s (`MaxConfirmTimeout`), the answer then 2 s, or 8 s for a sleeper (`maxResponseTime`) | The same | `unit.model_read` |
+| One item at a time: a Read Attributes of its attributes, to its endpoint (0: the sub-device's), of its manufacturer code, default response disabled, without an APS acknowledgement (`ZCL_ReadAttributes`, its `ApsTxAcknowledgedTransmission` commented out) | The same (`ZclCodec_ReadItem`) | `unit.item_read`; `sim.model` reads |
+| The confirm waited for 20 s (`MaxConfirmTimeout`), the answer then 2 s, or 8 s for a sleeper (`maxResponseTime`) | The same | `unit.item_read` |
 | The answer is a ZCL response of the read's cluster and sequence number (or any, with `noseq`); its value set by the item's parse function as any frame's | The same; `noseq` is **open**: the compiler does not keep it yet | `sim.model` reads |
-| A confirm failed, no confirm, or no answer: tried again, three times at most (`MaxPollItemRetries`), then the next item | The same | `unit.model_read` |
-| A request the network did not take: tried again after the answer's wait | The same | `unit.model_read` |
+| A confirm failed, no confirm, or no answer: tried again, three times at most (`MaxPollItemRetries`), then the next item | The same | `unit.item_read` |
+| A request the network did not take: tried again after the answer's wait | The same | `unit.item_read` |
 
 ## A device that answers nothing
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| Read on: each visit every item due, three attempts each; its reads, unacknowledged, are confirmed, so it does not turn unreachable by them | **deviation** (the owner, 2026-11-19, of the binding rounds: "indeed this should be exponatial backoff"): a visit ends once an item is given up and nothing in it was answered; after such a visit the device's reads rest 5 s, twice as long after each that follows, an hour at most; any frame from it ends the rest. In the sim, two silent hours cost the plug at most 39 reads, where reading on cost about 3 300 | `unit.model_read` quiet; `sim.model` reads |
+| Read on: each visit every item due, three attempts each; its reads, unacknowledged, are confirmed, so it does not turn unreachable by them | **deviation** (the owner, 2026-11-19, of the binding rounds: "indeed this should be exponatial backoff"): a visit ends once an item is given up and nothing in it was answered; after such a visit the device's reads rest 5 s, twice as long after each that follows, an hour at most; any frame from it ends the rest. In the sim, two silent hours cost the plug at most 39 reads, where reading on cost about 3 300 | `unit.item_read` quiet; `sim.model` reads |
 
 ## Not done
 

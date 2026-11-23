@@ -3,7 +3,7 @@
 What legacy deCONZ does to set a device's items to a target and see that they got there
 (`state_change.h`, `state_change.cpp`; driven by `DEV_CheckItemChanges` in `device.cpp`;
 made in `device_ddf_init.cpp`, `zcl_tasks.cpp`, `rest_lights.cpp`, `rest_sensors.cpp`;
-the DDF write functions in `device_access_fn.cpp`), what p4 does (`src/model/model_change.h`,
+the DDF write functions in `device_access_fn.cpp`), what p4 does (`src/device/state_change.h`,
 its requests in `src/device/device_request.c`), and the test that holds it. Legacy is de_web
 `ebb7216`. 2026-11-19.
 
@@ -24,20 +24,20 @@ face, which waits for the rest actor (`http-plan.md` §7, step 7). A p4 cell not
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| A sub-device's list of changes; one is targets (an item and its value; several in one change), parameters that are no item (the On/Off command, a transition time), a change function, and the destination endpoint | A request (`DeviceRequest`): a sub-device's targets, at most 8 (`MODEL_CHANGE_TARGET_MAX`), each a copy of its item set to its value; parameters **open**, with commands (§7). At most 32 open (`DEVICE_REQUEST_MAX`), one more refused at once and counted | `unit.model_change`; `sim.model` writes |
+| A sub-device's list of changes; one is targets (an item and its value; several in one change), parameters that are no item (the On/Off command, a transition time), a change function, and the destination endpoint | A request (`DeviceRequest`): a sub-device's targets, at most 8 (`STATE_CHANGE_TARGET_MAX`), each a copy of its item set to its value; parameters **open**, with commands (§7). At most 32 open (`DEVICE_REQUEST_MAX`), one more refused at once and counted | `unit.state_change`; `sim.model` writes |
 | A change equal to one in the list, the same function and the same items in order, replaces it: the newest target wins | The same: the open one ends replaced and is told so | `sim.model` writes |
 | Two changes of items in common, not the same items in order, both run | The same, **open**: a request of a, then one of a and b, both write a until one ends, as legacy's fault 4 (§4) does within one route. Nothing makes requests yet; the commands' requests are to merge or replace by item | |
 | Change functions: `SC_WriteZclAttribute` calls each target item's DDF `write` function on a copy of the item set to the target, so its `eval` sees the target as `Item.val`; `SC_SetOnOff` sends an On/Off cluster command | `zcl:attr` the same (`DeviceParse_WriteValue`): one attribute, a `dt` and an `eval` asked, as legacy's `writeZclAttribute`; `R.item()` the sub-device's. **deviation**: a value its `dt` cannot hold refused, where legacy's library cuts it. `SC_SetOnOff` is a command's send, `on`, `off`, `toggle` (`ddf-commands.md`); `zcl:cmd` and `tuya` writes **open** | `unit.zcl_codec`; `sim.model` writes |
 | The write: Write Attributes of one record, APS acknowledged, default response disabled, manufacturer specific with its code (`ZCL_WriteAttribute`, `zcl.cpp`) | The same (`ZclCodec_WriteAttribute`) | `unit.zcl_codec`; `sim.model` writes |
 | Every target checked only when it is sent: an item without a write function fails the change at its first call | **deviation**: every target checked before any is sent, its item, its write and its value; one refused refuses the request whole, at once (`DeviceRefusal`) | `sim.model` writes |
-| Starts in CallFunction (send now) or WaitSync (verify first, send only if the device disagrees) | The same (`ModelChange_Start`); a request starts to write, the defaults are to verify first | `unit.model_change` |
-| Sent: WaitSync. A value set from the device (a report or a read's answer, `ResourceItem::SourceDevice`) checks each target: synced or not. All synced: Finished | The same: each item's `heardCount`, which a report and a read's answer both raise, its value compared as the log writes it | `unit.model_change`; `sim.model` writes |
-| WaitSync past the state timeout, 5 s by default: a target heard not synced, the function again; a target not heard, Read: one read of the first such item by its DDF read function, then WaitSync | The same, each target not heard read in turn | `unit.model_change`; `sim.model` writes |
-| A target with no read function, not heard: Read finds none, and the change fails (§4, 3) | **deviation**: its Write Attributes Response's SUCCESS verifies it; without one, it is written again | `unit.model_change` |
-| The device's Write Attributes Response is not looked at: a write it refuses is written again until the change's timeout | **deviation**: a status other than SUCCESS ends the request refused, its status kept | `unit.model_change`; `sim.model` writes |
-| Past the change timeout, 180 s by default: Failed. Finished and Failed are erased, a debug line each | The same; every end told once (`DEVICE_EVENT_REQUEST_HANDLED`), logged, counted, and the request forgotten: its id is found no more | `unit.model_change`; `sim.model` writes |
+| Starts in CallFunction (send now) or WaitSync (verify first, send only if the device disagrees) | The same (`StateChange_Start`); a request starts to write, the defaults are to verify first | `unit.state_change` |
+| Sent: WaitSync. A value set from the device (a report or a read's answer, `ResourceItem::SourceDevice`) checks each target: synced or not. All synced: Finished | The same: each item's `heardCount`, which a report and a read's answer both raise, its value compared as the log writes it | `unit.state_change`; `sim.model` writes |
+| WaitSync past the state timeout, 5 s by default: a target heard not synced, the function again; a target not heard, Read: one read of the first such item by its DDF read function, then WaitSync | The same, each target not heard read in turn | `unit.state_change`; `sim.model` writes |
+| A target with no read function, not heard: Read finds none, and the change fails (§4, 3) | **deviation**: its Write Attributes Response's SUCCESS verifies it; without one, it is written again | `unit.state_change` |
+| The device's Write Attributes Response is not looked at: a write it refuses is written again until the change's timeout | **deviation**: a status other than SUCCESS ends the request refused, its status kept | `unit.state_change`; `sim.model` writes |
+| Past the change timeout, 180 s by default: Failed. Finished and Failed are erased, a debug line each | The same; every end told once (`DEVICE_EVENT_REQUEST_HANDLED`), logged, counted, and the request forgotten: its id is found no more | `unit.state_change`; `sim.model` writes |
 | A DDF write function's `state.timeout` and `change.timeout`, seconds, set the two | The same, the longest of the targets' | |
-| No timer of its own: ticked by every event of its device in the idle state, the device tick's poll (one device a second), awake, any item's event, and `REventTick`, which only `setLightState` enqueues | **deviation**: a deadline of its own, as `model_read` has; sent at once when the device may be sent to | `unit.model_change` |
+| No timer of its own: ticked by every event of its device in the idle state, the device tick's poll (one device a second), awake, any item's event, and `REventTick`, which only `setLightState` enqueues | **deviation**: a deadline of its own, as `item_read` has; sent at once when the device may be sent to | `unit.state_change` |
 | Ticked only while the device is reachable, one request per event per device, none while more than 5 APS requests are unconfirmed | One send of a device's requests out at a time, the oldest first, while the network is up, fewer than 4 of the model's requests are out, and the device is reachable, a sleeper heard within 8 s (`DEVICE_AWAKE_MS`); before the device's reads. A device silent: its confirms fail, it is unreachable after 17, and not sent to | `sim.model` writes |
 | Unbounded: a change waits as long as its timeout, whatever is sent to the device | A request's id (`Device_Request`), its state asked by it (`Device_RequestOf`), cancelled by it (`Device_Cancel`), what was sent staying sent; the device gone, its requests end gone | `sim.model` writes |
 | The network down: what was sent is not looked at again | A send out no longer waited for, written again once the network is up, its late confirm ignored | `sim.model` writes |
@@ -95,7 +95,7 @@ Not decided; for the owner, with M5's steps.
   the model; the model's change machine sends, verifies and tells. `/devices` is then
   the one place a write is defined, and the legacy routes keep their answers on top of
   it: success at once, as the owner asked.
-- **`model_change`, a pure machine per sub-device,** as `model_read` is: legacy's states
+- **`state_change`, a pure machine per sub-device,** as `item_read` is: legacy's states
   and both timeouts, a deadline of its own, a request tag of a fourth kind, the
   model's `requestsOut` and reachability. Verified by `isHeard`; Read by
   `ZclCodec_ReadItem`, or, with no read function of its own, by the item whose read
