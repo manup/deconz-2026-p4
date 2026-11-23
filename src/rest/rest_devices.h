@@ -29,8 +29,8 @@
 typedef struct RestCommands
 {
     uint32_t count;
-    ModelCommandIn commands[MODEL_REQUEST_COMMAND_MAX];
-    ModelTarget params[MODEL_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX];
+    DeviceCommandIn commands[DEVICE_REQUEST_COMMAND_MAX];
+    DeviceTarget params[DEVICE_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX];
     uint32_t paramCount;
     char text[REST_COMMANDS_TEXT_MAX];
     uint32_t textUsed;
@@ -83,13 +83,13 @@ void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uin
 
 /* GET /devices/requests/<id>: an open request's id, its state and each target's item,
    value and verdict. */
-void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out);
+void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonOut *out);
 
 /* A request's handled event, for the WebSocket of /devices/requests: {"e": "handled",
    "id", "r": "requests", "result" (finished, failed, refused, cancelled, replaced, gone),
    "t": "event", "targets" as RestDevices_Request's, "uniqueid" its sub-device's}; device
    the request's, 0 to leave out the uniqueid. */
-void RestDevices_Handled(const Model *model, const ModelDevice *device, const ModelRequest *request, JsonOut *out);
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonOut *out);
 
 /* A POST's body, a list of {"command": name, "params": {name: value}}, into out:
    DC_ERR_INVALID with *bad the index of the first element that is no such object, or

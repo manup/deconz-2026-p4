@@ -94,25 +94,24 @@ static void modelSend(Devices *devices, ModelDevice *device, const InterviewActi
     DeviceInterview_Handle(devices, device, &busy);
 }
 
-static void modelFinish(Devices *devices, ModelDevice *device, ModelEventType type, uint32_t nowMs)
+static void modelFinish(Devices *devices, ModelDevice *device, DeviceEventType type, uint32_t nowMs)
 {
-    Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
 
     devices->running--;
 
-    if (type == MODEL_EVENT_INTERVIEWED)
+    if (type == DEVICE_EVENT_INTERVIEWED)
     {
         device->isKept = 0;
         DeviceMatch_Match(devices, device);
     }
 
-    Model_Tell(model, type, device, device->ieee);
+    Device_Tell(devices, type, device, device->ieee);
 
-    if (type == MODEL_EVENT_INTERVIEWED && state->isMatched)
+    if (type == DEVICE_EVENT_INTERVIEWED && state->isMatched)
         Device_MakeResources(devices, device, 0, nowMs);
 
-    if (type == MODEL_EVENT_INTERVIEWED)
+    if (type == DEVICE_EVENT_INTERVIEWED)
         DeviceBind_Start(devices, device, nowMs);
 
     DeviceInterview_StartWaiting(devices, nowMs);
@@ -132,11 +131,11 @@ void DeviceInterview_Handle(Devices *devices, ModelDevice *device, const Intervi
         break;
 
     case INTERVIEW_ACT_DONE:
-        modelFinish(devices, device, MODEL_EVENT_INTERVIEWED, event->nowMs);
+        modelFinish(devices, device, DEVICE_EVENT_INTERVIEWED, event->nowMs);
         break;
 
     case INTERVIEW_ACT_FAILED:
-        modelFinish(devices, device, MODEL_EVENT_INTERVIEW_FAILED, event->nowMs);
+        modelFinish(devices, device, DEVICE_EVENT_INTERVIEW_FAILED, event->nowMs);
         break;
 
     default:
@@ -154,7 +153,7 @@ void DeviceInterview_Start(Devices *devices, ModelDevice *device, uint32_t nowMs
     if (state->interview.state != INTERVIEW_IDLE && state->interview.state != INTERVIEW_FAILED)
         return;
 
-    if (devices->running >= MODEL_INTERVIEWS_AT_ONCE)
+    if (devices->running >= DEVICE_INTERVIEWS_AT_ONCE)
     {
         state->isWaiting = 1;
         return;
@@ -176,7 +175,7 @@ void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs)
     Model *model = devices->model;
     uint32_t i;
 
-    for (i = 0; i < MODEL_DEVICE_MAX && devices->running < MODEL_INTERVIEWS_AT_ONCE; i++)
+    for (i = 0; i < MODEL_DEVICE_MAX && devices->running < DEVICE_INTERVIEWS_AT_ONCE; i++)
     {
         if (model->devices[i].isUsed && devices->states[i].isWaiting)
             DeviceInterview_Start(devices, &model->devices[i], nowMs);

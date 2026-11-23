@@ -28,7 +28,7 @@
 #define TEST_WRITES_MAX 4096
 #define TEST_RITEMS_MAX 16
 #define TEST_PROGRAM_BYTES (1024 * 1024)
-#define TEST_ARENA_BYTES (64 * 1024)            /* MODEL_SCRATCH_BYTES: what a run has in the model */
+#define TEST_ARENA_BYTES (64 * 1024)            /* DEVICE_SCRATCH_BYTES: what a run has in the model */
 #define TEST_SHOWN_MAX 40
 
 /* As JSON, host by host: the oracle's __attr, __id, __item, __rval and __rattr. */

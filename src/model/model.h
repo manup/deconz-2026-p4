@@ -11,65 +11,33 @@
 #ifndef MODEL_H
 #define MODEL_H
 
-/* The model: the devices of a network and what they are, as far as
-   p4 knows them yet. A device enters the table when it announces itself, or when it is
-   first heard, and is then interviewed (interview.h); what the answers say is kept with it, and once its
-   manufacturer and model are known, which DDF describes it (ddf_index.h).
-
-   Like Net, a Model is turned by its caller with the time and has no actor, thread or
-   clock: the network's events go in through the Model_On* calls, its requests come
-   out through the sink, and so do its own events. The caller owns the struct, which
-   is large. A device it never saw announce enters the table on its first frame, when the
-   network knows the sender's IEEE address, and is interviewed then; one the network does not
-   know either is only counted.
-
-   A device matched to a DDF without doubt gets its resources: one a sub-device, with
-   its items (model_item.h). A ZCL frame it sends then goes through each item's parse
-   function as legacy deCONZ's does (device_parse.h), and an item set comes out as an
-   event. Its DDF's bindings and reporting are made and checked in rounds
-   (model_bind.h), once the network is up and the coordinator's address known.
-
-   A request sets a sub-device's items to their targets: a state change (model_change.h)
-   in the model's queue, sent when the device may be sent to, a device's before its
-   reads, its id the model's, its end told once (MODEL_EVENT_REQUEST_HANDLED) and then
-   forgotten (docs/internals/state-change-parity.md). */
+/* The model: the data, passive (layers-plan.md). The devices of a network and what they
+   are, as far as p4 knows them: each one's addresses, descriptors and names, the DDF
+   chosen for it, its resources, one a sub-device, and their items (model_item.h), and the
+   groups its config/group names; what is kept of them in zll.db (model_keep.h). Its
+   setters tell what changed through its sink (ModelEvent). What a device does, its
+   interview, match, bindings, reads and requests, is the device layer's (device.h), which
+   acts on the model with its own state beside it. The caller owns the struct, which is
+   large; no actor, thread or clock. */
 
 #include <stdint.h>
 #include "dc_status.h"
 #include "ddf_index.h"
 #include "arena.h"
 #include "ddf_compile.h"
-#include "interview.h"
-#include "model_bind.h"
 #include "model_item.h"
 #include "zcl_codec.h"
 #include "zdp_codec.h"
 #include "model_keep.h"
-#include "model_read.h"
-#include "model_change.h"
 #include "js_value.h"
 #include "net_types.h"
 #include "dc_atom.h"
 
 #define MODEL_DEVICE_MAX 64
-#define MODEL_INTERVIEWS_AT_ONCE 4      /* well below the network's 32 requests at once */
 #define MODEL_ENDPOINT 0x01             /* the coordinator's own, which ZCL frames leave from */
 #define MODEL_RESOURCE_MAX 256          /* every device's sub-devices: 4 a device; one DDF has 12 */
 #define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
-#define MODEL_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
-#define MODEL_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more than 4 requests are out */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
-#define MODEL_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
-#define MODEL_READ_BOOT_MS 8000         /* legacy's DEV_TICK_BOOT_TIME: the first visit after the network is up */
-#define MODEL_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: a device visited each second */
-#define MODEL_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
-#define MODEL_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
-#define MODEL_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
-#define MODEL_REQUEST_MAX 32            /* requests open, every device's */
-#define MODEL_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
-#define MODEL_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: an APS frame of 82 octets less the ZCL head */
-#define MODEL_REQUEST_COMMAND_MAX 8     /* commands in one request */
-#define MODEL_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
 
 /* The groups a config/group names, as its first sub-device's are the groupcast bindings'. */
 typedef struct ModelGroupList
@@ -118,95 +86,22 @@ typedef struct ModelDevice
     uint32_t framesIn;              /* in this run: frames from it */
     uint32_t framesOut;             /* requests to it the network confirmed, sent or failed */
     uint32_t framesFailed;          /* of those, failed */
-    int isUnreachable;              /* more than MODEL_UNREACHABLE_AFTER failed in a row: not visited until heard */
+    int isUnreachable;              /* more than DEVICE_UNREACHABLE_AFTER failed in a row: not visited until heard */
 } ModelDevice;
 
-/* An item's target, by its name, as a request gives it. */
-typedef struct ModelTarget
-{
-    const char *name;
-    JsValue value;
-} ModelTarget;
-
-typedef enum ModelRefusal
-{
-    MODEL_REFUSED_NONE = 0,
-    MODEL_REFUSED_NO_DEVICE = 1,    /* none of the ieee, or one without resources */
-    MODEL_REFUSED_NO_RESOURCE = 2,  /* the device has no sub-device of the index */
-    MODEL_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
-    MODEL_REFUSED_NOT_WRITABLE = 4, /* its write is no zcl:attr of one attribute, a dt and an eval */
-    MODEL_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
-    MODEL_REFUSED_COUNT = 6,        /* no target, or more than MODEL_CHANGE_TARGET_MAX */
-    MODEL_REFUSED_FULL = 7,         /* MODEL_REQUEST_MAX open */
-    MODEL_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
-    MODEL_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
-    MODEL_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
-    MODEL_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided (ddf-commands.md §9) */
-    MODEL_REFUSED_NO_SEND = 12      /* its send is no zcl:cmd with a cluster and a command */
-} ModelRefusal;
-
-/* A command, by its name, with the parameters a request gives it. */
-typedef struct ModelCommandIn
-{
-    const char *name;
-    uint32_t paramCount;
-    const ModelTarget *params;      /* each a parameter's name and its value */
-} ModelCommandIn;
-
-/* A command's frame, made when it was asked for (ddf-commands.md §3). */
-typedef struct ModelSend
-{
-    uint16_t cluster;
-    uint8_t endpoint;
-    uint8_t command;
-    uint8_t frameControl;
-    uint16_t mf;
-    uint16_t sequence;              /* the ZCL sequence number it was sent with last; 0xffff: none */
-    uint8_t length;
-    uint8_t payload[MODEL_SEND_PAYLOAD_MAX];
-} ModelSend;
-
-/* An open request: its targets, as copies of their items set to the target, and its change. */
-typedef struct ModelRequest
-{
-    uint32_t id;                    /* the model's, never 0, never again in the run; 0: the slot is free */
-    uint32_t device;                /* the device's slot in the table */
-    uint32_t resource;              /* its sub-device, by its index among the device's */
-    uint32_t count;
-    uint32_t items[MODEL_CHANGE_TARGET_MAX];        /* each target's item, by its index in the sub-device */
-    uint32_t heardCounts[MODEL_CHANGE_TARGET_MAX];  /* the item's ModelItem.heardCount when last looked at */
-    uint16_t sequences[MODEL_CHANGE_TARGET_MAX];    /* the ZCL sequence number of its last write; 0xffff: none */
-    ModelItem targets[MODEL_CHANGE_TARGET_MAX];
-    uint32_t sendCount;             /* a request of commands: their frames, in order */
-    ModelSend sends[MODEL_CHANGE_SEND_MAX];
-    ModelChange change;
-    uint32_t madeMs;
-} ModelRequest;
-
+/* What the model tells of its data; numbered apart from DeviceEventType's (device.h), the
+   device layer's, so a log tells them apart. */
 typedef enum ModelEventType
 {
     MODEL_EVENT_ADDED = 1,          /* device */
-    MODEL_EVENT_INTERVIEWED = 2,    /* device: it answered every question */
-    MODEL_EVENT_INTERVIEW_FAILED = 3,
     MODEL_EVENT_TABLE_FULL = 4,     /* ieee: a device that did not fit */
-    MODEL_EVENT_ANNOUNCED = 5,      /* device: one it knew announced again, perhaps at a new address */
     MODEL_EVENT_RESOURCES = 6,      /* device: its resources made, from device->ddfDevice */
     MODEL_EVENT_ITEM_SET = 7,       /* device, resource, item: set to the value it had */
     MODEL_EVENT_ITEM_CHANGED = 8,   /* device, resource, item: set to another */
-    MODEL_EVENT_BOUND = 9,          /* device, binding: a Bind_rsp said SUCCESS */
-    MODEL_EVENT_REPORTING = 10,     /* device, binding, count: reports a Configure Reporting took */
-    MODEL_EVENT_BINDINGS_CHECKED = 11, /* device, count: a round done; count reports checked in it, each once */
-    MODEL_EVENT_BINDINGS_FAILED = 12,  /* device: a round failed after one that did not; tried again */
-    MODEL_EVENT_UNBOUND = 13,       /* device, stray: a binding the DDF no longer names, removed */
-    MODEL_EVENT_UNBIND_REFUSED = 14, /* device, stray: the device would not remove it */
     MODEL_EVENT_RESTORED = 15,      /* device: kept from an earlier run; its resources follow when it is matched */
     MODEL_EVENT_ADDRESS = 16,       /* device: at a new network address, which the network or its frame told */
-    MODEL_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
-    MODEL_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
-    MODEL_EVENT_UNREACHABLE = 19,   /* device: more than MODEL_UNREACHABLE_AFTER requests failed in a row */
+    MODEL_EVENT_UNREACHABLE = 19,   /* device: more than DEVICE_UNREACHABLE_AFTER requests failed in a row */
     MODEL_EVENT_REACHABLE = 20,     /* device: heard again */
-    MODEL_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
-    MODEL_EVENT_REQUEST_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
     MODEL_EVENT_OTA_VERSION = 23    /* device: its OTA version, from its OTA frames, changed; to be kept */
 } ModelEventType;
 
@@ -217,11 +112,6 @@ typedef struct ModelEvent
     uint64_t ieee;
     const ModelResource *resource;
     const ModelItem *item;
-    const ModelBindEntry *binding;
-    ModelBindStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
-    uint32_t count;
-    const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
-    const ModelRequest *request;    /* REQUEST_HANDLED: valid while the event is told */
 } ModelEvent;
 
 typedef struct ModelSink
@@ -249,7 +139,7 @@ typedef struct ModelStats
     uint32_t tableRefused;
     uint32_t matchExprRuns;         /* a DDF's matchexpr evaluated for a device */
     uint32_t matchExprErrors;       /* of them, a run that threw: its DDF left out, as a false one is */
-    uint32_t matchReadsDropped;     /* beyond MODEL_MATCH_READ_MAX */
+    uint32_t matchReadsDropped;     /* beyond DEVICE_MATCH_READ_MAX */
     uint32_t matchReadsValued;      /* answered with the attribute's value */
     uint32_t otaQueries;            /* Query Next Image Requests, each answered: no image */
     uint32_t itemsRestored;         /* items given their value kept in zll.db */
@@ -260,7 +150,7 @@ typedef struct ModelStats
     uint32_t attributesMalformed;   /* a record that ended its frame early */
     uint32_t scriptRuns;
     uint32_t scriptErrors;          /* a run that threw, a setter's refusal among them */
-    uint32_t scriptsOutOfSpace;     /* a run whose scratch ran out: MODEL_SCRATCH_BYTES too small */
+    uint32_t scriptsOutOfSpace;     /* a run whose scratch ran out: DEVICE_SCRATCH_BYTES too small */
     uint32_t scriptsMissing;        /* a parse function whose script did not compile */
     uint32_t bindingRounds;         /* done */
     uint32_t bindingRoundsFailed;
@@ -282,7 +172,7 @@ typedef struct ModelStats
     uint32_t attributesUnsupported; /* answered UNSUPPORTED_ATTRIBUTE: its item not read again in the run */
     uint32_t devicesUnreachable;    /* times a device turned unreachable */
     uint32_t requestsMade;
-    uint32_t requestsInvalid;       /* refused at once, a ModelRefusal */
+    uint32_t requestsInvalid;       /* refused at once, a DeviceRefusal */
     uint32_t requestsFinished;
     uint32_t requestsFailed;        /* not verified within its timeout, refused by the device, or the device gone */
     uint32_t requestsCancelled;

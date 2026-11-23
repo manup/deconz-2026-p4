@@ -41,8 +41,8 @@ The regions, each with its owner and the constant that sizes it:
 | --- | --- | --- | --- |
 | the runtime's messages and allocations | any (the service's lock) | `RT_MEMORY_BYTES`, 2 MiB | used, peak, refused (`RtStats`) |
 | the DDFs and their scripts | filled before any actor runs, read only after | `MAIN_DDF_ARENA_BYTES`, 32 MiB | used, peak, refused (`Arena`) |
-| a DDF script's scratch | core | `MODEL_SCRATCH_BYTES`, 64 KiB | used, peak, refused (`Arena`) |
-| devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX` 64, `MODEL_RESOURCE_MAX` 256, `MODEL_ITEM_MAX` 2048, `MODEL_LEARNED_MAX` 128 | used; peak new |
+| a DDF script's scratch | core | `DEVICE_SCRATCH_BYTES`, 64 KiB | used, peak, refused (`Arena`) |
+| devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX` 64, `MODEL_RESOURCE_MAX` 256, `MODEL_ITEM_MAX` 2048, `DEVICE_LEARNED_MAX` 128 | used; peak new |
 | the atom table | its lock | `DcAtoms` pool and slots | `DcAtomStats` |
 | SQLite's heap | store | 8 MiB | used, peak (`SqlStats`) |
 | the stack's layers | net0 | `sizeof(Zb_Layers)`, 74 480 bytes | fixed: size only |

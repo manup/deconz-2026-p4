@@ -133,7 +133,7 @@ static int modelReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
     uint32_t r;
     uint32_t i;
 
-    if (device->resourceCount == 0 || ModelRead_IsRunning(&state->read) || devices->requestsOut >= MODEL_REQUESTS_OUT_MAX)
+    if (device->resourceCount == 0 || ModelRead_IsRunning(&state->read) || devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX)
         return 0;
 
     for (r = 0; r < device->resourceCount && count <= MODEL_READ_QUEUE_MAX; r++)
@@ -244,7 +244,7 @@ void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32
         (void)modelReadVisit(devices, device, nowMs);
 }
 
-/* The device tick: a device each MODEL_READ_TICK_MS, round robin, one whose receiver is
+/* The device tick: a device each DEVICE_READ_TICK_MS, round robin, one whose receiver is
    on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
    visited when it is awake. */
 void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
@@ -256,10 +256,10 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
     if (!devices->hasReadTick || !Device_IsDue(devices->readAtMs, nowMs))
         return;
 
-    devices->readAtMs = nowMs + MODEL_READ_TICK_MS;
+    devices->readAtMs = nowMs + DEVICE_READ_TICK_MS;
 
-    if (devices->requestsOut >= MODEL_REQUESTS_OUT_MAX ||
-        (devices->visiting != 0 && nowMs - devices->visitStartMs < MODEL_READ_VISIT_MS))
+    if (devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX ||
+        (devices->visiting != 0 && nowMs - devices->visitStartMs < DEVICE_READ_VISIT_MS))
         return;
 
     devices->visiting = 0;

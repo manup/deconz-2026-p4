@@ -116,7 +116,7 @@ static void modelAddMatchRead(Devices *devices, ModelDevice *device, DcAtom name
     if (modelServerEndpoint(device, hint, fn->cluster) == 0)
         return;
 
-    if (state->matchReadCount >= MODEL_MATCH_READ_MAX)
+    if (state->matchReadCount >= DEVICE_MATCH_READ_MAX)
     {
         model->stats.matchReadsDropped++;
         return;

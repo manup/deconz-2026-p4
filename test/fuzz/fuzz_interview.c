@@ -24,7 +24,7 @@
 #define FUZZ_INTERVIEW_EVENTS 256
 #define FUZZ_INTERVIEW_ENDS_WITHIN 64   /* deadlines that must fail it: attempts and busy waits */
 #define FUZZ_INTERVIEW_ENDPOINTS 8
-#define FUZZ_INTERVIEW_READS 4          /* MODEL_MATCH_READ_MAX */
+#define FUZZ_INTERVIEW_READS 4          /* DEVICE_MATCH_READ_MAX */
 
 static int fuzzIsFinished(const Interview *interview)
 {

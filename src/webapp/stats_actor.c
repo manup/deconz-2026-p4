@@ -180,7 +180,7 @@ static void statsReadLocal(void)
     Stats_Region(report, DC_STR("sub-devices"), STATS_REGION_ENTRIES, MODEL_RESOURCE_MAX, model->resourceCount,
                  model->resourceCount, model->stats.resourcesRefused);
     Stats_Region(report, DC_STR("items"), STATS_REGION_ENTRIES, MODEL_ITEM_MAX, model->itemCount, model->itemCount, 0);
-    Stats_Region(report, DC_STR("learnt addresses"), STATS_REGION_ENTRIES, MODEL_LEARNED_MAX, layer->learnedCount,
+    Stats_Region(report, DC_STR("learnt addresses"), STATS_REGION_ENTRIES, DEVICE_LEARNED_MAX, layer->learnedCount,
                  layer->learnedCount, 0);
     Stats_Counter(report, DC_STR("scriptRuns"), model->stats.scriptRuns);
     Stats_Counter(report, DC_STR("scriptErrors"), model->stats.scriptErrors);

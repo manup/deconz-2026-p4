@@ -37,7 +37,7 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBin
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    ModelEvent event;
+    DeviceEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.device = device;
@@ -46,22 +46,22 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBin
     if (notes->isBound)
     {
         model->stats.bindingsMade++;
-        event.type = MODEL_EVENT_BOUND;
+        event.type = DEVICE_EVENT_BOUND;
         event.binding = &state->bind.bindings[notes->binding];
 
-        if (model->sink.event)
-            model->sink.event(model->sink.context, &event);
+        if (devices->sink.event)
+            devices->sink.event(devices->sink.context, &event);
     }
 
     if (notes->configured != 0)
     {
         model->stats.reportsConfigured += notes->configured;
-        event.type = MODEL_EVENT_REPORTING;
+        event.type = DEVICE_EVENT_REPORTING;
         event.binding = &state->bind.bindings[notes->binding];
         event.count = notes->configured;
 
-        if (model->sink.event)
-            model->sink.event(model->sink.context, &event);
+        if (devices->sink.event)
+            devices->sink.event(devices->sink.context, &event);
     }
 
     model->stats.reportsVerified += notes->verified;
@@ -70,7 +70,7 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBin
 
     if (notes->isUnbound || notes->isUnbindRefused)
     {
-        event.type = MODEL_EVENT_UNBOUND;
+        event.type = DEVICE_EVENT_UNBOUND;
         event.stray = notes->unbound;
 
         if (notes->isUnbound)
@@ -79,33 +79,33 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBin
         if (notes->isUnbindRefused)
         {
             model->stats.unbindsRefused++;
-            event.type = MODEL_EVENT_UNBIND_REFUSED;
+            event.type = DEVICE_EVENT_UNBIND_REFUSED;
         }
 
-        if (model->sink.event)
-            model->sink.event(model->sink.context, &event);
+        if (devices->sink.event)
+            devices->sink.event(devices->sink.context, &event);
     }
 
     if (notes->isRoundDone)
     {
         model->stats.bindingRounds++;
         state->bindFailures = 0;
-        event.type = MODEL_EVENT_BINDINGS_CHECKED;
+        event.type = DEVICE_EVENT_BINDINGS_CHECKED;
         event.count = ModelBind_CheckedInRound(&state->bind);
 
-        if (model->sink.event)
-            model->sink.event(model->sink.context, &event);
+        if (devices->sink.event)
+            devices->sink.event(devices->sink.context, &event);
     }
 
     if (notes->isRoundFailed)
     {
         model->stats.bindingRoundsFailed++;
         state->bindFailures++;
-        event.type = MODEL_EVENT_BINDINGS_FAILED;
+        event.type = DEVICE_EVENT_BINDINGS_FAILED;
 
         /* told once, not at each try again */
-        if (state->bindFailures == 1 && model->sink.event)
-            model->sink.event(model->sink.context, &event);
+        if (state->bindFailures == 1 && devices->sink.event)
+            devices->sink.event(devices->sink.context, &event);
     }
 }
 
@@ -217,7 +217,7 @@ void DeviceBind_Tell(Devices *devices, ModelDevice *device, ModelBindEventType t
     event.type = type;
     event.nowMs = nowMs;
     event.step = state->bind.step;
-    event.isAtCapacity = modelBindRunning(devices) >= MODEL_BINDINGS_AT_ONCE;
+    event.isAtCapacity = modelBindRunning(devices) >= DEVICE_BINDINGS_AT_ONCE;
     modelBindHandle(devices, device, &event);
 }
 

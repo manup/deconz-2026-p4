@@ -528,7 +528,7 @@ static DcStr restState(const ModelChange *change)
 }
 
 /* Each target's item, the value it is to have and whether the device was heard at it. */
-static void restTargets(const Model *model, const ModelRequest *request, JsonOut *out)
+static void restTargets(const Model *model, const DeviceRequest *request, JsonOut *out)
 {
     const ModelChangeTarget *target;
     uint32_t t;
@@ -558,7 +558,7 @@ static void restTargets(const Model *model, const ModelRequest *request, JsonOut
     JsonOut_ArrayEnd(out);
 }
 
-void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOut *out)
+void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonOut *out)
 {
     JsonOut_ObjectBegin(out);
     JsonOut_Key(out, DC_STR("id"));
@@ -573,7 +573,7 @@ void RestDevices_Request(const Model *model, const ModelRequest *request, JsonOu
 /* a change's result by its ModelChangeResult */
 static const char *const s_results[] = {"open", "finished", "failed", "refused", "cancelled", "replaced", "gone"};
 
-void RestDevices_Handled(const Model *model, const ModelDevice *device, const ModelRequest *request, JsonOut *out)
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonOut *out)
 {
     const ModelResource *resource;
     char uniqueId[MODEL_UID_MAX];
@@ -650,7 +650,7 @@ static int restJsonValue(DdfJson *json, cj_token_ref ref, RestCommands *out, JsV
 
 DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestCommands *out, uint32_t *bad)
 {
-    ModelCommandIn *command;
+    DeviceCommandIn *command;
     cj_token_ref element;
     cj_token_ref field;
     cj_size at;
@@ -671,7 +671,7 @@ DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestComman
 
     count = DdfJson_Count(&json, 0);
 
-    if (count > MODEL_REQUEST_COMMAND_MAX)
+    if (count > DEVICE_REQUEST_COMMAND_MAX)
         return DC_ERR_NO_SPACE;
 
     for (i = 0; i < count; i++)
@@ -704,7 +704,7 @@ DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestComman
 
             name = at;
 
-            if (out->paramCount == MODEL_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
+            if (out->paramCount == DEVICE_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
                 !DdfJson_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
                 return DC_ERR_NO_SPACE;
 

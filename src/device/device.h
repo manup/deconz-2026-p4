@@ -20,6 +20,120 @@
 
 #include <stdint.h>
 #include "model.h"
+#include "interview.h"
+#include "model_bind.h"
+#include "model_read.h"
+#include "model_change.h"
+
+#define DEVICE_INTERVIEWS_AT_ONCE 4      /* well below the network's 32 requests at once */
+#define DEVICE_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
+#define DEVICE_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more than 4 requests are out */
+#define DEVICE_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
+#define DEVICE_READ_BOOT_MS 8000         /* legacy's DEV_TICK_BOOT_TIME: the first visit after the network is up */
+#define DEVICE_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: a device visited each second */
+#define DEVICE_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
+#define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
+#define DEVICE_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
+#define DEVICE_REQUEST_MAX 32            /* requests open, every device's */
+#define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
+#define DEVICE_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: an APS frame of 82 octets less the ZCL head */
+#define DEVICE_REQUEST_COMMAND_MAX 8     /* commands in one request */
+#define DEVICE_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
+
+/* An item's target, by its name, as a request gives it. */
+typedef struct DeviceTarget
+{
+    const char *name;
+    JsValue value;
+} DeviceTarget;
+
+typedef enum DeviceRefusal
+{
+    DEVICE_REFUSED_NONE = 0,
+    DEVICE_REFUSED_NO_DEVICE = 1,    /* none of the ieee, or one without resources */
+    DEVICE_REFUSED_NO_RESOURCE = 2,  /* the device has no sub-device of the index */
+    DEVICE_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
+    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is no zcl:attr of one attribute, a dt and an eval */
+    DEVICE_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
+    DEVICE_REFUSED_COUNT = 6,        /* no target, or more than MODEL_CHANGE_TARGET_MAX */
+    DEVICE_REFUSED_FULL = 7,         /* DEVICE_REQUEST_MAX open */
+    DEVICE_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
+    DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
+    DEVICE_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
+    DEVICE_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided (ddf-commands.md §9) */
+    DEVICE_REFUSED_NO_SEND = 12      /* its send is no zcl:cmd with a cluster and a command */
+} DeviceRefusal;
+
+/* A command, by its name, with the parameters a request gives it. */
+typedef struct DeviceCommandIn
+{
+    const char *name;
+    uint32_t paramCount;
+    const DeviceTarget *params;      /* each a parameter's name and its value */
+} DeviceCommandIn;
+
+/* A command's frame, made when it was asked for (ddf-commands.md §3). */
+typedef struct DeviceCommandFrame
+{
+    uint16_t cluster;
+    uint8_t endpoint;
+    uint8_t command;
+    uint8_t frameControl;
+    uint16_t mf;
+    uint16_t sequence;              /* the ZCL sequence number it was sent with last; 0xffff: none */
+    uint8_t length;
+    uint8_t payload[DEVICE_SEND_PAYLOAD_MAX];
+} DeviceCommandFrame;
+
+/* An open request: its targets, as copies of their items set to the target, and its change. */
+typedef struct DeviceRequest
+{
+    uint32_t id;                    /* the model's, never 0, never again in the run; 0: the slot is free */
+    uint32_t device;                /* the device's slot in the table */
+    uint32_t resource;              /* its sub-device, by its index among the device's */
+    uint32_t count;
+    uint32_t items[MODEL_CHANGE_TARGET_MAX];        /* each target's item, by its index in the sub-device */
+    uint32_t heardCounts[MODEL_CHANGE_TARGET_MAX];  /* the item's ModelItem.heardCount when last looked at */
+    uint16_t sequences[MODEL_CHANGE_TARGET_MAX];    /* the ZCL sequence number of its last write; 0xffff: none */
+    ModelItem targets[MODEL_CHANGE_TARGET_MAX];
+    uint32_t sendCount;             /* a request of commands: their frames, in order */
+    DeviceCommandFrame sends[MODEL_CHANGE_SEND_MAX];
+    ModelChange change;
+    uint32_t madeMs;
+} DeviceRequest;
+
+
+typedef enum DeviceEventType
+{
+    DEVICE_EVENT_INTERVIEWED = 2,    /* device: it answered every question */
+    DEVICE_EVENT_INTERVIEW_FAILED = 3,
+    DEVICE_EVENT_ANNOUNCED = 5,      /* device: one it knew announced again, perhaps at a new address */
+    DEVICE_EVENT_BOUND = 9,          /* device, binding: a Bind_rsp said SUCCESS */
+    DEVICE_EVENT_REPORTING = 10,     /* device, binding, count: reports a Configure Reporting took */
+    DEVICE_EVENT_BINDINGS_CHECKED = 11, /* device, count: a round done; count reports checked in it, each once */
+    DEVICE_EVENT_BINDINGS_FAILED = 12,  /* device: a round failed after one that did not; tried again */
+    DEVICE_EVENT_UNBOUND = 13,       /* device, stray: a binding the DDF no longer names, removed */
+    DEVICE_EVENT_UNBIND_REFUSED = 14, /* device, stray: the device would not remove it */
+    DEVICE_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
+    DEVICE_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
+    DEVICE_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
+    DEVICE_EVENT_REQUEST_HANDLED = 22 /* device, request: it ended (its change's result), forgotten after this */
+} DeviceEventType;
+
+/* What the device layer tells of what it does. */
+typedef struct DeviceEvent
+{
+    DeviceEventType type;
+    const ModelDevice *device;
+    uint64_t ieee;
+    const ModelResource *resource;
+    const ModelItem *item;
+    const ModelBindEntry *binding;
+    ModelBindStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
+    uint32_t count;
+    const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
+    const DeviceRequest *request;   /* REQUEST_HANDLED: valid while the event is told */
+} DeviceEvent;
 
 /* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
    by its generic item's read function (docs/internals/interview-parity.md). */
@@ -38,7 +152,7 @@ typedef struct DeviceState
 {
     int isWaiting;                  /* to be interviewed once fewer run at once */
     uint32_t matchReadCount;        /* what its interview reads before the match */
-    DeviceMatchRead matchReads[MODEL_MATCH_READ_MAX];
+    DeviceMatchRead matchReads[DEVICE_MATCH_READ_MAX];
     int isMatched;                  /* the DDFs were asked, once it was interviewed */
     DdfMatch ddf;
     Interview interview;
@@ -57,6 +171,7 @@ typedef struct DeviceSink
 {
     /* DC_OK when the request went to the network, which then confirms it */
     DcStatus (*request)(void *context, const NetDataRequest *request);
+    void (*event)(void *context, const DeviceEvent *event);
     void *context;
 } DeviceSink;
 
@@ -72,9 +187,9 @@ typedef struct Devices
     int isNodesListed;              /* the kept devices were read whole (Device_KnowAllNodes) */
     int isNodeMissed;               /* a device the table had no room for, or a learnt address */
     uint32_t learnedCount;
-    uint64_t learned[MODEL_LEARNED_MAX];
+    uint64_t learned[DEVICE_LEARNED_MAX];
     Arena scratch;                  /* a script run's, rewound after it */
-    uint64_t scratchStorage[MODEL_SCRATCH_BYTES / 8];
+    uint64_t scratchStorage[DEVICE_SCRATCH_BYTES / 8];
     uint32_t requestsOut;           /* sent, not confirmed yet */
     int hasReadTick;                /* the network is up: devices are visited */
     uint32_t readAtMs;              /* the next visit */
@@ -84,13 +199,16 @@ typedef struct Devices
     uint32_t requestId;             /* the last given */
     uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
                                        zclNextSequenceNumber, so no answer is taken for another's */
-    ModelRequest requests[MODEL_REQUEST_MAX];
+    DeviceRequest requests[DEVICE_REQUEST_MAX];
     ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
     ModelKeptItem remadeItems[MODEL_KEEP_ITEMS_WRITE_MAX];  /* and its items' values */
     DeviceState states[MODEL_DEVICE_MAX];
 } Devices;
 
 void Device_Init(Devices *devices, Model *model, const DeviceSink *sink);
+
+/* The device layer's event of type for the device, handed to its sink. */
+void Device_Tell(Devices *devices, DeviceEventType type, const ModelDevice *device, uint64_t ieee);
 
 /* A device of ieee added to the model's table, its state new; 0 when it is full. */
 ModelDevice *Device_Add(Devices *devices, uint64_t ieee);
@@ -149,7 +267,7 @@ void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t coun
 /* Every node of the network is known now: the kept devices were read whole. From then on
    a node is known when it is the coordinator, a device of the table, or an address the
    network learnt; a device the table had no room for, or more learnt addresses than
-   MODEL_LEARNED_MAX, end it for the run. */
+   DEVICE_LEARNED_MAX, end it for the run. */
 void Device_KnowAllNodes(Devices *devices);
 
 /* Nodes the network itself keeps, its children and link-key holders, known as learnt
@@ -161,8 +279,8 @@ void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count
    item taking the place of an earlier; it replaces an open one of the same items in the
    same order. Its id, sent at once when the device may be sent to; 0 and *refusal, with
    the target refused in *refused, when it is refused whole. */
-uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
-                       uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
+uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+                       uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
 /* A request of the device's sub-device of index resource: count commands, each with its
    parameters, run in order (ddf-commands.md §7). Every command checked before any is
@@ -170,8 +288,8 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
    its targets' values computed, each from the items as they are to be, and its send's
    payload. Their targets make one state change, a later command's target of an item
    taking an earlier one's place; their sends go in order. As Device_Request otherwise. */
-uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
-                               uint32_t count, uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
+uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                               uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
 /* The commands the device's sub-device of index resource is offered: the generic ones
    whose required items it has, as its DDF changes them, and its DDF's own; *out the
@@ -184,7 +302,7 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
                     DdfCommand *out);
 
 /* The open request of id; 0 when none is open of it, its event told. */
-const ModelRequest *Device_RequestOf(const Devices *devices, uint32_t id);
+const DeviceRequest *Device_RequestOf(const Devices *devices, uint32_t id);
 
 /* The open request of id ended as cancelled, and told; what was sent of it stays sent.
    DC_ERR_NOT_FOUND when none is open of it. */

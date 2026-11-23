@@ -221,7 +221,7 @@ static const char *const s_changeResults[] = { "open", "finished", "failed", "re
                                                  "gone" };
 
 /* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
-static void coreActorLogRequest(const ModelEvent *event)
+static void coreActorLogRequest(const DeviceEvent *event)
 {
     const ModelChange *change = &event->request->change;
     DcLogLevel level = DC_LOG_LEVEL_INFO;
@@ -258,18 +258,18 @@ static void coreActorLogRequest(const ModelEvent *event)
     DcLog_LineEnd(&line);
 }
 
-static void coreActorLogBinding(const ModelEvent *event)
+static void coreActorLogBinding(const DeviceEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
 
-    if (event->type == MODEL_EVENT_BINDINGS_FAILED || event->type == MODEL_EVENT_UNBIND_REFUSED)
+    if (event->type == DEVICE_EVENT_BINDINGS_FAILED || event->type == DEVICE_EVENT_UNBIND_REFUSED)
         level = DC_LOG_LEVEL_WARN;
 
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
     coreActorPutDevice(&line, event->device);
 
-    if (event->type == MODEL_EVENT_UNBOUND || event->type == MODEL_EVENT_UNBIND_REFUSED)
+    if (event->type == DEVICE_EVENT_UNBOUND || event->type == DEVICE_EVENT_UNBIND_REFUSED)
     {
         U_sstream_put_str(&line.ss, " cluster 0x");
         U_sstream_put_hex_u64(&line.ss, event->stray.clusterId, 4, 1);
@@ -304,29 +304,29 @@ static void coreActorLogBinding(const ModelEvent *event)
         U_sstream_put_hex_u64(&line.ss, event->binding->ddf->srcEp, 2, 1);
     }
 
-    if (event->type == MODEL_EVENT_BOUND && event->binding->isGroupcast)
+    if (event->type == DEVICE_EVENT_BOUND && event->binding->isGroupcast)
     {
         U_sstream_put_str(&line.ss, " bound to group ");
         U_sstream_put_ulonglong(&line.ss, event->binding->group);
     }
-    else if (event->type == MODEL_EVENT_BOUND)
+    else if (event->type == DEVICE_EVENT_BOUND)
     {
         U_sstream_put_str(&line.ss, " bound to the coordinator");
     }
-    else if (event->type == MODEL_EVENT_REPORTING)
+    else if (event->type == DEVICE_EVENT_REPORTING)
     {
         U_sstream_put_str(&line.ss, " reports configured: ");
         U_sstream_put_ulonglong(&line.ss, event->count);
     }
-    else if (event->type == MODEL_EVENT_UNBOUND)
+    else if (event->type == DEVICE_EVENT_UNBOUND)
     {
         U_sstream_put_str(&line.ss, " unbound: its DDF, config/group or the network no longer names it");
     }
-    else if (event->type == MODEL_EVENT_UNBIND_REFUSED)
+    else if (event->type == DEVICE_EVENT_UNBIND_REFUSED)
     {
         U_sstream_put_str(&line.ss, " not unbound: the device refused, asked again next round");
     }
-    else if (event->type == MODEL_EVENT_BINDINGS_CHECKED)
+    else if (event->type == DEVICE_EVENT_BINDINGS_CHECKED)
     {
         U_sstream_put_str(&line.ss, " bindings checked, round ");
         U_sstream_put_ulonglong(&line.ss, Device_StateOf(&s_coreActor.devices, event->device)->bind.round);
@@ -342,37 +342,38 @@ static void coreActorLogBinding(const ModelEvent *event)
 }
 
 /* What the store is to keep of a device, written once no other save is with the store. */
-static void coreActorSaveDue(const ModelEvent *event)
+static void coreActorSaveDue(const ModelDevice *device, int isItems, int isDevice)
 {
-    if (event->type == MODEL_EVENT_ITEM_CHANGED || event->type == MODEL_EVENT_ITEM_SET)
-        s_coreActor.isItemsDue[event->device - s_coreActor.model.devices] = 1;
+    if (isItems)
+        s_coreActor.isItemsDue[device - s_coreActor.model.devices] = 1;
 
-    if (event->type != MODEL_EVENT_INTERVIEWED && event->type != MODEL_EVENT_RESOURCES &&
-        event->type != MODEL_EVENT_ANNOUNCED && event->type != MODEL_EVENT_ADDRESS &&
-        event->type != MODEL_EVENT_OTA_VERSION)
-        return;
+    if (isDevice)
+        s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
+}
 
-    s_coreActor.isSaveDue[event->device - s_coreActor.model.devices] = 1;
+/* A line of what happened to the device, at level. */
+static void coreActorLogDevice(const ModelDevice *device, DcLogLevel level, const char *what)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
+    coreActorPutDevice(&line, device);
+    U_sstream_put_str(&line.ss, what);
+    DcLog_LineEnd(&line);
 }
 
 static void coreActorOnEvent(void *context, const ModelEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
+    int isItem = event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED;
 
     (void)context;
 
     if (event->device)
-        coreActorSaveDue(event);
-
-    if (s_coreActor.watch)
-        s_coreActor.watch(s_coreActor.watchContext, event);
-
-    if (event->type == MODEL_EVENT_INTERVIEWED)
-    {
-        coreActorLogInterviewed(event->device, " interviewed");
-        return;
-    }
+        coreActorSaveDue(event->device, isItem,
+                         event->type == MODEL_EVENT_RESOURCES || event->type == MODEL_EVENT_ADDRESS ||
+                             event->type == MODEL_EVENT_OTA_VERSION);
 
     if (event->type == MODEL_EVENT_RESTORED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
     {
@@ -389,13 +390,59 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
         return;
     }
 
-    if (event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED)
+    if (isItem)
     {
         coreActorLogItem(event);
         return;
     }
 
-    if (event->type == MODEL_EVENT_SCRIPT_ERROR)
+    if (event->type == MODEL_EVENT_UNREACHABLE)
+        level = DC_LOG_LEVEL_WARN;
+
+    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
+    coreActorPutDevice(&line, event->device);
+
+    if (event->type == MODEL_EVENT_ADDED)
+        U_sstream_put_str(&line.ss, " announced: interviewing");
+    else if (event->type == MODEL_EVENT_RESOURCES)
+        coreActorPutResources(&line, event->device);
+    else if (event->type == MODEL_EVENT_RESTORED)
+        U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed, a sleeper when heard");
+    else if (event->type == MODEL_EVENT_ADDRESS)
+        U_sstream_put_str(&line.ss, " has a new network address");
+    else if (event->type == MODEL_EVENT_UNREACHABLE)
+        U_sstream_put_str(&line.ss, " not reachable: 17 requests failed in a row; not read until heard");
+    else if (event->type == MODEL_EVENT_REACHABLE)
+        U_sstream_put_str(&line.ss, " heard: reachable again");
+    else if (event->type == MODEL_EVENT_OTA_VERSION)
+    {
+        U_sstream_put_str(&line.ss, " OTA version 0x");
+        U_sstream_put_hex_u64(&line.ss, event->device->otaVersion, 8, 1);
+    }
+
+    DcLog_LineEnd(&line);
+}
+
+static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
+{
+    DcLogLine line;
+
+    (void)context;
+
+    if (event->device)
+        coreActorSaveDue(event->device, 0,
+                         event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_ANNOUNCED);
+
+    if (s_coreActor.watch)
+        s_coreActor.watch(s_coreActor.watchContext, event);
+
+    if (event->type == DEVICE_EVENT_INTERVIEWED)
+    {
+        coreActorLogInterviewed(event->device, " interviewed");
+        return;
+    }
+
+    if (event->type == DEVICE_EVENT_SCRIPT_ERROR)
     {
         DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
         coreActorPutDevice(&line, event->device);
@@ -417,53 +464,28 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
         return;
     }
 
-    if (event->type >= MODEL_EVENT_BOUND && event->type <= MODEL_EVENT_UNBIND_REFUSED)
+    if (event->type >= DEVICE_EVENT_BOUND && event->type <= DEVICE_EVENT_UNBIND_REFUSED)
     {
         coreActorLogBinding(event);
         return;
     }
 
-    if (event->type == MODEL_EVENT_REQUEST_HANDLED)
+    if (event->type == DEVICE_EVENT_REQUEST_HANDLED)
     {
         coreActorLogRequest(event);
         return;
     }
 
-    if (event->type == MODEL_EVENT_INTERVIEW_FAILED || event->type == MODEL_EVENT_UNREACHABLE)
-        level = DC_LOG_LEVEL_WARN;
-
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, event->device);
-
-    if (event->type == MODEL_EVENT_ADDED)
-        U_sstream_put_str(&line.ss, " announced: interviewing");
-    else if (event->type == MODEL_EVENT_ANNOUNCED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
-        U_sstream_put_str(&line.ss, " announced again: already interviewed");
-    else if (event->type == MODEL_EVENT_ANNOUNCED)
-        U_sstream_put_str(&line.ss, " announced again");
-    else if (event->type == MODEL_EVENT_RESOURCES)
-        coreActorPutResources(&line, event->device);
-    else if (event->type == MODEL_EVENT_HEARD)
-        U_sstream_put_str(&line.ss, " heard without an announcement: interviewing");
-    else if (event->type == MODEL_EVENT_RESTORED)
-        U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed, a sleeper when heard");
-    else if (event->type == MODEL_EVENT_ADDRESS)
-        U_sstream_put_str(&line.ss, " has a new network address");
-    else if (event->type == MODEL_EVENT_POLLED)
-        U_sstream_put_str(&line.ss, " polled: awake, its other polls in this run counted");
-    else if (event->type == MODEL_EVENT_UNREACHABLE)
-        U_sstream_put_str(&line.ss, " not reachable: 17 requests failed in a row; not read until heard");
-    else if (event->type == MODEL_EVENT_REACHABLE)
-        U_sstream_put_str(&line.ss, " heard: reachable again");
-    else if (event->type == MODEL_EVENT_OTA_VERSION)
-    {
-        U_sstream_put_str(&line.ss, " OTA version 0x");
-        U_sstream_put_hex_u64(&line.ss, event->device->otaVersion, 8, 1);
-    }
-    else
-        U_sstream_put_str(&line.ss, " did not answer its interview");
-
-    DcLog_LineEnd(&line);
+    if (event->type == DEVICE_EVENT_ANNOUNCED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
+        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again: already interviewed");
+    else if (event->type == DEVICE_EVENT_ANNOUNCED)
+        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again");
+    else if (event->type == DEVICE_EVENT_HEARD)
+        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " heard without an announcement: interviewing");
+    else if (event->type == DEVICE_EVENT_POLLED)
+        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " polled: awake, its other polls in this run counted");
+    else if (event->type == DEVICE_EVENT_INTERVIEW_FAILED)
+        coreActorLogDevice(event->device, DC_LOG_LEVEL_WARN, " did not answer its interview");
 }
 
 static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
@@ -920,6 +942,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     deviceSink.request = coreActorRequest;
+    deviceSink.event = coreActorOnDeviceEvent;
     deviceSink.context = 0;
     sink.event = coreActorOnEvent;
     sink.context = 0;
@@ -952,8 +975,8 @@ void CoreActor_Watch(CoreActorWatch watch, void *context)
     s_coreActor.watchContext = context;
 }
 
-uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
-                                    ModelRefusal *refusal, uint32_t *refused)
+uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
+                                    DeviceRefusal *refusal, uint32_t *refused)
 {
     uint32_t nowMs = coreActorNowMs();
     uint32_t id = Device_RequestCommands(&s_coreActor.devices, ieee, resource, commands, count, nowMs, refusal, refused);

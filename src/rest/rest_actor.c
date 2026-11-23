@@ -404,7 +404,7 @@ static void restSendEvent(void)
 
 /* The model's events: a request's end written as its handled event while the request
    is still there to read, the oldest dropped when as many wait as are kept. */
-static void restOnModelEvent(void *context, const ModelEvent *event)
+static void restOnDeviceEvent(void *context, const DeviceEvent *event)
 {
     RestEvent *entry;
     JsonOut out;
@@ -412,7 +412,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
     (void)context;
 
-    if (event->type != MODEL_EVENT_REQUEST_HANDLED || !event->request)
+    if (event->type != DEVICE_EVENT_REQUEST_HANDLED || !event->request)
         return;
 
     if (s_rest.eventCount == REST_EVENTS_MAX)
@@ -607,6 +607,6 @@ DcStatus RestActor_Init(void)
     s_rest.writeJob.run = restWriteJob;
     s_rest.writeJob.context = &s_rest.writing;
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
-    CoreActor_Watch(restOnModelEvent, 0);
+    CoreActor_Watch(restOnDeviceEvent, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }

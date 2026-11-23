@@ -17,8 +17,8 @@
 
 static RestCommands s_commands;         /* a POST's, read */
 
-/* A request refused whole (ModelRefusal), as legacy's errors: the command refused and why. */
-static void restRefused(RestAnswer *answer, const RestRoute *route, ModelRefusal refusal, uint32_t refused)
+/* A request refused whole (DeviceRefusal), as legacy's errors: the command refused and why. */
+static void restRefused(RestAnswer *answer, const RestRoute *route, DeviceRefusal refusal, uint32_t refused)
 {
     static const char *const why[] = {
         "", "no such device", "no such sub-device", "an item it has not", "an item that is not writable",
@@ -31,14 +31,14 @@ static void restRefused(RestAnswer *answer, const RestRoute *route, ModelRefusal
     char text[160];
     U_SStream ss;
 
-    if (refusal == MODEL_REFUSED_NO_COMMAND || refusal == MODEL_REFUSED_NO_PARAM)
+    if (refusal == DEVICE_REFUSED_NO_COMMAND || refusal == DEVICE_REFUSED_NO_PARAM)
         type = REST_ERR_PARAMETER_NOT_AVAILABLE;
-    else if (refusal == MODEL_REFUSED_COUNT)
+    else if (refusal == DEVICE_REFUSED_COUNT)
         type = REST_ERR_TOO_MANY_ITEMS;
-    else if (refusal == MODEL_REFUSED_FULL)
+    else if (refusal == DEVICE_REFUSED_FULL)
         type = REST_ERR_BRIDGE_BUSY;
 
-    if (refusal == MODEL_REFUSED_FULL)
+    if (refusal == DEVICE_REFUSED_FULL)
         status = 503;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -58,7 +58,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
     const Model *model = CoreActor_Model();
     const ModelDevice *device = RestDevices_Find(model, path->device);
     RestAnswer *answer = call->answer;
-    ModelRefusal refusal = MODEL_REFUSED_NONE;
+    DeviceRefusal refusal = DEVICE_REFUSED_NONE;
     uint32_t refused = 0;
     uint32_t resource;
     uint32_t id;
@@ -97,7 +97,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
 /* /devices/requests/<id>: an open request's state, or cancelled */
 static void restRequest(const RestCall *call, const RestDevicesRoute *path)
 {
-    const ModelRequest *request = 0;
+    const DeviceRequest *request = 0;
     RestAnswer *answer = call->answer;
     uint64_t id = 0;
     uint32_t i;

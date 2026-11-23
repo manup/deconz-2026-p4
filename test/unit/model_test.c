@@ -26,6 +26,49 @@
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
 
+/* An event of the model or of the device layer, as the suite keeps them in one list:
+   their types are numbered apart. */
+typedef struct TestEvent
+{
+    int type;
+    const ModelDevice *device;
+    uint64_t ieee;
+    const ModelResource *resource;
+    const ModelItem *item;
+    const ModelBindEntry *binding;
+    ModelBindStray stray;
+    uint32_t count;
+} TestEvent;
+
+static TestEvent testEventOfModel(const ModelEvent *event)
+{
+    TestEvent out;
+
+    Dc_memset(&out, 0, sizeof(out));
+    out.type = (int)event->type;
+    out.device = event->device;
+    out.ieee = event->ieee;
+    out.resource = event->resource;
+    out.item = event->item;
+    return out;
+}
+
+static TestEvent testEventOfDevice(const DeviceEvent *event)
+{
+    TestEvent out;
+
+    Dc_memset(&out, 0, sizeof(out));
+    out.type = (int)event->type;
+    out.device = event->device;
+    out.ieee = event->ieee;
+    out.resource = event->resource;
+    out.item = event->item;
+    out.binding = event->binding;
+    out.stray = event->stray;
+    out.count = event->count;
+    return out;
+}
+
 typedef struct Test
 {
     Model model;
@@ -35,7 +78,7 @@ typedef struct Test
     uint32_t requestCount;
     NetDataRequest requests[TEST_REQUEST_MAX];
     uint32_t eventCount;
-    ModelEvent events[TEST_EVENT_MAX];
+    TestEvent events[TEST_EVENT_MAX];
 } Test;
 
 static Test s_test;
@@ -56,15 +99,25 @@ static DcStatus testRequest(void *context, const NetDataRequest *request)
     return DC_OK;
 }
 
+static void testKeepEvent(TestEvent event)
+{
+    if (s_test.eventCount < TEST_EVENT_MAX)
+    {
+        s_test.events[s_test.eventCount] = event;
+        s_test.eventCount++;
+    }
+}
+
 static void testEvent(void *context, const ModelEvent *event)
 {
     (void)context;
+    testKeepEvent(testEventOfModel(event));
+}
 
-    if (s_test.eventCount < TEST_EVENT_MAX)
-    {
-        s_test.events[s_test.eventCount] = *event;
-        s_test.eventCount++;
-    }
+static void testDeviceEvent(void *context, const DeviceEvent *event)
+{
+    (void)context;
+    testKeepEvent(testEventOfDevice(event));
 }
 
 static void testInit(void)
@@ -74,6 +127,7 @@ static void testInit(void)
 
     Dc_memset(&s_test, 0, sizeof(s_test));
     deviceSink.request = testRequest;
+    deviceSink.event = testDeviceEvent;
     deviceSink.context = 0;
     sink.event = testEvent;
     sink.context = 0;
@@ -83,7 +137,7 @@ static void testInit(void)
 }
 
 /* 1 when an event of type was told since index since */
-static int testModelEventSince(uint32_t since, ModelEventType type)
+static int testModelEventSince(uint32_t since, int type)
 {
     uint32_t i;
 
@@ -129,7 +183,7 @@ static int testRunningAgrees(void)
             running++;
     }
 
-    return running == s_test.devices.running && running <= MODEL_INTERVIEWS_AT_ONCE;
+    return running == s_test.devices.running && running <= DEVICE_INTERVIEWS_AT_ONCE;
 }
 
 /* The last request sent to address, or 0. */
@@ -204,7 +258,7 @@ static void testAtOnceAndWaiting(void)
     for (i = 0; i < 5; i++)
         testAnnounce(i);
 
-    CHECK(s_test.devices.running == MODEL_INTERVIEWS_AT_ONCE && s_test.requestCount == MODEL_INTERVIEWS_AT_ONCE,
+    CHECK(s_test.devices.running == DEVICE_INTERVIEWS_AT_ONCE && s_test.requestCount == DEVICE_INTERVIEWS_AT_ONCE,
           "five announce: four are asked at once");
     CHECK(testDevice(4) && Device_StateOf(&s_test.devices, testDevice(4))->isWaiting && !testLastTo(testAddress(4)), "the fifth waits, unasked");
     CHECK(testRunningAgrees(), "and the running count agrees with the devices");
@@ -245,7 +299,7 @@ static void testMovedDevice(void)
     testAnnounce(0);
     CHECK(testDevice(0)->networkAddress == testAddress(0) && Device_StateOf(&s_test.devices, testDevice(0))->interview.step == 2,
           "an announcement at yet another address moves it, and does not start over");
-    CHECK(s_test.events[s_test.eventCount - 1].type == MODEL_EVENT_ANNOUNCED, "it is told as announced again");
+    CHECK(s_test.events[s_test.eventCount - 1].type == DEVICE_EVENT_ANNOUNCED, "it is told as announced again");
 }
 
 static void testTableFull(void)
@@ -311,7 +365,7 @@ static void testHeardDevice(void)
 
     testHeardFrom(testAddress(0), testIeee(0));
     asked = testLastTo(testAddress(0));
-    CHECK(testDevice(0) && s_test.model.stats.devicesHeard == 1 && s_test.events[0].type == MODEL_EVENT_HEARD,
+    CHECK(testDevice(0) && s_test.model.stats.devicesHeard == 1 && s_test.events[0].type == DEVICE_EVENT_HEARD,
           "one the network knows enters the table on its first frame, told as heard");
     CHECK(asked && asked->profileId == 0x0000 && asked->clusterId == 0x0002 && Device_StateOf(&s_test.devices, testDevice(0))->interview.state == INTERVIEW_NODE_DESC,
           "and is asked its node descriptor at once, as an announced one is");
@@ -371,7 +425,7 @@ static uint32_t testPolledTold(uint64_t ieee)
     uint32_t i;
 
     for (i = 0; i < s_test.eventCount; i++)
-        if (s_test.events[i].type == MODEL_EVENT_POLLED && s_test.events[i].ieee == ieee)
+        if (s_test.events[i].type == DEVICE_EVENT_POLLED && s_test.events[i].ieee == ieee)
             told++;
 
     return told;
@@ -784,9 +838,9 @@ static void testCommandLookup(void)
    while its value is not known. */
 static void testCommandSend(void)
 {
-    const ModelRequest *request;
-    ModelCommandIn command;
-    ModelRefusal refusal;
+    const DeviceRequest *request;
+    DeviceCommandIn command;
+    DeviceRefusal refusal;
     uint32_t refused;
     uint32_t id;
 
@@ -805,7 +859,7 @@ static void testCommandSend(void)
 
     command.name = "vendor/metered";
     CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
-          refusal == MODEL_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
+          refusal == DEVICE_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with
@@ -898,7 +952,7 @@ static void testFrameCounts(void)
 /* Legacy's idle state: more than 16 confirms failed in a row, of any request, and the
    device is not reachable, so not read; one that went well starts the count again; a
    frame from it makes it reachable (docs/internals/read-parity.md). */
-static uint32_t testEvents(ModelEventType type)
+static uint32_t testEvents(int type)
 {
     uint32_t count = 0;
     uint32_t i;
@@ -918,12 +972,12 @@ static void testReachable(void)
     testAnnounce(0);
     asked = testLastTo(testAddress(0));
 
-    for (i = 0; asked && i < MODEL_UNREACHABLE_AFTER; i++)
+    for (i = 0; asked && i < DEVICE_UNREACHABLE_AFTER; i++)
         testConfirm(asked, NET_CONFIRM_FAILED);
 
     testConfirm(asked, NET_CONFIRM_SUCCESS);
 
-    for (i = 0; asked && i < MODEL_UNREACHABLE_AFTER; i++)
+    for (i = 0; asked && i < DEVICE_UNREACHABLE_AFTER; i++)
     {
         if (i % 2)
             testConfirm(asked, NET_CONFIRM_FAILED);

@@ -156,7 +156,7 @@ static const ModelDevice *fuzzDevice(void)
     DeviceSink deviceSink;
 
     deviceSink.request = fuzzRequest;
-
+    deviceSink.event = 0;
     deviceSink.context = 0;
     sink.event = fuzzEvent;
     sink.context = 0;

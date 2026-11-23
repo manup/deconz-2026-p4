@@ -19,12 +19,12 @@
 
 /* Requests: their state changes, a device's sent one at a time. */
 
-static uint32_t modelSlotOf(const Devices *devices, const ModelRequest *request)
+static uint32_t modelSlotOf(const Devices *devices, const DeviceRequest *request)
 {
     return (uint32_t)(request - devices->requests);
 }
 
-static ModelResource *modelRequestResource(Devices *devices, const ModelRequest *request)
+static ModelResource *modelRequestResource(Devices *devices, const DeviceRequest *request)
 {
     Model *model = devices->model;
     const ModelDevice *device = &model->devices[request->device];
@@ -32,7 +32,7 @@ static ModelResource *modelRequestResource(Devices *devices, const ModelRequest 
     return &model->resources[device->firstResource + request->resource];
 }
 
-static ModelItem *modelRequestItem(Devices *devices, const ModelRequest *request, uint32_t target)
+static ModelItem *modelRequestItem(Devices *devices, const DeviceRequest *request, uint32_t target)
 {
     Model *model = devices->model;
 
@@ -52,11 +52,11 @@ static int modelItemEquals(const ModelItem *a, const ModelItem *b)
 }
 
 /* The request's end, counted and told; then it is forgotten. */
-static void modelRequestDone(Devices *devices, ModelRequest *request)
+static void modelRequestDone(Devices *devices, DeviceRequest *request)
 {
     Model *model = devices->model;
     ModelDevice *device = &model->devices[request->device];
-    ModelEvent event;
+    DeviceEvent event;
     DeviceState *state;
 
     state = Device_StateOf(devices, device);
@@ -72,22 +72,22 @@ static void modelRequestDone(Devices *devices, ModelRequest *request)
     else
         model->stats.requestsFailed++;
 
-    if (model->sink.event)
+    if (devices->sink.event)
     {
         Dc_memset(&event, 0, sizeof(event));
-        event.type = MODEL_EVENT_REQUEST_HANDLED;
+        event.type = DEVICE_EVENT_REQUEST_HANDLED;
         event.device = device;
         event.ieee = device->ieee;
         event.request = request;
-        model->sink.event(model->sink.context, &event);
+        devices->sink.event(devices->sink.context, &event);
     }
 
     Dc_memset(request, 0, sizeof(*request));
 }
 
-static void modelChangeApply(Devices *devices, ModelRequest *request, const ModelChangeEvent *event);
+static void modelChangeApply(Devices *devices, DeviceRequest *request, const ModelChangeEvent *event);
 
-void DeviceRequest_Event(Devices *devices, ModelRequest *request, ModelChangeEventType type, uint32_t nowMs)
+void DeviceRequest_Event(Devices *devices, DeviceRequest *request, ModelChangeEventType type, uint32_t nowMs)
 {
     ModelChangeEvent event;
 
@@ -97,7 +97,7 @@ void DeviceRequest_Event(Devices *devices, ModelRequest *request, ModelChangeEve
     modelChangeApply(devices, request, &event);
 }
 
-static void modelChangeEnd(Devices *devices, ModelRequest *request, ModelChangeResult result, uint32_t nowMs)
+static void modelChangeEnd(Devices *devices, DeviceRequest *request, ModelChangeResult result, uint32_t nowMs)
 {
     ModelChangeEvent event;
 
@@ -109,11 +109,11 @@ static void modelChangeEnd(Devices *devices, ModelRequest *request, ModelChangeR
 }
 
 /* A command's frame, as legacy's ZCL_SendCommand sends one: without an APS acknowledgement. */
-static void modelChangeSendFrame(Devices *devices, ModelRequest *request, uint32_t index, uint32_t nowMs)
+static void modelChangeSendFrame(Devices *devices, DeviceRequest *request, uint32_t index, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = &model->devices[request->device];
-    ModelSend *send = &request->sends[index];
+    DeviceCommandFrame *send = &request->sends[index];
     NetDataRequest net;
     DeviceState *state;
 
@@ -145,7 +145,7 @@ static void modelChangeSendFrame(Devices *devices, ModelRequest *request, uint32
 
 /* A target's write, as legacy's ZCL_WriteAttribute sends one: APS acknowledged, to its
    function's endpoint, the sub-device's when it names none; or its read, as a read's. */
-static void modelChangeSend(Devices *devices, ModelRequest *request, const ModelChangeAction *action, uint32_t nowMs)
+static void modelChangeSend(Devices *devices, DeviceRequest *request, const ModelChangeAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = &model->devices[request->device];
@@ -218,7 +218,7 @@ static void modelChangeSend(Devices *devices, ModelRequest *request, const Model
     DeviceRequest_Event(devices, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
 }
 
-static void modelChangeApply(Devices *devices, ModelRequest *request, const ModelChangeEvent *event)
+static void modelChangeApply(Devices *devices, DeviceRequest *request, const ModelChangeEvent *event)
 {
     Model *model = devices->model;
     ModelDevice *device = &model->devices[request->device];
@@ -246,19 +246,19 @@ static void modelChangeApply(Devices *devices, ModelRequest *request, const Mode
 
 /* The network takes a frame for the device: it is up, fewer requests wait than legacy
    allows, none of the device's own is out, and the device listens: its receiver on and
-   reachable, or a sleeper heard within MODEL_AWAKE_MS. */
+   reachable, or a sleeper heard within DEVICE_AWAKE_MS. */
 static int modelMaySend(const Devices *devices, const ModelDevice *device, uint32_t nowMs)
 {
     const DeviceState *state = Device_StateOfConst(devices, device);
 
-    if (!devices->hasReadTick || devices->requestsOut >= MODEL_REQUESTS_OUT_MAX || state->changeSending != 0 ||
+    if (!devices->hasReadTick || devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX || state->changeSending != 0 ||
         device->resourceCount == 0)
         return 0;
 
     if ((device->capability & MODEL_CAPABILITY_RX_ON) != 0)
         return !device->isUnreachable;
 
-    return device->isHeard && nowMs - device->heardMs < MODEL_AWAKE_MS;
+    return device->isHeard && nowMs - device->heardMs < DEVICE_AWAKE_MS;
 }
 
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */
@@ -266,14 +266,14 @@ void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
-    ModelRequest *oldest = 0;
-    ModelRequest *request;
+    DeviceRequest *oldest = 0;
+    DeviceRequest *request;
     uint32_t i;
 
     if (!modelMaySend(devices, device, nowMs))
         return;
 
-    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         request = &devices->requests[i];
 
@@ -301,7 +301,7 @@ void DeviceRequest_Tick(Devices *devices, uint32_t nowMs)
 void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelRequest *request;
+    DeviceRequest *request;
     ModelChangeEventType type = MODEL_CHANGE_EV_NOT_SENT;
 
     /* one of a request cancelled, or of a send whose confirm was given up on */
@@ -324,12 +324,12 @@ void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
     ModelChangeEvent event;
-    ModelRequest *request;
+    DeviceRequest *request;
     ModelItem *item;
     uint32_t i;
     uint32_t t;
 
-    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         request = &devices->requests[i];
 
@@ -359,7 +359,7 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
     uint32_t index = Model_IndexOf(model, device);
     ModelChangeEvent event;
     ZclCodecHeader header;
-    ModelRequest *request;
+    DeviceRequest *request;
     const DdfFunction *fn;
     const uint8_t *payload;
     uint32_t length;
@@ -376,7 +376,7 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
     length = indication->asduLength - header.payloadOffset;
 
     /* a command's: of its frame's cluster, sequence number and command */
-    for (i = 0; header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_REQUEST_MAX; i++)
     {
         request = &devices->requests[i];
 
@@ -400,7 +400,7 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
         (header.command != ZCL_CODEC_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CODEC_WRITE_ATTRIBUTES))
         return;
 
-    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         request = &devices->requests[i];
 
@@ -437,7 +437,7 @@ void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, ModelChangeResu
     uint32_t index = Model_IndexOf(model, device);
     uint32_t i;
 
-    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         if (devices->requests[i].id != 0 && devices->requests[i].device == index)
             modelChangeEnd(devices, &devices->requests[i], result, nowMs);
@@ -475,7 +475,7 @@ static int modelItemIndexNamed(const Devices *devices, const ModelResource *reso
     return 0;
 }
 
-static int modelIsSameRequest(const ModelRequest *a, const ModelRequest *b)
+static int modelIsSameRequest(const DeviceRequest *a, const DeviceRequest *b)
 {
     uint32_t t;
 
@@ -493,8 +493,8 @@ static int modelIsSameRequest(const ModelRequest *a, const ModelRequest *b)
 
 /* The request's targets checked, each against its item and its write; *refusal when one
    is refused. */
-static ModelRefusal modelRequestCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                      const ModelTarget *targets, uint32_t count, ModelRequest *made,
+static DeviceRefusal modelRequestCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
+                                      const DeviceTarget *targets, uint32_t count, DeviceRequest *made,
                                       uint32_t *refused)
 {
     Model *model = devices->model;
@@ -510,12 +510,12 @@ static ModelRefusal modelRequestCheck(Devices *devices, ModelDevice *device, Mod
         *refused = i;
 
         if (!modelItemIndexNamed(devices, resource, targets[i].name, &index))
-            return MODEL_REFUSED_NO_ITEM;
+            return DEVICE_REFUSED_NO_ITEM;
 
         item = &model->items[resource->firstItem + index];
 
         if (!modelIsWritable(item))
-            return MODEL_REFUSED_NOT_WRITABLE;
+            return DEVICE_REFUSED_NOT_WRITABLE;
 
         /* a later target of the same item takes the earlier's place */
         for (t = 0; t < made->count && made->items[t] != index; t++)
@@ -533,10 +533,10 @@ static ModelRefusal modelRequestCheck(Devices *devices, ModelDevice *device, Mod
         if (ModelItem_Set(&made->targets[t], &targets[i].value) == MODEL_ITEM_REFUSED ||
             DeviceParse_WriteValue(devices, device, resource, &made->targets[t], &item->ddf->write, value, sizeof(value),
                                   &length) != DC_OK)
-            return MODEL_REFUSED_INVALID_VALUE;
+            return DEVICE_REFUSED_INVALID_VALUE;
     }
 
-    return MODEL_REFUSED_NONE;
+    return DEVICE_REFUSED_NONE;
 }
 
 #define DEVICE_SUB_ITEMS_MAX 128         /* a sub-device's items a command's expressions see as they are to be */
@@ -737,17 +737,17 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
 /* What a request asks: its items' targets, or its commands. */
 typedef struct ModelAsk
 {
-    const ModelTarget *targets;
-    const ModelCommandIn *commands;
+    const DeviceTarget *targets;
+    const DeviceCommandIn *commands;
     uint32_t count;
     int isVerifyFirst;
 } ModelAsk;
 
 /* Each item of the sub-device as it is to be: the target of its newest open request. */
-static void modelExpected(Devices *devices, const ModelRequest *made, ModelItem **expected, uint32_t count)
+static void modelExpected(Devices *devices, const DeviceRequest *made, ModelItem **expected, uint32_t count)
 {
     uint32_t ids[DEVICE_SUB_ITEMS_MAX];
-    ModelRequest *request;
+    DeviceRequest *request;
     uint32_t index;
     uint32_t i;
     uint32_t t;
@@ -755,7 +755,7 @@ static void modelExpected(Devices *devices, const ModelRequest *made, ModelItem 
     Dc_memset(expected, 0, count * sizeof(expected[0]));
     Dc_memset(ids, 0, sizeof(ids));
 
-    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         request = &devices->requests[i];
 
@@ -775,7 +775,7 @@ static void modelExpected(Devices *devices, const ModelRequest *made, ModelItem 
 
 /* Its parameters' values, in the command's order: the request's, or else their defaults,
    each of its type and in its range. */
-static ModelRefusal modelCommandParams(Devices *devices, const DdfCommand *command, const ModelCommandIn *in,
+static DeviceRefusal modelCommandParams(Devices *devices, const DdfCommand *command, const DeviceCommandIn *in,
                                        JsValue *values)
 {
     Model *model = devices->model;
@@ -797,7 +797,7 @@ static ModelRefusal modelCommandParams(Devices *devices, const DdfCommand *comma
         }
 
         if (j == command->paramCount)
-            return MODEL_REFUSED_NO_PARAM;
+            return DEVICE_REFUSED_NO_PARAM;
 
         isGiven[j] = 1;
         values[j] = in->params[i].value;
@@ -815,49 +815,49 @@ static ModelRefusal modelCommandParams(Devices *devices, const DdfCommand *comma
         else if (!isGiven[j] && param->defaultValue.kind == DDF_VALUE_STRING)
             values[j] = Js_StaticString(param->defaultValue.text, Dc_strnlen(param->defaultValue.text, 0xffffu));
         else if (!isGiven[j])
-            return MODEL_REFUSED_NO_PARAM;
+            return DEVICE_REFUSED_NO_PARAM;
 
         if (Dc_streq(type, "Bool"))
         {
             if (values[j].type != JS_BOOL)
-                return MODEL_REFUSED_NO_PARAM;
+                return DEVICE_REFUSED_NO_PARAM;
         }
         else if (Dc_streq(type, "String") || Dc_streq(type, "TimePattern"))
         {
             if (values[j].type != JS_STRING)
-                return MODEL_REFUSED_NO_PARAM;
+                return DEVICE_REFUSED_NO_PARAM;
         }
         else if (values[j].type != JS_NUMBER || Js_IsNaN(values[j].number) ||
                  (!Dc_streq(type, "Double") && values[j].number != (double)(int64_t)values[j].number) ||
                  (param->hasRange && (values[j].number < (double)param->rangeMin ||
                                       values[j].number > (double)param->rangeMax)))
         {
-            return MODEL_REFUSED_NO_PARAM;
+            return DEVICE_REFUSED_NO_PARAM;
         }
     }
 
-    return MODEL_REFUSED_NONE;
+    return DEVICE_REFUSED_NONE;
 }
 
 /* A command's send as a frame of the request's, its payload made now. */
-static ModelRefusal modelCommandSend(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                     const DdfCommand *command, ModelCommandScope *scope, ModelSend *send)
+static DeviceRefusal modelCommandSend(Devices *devices, ModelDevice *device, ModelResource *resource,
+                                     const DdfCommand *command, ModelCommandScope *scope, DeviceCommandFrame *send)
 {
     const DdfFunction *fn = &command->send;
     uint32_t length = 0;
     DcStatus status;
 
     if (fn->fn != DDF_FN_ZCL_CMD || !fn->hasCluster || !fn->hasCmd || fn->cmd == DDF_CMD_ANY)
-        return MODEL_REFUSED_NO_SEND;
+        return DEVICE_REFUSED_NO_SEND;
 
     status = DeviceParse_CommandPayload(devices, device, resource, scope, send->payload, sizeof(send->payload),
                                        &length);
 
     if (status == DC_ERR_NOT_FOUND)
-        return MODEL_REFUSED_NOT_KNOWN;
+        return DEVICE_REFUSED_NOT_KNOWN;
 
     if (status != DC_OK)
-        return MODEL_REFUSED_INVALID_VALUE;
+        return DEVICE_REFUSED_INVALID_VALUE;
 
     send->length = (uint8_t)length;
     send->cluster = fn->cluster;
@@ -880,13 +880,13 @@ static ModelRefusal modelCommandSend(Devices *devices, ModelDevice *device, Mode
     if (fn->hasFc)
         send->frameControl = fn->fc;
 
-    return MODEL_REFUSED_NONE;
+    return DEVICE_REFUSED_NONE;
 }
 
 /* A request's commands checked and made: their targets, from the items as they are to
    be, and their frames; *spec what its change is made of. */
-static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                       const ModelAsk *ask, ModelRequest *made, ModelChangeSpec *spec,
+static DeviceRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
+                                       const ModelAsk *ask, DeviceRequest *made, ModelChangeSpec *spec,
                                        uint32_t *refused)
 {
     Model *model = devices->model;
@@ -897,7 +897,7 @@ static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, Mo
     DdfCommand command;
     ModelItem value;
     const ModelItem *item;
-    ModelRefusal refusal;
+    DeviceRefusal refusal;
     DcStatus status;
     uint32_t expectedCount = resource->itemCount;
     uint32_t index;
@@ -915,14 +915,14 @@ static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, Mo
         *refused = i;
 
         if (!Device_CommandOf(devices, device, made->resource, ask->commands[i].name, &command))
-            return MODEL_REFUSED_NO_COMMAND;
+            return DEVICE_REFUSED_NO_COMMAND;
 
         if (command.targetCount == 0)
-            return MODEL_REFUSED_NO_TARGETS;
+            return DEVICE_REFUSED_NO_TARGETS;
 
         refusal = modelCommandParams(devices, &command, &ask->commands[i], params);
 
-        if (refusal != MODEL_REFUSED_NONE)
+        if (refusal != DEVICE_REFUSED_NONE)
             return refusal;
 
         Dc_memset(&scope, 0, sizeof(scope));
@@ -939,12 +939,12 @@ static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, Mo
             }
 
             if (index == resource->itemCount)
-                return MODEL_REFUSED_NO_ITEM;
+                return DEVICE_REFUSED_NO_ITEM;
 
             item = &model->items[resource->firstItem + index];
 
             if (!command.hasSend && !modelIsWritable(item))
-                return MODEL_REFUSED_NOT_WRITABLE;
+                return DEVICE_REFUSED_NOT_WRITABLE;
 
             /* a later command's target of the same item takes the earlier's place; this
            request's targets are what its later commands and its send see */
@@ -953,16 +953,16 @@ static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, Mo
             }
 
             if (t == MODEL_CHANGE_TARGET_MAX)
-                return MODEL_REFUSED_COUNT;
+                return DEVICE_REFUSED_COUNT;
 
             value = *item;
             status = DeviceParse_CommandTarget(devices, device, resource, index, &command.targets[k], &scope, &value);
 
             if (status == DC_ERR_NOT_FOUND)
-                return MODEL_REFUSED_NOT_KNOWN;
+                return DEVICE_REFUSED_NOT_KNOWN;
 
             if (status != DC_OK)
-                return MODEL_REFUSED_INVALID_VALUE;
+                return DEVICE_REFUSED_INVALID_VALUE;
 
             if (t == made->count)
                 made->count++;
@@ -983,11 +983,11 @@ static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, Mo
         if (command.hasSend)
         {
             if (made->sendCount == MODEL_CHANGE_SEND_MAX)
-                return MODEL_REFUSED_COUNT;
+                return DEVICE_REFUSED_COUNT;
 
             refusal = modelCommandSend(devices, device, resource, &command, &scope, &made->sends[made->sendCount]);
 
-            if (refusal != MODEL_REFUSED_NONE)
+            if (refusal != DEVICE_REFUSED_NONE)
                 return refusal;
 
             made->sendCount++;
@@ -1002,37 +1002,37 @@ static ModelRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, Mo
     }
 
     spec->sendCount = made->sendCount;
-    return MODEL_REFUSED_NONE;
+    return DEVICE_REFUSED_NONE;
 }
 
 static uint32_t modelRequestMake(Devices *devices, uint64_t ieee, uint32_t resourceIndex, const ModelAsk *ask,
-                                 uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
+                                 uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused)
 {
     Model *model = devices->model;
-    ModelRequest made;
+    DeviceRequest made;
     ModelChangeSpec spec;
     ModelDevice *device = Model_ByIeee(model, ieee);
     ModelResource *resource;
     const ModelItem *item;
-    uint32_t slot = MODEL_REQUEST_MAX;
+    uint32_t slot = DEVICE_REQUEST_MAX;
     uint32_t max = MODEL_CHANGE_TARGET_MAX;
     uint32_t i;
     uint32_t t;
 
-    *refusal = MODEL_REFUSED_NONE;
+    *refusal = DEVICE_REFUSED_NONE;
     *refused = 0;
 
     if (ask->commands)
-        max = MODEL_REQUEST_COMMAND_MAX;
+        max = DEVICE_REQUEST_COMMAND_MAX;
 
     if (!device || device->resourceCount == 0)
-        *refusal = MODEL_REFUSED_NO_DEVICE;
+        *refusal = DEVICE_REFUSED_NO_DEVICE;
     else if (resourceIndex >= device->resourceCount)
-        *refusal = MODEL_REFUSED_NO_RESOURCE;
+        *refusal = DEVICE_REFUSED_NO_RESOURCE;
     else if (ask->count == 0 || ask->count > max)
-        *refusal = MODEL_REFUSED_COUNT;
+        *refusal = DEVICE_REFUSED_COUNT;
 
-    if (*refusal != MODEL_REFUSED_NONE)
+    if (*refusal != DEVICE_REFUSED_NONE)
     {
         model->stats.requestsInvalid++;
         return 0;
@@ -1049,28 +1049,28 @@ static uint32_t modelRequestMake(Devices *devices, uint64_t ieee, uint32_t resou
     else
         *refusal = modelRequestCheck(devices, device, resource, ask->targets, ask->count, &made, refused);
 
-    if (*refusal != MODEL_REFUSED_NONE)
+    if (*refusal != DEVICE_REFUSED_NONE)
     {
         model->stats.requestsInvalid++;
         return 0;
     }
 
     /* an open request of the same items in the same order gives way, as legacy's equal state change */
-    for (i = 0; i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         if (devices->requests[i].id != 0 && modelIsSameRequest(&devices->requests[i], &made))
             modelChangeEnd(devices, &devices->requests[i], MODEL_CHANGE_REPLACED, nowMs);
     }
 
-    for (i = 0; i < MODEL_REQUEST_MAX && slot == MODEL_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_REQUEST_MAX && slot == DEVICE_REQUEST_MAX; i++)
     {
         if (devices->requests[i].id == 0)
             slot = i;
     }
 
-    if (slot == MODEL_REQUEST_MAX)
+    if (slot == DEVICE_REQUEST_MAX)
     {
-        *refusal = MODEL_REFUSED_FULL;
+        *refusal = DEVICE_REFUSED_FULL;
         model->stats.requestsInvalid++;
         return 0;
     }
@@ -1105,8 +1105,8 @@ static uint32_t modelRequestMake(Devices *devices, uint64_t ieee, uint32_t resou
     return made.id;
 }
 
-uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
-                       uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
+uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+                       uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused)
 {
     ModelAsk ask;
 
@@ -1116,8 +1116,8 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
     return modelRequestMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
-uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
-                               uint32_t count, uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
+uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                               uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused)
 {
     ModelAsk ask;
 
@@ -1127,11 +1127,11 @@ uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resour
     return modelRequestMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
-const ModelRequest *Device_RequestOf(const Devices *devices, uint32_t id)
+const DeviceRequest *Device_RequestOf(const Devices *devices, uint32_t id)
 {
     uint32_t i;
 
-    for (i = 0; id != 0 && i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; id != 0 && i < DEVICE_REQUEST_MAX; i++)
     {
         if (devices->requests[i].id == id)
             return &devices->requests[i];
@@ -1144,7 +1144,7 @@ DcStatus Device_Cancel(Devices *devices, uint32_t id, uint32_t nowMs)
 {
     uint32_t i;
 
-    for (i = 0; id != 0 && i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; id != 0 && i < DEVICE_REQUEST_MAX; i++)
     {
         if (devices->requests[i].id == id)
         {

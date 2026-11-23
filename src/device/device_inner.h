@@ -102,14 +102,14 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 /* Heard: reachable again, and when the frame says it is awake, its items due read now,
    as legacy's poll states take REventAwake. */
 void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32_t nowMs);
-/* The device tick: a device each MODEL_READ_TICK_MS, round robin, one whose receiver is
+/* The device tick: a device each DEVICE_READ_TICK_MS, round robin, one whose receiver is
    on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
    visited when it is awake. */
 void DeviceRead_Tick(Devices *devices, uint32_t nowMs);
 
 /* device_request.c */
 
-void DeviceRequest_Event(Devices *devices, ModelRequest *request, ModelChangeEventType type, uint32_t nowMs);
+void DeviceRequest_Event(Devices *devices, DeviceRequest *request, ModelChangeEventType type, uint32_t nowMs);
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */
 void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs);
 void DeviceRequest_Tick(Devices *devices, uint32_t nowMs);
