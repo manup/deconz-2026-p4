@@ -32,6 +32,9 @@
      IEEE addresses of the nodes they name, read and never written here, so that a node
      the network keeps, a child or a device with a link key of its own, counts as
      known though no devices row names it. No key column is read.
+   - zcl_values: a device's OTA file version and IAS zone type, which its matchexprs
+     read (ddf_index.h), read as legacy's DEV_InitDeviceBasic reads them and never
+     written here.
 
    A device is read back with what it needs to be matched and bound without an
    interview: its descriptors, its manufacturer and model (from its sub-devices' items,
@@ -74,6 +77,8 @@ typedef struct ModelKeptDevice
     ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];    /* DcText fields, empty when not known */
     uint8_t model[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];
+    uint32_t otaVersion;                /* read only, from zcl_values: 0 when none */
+    uint16_t zoneType;
     uint32_t subCount;                  /* written all; read back, those with a config/group */
     ModelKeptSub subs[MODEL_KEEP_SUB_MAX];
     uint32_t groupCount;                /* written only: its own groups (ModelGroups_OfDevice) */

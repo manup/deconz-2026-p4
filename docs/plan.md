@@ -134,7 +134,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | simulated devices, fuzzing | `docs/internals/testing.md` |
 | the DDF interpreter | `docs/internals/ddf-js-survey.md`, `ddf-fixes.md` |
 | bindings and their removal | `docs/internals/binding-parity.md` |
-| the interview | `docs/internals/interview-parity.md` |
+| the interview, the match of a device to its DDF | `docs/internals/interview-parity.md` |
 | the REST API and WebSocket | `docs/internals/http-plan.md` §8 |
 | writes, state changes, the legacy resources on `/devices`, the tree | `docs/internals/state-change-parity.md` |
 | commands in DDFs, their format | `docs/internals/ddf-commands.md` |
@@ -293,7 +293,7 @@ updated with what it taught.
      match of a device to its DDF and its resource items (in part, 2026-11-15: CJ
      v0.9.2, every DDF's identity read and a device matched by its manufacturer and
      model, on air too; every DDF compiled, with the generic items merged in; the
-     matchexpr and bundles to come, and the resources made from a compiled DDF);
+     matchexpr since 2026-11-23 (step 11), bundles to come, and the resources made from a compiled DDF);
   4. beside them, the JavaScript survey, a document for the owner to decide G12 on
      (done 2026-11-15: `docs/internals/ddf-js-survey.md`; decided there, and the
      interpreter built: Duktape's answers on 176 cases and on every DDF script against 18
@@ -330,8 +330,14 @@ updated with what it taught.
      routers' neighbour tables (a deviation, `docs/internals/interview-parity.md`), and a
      kept one without names asked, a sleeper once heard (`docs/internals/interview-parity.md`);
      a sleeper's MAC Data Requests seen as awake events since v0.7.0 (Z7), as legacy's.
-  Later in M4: the DDF match beyond the manufacturer and model: DDFs have finer
-  ways to tell devices apart.
+  11. the DDF match by matchexpr (2026-11-23), the step the owner asked for ("lets proceed
+     with m4"): each DDF's matchexpr evaluated as it is found, against the device's own
+     resource, as legacy's `DeviceDescriptions::get` does (`docs/internals/interview-parity.md`),
+     its OTA version and zone type as legacy's `zcl_values` keep them; in the sim the
+     SNZB-03 gets its motion or water leak DDF by its kept zone type.
+  Later in M4: the device's own items parsed from its frames, legacy's `zcl_values` rows
+  written and its DDF matched again when they change; bundles; the other parse functions;
+  items kept between runs.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (§1). Its foundation and steps are
   `docs/internals/http-plan.md` (decided 2026-11-18).
@@ -427,6 +433,11 @@ updated with what it taught.
   (`R.endpoints`, `R.hasCluster`, items such as `attr/zonetype` or `attr/otaversion`),
   so the interview must have read what the matchexprs ask before the match can be
   made. Until the interpreter runs them, such DDFs are reported and not chosen.
+- Legacy's own order of things can leave a DDF out of reach (2026-11-23): an SNZB-03's
+  zone type reaches `zcl_values` only from the parse of a device that has a DDF, and its
+  two DDFs ask for a zone type, so a new one gets neither, in legacy as in p4. Reading
+  what a matchexpr asks before the match, as the lesson above says, would be a deviation,
+  and the owner's to decide.
 - What legacy does is best taken from the engine and the library it runs on, not from a
   reading of them. Legacy's own Duktape, run over every DDF script, found four `padStart`
   and `R.item()` edges p4 had wrong; the bench's Qt contradicted what would have been

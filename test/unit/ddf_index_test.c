@@ -137,10 +137,90 @@ static void testChoice(void)
     CHECK(DdfIndex_MatchExpr(&s_index, match.chosen) == 0, "the choice never has a matchexpr of its own");
 }
 
+/* a test of the matchexprs: true for the entries of s_true, each call counted */
+static uint32_t s_true[4];
+static uint32_t s_trueCount;
+static uint32_t s_tested;
+
+static int testTrueOf(void *context, uint32_t entry)
+{
+    uint32_t i;
+
+    (void)context;
+    s_tested++;
+
+    for (i = 0; i < s_trueCount; i++)
+    {
+        if (s_true[i] == entry)
+            return 1;
+    }
+
+    return 0;
+}
+
+static void testMatchTested(const char *manufacturer, const char *model, DdfMatch *match)
+{
+    DcAtom manufacturerAtom = 0;
+    DcAtom modelAtom = 0;
+
+    (void)DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(manufacturer, DDF_ID_MAX), &manufacturerAtom);
+    (void)DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(model, DDF_ID_MAX), &modelAtom);
+    s_tested = 0;
+    DdfIndex_MatchAtoms(&s_index, manufacturerAtom, modelAtom, DDF_STATUS_DEFAULT, testTrueOf, 0, match);
+}
+
+/* With a test, as legacy's DeviceDescriptions::get: a matchexpr is evaluated as its DDF is
+   found, one false is no candidate, one true is a candidate as a plain DDF is. */
+static void testChoiceTested(void)
+{
+    DdfMatch match;
+
+    testInit();
+    testAdd("{\"manufacturername\": \"M\", \"modelid\": \"script\", \"status\": \"Gold\", "
+            "\"matchexpr\": \"R.endpoints.length === 1\"}", "0.json", DDF_LOCATION_SYSTEM);
+    testAdd("{\"manufacturername\": \"M\", \"modelid\": \"script\", \"status\": \"Gold\", "
+            "\"matchexpr\": \"R.endpoints.length === 2\"}", "1.json", DDF_LOCATION_SYSTEM);
+    testAdd("{\"manufacturername\": \"M\", \"modelid\": \"script\", \"status\": \"Gold\"}", "2.json",
+            DDF_LOCATION_SYSTEM);
+
+    s_true[0] = 1;
+    s_trueCount = 1;
+    testMatchTested("M", "script", &match);
+    CHECK(s_tested == 2 && match.count == 2 && match.scriptsFalse == 1 && match.withScript == 0,
+          "each matchexpr is tested once, the false one left out");
+    CHECK(match.hasChoice && Dc_streq(DdfIndex_Path(&s_index, match.chosen), "1.json") && !match.isTentative,
+          "a true one is chosen as the first found, before a plain DDF read after it");
+
+    s_trueCount = 0;
+    testMatchTested("M", "script", &match);
+    CHECK(match.count == 1 && match.scriptsFalse == 2 && Dc_streq(DdfIndex_Path(&s_index, match.chosen), "2.json"),
+          "with both false, the plain DDF is chosen");
+
+    testAdd("{\"manufacturername\": \"M\", \"modelid\": \"script\", \"status\": \"Gold\", "
+            "\"matchexpr\": \"true\"}", "3.json", DDF_LOCATION_USER);
+    s_true[0] = 3;
+    s_trueCount = 1;
+    testMatchTested("M", "script", &match);
+    CHECK(match.count == 2 && Dc_streq(DdfIndex_Path(&s_index, match.chosen), "3.json"),
+          "a user's DDF whose matchexpr is true wins over the system's plain one, as legacy's order has it");
+
+    testAdd("{\"manufacturername\": [\"M\", \"m\"], \"modelid\": [\"twice\", \"twice\"], \"status\": \"Gold\", "
+            "\"matchexpr\": \"false\"}", "4.json", DDF_LOCATION_SYSTEM);
+    s_trueCount = 0;
+    testMatchTested("M", "twice", &match);
+    CHECK(s_tested == 1 && match.scriptsFalse == 1 && match.count == 0 && !match.hasChoice,
+          "a DDF two of whose pairs match is tested once, and false is no match");
+
+    DdfIndex_Match(&s_index, "M", "script", DDF_STATUS_DEFAULT, &match);
+    CHECK(match.count == 4 && match.withScript == 3 && match.isTentative && match.scriptsFalse == 0,
+          "without a test, they are reported as before and the choice is tentative");
+}
+
 int main(void)
 {
     testConstantsAndIdentity();
     testRefusals();
     testChoice();
+    testChoiceTested();
     return Harness_Finish("unit.ddf_index");
 }

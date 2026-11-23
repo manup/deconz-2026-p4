@@ -1989,12 +1989,6 @@ static void modelMakeResources(Model *model, ModelDevice *device, const ModelKep
     if (!device->ddf.hasChoice || device->resourceCount > 0)
         return;
 
-    if (device->ddf.isTentative)
-    {
-        model->stats.resourcesTentative++;
-        return;
-    }
-
     ddf = model->ddf->entries[device->ddf.chosen].device;
 
     if (!ddf)
@@ -2083,13 +2077,37 @@ static void modelReleaseResources(Model *model, ModelDevice *device)
         model->visiting = 0;
 }
 
-/* The DDFs asked for the device's manufacturer and model, when it named both. */
+typedef struct ModelMatchRun
+{
+    Model *model;
+    ModelDevice *device;
+} ModelMatchRun;
+
+static int modelMatchTest(void *context, uint32_t entry)
+{
+    ModelMatchRun *run = (ModelMatchRun *)context;
+    const DdfDevice *ddf = run->model->ddf->entries[entry].device;
+    const JsProgram *program = 0;
+
+    if (ddf)
+        program = ddf->matchExpr;
+
+    return ModelParse_MatchExpr(run->model, run->device, program);
+}
+
+/* The DDFs asked for the device's manufacturer and model, when it named both, each
+   matchexpr evaluated against the device as it is now. */
 static void modelMatch(Model *model, ModelDevice *device)
 {
+    ModelMatchRun run;
+
     if (!model->ddf || device->manufacturer == 0 || device->model == 0)
         return;
 
-    DdfIndex_MatchAtoms(model->ddf, device->manufacturer, device->model, model->ddfStatusMask, &device->ddf);
+    run.model = model;
+    run.device = device;
+    DdfIndex_MatchAtoms(model->ddf, device->manufacturer, device->model, model->ddfStatusMask, modelMatchTest, &run,
+                        &device->ddf);
     device->isMatched = 1;
 }
 
@@ -2724,6 +2742,9 @@ static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevi
     /* trimmed as Basic's are: p4 kept names untrimmed before 2026-11-16, legacy never did */
     device->manufacturer = modelName(model, ModelItem_Trimmed(DC_TEXT_GET(kept->manufacturer)));
     device->model = modelName(model, ModelItem_Trimmed(DC_TEXT_GET(kept->model)));
+    device->otaVersion = kept->otaVersion;
+    device->zoneType = kept->zoneType;
+    device->hasZoneType = kept->zoneType != 0;
 }
 
 void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)

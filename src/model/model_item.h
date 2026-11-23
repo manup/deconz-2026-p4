@@ -83,6 +83,10 @@ DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out);
    than MODEL_ITEM_TEXT_MAX - 1 is refused, where legacy would take it. */
 ModelItemResult ModelItem_Set(ModelItem *item, const JsValue *value);
 
+/* QVariant::toBool of the value as DJS makes one: a bool, a number as a double, a string
+   as a QString (empty, "0" and "false" but for case false). Another type is false. */
+int ModelItem_QtBool(const JsValue *value);
+
 /* A double as Qt's QVariant::toString writes it (QString::number(d, 'g', shortest)),
    terminated; its length. */
 uint32_t ModelItem_QtNumber(double d, char *out, uint32_t cap);

@@ -316,8 +316,9 @@ static int ddfHasCandidate(const DdfMatch *match, uint32_t entry)
     return 0;
 }
 
-/* Legacy's order for plain DDFs: the first, replaced by a later one when it is a Draft, or by a user's over a system one. */
-static void ddfChoose(const DdfIndex *index, DdfMatch *match)
+/* Legacy's order: the first candidate, replaced by a later one when it is a Draft, or by a
+   user's over a system one. Untested, a candidate with a matchexpr is not chosen. */
+static void ddfChoose(const DdfIndex *index, DdfMatch *match, int isTested)
 {
     const DdfEntry *best;
     const DdfEntry *entry;
@@ -327,7 +328,7 @@ static void ddfChoose(const DdfIndex *index, DdfMatch *match)
     {
         entry = &index->entries[match->candidates[i]];
 
-        if (entry->matchExpr != 0)
+        if (entry->matchExpr != 0 && !isTested)
         {
             match->withScript++;
             continue;
@@ -350,10 +351,25 @@ static void ddfChoose(const DdfIndex *index, DdfMatch *match)
     match->isTentative = match->hasChoice && match->withScript != 0;
 }
 
+/* 1 when the entry was tested false already: a DDF of two pairs that both match is evaluated once */
+static int ddfWasFalse(const uint32_t *falseEntries, uint32_t count, uint32_t entry)
+{
+    uint32_t i;
+
+    for (i = 0; i < count && i < DDF_MATCH_MAX; i++)
+    {
+        if (falseEntries[i] == entry)
+            return 1;
+    }
+
+    return 0;
+}
+
 /* the match of a model's atom and a manufacturer's text, its atom when it has one */
 static void ddfMatch(const DdfIndex *index, DcAtom manufacturer, DcStr manufacturerText, DcAtom model,
-                     uint32_t statusMask, DdfMatch *match)
+                     uint32_t statusMask, DdfMatchTest test, void *context, DdfMatch *match)
 {
+    uint32_t falseEntries[DDF_MATCH_MAX];
     const DdfPair *pair;
     const DdfEntry *entry;
     uint32_t i;
@@ -371,21 +387,36 @@ static void ddfMatch(const DdfIndex *index, DcAtom manufacturer, DcStr manufactu
         if (pair->model != model)
             continue;
 
-        if ((manufacturer != 0 && pair->manufacturer == manufacturer) ||
-            ddfSameManufacturer(DcAtoms_Text(index->atoms, pair->manufacturer), manufacturerText))
+        if ((manufacturer == 0 || pair->manufacturer != manufacturer) &&
+            !ddfSameManufacturer(DcAtoms_Text(index->atoms, pair->manufacturer), manufacturerText))
+            continue;
+
+        if (test && entry->matchExpr != 0)
         {
-            match->candidates[match->count] = pair->entry;
-            match->count++;
+            if (ddfWasFalse(falseEntries, match->scriptsFalse, pair->entry))
+                continue;
+
+            if (!test(context, pair->entry))
+            {
+                if (match->scriptsFalse < DDF_MATCH_MAX)
+                    falseEntries[match->scriptsFalse] = pair->entry;
+
+                match->scriptsFalse++;
+                continue;
+            }
         }
+
+        match->candidates[match->count] = pair->entry;
+        match->count++;
     }
 
-    ddfChoose(index, match);
+    ddfChoose(index, match, test != 0);
 }
 
 void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom model, uint32_t statusMask,
-                         DdfMatch *match)
+                         DdfMatchTest test, void *context, DdfMatch *match)
 {
-    ddfMatch(index, manufacturer, DcAtoms_Text(index->atoms, manufacturer), model, statusMask, match);
+    ddfMatch(index, manufacturer, DcAtoms_Text(index->atoms, manufacturer), model, statusMask, test, context, match);
 }
 
 void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
@@ -397,7 +428,7 @@ void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char 
 
     (void)DcAtoms_Find(index->atoms, manufacturerText, &manufacturerAtom);
     (void)DcAtoms_Find(index->atoms, DcStr_Bounded(model, DDF_ID_MAX), &modelAtom);
-    ddfMatch(index, manufacturerAtom, manufacturerText, modelAtom, statusMask, match);
+    ddfMatch(index, manufacturerAtom, manufacturerText, modelAtom, statusMask, 0, 0, match);
 }
 
 const char *DdfIndex_Path(const DdfIndex *index, uint32_t entry)

@@ -21,9 +21,10 @@
    ASCII case when the name is all ASCII. Among the DDFs that match, of the statuses enabled, one in the user's
    directory wins over the system's, and one that is not a Draft over a Draft;
    otherwise the first read wins. A DDF with a "matchexpr" applies only when that
-   JavaScript is true of the device: until it is evaluated here such a DDF is
-   only reported, never chosen, and a choice it might have changed is marked
-   tentative. Bundles (.ddb) are not read yet.
+   JavaScript is true of the device: the caller's test evaluates it as the DDF is found,
+   as legacy does, and one false or failing is no candidate; one true is a candidate
+   like any other. Without a test such a DDF is only reported, never chosen, and a
+   choice it might have changed is marked tentative. Bundles (.ddb) are not read yet.
 
    A pure module over the caller's struct, which is large: static storage. A pair's
    manufacturer and model are atoms of the caller's table (dc_atom.h), the one the
@@ -115,13 +116,18 @@ typedef struct DdfIndex
 
 typedef struct DdfMatch
 {
-    uint32_t count;                 /* candidates of an enabled status, matchexpr or not */
+    uint32_t count;                 /* candidates of an enabled status: with a test, a matchexpr's only when true */
     uint32_t candidates[DDF_MATCH_MAX];
-    uint32_t withScript;            /* of them, those with a matchexpr not evaluated */
+    uint32_t withScript;            /* without a test: of them, those with a matchexpr not evaluated */
+    uint32_t scriptsFalse;          /* with a test: DDFs left out, their matchexpr false or failing */
     int hasChoice;
     uint32_t chosen;                /* an entry index, when hasChoice */
     int isTentative;                /* a matchexpr not evaluated might have chosen otherwise */
 } DdfMatch;
+
+/* 1 when the entry's matchexpr is true of the device matched; 0 when it is false or
+   fails. Called once for each DDF with one, in the order they were read. */
+typedef int (*DdfMatchTest)(void *context, uint32_t entry);
 
 /* An empty index whose pairs are atoms of atoms, which outlives it. */
 void DdfIndex_Init(DdfIndex *index, DcAtoms *atoms);
@@ -136,10 +142,11 @@ const char *DdfIndex_Resolve(const DdfIndex *index, const char *text);
 DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location);
 
 /* The DDFs for a device of manufacturer and model, atoms of the index's table: a pair
-   of its model, and of its manufacturer or one equal to it but for case. */
+   of its model, and of its manufacturer or one equal to it but for case. test, when
+   not 0, evaluates the matchexprs. */
 void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom model, uint32_t statusMask,
-                         DdfMatch *match);
-/* The same for the texts, which no device need have been named by yet. */
+                         DdfMatchTest test, void *context, DdfMatch *match);
+/* The same for the texts, which no device need have been named by yet, without a test. */
 void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
                     DdfMatch *match);
 

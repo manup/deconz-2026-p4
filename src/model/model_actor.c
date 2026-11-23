@@ -107,18 +107,19 @@ static void modelActorPutDdf(DcLogLine *line, const ModelDevice *device)
         if (!s_modelActor.model.ddf->entries[device->ddf.chosen].device)
             U_sstream_put_str(&line->ss, " (not compiled)");
 
-        if (device->ddf.isTentative)
-            U_sstream_put_str(&line->ss, " (tentative: a matchexpr was not evaluated)");
-    }
-    else if (device->ddf.withScript != 0)
-    {
-        U_sstream_put_str(&line->ss, ", ");
-        U_sstream_put_ulonglong(&line->ss, device->ddf.withScript);
-        U_sstream_put_str(&line->ss, " DDFs told apart by a matchexpr: none chosen yet");
+        if (DdfIndex_MatchExpr(s_modelActor.model.ddf, device->ddf.chosen))
+            U_sstream_put_str(&line->ss, " (its matchexpr true)");
     }
     else
     {
         U_sstream_put_str(&line->ss, ", no DDF");
+    }
+
+    if (device->ddf.scriptsFalse != 0)
+    {
+        U_sstream_put_str(&line->ss, ", ");
+        U_sstream_put_ulonglong(&line->ss, device->ddf.scriptsFalse);
+        U_sstream_put_str(&line->ss, " left out by their matchexpr");
     }
 }
 

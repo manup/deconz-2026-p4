@@ -278,6 +278,33 @@ static void testNetworkNodes(SqlDb *db)
           "three nodes read: one named twice counted once, the empty slot's 0 left out");
 }
 
+/* zcl_values, as legacy's DB_LoadZclValue reads it for a device's attr/otaversion and
+   attr/zonetype: of any endpoint, the last row's value, none when it is 0, and none when a
+   row is no integer, which fails legacy's load. */
+static void testZclValues(SqlDb *db)
+{
+    const ModelKeptDevice *plug;
+    const ModelKeptDevice *sensor;
+
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (plug = testKept(TEST_PLUG)) != 0 && plug->otaVersion == 0 &&
+          plug->zoneType == 0, "a file without zcl_values: no OTA version and no zone type");
+    CHECK(Sql_Exec(db, "CREATE TABLE zcl_values (id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) "
+                       "ON DELETE CASCADE, endpoint INTEGER NOT NULL, cluster INTEGER NOT NULL, attribute INTEGER "
+                       "NOT NULL, data INTEGER NOT NULL, timestamp INTEGER NOT NULL);"
+                       "INSERT INTO zcl_values (device_id, endpoint, cluster, attribute, data, timestamp) VALUES "
+                       "(5, 1, 25, 2, 100, 1), (5, 2, 25, 2, 587757105, 2), (5, 1, 1280, 1, 40, 3), "
+                       "(5, 1, 1280, 1, 'abc', 4), (5, 1, 25, 3, 7, 5), (5, 1, 6, 2, 9, 6), "
+                       "(7, 1, 25, 2, 5, 7), (7, 1, 25, 2, 0, 8), (7, 1, 1280, 1, 40, 9);") == DC_OK,
+          "legacy's zcl_values, in its schema");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read again");
+    plug = testKept(TEST_PLUG);
+    sensor = testKept(0x00158D00010FFD66u);
+    CHECK(plug && plug->otaVersion == 587757105, "the OTA version is the last row's, of any endpoint");
+    CHECK(plug && plug->zoneType == 0, "a zone type none of whose rows may be no integer");
+    CHECK(sensor && sensor->otaVersion == 0 && sensor->zoneType == 40,
+          "a last row of 0 is none, and the zone type is read");
+}
+
 int main(void)
 {
     SqlDb *db = 0;
@@ -292,6 +319,7 @@ int main(void)
         testOlderTables(db);
         testGroups(db);
         testNetworkNodes(db);
+        testZclValues(db);
         Sql_Close(db);
     }
 

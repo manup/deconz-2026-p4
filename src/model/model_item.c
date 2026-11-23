@@ -517,6 +517,20 @@ ModelItemResult ModelItem_Set(ModelItem *item, const JsValue *value)
     return modelSetVariant(item, &v);
 }
 
+int ModelItem_QtBool(const JsValue *value)
+{
+    ModelVariant v;
+
+    if (value->type != JS_BOOL && value->type != JS_NUMBER && value->type != JS_STRING)
+        return 0;
+
+    v.type = value->type;
+    v.number = value->number;
+    v.text = value->text;
+    v.length = value->length;
+    return modelToBool(&v);
+}
+
 void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms)
 {
     const char *name = DcAtoms_Text(atoms, ddf->name).text;

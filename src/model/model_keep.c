@@ -178,6 +178,54 @@ static int modelKeepHasTable(SqlDb *db, const char *name)
     return step == SQL_STEP_ROW;
 }
 
+/* Its OTA version and IAS zone type, as legacy's DEV_InitDeviceBasic loads them from
+   zcl_values with DB_LoadZclValue: of any endpoint, the last row's, none when that is 0;
+   a row that is no integer fails the load. A file without the table has none. */
+static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64_t id)
+{
+    SqlStatement *statement;
+    SqlStep step;
+    int64_t values[2] = { 0, 0 };
+    int isRead[2] = { 1, 1 };
+    uint32_t which;
+
+    if (!modelKeepHasTable(db, "zcl_values"))
+        return DC_OK;
+
+    if (Sql_Prepare(db,
+                    "SELECT cluster = 1280, data, typeof(data) = 'integer' FROM zcl_values WHERE device_id = ?1 AND "
+                    "((cluster = 25 AND attribute = 2) OR (cluster = 1280 AND attribute = 1)) ORDER BY id",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindInt64(statement, 1, id);
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        which = Sql_ColumnInt64(statement, 0) != 0;
+        values[which] = Sql_ColumnInt64(statement, 1);
+
+        if (Sql_ColumnInt64(statement, 2) == 0)
+            isRead[which] = 0;
+
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    if (isRead[0])
+        device->otaVersion = (uint32_t)values[0];
+
+    if (isRead[1])
+        device->zoneType = (uint16_t)values[1];
+
+    return DC_OK;
+}
+
 /* Its manufacturer and model as legacy keeps them: its sub-devices' items, else the
    older tables of lights and sensors, each row by a uniqueid that starts with the mac. */
 static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const char *mac)
@@ -422,6 +470,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
         if (status == DC_OK)
             status = modelKeepReadConfigGroups(db, out, device, mac);
+
+        if (status == DC_OK)
+            status = modelKeepReadZclValues(db, device, id);
 
         out->count++;
     }

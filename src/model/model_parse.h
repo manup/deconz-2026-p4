@@ -35,6 +35,13 @@
 /* 1 when the frame set an item its DDF marks awake: the device is awake, as legacy takes it. */
 int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 
+/* 1 when a DDF's matchexpr is true of the device, as legacy's DeviceDescriptions::get
+   evaluates one: R the device's own resource, its active endpoints, the server clusters
+   of its simple descriptors and its own items (attr/otaversion, attr/zonetype when it
+   serves IAS Zone or one is kept, ...), no Item; the result true as a QVariant of it is.
+   0 when it is false, when it throws, and when the program is 0 (it did not compile). */
+int ModelParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program);
+
 /* Attr.val of a value of a ZCL type, as legacy's DJS_GetAttributeValue gives it; a
    string in arena. Undefined for a type it gives none of here (the deCONZ library's
    toString of an octet string and of the types it does not list is not known). */

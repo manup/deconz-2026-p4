@@ -939,6 +939,88 @@ static void testRequestsOut(void)
     CHECK(s_test.model.requestsOut == 0 && !s_test.model.hasReadTick, "the network down: none waited for, no visits");
 }
 
+/* Five DDFs of one pair told apart by their matchexprs, as legacy's are (the 25 of its
+   corpus read R.endpoints, R.hasCluster, attr/zonetype and attr/otaversion). */
+#define TEST_PLUG \
+    "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", " \
+    "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"state/on\"}]}]"
+static const char *const s_matchDdfs[] = {
+    "{\"manufacturername\": \"M\", \"modelid\": \"X4\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"R.item('attr/zonetype').val === 0\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X4\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"R.endpoints.length === 2\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X4\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"R.hasCluster(1, 0) && !R.hasCluster(1, 6) && R.endpoints.indexOf(1) === 0 && "
+    "R.item('attr/otaversion').val === 0 && R.item('attr/extaddress').val === '9340351261179908' && "
+    "R.item('attr/modelid').val === 'X4' && !R.item('cap/sleeper').val\", "
+    TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X5\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"R.item('attr/zonetype').val === 0x002B\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X5\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"const v = R.item('attr/zonetype').val; v === 0x0028\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X5\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);\", " TEST_PLUG "}",
+};
+
+static void testMatchExpr(void)
+{
+    DdfCompileReport report;
+    ModelKeptDevice kept;
+    const DdfDevice *ddf;
+    const ModelDevice *device;
+    uint32_t first;
+    uint32_t i;
+    int isLoaded = 1;
+
+    testInit();
+    testLoadDdf();
+    first = s_ddf.entryCount;
+
+    for (i = 0; i < sizeof(s_matchDdfs) / sizeof(s_matchDdfs[0]); i++)
+    {
+        ddf = 0;
+        isLoaded = isLoaded &&
+                   DdfIndex_AddFile(&s_ddf, s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), "m/x.json",
+                                    DDF_LOCATION_SYSTEM) == DC_OK &&
+                   Ddf_Compile(s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), "m/x.json", &s_ddf, &s_generic, 0,
+                               &s_ddfArena, s_tokens, 512, &ddf, &report) == DC_OK;
+        s_ddf.entries[first + i].device = ddf;
+    }
+
+    CHECK(isLoaded && s_ddf.entryCount == first + 6, "DDFs with matchexprs are read and compiled");
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+
+    testInterview(4, '4');
+    device = testDevice(4);
+    CHECK(device && device->ddf.hasChoice && device->ddf.chosen == first + 2 && device->ddf.count == 1 &&
+          device->ddf.scriptsFalse == 2 && device->resourceCount == 1,
+          "an interviewed device gets the DDF whose matchexpr is true of it, and its resources");
+    CHECK(s_test.model.stats.matchExprRuns == 3 && s_test.model.stats.matchExprErrors == 1,
+          "each matchexpr is run; attr/zonetype of a device that serves no IAS Zone throws, and is false");
+
+    /* kept with a zone type and an OTA version, as legacy's zcl_values give them: no IAS Zone served */
+    Dc_memset(&kept, 0, sizeof(kept));
+    kept.ieee = testIeee(5);
+    kept.networkAddress = testAddress(5);
+    kept.hasNodeDesc = 1;
+    Dc_memcpy(kept.nodeDesc, s_nodeDesc, sizeof(s_nodeDesc));
+    kept.simpleCount = 1;
+    kept.simple[0].endpoint = 0x01;
+    kept.simple[0].profileId = 0x0104;
+    kept.simple[0].inputCount = 1;
+    kept.simple[0].inputClusters[0] = 0x0000;
+    (void)DC_TEXT_SET(kept.manufacturer, DC_STR("M"));
+    (void)DC_TEXT_SET(kept.model, DC_STR("X5"));
+    kept.zoneType = 0x0028;
+    kept.otaVersion = 0x23079630;
+    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    device = Model_DeviceOf(&s_test.model, testIeee(5));
+    CHECK(device && device->ddf.hasChoice && device->ddf.chosen == first + 4 && device->ddf.count == 2 &&
+          device->ddf.scriptsFalse == 1, "a kept zone type is the device's item though it serves no IAS Zone, "
+          "and of two true the first read is chosen");
+    CHECK(s_test.model.stats.matchExprErrors == 1, "a kept device's matchexprs run without an error");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -957,5 +1039,6 @@ int main(void)
     testFrameCounts();
     testReachable();
     testRequestsOut();
+    testMatchExpr();
     return Harness_Finish("unit.model");
 }

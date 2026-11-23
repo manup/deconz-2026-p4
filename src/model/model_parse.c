@@ -12,13 +12,16 @@
 #include "dc_mem.h"
 #include "dc_str.h"
 #include "js_run.h"
+#include "model_item.h"
 #include "model_parse.h"
+#include "model_uid.h"
 #include "model_zcl.h"
 #include "u_sstream.h"
 
 #define MODEL_PROFILE_ZDP 0x0000
 #define MODEL_CLUSTER_BASIC 0x0000
 #define MODEL_CLUSTER_LUMI 0xfcc0
+#define MODEL_CLUSTER_IAS_ZONE 0x0500
 #define MODEL_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
@@ -248,6 +251,120 @@ static int modelHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
     }
 
     return 0;
+}
+
+/* 1 when an endpoint of the device serves the cluster */
+static int modelServes(const ModelDevice *device, uint16_t cluster)
+{
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < device->simpleCount; i++)
+    {
+        for (j = 0; j < device->simple[i].inputCount; j++)
+        {
+            if (device->simple[i].inputClusters[j] == cluster)
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* R.item(name).val of a matchexpr: the items of legacy's Device itself (device.cpp), by
+   their types; attr/zonetype only when it has one. None else: a ReferenceError. */
+static DcStatus modelDeviceItemGet(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    const ModelRun *run = (const ModelRun *)context;
+    const ModelDevice *device = run->device;
+    char mac[MODEL_UID_MAC_MAX];
+    DcStr text;
+
+    if (!name)
+        return DC_ERR_NOT_FOUND;
+
+    if (Dc_streq(name, "attr/manufacturername") || Dc_streq(name, "attr/modelid"))
+    {
+        text = DcAtoms_Text(run->model->atoms, device->manufacturer);
+
+        if (Dc_streq(name, "attr/modelid"))
+            text = DcAtoms_Text(run->model->atoms, device->model);
+
+        return Js_NewString(arena, text.text, text.length, out);
+    }
+
+    if (Dc_streq(name, "attr/uniqueid"))
+    {
+        ModelUid_Mac(device->ieee, mac);
+        return Js_NewString(arena, mac, Dc_strnlen(mac, sizeof(mac)), out);
+    }
+
+    /* a UInt64 item's val is its decimal text, of the signed number QVariant holds */
+    if (Dc_streq(name, "attr/extaddress"))
+        return modelDecimal(arena, (int64_t)device->ieee, out);
+
+    if (Dc_streq(name, "attr/nwkaddress"))
+        *out = Js_Number(device->networkAddress);
+    else if (Dc_streq(name, "attr/otaversion"))
+        *out = Js_Number(device->otaVersion);
+    else if (Dc_streq(name, "attr/zonetype") && (device->hasZoneType || modelServes(device, MODEL_CLUSTER_IAS_ZONE)))
+        *out = Js_Number(device->zoneType);
+    else if (Dc_streq(name, "state/reachable"))
+        *out = Js_Bool(!device->isUnreachable);
+    else if (Dc_streq(name, "cap/sleeper"))
+        *out = Js_Bool((device->capability & MODEL_CAPABILITY_RX_ON) == 0);
+    else if (Dc_streq(name, "attr/ddf_policy"))
+        *out = Js_StaticString("latest_prefer_stable", sizeof("latest_prefer_stable") - 1);
+    else if (Dc_streq(name, "attr/ddf_hash"))
+        *out = Js_StaticString("", 0);
+    else
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+int ModelParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program)
+{
+    ArenaMark mark = Arena_Mark(&model->scratch);
+    ModelRun run;
+    JsHost host;
+    JsValue result;
+    JsValue text;
+    JsError error;
+    DcStatus status = DC_ERR_INVALID;
+    int isTrue = 0;
+    uint32_t i;
+
+    Dc_memset(&run, 0, sizeof(run));
+    run.model = model;
+    run.device = device;
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = &run;
+    host.srcEp = 255;
+    host.clusterId = 0xffff;
+
+    for (i = 0; i < device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
+        host.endpoints[i] = device->endpoints[i];
+
+    host.endpointCount = i;
+    host.itemGet = modelDeviceItemGet;
+    host.hasCluster = modelHasCluster;
+    model->stats.matchExprRuns++;
+
+    if (program)
+        status = Js_Run(program, &host, &model->scratch, &result, &error);
+
+    /* the result as legacy's QVariant takes it: a number, a bool, else its text */
+    if (status == DC_OK && (result.type == JS_NUMBER || result.type == JS_BOOL))
+        isTrue = ModelItem_QtBool(&result);
+    else if (status == DC_OK && Js_ToString(&model->scratch, &result, &text) == DC_OK)
+        isTrue = ModelItem_QtBool(&text);
+
+    if (status != DC_OK)
+        model->stats.matchExprErrors++;
+
+    Arena_Rewind(&model->scratch, mark);
+    return isTrue;
 }
 
 static void modelRunScript(ModelRun *run, const DdfFunction *fn)

@@ -95,6 +95,9 @@ typedef struct ModelDevice
     uint8_t basicEndpoint;          /* 0: none serves Basic */
     DcAtom manufacturer;            /* atoms of the model's table, as Basic and legacy's items give them; 0: none */
     DcAtom model;
+    uint32_t otaVersion;            /* legacy's attr/otaversion of the device: as kept in zcl_values, else 0 */
+    uint16_t zoneType;              /* its attr/zonetype, as kept in zcl_values, else 0 */
+    uint8_t hasZoneType;            /* a kept zone type; the item is the device's too when it serves IAS Zone */
     int isMatched;                  /* the DDFs were asked, once it was interviewed */
     DdfMatch ddf;
     const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
@@ -245,7 +248,8 @@ typedef struct ModelStats
     uint32_t confirmsUnmatched;
     uint32_t requestsRefused;       /* the sink could not send */
     uint32_t tableRefused;
-    uint32_t resourcesTentative;    /* a match a matchexpr not evaluated might have changed: none made */
+    uint32_t matchExprRuns;         /* a DDF's matchexpr evaluated for a device */
+    uint32_t matchExprErrors;       /* of them, a run that threw: its DDF left out, as a false one is */
     uint32_t resourcesRefused;      /* no room in the pools */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */

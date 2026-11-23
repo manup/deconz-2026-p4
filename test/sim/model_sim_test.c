@@ -1809,6 +1809,74 @@ static void testQuietDeviceFails(void)
     CHECK(testCount(MODEL_EVENT_INTERVIEWED) == 0, "it was never taken as interviewed");
 }
 
+/* An SNZB-03 kept as legacy keeps one: an end device on endpoint 1 serving Basic and, when
+   isIas, IAS Zone; its zone type as zcl_values gives it, 0 for none. */
+static void testKeepSnzb03(ModelKeptDevice *kept, uint64_t ieee, int isIas, uint16_t zoneType)
+{
+    memset(kept, 0, sizeof(*kept));
+    kept->ieee = ieee;
+    kept->networkAddress = (uint16_t)(0x2000 + (ieee & 0xff));
+    kept->hasNodeDesc = 1;
+    kept->nodeDesc[0] = 0x02;
+    kept->nodeDesc[2] = 0x80;
+    kept->simpleCount = 1;
+    kept->simple[0].endpoint = 0x01;
+    kept->simple[0].profileId = 0x0104;
+    kept->simple[0].deviceId = 0x0402;
+    kept->simple[0].inputCount = 1;
+    kept->simple[0].inputClusters[0] = 0x0000;
+
+    if (isIas)
+    {
+        kept->simple[0].inputCount = 2;
+        kept->simple[0].inputClusters[1] = 0x0500;
+    }
+
+    kept->zoneType = zoneType;
+    (void)DC_TEXT_SET(kept->manufacturer, DC_STR("eWeLink"));
+    (void)DC_TEXT_SET(kept->model, DC_STR("SNZB-03"));
+}
+
+static const char *testChosen(uint64_t ieee)
+{
+    const ModelDevice *device = Model_DeviceOf(&s_test.model, ieee);
+
+    if (!device || !device->ddf.hasChoice)
+        return "";
+
+    return DdfIndex_Path(&s_ddf, device->ddf.chosen);
+}
+
+/* The SNZB-03's two DDFs of legacy's, told apart by attr/zonetype alone: the device's own
+   item, which legacy has when it serves IAS Zone or a zone type is kept, 0 until one is. */
+static void testMatchedByZoneType(void)
+{
+    ModelKeptDevice kept[4];
+    const ModelDevice *device;
+
+    if (!s_hasDdf)
+        return;
+
+    testSetUp();
+    testKeepSnzb03(&kept[0], 0x00124B0000000001u, 1, 0x000d);
+    testKeepSnzb03(&kept[1], 0x00124B0000000002u, 1, 0x002a);
+    testKeepSnzb03(&kept[2], 0x00124B0000000003u, 1, 0);
+    testKeepSnzb03(&kept[3], 0x00124B0000000004u, 0, 0);
+    testNewRun(kept, 4);
+    CHECK(strcmp(testChosen(0x00124B0000000001u), "sonoff/snzb-03_motion_sensor.json") == 0,
+          "a zone type 0x000d kept: the motion sensor's DDF");
+    CHECK(strcmp(testChosen(0x00124B0000000002u), "sonoff/snzb-03_water_leak_sensor.json") == 0,
+          "0x002a: the water leak sensor's");
+    device = Model_DeviceOf(&s_test.model, 0x00124B0000000003u);
+    CHECK(device && device->isMatched && !device->ddf.hasChoice && device->ddf.scriptsFalse == 2 &&
+          device->resourceCount == 0, "none kept: its zone type is 0, so neither, as in legacy, and no resources");
+    device = Model_DeviceOf(&s_test.model, 0x00124B0000000004u);
+    CHECK(device && !device->ddf.hasChoice && device->ddf.scriptsFalse == 2 && s_test.model.stats.matchExprErrors == 2,
+          "one that serves no IAS Zone has no attr/zonetype: both matchexprs throw");
+    device = Model_DeviceOf(&s_test.model, 0x00124B0000000001u);
+    CHECK(device && device->resourceCount > 0, "the motion sensor gets its DDF's resources");
+}
+
 int main(int argc, char **argv)
 {
     const char *refusal = 0;
@@ -1843,5 +1911,6 @@ int main(int argc, char **argv)
     testUnknownDeviceRemoved();
     testRouterWithoutEndpoints();
     testQuietDeviceFails();
+    testMatchedByZoneType();
     return Harness_Finish("sim.model");
 }
