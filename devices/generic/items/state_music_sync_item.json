@@ -1,0 +1,9 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "state/music_sync",
+  "datatype": "Bool",
+  "access": "RW",
+  "public": true,
+  "default": false,
+  "description": "Music sync on or off."
+}

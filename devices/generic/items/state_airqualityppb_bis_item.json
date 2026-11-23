@@ -1,0 +1,9 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "state/airqualityppb_bis",
+  "datatype": "UInt16",
+  "access": "R",
+  "public": false,
+  "default": 0,
+  "description": "Measured tVOC level in ppb."
+}

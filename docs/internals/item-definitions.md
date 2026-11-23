@@ -102,9 +102,9 @@ Where legacy differs (Qt's): a number outside an Int's datatype kept its low 32 
 string `"0"` or `"false"` into a Bool was false; 100000 into a String was `"1e+05"`. None
 of these is in §3.
 
-**What a request sets** (REST): the JSON's own type must be the item's, an integer whole,
-and in its range, its `values` or its pattern; each resource's module says the rest when it
-is built (`http-parity.md`).
+**What a request sets** (REST), provisional until legacy's PUT handlers are read for each
+resource (`http-parity.md`), since a client sees what they take: the JSON's own type the
+item's, an integer whole, and in its range, its `values` or its pattern.
 
 **What is written**: by p4's JSON writer from the item's type and its schema keys.
 

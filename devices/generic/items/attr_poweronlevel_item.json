@@ -1,0 +1,9 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "attr/poweronlevel",
+  "datatype": "UInt8",
+  "access": "RW",
+  "public": true,
+  "default": 254,
+  "description": "Brightness set when powered on."
+}

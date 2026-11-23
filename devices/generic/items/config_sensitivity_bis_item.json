@@ -1,0 +1,9 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "config/sensitivity_bis",
+  "datatype": "UInt8",
+  "access": "R",
+  "public": false,
+  "default": 0,
+  "description": "The sensor sensitivity."
+}
