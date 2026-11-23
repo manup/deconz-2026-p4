@@ -59,7 +59,7 @@ rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside i
   that hold them, go. The owner, 2026-11-23: "the Qt style vonversion should go, the
   reason this was done in legacy code is to provide proper json output and internal Qt
   oddities. since we jave our own json write and parse functions, we should only care
-  about the proper input/outputs". The rules are chosen from what the DDFs' scripts set.
+  about the proper input/outputs". The rules are chosen from what the DDFs' scripts set (`item-definitions.md`).
 - **One owner for each write.** A write that touches several behaviours goes to one;
   the others follow its events (a group's lights, a sensor's `config/group` bindings).
 - **REST answers from validation and queueing**, never waiting on a device.
@@ -90,11 +90,7 @@ documents that cite paths, `module-map.html`.
 5. **Generic resources and items**: the item definitions read from the item files, the
    kinds, the read-only view; REST and the web app read through the view only. Done when
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
-   to find it. First two surveys: what legacy does by an item's name, and which
-   conversions the DDFs' scripts make. Open, the owner's: the item files lack 65 of
-   legacy's items and most of its ranges, and two ranges disagree with legacy's
-   (`config/coolsetpoint`, `config/temperature`); whether they are fixed in legacy's
-   devices tree or p4 keeps its own.
+   to find it. Its surveys, the rules and what is open: `item-definitions.md`.
 6. **`keep`**: `model_keep`, `model_restore` moved. Done when the model knows no table.
 7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
    `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and

@@ -1,0 +1,116 @@
+# Item definitions
+
+How p4 knows a resource item: from the item files alone, with nothing in `src/` keyed by an
+item's name, and with p4's own rules for the values a script or a request sets. Two surveys
+of 2026-11-23 below say what that takes; `layers-plan.md` step 5 builds it.
+
+The owner, 2026-11-23: "ideally this should be generic, since the item json files are
+supposed to contain everything in order for the c code base to be generic and doesn't need
+to hard code anything here, this would allow us to add/modify items without having to touch
+the c code base"; "the Qt style vonversion should go [...] since we jave our own json write
+and parse functions, we should only care about the proper input/outputs".
+
+## 1. What the item files hold, and lack
+
+Legacy's generic items, `devices/generic/items/*.json` (deCONZ commit d35ca41c), 232 files.
+Their keys: `id`, `datatype`, `access`, `public`, `description`, `default` (183 of them),
+`parse`, `read`, `write`, `refresh.interval`, `range` (22), `values` (12), `implicit`,
+`managed`, `static`, `deprecated`, `schema`. The schema they name,
+`resourceitem1.schema.json`, is not in legacy's tree. Legacy's C reads no item's `values`;
+it reads a sub-device's `meta.values` (`rest_sensors.cpp:43`).
+
+Against legacy's 283 `ResourceItemDescriptor`s (`resource.cpp`):
+- **65 items have no file:** groups' `state/any_on` and `all_on`, the alarm system's
+  `config/*_delay`, `*_trigger_duration`, `armmode` and `state/armstate`, the ubisys J1's
+  config, Green Power's items, `config/lat`, `long`, `localtime`, `sunriseoffset`,
+  `sunsetoffset`, `config/bri/onlevel`, `config/temperaturemeasurement` among them.
+- **Ranges:** of the 32 p4 holds by name today (`s_ranges`, `model_item.c`), 24 are not in
+  the files or differ; two differ from legacy's C: `config/coolsetpoint` (500..3200 in the
+  file, 700..3500 in C) and `config/temperature` (0..255, −27315..32767).
+- **Types:** `config/pending` is an Array in its file and a bitmask in C;
+  `state/buttonevent` UInt32 in its file and Int32 in C. `attr/zonetype` is public in its
+  file and hidden by C (`device.cpp:2390`); `config/hostflags` and `enrolled` RW in their
+  files and refused on PUT by C (`rest_sensors.cpp:758`).
+
+## 2. What legacy does by an item's name
+
+Each found, with its evidence, by a read of legacy's REST plugin; where it goes:
+**schema**, a key of the item files; **behaviour**, a module's own, on the model's events;
+**drop**.
+
+| What | Items | Legacy | Goes |
+| --- | --- | --- | --- |
+| time's format | lastupdated, lastcheckin (UTC, ms, no Z); lastannounced, lastset, utc, lastchange/time (UTC, s, Z); lastseen (UTC, min, Z); sunrise, sunset (UTC, s, no Z); the rest local, s | `resource.cpp:1086-1112` | schema |
+| an unset time | `state/lastupdated` of a sensor `"none"` | `rest_sensors.cpp:2792` | schema (the default) |
+| pushed when set, not only changed | buttonevent, rotaryevent; a rule's `dx` on lastupdated, lastannounced, localtime | `resource.cpp:438,500`; `rest_rules.cpp:1124` | schema |
+| stamped by others | `state/lastupdated` when any `state/*` is set, once a frame | `de_web_plugin.cpp:1192` | schema (on lastupdated) |
+| shown as a name | 0xFF, 0xFFFF of the startup and onlevel items as `"previous"`, both ways | `rest_lights.cpp:351-354,529,1959` | schema |
+| enumerations | alert, swingmode, fanmode, preset, mode, temperaturemeasurement, controlsequence, lastchange/source, armstate: tables in C | `rest_sensors.cpp:995,1297,1521,1750,1820-1844` | schema (`values`) |
+| a bitmap as names | `config/pending` | `rest_sensors.cpp:2771` | schema |
+| a pattern | `config/group`, lat, long | `resource.cpp:1969`, `rest_sensors.cpp:948` | schema |
+| hex | `attr/nwkaddress` as `0x%04X` | `resource.cpp:1991` | schema |
+| hidden | GP items, lat, long, lastcheckin, zonetype, extaddress, otaversion, nwkaddress by `setIsPublic(false)` | `device.cpp:856,2357-2426` | schema (`public`) |
+| not kept, or reset when loaded | presence (reset), `config/reachable` (false), `config/pending` (not loaded), `attr/mode` when scenes | `database.cpp:7223`, `device_ddf_init.cpp:262`, `sensor.cpp:556-568` | schema |
+| one value of several items | `state/x`,`y` as `xy`; orientation; `cap/color/xy/*`; the startup xy | `rest_lights.cpp:488-576`, `rest_sensors.cpp:2802-2840` | schema: one item of an array type |
+| a JSON text shown as JSON | `state/gradient`, `config/schedule` | `rest_lights.cpp:355`, `rest_sensors.cpp:2786` | schema: a datatype |
+| a scale | `cap/bri/min_dim_level` ÷ 1000 | `rest_lights.cpp:349` | schema |
+| reachability | `state/reachable`, `config/reachable` follow the device | `device.cpp:895` | behaviour: `device` |
+| from the lights | groups' any_on, all_on | `rest_lights.cpp:4057` | behaviour: `group` |
+| groups and bindings | `config/group` | `device_ddf_init.cpp:269` | behaviour: `group` |
+| derived | dark, daylight from lightlevel and its thresholds; presence, vibration back after `config/duration` | `rest_sensors.cpp:2343,2893` | behaviour: a sensor's |
+| the alarm system | armstate onto keypads; presence, vibration, open, buttonevent, on as triggers | `alarm_system_event_handler.cpp:135,161` | behaviour: `alarm` |
+| rules | a sensor with `config/on` false triggers none; localtime's comparisons; `ddx` | `rest_rules.cpp:1023,1057,1146` | behaviour: `rule` |
+| the store's pacing | by prefix, 600 or 1800 s | `database.cpp:7308` | behaviour: `keep` |
+| the lights' and groups' shapes | effects, gradient styles as names; groups' fields | `rest_lights.cpp:400-485`, `rest_groups.cpp:1879` | REST's resource modules |
+| legacy only | the history API, polling by name, top-level ctmin/ctmax, Z added on load, `attr/id`'s legacy value | `database.cpp:2693`, `poll_manager.cpp:95-442` | drop |
+
+## 3. What the scripts set
+
+Every parse function of legacy's DDFs that has a script, 5 795 of them (326 distinct
+script and datatype pairs), joined to its item's datatype and run against the JS corpus'
+18 hosts (`test/fixtures/js/README.md`): `~/src/deconz/tmp/js-oracle/conversions.py`. The
+hosts are made up, so a kind of value a host alone gives (a string into a UInt8) says
+nothing; the cases below are those real attributes give, found from the attribute each
+`Item.val = Attr.val` copies.
+
+| Into | From | Where |
+| --- | --- | --- |
+| Bool | a number | a bitmap or an enum copied: `state/presence` from occupancy (0x0406/0x0000, 27 DDFs), `config/locked` from keypad lockout (0x0204/0x0001, 11), `state/on` from running state (0x0201/0x0029, 6) |
+| an integer | a fraction | `Attr.val / 10` into `state/power`, `voltage`, `consumption`; `254 * Attr.val / 100` into `state/bri`; `state/lux` |
+| String | a number | `attr/swversion` from the application version (0x0000/0x0001, 10 DDFs), `state/errorcode` (5) |
+| String | a bool | `state/windowopen` in one DDF, its script's slip |
+
+None copies a ZCL boolean into a number item; none sets a real string into a number or a
+Bool item.
+
+## 4. p4's rules
+
+**A definition** is read from the item files into the model's table at start (the files
+read by the layer above the model, which hands the model its definitions; the model reads no
+DDF). An item points at its definition. Nothing in `src/` names an item but to find it.
+
+**What a script sets** (`Item.val = …`):
+- **Bool**: a bool; a number, true when not 0; NaN, a string refused.
+- **An integer** (UInt8 to Int64): a number, rounded to the nearest, a half away from zero;
+  refused when not finite, outside its datatype or its range; a bool, a string refused.
+- **Double**: a finite number; else refused.
+- **String**: a string, ASCII spaces off both ends (devices pad them); a number, an integer
+  as its digits, another as the shortest text that reads back as it; a bool as `true` or
+  `false`; longer than p4 keeps it, refused.
+
+Where legacy differs (Qt's): a number outside an Int's datatype kept its low 32 bits; a
+string `"0"` or `"false"` into a Bool was false; 100000 into a String was `"1e+05"`. None
+of these is in §3.
+
+**What a request sets** (REST): the JSON's own type must be the item's, an integer whole,
+and in its range, its `values` or its pattern; each resource's module says the rest when it
+is built (`http-parity.md`).
+
+**What is written**: by p4's JSON writer from the item's type and its schema keys.
+
+## 5. Open, the owner's
+
+- Where the item files are fixed and grow their new keys: in legacy's devices tree, or a
+  copy p4 keeps.
+- Whether p4 keeps legacy's time formats, one an item (clients read them), or writes all
+  times alike.
