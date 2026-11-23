@@ -212,6 +212,11 @@ Measured on macOS 27 (arm64):
   `DECONZ_FUZZ=ON` needs Linux or Homebrew's llvm. The replay driver runs every
   target in the meantime.
 - **Fuzz corpora**: none kept yet.
+- **A failure not reproduced, again**: `integration.net_actor` failed once more on
+  2026-11-23 with all suites at `-j6`, after the net actor's order was put right that
+  day (`docs/plan.md` §5.5): that race was real but not the only cause. Its output was
+  lost to the rerun; it passed alone 5 times and in 3 full runs after. Suites are run
+  with `--output-on-failure` now, so the next failure keeps its output.
 - **Polling**: the timer thread wakes every 10 ms and the network's every 5 ms, since
   a queue cannot be waited on with a timeout (§3, R1).
 - **SIGINT in the background**: a shell that starts the process in the background

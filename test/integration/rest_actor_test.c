@@ -395,6 +395,25 @@ static void testNotAvailable(uint16_t port)
 }
 
 /* A WebSocket's handshake on path: what came within a second, the head and any frames, in s_reply. */
+/* The store full, as answers to slow clients might leave it: 503, to ask again in a second;
+   then with room again, the answer. */
+static void testStoreFull(uint16_t port)
+{
+    uint32_t cap;
+    uint32_t filler;
+    const char *body;
+
+    (void)HttpStore_Begin(HttpActor_Store(), &cap);
+    filler = HttpStore_Commit(HttpActor_Store(), cap, 1);
+    CHECK(filler != HTTP_STORE_NONE, "the store filled by one object");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 503 ", 13) == 0 && strstr(s_reply, "Retry-After: 1\r\n") &&
+          strstr(s_reply, "Content-Length: 0\r\n"), "no room for the answer: 503, Retry-After 1, no body");
+    HttpStore_Release(HttpActor_Store(), filler);
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "[]"), "the object let go: the answer as before");
+}
+
 static void testUpgrade(uint16_t port, const char *path, const char *until)
 {
     char request[512];
@@ -488,6 +507,7 @@ int main(int argc, char **argv)
     CHECK(port != 0, "listening on loopback");
     testKeys(port, HttpActor_ListenerPort(1));
     testNotAvailable(port);
+    testStoreFull(port);
     testMerged(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);

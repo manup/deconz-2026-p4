@@ -205,7 +205,7 @@ static void testSnapshot(const char *fixture)
 /* Every device of the table at its longest: names of 32 octets, the ZCL's longest for a
    manufacturer and a model, and more values than are written, each its longest; the
    http actor's store, which the snapshot is kept in, holds one at each of the web app's
-   places for latest events and one more, an answer's. */
+   places for latest events and one for each request the handlers may hold at once. */
 static void testLongest(void)
 {
     static char json[256u * 1024];
@@ -259,9 +259,9 @@ static void testLongest(void)
     JsonOut_Init(&out, json, sizeof(json));
     StatsJson_Write(&out, &snapshot);
     CHECK(JsonOut_Finish(&out, &text) == DC_OK, "the longest snapshot written");
-    CHECK((uint64_t)text.length * (HTTP_ACTOR_EVENT_SLOTS + 1u) <= HTTP_ACTOR_STORE_BYTES,
-          "five of it fit the store");
-    printf("the longest snapshot: %u octets, five of it in a store of %u\n", text.length, HTTP_ACTOR_STORE_BYTES);
+    CHECK((uint64_t)text.length * (HTTP_ACTOR_EVENT_SLOTS + HTTP_ACTOR_SLOT_COUNT) <= HTTP_ACTOR_STORE_BYTES,
+          "one at each of the web app's places and one for each request at once fit the store");
+    printf("the longest snapshot: %u octets, eight of it in a store of %u\n", text.length, HTTP_ACTOR_STORE_BYTES);
     CHECK(strstr(text.text, "\"values\":[[") != 0 && StatsJson_IsShown(DC_STR("state/on")) &&
           !StatsJson_IsShown(DC_STR("state/x")), "values written, by a list of names");
 }
