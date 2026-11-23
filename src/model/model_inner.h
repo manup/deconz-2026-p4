@@ -11,9 +11,9 @@
 #ifndef MODEL_INNER_H
 #define MODEL_INNER_H
 
-/* What the model's own files share, and nothing outside src/model/ includes (the source
-   audit fails on it): the model is one module, model.h its face, in several files, each
-   of one concern:
+/* What the model's own files share, and no file of src/ outside the model layer includes
+   (the source audit fails on one): the model is one module, model.h its face, in several
+   files, each of one concern:
    - model.c: the device table, the interview, frames and confirms routed to their
      machines, the turn;
    - model_requests.c: requests, their state changes and commands;

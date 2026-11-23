@@ -73,11 +73,11 @@ review.
 - A state machine's core (pure) and its actor (messages) are two modules: `sup.c`
   and `supervisor.c`.
 - **A module of several files** has one header for its users and one,
-  `<module>_inner.h`, that its files share and the source audit keeps inside its layer.
-  A function one file gives the others carries that file's name (`ModelRequests_Turn`
-  in `model_requests.c`), the module's main file's `<Module>Inner_`. The model is
-  the first, split along its concerns at the owner's ask after the review of
-  2026-11-23 ("lets get 1. and 4. first right").
+  `<module>_inner.h`, that its files share, which no file of `src/` outside its layer
+  includes (the source audit). A function one file gives the others carries that
+  file's name (`ModelRequests_Turn` in `model_requests.c`), the module's main file's
+  `<Module>Inner_`. The model is the first, split along its concerns at the owner's ask
+  after the review of 2026-11-23 ("lets get 1. and 4. first right").
 
 ## 3. State machines
 
