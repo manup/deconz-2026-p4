@@ -62,13 +62,13 @@ split of `model.c` was. Each counts what follows it: suite and fuzz names
 (`unit.model_*`, `fuzz_model_*`), `testing.md`'s tables, the CMake libraries, the parity
 documents that cite paths, `module-map.html`.
 
-1. **The audit's ranks.** Done when a behaviour including another's header fails.
-2. **`zcl`**: `model_zdp`, `model_zcl` moved, renamed. Done when nothing in `model`
+1. **The audit's ranks** (done 2026-11-23). Done when a behaviour including another's header fails.
+2. **`zcl`** (done 2026-11-23): `model_zdp`, `model_zcl` moved, renamed. Done when nothing in `model`
    decodes a frame.
-3. **`device`**: the interview, bind, read, change, parse, requests, match and the
+3. **`device`** (done 2026-11-23, with the actor moved up to `core` as `core_actor`, since it turns the device layer): the interview, bind, read, change, parse, requests, match and the
    tag moved from `model` with the glue of `model.c`, still on today's structs. Done when
    `model.c` holds only the tables and their setters.
-4. **State out of the model**: `ModelDevice` and `Model` lose `Interview`, `BindRound`,
+4. **State out of the model** (done 2026-11-23: the state a table of the device layer's, `Devices`; the events split by meaning, numbered apart; the pure machines in `device` beside their glue; left: `ModelStats` still counts what the device layer does, so `/stats` is unchanged): `ModelDevice` and `Model` lose `Interview`, `BindRound`,
    `ItemRead`, the requests, the read tick, the send counts, the learnt nodes, the DDF
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
