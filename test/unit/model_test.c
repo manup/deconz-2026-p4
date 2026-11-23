@@ -163,7 +163,7 @@ static void testAnswerZdp(const NetDataRequest *request, uint16_t from, const ui
     indication.srcAddress = from;
     indication.clusterId = (uint16_t)(request->clusterId | 0x8000);
     indication.asdu[0] = request->asdu[0];
-    indication.asdu[1] = MODEL_ZDP_SUCCESS;
+    indication.asdu[1] = ZDP_CODEC_SUCCESS;
     indication.asdu[2] = (uint8_t)from;
     indication.asdu[3] = (uint8_t)(from >> 8);
     Dc_memcpy(indication.asdu + 4, body, length);
@@ -171,7 +171,7 @@ static void testAnswerZdp(const NetDataRequest *request, uint16_t from, const ui
     Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
-static const uint8_t s_nodeDesc[MODEL_NODE_DESC_LEN] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
+static const uint8_t s_nodeDesc[ZDP_CODEC_NODE_DESC_LEN] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
                                                          0x2a, 0x94, 0x01, 0x00 };
 static const uint8_t s_noEndpoints[] = { 0x00 };
 static const uint8_t s_oneEndpoint[] = { 0x01, 0x01 };
@@ -285,7 +285,7 @@ static void testHeardFrom(uint16_t address, uint64_t ieee)
 /* Legacy interviews a device its core learns of, not only one that announces: a device first heard. */
 static void testHeardDevice(void)
 {
-    static const uint8_t sleeperDesc[MODEL_NODE_DESC_LEN] = { 0x02, 0x40, 0x80, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
+    static const uint8_t sleeperDesc[ZDP_CODEC_NODE_DESC_LEN] = { 0x02, 0x40, 0x80, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
                                                               0x2a, 0x94, 0x01, 0x00 };
     NetInfo info;
     const NetDataRequest *asked;

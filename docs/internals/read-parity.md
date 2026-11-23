@@ -36,7 +36,7 @@ marked **deviation**, one not done yet **open**.
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| One item at a time: a Read Attributes of its attributes, to its endpoint (0: the sub-device's), of its manufacturer code, default response disabled, without an APS acknowledgement (`ZCL_ReadAttributes`, its `ApsTxAcknowledgedTransmission` commented out) | The same (`ModelZcl_ReadItem`) | `unit.model_read`; `sim.model` reads |
+| One item at a time: a Read Attributes of its attributes, to its endpoint (0: the sub-device's), of its manufacturer code, default response disabled, without an APS acknowledgement (`ZCL_ReadAttributes`, its `ApsTxAcknowledgedTransmission` commented out) | The same (`ZclCodec_ReadItem`) | `unit.model_read`; `sim.model` reads |
 | The confirm waited for 20 s (`MaxConfirmTimeout`), the answer then 2 s, or 8 s for a sleeper (`maxResponseTime`) | The same | `unit.model_read` |
 | The answer is a ZCL response of the read's cluster and sequence number (or any, with `noseq`); its value set by the item's parse function as any frame's | The same; `noseq` is **open**: the compiler does not keep it yet | `sim.model` reads |
 | A confirm failed, no confirm, or no answer: tried again, three times at most (`MaxPollItemRetries`), then the next item | The same | `unit.model_read` |

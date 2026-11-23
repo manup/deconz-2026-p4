@@ -274,7 +274,7 @@ static void modelActorLogBinding(const ModelEvent *event)
         U_sstream_put_str(&line.ss, " of endpoint 0x");
         U_sstream_put_hex_u64(&line.ss, event->stray.srcEndpoint, 2, 1);
 
-        if (event->stray.dstMode == MODEL_ZDP_BIND_GROUP)
+        if (event->stray.dstMode == ZDP_CODEC_BIND_GROUP)
         {
             U_sstream_put_str(&line.ss, " to group ");
             U_sstream_put_ulonglong(&line.ss, event->stray.group);

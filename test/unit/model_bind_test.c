@@ -83,7 +83,7 @@ static void testStatus(ModelBindEventType type, uint8_t status)
     ModelBind_Handle(&s_bind, &event, &s_action);
 }
 
-static void testTable(const ModelZdpBindTable *table)
+static void testTable(const ZdpCodecBindTable *table)
 {
     ModelBindEvent event;
 
@@ -98,7 +98,7 @@ static void testTable(const ModelZdpBindTable *table)
 /* A Read Reporting Configuration Response: the records asked, as the DDF has them or not. */
 static void testConfig(int isValid)
 {
-    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX];
+    ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ModelBindEvent event;
     const DdfReport *ddf;
     uint32_t i;
@@ -128,13 +128,13 @@ static void testConfig(int isValid)
     ModelBind_Handle(&s_bind, &event, &s_action);
 }
 
-static void testRecord(ModelZdpBindRecord *record, uint64_t dst, uint16_t cluster, uint8_t dstEndpoint)
+static void testRecord(ZdpCodecBindRecord *record, uint64_t dst, uint16_t cluster, uint8_t dstEndpoint)
 {
     Dc_memset(record, 0, sizeof(*record));
     record->srcIeee = TEST_IEEE;
     record->srcEndpoint = 0x01;
     record->clusterId = cluster;
-    record->dstMode = MODEL_ZDP_BIND_IEEE;
+    record->dstMode = ZDP_CODEC_BIND_IEEE;
     record->dstIeee = dst;
     record->dstEndpoint = dstEndpoint;
 }
@@ -196,7 +196,7 @@ static void testMerge(void)
 /* Two bindings, On/Off bound already, metering not; a stray to the coordinator's endpoint 2. */
 static void testRound(void)
 {
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
     uint32_t atMs = 0;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -236,7 +236,7 @@ static void testRound(void)
     testConfig(1);
     CHECK(s_action.notes.verified == 1 && s_bind.reports[0].isChecked && s_action.request == MODEL_BIND_REQ_BIND &&
           s_action.binding == 1, "read back as the DDF has it; metering is not in the table, so it is bound");
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.notes.isBound && s_action.notes.binding == 1 && s_bind.bindings[1].isBound &&
           s_action.request == MODEL_BIND_REQ_READ_CONFIG, "the Bind_rsp makes it bound, and its report is read back");
     testConfig(0);
@@ -248,7 +248,7 @@ static void testRound(void)
           s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.clusterId == 0x0006 &&
           s_action.stray.dstEndpoint == 0x02 && !s_action.notes.isRoundDone,
           "taken; with every binding checked, the stray is unbound before the round is done");
-    testStatus(MODEL_BIND_EV_UNBOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.notes.isUnbound && s_action.notes.unbound.dstEndpoint == 0x02 &&
           s_action.request == MODEL_BIND_REQ_MGMT_BIND && s_bind.strayCount == 0,
           "removed, and a round starts again at once, as legacy's does");
@@ -267,7 +267,7 @@ static void testRound(void)
           "as configured: done, the next an hour away");
     CHECK(s_bind.stale == 0, "nothing was stale");
 
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_bind.stale == 1 && s_action.type == MODEL_BIND_ACT_NONE, "an answer while ready is stale");
 }
 
@@ -286,7 +286,7 @@ static void testChunks(void)
     s_ddf.hasMgmtBind = 1;
     testStart(1);
     CHECK(s_action.request == MODEL_BIND_REQ_BIND, "a device without Mgmt_Bind_req is bound at once");
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
           s_action.records[5].attributeId == 0x0505 && s_bind.reportIter == 5,
           "six records read back in one frame, legacy's most; its loop stops before it counts the sixth");
@@ -311,7 +311,7 @@ static void testChunks(void)
     s_nowMs += MODEL_BIND_CHECK_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
     CHECK(s_action.request == MODEL_BIND_REQ_BIND, "an hour on, a binding made 3600 s ago is made again, past 1800 s");
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
           s_action.records[0].attributeId == 0x0500, "and its reports, checked an hour ago, are read back again");
 
@@ -327,7 +327,7 @@ static void testChunks(void)
 
 static void testFailures(void)
 {
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
     uint32_t atMs = 0;
     uint32_t step;
 
@@ -364,7 +364,7 @@ static void testFailures(void)
     s_nowMs += MODEL_BIND_BUSY_RETRY_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
     Dc_memset(&table, 0, sizeof(table));
-    table.status = MODEL_ZDP_NOT_SUPPORTED;
+    table.status = ZDP_CODEC_NOT_SUPPORTED;
     testTable(&table);
     CHECK(s_action.notes.isRoundFailed && s_bind.mgmtBind == MODEL_BIND_MGMT_NOT_SUPPORTED,
           "a device that has no Mgmt_Bind_req says so");
@@ -373,9 +373,9 @@ static void testFailures(void)
     CHECK(s_action.request == MODEL_BIND_REQ_BIND, "and is bound without its table from then on");
 
     /* an answer before its confirm is taken */
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG, "a Bind_rsp ahead of its confirm moves on");
-    testStatus(MODEL_BIND_EV_UNBOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_bind.stale == 2 && s_bind.state == MODEL_BIND_READ_CONFIG, "an answer of another state is stale");
     testConfig(0);
     testStatus(MODEL_BIND_EV_CONFIGURED, 0x86);
@@ -434,7 +434,7 @@ static void testBackoff(void)
     testEvent(MODEL_BIND_EV_NOT_SENT, s_bind.step);
     s_nowMs += 2 * MODEL_BIND_TICK_MS;
     testEvent(MODEL_BIND_EV_DEADLINE, s_bind.step);
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     testConfig(1);
     CHECK(s_action.notes.isRoundDone && s_bind.failures == 0, "a round done: none in a row");
 }
@@ -485,7 +485,7 @@ static void testSleeper(void)
 
 static void testUnbindRefused(void)
 {
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
     uint32_t i;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -513,17 +513,17 @@ static void testUnbindRefused(void)
         testTable(&table);
 
         if (s_action.request == MODEL_BIND_REQ_UNBIND)
-            testStatus(MODEL_BIND_EV_UNBOUND, MODEL_ZDP_SUCCESS);
+            testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
     }
 
     CHECK(s_bind.removals == 0 && s_action.notes.isRoundDone && i == MODEL_BIND_REMOVALS_MAX + 1,
           "one that says it removed it but keeps it is unbound 16 times, then left until the next hour");
 }
 
-static void testGroupRecord(ModelZdpBindRecord *record, uint16_t cluster, uint16_t group)
+static void testGroupRecord(ZdpCodecBindRecord *record, uint16_t cluster, uint16_t group)
 {
     testRecord(record, 0, cluster, 0);
-    record->dstMode = MODEL_ZDP_BIND_GROUP;
+    record->dstMode = ZDP_CODEC_BIND_GROUP;
     record->dstGroup = group;
 }
 
@@ -532,7 +532,7 @@ static void testGroupRecord(ModelZdpBindRecord *record, uint16_t cluster, uint16
 static void testGroupcast(void)
 {
     static const uint16_t s_groups[1] = { 20000 };
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
 
     testReport(0, 0x0021, 0x20, 0);
     testBinding(0, 0x0006, 0x01, 0, 0);
@@ -560,20 +560,20 @@ static void testGroupcast(void)
     testGroupRecord(&table.records[2], 0x0300, 0x1234);
     testTable(&table);
     CHECK(s_bind.bindings[0].isBound && !s_bind.bindings[1].isBound && s_bind.strayCount == 1 &&
-          s_bind.strays[0].dstMode == MODEL_ZDP_BIND_GROUP && s_bind.strays[0].clusterId == 0x0008 &&
+          s_bind.strays[0].dstMode == ZDP_CODEC_BIND_GROUP && s_bind.strays[0].clusterId == 0x0008 &&
           s_bind.strays[0].group == 0x1234,
           "On/Off to its group is bound; Level to another group is a stray; a cluster the DDF binds to no group is "
           "none of its business");
     CHECK(s_action.request == MODEL_BIND_REQ_BIND && s_action.binding == 1,
           "On/Off is passed over without a read of reports; Level is bound to its group");
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.request == MODEL_BIND_REQ_BIND && s_action.binding == 2, "then the battery to the coordinator");
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     testConfig(0);
     testStatus(MODEL_BIND_EV_CONFIGURED, 0);
-    CHECK(s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.dstMode == MODEL_ZDP_BIND_GROUP &&
+    CHECK(s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.dstMode == ZDP_CODEC_BIND_GROUP &&
           s_action.stray.group == 0x1234, "and last, Level's binding to the other group is removed");
-    testStatus(MODEL_BIND_EV_UNBOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_UNBOUND, ZDP_CODEC_SUCCESS);
 
     /* config/group set to null: no group, so the group bindings are strays */
     ModelBind_SetGroups(&s_bind, s_groups, 0);
@@ -590,7 +590,7 @@ static void testGroupcast(void)
 /* Legacy's binding to a device its core does not know: a stray only as the model marks it. */
 static void testUnknownDevice(void)
 {
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
     ModelBindEvent event;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -614,7 +614,7 @@ static void testUnknownDevice(void)
     CHECK(s_bind.strayCount == 1 && s_bind.strays[0].dstIeee == TEST_OTHER + 1 && s_bind.strays[0].dstEndpoint == 0x0b,
           "the binding to the device the model marks unknown is a stray; the one to a device it knows is not");
     CHECK(s_action.request == MODEL_BIND_REQ_UNBIND && s_action.stray.dstIeee == TEST_OTHER + 1 &&
-          s_action.stray.dstMode == MODEL_ZDP_BIND_IEEE, "and it is unbound, its Unbind_req naming that device");
+          s_action.stray.dstMode == ZDP_CODEC_BIND_IEEE, "and it is unbound, its Unbind_req naming that device");
 }
 
 /* A read that timed out leaves its report busy; the next round's first valid read marks
@@ -628,9 +628,9 @@ static void testBusyCountedOnce(void)
     testDdf(2);
     s_ddf.hasMgmtBind = 1;
     testStart(1);
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     testConfig(1);
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG && s_action.records[0].attributeId == 0x0000 &&
           s_bind.reports[1].isBusy, "metering's report asked: busy");
     s_nowMs += MODEL_BIND_CONFIRM_WITHIN_MS;
@@ -652,7 +652,7 @@ static void testBusyCountedOnce(void)
 /* What devices answer that legacy's handlers take too (docs/internals/binding-parity.md). */
 static void testDeviceAnswers(void)
 {
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
     ModelBindEvent event;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -672,9 +672,9 @@ static void testDeviceAnswers(void)
     table.count = 2;
     table.recordCount = 2;
     testRecord(&table.records[0], TEST_COORDINATOR, 0x0006, 0x01);
-    table.records[0].dstMode = MODEL_ZDP_BIND_GROUP;
+    table.records[0].dstMode = ZDP_CODEC_BIND_GROUP;
     testRecord(&table.records[1], TEST_COORDINATOR, 0x0300, 0x01);
-    table.records[1].dstMode = MODEL_ZDP_BIND_GROUP;
+    table.records[1].dstMode = ZDP_CODEC_BIND_GROUP;
     testTable(&table);
     CHECK(s_action.request == MODEL_BIND_REQ_MGMT_BIND && s_bind.strayCount == 0 && !s_bind.bindings[0].isBound,
           "group records are neither ours nor strays");
@@ -694,7 +694,7 @@ static void testDeviceAnswers(void)
     table.startIndex = 0;
     table.entries = 0;
     testTable(&table);
-    testStatus(MODEL_BIND_EV_BOUND, MODEL_ZDP_SUCCESS);
+    testStatus(MODEL_BIND_EV_BOUND, ZDP_CODEC_SUCCESS);
     CHECK(s_action.request == MODEL_BIND_REQ_READ_CONFIG, "bound the next time");
 
     /* a Default Response refusing the read reaches the machine with no records */

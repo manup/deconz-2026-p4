@@ -81,7 +81,7 @@ static void testLegacyRows(SqlDb *db)
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 1 && s_kept.unreadable == 0,
           "one device read back: the coordinator's own row, at address 0, is none");
     plug = testKept(TEST_PLUG);
-    CHECK(plug && plug->networkAddress == 46861 && plug->hasNodeDesc && ModelZdp_ManufacturerCode(plug->nodeDesc) == 0x1189,
+    CHECK(plug && plug->networkAddress == 46861 && plug->hasNodeDesc && ZdpCodec_ManufacturerCode(plug->nodeDesc) == 0x1189,
           "the plug at its address, its node descriptor naming LEDVANCE's code");
 
     if (!plug)
@@ -91,7 +91,7 @@ static void testLegacyRows(SqlDb *db)
           plug->simple[0].deviceId == 0x010a && plug->simple[0].inputCount == 10 && plug->simple[0].outputCount == 4 &&
           plug->simple[1].endpoint == 0xf2 && plug->simple[1].profileId == 0xa1e0,
           "both simple descriptors, as the interview reads them off the air");
-    length = ModelZdp_PutSimpleBody(&plug->simple[0], data, sizeof(data));
+    length = ZdpCodec_PutSimpleBody(&plug->simple[0], data, sizeof(data));
     CHECK(length == sizeof(endpoint1) && Dc_memcmp(data, endpoint1, length) == 0,
           "written again, endpoint 1's is the octets legacy wrote");
     CHECK(Dc_streq(DC_TEXT_GET(plug->manufacturer).text, "LEDVANCE") && Dc_streq(DC_TEXT_GET(plug->model).text, "PLUG EU EM T"),
@@ -206,7 +206,7 @@ static void testNewDevice(SqlDb *db)
           "a new device: its row, the mac as legacy writes it, its time the clock's");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 2, "read back beside the plug");
     bulb = testKept(TEST_BULB);
-    CHECK(bulb && bulb->networkAddress == 15153 && ModelZdp_ManufacturerCode(bulb->nodeDesc) == 0x117c &&
+    CHECK(bulb && bulb->networkAddress == 15153 && ZdpCodec_ManufacturerCode(bulb->nodeDesc) == 0x117c &&
           bulb->simpleCount == 1 && bulb->simple[0].deviceId == 0x010c && bulb->simple[0].inputClusters[1] == 0x0006 &&
           Dc_streq(DC_TEXT_GET(bulb->model).text, "TRADFRI bulb E14 WS opal 400lm"), "as it was written");
 }

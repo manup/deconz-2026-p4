@@ -15,7 +15,7 @@
 #include "model_item.h"
 #include "model_parse.h"
 #include "model_uid.h"
-#include "model_zcl.h"
+#include "zcl_codec.h"
 #include "u_sstream.h"
 
 #define MODEL_PROFILE_ZDP 0x0000
@@ -32,10 +32,10 @@ typedef struct ModelRun
     ModelResource *resource;
     ModelItem *item;
     const NetDataIndication *indication;
-    const ModelZclHeader *header;
+    const ZclCodecHeader *header;
     const uint8_t *payload;
     uint32_t payloadLength;
-    const ModelZclAttribute *attribute;
+    const ZclCodecAttribute *attribute;
     uint32_t attributeIndex;
     uint32_t nowMs;
     int isAwake;                    /* an item marked awake was set */
@@ -76,7 +76,7 @@ static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
 
 DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)
 {
-    char text[MODEL_ZCL_TEXT_MAX];
+    char text[ZCL_CODEC_TEXT_MAX];
     uint32_t textLength;
     uint32_t bits;
     float single;
@@ -115,8 +115,8 @@ DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t lengt
         return DC_OK;
     }
 
-    if (type == MODEL_ZCL_TYPE_STRING && length >= 1 &&
-        ModelZcl_StringText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
+    if (type == ZCL_CODEC_TYPE_STRING && length >= 1 &&
+        ZclCodec_StringText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
         return Js_NewString(arena, text, textLength, out);
 
     return DC_OK;
@@ -197,7 +197,7 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
 static DcStatus modelAttrGet(void *context, Arena *arena, const char *member, JsValue *out)
 {
     const ModelRun *run = (const ModelRun *)context;
-    const ModelZclAttribute *attribute = run->attribute;
+    const ZclCodecAttribute *attribute = run->attribute;
 
     if (Dc_streq(member, "val"))
         return ModelParse_AttrValue(attribute->type, attribute->value, attribute->length, arena, out);
@@ -234,7 +234,7 @@ static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
     else if (Dc_streq(member, "payloadSize"))
         *out = Js_Number(run->payloadLength);
     else if (Dc_streq(member, "isClCmd"))
-        *out = Js_Bool((run->header->frameControl & MODEL_ZCL_FRAME_TYPE_MASK) == MODEL_ZCL_FC_CLUSTER);
+        *out = Js_Bool((run->header->frameControl & MODEL_ZCL_FRAME_TYPE_MASK) == ZCL_CODEC_FC_CLUSTER);
     else
         return DC_ERR_NOT_FOUND;
 
@@ -245,7 +245,7 @@ static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
 static int modelHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
 {
     const ModelRun *run = (const ModelRun *)context;
-    const ModelSimpleDesc *simple;
+    const ZdpSimpleDesc *simple;
     uint32_t i;
     uint32_t j;
 
@@ -478,7 +478,7 @@ static int modelPassesGate(const ModelRun *run, const DdfFunction *fn, uint16_t 
         if (fn->cmd != DDF_CMD_ANY && fn->cmd != command)
             return 0;
     }
-    else if (fn->atCount > 0 && command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE && command != MODEL_ZCL_REPORT_ATTRIBUTES)
+    else if (fn->atCount > 0 && command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE && command != ZCL_CODEC_REPORT_ATTRIBUTES)
     {
         return 0;
     }
@@ -488,8 +488,8 @@ static int modelPassesGate(const ModelRun *run, const DdfFunction *fn, uint16_t 
 
 static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufacturer)
 {
-    const ModelZclHeader *header = run->header;
-    ModelZclAttribute attribute;
+    const ZclCodecHeader *header = run->header;
+    ZclCodecAttribute attribute;
     uint8_t endpoint;
     uint16_t mf = 0;
     uint32_t offset = 0;
@@ -512,8 +512,8 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     if (run->indication->clusterId != fn->cluster || mf != manufacturer)
         return;
 
-    if (!fn->hasCmd && isProfileWide && header->command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE &&
-        header->command != MODEL_ZCL_REPORT_ATTRIBUTES)
+    if (!fn->hasCmd && isProfileWide && header->command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE &&
+        header->command != ZCL_CODEC_REPORT_ATTRIBUTES)
         return;
 
     if (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint)
@@ -531,8 +531,8 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     /* a Read Attributes Response's records have a status, a report's none; one that is no SUCCESS still counts */
     for (run->attributeIndex = 0;; run->attributeIndex++)
     {
-        status = ModelZcl_NextAttribute(run->payload, run->payloadLength,
-                                        header->command == MODEL_ZCL_READ_ATTRIBUTES_RESPONSE, &offset, &attribute);
+        status = ZclCodec_NextAttribute(run->payload, run->payloadLength,
+                                        header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE, &offset, &attribute);
 
         if (status == DC_ERR_NOT_FOUND)
             return;
@@ -543,7 +543,7 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
             return;
         }
 
-        if (attribute.status != MODEL_ZCL_SUCCESS || !modelIsAttribute(fn, attribute.attributeId))
+        if (attribute.status != ZCL_CODEC_SUCCESS || !modelIsAttribute(fn, attribute.attributeId))
             continue;
 
         run->attribute = &attribute;
@@ -558,11 +558,11 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
    once one has been taken. */
 static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
 {
-    ModelZclAttribute attribute;
+    ZclCodecAttribute attribute;
     uint8_t endpoint = DDF_EP_ANY;
     uint16_t cluster = run->indication->clusterId;
 
-    if (run->header->command != MODEL_ZCL_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
+    if (run->header->command != ZCL_CODEC_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
         (cluster != MODEL_CLUSTER_BASIC && cluster != MODEL_CLUSTER_LUMI))
         return;
 
@@ -572,7 +572,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     if (endpoint == DDF_EP_AUTO || (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint))
         return;
 
-    if (ModelZcl_XiaomiTag(run->payload, run->payloadLength, fn->idx, &attribute) != DC_OK)
+    if (ZclCodec_XiaomiTag(run->payload, run->payloadLength, fn->idx, &attribute) != DC_OK)
         return;
 
     run->attribute = &attribute;
@@ -584,7 +584,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
 int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     const DdfFunction *fn;
-    ModelZclHeader header;
+    ZclCodecHeader header;
     ModelRun run;
     uint16_t manufacturer = 0;
     uint32_t r;
@@ -593,13 +593,13 @@ int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndica
     if (indication->profileId == MODEL_PROFILE_ZDP || device->resourceCount == 0)
         return 0;
 
-    if (ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+    if (ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
     {
         model->stats.framesMalformed++;
         return 0;
     }
 
-    if (header.frameControl & MODEL_ZCL_FC_MANUFACTURER)
+    if (header.frameControl & ZCL_CODEC_FC_MANUFACTURER)
         manufacturer = header.manufacturerCode;
 
     Dc_memset(&run, 0, sizeof(run));
@@ -671,12 +671,12 @@ static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result
     JsValue text;
     double number;
 
-    if (dt == MODEL_ZCL_TYPE_STRING)
+    if (dt == ZCL_CODEC_TYPE_STRING)
     {
         if (Js_ToString(&model->scratch, result, &text) != DC_OK)
             return DC_ERR_INVALID;
 
-        *length = ModelZcl_EncodeString(text.text, text.length, out, cap);
+        *length = ZclCodec_EncodeString(text.text, text.length, out, cap);
 
         if (*length == 0)
             return DC_ERR_INVALID;
@@ -689,7 +689,7 @@ static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result
     if (Js_IsNaN(number) || number < -9.2e18 || number > 9.2e18 || (double)(int64_t)number != number)
         return DC_ERR_INVALID;
 
-    *length = ModelZcl_EncodeInteger(dt, (int64_t)number, out, cap);
+    *length = ZclCodec_EncodeInteger(dt, (int64_t)number, out, cap);
 
     if (*length == 0)
         return DC_ERR_INVALID;

@@ -13,7 +13,7 @@
 #include "u_sstream_ex.h"
 
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
-#define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of MODEL_CLUSTER_MAX clusters each way */
+#define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
 #define MODEL_KEEP_TEXT_MAX 64
 #define MODEL_KEEP_CLUSTER_OTA 0x0019
 #define MODEL_KEEP_ATTR_OTA_VERSION 0x0002  /* the current file version */
@@ -61,17 +61,17 @@ static DcStatus modelKeepStepDone(SqlStatement *statement)
 static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, uint32_t endpoint, uint32_t type,
                                     const uint8_t *data, uint32_t length)
 {
-    ModelSimpleDesc desc;
+    ZdpSimpleDesc desc;
 
     if (type == MODEL_KEEP_NODE_DESC && endpoint == 0)
     {
-        if (length != MODEL_NODE_DESC_LEN)
+        if (length != ZDP_CODEC_NODE_DESC_LEN)
         {
             kept->unreadable++;
             return;
         }
 
-        Dc_memcpy(device->nodeDesc, data, MODEL_NODE_DESC_LEN);
+        Dc_memcpy(device->nodeDesc, data, ZDP_CODEC_NODE_DESC_LEN);
         device->hasNodeDesc = 1;
         return;
     }
@@ -79,7 +79,7 @@ static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, ui
     if (type != MODEL_KEEP_SIMPLE_DESC)
         return;
 
-    if (length > MODEL_KEEP_BLOB_MAX || ModelZdp_ParseSimpleBody(data, length, &desc) != DC_OK ||
+    if (length > MODEL_KEEP_BLOB_MAX || ZdpCodec_ParseSimpleBody(data, length, &desc) != DC_OK ||
         desc.endpoint != endpoint)
     {
         kept->unreadable++;
@@ -93,7 +93,7 @@ static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, ui
         return;
     }
 
-    if (device->simpleCount >= MODEL_ENDPOINT_MAX)
+    if (device->simpleCount >= ZDP_CODEC_ENDPOINT_MAX)
     {
         kept->unreadable++;
         return;
@@ -851,11 +851,11 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
         status = modelKeepWriteRow(db, mac, device->networkAddress);
 
     if (status == DC_OK && device->hasNodeDesc)
-        status = modelKeepWriteDescriptor(db, mac, 0, MODEL_KEEP_NODE_DESC, device->nodeDesc, MODEL_NODE_DESC_LEN);
+        status = modelKeepWriteDescriptor(db, mac, 0, MODEL_KEEP_NODE_DESC, device->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
 
     for (i = 0; i < device->simpleCount && status == DC_OK; i++)
     {
-        length = ModelZdp_PutSimpleBody(&device->simple[i], data, sizeof(data));
+        length = ZdpCodec_PutSimpleBody(&device->simple[i], data, sizeof(data));
 
         if (length == 0)
             return DC_ERR_INVALID;

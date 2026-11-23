@@ -118,7 +118,7 @@ static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t i
     net.profileId = MODEL_PROFILE_HA;
     net.clusterId = send->cluster;
     send->sequence = ModelInner_NextSequence(model);
-    net.asduLength = (uint16_t)ModelZcl_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
+    net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
                                                 send->command, send->payload, send->length, net.asdu, NET_ASDU_MAX);
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
@@ -141,7 +141,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
     ModelResource *resource = modelRequestResource(model, request);
     ModelItem *item = modelRequestItem(model, request, action->target);
     const DdfFunction *fn = &item->ddf->write;
-    uint8_t value[MODEL_ZCL_VALUE_MAX];
+    uint8_t value[ZCL_CODEC_VALUE_MAX];
     uint32_t length = 0;
     NetDataRequest net;
     uint16_t mf = 0;
@@ -181,12 +181,12 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
 
         net.txOptions = MODEL_TX_ACK;
         request->sequences[action->target] = ModelInner_NextSequence(model);
-        net.asduLength = (uint16_t)ModelZcl_WriteAttribute((uint8_t)request->sequences[action->target], mf,
+        net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
                                                            fn->at[0], fn->dt, value, length, net.asdu, NET_ASDU_MAX);
     }
     else
     {
-        net.asduLength = (uint16_t)ModelZcl_ReadItem(ModelInner_NextSequence(model), mf, fn->at, fn->atCount, net.asdu,
+        net.asduLength = (uint16_t)ZclCodec_ReadItem(ModelInner_NextSequence(model), mf, fn->at, fn->atCount, net.asdu,
                                                      NET_ASDU_MAX);
     }
 
@@ -335,7 +335,7 @@ void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndica
 {
     uint32_t index = ModelInner_IndexOf(model, device);
     ModelChangeEvent event;
-    ModelZclHeader header;
+    ZclCodecHeader header;
     ModelRequest *request;
     const DdfFunction *fn;
     const uint8_t *payload;
@@ -345,15 +345,15 @@ void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndica
     uint32_t t;
 
     if (indication->profileId != MODEL_PROFILE_HA ||
-        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
         return;
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
 
     /* a command's: of its frame's cluster, sequence number and command */
-    for (i = 0; header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 && i < MODEL_REQUEST_MAX; i++)
+    for (i = 0; header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && i < MODEL_REQUEST_MAX; i++)
     {
         request = &model->requests[i];
 
@@ -373,8 +373,8 @@ void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndica
         }
     }
 
-    if (header.command != MODEL_ZCL_WRITE_ATTRIBUTES_RESPONSE &&
-        (header.command != MODEL_ZCL_DEFAULT_RESPONSE || length < 2 || payload[0] != MODEL_ZCL_WRITE_ATTRIBUTES))
+    if (header.command != ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE &&
+        (header.command != ZCL_CODEC_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CODEC_WRITE_ATTRIBUTES))
         return;
 
     for (i = 0; i < MODEL_REQUEST_MAX; i++)
@@ -392,8 +392,8 @@ void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndica
 
             status = payload[1];
 
-            if (header.command == MODEL_ZCL_WRITE_ATTRIBUTES_RESPONSE &&
-                ModelZcl_WriteStatus(payload, length, fn->at[0], &status) != DC_OK)
+            if (header.command == ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE &&
+                ZclCodec_WriteStatus(payload, length, fn->at[0], &status) != DC_OK)
                 continue;
 
             request->sequences[t] = 0xffff;
@@ -472,7 +472,7 @@ static ModelRefusal modelRequestCheck(Model *model, ModelDevice *device, ModelRe
                                       const ModelTarget *targets, uint32_t count, ModelRequest *made,
                                       uint32_t *refused)
 {
-    uint8_t value[MODEL_ZCL_VALUE_MAX];
+    uint8_t value[ZCL_CODEC_VALUE_MAX];
     const ModelItem *item;
     uint32_t length;
     uint32_t index;
@@ -842,10 +842,10 @@ static ModelRefusal modelCommandSend(Model *model, ModelDevice *device, ModelRes
         send->mf = fn->mf;
 
     /* as legacy's ZCL_SendCommand: the cluster's own, no default response asked for, or the DDF's own */
-    send->frameControl = MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_NO_DEFAULT_RESPONSE;
+    send->frameControl = ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE;
 
     if (fn->hasMf && fn->mf != 0)
-        send->frameControl |= MODEL_ZCL_FC_MANUFACTURER;
+        send->frameControl |= ZCL_CODEC_FC_MANUFACTURER;
 
     if (fn->hasFc)
         send->frameControl = fn->fc;

@@ -102,9 +102,9 @@ static ModelBindEventType fuzzAwaited(const ModelBind *bind, ModelBindEventType 
     }
 }
 
-static void fuzzTable(FuzzInput *in, ModelZdpBindTable *table)
+static void fuzzTable(FuzzInput *in, ZdpCodecBindTable *table)
 {
-    ModelZdpBindRecord *record;
+    ZdpCodecBindRecord *record;
     uint8_t byte;
     uint32_t i;
 
@@ -127,7 +127,7 @@ static void fuzzTable(FuzzInput *in, ModelZdpBindTable *table)
         record->srcIeee = FUZZ_BIND_IEEE;
         record->srcEndpoint = (uint8_t)(1 + (byte & 0x01));
         record->clusterId = s_clusters[(byte >> 1) % 5];
-        record->dstMode = MODEL_ZDP_BIND_IEEE;
+        record->dstMode = ZDP_CODEC_BIND_IEEE;
         record->dstIeee = FUZZ_BIND_COORDINATOR;
         record->dstEndpoint = (uint8_t)(1 + ((byte >> 4) & 0x01));
 
@@ -137,17 +137,17 @@ static void fuzzTable(FuzzInput *in, ModelZdpBindTable *table)
         /* a group record to the binding's group, or to another */
         if ((byte & 0x80) != 0)
         {
-            record->dstMode = MODEL_ZDP_BIND_GROUP;
+            record->dstMode = ZDP_CODEC_BIND_GROUP;
             record->dstGroup = (uint16_t)(0x4e20 + ((byte >> 5) & 0x01));
         }
     }
 }
 
 /* The records asked, each as the DDF has it or changed by the input. */
-static uint32_t fuzzConfig(FuzzInput *in, const ModelBind *bind, ModelZclReporting *records, uint16_t *mf)
+static uint32_t fuzzConfig(FuzzInput *in, const ModelBind *bind, ZclCodecReporting *records, uint16_t *mf)
 {
     const DdfReport *ddf;
-    uint32_t count = Fuzz_Byte(in) % (MODEL_ZCL_REPORTING_MAX + 1);
+    uint32_t count = Fuzz_Byte(in) % (ZCL_CODEC_REPORTING_MAX + 1);
     uint32_t i;
     uint8_t byte;
 
@@ -203,7 +203,7 @@ static void fuzzCheck(const ModelBind *before, const ModelBind *after, const Mod
         FUZZ_REQUIRE(after->stale == before->stale + 1);
     }
 
-    FUZZ_REQUIRE(after->bindingIter <= after->bindingCount && after->askedCount <= MODEL_ZCL_REPORTING_MAX);
+    FUZZ_REQUIRE(after->bindingIter <= after->bindingCount && after->askedCount <= ZCL_CODEC_REPORTING_MAX);
     FUZZ_REQUIRE(after->strayCount <= MODEL_BIND_STRAY_MAX && after->removals <= MODEL_BIND_REMOVALS_MAX);
     FUZZ_REQUIRE(after->state == MODEL_BIND_OFF || ModelBind_Deadline(after, &atMs) ||
                  (after->state == MODEL_BIND_READY && after->isWaitingOnAwake));
@@ -224,10 +224,10 @@ static void fuzzCheck(const ModelBind *before, const ModelBind *after, const Mod
         FUZZ_REQUIRE(after->bindings[action->binding].group == 0x4e20);
 
     /* a unicast binding removed is the coordinator's or one a table named, to a device the model marked unknown */
-    if (action->request == MODEL_BIND_REQ_UNBIND && action->stray.dstMode == MODEL_ZDP_BIND_IEEE)
+    if (action->request == MODEL_BIND_REQ_UNBIND && action->stray.dstMode == ZDP_CODEC_BIND_IEEE)
         FUZZ_REQUIRE(action->stray.dstIeee == FUZZ_BIND_COORDINATOR || action->stray.dstIeee == FUZZ_BIND_IEEE);
 
-    if (action->request == MODEL_BIND_REQ_UNBIND && action->stray.dstMode == MODEL_ZDP_BIND_GROUP)
+    if (action->request == MODEL_BIND_REQ_UNBIND && action->stray.dstMode == ZDP_CODEC_BIND_GROUP)
         FUZZ_REQUIRE(action->stray.clusterId == 0x0008 && action->stray.srcEndpoint == 0x01 &&
                      action->stray.group != after->bindings[3].group);
 
@@ -236,7 +236,7 @@ static void fuzzCheck(const ModelBind *before, const ModelBind *after, const Mod
 
     entry = &after->bindings[action->binding];
     FUZZ_REQUIRE(action->binding < after->bindingCount && !entry->isGroupcast);
-    FUZZ_REQUIRE(action->recordCount >= 1 && action->recordCount <= MODEL_ZCL_REPORTING_MAX);
+    FUZZ_REQUIRE(action->recordCount >= 1 && action->recordCount <= ZCL_CODEC_REPORTING_MAX);
 
     for (i = 0; i < action->recordCount; i++)
     {
@@ -262,8 +262,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     static ModelBind bind;
     static ModelBind before;
-    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX];
-    ModelZdpBindTable table;
+    ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
+    ZdpCodecBindTable table;
     ModelBindEvent event;
     ModelBindAction action;
     FuzzInput in;

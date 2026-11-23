@@ -309,7 +309,7 @@ static void testStartPlug(void)
 static void testPlugIsInterviewed(void)
 {
     const ModelDevice *device;
-    const ModelSimpleDesc *simple;
+    const ZdpSimpleDesc *simple;
 
     testSetUp();
     CHECK(Net_State(&s_test.net) == NET_STATE_UP, "the coordinator is up");
@@ -321,7 +321,7 @@ static void testPlugIsInterviewed(void)
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     CHECK(testModelEventOf(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE) != 0, "and it is interviewed");
     CHECK(device && device->networkAddress == s_test.plug.networkAddress, "the model holds it at its address");
-    CHECK(device && device->hasNodeDesc && ModelZdp_ManufacturerCode(device->nodeDesc) == DEV_PLUG_MANUFACTURER_CODE,
+    CHECK(device && device->hasNodeDesc && ZdpCodec_ManufacturerCode(device->nodeDesc) == DEV_PLUG_MANUFACTURER_CODE,
           "with its node descriptor, LEDVANCE's code in it");
     CHECK(device && device->endpointCount == 2 && device->endpoints[0] == 0x01 && device->endpoints[1] == 0xf2,
           "its endpoints 1 and 242");
@@ -1342,7 +1342,7 @@ static void testDimmerGroupKept(void)
     CHECK(configGroup && strcmp(DC_TEXT_GET(configGroup->text).text, "20000") == 0 && s_test.model.groups.count == 1,
           "the new run takes its config/group as kept: no group allocated");
     unbound = testModelEventOf(MODEL_EVENT_UNBOUND, TEST_DIMMER_IEEE);
-    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == MODEL_ZDP_BIND_GROUP &&
+    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == ZDP_CODEC_BIND_GROUP &&
           unbound->stray.clusterId == 0x0008 && unbound->stray.group == TEST_OTHER_GROUP && made > 0,
           "its bindings found in its table, none made again; Level's binding to another group removed");
 

@@ -164,7 +164,7 @@ on the atom table: "a general thing not just for DDFs I wouldn't freeze it". Con
 on 2026-11-17 with the choices below. `test/audit/source_audit.py` checks the walk.
 
 - **Text is UTF-8.** A ZCL character string becomes text only through
-  `ModelZcl_StringText`, as legacy's `ZclAttribute::readFromStream` makes it
+  `ZclCodec_StringText`, as legacy's `ZclAttribute::readFromStream` makes it
   (`zcl.cpp`): trailing NULs dropped; UTF-8 kept; else, when every octet is a printable
   Latin-1 one, turned into UTF-8, a no-break space made a space and a soft hyphen a
   minus (an IKEA device sends its modelid in Latin-1); else kept as octets.

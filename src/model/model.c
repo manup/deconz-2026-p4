@@ -155,25 +155,25 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
     switch (action->request)
     {
     case INTERVIEW_REQ_NODE_DESC:
-        request.clusterId = MODEL_ZDP_NODE_DESC_REQ;
-        request.asduLength = (uint16_t)ModelZdp_NodeDescReq(sequence, device->networkAddress, request.asdu,
+        request.clusterId = ZDP_CODEC_NODE_DESC_REQ;
+        request.asduLength = (uint16_t)ZdpCodec_NodeDescReq(sequence, device->networkAddress, request.asdu,
                                                             NET_ASDU_MAX);
-        device->awaitedCluster = MODEL_ZDP_NODE_DESC_RSP;
+        device->awaitedCluster = ZDP_CODEC_NODE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_ACTIVE_EP:
-        request.clusterId = MODEL_ZDP_ACTIVE_EP_REQ;
-        request.asduLength = (uint16_t)ModelZdp_ActiveEpReq(sequence, device->networkAddress, request.asdu,
+        request.clusterId = ZDP_CODEC_ACTIVE_EP_REQ;
+        request.asduLength = (uint16_t)ZdpCodec_ActiveEpReq(sequence, device->networkAddress, request.asdu,
                                                             NET_ASDU_MAX);
-        device->awaitedCluster = MODEL_ZDP_ACTIVE_EP_RSP;
+        device->awaitedCluster = ZDP_CODEC_ACTIVE_EP_RSP;
         break;
 
     case INTERVIEW_REQ_SIMPLE_DESC:
-        request.clusterId = MODEL_ZDP_SIMPLE_DESC_REQ;
-        request.asduLength = (uint16_t)ModelZdp_SimpleDescReq(sequence, device->networkAddress,
+        request.clusterId = ZDP_CODEC_SIMPLE_DESC_REQ;
+        request.asduLength = (uint16_t)ZdpCodec_SimpleDescReq(sequence, device->networkAddress,
                                                               device->endpoints[action->endpointIndex], request.asdu,
                                                               NET_ASDU_MAX);
-        device->awaitedCluster = MODEL_ZDP_SIMPLE_DESC_RSP;
+        device->awaitedCluster = ZDP_CODEC_SIMPLE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_READ:
@@ -182,7 +182,7 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
         request.srcEndpoint = MODEL_ENDPOINT;
         request.profileId = MODEL_PROFILE_HA;
         request.clusterId = read->cluster;
-        request.asduLength = (uint16_t)ModelZcl_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
+        request.asduLength = (uint16_t)ZclCodec_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
                                                          NET_ASDU_MAX);
         device->awaitedCluster = read->cluster;
         break;
@@ -192,7 +192,7 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
         request.srcEndpoint = MODEL_ENDPOINT;
         request.profileId = MODEL_PROFILE_HA;
         request.clusterId = MODEL_CLUSTER_BASIC;
-        request.asduLength = (uint16_t)ModelZcl_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
+        request.asduLength = (uint16_t)ZclCodec_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
                                                                NET_ASDU_MAX);
         device->awaitedCluster = MODEL_CLUSTER_BASIC;
         break;
@@ -307,7 +307,7 @@ static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNot
 static void modelBindSend(Model *model, ModelDevice *device, const ModelBindAction *action, uint32_t nowMs)
 {
     const ModelBindEntry *entry = &device->bind.bindings[action->binding];
-    uint16_t ids[MODEL_ZCL_REPORTING_MAX];
+    uint16_t ids[ZCL_CODEC_REPORTING_MAX];
     NetDataRequest request;
     ModelBindEvent busy;
     uint8_t sequence = (uint8_t)action->step;
@@ -323,33 +323,33 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
     switch (action->request)
     {
     case MODEL_BIND_REQ_MGMT_BIND:
-        request.clusterId = MODEL_ZDP_MGMT_BIND_REQ;
-        request.asduLength = (uint16_t)ModelZdp_MgmtBindReq(sequence, action->startIndex, request.asdu, NET_ASDU_MAX);
+        request.clusterId = ZDP_CODEC_MGMT_BIND_REQ;
+        request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, NET_ASDU_MAX);
         break;
 
     case MODEL_BIND_REQ_UNBIND:
-        request.clusterId = MODEL_ZDP_UNBIND_REQ;
+        request.clusterId = ZDP_CODEC_UNBIND_REQ;
 
-        if (action->stray.dstMode == MODEL_ZDP_BIND_GROUP)
-            request.asduLength = (uint16_t)ModelZdp_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
+        if (action->stray.dstMode == ZDP_CODEC_BIND_GROUP)
+            request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
                                                                  action->stray.clusterId, action->stray.group,
                                                                  request.asdu, NET_ASDU_MAX);
         else
-            request.asduLength = (uint16_t)ModelZdp_UnbindReq(sequence, device->ieee, action->stray.srcEndpoint,
+            request.asduLength = (uint16_t)ZdpCodec_UnbindReq(sequence, device->ieee, action->stray.srcEndpoint,
                                                               action->stray.clusterId, action->stray.dstIeee,
                                                               action->stray.dstEndpoint, request.asdu, NET_ASDU_MAX);
 
         break;
 
     case MODEL_BIND_REQ_BIND:
-        request.clusterId = MODEL_ZDP_BIND_REQ;
+        request.clusterId = ZDP_CODEC_BIND_REQ;
 
         if (entry->isGroupcast)
-            request.asduLength = (uint16_t)ModelZdp_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
+            request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
                                                                  entry->ddf->cluster, entry->group, request.asdu,
                                                                  NET_ASDU_MAX);
         else
-            request.asduLength = (uint16_t)ModelZdp_BindReq(sequence, device->ieee, entry->ddf->srcEp,
+            request.asduLength = (uint16_t)ZdpCodec_BindReq(sequence, device->ieee, entry->ddf->srcEp,
                                                             entry->ddf->cluster, device->bind.coordinator,
                                                             entry->dstEndpoint, request.asdu, NET_ASDU_MAX);
 
@@ -365,11 +365,11 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
             ids[i] = action->records[i].attributeId;
 
         if (action->request == MODEL_BIND_REQ_READ_CONFIG)
-            request.asduLength = (uint16_t)ModelZcl_ReadReportingConfig(sequence, action->manufacturerCode, ids,
+            request.asduLength = (uint16_t)ZclCodec_ReadReportingConfig(sequence, action->manufacturerCode, ids,
                                                                         action->recordCount, request.asdu,
                                                                         NET_ASDU_MAX);
         else
-            request.asduLength = (uint16_t)ModelZcl_ConfigureReporting(sequence, action->manufacturerCode,
+            request.asduLength = (uint16_t)ZclCodec_ConfigureReporting(sequence, action->manufacturerCode,
                                                                        action->records, action->recordCount,
                                                                        request.asdu, NET_ASDU_MAX);
 
@@ -471,7 +471,7 @@ static void modelReadSend(Model *model, ModelDevice *device, const ModelReadActi
         mf = fn->mf;
 
     device->readSequence = ModelInner_NextSequence(model);
-    request.asduLength = (uint16_t)ModelZcl_ReadItem(device->readSequence, mf, fn->at, fn->atCount, request.asdu,
+    request.asduLength = (uint16_t)ZclCodec_ReadItem(device->readSequence, mf, fn->at, fn->atCount, request.asdu,
                                                      NET_ASDU_MAX);
 
     /* an endpoint still not known is no read: as legacy's, which enqueues nothing */
@@ -560,8 +560,8 @@ static void modelReadAnswer(Model *model, ModelDevice *device, const NetDataIndi
 {
     const ModelReadEntry *entry = &device->read.queue[device->read.head];
     const DdfFunction *fn = &model->items[entry->item].ddf->read;
-    ModelZclAttribute attribute;
-    ModelZclHeader header;
+    ZclCodecAttribute attribute;
+    ZclCodecHeader header;
     ModelReadEvent event;
     const uint8_t *payload;
     uint32_t length;
@@ -569,8 +569,8 @@ static void modelReadAnswer(Model *model, ModelDevice *device, const NetDataIndi
 
     if (!ModelRead_IsWaiting(&device->read) || indication->profileId != MODEL_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
-        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != device->readSequence || (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != device->readSequence || (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
         return;
 
     payload = indication->asdu + header.payloadOffset;
@@ -580,18 +580,18 @@ static void modelReadAnswer(Model *model, ModelDevice *device, const NetDataIndi
     event.nowMs = nowMs;
     event.step = device->read.step;
 
-    if (header.command == MODEL_ZCL_READ_ATTRIBUTES_RESPONSE)
+    if (header.command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE)
     {
-        while (ModelZcl_NextAttribute(payload, length, 1, &offset, &attribute) == DC_OK)
+        while (ZclCodec_NextAttribute(payload, length, 1, &offset, &attribute) == DC_OK)
         {
-            if (attribute.attributeId == fn->at[0] && attribute.status == MODEL_ZCL_UNSUPPORTED_ATTRIBUTE)
+            if (attribute.attributeId == fn->at[0] && attribute.status == ZCL_CODEC_UNSUPPORTED_ATTRIBUTE)
                 event.isUnsupported = 1;
         }
     }
-    else if (header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 && payload[0] == MODEL_ZCL_READ_ATTRIBUTES)
+    else if (header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CODEC_READ_ATTRIBUTES)
     {
         /* a Default Response to another command, a request's write, is no answer to the read */
-        event.isUnsupported = payload[1] == MODEL_ZCL_UNSUPPORTED_ATTRIBUTE;
+        event.isUnsupported = payload[1] == ZCL_CODEC_UNSUPPORTED_ATTRIBUTE;
     }
     else
     {
@@ -707,9 +707,9 @@ void ModelInner_Learn(Model *model, uint64_t ieee)
 }
 
 /* The table's records to a device the network does not know, while every node is known. */
-static uint8_t modelUnknownMask(Model *model, const ModelZdpBindTable *table)
+static uint8_t modelUnknownMask(Model *model, const ZdpCodecBindTable *table)
 {
-    const ModelZdpBindRecord *record;
+    const ZdpCodecBindRecord *record;
     uint8_t mask = 0;
     uint32_t i;
 
@@ -720,7 +720,7 @@ static uint8_t modelUnknownMask(Model *model, const ModelZdpBindTable *table)
     {
         record = &table->records[i];
 
-        if (record->dstMode == MODEL_ZDP_BIND_IEEE && record->dstIeee != model->coordinator &&
+        if (record->dstMode == ZDP_CODEC_BIND_IEEE && record->dstIeee != model->coordinator &&
             !ModelInner_ByIeee(model, record->dstIeee) && !modelIsLearned(model, record->dstIeee))
             mask = (uint8_t)(mask | (1u << i));
     }
@@ -733,9 +733,9 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
 {
     const ModelBind *bind = &device->bind;
     const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
-    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX];
-    ModelZdpBindTable table;
-    ModelZclHeader header;
+    ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
+    ZdpCodecBindTable table;
+    ZclCodecHeader header;
     ModelBindEvent event;
     const uint8_t *payload;
     uint32_t length;
@@ -747,8 +747,8 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
 
     if (indication->profileId == MODEL_PROFILE_ZDP)
     {
-        if (bind->state == MODEL_BIND_READ_TABLE && indication->clusterId == MODEL_ZDP_MGMT_BIND_RSP &&
-            ModelZdp_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
+        if (bind->state == MODEL_BIND_READ_TABLE && indication->clusterId == ZDP_CODEC_MGMT_BIND_RSP &&
+            ZdpCodec_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
             table.sequence == (uint8_t)bind->step)
         {
             if (table.isMalformed)
@@ -760,13 +760,13 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
         }
         /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
         else if (bind->state == MODEL_BIND_CREATE && (indication->clusterId & MODEL_ZDP_RESPONSE) != 0 &&
-                 ModelZdp_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
+                 ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
             event.type = MODEL_BIND_EV_BOUND;
         }
         else if (bind->state == MODEL_BIND_REMOVE && (indication->clusterId & MODEL_ZDP_RESPONSE) != 0 &&
-                 ModelZdp_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
+                 ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
             event.type = MODEL_BIND_EV_UNBOUND;
@@ -781,8 +781,8 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
     }
 
     if ((bind->state != MODEL_BIND_READ_CONFIG && bind->state != MODEL_BIND_CONFIGURE) ||
-        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;
@@ -792,34 +792,34 @@ static int modelBindAnswer(Model *model, ModelDevice *device, const NetDataIndic
        endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
        the first for its cluster as well, or an On/Off record could pass for a Metering
        one of the same attribute (docs/internals/binding-parity.md). */
-    if (bind->state == MODEL_BIND_READ_CONFIG && header.command == MODEL_ZCL_READ_REPORTING_CONFIG_RESPONSE &&
+    if (bind->state == MODEL_BIND_READ_CONFIG && header.command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE &&
         indication->clusterId == entry->ddf->cluster)
     {
         event.type = MODEL_BIND_EV_CONFIG;
         event.manufacturerCode = header.manufacturerCode;
-        event.recordCount = ModelZcl_ParseReportingConfig(payload, length, records, MODEL_ZCL_REPORTING_MAX);
+        event.recordCount = ZclCodec_ParseReportingConfig(payload, length, records, ZCL_CODEC_REPORTING_MAX);
         event.records = records;
     }
     else if (header.sequence != (uint8_t)bind->step)
     {
         return 0;
     }
-    else if (bind->state == MODEL_BIND_READ_CONFIG && header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 &&
-             payload[0] == MODEL_ZCL_READ_REPORTING_CONFIG && payload[1] != MODEL_ZCL_SUCCESS)
+    else if (bind->state == MODEL_BIND_READ_CONFIG && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
+             payload[0] == ZCL_CODEC_READ_REPORTING_CONFIG && payload[1] != ZCL_CODEC_SUCCESS)
     {
         /* a device that cannot read its configuration back: no record is as the DDF has it,
            so the reports are configured; legacy waits this out and fails every round */
         event.type = MODEL_BIND_EV_CONFIG;
         event.manufacturerCode = bind->manufacturerCode;
     }
-    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == MODEL_ZCL_CONFIGURE_REPORTING_RESPONSE &&
+    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE &&
              length >= 1)
     {
         event.type = MODEL_BIND_EV_CONFIGURED;
         event.status = payload[0];
     }
-    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 &&
-             payload[0] == MODEL_ZCL_CONFIGURE_REPORTING)
+    else if (bind->state == MODEL_BIND_CONFIGURE && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
+             payload[0] == ZCL_CODEC_CONFIGURE_REPORTING)
     {
         event.type = MODEL_BIND_EV_CONFIGURED;
         event.status = payload[1];
@@ -1141,7 +1141,7 @@ static void modelStartWaiting(Model *model, uint32_t nowMs)
     }
 }
 
-int ModelInner_ServesBasic(const ModelSimpleDesc *desc)
+int ModelInner_ServesBasic(const ZdpSimpleDesc *desc)
 {
     uint32_t i;
 
@@ -1157,36 +1157,36 @@ int ModelInner_ServesBasic(const ModelSimpleDesc *desc)
 /* A device profile answer to the current step; 0 when it is not that answer. */
 static int modelReadZdp(Model *model, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event)
 {
-    ModelZdpHeader header;
-    ModelSimpleDesc desc;
+    ZdpCodecHeader header;
+    ZdpSimpleDesc desc;
     DcStatus status = DC_OK;
     uint32_t index = device->interview.endpointIndex;
 
-    if (ModelZdp_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+    if (ZdpCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         header.sequence != (uint8_t)device->interview.step)
         return 0;
 
-    if (header.status != MODEL_ZDP_SUCCESS)
+    if (header.status != ZDP_CODEC_SUCCESS)
         return 1;
 
-    if (indication->clusterId == MODEL_ZDP_NODE_DESC_RSP)
+    if (indication->clusterId == ZDP_CODEC_NODE_DESC_RSP)
     {
-        status = ModelZdp_ParseNodeDesc(indication->asdu, indication->asduLength, device->nodeDesc);
+        status = ZdpCodec_ParseNodeDesc(indication->asdu, indication->asduLength, device->nodeDesc);
         device->hasNodeDesc = status == DC_OK;
 
         /* the node descriptor's MAC capability flags, for a device heard before it announced */
         if (device->hasNodeDesc && !device->isAnnounced)
             device->capability = device->nodeDesc[2];
     }
-    else if (indication->clusterId == MODEL_ZDP_ACTIVE_EP_RSP)
+    else if (indication->clusterId == ZDP_CODEC_ACTIVE_EP_RSP)
     {
-        status = ModelZdp_ParseActiveEp(indication->asdu, indication->asduLength, device->endpoints,
+        status = ZdpCodec_ParseActiveEp(indication->asdu, indication->asduLength, device->endpoints,
                                         &device->endpointCount);
         event->endpointCount = device->endpointCount;
     }
     else
     {
-        status = ModelZdp_ParseSimpleDesc(indication->asdu, indication->asduLength, &desc);
+        status = ZdpCodec_ParseSimpleDesc(indication->asdu, indication->asduLength, &desc);
 
         if (status == DC_OK && (index >= device->endpointCount || desc.endpoint != device->endpoints[index]))
             status = DC_ERR_INVALID;
@@ -1224,11 +1224,11 @@ DcAtom ModelInner_Name(Model *model, DcStr text)
 }
 
 /* A Basic string as legacy's attr/ item takes it: Item.val = Attr.val, which trims it. */
-static DcAtom modelKeepString(Model *model, const ModelZclRecord *record)
+static DcAtom modelKeepString(Model *model, const ZclCodecRecord *record)
 {
-    char text[MODEL_ZCL_TEXT_MAX];
+    char text[ZCL_CODEC_TEXT_MAX];
 
-    if (!ModelZcl_StringOf(record, text, sizeof(text)))
+    if (!ZclCodec_StringOf(record, text, sizeof(text)))
         return 0;
 
     return ModelInner_Name(model, ModelItem_Trimmed(DcStr_Bounded(text, sizeof(text))));
@@ -1361,19 +1361,19 @@ static void modelTakeMatchValue(Model *model, ModelDevice *device, const ModelMa
 static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndication *indication,
                           InterviewEvent *event)
 {
-    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
-    ModelZclHeader header;
+    ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
+    ZclCodecHeader header;
     uint32_t count = 0;
     uint32_t i;
 
     if (indication->srcEndpoint != device->basicEndpoint ||
-        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)device->interview.step || header.command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE ||
-        (header.frameControl & (MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_MANUFACTURER)) != 0)
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != (uint8_t)device->interview.step || header.command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE ||
+        (header.frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_MANUFACTURER)) != 0)
         return 0;
 
-    if (ModelZcl_ParseReadResponse(indication->asdu + header.payloadOffset,
-                                   indication->asduLength - header.payloadOffset, records, MODEL_ZCL_RECORD_MAX,
+    if (ZclCodec_ParseReadResponse(indication->asdu + header.payloadOffset,
+                                   indication->asduLength - header.payloadOffset, records, ZCL_CODEC_RECORD_MAX,
                                    &count) != DC_OK)
     {
         model->stats.answersMalformed++;
@@ -1401,29 +1401,29 @@ static int modelReadMatchItem(Model *model, ModelDevice *device, const NetDataIn
                               InterviewEvent *event)
 {
     const ModelMatchRead *read = &device->matchReads[device->interview.readIndex];
-    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
+    ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     const uint8_t *payload;
-    ModelZclHeader header;
+    ZclCodecHeader header;
     uint32_t length;
     uint32_t count = 0;
     uint32_t i;
 
     if (indication->srcEndpoint != read->endpoint ||
-        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)device->interview.step || (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != (uint8_t)device->interview.step || (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
     event->isSuccess = 1;
 
-    if (header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 && payload[0] == MODEL_ZCL_READ_ATTRIBUTES)
+    if (header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CODEC_READ_ATTRIBUTES)
         return 1;
 
-    if (header.command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE)
+    if (header.command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE)
         return 0;
 
-    if (ModelZcl_ParseReadResponse(payload, length, records, MODEL_ZCL_RECORD_MAX, &count) != DC_OK)
+    if (ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) != DC_OK)
     {
         model->stats.answersMalformed++;
         event->isSuccess = 0;
@@ -1625,8 +1625,8 @@ static void modelOtaAnswer(Model *model, ModelDevice *device, const NetDataIndic
     request.profileId = indication->profileId;
     request.clusterId = MODEL_CLUSTER_OTA;
     request.txOptions = MODEL_TX_ACK;
-    request.asduLength = (uint16_t)ModelZcl_Command(MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_SERVER_TO_CLIENT |
-                                                        MODEL_ZCL_FC_NO_DEFAULT_RESPONSE,
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT |
+                                                        ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
                                                     0, sequence, MODEL_OTA_QUERY_NEXT_IMAGE_RESPONSE, &status, 1,
                                                     request.asdu, NET_ASDU_MAX);
     model->stats.otaQueries++;
@@ -1730,8 +1730,8 @@ static void modelTakeOtaVersion(Model *model, ModelDevice *device, uint8_t endpo
    file version; a version of 0 is none. 1 when the frame was one of them. */
 static int modelOtaFrame(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
-    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
-    ModelZclHeader header;
+    ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
+    ZclCodecHeader header;
     const uint8_t *payload;
     uint32_t length;
     uint32_t count = 0;
@@ -1739,13 +1739,13 @@ static int modelOtaFrame(Model *model, ModelDevice *device, const NetDataIndicat
     uint32_t i;
 
     if (indication->profileId == MODEL_PROFILE_ZDP || indication->clusterId != MODEL_CLUSTER_OTA ||
-        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
 
-    if ((header.frameControl & (MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_SERVER_TO_CLIENT)) == MODEL_ZCL_FC_CLUSTER &&
+    if ((header.frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) == ZCL_CODEC_FC_CLUSTER &&
         header.command == MODEL_OTA_QUERY_NEXT_IMAGE)
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
@@ -1755,8 +1755,8 @@ static int modelOtaFrame(Model *model, ModelDevice *device, const NetDataIndicat
         if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
             version = (uint32_t)modelLittleEndian(payload + 5, 4);
     }
-    else if ((header.frameControl & MODEL_ZCL_FC_CLUSTER) == 0 && header.command == MODEL_ZCL_READ_ATTRIBUTES_RESPONSE &&
-             ModelZcl_ParseReadResponse(payload, length, records, MODEL_ZCL_RECORD_MAX, &count) == DC_OK)
+    else if ((header.frameControl & ZCL_CODEC_FC_CLUSTER) == 0 && header.command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE &&
+             ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) == DC_OK)
     {
         for (i = 0; i < count; i++)
         {

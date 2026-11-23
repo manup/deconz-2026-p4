@@ -54,8 +54,8 @@
 
 #include <stdint.h>
 #include "ddf_compile.h"
-#include "model_zcl.h"
-#include "model_zdp.h"
+#include "zcl_codec.h"
+#include "zdp_codec.h"
 
 #define MODEL_BIND_MAX 16                       /* a device's bindings: the corpus's most is 13 */
 #define MODEL_BIND_REPORT_MAX 32                /* their reports: the corpus's most is 20 */
@@ -111,11 +111,11 @@ typedef struct ModelBindEvent
     uint32_t step;                  /* the step it belongs to; DEADLINE and AWAKE in READY name none */
     int isAtCapacity;               /* DEADLINE and AWAKE: as many rounds run as may at once; one due waits */
     uint8_t status;
-    const ModelZdpBindTable *table;
+    const ZdpCodecBindTable *table;
     uint8_t unknownMask;            /* TABLE: bit i, the record i's IEEE destination is a device the network does not know */
     uint16_t manufacturerCode;
     uint32_t recordCount;
-    const ModelZclReporting *records;
+    const ZclCodecReporting *records;
 } ModelBindEvent;
 
 typedef enum ModelBindActionType
@@ -139,7 +139,7 @@ typedef struct ModelBindStray
 {
     uint16_t clusterId;
     uint8_t srcEndpoint;
-    uint8_t dstMode;                /* MODEL_ZDP_BIND_IEEE: dstIeee's dstEndpoint; MODEL_ZDP_BIND_GROUP: group */
+    uint8_t dstMode;                /* ZDP_CODEC_BIND_IEEE: dstIeee's dstEndpoint; ZDP_CODEC_BIND_GROUP: group */
     uint8_t dstEndpoint;
     uint16_t group;
     uint64_t dstIeee;               /* the coordinator's, or a device's the network does not know */
@@ -169,7 +169,7 @@ typedef struct ModelBindAction
     uint8_t startIndex;
     uint16_t manufacturerCode;
     uint32_t recordCount;
-    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX];
+    ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ModelBindStray stray;           /* the one an Unbind_req removes */
     ModelBindNotes notes;
 } ModelBindAction;
@@ -218,7 +218,7 @@ typedef struct ModelBind
     uint16_t manufacturerCode;      /* of the records last asked */
     uint32_t sentCount;             /* the records of the last Configure Reporting */
     uint32_t askedCount;            /* the reports last asked, as indices into reports */
-    uint32_t asked[MODEL_ZCL_REPORTING_MAX];
+    uint32_t asked[ZCL_CODEC_REPORTING_MAX];
     uint32_t bindingCount;
     ModelBindEntry bindings[MODEL_BIND_MAX];
     uint32_t reportCount;

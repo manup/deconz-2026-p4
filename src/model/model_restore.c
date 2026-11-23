@@ -122,7 +122,7 @@ static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevi
     device->networkAddress = kept->networkAddress;
     device->isKept = 1;
     device->hasNodeDesc = kept->hasNodeDesc;
-    Dc_memcpy(device->nodeDesc, kept->nodeDesc, MODEL_NODE_DESC_LEN);
+    Dc_memcpy(device->nodeDesc, kept->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
 
     /* the node descriptor's MAC capability flags (Figure 2-34), as the announcement carries them */
     if (kept->hasNodeDesc)
@@ -231,7 +231,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     out->ieee = device->ieee;
     out->networkAddress = device->networkAddress;
     out->hasNodeDesc = 1;
-    Dc_memcpy(out->nodeDesc, device->nodeDesc, MODEL_NODE_DESC_LEN);
+    Dc_memcpy(out->nodeDesc, device->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
     out->simpleCount = device->simpleCount;
 
     for (i = 0; i < device->simpleCount; i++)

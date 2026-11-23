@@ -48,7 +48,7 @@
 #include "dc_status.h"
 #include "model_group.h"
 #include "model_uid.h"
-#include "model_zdp.h"
+#include "zdp_codec.h"
 #include "sql.h"
 #include "dc_atom.h"
 #include "dc_str.h"
@@ -98,9 +98,9 @@ typedef struct ModelKeptDevice
     uint64_t ieee;
     uint16_t networkAddress;
     int hasNodeDesc;
-    uint8_t nodeDesc[MODEL_NODE_DESC_LEN];
+    uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN];
     uint32_t simpleCount;               /* in endpoint order */
-    ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
+    ZdpSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];    /* DcText fields, empty when not known */
     uint8_t model[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];
     uint32_t otaVersion;                /* from dev_resource_items, else zcl_values: 0 when none */

@@ -5,8 +5,8 @@ after the length octet (`-` for none), a tab and what the case is. Hand-picked c
 come first: ASCII, UTF-8 of two to four octets, Latin-1 at the start, inside and at the
 end, its no-break space and soft hyphen, control octets, NULs inside and at the end,
 ill-formed UTF-8 (overlong forms, surrogates, leads past U+10FFFF, leads cut short),
-and the 120-octet limit. 400 random ones follow, from a fixed seed. `unit.model_zcl`
-reads each with `ModelZcl_StringText` (`src/model/model_zcl.h`).
+and the 120-octet limit. 400 random ones follow, from a fixed seed. `unit.zcl_codec`
+reads each with `ZclCodec_StringText` (`src/model/zcl_codec.h`).
 
 `strings-expected.txt` holds, line for line, what legacy deCONZ makes of each
 (deCONZ commit d35ca41c35b50fef17766b0335b6978dc21815e8): `none` where
@@ -46,7 +46,7 @@ its tags, attributes before and after the special one, a tag twice, values cut s
 octet, 0x00 to 0xff, as tag 5 between tags 1 and 2, which measures how much of the
 frame each type takes and which end the walk; then 300 random ones from a fixed seed,
 20261118, by `~/src/deconz/tmp/qt-oracle/xiaomitag-cases.py` (run with `python3 -I`).
-`unit.model_zcl` reads each with `ModelZcl_XiaomiTag` (`src/model/model_zcl.h`).
+`unit.zcl_codec` reads each with `ZclCodec_XiaomiTag` (`src/model/zcl_codec.h`).
 
 `xiaomi-expected.txt` holds, line for line, what legacy deCONZ finds (deCONZ commit
 d35ca41c35b50fef17766b0335b6978dc21815e8, de_web ebb7216d7d254195d72eb2ad4a342ec791374af9):

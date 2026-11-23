@@ -42,8 +42,8 @@
 #include "interview.h"
 #include "model_bind.h"
 #include "model_item.h"
-#include "model_zcl.h"
-#include "model_zdp.h"
+#include "zcl_codec.h"
+#include "zdp_codec.h"
 #include "model_keep.h"
 #include "model_read.h"
 #include "model_change.h"
@@ -99,11 +99,11 @@ typedef struct ModelDevice
     uint16_t networkAddress;
     uint8_t capability;
     int hasNodeDesc;
-    uint8_t nodeDesc[MODEL_NODE_DESC_LEN];
+    uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN];
     uint32_t endpointCount;
-    uint8_t endpoints[MODEL_ENDPOINT_MAX];
+    uint8_t endpoints[ZDP_CODEC_ENDPOINT_MAX];
     uint32_t simpleCount;           /* simple descriptors read, in endpoint order */
-    ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
+    ZdpSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
     uint8_t basicEndpoint;          /* 0: none serves Basic */
     DcAtom manufacturer;            /* atoms of the model's table, as Basic and legacy's items give them; 0: none */
     DcAtom model;

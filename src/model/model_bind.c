@@ -245,7 +245,7 @@ static void modelBindNextBinding(ModelBind *bind, uint32_t nowMs, ModelBindActio
 }
 
 /* DEV_ReadReportConfigurationHandler's entry: the binding's next reports to read back, of
-   one manufacturer code, at most MODEL_ZCL_REPORTING_MAX; in a later round only those not
+   one manufacturer code, at most ZCL_CODEC_REPORTING_MAX; in a later round only those not
    read back for an hour. */
 static void modelBindReadConfig(ModelBind *bind, uint32_t nowMs, ModelBindAction *action)
 {
@@ -278,7 +278,7 @@ static void modelBindReadConfig(ModelBind *bind, uint32_t nowMs, ModelBindAction
         bind->askedCount++;
 
         /* legacy leaves the loop before it counts the sixth, which the next frame asks again */
-        if (bind->askedCount == MODEL_ZCL_REPORTING_MAX)
+        if (bind->askedCount == ZCL_CODEC_REPORTING_MAX)
             break;
     }
 
@@ -302,7 +302,7 @@ static void modelBindConfigure(ModelBind *bind, uint32_t nowMs, ModelBindAction 
 {
     const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
     const DdfReport *ddf;
-    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX];
+    ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     uint32_t count = 0;
     uint32_t i;
 
@@ -322,7 +322,7 @@ static void modelBindConfigure(ModelBind *bind, uint32_t nowMs, ModelBindAction 
         records[count].change = ddf->change;
         count++;
 
-        if (count == MODEL_ZCL_REPORTING_MAX)
+        if (count == ZCL_CODEC_REPORTING_MAX)
             break;
     }
 
@@ -422,7 +422,7 @@ static void modelBindStartRound(ModelBind *bind, uint32_t nowMs, ModelBindAction
 }
 
 /* A binding to the coordinator that the DDF does not name, kept for the end of the round. */
-static void modelBindStray(ModelBind *bind, const ModelZdpBindRecord *record)
+static void modelBindStray(ModelBind *bind, const ZdpCodecBindRecord *record)
 {
     ModelBindStray *stray;
 
@@ -444,7 +444,7 @@ static void modelBindStray(ModelBind *bind, const ModelZdpBindRecord *record)
 }
 
 /* A unicast record to the coordinator: 1 when it is a binding of ours, which is bound now. */
-static int modelBindTakeUnicast(ModelBind *bind, const ModelZdpBindRecord *record, uint32_t nowMs)
+static int modelBindTakeUnicast(ModelBind *bind, const ZdpCodecBindRecord *record, uint32_t nowMs)
 {
     ModelBindEntry *entry;
     int isOurs = 0;
@@ -469,7 +469,7 @@ static int modelBindTakeUnicast(ModelBind *bind, const ModelZdpBindRecord *recor
 /* A group record: bound when a groupcast binding of its cluster and endpoint names its
    group; a stray when one names another, or none (legacy's DEV_BindingRemoveHandler);
    else none of the DDF's business. */
-static void modelBindTakeGroup(ModelBind *bind, const ModelZdpBindRecord *record, uint32_t nowMs)
+static void modelBindTakeGroup(ModelBind *bind, const ZdpCodecBindRecord *record, uint32_t nowMs)
 {
     ModelBindEntry *entry;
     int hasBinding = 0;
@@ -501,13 +501,13 @@ static void modelBindTakeGroup(ModelBind *bind, const ModelZdpBindRecord *record
    coordinator that is none of ours is a stray. */
 static void modelBindTable(ModelBind *bind, const ModelBindEvent *event, ModelBindAction *action)
 {
-    const ModelZdpBindTable *table = event->table;
-    const ModelZdpBindRecord *record;
+    const ZdpCodecBindTable *table = event->table;
+    const ZdpCodecBindRecord *record;
     uint32_t i;
 
-    if (table->status != MODEL_ZDP_SUCCESS)
+    if (table->status != ZDP_CODEC_SUCCESS)
     {
-        if (table->status == MODEL_ZDP_NOT_SUPPORTED || table->status == MODEL_ZDP_NOT_PERMITTED)
+        if (table->status == ZDP_CODEC_NOT_SUPPORTED || table->status == ZDP_CODEC_NOT_PERMITTED)
             bind->mgmtBind = MODEL_BIND_MGMT_NOT_SUPPORTED;
 
         modelBindFailed(bind, event->nowMs, action);
@@ -523,12 +523,12 @@ static void modelBindTable(ModelBind *bind, const ModelBindEvent *event, ModelBi
         if (record->srcIeee != bind->ieee)
             continue;
 
-        if (record->dstMode == MODEL_ZDP_BIND_GROUP)
+        if (record->dstMode == ZDP_CODEC_BIND_GROUP)
             modelBindTakeGroup(bind, record, event->nowMs);
-        else if (record->dstMode == MODEL_ZDP_BIND_IEEE && record->dstIeee == bind->coordinator &&
+        else if (record->dstMode == ZDP_CODEC_BIND_IEEE && record->dstIeee == bind->coordinator &&
                  !modelBindTakeUnicast(bind, record, event->nowMs))
             modelBindStray(bind, record);
-        else if (record->dstMode == MODEL_ZDP_BIND_IEEE && record->dstIeee != bind->coordinator &&
+        else if (record->dstMode == ZDP_CODEC_BIND_IEEE && record->dstIeee != bind->coordinator &&
                  (event->unknownMask & (1u << i)) != 0)
             modelBindStray(bind, record);
     }
@@ -551,7 +551,7 @@ static void modelBindTable(ModelBind *bind, const ModelBindEvent *event, ModelBi
 static int modelBindConfigIsValid(const ModelBind *bind, const ModelBindEvent *event)
 {
     const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
-    const ModelZclReporting *record;
+    const ZclCodecReporting *record;
     const DdfReport *ddf;
     uint32_t ok = 0;
     uint32_t i;
@@ -574,7 +574,7 @@ static int modelBindConfigIsValid(const ModelBind *bind, const ModelBindEvent *e
                     isAsked = 1;
             }
 
-            if (!isAsked || record->status != MODEL_ZCL_SUCCESS || modelBindMf(ddf) != event->manufacturerCode ||
+            if (!isAsked || record->status != ZCL_CODEC_SUCCESS || modelBindMf(ddf) != event->manufacturerCode ||
                 ddf->at != record->attributeId || ddf->min != record->minInterval ||
                 ddf->max != record->maxInterval || (uint64_t)ddf->change != record->change)
                 continue;
@@ -619,7 +619,7 @@ static void modelBindConfigured(ModelBind *bind, const ModelBindEvent *event, Mo
 {
     const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
 
-    if (event->status != MODEL_ZCL_SUCCESS)
+    if (event->status != ZCL_CODEC_SUCCESS)
     {
         modelBindFailed(bind, event->nowMs, action);
         return;
@@ -772,7 +772,7 @@ void ModelBind_Handle(ModelBind *bind, const ModelBindEvent *event, ModelBindAct
             break;
         }
 
-        if (event->status != MODEL_ZDP_SUCCESS)
+        if (event->status != ZDP_CODEC_SUCCESS)
         {
             modelBindFailed(bind, event->nowMs, action);
             break;
@@ -817,7 +817,7 @@ void ModelBind_Handle(ModelBind *bind, const ModelBindEvent *event, ModelBindAct
 
         /* legacy starts a round again at once, and reads the table anew; a refusal waits for
            the next round rather than asking again each tick */
-        if (event->status == MODEL_ZDP_SUCCESS)
+        if (event->status == ZDP_CODEC_SUCCESS)
         {
             action->notes.isUnbound = 1;
             bind->removals++;

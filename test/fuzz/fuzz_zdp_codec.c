@@ -19,36 +19,36 @@
 
 #include <string.h>
 #include "fuzz.h"
-#include "model_zdp.h"
+#include "zdp_codec.h"
 
 #define FUZZ_ZDP_MAX 128
 
 static void fuzzSimpleBody(const uint8_t *body, uint32_t length)
 {
     uint8_t out[FUZZ_ZDP_MAX];
-    ModelSimpleDesc desc;
+    ZdpSimpleDesc desc;
     uint32_t written;
 
-    if (ModelZdp_ParseSimpleBody(body, length, &desc) != DC_OK)
+    if (ZdpCodec_ParseSimpleBody(body, length, &desc) != DC_OK)
         return;
 
-    written = ModelZdp_PutSimpleBody(&desc, out, sizeof(out));
+    written = ZdpCodec_PutSimpleBody(&desc, out, sizeof(out));
     FUZZ_REQUIRE(written == length && out[0] == body[0] && (out[5] & 0x0f) == (body[5] & 0x0f));
     FUZZ_REQUIRE(memcmp(out + 1, body + 1, 4) == 0 && memcmp(out + 6, body + 6, length - 6) == 0);
 }
 
 static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 {
-    ModelZdpBindTable table;
+    ZdpCodecBindTable table;
     uint32_t consumed = 5;
     uint32_t expected;
     uint8_t sequence;
     uint8_t status;
     uint32_t i;
 
-    FUZZ_REQUIRE((ModelZdp_ParseStatus(asdu, length, &sequence, &status) == DC_OK) == (length >= 2));
+    FUZZ_REQUIRE((ZdpCodec_ParseStatus(asdu, length, &sequence, &status) == DC_OK) == (length >= 2));
 
-    if (ModelZdp_ParseBindTable(asdu, length, &table) != DC_OK)
+    if (ZdpCodec_ParseBindTable(asdu, length, &table) != DC_OK)
     {
         FUZZ_REQUIRE(length < 2);
         return;
@@ -56,7 +56,7 @@ static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 
     FUZZ_REQUIRE(table.sequence == asdu[0] && table.status == asdu[1]);
 
-    if (table.status != MODEL_ZDP_SUCCESS || length < 5)
+    if (table.status != ZDP_CODEC_SUCCESS || length < 5)
     {
         FUZZ_REQUIRE(table.entries == 0 && table.count == 0 && table.recordCount == 0);
         return;
@@ -64,18 +64,18 @@ static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 
     expected = table.count;
 
-    if (expected > MODEL_ZDP_BIND_RECORD_MAX)
-        expected = MODEL_ZDP_BIND_RECORD_MAX;
+    if (expected > ZDP_CODEC_BIND_RECORD_MAX)
+        expected = ZDP_CODEC_BIND_RECORD_MAX;
 
     FUZZ_REQUIRE(table.recordCount <= expected);
     FUZZ_REQUIRE(table.isMalformed == (table.recordCount < expected));
 
     for (i = 0; i < table.recordCount; i++)
     {
-        FUZZ_REQUIRE(table.records[i].dstMode == MODEL_ZDP_BIND_GROUP || table.records[i].dstMode == MODEL_ZDP_BIND_IEEE);
+        FUZZ_REQUIRE(table.records[i].dstMode == ZDP_CODEC_BIND_GROUP || table.records[i].dstMode == ZDP_CODEC_BIND_IEEE);
         consumed += 14;
 
-        if (table.records[i].dstMode == MODEL_ZDP_BIND_IEEE)
+        if (table.records[i].dstMode == ZDP_CODEC_BIND_IEEE)
             consumed += 7;
     }
 
@@ -85,11 +85,11 @@ static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     uint8_t asdu[FUZZ_ZDP_MAX];
-    uint8_t node[MODEL_NODE_DESC_LEN];
-    uint8_t endpoints[MODEL_ENDPOINT_MAX];
-    ModelSimpleDesc desc;
-    ModelSimpleDesc before;
-    ModelZdpHeader header;
+    uint8_t node[ZDP_CODEC_NODE_DESC_LEN];
+    uint8_t endpoints[ZDP_CODEC_ENDPOINT_MAX];
+    ZdpSimpleDesc desc;
+    ZdpSimpleDesc before;
+    ZdpCodecHeader header;
     uint32_t length = (uint32_t)size;
     uint32_t count = 0xffffffffu;
 
@@ -100,23 +100,23 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     fuzzBindTable(asdu, length);
     fuzzSimpleBody(asdu, length);
 
-    if (ModelZdp_ParseHeader(asdu, length, &header) == DC_OK)
+    if (ZdpCodec_ParseHeader(asdu, length, &header) == DC_OK)
         FUZZ_REQUIRE(length >= 4);
 
-    if (ModelZdp_ParseNodeDesc(asdu, length, node) == DC_OK)
-        FUZZ_REQUIRE(length >= 4 + MODEL_NODE_DESC_LEN && memcmp(node, asdu + 4, MODEL_NODE_DESC_LEN) == 0);
+    if (ZdpCodec_ParseNodeDesc(asdu, length, node) == DC_OK)
+        FUZZ_REQUIRE(length >= 4 + ZDP_CODEC_NODE_DESC_LEN && memcmp(node, asdu + 4, ZDP_CODEC_NODE_DESC_LEN) == 0);
 
-    if (ModelZdp_ParseActiveEp(asdu, length, endpoints, &count) == DC_OK)
-        FUZZ_REQUIRE(count <= MODEL_ENDPOINT_MAX && 5 + count <= length);
+    if (ZdpCodec_ParseActiveEp(asdu, length, endpoints, &count) == DC_OK)
+        FUZZ_REQUIRE(count <= ZDP_CODEC_ENDPOINT_MAX && 5 + count <= length);
     else
         FUZZ_REQUIRE(count == 0xffffffffu);
 
     memset(&desc, 0xa5, sizeof(desc));
     before = desc;
 
-    if (ModelZdp_ParseSimpleDesc(asdu, length, &desc) == DC_OK)
+    if (ZdpCodec_ParseSimpleDesc(asdu, length, &desc) == DC_OK)
     {
-        FUZZ_REQUIRE(desc.inputCount <= MODEL_CLUSTER_MAX && desc.outputCount <= MODEL_CLUSTER_MAX);
+        FUZZ_REQUIRE(desc.inputCount <= ZDP_CODEC_CLUSTER_MAX && desc.outputCount <= ZDP_CODEC_CLUSTER_MAX);
         FUZZ_REQUIRE(5u + asdu[4] <= length);
         FUZZ_REQUIRE(asdu[4] == 8u + 2u * desc.inputCount + 2u * desc.outputCount);
     }

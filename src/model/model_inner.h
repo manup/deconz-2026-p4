@@ -46,7 +46,7 @@ void ModelInner_Learn(Model *model, uint64_t ieee);
 /* A name as the atom it is; none when the table refuses it, counted. */
 DcAtom ModelInner_Name(Model *model, DcStr text);
 /* 1 when the endpoint serves the Basic cluster. */
-int ModelInner_ServesBasic(const ModelSimpleDesc *desc);
+int ModelInner_ServesBasic(const ZdpSimpleDesc *desc);
 /* The DDFs asked for the device's manufacturer and model, when it named both, each
    matchexpr evaluated against the device as it is now. */
 void ModelInner_Match(Model *model, ModelDevice *device);

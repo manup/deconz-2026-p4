@@ -21,7 +21,7 @@
    function with setParseFunction. An item with attributes runs its script once for each
    attribute of the frame it names; one without, once for the frame. A xiaomi:special
    item runs its script for the element of a special report its idx tags
-   (ModelZcl_XiaomiTag), Attr its tag, type and value. The script runs
+   (ZclCodec_XiaomiTag), Attr its tag, type and value. The script runs
    with legacy's host (DeviceJs): Item is the item, Attr the attribute, ZclFrame the
    frame, R.item() an item of the same sub-device or else the item itself, SrcEp and
    ClusterId the frame's. Its result is not used: the work is the setter's. */

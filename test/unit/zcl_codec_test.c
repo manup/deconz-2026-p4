@@ -8,7 +8,7 @@
  *
  */
 
-/* src/model/model_zcl: the frame's header, a Read Attributes command and the records
+/* src/zcl/zcl_codec: the frame's header, a Read Attributes command and the records
    of its response, by Table 2-18's lengths; Configure Reporting and Read Reporting
    Configuration, written here as the octets 2.5.7 to 2.5.10 give. */
 
@@ -16,21 +16,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include "harness.h"
-#include "model_zcl.h"
+#include "zcl_codec.h"
 #include "dc_mem.h"
 
 static void testHeader(void)
 {
     static const uint8_t plain[] = { 0x18, 0x10, 0x01 };
     static const uint8_t vendor[] = { 0x1c, 0x89, 0x11, 0x10, 0x01 };
-    ModelZclHeader header;
+    ZclCodecHeader header;
 
-    CHECK(ModelZcl_ParseHeader(plain, sizeof(plain), &header) == DC_OK && header.sequence == 0x10 &&
+    CHECK(ZclCodec_ParseHeader(plain, sizeof(plain), &header) == DC_OK && header.sequence == 0x10 &&
           header.command == 0x01 && header.payloadOffset == 3, "a header is its frame control, sequence and command");
-    CHECK(ModelZcl_ParseHeader(vendor, sizeof(vendor), &header) == DC_OK && header.manufacturerCode == 0x1189 &&
+    CHECK(ZclCodec_ParseHeader(vendor, sizeof(vendor), &header) == DC_OK && header.manufacturerCode == 0x1189 &&
           header.sequence == 0x10 && header.payloadOffset == 5, "with a manufacturer code when its bit is set");
-    CHECK(ModelZcl_ParseHeader(vendor, 4, &header) == DC_ERR_INVALID, "a manufacturer bit without the code is refused");
-    CHECK(ModelZcl_ParseHeader(plain, 2, &header) == DC_ERR_INVALID, "and a frame shorter than a header");
+    CHECK(ZclCodec_ParseHeader(vendor, 4, &header) == DC_ERR_INVALID, "a manufacturer bit without the code is refused");
+    CHECK(ZclCodec_ParseHeader(plain, 2, &header) == DC_ERR_INVALID, "and a frame shorter than a header");
 }
 
 static void testReadAttributes(void)
@@ -39,9 +39,9 @@ static void testReadAttributes(void)
     static const uint8_t expected[] = { 0x00, 0x21, 0x00, 0x04, 0x00, 0x05, 0x00 };
     uint8_t out[16];
 
-    CHECK(ModelZcl_ReadAttributes(0x21, ids, 2, out, sizeof(out)) == sizeof(expected) &&
+    CHECK(ZclCodec_ReadAttributes(0x21, ids, 2, out, sizeof(out)) == sizeof(expected) &&
           Dc_memcmp(out, expected, sizeof(expected)) == 0, "a Read Attributes names each identifier, low octet first");
-    CHECK(ModelZcl_ReadAttributes(0x21, ids, 2, out, 6) == 0, "and is not written into too little room");
+    CHECK(ZclCodec_ReadAttributes(0x21, ids, 2, out, 6) == 0, "and is not written into too little room");
 }
 
 static void testWrite(void)
@@ -55,49 +55,49 @@ static void testWrite(void)
     uint8_t status = 0xff;
     uint32_t length;
 
-    length = ModelZcl_EncodeInteger(0x30, 0, value, sizeof(value));
-    CHECK(length == 1 && ModelZcl_WriteAttribute(0x07, 0, 0x4003, 0x30, value, length, out, sizeof(out)) ==
+    length = ZclCodec_EncodeInteger(0x30, 0, value, sizeof(value));
+    CHECK(length == 1 && ZclCodec_WriteAttribute(0x07, 0, 0x4003, 0x30, value, length, out, sizeof(out)) ==
           sizeof(startup) && Dc_memcmp(out, startup, sizeof(startup)) == 0,
           "StartUpOnOff written as legacy writes it: no default response, the record's identifier, type, value");
-    length = ModelZcl_EncodeInteger(0x21, 0x1234, value, sizeof(value));
-    CHECK(length == 2 && ModelZcl_WriteAttribute(0x07, 0x115e, 0x0008, 0x21, value, length, out, sizeof(out)) ==
+    length = ZclCodec_EncodeInteger(0x21, 0x1234, value, sizeof(value));
+    CHECK(length == 2 && ZclCodec_WriteAttribute(0x07, 0x115e, 0x0008, 0x21, value, length, out, sizeof(out)) ==
           sizeof(mfWrite) && Dc_memcmp(out, mfWrite, sizeof(mfWrite)) == 0,
           "a manufacturer's: its code after the frame control");
-    CHECK(ModelZcl_WriteAttribute(0x07, 0, 0x4003, 0x30, value, 1, out, 6) == 0, "not into too little room");
+    CHECK(ZclCodec_WriteAttribute(0x07, 0, 0x4003, 0x30, value, 1, out, 6) == 0, "not into too little room");
     {
         static const uint8_t toggle[] = { 0x11, 0x09, 0x02 };
         static const uint8_t mfCommand[] = { 0x15, 0x34, 0x12, 0x09, 0xc0, 0x01, 0x02 };
 
-        CHECK(ModelZcl_Command(0x11, 0, 0x09, 0x02, 0, 0, out, sizeof(out)) == sizeof(toggle) &&
+        CHECK(ZclCodec_Command(0x11, 0, 0x09, 0x02, 0, 0, out, sizeof(out)) == sizeof(toggle) &&
               Dc_memcmp(out, toggle, sizeof(toggle)) == 0, "a Toggle as legacy sends a command: no payload");
-        CHECK(ModelZcl_Command(0x15, 0x1234, 0x09, 0xc0, (const uint8_t *)"\x01\x02", 2, out, sizeof(out)) ==
+        CHECK(ZclCodec_Command(0x15, 0x1234, 0x09, 0xc0, (const uint8_t *)"\x01\x02", 2, out, sizeof(out)) ==
               sizeof(mfCommand) && Dc_memcmp(out, mfCommand, sizeof(mfCommand)) == 0,
               "a manufacturer's command, its code and its payload");
     }
 
-    CHECK(ModelZcl_EncodeInteger(0x10, 1, value, sizeof(value)) == 1 && value[0] == 1, "a boolean");
-    CHECK(ModelZcl_EncodeInteger(0x10, 2, value, sizeof(value)) == 0, "2 is none");
-    CHECK(ModelZcl_EncodeInteger(0x20, 255, value, sizeof(value)) == 1 &&
-          ModelZcl_EncodeInteger(0x20, 256, value, sizeof(value)) == 0 &&
-          ModelZcl_EncodeInteger(0x20, -1, value, sizeof(value)) == 0, "a uint8 holds 0 to 255, nothing is cut");
-    CHECK(ModelZcl_EncodeInteger(0x29, -2, value, sizeof(value)) == 2 && value[0] == 0xfe && value[1] == 0xff &&
-          ModelZcl_EncodeInteger(0x29, 32768, value, sizeof(value)) == 0, "an int16, low octet first");
-    CHECK(ModelZcl_EncodeInteger(0x25, 0x010203040506, value, sizeof(value)) == 6 && value[5] == 0x01,
+    CHECK(ZclCodec_EncodeInteger(0x10, 1, value, sizeof(value)) == 1 && value[0] == 1, "a boolean");
+    CHECK(ZclCodec_EncodeInteger(0x10, 2, value, sizeof(value)) == 0, "2 is none");
+    CHECK(ZclCodec_EncodeInteger(0x20, 255, value, sizeof(value)) == 1 &&
+          ZclCodec_EncodeInteger(0x20, 256, value, sizeof(value)) == 0 &&
+          ZclCodec_EncodeInteger(0x20, -1, value, sizeof(value)) == 0, "a uint8 holds 0 to 255, nothing is cut");
+    CHECK(ZclCodec_EncodeInteger(0x29, -2, value, sizeof(value)) == 2 && value[0] == 0xfe && value[1] == 0xff &&
+          ZclCodec_EncodeInteger(0x29, 32768, value, sizeof(value)) == 0, "an int16, low octet first");
+    CHECK(ZclCodec_EncodeInteger(0x25, 0x010203040506, value, sizeof(value)) == 6 && value[5] == 0x01,
           "a uint48");
-    CHECK(ModelZcl_EncodeInteger(0x31, 0x1234, value, sizeof(value)) == 2, "an enum16");
-    CHECK(ModelZcl_EncodeInteger(0x39, 1, value, sizeof(value)) == 0, "a float is not an integer");
-    CHECK(ModelZcl_EncodeString("abc", 3, value, sizeof(value)) == 4 && value[0] == 3 && value[3] == 'c',
+    CHECK(ZclCodec_EncodeInteger(0x31, 0x1234, value, sizeof(value)) == 2, "an enum16");
+    CHECK(ZclCodec_EncodeInteger(0x39, 1, value, sizeof(value)) == 0, "a float is not an integer");
+    CHECK(ZclCodec_EncodeString("abc", 3, value, sizeof(value)) == 4 && value[0] == 3 && value[3] == 'c',
           "a character string, its length first");
-    CHECK(ModelZcl_EncodeString("abcdefgh", 8, value, sizeof(value)) == 0, "not into too little room");
+    CHECK(ZclCodec_EncodeString("abcdefgh", 8, value, sizeof(value)) == 0, "not into too little room");
 
-    CHECK(ModelZcl_WriteStatus(allWritten, 1, 0x4003, &status) == DC_OK && status == 0x00,
+    CHECK(ZclCodec_WriteStatus(allWritten, 1, 0x4003, &status) == DC_OK && status == 0x00,
           "all written: one SUCCESS for every attribute");
-    CHECK(ModelZcl_WriteStatus(records, sizeof(records), 0x4003, &status) == DC_OK && status == 0x87,
+    CHECK(ZclCodec_WriteStatus(records, sizeof(records), 0x4003, &status) == DC_OK && status == 0x87,
           "else each failure a record");
-    CHECK(ModelZcl_WriteStatus(records, sizeof(records), 0x0002, &status) == DC_ERR_NOT_FOUND,
+    CHECK(ZclCodec_WriteStatus(records, sizeof(records), 0x0002, &status) == DC_ERR_NOT_FOUND,
           "one it names not");
-    CHECK(ModelZcl_WriteStatus(records, 5, 0x0002, &status) == DC_ERR_INVALID &&
-          ModelZcl_WriteStatus(records, 0, 0x0001, &status) == DC_ERR_INVALID, "one cut short");
+    CHECK(ZclCodec_WriteStatus(records, 5, 0x0002, &status) == DC_ERR_INVALID &&
+          ZclCodec_WriteStatus(records, 0, 0x0001, &status) == DC_ERR_INVALID, "one cut short");
 }
 
 static void testReadResponse(void)
@@ -111,25 +111,25 @@ static void testReadResponse(void)
     };
     static const uint8_t cut[] = { 0x04, 0x00, 0x00, 0x42, 0x08, 'L', 'E', 'D' };
     static const uint8_t unknownType[] = { 0x04, 0x00, 0x00, 0x48, 0x01, 0x02 };
-    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
+    ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     char text[33];
     uint32_t count = 0;
 
-    CHECK(ModelZcl_ParseReadResponse(plug, sizeof(plug), records, MODEL_ZCL_RECORD_MAX, &count) == DC_OK && count == 5,
+    CHECK(ZclCodec_ParseReadResponse(plug, sizeof(plug), records, ZCL_CODEC_RECORD_MAX, &count) == DC_OK && count == 5,
           "the plug's answer holds five records");
-    CHECK(ModelZcl_StringOf(&records[0], text, sizeof(text)) && Dc_streq(text, "LEDVANCE"), "its manufacturer");
-    CHECK(ModelZcl_StringOf(&records[1], text, sizeof(text)) && Dc_streq(text, "PLUG EU EM T"), "its model");
+    CHECK(ZclCodec_StringOf(&records[0], text, sizeof(text)) && Dc_streq(text, "LEDVANCE"), "its manufacturer");
+    CHECK(ZclCodec_StringOf(&records[1], text, sizeof(text)) && Dc_streq(text, "PLUG EU EM T"), "its model");
     CHECK(records[2].attributeId == 0x1234 && records[2].status == 0x86, "an attribute it lacks, with no value");
     CHECK(records[3].type == 0x20 && records[3].length == 1 && records[3].value[0] == 0x03, "a uint8");
     CHECK(records[4].type == 0x29 && records[4].length == 2 && records[4].value[0] == 0x28, "and an int16");
-    CHECK(!ModelZcl_StringOf(&records[0], text, 4) && text[0] == '\0', "a string that does not fit is refused, never cut");
-    CHECK(!ModelZcl_StringOf(&records[3], text, sizeof(text)), "a number is no string");
+    CHECK(!ZclCodec_StringOf(&records[0], text, 4) && text[0] == '\0', "a string that does not fit is refused, never cut");
+    CHECK(!ZclCodec_StringOf(&records[3], text, sizeof(text)), "a number is no string");
 
-    CHECK(ModelZcl_ParseReadResponse(cut, sizeof(cut), records, MODEL_ZCL_RECORD_MAX, &count) == DC_ERR_INVALID,
+    CHECK(ZclCodec_ParseReadResponse(cut, sizeof(cut), records, ZCL_CODEC_RECORD_MAX, &count) == DC_ERR_INVALID,
           "a string longer than the octets is refused");
-    CHECK(ModelZcl_ParseReadResponse(unknownType, sizeof(unknownType), records, MODEL_ZCL_RECORD_MAX, &count) ==
+    CHECK(ZclCodec_ParseReadResponse(unknownType, sizeof(unknownType), records, ZCL_CODEC_RECORD_MAX, &count) ==
           DC_ERR_INVALID, "and a type whose length is not known (an array)");
-    CHECK(ModelZcl_ParseReadResponse(plug, sizeof(plug), records, 4, &count) == DC_ERR_NO_SPACE,
+    CHECK(ZclCodec_ParseReadResponse(plug, sizeof(plug), records, 4, &count) == DC_ERR_NO_SPACE,
           "more records than room is refused");
 }
 
@@ -139,12 +139,12 @@ static void testValueLengths(void)
     static const uint8_t longString[] = { 0x03, 0x00, 'a', 'b', 'c' };
     static const uint8_t eight[8] = { 0 };
 
-    CHECK(ModelZcl_ValueLength(0x25, eight, 8) == 6, "a uint48 is six octets");
-    CHECK(ModelZcl_ValueLength(0x31, eight, 8) == 2, "an enum16 two");
-    CHECK(ModelZcl_ValueLength(0xf0, eight, 8) == 8, "an IEEE address eight");
-    CHECK(ModelZcl_ValueLength(0x42, invalidString, 1) == 1, "a string of no value is its length octet only");
-    CHECK(ModelZcl_ValueLength(0x44, longString, 5) == 5, "a long string has a two-octet length");
-    CHECK(ModelZcl_ValueLength(0x25, eight, 5) == 0, "a value cut short has no length");
+    CHECK(ZclCodec_ValueLength(0x25, eight, 8) == 6, "a uint48 is six octets");
+    CHECK(ZclCodec_ValueLength(0x31, eight, 8) == 2, "an enum16 two");
+    CHECK(ZclCodec_ValueLength(0xf0, eight, 8) == 8, "an IEEE address eight");
+    CHECK(ZclCodec_ValueLength(0x42, invalidString, 1) == 1, "a string of no value is its length octet only");
+    CHECK(ZclCodec_ValueLength(0x44, longString, 5) == 5, "a long string has a two-octet length");
+    CHECK(ZclCodec_ValueLength(0x25, eight, 5) == 0, "a value cut short has no length");
 }
 
 static void testReporting(void)
@@ -160,23 +160,23 @@ static void testReporting(void)
     /* SUCCESS with a 16-bit change, then a failed record of status and identifier only */
     static const uint8_t response[] = { 0x00, 0x00, 0x05, 0x05, 0x21, 0x01, 0x00, 0x2c, 0x01, 0x0a, 0x00,
                                         0x8b, 0x00, 0x08, 0x05 };
-    ModelZclReporting records[MODEL_ZCL_REPORTING_MAX + 1];
+    ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX + 1];
     uint8_t out[64];
 
-    CHECK(ModelZcl_ChangeLength(0x10) == 0 && ModelZcl_ChangeLength(0x18) == 0 && ModelZcl_ChangeLength(0x30) == 0 &&
-          ModelZcl_ChangeLength(0x42) == 0, "a boolean, bitmap, enumeration and string have no reportable change");
-    CHECK(ModelZcl_ChangeLength(0x20) == 1 && ModelZcl_ChangeLength(0x25) == 6 && ModelZcl_ChangeLength(0x29) == 2 &&
-          ModelZcl_ChangeLength(0x2f) == 8 && ModelZcl_ChangeLength(0x38) == 2 && ModelZcl_ChangeLength(0x39) == 4 &&
-          ModelZcl_ChangeLength(0x3a) == 8 && ModelZcl_ChangeLength(0xe2) == 4,
+    CHECK(ZclCodec_ChangeLength(0x10) == 0 && ZclCodec_ChangeLength(0x18) == 0 && ZclCodec_ChangeLength(0x30) == 0 &&
+          ZclCodec_ChangeLength(0x42) == 0, "a boolean, bitmap, enumeration and string have no reportable change");
+    CHECK(ZclCodec_ChangeLength(0x20) == 1 && ZclCodec_ChangeLength(0x25) == 6 && ZclCodec_ChangeLength(0x29) == 2 &&
+          ZclCodec_ChangeLength(0x2f) == 8 && ZclCodec_ChangeLength(0x38) == 2 && ZclCodec_ChangeLength(0x39) == 4 &&
+          ZclCodec_ChangeLength(0x3a) == 8 && ZclCodec_ChangeLength(0xe2) == 4,
           "the integers, floats and times have one of their own length, as legacy's analog types");
 
-    CHECK(ModelZcl_ReadReportingConfig(0x51, 0, ids, 2, out, sizeof(out)) == sizeof(readPlain) &&
+    CHECK(ZclCodec_ReadReportingConfig(0x51, 0, ids, 2, out, sizeof(out)) == sizeof(readPlain) &&
               Dc_memcmp(out, readPlain, sizeof(readPlain)) == 0,
           "a Read Reporting Configuration asks no default response, a direction and identifier a record");
-    CHECK(ModelZcl_ReadReportingConfig(0x52, 0x115f, ids, 1, out, sizeof(out)) == sizeof(readVendor) &&
+    CHECK(ZclCodec_ReadReportingConfig(0x52, 0x115f, ids, 1, out, sizeof(out)) == sizeof(readVendor) &&
               Dc_memcmp(out, readVendor, sizeof(readVendor)) == 0,
           "with a manufacturer's code, its frame says so");
-    CHECK(ModelZcl_ReadReportingConfig(0x51, 0, ids, 2, out, 8) == 0, "neither is written into too little room");
+    CHECK(ZclCodec_ReadReportingConfig(0x51, 0, ids, 2, out, 8) == 0, "neither is written into too little room");
 
     Dc_memset(records, 0, sizeof(records));
     records[0].attributeId = 0x0000;
@@ -189,23 +189,23 @@ static void testReporting(void)
     records[1].minInterval = 1;
     records[1].maxInterval = 300;
     records[1].change = 1;
-    CHECK(ModelZcl_ConfigureReporting(0x53, 0, records, 2, out, sizeof(out)) == sizeof(configure) &&
+    CHECK(ZclCodec_ConfigureReporting(0x53, 0, records, 2, out, sizeof(out)) == sizeof(configure) &&
               Dc_memcmp(out, configure, sizeof(configure)) == 0,
           "a Configure Reporting record: direction, identifier, type, intervals, and a change only where the type has one");
-    CHECK(ModelZcl_ConfigureReporting(0x53, 0, records, 2, out, sizeof(configure) - 1) == 0, "nor this");
-    CHECK(ModelZcl_ConfigureReporting(0x53, 0, records, MODEL_ZCL_REPORTING_MAX + 1, out, sizeof(out)) == 0,
+    CHECK(ZclCodec_ConfigureReporting(0x53, 0, records, 2, out, sizeof(configure) - 1) == 0, "nor this");
+    CHECK(ZclCodec_ConfigureReporting(0x53, 0, records, ZCL_CODEC_REPORTING_MAX + 1, out, sizeof(out)) == 0,
           "and no frame takes more records than legacy's six");
 
-    CHECK(ModelZcl_ParseReportingConfig(response, sizeof(response), records, MODEL_ZCL_REPORTING_MAX) == 2,
+    CHECK(ZclCodec_ParseReportingConfig(response, sizeof(response), records, ZCL_CODEC_REPORTING_MAX) == 2,
           "a Read Reporting Configuration Response's records are read");
     CHECK(records[0].status == 0 && records[0].attributeId == 0x0505 && records[0].type == 0x21 &&
           records[0].minInterval == 1 && records[0].maxInterval == 300 && records[0].change == 10,
           "a configured one with its type, intervals and change");
     CHECK(records[1].status == 0x8b && records[1].attributeId == 0x0508 && records[1].type == 0,
           "a failed one with its status and identifier alone");
-    CHECK(ModelZcl_ParseReportingConfig(response, 10, records, MODEL_ZCL_REPORTING_MAX) == 0,
+    CHECK(ZclCodec_ParseReportingConfig(response, 10, records, ZCL_CODEC_REPORTING_MAX) == 0,
           "one cut short in its change is not counted, and ends the list");
-    CHECK(ModelZcl_ParseReportingConfig(response, sizeof(response), records, 1) == 1, "nor are more than asked kept");
+    CHECK(ZclCodec_ParseReportingConfig(response, sizeof(response), records, 1) == 1, "nor are more than asked kept");
 }
 
 static uint32_t testHex(const char *hex, uint8_t *out, uint32_t max)
@@ -229,8 +229,8 @@ static void testStringTexts(const char *casesPath, const char *expectedPath)
 {
     char line[1024];
     char expected[1024];
-    char text[MODEL_ZCL_TEXT_MAX];
-    char hex[2 * MODEL_ZCL_TEXT_MAX + 1];
+    char text[ZCL_CODEC_TEXT_MAX];
+    char hex[2 * ZCL_CODEC_TEXT_MAX + 1];
     uint8_t octets[256];
     FILE *cases = fopen(casesPath, "r");
     FILE *answers = fopen(expectedPath, "r");
@@ -256,7 +256,7 @@ static void testStringTexts(const char *casesPath, const char *expectedPath)
 
         expected[strcspn(expected, "\n")] = '\0';
         count = testHex(line, octets, sizeof(octets));
-        status = ModelZcl_StringText(octets, count, text, sizeof(text), &written);
+        status = ZclCodec_StringText(octets, count, text, sizeof(text), &written);
         hex[0] = '\0';
 
         for (i = 0; status == DC_OK && i < written; i++)
@@ -284,7 +284,7 @@ static void testXiaomiTags(const char *casesPath, const char *expectedPath)
     char expected[2048];
     char answer[2048];
     uint8_t octets[1024];
-    ModelZclAttribute attribute;
+    ZclCodecAttribute attribute;
     FILE *cases = fopen(casesPath, "r");
     FILE *answers = fopen(expectedPath, "r");
     uint32_t total = 0;
@@ -308,7 +308,7 @@ static void testXiaomiTags(const char *casesPath, const char *expectedPath)
             count = testHex(line, octets, sizeof(octets));
         tag = (uint32_t)strtoul(strchr(line, '\t') + 1, 0, 16);
 
-        if (ModelZcl_XiaomiTag(octets, count, (uint8_t)tag, &attribute) != DC_OK)
+        if (ZclCodec_XiaomiTag(octets, count, (uint8_t)tag, &attribute) != DC_OK)
         {
             snprintf(answer, sizeof(answer), "none");
         }
@@ -349,5 +349,5 @@ int main(int argc, char **argv)
     if (argc > 4)
         testXiaomiTags(argv[3], argv[4]);
 
-    return Harness_Finish("unit.model_zcl");
+    return Harness_Finish("unit.zcl_codec");
 }
