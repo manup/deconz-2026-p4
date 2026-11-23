@@ -18,17 +18,21 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | --- | --- | --- |
 | `zcl` | ZDP and ZCL frames, bytes both ways | anything above |
 | `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, an alarm system, the config) and their items, each item with a model descriptor (name, type, range, flags, as legacy's `ResourceItemDescriptor`); setters, change events, a read-only view | the network, DDFs, scripts, REST |
-| `outbox` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`MODEL_REQUESTS_OUT_MAX`, `MODEL_INTERVIEWS_AT_ONCE`, `MODEL_BINDINGS_AT_ONCE`) move here | behaviour |
-| `inbox` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
-| behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `serve` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
-| `action` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
+| `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`MODEL_REQUESTS_OUT_MAX`, `MODEL_INTERVIEWS_AT_ONCE`, `MODEL_BINDINGS_AT_ONCE`) move here | behaviour |
+| `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
+| behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
+| `rule_action` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
 | `core` | the core thread's actor: owns the model and turns the behaviours; one deadline for all | |
 | `keep` | the model and zll.db, every table, on the store's thread | behaviour |
-| `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `action` | the model's insides |
-| `client` | p4 a client of other hosts, on the io thread: webhooks, the OTA index, discovery, SSDP | |
+| `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `rule_action` | the model's insides |
+| `http_client` | the HTTP requests p4 makes of other hosts, on the io thread: webhooks, the OTA index, discovery (SSDP's UDP is `gateway`'s) | |
 
-Names are the owner's to veto: `action` (legacy's word for a rule's write), `outbox`,
-`inbox`, `serve`, `core`, `client`.
+Named as the owner asked, 2026-11-23: "if it is about rules /act should have something
+with rules in it. same for tx, if it is a aps scheduler, name it like that, /ext seems
+to be about web requests, here 'client' would tell me nothing about that". So
+`rule_action` (a rule's or a schedule's action, which REST's writes take too, as a
+rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside it,
+`zcl_server`, `http_client`; `core` is the owner's to veto.
 
 ## 2. Rules
 
@@ -71,15 +75,15 @@ documents that cite paths, `module-map.html`.
    REST and the web app read through the view only. Done when `model` is below `ddf` in
    the audit's order.
 6. **`keep`**: `model_keep`, `model_restore` moved. Done when the model knows no table.
-7. **`inbox`, `outbox`, `serve`**: the routing of `Model_OnIndication` and
+7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Model_OnIndication` and
    `Model_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
-   `serve` through `inbox` alone, and every request leaves through `outbox`.
+   `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
 8. **`core`**: `model_actor` moved and renamed. Done when nothing above `core` names the
    model's actor.
 
-**Later, each a module where its seam already is:** `action` where REST's writes now
+**Later, each a module where its seam already is:** `rule_action` where REST's writes now
 call the model's actor, one function an intent; `group`, `alarm`, `rule`, `schedule`,
-`gateway` as behaviours on the model's events; `client` beside the http actor. Legacy's
+`gateway` as behaviours on the model's events; `http_client` beside the http actor. Legacy's
 couplings to keep in sight when they come (the survey of 2026-11-23): a set item's
 `lastupdated`, ETags and save; `config/group`'s bindings and groups; a group's
 `any_on`/`all_on` from its lights, and lights from group commands and scene recalls;
