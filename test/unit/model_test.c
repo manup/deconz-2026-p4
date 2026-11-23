@@ -1191,8 +1191,24 @@ static const char *const s_otaDdfs[] = {
     "{\"manufacturername\": \"M\", \"modelid\": \"X8\", \"status\": \"Gold\", \"matchexpr\": "
     "\"var v = R.item('attr/otaversion').val; (v == 0 || v >= 0x23079631);\", " TEST_PLUG "}",
     "{\"manufacturername\": \"M\", \"modelid\": \"X8\", \"status\": \"Gold\", \"matchexpr\": "
-    "\"var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);\", " TEST_PLUG "}",
+    "\"var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);\", "
+    "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"config/group\", \"default\": \"auto\"}]}], "
+    "\"bindings\": [{\"bind\": \"groupcast\", \"src.ep\": 1, \"cl\": \"0x0006\", \"config.group\": 0}]}",
 };
+static const char s_genericGroup[] =
+    "{\"id\": \"config/group\", \"datatype\": \"String\", \"access\": \"RW\", \"public\": true}";
+
+/* device i's config/group, "" when it has none */
+static const char *testGroupOf(uint32_t i)
+{
+    const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(i), 0, "config/group");
+
+    if (!item || !item->isSet)
+        return "";
+
+    return (const char *)DC_TEXT_GET(item->text).text;
+}
 
 /* An OTA frame from device i's endpoint 1: a Query Next Image Request of payload length
    (9, or 11 with a hardware version) and manufacturer, or a Read Attributes Response of the
@@ -1247,8 +1263,13 @@ static void testOtaVersion(void)
     uint32_t i;
     int isLoaded = 1;
 
+    char group[MODEL_GROUP_TEXT_MAX];
+    uint32_t groups;
+
     testInit();
     testLoadDdf();
+    isLoaded = DdfGeneric_AddFile(&s_generic, s_genericGroup, sizeof(s_genericGroup) - 1,
+                                  "generic/items/config_group_item.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK;
     first = s_ddf.entryCount;
 
     for (i = 0; i < 2; i++)
@@ -1311,6 +1332,17 @@ static void testOtaVersion(void)
     testOtaFrame(5, 1, 8, 0x117c, 0x23079630);
     CHECK(s_test.requestCount == requests + 1 && device->otaVersion == 0x23079631,
           "a query cut short is neither answered nor taken");
+
+    /* the older firmware's DDF binds to a group of its config/group: matched to it again, the same group */
+    testOtaFrame(5, 0, 0, 0, 0x23079630);
+    CHECK(device->ddf.chosen == first + 1 && testGroupOf(5)[0] != '\0', "the older firmware's DDF gives it a group");
+    Dc_memcpy(group, testGroupOf(5), Dc_strnlen(testGroupOf(5), sizeof(group) - 1) + 1);
+    groups = s_test.model.groups.count;
+    testOtaFrame(5, 0, 0, 0, 0x23079631);
+    CHECK(device->ddf.chosen == first && testGroupOf(5)[0] == '\0', "the newer one's has none");
+    testOtaFrame(5, 0, 0, 0, 0x23079630);
+    CHECK(device->ddf.chosen == first + 1 && Dc_streq(testGroupOf(5), group) && s_test.model.groups.count == groups,
+          "matched to the older one again, it is given the group it had, and no other is made");
 }
 
 int main(void)
