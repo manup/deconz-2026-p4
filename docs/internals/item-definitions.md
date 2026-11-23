@@ -108,9 +108,11 @@ is built (`http-parity.md`).
 
 **What is written**: by p4's JSON writer from the item's type and its schema keys.
 
-## 5. Open, the owner's
+## 5. Decided
 
-- Where the item files are fixed and grow their new keys: in legacy's devices tree, or a
-  copy p4 keeps.
-- Whether p4 keeps legacy's time formats, one an item (clients read them), or writes all
-  times alike.
+- **p4 keeps its own copy of the item files**, `devices/generic/items/`, from legacy's at
+  d35ca41c, built into the program as the generic commands are; it is fixed and grows its
+  keys there. The owner, 2026-11-23: "yes own copy for now".
+- **Times: what a client sees does not change; inside, a time is compact**, a number, and
+  each item's file says how it is written. The owner, 2026-11-23: "for clients there should
+  be no visible change, internally we should aim for compact time stamps".
