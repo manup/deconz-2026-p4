@@ -10,10 +10,12 @@
 
 /* The REST API's pure parts: a path as legacy splits it, its key and its resource's
    name (src/rest/rest_route.h), what a path of /devices names, and a POST of commands
-   read (rest_devices.h). */
+   read (rest_devices.h); legacy's answers, octet for octet (rest_api.h). */
 
 #include <string.h>
 #include "harness.h"
+#include "dc_mem.h"
+#include "rest_api.h"
 #include "rest_route.h"
 #include "rest_devices.h"
 
@@ -107,9 +109,54 @@ static void testCommands(void)
           DC_ERR_NO_SPACE, "more commands than a request takes: refused");
 }
 
+/* 1 when answer has status and the JSON expected */
+static int testAnswers(RestAnswer *answer, uint16_t status, const char *expected)
+{
+    DcStr text;
+
+    if (JsonOut_Finish(&answer->json, &text) != DC_OK)
+        return 0;
+
+    return answer->status == status && testIs(text, expected);
+}
+
+static void testLegacyAnswers(void)
+{
+    char room[512];
+    RestAnswer answer;
+
+    testParse("/api/KEY/lights/1", HTTP_METHOD_GET);
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, room, sizeof(room));
+    RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_GET, REST_CALL_NO_PATH);
+    CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"resource, /lights/1, "
+                                    "not available\",\"type\":3}}]"),
+          "a GET of a path not known: resource not available");
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, room, sizeof(room));
+    RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_PUT, REST_CALL_NO_PATH);
+    CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"method, PUT, not "
+                                    "available for resource, /lights/1\",\"type\":4}}]"),
+          "any other method of it: method not available");
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, room, sizeof(room));
+    RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_GET, REST_CALL_NO_METHOD);
+    CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"method, GET, not "
+                                    "available for resource, /lights/1\",\"type\":4}}]"),
+          "a GET of a path known without it: method not available");
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, room, sizeof(room));
+    RestApi_SuccessId(&answer, 4711);
+    CHECK(testAnswers(&answer, 200, "[{\"success\":{\"id\":4711}}]"), "a success of an id");
+}
+
 int main(void)
 {
     testRoutes();
+    testLegacyAnswers();
     testCommands();
     return Harness_Finish("unit.rest");
 }
