@@ -10,9 +10,10 @@
 
 #include "model.h"
 #include "dc_mem.h"
-#include "model_parse.h"
-#include "model_tag.h"
-#include "model_inner.h"
+#include "device_parse.h"
+#include "device_tag.h"
+#include "device.h"
+#include "device_inner.h"
 
 #define MODEL_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
 
@@ -80,7 +81,7 @@ static void modelRequestDone(Model *model, ModelRequest *request)
 
 static void modelChangeApply(Model *model, ModelRequest *request, const ModelChangeEvent *event);
 
-void ModelRequests_Event(Model *model, ModelRequest *request, ModelChangeEventType type, uint32_t nowMs)
+void DeviceRequest_Event(Model *model, ModelRequest *request, ModelChangeEventType type, uint32_t nowMs)
 {
     ModelChangeEvent event;
 
@@ -110,19 +111,19 @@ static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t i
 
     device->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
-    net.tag = ModelTag_Make(request->device, MODEL_TAG_CHANGE, device->changeStep);
+    net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, device->changeStep);
     net.dstAddrMode = NET_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = send->endpoint;
     net.srcEndpoint = MODEL_ENDPOINT;
     net.profileId = MODEL_PROFILE_HA;
     net.clusterId = send->cluster;
-    send->sequence = ModelInner_NextSequence(model);
+    send->sequence = Device_NextSequence(model);
     net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
                                                 send->command, send->payload, send->length, net.asdu, NET_ASDU_MAX);
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
-        ModelInner_Request(model, &net) == DC_OK)
+        Device_Send(model, &net) == DC_OK)
     {
         device->changeSending = modelSlotOf(model, request) + 1;
         model->stats.commandsSent++;
@@ -130,7 +131,7 @@ static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t i
     }
 
     model->stats.requestsRefused++;
-    ModelRequests_Event(model, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
+    DeviceRequest_Event(model, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
 }
 
 /* A target's write, as legacy's ZCL_WriteAttribute sends one: APS acknowledged, to its
@@ -151,7 +152,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
 
     device->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
-    net.tag = ModelTag_Make(request->device, MODEL_TAG_CHANGE, device->changeStep);
+    net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, device->changeStep);
     net.dstAddrMode = NET_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = DDF_EP_AUTO;
@@ -171,7 +172,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
     if (action->type == MODEL_CHANGE_ACT_WRITE)
     {
         /* the items its eval reads may have changed since the request was checked */
-        if (ModelParse_WriteValue(model, device, resource, &request->targets[action->target], fn, value,
+        if (DeviceParse_WriteValue(model, device, resource, &request->targets[action->target], fn, value,
                                   sizeof(value), &length) != DC_OK)
         {
             model->stats.writesRefused++;
@@ -180,18 +181,18 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
         }
 
         net.txOptions = MODEL_TX_ACK;
-        request->sequences[action->target] = ModelInner_NextSequence(model);
+        request->sequences[action->target] = Device_NextSequence(model);
         net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
                                                            fn->at[0], fn->dt, value, length, net.asdu, NET_ASDU_MAX);
     }
     else
     {
-        net.asduLength = (uint16_t)ZclCodec_ReadItem(ModelInner_NextSequence(model), mf, fn->at, fn->atCount, net.asdu,
+        net.asduLength = (uint16_t)ZclCodec_ReadItem(Device_NextSequence(model), mf, fn->at, fn->atCount, net.asdu,
                                                      NET_ASDU_MAX);
     }
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
-        ModelInner_Request(model, &net) == DC_OK)
+        Device_Send(model, &net) == DC_OK)
     {
         device->changeSending = modelSlotOf(model, request) + 1;
 
@@ -202,7 +203,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
     }
 
     model->stats.requestsRefused++;
-    ModelRequests_Event(model, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
+    DeviceRequest_Event(model, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
 }
 
 static void modelChangeApply(Model *model, ModelRequest *request, const ModelChangeEvent *event)
@@ -244,9 +245,9 @@ static int modelMaySend(const Model *model, const ModelDevice *device, uint32_t 
 }
 
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */
-void ModelRequests_Turn(Model *model, ModelDevice *device, uint32_t nowMs)
+void DeviceRequest_Turn(Model *model, ModelDevice *device, uint32_t nowMs)
 {
-    uint32_t index = ModelInner_IndexOf(model, device);
+    uint32_t index = Model_IndexOf(model, device);
     ModelRequest *oldest = 0;
     ModelRequest *request;
     uint32_t i;
@@ -264,27 +265,27 @@ void ModelRequests_Turn(Model *model, ModelDevice *device, uint32_t nowMs)
     }
 
     if (oldest)
-        ModelRequests_Event(model, oldest, MODEL_CHANGE_EV_TURN, nowMs);
+        DeviceRequest_Event(model, oldest, MODEL_CHANGE_EV_TURN, nowMs);
 }
 
-void ModelRequests_Tick(Model *model, uint32_t nowMs)
+void DeviceRequest_Tick(Model *model, uint32_t nowMs)
 {
     uint32_t i;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
         if (model->devices[i].isUsed)
-            ModelRequests_Turn(model, &model->devices[i], nowMs);
+            DeviceRequest_Turn(model, &model->devices[i], nowMs);
     }
 }
 
-void ModelRequests_Confirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+void DeviceRequest_Confirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
 {
     ModelRequest *request;
     ModelChangeEventType type = MODEL_CHANGE_EV_NOT_SENT;
 
     /* one of a request cancelled, or of a send whose confirm was given up on */
-    if (device->changeSending == 0 || !ModelTag_IsStep(confirm->tag, device->changeStep))
+    if (device->changeSending == 0 || !DeviceTag_IsStep(confirm->tag, device->changeStep))
         return;
 
     request = &model->requests[device->changeSending - 1];
@@ -293,14 +294,14 @@ void ModelRequests_Confirm(Model *model, ModelDevice *device, const NetDataConfi
     if (confirm->status == NET_CONFIRM_SUCCESS)
         type = MODEL_CHANGE_EV_CONFIRMED;
 
-    ModelRequests_Event(model, request, type, nowMs);
-    ModelRequests_Turn(model, device, nowMs);
+    DeviceRequest_Event(model, request, type, nowMs);
+    DeviceRequest_Turn(model, device, nowMs);
 }
 
 /* The device's items set from it since a request looked last: each a verdict on its target. */
-void ModelRequests_Heard(Model *model, ModelDevice *device, uint32_t nowMs)
+void DeviceRequest_Heard(Model *model, ModelDevice *device, uint32_t nowMs)
 {
-    uint32_t index = ModelInner_IndexOf(model, device);
+    uint32_t index = Model_IndexOf(model, device);
     ModelChangeEvent event;
     ModelRequest *request;
     ModelItem *item;
@@ -331,9 +332,9 @@ void ModelRequests_Heard(Model *model, ModelDevice *device, uint32_t nowMs)
 
 /* A Write Attributes Response, or a Default Response to a Write Attributes, of a
    target's cluster and its last write's sequence number: the device's status for it. */
-void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+void DeviceRequest_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
-    uint32_t index = ModelInner_IndexOf(model, device);
+    uint32_t index = Model_IndexOf(model, device);
     ModelChangeEvent event;
     ZclCodecHeader header;
     ModelRequest *request;
@@ -408,9 +409,9 @@ void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndica
 }
 
 /* Every open request of the device ended with result. */
-void ModelRequests_EndAll(Model *model, ModelDevice *device, ModelChangeResult result, uint32_t nowMs)
+void DeviceRequest_EndAll(Model *model, ModelDevice *device, ModelChangeResult result, uint32_t nowMs)
 {
-    uint32_t index = ModelInner_IndexOf(model, device);
+    uint32_t index = Model_IndexOf(model, device);
     uint32_t i;
 
     for (i = 0; i < MODEL_REQUEST_MAX; i++)
@@ -505,7 +506,7 @@ static ModelRefusal modelRequestCheck(Model *model, ModelDevice *device, ModelRe
         made->sequences[t] = 0xffff;
 
         if (ModelItem_Set(&made->targets[t], &targets[i].value) == MODEL_ITEM_REFUSED ||
-            ModelParse_WriteValue(model, device, resource, &made->targets[t], &item->ddf->write, value, sizeof(value),
+            DeviceParse_WriteValue(model, device, resource, &made->targets[t], &item->ddf->write, value, sizeof(value),
                                   &length) != DC_OK)
             return MODEL_REFUSED_INVALID_VALUE;
     }
@@ -636,7 +637,7 @@ static const DdfSubDevice *modelSubDeviceOf(const Model *model, const ModelDevic
     return model->resources[device->firstResource + resource].ddf;
 }
 
-int Model_CommandAt(const Model *model, const ModelDevice *device, uint32_t resource, uint32_t index,
+int Device_CommandAt(const Model *model, const ModelDevice *device, uint32_t resource, uint32_t index,
                     DdfCommand *out)
 {
     const DdfSubDevice *sub = modelSubDeviceOf(model, device, resource);
@@ -681,7 +682,7 @@ int Model_CommandAt(const Model *model, const ModelDevice *device, uint32_t reso
     return 0;
 }
 
-int Model_CommandOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name,
+int Device_CommandOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name,
                     DdfCommand *out)
 {
     const DdfSubDevice *sub = modelSubDeviceOf(model, device, resource);
@@ -820,7 +821,7 @@ static ModelRefusal modelCommandSend(Model *model, ModelDevice *device, ModelRes
     if (fn->fn != DDF_FN_ZCL_CMD || !fn->hasCluster || !fn->hasCmd || fn->cmd == DDF_CMD_ANY)
         return MODEL_REFUSED_NO_SEND;
 
-    status = ModelParse_CommandPayload(model, device, resource, scope, send->payload, sizeof(send->payload),
+    status = DeviceParse_CommandPayload(model, device, resource, scope, send->payload, sizeof(send->payload),
                                        &length);
 
     if (status == DC_ERR_NOT_FOUND)
@@ -882,7 +883,7 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
     {
         *refused = i;
 
-        if (!Model_CommandOf(model, device, made->resource, ask->commands[i].name, &command))
+        if (!Device_CommandOf(model, device, made->resource, ask->commands[i].name, &command))
             return MODEL_REFUSED_NO_COMMAND;
 
         if (command.targetCount == 0)
@@ -924,7 +925,7 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
                 return MODEL_REFUSED_COUNT;
 
             value = *item;
-            status = ModelParse_CommandTarget(model, device, resource, index, &command.targets[k], &scope, &value);
+            status = DeviceParse_CommandTarget(model, device, resource, index, &command.targets[k], &scope, &value);
 
             if (status == DC_ERR_NOT_FOUND)
                 return MODEL_REFUSED_NOT_KNOWN;
@@ -978,7 +979,7 @@ static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceI
 {
     ModelRequest made;
     ModelChangeSpec spec;
-    ModelDevice *device = ModelInner_ByIeee(model, ieee);
+    ModelDevice *device = Model_ByIeee(model, ieee);
     ModelResource *resource;
     const ModelItem *item;
     uint32_t slot = MODEL_REQUEST_MAX;
@@ -1008,7 +1009,7 @@ static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceI
     resource = &model->resources[device->firstResource + resourceIndex];
     Dc_memset(&made, 0, sizeof(made));
     Dc_memset(&spec, 0, sizeof(spec));
-    made.device = ModelInner_IndexOf(model, device);
+    made.device = Model_IndexOf(model, device);
     made.resource = resourceIndex;
 
     if (ask->commands)
@@ -1068,11 +1069,11 @@ static uint32_t modelRequestMake(Model *model, uint64_t ieee, uint32_t resourceI
     ModelChange_Start(&made.change, &spec, nowMs);
     model->requests[slot] = made;
     model->stats.requestsMade++;
-    ModelRequests_Turn(model, device, nowMs);
+    DeviceRequest_Turn(model, device, nowMs);
     return made.id;
 }
 
-uint32_t Model_Request(Model *model, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
+uint32_t Device_Request(Model *model, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
                        uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
 {
     ModelAsk ask;
@@ -1083,7 +1084,7 @@ uint32_t Model_Request(Model *model, uint64_t ieee, uint32_t resource, const Mod
     return modelRequestMake(model, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
-uint32_t Model_RequestCommands(Model *model, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
+uint32_t Device_RequestCommands(Model *model, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
                                uint32_t count, uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused)
 {
     ModelAsk ask;
@@ -1094,7 +1095,7 @@ uint32_t Model_RequestCommands(Model *model, uint64_t ieee, uint32_t resource, c
     return modelRequestMake(model, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
-const ModelRequest *Model_RequestOf(const Model *model, uint32_t id)
+const ModelRequest *Device_RequestOf(const Model *model, uint32_t id)
 {
     uint32_t i;
 
@@ -1107,7 +1108,7 @@ const ModelRequest *Model_RequestOf(const Model *model, uint32_t id)
     return 0;
 }
 
-DcStatus Model_Cancel(Model *model, uint32_t id, uint32_t nowMs)
+DcStatus Device_Cancel(Model *model, uint32_t id, uint32_t nowMs)
 {
     uint32_t i;
 

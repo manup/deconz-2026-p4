@@ -8,6 +8,7 @@
  *
  */
 
+#include "device.h"
 #include "dc_mem.h"
 #include "dc_time.h"
 #include "ddf_json.h"
@@ -484,7 +485,7 @@ void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_
     uint32_t j;
 
     /* every command offered, by name in a QMap's order */
-    while (count < DDF_GENERIC_COMMAND_MAX && Model_CommandAt(model, device, resource, count, &command))
+    while (count < DDF_GENERIC_COMMAND_MAX && Device_CommandAt(model, device, resource, count, &command))
     {
         names[count] = command.name;
 
@@ -500,7 +501,7 @@ void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_
 
     for (i = 0; i < count; i++)
     {
-        if (!Model_CommandAt(model, device, resource, order[i], &command))
+        if (!Device_CommandAt(model, device, resource, order[i], &command))
             continue;
 
         JsonOut_Key(out, DcAtoms_Text(model->atoms, command.name));

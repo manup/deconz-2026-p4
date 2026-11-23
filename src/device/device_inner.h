@@ -1,0 +1,125 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef DEVICE_INNER_H
+#define DEVICE_INNER_H
+
+/* What the device layer's files share, and no file of src/ outside the layer includes
+   (the source audit fails on one): one module, device.h its face, a file a concern:
+   - device.c: the network's events taken, each frame and confirm given to its concern,
+     the turn and its deadline, the nodes learnt;
+   - device_interview.c: a device asked what it is, or given back as zll.db kept it;
+   - device_match.c: its DDF chosen, and chosen again when its OTA version changes;
+   - device_bind.c: its bindings and reporting, in rounds;
+   - device_read.c: its items read, as legacy's device tick polls them;
+   - device_request.c: requests, their state changes and commands;
+   - device_parse.c: its frames through its items' DDF functions (device_parse.h);
+   - device_tag.c: the tag a request carries back in its confirm (device_tag.h).
+   A function one file gives the others carries that file's name (DeviceBind_Start), the
+   main file's Device_. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "device.h"
+
+#define MODEL_TX_ACK 0x04               /* APS acknowledged (Table 2-2's TxOptions) */
+#define MODEL_PROFILE_HA 0x0104
+#define MODEL_PROFILE_ZDP 0x0000
+#define MODEL_CLUSTER_BASIC 0x0000
+#define MODEL_ZDP_RESPONSE 0x8000
+
+/* device.c */
+
+/* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
+int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs);
+/* The next ZCL sequence number of a read or a request's frame. */
+uint8_t Device_NextSequence(Model *model);
+DcStatus Device_Send(Model *model, const NetDataRequest *request);
+/* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
+void Device_Learn(Model *model, uint64_t ieee);
+/* The table's records to a device the network does not know, while every node is known. */
+uint8_t Device_UnknownMask(Model *model, const ZdpCodecBindTable *table);
+/* A device's resources and items out of the pools, the later ones moved down. */
+void Device_ReleaseResources(Model *model, ModelDevice *device);
+uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length);
+
+/* device_interview.c */
+
+void DeviceInterview_Handle(Model *model, ModelDevice *device, const InterviewEvent *event);
+/* An interview for device, now or once fewer run at once; none for one answered in full. */
+void DeviceInterview_Start(Model *model, ModelDevice *device, uint32_t nowMs);
+void DeviceInterview_StartWaiting(Model *model, uint32_t nowMs);
+int Model_ServesBasic(const ZdpSimpleDesc *desc);
+/* A device profile answer to the current step; 0 when it is not that answer. */
+int DeviceInterview_ReadZdp(Model *model, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event);
+/* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
+int DeviceInterview_ReadBasic(Model *model, ModelDevice *device, const NetDataIndication *indication,
+                          InterviewEvent *event);
+
+/* device_match.c */
+
+/* The DDFs asked for the device's manufacturer and model, when it named both, each
+   matchexpr evaluated against the device as it is now. */
+void DeviceMatch_Match(Model *model, ModelDevice *device);
+/* What the interview reads before the match (docs/internals/interview-parity.md): the
+   device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
+   it, where it serves IAS Zone. Its OTA version is not read: it comes with its Query Next
+   Image Request (DeviceMatch_OtaFrame). */
+void DeviceMatch_Reads(Model *model, ModelDevice *device);
+/* The answer to a read before the match: the attribute's value, or a refusal, which is
+   an answer too and leaves the item as it was. */
+int DeviceMatch_ReadItem(Model *model, ModelDevice *device, const NetDataIndication *indication,
+                              InterviewEvent *event);
+/* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
+   Query Next Image Request, which is answered, or a Read Attributes Response of its current
+   file version; a version of 0 is none. 1 when the frame was one of them. */
+int DeviceMatch_OtaFrame(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+
+/* device_bind.c */
+
+/* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
+void DeviceBind_Tell(Model *model, ModelDevice *device, ModelBindEventType type, uint32_t nowMs);
+/* A first round for a device with resources, once the coordinator is known. */
+void DeviceBind_Start(Model *model, ModelDevice *device, uint32_t nowMs);
+/* An answer to the round's request; 0 when it is none. */
+int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+void DeviceBind_Confirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
+
+/* device_read.c */
+
+void DeviceRead_Handle(Model *model, ModelDevice *device, const ModelReadEvent *event);
+/* A response to the read waited for: of its cluster and sequence number, a Read
+   Attributes Response or a Default Response. Its value was set by the item's parse. */
+void DeviceRead_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+void DeviceRead_Confirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
+/* Heard: reachable again, and when the frame says it is awake, its items due read now,
+   as legacy's poll states take REventAwake. */
+void DeviceRead_Heard(Model *model, ModelDevice *device, int isAwake, uint32_t nowMs);
+/* The device tick: a device each MODEL_READ_TICK_MS, round robin, one whose receiver is
+   on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
+   visited when it is awake. */
+void DeviceRead_Tick(Model *model, uint32_t nowMs);
+
+/* device_request.c */
+
+void DeviceRequest_Event(Model *model, ModelRequest *request, ModelChangeEventType type, uint32_t nowMs);
+/* The device's oldest request that wants to send, sent, when the device may be sent to. */
+void DeviceRequest_Turn(Model *model, ModelDevice *device, uint32_t nowMs);
+void DeviceRequest_Tick(Model *model, uint32_t nowMs);
+void DeviceRequest_Confirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
+/* The device's items set from it since a request looked last: each a verdict on its target. */
+void DeviceRequest_Heard(Model *model, ModelDevice *device, uint32_t nowMs);
+/* A Write Attributes Response, or a Default Response to a Write Attributes, of a
+   target's cluster and its last write's sequence number: the device's status for it. */
+void DeviceRequest_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+/* Every open request of the device ended with result. */
+void DeviceRequest_EndAll(Model *model, ModelDevice *device, ModelChangeResult result, uint32_t nowMs);
+
+#endif /* DEVICE_INNER_H */

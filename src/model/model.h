@@ -25,7 +25,7 @@
 
    A device matched to a DDF without doubt gets its resources: one a sub-device, with
    its items (model_item.h). A ZCL frame it sends then goes through each item's parse
-   function as legacy deCONZ's does (model_parse.h), and an item set comes out as an
+   function as legacy deCONZ's does (device_parse.h), and an item set comes out as an
    event. Its DDF's bindings and reporting are made and checked in rounds
    (model_bind.h), once the network is up and the coordinator's address known.
 
@@ -329,7 +329,7 @@ typedef struct Model
     uint32_t itemCount;
     ModelItem items[MODEL_ITEM_MAX];
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
-    int isNodesListed;              /* the kept devices were read whole (Model_KnowAllNodes) */
+    int isNodesListed;              /* the kept devices were read whole (Device_KnowAllNodes) */
     int isNodeMissed;               /* a device the table had no room for, or a learnt address */
     uint32_t learnedCount;
     uint64_t learned[MODEL_LEARNED_MAX];
@@ -353,28 +353,6 @@ typedef struct Model
 
 /* atoms is the table the DDF index is of, which outlives the model. */
 void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
-/* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
-   outlives the model and does not change while it is used. */
-void Model_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask);
-/* The generic commands a sub-device is offered, with its DDF's changes (ddf-commands.md
-   §6), and the generic items whose reads the interview takes before the match;
-   generic outlives the model and does not change while it is used. */
-void Model_SetCommands(Model *model, const DdfGeneric *generic);
-
-/* The network's state: once it is up, its coordinator's address, which every unicast
-   binding names, and the rounds of devices that waited for it start. */
-void Model_OnState(Model *model, const NetInfo *info, uint32_t nowMs);
-void Model_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs);
-void Model_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs);
-void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs);
-void Model_OnLeft(Model *model, const NetLeft *left, uint32_t nowMs);
-void Model_OnAddress(Model *model, const NetAddressChange *address);
-/* A child's poll: it is awake, as legacy takes a MAC Data Request (`handleMacDataRequest`), and what
-   waited for it, an interview or a binding round, goes on now. */
-void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs);
-
-/* Every deadline due at nowMs. */
-void Model_Turn(Model *model, uint32_t nowMs);
 
 /* The wall clock in milliseconds since 1970: when an item changed, and how old a kept one is. */
 void Model_SetWallClock(Model *model, uint64_t wallMs);
@@ -386,60 +364,32 @@ void Model_SetWallClock(Model *model, uint64_t wallMs);
    keeps (docs/internals/keep-parity.md). Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
    at most, the rest still due. */
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
-/* 1 while some interview, binding round or read waits for a deadline, or the network is
-   up and the next visit is due, the earliest in *atMs. */
-int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs);
 
-/* The devices an earlier run kept: each one known without an interview, matched and
-   given its resources when what it holds allows, and its first binding round started
-   once the coordinator is known, a sleeper's when it is next heard. One the model knows
-   already, heard in this run before, keeps what this run learnt. */
-void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs);
-/* Every node of the network is known now: the kept devices were read whole. From then on
-   a node is known when it is the coordinator, a device of the table, or an address the
-   network learnt; a device the table had no room for, or more learnt addresses than
-   MODEL_LEARNED_MAX, end it for the run. */
-void Model_KnowAllNodes(Model *model);
-/* Nodes the network itself keeps, its children and link-key holders, known as learnt
-   addresses are. */
-void Model_RestoreNodes(Model *model, const uint64_t *ieees, uint32_t count);
 /* The groups an earlier run or legacy kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
 /* What of device is to be kept: 1 and *out, or 0 while it has not been interviewed. */
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);
 
+/* A device's slot in the table. */
+uint32_t Model_IndexOf(const Model *model, const ModelDevice *device);
+ModelDevice *Model_ByIeee(Model *model, uint64_t ieee);
+ModelDevice *Model_ByAddress(Model *model, uint16_t networkAddress);
+/* A device of ieee added to the table; 0 when it is full. */
+ModelDevice *Model_Add(Model *model, uint64_t ieee);
+/* The model's event of type for the device, handed to its sink. */
+void Model_Tell(Model *model, ModelEventType type, const ModelDevice *device, uint64_t ieee);
+/* A name as the atom it is; none when the table refuses it, counted. */
+DcAtom Model_Name(Model *model, DcStr text);
+/* 1 when the endpoint serves the Basic cluster. */
+int Model_ServesBasic(const ZdpSimpleDesc *desc);
+/* The resources of a device matched without doubt, one a sub-device, packed after the
+   others'; kept the device as zll.db has it, or 0. */
+void Model_MakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs);
+/* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
+   (state/presence, attr/mode in scenes mode); config/group is the device save's. */
+int Model_IsKeptType(const Model *model, const ModelItem *item);
+
 const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
-
-/* A request of the device's sub-device of index resource: count targets set by its
-   items' write functions, each checked before any is sent, a later target of the same
-   item taking the place of an earlier; it replaces an open one of the same items in the
-   same order. Its id, sent at once when the device may be sent to; 0 and *refusal, with
-   the target refused in *refused, when it is refused whole. */
-uint32_t Model_Request(Model *model, uint64_t ieee, uint32_t resource, const ModelTarget *targets, uint32_t count,
-                       uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
-/* A request of the device's sub-device of index resource: count commands, each with its
-   parameters, run in order (ddf-commands.md §7). Every command checked before any is
-   sent: offered to the sub-device, its parameters known, given or defaulted and in range,
-   its targets' values computed, each from the items as they are to be, and its send's
-   payload. Their targets make one state change, a later command's target of an item
-   taking an earlier one's place; their sends go in order. As Model_Request otherwise. */
-uint32_t Model_RequestCommands(Model *model, uint64_t ieee, uint32_t resource, const ModelCommandIn *commands,
-                               uint32_t count, uint32_t nowMs, ModelRefusal *refusal, uint32_t *refused);
-
-/* The commands the device's sub-device of index resource is offered: the generic ones
-   whose required items it has, as its DDF changes them, and its DDF's own; *out the
-   index-th, merged, 1, or 0 past the last. */
-int Model_CommandAt(const Model *model, const ModelDevice *device, uint32_t resource, uint32_t index,
-                    DdfCommand *out);
-/* The command of name the sub-device is offered, merged into *out; 0 when none. */
-int Model_CommandOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name,
-                    DdfCommand *out);
-
-/* The open request of id; 0 when none is open of it, its event told. */
-const ModelRequest *Model_RequestOf(const Model *model, uint32_t id);
-/* The open request of id ended as cancelled, and told; what was sent of it stays sent.
-   DC_ERR_NOT_FOUND when none is open of it. */
-DcStatus Model_Cancel(Model *model, uint32_t id, uint32_t nowMs);
 
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);

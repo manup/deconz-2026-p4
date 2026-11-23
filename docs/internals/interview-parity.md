@@ -2,10 +2,10 @@
 
 When legacy deCONZ's device state machine (`device.cpp`, `DEV_InitStateHandler` and the
 states up to `DEV_BasicClusterStateHandler`; devices made in `de_web_plugin.cpp`) asks a
-device what it is, what p4's (`src/model/interview.h`, started in `src/model/model.c`)
+device what it is, what p4's (`src/model/interview.h`, driven in `src/device/device_interview.c`)
 does, and the test that holds it; then the match of the device to its DDF that ends it
 (legacy's `DeviceDescriptions::get`, `device_descriptions.cpp`; p4's `src/ddf/ddf_index.h`
-and `ModelParse_MatchExpr`). A row where p4 does otherwise is marked **deviation**, and
+and `DeviceParse_MatchExpr`). A row where p4 does otherwise is marked **deviation**, and
 one not done yet **open**. 2026-11-17, the match 2026-11-23.
 
 ## Which devices
@@ -24,7 +24,7 @@ one not done yet **open**. 2026-11-17, the match 2026-11-23.
 | --- | --- | --- |
 | The init state goes on at a poll (the device tick's, about one device a second in turn), an awake event, a change of `state/reachable`, or its own timeout, while the device can be reached: awake in the last 8 s, or not a sleeper and reachable | At an announcement, and whenever the device is heard and its interview is not done: a frame is an awake event | `unit.model` heard device; `sim.model` heard plug |
 | A device of the database whose descriptors or names are missing is asked at startup once its tick comes, if reachable | A kept device without them: asked as the network comes up when its kept node descriptor says receiver on; a sleeper when it is heard | `sim.model` kept without names |
-| A sleeper is awake on a MAC Data Request (`handleMacDataRequest`), a frame that sets an item marked awake, or one of the Power Configuration cluster | On any frame from it, and on each MAC Data Request it sends its parent, the coordinator (`ZB_EVENT_CHILD_POLL`, `NET_M_POLLED`, `Model_OnPolled`; `docs/status.md` Z7); a child of another router is heard on its frames only, its polls going to that router | `unit.model` heard device, polls; `sim.model` kept devices gone; `sim.devices` sleeper polls |
+| A sleeper is awake on a MAC Data Request (`handleMacDataRequest`), a frame that sets an item marked awake, or one of the Power Configuration cluster | On any frame from it, and on each MAC Data Request it sends its parent, the coordinator (`ZB_EVENT_CHILD_POLL`, `NET_M_POLLED`, `Device_OnPolled`; `docs/status.md` Z7); a child of another router is heard on its frames only, its polls going to that router | `unit.model` heard device, polls; `sim.model` kept devices gone; `sim.devices` sleeper polls |
 | A sleeper's capability (`cap/sleeper`) from its node descriptor | The node descriptor's MAC capability flags, unless it announced | `unit.model` heard device; `sim.model` heard plug |
 
 ## The steps

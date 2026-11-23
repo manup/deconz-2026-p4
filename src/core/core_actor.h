@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef MODEL_ACTOR_H
-#define MODEL_ACTOR_H
+#ifndef CORE_ACTOR_H
+#define CORE_ACTOR_H
 
 /* The model's actor: a Model (model.h) on the core queue beside the supervisor, a
    component of it (lifecycle.h), and network 0's client: the network's messages come
@@ -17,6 +17,7 @@
    for the model's next deadline. What the model learns of a device is logged; no key
    is ever among it. One per process: its state is a file-scope struct. */
 
+#include "device.h"
 #include "actor/plugin.h"
 #include "dc_status.h"
 #include "model.h"
@@ -24,22 +25,22 @@
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
    table the index is of, does. */
-DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms);
+DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms);
 
 /* The model, for a test that has stopped the runtime; its devices and counters. Also
    for an actor beside it on the core queue, the REST API's, which reads it there. */
-const Model *ModelActor_Model(void);
+const Model *CoreActor_Model(void);
 
-/* On the core queue, for the REST API's actor: Model_RequestCommands and Model_Cancel
+/* On the core queue, for the REST API's actor: Device_RequestCommands and Device_Cancel
    on the actor's model, its timer armed again for what they changed. */
-uint32_t ModelActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
+uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
                                     ModelRefusal *refusal, uint32_t *refused);
-DcStatus ModelActor_Cancel(uint32_t id);
+DcStatus CoreActor_Cancel(uint32_t id);
 
 /* The model's every event, told to watch as the model tells it, on the core queue: for
    the REST API's actor, which sends a request's handled event to its WebSocket. The
    event's pointers hold while it is told. One watcher; set before the runtime runs. */
-typedef void (*ModelActorWatch)(void *context, const ModelEvent *event);
-void ModelActor_Watch(ModelActorWatch watch, void *context);
+typedef void (*CoreActorWatch)(void *context, const ModelEvent *event);
+void CoreActor_Watch(CoreActorWatch watch, void *context);
 
-#endif /* MODEL_ACTOR_H */
+#endif /* CORE_ACTOR_H */

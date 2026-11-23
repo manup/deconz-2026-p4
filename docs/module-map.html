@@ -155,7 +155,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <rect class="b-actor" x="350" y="128" width="260" height="34" rx="5"/>
       <text x="362" y="150">stats · rest</text><text class="t-mono" x="452" y="150">/stats · /api ⇄ http</text>
       <rect class="b-actor" x="350" y="170" width="260" height="60" rx="5"/>
-      <text x="362" y="192">model actor</text><text class="t-mono" x="362" y="209">model_actor.c → model.c</text><text class="t-mono" x="362" y="222">devices, interview, bindings</text>
+      <text x="362" y="192">core actor</text><text class="t-mono" x="362" y="209">core_actor.c → device, model</text><text class="t-mono" x="362" y="222">devices, interview, bindings</text>
       <circle class="badge" cx="596" cy="184" r="9"/><text class="badge-t" x="592.5" y="188">2</text>
 
       <!-- net0 -->
@@ -218,6 +218,8 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <div class="layer"><b>app</b><span>supervisor, options, <code>main.c</code></span></div>
       <div class="layer"><b>webapp</b><span>the web app's page, built into the program; its stats actor and their JSON</span></div>
       <div class="layer"><b>rest</b><span>the REST API: its router, legacy's answers (rest_api), a module per resource (rest_devices_api), legacy's keys, its actor on core beside the model with the table of resources</span></div>
+      <div class="layer"><b>core</b><span>the core thread's actor: owns the model, turns the devices</span></div>
+      <div class="layer"><b>device</b><span>the devices' behaviour: interview, match, bindings, reads, requests, DDF functions on frames</span></div>
       <div class="layer"><b>model</b><span>devices, interview, resources and items, DDF parse, binding rounds, requests, config/group's groups, what is kept in zll.db</span></div>
       <div class="layer"><b>js</b><span>the DDF JavaScript interpreter (our own)</span></div>
       <div class="layer"><b>ddf</b><span>DDF scan, index and match, compile with generic items</span></div>
@@ -237,7 +239,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
   </section>
 
   <section>
-    <h2>Inside the model</h2>
+    <h2>Inside the model and the devices</h2>
     <div class="legend">
       <span><i class="sw actor"></i>actor glue</span>
       <span><i class="sw pure"></i>pure state machine or codec</span>
@@ -245,7 +247,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <span><i class="sw ext"></i>other layer</span>
     </div>
     <div class="scroll">
-    <svg viewBox="0 0 900 400" role="img" aria-label="The model's modules and which calls which">
+    <svg viewBox="0 0 900 400" role="img" aria-label="The model's and the device layer's modules and which calls which">
       <defs>
         <marker id="h2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
       </defs>
@@ -253,7 +255,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <text x="42" y="40">ddf · ddf_commands</text><text class="t-mono" x="42" y="56">DDFs compiled · commands built in</text>
 
       <rect class="b-actor" x="335" y="20" width="230" height="46" rx="5"/>
-      <text x="347" y="40">model_actor.c</text><text class="t-mono" x="347" y="56">messages ↔ Model, timer, store</text>
+      <text x="347" y="40">core: core_actor.c</text><text class="t-mono" x="347" y="56">messages ↔ devices, timer, store</text>
 
       <rect class="b-ext" x="640" y="20" width="230" height="46" rx="5"/>
       <text x="652" y="40">js</text><text class="t-mono" x="652" y="56">runs DDF scripts</text>
@@ -265,13 +267,13 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <text x="42" y="190">model_bind · _read · _change</text><text class="t-mono" x="42" y="206">bindings · reads · requests</text>
 
       <rect class="b-plain" x="335" y="125" width="230" height="64" rx="5"/>
-      <text x="347" y="148">model.c</text><text class="t-mono" x="347" y="164">device table (64), the hub:</text><text class="t-mono" x="347" y="178">routes answers; + _requests, _restore</text>
+      <text x="347" y="148">device: device.c + device_*</text><text class="t-mono" x="347" y="164">routes frames and confirms,</text><text class="t-mono" x="347" y="178">interview, match, bind, read, request</text>
 
       <rect class="b-plain" x="640" y="100" width="230" height="46" rx="5"/>
-      <text x="652" y="120">model_parse.c</text><text class="t-mono" x="652" y="136">ZCL frame → item, via DDF</text>
+      <text x="652" y="120">device_parse.c</text><text class="t-mono" x="652" y="136">ZCL frame → item, via DDF</text>
 
       <rect class="b-plain" x="640" y="170" width="230" height="46" rx="5"/>
-      <text x="652" y="190">model_item.c</text><text class="t-mono" x="652" y="206">items, set as legacy sets</text>
+      <text x="652" y="190">model: model.c · model_item.c</text><text class="t-mono" x="652" y="206">the tables; items set as legacy sets</text>
 
       <rect class="b-ext" x="30" y="255" width="230" height="46" rx="5"/>
       <text x="42" y="275">zcl: zdp_codec · zcl_codec</text><text class="t-mono" x="42" y="291">frame codecs, a layer below</text>
@@ -286,7 +288,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <text x="502" y="355">model_uid.c</text><text class="t-mono" x="502" y="371">legacy's uniqueids</text>
 
       <rect class="b-pure" x="180" y="335" width="230" height="46" rx="5"/>
-      <text x="192" y="355">model_tag.c</text><text class="t-mono" x="192" y="371">a request's tag: device, machine, step</text>
+      <text x="192" y="355">device_tag.c</text><text class="t-mono" x="192" y="371">a request's tag: device, machine, step</text>
 
       <line class="ar" x1="450" y1="66" x2="450" y2="123" marker-end="url(#h2)"/>
       <line class="ar" x1="260" y1="50" x2="345" y2="125" marker-end="url(#h2)"/>
@@ -303,7 +305,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <line class="ar" x1="345" y1="189" x2="295" y2="333" marker-end="url(#h2)"/>
     </svg>
     </div>
-    <p class="note">Pure modules take events and return actions; they never send, store or read a clock. <code>model.c</code> is turned by its caller (the actor, or a sim test) with the time.</p>
+    <p class="note">Pure modules take events and return actions; they never send, store or read a clock. The device layer is turned by its caller (the core actor, or a sim test) with the time.</p>
   </section>
 
   <section>
@@ -314,9 +316,9 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <span class="st x">phoscon_zbstack</span><span class="to">→</span>
       <span class="st a">network 0 actor</span><span class="to">→</span>
       <span class="st mono">NET_M_DATA_INDICATION</span><span class="to">→</span>
-      <span class="st a">model actor</span><span class="to">→</span>
-      <span class="st">model.c</span><span class="to">→</span>
-      <span class="st">model_parse.c + js</span><span class="to">→</span>
+      <span class="st a">core actor</span><span class="to">→</span>
+      <span class="st">device.c</span><span class="to">→</span>
+      <span class="st">device_parse.c + js</span><span class="to">→</span>
       <span class="st">model_item.c</span><span class="to">→</span>
       <span class="st">event, log</span>
     </div>
@@ -324,7 +326,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
     <div class="flow">
       <span class="st">deadline, device heard or polled</span><span class="to">→</span>
       <span class="st p">model_bind.c decides</span><span class="to">→</span>
-      <span class="st">model.c encodes (zdp/zcl)</span><span class="to">→</span>
+      <span class="st">device_bind.c encodes (zdp/zcl)</span><span class="to">→</span>
       <span class="st mono">DATA_REQUEST</span><span class="to">→</span>
       <span class="st a">network 0 actor</span><span class="to">→</span>
       <span class="st x">air</span><span class="to">→</span>

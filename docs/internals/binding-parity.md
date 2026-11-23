@@ -2,7 +2,7 @@
 
 What legacy deCONZ's binding sub-state machine (`device.cpp`, `DEV_BindingHandler` and
 the states after it) does with each outcome, what p4's (`src/model/model_bind.h`, its
-answers matched in `src/model/model.c`) does, and the test that holds it. 2026-11-16.
+answers matched in `src/device/device_bind.c`) does, and the test that holds it. 2026-11-16.
 
 Settled by the owner on 2026-11-16:
 

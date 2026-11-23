@@ -155,10 +155,20 @@ target_include_directories(deconz_zcl PUBLIC src/zcl)
 target_link_libraries(deconz_zcl PUBLIC deconz_base)
 deconz_target_rules(deconz_zcl)
 
-add_library(deconz_model STATIC src/model/model_item.c src/model/model_parse.c src/model/model_bind.c src/model/model_read.c src/model/model_change.c src/model/model_uid.c src/model/model_tag.c src/model/model_keep.c src/model/model_group.c src/model/interview.c src/model/model.c src/model/model_requests.c src/model/model_restore.c src/model/model_actor.c)
+add_library(deconz_model STATIC src/model/model_item.c src/model/model_bind.c src/model/model_read.c src/model/model_change.c src/model/model_uid.c src/model/model_keep.c src/model/model_group.c src/model/interview.c src/model/model.c src/model/model_restore.c)
 target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_net deconz_ddf)
 deconz_target_rules(deconz_model)
+
+add_library(deconz_device STATIC src/device/device.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_request.c src/device/device_parse.c src/device/device_tag.c)
+target_include_directories(deconz_device PUBLIC src/device)
+target_link_libraries(deconz_device PUBLIC deconz_model)
+deconz_target_rules(deconz_device)
+
+add_library(deconz_core STATIC src/core/core_actor.c)
+target_include_directories(deconz_core PUBLIC src/core)
+target_link_libraries(deconz_core PUBLIC deconz_device)
+deconz_target_rules(deconz_core)
 
 # the web app's page, built into the program (cmake/embed_files.cmake); its suites left out
 file(GLOB_RECURSE DECONZ_WEBAPP_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/webapp/*)
@@ -172,7 +182,7 @@ add_custom_command(
 
 add_library(deconz_webapp STATIC ${PROJECT_BINARY_DIR}/webapp_files.c src/webapp/stats_json.c src/webapp/stats_actor.c)
 target_include_directories(deconz_webapp PUBLIC src/webapp)
-target_link_libraries(deconz_webapp PUBLIC deconz_model deconz_http)
+target_link_libraries(deconz_webapp PUBLIC deconz_core deconz_http)
 deconz_target_rules(deconz_webapp)
 
 # this tree's generic commands, built into the program as the web app's files are
@@ -192,12 +202,12 @@ deconz_target_rules(deconz_ddf_commands)
 
 add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_actor.c)
 target_include_directories(deconz_rest PUBLIC src/rest)
-target_link_libraries(deconz_rest PUBLIC deconz_model deconz_http deconz_store)
+target_link_libraries(deconz_rest PUBLIC deconz_core deconz_http deconz_store)
 deconz_target_rules(deconz_rest)
 
 add_library(deconz_app STATIC src/app/sup.c src/app/supervisor.c src/app/args.c src/app/app_setup.c)
 target_include_directories(deconz_app PUBLIC src/app)
-target_link_libraries(deconz_app PUBLIC deconz_model deconz_webapp deconz_ddf_commands deconz_rest)
+target_link_libraries(deconz_app PUBLIC deconz_core deconz_webapp deconz_ddf_commands deconz_rest)
 deconz_target_rules(deconz_app)
 
 add_executable(deconz src/app/main.c)

@@ -18,7 +18,7 @@
 #include "http_parse.h"
 #include "http_msg.h"
 #include "http_actor.h"
-#include "model_actor.h"
+#include "core_actor.h"
 #include "stats_json.h"
 #include "stats_actor.h"
 
@@ -144,7 +144,7 @@ static uint32_t statsDevicesUsed(const Model *model)
 /* What core owns, read on core: the runtime's memory, the DDFs, the model, the atoms. */
 static void statsReadLocal(void)
 {
-    const Model *model = ModelActor_Model();
+    const Model *model = CoreActor_Model();
     uint32_t devices = statsDevicesUsed(model);
     StatsReport *report;
     DcAtomStats atoms;
@@ -279,7 +279,7 @@ static void statsFinish(void)
     snapshot.hasProcess = Pl_ProcessMemory(&snapshot.resident, &snapshot.residentPeak) == DC_OK;
     snapshot.sourceCount = STATS_SOURCE_COUNT;
     snapshot.sources = s_stats.sources;
-    snapshot.model = ModelActor_Model();
+    snapshot.model = CoreActor_Model();
 
     for (i = 0; i < s_stats.waitingCount; i++)
     {

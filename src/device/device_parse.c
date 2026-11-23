@@ -13,7 +13,7 @@
 #include "dc_str.h"
 #include "js_run.h"
 #include "model_item.h"
-#include "model_parse.h"
+#include "device_parse.h"
 #include "model_uid.h"
 #include "zcl_codec.h"
 #include "u_sstream.h"
@@ -74,7 +74,7 @@ static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
     return Js_NewString(arena, text, U_sstream_pos(&ss), out);
 }
 
-DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)
+DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)
 {
     char text[ZCL_CODEC_TEXT_MAX];
     uint32_t textLength;
@@ -200,7 +200,7 @@ static DcStatus modelAttrGet(void *context, Arena *arena, const char *member, Js
     const ZclCodecAttribute *attribute = run->attribute;
 
     if (Dc_streq(member, "val"))
-        return ModelParse_AttrValue(attribute->type, attribute->value, attribute->length, arena, out);
+        return DeviceParse_AttrValue(attribute->type, attribute->value, attribute->length, arena, out);
 
     if (Dc_streq(member, "id"))
         *out = Js_Number(attribute->attributeId);
@@ -333,7 +333,7 @@ static DcStatus modelDeviceItemGet(void *context, Arena *arena, const char *name
     return DC_OK;
 }
 
-int ModelParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program)
+int DeviceParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program)
 {
     ArenaMark mark = Arena_Mark(&model->scratch);
     ModelRun run;
@@ -581,7 +581,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     run->attribute = 0;
 }
 
-int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     const DdfFunction *fn;
     ZclCodecHeader header;
@@ -697,7 +697,7 @@ static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result
     return DC_OK;
 }
 
-DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
+DcStatus DeviceParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length)
 {
     ArenaMark mark = Arena_Mark(&model->scratch);
@@ -831,7 +831,7 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue
     return status;
 }
 
-DcStatus ModelParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
+DcStatus DeviceParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
                                   const DdfTarget *target, ModelCommandScope *scope, ModelItem *out)
 {
     ArenaMark mark = Arena_Mark(&model->scratch);
@@ -921,7 +921,7 @@ static DcStatus modelFromHex(const char *text, uint32_t length, uint8_t *out, ui
     return DC_OK;
 }
 
-DcStatus ModelParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
+DcStatus DeviceParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
                                    ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length)
 {
     const DdfCommand *command = scope->command;

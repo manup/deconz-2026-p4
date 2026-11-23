@@ -75,7 +75,7 @@ review.
 - **A module of several files** has one header for its users and one,
   `<module>_inner.h`, that its files share, which no file of `src/` outside its layer
   includes (the source audit). A function one file gives the others carries that
-  file's name (`ModelRequests_Turn` in `model_requests.c`), the module's main file's
+  file's name (`DeviceRequest_Turn` in `device_request.c`), the module's main file's
   `<Module>Inner_`. The model is the first, split along its concerns at the owner's ask
   after the review of 2026-11-23 ("lets get 1. and 4. first right").
 

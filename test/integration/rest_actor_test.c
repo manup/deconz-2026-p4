@@ -35,7 +35,7 @@
 #include "supervisor.h"
 #include "sql.h"
 #include "store.h"
-#include "model_actor.h"
+#include "core_actor.h"
 #include "http_actor.h"
 #include "rest_actor.h"
 #include "harness_atoms.h"
@@ -216,7 +216,7 @@ static int testStart(const char *path)
     queue = Rt_CreateQueue(TEST_QUEUE, 32);
 
     if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
-        ModelActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK || RestActor_Init() != DC_OK ||
+        CoreActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK || RestActor_Init() != DC_OK ||
         HttpActor_Init(&config) != DC_OK)
         return 0;
 

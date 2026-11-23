@@ -4,7 +4,7 @@ What legacy deCONZ does to read a device's items (`device.cpp`: `DEV_GetPollItem
 the poll states `DEV_PollIdleStateHandler`, `DEV_PollNextStateHandler`,
 `DEV_PollBusyStateHandler`; `device_tick.cpp`, which visits the devices;
 `device_access_fn.cpp`, `readZclAttribute`), what p4's does (`src/model/model_read.h`,
-its answers matched in `src/model/model.c`), and the test that holds it. 2026-11-19.
+its answers matched in `src/device/device_read.c`), and the test that holds it. 2026-11-19.
 
 The owner, 2026-11-19, of the next steps proposed ("2. The DDF read and write functions
 … the State column would then fill within seconds of a restart, instead of waiting for
@@ -19,7 +19,7 @@ marked **deviation**, one not done yet **open**.
 | The device tick starts 8 s after the plugin (`DEV_TICK_BOOT_TIME`), then visits one device a second (`TICK_INTERVAL_IDLE`), round robin, while fewer than 4 APS requests are unconfirmed (`DA_ApsUnconfirmedRequests`); a visit is `REventPoll` | The same: 8 s after the network is up, one device a second, round robin over those with resources, while fewer than 4 of the model's requests are unconfirmed (`MODEL_READ_REQUESTS_OUT_MAX`, every request of the model's counted, as legacy counts every APS request) | `unit.model_read`; `sim.model` reads |
 | The tick skips a device that is not reachable (`Device::reachable`): its receiver on and `state/reachable` false, or a sleeper not heard in the last 8 s | The same: a device not reachable is not visited; a sleeper only when heard | `sim.model` reads |
 | A device turns unreachable after more than 16 APS confirms failed in a row (`MaxIdleApsConfirmErrors`), any request's; reachable again when heard | The same count, of every request the model sends (`ModelDevice.confirmsFailed`), reachable again on any frame from it | `unit.model` testReachable |
-| A device is read when it is awake (`REventAwake`): a frame that set an item its DDF marks `awake`, a Power Configuration frame, or a MAC Data Request; a sleeper only so, not by the tick | The same (`ModelParse_Indication`'s answer, `Model_OnPolled`) | `sim.model` reads |
+| A device is read when it is awake (`REventAwake`): a frame that set an item its DDF marks `awake`, a Power Configuration frame, or a MAC Data Request; a sleeper only so, not by the tick | The same (`DeviceParse_Indication`'s answer, `Device_OnPolled`) | `sim.model` reads |
 | The tick waits for the visit's end, or 10 s (`TICK_INTERVAL_POLL_TIMOUT`) | It moves on when the visit ends or after 10 s; a visit still running carries on | `unit.model_read` |
 
 ## Which items
@@ -52,7 +52,7 @@ marked **deviation**, one not done yet **open**.
 
 - **open**: `zcl:cmd` reads (16 items in the corpus) and `tuya` reads (26).
 - **open**: `noseq`.
-- **open**: an octet string's `Attr.val` (`ModelParse_AttrValue` gives none: what legacy's
+- **open**: an octet string's `Attr.val` (`DeviceParse_AttrValue` gives none: what legacy's
   library makes of one is not known). The IKEA bulbs' `attr/productid`, Basic's 0x000A,
   is one: its read is answered, and its item is never set.
 - **open**: writes, each a state change, verified by the reads' answers

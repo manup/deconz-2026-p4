@@ -8,7 +8,8 @@
  *
  */
 
-#include "model_actor.h"
+#include "device.h"
+#include "core_actor.h"
 #include "pl.h"
 #include "rest_devices.h"
 #include "u_sstream_ex.h"
@@ -54,7 +55,7 @@ static void restRefused(RestAnswer *answer, const RestRoute *route, ModelRefusal
 /* …/subdevices/<uniqueid>/commands: its listing, or a request of the POST's commands */
 static void restCommands(const RestCall *call, const RestDevicesRoute *path)
 {
-    const Model *model = ModelActor_Model();
+    const Model *model = CoreActor_Model();
     const ModelDevice *device = RestDevices_Find(model, path->device);
     RestAnswer *answer = call->answer;
     ModelRefusal refusal = MODEL_REFUSED_NONE;
@@ -82,7 +83,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    id = ModelActor_RequestCommands(device->ieee, resource, s_commands.commands, s_commands.count, &refusal, &refused);
+    id = CoreActor_RequestCommands(device->ieee, resource, s_commands.commands, s_commands.count, &refusal, &refused);
 
     if (id == 0)
     {
@@ -110,7 +111,7 @@ static void restRequest(const RestCall *call, const RestDevicesRoute *path)
     }
 
     if (i == path->requestId.length && id > 0 && id <= 0xffffffffu)
-        request = Model_RequestOf(ModelActor_Model(), (uint32_t)id);
+        request = Device_RequestOf(CoreActor_Model(), (uint32_t)id);
 
     /* forgotten once handled: an id not open is no resource */
     if (!request)
@@ -121,13 +122,13 @@ static void restRequest(const RestCall *call, const RestDevicesRoute *path)
 
     if (call->method == HTTP_METHOD_DELETE)
     {
-        (void)ModelActor_Cancel((uint32_t)id);
+        (void)CoreActor_Cancel((uint32_t)id);
         RestApi_SuccessId(answer, (uint32_t)id);
         return;
     }
 
     answer->status = 200;
-    RestDevices_Request(ModelActor_Model(), request, &answer->json);
+    RestDevices_Request(CoreActor_Model(), request, &answer->json);
 }
 
 RestCallResult RestDevicesApi_Call(const RestCall *call)
@@ -146,13 +147,13 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     if (path.kind == REST_DEVICES_LIST)
     {
         answer->status = 200;
-        RestDevices_List(ModelActor_Model(), &answer->json);
+        RestDevices_List(CoreActor_Model(), &answer->json);
     }
     else if (path.kind == REST_DEVICES_DEVICE)
     {
         /* legacy's getDevice: a device not known is a 404 of no body */
         answer->status = 404;
-        answer->isEmpty = !RestDevices_Device(ModelActor_Model(), RestDevices_Find(ModelActor_Model(), path.device),
+        answer->isEmpty = !RestDevices_Device(CoreActor_Model(), RestDevices_Find(CoreActor_Model(), path.device),
                                               (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &answer->json);
 
         if (!answer->isEmpty)

@@ -32,7 +32,7 @@ static int64_t modelStoreDelayS(const ModelItem *item)
 
 /* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
    (state/presence, attr/mode in scenes mode); config/group is the device save's. */
-int ModelRestore_IsKeptType(const Model *model, const ModelItem *item)
+int Model_IsKeptType(const Model *model, const ModelItem *item)
 {
     DcStr name = DcAtoms_Text(model->atoms, item->ddf->name);
 
@@ -113,102 +113,6 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
     }
 }
 
-/* A kept device's descriptors and names, as its interview would have left them. */
-
-static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
-{
-    uint32_t i;
-
-    device->networkAddress = kept->networkAddress;
-    device->isKept = 1;
-    device->hasNodeDesc = kept->hasNodeDesc;
-    Dc_memcpy(device->nodeDesc, kept->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
-
-    /* the node descriptor's MAC capability flags (Figure 2-34), as the announcement carries them */
-    if (kept->hasNodeDesc)
-        device->capability = kept->nodeDesc[2];
-
-    device->simpleCount = kept->simpleCount;
-    device->endpointCount = kept->simpleCount;
-
-    for (i = 0; i < kept->simpleCount; i++)
-    {
-        device->simple[i] = kept->simple[i];
-        device->endpoints[i] = kept->simple[i].endpoint;
-
-        if (device->basicEndpoint == 0 && ModelInner_ServesBasic(&kept->simple[i]))
-            device->basicEndpoint = kept->simple[i].endpoint;
-    }
-
-    /* trimmed as Basic's are: p4 kept names untrimmed before 2026-11-16, legacy never did */
-    device->manufacturer = ModelInner_Name(model, ModelItem_Trimmed(DC_TEXT_GET(kept->manufacturer)));
-    device->model = ModelInner_Name(model, ModelItem_Trimmed(DC_TEXT_GET(kept->model)));
-    device->otaVersion = kept->otaVersion;
-    device->zoneType = kept->zoneType;
-    device->hasZoneType = kept->zoneType != 0;
-}
-
-void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
-{
-    ModelDevice *device;
-    uint32_t i;
-
-    for (i = 0; i < count; i++)
-    {
-        if (ModelInner_ByIeee(model, kept[i].ieee))
-        {
-            model->stats.devicesKeptHeard++;
-            continue;
-        }
-
-        device = ModelInner_Add(model, kept[i].ieee);
-
-        if (!device)
-        {
-            model->stats.tableRefused++;
-            model->isNodeMissed = 1;
-            ModelInner_Tell(model, MODEL_EVENT_TABLE_FULL, 0, kept[i].ieee);
-            continue;
-        }
-
-        modelTakeKept(model, device, &kept[i]);
-        model->stats.devicesRestored++;
-
-        /* without them it is interviewed: a receiver-on one once the network is up, a sleeper when it is heard */
-        if (!device->hasNodeDesc || device->simpleCount == 0 || device->manufacturer == 0 || device->model == 0)
-        {
-            model->stats.devicesRestoredPart++;
-            ModelInner_Tell(model, MODEL_EVENT_RESTORED, device, device->ieee);
-            continue;
-        }
-
-        Interview_Restore(&device->interview);
-        ModelInner_Match(model, device);
-        ModelInner_Tell(model, MODEL_EVENT_RESTORED, device, device->ieee);
-
-        if (device->isMatched)
-            ModelInner_MakeResources(model, device, &kept[i], nowMs);
-
-        ModelInner_BindStart(model, device, nowMs);
-    }
-}
-
-void Model_RestoreNodes(Model *model, const uint64_t *ieees, uint32_t count)
-{
-    uint32_t i;
-
-    for (i = 0; i < count; i++)
-    {
-        if (!ModelInner_ByIeee(model, ieees[i]))
-            ModelInner_Learn(model, ieees[i]);
-    }
-}
-
-void Model_KnowAllNodes(Model *model)
-{
-    model->isNodesListed = 1;
-}
-
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
 {
     uint32_t i;
@@ -287,7 +191,7 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
         {
             item = &model->items[resource->firstItem + i];
 
-            if (!item->isStoreDue || !ModelRestore_IsKeptType(model, item))
+            if (!item->isStoreDue || !Model_IsKeptType(model, item))
                 continue;
 
             /* its row holds the same: legacy would write its time again after the delay, p4 does not */

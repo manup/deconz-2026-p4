@@ -34,7 +34,7 @@
 
 #include "dc_status.h"
 
-/* After ModelActor_Init: it watches the model's events (model_actor.h). */
+/* After CoreActor_Init: it watches the model's events (core_actor.h). */
 DcStatus RestActor_Init(void);
 
 #endif /* REST_ACTOR_H */

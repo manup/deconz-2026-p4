@@ -8,7 +8,8 @@
  *
  */
 
-#include "model_actor.h"
+#include "core_actor.h"
+#include "device.h"
 #include "dc_log.h"
 #include "dc_mem.h"
 #include "lifecycle.h"
@@ -63,7 +64,7 @@ typedef struct ModelActor
     uint32_t saves;
     uint32_t savesFailed;
     ModelActorRefusals logged;      /* the refusals logged so far */
-    ModelActorWatch watch;          /* 0: none */
+    CoreActorWatch watch;          /* 0: none */
     void *watchContext;
 } ModelActor;
 
@@ -494,7 +495,7 @@ static void modelActorArm(uint32_t nowMs)
     uint32_t atMs;
     uint32_t inMs = 0;
 
-    if (!Model_NextDeadline(&s_modelActor.model, nowMs, &atMs))
+    if (!Device_NextDeadline(&s_modelActor.model, nowMs, &atMs))
     {
         if (s_modelActor.isArmed)
             Timer_Stop(RT_ACTOR_MODEL, s_modelActor.timerId);
@@ -543,42 +544,42 @@ static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         status = NetMsg_GetDataIndication(msg, &indication);
 
         if (status == DC_OK)
-            Model_OnIndication(&s_modelActor.model, &indication, nowMs);
+            Device_OnIndication(&s_modelActor.model, &indication, nowMs);
     }
     else if (msg->id == NET_M_DATA_CONFIRM)
     {
         status = NetMsg_GetDataConfirm(msg, &confirm);
 
         if (status == DC_OK)
-            Model_OnConfirm(&s_modelActor.model, &confirm, nowMs);
+            Device_OnConfirm(&s_modelActor.model, &confirm, nowMs);
     }
     else if (msg->id == NET_M_JOINED)
     {
         status = NetMsg_GetJoined(msg, &joined);
 
         if (status == DC_OK)
-            Model_OnJoined(&s_modelActor.model, &joined, nowMs);
+            Device_OnJoined(&s_modelActor.model, &joined, nowMs);
     }
     else if (msg->id == NET_M_LEFT)
     {
         status = NetMsg_GetLeft(msg, &left);
 
         if (status == DC_OK)
-            Model_OnLeft(&s_modelActor.model, &left, nowMs);
+            Device_OnLeft(&s_modelActor.model, &left, nowMs);
     }
     else if (msg->id == NET_M_ADDRESS)
     {
         status = NetMsg_GetAddress(msg, &address);
 
         if (status == DC_OK)
-            Model_OnAddress(&s_modelActor.model, &address);
+            Device_OnAddress(&s_modelActor.model, &address);
     }
     else if (msg->id == NET_M_POLLED)
     {
         status = NetMsg_GetPolled(msg, &polled);
 
         if (status == DC_OK)
-            Model_OnPolled(&s_modelActor.model, &polled, nowMs);
+            Device_OnPolled(&s_modelActor.model, &polled, nowMs);
     }
     else if (msg->id == NET_M_STATE)
     {
@@ -586,7 +587,7 @@ static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         coordinator = s_modelActor.model.coordinator;
 
         if (status == DC_OK)
-            Model_OnState(&s_modelActor.model, &info, nowMs);
+            Device_OnState(&s_modelActor.model, &info, nowMs);
 
         if (status == DC_OK && s_modelActor.model.coordinator != coordinator)
             modelActorLogCoordinator();
@@ -784,13 +785,13 @@ static void modelActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         if (status == DC_OK)
         {
             Model_RestoreGroups(&s_modelActor.model, s_modelActor.kept.groups, s_modelActor.kept.groupCount);
-            Model_Restore(&s_modelActor.model, s_modelActor.kept.devices, s_modelActor.kept.count, nowMs);
-            Model_RestoreNodes(&s_modelActor.model, s_modelActor.kept.nodes, s_modelActor.kept.nodeCount);
+            Device_Restore(&s_modelActor.model, s_modelActor.kept.devices, s_modelActor.kept.count, nowMs);
+            Device_RestoreNodes(&s_modelActor.model, s_modelActor.kept.nodes, s_modelActor.kept.nodeCount);
 
             /* a device or node of the file left out would be taken for one the network does not know */
             if (s_modelActor.kept.dropped == 0 && s_modelActor.kept.unreadable == 0 &&
                 s_modelActor.kept.nodesDropped == 0)
-                Model_KnowAllNodes(&s_modelActor.model);
+                Device_KnowAllNodes(&s_modelActor.model);
         }
 
         modelActorLogKept(status);
@@ -904,14 +905,14 @@ static int modelActorOnMessage(struct am_message *msg)
         return AM_CB_STATUS_UNSUPPORTED;
     }
 
-    Model_Turn(&s_modelActor.model, nowMs);
+    Device_Turn(&s_modelActor.model, nowMs);
     modelActorLogRefusals();
     modelActorArm(nowMs);
     modelActorSaveNext();
     return status;
 }
 
-DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
+DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
 {
     ModelSink sink;
 
@@ -920,8 +921,8 @@ DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfG
     sink.event = modelActorOnEvent;
     sink.context = 0;
     Model_Init(&s_modelActor.model, &sink, atoms);
-    Model_SetDdf(&s_modelActor.model, ddf, ddfStatusMask);
-    Model_SetCommands(&s_modelActor.model, generic);
+    Device_SetDdf(&s_modelActor.model, ddf, ddfStatusMask);
+    Device_SetCommands(&s_modelActor.model, generic);
     s_modelActor.loadJob.run = modelActorLoadJob;
     s_modelActor.loadJob.context = &s_modelActor.kept;
     s_modelActor.saveJob.run = modelActorSaveJob;
@@ -931,31 +932,31 @@ DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfG
     return Rt_RegisterActor(&s_modelActor.actor, RT_QUEUE_CORE);
 }
 
-const Model *ModelActor_Model(void)
+const Model *CoreActor_Model(void)
 {
     return &s_modelActor.model;
 }
 
-void ModelActor_Watch(ModelActorWatch watch, void *context)
+void CoreActor_Watch(CoreActorWatch watch, void *context)
 {
     s_modelActor.watch = watch;
     s_modelActor.watchContext = context;
 }
 
-uint32_t ModelActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
+uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
                                     ModelRefusal *refusal, uint32_t *refused)
 {
     uint32_t nowMs = modelActorNowMs();
-    uint32_t id = Model_RequestCommands(&s_modelActor.model, ieee, resource, commands, count, nowMs, refusal, refused);
+    uint32_t id = Device_RequestCommands(&s_modelActor.model, ieee, resource, commands, count, nowMs, refusal, refused);
 
     modelActorArm(nowMs);
     return id;
 }
 
-DcStatus ModelActor_Cancel(uint32_t id)
+DcStatus CoreActor_Cancel(uint32_t id)
 {
     uint32_t nowMs = modelActorNowMs();
-    DcStatus status = Model_Cancel(&s_modelActor.model, id, nowMs);
+    DcStatus status = Device_Cancel(&s_modelActor.model, id, nowMs);
 
     modelActorArm(nowMs);
     return status;

@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef MODEL_PARSE_H
-#define MODEL_PARSE_H
+#ifndef DEVICE_PARSE_H
+#define DEVICE_PARSE_H
 
 /* A ZCL frame from a device with resources, through each of its items' parse function,
    as legacy deCONZ's parseZclAttribute and parseXiaomiSpecial (device_access_fn.cpp)
@@ -33,26 +33,26 @@
 #include "net_types.h"
 
 /* 1 when the frame set an item its DDF marks awake: the device is awake, as legacy takes it. */
-int ModelParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+int DeviceParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 
 /* 1 when a DDF's matchexpr is true of the device, as legacy's DeviceDescriptions::get
    evaluates one: R the device's own resource, its active endpoints, the server clusters
    of its simple descriptors and its own items (attr/otaversion, attr/zonetype when it
    serves IAS Zone or one is kept, ...), no Item; the result true as a QVariant of it is.
    0 when it is false, when it throws, and when the program is 0 (it did not compile). */
-int ModelParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program);
+int DeviceParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program);
 
 /* Attr.val of a value of a ZCL type, as legacy's DJS_GetAttributeValue gives it; a
    string in arena. Undefined for a type it gives none of here (the deCONZ library's
    toString of an octet string and of the types it does not list is not known). */
-DcStatus ModelParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out);
+DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out);
 
 /* A write function's value for target, a copy of an item of resource set to its target:
    the function's eval or script run as legacy's writeZclAttribute runs it, Item the
    copy, R.item() the sub-device's, and its result written as a value of the function's
    dt into out; its length in *length. DC_ERR_INVALID when the function has no program
    or no dt, or the result is no value of dt; the script's own failure else. */
-DcStatus ModelParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
+DcStatus DeviceParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 
 /* What a command's expressions see (docs/internals/ddf-commands.md §4): its parameters,
@@ -75,13 +75,13 @@ typedef struct ModelCommandScope
    result set on out, a copy of the item. DC_ERR_NOT_FOUND when it read a value not known
    (scope->isUnknownRead), DC_ERR_INVALID when the item does not take the result, the
    script's own failure else. */
-DcStatus ModelParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
+DcStatus DeviceParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
                                   const DdfTarget *target, ModelCommandScope *scope, ModelItem *out);
 
 /* The command's send's payload into out: its eval's result, else its static payload, as
    legacy's QByteArray::fromHex reads hex, other characters skipped; none, length 0.
-   DC_ERR_NO_SPACE for more than cap octets; errors as ModelParse_CommandTarget's. */
-DcStatus ModelParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
+   DC_ERR_NO_SPACE for more than cap octets; errors as DeviceParse_CommandTarget's. */
+DcStatus DeviceParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
                                    ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length);
 
-#endif /* MODEL_PARSE_H */
+#endif /* DEVICE_PARSE_H */

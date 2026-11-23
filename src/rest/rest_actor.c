@@ -17,7 +17,7 @@
 #include "http_msg.h"
 #include "json_out.h"
 #include "lifecycle.h"
-#include "model_actor.h"
+#include "core_actor.h"
 #include "pl.h"
 #include "rest_api.h"
 #include "rest_devices.h"
@@ -420,7 +420,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
     entry = &s_events[(s_rest.eventHead + s_rest.eventCount) % REST_EVENTS_MAX];
     JsonOut_Init(&out, entry->text, sizeof(entry->text));
-    RestDevices_Handled(ModelActor_Model(), event->device, event->request, &out);
+    RestDevices_Handled(CoreActor_Model(), event->device, event->request, &out);
 
     if (JsonOut_Finish(&out, &text) != DC_OK)
     {
@@ -607,6 +607,6 @@ DcStatus RestActor_Init(void)
     s_rest.writeJob.run = restWriteJob;
     s_rest.writeJob.context = &s_rest.writing;
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
-    ModelActor_Watch(restOnModelEvent, 0);
+    CoreActor_Watch(restOnModelEvent, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }

@@ -24,7 +24,7 @@
 #include "timer.h"
 #include "store.h"
 #include "net_actor.h"
-#include "model_actor.h"
+#include "core_actor.h"
 #include "http_actor.h"
 #include "stats_actor.h"
 #include "ddf_scan.h"
@@ -284,7 +284,7 @@ static DcStatus mainStartRuntime(void)
         status = Store_Init(s_setup.database);
 
     if (status == DC_OK)
-        status = ModelActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
+        status = CoreActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
 
     if (status == DC_OK && s_setup.hasNetwork)
         status = NetActor_Init(&s_setup.net);

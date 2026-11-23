@@ -21,6 +21,7 @@
    and every item event names an item of the device. */
 
 #include <string.h>
+#include "device.h"
 #include "dc_mem.h"
 #include "fuzz.h"
 #include "model.h"
@@ -141,7 +142,7 @@ static void fuzzAnswerZdp(const uint8_t *body, uint32_t length)
     indication.asdu[3] = (uint8_t)(FUZZ_PARSE_ADDRESS >> 8);
     memcpy(indication.asdu + 4, body, length);
     indication.asduLength = (uint16_t)(4 + length);
-    Model_OnIndication(&s_model, &indication, 0);
+    Device_OnIndication(&s_model, &indication, 0);
 }
 
 /* A fresh model with the device interviewed: manufacturer M, model F. */
@@ -156,11 +157,11 @@ static const ModelDevice *fuzzDevice(void)
     sink.event = fuzzEvent;
     sink.context = 0;
     Model_Init(&s_model, &sink, s_atoms);
-    Model_SetDdf(&s_model, &s_ddfIndex, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_model, &s_ddfIndex, DDF_STATUS_DEFAULT);
     joined.ieee = FUZZ_PARSE_IEEE;
     joined.networkAddress = FUZZ_PARSE_ADDRESS;
     joined.capability = 0x8e;
-    Model_OnJoined(&s_model, &joined, 0);
+    Device_OnJoined(&s_model, &joined, 0);
     fuzzAnswerZdp(s_nodeDesc, sizeof(s_nodeDesc));
     fuzzAnswerZdp(s_oneEndpoint, sizeof(s_oneEndpoint));
     fuzzAnswerZdp(s_basicOnly, sizeof(s_basicOnly));
@@ -172,7 +173,7 @@ static const ModelDevice *fuzzDevice(void)
     indication.profileId = 0x0104;
     memcpy(indication.asdu, basic, sizeof(basic));
     indication.asduLength = sizeof(basic);
-    Model_OnIndication(&s_model, &indication, 0);
+    Device_OnIndication(&s_model, &indication, 0);
     return Model_DeviceOf(&s_model, FUZZ_PARSE_IEEE);
 }
 
@@ -259,7 +260,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 indication.asdu[j] = Fuzz_Byte(&in);
         }
 
-        Model_OnIndication(&s_model, &indication, 0);
+        Device_OnIndication(&s_model, &indication, 0);
         FUZZ_REQUIRE(s_model.scratch.used == 0);
     }
 

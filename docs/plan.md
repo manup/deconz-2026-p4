@@ -288,7 +288,7 @@ updated with what it taught.
   2. the model as the network's first client: the device table (IEEE and NWK, node
      and simple descriptors) and the interview, a pure state machine and its actor,
      driven in the sim until it holds the plug's manufacturer and model (done
-     2026-11-15: `sim.model`, `integration.model_actor`, and on air, the simulated
+     2026-11-15: `sim.model`, `integration.core_actor`, and on air, the simulated
      plug interviewed over the bench network; devices are not kept between runs yet,
      and one that never announces while p4 runs is only counted);
   3. CJ vendored and the DDF loader, a pure module over an arena, then the

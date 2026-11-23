@@ -16,9 +16,10 @@
    from it, packed in the pools and released when a device leaves; and Attr.val of each
    ZCL type as legacy's script host gives it. */
 
+#include "device.h"
 #include "harness.h"
 #include "model.h"
-#include "model_parse.h"
+#include "device_parse.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
 
@@ -108,7 +109,7 @@ static void testAnnounce(uint32_t i)
     joined.ieee = testIeee(i);
     joined.networkAddress = testAddress(i);
     joined.capability = 0x8e;
-    Model_OnJoined(&s_test.model, &joined, s_test.nowMs);
+    Device_OnJoined(&s_test.model, &joined, s_test.nowMs);
 }
 
 /* The running count agrees with the devices: each one counted has a deadline armed, and no more than allowed. */
@@ -150,7 +151,7 @@ static void testConfirm(const NetDataRequest *request, NetConfirmStatus status)
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = request->tag;
     confirm.status = (uint8_t)status;
-    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    Device_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
 }
 
 /* A device profile answer to request, from address, with body after its header. */
@@ -168,7 +169,7 @@ static void testAnswerZdp(const NetDataRequest *request, uint16_t from, const ui
     indication.asdu[3] = (uint8_t)(from >> 8);
     Dc_memcpy(indication.asdu + 4, body, length);
     indication.asduLength = (uint16_t)(4 + length);
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
 static const uint8_t s_nodeDesc[ZDP_CODEC_NODE_DESC_LEN] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
@@ -211,12 +212,12 @@ static void testAtOnceAndWaiting(void)
 
     testAnnounce(5);
     CHECK(testDevice(5)->isWaiting, "a sixth waits");
-    Model_OnLeft(&s_test.model, &(NetLeft){ testAddress(1), testIeee(1), 0, 0 }, s_test.nowMs);
+    Device_OnLeft(&s_test.model, &(NetLeft){ testAddress(1), testIeee(1), 0, 0 }, s_test.nowMs);
     CHECK(!testDevice(1) && testLastTo(testAddress(5)), "one that leaves in the middle frees its place for it");
     CHECK(testRunningAgrees(), "and the count agrees after a departure");
 
-    Model_OnLeft(&s_test.model, &(NetLeft){ testAddress(2), testIeee(2), 1, 0 }, s_test.nowMs);
-    Model_OnLeft(&s_test.model, &(NetLeft){ testAddress(3), testIeee(3), 0, 1 }, s_test.nowMs);
+    Device_OnLeft(&s_test.model, &(NetLeft){ testAddress(2), testIeee(2), 1, 0 }, s_test.nowMs);
+    Device_OnLeft(&s_test.model, &(NetLeft){ testAddress(3), testIeee(3), 0, 1 }, s_test.nowMs);
     CHECK(testDevice(2) && testDevice(3), "one that says it comes back, or a parent's report, removes nothing");
 }
 
@@ -231,7 +232,7 @@ static void testMovedDevice(void)
     moved.reason = NET_ADDRESS_CHANGED;
     moved.networkAddress = 0x7777;
     moved.ieee = testIeee(0);
-    Model_OnAddress(&s_test.model, &moved);
+    Device_OnAddress(&s_test.model, &moved);
     testAnswerZdp(asked, 0x7777, s_nodeDesc, sizeof(s_nodeDesc));
     CHECK(testDevice(0)->hasNodeDesc && testDevice(0)->interview.state == INTERVIEW_ACTIVE_EP,
           "an answer from a device's new address is its answer");
@@ -279,7 +280,7 @@ static void testHeardFrom(uint16_t address, uint64_t ieee)
     indication.asdu[0] = 0x18;
     indication.asdu[2] = 0x0a;
     indication.asduLength = 3;
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
 /* Legacy interviews a device its core learns of, not only one that announces: a device first heard. */
@@ -295,7 +296,7 @@ static void testHeardDevice(void)
     Dc_memset(&info, 0, sizeof(info));
     info.state = NET_STATE_UP;
     info.ieee = testIeee(99);
-    Model_OnState(&s_test.model, &info, s_test.nowMs);
+    Device_OnState(&s_test.model, &info, s_test.nowMs);
 
     testHeardFrom(testAddress(0), 0);
     CHECK(!testDevice(0) && s_test.model.stats.indicationsUnknown == 1 && s_test.requestCount == 0,
@@ -356,7 +357,7 @@ static void testPolledBy(uint16_t address, uint64_t ieee)
     Dc_memset(&polled, 0, sizeof(polled));
     polled.networkAddress = address;
     polled.ieee = ieee;
-    Model_OnPolled(&s_test.model, &polled, s_test.nowMs);
+    Device_OnPolled(&s_test.model, &polled, s_test.nowMs);
 }
 
 /* How often a device's poll was told. */
@@ -382,7 +383,7 @@ static void testPolls(void)
     Dc_memset(&info, 0, sizeof(info));
     info.state = NET_STATE_UP;
     info.ieee = testIeee(99);
-    Model_OnState(&s_test.model, &info, s_test.nowMs);
+    Device_OnState(&s_test.model, &info, s_test.nowMs);
 
     testPolledBy(testAddress(0), 0);
     CHECK(!testDevice(0) && s_test.model.stats.pollsUnknown == 1 && s_test.requestCount == 0,
@@ -419,14 +420,14 @@ static void testForeignFrames(void)
     testInit();
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = 0x0001;
-    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    Device_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
     confirm.tag = (uint16_t)((MODEL_DEVICE_MAX + 1) << 9);
-    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    Device_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
     CHECK(s_test.model.stats.confirmsUnmatched == 2, "a confirm naming no device's slot is counted, not taken");
 
     Dc_memset(&indication, 0, sizeof(indication));
     indication.srcAddress = 0x4321;
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
     CHECK(s_test.model.stats.indicationsUnknown == 1, "a frame from a device it does not know is counted");
 
     /* to the Basic step: one endpoint, which serves Basic */
@@ -446,7 +447,7 @@ static void testForeignFrames(void)
     indication.clusterId = 0x0000;
     indication.asdu[0] = asked->asdu[1];
     indication.asduLength = 10;
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
     CHECK(device->interview.state == INTERVIEW_BASIC && device->interview.attempts == 1 &&
           s_test.model.stats.answersMalformed == 0, "a device profile frame on cluster 0 is no answer to Basic");
     CHECK(s_test.model.stats.answersUnmatched == 1, "it is counted as unmatched");
@@ -467,14 +468,14 @@ static void testRefusingSink(void)
     for (i = 0; i < 2 * INTERVIEW_ATTEMPTS; i++)
     {
         s_test.nowMs += INTERVIEW_BUSY_RETRY_MS;
-        Model_Turn(&s_test.model, s_test.nowMs);
+        Device_Turn(&s_test.model, s_test.nowMs);
     }
 
     CHECK(device->interview.attempts == 1 && device->interview.state == INTERVIEW_NODE_DESC,
           "however often it is refused, it costs no attempt");
     s_test.isRefusing = 0;
     s_test.nowMs += INTERVIEW_BUSY_RETRY_MS;
-    Model_Turn(&s_test.model, s_test.nowMs);
+    Device_Turn(&s_test.model, s_test.nowMs);
     CHECK(testLastTo(testAddress(0)) && testLastTo(testAddress(0))->clusterId == 0x0002,
           "and it is sent once the sink takes it");
     testConfirm(testLastTo(testAddress(0)), NET_CONFIRM_NO_SPACE);
@@ -489,17 +490,17 @@ static void testDeadlines(void)
     uint32_t i;
 
     testInit();
-    CHECK(!Model_NextDeadline(&s_test.model, s_test.nowMs, &atMs), "an idle model has no deadline");
+    CHECK(!Device_NextDeadline(&s_test.model, s_test.nowMs, &atMs), "an idle model has no deadline");
     testAnnounce(0);
     s_test.nowMs += 500;
     testAnnounce(1);
-    CHECK(Model_NextDeadline(&s_test.model, s_test.nowMs, &atMs) && atMs == 1000 + INTERVIEW_CONFIRM_WITHIN_MS,
+    CHECK(Device_NextDeadline(&s_test.model, s_test.nowMs, &atMs) && atMs == 1000 + INTERVIEW_CONFIRM_WITHIN_MS,
           "the earliest of two deadlines is the next");
 
     for (i = 0; i < INTERVIEW_ATTEMPTS; i++)
     {
         s_test.nowMs += INTERVIEW_CONFIRM_WITHIN_MS;
-        Model_Turn(&s_test.model, s_test.nowMs);
+        Device_Turn(&s_test.model, s_test.nowMs);
     }
 
     CHECK(testDevice(0)->interview.state == INTERVIEW_FAILED && testDevice(1)->interview.state == INTERVIEW_FAILED,
@@ -640,7 +641,7 @@ static void testInterviewWith(uint32_t i, const char *manufacturer, const char *
     indication.clusterId = 0x0000;
     Dc_memcpy(indication.asdu, basic, length);
     indication.asduLength = length;
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
 /* manufacturer M, model "X" digit */
@@ -675,7 +676,7 @@ static void testFrame(uint32_t i, uint8_t command, uint8_t on)
         indication.asduLength = sizeof(read);
     }
 
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
 static void testReport(uint32_t i, uint8_t on)
@@ -699,7 +700,7 @@ static void testResources(void)
 
     testInit();
     testLoadDdf();
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
     testInterview(0, '1');
     testInterview(1, '2');
     testInterview(2, '1');
@@ -719,7 +720,7 @@ static void testResources(void)
     Dc_memset(&left, 0, sizeof(left));
     left.ieee = testIeee(0);
     left.networkAddress = testAddress(0);
-    Model_OnLeft(&s_test.model, &left, s_test.nowMs);
+    Device_OnLeft(&s_test.model, &left, s_test.nowMs);
     CHECK(s_test.model.resourceCount == 2 && s_test.model.itemCount == 3 && b->firstResource == 0 &&
           c->firstResource == 1 && s_test.model.resources[1].firstItem == 2,
           "a device that leaves gives its resources back, and the later ones move down");
@@ -752,26 +753,26 @@ static void testCommandLookup(void)
 
     testInit();
     testLoadDdf();
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
-    Model_SetCommands(&s_test.model, &s_generic);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetCommands(&s_test.model, &s_generic);
     testInterview(0, '1');
     testInterview(1, '2');
-    CHECK(Model_CommandAt(&s_test.model, testDevice(0), 0, 0, &command) && testIsCommand(&command, "on") &&
-          Model_CommandAt(&s_test.model, testDevice(0), 0, 1, &command) && testIsCommand(&command, "off") &&
-          !Model_CommandAt(&s_test.model, testDevice(0), 0, 2, &command),
+    CHECK(Device_CommandAt(&s_test.model, testDevice(0), 0, 0, &command) && testIsCommand(&command, "on") &&
+          Device_CommandAt(&s_test.model, testDevice(0), 0, 1, &command) && testIsCommand(&command, "off") &&
+          !Device_CommandAt(&s_test.model, testDevice(0), 0, 2, &command),
           "X1, state/on alone: on and off, not meter, which requires state/power");
-    CHECK(Model_CommandAt(&s_test.model, testDevice(1), 0, 0, &command) && testIsCommand(&command, "on") &&
+    CHECK(Device_CommandAt(&s_test.model, testDevice(1), 0, 0, &command) && testIsCommand(&command, "on") &&
           command.send.cmd == 0x42 && Dc_streq(command.description, "On.") && command.targetCount == 1,
           "X2: its on is the generic one with its DDF's send, the rest the generic's");
-    CHECK(Model_CommandAt(&s_test.model, testDevice(1), 0, 1, &command) && testIsCommand(&command, "meter") &&
-          Model_CommandAt(&s_test.model, testDevice(1), 0, 2, &command) && testIsCommand(&command, "vendor/reset") &&
-          Dc_streq(command.description, "Its own.") && Model_CommandAt(&s_test.model, testDevice(1), 0, 4, &command) &&
-          testIsCommand(&command, "vendor/metered") && !Model_CommandAt(&s_test.model, testDevice(1), 0, 5, &command),
+    CHECK(Device_CommandAt(&s_test.model, testDevice(1), 0, 1, &command) && testIsCommand(&command, "meter") &&
+          Device_CommandAt(&s_test.model, testDevice(1), 0, 2, &command) && testIsCommand(&command, "vendor/reset") &&
+          Dc_streq(command.description, "Its own.") && Device_CommandAt(&s_test.model, testDevice(1), 0, 4, &command) &&
+          testIsCommand(&command, "vendor/metered") && !Device_CommandAt(&s_test.model, testDevice(1), 0, 5, &command),
           "then meter, which it has the items of, and its own; off it takes away");
-    CHECK(!Model_CommandOf(&s_test.model, testDevice(1), 0, "off", &command) &&
-          Model_CommandOf(&s_test.model, testDevice(0), 0, "off", &command) &&
-          !Model_CommandOf(&s_test.model, testDevice(0), 0, "nothing", &command) &&
-          !Model_CommandOf(&s_test.model, testDevice(0), 1, "on", &command), "and by name the same");
+    CHECK(!Device_CommandOf(&s_test.model, testDevice(1), 0, "off", &command) &&
+          Device_CommandOf(&s_test.model, testDevice(0), 0, "off", &command) &&
+          !Device_CommandOf(&s_test.model, testDevice(0), 0, "nothing", &command) &&
+          !Device_CommandOf(&s_test.model, testDevice(0), 1, "on", &command), "and by name the same");
 }
 
 /* A send's eval (docs/internals/ddf-commands.md §4): its Item the command's first target at
@@ -787,19 +788,19 @@ static void testCommandSend(void)
 
     testInit();
     testLoadDdf();
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
-    Model_SetCommands(&s_test.model, &s_generic);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetCommands(&s_test.model, &s_generic);
     testInterview(0, '2');
     Dc_memset(&command, 0, sizeof(command));
     command.name = "vendor/pulse";
-    id = Model_RequestCommands(&s_test.model, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused);
-    request = Model_RequestOf(&s_test.model, id);
+    id = Device_RequestCommands(&s_test.model, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused);
+    request = Device_RequestOf(&s_test.model, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x42 && request->sends[0].length == 2 &&
           request->sends[0].payload[0] == 0x01 && request->sends[0].payload[1] == 0xff,
           "Item is its target, state/on at true: the payload 01ff");
 
     command.name = "vendor/metered";
-    CHECK(Model_RequestCommands(&s_test.model, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+    CHECK(Device_RequestCommands(&s_test.model, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == MODEL_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
 }
 
@@ -811,7 +812,7 @@ static void testLatch(void)
 
     testInit();
     testLoadDdf();
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
     testInterview(0, '3');
     on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
     CHECK(on && !on->isParseReady, "an item's parse function starts unlatched");
@@ -845,25 +846,25 @@ static void testAttrValues(void)
     int isEach = 1;
 
     Arena_Reset(&s_test.model.scratch);
-    isEach = isEach && ModelParse_AttrValue(0x25, u48, 6, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x25, u48, 6, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == 6618611909121.0;
-    isEach = isEach && ModelParse_AttrValue(0x29, s16, 2, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x29, s16, 2, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == -500;
-    isEach = isEach && ModelParse_AttrValue(0x2a, s24, 3, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x2a, s24, 3, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == -1;
-    isEach = isEach && ModelParse_AttrValue(0x2f, s64, 8, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x2f, s64, 8, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_STRING && v.length == 2 && Dc_memcmp(v.text, "-2", 2) == 0;
-    isEach = isEach && ModelParse_AttrValue(0x39, single, 4, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x39, single, 4, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == 1.5;
-    isEach = isEach && ModelParse_AttrValue(0x42, text, 3, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x42, text, 3, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_STRING && v.length == 2 && Dc_memcmp(v.text, "hi", 2) == 0;
-    isEach = isEach && ModelParse_AttrValue(0x10, yes, 1, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x10, yes, 1, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_BOOL && v.number == 1;
-    isEach = isEach && ModelParse_AttrValue(0x30, yes, 1, &s_test.model.scratch, &v) == DC_OK &&
+    isEach = isEach && DeviceParse_AttrValue(0x30, yes, 1, &s_test.model.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == 2;
     CHECK(isEach, "the types legacy lists give what it gives");
-    CHECK(ModelParse_AttrValue(0x2c, s40, 5, &s_test.model.scratch, &v) == DC_OK && v.type == JS_UNDEFINED &&
-          ModelParse_AttrValue(0x41, text, 3, &s_test.model.scratch, &v) == DC_OK && v.type == JS_UNDEFINED,
+    CHECK(DeviceParse_AttrValue(0x2c, s40, 5, &s_test.model.scratch, &v) == DC_OK && v.type == JS_UNDEFINED &&
+          DeviceParse_AttrValue(0x41, text, 3, &s_test.model.scratch, &v) == DC_OK && v.type == JS_UNDEFINED,
           "those it does not list, whose text the deCONZ library makes, give none here");
 }
 
@@ -959,7 +960,7 @@ static void testRequestsOut(void)
     CHECK(s_test.model.requestsOut == 1, "another out");
     Dc_memset(&info, 0, sizeof(info));
     info.state = NET_STATE_LOST;
-    Model_OnState(&s_test.model, &info, s_test.nowMs);
+    Device_OnState(&s_test.model, &info, s_test.nowMs);
     CHECK(s_test.model.requestsOut == 0 && !s_test.model.hasReadTick, "the network down: none waited for, no visits");
 }
 
@@ -1019,7 +1020,7 @@ static void testMatchExpr(void)
     }
 
     CHECK(isLoaded && s_ddf.entryCount == first + 9, "DDFs with matchexprs are read and compiled");
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
 
     testInterview(4, '4');
     device = testDevice(4);
@@ -1044,7 +1045,7 @@ static void testMatchExpr(void)
     (void)DC_TEXT_SET(kept.model, DC_STR("X5"));
     kept.zoneType = 0x0028;
     kept.otaVersion = 0x23079630;
-    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    Device_Restore(&s_test.model, &kept, 1, s_test.nowMs);
     device = Model_DeviceOf(&s_test.model, testIeee(5));
     CHECK(device && device->ddf.hasChoice && device->ddf.chosen == first + 4 && device->ddf.count == 2 &&
           device->ddf.scriptsFalse == 1, "a kept zone type is the device's item though it serves no IAS Zone, "
@@ -1101,7 +1102,7 @@ static void testAnswerZoneType(uint32_t i, const NetDataRequest *asked, int isSu
         indication.asduLength = sizeof(refused);
     }
 
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
 /* What a matchexpr reads is read in the interview, before the match (the owner, 2026-11-23). */
@@ -1137,8 +1138,8 @@ static void testReadBeforeMatch(void)
     CHECK(isLoaded && ddf && ddf->matchItemCount == 1 &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), ddf->matchItems[0]).text, "attr/zonetype"),
           "the alarm's DDFs compiled, each naming the item its matchexpr reads");
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
-    Model_SetCommands(&s_test.model, &s_generic);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetCommands(&s_test.model, &s_generic);
 
     testInterview(1, '1');
     CHECK(testDevice(1) && testDevice(1)->interview.state == INTERVIEW_DONE && testDevice(1)->matchReadCount == 0,
@@ -1177,10 +1178,10 @@ static void testReadBeforeMatch(void)
 
     /* kept, and the next run's model restores it */
     testInit();
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
-    Model_SetCommands(&s_test.model, &s_generic);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetCommands(&s_test.model, &s_generic);
     kept.zoneTypeEndpoint = 0;
-    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    Device_Restore(&s_test.model, &kept, 1, s_test.nowMs);
     device = Model_DeviceOf(&s_test.model, testIeee(2));
     CHECK(device && device->ddf.hasChoice && device->ddf.chosen == first + 1,
           "restored with the zone type kept, it is the smoke alarm again");
@@ -1245,7 +1246,7 @@ static void testOtaFrame(uint32_t i, int isQuery, uint32_t length, uint16_t manu
         indication.asduLength = sizeof(read);
     }
 
-    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
 }
 
 /* The OTA version from the device's own frames, as legacy's de_otau takes it, the query
@@ -1284,8 +1285,8 @@ static void testOtaVersion(void)
     }
 
     CHECK(isLoaded, "the switch's two DDFs are read and compiled");
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
-    Model_SetCommands(&s_test.model, &s_generic);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetCommands(&s_test.model, &s_generic);
 
     testInterview(5, '8');
     device = testDevice(5);
@@ -1314,7 +1315,7 @@ static void testOtaVersion(void)
     confirm.tag = answer->tag;
     confirm.status = NET_CONFIRM_SUCCESS;
     i = s_test.model.stats.confirmsUnmatched;
-    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    Device_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
     CHECK(s_test.model.stats.confirmsUnmatched == i, "the answer's confirm is the device's, waited for by no machine");
 
     events = s_test.eventCount;
@@ -1397,7 +1398,7 @@ static void testItemsKept(void)
                            &ddf, &report) == DC_OK;
     s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
     CHECK(isLoaded, "a plug of a state/ and a config/ item");
-    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
     Model_SetWallClock(&s_test.model, (uint64_t)TEST_WALL_S * 1000u);
 
     Dc_memset(&kept, 0, sizeof(kept));
@@ -1417,7 +1418,7 @@ static void testItemsKept(void)
     testKeptRow(&rows[1], "config/on", "true", TEST_WALL_S - 1000);
     kept.items = rows;
     kept.itemCount = 2;
-    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    Device_Restore(&s_test.model, &kept, 1, s_test.nowMs);
     device = testDevice(0);
     on = Model_ItemOf(&s_test.model, device, 0, "state/on");
     config = Model_ItemOf(&s_test.model, device, 0, "config/on");

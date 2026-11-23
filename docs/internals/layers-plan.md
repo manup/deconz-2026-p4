@@ -75,8 +75,8 @@ documents that cite paths, `module-map.html`.
    REST and the web app read through the view only. Done when `model` is below `ddf` in
    the audit's order.
 6. **`keep`**: `model_keep`, `model_restore` moved. Done when the model knows no table.
-7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Model_OnIndication` and
-   `Model_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
+7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
+   `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
    `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
 8. **`core`**: `model_actor` moved and renamed. Done when nothing above `core` names the
    model's actor.
