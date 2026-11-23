@@ -19,7 +19,10 @@
    Each connection is an HttpConn (http_conn.h); the actor reads and writes its socket.
    A GET or HEAD of a file of a site's table is answered here, 304 when the client has
    it; any other GET or HEAD goes to its site's handler as HTTP_M_REQUEST (http_msg.h)
-   with a body slot, and is answered 504 when the answer has not come in
+   with a body slot, the request's body in it. The answer's body is the handler's object
+   in the store (HttpActor_Store, http_store.h), of any length, sent from there in pieces
+   of HTTP_ACTOR_PIECE_BYTES and let go once sent; the request is answered 504 when the
+   answer has not come in
    HTTP_ACTOR_ANSWER_MS, or 503 when no slot is free; another method is 405.
 
    A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
@@ -57,6 +60,7 @@
 #include "pl_net.h"
 #include "http_files.h"
 #include "http_ring.h"
+#include "http_store.h"
 
 #define HTTP_ACTOR_POLL_MS 5
 #define HTTP_ACTOR_QUEUE_CAPACITY 32
@@ -71,6 +75,14 @@
 #define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's by default: a latest event's slow readers need 4 */
 #define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's 4, the REST API's 1 */
 #define HTTP_ACTOR_BACKLOG 16
+#define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
+
+/* The store of the answers' bodies (http_store.h): for 1 to 2 clients of a network of up
+   to 350 devices, whose full state is some 1 MB (http-plan.md §9); a build may set it
+   larger (DECONZ_HTTP_STORE_BYTES). */
+#ifndef HTTP_ACTOR_STORE_BYTES
+#define HTTP_ACTOR_STORE_BYTES (2u * 1024 * 1024)
+#endif
 
 typedef struct HttpActorSite
 {
@@ -113,6 +125,9 @@ typedef struct HttpActorStats
     uint32_t socketsFull;           /* closed with 1008: their queue full */
     uint32_t socketsSlow;           /* closed: a frame not taken in time */
     uint32_t framesRefused;         /* the client's, by the closed connections */
+    uint32_t objectsLive;           /* the store's objects not let go */
+    uint32_t storePeak;             /* its highest use, in octets */
+    uint32_t storeRefused;          /* objects a handler could not keep: answered 503 */
 } HttpActorStats;
 
 /* Creates the queue, registers the actor and starts its thread; the listeners open on
@@ -121,6 +136,9 @@ DcStatus HttpActor_Init(const HttpActorConfig *config);
 
 /* A body slot's memory, for the handler it is lent to; 0 for no such slot. */
 uint8_t *HttpActor_Slot(uint32_t slot, uint32_t *cap);
+
+/* The store a handler keeps an answer's body in, its id going with HTTP_M_ANSWER. */
+HttpStore *HttpActor_Store(void);
 
 /* The port listener index is bound to, once the actor has reported started: its
    reader learns of that by the lifecycle's messages, which order it after the write. */

@@ -15,10 +15,13 @@
    Both are notifications: an answer may take longer than the service lets a request
    wait, and the http actor keeps its own deadline (a 504).
 
-   A request lends its handler a body slot, memory of the http actor's own: the handler
-   writes the answer's body there and gives the slot back with HTTP_M_ANSWER. From the
-   request until the answer the slot is the handler's alone, after it the http actor's;
-   the messages between them are what orders the two threads' writes and reads.
+   A request lends its handler a body slot, memory of the http actor's own, its body at
+   the slot's start; the handler gives the slot back with HTTP_M_ANSWER. From the request
+   until the answer the slot is the handler's alone, after it the http actor's; the
+   messages between them are what orders the two threads' writes and reads. The answer's
+   body is an object the handler kept in the http actor's store (HttpActor_Store,
+   http_store.h), of any length: its id goes with the answer, the http actor its one
+   reader, who lets it go once it is sent or no longer can be.
 
    The WebSocket's events go the same way: while a socket is open, the http actor lends
    the handler a slot for the next event (HTTP_M_EVENT_SLOT), and the handler gives it
@@ -43,8 +46,9 @@
    u32 slot, u8 upgrade: 1 for a WebSocket handshake, which the handler takes with a
    101 or refuses with any other status */
 #define HTTP_M_REQUEST  AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
-/* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 length of the body
-   in the slot, string Content-Type, string Cache-Control, u8 stream: a 101's socket's */
+/* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 object: the body's id
+   in the store, HTTP_STORE_NONE for none, string Content-Type, string Cache-Control, u8
+   stream: a 101's socket's */
 #define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
 /* notify, http actor to handler: u32 slot, the next event's */
 #define HTTP_M_EVENT_SLOT AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
@@ -80,7 +84,7 @@ typedef struct HttpMsgAnswer
     uint32_t tag;
     uint32_t slot;
     uint16_t status;
-    uint32_t length;
+    uint32_t object;                /* the body's id in the store; HTTP_STORE_NONE: none */
     DcStr contentType;
     DcStr cacheControl;
     uint8_t stream;                 /* a 101's: its socket's; HTTP_MSG_STREAM_SITE for the site's own */

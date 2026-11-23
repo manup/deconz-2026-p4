@@ -269,3 +269,39 @@ SSDP) as an actor of its own.
 | a write's answer (2026-11-19) | as legacy's, at once, its outcome told later: "Yes Rest api should keep mostly the same to not break clients. I'd internally use the StateChange fully since the concept is sound but can be improved" (`state-change-parity.md`) |
 | the legacy resources and `/devices` (2026-11-19) | "the legacy api should ideally be mapped on top of the modern /devices api which aims for a clean implementation but needs to be extended with commands and similar functionality" |
 | the web app | "ignore web ap for now, we'll make a new one on our own later on": Phoscon's is not served, so its static files and the session hash are not M5's. The new one has begun as a live overview on port 3700, read only (the owner, the same day; `webapp-plan.md`) |
+
+## 9. The store of what HTTP sends (2026-11-23)
+
+An answer had to fit one 64 KiB slot, so legacy's full state, `/lights` and `/sensors` of
+a large network would not have fitted, and slots and queues held 1.1 MB whether used or
+not. The owner, after a review: "lets explore a different approach, a shared bump
+allocator for http/rest/websockets"; after answers in chunks, an arena and a ring
+of 64-byte chunks were weighed: "I like your approach with the linear store. I don't
+care if it is done by mutex or lighter scheme, basically it needs to be solid solution, if
+it can be lighter that's good", "compaction perhaps when it fails, of the ends of the used
+memory is freed, I'm not opinionated here, the best performing with simple code is my
+preference", "if not enough memory is available we'd need to send appropriate HTTP status,
+but ideally we have our sized ready to suite real world clients, that is mostly 1-2
+clients max, network up to 200 nodes (the largest I have seen with legacy deCONz was 350
+devices network), on desktop PCs we have "unlimited" RAM available and can raise sizes",
+and "ok lets implement this in a feature branch".
+
+- **One store** (`src/http/http_store.h`): objects of any length, one after the other
+  from its start, in chunks of 64 octets, each reached by an id that carries its entry's
+  generation. A handler writes on its thread into all the room above the last object and
+  keeps what it wrote; the http actor reads it out in pieces of 4 KiB into the
+  connection's own buffer, as the socket takes them, and lets it go once sent or no
+  longer sendable. A writer finds the freed objects at the top let go, and, when any
+  below them are freed too, the live ones slid down: their ids stay, as nobody holds a
+  pointer into the store.
+- **Two locks**, mutexes: writers one at a time, held from the room given to the commit;
+  and a short one over the entries, held by every read of a piece. The http actor never
+  writes, so never waits for a writer.
+- **Sizes**: 2 MiB by default, for one or two clients at once of a network of up to 350
+  devices, whose full state in legacy's shape is estimated at 0.5 to 1 MB (one device of
+  p4's `/devices` is 0.4 to 1.1 KB on the bench); a build may raise it
+  (`DECONZ_HTTP_STORE_BYTES`). An answer that does not fit is 503 with `Retry-After: 1`.
+- **In steps**, on the branch `feature/http-store`: the store; bodies in pieces in the
+  connection machine; answers in the store, the slots then holding requests' bodies and
+  events only; events in the store, which takes the sockets' queues' place, and the slots
+  smaller.

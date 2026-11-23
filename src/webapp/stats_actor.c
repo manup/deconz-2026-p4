@@ -64,7 +64,9 @@ typedef struct StatsActor
 
 static StatsActor s_stats;
 
-static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t length)
+/* The answer, its body the store's object, which the http actor lets go once sent; lost on
+   its way, let go here. */
+static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t object)
 {
     HttpMsgAnswer answer;
     struct am_message *msg;
@@ -72,7 +74,7 @@ static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t l
     answer.tag = tag;
     answer.slot = slot;
     answer.status = status;
-    answer.length = length;
+    answer.object = object;
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
     answer.stream = HTTP_MSG_STREAM_SITE;
@@ -82,13 +84,41 @@ static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t l
     {
         /* the http actor's deadline answers the client, and the slot stays lent */
         s_stats.answersFailed++;
+
+        if (object != HTTP_STORE_NONE)
+            HttpStore_Release(HttpActor_Store(), object);
+
         return;
     }
 
     HttpMsg_PutAnswer(msg, &answer);
 
     if (Rt_Send(msg) != DC_OK)
+    {
         s_stats.answersFailed++;
+
+        if (object != HTTP_STORE_NONE)
+            HttpStore_Release(HttpActor_Store(), object);
+    }
+}
+
+/* The snapshot kept in the store as an answer's body: its id, HTTP_STORE_NONE when it did not fit. */
+static uint32_t statsKeep(const StatsSnapshot *snapshot)
+{
+    HttpStore *store = HttpActor_Store();
+    uint8_t *room;
+    JsonOut out;
+    DcStr text;
+    uint32_t cap;
+
+    room = HttpStore_Begin(store, &cap);
+    JsonOut_Init(&out, (char *)room, cap);
+    StatsJson_Write(&out, snapshot);
+
+    if (JsonOut_Finish(&out, &text) != DC_OK)
+        text.length = 0;
+
+    return HttpStore_Commit(store, text.length, 1);
 }
 
 static void statsRegionOfArena(StatsReport *report, DcStr name, const Arena *arena)
@@ -240,11 +270,11 @@ static void statsPush(const StatsSnapshot *snapshot)
         s_stats.answersFailed++;
 }
 
-/* The snapshot into every waiting request's slot, each answered, and the sockets'. */
+/* The snapshot kept for every waiting request, each answered, and into the sockets' slot. */
 static void statsFinish(void)
 {
     StatsSnapshot snapshot;
-    uint32_t length;
+    uint32_t object;
     uint32_t i;
 
     Timer_Stop(RT_ACTOR_STATS, s_stats.round);
@@ -266,12 +296,12 @@ static void statsFinish(void)
 
     for (i = 0; i < s_stats.waitingCount; i++)
     {
-        length = statsWrite(s_stats.waiting[i].slot, &snapshot);
+        object = statsKeep(&snapshot);
 
-        if (length > 0)
-            statsAnswer(s_stats.waiting[i].tag, s_stats.waiting[i].slot, 200, length);
+        if (object != HTTP_STORE_NONE)
+            statsAnswer(s_stats.waiting[i].tag, s_stats.waiting[i].slot, 200, object);
         else
-            statsAnswer(s_stats.waiting[i].tag, s_stats.waiting[i].slot, 500, 0);
+            statsAnswer(s_stats.waiting[i].tag, s_stats.waiting[i].slot, 503, HTTP_STORE_NONE);
     }
 
     s_stats.waitingCount = 0;
@@ -316,9 +346,9 @@ static void statsOnRequest(struct am_message *msg)
     if (request.isUpgrade)
     {
         if (DcStr_Equal(request.path, DC_STR("/stats")))
-            statsAnswer(request.tag, request.slot, 101, 0);
+            statsAnswer(request.tag, request.slot, 101, HTTP_STORE_NONE);
         else
-            statsAnswer(request.tag, request.slot, 404, 0);
+            statsAnswer(request.tag, request.slot, 404, HTTP_STORE_NONE);
 
         return;
     }
@@ -326,14 +356,14 @@ static void statsOnRequest(struct am_message *msg)
     if (!DcStr_Equal(request.path, DC_STR("/stats")) ||
         (request.method != HTTP_METHOD_GET && request.method != HTTP_METHOD_HEAD))
     {
-        statsAnswer(request.tag, request.slot, 404, 0);
+        statsAnswer(request.tag, request.slot, 404, HTTP_STORE_NONE);
         return;
     }
 
     /* every slot is one request: the http actor lends no more than there are */
     if (s_stats.waitingCount == HTTP_ACTOR_SLOT_COUNT)
     {
-        statsAnswer(request.tag, request.slot, 503, 0);
+        statsAnswer(request.tag, request.slot, 503, HTTP_STORE_NONE);
         return;
     }
 

@@ -79,7 +79,7 @@ void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer)
     AM_MessagePutU32(msg, answer->tag);
     AM_MessagePutU32(msg, answer->slot);
     AM_MessagePutU16(msg, answer->status);
-    AM_MessagePutU32(msg, answer->length);
+    AM_MessagePutU32(msg, answer->object);
     httpMsgPutText(msg, answer->contentType);
     httpMsgPutText(msg, answer->cacheControl);
     AM_MessagePutU8(msg, answer->stream);
@@ -90,7 +90,7 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
     answer->tag = AM_MessageGetU32(msg);
     answer->slot = AM_MessageGetU32(msg);
     answer->status = AM_MessageGetU16(msg);
-    answer->length = AM_MessageGetU32(msg);
+    answer->object = AM_MessageGetU32(msg);
     answer->contentType = httpMsgGetText(msg);
     answer->cacheControl = httpMsgGetText(msg);
     answer->stream = AM_MessageGetU8(msg);

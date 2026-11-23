@@ -98,19 +98,21 @@ static int testOnPage(struct am_message *msg)
     if (HttpMsg_GetRequest(msg, &request) != DC_OK || !HttpActor_Slot(request.slot, &cap))
         return AM_CB_STATUS_INVALID;
 
-    memcpy(HttpActor_Slot(request.slot, &cap), "{\"page\":true}", 13);
     answer.tag = request.tag;
     answer.slot = request.slot;
     answer.status = 200;
-    answer.length = 13;
+    answer.object = HTTP_STORE_NONE;
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
     answer.stream = HTTP_MSG_STREAM_SITE;
 
     if (request.isUpgrade)
-    {
         answer.status = 101;
-        answer.length = 0;
+    else
+    {
+        octets = HttpStore_Begin(HttpActor_Store(), &cap);
+        memcpy(octets, "{\"page\":true}", 13);
+        answer.object = HttpStore_Commit(HttpActor_Store(), 13, 1);
     }
 
     out = Rt_NewMessage(TEST_PROBE, RT_ACTOR_HTTP, HTTP_M_ANSWER);

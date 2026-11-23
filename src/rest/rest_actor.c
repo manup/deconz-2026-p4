@@ -487,30 +487,38 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
     restNotAvailable(answer, &route, (HttpMethod)request->method);
 }
 
-static void restAnswerOf(const HttpMsgRequest *request, uint16_t status, uint32_t length, uint8_t stream)
+/* The answer, its body the store's object, which the http actor lets go once sent; lost on
+   its way, let go here. */
+static void restAnswerOf(const HttpMsgRequest *request, uint16_t status, uint32_t object, uint8_t stream)
 {
     HttpMsgAnswer answer;
     struct am_message *msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_ANSWER);
 
     if (!msg)
+    {
+        if (object != HTTP_STORE_NONE)
+            HttpStore_Release(HttpActor_Store(), object);
+
         return;
+    }
 
     Dc_memset(&answer, 0, sizeof(answer));
     answer.tag = request->tag;
     answer.slot = request->slot;
     answer.status = status;
-    answer.length = length;
+    answer.object = object;
     answer.contentType = DC_STR("application/json; charset=utf-8");
     answer.cacheControl = DC_STR("");               /* none; a view of no text would not go into a message */
     answer.stream = stream;
     HttpMsg_PutAnswer(msg, &answer);
 
-    (void)Rt_Send(msg);
+    if (Rt_Send(msg) != DC_OK && object != HTTP_STORE_NONE)
+        HttpStore_Release(HttpActor_Store(), object);
 }
 
-static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t length)
+static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t object)
 {
-    restAnswerOf(request, status, length, HTTP_MSG_STREAM_SITE);
+    restAnswerOf(request, status, object, HTTP_MSG_STREAM_SITE);
 }
 
 /* A handshake: on /api/<key>/devices/requests with a key known, a socket of the handled
@@ -523,11 +531,11 @@ static void restUpgrade(const HttpMsgRequest *request)
     RestRoute_Parse(request->path, HTTP_METHOD_GET, &route);
 
     if (route.kind != REST_ROUTE_REQUESTS)
-        restAnswer(request, 404, 0);
+        restAnswer(request, 404, HTTP_STORE_NONE);
     else if (!RestKeys_Has(&s_rest.keys, route.key))
-        restAnswer(request, 403, 0);
+        restAnswer(request, 403, HTTP_STORE_NONE);
     else
-        restAnswerOf(request, 101, 0, REST_STREAM_REQUESTS);
+        restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_REQUESTS);
 }
 
 static void restDropEvent(void)
@@ -616,9 +624,13 @@ static void restOnRequest(struct am_message *msg)
 {
     HttpMsgRequest request;
     RestAnswer answer;
+    HttpStore *store = HttpActor_Store();
     uint8_t *slot;
+    uint8_t *room;
     uint32_t cap = 0;
     uint32_t bodyLength;
+    uint32_t object;
+    DcStatus status;
     DcStr text;
 
     if (HttpMsg_GetRequest(msg, &request) != DC_OK)
@@ -642,23 +654,37 @@ static void restOnRequest(struct am_message *msg)
         bodyLength = 0;
 
     Dc_memcpy(s_body, slot, bodyLength);
+
+    /* the answer written into the store's room, however long, and kept there: no room, 503 */
     Dc_memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, (char *)slot, cap);
+    room = HttpStore_Begin(store, &cap);
+    JsonOut_Init(&answer.json, (char *)room, cap);
     restHandle(&request, bodyLength, &answer);
+    status = DC_OK;
 
-    if (answer.isEmpty)
+    if (!answer.isEmpty)
+        status = JsonOut_Finish(&answer.json, &text);
+
+    if (answer.isEmpty || status != DC_OK)
     {
-        restAnswer(&request, answer.status, 0);
+        (void)HttpStore_Commit(store, 0, 1);
+
+        if (status == DC_ERR_NO_SPACE)
+            restAnswer(&request, 503, HTTP_STORE_NONE);
+        else if (status != DC_OK)
+            restAnswer(&request, 500, HTTP_STORE_NONE);
+        else
+            restAnswer(&request, answer.status, HTTP_STORE_NONE);
+
         return;
     }
 
-    if (JsonOut_Finish(&answer.json, &text) != DC_OK)
-    {
-        restAnswer(&request, 500, 0);
-        return;
-    }
+    object = HttpStore_Commit(store, text.length, 1);
 
-    restAnswer(&request, answer.status, text.length);
+    if (object == HTTP_STORE_NONE)
+        restAnswer(&request, 503, HTTP_STORE_NONE);
+    else
+        restAnswer(&request, answer.status, object);
 }
 
 static void restLogKeys(void)

@@ -73,6 +73,8 @@ typedef struct Test
     uint32_t secondEvents;
 } Test;
 
+#define TEST_LARGE 300000u              /* an answer far longer than a slot */
+
 static Test s_test;
 static char s_reply[8192];
 static uint8_t s_frames[3][HTTP_ACTOR_SLOT_BYTES * 3];
@@ -90,17 +92,41 @@ static void testAnswerOf(am_actor_id handler, const HttpMsgRequest *request, uin
     HttpMsgAnswer answer;
     struct am_message *msg;
     uint32_t cap;
-    uint8_t *slot = HttpActor_Slot(request->slot, &cap);
+    uint8_t *room = HttpStore_Begin(HttpActor_Store(), &cap);
 
-    memcpy(slot, body, strlen(body));
+    memcpy(room, body, strlen(body));
     answer.tag = request->tag;
     answer.slot = request->slot;
     answer.status = status;
-    answer.length = (uint32_t)strlen(body);
+    answer.object = HttpStore_Commit(HttpActor_Store(), (uint32_t)strlen(body), 1);
     answer.contentType = DC_STR("application/json");
     answer.cacheControl = DC_STR("no-store");
     answer.stream = stream;
     msg = Rt_NewMessage(handler, RT_ACTOR_HTTP, HTTP_M_ANSWER);
+    HttpMsg_PutAnswer(msg, &answer);
+    Rt_Send(msg);
+}
+
+/* An answer of TEST_LARGE octets, each its offset times 7, kept in the store whole. */
+static void testAnswerLarge(const HttpMsgRequest *request)
+{
+    HttpMsgAnswer answer;
+    struct am_message *msg;
+    uint32_t cap;
+    uint8_t *room = HttpStore_Begin(HttpActor_Store(), &cap);
+    uint32_t i;
+
+    for (i = 0; i < TEST_LARGE && i < cap; i++)
+        room[i] = (uint8_t)(i * 7u);
+
+    answer.tag = request->tag;
+    answer.slot = request->slot;
+    answer.status = 200;
+    answer.object = HttpStore_Commit(HttpActor_Store(), TEST_LARGE, 1);
+    answer.contentType = DC_STR("application/octet-stream");
+    answer.cacheControl = DC_STR("no-store");
+    answer.stream = HTTP_MSG_STREAM_SITE;
+    msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_ANSWER);
     HttpMsg_PutAnswer(msg, &answer);
     Rt_Send(msg);
 }
@@ -256,6 +282,12 @@ static int testOnMessage(struct am_message *msg)
         if (DcStr_Equal(request.path, DC_STR("/slow")))
             U_thread_msleep(HTTP_ACTOR_ANSWER_MS + 300);
 
+        if (DcStr_Equal(request.path, DC_STR("/large")))
+        {
+            testAnswerLarge(&request);
+            return AM_CB_STATUS_OK;
+        }
+
         if (DcStr_Equal(request.query, DC_STR("q=1")))
             testAnswer(&request, 200, "{\"q\":1}");
         else
@@ -403,6 +435,64 @@ static uint32_t testReadAnswers(PlSocket *socket, uint32_t answers, int isHead)
 static uint32_t testRead(PlSocket *socket, uint32_t answers)
 {
     return testReadAnswers(socket, answers, 0);
+}
+
+/* A large answer from the store, read whole: 1 when every octet is as written. */
+static int testReadLarge(PlSocket *socket)
+{
+    static uint8_t buffer[TEST_LARGE + 1024];
+    uint32_t length = 0;
+    uint32_t got;
+    const char *end;
+    uint32_t head = 0;
+    uint32_t i;
+
+    while (length < sizeof(buffer) && testWait(socket, PL_POLL_READ))
+    {
+        if (Pl_TcpRead(socket, buffer + length, sizeof(buffer) - length, &got) != DC_OK)
+            break;
+
+        length += got;
+
+        if (head == 0 && (end = strstr((const char *)buffer, "\r\n\r\n")) != 0 && end < (const char *)buffer + length)
+            head = (uint32_t)(end + 4 - (const char *)buffer);
+
+        if (head != 0 && length >= head + TEST_LARGE)
+            break;
+    }
+
+    if (head == 0 || length != head + TEST_LARGE || strncmp((const char *)buffer, "HTTP/1.1 200 OK\r\n", 17) != 0 ||
+        !strstr((const char *)buffer, "Content-Length: 300000\r\n"))
+        return 0;
+
+    for (i = 0; i < TEST_LARGE; i++)
+    {
+        if (buffer[head + i] != (uint8_t)(i * 7u))
+            return 0;
+    }
+
+    return 1;
+}
+
+/* An answer far longer than a slot, from the store in pieces: while its client reads
+   nothing, another is answered. */
+static void testLargeAnswer(uint16_t port)
+{
+    HttpActorStats stats;
+    PlSocket slow;
+    PlSocket other;
+
+    CHECK(testConnect("127.0.0.1", port, &slow) && testConnect("127.0.0.1", port, &other), "two connections");
+    testWrite(&slow, "GET /large HTTP/1.1\r\nHost: p4\r\n\r\n");
+    U_thread_msleep(300);
+    HttpActor_GetStats(&stats);
+    CHECK(stats.storePeak >= TEST_LARGE, "300 kB asked for and not read yet, kept whole in the store");
+    testWrite(&other, "GET /stats?q=1 HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&other, 1) == 1 && strstr(s_reply, "\r\n\r\n{\"q\":1}"),
+          "another client is answered while the first reads nothing");
+    CHECK(testReadLarge(&slow), "then the first reads its answer whole, every octet as the handler wrote it");
+    Pl_SocketClose(&slow);
+    Pl_SocketClose(&other);
 }
 
 static void testFiles(uint16_t port)
@@ -806,6 +896,7 @@ int main(void)
     testHandshakes(port);
     testSockets(port);
     testSites(port);
+    testLargeAnswer(port);
 
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
@@ -814,13 +905,14 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 11 && s_test.secondRequests == 2 && stats.forwarded == 13 && stats.answerTimeouts == 1,
-          "five requests and six handshakes forwarded to the first site, one too late; two handshakes to the second");
+    CHECK(s_test.requests == 13 && s_test.secondRequests == 2 && stats.forwarded == 15 && stats.answerTimeouts == 1,
+          "seven requests and six handshakes forwarded to the first site, one too late; two handshakes to the second");
     CHECK(stats.upgrades == 7 && stats.socketsOpen == 0, "seven sockets, none open");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
     CHECK(stats.eventsReplaced > 0 && stats.eventsTooLarge == 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 13 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 15 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.objectsLive == 0 && stats.storePeak >= TEST_LARGE, "every answer's body let go, the late one's too");
     return Harness_Finish("http_actor");
 }

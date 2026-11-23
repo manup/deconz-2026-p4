@@ -61,8 +61,10 @@ typedef struct HttpClient
     uint8_t stream;                 /* a socket's, which its handler named in the 101 (http_msg.h) */
     PlAddress peer;
     uint8_t sending;                /* HTTP_SEND_* */
+    uint32_t object;                /* its answer's body in the store, being sent; HTTP_STORE_NONE */
     HttpRing ring;                  /* its queued events */
     HttpConn conn;
+    uint8_t piece[HTTP_ACTOR_PIECE_BYTES];  /* the answer's octets being sent, copied out of the store */
 } HttpClient;
 
 typedef struct HttpActor
@@ -84,6 +86,8 @@ typedef struct HttpActor
 } HttpActor;
 
 static HttpActor s_http;
+static HttpStore s_store;
+static uint8_t s_storeMemory[HTTP_ACTOR_STORE_BYTES];
 static uint8_t s_slots[HTTP_ACTOR_SLOT_COUNT][HTTP_ACTOR_SLOT_BYTES];
 static uint8_t s_rings[HTTP_ACTOR_CONN_MAX][HTTP_ACTOR_RING_BYTES];
 
@@ -185,6 +189,35 @@ static uint32_t httpIndex(const HttpClient *client)
     return (uint32_t)(client - s_http.clients);
 }
 
+/* Its answer's body let go: sent, or never to be. */
+static void httpReleaseObject(HttpClient *client)
+{
+    if (client->object == HTTP_STORE_NONE)
+        return;
+
+    HttpStore_Release(&s_store, client->object);
+    client->object = HTTP_STORE_NONE;
+}
+
+/* The next piece of the answer being sent, when the connection asks for one; 0 when the
+   object is gone, and the answer can never end. */
+static int httpFillPiece(HttpClient *client)
+{
+    uint32_t offset;
+    uint32_t count;
+
+    if (client->object == HTTP_STORE_NONE || !HttpConn_NeedsPiece(&client->conn, &offset))
+        return 1;
+
+    count = HttpStore_Read(&s_store, client->object, offset, client->piece, HTTP_ACTOR_PIECE_BYTES);
+
+    if (count == 0)
+        return 0;
+
+    HttpConn_GivePiece(&client->conn, client->piece, count);
+    return 1;
+}
+
 static void httpFreeEvents(const HttpEventsFreed *freed)
 {
     uint32_t i;
@@ -270,6 +303,7 @@ static void httpCloseClient(HttpClient *client)
     }
 
     client->sending = HTTP_SEND_NONE;
+    httpReleaseObject(client);
 
     s_http.stats.framesRefused += client->conn.stats.framesRefused;
     client->slot = HTTP_ACTOR_NO_SLOT;
@@ -308,6 +342,14 @@ static void httpAnswerEmpty(HttpClient *client, uint16_t status, uint64_t nowMs)
     {
         answer.fields[answer.fieldCount].name = DC_STR("Allow");
         answer.fields[answer.fieldCount].value = DC_STR("GET, HEAD");
+        answer.fieldCount++;
+    }
+
+    /* no room now: a moment later there is */
+    if (status == 503)
+    {
+        answer.fields[answer.fieldCount].name = DC_STR("Retry-After");
+        answer.fields[answer.fieldCount].value = DC_STR("1");
         answer.fieldCount++;
     }
 
@@ -614,12 +656,22 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
             httpRoute(client, nowMs);
 
         httpNextFrame(client, nowMs);
+
+        if (!httpFillPiece(client))
+        {
+            HttpConn_Close(&client->conn, HTTP_WS_CLOSE_GOING_AWAY, nowMs);
+            break;
+        }
+
         pending = HttpConn_Pending(&client->conn, &length);
 
         if (!pending || Pl_TcpWrite(&client->socket, pending, length, &count) != DC_OK)
             break;
 
         HttpConn_Sent(&client->conn, count, nowMs);
+
+        if (client->object != HTTP_STORE_NONE && !HttpConn_HoldsBody(&client->conn))
+            httpReleaseObject(client);
 
         if (client->sending != HTTP_SEND_NONE && !HttpConn_HoldsBody(&client->conn))
             httpFrameDone(client);
@@ -921,8 +973,9 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
     httpLendEvent();
 }
 
-/* A handler's answer: sent from its slot, or, for a connection gone, given up on or
-   another site's, the slot taken back. */
+/* A handler's answer: its slot taken back at once, as the body is in the store, and the
+   body sent from there; for a connection gone, given up on or another site's, the body
+   let go too. */
 static void httpOnAnswer(struct am_message *msg)
 {
     HttpMsgAnswer answer;
@@ -931,9 +984,16 @@ static void httpOnAnswer(struct am_message *msg)
     uint32_t index;
     uint64_t nowMs = httpNow();
 
-    if (HttpMsg_GetAnswer(msg, &answer) != DC_OK || answer.slot >= HTTP_ACTOR_SLOT_COUNT ||
-        s_http.slotStates[answer.slot] != HTTP_SLOT_LENT)
+    if (HttpMsg_GetAnswer(msg, &answer) != DC_OK)
         return;
+
+    if (answer.slot >= HTTP_ACTOR_SLOT_COUNT || s_http.slotStates[answer.slot] != HTTP_SLOT_LENT)
+    {
+        if (answer.object != HTTP_STORE_NONE)
+            HttpStore_Release(&s_store, answer.object);
+
+        return;
+    }
 
     index = answer.tag >> 16;
     client = 0;
@@ -941,12 +1001,19 @@ static void httpOnAnswer(struct am_message *msg)
     if (index < HTTP_ACTOR_CONN_MAX)
         client = &s_http.clients[index];
 
+    httpFreeSlot(answer.slot);
+
     if (!client || !client->isOpen || client->generation != (uint16_t)answer.tag || !client->isForwarded ||
         client->slot != answer.slot || httpSite(client)->handler != msg->src)
     {
-        httpFreeSlot(answer.slot);
+        if (answer.object != HTTP_STORE_NONE)
+            HttpStore_Release(&s_store, answer.object);
+
         return;
     }
+
+    client->slot = HTTP_ACTOR_NO_SLOT;
+    client->isForwarded = 0;
 
     if (client->isHandshake)
     {
@@ -954,9 +1021,9 @@ static void httpOnAnswer(struct am_message *msg)
 
         if (answer.status == 101)
         {
-            httpFreeSlot(answer.slot);
-            client->slot = HTTP_ACTOR_NO_SLOT;
-            client->isForwarded = 0;
+            if (answer.object != HTTP_STORE_NONE)
+                HttpStore_Release(&s_store, answer.object);
+
             httpOpenSocket(client, answer.stream, nowMs);
             return;
         }
@@ -964,25 +1031,37 @@ static void httpOnAnswer(struct am_message *msg)
     else if (answer.status == 101)
         answer.status = 500;
 
-    if (answer.length > HTTP_ACTOR_SLOT_BYTES)
-        answer.length = 0;
+    if (answer.status == 503 && answer.object == HTTP_STORE_NONE)
+        s_http.stats.storeRefused++;
 
     HttpAnswer_Init(&head, answer.status, 1);
-    head.contentLength = answer.length;
+    head.contentLength = 0;
+
+    if (answer.object != HTTP_STORE_NONE)
+        head.contentLength = HttpStore_Length(&s_store, answer.object);
+
     head.contentType = answer.contentType;
     head.cacheControl = answer.cacheControl;
     httpSiteFields(client, &head);
 
-    client->isForwarded = 0;
-    s_http.slotStates[answer.slot] = HTTP_SLOT_SENDING;
-
-    if (HttpConn_Answer(&client->conn, &head, s_slots[answer.slot], nowMs) != DC_OK)
+    if (answer.status == 503)
     {
-        httpFreeSlot(answer.slot);
-        client->slot = HTTP_ACTOR_NO_SLOT;
+        head.fields[head.fieldCount].name = DC_STR("Retry-After");
+        head.fields[head.fieldCount].value = DC_STR("1");
+        head.fieldCount++;
+    }
+
+    client->object = answer.object;
+
+    if (HttpConn_AnswerPieced(&client->conn, &head, nowMs) != DC_OK)
+    {
         httpCloseClient(client);
         return;
     }
+
+    /* a HEAD's answer, or one of no body, holds none */
+    if (!HttpConn_HoldsBody(&client->conn))
+        httpReleaseObject(client);
 
     httpTurnClient(client, 0, nowMs);
 }
@@ -1100,6 +1179,7 @@ DcStatus HttpActor_Init(const HttpActorConfig *config)
     uint32_t i;
 
     Dc_memset(&s_http, 0, (uint32_t)sizeof(s_http));
+    HttpStore_Init(&s_store, s_storeMemory, sizeof(s_storeMemory));
     s_http.config = *config;
 
     if (s_http.config.listenerCount > HTTP_ACTOR_LISTENER_MAX)
@@ -1163,6 +1243,11 @@ uint8_t *HttpActor_Slot(uint32_t slot, uint32_t *cap)
     return s_slots[slot];
 }
 
+HttpStore *HttpActor_Store(void)
+{
+    return &s_store;
+}
+
 uint16_t HttpActor_ListenerPort(uint32_t index)
 {
     if (index >= HTTP_ACTOR_LISTENER_MAX)
@@ -1173,6 +1258,11 @@ uint16_t HttpActor_ListenerPort(uint32_t index)
 
 void HttpActor_GetStats(HttpActorStats *stats)
 {
+    HttpStoreStats store;
+
     *stats = s_http.stats;
     stats->eventsReplaced = httpReplaced();
+    HttpStore_GetStats(&s_store, &store);
+    stats->objectsLive = store.live;
+    stats->storePeak = store.peakChunks * HTTP_STORE_CHUNK;
 }

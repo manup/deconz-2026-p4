@@ -120,6 +120,13 @@ deconz_target_rules(deconz_runtime)
 
 add_library(deconz_http STATIC src/http/http_parse.c src/http/http_answer.c src/http/http_ws.c src/http/http_ring.c src/http/http_events.c src/http/http_store.c src/http/http_conn.c src/http/http_files.c src/http/http_msg.c src/http/http_view.c src/http/http_actor.c)
 target_include_directories(deconz_http PUBLIC src/http)
+
+# the store of the answers' bodies, 2 MiB unless a build asks for more (http_actor.h)
+set(DECONZ_HTTP_STORE_BYTES "" CACHE STRING "the http actor's store in octets; empty: 2 MiB")
+
+if (DECONZ_HTTP_STORE_BYTES)
+    target_compile_definitions(deconz_http PRIVATE HTTP_ACTOR_STORE_BYTES=${DECONZ_HTTP_STORE_BYTES}u)
+endif ()
 target_link_libraries(deconz_http PUBLIC deconz_runtime deconz_json u_streams)
 deconz_target_rules(deconz_http)
 
