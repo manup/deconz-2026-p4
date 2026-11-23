@@ -65,9 +65,10 @@ typedef struct DdfScan
 } DdfScan;
 
 /* DC_ERR_NOT_FOUND when root is no directory; anything below it that fails is counted.
-   With generic and arena, the generic items of root/generic/items are read once, and
-   every DDF added is compiled into arena and kept with its entry; without, only the
-   identities are read. */
+   With generic and arena, the generic items of root/generic/items are read when generic
+   has none yet (the built-in ones, ddf_items.h, come first), and a user's location's
+   always, each taking the place of one of its id; every DDF added is compiled into arena
+   and kept with its entry. Without, only the identities are read. */
 DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root,
                            DdfLocation location);
 

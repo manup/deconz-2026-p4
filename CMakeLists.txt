@@ -185,7 +185,7 @@ target_include_directories(deconz_webapp PUBLIC src/webapp)
 target_link_libraries(deconz_webapp PUBLIC deconz_core deconz_http)
 deconz_target_rules(deconz_webapp)
 
-# this tree's generic commands, built into the program as the web app's files are
+# this tree's generic commands and items, built into the program as the web app's files are
 file(GLOB DECONZ_COMMAND_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/commands/*)
 add_custom_command(
     OUTPUT ${PROJECT_BINARY_DIR}/ddf_commands_files.c
@@ -195,10 +195,20 @@ add_custom_command(
     DEPENDS ${DECONZ_COMMAND_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
     COMMENT "the generic commands")
 
-add_library(deconz_ddf_commands STATIC ${PROJECT_BINARY_DIR}/ddf_commands_files.c src/ddf/ddf_commands.c)
-target_include_directories(deconz_ddf_commands PUBLIC src/ddf)
-target_link_libraries(deconz_ddf_commands PUBLIC deconz_ddf deconz_http)
-deconz_target_rules(deconz_ddf_commands)
+file(GLOB DECONZ_ITEM_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/items/*)
+add_custom_command(
+    OUTPUT ${PROJECT_BINARY_DIR}/ddf_items_files.c
+    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/devices/generic/items
+            -DOUT=${PROJECT_BINARY_DIR}/ddf_items_files.c -DHEADER=ddf_items.h -DFUNCTION=DdfItemFiles
+            -P ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    DEPENDS ${DECONZ_ITEM_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    COMMENT "the generic items")
+
+add_library(deconz_ddf_builtin STATIC ${PROJECT_BINARY_DIR}/ddf_commands_files.c src/ddf/ddf_commands.c
+            ${PROJECT_BINARY_DIR}/ddf_items_files.c src/ddf/ddf_items.c)
+target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
+target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
+deconz_target_rules(deconz_ddf_builtin)
 
 add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_actor.c)
 target_include_directories(deconz_rest PUBLIC src/rest)
@@ -207,7 +217,7 @@ deconz_target_rules(deconz_rest)
 
 add_library(deconz_app STATIC src/app/sup.c src/app/supervisor.c src/app/args.c src/app/app_setup.c)
 target_include_directories(deconz_app PUBLIC src/app)
-target_link_libraries(deconz_app PUBLIC deconz_core deconz_webapp deconz_ddf_commands deconz_rest)
+target_link_libraries(deconz_app PUBLIC deconz_core deconz_webapp deconz_ddf_builtin deconz_rest)
 deconz_target_rules(deconz_app)
 
 add_executable(deconz src/app/main.c)

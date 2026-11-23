@@ -29,6 +29,7 @@
 #include "stats_actor.h"
 #include "ddf_scan.h"
 #include "ddf_commands.h"
+#include "ddf_items.h"
 #include "rest_actor.h"
 #include "supervisor.h"
 #include "args.h"
@@ -115,7 +116,7 @@ static void mainLogDdf(const char *root, uint32_t before)
     U_sstream_put_str(&line.ss, ", ");
     U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.compiled);
     U_sstream_put_str(&line.ss, " compiled so far, ");
-    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericItems);
+    U_sstream_put_ulonglong(&line.ss, s_ddfGeneric.count);
     U_sstream_put_str(&line.ss, " generic items, ");
     U_sstream_put_ulonglong(&line.ss, s_ddfArena.used);
     U_sstream_put_str(&line.ss, " bytes");
@@ -167,6 +168,28 @@ static void mainLogAtoms(void)
     DcLog_LineEnd(&line);
 }
 
+/* The generic items: this tree's, built in; the user's, one of the same id taking its
+   place, come with the user's DDFs (docs/internals/item-definitions.md). */
+static void mainLoadItems(void)
+{
+    const char *refusal = 0;
+    DcLogLine line;
+    uint32_t taken = DdfItems_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal);
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "items: ");
+    U_sstream_put_ulonglong(&line.ss, taken);
+    U_sstream_put_str(&line.ss, " built in; the DDF directory's not read");
+
+    if (refusal)
+    {
+        U_sstream_put_str(&line.ss, "; one refused: ");
+        U_sstream_put_str(&line.ss, refusal);
+    }
+
+    DcLog_LineEnd(&line);
+}
+
 /* The generic commands: this tree's, built in, then the user's, one of the same id taking
    its place (docs/internals/ddf-commands.md §8). */
 static void mainLoadCommands(void)
@@ -203,6 +226,7 @@ static void mainLoadDdf(void)
     DdfIndex_Init(&s_ddf, &s_atoms);
     DdfGeneric_Init(&s_ddfGeneric, &s_atoms);
     Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
+    mainLoadItems();
     mainLoadCommands();
 
     if (s_setup.hasDdfRoot)

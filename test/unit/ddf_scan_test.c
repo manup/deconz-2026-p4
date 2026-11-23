@@ -10,20 +10,61 @@
 
 /* src/ddf/ddf_scan over test/fixtures/ddf, real DDFs of legacy deCONZ's, whose path is
    the suite's argument: they are read as deconz reads them, and the bench's devices
-   match theirs. */
+   match theirs; and the built-in generic items (ddf_items.h) before them, a user's taking
+   their place. */
 
 #include "harness.h"
+#include "ddf_items.h"
 #include "ddf_scan.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
 
-#define TEST_ARENA_BYTES (1024 * 1024)
+#define TEST_ARENA_BYTES (4 * 1024 * 1024)
 
 static DdfIndex s_index;
 static DdfScan s_scan;
 static DdfGeneric s_generic;
 static Arena s_arena;
 ARENA_STORAGE(s_storage, TEST_ARENA_BYTES);
+
+/* The built-in items first: the program's directory's are not read then, a user's are,
+   each taking the place of the built-in one of its id. */
+static void testBuiltIn(const char *root)
+{
+    static const char userOn[] = "{\"schema\": \"resourceitem1.schema.json\", \"id\": \"state/on\", "
+                                 "\"datatype\": \"String\", \"access\": \"R\", \"public\": true, "
+                                 "\"description\": \"\"}";
+    const char *refusal = 0;
+    DdfCompileReport report;
+    const DdfItem *item;
+    uint32_t builtIn;
+    DcAtom on = 0;
+    DcAtom string = 0;
+
+    DdfIndex_Init(&s_index, Harness_Atoms());
+    DdfGeneric_Init(&s_generic, Harness_Atoms());
+    Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
+    Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
+    builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
+    CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
+    CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
+          s_scan.stats.genericItems == 0 && s_scan.stats.compiled == 8 && s_generic.count == builtIn,
+          "then the program's directory's items are not read, and its DDFs compile with the built-in ones");
+
+    DdfIndex_Init(&s_index, Harness_Atoms());
+    Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
+    CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_USER) == DC_OK &&
+          s_scan.stats.genericItems == 16 && s_generic.count == builtIn,
+          "a user's are, each in the place of the built-in one of its id");
+
+    CHECK(DdfGeneric_AddFile(&s_generic, userOn, sizeof(userOn) - 1, "generic/items/state_on_item.json", 0,
+                             &s_arena, s_index.tokens, DDF_TOKEN_MAX, &report) == DC_OK &&
+          s_generic.count == builtIn, "an item of an id taken replaces it");
+    CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("state/on"), &on) == DC_OK &&
+          DcAtoms_Find(Harness_Atoms(), DC_STR("String"), &string) == DC_OK, "their names are atoms");
+    item = DdfGeneric_Item(&s_generic, on);
+    CHECK(item && item->datatype == string, "and the later one stands");
+}
 
 static void testScan(const char *root)
 {
@@ -71,6 +112,8 @@ static void testScan(const char *root)
     CHECK(match.hasChoice && s_index.entries[match.chosen].device &&
           s_index.entries[match.chosen].device->subDevices[0].items[11].parse.cluster == 0x0006,
           "its state/on took its parse function from the generic item");
+
+    testBuiltIn(root);
 
     DdfIndex_Init(&s_index, Harness_Atoms());
     CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, "/nonexistent/ddf", DDF_LOCATION_SYSTEM) == DC_ERR_NOT_FOUND,

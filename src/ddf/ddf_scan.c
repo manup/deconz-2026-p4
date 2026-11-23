@@ -323,7 +323,9 @@ DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
         Pl_ReadFile(scan->path, (uint8_t *)scan->file, DDF_SCAN_FILE_MAX, &length) == DC_OK)
         DdfIndex_AddConstants(index, scan->file, length);
 
-    if (target.arena && generic->count == 0)
+    /* the user's items take the place of those of the same id; the program's are read
+       when none are built in */
+    if (target.arena && (generic->count == 0 || location == DDF_LOCATION_USER))
         ddfScanGeneric(scan, &target, root);
 
     ddfScanTree(scan, &target, root, "", 0);

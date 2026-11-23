@@ -277,7 +277,8 @@ typedef struct DdfScriptReader
 /* No generic items yet; names become atoms of atoms, which outlives generic. */
 void DdfGeneric_Init(DdfGeneric *generic, DcAtoms *atoms);
 /* One generic item file (resourceitem1) at path into generic, its strings and its evals'
-   programs in arena. Its scripts are read by each DDF that takes the item, relative to
+   programs in arena; one of an id generic has takes its place, so a later location's
+   file of the same id stands. Its scripts are read by each DDF that takes the item, relative to
    that DDF, as legacy reads them after the merge; scripts is for a caller that wants them
    read relative to the item's own file instead, which legacy never does. */
 DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,

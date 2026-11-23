@@ -1509,7 +1509,9 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
 {
     ArenaMark mark = Arena_Mark(arena);
     uint32_t refusedBefore = arena->refused;
+    DdfItem item;
     DdfCompiler c;
+    uint32_t i;
 
     Dc_memset(&c, 0, sizeof(c));
     c.scripts = scripts;
@@ -1519,16 +1521,25 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
     if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
         return DC_ERR_INVALID;
 
-    if (generic->count == DDF_GENERIC_MAX)
-    {
-        ddfRefuse(&c, "more generic items than kept");
-        return DC_ERR_NO_SPACE;
-    }
-
-    if (!ddfItem(&c, DDF_ROOT, &generic->items[generic->count]))
+    if (!ddfItem(&c, DDF_ROOT, &item))
         return ddfFail(&c, mark, refusedBefore);
 
-    generic->count++;
+    /* a later location's item of the same id stands, as legacy's DDF load replaces it */
+    for (i = 0; i < generic->count && generic->items[i].name != item.name; i++)
+    {
+    }
+
+    if (i == DDF_GENERIC_MAX)
+    {
+        ddfRefuse(&c, "more generic items than kept");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    generic->items[i] = item;
+
+    if (i == generic->count)
+        generic->count++;
+
     return DC_OK;
 }
 

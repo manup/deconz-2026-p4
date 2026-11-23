@@ -8,13 +8,15 @@
  *
  */
 
-/* ddfscan: a DDF directory read as deconz reads it (src/ddf/), with what was read and,
-   given a manufacturer and a model, which DDF they match.
+/* ddfscan: a DDF directory read as deconz reads it (src/ddf/), after the built-in generic
+   items (ddf_items.h), with what was read and, given a manufacturer and a model, which
+   DDF they match.
 
      ddfscan <directory> [<manufacturer> <model> [gold|all]] */
 
 #include <stdio.h>
 #include <string.h>
+#include "ddf_items.h"
 #include "ddf_scan.h"
 #include "harness_atoms.h"
 
@@ -89,6 +91,8 @@ static void ddfscanMatch(const char *manufacturer, const char *model, uint32_t m
 int main(int argc, char **argv)
 {
     DcAtomStats atoms;
+    const char *refusal = 0;
+    uint32_t builtIn;
     uint32_t mask = DDF_STATUS_DEFAULT;
 
     if (argc != 2 && argc != 4 && argc != 5)
@@ -100,6 +104,10 @@ int main(int argc, char **argv)
     DdfIndex_Init(&s_index, Harness_Atoms());
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_arenaStorage, DDFSCAN_ARENA_BYTES);
+    builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
+
+    if (refusal)
+        printf("built-in item refused: %s\n", refusal);
 
     if (DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, argv[1], DDF_LOCATION_SYSTEM) != DC_OK)
     {
@@ -114,8 +122,9 @@ int main(int argc, char **argv)
            (unsigned)s_index.entryCount, (unsigned)s_index.pairCount, (unsigned)s_index.constantCount,
            (unsigned)s_index.poolUsed, (unsigned)DDF_POOL_BYTES, (unsigned)s_index.stats.notDevices,
            (unsigned)s_index.stats.refused, (unsigned)s_index.stats.full);
-    printf("generic items %u; compiled %u, refused %u; parts skipped %u, unknown keys %u, reports dropped %u; "
-           "arena %u bytes\n", (unsigned)s_scan.stats.genericItems, (unsigned)s_scan.stats.compiled,
+    printf("generic items %u, %u built in, %u of the directory; compiled %u, refused %u; parts skipped %u, unknown keys %u, reports dropped %u; "
+           "arena %u bytes\n", (unsigned)s_generic.count, (unsigned)builtIn,
+           (unsigned)s_scan.stats.genericItems, (unsigned)s_scan.stats.compiled,
            (unsigned)s_scan.stats.compileRefused, (unsigned)s_scan.stats.compileSkipped,
            (unsigned)s_scan.stats.unknownKeys, (unsigned)s_scan.stats.droppedReports, (unsigned)s_arena.peak);
 
