@@ -154,7 +154,9 @@ Measured on macOS 27 (arm64):
   `attr/zonetype` come only from legacy's `zcl_values` rows: p4 has no OTA cluster, and
   parses no frame into the device's own items, so it writes no row and never matches a
   device again. A new SNZB-03 gets neither of its DDFs, as in legacy, whose rows come only
-  from a device that has a DDF already. Bundles (`.ddb`), signatures and `attr/ddf_policy` are not read; the status filter
+  from a device that has a DDF already; but a FireAngel alarm, given `generic_alarm.json`
+  while its zone type is 0, keeps it, where legacy's IAS enrollment reads its zone type
+  and the next start matches the smoke or CO alarm's DDF. p4 enrolls no IAS zone yet. Bundles (`.ddb`), signatures and `attr/ddf_policy` are not read; the status filter
   is legacy's default (Gold), not `config.ini`'s `ddf-filter`. A compiled DDF makes
   resources, items, `zcl:attr` and `xiaomi:special` parses and unicast bindings (Model); an item's `values`
   and a sub-device's `meta`, buttons and button events are skipped (180 in the corpus).

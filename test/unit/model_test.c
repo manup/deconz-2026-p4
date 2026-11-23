@@ -960,6 +960,13 @@ static const char *const s_matchDdfs[] = {
     "\"matchexpr\": \"const v = R.item('attr/zonetype').val; v === 0x0028\", " TEST_PLUG "}",
     "{\"manufacturername\": \"M\", \"modelid\": \"X5\", \"status\": \"Gold\", "
     "\"matchexpr\": \"var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);\", " TEST_PLUG "}",
+    /* results that are no bool, as QVariant::toBool takes them */
+    "{\"manufacturername\": \"M\", \"modelid\": \"X6\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"0.4\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X6\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"'false'\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X6\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"var v = 1;\", " TEST_PLUG "}",
 };
 
 static void testMatchExpr(void)
@@ -987,7 +994,7 @@ static void testMatchExpr(void)
         s_ddf.entries[first + i].device = ddf;
     }
 
-    CHECK(isLoaded && s_ddf.entryCount == first + 6, "DDFs with matchexprs are read and compiled");
+    CHECK(isLoaded && s_ddf.entryCount == first + 9, "DDFs with matchexprs are read and compiled");
     Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
 
     testInterview(4, '4');
@@ -1019,6 +1026,11 @@ static void testMatchExpr(void)
           device->ddf.scriptsFalse == 1, "a kept zone type is the device's item though it serves no IAS Zone, "
           "and of two true the first read is chosen");
     CHECK(s_test.model.stats.matchExprErrors == 1, "a kept device's matchexprs run without an error");
+
+    testInterview(6, '6');
+    device = testDevice(6);
+    CHECK(device && device->ddf.hasChoice && device->ddf.chosen == first + 8 && device->ddf.scriptsFalse == 2,
+          "0.4 is false as Qt rounds it, the text 'false' is false, and undefined, as text, is true");
 }
 
 int main(void)
