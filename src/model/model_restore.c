@@ -128,7 +128,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     uint32_t i;
     uint32_t j;
 
-    if (!device->isUsed || device->interview.state != INTERVIEW_DONE || !device->hasNodeDesc)
+    if (!device->isUsed || !device->hasNodeDesc)
         return 0;
 
     Dc_memset(out, 0, sizeof(*out));

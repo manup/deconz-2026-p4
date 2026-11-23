@@ -19,7 +19,7 @@
 #include <stdint.h>
 #include "json_out.h"
 #include "stats.h"
-#include "model.h"
+#include "device.h"
 
 #define STATS_JSON_SOURCE_MAX 8
 #define STATS_JSON_VALUES_MAX 16        /* a device's values at most, its sub-devices' together */
@@ -43,6 +43,7 @@ typedef struct StatsSnapshot
     uint32_t sourceCount;
     const StatsSource *sources;
     const Model *model;             /* 0: no devices */
+    const Devices *devices;         /* the device layer's state beside it */
 } StatsSnapshot;
 
 /* The snapshot as one object, kind "snapshot"; out's status says whether it fit. */
@@ -50,7 +51,7 @@ void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot);
 
 /* What a device's interview is at, as the page shows it: "done", "kept", "node
    descriptor", ... */
-DcStr StatsJson_DeviceState(const ModelDevice *device);
+DcStr StatsJson_DeviceState(const Devices *devices, const ModelDevice *device);
 
 /* 1 when the item is one the device table shows, a value of a user's: on, brightness,
    a temperature, a battery, ... by its name. */

@@ -15,16 +15,17 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-static void modelBindHandle(Model *model, ModelDevice *device, const ModelBindEvent *event);
+static void modelBindHandle(Devices *devices, ModelDevice *device, const ModelBindEvent *event);
 
-static uint32_t modelBindRunning(const Model *model)
+static uint32_t modelBindRunning(const Devices *devices)
 {
+    const Model *model = devices->model;
     uint32_t running = 0;
     uint32_t i;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && ModelBind_IsRunning(&model->devices[i].bind))
+        if (model->devices[i].isUsed && ModelBind_IsRunning(&devices->states[i].bind))
             running++;
     }
 
@@ -32,8 +33,10 @@ static uint32_t modelBindRunning(const Model *model)
 }
 
 /* What the round's action notes, counted and told. */
-static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNotes *notes)
+static void modelBindNotes(Devices *devices, ModelDevice *device, const ModelBindNotes *notes)
 {
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
     ModelEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
@@ -44,7 +47,7 @@ static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNot
     {
         model->stats.bindingsMade++;
         event.type = MODEL_EVENT_BOUND;
-        event.binding = &device->bind.bindings[notes->binding];
+        event.binding = &state->bind.bindings[notes->binding];
 
         if (model->sink.event)
             model->sink.event(model->sink.context, &event);
@@ -54,7 +57,7 @@ static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNot
     {
         model->stats.reportsConfigured += notes->configured;
         event.type = MODEL_EVENT_REPORTING;
-        event.binding = &device->bind.bindings[notes->binding];
+        event.binding = &state->bind.bindings[notes->binding];
         event.count = notes->configured;
 
         if (model->sink.event)
@@ -86,9 +89,9 @@ static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNot
     if (notes->isRoundDone)
     {
         model->stats.bindingRounds++;
-        device->bindFailures = 0;
+        state->bindFailures = 0;
         event.type = MODEL_EVENT_BINDINGS_CHECKED;
-        event.count = ModelBind_CheckedInRound(&device->bind);
+        event.count = ModelBind_CheckedInRound(&state->bind);
 
         if (model->sink.event)
             model->sink.event(model->sink.context, &event);
@@ -97,19 +100,21 @@ static void modelBindNotes(Model *model, ModelDevice *device, const ModelBindNot
     if (notes->isRoundFailed)
     {
         model->stats.bindingRoundsFailed++;
-        device->bindFailures++;
+        state->bindFailures++;
         event.type = MODEL_EVENT_BINDINGS_FAILED;
 
         /* told once, not at each try again */
-        if (device->bindFailures == 1 && model->sink.event)
+        if (state->bindFailures == 1 && model->sink.event)
             model->sink.event(model->sink.context, &event);
     }
 }
 
 /* The request a round's action names, on its way to the network. */
-static void modelBindSend(Model *model, ModelDevice *device, const ModelBindAction *action, uint32_t nowMs)
+static void modelBindSend(Devices *devices, ModelDevice *device, const ModelBindAction *action, uint32_t nowMs)
 {
-    const ModelBindEntry *entry = &device->bind.bindings[action->binding];
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
+    const ModelBindEntry *entry = &state->bind.bindings[action->binding];
     uint16_t ids[ZCL_CODEC_REPORTING_MAX];
     NetDataRequest request;
     ModelBindEvent busy;
@@ -153,7 +158,7 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
                                                                  NET_ASDU_MAX);
         else
             request.asduLength = (uint16_t)ZdpCodec_BindReq(sequence, device->ieee, entry->ddf->srcEp,
-                                                            entry->ddf->cluster, device->bind.coordinator,
+                                                            entry->ddf->cluster, state->bind.coordinator,
                                                             entry->dstEndpoint, request.asdu, NET_ASDU_MAX);
 
         break;
@@ -179,7 +184,7 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
         break;
     }
 
-    if (Device_Send(model, &request) == DC_OK)
+    if (Device_Send(devices, &request) == DC_OK)
         return;
 
     model->stats.requestsRefused++;
@@ -187,48 +192,54 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
     busy.type = MODEL_BIND_EV_BUSY;
     busy.nowMs = nowMs;
     busy.step = action->step;
-    modelBindHandle(model, device, &busy);
+    modelBindHandle(devices, device, &busy);
 }
 
-static void modelBindHandle(Model *model, ModelDevice *device, const ModelBindEvent *event)
+static void modelBindHandle(Devices *devices, ModelDevice *device, const ModelBindEvent *event)
 {
+    DeviceState *state = Device_StateOf(devices, device);
     ModelBindAction action;
 
-    ModelBind_Handle(&device->bind, event, &action);
-    modelBindNotes(model, device, &action.notes);
+    ModelBind_Handle(&state->bind, event, &action);
+    modelBindNotes(devices, device, &action.notes);
 
     if (action.type == MODEL_BIND_ACT_SEND)
-        modelBindSend(model, device, &action, event->nowMs);
+        modelBindSend(devices, device, &action, event->nowMs);
 }
 
 /* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
-void DeviceBind_Tell(Model *model, ModelDevice *device, ModelBindEventType type, uint32_t nowMs)
+void DeviceBind_Tell(Devices *devices, ModelDevice *device, ModelBindEventType type, uint32_t nowMs)
 {
+    DeviceState *state = Device_StateOf(devices, device);
     ModelBindEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.type = type;
     event.nowMs = nowMs;
-    event.step = device->bind.step;
-    event.isAtCapacity = modelBindRunning(model) >= MODEL_BINDINGS_AT_ONCE;
-    modelBindHandle(model, device, &event);
+    event.step = state->bind.step;
+    event.isAtCapacity = modelBindRunning(devices) >= MODEL_BINDINGS_AT_ONCE;
+    modelBindHandle(devices, device, &event);
 }
 
 /* A first round for a device with resources, once the coordinator is known. */
-void DeviceBind_Start(Model *model, ModelDevice *device, uint32_t nowMs)
+void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
+
     if (!device->ddfDevice || model->coordinator == 0)
         return;
 
-    device->bind.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
-    ModelBind_Start(&device->bind, model->coordinator, nowMs, device->isHeard);
-    DeviceBind_Tell(model, device, MODEL_BIND_EV_DEADLINE, nowMs);
+    state->bind.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
+    ModelBind_Start(&state->bind, model->coordinator, nowMs, device->isHeard);
+    DeviceBind_Tell(devices, device, MODEL_BIND_EV_DEADLINE, nowMs);
 }
 
 /* An answer to the round's request; 0 when it is none. */
-int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
-    const ModelBind *bind = &device->bind;
+    Model *model = devices->model;
+    const ModelBind *bind = &Device_StateOf(devices, device)->bind;
     const ModelBindEntry *entry = &bind->bindings[bind->bindingIter];
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ZdpCodecBindTable table;
@@ -253,7 +264,7 @@ int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication
 
             event.type = MODEL_BIND_EV_TABLE;
             event.table = &table;
-            event.unknownMask = Device_UnknownMask(model, &table);
+            event.unknownMask = Device_UnknownMask(devices, &table);
         }
         /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
         else if (bind->state == MODEL_BIND_CREATE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
@@ -273,7 +284,7 @@ int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication
             return 0;
         }
 
-        modelBindHandle(model, device, &event);
+        modelBindHandle(devices, device, &event);
         return 1;
     }
 
@@ -326,21 +337,22 @@ int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication
         return 0;
     }
 
-    modelBindHandle(model, device, &event);
+    modelBindHandle(devices, device, &event);
     return 1;
 }
 
-void DeviceBind_Confirm(Model *model, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
 {
+    DeviceState *state = Device_StateOf(devices, device);
     ModelBindEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.nowMs = nowMs;
-    event.step = device->bind.step;
+    event.step = state->bind.step;
 
     /* one of an older step is handed on as one, for the round to count */
-    if (!DeviceTag_IsStep(confirm->tag, device->bind.step))
-        event.step = device->bind.step + 1;
+    if (!DeviceTag_IsStep(confirm->tag, state->bind.step))
+        event.step = state->bind.step + 1;
 
     event.type = MODEL_BIND_EV_NOT_SENT;
 
@@ -349,5 +361,5 @@ void DeviceBind_Confirm(Model *model, ModelDevice *device, const NetDataConfirm 
     else if (confirm->status == NET_CONFIRM_NO_SPACE)
         event.type = MODEL_BIND_EV_BUSY;
 
-    modelBindHandle(model, device, &event);
+    modelBindHandle(devices, device, &event);
 }

@@ -64,7 +64,6 @@ ModelDevice *Model_Add(Model *model, uint64_t ieee)
         Dc_memset(device, 0, sizeof(*device));
         device->isUsed = 1;
         device->ieee = ieee;
-        Interview_Init(&device->interview);
         return device;
     }
 
@@ -120,18 +119,15 @@ static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResour
    DEV_AllocateGroup does; the groupcast bindings take the first sub-device's, as legacy's
    binding check takes them. The name a group gets is the device's model until the REST
    API names sub-devices. */
-void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept, ModelGroupList *first)
 {
     char value[MODEL_GROUP_TEXT_MAX];
-    uint16_t groups[MODEL_GROUP_LIST_MAX];
     const ModelResource *resource;
     const char *defaultValue;
     DcStr from;
     ModelItem *item;
     JsValue text;
-    uint32_t count;
     uint32_t i;
-    int hasGroups = 0;
 
     for (i = 0; i < device->resourceCount; i++)
     {
@@ -166,32 +162,27 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKep
         text = Js_StaticString(value, Dc_strnlen(value, MODEL_GROUP_TEXT_MAX));
         (void)ModelItem_Set(item, &text);
 
-        if (!hasGroups)
+        if (!first->isNamed)
         {
-            hasGroups = 1;
-            count = ModelGroups_Parse(value, groups);
-            ModelBind_SetGroups(&device->bind, groups, count);
+            first->isNamed = 1;
+            first->count = ModelGroups_Parse(value, first->groups);
         }
     }
 }
 
-/* The resources of a device matched without doubt, one a sub-device, packed after the others'. */
-void Model_MakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
+int Model_MakeResources(Model *model, ModelDevice *device, const DdfDevice *ddf, const ModelKeptDevice *kept, uint32_t nowMs,
+                        ModelGroupList *first)
 {
-    const DdfDevice *ddf;
     const DdfSubDevice *sub;
     ModelResource *resource;
     uint32_t items = 0;
     uint32_t i;
     uint32_t j;
 
-    if (!device->ddf.hasChoice || device->resourceCount > 0)
-        return;
+    Dc_memset(first, 0, sizeof(*first));
 
-    ddf = model->ddf->entries[device->ddf.chosen].device;
-
-    if (!ddf)
-        return;
+    if (!ddf || device->resourceCount > 0)
+        return 0;
 
     for (i = 0; i < ddf->subDeviceCount; i++)
         items += ddf->subDevices[i].itemCount;
@@ -199,7 +190,7 @@ void Model_MakeResources(Model *model, ModelDevice *device, const ModelKeptDevic
     if (model->resourceCount + ddf->subDeviceCount > MODEL_RESOURCE_MAX || model->itemCount + items > MODEL_ITEM_MAX)
     {
         model->stats.resourcesRefused++;
-        return;
+        return 0;
     }
 
     device->ddfDevice = ddf;
@@ -223,12 +214,9 @@ void Model_MakeResources(Model *model, ModelDevice *device, const ModelKeptDevic
         }
     }
 
-    ModelBind_Init(&device->bind, ddf, device->ieee, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
-    ModelRead_Init(&device->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
-    model->stats.bindingsNotMade += device->bind.dropped;
     ModelRestore_Items(model, device, kept, nowMs);
-    ModelInner_AllocateGroups(model, device, kept);
-    Model_Tell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
+    ModelInner_AllocateGroups(model, device, kept, first);
+    return 1;
 }
 
 /* A name as the atom it is; none when the table refuses it, counted. */
@@ -250,7 +238,6 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     (void)DcAtoms_Add(atoms, DC_STR("config/group"), &model->names.configGroup);
     (void)DcAtoms_Add(atoms, DC_STR("attr/zonetype"), &model->names.zoneType);
     (void)DcAtoms_Add(atoms, DC_STR("attr/otaversion"), &model->names.otaVersion);
-    (void)Arena_Init(&model->scratch, model->scratchStorage, sizeof(model->scratchStorage));
 }
 
 void Model_SetWallClock(Model *model, uint64_t wallMs)

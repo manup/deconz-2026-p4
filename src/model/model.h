@@ -71,6 +71,14 @@
 #define MODEL_REQUEST_COMMAND_MAX 8     /* commands in one request */
 #define MODEL_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
 
+/* The groups a config/group names, as its first sub-device's are the groupcast bindings'. */
+typedef struct ModelGroupList
+{
+    int isNamed;                    /* a sub-device has a config/group */
+    uint32_t count;
+    uint16_t groups[MODEL_GROUP_LIST_MAX];
+} ModelGroupList;
+
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
 {
@@ -80,21 +88,9 @@ typedef struct ModelResource
     uint32_t itemCount;
 } ModelResource;
 
-/* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
-   by its generic item's read function (docs/internals/interview-parity.md). */
-typedef struct ModelMatchRead
-{
-    DcAtom name;                    /* attr/zonetype or attr/otaversion */
-    uint8_t endpoint;               /* the first serving the cluster */
-    uint16_t cluster;
-    uint16_t attribute;
-    uint16_t mf;                    /* 0: none */
-} ModelMatchRead;
-
 typedef struct ModelDevice
 {
     int isUsed;
-    int isWaiting;                  /* to be interviewed once fewer run at once */
     uint64_t ieee;
     uint16_t networkAddress;
     uint8_t capability;
@@ -112,31 +108,17 @@ typedef struct ModelDevice
     uint8_t hasZoneType;            /* a kept or read zone type; the item is the device's too when it serves IAS Zone */
     uint8_t zoneTypeEndpoint;       /* the endpoint it was read from in this run, to be kept; 0: not read */
     uint8_t otaVersionEndpoint;
-    uint32_t matchReadCount;        /* what its interview reads before the match */
-    ModelMatchRead matchReads[MODEL_MATCH_READ_MAX];
-    int isMatched;                  /* the DDFs were asked, once it was interviewed */
-    DdfMatch ddf;
     const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
     uint32_t firstResource;         /* model->resources[firstResource..] */
     uint32_t resourceCount;
-    Interview interview;
-    uint16_t awaitedCluster;        /* the answer the current step waits for */
-    ModelBind bind;                 /* its bindings, once it has resources */
-    uint32_t bindFailures;          /* rounds failed in a row */
     int isKept;                     /* known from an earlier run (model_keep.h), not interviewed in this one */
     int isHeard;                    /* heard in this run: a kept sleeper's round waits for it */
     int isAnnounced;                /* announced in this run: its capability is the announcement's */
-    int isPolled;                   /* polled in this run: told once */
     uint32_t heardMs;               /* when a frame or a poll of it came last, while isHeard */
     uint32_t framesIn;              /* in this run: frames from it */
     uint32_t framesOut;             /* requests to it the network confirmed, sent or failed */
     uint32_t framesFailed;          /* of those, failed */
-    ModelRead read;                 /* its items read, as legacy polls them (model_read.h) */
-    uint32_t confirmsFailed;        /* in a row */
     int isUnreachable;              /* more than MODEL_UNREACHABLE_AFTER failed in a row: not visited until heard */
-    uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
-    uint32_t changeStep;            /* every send of its requests counted: their tag's step */
-    uint8_t readSequence;           /* the ZCL sequence number of its last read */
 } ModelDevice;
 
 /* An item's target, by its name, as a request gives it. */
@@ -244,8 +226,6 @@ typedef struct ModelEvent
 
 typedef struct ModelSink
 {
-    /* DC_OK when the request went to the network, which then confirms it */
-    DcStatus (*request)(void *context, const NetDataRequest *request);
     void (*event)(void *context, const ModelEvent *event);
     void *context;
 } ModelSink;
@@ -317,36 +297,14 @@ typedef struct Model
     ModelSink sink;
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
     ModelNames names;               /* the items the model looks up itself */
-    const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
-    const DdfGeneric *generic;      /* the generic commands and items, read-only; 0: none */
-    uint32_t ddfStatusMask;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     NetInfo network;                /* the network's state as it told it last */
     ModelDevice devices[MODEL_DEVICE_MAX];
-    uint32_t running;               /* interviews running now */
     uint32_t resourceCount;         /* in use, packed: a device's are released when it leaves */
     ModelResource resources[MODEL_RESOURCE_MAX];
     uint32_t itemCount;
     ModelItem items[MODEL_ITEM_MAX];
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
-    int isNodesListed;              /* the kept devices were read whole (Device_KnowAllNodes) */
-    int isNodeMissed;               /* a device the table had no room for, or a learnt address */
-    uint32_t learnedCount;
-    uint64_t learned[MODEL_LEARNED_MAX];
-    Arena scratch;                  /* a script run's, rewound after it */
-    uint64_t scratchStorage[MODEL_SCRATCH_BYTES / 8];
-    uint32_t requestsOut;           /* sent, not confirmed yet */
-    int hasReadTick;                /* the network is up: devices are visited */
-    uint32_t readAtMs;              /* the next visit */
-    uint32_t readIter;              /* the device the tick visits next */
-    uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
-    uint32_t visitStartMs;
-    uint32_t requestId;             /* the last given */
-    uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
-                                       zclNextSequenceNumber, so no answer is taken for another's */
-    ModelRequest requests[MODEL_REQUEST_MAX];
-    ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
-    ModelKeptItem remadeItems[MODEL_KEEP_ITEMS_WRITE_MAX];  /* and its items' values */
     uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
 } Model;
@@ -367,7 +325,8 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
 
 /* The groups an earlier run or legacy kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
-/* What of device is to be kept: 1 and *out, or 0 while it has not been interviewed. */
+/* What of device is to be kept: 1 and *out, or 0 while it has no node descriptor; the
+   caller keeps only one whose interview is done (Device_Keep). */
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);
 
 /* A device's slot in the table. */
@@ -382,9 +341,12 @@ void Model_Tell(Model *model, ModelEventType type, const ModelDevice *device, ui
 DcAtom Model_Name(Model *model, DcStr text);
 /* 1 when the endpoint serves the Basic cluster. */
 int Model_ServesBasic(const ZdpSimpleDesc *desc);
-/* The resources of a device matched without doubt, one a sub-device, packed after the
-   others'; kept the device as zll.db has it, or 0. */
-void Model_MakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs);
+/* The resources of a device of the DDF ddf, one a sub-device, packed after the others',
+   their items as zll.db kept them (kept, or 0) and each sub-device's config/group
+   allocated; the groups the first one's names in *first. 1 when made; 0 when it has them
+   already, or the pools are full, counted. */
+int Model_MakeResources(Model *model, ModelDevice *device, const DdfDevice *ddf, const ModelKeptDevice *kept, uint32_t nowMs,
+                        ModelGroupList *first);
 /* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
    (state/presence, attr/mode in scenes mode); config/group is the device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item);

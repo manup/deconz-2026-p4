@@ -29,18 +29,18 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "js_value.h"
-#include "model.h"
+#include "device.h"
 #include "net_types.h"
 
 /* 1 when the frame set an item its DDF marks awake: the device is awake, as legacy takes it. */
-int DeviceParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 
 /* 1 when a DDF's matchexpr is true of the device, as legacy's DeviceDescriptions::get
    evaluates one: R the device's own resource, its active endpoints, the server clusters
    of its simple descriptors and its own items (attr/otaversion, attr/zonetype when it
    serves IAS Zone or one is kept, ...), no Item; the result true as a QVariant of it is.
    0 when it is false, when it throws, and when the program is 0 (it did not compile). */
-int DeviceParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program);
+int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram *program);
 
 /* Attr.val of a value of a ZCL type, as legacy's DJS_GetAttributeValue gives it; a
    string in arena. Undefined for a type it gives none of here (the deCONZ library's
@@ -52,7 +52,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
    copy, R.item() the sub-device's, and its result written as a value of the function's
    dt into out; its length in *length. DC_ERR_INVALID when the function has no program
    or no dt, or the result is no value of dt; the script's own failure else. */
-DcStatus DeviceParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
+DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 
 /* What a command's expressions see (docs/internals/ddf-commands.md §4): its parameters,
@@ -75,13 +75,13 @@ typedef struct ModelCommandScope
    result set on out, a copy of the item. DC_ERR_NOT_FOUND when it read a value not known
    (scope->isUnknownRead), DC_ERR_INVALID when the item does not take the result, the
    script's own failure else. */
-DcStatus DeviceParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
+DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
                                   const DdfTarget *target, ModelCommandScope *scope, ModelItem *out);
 
 /* The command's send's payload into out: its eval's result, else its static payload, as
    legacy's QByteArray::fromHex reads hex, other characters skipped; none, length 0.
    DC_ERR_NO_SPACE for more than cap octets; errors as DeviceParse_CommandTarget's. */
-DcStatus DeviceParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
+DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, ModelResource *resource,
                                    ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length);
 
 #endif /* DEVICE_PARSE_H */

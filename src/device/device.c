@@ -21,6 +21,69 @@ typedef char deviceTagFits[1 - 2 * (MODEL_DEVICE_MAX > DEVICE_TAG_DEVICE_MAX)];
 #define DEVICE_CLUSTER_POWER_CONFIG 0x0001
 
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
+void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
+{
+    Dc_memset(devices, 0, sizeof(*devices));
+    devices->model = model;
+    devices->sink = *sink;
+    (void)Arena_Init(&devices->scratch, devices->scratchStorage, sizeof(devices->scratchStorage));
+}
+
+DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device)
+{
+    return &devices->states[Model_IndexOf(devices->model, device)];
+}
+
+const DeviceState *Device_StateOfConst(const Devices *devices, const ModelDevice *device)
+{
+    return &devices->states[Model_IndexOf(devices->model, device)];
+}
+
+ModelDevice *Device_Add(Devices *devices, uint64_t ieee)
+{
+    ModelDevice *device = Model_Add(devices->model, ieee);
+    DeviceState *state;
+
+    if (!device)
+        return 0;
+
+    state = Device_StateOf(devices, device);
+    Dc_memset(state, 0, sizeof(*state));
+    Interview_Init(&state->interview);
+    return device;
+}
+
+void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
+{
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
+    int isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
+    ModelGroupList first;
+
+    if (!state->ddf.hasChoice || device->resourceCount > 0)
+        return;
+
+    if (!Model_MakeResources(model, device, devices->ddf->entries[state->ddf.chosen].device, kept, nowMs, &first))
+        return;
+
+    ModelBind_Init(&state->bind, device->ddfDevice, device->ieee, isRxOn);
+    ModelRead_Init(&state->read, isRxOn);
+    model->stats.bindingsNotMade += state->bind.dropped;
+
+    if (first.isNamed)
+        ModelBind_SetGroups(&state->bind, first.groups, first.count);
+
+    Model_Tell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
+}
+
+int Device_Keep(const Devices *devices, const ModelDevice *device, ModelKeptDevice *out)
+{
+    if (!device->isUsed || Device_StateOfConst(devices, device)->interview.state != INTERVIEW_DONE)
+        return 0;
+
+    return Model_Keep(devices->model, device, out);
+}
+
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs)
 {
     return (int32_t)(nowMs - deadlineMs) >= 0;
@@ -29,35 +92,38 @@ int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs)
 /* The request to the network, counted while its confirm is out, as legacy counts its
    unconfirmed APS requests. */
 /* The next ZCL sequence number of a read or a request's frame. */
-uint8_t Device_NextSequence(Model *model)
+uint8_t Device_NextSequence(Devices *devices)
 {
-    model->zclSequence++;
-    return model->zclSequence;
+    devices->zclSequence++;
+    return devices->zclSequence;
 }
 
-DcStatus Device_Send(Model *model, const NetDataRequest *request)
+DcStatus Device_Send(Devices *devices, const NetDataRequest *request)
 {
-    if (!model->sink.request || model->sink.request(model->sink.context, request) != DC_OK)
+    Model *model = devices->model;
+
+    if (!devices->sink.request || devices->sink.request(model->sink.context, request) != DC_OK)
         return DC_ERR_NO_SPACE;
 
-    model->requestsOut++;
+    devices->requestsOut++;
     return DC_OK;
 }
 
-static int modelIsRunning(const ModelDevice *device)
+static int modelIsRunning(const Devices *devices, const ModelDevice *device)
 {
+    const DeviceState *state = Device_StateOfConst(devices, device);
     uint32_t atMs;
 
-    return Interview_Deadline(&device->interview, &atMs);
+    return Interview_Deadline(&state->interview, &atMs);
 }
 
-static int modelIsLearned(const Model *model, uint64_t ieee)
+static int modelIsLearned(const Devices *devices, uint64_t ieee)
 {
     uint32_t i;
 
-    for (i = 0; i < model->learnedCount; i++)
+    for (i = 0; i < devices->learnedCount; i++)
     {
-        if (model->learned[i] == ieee)
+        if (devices->learned[i] == ieee)
             return 1;
     }
 
@@ -65,29 +131,30 @@ static int modelIsLearned(const Model *model, uint64_t ieee)
 }
 
 /* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
-void Device_Learn(Model *model, uint64_t ieee)
+void Device_Learn(Devices *devices, uint64_t ieee)
 {
-    if (ieee == 0 || modelIsLearned(model, ieee))
+    if (ieee == 0 || modelIsLearned(devices, ieee))
         return;
 
-    if (model->learnedCount >= MODEL_LEARNED_MAX)
+    if (devices->learnedCount >= MODEL_LEARNED_MAX)
     {
-        model->isNodeMissed = 1;
+        devices->isNodeMissed = 1;
         return;
     }
 
-    model->learned[model->learnedCount] = ieee;
-    model->learnedCount++;
+    devices->learned[devices->learnedCount] = ieee;
+    devices->learnedCount++;
 }
 
 /* The table's records to a device the network does not know, while every node is known. */
-uint8_t Device_UnknownMask(Model *model, const ZdpCodecBindTable *table)
+uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
 {
+    Model *model = devices->model;
     const ZdpCodecBindRecord *record;
     uint8_t mask = 0;
     uint32_t i;
 
-    if (!model->isNodesListed || model->isNodeMissed)
+    if (!devices->isNodesListed || devices->isNodeMissed)
         return 0;
 
     for (i = 0; i < table->recordCount && i < 8; i++)
@@ -95,7 +162,7 @@ uint8_t Device_UnknownMask(Model *model, const ZdpCodecBindTable *table)
         record = &table->records[i];
 
         if (record->dstMode == ZDP_CODEC_BIND_IEEE && record->dstIeee != model->coordinator &&
-            !Model_ByIeee(model, record->dstIeee) && !modelIsLearned(model, record->dstIeee))
+            !Model_ByIeee(model, record->dstIeee) && !modelIsLearned(devices, record->dstIeee))
             mask = (uint8_t)(mask | (1u << i));
     }
 
@@ -103,8 +170,10 @@ uint8_t Device_UnknownMask(Model *model, const ZdpCodecBindTable *table)
 }
 
 /* A device's resources and items out of the pools, the later ones moved down. */
-void Device_ReleaseResources(Model *model, ModelDevice *device)
+void Device_ReleaseResources(Devices *devices, ModelDevice *device)
 {
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
     uint32_t first = device->firstResource;
     uint32_t count = device->resourceCount;
     uint32_t firstItem;
@@ -114,7 +183,7 @@ void Device_ReleaseResources(Model *model, ModelDevice *device)
     if (count == 0)
         return;
 
-    DeviceRequest_EndAll(model, device, MODEL_CHANGE_GONE, 0);
+    DeviceRequest_EndAll(devices, device, MODEL_CHANGE_GONE, 0);
     firstItem = model->resources[first].firstItem;
 
     for (i = 0; i < count; i++)
@@ -134,7 +203,7 @@ void Device_ReleaseResources(Model *model, ModelDevice *device)
         if (model->devices[i].isUsed && model->devices[i].resourceCount > 0 && model->devices[i].firstResource > first)
         {
             model->devices[i].firstResource -= count;
-            ModelRead_Moved(&model->devices[i].read, firstItem, items);
+            ModelRead_Moved(&devices->states[i].read, firstItem, items);
         }
     }
 
@@ -142,10 +211,10 @@ void Device_ReleaseResources(Model *model, ModelDevice *device)
     model->itemCount -= items;
     device->resourceCount = 0;
     device->ddfDevice = 0;
-    ModelRead_Init(&device->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
+    ModelRead_Init(&state->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
 
-    if (model->visiting == Model_IndexOf(model, device) + 1)
-        model->visiting = 0;
+    if (devices->visiting == Model_IndexOf(model, device) + 1)
+        devices->visiting = 0;
 }
 
 uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length)
@@ -159,19 +228,20 @@ uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length)
     return n;
 }
 
-void Device_SetCommands(Model *model, const DdfGeneric *generic)
+void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 {
-    model->generic = generic;
+    devices->generic = generic;
 }
 
-void Device_SetDdf(Model *model, const DdfIndex *ddf, uint32_t statusMask)
+void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask)
 {
-    model->ddf = ddf;
-    model->ddfStatusMask = statusMask;
+    devices->ddf = ddf;
+    devices->ddfStatusMask = statusMask;
 }
 
-void Device_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
+void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
 {
+    Model *model = devices->model;
     uint32_t i;
 
     model->network = *info;
@@ -181,26 +251,26 @@ void Device_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
        waited for any more */
     if (info->state != NET_STATE_UP)
     {
-        model->hasReadTick = 0;
-        model->requestsOut = 0;
+        devices->hasReadTick = 0;
+        devices->requestsOut = 0;
 
         for (i = 0; i < MODEL_DEVICE_MAX; i++)
         {
             ModelDevice *device = &model->devices[i];
             ModelRequest *request;
 
-            if (!device->isUsed || device->changeSending == 0)
+            if (!device->isUsed || Device_StateOf(devices, device)->changeSending == 0)
                 continue;
 
-            request = &model->requests[device->changeSending - 1];
-            device->changeSending = 0;
-            DeviceRequest_Event(model, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
+            request = &devices->requests[Device_StateOf(devices, device)->changeSending - 1];
+            Device_StateOf(devices, device)->changeSending = 0;
+            DeviceRequest_Event(devices, request, MODEL_CHANGE_EV_NOT_SENT, nowMs);
         }
     }
-    else if (!model->hasReadTick)
+    else if (!devices->hasReadTick)
     {
-        model->hasReadTick = 1;
-        model->readAtMs = nowMs + MODEL_READ_BOOT_MS;
+        devices->hasReadTick = 1;
+        devices->readAtMs = nowMs + MODEL_READ_BOOT_MS;
     }
 
     if (info->state != NET_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
@@ -210,8 +280,8 @@ void Device_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && model->devices[i].bind.state == MODEL_BIND_OFF)
-            DeviceBind_Start(model, &model->devices[i], nowMs);
+        if (model->devices[i].isUsed && devices->states[i].bind.state == MODEL_BIND_OFF)
+            DeviceBind_Start(devices, &model->devices[i], nowMs);
     }
 
     /* a kept device not interviewed whole, as legacy's init state asks one its core can reach */
@@ -219,14 +289,15 @@ void Device_OnState(Model *model, const NetInfo *info, uint32_t nowMs)
     {
         ModelDevice *device = &model->devices[i];
 
-        if (device->isUsed && device->isKept && device->interview.state == INTERVIEW_IDLE &&
+        if (device->isUsed && device->isKept && Device_StateOf(devices, device)->interview.state == INTERVIEW_IDLE &&
             (device->capability & MODEL_CAPABILITY_RX_ON) != 0)
-            DeviceInterview_Start(model, device, nowMs);
+            DeviceInterview_Start(devices, device, nowMs);
     }
 }
 
-void Device_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
+void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
 {
+    Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, joined->ieee);
     ModelDevice *other = Model_ByAddress(model, joined->networkAddress);
 
@@ -236,12 +307,12 @@ void Device_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
 
     if (!device)
     {
-        device = Model_Add(model, joined->ieee);
+        device = Device_Add(devices, joined->ieee);
 
         if (!device)
         {
             model->stats.tableRefused++;
-            model->isNodeMissed = 1;
+            devices->isNodeMissed = 1;
             Model_Tell(model, MODEL_EVENT_TABLE_FULL, 0, joined->ieee);
             return;
         }
@@ -251,7 +322,7 @@ void Device_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
         device->isAnnounced = 1;
         device->isHeard = 1;
         Model_Tell(model, MODEL_EVENT_ADDED, device, device->ieee);
-        DeviceInterview_Start(model, device, nowMs);
+        DeviceInterview_Start(devices, device, nowMs);
         return;
     }
 
@@ -260,19 +331,20 @@ void Device_OnJoined(Model *model, const NetJoined *joined, uint32_t nowMs)
     device->isAnnounced = 1;
     device->isHeard = 1;
     Model_Tell(model, MODEL_EVENT_ANNOUNCED, device, device->ieee);
-    DeviceInterview_Start(model, device, nowMs);
+    DeviceInterview_Start(devices, device, nowMs);
 
     /* as legacy's device starts over at an announcement: its bindings checked afresh, every report read back */
     if (device->resourceCount > 0)
-        DeviceBind_Start(model, device, nowMs);
+        DeviceBind_Start(devices, device, nowMs);
 }
 
 /* A frame or a poll from an address no device of the table holds, whose sender the network knows by its
    IEEE address, ieee: a device it holds at another address, or one it does not hold yet, which enters
    it, as a node legacy's core adds becomes a device (docs/internals/interview-parity.md). 0 for one the
    network does not know either, ieee 0. */
-static ModelDevice *modelHeard(Model *model, uint16_t address, uint64_t ieee)
+static ModelDevice *modelHeard(Devices *devices, uint16_t address, uint64_t ieee)
 {
+    Model *model = devices->model;
     ModelDevice *device;
 
     if (ieee == 0 || ieee == model->coordinator)
@@ -287,12 +359,12 @@ static ModelDevice *modelHeard(Model *model, uint16_t address, uint64_t ieee)
         return device;
     }
 
-    device = Model_Add(model, ieee);
+    device = Device_Add(devices, ieee);
 
     if (!device)
     {
         model->stats.tableRefused++;
-        model->isNodeMissed = 1;
+        devices->isNodeMissed = 1;
         return 0;
     }
 
@@ -304,25 +376,27 @@ static ModelDevice *modelHeard(Model *model, uint16_t address, uint64_t ieee)
 
 /* Heard, so awake: one not interviewed yet, or whose interview failed, is asked now, as legacy's init
    state asks on an awake event. */
-static void modelAwake(Model *model, ModelDevice *device, uint32_t nowMs)
+static void modelAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     device->isHeard = 1;
     device->heardMs = nowMs;
 
-    if (device->interview.state == INTERVIEW_IDLE || device->interview.state == INTERVIEW_FAILED)
-        DeviceInterview_Start(model, device, nowMs);
+    if (Device_StateOf(devices, device)->interview.state == INTERVIEW_IDLE || Device_StateOf(devices, device)->interview.state == INTERVIEW_FAILED)
+        DeviceInterview_Start(devices, device, nowMs);
 }
 
-void Device_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs)
+void Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
 {
+    Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, indication->srcAddress);
     InterviewEvent event;
     int isAnswer = 0;
     int isOta;
     int isAwake;
+    DeviceState *state;
 
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
-        device = modelHeard(model, indication->srcAddress, indication->srcExtAddress);
+        device = modelHeard(devices, indication->srcAddress, indication->srcExtAddress);
 
     if (!device)
     {
@@ -331,25 +405,26 @@ void Device_OnIndication(Model *model, const NetDataIndication *indication, uint
     }
 
     device->framesIn++;
-    modelAwake(model, device, nowMs);
-    DeviceRead_Heard(model, device, 0, nowMs);
+    modelAwake(devices, device, nowMs);
+    DeviceRead_Heard(devices, device, 0, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
     event.nowMs = nowMs;
-    event.step = device->interview.step;
+    state = Device_StateOf(devices, device);
+    event.step = state->interview.step;
 
     /* a device profile answer is a response cluster (0x8000 set); Basic's is no device profile frame */
-    if (modelIsRunning(device) && indication->clusterId == device->awaitedCluster)
+    if (modelIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
     {
-        if (indication->profileId == DEVICE_PROFILE_ZDP && (device->awaitedCluster & DEVICE_ZDP_RESPONSE) != 0)
-            isAnswer = DeviceInterview_ReadZdp(model, device, indication, &event);
-        else if (indication->profileId != DEVICE_PROFILE_ZDP && device->interview.state == INTERVIEW_READ)
-            isAnswer = DeviceMatch_ReadItem(model, device, indication, &event);
-        else if (indication->profileId != DEVICE_PROFILE_ZDP && device->awaitedCluster == DEVICE_CLUSTER_BASIC)
-            isAnswer = DeviceInterview_ReadBasic(model, device, indication, &event);
+        if (indication->profileId == DEVICE_PROFILE_ZDP && (state->awaitedCluster & DEVICE_ZDP_RESPONSE) != 0)
+            isAnswer = DeviceInterview_ReadZdp(devices, device, indication, &event);
+        else if (indication->profileId != DEVICE_PROFILE_ZDP && state->interview.state == INTERVIEW_READ)
+            isAnswer = DeviceMatch_ReadItem(devices, device, indication, &event);
+        else if (indication->profileId != DEVICE_PROFILE_ZDP && state->awaitedCluster == DEVICE_CLUSTER_BASIC)
+            isAnswer = DeviceInterview_ReadBasic(devices, device, indication, &event);
     }
 
-    isOta = DeviceMatch_OtaFrame(model, device, indication, nowMs);
+    isOta = DeviceMatch_OtaFrame(devices, device, indication, nowMs);
 
     if (!isAnswer && device->resourceCount == 0)
     {
@@ -360,37 +435,39 @@ void Device_OnIndication(Model *model, const NetDataIndication *indication, uint
     }
 
     if (isAnswer)
-        DeviceInterview_Handle(model, device, &event);
+        DeviceInterview_Handle(devices, device, &event);
 
-    if (!isAnswer && ModelBind_IsRunning(&device->bind))
-        (void)DeviceBind_Answer(model, device, indication, nowMs);
+    if (!isAnswer && ModelBind_IsRunning(&state->bind))
+        (void)DeviceBind_Answer(devices, device, indication, nowMs);
 
-    isAwake = DeviceParse_Indication(model, device, indication, nowMs);
+    isAwake = DeviceParse_Indication(devices, device, indication, nowMs);
 
     if (!isAnswer)
-        DeviceRead_Answer(model, device, indication, nowMs);
+        DeviceRead_Answer(devices, device, indication, nowMs);
 
     /* a request's verdicts: the device's answer to its write, and the values it set */
-    DeviceRequest_Answer(model, device, indication, nowMs);
-    DeviceRequest_Heard(model, device, nowMs);
+    DeviceRequest_Answer(devices, device, indication, nowMs);
+    DeviceRequest_Heard(devices, device, nowMs);
 
     /* a device heard is awake: a round due while its receiver slept starts now */
-    DeviceBind_Tell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
+    DeviceBind_Tell(devices, device, MODEL_BIND_EV_AWAKE, nowMs);
 
     /* heard, it may be sent to: a sleeper's request goes now, before its reads */
-    DeviceRequest_Turn(model, device, nowMs);
+    DeviceRequest_Turn(devices, device, nowMs);
 
     /* legacy's awake for reads: an item marked awake set, or Power Configuration's frame */
     if (isAwake || (indication->profileId == DEVICE_PROFILE_HA && indication->clusterId == DEVICE_CLUSTER_POWER_CONFIG))
-        DeviceRead_Heard(model, device, 1, nowMs);
+        DeviceRead_Heard(devices, device, 1, nowMs);
 }
 
-void Device_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)
+void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
 {
+    Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, polled->networkAddress);
+    DeviceState *state;
 
     if (!device)
-        device = modelHeard(model, polled->networkAddress, polled->ieee);
+        device = modelHeard(devices, polled->networkAddress, polled->ieee);
 
     if (!device)
     {
@@ -400,20 +477,22 @@ void Device_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs)
 
     model->stats.polls++;
 
-    if (!device->isPolled)
+    state = Device_StateOf(devices, device);
+    if (!state->isPolled)
     {
-        device->isPolled = 1;
+        state->isPolled = 1;
         Model_Tell(model, MODEL_EVENT_POLLED, device, device->ieee);
     }
 
-    modelAwake(model, device, nowMs);
-    DeviceBind_Tell(model, device, MODEL_BIND_EV_AWAKE, nowMs);
-    DeviceRequest_Turn(model, device, nowMs);
-    DeviceRead_Heard(model, device, 1, nowMs);
+    modelAwake(devices, device, nowMs);
+    DeviceBind_Tell(devices, device, MODEL_BIND_EV_AWAKE, nowMs);
+    DeviceRequest_Turn(devices, device, nowMs);
+    DeviceRead_Heard(devices, device, 1, nowMs);
 }
 
-void Device_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs)
+void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs)
 {
+    Model *model = devices->model;
     DeviceTagParts tag;
     ModelDevice *device;
     InterviewEvent event;
@@ -421,8 +500,8 @@ void Device_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowM
     DeviceTag_Read(confirm->tag, &tag);
 
     /* every confirm is of a request the model sent */
-    if (model->requestsOut > 0)
-        model->requestsOut--;
+    if (devices->requestsOut > 0)
+        devices->requestsOut--;
 
     if (tag.slot == 0 || tag.slot > MODEL_DEVICE_MAX || !model->devices[tag.slot - 1].isUsed)
     {
@@ -444,14 +523,14 @@ void Device_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowM
     /* legacy's idle state: more than MaxIdleApsConfirmErrors failed in a row, and the
        device is not reachable; any confirm that went well starts the count again */
     if (confirm->status == NET_CONFIRM_SUCCESS)
-        device->confirmsFailed = 0;
+        Device_StateOf(devices, device)->confirmsFailed = 0;
     else if (confirm->status == NET_CONFIRM_FAILED || confirm->status == NET_CONFIRM_TIMEOUT)
-        device->confirmsFailed++;
+        Device_StateOf(devices, device)->confirmsFailed++;
 
-    if (device->confirmsFailed > MODEL_UNREACHABLE_AFTER && !device->isUnreachable)
+    if (Device_StateOf(devices, device)->confirmsFailed > MODEL_UNREACHABLE_AFTER && !device->isUnreachable)
     {
         device->isUnreachable = 1;
-        device->confirmsFailed = 0;
+        Device_StateOf(devices, device)->confirmsFailed = 0;
         model->stats.devicesUnreachable++;
         Model_Tell(model, MODEL_EVENT_UNREACHABLE, device, device->ieee);
     }
@@ -461,29 +540,29 @@ void Device_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowM
 
     if (tag.kind == DEVICE_TAG_BIND)
     {
-        DeviceBind_Confirm(model, device, confirm, nowMs);
+        DeviceBind_Confirm(devices, device, confirm, nowMs);
         return;
     }
 
     if (tag.kind == DEVICE_TAG_READ)
     {
-        DeviceRead_Confirm(model, device, confirm, nowMs);
+        DeviceRead_Confirm(devices, device, confirm, nowMs);
         return;
     }
 
     if (tag.kind == DEVICE_TAG_CHANGE)
     {
-        DeviceRequest_Confirm(model, device, confirm, nowMs);
+        DeviceRequest_Confirm(devices, device, confirm, nowMs);
         return;
     }
 
     Dc_memset(&event, 0, sizeof(event));
     event.nowMs = nowMs;
-    event.step = device->interview.step;
+    event.step = Device_StateOf(devices, device)->interview.step;
 
     /* a confirm of an older step is handed on as one, for the interview to count */
-    if (!DeviceTag_IsStep(confirm->tag, device->interview.step))
-        event.step = device->interview.step + 1;
+    if (!DeviceTag_IsStep(confirm->tag, Device_StateOf(devices, device)->interview.step))
+        event.step = Device_StateOf(devices, device)->interview.step + 1;
 
     event.type = INTERVIEW_EV_NOT_SENT;
 
@@ -492,35 +571,37 @@ void Device_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowM
     else if (confirm->status == NET_CONFIRM_NO_SPACE)
         event.type = INTERVIEW_EV_BUSY;
 
-    DeviceInterview_Handle(model, device, &event);
+    DeviceInterview_Handle(devices, device, &event);
 }
 
-void Device_OnLeft(Model *model, const NetLeft *left, uint32_t nowMs)
+void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
 {
+    Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, left->ieee);
 
     /* one that comes back keeps what is known of it; a parent's report is informative only */
     if (!device || left->rejoin || left->reported)
         return;
 
-    if (modelIsRunning(device))
-        model->running--;
+    if (modelIsRunning(devices, device))
+        devices->running--;
 
     /* still known for the rest of the run, as legacy's core keeps the node: a binding to a
        light that was reset is not removed before it rejoins */
-    Device_Learn(model, device->ieee);
-    Device_ReleaseResources(model, device);
+    Device_Learn(devices, device->ieee);
+    Device_ReleaseResources(devices, device);
     Dc_memset(device, 0, sizeof(*device));
-    DeviceInterview_StartWaiting(model, nowMs);
+    DeviceInterview_StartWaiting(devices, nowMs);
 }
 
-void Device_OnAddress(Model *model, const NetAddressChange *address)
+void Device_OnAddress(Devices *devices, const NetAddressChange *address)
 {
+    Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, address->ieee);
 
     /* a node the network learnt is known, whether or not the table holds it */
     if (!device && address->reason != NET_ADDRESS_CONFLICT)
-        Device_Learn(model, address->ieee);
+        Device_Learn(devices, address->ieee);
 
     if (!device || address->reason == NET_ADDRESS_CONFLICT || device->networkAddress == address->networkAddress)
         return;
@@ -529,54 +610,58 @@ void Device_OnAddress(Model *model, const NetAddressChange *address)
     Model_Tell(model, MODEL_EVENT_ADDRESS, device, device->ieee);
 }
 
-void Device_Turn(Model *model, uint32_t nowMs)
+void Device_Turn(Devices *devices, uint32_t nowMs)
 {
+    Model *model = devices->model;
     ModelReadEvent readEvent;
     InterviewEvent event;
     ModelDevice *device;
     uint32_t atMs;
     uint32_t i;
+    DeviceState *state;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
         device = &model->devices[i];
 
-        if (device->isUsed && ModelBind_Deadline(&device->bind, &atMs) && Device_IsDue(atMs, nowMs))
-            DeviceBind_Tell(model, device, MODEL_BIND_EV_DEADLINE, nowMs);
+        state = Device_StateOf(devices, device);
+        if (device->isUsed && ModelBind_Deadline(&state->bind, &atMs) && Device_IsDue(atMs, nowMs))
+            DeviceBind_Tell(devices, device, MODEL_BIND_EV_DEADLINE, nowMs);
 
-        if (device->isUsed && ModelRead_Deadline(&device->read, &atMs) && Device_IsDue(atMs, nowMs))
+        if (device->isUsed && ModelRead_Deadline(&state->read, &atMs) && Device_IsDue(atMs, nowMs))
         {
             Dc_memset(&readEvent, 0, sizeof(readEvent));
             readEvent.type = MODEL_READ_EV_DEADLINE;
             readEvent.nowMs = nowMs;
-            DeviceRead_Handle(model, device, &readEvent);
+            DeviceRead_Handle(devices, device, &readEvent);
         }
 
-        if (!device->isUsed || !Interview_Deadline(&device->interview, &atMs) || !Device_IsDue(atMs, nowMs))
+        if (!device->isUsed || !Interview_Deadline(&state->interview, &atMs) || !Device_IsDue(atMs, nowMs))
             continue;
 
         Dc_memset(&event, 0, sizeof(event));
         event.type = INTERVIEW_EV_DEADLINE;
         event.nowMs = nowMs;
-        event.step = device->interview.step;
-        DeviceInterview_Handle(model, device, &event);
+        event.step = state->interview.step;
+        DeviceInterview_Handle(devices, device, &event);
     }
 
     for (i = 0; i < MODEL_REQUEST_MAX; i++)
     {
-        ModelRequest *request = &model->requests[i];
+        ModelRequest *request = &devices->requests[i];
 
         if (request->id != 0 && ModelChange_Deadline(&request->change, &atMs) && Device_IsDue(atMs, nowMs))
-            DeviceRequest_Event(model, request, MODEL_CHANGE_EV_DEADLINE, nowMs);
+            DeviceRequest_Event(devices, request, MODEL_CHANGE_EV_DEADLINE, nowMs);
     }
 
     /* a user waits for a request, not for a read: requests are sent first */
-    DeviceRequest_Tick(model, nowMs);
-    DeviceRead_Tick(model, nowMs);
+    DeviceRequest_Tick(devices, nowMs);
+    DeviceRead_Tick(devices, nowMs);
 }
 
-int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
+int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
 {
+    const Model *model = devices->model;
     uint32_t earliest = 0;
     uint32_t deadline;
     int hasOne = 0;
@@ -584,7 +669,7 @@ int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && ModelBind_Deadline(&model->devices[i].bind, &deadline))
+        if (model->devices[i].isUsed && ModelBind_Deadline(&devices->states[i].bind, &deadline))
         {
             if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
                 earliest = deadline;
@@ -592,7 +677,7 @@ int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
             hasOne = 1;
         }
 
-        if (model->devices[i].isUsed && ModelRead_Deadline(&model->devices[i].read, &deadline))
+        if (model->devices[i].isUsed && ModelRead_Deadline(&devices->states[i].read, &deadline))
         {
             if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
                 earliest = deadline;
@@ -600,7 +685,7 @@ int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
             hasOne = 1;
         }
 
-        if (!model->devices[i].isUsed || !Interview_Deadline(&model->devices[i].interview, &deadline))
+        if (!model->devices[i].isUsed || !Interview_Deadline(&devices->states[i].interview, &deadline))
             continue;
 
         if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
@@ -611,7 +696,7 @@ int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
 
     for (i = 0; i < MODEL_REQUEST_MAX; i++)
     {
-        if (model->requests[i].id == 0 || !ModelChange_Deadline(&model->requests[i].change, &deadline))
+        if (devices->requests[i].id == 0 || !ModelChange_Deadline(&devices->requests[i].change, &deadline))
             continue;
 
         if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
@@ -620,9 +705,9 @@ int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
         hasOne = 1;
     }
 
-    if (model->hasReadTick && (!hasOne || (int32_t)(model->readAtMs - nowMs) < (int32_t)(earliest - nowMs)))
+    if (devices->hasReadTick && (!hasOne || (int32_t)(devices->readAtMs - nowMs) < (int32_t)(earliest - nowMs)))
     {
-        earliest = model->readAtMs;
+        earliest = devices->readAtMs;
         hasOne = 1;
     }
 
@@ -632,18 +717,19 @@ int Device_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs)
     return hasOne;
 }
 
-void Device_RestoreNodes(Model *model, const uint64_t *ieees, uint32_t count)
+void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count)
 {
+    Model *model = devices->model;
     uint32_t i;
 
     for (i = 0; i < count; i++)
     {
         if (!Model_ByIeee(model, ieees[i]))
-            Device_Learn(model, ieees[i]);
+            Device_Learn(devices, ieees[i]);
     }
 }
 
-void Device_KnowAllNodes(Model *model)
+void Device_KnowAllNodes(Devices *devices)
 {
-    model->isNodesListed = 1;
+    devices->isNodesListed = 1;
 }

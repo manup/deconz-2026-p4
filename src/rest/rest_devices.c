@@ -392,8 +392,9 @@ static void restDdfValue(const DdfValue *value, JsonOut *out)
         JsonOut_Null(out);
 }
 
-static void restCommand(const Model *model, const DdfSubDevice *sub, const DdfCommand *command, JsonOut *out)
+static void restCommand(const Devices *devices, const DdfSubDevice *sub, const DdfCommand *command, JsonOut *out)
 {
+    const Model *model = devices->model;
     const DdfCommand *entry = 0;
     const DdfParam *param;
     uint32_t order[DDF_COMMAND_PARAM_MAX];
@@ -419,7 +420,7 @@ static void restCommand(const Model *model, const DdfSubDevice *sub, const DdfCo
 
     if (!entry)
         JsonOut_String(out, DC_STR("generic"));
-    else if (model->generic && DdfGeneric_Command(model->generic, command->name))
+    else if (devices->generic && DdfGeneric_Command(devices->generic, command->name))
         JsonOut_String(out, DC_STR("ddf"));
     else
         JsonOut_String(out, DC_STR("own"));
@@ -474,8 +475,9 @@ static void restCommand(const Model *model, const DdfSubDevice *sub, const DdfCo
     JsonOut_ObjectEnd(out);
 }
 
-void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_t resource, JsonOut *out)
+void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uint32_t resource, JsonOut *out)
 {
+    const Model *model = devices->model;
     DdfCommand command;
     DcAtom names[DDF_GENERIC_COMMAND_MAX];
     uint32_t order[DDF_GENERIC_COMMAND_MAX];
@@ -485,7 +487,7 @@ void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_
     uint32_t j;
 
     /* every command offered, by name in a QMap's order */
-    while (count < DDF_GENERIC_COMMAND_MAX && Device_CommandAt(model, device, resource, count, &command))
+    while (count < DDF_GENERIC_COMMAND_MAX && Device_CommandAt(devices, device, resource, count, &command))
     {
         names[count] = command.name;
 
@@ -501,11 +503,11 @@ void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_
 
     for (i = 0; i < count; i++)
     {
-        if (!Device_CommandAt(model, device, resource, order[i], &command))
+        if (!Device_CommandAt(devices, device, resource, order[i], &command))
             continue;
 
         JsonOut_Key(out, DcAtoms_Text(model->atoms, command.name));
-        restCommand(model, sub, &command, out);
+        restCommand(devices, sub, &command, out);
     }
 
     JsonOut_ObjectEnd(out);

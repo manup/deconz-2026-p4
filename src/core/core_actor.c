@@ -45,6 +45,7 @@ typedef struct CoreActor
 {
     struct am_actor actor;
     Model model;
+    Devices devices;
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
     uint32_t armedAtMs;
@@ -108,18 +109,18 @@ static void coreActorPutCompiled(DcLogLine *line, const DdfDevice *ddf)
 
 static void coreActorPutDdf(DcLogLine *line, const ModelDevice *device)
 {
-    if (!device->isMatched)
+    if (!Device_StateOf(&s_coreActor.devices, device)->isMatched)
         return;
 
-    if (device->ddf.hasChoice)
+    if (Device_StateOf(&s_coreActor.devices, device)->ddf.hasChoice)
     {
         U_sstream_put_str(&line->ss, ", DDF ");
-        U_sstream_put_str(&line->ss, DdfIndex_Path(s_coreActor.model.ddf, device->ddf.chosen));
+        U_sstream_put_str(&line->ss, DdfIndex_Path(s_coreActor.devices.ddf, Device_StateOf(&s_coreActor.devices, device)->ddf.chosen));
 
-        if (!s_coreActor.model.ddf->entries[device->ddf.chosen].device)
+        if (!s_coreActor.devices.ddf->entries[Device_StateOf(&s_coreActor.devices, device)->ddf.chosen].device)
             U_sstream_put_str(&line->ss, " (not compiled)");
 
-        if (DdfIndex_MatchExpr(s_coreActor.model.ddf, device->ddf.chosen))
+        if (DdfIndex_MatchExpr(s_coreActor.devices.ddf, Device_StateOf(&s_coreActor.devices, device)->ddf.chosen))
             U_sstream_put_str(&line->ss, " (its matchexpr true)");
     }
     else
@@ -127,10 +128,10 @@ static void coreActorPutDdf(DcLogLine *line, const ModelDevice *device)
         U_sstream_put_str(&line->ss, ", no DDF");
     }
 
-    if (device->ddf.scriptsFalse != 0)
+    if (Device_StateOf(&s_coreActor.devices, device)->ddf.scriptsFalse != 0)
     {
         U_sstream_put_str(&line->ss, ", ");
-        U_sstream_put_ulonglong(&line->ss, device->ddf.scriptsFalse);
+        U_sstream_put_ulonglong(&line->ss, Device_StateOf(&s_coreActor.devices, device)->ddf.scriptsFalse);
         U_sstream_put_str(&line->ss, " left out by their matchexpr");
     }
 }
@@ -328,7 +329,7 @@ static void coreActorLogBinding(const ModelEvent *event)
     else if (event->type == MODEL_EVENT_BINDINGS_CHECKED)
     {
         U_sstream_put_str(&line.ss, " bindings checked, round ");
-        U_sstream_put_ulonglong(&line.ss, event->device->bind.round);
+        U_sstream_put_ulonglong(&line.ss, Device_StateOf(&s_coreActor.devices, event->device)->bind.round);
         U_sstream_put_str(&line.ss, ": reports checked ");
         U_sstream_put_ulonglong(&line.ss, event->count);
     }
@@ -373,7 +374,7 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
         return;
     }
 
-    if (event->type == MODEL_EVENT_RESTORED && event->device->interview.state == INTERVIEW_DONE)
+    if (event->type == MODEL_EVENT_RESTORED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
     {
         coreActorLogInterviewed(event->device, " kept");
         return;
@@ -436,7 +437,7 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
 
     if (event->type == MODEL_EVENT_ADDED)
         U_sstream_put_str(&line.ss, " announced: interviewing");
-    else if (event->type == MODEL_EVENT_ANNOUNCED && event->device->interview.state == INTERVIEW_DONE)
+    else if (event->type == MODEL_EVENT_ANNOUNCED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
         U_sstream_put_str(&line.ss, " announced again: already interviewed");
     else if (event->type == MODEL_EVENT_ANNOUNCED)
         U_sstream_put_str(&line.ss, " announced again");
@@ -495,7 +496,7 @@ static void coreActorArm(uint32_t nowMs)
     uint32_t atMs;
     uint32_t inMs = 0;
 
-    if (!Device_NextDeadline(&s_coreActor.model, nowMs, &atMs))
+    if (!Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs))
     {
         if (s_coreActor.isArmed)
             Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
@@ -544,42 +545,42 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         status = NetMsg_GetDataIndication(msg, &indication);
 
         if (status == DC_OK)
-            Device_OnIndication(&s_coreActor.model, &indication, nowMs);
+            Device_OnIndication(&s_coreActor.devices, &indication, nowMs);
     }
     else if (msg->id == NET_M_DATA_CONFIRM)
     {
         status = NetMsg_GetDataConfirm(msg, &confirm);
 
         if (status == DC_OK)
-            Device_OnConfirm(&s_coreActor.model, &confirm, nowMs);
+            Device_OnConfirm(&s_coreActor.devices, &confirm, nowMs);
     }
     else if (msg->id == NET_M_JOINED)
     {
         status = NetMsg_GetJoined(msg, &joined);
 
         if (status == DC_OK)
-            Device_OnJoined(&s_coreActor.model, &joined, nowMs);
+            Device_OnJoined(&s_coreActor.devices, &joined, nowMs);
     }
     else if (msg->id == NET_M_LEFT)
     {
         status = NetMsg_GetLeft(msg, &left);
 
         if (status == DC_OK)
-            Device_OnLeft(&s_coreActor.model, &left, nowMs);
+            Device_OnLeft(&s_coreActor.devices, &left, nowMs);
     }
     else if (msg->id == NET_M_ADDRESS)
     {
         status = NetMsg_GetAddress(msg, &address);
 
         if (status == DC_OK)
-            Device_OnAddress(&s_coreActor.model, &address);
+            Device_OnAddress(&s_coreActor.devices, &address);
     }
     else if (msg->id == NET_M_POLLED)
     {
         status = NetMsg_GetPolled(msg, &polled);
 
         if (status == DC_OK)
-            Device_OnPolled(&s_coreActor.model, &polled, nowMs);
+            Device_OnPolled(&s_coreActor.devices, &polled, nowMs);
     }
     else if (msg->id == NET_M_STATE)
     {
@@ -587,7 +588,7 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         coordinator = s_coreActor.model.coordinator;
 
         if (status == DC_OK)
-            Device_OnState(&s_coreActor.model, &info, nowMs);
+            Device_OnState(&s_coreActor.devices, &info, nowMs);
 
         if (status == DC_OK && s_coreActor.model.coordinator != coordinator)
             coreActorLogCoordinator();
@@ -713,7 +714,7 @@ static void coreActorLogKept(DcStatus status)
     U_sstream_put_str(&line.ss, ", no room ");
     U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped);
 
-    if (s_coreActor.model.isNodesListed && !s_coreActor.model.isNodeMissed)
+    if (s_coreActor.devices.isNodesListed && !s_coreActor.devices.isNodeMissed)
         U_sstream_put_str(&line.ss, "; every node known");
 
     DcLog_LineEnd(&line);
@@ -785,13 +786,13 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         if (status == DC_OK)
         {
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
-            Device_Restore(&s_coreActor.model, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
-            Device_RestoreNodes(&s_coreActor.model, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
+            Device_Restore(&s_coreActor.devices, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
+            Device_RestoreNodes(&s_coreActor.devices, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
 
             /* a device or node of the file left out would be taken for one the network does not know */
             if (s_coreActor.kept.dropped == 0 && s_coreActor.kept.unreadable == 0 &&
                 s_coreActor.kept.nodesDropped == 0)
-                Device_KnowAllNodes(&s_coreActor.model);
+                Device_KnowAllNodes(&s_coreActor.devices);
         }
 
         coreActorLogKept(status);
@@ -905,7 +906,7 @@ static int coreActorOnMessage(struct am_message *msg)
         return AM_CB_STATUS_UNSUPPORTED;
     }
 
-    Device_Turn(&s_coreActor.model, nowMs);
+    Device_Turn(&s_coreActor.devices, nowMs);
     coreActorLogRefusals();
     coreActorArm(nowMs);
     coreActorSaveNext();
@@ -915,14 +916,17 @@ static int coreActorOnMessage(struct am_message *msg)
 DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
 {
     ModelSink sink;
+    DeviceSink deviceSink;
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
-    sink.request = coreActorRequest;
+    deviceSink.request = coreActorRequest;
+    deviceSink.context = 0;
     sink.event = coreActorOnEvent;
     sink.context = 0;
     Model_Init(&s_coreActor.model, &sink, atoms);
-    Device_SetDdf(&s_coreActor.model, ddf, ddfStatusMask);
-    Device_SetCommands(&s_coreActor.model, generic);
+    Device_Init(&s_coreActor.devices, &s_coreActor.model, &deviceSink);
+    Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
+    Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;
     s_coreActor.loadJob.context = &s_coreActor.kept;
     s_coreActor.saveJob.run = coreActorSaveJob;
@@ -937,6 +941,11 @@ const Model *CoreActor_Model(void)
     return &s_coreActor.model;
 }
 
+const Devices *CoreActor_Devices(void)
+{
+    return &s_coreActor.devices;
+}
+
 void CoreActor_Watch(CoreActorWatch watch, void *context)
 {
     s_coreActor.watch = watch;
@@ -947,7 +956,7 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Model
                                     ModelRefusal *refusal, uint32_t *refused)
 {
     uint32_t nowMs = coreActorNowMs();
-    uint32_t id = Device_RequestCommands(&s_coreActor.model, ieee, resource, commands, count, nowMs, refusal, refused);
+    uint32_t id = Device_RequestCommands(&s_coreActor.devices, ieee, resource, commands, count, nowMs, refusal, refused);
 
     coreActorArm(nowMs);
     return id;
@@ -956,7 +965,7 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Model
 DcStatus CoreActor_Cancel(uint32_t id)
 {
     uint32_t nowMs = coreActorNowMs();
-    DcStatus status = Device_Cancel(&s_coreActor.model, id, nowMs);
+    DcStatus status = Device_Cancel(&s_coreActor.devices, id, nowMs);
 
     coreActorArm(nowMs);
     return status;

@@ -20,9 +20,11 @@
 static const uint16_t s_basicAttributes[] = { DEVICE_ATTR_MANUFACTURER, DEVICE_ATTR_MODEL };
 
 /* The request an action names, on its way to the network. */
-static void modelSend(Model *model, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
+static void modelSend(Devices *devices, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
 {
-    const ModelMatchRead *read;
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
+    const DeviceMatchRead *read;
     NetDataRequest request;
     InterviewEvent busy;
     uint8_t sequence = (uint8_t)action->step;
@@ -40,14 +42,14 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
         request.clusterId = ZDP_CODEC_NODE_DESC_REQ;
         request.asduLength = (uint16_t)ZdpCodec_NodeDescReq(sequence, device->networkAddress, request.asdu,
                                                             NET_ASDU_MAX);
-        device->awaitedCluster = ZDP_CODEC_NODE_DESC_RSP;
+        state->awaitedCluster = ZDP_CODEC_NODE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_ACTIVE_EP:
         request.clusterId = ZDP_CODEC_ACTIVE_EP_REQ;
         request.asduLength = (uint16_t)ZdpCodec_ActiveEpReq(sequence, device->networkAddress, request.asdu,
                                                             NET_ASDU_MAX);
-        device->awaitedCluster = ZDP_CODEC_ACTIVE_EP_RSP;
+        state->awaitedCluster = ZDP_CODEC_ACTIVE_EP_RSP;
         break;
 
     case INTERVIEW_REQ_SIMPLE_DESC:
@@ -55,18 +57,18 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
         request.asduLength = (uint16_t)ZdpCodec_SimpleDescReq(sequence, device->networkAddress,
                                                               device->endpoints[action->endpointIndex], request.asdu,
                                                               NET_ASDU_MAX);
-        device->awaitedCluster = ZDP_CODEC_SIMPLE_DESC_RSP;
+        state->awaitedCluster = ZDP_CODEC_SIMPLE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_READ:
-        read = &device->matchReads[action->readIndex];
+        read = &state->matchReads[action->readIndex];
         request.dstEndpoint = read->endpoint;
         request.srcEndpoint = MODEL_ENDPOINT;
         request.profileId = DEVICE_PROFILE_HA;
         request.clusterId = read->cluster;
         request.asduLength = (uint16_t)ZclCodec_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
                                                          NET_ASDU_MAX);
-        device->awaitedCluster = read->cluster;
+        state->awaitedCluster = read->cluster;
         break;
 
     default:
@@ -76,11 +78,11 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
         request.clusterId = DEVICE_CLUSTER_BASIC;
         request.asduLength = (uint16_t)ZclCodec_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
                                                                NET_ASDU_MAX);
-        device->awaitedCluster = DEVICE_CLUSTER_BASIC;
+        state->awaitedCluster = DEVICE_CLUSTER_BASIC;
         break;
     }
 
-    if (Device_Send(model, &request) == DC_OK)
+    if (Device_Send(devices, &request) == DC_OK)
         return;
 
     /* nothing left: tried again as the network's own full table would be */
@@ -89,48 +91,52 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
     busy.type = INTERVIEW_EV_BUSY;
     busy.nowMs = nowMs;
     busy.step = action->step;
-    DeviceInterview_Handle(model, device, &busy);
+    DeviceInterview_Handle(devices, device, &busy);
 }
 
-static void modelFinish(Model *model, ModelDevice *device, ModelEventType type, uint32_t nowMs)
+static void modelFinish(Devices *devices, ModelDevice *device, ModelEventType type, uint32_t nowMs)
 {
-    model->running--;
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
+
+    devices->running--;
 
     if (type == MODEL_EVENT_INTERVIEWED)
     {
         device->isKept = 0;
-        DeviceMatch_Match(model, device);
+        DeviceMatch_Match(devices, device);
     }
 
     Model_Tell(model, type, device, device->ieee);
 
-    if (type == MODEL_EVENT_INTERVIEWED && device->isMatched)
-        Model_MakeResources(model, device, 0, nowMs);
+    if (type == MODEL_EVENT_INTERVIEWED && state->isMatched)
+        Device_MakeResources(devices, device, 0, nowMs);
 
     if (type == MODEL_EVENT_INTERVIEWED)
-        DeviceBind_Start(model, device, nowMs);
+        DeviceBind_Start(devices, device, nowMs);
 
-    DeviceInterview_StartWaiting(model, nowMs);
+    DeviceInterview_StartWaiting(devices, nowMs);
 }
 
-void DeviceInterview_Handle(Model *model, ModelDevice *device, const InterviewEvent *event)
+void DeviceInterview_Handle(Devices *devices, ModelDevice *device, const InterviewEvent *event)
 {
+    DeviceState *state = Device_StateOf(devices, device);
     InterviewAction action;
 
-    Interview_Handle(&device->interview, event, &action);
+    Interview_Handle(&state->interview, event, &action);
 
     switch (action.type)
     {
     case INTERVIEW_ACT_SEND:
-        modelSend(model, device, &action, event->nowMs);
+        modelSend(devices, device, &action, event->nowMs);
         break;
 
     case INTERVIEW_ACT_DONE:
-        modelFinish(model, device, MODEL_EVENT_INTERVIEWED, event->nowMs);
+        modelFinish(devices, device, MODEL_EVENT_INTERVIEWED, event->nowMs);
         break;
 
     case INTERVIEW_ACT_FAILED:
-        modelFinish(model, device, MODEL_EVENT_INTERVIEW_FAILED, event->nowMs);
+        modelFinish(devices, device, MODEL_EVENT_INTERVIEW_FAILED, event->nowMs);
         break;
 
     default:
@@ -139,38 +145,41 @@ void DeviceInterview_Handle(Model *model, ModelDevice *device, const InterviewEv
 }
 
 /* An interview for device, now or once fewer run at once; none for one answered in full. */
-void DeviceInterview_Start(Model *model, ModelDevice *device, uint32_t nowMs)
+void DeviceInterview_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     InterviewEvent event;
+    DeviceState *state;
 
-    if (device->interview.state != INTERVIEW_IDLE && device->interview.state != INTERVIEW_FAILED)
+    state = Device_StateOf(devices, device);
+    if (state->interview.state != INTERVIEW_IDLE && state->interview.state != INTERVIEW_FAILED)
         return;
 
-    if (model->running >= MODEL_INTERVIEWS_AT_ONCE)
+    if (devices->running >= MODEL_INTERVIEWS_AT_ONCE)
     {
-        device->isWaiting = 1;
+        state->isWaiting = 1;
         return;
     }
 
-    device->isWaiting = 0;
+    state->isWaiting = 0;
     device->endpointCount = 0;
     device->simpleCount = 0;
     device->basicEndpoint = 0;
-    model->running++;
+    devices->running++;
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_START;
     event.nowMs = nowMs;
-    DeviceInterview_Handle(model, device, &event);
+    DeviceInterview_Handle(devices, device, &event);
 }
 
-void DeviceInterview_StartWaiting(Model *model, uint32_t nowMs)
+void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs)
 {
+    Model *model = devices->model;
     uint32_t i;
 
-    for (i = 0; i < MODEL_DEVICE_MAX && model->running < MODEL_INTERVIEWS_AT_ONCE; i++)
+    for (i = 0; i < MODEL_DEVICE_MAX && devices->running < MODEL_INTERVIEWS_AT_ONCE; i++)
     {
-        if (model->devices[i].isUsed && model->devices[i].isWaiting)
-            DeviceInterview_Start(model, &model->devices[i], nowMs);
+        if (model->devices[i].isUsed && devices->states[i].isWaiting)
+            DeviceInterview_Start(devices, &model->devices[i], nowMs);
     }
 }
 
@@ -188,15 +197,17 @@ int Model_ServesBasic(const ZdpSimpleDesc *desc)
 }
 
 /* A device profile answer to the current step; 0 when it is not that answer. */
-int DeviceInterview_ReadZdp(Model *model, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event)
+int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event)
 {
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
     ZdpCodecHeader header;
     ZdpSimpleDesc desc;
     DcStatus status = DC_OK;
-    uint32_t index = device->interview.endpointIndex;
+    uint32_t index = state->interview.endpointIndex;
 
     if (ZdpCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)device->interview.step)
+        header.sequence != (uint8_t)state->interview.step)
         return 0;
 
     if (header.status != ZDP_CODEC_SUCCESS)
@@ -246,8 +257,9 @@ int DeviceInterview_ReadZdp(Model *model, ModelDevice *device, const NetDataIndi
 }
 
 /* A Basic string as legacy's attr/ item takes it: Item.val = Attr.val, which trims it. */
-static DcAtom modelKeepString(Model *model, const ZclCodecRecord *record)
+static DcAtom modelKeepString(Devices *devices, const ZclCodecRecord *record)
 {
+    Model *model = devices->model;
     char text[ZCL_CODEC_TEXT_MAX];
 
     if (!ZclCodec_StringOf(record, text, sizeof(text)))
@@ -257,9 +269,12 @@ static DcAtom modelKeepString(Model *model, const ZclCodecRecord *record)
 }
 
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
-int DeviceInterview_ReadBasic(Model *model, ModelDevice *device, const NetDataIndication *indication,
+int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
                           InterviewEvent *event)
 {
+    Model *model = devices->model;
+    DeviceState *state = Device_StateOf(devices, device);
+
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     ZclCodecHeader header;
     uint32_t count = 0;
@@ -267,7 +282,7 @@ int DeviceInterview_ReadBasic(Model *model, ModelDevice *device, const NetDataIn
 
     if (indication->srcEndpoint != device->basicEndpoint ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)device->interview.step || header.command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE ||
+        header.sequence != (uint8_t)state->interview.step || header.command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE ||
         (header.frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_MANUFACTURER)) != 0)
         return 0;
 
@@ -282,22 +297,23 @@ int DeviceInterview_ReadBasic(Model *model, ModelDevice *device, const NetDataIn
     for (i = 0; i < count; i++)
     {
         if (records[i].attributeId == DEVICE_ATTR_MANUFACTURER)
-            device->manufacturer = modelKeepString(model, &records[i]);
+            device->manufacturer = modelKeepString(devices, &records[i]);
         else if (records[i].attributeId == DEVICE_ATTR_MODEL)
-            device->model = modelKeepString(model, &records[i]);
+            device->model = modelKeepString(devices, &records[i]);
     }
 
     /* an attribute it does not have is an answer too: Basic's step is over */
-    DeviceMatch_Reads(model, device);
+    DeviceMatch_Reads(devices, device);
     event->isSuccess = 1;
-    event->readCount = device->matchReadCount;
+    event->readCount = state->matchReadCount;
     return 1;
 }
 
 /* A kept device's descriptors and names, as its interview would have left them. */
 
-static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+static void modelTakeKept(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept)
 {
+    Model *model = devices->model;
     uint32_t i;
 
     device->networkAddress = kept->networkAddress;
@@ -329,10 +345,12 @@ static void modelTakeKept(Model *model, ModelDevice *device, const ModelKeptDevi
     device->hasZoneType = kept->zoneType != 0;
 }
 
-void Device_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
+void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
 {
+    Model *model = devices->model;
     ModelDevice *device;
     uint32_t i;
+    DeviceState *state;
 
     for (i = 0; i < count; i++)
     {
@@ -342,17 +360,17 @@ void Device_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, u
             continue;
         }
 
-        device = Model_Add(model, kept[i].ieee);
+        device = Device_Add(devices, kept[i].ieee);
 
         if (!device)
         {
             model->stats.tableRefused++;
-            model->isNodeMissed = 1;
+            devices->isNodeMissed = 1;
             Model_Tell(model, MODEL_EVENT_TABLE_FULL, 0, kept[i].ieee);
             continue;
         }
 
-        modelTakeKept(model, device, &kept[i]);
+        modelTakeKept(devices, device, &kept[i]);
         model->stats.devicesRestored++;
 
         /* without them it is interviewed: a receiver-on one once the network is up, a sleeper when it is heard */
@@ -363,13 +381,14 @@ void Device_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, u
             continue;
         }
 
-        Interview_Restore(&device->interview);
-        DeviceMatch_Match(model, device);
+        state = Device_StateOf(devices, device);
+        Interview_Restore(&state->interview);
+        DeviceMatch_Match(devices, device);
         Model_Tell(model, MODEL_EVENT_RESTORED, device, device->ieee);
 
-        if (device->isMatched)
-            Model_MakeResources(model, device, &kept[i], nowMs);
+        if (state->isMatched)
+            Device_MakeResources(devices, device, &kept[i], nowMs);
 
-        DeviceBind_Start(model, device, nowMs);
+        DeviceBind_Start(devices, device, nowMs);
     }
 }

@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include "cj_ex.h"
 #include "json_out.h"
-#include "model.h"
+#include "device.h"
 #include "rest_route.h"
 
 #define REST_COMMANDS_TEXT_MAX 2048     /* a request's parameters' strings */
@@ -79,7 +79,7 @@ int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr s
 /* GET …/subdevices/<uniqueid>/commands: what the sub-device is offered, by name: each
    its description, where it comes from (generic, ddf, own), its parameters by name with
    their datatype, default and range, and its targets' items. */
-void RestDevices_Commands(const Model *model, const ModelDevice *device, uint32_t resource, JsonOut *out);
+void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uint32_t resource, JsonOut *out);
 
 /* GET /devices/requests/<id>: an open request's id, its state and each target's item,
    value and verdict. */

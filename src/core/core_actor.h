@@ -20,7 +20,7 @@
 #include "device.h"
 #include "actor/plugin.h"
 #include "dc_status.h"
-#include "model.h"
+#include "device.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
@@ -30,6 +30,9 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
 /* The model, for a test that has stopped the runtime; its devices and counters. Also
    for an actor beside it on the core queue, the REST API's, which reads it there. */
 const Model *CoreActor_Model(void);
+
+/* The device layer's state beside it, likewise. */
+const Devices *CoreActor_Devices(void);
 
 /* On the core queue, for the REST API's actor: Device_RequestCommands and Device_Cancel
    on the actor's model, its timer armed again for what they changed. */

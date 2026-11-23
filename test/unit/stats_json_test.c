@@ -23,6 +23,7 @@
 #include "http_actor.h"
 
 static Model s_model;
+static Devices s_devices;
 static StatsSource s_sources[4];
 static char s_json[16384];
 
@@ -109,6 +110,8 @@ static void testInputs(StatsSnapshot *snapshot)
     s_sources[3].hasReport = 0;
 
     memset(&s_model, 0, sizeof(s_model));
+    memset(&s_devices, 0, sizeof(s_devices));
+    s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
     s_model.network.state = NET_STATE_UP;
     s_model.network.channel = 12;
@@ -134,7 +137,7 @@ static void testInputs(StatsSnapshot *snapshot)
     device->model = testAtom("lumi.weather");
     device->firstResource = 0;
     device->resourceCount = 2;
-    device->interview.state = INTERVIEW_DONE;
+    Device_StateOf(&s_devices, device)->interview.state = INTERVIEW_DONE;
     device->isHeard = 1;
     device->heardMs = 1000 + 3000;
     device->framesIn = 12;
@@ -146,7 +149,7 @@ static void testInputs(StatsSnapshot *snapshot)
     device->ieee = 0x10bda3fffeb21360u;
     device->networkAddress = 0x2c8c;
     device->isKept = 1;
-    device->interview.state = INTERVIEW_IDLE;
+    Device_StateOf(&s_devices, device)->interview.state = INTERVIEW_IDLE;
 
     snapshot->t = 5000;
     snapshot->startMs = 1000;
@@ -158,6 +161,7 @@ static void testInputs(StatsSnapshot *snapshot)
     snapshot->sourceCount = 4;
     snapshot->sources = s_sources;
     snapshot->model = &s_model;
+    snapshot->devices = &s_devices;
 }
 
 static void testSnapshot(const char *fixture)
@@ -220,6 +224,8 @@ static void testLongest(void)
 
     testInputs(&snapshot);
     memset(&s_model, 0, sizeof(s_model));
+    memset(&s_devices, 0, sizeof(s_devices));
+    s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
     s_model.network.state = NET_STATE_UP;
     memset(&ddf, 0, sizeof(ddf));
@@ -233,7 +239,7 @@ static void testLongest(void)
         device->networkAddress = 0xfff0;
         device->manufacturer = testAtom("Manufacturer of thirty-two octet");
         device->model = testAtom("A model identifier, thirty-two .");
-        device->interview.state = INTERVIEW_SIMPLE_DESC;
+        Device_StateOf(&s_devices, device)->interview.state = INTERVIEW_SIMPLE_DESC;
         device->isHeard = 1;
         device->heardMs = 0xffffffffu;
         device->framesIn = 0xffffffffu;

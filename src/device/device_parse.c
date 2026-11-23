@@ -27,6 +27,7 @@
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
 typedef struct ModelRun
 {
+    Devices *devices;
     Model *model;
     ModelDevice *device;
     ModelResource *resource;
@@ -333,9 +334,10 @@ static DcStatus modelDeviceItemGet(void *context, Arena *arena, const char *name
     return DC_OK;
 }
 
-int DeviceParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *program)
+int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram *program)
 {
-    ArenaMark mark = Arena_Mark(&model->scratch);
+    Model *model = devices->model;
+    ArenaMark mark = Arena_Mark(&devices->scratch);
     ModelRun run;
     JsHost host;
     JsValue result;
@@ -346,6 +348,7 @@ int DeviceParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *pr
     uint32_t i;
 
     Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
     run.model = model;
     run.device = device;
     Dc_memset(&host, 0, sizeof(host));
@@ -362,25 +365,26 @@ int DeviceParse_MatchExpr(Model *model, ModelDevice *device, const JsProgram *pr
     model->stats.matchExprRuns++;
 
     if (program)
-        status = Js_Run(program, &host, &model->scratch, &result, &error);
+        status = Js_Run(program, &host, &devices->scratch, &result, &error);
 
     /* the result as legacy's QVariant takes it: a number, a bool, else its text */
     if (status == DC_OK && (result.type == JS_NUMBER || result.type == JS_BOOL))
         isTrue = ModelItem_QtBool(&result);
-    else if (status == DC_OK && Js_ToString(&model->scratch, &result, &text) == DC_OK)
+    else if (status == DC_OK && Js_ToString(&devices->scratch, &result, &text) == DC_OK)
         isTrue = ModelItem_QtBool(&text);
 
     if (status != DC_OK)
         model->stats.matchExprErrors++;
 
-    Arena_Rewind(&model->scratch, mark);
+    Arena_Rewind(&devices->scratch, mark);
     return isTrue;
 }
 
 static void modelRunScript(ModelRun *run, const DdfFunction *fn)
 {
+    Devices *devices = run->devices;
     Model *model = run->model;
-    ArenaMark mark = Arena_Mark(&model->scratch);
+    ArenaMark mark = Arena_Mark(&devices->scratch);
     JsHost host;
     JsValue result;
     JsError error;
@@ -408,7 +412,7 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
     host.hasCluster = modelHasCluster;
 
     model->stats.scriptRuns++;
-    status = Js_Run(fn->program, &host, &model->scratch, &result, &error);
+    status = Js_Run(fn->program, &host, &devices->scratch, &result, &error);
 
     if (status == DC_ERR_NO_SPACE)
         model->stats.scriptsOutOfSpace++;
@@ -431,7 +435,7 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
             model->sink.event(model->sink.context, &event);
     }
 
-    Arena_Rewind(&model->scratch, mark);
+    Arena_Rewind(&devices->scratch, mark);
 }
 
 /* The function's endpoint: its own, or the sub-device's for 0 (legacy's resolveAutoEndpoint); 0 when none. */
@@ -581,8 +585,9 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     run->attribute = 0;
 }
 
-int DeviceParse_Indication(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
+    Model *model = devices->model;
     const DdfFunction *fn;
     ZclCodecHeader header;
     ModelRun run;
@@ -603,6 +608,7 @@ int DeviceParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
         manufacturer = header.manufacturerCode;
 
     Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
     run.model = model;
     run.device = device;
     run.indication = indication;
@@ -665,7 +671,7 @@ static DcStatus modelWriteItemSet(void *context, const char *name, const JsValue
 /* The script's result as a value of type dt, as legacy's ZclAttribute::setValue takes the
    QVariant: a number, or a bool as 0 or 1, for the integer types, a string for a
    character string. */
-static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result, uint8_t *out, uint32_t cap,
+static DcStatus modelWriteEncode(Devices *devices, uint8_t dt, const JsValue *result, uint8_t *out, uint32_t cap,
                                  uint32_t *length)
 {
     JsValue text;
@@ -673,7 +679,7 @@ static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result
 
     if (dt == ZCL_CODEC_TYPE_STRING)
     {
-        if (Js_ToString(&model->scratch, result, &text) != DC_OK)
+        if (Js_ToString(&devices->scratch, result, &text) != DC_OK)
             return DC_ERR_INVALID;
 
         *length = ZclCodec_EncodeString(text.text, text.length, out, cap);
@@ -697,10 +703,11 @@ static DcStatus modelWriteEncode(Model *model, uint8_t dt, const JsValue *result
     return DC_OK;
 }
 
-DcStatus DeviceParse_WriteValue(Model *model, ModelDevice *device, ModelResource *resource, ModelItem *target,
+DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length)
 {
-    ArenaMark mark = Arena_Mark(&model->scratch);
+    Model *model = devices->model;
+    ArenaMark mark = Arena_Mark(&devices->scratch);
     ModelRun run;
     JsHost host;
     JsValue result;
@@ -712,6 +719,7 @@ DcStatus DeviceParse_WriteValue(Model *model, ModelDevice *device, ModelResource
         return DC_ERR_INVALID;
 
     Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
     run.model = model;
     run.device = device;
     run.resource = resource;
@@ -731,16 +739,16 @@ DcStatus DeviceParse_WriteValue(Model *model, ModelDevice *device, ModelResource
     host.hasCluster = modelHasCluster;
 
     model->stats.scriptRuns++;
-    status = Js_Run(fn->program, &host, &model->scratch, &result, &error);
+    status = Js_Run(fn->program, &host, &devices->scratch, &result, &error);
 
     if (status == DC_OK)
-        status = modelWriteEncode(model, fn->dt, &result, out, cap, length);
+        status = modelWriteEncode(devices, fn->dt, &result, out, cap, length);
     else if (status == DC_ERR_NO_SPACE)
         model->stats.scriptsOutOfSpace++;
     else
         model->stats.scriptErrors++;
 
-    Arena_Rewind(&model->scratch, mark);
+    Arena_Rewind(&devices->scratch, mark);
     return status;
 }
 
@@ -818,7 +826,7 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue
     host.paramGet = modelCommandParamGet;
     host.hasCluster = modelHasCluster;
     run->model->stats.scriptRuns++;
-    status = Js_Run(program, &host, &run->model->scratch, result, &error);
+    status = Js_Run(program, &host, &run->devices->scratch, result, &error);
 
     if (run->scope->isUnknownRead)
         return DC_ERR_NOT_FOUND;
@@ -831,10 +839,11 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue
     return status;
 }
 
-DcStatus DeviceParse_CommandTarget(Model *model, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
+DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
                                   const DdfTarget *target, ModelCommandScope *scope, ModelItem *out)
 {
-    ArenaMark mark = Arena_Mark(&model->scratch);
+    Model *model = devices->model;
+    ArenaMark mark = Arena_Mark(&devices->scratch);
     ModelRun run;
     JsValue result;
     DcStatus status;
@@ -843,6 +852,7 @@ DcStatus DeviceParse_CommandTarget(Model *model, ModelDevice *device, ModelResou
         return DC_ERR_INVALID;
 
     Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
     run.model = model;
     run.device = device;
     run.resource = resource;
@@ -853,7 +863,7 @@ DcStatus DeviceParse_CommandTarget(Model *model, ModelDevice *device, ModelResou
     if (status == DC_OK && ModelItem_Set(out, &result) == MODEL_ITEM_REFUSED)
         status = DC_ERR_INVALID;
 
-    Arena_Rewind(&model->scratch, mark);
+    Arena_Rewind(&devices->scratch, mark);
     return status;
 }
 
@@ -921,9 +931,10 @@ static DcStatus modelFromHex(const char *text, uint32_t length, uint8_t *out, ui
     return DC_OK;
 }
 
-DcStatus DeviceParse_CommandPayload(Model *model, ModelDevice *device, ModelResource *resource,
+DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, ModelResource *resource,
                                    ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length)
 {
+    Model *model = devices->model;
     const DdfCommand *command = scope->command;
     ArenaMark mark;
     ModelRun run;
@@ -944,8 +955,9 @@ DcStatus DeviceParse_CommandPayload(Model *model, ModelDevice *device, ModelReso
     if (!command->send.program)
         return DC_ERR_INVALID;
 
-    mark = Arena_Mark(&model->scratch);
+    mark = Arena_Mark(&devices->scratch);
     Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
     run.model = model;
     run.device = device;
     run.resource = resource;
@@ -954,12 +966,12 @@ DcStatus DeviceParse_CommandPayload(Model *model, ModelDevice *device, ModelReso
     run.scope = scope;
     status = modelCommandRun(&run, command->send.program, &result);
 
-    if (status == DC_OK && Js_ToString(&model->scratch, &result, &text) != DC_OK)
+    if (status == DC_OK && Js_ToString(&devices->scratch, &result, &text) != DC_OK)
         status = DC_ERR_NO_SPACE;
 
     if (status == DC_OK)
         status = modelFromHex(text.text, text.length, out, cap, length);
 
-    Arena_Rewind(&model->scratch, mark);
+    Arena_Rewind(&devices->scratch, mark);
     return status;
 }

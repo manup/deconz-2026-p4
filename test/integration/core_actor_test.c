@@ -323,7 +323,7 @@ int main(int argc, char **argv)
     plug = Model_DeviceOf(model, TEST_PLUG_IEEE);
     quiet = Model_DeviceOf(model, TEST_QUIET_IEEE);
     CHECK(!s_test.hasFailed, "the model starts and stops as a component");
-    CHECK(plug && plug->interview.state == INTERVIEW_DONE, "the plug is interviewed through the actor's messages");
+    CHECK(plug && Device_StateOf((Devices *)CoreActor_Devices(), plug)->interview.state == INTERVIEW_DONE, "the plug is interviewed through the actor's messages");
     CHECK(plug && strcmp(DcAtoms_Text(model->atoms, plug->manufacturer).text, "LEDVANCE") == 0 &&
           strcmp(DcAtoms_Text(model->atoms, plug->model).text, "PLUG EU EM T") == 0 &&
           plug->basicEndpoint == 0x01, "and the model knows what it is");
@@ -334,9 +334,9 @@ int main(int argc, char **argv)
         CHECK(model->stats.devicesRestored == 1 && model->stats.devicesRestoredPart == 1 && plug && !plug->isKept,
               "in the second run it was known before it announced, without the names a match needs, so interviewed");
 
-    CHECK(quiet && quiet->interview.state == INTERVIEW_FAILED && s_test.quietRequests == INTERVIEW_ATTEMPTS,
+    CHECK(quiet && Device_StateOf((Devices *)CoreActor_Devices(), quiet)->interview.state == INTERVIEW_FAILED && s_test.quietRequests == INTERVIEW_ATTEMPTS,
           "a device whose every request fails is given up after its attempts");
-    CHECK(model->running == 0, "no interview is left running");
+    CHECK(CoreActor_Devices()->running == 0, "no interview is left running");
     CHECK(model->coordinator == TEST_COORDINATOR_IEEE,
           "the network's state message gives the model the coordinator's address, which every binding names");
     CHECK(stats.sendsFailed == 0 && stats.messagesRefused == 0, "and no message was lost on the way");

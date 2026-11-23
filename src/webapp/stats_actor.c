@@ -145,6 +145,7 @@ static uint32_t statsDevicesUsed(const Model *model)
 static void statsReadLocal(void)
 {
     const Model *model = CoreActor_Model();
+    const Devices *layer = CoreActor_Devices();
     uint32_t devices = statsDevicesUsed(model);
     StatsReport *report;
     DcAtomStats atoms;
@@ -173,14 +174,14 @@ static void statsReadLocal(void)
 
     report = &s_stats.sources[STATS_SOURCE_MODEL].report;
     Stats_Begin(report, DC_STR("model"), DC_STR("core"));
-    statsRegionOfArena(report, DC_STR("script scratch"), &model->scratch);
+    statsRegionOfArena(report, DC_STR("script scratch"), &layer->scratch);
     Stats_Region(report, DC_STR("devices"), STATS_REGION_ENTRIES, MODEL_DEVICE_MAX, devices, devices,
                  model->stats.tableRefused);
     Stats_Region(report, DC_STR("sub-devices"), STATS_REGION_ENTRIES, MODEL_RESOURCE_MAX, model->resourceCount,
                  model->resourceCount, model->stats.resourcesRefused);
     Stats_Region(report, DC_STR("items"), STATS_REGION_ENTRIES, MODEL_ITEM_MAX, model->itemCount, model->itemCount, 0);
-    Stats_Region(report, DC_STR("learnt addresses"), STATS_REGION_ENTRIES, MODEL_LEARNED_MAX, model->learnedCount,
-                 model->learnedCount, 0);
+    Stats_Region(report, DC_STR("learnt addresses"), STATS_REGION_ENTRIES, MODEL_LEARNED_MAX, layer->learnedCount,
+                 layer->learnedCount, 0);
     Stats_Counter(report, DC_STR("scriptRuns"), model->stats.scriptRuns);
     Stats_Counter(report, DC_STR("scriptErrors"), model->stats.scriptErrors);
     Stats_Counter(report, DC_STR("scriptsOutOfSpace"), model->stats.scriptsOutOfSpace);
@@ -199,7 +200,7 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("readsGivenUp"), model->stats.readsGivenUp);
     Stats_Counter(report, DC_STR("attributesUnsupported"), model->stats.attributesUnsupported);
     Stats_Counter(report, DC_STR("devicesUnreachable"), model->stats.devicesUnreachable);
-    Stats_Counter(report, DC_STR("requestsOut"), model->requestsOut);
+    Stats_Counter(report, DC_STR("requestsOut"), layer->requestsOut);
 
     report = &s_stats.sources[STATS_SOURCE_ATOMS].report;
     Stats_Begin(report, DC_STR("atoms"), DC_STR("any"));
@@ -280,6 +281,7 @@ static void statsFinish(void)
     snapshot.sourceCount = STATS_SOURCE_COUNT;
     snapshot.sources = s_stats.sources;
     snapshot.model = CoreActor_Model();
+    snapshot.devices = CoreActor_Devices();
 
     for (i = 0; i < s_stats.waitingCount; i++)
     {

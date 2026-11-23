@@ -74,6 +74,7 @@ typedef struct Test
     Net net;
     NetConfig config;
     Model model;
+    Devices devices;
     uint32_t nowMs;
     int hasPlug;
     int hasRouter;
@@ -170,19 +171,19 @@ static void testDeliver(void)
         event = &s_test.queue[i];
 
         if (event->type == NET_EVENT_STATE)
-            Device_OnState(&s_test.model, &event->info, s_test.nowMs);
+            Device_OnState(&s_test.devices, &event->info, s_test.nowMs);
         else if (event->type == NET_EVENT_JOINED)
-            Device_OnJoined(&s_test.model, &event->joined, s_test.nowMs);
+            Device_OnJoined(&s_test.devices, &event->joined, s_test.nowMs);
         else if (event->type == NET_EVENT_INDICATION)
-            Device_OnIndication(&s_test.model, &event->indication, s_test.nowMs);
+            Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
         else if (event->type == NET_EVENT_CONFIRM)
-            Device_OnConfirm(&s_test.model, &event->confirm, s_test.nowMs);
+            Device_OnConfirm(&s_test.devices, &event->confirm, s_test.nowMs);
         else if (event->type == NET_EVENT_LEFT)
-            Device_OnLeft(&s_test.model, &event->left, s_test.nowMs);
+            Device_OnLeft(&s_test.devices, &event->left, s_test.nowMs);
         else if (event->type == NET_EVENT_ADDRESS)
-            Device_OnAddress(&s_test.model, &event->address);
+            Device_OnAddress(&s_test.devices, &event->address);
         else if (event->type == NET_EVENT_POLLED)
-            Device_OnPolled(&s_test.model, &event->polled, s_test.nowMs);
+            Device_OnPolled(&s_test.devices, &event->polled, s_test.nowMs);
     }
 
     s_test.queued = 0;
@@ -194,7 +195,7 @@ static void testTurn(void)
     Sim_Cross(&s_test.air);
     Net_Turn(&s_test.net, s_test.nowMs, 0);
     testDeliver();
-    Device_Turn(&s_test.model, s_test.nowMs);
+    Device_Turn(&s_test.devices, s_test.nowMs);
 
     if (s_test.hasPlug)
         Dev_Turn(&s_test.plug, s_test.nowMs, 0);
@@ -254,21 +255,24 @@ static void testRunUntil(ModelEventType type, uint64_t ieee, uint32_t withinMs)
 static void testSetUp(void)
 {
     ModelSink sink;
+    DeviceSink deviceSink;
 
     memset(&s_test, 0, sizeof(s_test));
     Sim_InitAir(&s_test.air);
     Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
     Sim_AddNode(&s_test.air, &s_test.coordinator);
     Net_Init(&s_test.net, testNetSink, 0);
-    sink.request = testModelRequest;
+    deviceSink.request = testModelRequest;
+    deviceSink.context = 0;
     sink.event = testModelEvent;
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
+    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
 
     if (s_hasDdf)
-        Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+        Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
 
-    Device_SetCommands(&s_test.model, &s_ddfGeneric);
+    Device_SetCommands(&s_test.devices, &s_ddfGeneric);
 
 
     s_test.config.radio = LoopbackRadio_Seam(&s_test.coordinator.radio);
@@ -338,15 +342,15 @@ static void testPlugIsInterviewed(void)
     CHECK(device && strcmp(DcAtoms_Text(s_test.model.atoms, device->manufacturer).text, DEV_PLUG_MANUFACTURER) == 0 &&
           strcmp(DcAtoms_Text(s_test.model.atoms, device->model).text, DEV_PLUG_MODEL) == 0,
           "and the model knows it: LEDVANCE, PLUG EU EM T");
-    CHECK(device && device->interview.step == 5 && s_test.requestsSent == 5 && device->interview.stale == 0,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->interview.step == 5 && s_test.requestsSent == 5 && Device_StateOf(&s_test.devices, device)->interview.stale == 0,
           "each of its five questions asked once");
     CHECK(s_test.model.coordinator == TEST_COORDINATOR_IEEE, "the model knows the coordinator from the network's state");
-    CHECK(s_test.model.running == 0 && s_test.queueDropped == 0, "no interview is left running");
-    CHECK(device && device->isMatched && device->ddf.hasChoice && !device->ddf.isTentative &&
-          strcmp(DdfIndex_Path(&s_ddf, device->ddf.chosen), "ledvance/ledvance_plug_eu_em_t.json") == 0,
+    CHECK(s_test.devices.running == 0 && s_test.queueDropped == 0, "no interview is left running");
+    CHECK(device && Device_StateOf(&s_test.devices, device)->isMatched && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && !Device_StateOf(&s_test.devices, device)->ddf.isTentative &&
+          strcmp(DdfIndex_Path(&s_ddf, Device_StateOf(&s_test.devices, device)->ddf.chosen), "ledvance/ledvance_plug_eu_em_t.json") == 0,
           "and what it told the model matches it to its own DDF, among the real ones");
-    CHECK(device && device->ddf.hasChoice && s_ddf.entries[device->ddf.chosen].device &&
-          s_ddf.entries[device->ddf.chosen].device->subDeviceCount == 3,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && s_ddf.entries[Device_StateOf(&s_test.devices, device)->ddf.chosen].device &&
+          s_ddf.entries[Device_StateOf(&s_test.devices, device)->ddf.chosen].device->subDeviceCount == 3,
           "compiled: a smart plug, a consumption sensor and a power sensor");
 
     testRunFor(5000);
@@ -397,7 +401,7 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     indication.clusterId = 0x0006;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
 /* The plug's On/Off reports reach state/on through its DDF's parse function and script. */
@@ -450,18 +454,18 @@ static void testReportsReachItems(void)
 
     /* the model binds the plug's On/Off, metering and electrical measurement to the coordinator, as its DDF says */
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
-    CHECK(testModelEventOf(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE) != 0 && device->bind.round == 1,
+    CHECK(testModelEventOf(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE) != 0 && Device_StateOf(&s_test.devices, device)->bind.round == 1,
           "the interviewed plug's first binding round ends");
-    CHECK(device->bind.bindingCount == 3 && device->bind.reportCount == 6 && testCount(MODEL_EVENT_BOUND) == 3 &&
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.bindingCount == 3 && Device_StateOf(&s_test.devices, device)->bind.reportCount == 6 && testCount(MODEL_EVENT_BOUND) == 3 &&
           s_test.model.stats.bindingsMade == 3, "its three unicast bindings are made");
-    CHECK(device->bind.mgmtBind == MODEL_BIND_MGMT_SUPPORTED, "after reading its binding table, which it serves");
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.mgmtBind == MODEL_BIND_MGMT_SUPPORTED, "after reading its binding table, which it serves");
     CHECK(s_test.model.stats.reportsConfigured == 6 && testCount(MODEL_EVENT_REPORTING) == 3 &&
           s_test.plug.stats.configureFrames == 3 && s_test.plug.stats.configReads == 3,
           "the reports of each read back, not found, and configured: one On/Off, one metering, four electrical");
     plugOn = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0006, 0x0000);
     CHECK(plugOn && plugOn->isReported && plugOn->minSeconds == 1 && plugOn->maxSeconds == 300,
           "the plug reports On/Off every 1 to 300 s, as the DDF asks");
-    CHECK(s_test.model.stats.bindingRoundsFailed == 0 && device->bind.stale == 0 && s_test.queueDropped == 0,
+    CHECK(s_test.model.stats.bindingRoundsFailed == 0 && Device_StateOf(&s_test.devices, device)->bind.stale == 0 && s_test.queueDropped == 0,
           "without a failure or a stale answer");
 
     testRunFor(TEST_REPORT_WITHIN_MS);
@@ -538,7 +542,7 @@ static void testBindingsHourLater(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && device->bind.round == 1, "the first round is done");
+    CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1, "the first round is done");
 
     if (!device)
         return;
@@ -547,9 +551,9 @@ static void testBindingsHourLater(void)
     configReads = s_test.plug.stats.configReads;
     sent = s_test.bindRequestsSent;
     testRunFor(MODEL_BIND_CHECK_MS - TEST_BIND_WITHIN_MS);
-    CHECK(device->bind.round == 1 && s_test.bindRequestsSent == sent, "nothing is asked before the hour is up");
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.bindRequestsSent == sent, "nothing is asked before the hour is up");
     testRunFor(2 * TEST_BIND_WITHIN_MS);
-    CHECK(device->bind.round == 2 && testCount(MODEL_EVENT_BINDINGS_CHECKED) == 2, "then the second round ends");
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 2 && testCount(MODEL_EVENT_BINDINGS_CHECKED) == 2, "then the second round ends");
     CHECK(s_test.model.stats.bindingsMade == 3 && testCount(MODEL_EVENT_BOUND) == 3,
           "the table read holds the three bindings, so none is made again");
     CHECK(s_test.plug.stats.configReads == configReads + 1 && s_test.model.stats.reportsVerified == 6,
@@ -596,7 +600,7 @@ static void testStrayRemoved(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingsRemoved == 0,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.bindingsRemoved == 0,
           "the first round finds nothing to remove");
 
     if (!device)
@@ -612,7 +616,7 @@ static void testStrayRemoved(void)
     testRunFor(TEST_BIND_WITHIN_MS);
     CHECK(s_test.model.stats.bindingsRemoved == 1 && testCount(MODEL_EVENT_UNBOUND) == 1 &&
           s_test.model.stats.unbindsRefused == 0, "that one only: the binding to another device stays");
-    CHECK(device->bind.strayCount == 0 && device->bind.isTableWhole && device->bind.state == MODEL_BIND_READY,
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.strayCount == 0 && Device_StateOf(&s_test.devices, device)->bind.isTableWhole && Device_StateOf(&s_test.devices, device)->bind.state == MODEL_BIND_READY,
           "the round after it reads the table again and finds no stray");
     CHECK(s_test.model.stats.bindingsMade == 3 && s_test.model.stats.bindingRoundsFailed == 0,
           "while the DDF's own bindings stand, none made again");
@@ -681,7 +685,7 @@ static void testBindingsRetried(void)
     testStartPlug();
     testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && ModelBind_IsRunning(&device->bind), "the first round starts with the interview's end");
+    CHECK(device && ModelBind_IsRunning(&Device_StateOf(&s_test.devices, device)->bind), "the first round starts with the interview's end");
 
     if (!device)
         return;
@@ -692,11 +696,11 @@ static void testBindingsRetried(void)
     s_test.hasPlug = 1;
     CHECK(s_test.model.stats.bindingRoundsFailed >= 1 && testCount(MODEL_EVENT_BINDINGS_FAILED) == 1,
           "the rounds fail, and the first failure is told, once");
-    CHECK(device->bind.round == 0 && s_test.model.stats.bindingsMade == 0, "nothing is bound yet");
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 0 && s_test.model.stats.bindingsMade == 0, "nothing is bound yet");
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS + MODEL_BIND_TICK_MS);
-    CHECK(device->bind.round == 1 && s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 6,
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 6,
           "the plug heard again, the next try makes every binding and report");
-    CHECK(device->bindFailures == 0, "and the count of failures starts over");
+    CHECK(Device_StateOf(&s_test.devices, device)->bindFailures == 0, "and the count of failures starts over");
 }
 
 /* Answers about reporting matched no stricter than legacy matches them. A plug that
@@ -714,7 +718,7 @@ static void testQuirkyReportingAnswers(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0,
           "the first round ends and none fails, though every answer about reporting comes from endpoint 242");
     CHECK(s_test.model.stats.bindingsMade == 3 && s_test.model.stats.reportsConfigured == 6,
           "the three bindings made and the six reports configured");
@@ -724,7 +728,7 @@ static void testQuirkyReportingAnswers(void)
 
     configureFrames = s_test.plug.stats.configureFrames;
     testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
-    CHECK(device->bind.round == 2 && s_test.model.stats.reportsVerified == 6 &&
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 2 && s_test.model.stats.reportsVerified == 6 &&
           s_test.plug.stats.configureFrames == configureFrames && s_test.model.stats.bindingRoundsFailed == 0,
           "an hour later the read-back, its sequence number not the one asked, finds them as configured");
 }
@@ -742,7 +746,7 @@ static void testReportingReadRefused(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0 &&
+    CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0 &&
           s_test.model.stats.reportsConfigured == 6 && s_test.plug.stats.configReads == 0,
           "every read of the configuration refused, the six reports are configured, and the round ends");
 
@@ -751,7 +755,7 @@ static void testReportingReadRefused(void)
 
     configureFrames = s_test.plug.stats.configureFrames;
     testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
-    CHECK(device->bind.round == 2 && s_test.plug.stats.configureFrames == configureFrames + 3 &&
+    CHECK(Device_StateOf(&s_test.devices, device)->bind.round == 2 && s_test.plug.stats.configureFrames == configureFrames + 3 &&
           s_test.model.stats.bindingRoundsFailed == 0,
           "and configured again an hour later, one frame a binding, as nothing can be read back");
 }
@@ -768,7 +772,7 @@ static void testConfiguredByDefaultResponse(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && device->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0 &&
+    CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.bindingRoundsFailed == 0 &&
           s_test.model.stats.reportsConfigured == 6 && s_test.plug.stats.configureFrames == 3,
           "each Configure Reporting answered by a Default Response of SUCCESS: the six reports configured, the round "
           "ended");
@@ -780,21 +784,25 @@ static uint64_t s_wallMs;             /* the wall clock a new run's model is giv
 static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
 {
     ModelSink sink;
+    DeviceSink deviceSink;
     NetInfo info;
 
-    sink.request = testModelRequest;
+    deviceSink.request = testModelRequest;
+
+    deviceSink.context = 0;
     sink.event = testModelEvent;
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
-    Device_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
-    Device_SetCommands(&s_test.model, &s_ddfGeneric);
+    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetCommands(&s_test.devices, &s_ddfGeneric);
     Model_SetWallClock(&s_test.model, s_wallMs);
     s_test.modelEventCount = 0;
-    Device_Restore(&s_test.model, kept, count, s_test.nowMs);
+    Device_Restore(&s_test.devices, kept, count, s_test.nowMs);
     memset(&info, 0, sizeof(info));
     info.state = NET_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
-    Device_OnState(&s_test.model, &info, s_test.nowMs);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
 }
 
 /* The bound plug kept in legacy's tables, through SQL as the store writes and reads them. */
@@ -837,11 +845,11 @@ static void testKeptPlugRestarts(void)
     s_test.bindRequestsSent = 0;
     testNewRun(&kept, 1);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(device && device->isKept && device->interview.state == INTERVIEW_DONE && device->resourceCount == 3 &&
+    CHECK(device && device->isKept && Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_DONE && device->resourceCount == 3 &&
           testModelEventOf(MODEL_EVENT_RESTORED, TEST_PLUG_IEEE) != 0,
           "the new run knows the plug before it is heard: matched, its three sub-devices made");
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
-    CHECK(s_test.requestsSent == 0 && s_test.model.stats.bindingRounds == 1 && device && device->bind.round == 1,
+    CHECK(s_test.requestsSent == 0 && s_test.model.stats.bindingRounds == 1 && device && Device_StateOf(&s_test.devices, device)->bind.round == 1,
           "no question of an interview; its first round is done");
     CHECK(s_test.model.stats.bindingsMade == 0 && s_test.model.stats.reportsVerified == 6 &&
           s_test.plug.stats.configureFrames == configureFrames,
@@ -912,13 +920,13 @@ static void testKeptPlugRead(void)
        where reading on as legacy does cost about 3 300 in the same time */
     s_test.hasPlug = 0;
     testRunFor(2u * 3600u * 1000u);
-    CHECK(device && device->read.quiet >= 10 && s_test.model.stats.readsSent - reads <= 3 * 13,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->read.quiet >= 10 && s_test.model.stats.readsSent - reads <= 3 * 13,
           "silent: each visit ends with its first item, the rests double, and two hours cost it 39 reads at most");
 
     s_test.hasPlug = 1;
     testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0006, toggle, sizeof(toggle));
     testRunFor(TEST_REPORT_WITHIN_MS);
-    CHECK(device && device->read.quiet == 0, "its report heard: the rest is over");
+    CHECK(device && Device_StateOf(&s_test.devices, device)->read.quiet == 0, "its report heard: the rest is over");
 
     if (hidden)
         hidden->id = 0x0605;
@@ -978,7 +986,7 @@ static void testPolledBy(uint16_t address)
 
     memset(&polled, 0, sizeof(polled));
     polled.networkAddress = address;
-    Device_OnPolled(&s_test.model, &polled, s_test.nowMs);
+    Device_OnPolled(&s_test.devices, &polled, s_test.nowMs);
 }
 
 /* A kept device that left, and five more: their rounds fail and are tried again for good, as
@@ -1011,16 +1019,16 @@ static void testKeptDevicesThatAreGone(void)
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, 3 * MODEL_BIND_CONFIRM_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     sleeper = Model_DeviceOf(&s_test.model, kept[7].ieee);
-    CHECK(device && device->bind.round == 1 && s_test.model.stats.devicesRestored == 8,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->bind.round == 1 && s_test.model.stats.devicesRestored == 8,
           "eight kept, six of them gone: the plug's first round is done all the same");
     testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
     CHECK(s_test.model.stats.bindingRoundsFailed >= 6 && testCount(MODEL_EVENT_BINDINGS_FAILED) == 6,
           "the gone ones' rounds fail, each told once, and are tried again");
-    CHECK(sleeper && sleeper->bind.isWaitingOnAwake && s_test.sleeperRequests == 0,
+    CHECK(sleeper && Device_StateOf(&s_test.devices, sleeper)->bind.isWaitingOnAwake && s_test.sleeperRequests == 0,
           "the kept sleeper, not heard in this run, is asked nothing: its round waits until it is");
     testPolledBy(kept[7].networkAddress);
-    CHECK(sleeper && sleeper->isHeard && !sleeper->bind.isWaitingOnAwake &&
-          (sleeper->bind.isAwake || ModelBind_IsRunning(&sleeper->bind)),
+    CHECK(sleeper && sleeper->isHeard && !Device_StateOf(&s_test.devices, sleeper)->bind.isWaitingOnAwake &&
+          (Device_StateOf(&s_test.devices, sleeper)->bind.isAwake || ModelBind_IsRunning(&Device_StateOf(&s_test.devices, sleeper)->bind)),
           "it polls, so it is awake, as legacy takes a MAC Data Request: its round waits no more, started, or "
           "awake until a round's place is free");
     testRunFor(2 * MODEL_BIND_CONFIRM_WITHIN_MS);
@@ -1048,10 +1056,10 @@ static void testHeardPlugInterviewed(void)
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     CHECK(testModelEventOf(MODEL_EVENT_HEARD, TEST_PLUG_IEEE) != 0 && testCount(MODEL_EVENT_ADDED) == 0 &&
           s_test.model.stats.devicesHeard == 1, "its first frame adds it, told as heard, with no announcement");
-    CHECK(device && device->interview.state == INTERVIEW_DONE && device->networkAddress == s_test.plug.networkAddress &&
+    CHECK(device && Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_DONE && device->networkAddress == s_test.plug.networkAddress &&
           device->capability == device->nodeDesc[2] && (device->capability & MODEL_CAPABILITY_RX_ON) != 0,
           "and it is interviewed at its address; its capability, receiver on, from its node descriptor");
-    CHECK(device && device->isMatched && device->resourceCount == 3, "matched, its three sub-devices made");
+    CHECK(device && Device_StateOf(&s_test.devices, device)->isMatched && device->resourceCount == 3, "matched, its three sub-devices made");
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
     CHECK(testModelEventOf(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE) != 0 && s_test.model.stats.bindingsMade == 0,
           "and its round finds the bindings the last run made");
@@ -1072,7 +1080,7 @@ static void testHeardFromSleeper(uint16_t address)
     indication.clusterId = 0x0006;
     memcpy(indication.asdu, report, sizeof(report));
     indication.asduLength = (uint16_t)sizeof(report);
-    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
 /* A kept plug without the names a match needs, as legacy keeps a device whose Basic was never read:
@@ -1098,19 +1106,19 @@ static void testKeptWithoutNames(void)
     s_test.requestsSent = 0;
     testNewRun(kept, 2);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    CHECK(s_test.model.stats.devicesRestoredPart == 2 && device && device->interview.state == INTERVIEW_NODE_DESC &&
+    CHECK(s_test.model.stats.devicesRestoredPart == 2 && device && Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_NODE_DESC &&
           s_test.requestsSent == 1, "both kept without names; the plug is asked as the network comes up, before it is heard");
     testRunUntil(MODEL_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_INTERVIEW_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     sleeper = Model_DeviceOf(&s_test.model, TEST_KEPT_IEEE);
-    CHECK(device && device->interview.state == INTERVIEW_DONE && s_test.requestsSent > 0 &&
+    CHECK(device && Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_DONE && s_test.requestsSent > 0 &&
           strcmp(DcAtoms_Text(s_test.model.atoms, device->model).text, "PLUG EU EM T") == 0,
           "the plug, receiver on, is interviewed without announcing, and has its names again");
-    CHECK(device && device->isMatched && device->resourceCount == 3, "and is matched");
-    CHECK(sleeper && sleeper->interview.state == INTERVIEW_IDLE && s_test.sleeperRequests == 0,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->isMatched && device->resourceCount == 3, "and is matched");
+    CHECK(sleeper && Device_StateOf(&s_test.devices, sleeper)->interview.state == INTERVIEW_IDLE && s_test.sleeperRequests == 0,
           "the sleeper, not heard, is asked nothing");
     testHeardFromSleeper(kept[1].networkAddress);
-    CHECK(sleeper && sleeper->interview.state == INTERVIEW_NODE_DESC && s_test.sleeperRequests == 1,
+    CHECK(sleeper && Device_StateOf(&s_test.devices, sleeper)->interview.state == INTERVIEW_NODE_DESC && s_test.sleeperRequests == 1,
           "heard, it is awake: asked its node descriptor then");
 }
 
@@ -1208,7 +1216,7 @@ static void testFrameFrom(uint16_t address, uint8_t srcEndpoint, uint16_t cluste
     indication.clusterId = clusterId;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    Device_OnIndication(&s_test.model, &indication, s_test.nowMs);
+    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
 static int64_t testNumberOf(const ModelDevice *device, uint32_t resource, const char *name)
@@ -1331,7 +1339,7 @@ static void testDimmerGroupKept(void)
 
     testNewRun(0, 0);
     Model_RestoreGroups(&s_test.model, kept.groups, kept.groupCount);
-    Device_Restore(&s_test.model, kept.devices, kept.count, s_test.nowMs);
+    Device_Restore(&s_test.devices, kept.devices, kept.count, s_test.nowMs);
     s_test.model.stats.bindingsMade = 0;
     testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_DIMMER_IEEE, TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_DIMMER_IEEE);
@@ -1353,7 +1361,7 @@ static void testDimmerGroupKept(void)
 
     (void)DC_TEXT_SET(kept.devices[0].subs[0].configGroup, DC_STR("20007"));
     testNewRun(0, 0);
-    Device_Restore(&s_test.model, kept.devices, kept.count, s_test.nowMs);
+    Device_Restore(&s_test.devices, kept.devices, kept.count, s_test.nowMs);
     CHECK(s_test.model.groups.count == 1 && s_test.model.groups.groups[0].address == 20007,
           "a kept config/group whose group is missing has the group made again at its id, 20007, not at a new one");
 }
@@ -1366,7 +1374,7 @@ static void testLearn(uint64_t ieee, uint16_t networkAddress)
     address.ieee = ieee;
     address.networkAddress = networkAddress;
     address.reason = NET_ADDRESS_LEARNED;
-    Device_OnAddress(&s_test.model, &address);
+    Device_OnAddress(&s_test.devices, &address);
 }
 
 /* Legacy's removal of a binding to a device its core does not know. With every node
@@ -1395,10 +1403,10 @@ static void testUnknownDeviceRemoved(void)
     testKeepPlug(&kept);
     kept.ieee = TEST_KEPT_IEEE;
     kept.networkAddress = 0x2abc;
-    Device_Restore(&s_test.model, &kept, 1, s_test.nowMs);
-    Device_KnowAllNodes(&s_test.model);
+    Device_Restore(&s_test.devices, &kept, 1, s_test.nowMs);
+    Device_KnowAllNodes(&s_test.devices);
     testLearn(TEST_LEARNED_IEEE, 0x3333);
-    Device_RestoreNodes(&s_test.model, &s_child, 1);
+    Device_RestoreNodes(&s_test.devices, &s_child, 1);
     testBindPlug(TEST_ROUTER_IEEE, 0x01);
     testBindPlug(TEST_LEARNED_IEEE, 0x01);
     testBindPlug(TEST_CHILD_IEEE, 0x01);
@@ -1408,7 +1416,7 @@ static void testUnknownDeviceRemoved(void)
     /* the kept device leaves for good: a binding to it is kept for the rest of the run */
     memset(&left, 0, sizeof(left));
     left.ieee = TEST_KEPT_IEEE;
-    Device_OnLeft(&s_test.model, &left, s_test.nowMs);
+    Device_OnLeft(&s_test.devices, &left, s_test.nowMs);
     CHECK(Model_DeviceOf(&s_test.model, TEST_KEPT_IEEE) == 0, "the kept device has left the model's table");
     testRunUntil(MODEL_EVENT_UNBOUND, TEST_PLUG_IEEE, MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
     testRunFor(TEST_BIND_WITHIN_MS);
@@ -1425,7 +1433,7 @@ static void testUnknownDeviceRemoved(void)
     removed = s_test.model.stats.bindingsRemoved;
     testBindPlug(TEST_UNKNOWN_IEEE, 0x01);
     testRunFor(MODEL_BIND_CHECK_MS + TEST_BIND_WITHIN_MS);
-    CHECK(s_test.model.isNodeMissed && s_test.model.stats.bindingsRemoved == removed &&
+    CHECK(s_test.devices.isNodeMissed && s_test.model.stats.bindingsRemoved == removed &&
           s_test.model.stats.bindingRounds >= 3, "with a node maybe missed, the next round removes nothing");
 }
 
@@ -1443,7 +1451,7 @@ static void testRouterWithoutEndpoints(void)
           "a router with no endpoints of its own is interviewed too");
     CHECK(device && device->endpointCount == 0 && device->basicEndpoint == 0 && device->manufacturer == 0,
           "and ends without Basic: there is no endpoint to ask");
-    CHECK(device && !device->isMatched, "a device that names no manufacturer and model is not matched");
+    CHECK(device && !Device_StateOf(&s_test.devices, device)->isMatched, "a device that names no manufacturer and model is not matched");
 }
 
 /* The plug's sub-device holding name, by its index among the device's. */
@@ -1490,7 +1498,7 @@ static uint32_t testRequest(const char *name, double value, ModelRefusal *refusa
 
     target.name = name;
     target.value = Js_Number(value);
-    return Device_Request(&s_test.model, TEST_PLUG_IEEE, testResourceOf(device, "config/on/startup"), &target, 1,
+    return Device_Request(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "config/on/startup"), &target, 1,
                          s_test.nowMs, refusal, &refused);
 }
 
@@ -1523,7 +1531,7 @@ static void testPlugWritten(void)
     CHECK(startup && attribute && attribute->value[0] == 0xff, "the plug's StartUpOnOff is 0xff, its previous state");
 
     id = testRequest("config/on/startup", 0, &refusal);
-    CHECK(id != 0 && refusal == MODEL_REFUSED_NONE && Device_RequestOf(&s_test.model, id) != 0,
+    CHECK(id != 0 && refusal == MODEL_REFUSED_NONE && Device_RequestOf(&s_test.devices, id) != 0,
           "a request to switch it off at start-up: given an id, open");
     CHECK(s_test.changeRequestsSent == 1, "its write sent at once");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
@@ -1532,7 +1540,7 @@ static void testPlugWritten(void)
           s_test.plug.stats.writes == 1, "the plug takes the write, and the request is finished");
     CHECK(handled && handled->change.writes == 1 && handled->change.reads == 1 && startup && startup->isHeard &&
           startup->number == 0, "verified by a read after 5 s, the item now the plug's 0");
-    CHECK(Device_RequestOf(&s_test.model, id) == 0 && s_test.handledCount == 1, "told once, then forgotten");
+    CHECK(Device_RequestOf(&s_test.devices, id) == 0 && s_test.handledCount == 1, "told once, then forgotten");
 
     CHECK(testRequest("state/on", 1, &refusal) == 0 && refusal == MODEL_REFUSED_NOT_WRITABLE,
           "state/on has no write function: refused at once");
@@ -1541,37 +1549,37 @@ static void testPlugWritten(void)
           "nor a value its enum8 cannot hold");
     target.name = "config/on/startup";
     target.value = Js_Number(1);
-    CHECK(Device_Request(&s_test.model, TEST_PLUG_IEEE, 9, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+    CHECK(Device_Request(&s_test.devices, TEST_PLUG_IEEE, 9, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == MODEL_REFUSED_NO_RESOURCE &&
-          Device_Request(&s_test.model, TEST_UNKNOWN_IEEE, 0, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+          Device_Request(&s_test.devices, TEST_UNKNOWN_IEEE, 0, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == MODEL_REFUSED_NO_DEVICE, "nor a sub-device or a device it has not");
     CHECK(s_test.model.stats.requestsInvalid == 5 && s_test.changeRequestsSent == 2, "each counted, nothing sent");
 
     /* every slot taken, by requests of a device the table has not, which are never turned */
     for (first = 0; first < MODEL_REQUEST_MAX; first++)
     {
-        s_test.model.requests[first].id = 0x7fff0000u + first;
-        s_test.model.requests[first].device = MODEL_DEVICE_MAX - 1;
+        s_test.devices.requests[first].id = 0x7fff0000u + first;
+        s_test.devices.requests[first].device = MODEL_DEVICE_MAX - 1;
     }
 
     CHECK(testRequest("config/on/startup", 1, &refusal) == 0 && refusal == MODEL_REFUSED_FULL &&
           s_test.changeRequestsSent == 2, "32 open: one more refused at once");
-    memset(s_test.model.requests, 0, sizeof(s_test.model.requests));
+    memset(s_test.devices.requests, 0, sizeof(s_test.devices.requests));
 
     /* the network down while the write is out: sent again once it is up; the first
        write's confirm, when it comes, is no longer waited for */
     id = testRequest("config/on/startup", 1, &refusal);
     memset(&info, 0, sizeof(info));
     info.state = NET_STATE_LOST;
-    Device_OnState(&s_test.model, &info, s_test.nowMs);
-    handled = Device_RequestOf(&s_test.model, id);
-    CHECK(handled && handled->change.state == MODEL_CHANGE_CALL && device && device->changeSending == 0,
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+    handled = Device_RequestOf(&s_test.devices, id);
+    CHECK(handled && handled->change.state == MODEL_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
           "the network lost: its write not waited for, to be written again");
     testRunFor(2000);
-    CHECK(Device_RequestOf(&s_test.model, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
+    CHECK(Device_RequestOf(&s_test.devices, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
     info.state = NET_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
-    Device_OnState(&s_test.model, &info, s_test.nowMs);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
     CHECK(handled && handled->change.result == MODEL_CHANGE_FINISHED && handled->change.writes == 2 &&
@@ -1599,15 +1607,15 @@ static void testPlugWritten(void)
     s_test.hasPlug = 0;
     id = testRequest("config/on/startup", 1, &refusal);
     testRunFor(1000);
-    CHECK(Device_RequestOf(&s_test.model, id) != 0 && Device_Cancel(&s_test.model, id, s_test.nowMs) == DC_OK,
+    CHECK(Device_RequestOf(&s_test.devices, id) != 0 && Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_OK,
           "the plug silent: its request open, then cancelled");
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == MODEL_CHANGE_CANCELLED && Device_RequestOf(&s_test.model, id) == 0 &&
-          Device_Cancel(&s_test.model, id, s_test.nowMs) == DC_ERR_NOT_FOUND, "told cancelled, and not to be cancelled again");
+    CHECK(handled && handled->change.result == MODEL_CHANGE_CANCELLED && Device_RequestOf(&s_test.devices, id) == 0 &&
+          Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_ERR_NOT_FOUND, "told cancelled, and not to be cancelled again");
 
     id = testRequest("config/on/startup", 1, &refusal);
     testRunFor(MODEL_CHANGE_TIMEOUT_MS - 2000);
-    CHECK(Device_RequestOf(&s_test.model, id) != 0, "another to the silent plug: open for the change's 180 s");
+    CHECK(Device_RequestOf(&s_test.devices, id) != 0, "another to the silent plug: open for the change's 180 s");
     testRunUntilHandled(id, 4000);
     handled = testHandled(id);
     CHECK(handled && handled->change.result == MODEL_CHANGE_FAILED, "then failed");
@@ -1621,9 +1629,9 @@ static void testPlugWritten(void)
     id = testRequest("config/on/startup", 0, &refusal);
     memset(&left, 0, sizeof(left));
     left.ieee = TEST_PLUG_IEEE;
-    Device_OnLeft(&s_test.model, &left, s_test.nowMs);
+    Device_OnLeft(&s_test.devices, &left, s_test.nowMs);
     handled = testHandled(id);
-    CHECK(id != 0 && handled && handled->change.result == MODEL_CHANGE_GONE && Device_RequestOf(&s_test.model, id) == 0,
+    CHECK(id != 0 && handled && handled->change.result == MODEL_CHANGE_GONE && Device_RequestOf(&s_test.devices, id) == 0,
           "the plug gone: its open request ends gone, and is forgotten");
     s_test.hasPlug = 1;
 }
@@ -1639,7 +1647,7 @@ static void testCommandsJson(const ModelDevice *device)
     DcStr text;
 
     JsonOut_Init(&out, json, sizeof(json));
-    RestDevices_Commands(&s_test.model, device, testResourceOf(device, "state/on"), &out);
+    RestDevices_Commands(&s_test.devices, device, testResourceOf(device, "state/on"), &out);
     CHECK(JsonOut_Finish(&out, &text) == DC_OK &&
           strcmp(json, "{\"off\":{\"description\":\"Switches it off.\",\"from\":\"generic\",\"params\":{},"
                        "\"targets\":[\"state/on\"]},\"on\":{\"description\":\"Switches it on.\",\"from\":\"generic\","
@@ -1652,7 +1660,7 @@ static void testRequestJson(uint32_t id)
 {
     static char json[2048];
     char expected[256];
-    const ModelRequest *request = Device_RequestOf(&s_test.model, id);
+    const ModelRequest *request = Device_RequestOf(&s_test.devices, id);
     JsonOut out;
     DcStr text;
 
@@ -1720,7 +1728,7 @@ static uint32_t testCommands(const ModelCommandIn *commands, uint32_t count, Mod
     const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     uint32_t refused;
 
-    return Device_RequestCommands(&s_test.model, TEST_PLUG_IEEE, testResourceOf(device, "state/on"), commands, count,
+    return Device_RequestCommands(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "state/on"), commands, count,
                                  s_test.nowMs, refusal, &refused);
 }
 
@@ -1759,14 +1767,14 @@ static void testPlugCommanded(void)
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     onOff = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0006, 0x0000);
-    CHECK(Device_CommandAt(&s_test.model, device, testResourceOf(device, "state/on"), 0, &command) &&
+    CHECK(Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 0, &command) &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "off") &&
-          Device_CommandAt(&s_test.model, device, testResourceOf(device, "state/on"), 2, &command) &&
+          Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 2, &command) &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "toggle") &&
-          !Device_CommandAt(&s_test.model, device, testResourceOf(device, "state/on"), 3, &command),
+          !Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 3, &command),
           "the switch is offered off, on and toggle, in the order of their files");
-    CHECK(!Device_CommandAt(&s_test.model, device, testResourceOf(device, "state/power"), 0, &command) &&
-          !Device_CommandOf(&s_test.model, device, testResourceOf(device, "state/power"), "on", &command),
+    CHECK(!Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/power"), 0, &command) &&
+          !Device_CommandOf(&s_test.devices, device, testResourceOf(device, "state/power"), "on", &command),
           "its power sensor, which has no state/on, none");
     testCommandsJson(device);
 
@@ -1804,7 +1812,7 @@ static void testPlugCommanded(void)
     handled = testHandled(first);
     CHECK(first != 0 && id != 0 && handled && handled->change.result == MODEL_CHANGE_REPLACED &&
           handled->targets[0].number == 0, "a toggle of the plug on is to switch it off; a second gives way to it");
-    handled = Device_RequestOf(&s_test.model, id);
+    handled = Device_RequestOf(&s_test.devices, id);
     CHECK(handled && handled->targets[0].number == 1, "the second, from off as the first left it to be, switches it on");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
@@ -1854,9 +1862,9 @@ static void testQuietDeviceFails(void)
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     CHECK(testModelEventOf(MODEL_EVENT_INTERVIEW_FAILED, TEST_PLUG_IEEE) != 0,
           "a device that falls silent fails its interview");
-    CHECK(device && device->interview.state == INTERVIEW_FAILED && device->interview.attempts == INTERVIEW_ATTEMPTS,
+    CHECK(device && Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_FAILED && Device_StateOf(&s_test.devices, device)->interview.attempts == INTERVIEW_ATTEMPTS,
           "once its attempts are spent, on the step it stopped at");
-    CHECK(s_test.model.running == 0, "and holds no interview slot afterwards");
+    CHECK(s_test.devices.running == 0, "and holds no interview slot afterwards");
     CHECK(testCount(MODEL_EVENT_INTERVIEWED) == 0, "it was never taken as interviewed");
 }
 
@@ -1892,10 +1900,10 @@ static const char *testChosen(uint64_t ieee)
 {
     const ModelDevice *device = Model_DeviceOf(&s_test.model, ieee);
 
-    if (!device || !device->ddf.hasChoice)
+    if (!device || !Device_StateOf(&s_test.devices, device)->ddf.hasChoice)
         return "";
 
-    return DdfIndex_Path(&s_ddf, device->ddf.chosen);
+    return DdfIndex_Path(&s_ddf, Device_StateOf(&s_test.devices, device)->ddf.chosen);
 }
 
 /* The SNZB-03's two DDFs of legacy's, told apart by attr/zonetype alone: the device's own
@@ -1919,10 +1927,10 @@ static void testMatchedByZoneType(void)
     CHECK(strcmp(testChosen(0x00124B0000000002u), "sonoff/snzb-03_water_leak_sensor.json") == 0,
           "0x002a: the water leak sensor's");
     device = Model_DeviceOf(&s_test.model, 0x00124B0000000003u);
-    CHECK(device && device->isMatched && !device->ddf.hasChoice && device->ddf.scriptsFalse == 2 &&
+    CHECK(device && Device_StateOf(&s_test.devices, device)->isMatched && !Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 2 &&
           device->resourceCount == 0, "none kept: its zone type is 0, so neither, as in legacy, and no resources");
     device = Model_DeviceOf(&s_test.model, 0x00124B0000000004u);
-    CHECK(device && !device->ddf.hasChoice && device->ddf.scriptsFalse == 2 && s_test.model.stats.matchExprErrors == 2,
+    CHECK(device && !Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 2 && s_test.model.stats.matchExprErrors == 2,
           "one that serves no IAS Zone has no attr/zonetype: both matchexprs throw");
     device = Model_DeviceOf(&s_test.model, 0x00124B0000000001u);
     CHECK(device && device->resourceCount > 0, "the motion sensor gets its DDF's resources");

@@ -108,14 +108,15 @@ static void statsJsonSource(JsonOut *out, const StatsSource *source)
     JsonOut_ObjectEnd(out);
 }
 
-DcStr StatsJson_DeviceState(const ModelDevice *device)
+DcStr StatsJson_DeviceState(const Devices *devices, const ModelDevice *device)
 {
     static const char *const names[] = {"not started", "node descriptor", "active endpoints", "simple descriptor",
                                         "basic", "done", "failed"};
-    uint32_t state = (uint32_t)device->interview.state;
+    const Interview *interview = &Device_StateOfConst(devices, device)->interview;
+    uint32_t state = (uint32_t)interview->state;
 
     /* one kept from an earlier run was interviewed then, and is not again */
-    if (device->isKept && device->interview.state == INTERVIEW_IDLE)
+    if (device->isKept && interview->state == INTERVIEW_IDLE)
         return DC_STR("kept");
 
     if (state >= sizeof(names) / sizeof(names[0]))
@@ -204,8 +205,10 @@ static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice 
     JsonOut_ArrayEnd(out);
 }
 
-static void statsJsonDevice(JsonOut *out, const Model *model, const ModelDevice *device, uint32_t startMs)
+static void statsJsonDevice(JsonOut *out, const StatsSnapshot *snapshot, const ModelDevice *device)
 {
+    const Model *model = snapshot->model;
+    uint32_t startMs = snapshot->startMs;
     uint32_t items = 0;
     uint32_t i;
 
@@ -226,7 +229,7 @@ static void statsJsonDevice(JsonOut *out, const Model *model, const ModelDevice 
     statsJsonText(out, "model", DcAtoms_Text(model->atoms, device->model));
     statsJsonHex(out, "nwk", device->networkAddress, 4);
     statsJsonNumber(out, "rx", device->framesIn);
-    statsJsonText(out, "state", StatsJson_DeviceState(device));
+    statsJsonText(out, "state", StatsJson_DeviceState(snapshot->devices, device));
     statsJsonNumber(out, "tx", device->framesOut);
     statsJsonNumber(out, "txFailed", device->framesFailed);
     statsJsonValues(out, model, device);
@@ -291,7 +294,7 @@ void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot)
     for (i = 0; model && i < MODEL_DEVICE_MAX; i++)
     {
         if (model->devices[i].isUsed)
-            statsJsonDevice(out, model, &model->devices[i], snapshot->startMs);
+            statsJsonDevice(out, snapshot, &model->devices[i]);
     }
 
     JsonOut_ArrayEnd(out);

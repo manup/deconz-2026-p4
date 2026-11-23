@@ -72,7 +72,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
     if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
     {
         answer->status = 200;
-        RestDevices_Commands(model, device, resource, &answer->json);
+        RestDevices_Commands(CoreActor_Devices(), device, resource, &answer->json);
         return;
     }
 
@@ -111,7 +111,7 @@ static void restRequest(const RestCall *call, const RestDevicesRoute *path)
     }
 
     if (i == path->requestId.length && id > 0 && id <= 0xffffffffu)
-        request = Device_RequestOf(CoreActor_Model(), (uint32_t)id);
+        request = Device_RequestOf(CoreActor_Devices(), (uint32_t)id);
 
     /* forgotten once handled: an id not open is no resource */
     if (!request)
