@@ -42,6 +42,49 @@ static int restIsTop(DcStr name)
     return 0;
 }
 
+static int restIs(DcStr part, const char *name)
+{
+    return DcStr_Equal(part, DcStr_Bounded(name, 32));
+}
+
+void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRoute *out)
+{
+    const DcStr *parts = route->parts;
+    int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
+
+    Dc_memset(out, 0, sizeof(*out));
+
+    if (route->partCount == 3)
+    {
+        out->kind = REST_DEVICES_LIST;
+        out->isMethodKnown = isGet;
+    }
+    else if (route->partCount == 5 && restIs(parts[3], "requests"))
+    {
+        out->kind = REST_DEVICES_REQUEST;
+        out->requestId = parts[4];
+        out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
+    }
+    else if (route->partCount == 4 && restIs(parts[3], "requests"))
+    {
+        out->kind = REST_DEVICES_REQUESTS;
+        out->isMethodKnown = method == HTTP_METHOD_GET;
+    }
+    else if (route->partCount == 4)
+    {
+        out->kind = REST_DEVICES_DEVICE;
+        out->device = parts[3];
+        out->isMethodKnown = isGet;
+    }
+    else if (route->partCount == 7 && restIs(parts[4], "subdevices") && restIs(parts[6], "commands"))
+    {
+        out->kind = REST_DEVICES_COMMANDS;
+        out->device = parts[3];
+        out->subDevice = parts[5];
+        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
+    }
+}
+
 void RestDevices_List(const Model *model, JsonOut *out)
 {
     char mac[MODEL_UID_MAC_MAX];

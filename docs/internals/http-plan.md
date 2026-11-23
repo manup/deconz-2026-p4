@@ -62,6 +62,14 @@ What follows from it:
   snapshot (A2, A6). That is this plan's answer to Q16: one message in, one out, and
   the cost of a request is the JSON. A published read-only snapshot is not needed
   unless a measurement says so.
+- **A resource is a module and a row** (the owner, 2026-11-23, of the review's route
+  table: "lets get 1. and 4. first right"). The rest actor checks the key, gives the
+  call the store's room, sends what was written and answers 503 or 500 when it does not
+  fit or fails. Each resource under `/api/<key>/` is a row of its table, its name and its
+  module: `rest_devices_api.c` for `/devices`. The module parses the paths after its
+  name (`RestDevices_Route`, pure) and answers in JSON, with legacy's errors from
+  `rest_api.h`. A path it has not, or a method it has not, it hands back, and the actor
+  answers legacy's "not available". A legacy resource to come is one module and one row.
 - **A request is a notification, not an AM request**: the service answers requests
   itself after 400 ms (R5), and a full GET of a large network, or a write the model
   waits on the network for, may take longer. The http actor arms its own deadline per

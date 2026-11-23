@@ -8,8 +8,9 @@
  *
  */
 
-/* The REST API's pure parts: a path as legacy splits it and what it names
-   (src/rest/rest_route.h), and a POST of commands read (rest_devices.h). */
+/* The REST API's pure parts: a path as legacy splits it, its key and its resource's
+   name (src/rest/rest_route.h), what a path of /devices names, and a POST of commands
+   read (rest_devices.h). */
 
 #include <string.h>
 #include "harness.h"
@@ -17,11 +18,13 @@
 #include "rest_devices.h"
 
 static RestRoute s_route;
+static RestDevicesRoute s_devices;
 static RestCommands s_commands;
 
 static void testParse(const char *path, HttpMethod method)
 {
     RestRoute_Parse(DcStr_Bounded(path, 1024), method, &s_route);
+    RestDevices_Route(&s_route, method, &s_devices);
 }
 
 static int testIs(DcStr text, const char *expected)
@@ -37,32 +40,38 @@ static void testRoutes(void)
     CHECK(s_route.kind == REST_ROUTE_CREATE_USER && !s_route.isMethodKnown, "GET /api is no method of it");
     testParse("/description.xml", HTTP_METHOD_GET);
     CHECK(s_route.kind == REST_ROUTE_NONE, "a path not under /api: none");
+    testParse("/api/KEY", HTTP_METHOD_GET);
+    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.key, "KEY") && s_route.name.length == 0 &&
+          testIs(s_route.resource, "/"), "/api/<key>: its key, no resource, the address /");
 
     testParse("/api/KEY/devices", HTTP_METHOD_GET);
-    CHECK(s_route.kind == REST_ROUTE_DEVICES && s_route.isMethodKnown && testIs(s_route.key, "KEY") &&
-          testIs(s_route.resource, "/devices"), "GET /api/<key>/devices, its key and its resource");
+    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.key, "KEY") && testIs(s_route.name, "devices") &&
+          testIs(s_route.resource, "/devices"), "GET /api/<key>/devices, its key, its resource's name and address");
+    CHECK(s_devices.kind == REST_DEVICES_LIST && s_devices.isMethodKnown, "the listing of /devices");
     testParse("//api//KEY//devices/", HTTP_METHOD_GET);
-    CHECK(s_route.kind == REST_ROUTE_DEVICES && testIs(s_route.resource, "/devices"),
+    CHECK(s_devices.kind == REST_DEVICES_LIST && testIs(s_route.resource, "/devices"),
           "empty parts skipped, as legacy's split skips them");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_GET);
-    CHECK(s_route.kind == REST_ROUTE_DEVICE && testIs(s_route.device, "00:21:2e:ff:ff:00:00:01"), "a device");
+    CHECK(s_devices.kind == REST_DEVICES_DEVICE && testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"), "a device");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_PUT);
-    CHECK(s_route.kind == REST_ROUTE_DEVICE && !s_route.isMethodKnown, "no PUT of a device");
+    CHECK(s_devices.kind == REST_DEVICES_DEVICE && !s_devices.isMethodKnown, "no PUT of a device");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/subdevices/00:21:2e:ff:ff:00:00:01-01/commands",
               HTTP_METHOD_POST);
-    CHECK(s_route.kind == REST_ROUTE_COMMANDS && s_route.isMethodKnown &&
-          testIs(s_route.subDevice, "00:21:2e:ff:ff:00:00:01-01"), "a sub-device's commands, POST");
+    CHECK(s_devices.kind == REST_DEVICES_COMMANDS && s_devices.isMethodKnown &&
+          testIs(s_devices.subDevice, "00:21:2e:ff:ff:00:00:01-01"), "a sub-device's commands, POST");
     testParse("/api/KEY/devices/requests", HTTP_METHOD_GET);
-    CHECK(s_route.kind == REST_ROUTE_REQUESTS && s_route.isMethodKnown && testIs(s_route.key, "KEY"),
-          "the requests' WebSocket, its key");
+    CHECK(s_devices.kind == REST_DEVICES_REQUESTS && s_devices.isMethodKnown, "the requests' WebSocket");
     testParse("/api/KEY/devices/requests", HTTP_METHOD_POST);
-    CHECK(s_route.kind == REST_ROUTE_REQUESTS && !s_route.isMethodKnown, "no POST of it");
+    CHECK(s_devices.kind == REST_DEVICES_REQUESTS && !s_devices.isMethodKnown, "no POST of it");
     testParse("/api/KEY/devices/requests/12", HTTP_METHOD_DELETE);
-    CHECK(s_route.kind == REST_ROUTE_REQUEST && s_route.isMethodKnown && testIs(s_route.requestId, "12"),
+    CHECK(s_devices.kind == REST_DEVICES_REQUEST && s_devices.isMethodKnown && testIs(s_devices.requestId, "12"),
           "a request, DELETE");
+    testParse("/api/KEY/devices/a/b", HTTP_METHOD_GET);
+    CHECK(s_devices.kind == REST_DEVICES_NONE, "a path of /devices it has not: none");
     testParse("/api/KEY/lights/1/state", HTTP_METHOD_PUT);
-    CHECK(s_route.kind == REST_ROUTE_OTHER && testIs(s_route.resource, "/lights/1/state"),
-          "a legacy resource not built: other, its address the path after the key");
+    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.name, "lights") &&
+          testIs(s_route.resource, "/lights/1/state"),
+          "a legacy resource not built: its name, its address the path after the key");
 }
 
 static DcStatus testRead(const char *body, uint32_t *bad)

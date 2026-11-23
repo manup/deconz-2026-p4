@@ -11,10 +11,9 @@
 #ifndef REST_ROUTE_H
 #define REST_ROUTE_H
 
-/* A REST request's path, split as legacy splits it (/api/<key>/<resource>…), and what
-   it names: legacy's routes as this tree has them, and /devices' extension
-   (docs/internals/ddf-commands.md §7, state-change-parity.md §7). Pure; the views are
-   into the path, which must outlive them. */
+/* A REST request's path, split as legacy splits it (/api/<key>/<resource>…): its key,
+   and the resource it names, whose module reads the parts after (rest_api.h). Pure; the
+   views are into the path, which must outlive them. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -25,24 +24,17 @@
 typedef enum RestRouteKind
 {
     REST_ROUTE_NONE = 0,            /* no /api path */
-    REST_ROUTE_CREATE_USER = 1,     /* POST /api */
-    REST_ROUTE_OTHER = 2,           /* /api/<key>/… that names nothing this tree has */
-    REST_ROUTE_DEVICES = 3,         /* GET /api/<key>/devices */
-    REST_ROUTE_DEVICE = 4,          /* GET /api/<key>/devices/<uniqueid> */
-    REST_ROUTE_COMMANDS = 5,        /* GET, POST /api/<key>/devices/<uniqueid>/subdevices/<uniqueid>/commands */
-    REST_ROUTE_REQUEST = 6,         /* GET, DELETE /api/<key>/devices/requests/<id> */
-    REST_ROUTE_REQUESTS = 7         /* GET /api/<key>/devices/requests: the WebSocket of their handled events */
+    REST_ROUTE_CREATE_USER = 1,     /* /api */
+    REST_ROUTE_RESOURCE = 2         /* /api/<key>/…, its resource by name, none for /api/<key> */
 } RestRouteKind;
 
 typedef struct RestRoute
 {
     RestRouteKind kind;
-    int isMethodKnown;              /* the route has the request's method */
+    int isMethodKnown;              /* the route has the request's method: of /api, POST */
     DcStr key;                      /* the API key, parts[1]; empty for none */
+    DcStr name;                     /* the resource's, parts[2]: devices, lights…; empty for none */
     DcStr resource;                 /* the path after the key, "/" for none: legacy's errors' address */
-    DcStr device;                   /* a device's uniqueid */
-    DcStr subDevice;                /* a sub-device's */
-    DcStr requestId;
     uint32_t partCount;
     DcStr parts[REST_ROUTE_PARTS_MAX];
 } RestRoute;

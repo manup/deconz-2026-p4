@@ -1,0 +1,184 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "model_actor.h"
+#include "pl.h"
+#include "rest_devices.h"
+#include "u_sstream_ex.h"
+#include "rest_devices_api.h"
+
+static RestCommands s_commands;         /* a POST's, read */
+
+/* A request refused whole (ModelRefusal), as legacy's errors: the command refused and why. */
+static void restRefused(RestAnswer *answer, const RestRoute *route, ModelRefusal refusal, uint32_t refused)
+{
+    static const char *const why[] = {
+        "", "no such device", "no such sub-device", "an item it has not", "an item that is not writable",
+        "a value it does not take", "no command, or more than one request takes", "too many requests open",
+        "a command it is not offered", "a parameter it has not, or one missing or out of range",
+        "a value it reads is not known yet", "a command with nothing to verify", "a command that cannot be sent"
+    };
+    uint32_t type = REST_ERR_INVALID_VALUE;
+    uint16_t status = 400;
+    char text[160];
+    U_SStream ss;
+
+    if (refusal == MODEL_REFUSED_NO_COMMAND || refusal == MODEL_REFUSED_NO_PARAM)
+        type = REST_ERR_PARAMETER_NOT_AVAILABLE;
+    else if (refusal == MODEL_REFUSED_COUNT)
+        type = REST_ERR_TOO_MANY_ITEMS;
+    else if (refusal == MODEL_REFUSED_FULL)
+        type = REST_ERR_BRIDGE_BUSY;
+
+    if (refusal == MODEL_REFUSED_FULL)
+        status = 503;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_str(&ss, "command ");
+    U_sstream_put_ulonglong(&ss, refused);
+    U_sstream_put_str(&ss, ": ");
+
+    if ((uint32_t)refusal < sizeof(why) / sizeof(why[0]))
+        U_sstream_put_str(&ss, why[refusal]);
+
+    RestApi_Error(answer, status, type, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+}
+
+/* …/subdevices/<uniqueid>/commands: its listing, or a request of the POST's commands */
+static void restCommands(const RestCall *call, const RestDevicesRoute *path)
+{
+    const Model *model = ModelActor_Model();
+    const ModelDevice *device = RestDevices_Find(model, path->device);
+    RestAnswer *answer = call->answer;
+    ModelRefusal refusal = MODEL_REFUSED_NONE;
+    uint32_t refused = 0;
+    uint32_t resource;
+    uint32_t id;
+
+    if (!device || !RestDevices_SubDevice(model, device, path->subDevice, &resource))
+    {
+        RestApi_NotAvailableResource(answer, call->route);
+        return;
+    }
+
+    if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
+    {
+        answer->status = 200;
+        RestDevices_Commands(model, device, resource, &answer->json);
+        return;
+    }
+
+    if (RestDevices_ParseCommands(call->body, call->bodyLength, &s_commands, &refused) != DC_OK)
+    {
+        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->resource,
+                      DC_STR("body contains invalid JSON: a list of {\"command\", \"params\"} is due"));
+        return;
+    }
+
+    id = ModelActor_RequestCommands(device->ieee, resource, s_commands.commands, s_commands.count, &refusal, &refused);
+
+    if (id == 0)
+    {
+        restRefused(answer, call->route, refusal, refused);
+        return;
+    }
+
+    RestApi_SuccessId(answer, id);
+}
+
+/* /devices/requests/<id>: an open request's state, or cancelled */
+static void restRequest(const RestCall *call, const RestDevicesRoute *path)
+{
+    const ModelRequest *request = 0;
+    RestAnswer *answer = call->answer;
+    uint64_t id = 0;
+    uint32_t i;
+
+    for (i = 0; i < path->requestId.length && path->requestId.length <= 10; i++)
+    {
+        if (path->requestId.text[i] < '0' || path->requestId.text[i] > '9')
+            break;
+
+        id = id * 10 + (uint64_t)(path->requestId.text[i] - '0');
+    }
+
+    if (i == path->requestId.length && id > 0 && id <= 0xffffffffu)
+        request = Model_RequestOf(ModelActor_Model(), (uint32_t)id);
+
+    /* forgotten once handled: an id not open is no resource */
+    if (!request)
+    {
+        RestApi_NotAvailableResource(answer, call->route);
+        return;
+    }
+
+    if (call->method == HTTP_METHOD_DELETE)
+    {
+        (void)ModelActor_Cancel((uint32_t)id);
+        RestApi_SuccessId(answer, (uint32_t)id);
+        return;
+    }
+
+    answer->status = 200;
+    RestDevices_Request(ModelActor_Model(), request, &answer->json);
+}
+
+RestCallResult RestDevicesApi_Call(const RestCall *call)
+{
+    RestAnswer *answer = call->answer;
+    RestDevicesRoute path;
+
+    RestDevices_Route(call->route, call->method, &path);
+
+    if (path.kind == REST_DEVICES_NONE)
+        return REST_CALL_NO_PATH;
+
+    if (!path.isMethodKnown)
+        return REST_CALL_NO_METHOD;
+
+    if (path.kind == REST_DEVICES_LIST)
+    {
+        answer->status = 200;
+        RestDevices_List(ModelActor_Model(), &answer->json);
+    }
+    else if (path.kind == REST_DEVICES_DEVICE)
+    {
+        /* legacy's getDevice: a device not known is a 404 of no body */
+        answer->status = 404;
+        answer->isEmpty = !RestDevices_Device(ModelActor_Model(), RestDevices_Find(ModelActor_Model(), path.device),
+                                              (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &answer->json);
+
+        if (!answer->isEmpty)
+            answer->status = 200;
+    }
+    else if (path.kind == REST_DEVICES_COMMANDS)
+        restCommands(call, &path);
+    else if (path.kind == REST_DEVICES_REQUEST)
+        restRequest(call, &path);
+    else
+    {
+        /* /devices/requests, its WebSocket's path: a list of the open requests is not built */
+        RestApi_NotAvailableResource(answer, call->route);
+    }
+
+    return REST_CALL_ANSWERED;
+}
+
+uint8_t RestDevicesApi_Stream(const RestRoute *route)
+{
+    RestDevicesRoute path;
+
+    RestDevices_Route(route, HTTP_METHOD_GET, &path);
+
+    if (path.kind != REST_DEVICES_REQUESTS)
+        return 0;
+
+    return REST_DEVICES_STREAM_REQUESTS;
+}

@@ -19,6 +19,7 @@
 #include "cj_ex.h"
 #include "json_out.h"
 #include "model.h"
+#include "rest_route.h"
 
 #define REST_COMMANDS_TEXT_MAX 2048     /* a request's parameters' strings */
 #define REST_COMMANDS_TOKENS_MAX 512
@@ -35,6 +36,30 @@ typedef struct RestCommands
     uint32_t textUsed;
     cj_token tokens[REST_COMMANDS_TOKENS_MAX];
 } RestCommands;
+
+typedef enum RestDevicesKind
+{
+    REST_DEVICES_NONE = 0,          /* no path of /devices */
+    REST_DEVICES_LIST = 1,          /* GET /devices */
+    REST_DEVICES_DEVICE = 2,        /* GET /devices/<uniqueid> */
+    REST_DEVICES_COMMANDS = 3,      /* GET, POST /devices/<uniqueid>/subdevices/<uniqueid>/commands */
+    REST_DEVICES_REQUEST = 4,       /* GET, DELETE /devices/requests/<id> */
+    REST_DEVICES_REQUESTS = 5       /* GET /devices/requests: the WebSocket of their handled events */
+} RestDevicesKind;
+
+/* What a path under /devices names, as legacy's and this tree's extension have it
+   (docs/internals/ddf-commands.md §7, state-change-parity.md §7); views into the path. */
+typedef struct RestDevicesRoute
+{
+    RestDevicesKind kind;
+    int isMethodKnown;              /* the path has the request's method */
+    DcStr device;                   /* a device's uniqueid */
+    DcStr subDevice;                /* a sub-device's */
+    DcStr requestId;
+} RestDevicesRoute;
+
+/* What route, a path of /devices, names for method; *out always written. */
+void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRoute *out);
 
 /* GET /devices: every device's uniqueid. */
 void RestDevices_List(const Model *model, JsonOut *out);

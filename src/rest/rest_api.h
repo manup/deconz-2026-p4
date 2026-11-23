@@ -1,0 +1,76 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef REST_API_H
+#define REST_API_H
+
+/* A call of the REST API as a resource's module answers it: the request, its route and
+   body, and the answer it writes, its status and its JSON; and legacy's answers every
+   resource gives, its errors (legacy's errorToMap) and a success of an id. The rest
+   actor makes the call, finds the resource by its name and sends what was written. Pure. */
+
+#include <stdint.h>
+#include "http_msg.h"
+#include "json_out.h"
+#include "rest_route.h"
+
+/* legacy's error types (rest_api.h) */
+#define REST_ERR_UNAUTHORIZED 1
+#define REST_ERR_INVALID_JSON 2
+#define REST_ERR_RESOURCE_NOT_AVAILABLE 3
+#define REST_ERR_METHOD_NOT_AVAILABLE 4
+#define REST_ERR_MISSING_PARAMETER 5
+#define REST_ERR_PARAMETER_NOT_AVAILABLE 6
+#define REST_ERR_INVALID_VALUE 7
+#define REST_ERR_TOO_MANY_ITEMS 11
+#define REST_ERR_LINK_BUTTON 101
+#define REST_ERR_INTERNAL 901
+#define REST_ERR_BRIDGE_BUSY 951
+
+/* One call's answer: its status and its JSON, written into the room the actor gives. */
+typedef struct RestAnswer
+{
+    uint16_t status;
+    int isEmpty;                    /* no body */
+    JsonOut json;
+} RestAnswer;
+
+typedef struct RestCall
+{
+    const HttpMsgRequest *request;
+    const RestRoute *route;
+    HttpMethod method;
+    const char *body;               /* the request's, read before the answer is written */
+    uint32_t bodyLength;
+    RestAnswer *answer;
+} RestCall;
+
+/* What a resource made of a call. */
+typedef enum RestCallResult
+{
+    REST_CALL_ANSWERED = 0,
+    REST_CALL_NO_PATH = 1,          /* no path of it: legacy's resource not available */
+    REST_CALL_NO_METHOD = 2         /* a path of it without the method: legacy's method not available */
+} RestCallResult;
+
+/* [{"error": {"address", "description", "type"}}], as legacy's errorToMap */
+void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description);
+
+/* "resource, <r>, not available" */
+void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route);
+
+/* A call no resource answered, as legacy's: "resource, <r>, not available" for a GET of a
+   path not known, else "method, <m>, not available for resource, <r>". */
+void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result);
+
+/* [{"success": {"id": id}}], as legacy answers what it made or removed */
+void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
+
+#endif /* REST_API_H */

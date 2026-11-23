@@ -37,42 +37,6 @@ static void restRouteSplit(DcStr path, RestRoute *out)
     }
 }
 
-static void restRouteDevices(HttpMethod method, RestRoute *out)
-{
-    const DcStr *parts = out->parts;
-    int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
-
-    if (out->partCount == 3)
-    {
-        out->kind = REST_ROUTE_DEVICES;
-        out->isMethodKnown = isGet;
-    }
-    else if (out->partCount == 5 && restRouteIs(parts[3], "requests"))
-    {
-        out->kind = REST_ROUTE_REQUEST;
-        out->requestId = parts[4];
-        out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
-    }
-    else if (out->partCount == 4 && restRouteIs(parts[3], "requests"))
-    {
-        out->kind = REST_ROUTE_REQUESTS;
-        out->isMethodKnown = method == HTTP_METHOD_GET;
-    }
-    else if (out->partCount == 4)
-    {
-        out->kind = REST_ROUTE_DEVICE;
-        out->device = parts[3];
-        out->isMethodKnown = isGet;
-    }
-    else if (out->partCount == 7 && restRouteIs(parts[4], "subdevices") && restRouteIs(parts[6], "commands"))
-    {
-        out->kind = REST_ROUTE_COMMANDS;
-        out->device = parts[3];
-        out->subDevice = parts[5];
-        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
-    }
-}
-
 void RestRoute_Parse(DcStr path, HttpMethod method, RestRoute *out)
 {
     const char *end;
@@ -91,16 +55,14 @@ void RestRoute_Parse(DcStr path, HttpMethod method, RestRoute *out)
         return;
     }
 
-    out->kind = REST_ROUTE_OTHER;
+    out->kind = REST_ROUTE_RESOURCE;
     out->key = out->parts[1];
 
-    /* legacy's address: the parts after the key joined, from the first's slash on */
-    if (out->partCount > 2)
-    {
-        end = out->parts[out->partCount - 1].text + out->parts[out->partCount - 1].length;
-        out->resource = DcStr_Make(out->parts[2].text - 1, (uint32_t)(end - (out->parts[2].text - 1)));
-    }
+    if (out->partCount == 2)
+        return;
 
-    if (restRouteIs(out->parts[2], "devices"))
-        restRouteDevices(method, out);
+    /* legacy's address: the parts after the key joined, from the first's slash on */
+    end = out->parts[out->partCount - 1].text + out->parts[out->partCount - 1].length;
+    out->resource = DcStr_Make(out->parts[2].text - 1, (uint32_t)(end - (out->parts[2].text - 1)));
+    out->name = out->parts[2];
 }
