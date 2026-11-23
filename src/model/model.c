@@ -37,6 +37,7 @@
 #define MODEL_ZCL_TYPE_UINT32 0x23
 #define MODEL_OTA_NO_IMAGE_AVAILABLE 0x98
 #define MODEL_OTA_ABORT 0x95
+#define MODEL_SENSOR_MODE_SCENES 1      /* legacy's Sensor::ModeScenes: an attr/mode it does not keep */
 #define MODEL_VENDOR_BUSCH_JAEGER 0x112e    /* answered ABORT, as legacy's OTA plugin answers it */
 
 static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATTR_MODEL };
@@ -1997,8 +1998,107 @@ static void modelAllocateGroups(Model *model, ModelDevice *device, const ModelKe
     }
 }
 
+/* Legacy's storeDelay for a changed state/ item: 30 minutes on Linux on ARM (its
+   ARCH_ARM), else 10; three quarters of the item's refresh interval when that is longer. */
+static int64_t modelStoreDelayS(const ModelItem *item)
+{
+#if defined(__linux__) && !defined(__x86_64__) && !defined(__i386__)
+    int64_t delayS = 1800;
+#else
+    int64_t delayS = 600;
+#endif
+
+    if (item->ddf->refreshInterval > 0 && item->ddf->refreshInterval > delayS)
+        delayS = (int64_t)item->ddf->refreshInterval * 3 / 4;
+
+    return delayS;
+}
+
+/* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
+   (state/presence, attr/mode in scenes mode); config/group is the device save's. */
+static int modelIsKeptType(const Model *model, const ModelItem *item)
+{
+    DcStr name = DcAtoms_Text(model->atoms, item->ddf->name);
+
+    if (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER && item->type != MODEL_ITEM_INTEGER64 &&
+        item->type != MODEL_ITEM_REAL && item->type != MODEL_ITEM_STRING)
+        return 0;
+
+    if (item->ddf->name == model->names.configGroup || DcStr_Equal(name, DC_STR("state/presence")))
+        return 0;
+
+    return !(DcStr_Equal(name, DC_STR("attr/mode")) && item->number == MODEL_SENSOR_MODE_SCENES);
+}
+
+/* A kept item's sub-device and name are the resource's and the item's. */
+static int modelIsKeptItem(const Model *model, const ModelKeptItem *kept, const ModelResource *resource,
+                           const ModelItem *item)
+{
+    return kept->endpoint == resource->endpoint && kept->hasCluster == resource->ddf->hasCluster &&
+           (!kept->hasCluster || kept->cluster == resource->ddf->cluster) &&
+           DcStr_Equal(DC_TEXT_GET(kept->name), DcAtoms_Text(model->atoms, item->ddf->name));
+}
+
+/* The kept items' values, as legacy's DEV_InitDeviceDescriptionItem gives them back: each
+   non-static item of a row set through the setter from its text, as heard at the row's
+   time, and not due to be kept. config/group is the groups' to set (modelAllocateGroups). */
+static void modelRestoreItems(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
+{
+    const ModelResource *resource;
+    const ModelKeptItem *row;
+    ModelItem *item;
+    JsValue text;
+    int64_t ageMs;
+    uint32_t r;
+    uint32_t i;
+    uint32_t k;
+
+    for (k = 0; kept && kept->items && k < kept->itemCount; k++)
+    {
+        row = &kept->items[k];
+
+        for (r = 0; r < device->resourceCount; r++)
+        {
+            resource = &model->resources[device->firstResource + r];
+
+            for (i = 0; i < resource->itemCount; i++)
+            {
+                item = &model->items[resource->firstItem + i];
+
+                if (!modelIsKeptItem(model, row, resource, item) || item->ddf->isStatic ||
+                    item->ddf->name == model->names.configGroup)
+                    continue;
+
+                text = Js_StaticString((const char *)DC_TEXT_GET(row->value).text, DC_TEXT_GET(row->value).length);
+
+                if (ModelItem_Set(item, &text) == MODEL_ITEM_REFUSED)
+                    continue;
+
+                /* its age at most what the millisecond clock spans: an item older is read at once */
+                ageMs = 0;
+
+                if (model->wallMs != 0 && (int64_t)(model->wallMs / 1000u) > row->timestampS)
+                    ageMs = ((int64_t)(model->wallMs / 1000u) - row->timestampS) * 1000;
+
+                if (ageMs > 0x7fffffff)
+                    ageMs = 0x7fffffff;
+
+                item->isHeard = 1;
+                item->heardAtMs = nowMs - (uint32_t)ageMs;
+                item->isRestored = 1;
+                item->hasStored = 1;
+                item->storedAtS = row->timestampS;
+                item->changedAtS = row->timestampS;
+                item->isStoreDue = 0;
+                item->isChangedSinceKept = 0;
+                model->stats.itemsRestored++;
+            }
+        }
+    }
+}
+
 /* The resources of a device matched without doubt, one a sub-device, packed after the others'. */
-static void modelMakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+static void modelMakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
 {
     const DdfDevice *ddf;
     const DdfSubDevice *sub;
@@ -2048,6 +2148,7 @@ static void modelMakeResources(Model *model, ModelDevice *device, const ModelKep
     ModelBind_Init(&device->bind, ddf, device->ieee, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
     ModelRead_Init(&device->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
     model->stats.bindingsNotMade += device->bind.dropped;
+    modelRestoreItems(model, device, kept, nowMs);
     modelAllocateGroups(model, device, kept);
     modelTell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
 }
@@ -2145,7 +2246,7 @@ static void modelFinish(Model *model, ModelDevice *device, ModelEventType type, 
     modelTell(model, type, device, device->ieee);
 
     if (type == MODEL_EVENT_INTERVIEWED && device->isMatched)
-        modelMakeResources(model, device, 0);
+        modelMakeResources(model, device, 0, nowMs);
 
     if (type == MODEL_EVENT_INTERVIEWED)
         modelBindStart(model, device, nowMs);
@@ -2708,6 +2809,46 @@ static void modelOtaAnswer(Model *model, ModelDevice *device, const NetDataIndic
         model->stats.requestsRefused++;
 }
 
+/* The values of the device's items heard, to be given to the same items of the same
+   sub-devices of its new resources, as legacy's reload reads them back from zll.db. */
+static void modelCarryItems(Model *model, const ModelDevice *device, ModelKeptDevice *remade)
+{
+    const ModelResource *resource;
+    const ModelItem *item;
+    ModelKeptItem *kept;
+    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    uint32_t length;
+    uint32_t r;
+    uint32_t i;
+
+    remade->items = model->remadeItems;
+    remade->itemCount = 0;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+
+        for (i = 0; i < resource->itemCount && remade->itemCount < MODEL_KEEP_ITEMS_WRITE_MAX; i++)
+        {
+            item = &model->items[resource->firstItem + i];
+
+            if (!item->isHeard || !modelIsKeptType(model, item))
+                continue;
+
+            length = ModelItem_Text(item, value, sizeof(value));
+            kept = &model->remadeItems[remade->itemCount];
+            Dc_memset(kept, 0, sizeof(*kept));
+            kept->endpoint = resource->endpoint;
+            kept->hasCluster = resource->ddf->hasCluster;
+            kept->cluster = resource->ddf->cluster;
+            kept->timestampS = item->changedAtS;
+            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->ddf->name));
+            (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
+            remade->itemCount++;
+        }
+    }
+}
+
 /* The DDF asked again, as legacy's REventDDFReload asks it when the OTA version of a device
    with a DDF changed: another chosen, its resources are made again from it, its groups kept. */
 static void modelRematch(Model *model, ModelDevice *device, uint32_t nowMs)
@@ -2725,13 +2866,17 @@ static void modelRematch(Model *model, ModelDevice *device, uint32_t nowMs)
         return;
 
     isKept = Model_Keep(model, device, &model->remade);
+
+    if (isKept)
+        modelCarryItems(model, device, &model->remade);
+
     modelReleaseResources(model, device);
     model->stats.ddfsRematched++;
 
     if (isKept)
-        modelMakeResources(model, device, &model->remade);
+        modelMakeResources(model, device, &model->remade, nowMs);
     else
-        modelMakeResources(model, device, 0);
+        modelMakeResources(model, device, 0, nowMs);
 
     modelBindStart(model, device, nowMs);
 }
@@ -3120,7 +3265,7 @@ void Model_Restore(Model *model, const ModelKeptDevice *kept, uint32_t count, ui
         modelTell(model, MODEL_EVENT_RESTORED, device, device->ieee);
 
         if (device->isMatched)
-            modelMakeResources(model, device, &kept[i]);
+            modelMakeResources(model, device, &kept[i], nowMs);
 
         modelBindStart(model, device, nowMs);
     }
@@ -3197,6 +3342,71 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 
     out->groupCount = ModelGroups_OfDevice(&model->groups, device->ieee, out->groups, MODEL_KEEP_GROUPS_MAX);
     return 1;
+}
+
+void Model_SetWallClock(Model *model, uint64_t wallMs)
+{
+    model->wallMs = wallMs;
+}
+
+uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out)
+{
+    const ModelResource *resource;
+    ModelKeptItem *kept;
+    ModelItem *item;
+    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    uint32_t length;
+    uint32_t r;
+    uint32_t i;
+
+    out->ieee = device->ieee;
+    out->count = 0;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+
+        for (i = 0; i < resource->itemCount; i++)
+        {
+            item = &model->items[resource->firstItem + i];
+
+            if (!item->isStoreDue || !modelIsKeptType(model, item))
+                continue;
+
+            /* its row holds the same: legacy would write its time again after the delay, p4 does not */
+            if (item->hasStored && !item->isChangedSinceKept)
+            {
+                item->isStoreDue = 0;
+                continue;
+            }
+
+            /* a changed state/ item waits until it changes after its delay, as legacy's does */
+            if (!isFlush && item->hasStored && DcAtoms_Text(model->atoms, item->ddf->name).text[0] == 's' &&
+                item->changedAtS - item->storedAtS < modelStoreDelayS(item))
+                continue;
+
+            if (out->count >= MODEL_KEEP_ITEMS_WRITE_MAX)
+                return out->count;
+
+            length = ModelItem_Text(item, value, sizeof(value));
+            kept = &out->items[out->count];
+            Dc_memset(kept, 0, sizeof(*kept));
+            kept->endpoint = resource->endpoint;
+            kept->hasCluster = resource->ddf->hasCluster;
+            kept->cluster = resource->ddf->cluster;
+            kept->timestampS = item->changedAtS;
+            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->ddf->name));
+            (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
+            out->count++;
+            item->isStoreDue = 0;
+            item->isChangedSinceKept = 0;
+            item->hasStored = 1;
+            item->storedAtS = item->changedAtS;
+            model->stats.itemsStored++;
+        }
+    }
+
+    return out->count;
 }
 
 void Model_Turn(Model *model, uint32_t nowMs)

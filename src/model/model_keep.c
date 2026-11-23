@@ -187,6 +187,70 @@ static int modelKeepHasTable(SqlDb *db, const char *name)
     return step == SQL_STEP_ROW;
 }
 
+/* Its sub-devices' items, as legacy's DB_LoadSubDeviceItems reads them: each row's value as
+   text and its time, a sub-device by its uniqueid. A row that does not fit is counted. */
+static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, const char *mac)
+{
+    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    char uniqueId[MODEL_UID_MAX];
+    char name[MODEL_KEEP_ITEM_NAME_MAX];
+    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    SqlStatement *statement;
+    ModelKeptItem *item;
+    SqlStep step;
+    uint64_t ieee;
+    uint32_t nameLength;
+    uint32_t valueLength;
+    int hasCluster;
+
+    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
+    pattern[MODEL_KEEP_MAC_LEN] = '-';
+    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
+    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+
+    if (Sql_Prepare(db,
+                    "SELECT s.uniqueid, r.item, CAST(r.value AS TEXT), r.timestamp FROM resource_items r JOIN "
+                    "sub_devices s ON s.id = r.sub_device_id WHERE s.uniqueid LIKE ?1 ORDER BY s.id, r.item",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, pattern);
+    step = Sql_Step(statement);
+    device->items = &kept->items[kept->itemCount];
+
+    while (step == SQL_STEP_ROW)
+    {
+        (void)Sql_ColumnText(statement, 0, uniqueId, sizeof(uniqueId));
+        nameLength = Sql_ColumnText(statement, 1, name, sizeof(name));
+        valueLength = Sql_ColumnText(statement, 2, value, sizeof(value));
+        item = &kept->items[kept->itemCount];
+
+        if (kept->itemCount >= MODEL_KEEP_ITEM_MAX || nameLength >= sizeof(name) || valueLength >= sizeof(value) ||
+            ModelUid_ParseSubDevice(uniqueId, &ieee, &item->endpoint, &hasCluster, &item->cluster) != DC_OK ||
+            ieee != device->ieee)
+        {
+            kept->itemsDropped++;
+            step = Sql_Step(statement);
+            continue;
+        }
+
+        item->hasCluster = (uint8_t)hasCluster;
+        item->timestampS = Sql_ColumnInt64(statement, 3);
+        (void)DC_TEXT_SET(item->name, DcStr_Make(name, nameLength));
+        (void)DC_TEXT_SET(item->value, DcStr_Make(value, valueLength));
+        kept->itemCount++;
+        device->itemCount++;
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* Its OTA version and IAS zone type where dev_resource_items has none, as legacy's
    DEV_InitDeviceBasic loads them from zcl_values with DB_LoadZclValue: of any endpoint,
    the last row's, none when that is 0; a row that is no integer fails the load. A file
@@ -526,6 +590,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
             status = modelKeepReadConfigGroups(db, out, device, mac);
 
         if (status == DC_OK)
+            status = modelKeepReadItems(db, out, device, mac);
+
+        if (status == DC_OK)
             status = modelKeepReadDeviceItems(db, device, id);
 
         if (status == DC_OK)
@@ -691,6 +758,35 @@ static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *
     Sql_BindText(statement, 2, item);
     Sql_BindText(statement, 3, value);
     return modelKeepStepDone(statement);
+}
+
+DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
+{
+    char uniqueId[MODEL_UID_MAX];
+    SqlStatement *statement;
+    const ModelKeptItem *item;
+    DcStatus status = DC_OK;
+    uint32_t i;
+
+    for (i = 0; i < items->count && status == DC_OK; i++)
+    {
+        item = &items->items[i];
+        ModelUid_SubDevice(items->ieee, item->endpoint, item->hasCluster, item->cluster, uniqueId);
+
+        if (Sql_Prepare(db,
+                        "INSERT INTO resource_items (sub_device_id, item, value, source, timestamp) "
+                        "SELECT id, ?2, ?3, 'dev', ?4 FROM sub_devices WHERE uniqueid = ?1",
+                        &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, uniqueId);
+        Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
+        Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
+        Sql_BindInt64(statement, 4, item->timestampS);
+        status = modelKeepStepDone(statement);
+    }
+
+    return status;
 }
 
 /* A group of the device's, as legacy's REPLACE INTO leaves it: its row when there is none

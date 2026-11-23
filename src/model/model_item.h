@@ -53,7 +53,7 @@ typedef struct ModelItem
     const DdfItem *ddf;
     uint8_t type;                   /* ModelItemType */
     uint8_t isSet;                  /* set once, its default or static value included */
-    uint8_t isHeard;                /* set from the device in this run, by a frame and its script */
+    uint8_t isHeard;                /* set from the device in this run, by a frame and its script, or restored */
     uint8_t isUnsupported;          /* its read answered UNSUPPORTED_ATTRIBUTE: not read again in the run */
     uint8_t isScriptErrorTold;      /* a run of its script failed, told once in the run */
     uint32_t heardAtMs;             /* when, while isHeard */
@@ -61,6 +61,12 @@ typedef struct ModelItem
     uint8_t isAnswered;             /* its read was answered in this run, its value set or not */
     uint32_t answeredAtMs;          /* when, while isAnswered */
     uint8_t isParseReady;           /* its parse function took a first frame: legacy's setParseFunction */
+    uint8_t isRestored;             /* its value read back from zll.db, not heard since; heardAtMs its row's time */
+    uint8_t isStoreDue;             /* set since it was kept, as legacy's needStore */
+    uint8_t isChangedSinceKept;     /* to another value: its row holds another */
+    uint8_t hasStored;              /* storedAtS is its row's time */
+    int64_t changedAtS;             /* the wall clock's seconds at its last change */
+    int64_t storedAtS;
     uint8_t hasRange;               /* an integer's validMin and validMax, by its name (model_item.c) */
     int32_t rangeMin;
     int32_t rangeMax;

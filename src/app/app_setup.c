@@ -22,6 +22,7 @@
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
 #define APP_MODEL_DEADLINE_MS 1000          /* nothing to load yet */
+#define APP_MODEL_STOP_DEADLINE_MS 5000     /* its last save of every item changed, the store's own deadline */
 #define APP_HTTP_DEADLINE_MS 2000
 
 #define APP_SITE_WEBAPP 0               /* the http actor's sites, in the order it looks */
@@ -263,7 +264,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
 
     appDdf(args, setup);
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
-    appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_DEADLINE_MS);
+    appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_STOP_DEADLINE_MS);
     appHttp(args, setup);
 
     /* the keys known before the API's port opens */

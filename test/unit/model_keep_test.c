@@ -36,7 +36,9 @@ static const char s_legacyRows[] =
     "(2, 'f0:d1:b8:be:24:0a:d5:6a-01', 5, 1794676427), (3, 'f0:d1:b8:be:24:0a:d5:6a-01-0702', 5, 1794676427);"
     "INSERT INTO resource_items (sub_device_id, item, value, source, timestamp) VALUES "
     "(2, 'attr/manufacturername', 'LEDVANCE', 'dev', 1794676427), (2, 'attr/modelid', 'PLUG EU EM T', 'dev', 1794676427),"
-    "(3, 'attr/manufacturername', 'LEDVANCE', 'dev', 1794676427), (3, 'attr/modelid', 'PLUG EU EM T', 'dev', 1794676427);";
+    "(3, 'attr/manufacturername', 'LEDVANCE', 'dev', 1794676427), (3, 'attr/modelid', 'PLUG EU EM T', 'dev', 1794676427),"
+    "(2, 'state/on', 'true', 'dev', 1794704316), (2, 'config/on/startup', '255', 'dev', 1794677202),"
+    "(2, 'attr/lastannounced', '2026-11-14T17:13:47Z', 'dev', 1794707198), (3, 'state/consumption', 1, 'dev', 1794685508);";
 
 static int64_t testCount(SqlDb *db, const char *sql)
 {
@@ -94,6 +96,45 @@ static void testLegacyRows(SqlDb *db)
           "written again, endpoint 1's is the octets legacy wrote");
     CHECK(Dc_streq(DC_TEXT_GET(plug->manufacturer).text, "LEDVANCE") && Dc_streq(DC_TEXT_GET(plug->model).text, "PLUG EU EM T"),
           "its manufacturer and model from its sub-devices' items");
+    CHECK(plug->itemCount == 8 && plug->items == &s_kept.items[0] && s_kept.itemCount == 8,
+          "and every item row of its sub-devices, in the read's pool");
+    CHECK(plug->itemCount == 8 && Dc_streq(DC_TEXT_GET(plug->items[4].name).text, "state/on") &&
+          Dc_streq(DC_TEXT_GET(plug->items[4].value).text, "true") && plug->items[4].timestampS == 1794704316 &&
+          plug->items[4].endpoint == 0x01 && !plug->items[4].hasCluster,
+          "each as text with its time and its sub-device, ordered by sub-device and name");
+    CHECK(plug->itemCount == 8 && Dc_streq(DC_TEXT_GET(plug->items[7].name).text, "state/consumption") &&
+          Dc_streq(DC_TEXT_GET(plug->items[7].value).text, "1") && plug->items[7].hasCluster &&
+          plug->items[7].cluster == 0x0702, "a value kept as a number read as its text, of the metering sub-device");
+}
+
+/* Items written as legacy's DB_StoreSubDeviceItem writes them, its row replaced, and read back. */
+static void testItemsWritten(SqlDb *db)
+{
+    static ModelKeptItems items;
+    const ModelKeptDevice *plug;
+
+    Dc_memset(&items, 0, sizeof(items));
+    items.ieee = TEST_PLUG;
+    items.count = 2;
+    items.items[0].endpoint = 0x01;
+    items.items[0].timestampS = 1794800000;
+    (void)DC_TEXT_SET(items.items[0].name, DC_STR("state/on"));
+    (void)DC_TEXT_SET(items.items[0].value, DC_STR("false"));
+    items.items[1].endpoint = 0x01;
+    items.items[1].hasCluster = 1;
+    items.items[1].cluster = 0x0b04;
+    items.items[1].timestampS = 1794800001;
+    (void)DC_TEXT_SET(items.items[1].name, DC_STR("state/power"));
+    (void)DC_TEXT_SET(items.items[1].value, DC_STR("40"));
+    CHECK(ModelKeep_WriteItems(db, &items) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM resource_items WHERE item = 'state/on'") == 1 &&
+          testCount(db, "SELECT timestamp FROM resource_items WHERE item = 'state/on' AND value = 'false' AND "
+                        "source = 'dev'") == 1794800000,
+          "an item's row replaced, its value as text, source dev, its time");
+    CHECK(testCount(db, "SELECT count(*) FROM resource_items WHERE item = 'state/power'") == 0,
+          "none for a sub-device not kept: the power one has no sub_devices row");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (plug = testKept(TEST_PLUG)) != 0 && plug->itemCount == 8,
+          "read back with the others");
 }
 
 static void testWriteBack(SqlDb *db)
@@ -109,10 +150,12 @@ static void testWriteBack(SqlDb *db)
     plug.subs[1].cluster = 0x0702;
     CHECK(ModelKeep_Write(db, &plug) == DC_OK, "the plug is written back");
     CHECK(testCount(db, "SELECT count(*) FROM devices") == 2 && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
-          testCount(db, "SELECT count(*) FROM sub_devices") == 2 && testCount(db, "SELECT count(*) FROM resource_items") == 4,
+          testCount(db, "SELECT count(*) FROM sub_devices") == 2 &&
+          testCount(db, "SELECT count(*) FROM resource_items WHERE item IN ('attr/manufacturername', 'attr/modelid')") == 4,
           "without a row more");
     CHECK(testCount(db, "SELECT count(*) FROM device_descriptors WHERE timestamp != 1794676427") == 0 &&
-          testCount(db, "SELECT count(*) FROM resource_items WHERE timestamp != 1794676427") == 0,
+          testCount(db, "SELECT count(*) FROM resource_items WHERE item IN ('attr/manufacturername', 'attr/modelid') "
+                        "AND timestamp != 1794676427") == 0,
           "and none touched: each holds the same");
 
     plug.networkAddress = 0x1ff6;
@@ -125,7 +168,8 @@ static void testWriteBack(SqlDb *db)
           testCount(db, "SELECT timestamp FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 1794676427,
           "at a new address: the row's address updated, its time kept, as legacy's pushDeviceDb");
     CHECK(testCount(db, "SELECT count(*) FROM sub_devices WHERE uniqueid = 'f0:d1:b8:be:24:0a:d5:6a-01-0b04'") == 1 &&
-          testCount(db, "SELECT count(*) FROM resource_items") == 6, "a third sub-device and its two items added");
+          testCount(db, "SELECT count(*) FROM resource_items WHERE item IN ('attr/manufacturername', 'attr/modelid')") == 6,
+          "a third sub-device and its two items added");
 
     plug.simple[1].deviceId = 0x0066;
     CHECK(ModelKeep_Write(db, &plug) == DC_OK && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
@@ -357,6 +401,7 @@ int main(void)
     if (db)
     {
         testLegacyRows(db);
+        testItemsWritten(db);
         testWriteBack(db);
         testNewDevice(db);
         testOlderTables(db);

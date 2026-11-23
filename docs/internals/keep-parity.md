@@ -1,0 +1,38 @@
+# What is kept in zll.db: p4 against legacy
+
+What legacy deCONZ keeps of a device's items in zll.db (`database.cpp`,
+`DB_StoreSubDeviceItem`, `DEV_InitDeviceDescriptionItem` in `device_ddf_init.cpp`), what
+p4 keeps (`src/model/model_keep.h`, `Model_StoreItems`), and the test that holds it. A row
+where p4 does otherwise is marked **deviation**, and one not done yet **open**. The
+devices, their descriptors, groups and the device's own items are in `model_keep.h`;
+the device's own `attr/otaversion` and `attr/zonetype` in `interview-parity.md`.
+2026-11-23.
+
+The owner, 2026-11-23: "the dev_resource_items and resource_items tables should be used
+further and are the more modern approach (this was previously somewhat in nodes, sensors
+tables)".
+
+## A sub-device's items, written
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| Every item set is marked to be stored (`setValue`'s needStore), of a device with a DDF | The same: an item set by its parse, a report or a read's answer, of a device with resources | `unit.model` items kept |
+| A changed item that is no `state/` one is stored at once: from the frame that set it, and at the periodic save of lights and sensors | At once: with the device's next save, which the change brings | `unit.model` items kept |
+| A changed `state/` item is stored only when its change came a store delay or more after its row's time; 600 s, 1800 s on Linux not on x86 (`ARCH_ARM`), ¾ of its refresh interval when that is longer. One that changed sooner waits for a later change | The same (the owner: "yes for now like legacy") | `unit.model` items kept |
+| An item set to the value its row holds has the row's time written again once a store delay passed | **Deviation:** not written again | |
+| No row yet: the item is written at its first set, its value or not | The same | `sim.model` kept plug's items |
+| At quit, every item marked is stored, a `state/` one's delay applying still | **Deviation:** at the stop every item marked is written, its delay or not; the model reports stopped only once its last save is written, within 5 s | **Open:** held by no suite; the model actor's suite runs without a DDF |
+| `state/presence` and `attr/mode` of scenes mode are not stored | The same | |
+| The row: `resource_items`, by the sub-device's id, its value as `toVariant().toString()` gives it (`true` or `false`, a decimal, a double as Qt writes it, the text), source `dev`, the time of its last change in seconds | The same (`ModelItem_Text`); a Time item is not written, as p4 formats none | `unit.model_keep` items written |
+| A string a script set is written as `QString(QLatin1String(octets)).toUtf8()`, its UTF-8 encoded twice | **Deviation:** its UTF-8 as it is, once (the owner: "strings are supposed to be utf8"); legacy's double encoding is its bug | |
+| `config/group` with its group (`model_group.h`) | The same, by the device's save | `unit.model_keep` groups |
+
+## Read back
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| When the DDF is applied, each non-static item with a row is set from its text through `setValue`, its time the row's, and not marked to be stored; `attr/id` kept when it has one already | The same through the setter legacy's is held against (`ModelItem_Set`); config/group set by its group's allocation; the rows read at the start, with the device (`ModelKeep_Read`) | `unit.model_keep` legacy rows; `unit.model` items kept; `sim.model` kept plug's items |
+| An item with no row and no value is looked up in the older `sensors` and `nodes` tables | **Open** | |
+| The device tick does not read an item whose value from the device was set within its refresh interval, a restored one by its row's time (`lastSet`) | The same (the owner: "yes like legacy"): a restored item is heard at its row's time | `sim.model` kept plug's items |
+| A command reads a restored value as any | The same (the owner: "for now yes, we might refine later"): a restored item is known (`ddf-commands.md` §4) | |
+| A DDF reloaded reads its items back from the file | A device matched again by its OTA version carries its items heard to the same items of its new resources | `unit.model` OTA version |

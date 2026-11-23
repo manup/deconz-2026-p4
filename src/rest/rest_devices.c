@@ -95,19 +95,24 @@ static void restValue(const ModelItem *item, JsonOut *out)
         JsonOut_Null(out);
 }
 
-/* lastupdated: when it was last heard, as the wall clock had it, "" when never */
+/* lastupdated: when it was last heard, as the wall clock had it, its row's time when it was
+   read back from zll.db, "" when never */
 static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wallMs, JsonOut *out)
 {
     char text[DC_TIME_TEXT_LENGTH + 2];
     uint32_t ago = nowMs - item->heardAtMs;
+    uint64_t atMs = wallMs - ago;
 
-    if (!item->isHeard || wallMs == 0 || ago > wallMs)
+    if (item->isRestored && item->storedAtS > 0)
+        atMs = (uint64_t)item->storedAtS * 1000u;
+
+    if (!item->isHeard || wallMs == 0 || (!item->isRestored && ago > wallMs))
     {
         JsonOut_String(out, DC_STR(""));
         return;
     }
 
-    DcTime_UtcText(wallMs - ago, text);
+    DcTime_UtcText(atMs, text);
     text[DC_TIME_TEXT_LENGTH] = 'Z';
     JsonOut_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
 }

@@ -163,8 +163,18 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
         return DC_ERR_INVALID;
 
     item->isHeard = 1;
+    item->isRestored = 0;
     item->heardAtMs = run->nowMs;
     item->heardCount++;
+
+    /* to be kept, as legacy's setValue marks every item set, at the wall clock's time of its last change */
+    item->isStoreDue = 1;
+
+    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
+        item->changedAtS = (int64_t)(run->model->wallMs / 1000u);
+
+    if (result == MODEL_ITEM_CHANGED)
+        item->isChangedSinceKept = 1;
 
     if (item->ddf->isAwake)
         run->isAwake = 1;

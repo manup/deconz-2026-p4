@@ -164,22 +164,23 @@ Measured on macOS 27 (arm64):
 - **The core queue carries every indication now**, beside the supervisor's lifecycle
   messages, at 64 slots: a burst of reports could fill it, and a lifecycle message lost
   fails the supervisor. To be sized within the memory budget (coding rules §5) as the model grows.
-- **Devices are kept, their items are not.** A kept device's descriptors and names
-  come back, so its resources and binding rounds do, but its items start empty until
-  it reports, where legacy reads their last values back from `resource_items`. A
-  device that left for good stays kept, as legacy keeps the repeater's row. A save that is due when p4 stops is lost:
-  the device is written again when it next changes.
+- **Items kept as legacy keeps them, with three deviations** (2026-11-23,
+  `keep-parity.md`): an unchanged item's row time is not written again; at the stop
+  every item marked is written, its store delay or not; a string is written as UTF-8
+  once. The older `sensors` and `nodes` tables give no item values, and the flush at
+  the stop is held by no suite. A device that left for good stays kept, as legacy keeps
+  the repeater's row.
   A sleepy end device is simulated only in `sim.devices`, the RODRET's profile polling
   its parent (Z7); the model's suites still give it a sleeper's frames and polls
   by hand.
 - **Non-ASCII text of an item is kept once encoded, where legacy encodes it twice.**
   A script's string reaches legacy's `setValue` as `QString(QLatin1String(octets))`
   (`DJS_SetItemVal`), which `toUtf8()` then writes to zll.db and the REST API: UTF-8
-  read as Latin-1 and encoded again. p4 keeps the script's octets as they are. The DDF
-  match is not touched by it for the ASCII names all of legacy's corpus has but two
-  (IKEA's `WS\ufffdclear` and `WS\ufffdopal`, which date from before legacy's Latin-1
-  fix and do not match there either); what is written to zll.db and answered over REST
-  is decided with M5.
+  read as Latin-1 and encoded again. p4 keeps the script's octets as they are and
+  writes them to zll.db so (the owner, 2026-11-23: "strings are supposed to be utf8").
+  The DDF match is not touched by it for the ASCII names all of legacy's corpus has but
+  two (IKEA's `WS\ufffdclear` and `WS\ufffdopal`, which date from before legacy's
+  Latin-1 fix and do not match there either).
 - **The energy scan has run only in the sim** (scripted levels on the loopback
   radio); not on an RCP yet, here or in phoscon_zbstack.
 - **On an RCP, devices are seen only by their frame counters.** p4 has no client of

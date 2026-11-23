@@ -272,6 +272,8 @@ typedef struct ModelStats
     uint32_t matchReadsDropped;     /* beyond MODEL_MATCH_READ_MAX */
     uint32_t matchReadsValued;      /* answered with the attribute's value */
     uint32_t otaQueries;            /* Query Next Image Requests, each answered: no image */
+    uint32_t itemsRestored;         /* items given their value kept in zll.db */
+    uint32_t itemsStored;           /* items handed to a save */
     uint32_t ddfsRematched;         /* devices given another DDF when their OTA version changed */
     uint32_t resourcesRefused;      /* no room in the pools */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
@@ -344,6 +346,8 @@ typedef struct Model
                                        zclNextSequenceNumber, so no answer is taken for another's */
     ModelRequest requests[MODEL_REQUEST_MAX];
     ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
+    ModelKeptItem remadeItems[MODEL_KEEP_ITEMS_WRITE_MAX];  /* and its items' values */
+    uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
 } Model;
 
@@ -371,6 +375,17 @@ void Model_OnPolled(Model *model, const NetPolled *polled, uint32_t nowMs);
 
 /* Every deadline due at nowMs. */
 void Model_Turn(Model *model, uint32_t nowMs);
+
+/* The wall clock in milliseconds since 1970: when an item changed, and how old a kept one is. */
+void Model_SetWallClock(Model *model, uint64_t wallMs);
+
+/* The device's items due to be kept, as legacy's DB_StoreSubDeviceItem keeps them, into out,
+   each then not due: one set since it was kept that has no row yet or whose row holds
+   another value, but a state/ item only when it changed its store delay or more after its
+   row's time, unless isFlush (the stop); a String, a number or a bool, of the items legacy
+   keeps (docs/internals/keep-parity.md). Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
+   at most, the rest still due. */
+uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
 /* 1 while some interview, binding round or read waits for a deadline, or the network is
    up and the next visit is due, the earliest in *atMs. */
 int Model_NextDeadline(const Model *model, uint32_t nowMs, uint32_t *atMs);

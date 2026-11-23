@@ -23,7 +23,8 @@
      legacy's pushZdpDescriptorDb does, and left alone when it holds the same.
    - sub_devices and resource_items: each sub-device by its uniqueid, and its
      attr/manufacturername and attr/modelid, the items a device is matched by, and its
-     config/group (model_group.h).
+     config/group (model_group.h); and every item of its that the model holds, as legacy
+     keeps them (ModelKeep_WriteItems), read back with the device.
    - groups: the groups allocated for a device's config/group, a row as legacy's
      saveDb writes one (gid "0x4E20", state "normal", type "LightGroup", class
      "Other", its uniqueid and name), its other columns left empty; a row there
@@ -59,6 +60,29 @@
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
 #define MODEL_KEEP_NODE_DESC 0x0002         /* device_descriptors.type: legacy keeps the ZDP request's cluster */
 #define MODEL_KEEP_SIMPLE_DESC 0x0004
+#define MODEL_KEEP_ITEM_MAX 2048            /* every kept device's item rows: the model's MODEL_ITEM_MAX */
+#define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name: the corpus's longest is 35 */
+#define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */
+#define MODEL_KEEP_ITEMS_WRITE_MAX 64       /* items one save writes; the rest the next */
+
+/* An item of a sub-device, as resource_items keeps it: its value as text, its time in seconds. */
+typedef struct ModelKeptItem
+{
+    uint8_t endpoint;                   /* its sub-device, as the uniqueid names it */
+    uint8_t hasCluster;
+    uint16_t cluster;
+    int64_t timestampS;
+    uint8_t name[DC_TEXT_SIZE(MODEL_KEEP_ITEM_NAME_MAX - 1)];    /* DcText fields */
+    uint8_t value[DC_TEXT_SIZE(MODEL_KEEP_ITEM_VALUE_MAX - 1)];
+} ModelKeptItem;
+
+/* The items one save writes, of one device. */
+typedef struct ModelKeptItems
+{
+    uint64_t ieee;
+    uint32_t count;
+    ModelKeptItem items[MODEL_KEEP_ITEMS_WRITE_MAX];
+} ModelKeptItems;
 
 /* A sub-device as its uniqueid names it: the mac, its endpoint, and a cluster when the DDF states one. */
 typedef struct ModelKeptSub
@@ -89,6 +113,8 @@ typedef struct ModelKeptDevice
     ModelKeptSub subs[MODEL_KEEP_SUB_MAX];
     uint32_t groupCount;                /* written only: its own groups (ModelGroups_OfDevice) */
     ModelGroup groups[MODEL_KEEP_GROUPS_MAX];
+    uint32_t itemCount;                 /* read only: its sub-devices' items, of the read's pool */
+    const ModelKeptItem *items;
 } ModelKeptDevice;
 
 typedef struct ModelKept
@@ -103,6 +129,9 @@ typedef struct ModelKept
     uint32_t nodeCount;                 /* the network's children and link-key holders, deduplicated */
     uint64_t nodes[MODEL_KEEP_NODE_MAX];
     uint32_t nodesDropped;
+    uint32_t itemCount;                 /* every device's items, a device's together */
+    ModelKeptItem items[MODEL_KEEP_ITEM_MAX];
+    uint32_t itemsDropped;              /* beyond MODEL_KEEP_ITEM_MAX, or a name or value too long */
 } ModelKept;
 
 /* Legacy's tables as its database.cpp creates them, where they are not yet. */
@@ -111,5 +140,8 @@ DcStatus ModelKeep_Create(SqlDb *db);
 DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out);
 /* The device's row, descriptors, sub-devices and their manufacturer and model. */
 DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
+/* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem
+   writes one: its value, source "dev", its time; of a sub-device kept already. */
+DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items);
 
 #endif /* MODEL_KEEP_H */

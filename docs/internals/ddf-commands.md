@@ -109,8 +109,9 @@ related to StateChange which also has the item(s) to observe?", and of `Item` th
 target: "yes I agree for further items R.item() is the right way".
 
 An item **as it is to be** is the target of its newest open request, or the value the
-device gave in this run, or the target an earlier command of the same request gave it, or
-its static value. A run that reads an item with none of these, one not heard since the
+device gave in this run or the one zll.db kept of it (the owner, 2026-11-23: "for now yes,
+we might refine later"; `keep-parity.md`), or the target an earlier command of the same
+request gave it, or its static value. A run that reads an item with none of these, one not heard since the
 start and asked of by no open request, is refused at once (`MODEL_REFUSED_NOT_KNOWN`):
 its value is not known.
 So two toggles at once leave a light where it was, the second toggling the first's

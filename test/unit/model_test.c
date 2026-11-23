@@ -1345,6 +1345,109 @@ static void testOtaVersion(void)
           "matched to the older one again, it is given the group it had, and no other is made");
 }
 
+/* A plug with a state/ and a config/ item, both set by On/Off's attribute 0x0000. */
+static const char s_ddfX9[] =
+    "{\"manufacturername\": \"M\", \"modelid\": \"X9\", \"status\": \"Gold\", \"subdevices\": [{\"type\": "
+    "\"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], \"items\": "
+    "[{\"name\": \"state/on\"}, {\"name\": \"config/on\"}]}]}";
+static const char s_genericConfigOn[] =
+    "{\"id\": \"config/on\", \"datatype\": \"Bool\", \"access\": \"RW\", \"public\": true, \"default\": true, "
+    "\"parse\": {\"fn\": \"zcl:attr\", \"ep\": 0, \"cl\": \"0x0006\", \"at\": \"0x0000\", \"eval\": \"Item.val = Attr.val\"}}";
+
+#define TEST_WALL_S 1794800000
+
+/* device i, as the actor holds it */
+static ModelDevice *testMutable(uint32_t i)
+{
+    return &s_test.model.devices[testDevice(i) - s_test.model.devices];
+}
+
+static void testKeptRow(ModelKeptItem *row, const char *name, const char *value, int64_t timestampS)
+{
+    Dc_memset(row, 0, sizeof(*row));
+    row->endpoint = 0x01;
+    row->timestampS = timestampS;
+    (void)DC_TEXT_SET(row->name, DcStr_Bounded(name, MODEL_KEEP_ITEM_NAME_MAX));
+    (void)DC_TEXT_SET(row->value, DcStr_Bounded(value, MODEL_KEEP_ITEM_VALUE_MAX));
+}
+
+/* Items kept in resource_items, as legacy keeps them: read back at the start as heard at
+   their row's time, written when they change, a state/ item once its store delay passed. */
+static void testItemsKept(void)
+{
+    static ModelKeptDevice kept;
+    static ModelKeptItem rows[2];
+    static ModelKeptItems out;
+    DdfCompileReport report;
+    const DdfDevice *ddf = 0;
+    const ModelDevice *device;
+    const ModelItem *on;
+    const ModelItem *config;
+    int isLoaded;
+
+    testInit();
+    testLoadDdf();
+    isLoaded = DdfGeneric_AddFile(&s_generic, s_genericConfigOn, sizeof(s_genericConfigOn) - 1,
+                                  "generic/items/config_on_item.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfX9, sizeof(s_ddfX9) - 1, "m/x9.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               Ddf_Compile(s_ddfX9, sizeof(s_ddfX9) - 1, "m/x9.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
+                           &ddf, &report) == DC_OK;
+    s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
+    CHECK(isLoaded, "a plug of a state/ and a config/ item");
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetWallClock(&s_test.model, (uint64_t)TEST_WALL_S * 1000u);
+
+    Dc_memset(&kept, 0, sizeof(kept));
+    kept.ieee = testIeee(0);
+    kept.networkAddress = testAddress(0);
+    kept.hasNodeDesc = 1;
+    Dc_memcpy(kept.nodeDesc, s_nodeDesc, sizeof(s_nodeDesc));
+    kept.simpleCount = 1;
+    kept.simple[0].endpoint = 0x01;
+    kept.simple[0].profileId = 0x0104;
+    kept.simple[0].inputCount = 2;
+    kept.simple[0].inputClusters[0] = 0x0000;
+    kept.simple[0].inputClusters[1] = 0x0006;
+    (void)DC_TEXT_SET(kept.manufacturer, DC_STR("M"));
+    (void)DC_TEXT_SET(kept.model, DC_STR("X9"));
+    testKeptRow(&rows[0], "state/on", "true", TEST_WALL_S - 100);
+    testKeptRow(&rows[1], "config/on", "true", TEST_WALL_S - 1000);
+    kept.items = rows;
+    kept.itemCount = 2;
+    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    device = testDevice(0);
+    on = Model_ItemOf(&s_test.model, device, 0, "state/on");
+    config = Model_ItemOf(&s_test.model, device, 0, "config/on");
+    CHECK(on && config && on->number == 1 && config->number == 1 && s_test.model.stats.itemsRestored == 2,
+          "restored, each item has its kept value, given through the setter from its text");
+    CHECK(on && on->isHeard && on->isRestored && on->heardAtMs == s_test.nowMs - 100000u && on->heardCount == 0,
+          "heard at its row's time, as legacy's lastSet, though not in this run");
+    CHECK(device && Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 0, "a restored item is not due to be kept");
+
+    testReport(0, 0);
+    CHECK(on && !on->isRestored && on->number == 0 && on->isStoreDue && config->isStoreDue,
+          "a report changes both: each due");
+    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 1 &&
+          Dc_streq(DC_TEXT_GET(out.items[0].name).text, "config/on") &&
+          Dc_streq(DC_TEXT_GET(out.items[0].value).text, "false") && out.items[0].timestampS == TEST_WALL_S &&
+          out.ieee == testIeee(0) && out.items[0].endpoint == 0x01,
+          "the config/ item kept at once; the state/ one 100 s after its row waits its delay");
+
+    Model_SetWallClock(&s_test.model, (uint64_t)(TEST_WALL_S + 700) * 1000u);
+    testReport(0, 1);
+    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 2 &&
+          Dc_streq(DC_TEXT_GET(out.items[0].name).text, "state/on") &&
+          Dc_streq(DC_TEXT_GET(out.items[0].value).text, "true") && out.items[0].timestampS == TEST_WALL_S + 700,
+          "changed again 800 s after its row, the state/ item is kept, at the time it changed");
+
+    testReport(0, 0);
+    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 1 && on->isStoreDue,
+          "changed at once again it waits");
+    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 1, &out) == 1 &&
+          Dc_streq(DC_TEXT_GET(out.items[0].value).text, "false") && !on->isStoreDue,
+          "and is kept at the stop, its delay or not");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -1366,5 +1469,6 @@ int main(void)
     testMatchExpr();
     testReadBeforeMatch();
     testOtaVersion();
+    testItemsKept();
     return Harness_Finish("unit.model");
 }

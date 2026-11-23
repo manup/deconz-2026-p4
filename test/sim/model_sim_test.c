@@ -773,6 +773,8 @@ static void testConfiguredByDefaultResponse(void)
           "ended");
 }
 
+static uint64_t s_wallMs;             /* the wall clock a new run's model is given; 0: none */
+
 /* The model of a run started anew, as p4 starts: the kept devices first, then the network's state. */
 static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
 {
@@ -785,6 +787,7 @@ static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
     Model_Init(&s_test.model, &sink, Harness_Atoms());
     Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
     Model_SetCommands(&s_test.model, &s_ddfGeneric);
+    Model_SetWallClock(&s_test.model, s_wallMs);
     s_test.modelEventCount = 0;
     Model_Restore(&s_test.model, kept, count, s_test.nowMs);
     memset(&info, 0, sizeof(info));
@@ -918,6 +921,53 @@ static void testKeptPlugRead(void)
 
     if (hidden)
         hidden->id = 0x0605;
+}
+
+/* Its items kept as legacy keeps them, through SQL: the next run has their values from the
+   start, and reads none of them before its refresh interval, as legacy's tick does. */
+static void testKeptPlugItems(void)
+{
+    static ModelKept kept;
+    static ModelKeptItems items;
+    ModelKeptDevice written;
+    const ModelDevice *device;
+    const ModelItem *voltage;
+    uint32_t stored = 0;
+    SqlDb *db = 0;
+
+    testSetUp();
+    s_wallMs = (uint64_t)1794800000 * 1000u;
+    Model_SetWallClock(&s_test.model, s_wallMs);
+    testStartPlug();
+    testRunUntil(MODEL_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    testRunFor(MODEL_READ_BOOT_MS + 10000);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    voltage = testItemOf(device, "state/voltage");
+    CHECK(voltage && voltage->isHeard && voltage->number == 230 && voltage->isStoreDue, "the plug's items read, due to be kept");
+
+    if (device)
+        stored = Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items);
+
+    CHECK(device && Model_Keep(&s_test.model, device, &written) && stored > 0 && Sql_Init() == DC_OK &&
+          Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
+          ModelKeep_WriteItems(db, &items) == DC_OK && ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1 &&
+          kept.devices[0].itemCount == stored, "kept with its items, each a row, and read back");
+
+    if (db)
+        Sql_Close(db);
+
+    s_wallMs += 60000;
+    s_test.readRequestsSent = 0;
+    testNewRun(kept.devices, kept.count);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    voltage = testItemOf(device, "state/voltage");
+    CHECK(voltage && voltage->number == 230 && voltage->isRestored && s_test.model.stats.itemsRestored == stored,
+          "the new run has the voltage from the start, kept a minute ago");
+    testRunFor(MODEL_READ_BOOT_MS + 10000);
+    CHECK(s_test.readRequestsSent == 0 && s_test.model.stats.readsSent == 0,
+          "none of its items is read: each was set within its refresh interval");
+    s_wallMs = 0;
 }
 
 /* A child's poll from address, as the network gives it, straight to the model. */
@@ -1900,6 +1950,7 @@ int main(int argc, char **argv)
     testConfiguredByDefaultResponse();
     testKeptPlugRestarts();
     testKeptPlugRead();
+    testKeptPlugItems();
     testPlugWritten();
     testPlugCommanded();
     testKeptDevicesThatAreGone();

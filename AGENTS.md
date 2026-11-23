@@ -17,6 +17,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | change the binding rounds | `docs/internals/binding-parity.md` |
 | change how items are read | `docs/internals/read-parity.md` |
 | change how items are written, state changes | `docs/internals/state-change-parity.md` |
+| change what is kept in zll.db | `docs/internals/keep-parity.md` |
 | add or change a command, its format | `docs/internals/ddf-commands.md` |
 | build the REST API or WebSocket | `docs/internals/http-plan.md`, `docs/internals/http-parity.md` |
 | build the web app | `docs/internals/webapp-plan.md` |

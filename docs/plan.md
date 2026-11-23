@@ -135,6 +135,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | the DDF interpreter | `docs/internals/ddf-js-survey.md`, `ddf-fixes.md` |
 | bindings and their removal | `docs/internals/binding-parity.md` |
 | the interview, the match of a device to its DDF | `docs/internals/interview-parity.md` |
+| what is kept in zll.db of a device's items | `docs/internals/keep-parity.md` |
 | the REST API and WebSocket | `docs/internals/http-plan.md` §8 |
 | writes, state changes, the legacy resources on `/devices`, the tree | `docs/internals/state-change-parity.md` |
 | commands in DDFs, their format | `docs/internals/ddf-commands.md` |
@@ -343,8 +344,12 @@ updated with what it taught.
      again; both kept in `dev_resource_items` (the owner: "the dev_resource_items and
      resource_items tables should be used further and are the more modern approach"),
      `zcl_values` the fallback and a copy for legacy.
+  13. items kept between runs (2026-11-23, the owner: "the dev_resource_items and
+     resource_items tables should be used further"): each sub-device's items in legacy's
+     `resource_items`, written as its `DB_StoreSubDeviceItem` writes them, read back with
+     the device, a restored item heard at its row's time (`docs/internals/keep-parity.md`).
   Later in M4: the device's own items parsed from its frames, and its DDF matched again
-  when they change; bundles; the other parse functions; items kept between runs.
+  when they change; bundles; the other parse functions.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (§1). Its foundation and steps are
   `docs/internals/http-plan.md` (decided 2026-11-18).

@@ -32,6 +32,14 @@ typedef struct ModelActorRefusals
     uint32_t groupsRefused;
 } ModelActorRefusals;
 
+/* What one save writes: a device's rows, when they are due, and its items due. */
+typedef struct ModelActorSave
+{
+    int hasDevice;
+    ModelKeptDevice device;
+    ModelKeptItems items;
+} ModelActorSave;
+
 typedef struct ModelActor
 {
     struct am_actor actor;
@@ -43,12 +51,15 @@ typedef struct ModelActor
     StoreJob loadJob;
     StoreJob saveJob;
     ModelKept kept;                 /* the load's, the store's until it answers */
-    ModelKeptDevice lent;           /* the save's, likewise */
+    ModelActorSave lent;            /* the save's, likewise */
     int isLoading;                  /* the start is answered once the load is */
     uint16_t startTag;
     int isKeeping;                  /* the store took the load: devices are kept in this run */
     int isSaving;
     uint8_t isSaveDue[MODEL_DEVICE_MAX];
+    uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
+    int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
+    uint16_t stopTag;
     uint32_t saves;
     uint32_t savesFailed;
     ModelActorRefusals logged;      /* the refusals logged so far */
@@ -331,6 +342,9 @@ static void modelActorLogBinding(const ModelEvent *event)
 /* What the store is to keep of a device, written once no other save is with the store. */
 static void modelActorSaveDue(const ModelEvent *event)
 {
+    if (event->type == MODEL_EVENT_ITEM_CHANGED || event->type == MODEL_EVENT_ITEM_SET)
+        s_modelActor.isItemsDue[event->device - s_modelActor.model.devices] = 1;
+
     if (event->type != MODEL_EVENT_INTERVIEWED && event->type != MODEL_EVENT_RESOURCES &&
         event->type != MODEL_EVENT_ANNOUNCED && event->type != MODEL_EVENT_ADDRESS &&
         event->type != MODEL_EVENT_OTA_VERSION)
@@ -595,12 +609,23 @@ static DcStatus modelActorLoadJob(SqlDb *db, void *context)
 
 static DcStatus modelActorSaveJob(SqlDb *db, void *context)
 {
-    return ModelKeep_Write(db, (const ModelKeptDevice *)context);
+    const ModelActorSave *save = (const ModelActorSave *)context;
+    DcStatus status = DC_OK;
+
+    if (save->hasDevice)
+        status = ModelKeep_Write(db, &save->device);
+
+    if (status == DC_OK && save->items.count > 0)
+        status = ModelKeep_WriteItems(db, &save->items);
+
+    return status;
 }
 
-/* The next device due, lent to the store; one at a time. */
+/* The next device due, its rows or its items, lent to the store; one at a time. */
 static void modelActorSaveNext(void)
 {
+    ModelActorSave *save = &s_modelActor.lent;
+    ModelDevice *device;
     uint32_t i;
 
     if (!s_modelActor.isKeeping || s_modelActor.isSaving)
@@ -608,23 +633,45 @@ static void modelActorSaveNext(void)
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (!s_modelActor.isSaveDue[i])
+        if (!s_modelActor.isSaveDue[i] && !s_modelActor.isItemsDue[i])
             continue;
 
-        s_modelActor.isSaveDue[i] = 0;
+        device = &s_modelActor.model.devices[i];
+        save->hasDevice = s_modelActor.isSaveDue[i] && Model_Keep(&s_modelActor.model, device, &save->device);
+        save->items.count = 0;
 
-        if (!Model_Keep(&s_modelActor.model, &s_modelActor.model.devices[i], &s_modelActor.lent))
+        if (s_modelActor.isItemsDue[i])
+            (void)Model_StoreItems(&s_modelActor.model, device, s_modelActor.isFlushing, &save->items);
+
+        s_modelActor.isSaveDue[i] = 0;
+        s_modelActor.isItemsDue[i] = save->items.count == MODEL_KEEP_ITEMS_WRITE_MAX;
+
+        if (!save->hasDevice && save->items.count == 0)
             continue;
 
         if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_SAVE, &s_modelActor.saveJob) != DC_OK)
         {
-            s_modelActor.isSaveDue[i] = 1;
+            s_modelActor.isSaveDue[i] = save->hasDevice;
+            s_modelActor.isItemsDue[i] = 1;
             return;
         }
 
         s_modelActor.isSaving = 1;
         return;
     }
+}
+
+static void modelActorLogPolls(void);
+
+/* Stopping: the stop is reported once nothing is left to keep. */
+static void modelActorFlushed(void)
+{
+    if (!s_modelActor.isFlushing || s_modelActor.isSaving)
+        return;
+
+    s_modelActor.isFlushing = 0;
+    modelActorLogPolls();
+    Lifecycle_Report(RT_ACTOR_MODEL, s_modelActor.stopTag, LIFECYCLE_STOPPED);
 }
 
 static void modelActorLogKept(DcStatus status)
@@ -745,13 +792,19 @@ static void modelActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
     s_modelActor.isSaving = 0;
 
     if (status == DC_OK)
-    {
         s_modelActor.saves++;
-        return;
+
+    if (status != DC_OK)
+    {
+        s_modelActor.savesFailed++;
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a device could not be kept: written again when it next changes");
     }
 
-    s_modelActor.savesFailed++;
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a device could not be kept: written again when it next changes");
+    if (s_modelActor.isFlushing)
+    {
+        modelActorSaveNext();
+        modelActorFlushed();
+    }
 }
 
 static int modelActorOnLifecycle(struct am_message *msg)
@@ -780,9 +833,13 @@ static int modelActorOnLifecycle(struct am_message *msg)
     if (s_modelActor.isArmed)
         Timer_Stop(RT_ACTOR_MODEL, s_modelActor.timerId);
 
+    /* every item changed is kept, a state/ item's delay or not, as legacy's appAboutToQuit keeps them */
     s_modelActor.isArmed = 0;
-    modelActorLogPolls();
-    Lifecycle_Report(RT_ACTOR_MODEL, tag, LIFECYCLE_STOPPED);
+    s_modelActor.isFlushing = 1;
+    s_modelActor.stopTag = tag;
+    Dc_memset(s_modelActor.isItemsDue, 1, sizeof(s_modelActor.isItemsDue));
+    modelActorSaveNext();
+    modelActorFlushed();
     return AM_CB_STATUS_OK;
 }
 
@@ -807,6 +864,8 @@ static int modelActorOnMessage(struct am_message *msg)
     uint16_t tag;
     DcStatus done;
     int status = AM_CB_STATUS_OK;
+
+    Model_SetWallClock(&s_modelActor.model, Pl_WallClockMs());
 
     if (msg->src == RT_ACTOR_SUPERVISOR && (msg->id == LIFECYCLE_M_START || msg->id == LIFECYCLE_M_STOP))
         return modelActorOnLifecycle(msg);
@@ -855,6 +914,7 @@ DcStatus ModelActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfG
     s_modelActor.loadJob.context = &s_modelActor.kept;
     s_modelActor.saveJob.run = modelActorSaveJob;
     s_modelActor.saveJob.context = &s_modelActor.lent;
+    Model_SetWallClock(&s_modelActor.model, Pl_WallClockMs());
     AM_INIT_ACTOR(&s_modelActor.actor, RT_ACTOR_MODEL, modelActorOnMessage);
     return Rt_RegisterActor(&s_modelActor.actor, RT_QUEUE_CORE);
 }
