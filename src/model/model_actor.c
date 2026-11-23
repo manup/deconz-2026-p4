@@ -653,6 +653,10 @@ static void modelActorSaveNext(void)
         {
             s_modelActor.isSaveDue[i] = save->hasDevice;
             s_modelActor.isItemsDue[i] = 1;
+
+            if (s_modelActor.isFlushing)
+                DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no save at the stop: items not kept");
+
             return;
         }
 
@@ -666,10 +670,18 @@ static void modelActorLogPolls(void);
 /* Stopping: the stop is reported once nothing is left to keep. */
 static void modelActorFlushed(void)
 {
+    DcLogLine line;
+
     if (!s_modelActor.isFlushing || s_modelActor.isSaving)
         return;
 
     s_modelActor.isFlushing = 0;
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, "items kept: ");
+    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.itemsStored);
+    U_sstream_put_str(&line.ss, " in the run, the last at the stop; restored at the start ");
+    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.itemsRestored);
+    DcLog_LineEnd(&line);
     modelActorLogPolls();
     Lifecycle_Report(RT_ACTOR_MODEL, s_modelActor.stopTag, LIFECYCLE_STOPPED);
 }

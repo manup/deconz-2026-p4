@@ -1293,6 +1293,7 @@ static void testOtaVersion(void)
           device->ddf.chosen == first && device->resourceCount == 1,
           "its interview reads no OTA version: matched with 0, the newer firmware's DDF");
 
+    testReport(5, 1);
     requests = s_test.requestCount;
     events = s_test.eventCount;
     testOtaFrame(5, 1, 9, 0x117c, 0x23079630);
@@ -1306,6 +1307,8 @@ static void testOtaVersion(void)
           "its version, older, gives the device the older firmware's DDF and its resources");
     CHECK(testModelEventSince(events, MODEL_EVENT_OTA_VERSION) && testModelEventSince(events, MODEL_EVENT_RESOURCES),
           "the version is told, to be kept, and the resources made again");
+    CHECK(testIsOn(5) && Model_ItemOf(&s_test.model, device, 0, "state/on")->isRestored,
+          "its state/on, heard on before, is carried to the new resources");
 
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = answer->tag;
