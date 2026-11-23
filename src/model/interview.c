@@ -30,6 +30,9 @@ static InterviewRequest interviewRequestOf(InterviewState state)
     case INTERVIEW_BASIC:
         return INTERVIEW_REQ_BASIC;
 
+    case INTERVIEW_READ:
+        return INTERVIEW_REQ_READ;
+
     default:
         return INTERVIEW_REQ_NODE_DESC;
     }
@@ -50,6 +53,7 @@ static void interviewSend(Interview *interview, uint32_t nowMs, int isAttempt, I
     action->type = INTERVIEW_ACT_SEND;
     action->request = interviewRequestOf(interview->state);
     action->endpointIndex = interview->endpointIndex;
+    action->readIndex = interview->readIndex;
     action->step = interview->step;
     action->deadlineMs = interview->deadlineMs;
 }
@@ -125,6 +129,27 @@ static void interviewAnswered(Interview *interview, const InterviewEvent *event,
 
         break;
 
+    case INTERVIEW_BASIC:
+        interview->readCount = event->readCount;
+        interview->readIndex = 0;
+
+        if (interview->readCount > 0)
+            interviewEnter(interview, INTERVIEW_READ, event->nowMs, action);
+        else
+            interviewEnter(interview, INTERVIEW_DONE, event->nowMs, action);
+
+        break;
+
+    case INTERVIEW_READ:
+        interview->readIndex++;
+
+        if (interview->readIndex < interview->readCount)
+            interviewEnter(interview, INTERVIEW_READ, event->nowMs, action);
+        else
+            interviewEnter(interview, INTERVIEW_DONE, event->nowMs, action);
+
+        break;
+
     default:
         interviewEnter(interview, INTERVIEW_DONE, event->nowMs, action);
         break;
@@ -156,6 +181,8 @@ void Interview_Handle(Interview *interview, const InterviewEvent *event, Intervi
             interview->endpointIndex = 0;
             interview->endpointCount = 0;
             interview->hasBasic = 0;
+            interview->readIndex = 0;
+            interview->readCount = 0;
             interviewEnter(interview, INTERVIEW_NODE_DESC, event->nowMs, action);
         }
 

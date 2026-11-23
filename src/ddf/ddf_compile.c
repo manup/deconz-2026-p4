@@ -1362,6 +1362,57 @@ static int ddfBindings(DdfCompiler *c, cj_token_ref ref, DdfDevice *device)
     return 1;
 }
 
+
+/* The items a matchexpr names as R.item('name') or R.item("name"), each once: what the
+   interview reads before the match. A name made at run time is not seen. */
+static int ddfMatchItems(DdfCompiler *c, const char *text, DdfDevice *device)
+{
+    DcStr rest = DcStr_Make(text, ddfLength(text));
+    DcStr call = DC_STR("R.item(");
+    DcStr name;
+    DcAtom atom;
+    uint32_t length;
+    uint32_t i;
+    char quote;
+
+    while (rest.length > 0)
+    {
+        if (!DcStr_StartsWith(rest, call))
+        {
+            rest = DcStr_Make(rest.text + 1, rest.length - 1);
+            continue;
+        }
+
+        rest = DcStr_Make(rest.text + call.length, rest.length - call.length);
+
+        while (rest.length > 0 && rest.text[0] == ' ')
+            rest = DcStr_Make(rest.text + 1, rest.length - 1);
+
+        if (rest.length == 0 || (rest.text[0] != '\'' && rest.text[0] != '"'))
+            continue;
+
+        quote = rest.text[0];
+        rest = DcStr_Make(rest.text + 1, rest.length - 1);
+        length = rest.length;
+
+        /* a name without its closing quote is none */
+        if (!DcStr_Split(&rest, quote, &name) || name.length == length ||
+            DcAtoms_Add(c->atoms, name, &atom) != DC_OK)
+            continue;
+
+        for (i = 0; i < device->matchItemCount && device->matchItems[i] != atom; i++)
+            ;
+
+        if (i == device->matchItemCount && i < DDF_MATCH_ITEMS_MAX)
+        {
+            device->matchItems[i] = atom;
+            device->matchItemCount++;
+        }
+    }
+
+    return 1;
+}
+
 static int ddfDevice(DdfCompiler *c, const char *path, DdfDevice *device)
 {
     const char *text;
@@ -1401,7 +1452,8 @@ static int ddfDevice(DdfCompiler *c, const char *path, DdfDevice *device)
         else if (ddfKeyIs(c, name, "matchexpr"))
         {
             text = ddfString(c, name + 2);
-            isOk = (text && ddfProgram(c, text, ddfLength(text), &device->matchExpr)) ||
+            isOk = (text && ddfProgram(c, text, ddfLength(text), &device->matchExpr) &&
+                    ddfMatchItems(c, text, device)) ||
                    ddfRefuse(c, "a matchexpr that is no string");
         }
         else

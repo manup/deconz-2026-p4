@@ -41,6 +41,7 @@
 #define DDF_COMMAND_PARAM_MAX 8
 #define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (MODEL_CHANGE_TARGET_MAX) */
 #define DDF_COMMAND_REQUIRES_MAX 8
+#define DDF_MATCH_ITEMS_MAX 4           /* items a matchexpr names: the corpus's most is 1 */
 #define DDF_EP_ANY 0xff                 /* a function's endpoint: any */
 #define DDF_EP_AUTO 0x00                /* the sub-device's own */
 #define DDF_CMD_ANY 0x100
@@ -229,6 +230,8 @@ typedef struct DdfDevice
 {
     const char *path;
     const JsProgram *matchExpr;     /* compiled; 0: none, or it did not compile */
+    uint32_t matchItemCount;        /* the items its matchexpr names in R.item('...'), which the interview reads */
+    DcAtom matchItems[DDF_MATCH_ITEMS_MAX];
     uint8_t isSleeper;
     uint8_t hasMgmtBind;            /* supportsMgmtBind is stated; legacy reads the table when it is not */
     uint8_t supportsMgmtBind;

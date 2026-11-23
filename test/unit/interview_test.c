@@ -185,6 +185,62 @@ static void testLateEvents(void)
           "nothing moves a finished interview");
 }
 
+/* Through Basic, whose answer names reads items to read before the match. */
+static void testToBasic(uint32_t reads)
+{
+    InterviewEvent event;
+
+    testStart();
+    testConfirmAndAnswer(1, 0, 0);
+    testConfirmAndAnswer(1, 1, 0);
+    testConfirmAndAnswer(1, 0, 1);
+    testEvent(INTERVIEW_EV_CONFIRMED, s_interview.step);
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = INTERVIEW_EV_ANSWER;
+    event.nowMs = s_nowMs;
+    event.step = s_interview.step;
+    event.isSuccess = 1;
+    event.readCount = reads;
+    Interview_Handle(&s_interview, &event, &s_action);
+}
+
+/* What a DDF's matchexpr reads, a step each after Basic (docs/internals/interview-parity.md). */
+static void testReads(void)
+{
+    uint32_t step;
+
+    testToBasic(0);
+    CHECK(s_action.type == INTERVIEW_ACT_DONE && s_interview.state == INTERVIEW_DONE,
+          "nothing to read: Basic's answer ends the interview, as before");
+
+    testToBasic(2);
+    CHECK(s_action.type == INTERVIEW_ACT_SEND && s_action.request == INTERVIEW_REQ_READ && s_action.readIndex == 0 &&
+          s_interview.state == INTERVIEW_READ, "two to read: the first is asked after Basic");
+    step = s_action.step;
+    testConfirmAndAnswer(1, 0, 0);
+    CHECK(s_action.type == INTERVIEW_ACT_SEND && s_action.request == INTERVIEW_REQ_READ && s_action.readIndex == 1 &&
+          s_action.step == step + 1, "then the second, as a step of its own");
+    testEvent(INTERVIEW_EV_CONFIRMED, step);
+    CHECK(s_action.type == INTERVIEW_ACT_NONE && s_interview.stale == 1, "an event of the first read's step is stale");
+    testConfirmAndAnswer(1, 0, 0);
+    CHECK(s_action.type == INTERVIEW_ACT_DONE && s_interview.state == INTERVIEW_DONE, "and its answer ends the interview");
+
+    testToBasic(1);
+    testConfirmAndAnswer(0, 0, 0);
+    CHECK(s_action.type == INTERVIEW_ACT_SEND && s_action.request == INTERVIEW_REQ_READ && s_action.readIndex == 0 &&
+          s_interview.attempts == 2, "an answer that failed costs an attempt, and the read is asked again");
+    s_nowMs += INTERVIEW_CONFIRM_WITHIN_MS;
+    testEvent(INTERVIEW_EV_DEADLINE, s_interview.step);
+    s_nowMs += INTERVIEW_CONFIRM_WITHIN_MS;
+    testEvent(INTERVIEW_EV_DEADLINE, s_interview.step);
+    CHECK(s_action.type == INTERVIEW_ACT_FAILED && s_interview.state == INTERVIEW_FAILED,
+          "no answer through its attempts fails the interview, as any step's");
+
+    testEvent(INTERVIEW_EV_START, 0);
+    CHECK(s_action.request == INTERVIEW_REQ_NODE_DESC && s_interview.readCount == 0 && s_interview.readIndex == 0,
+          "started again, it begins at the node descriptor, nothing left to read");
+}
+
 int main(void)
 {
     testFullInterview();
@@ -192,5 +248,6 @@ int main(void)
     testAttemptsRunOut();
     testBusyCostsNothing();
     testLateEvents();
+    testReads();
     return Harness_Finish("unit.interview");
 }

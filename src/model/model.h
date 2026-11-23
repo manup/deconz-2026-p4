@@ -69,6 +69,7 @@
 #define MODEL_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
 #define MODEL_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: an APS frame of 82 octets less the ZCL head */
 #define MODEL_REQUEST_COMMAND_MAX 8     /* commands in one request */
+#define MODEL_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
 
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
@@ -78,6 +79,17 @@ typedef struct ModelResource
     uint32_t firstItem;
     uint32_t itemCount;
 } ModelResource;
+
+/* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
+   by its generic item's read function (docs/internals/interview-parity.md). */
+typedef struct ModelMatchRead
+{
+    DcAtom name;                    /* attr/zonetype or attr/otaversion */
+    uint8_t endpoint;               /* the first serving the cluster */
+    uint16_t cluster;
+    uint16_t attribute;
+    uint16_t mf;                    /* 0: none */
+} ModelMatchRead;
 
 typedef struct ModelDevice
 {
@@ -97,7 +109,11 @@ typedef struct ModelDevice
     DcAtom model;
     uint32_t otaVersion;            /* legacy's attr/otaversion of the device: as kept in zcl_values, else 0 */
     uint16_t zoneType;              /* its attr/zonetype, as kept in zcl_values, else 0 */
-    uint8_t hasZoneType;            /* a kept zone type; the item is the device's too when it serves IAS Zone */
+    uint8_t hasZoneType;            /* a kept or read zone type; the item is the device's too when it serves IAS Zone */
+    uint8_t zoneTypeEndpoint;       /* the endpoint it was read from in this run, to be kept; 0: not read */
+    uint8_t otaVersionEndpoint;
+    uint32_t matchReadCount;        /* what its interview reads before the match */
+    ModelMatchRead matchReads[MODEL_MATCH_READ_MAX];
     int isMatched;                  /* the DDFs were asked, once it was interviewed */
     DdfMatch ddf;
     const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
@@ -237,6 +253,8 @@ typedef struct ModelSink
 typedef struct ModelNames
 {
     DcAtom configGroup;
+    DcAtom zoneType;                /* the device's own items a matchexpr reads */
+    DcAtom otaVersion;
 } ModelNames;
 
 typedef struct ModelStats
@@ -250,6 +268,8 @@ typedef struct ModelStats
     uint32_t tableRefused;
     uint32_t matchExprRuns;         /* a DDF's matchexpr evaluated for a device */
     uint32_t matchExprErrors;       /* of them, a run that threw: its DDF left out, as a false one is */
+    uint32_t matchReadsDropped;     /* beyond MODEL_MATCH_READ_MAX */
+    uint32_t matchReadsValued;      /* answered with the attribute's value */
     uint32_t resourcesRefused;      /* no room in the pools */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */

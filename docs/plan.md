@@ -335,9 +335,12 @@ updated with what it taught.
      resource, as legacy's `DeviceDescriptions::get` does (`docs/internals/interview-parity.md`),
      its OTA version and zone type as legacy's `zcl_values` keep them; in the sim the
      SNZB-03 gets its motion or water leak DDF by its kept zone type.
-  Later in M4: the device's own items parsed from its frames, legacy's `zcl_values` rows
-  written and its DDF matched again when they change; bundles; the other parse functions;
-  items kept between runs.
+  12. what a matchexpr reads asked in the interview (2026-11-23, the owner: "yes I'd do
+     that during interview, we need to determine the "needs to be read as well" from the
+     DDF"): each item of the device's own a candidate DDF's matchexpr names, read after
+     Basic by its generic item's read, and kept in `zcl_values` as legacy writes it.
+  Later in M4: the device's own items parsed from its frames, and its DDF matched again
+  when they change; bundles; the other parse functions; items kept between runs.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (§1). Its foundation and steps are
   `docs/internals/http-plan.md` (decided 2026-11-18).
@@ -435,9 +438,10 @@ updated with what it taught.
   made. Until the interpreter runs them, such DDFs are reported and not chosen.
 - Legacy's own order of things can leave a DDF out of reach (2026-11-23): an SNZB-03's
   zone type reaches `zcl_values` only from the parse of a device that has a DDF, and its
-  two DDFs ask for a zone type, so a new one gets neither, in legacy as in p4. Reading
-  what a matchexpr asks before the match, as the lesson above says, would be a deviation,
-  and the owner's to decide.
+  two DDFs ask for a zone type, so a new one gets neither, in legacy. Reading what a
+  matchexpr asks before the match is a deviation, which the owner took the same day:
+  what a DDF's matchexpr reads is read as a step of the interview
+  (`docs/internals/interview-parity.md`).
 - An actor tells its client before its supervisor (2026-11-23). The net actor reported a
   state to the supervisor and only then sent it to its client, so at a stop the
   supervisor could finish, and the process shut the runtime down, before the client was

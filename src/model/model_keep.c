@@ -15,6 +15,10 @@
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 #define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of MODEL_CLUSTER_MAX clusters each way */
 #define MODEL_KEEP_TEXT_MAX 64
+#define MODEL_KEEP_CLUSTER_OTA 0x0019
+#define MODEL_KEEP_ATTR_OTA_VERSION 0x0002  /* the current file version */
+#define MODEL_KEEP_CLUSTER_IAS_ZONE 0x0500
+#define MODEL_KEEP_ATTR_ZONE_TYPE 0x0001
 
 /* legacy's database.cpp, as it creates them; the stored schema of a zll.db it made */
 static const char s_schema[] =
@@ -28,7 +32,10 @@ static const char s_schema[] =
     "STRING NOT NULL, value NOT NULL, source STRING NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (sub_device_id, "
     "item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS groups (gid TEXT PRIMARY KEY, name TEXT, state TEXT, mids TEXT, devicemembership TEXT, "
-    "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);";
+    "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);"
+    "CREATE TABLE IF NOT EXISTS zcl_values (id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE "
+    "CASCADE, endpoint INTEGER NOT NULL, cluster INTEGER NOT NULL, attribute INTEGER NOT NULL, data INTEGER NOT NULL, "
+    "timestamp INTEGER NOT NULL);";
 
 DcStatus ModelKeep_Create(SqlDb *db)
 {
@@ -552,6 +559,29 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
     return modelKeepStepDone(statement);
 }
 
+/* A value of the device's as legacy's DB_StoreZclValue writes one: a row inserted when the
+   last of its endpoint, cluster and attribute holds another, never updated. */
+static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t cluster,
+                                       uint32_t attribute, int64_t data)
+{
+    SqlStatement *statement;
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO zcl_values (device_id, endpoint, cluster, attribute, data, timestamp) "
+                    "SELECT id, ?2, ?3, ?4, ?5, strftime('%s','now') FROM devices WHERE mac = ?1 AND ?5 IS NOT "
+                    "(SELECT data FROM zcl_values WHERE device_id = devices.id AND endpoint = ?2 AND cluster = ?3 "
+                    "AND attribute = ?4 ORDER BY id DESC LIMIT 1)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindInt64(statement, 2, endpoint);
+    Sql_BindInt64(statement, 3, cluster);
+    Sql_BindInt64(statement, 4, attribute);
+    Sql_BindInt64(statement, 5, data);
+    return modelKeepStepDone(statement);
+}
+
 /* legacy's sub-device row, then an item of it, written only when its value changed, source "dev" */
 static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *uniqueId)
 {
@@ -680,6 +710,15 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
 
     for (i = 0; i < device->groupCount && status == DC_OK; i++)
         status = modelKeepWriteGroup(db, &device->groups[i]);
+
+    /* only a value read in this run, and none of 0, which legacy's load takes for none */
+    if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
+        status = modelKeepWriteZclValue(db, mac, device->zoneTypeEndpoint, MODEL_KEEP_CLUSTER_IAS_ZONE,
+                                        MODEL_KEEP_ATTR_ZONE_TYPE, device->zoneType);
+
+    if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
+        status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, MODEL_KEEP_CLUSTER_OTA,
+                                        MODEL_KEEP_ATTR_OTA_VERSION, device->otaVersion);
 
     return status;
 }

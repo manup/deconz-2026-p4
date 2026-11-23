@@ -11,7 +11,8 @@
 /* The interview over any sequence of events, of the current step or of older ones.
 
    Held: one request out at a time (a send always comes with a new step, one past the
-   last); no state spends more than INTERVIEW_ATTEMPTS attempts; an event of another
+   last); no state spends more than INTERVIEW_ATTEMPTS attempts; a read before the match
+   is one of those Basic's answer named; an event of another
    step changes nothing but the stale count; a finished interview moves only on a
    start; and the interview ends: from any point, deadlines alone fail it within a
    bounded number of steps. */
@@ -23,6 +24,7 @@
 #define FUZZ_INTERVIEW_EVENTS 256
 #define FUZZ_INTERVIEW_ENDS_WITHIN 64   /* deadlines that must fail it: attempts and busy waits */
 #define FUZZ_INTERVIEW_ENDPOINTS 8
+#define FUZZ_INTERVIEW_READS 4          /* MODEL_MATCH_READ_MAX */
 
 static int fuzzIsFinished(const Interview *interview)
 {
@@ -48,6 +50,9 @@ static void fuzzCheck(const Interview *before, const Interview *after, const Int
 
     if (action->type == INTERVIEW_ACT_SEND && action->request == INTERVIEW_REQ_SIMPLE_DESC)
         FUZZ_REQUIRE(action->endpointIndex < after->endpointCount);
+
+    if (action->type == INTERVIEW_ACT_SEND && action->request == INTERVIEW_REQ_READ)
+        FUZZ_REQUIRE(action->readIndex < after->readCount);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -80,6 +85,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         event.isSuccess = (byte & 0x40) != 0;
         event.endpointCount = Fuzz_Byte(&in) % (FUZZ_INTERVIEW_ENDPOINTS + 1);
         event.servesBasic = (byte & 0x20) != 0;
+        event.readCount = (byte >> 1) % (FUZZ_INTERVIEW_READS + 1);
         before = interview;
         Interview_Handle(&interview, &event, &action);
         fuzzCheck(&before, &interview, &event, &action);

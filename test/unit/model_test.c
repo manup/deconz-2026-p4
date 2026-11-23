@@ -576,8 +576,18 @@ static void testLoadDdf(void)
     CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs, their generic items and commands are read and compiled");
 }
 
+static void testInterviewWith(uint32_t i, const char *manufacturer, const char *model, const uint8_t *simple,
+                              uint32_t simpleLength);
+
 /* Device i through its interview to Basic's answer: manufacturer and model as given. */
 static void testInterviewNamed(uint32_t i, const char *manufacturer, const char *model)
+{
+    testInterviewWith(i, manufacturer, model, s_basicOnly, sizeof(s_basicOnly));
+}
+
+/* The same, endpoint 1's simple descriptor as given. */
+static void testInterviewWith(uint32_t i, const char *manufacturer, const char *model, const uint8_t *simple,
+                              uint32_t simpleLength)
 {
     uint8_t basic[64] = { 0x18, 0x00, 0x01 };
     uint32_t length = 3;
@@ -605,7 +615,7 @@ static void testInterviewNamed(uint32_t i, const char *manufacturer, const char 
     testAnnounce(i);
     testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_nodeDesc, sizeof(s_nodeDesc));
     testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_oneEndpoint, sizeof(s_oneEndpoint));
-    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), s_basicOnly, sizeof(s_basicOnly));
+    testAnswerZdp(testLastTo(testAddress(i)), testAddress(i), simple, simpleLength);
     asked = testLastTo(testAddress(i));
     basic[1] = asked->asdu[1];
     Dc_memset(&indication, 0, sizeof(indication));
@@ -1033,6 +1043,135 @@ static void testMatchExpr(void)
           "0.4 is false as Qt rounds it, the text 'false' is false, and undefined, as text, is true");
 }
 
+/* The FireAngel alarm's three DDFs as legacy's, told apart by the zone type, and the
+   generic attr/zonetype whose read the interview takes. */
+static const char *const s_zoneDdfs[] = {
+    "{\"manufacturername\": \"M\", \"modelid\": \"X7\", \"status\": \"Gold\", \"matchexpr\": "
+    "\"const v = R.item('attr/zonetype').val; (v != 0x0028 && v != 0x002B)\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X7\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"R.item('attr/zonetype').val === 0x0028\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X7\", \"status\": \"Gold\", "
+    "\"matchexpr\": \"R.item('attr/zonetype').val === 0x002B\", " TEST_PLUG "}",
+};
+static const char s_genericZoneType[] =
+    "{\"id\": \"attr/zonetype\", \"datatype\": \"UInt16\", \"access\": \"R\", \"public\": true, "
+    "\"default\": 0, \"parse\": {\"fn\": \"zcl:attr\", \"ep\": 255, \"cl\": \"0x0500\", \"at\": \"0x0001\", "
+    "\"eval\": \"Item.val = Attr.val\"}, \"read\": {\"fn\": \"zcl:attr\", \"ep\": 0, \"cl\": \"0x0500\", "
+    "\"at\": \"0x0001\"}, \"refresh.interval\": 86400}";
+/* endpoint 1 serving Basic and IAS Zone */
+static const uint8_t s_basicIas[] = { 0x0c, 0x01, 0x04, 0x01, 0x02, 0x04, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00 };
+
+/* The read before the match answered from endpoint 1: a zone type, or the attribute refused. */
+static void testAnswerZoneType(uint32_t i, const NetDataRequest *asked, int isSupported, uint16_t zoneType)
+{
+    uint8_t value[] = { 0x18, 0x00, 0x01, 0x01, 0x00, 0x00, 0x31, 0x00, 0x00 };
+    uint8_t refused[] = { 0x18, 0x00, 0x01, 0x01, 0x00, 0x86 };
+    NetDataIndication indication;
+
+    value[1] = asked->asdu[1];
+    refused[1] = asked->asdu[1];
+    value[7] = (uint8_t)zoneType;
+    value[8] = (uint8_t)(zoneType >> 8);
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0500;
+    Dc_memcpy(indication.asdu, value, sizeof(value));
+    indication.asduLength = sizeof(value);
+
+    if (!isSupported)
+    {
+        Dc_memcpy(indication.asdu, refused, sizeof(refused));
+        indication.asduLength = sizeof(refused);
+    }
+
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+/* What a matchexpr reads is read in the interview, before the match (the owner, 2026-11-23). */
+static void testReadBeforeMatch(void)
+{
+    static ModelKeptDevice kept;
+    DdfCompileReport report;
+    const NetDataRequest *asked;
+    const DdfDevice *ddf;
+    const ModelDevice *device;
+    uint32_t requests;
+    uint32_t first;
+    uint32_t i;
+    int isLoaded;
+
+    testInit();
+    testLoadDdf();
+    isLoaded = DdfGeneric_AddFile(&s_generic, s_genericZoneType, sizeof(s_genericZoneType) - 1,
+                                  "generic/items/attr_zonetype_item.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK;
+    first = s_ddf.entryCount;
+
+    for (i = 0; i < 3; i++)
+    {
+        ddf = 0;
+        isLoaded = isLoaded &&
+                   DdfIndex_AddFile(&s_ddf, s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), "m/x7.json",
+                                    DDF_LOCATION_SYSTEM) == DC_OK &&
+                   Ddf_Compile(s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), "m/x7.json", &s_ddf, &s_generic, 0,
+                               &s_ddfArena, s_tokens, 512, &ddf, &report) == DC_OK;
+        s_ddf.entries[first + i].device = ddf;
+    }
+
+    CHECK(isLoaded && ddf && ddf->matchItemCount == 1 &&
+          Dc_streq(DcAtoms_Text(Harness_Atoms(), ddf->matchItems[0]).text, "attr/zonetype"),
+          "the alarm's DDFs compiled, each naming the item its matchexpr reads");
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetCommands(&s_test.model, &s_generic);
+
+    testInterview(1, '1');
+    CHECK(testDevice(1) && testDevice(1)->interview.state == INTERVIEW_DONE && testDevice(1)->matchReadCount == 0,
+          "a device none of whose DDFs has a matchexpr is asked nothing more after Basic");
+
+    testInterviewWith(2, "M", "X7", s_basicIas, sizeof(s_basicIas));
+    asked = testLastTo(testAddress(2));
+    device = testDevice(2);
+    CHECK(device && device->interview.state == INTERVIEW_READ && asked && asked->clusterId == 0x0500 &&
+          asked->dstEndpoint == 0x01 && asked->profileId == 0x0104 && asked->asduLength == 5 && asked->asdu[2] == 0x00 &&
+          asked->asdu[3] == 0x01 && asked->asdu[4] == 0x00,
+          "the alarm is asked its zone type after Basic, on the endpoint serving IAS Zone");
+    CHECK(device && !device->isMatched, "and is not matched before it answers");
+    testConfirm(asked, NET_CONFIRM_SUCCESS);
+    testAnswerZoneType(2, asked, 1, 0x0028);
+    CHECK(device && device->interview.state == INTERVIEW_DONE && device->ddf.hasChoice &&
+          device->ddf.chosen == first + 1 && device->zoneType == 0x0028 && device->zoneTypeEndpoint == 0x01 &&
+          s_test.model.stats.matchReadsValued == 1,
+          "answered 0x0028, the smoke alarm's DDF is chosen, not the generic one");
+    CHECK(device && Model_Keep(&s_test.model, device, &kept) && kept.zoneType == 0x0028 && kept.zoneTypeEndpoint == 0x01,
+          "the zone type read is kept with its endpoint");
+
+    testInterviewWith(3, "M", "X7", s_basicIas, sizeof(s_basicIas));
+    asked = testLastTo(testAddress(3));
+    requests = s_test.requestCount;
+    testAnswerZoneType(3, asked, 0, 0);
+    device = testDevice(3);
+    CHECK(device && device->interview.state == INTERVIEW_DONE && device->ddf.hasChoice && device->ddf.chosen == first &&
+          s_test.requestCount == requests,
+          "the attribute refused is an answer: no attempt more, and the match sees 0, the generic DDF");
+
+    testInterviewWith(4, "M", "X7", s_basicOnly, sizeof(s_basicOnly));
+    device = testDevice(4);
+    CHECK(device && device->interview.state == INTERVIEW_DONE && device->matchReadCount == 0 && !device->ddf.hasChoice,
+          "one serving no IAS Zone is not asked, and has no zone type to match by");
+
+    /* kept, and the next run's model restores it */
+    testInit();
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetCommands(&s_test.model, &s_generic);
+    kept.zoneTypeEndpoint = 0;
+    Model_Restore(&s_test.model, &kept, 1, s_test.nowMs);
+    device = Model_DeviceOf(&s_test.model, testIeee(2));
+    CHECK(device && device->ddf.hasChoice && device->ddf.chosen == first + 1,
+          "restored with the zone type kept, it is the smoke alarm again");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -1052,5 +1191,6 @@ int main(void)
     testReachable();
     testRequestsOut();
     testMatchExpr();
+    testReadBeforeMatch();
     return Harness_Finish("unit.model");
 }

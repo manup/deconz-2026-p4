@@ -149,6 +149,7 @@ static void modelHandle(Model *model, ModelDevice *device, const InterviewEvent 
 /* The request an action names, on its way to the network. */
 static void modelSend(Model *model, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
 {
+    const ModelMatchRead *read;
     NetDataRequest request;
     InterviewEvent busy;
     uint8_t sequence = (uint8_t)action->step;
@@ -182,6 +183,17 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
                                                               device->endpoints[action->endpointIndex], request.asdu,
                                                               NET_ASDU_MAX);
         device->awaitedCluster = MODEL_ZDP_SIMPLE_DESC_RSP;
+        break;
+
+    case INTERVIEW_REQ_READ:
+        read = &device->matchReads[action->readIndex];
+        request.dstEndpoint = read->endpoint;
+        request.srcEndpoint = MODEL_ENDPOINT;
+        request.profileId = MODEL_PROFILE_HA;
+        request.clusterId = read->cluster;
+        request.asduLength = (uint16_t)ModelZcl_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
+                                                         NET_ASDU_MAX);
+        device->awaitedCluster = read->cluster;
         break;
 
     default:
@@ -2286,6 +2298,137 @@ static DcAtom modelKeepString(Model *model, const ModelZclRecord *record)
     return modelName(model, ModelItem_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
+static uint64_t modelLittleEndian(const uint8_t *value, uint32_t length)
+{
+    uint64_t n = 0;
+    uint32_t i;
+
+    for (i = length; i > 0; i--)
+        n = (n << 8) | value[i - 1];
+
+    return n;
+}
+
+/* The first endpoint serving the cluster as a server, the hint's when it does, as legacy's
+   DEV_ResolveDestinationEndpoint resolves endpoint 0 without a frame control; 0: none. */
+static uint8_t modelServerEndpoint(const ModelDevice *device, uint8_t hint, uint16_t cluster)
+{
+    uint8_t endpoint = 0;
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < device->simpleCount; i++)
+    {
+        for (j = 0; j < device->simple[i].inputCount; j++)
+        {
+            if (device->simple[i].inputClusters[j] != cluster)
+                continue;
+
+            if (device->simple[i].endpoint == hint)
+                return hint;
+
+            if (endpoint == 0)
+                endpoint = device->simple[i].endpoint;
+        }
+    }
+
+    return endpoint;
+}
+
+/* One item a matchexpr reads, by its generic item's read function, once. */
+static void modelAddMatchRead(Model *model, ModelDevice *device, DcAtom name)
+{
+    const DdfItem *item = DdfGeneric_Item(model->generic, name);
+    const DdfFunction *fn;
+    ModelMatchRead *read;
+    uint8_t hint = 0;
+    uint32_t i;
+
+    if (!item)
+        return;
+
+    fn = &item->read;
+
+    if (fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster || fn->atCount == 0)
+        return;
+
+    for (i = 0; i < device->matchReadCount; i++)
+    {
+        if (device->matchReads[i].name == name)
+            return;
+    }
+
+    if (fn->hasEp && fn->ep != DDF_EP_AUTO && fn->ep != DDF_EP_ANY)
+        hint = fn->ep;
+
+    if (modelServerEndpoint(device, hint, fn->cluster) == 0)
+        return;
+
+    if (device->matchReadCount >= MODEL_MATCH_READ_MAX)
+    {
+        model->stats.matchReadsDropped++;
+        return;
+    }
+
+    read = &device->matchReads[device->matchReadCount];
+    device->matchReadCount++;
+    read->name = name;
+    read->endpoint = modelServerEndpoint(device, hint, fn->cluster);
+    read->cluster = fn->cluster;
+    read->attribute = fn->at[0];
+    read->mf = 0;
+
+    if (fn->hasMf)
+        read->mf = fn->mf;
+}
+
+/* What the interview reads before the match (docs/internals/interview-parity.md): each item of the
+   device's own, a zone type or an OTA version, that a matchexpr of a DDF of its
+   manufacturer and model names, where it serves the cluster. */
+static void modelMatchReads(Model *model, ModelDevice *device)
+{
+    const DdfDevice *ddf;
+    DdfMatch match;
+    uint32_t i;
+    uint32_t j;
+
+    device->matchReadCount = 0;
+
+    if (!model->ddf || !model->generic || device->manufacturer == 0 || device->model == 0)
+        return;
+
+    DdfIndex_MatchAtoms(model->ddf, device->manufacturer, device->model, model->ddfStatusMask, 0, 0, &match);
+
+    for (i = 0; i < match.count; i++)
+    {
+        ddf = model->ddf->entries[match.candidates[i]].device;
+
+        for (j = 0; ddf && j < ddf->matchItemCount; j++)
+        {
+            if (ddf->matchItems[j] == model->names.zoneType || ddf->matchItems[j] == model->names.otaVersion)
+                modelAddMatchRead(model, device, ddf->matchItems[j]);
+        }
+    }
+}
+
+/* A value read before the match, set on the device's own item and kept with its endpoint. */
+static void modelTakeMatchValue(Model *model, ModelDevice *device, const ModelMatchRead *read, uint64_t value)
+{
+    model->stats.matchReadsValued++;
+
+    if (read->name == model->names.zoneType)
+    {
+        device->zoneType = (uint16_t)value;
+        device->hasZoneType = device->zoneType != 0;
+        device->zoneTypeEndpoint = read->endpoint;
+    }
+    else
+    {
+        device->otaVersion = (uint32_t)value;
+        device->otaVersionEndpoint = read->endpoint;
+    }
+}
+
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
 static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndication *indication,
                           InterviewEvent *event)
@@ -2317,8 +2460,54 @@ static int modelReadBasic(Model *model, ModelDevice *device, const NetDataIndica
             device->model = modelKeepString(model, &records[i]);
     }
 
-    /* an attribute it does not have is an answer too: the interview is over */
+    /* an attribute it does not have is an answer too: Basic's step is over */
+    modelMatchReads(model, device);
     event->isSuccess = 1;
+    event->readCount = device->matchReadCount;
+    return 1;
+}
+
+/* The answer to a read before the match: the attribute's value, or a refusal, which is
+   an answer too and leaves the item as it was. */
+static int modelReadMatchItem(Model *model, ModelDevice *device, const NetDataIndication *indication,
+                              InterviewEvent *event)
+{
+    const ModelMatchRead *read = &device->matchReads[device->interview.readIndex];
+    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
+    const uint8_t *payload;
+    ModelZclHeader header;
+    uint32_t length;
+    uint32_t count = 0;
+    uint32_t i;
+
+    if (indication->srcEndpoint != read->endpoint ||
+        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        header.sequence != (uint8_t)device->interview.step || (header.frameControl & MODEL_ZCL_FC_CLUSTER) != 0)
+        return 0;
+
+    payload = indication->asdu + header.payloadOffset;
+    length = indication->asduLength - header.payloadOffset;
+    event->isSuccess = 1;
+
+    if (header.command == MODEL_ZCL_DEFAULT_RESPONSE && length >= 2 && payload[0] == MODEL_ZCL_READ_ATTRIBUTES)
+        return 1;
+
+    if (header.command != MODEL_ZCL_READ_ATTRIBUTES_RESPONSE)
+        return 0;
+
+    if (ModelZcl_ParseReadResponse(payload, length, records, MODEL_ZCL_RECORD_MAX, &count) != DC_OK)
+    {
+        model->stats.answersMalformed++;
+        event->isSuccess = 0;
+        return 1;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        if (records[i].attributeId == read->attribute && records[i].status == 0 && records[i].length <= 8)
+            modelTakeMatchValue(model, device, read, modelLittleEndian(records[i].value, records[i].length));
+    }
+
     return 1;
 }
 
@@ -2328,6 +2517,8 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     model->sink = *sink;
     model->atoms = atoms;
     (void)DcAtoms_Add(atoms, DC_STR("config/group"), &model->names.configGroup);
+    (void)DcAtoms_Add(atoms, DC_STR("attr/zonetype"), &model->names.zoneType);
+    (void)DcAtoms_Add(atoms, DC_STR("attr/otaversion"), &model->names.otaVersion);
     (void)Arena_Init(&model->scratch, model->scratchStorage, sizeof(model->scratchStorage));
 }
 
@@ -2514,6 +2705,8 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
     {
         if (indication->profileId == MODEL_PROFILE_ZDP && (device->awaitedCluster & MODEL_ZDP_RESPONSE) != 0)
             isAnswer = modelReadZdp(model, device, indication, &event);
+        else if (indication->profileId != MODEL_PROFILE_ZDP && device->interview.state == INTERVIEW_READ)
+            isAnswer = modelReadMatchItem(model, device, indication, &event);
         else if (indication->profileId != MODEL_PROFILE_ZDP && device->awaitedCluster == MODEL_CLUSTER_BASIC)
             isAnswer = modelReadBasic(model, device, indication, &event);
     }
@@ -2838,6 +3031,10 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 
     (void)DC_TEXT_SET(out->manufacturer, DcAtoms_Text(model->atoms, device->manufacturer));
     (void)DC_TEXT_SET(out->model, DcAtoms_Text(model->atoms, device->model));
+    out->otaVersion = device->otaVersion;
+    out->otaVersionEndpoint = device->otaVersionEndpoint;
+    out->zoneType = device->zoneType;
+    out->zoneTypeEndpoint = device->zoneTypeEndpoint;
 
     for (i = 0; i < device->resourceCount && i < MODEL_KEEP_SUB_MAX; i++)
     {

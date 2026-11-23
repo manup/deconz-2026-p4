@@ -13,7 +13,9 @@
 
 /* What a new device is asked, in order: its node descriptor, its active endpoints,
    each endpoint's simple descriptor, then the Basic cluster's manufacturer name and
-   model on the first endpoint that serves Basic. A pure state machine, one per
+   model on the first endpoint that serves Basic, then each item its DDFs' matchexprs
+   read, as many as the Basic answer's event says (docs/internals/interview-parity.md).
+   A pure state machine, one per
    device, the caller's struct; the model sends what it asks for and hands back what
    came of it.
 
@@ -39,7 +41,8 @@ typedef enum InterviewState
     INTERVIEW_SIMPLE_DESC = 3,
     INTERVIEW_BASIC = 4,
     INTERVIEW_DONE = 5,
-    INTERVIEW_FAILED = 6
+    INTERVIEW_FAILED = 6,
+    INTERVIEW_READ = 7              /* an item a matchexpr reads, before the match */
 } InterviewState;
 
 typedef enum InterviewEventType
@@ -60,6 +63,7 @@ typedef struct InterviewEvent
     int isSuccess;                  /* an answer: its status said success, and it could be read */
     uint32_t endpointCount;         /* an Active_EP answer: how many */
     int servesBasic;                /* a Simple_Desc answer: its endpoint serves Basic */
+    uint32_t readCount;             /* a Basic answer: the items to read before the match */
 } InterviewEvent;
 
 typedef enum InterviewActionType
@@ -76,7 +80,8 @@ typedef enum InterviewRequest
     INTERVIEW_REQ_NODE_DESC = 1,
     INTERVIEW_REQ_ACTIVE_EP = 2,
     INTERVIEW_REQ_SIMPLE_DESC = 3,  /* of the endpoint at `endpointIndex` */
-    INTERVIEW_REQ_BASIC = 4         /* on the first endpoint that serves Basic */
+    INTERVIEW_REQ_BASIC = 4,        /* on the first endpoint that serves Basic */
+    INTERVIEW_REQ_READ = 5          /* the item at `readIndex` */
 } InterviewRequest;
 
 typedef struct InterviewAction
@@ -84,6 +89,7 @@ typedef struct InterviewAction
     InterviewActionType type;
     InterviewRequest request;
     uint32_t endpointIndex;
+    uint32_t readIndex;
     uint32_t step;
     uint32_t deadlineMs;
 } InterviewAction;
@@ -100,6 +106,8 @@ typedef struct Interview
     uint32_t endpointIndex;
     uint32_t endpointCount;
     int hasBasic;                   /* some endpoint serves Basic */
+    uint32_t readIndex;
+    uint32_t readCount;
     uint32_t stale;                 /* events of an older step, ignored */
 } Interview;
 
