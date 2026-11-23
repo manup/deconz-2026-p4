@@ -15,14 +15,14 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-#define MODEL_CLUSTER_OTA 0x0019
-#define MODEL_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
-#define MODEL_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
-#define MODEL_OTA_ATTR_FILE_VERSION 0x0002  /* its type the 32-bit unsigned, MODEL_ZCL_TYPE_UINT32 */
-#define MODEL_ZCL_TYPE_UINT32 0x23
-#define MODEL_OTA_NO_IMAGE_AVAILABLE 0x98
-#define MODEL_OTA_ABORT 0x95
-#define MODEL_VENDOR_BUSCH_JAEGER 0x112e    /* answered ABORT, as legacy's OTA plugin answers it */
+#define DEVICE_CLUSTER_OTA 0x0019
+#define DEVICE_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
+#define DEVICE_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
+#define DEVICE_OTA_ATTR_FILE_VERSION 0x0002  /* its type the 32-bit unsigned, DEVICE_ZCL_TYPE_UINT32 */
+#define DEVICE_ZCL_TYPE_UINT32 0x23
+#define DEVICE_OTA_NO_IMAGE_AVAILABLE 0x98
+#define DEVICE_OTA_ABORT 0x95
+#define DEVICE_VENDOR_BUSCH_JAEGER 0x112e    /* answered ABORT, as legacy's OTA plugin answers it */
 
 typedef struct ModelMatchRun
 {
@@ -221,10 +221,10 @@ static void modelOtaAnswer(Model *model, ModelDevice *device, const NetDataIndic
                            uint16_t manufacturer)
 {
     NetDataRequest request;
-    uint8_t status = MODEL_OTA_NO_IMAGE_AVAILABLE;
+    uint8_t status = DEVICE_OTA_NO_IMAGE_AVAILABLE;
 
-    if (manufacturer == MODEL_VENDOR_BUSCH_JAEGER)
-        status = MODEL_OTA_ABORT;
+    if (manufacturer == DEVICE_VENDOR_BUSCH_JAEGER)
+        status = DEVICE_OTA_ABORT;
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
@@ -233,11 +233,11 @@ static void modelOtaAnswer(Model *model, ModelDevice *device, const NetDataIndic
     request.dstEndpoint = indication->srcEndpoint;
     request.srcEndpoint = MODEL_ENDPOINT;
     request.profileId = indication->profileId;
-    request.clusterId = MODEL_CLUSTER_OTA;
-    request.txOptions = MODEL_TX_ACK;
+    request.clusterId = DEVICE_CLUSTER_OTA;
+    request.txOptions = DEVICE_TX_ACK;
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT |
                                                         ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
-                                                    0, sequence, MODEL_OTA_QUERY_NEXT_IMAGE_RESPONSE, &status, 1,
+                                                    0, sequence, DEVICE_OTA_QUERY_NEXT_IMAGE_RESPONSE, &status, 1,
                                                     request.asdu, NET_ASDU_MAX);
     model->stats.otaQueries++;
 
@@ -348,7 +348,7 @@ int DeviceMatch_OtaFrame(Model *model, ModelDevice *device, const NetDataIndicat
     uint32_t version = 0;
     uint32_t i;
 
-    if (indication->profileId == MODEL_PROFILE_ZDP || indication->clusterId != MODEL_CLUSTER_OTA ||
+    if (indication->profileId == DEVICE_PROFILE_ZDP || indication->clusterId != DEVICE_CLUSTER_OTA ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return 0;
 
@@ -356,7 +356,7 @@ int DeviceMatch_OtaFrame(Model *model, ModelDevice *device, const NetDataIndicat
     length = indication->asduLength - header.payloadOffset;
 
     if ((header.frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) == ZCL_CODEC_FC_CLUSTER &&
-        header.command == MODEL_OTA_QUERY_NEXT_IMAGE)
+        header.command == DEVICE_OTA_QUERY_NEXT_IMAGE)
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
         if (length == 9 || length == 11)
@@ -370,8 +370,8 @@ int DeviceMatch_OtaFrame(Model *model, ModelDevice *device, const NetDataIndicat
     {
         for (i = 0; i < count; i++)
         {
-            if (records[i].attributeId == MODEL_OTA_ATTR_FILE_VERSION && records[i].status == 0 &&
-                records[i].type == MODEL_ZCL_TYPE_UINT32 && records[i].length == 4)
+            if (records[i].attributeId == DEVICE_OTA_ATTR_FILE_VERSION && records[i].status == 0 &&
+                records[i].type == DEVICE_ZCL_TYPE_UINT32 && records[i].length == 4)
                 version = (uint32_t)Device_LittleEndian(records[i].value, 4);
         }
     }

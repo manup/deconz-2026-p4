@@ -49,7 +49,7 @@ static void modelReadSend(Model *model, ModelDevice *device, const ModelReadActi
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = DDF_EP_AUTO;
     request.srcEndpoint = MODEL_ENDPOINT;
-    request.profileId = MODEL_PROFILE_HA;
+    request.profileId = DEVICE_PROFILE_HA;
     request.clusterId = fn->cluster;
 
     if (fn->hasEp)
@@ -158,7 +158,7 @@ void DeviceRead_Answer(Model *model, ModelDevice *device, const NetDataIndicatio
     uint32_t length;
     uint32_t offset = 0;
 
-    if (!ModelRead_IsWaiting(&device->read) || indication->profileId != MODEL_PROFILE_HA ||
+    if (!ModelRead_IsWaiting(&device->read) || indication->profileId != DEVICE_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         header.sequence != device->readSequence || (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)

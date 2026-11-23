@@ -120,8 +120,8 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
-    request.profileId = MODEL_PROFILE_ZDP;
-    request.txOptions = MODEL_TX_ACK;
+    request.profileId = DEVICE_PROFILE_ZDP;
+    request.txOptions = DEVICE_TX_ACK;
 
     switch (action->request)
     {
@@ -161,7 +161,7 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
     default:
         request.dstEndpoint = entry->ddf->srcEp;
         request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = MODEL_PROFILE_HA;
+        request.profileId = DEVICE_PROFILE_HA;
         request.clusterId = entry->ddf->cluster;
 
         for (i = 0; i < action->recordCount; i++)
@@ -242,7 +242,7 @@ int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication
     event.nowMs = nowMs;
     event.step = bind->step;
 
-    if (indication->profileId == MODEL_PROFILE_ZDP)
+    if (indication->profileId == DEVICE_PROFILE_ZDP)
     {
         if (bind->state == MODEL_BIND_READ_TABLE && indication->clusterId == ZDP_CODEC_MGMT_BIND_RSP &&
             ZdpCodec_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
@@ -256,13 +256,13 @@ int DeviceBind_Answer(Model *model, ModelDevice *device, const NetDataIndication
             event.unknownMask = Device_UnknownMask(model, &table);
         }
         /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
-        else if (bind->state == MODEL_BIND_CREATE && (indication->clusterId & MODEL_ZDP_RESPONSE) != 0 &&
+        else if (bind->state == MODEL_BIND_CREATE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
             event.type = MODEL_BIND_EV_BOUND;
         }
-        else if (bind->state == MODEL_BIND_REMOVE && (indication->clusterId & MODEL_ZDP_RESPONSE) != 0 &&
+        else if (bind->state == MODEL_BIND_REMOVE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {

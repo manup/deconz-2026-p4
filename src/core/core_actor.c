@@ -26,22 +26,22 @@
 #define MODEL_ACTOR_TAG_SAVE 2
 
 /* The model's refusals of text, logged once each time one is counted (coding rules §7). */
-typedef struct ModelActorRefusals
+typedef struct CoreActorRefusals
 {
     uint32_t names;
     uint32_t groupsOverlong;
     uint32_t groupsRefused;
-} ModelActorRefusals;
+} CoreActorRefusals;
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
-typedef struct ModelActorSave
+typedef struct CoreActorSave
 {
     int hasDevice;
     ModelKeptDevice device;
     ModelKeptItems items;
-} ModelActorSave;
+} CoreActorSave;
 
-typedef struct ModelActor
+typedef struct CoreActor
 {
     struct am_actor actor;
     Model model;
@@ -52,7 +52,7 @@ typedef struct ModelActor
     StoreJob loadJob;
     StoreJob saveJob;
     ModelKept kept;                 /* the load's, the store's until it answers */
-    ModelActorSave lent;            /* the save's, likewise */
+    CoreActorSave lent;            /* the save's, likewise */
     int isLoading;                  /* the start is answered once the load is */
     uint16_t startTag;
     int isKeeping;                  /* the store took the load: devices are kept in this run */
@@ -63,34 +63,34 @@ typedef struct ModelActor
     uint16_t stopTag;
     uint32_t saves;
     uint32_t savesFailed;
-    ModelActorRefusals logged;      /* the refusals logged so far */
+    CoreActorRefusals logged;      /* the refusals logged so far */
     CoreActorWatch watch;          /* 0: none */
     void *watchContext;
-} ModelActor;
+} CoreActor;
 
-static ModelActor s_modelActor;
+static CoreActor s_coreActor;
 
-static uint32_t modelActorNowMs(void)
+static uint32_t coreActorNowMs(void)
 {
     return (uint32_t)Pl_MonotonicMs();
 }
 
-static void modelActorPutIeee(DcLogLine *line, uint64_t ieee)
+static void coreActorPutIeee(DcLogLine *line, uint64_t ieee)
 {
     U_sstream_put_str(&line->ss, "0x");
     U_sstream_put_hex_u64(&line->ss, ieee, 16, 1);
 }
 
-static void modelActorPutDevice(DcLogLine *line, const ModelDevice *device)
+static void coreActorPutDevice(DcLogLine *line, const ModelDevice *device)
 {
     U_sstream_put_str(&line->ss, "device ");
-    modelActorPutIeee(line, device->ieee);
+    coreActorPutIeee(line, device->ieee);
     U_sstream_put_str(&line->ss, " at 0x");
     U_sstream_put_hex_u64(&line->ss, device->networkAddress, 4, 1);
 }
 
 /* What the chosen DDF makes of the device: its sub-devices, by type. */
-static void modelActorPutCompiled(DcLogLine *line, const DdfDevice *ddf)
+static void coreActorPutCompiled(DcLogLine *line, const DdfDevice *ddf)
 {
     uint32_t i;
 
@@ -102,11 +102,11 @@ static void modelActorPutCompiled(DcLogLine *line, const DdfDevice *ddf)
     for (i = 0; i < ddf->subDeviceCount; i++)
     {
         U_sstream_put_str(&line->ss, " ");
-        U_sstream_put_str(&line->ss, DcAtoms_Text(s_modelActor.model.atoms, ddf->subDevices[i].type).text);
+        U_sstream_put_str(&line->ss, DcAtoms_Text(s_coreActor.model.atoms, ddf->subDevices[i].type).text);
     }
 }
 
-static void modelActorPutDdf(DcLogLine *line, const ModelDevice *device)
+static void coreActorPutDdf(DcLogLine *line, const ModelDevice *device)
 {
     if (!device->isMatched)
         return;
@@ -114,12 +114,12 @@ static void modelActorPutDdf(DcLogLine *line, const ModelDevice *device)
     if (device->ddf.hasChoice)
     {
         U_sstream_put_str(&line->ss, ", DDF ");
-        U_sstream_put_str(&line->ss, DdfIndex_Path(s_modelActor.model.ddf, device->ddf.chosen));
+        U_sstream_put_str(&line->ss, DdfIndex_Path(s_coreActor.model.ddf, device->ddf.chosen));
 
-        if (!s_modelActor.model.ddf->entries[device->ddf.chosen].device)
+        if (!s_coreActor.model.ddf->entries[device->ddf.chosen].device)
             U_sstream_put_str(&line->ss, " (not compiled)");
 
-        if (DdfIndex_MatchExpr(s_modelActor.model.ddf, device->ddf.chosen))
+        if (DdfIndex_MatchExpr(s_coreActor.model.ddf, device->ddf.chosen))
             U_sstream_put_str(&line->ss, " (its matchexpr true)");
     }
     else
@@ -135,9 +135,9 @@ static void modelActorPutDdf(DcLogLine *line, const ModelDevice *device)
     }
 }
 
-static void modelActorPutResources(DcLogLine *line, const ModelDevice *device)
+static void coreActorPutResources(DcLogLine *line, const ModelDevice *device)
 {
-    const Model *model = &s_modelActor.model;
+    const Model *model = &s_coreActor.model;
     uint32_t items = 0;
     uint32_t i;
 
@@ -149,17 +149,17 @@ static void modelActorPutResources(DcLogLine *line, const ModelDevice *device)
     U_sstream_put_str(&line->ss, " sub-devices, ");
     U_sstream_put_ulonglong(&line->ss, items);
     U_sstream_put_str(&line->ss, " items");
-    modelActorPutCompiled(line, device->ddfDevice);
+    coreActorPutCompiled(line, device->ddfDevice);
 }
 
 /* What its interview, or the earlier run that kept it, holds of the device. */
-static void modelActorLogInterviewed(const ModelDevice *device, const char *how)
+static void coreActorLogInterviewed(const ModelDevice *device, const char *how)
 {
     DcLogLine line;
     uint32_t i;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    modelActorPutDevice(&line, device);
+    coreActorPutDevice(&line, device);
     U_sstream_put_str(&line.ss, how);
     U_sstream_put_str(&line.ss, ": endpoints");
 
@@ -179,18 +179,18 @@ static void modelActorLogInterviewed(const ModelDevice *device, const char *how)
     else
     {
         U_sstream_put_str(&line.ss, ", \"");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, device->manufacturer).text);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, device->manufacturer).text);
         U_sstream_put_str(&line.ss, "\" \"");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, device->model).text);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, device->model).text);
         U_sstream_put_str(&line.ss, "\"");
     }
 
-    modelActorPutDdf(&line, device);
+    coreActorPutDdf(&line, device);
     DcLog_LineEnd(&line);
 }
 
 /* An item a DDF script set: changed at info, the same value again at debug. Items hold no key. */
-static void modelActorLogItem(const ModelEvent *event)
+static void coreActorLogItem(const ModelEvent *event)
 {
     char text[MODEL_ITEM_TEXT_MAX];
     DcLogLevel level = DC_LOG_LEVEL_INFO;
@@ -201,11 +201,11 @@ static void modelActorLogItem(const ModelEvent *event)
 
     (void)ModelItem_Text(event->item, text, sizeof(text));
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    modelActorPutDevice(&line, event->device);
+    coreActorPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->resource->ddf->type).text);
+    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->ddf->type).text);
     U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->item->ddf->name).text);
+    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->ddf->name).text);
     U_sstream_put_str(&line.ss, " = ");
     U_sstream_put_str(&line.ss, text);
 
@@ -220,7 +220,7 @@ static const char *const s_changeResults[] = { "open", "finished", "failed", "re
                                                  "gone" };
 
 /* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
-static void modelActorLogRequest(const ModelEvent *event)
+static void coreActorLogRequest(const ModelEvent *event)
 {
     const ModelChange *change = &event->request->change;
     DcLogLevel level = DC_LOG_LEVEL_INFO;
@@ -231,7 +231,7 @@ static void modelActorLogRequest(const ModelEvent *event)
         level = DC_LOG_LEVEL_WARN;
 
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    modelActorPutDevice(&line, event->device);
+    coreActorPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " request ");
     U_sstream_put_ulonglong(&line.ss, event->request->id);
     U_sstream_put_str(&line.ss, " ");
@@ -257,7 +257,7 @@ static void modelActorLogRequest(const ModelEvent *event)
     DcLog_LineEnd(&line);
 }
 
-static void modelActorLogBinding(const ModelEvent *event)
+static void coreActorLogBinding(const ModelEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
@@ -266,7 +266,7 @@ static void modelActorLogBinding(const ModelEvent *event)
         level = DC_LOG_LEVEL_WARN;
 
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    modelActorPutDevice(&line, event->device);
+    coreActorPutDevice(&line, event->device);
 
     if (event->type == MODEL_EVENT_UNBOUND || event->type == MODEL_EVENT_UNBIND_REFUSED)
     {
@@ -280,10 +280,10 @@ static void modelActorLogBinding(const ModelEvent *event)
             U_sstream_put_str(&line.ss, " to group ");
             U_sstream_put_ulonglong(&line.ss, event->stray.group);
         }
-        else if (event->stray.dstIeee != s_modelActor.model.coordinator)
+        else if (event->stray.dstIeee != s_coreActor.model.coordinator)
         {
             U_sstream_put_str(&line.ss, " to ");
-            modelActorPutIeee(&line, event->stray.dstIeee);
+            coreActorPutIeee(&line, event->stray.dstIeee);
             U_sstream_put_str(&line.ss, " 0x");
             U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
             U_sstream_put_str(&line.ss, ", unknown,");
@@ -341,20 +341,20 @@ static void modelActorLogBinding(const ModelEvent *event)
 }
 
 /* What the store is to keep of a device, written once no other save is with the store. */
-static void modelActorSaveDue(const ModelEvent *event)
+static void coreActorSaveDue(const ModelEvent *event)
 {
     if (event->type == MODEL_EVENT_ITEM_CHANGED || event->type == MODEL_EVENT_ITEM_SET)
-        s_modelActor.isItemsDue[event->device - s_modelActor.model.devices] = 1;
+        s_coreActor.isItemsDue[event->device - s_coreActor.model.devices] = 1;
 
     if (event->type != MODEL_EVENT_INTERVIEWED && event->type != MODEL_EVENT_RESOURCES &&
         event->type != MODEL_EVENT_ANNOUNCED && event->type != MODEL_EVENT_ADDRESS &&
         event->type != MODEL_EVENT_OTA_VERSION)
         return;
 
-    s_modelActor.isSaveDue[event->device - s_modelActor.model.devices] = 1;
+    s_coreActor.isSaveDue[event->device - s_coreActor.model.devices] = 1;
 }
 
-static void modelActorOnEvent(void *context, const ModelEvent *event)
+static void coreActorOnEvent(void *context, const ModelEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
@@ -362,20 +362,20 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
     (void)context;
 
     if (event->device)
-        modelActorSaveDue(event);
+        coreActorSaveDue(event);
 
-    if (s_modelActor.watch)
-        s_modelActor.watch(s_modelActor.watchContext, event);
+    if (s_coreActor.watch)
+        s_coreActor.watch(s_coreActor.watchContext, event);
 
     if (event->type == MODEL_EVENT_INTERVIEWED)
     {
-        modelActorLogInterviewed(event->device, " interviewed");
+        coreActorLogInterviewed(event->device, " interviewed");
         return;
     }
 
     if (event->type == MODEL_EVENT_RESTORED && event->device->interview.state == INTERVIEW_DONE)
     {
-        modelActorLogInterviewed(event->device, " kept");
+        coreActorLogInterviewed(event->device, " kept");
         return;
     }
 
@@ -383,25 +383,25 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
     {
         DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
         U_sstream_put_str(&line.ss, "no room for device ");
-        modelActorPutIeee(&line, event->ieee);
+        coreActorPutIeee(&line, event->ieee);
         DcLog_LineEnd(&line);
         return;
     }
 
     if (event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED)
     {
-        modelActorLogItem(event);
+        coreActorLogItem(event);
         return;
     }
 
     if (event->type == MODEL_EVENT_SCRIPT_ERROR)
     {
         DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        modelActorPutDevice(&line, event->device);
+        coreActorPutDevice(&line, event->device);
         U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->resource->ddf->type).text);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->ddf->type).text);
         U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_modelActor.model.atoms, event->item->ddf->name).text);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->ddf->name).text);
         U_sstream_put_str(&line.ss, " script failed: ");
         U_sstream_put_str(&line.ss, Js_ErrorName(event->error->kind));
 
@@ -418,13 +418,13 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
 
     if (event->type >= MODEL_EVENT_BOUND && event->type <= MODEL_EVENT_UNBIND_REFUSED)
     {
-        modelActorLogBinding(event);
+        coreActorLogBinding(event);
         return;
     }
 
     if (event->type == MODEL_EVENT_REQUEST_HANDLED)
     {
-        modelActorLogRequest(event);
+        coreActorLogRequest(event);
         return;
     }
 
@@ -432,7 +432,7 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         level = DC_LOG_LEVEL_WARN;
 
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    modelActorPutDevice(&line, event->device);
+    coreActorPutDevice(&line, event->device);
 
     if (event->type == MODEL_EVENT_ADDED)
         U_sstream_put_str(&line.ss, " announced: interviewing");
@@ -441,7 +441,7 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
     else if (event->type == MODEL_EVENT_ANNOUNCED)
         U_sstream_put_str(&line.ss, " announced again");
     else if (event->type == MODEL_EVENT_RESOURCES)
-        modelActorPutResources(&line, event->device);
+        coreActorPutResources(&line, event->device);
     else if (event->type == MODEL_EVENT_HEARD)
         U_sstream_put_str(&line.ss, " heard without an announcement: interviewing");
     else if (event->type == MODEL_EVENT_RESTORED)
@@ -465,7 +465,7 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
     DcLog_LineEnd(&line);
 }
 
-static DcStatus modelActorRequest(void *context, const NetDataRequest *request)
+static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
 {
     struct am_message *msg;
 
@@ -474,7 +474,7 @@ static DcStatus modelActorRequest(void *context, const NetDataRequest *request)
 
     if (!msg)
     {
-        s_modelActor.sendsFailed++;
+        s_coreActor.sendsFailed++;
         return DC_ERR_NO_SPACE;
     }
 
@@ -482,7 +482,7 @@ static DcStatus modelActorRequest(void *context, const NetDataRequest *request)
 
     if (Rt_Send(msg) != DC_OK)
     {
-        s_modelActor.sendsFailed++;
+        s_coreActor.sendsFailed++;
         return DC_ERR_NO_SPACE;
     }
 
@@ -490,44 +490,44 @@ static DcStatus modelActorRequest(void *context, const NetDataRequest *request)
 }
 
 /* One timer, armed for the earliest deadline whenever that changed. */
-static void modelActorArm(uint32_t nowMs)
+static void coreActorArm(uint32_t nowMs)
 {
     uint32_t atMs;
     uint32_t inMs = 0;
 
-    if (!Device_NextDeadline(&s_modelActor.model, nowMs, &atMs))
+    if (!Device_NextDeadline(&s_coreActor.model, nowMs, &atMs))
     {
-        if (s_modelActor.isArmed)
-            Timer_Stop(RT_ACTOR_MODEL, s_modelActor.timerId);
+        if (s_coreActor.isArmed)
+            Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
 
-        s_modelActor.isArmed = 0;
+        s_coreActor.isArmed = 0;
         return;
     }
 
-    if (s_modelActor.isArmed && s_modelActor.armedAtMs == atMs)
+    if (s_coreActor.isArmed && s_coreActor.armedAtMs == atMs)
         return;
 
     if ((int32_t)(atMs - nowMs) > 0)
         inMs = atMs - nowMs;
 
-    s_modelActor.timerId++;
-    s_modelActor.armedAtMs = atMs;
-    s_modelActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_modelActor.timerId, inMs) == DC_OK;
+    s_coreActor.timerId++;
+    s_coreActor.armedAtMs = atMs;
+    s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.timerId, inMs) == DC_OK;
 }
 
 /* Binding rounds start only once the model knows the coordinator: the log says when. */
-static void modelActorLogCoordinator(void)
+static void coreActorLogCoordinator(void)
 {
     DcLogLine line;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "coordinator ");
-    modelActorPutIeee(&line, s_modelActor.model.coordinator);
+    coreActorPutIeee(&line, s_coreActor.model.coordinator);
     U_sstream_put_str(&line.ss, " known: devices with resources are bound to it");
     DcLog_LineEnd(&line);
 }
 
-static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
+static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 {
     NetDataIndication indication;
     NetDataConfirm confirm;
@@ -544,53 +544,53 @@ static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         status = NetMsg_GetDataIndication(msg, &indication);
 
         if (status == DC_OK)
-            Device_OnIndication(&s_modelActor.model, &indication, nowMs);
+            Device_OnIndication(&s_coreActor.model, &indication, nowMs);
     }
     else if (msg->id == NET_M_DATA_CONFIRM)
     {
         status = NetMsg_GetDataConfirm(msg, &confirm);
 
         if (status == DC_OK)
-            Device_OnConfirm(&s_modelActor.model, &confirm, nowMs);
+            Device_OnConfirm(&s_coreActor.model, &confirm, nowMs);
     }
     else if (msg->id == NET_M_JOINED)
     {
         status = NetMsg_GetJoined(msg, &joined);
 
         if (status == DC_OK)
-            Device_OnJoined(&s_modelActor.model, &joined, nowMs);
+            Device_OnJoined(&s_coreActor.model, &joined, nowMs);
     }
     else if (msg->id == NET_M_LEFT)
     {
         status = NetMsg_GetLeft(msg, &left);
 
         if (status == DC_OK)
-            Device_OnLeft(&s_modelActor.model, &left, nowMs);
+            Device_OnLeft(&s_coreActor.model, &left, nowMs);
     }
     else if (msg->id == NET_M_ADDRESS)
     {
         status = NetMsg_GetAddress(msg, &address);
 
         if (status == DC_OK)
-            Device_OnAddress(&s_modelActor.model, &address);
+            Device_OnAddress(&s_coreActor.model, &address);
     }
     else if (msg->id == NET_M_POLLED)
     {
         status = NetMsg_GetPolled(msg, &polled);
 
         if (status == DC_OK)
-            Device_OnPolled(&s_modelActor.model, &polled, nowMs);
+            Device_OnPolled(&s_coreActor.model, &polled, nowMs);
     }
     else if (msg->id == NET_M_STATE)
     {
         status = NetMsg_GetState(msg, &info);
-        coordinator = s_modelActor.model.coordinator;
+        coordinator = s_coreActor.model.coordinator;
 
         if (status == DC_OK)
-            Device_OnState(&s_modelActor.model, &info, nowMs);
+            Device_OnState(&s_coreActor.model, &info, nowMs);
 
-        if (status == DC_OK && s_modelActor.model.coordinator != coordinator)
-            modelActorLogCoordinator();
+        if (status == DC_OK && s_coreActor.model.coordinator != coordinator)
+            coreActorLogCoordinator();
     }
     else
     {
@@ -603,14 +603,14 @@ static int modelActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     return AM_CB_STATUS_OK;
 }
 
-static DcStatus modelActorLoadJob(SqlDb *db, void *context)
+static DcStatus coreActorLoadJob(SqlDb *db, void *context)
 {
     return ModelKeep_Read(db, (ModelKept *)context);
 }
 
-static DcStatus modelActorSaveJob(SqlDb *db, void *context)
+static DcStatus coreActorSaveJob(SqlDb *db, void *context)
 {
-    const ModelActorSave *save = (const ModelActorSave *)context;
+    const CoreActorSave *save = (const CoreActorSave *)context;
     DcStatus status = DC_OK;
 
     if (save->hasDevice)
@@ -623,73 +623,73 @@ static DcStatus modelActorSaveJob(SqlDb *db, void *context)
 }
 
 /* The next device due, its rows or its items, lent to the store; one at a time. */
-static void modelActorSaveNext(void)
+static void coreActorSaveNext(void)
 {
-    ModelActorSave *save = &s_modelActor.lent;
+    CoreActorSave *save = &s_coreActor.lent;
     ModelDevice *device;
     uint32_t i;
 
-    if (!s_modelActor.isKeeping || s_modelActor.isSaving)
+    if (!s_coreActor.isKeeping || s_coreActor.isSaving)
         return;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (!s_modelActor.isSaveDue[i] && !s_modelActor.isItemsDue[i])
+        if (!s_coreActor.isSaveDue[i] && !s_coreActor.isItemsDue[i])
             continue;
 
-        device = &s_modelActor.model.devices[i];
-        save->hasDevice = s_modelActor.isSaveDue[i] && Model_Keep(&s_modelActor.model, device, &save->device);
+        device = &s_coreActor.model.devices[i];
+        save->hasDevice = s_coreActor.isSaveDue[i] && Model_Keep(&s_coreActor.model, device, &save->device);
         save->items.count = 0;
 
-        if (s_modelActor.isItemsDue[i])
-            (void)Model_StoreItems(&s_modelActor.model, device, s_modelActor.isFlushing, &save->items);
+        if (s_coreActor.isItemsDue[i])
+            (void)Model_StoreItems(&s_coreActor.model, device, s_coreActor.isFlushing, &save->items);
 
-        s_modelActor.isSaveDue[i] = 0;
-        s_modelActor.isItemsDue[i] = save->items.count == MODEL_KEEP_ITEMS_WRITE_MAX;
+        s_coreActor.isSaveDue[i] = 0;
+        s_coreActor.isItemsDue[i] = save->items.count == MODEL_KEEP_ITEMS_WRITE_MAX;
 
         if (!save->hasDevice && save->items.count == 0)
             continue;
 
-        if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_SAVE, &s_modelActor.saveJob) != DC_OK)
+        if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_SAVE, &s_coreActor.saveJob) != DC_OK)
         {
-            s_modelActor.isSaveDue[i] = save->hasDevice;
-            s_modelActor.isItemsDue[i] = 1;
+            s_coreActor.isSaveDue[i] = save->hasDevice;
+            s_coreActor.isItemsDue[i] = 1;
 
-            if (s_modelActor.isFlushing)
+            if (s_coreActor.isFlushing)
                 DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no save at the stop: items not kept");
 
             return;
         }
 
-        s_modelActor.isSaving = 1;
+        s_coreActor.isSaving = 1;
         return;
     }
 }
 
-static void modelActorLogPolls(void);
+static void coreActorLogPolls(void);
 
 /* Stopping: the stop is reported once nothing is left to keep. */
-static void modelActorFlushed(void)
+static void coreActorFlushed(void)
 {
     DcLogLine line;
 
-    if (!s_modelActor.isFlushing || s_modelActor.isSaving)
+    if (!s_coreActor.isFlushing || s_coreActor.isSaving)
         return;
 
-    s_modelActor.isFlushing = 0;
+    s_coreActor.isFlushing = 0;
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "items kept: ");
-    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.itemsStored);
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.itemsStored);
     U_sstream_put_str(&line.ss, " in the run, the last at the stop; restored at the start ");
-    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.itemsRestored);
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.itemsRestored);
     DcLog_LineEnd(&line);
-    modelActorLogPolls();
-    Lifecycle_Report(RT_ACTOR_MODEL, s_modelActor.stopTag, LIFECYCLE_STOPPED);
+    coreActorLogPolls();
+    Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.stopTag, LIFECYCLE_STOPPED);
 }
 
-static void modelActorLogKept(DcStatus status)
+static void coreActorLogKept(DcStatus status)
 {
-    const ModelKept *kept = &s_modelActor.kept;
+    const ModelKept *kept = &s_coreActor.kept;
     DcLogLine line;
 
     if (status != DC_OK)
@@ -703,7 +703,7 @@ static void modelActorLogKept(DcStatus status)
     U_sstream_put_str(&line.ss, "kept: ");
     U_sstream_put_ulonglong(&line.ss, kept->count);
     U_sstream_put_str(&line.ss, " devices (");
-    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.devicesRestoredPart);
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.devicesRestoredPart);
     U_sstream_put_str(&line.ss, " to interview), ");
     U_sstream_put_ulonglong(&line.ss, kept->groupCount);
     U_sstream_put_str(&line.ss, " groups, ");
@@ -713,18 +713,18 @@ static void modelActorLogKept(DcStatus status)
     U_sstream_put_str(&line.ss, ", no room ");
     U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped);
 
-    if (s_modelActor.model.isNodesListed && !s_modelActor.model.isNodeMissed)
+    if (s_coreActor.model.isNodesListed && !s_coreActor.model.isNodeMissed)
         U_sstream_put_str(&line.ss, "; every node known");
 
     DcLog_LineEnd(&line);
 }
 
-static void modelActorLogRefusal(const char *what, uint32_t count)
+static void coreActorLogRefusal(const char *what, uint32_t count)
 {
     DcAtomStats atoms;
     DcLogLine line;
 
-    DcAtoms_Stats(s_modelActor.model.atoms, &atoms);
+    DcAtoms_Stats(s_coreActor.model.atoms, &atoms);
     DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, what);
     U_sstream_put_str(&line.ss, " (");
@@ -738,89 +738,89 @@ static void modelActorLogRefusal(const char *what, uint32_t count)
 }
 
 /* Each refusal of text the model counted since the last turn, once. */
-static void modelActorLogRefusals(void)
+static void coreActorLogRefusals(void)
 {
-    const Model *model = &s_modelActor.model;
-    ModelActorRefusals *logged = &s_modelActor.logged;
+    const Model *model = &s_coreActor.model;
+    CoreActorRefusals *logged = &s_coreActor.logged;
 
     if (model->stats.stringsRefused != logged->names)
     {
         logged->names = model->stats.stringsRefused;
-        modelActorLogRefusal("a device's manufacturer or model the atom table refused: it matches no DDF", logged->names);
+        coreActorLogRefusal("a device's manufacturer or model the atom table refused: it matches no DDF", logged->names);
     }
 
     if (model->groups.overlong != logged->groupsOverlong)
     {
         logged->groupsOverlong = model->groups.overlong;
-        modelActorLogRefusal("a config/group too long for its 64 octets, left as it is", logged->groupsOverlong);
+        coreActorLogRefusal("a config/group too long for its 64 octets, left as it is", logged->groupsOverlong);
     }
 
     if (model->groups.refused != logged->groupsRefused)
     {
         logged->groupsRefused = model->groups.refused;
-        modelActorLogRefusal("a group config/group names had no room", logged->groupsRefused);
+        coreActorLogRefusal("a group config/group names had no room", logged->groupsRefused);
     }
 }
 
 /* The children's polls of the run, at its end: each device's first is logged as it comes. */
-static void modelActorLogPolls(void)
+static void coreActorLogPolls(void)
 {
     DcLogLine line;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "children's polls in this run: ");
-    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.polls);
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.polls);
     U_sstream_put_str(&line.ss, ", of children not known ");
-    U_sstream_put_ulonglong(&line.ss, s_modelActor.model.stats.pollsUnknown);
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.pollsUnknown);
     DcLog_LineEnd(&line);
 }
 
 /* The store's answer: the load that the start waits for, or a save. */
-static void modelActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
+static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
 {
-    if (tag == MODEL_ACTOR_TAG_LOAD && s_modelActor.isLoading)
+    if (tag == MODEL_ACTOR_TAG_LOAD && s_coreActor.isLoading)
     {
-        s_modelActor.isLoading = 0;
+        s_coreActor.isLoading = 0;
 
         if (status == DC_OK)
         {
-            Model_RestoreGroups(&s_modelActor.model, s_modelActor.kept.groups, s_modelActor.kept.groupCount);
-            Device_Restore(&s_modelActor.model, s_modelActor.kept.devices, s_modelActor.kept.count, nowMs);
-            Device_RestoreNodes(&s_modelActor.model, s_modelActor.kept.nodes, s_modelActor.kept.nodeCount);
+            Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
+            Device_Restore(&s_coreActor.model, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
+            Device_RestoreNodes(&s_coreActor.model, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
 
             /* a device or node of the file left out would be taken for one the network does not know */
-            if (s_modelActor.kept.dropped == 0 && s_modelActor.kept.unreadable == 0 &&
-                s_modelActor.kept.nodesDropped == 0)
-                Device_KnowAllNodes(&s_modelActor.model);
+            if (s_coreActor.kept.dropped == 0 && s_coreActor.kept.unreadable == 0 &&
+                s_coreActor.kept.nodesDropped == 0)
+                Device_KnowAllNodes(&s_coreActor.model);
         }
 
-        modelActorLogKept(status);
-        Lifecycle_Report(RT_ACTOR_MODEL, s_modelActor.startTag, LIFECYCLE_STARTED);
+        coreActorLogKept(status);
+        Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
         return;
     }
 
     if (tag != MODEL_ACTOR_TAG_SAVE)
         return;
 
-    s_modelActor.isSaving = 0;
+    s_coreActor.isSaving = 0;
 
     if (status == DC_OK)
-        s_modelActor.saves++;
+        s_coreActor.saves++;
 
     if (status != DC_OK)
     {
-        s_modelActor.savesFailed++;
+        s_coreActor.savesFailed++;
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a device could not be kept: written again when it next changes");
     }
 
-    if (s_modelActor.isFlushing)
+    if (s_coreActor.isFlushing)
     {
-        modelActorSaveNext();
-        modelActorFlushed();
+        coreActorSaveNext();
+        coreActorFlushed();
     }
 }
 
-static int modelActorOnLifecycle(struct am_message *msg)
+static int coreActorOnLifecycle(struct am_message *msg)
 {
     uint16_t tag;
 
@@ -830,11 +830,11 @@ static int modelActorOnLifecycle(struct am_message *msg)
     /* the kept devices first, so they are known before the network comes up */
     if (msg->id == LIFECYCLE_M_START)
     {
-        s_modelActor.startTag = tag;
-        s_modelActor.isKeeping = Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_LOAD, &s_modelActor.loadJob) == DC_OK;
-        s_modelActor.isLoading = s_modelActor.isKeeping;
+        s_coreActor.startTag = tag;
+        s_coreActor.isKeeping = Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_LOAD, &s_coreActor.loadJob) == DC_OK;
+        s_coreActor.isLoading = s_coreActor.isKeeping;
 
-        if (!s_modelActor.isKeeping)
+        if (!s_coreActor.isKeeping)
         {
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no load: devices are not kept in this run");
             Lifecycle_Report(RT_ACTOR_MODEL, tag, LIFECYCLE_STARTED);
@@ -843,72 +843,72 @@ static int modelActorOnLifecycle(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
-    if (s_modelActor.isArmed)
-        Timer_Stop(RT_ACTOR_MODEL, s_modelActor.timerId);
+    if (s_coreActor.isArmed)
+        Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
 
     /* every item changed is kept, a state/ item's delay or not, as legacy's appAboutToQuit keeps them */
-    s_modelActor.isArmed = 0;
-    s_modelActor.isFlushing = 1;
-    s_modelActor.stopTag = tag;
-    Dc_memset(s_modelActor.isItemsDue, 1, sizeof(s_modelActor.isItemsDue));
-    modelActorSaveNext();
-    modelActorFlushed();
+    s_coreActor.isArmed = 0;
+    s_coreActor.isFlushing = 1;
+    s_coreActor.stopTag = tag;
+    Dc_memset(s_coreActor.isItemsDue, 1, sizeof(s_coreActor.isItemsDue));
+    coreActorSaveNext();
+    coreActorFlushed();
     return AM_CB_STATUS_OK;
 }
 
 /* A refused arming would leave the model without its deadlines: it is logged, and the next message tries again. */
-static void modelActorOnTimerStarted(struct am_message *msg)
+static void coreActorOnTimerStarted(struct am_message *msg)
 {
     uint16_t tag = Rt_Api()->msg_get_u16(msg);
     uint8_t status = Rt_Api()->msg_get_u8(msg);
 
     if (msg->status != AM_MSG_STATUS_OK || status == AM_RESPONSE_STATUS_OK ||
-        tag != (uint16_t)s_modelActor.timerId)
+        tag != (uint16_t)s_coreActor.timerId)
         return;
 
-    s_modelActor.isArmed = 0;
+    s_coreActor.isArmed = 0;
     DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "no timer for the model's deadlines");
 }
 
-static int modelActorOnMessage(struct am_message *msg)
+static int coreActorOnMessage(struct am_message *msg)
 {
-    uint32_t nowMs = modelActorNowMs();
+    uint32_t nowMs = coreActorNowMs();
     uint32_t timerId;
     uint16_t tag;
     DcStatus done;
     int status = AM_CB_STATUS_OK;
 
-    Model_SetWallClock(&s_modelActor.model, Pl_WallClockMs());
+    Model_SetWallClock(&s_coreActor.model, Pl_WallClockMs());
 
     if (msg->src == RT_ACTOR_SUPERVISOR && (msg->id == LIFECYCLE_M_START || msg->id == LIFECYCLE_M_STOP))
-        return modelActorOnLifecycle(msg);
+        return coreActorOnLifecycle(msg);
 
     if (msg->src == RT_ACTOR_TIMER && Timer_IsExpired(msg, &timerId))
     {
-        if (timerId == s_modelActor.timerId)
-            s_modelActor.isArmed = 0;
+        if (timerId == s_coreActor.timerId)
+            s_coreActor.isArmed = 0;
     }
     else if (msg->src == RT_ACTOR_TIMER && msg->id == TIMER_M_START_RSP)
     {
-        modelActorOnTimerStarted(msg);
+        coreActorOnTimerStarted(msg);
     }
     else if (msg->src == RT_ACTOR_NET0)
     {
-        status = modelActorOnNetwork(msg, nowMs);
+        status = coreActorOnNetwork(msg, nowMs);
     }
     else if (msg->src == RT_ACTOR_STORE && Store_IsJobDone(msg, &tag, &done))
     {
-        modelActorOnJobDone(tag, done, nowMs);
+        coreActorOnJobDone(tag, done, nowMs);
     }
     else
     {
         return AM_CB_STATUS_UNSUPPORTED;
     }
 
-    Device_Turn(&s_modelActor.model, nowMs);
-    modelActorLogRefusals();
-    modelActorArm(nowMs);
-    modelActorSaveNext();
+    Device_Turn(&s_coreActor.model, nowMs);
+    coreActorLogRefusals();
+    coreActorArm(nowMs);
+    coreActorSaveNext();
     return status;
 }
 
@@ -916,48 +916,48 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
 {
     ModelSink sink;
 
-    Dc_memset(&s_modelActor, 0, sizeof(s_modelActor));
-    sink.request = modelActorRequest;
-    sink.event = modelActorOnEvent;
+    Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
+    sink.request = coreActorRequest;
+    sink.event = coreActorOnEvent;
     sink.context = 0;
-    Model_Init(&s_modelActor.model, &sink, atoms);
-    Device_SetDdf(&s_modelActor.model, ddf, ddfStatusMask);
-    Device_SetCommands(&s_modelActor.model, generic);
-    s_modelActor.loadJob.run = modelActorLoadJob;
-    s_modelActor.loadJob.context = &s_modelActor.kept;
-    s_modelActor.saveJob.run = modelActorSaveJob;
-    s_modelActor.saveJob.context = &s_modelActor.lent;
-    Model_SetWallClock(&s_modelActor.model, Pl_WallClockMs());
-    AM_INIT_ACTOR(&s_modelActor.actor, RT_ACTOR_MODEL, modelActorOnMessage);
-    return Rt_RegisterActor(&s_modelActor.actor, RT_QUEUE_CORE);
+    Model_Init(&s_coreActor.model, &sink, atoms);
+    Device_SetDdf(&s_coreActor.model, ddf, ddfStatusMask);
+    Device_SetCommands(&s_coreActor.model, generic);
+    s_coreActor.loadJob.run = coreActorLoadJob;
+    s_coreActor.loadJob.context = &s_coreActor.kept;
+    s_coreActor.saveJob.run = coreActorSaveJob;
+    s_coreActor.saveJob.context = &s_coreActor.lent;
+    Model_SetWallClock(&s_coreActor.model, Pl_WallClockMs());
+    AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
+    return Rt_RegisterActor(&s_coreActor.actor, RT_QUEUE_CORE);
 }
 
 const Model *CoreActor_Model(void)
 {
-    return &s_modelActor.model;
+    return &s_coreActor.model;
 }
 
 void CoreActor_Watch(CoreActorWatch watch, void *context)
 {
-    s_modelActor.watch = watch;
-    s_modelActor.watchContext = context;
+    s_coreActor.watch = watch;
+    s_coreActor.watchContext = context;
 }
 
 uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const ModelCommandIn *commands, uint32_t count,
                                     ModelRefusal *refusal, uint32_t *refused)
 {
-    uint32_t nowMs = modelActorNowMs();
-    uint32_t id = Device_RequestCommands(&s_modelActor.model, ieee, resource, commands, count, nowMs, refusal, refused);
+    uint32_t nowMs = coreActorNowMs();
+    uint32_t id = Device_RequestCommands(&s_coreActor.model, ieee, resource, commands, count, nowMs, refusal, refused);
 
-    modelActorArm(nowMs);
+    coreActorArm(nowMs);
     return id;
 }
 
 DcStatus CoreActor_Cancel(uint32_t id)
 {
-    uint32_t nowMs = modelActorNowMs();
-    DcStatus status = Device_Cancel(&s_modelActor.model, id, nowMs);
+    uint32_t nowMs = coreActorNowMs();
+    DcStatus status = Device_Cancel(&s_coreActor.model, id, nowMs);
 
-    modelActorArm(nowMs);
+    coreActorArm(nowMs);
     return status;
 }

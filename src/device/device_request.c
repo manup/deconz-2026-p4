@@ -15,7 +15,7 @@
 #include "device.h"
 #include "device_inner.h"
 
-#define MODEL_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
+#define DEVICE_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
 
 /* Requests: their state changes, a device's sent one at a time. */
 
@@ -40,8 +40,8 @@ static ModelItem *modelRequestItem(Model *model, const ModelRequest *request, ui
    QVariant's comparison in legacy's verifyItemChange comes to for the types items have. */
 static int modelItemEquals(const ModelItem *a, const ModelItem *b)
 {
-    char textA[MODEL_ITEM_TEXT_CAP];
-    char textB[MODEL_ITEM_TEXT_CAP];
+    char textA[DEVICE_ITEM_TEXT_CAP];
+    char textB[DEVICE_ITEM_TEXT_CAP];
     uint32_t lengthA = ModelItem_Text(a, textA, sizeof(textA));
     uint32_t lengthB = ModelItem_Text(b, textB, sizeof(textB));
 
@@ -116,7 +116,7 @@ static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t i
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = send->endpoint;
     net.srcEndpoint = MODEL_ENDPOINT;
-    net.profileId = MODEL_PROFILE_HA;
+    net.profileId = DEVICE_PROFILE_HA;
     net.clusterId = send->cluster;
     send->sequence = Device_NextSequence(model);
     net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
@@ -157,7 +157,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = DDF_EP_AUTO;
     net.srcEndpoint = MODEL_ENDPOINT;
-    net.profileId = MODEL_PROFILE_HA;
+    net.profileId = DEVICE_PROFILE_HA;
     net.clusterId = fn->cluster;
 
     if (fn->hasEp)
@@ -180,7 +180,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
             return;
         }
 
-        net.txOptions = MODEL_TX_ACK;
+        net.txOptions = DEVICE_TX_ACK;
         request->sequences[action->target] = Device_NextSequence(model);
         net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
                                                            fn->at[0], fn->dt, value, length, net.asdu, NET_ASDU_MAX);
@@ -345,7 +345,7 @@ void DeviceRequest_Answer(Model *model, ModelDevice *device, const NetDataIndica
     uint32_t i;
     uint32_t t;
 
-    if (indication->profileId != MODEL_PROFILE_HA ||
+    if (indication->profileId != DEVICE_PROFILE_HA ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
         return;
@@ -514,7 +514,7 @@ static ModelRefusal modelRequestCheck(Model *model, ModelDevice *device, ModelRe
     return MODEL_REFUSED_NONE;
 }
 
-#define MODEL_SUB_ITEMS_MAX 128         /* a sub-device's items a command's expressions see as they are to be */
+#define DEVICE_SUB_ITEMS_MAX 128         /* a sub-device's items a command's expressions see as they are to be */
 
 /* Commands: the generic ones a sub-device is offered, as its DDF changes them (ddf-commands.md §6). */
 
@@ -718,7 +718,7 @@ typedef struct ModelAsk
 /* Each item of the sub-device as it is to be: the target of its newest open request. */
 static void modelExpected(Model *model, const ModelRequest *made, ModelItem **expected, uint32_t count)
 {
-    uint32_t ids[MODEL_SUB_ITEMS_MAX];
+    uint32_t ids[DEVICE_SUB_ITEMS_MAX];
     ModelRequest *request;
     uint32_t index;
     uint32_t i;
@@ -860,7 +860,7 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
                                        const ModelAsk *ask, ModelRequest *made, ModelChangeSpec *spec,
                                        uint32_t *refused)
 {
-    ModelItem *expected[MODEL_SUB_ITEMS_MAX];
+    ModelItem *expected[DEVICE_SUB_ITEMS_MAX];
     JsValue params[DDF_COMMAND_PARAM_MAX];
     ModelCommandScope scope;
     DdfCommand command;
@@ -874,8 +874,8 @@ static ModelRefusal modelCommandsCheck(Model *model, ModelDevice *device, ModelR
     uint32_t k;
     uint32_t t;
 
-    if (expectedCount > MODEL_SUB_ITEMS_MAX)
-        expectedCount = MODEL_SUB_ITEMS_MAX;
+    if (expectedCount > DEVICE_SUB_ITEMS_MAX)
+        expectedCount = DEVICE_SUB_ITEMS_MAX;
 
     modelExpected(model, made, expected, expectedCount);
 

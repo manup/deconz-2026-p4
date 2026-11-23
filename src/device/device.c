@@ -18,7 +18,7 @@
 /* a device's slot fits a request's tag */
 typedef char deviceTagFits[1 - 2 * (MODEL_DEVICE_MAX > DEVICE_TAG_DEVICE_MAX)];
 
-#define MODEL_CLUSTER_POWER_CONFIG 0x0001
+#define DEVICE_CLUSTER_POWER_CONFIG 0x0001
 
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs)
@@ -341,11 +341,11 @@ void Device_OnIndication(Model *model, const NetDataIndication *indication, uint
     /* a device profile answer is a response cluster (0x8000 set); Basic's is no device profile frame */
     if (modelIsRunning(device) && indication->clusterId == device->awaitedCluster)
     {
-        if (indication->profileId == MODEL_PROFILE_ZDP && (device->awaitedCluster & MODEL_ZDP_RESPONSE) != 0)
+        if (indication->profileId == DEVICE_PROFILE_ZDP && (device->awaitedCluster & DEVICE_ZDP_RESPONSE) != 0)
             isAnswer = DeviceInterview_ReadZdp(model, device, indication, &event);
-        else if (indication->profileId != MODEL_PROFILE_ZDP && device->interview.state == INTERVIEW_READ)
+        else if (indication->profileId != DEVICE_PROFILE_ZDP && device->interview.state == INTERVIEW_READ)
             isAnswer = DeviceMatch_ReadItem(model, device, indication, &event);
-        else if (indication->profileId != MODEL_PROFILE_ZDP && device->awaitedCluster == MODEL_CLUSTER_BASIC)
+        else if (indication->profileId != DEVICE_PROFILE_ZDP && device->awaitedCluster == DEVICE_CLUSTER_BASIC)
             isAnswer = DeviceInterview_ReadBasic(model, device, indication, &event);
     }
 
@@ -381,7 +381,7 @@ void Device_OnIndication(Model *model, const NetDataIndication *indication, uint
     DeviceRequest_Turn(model, device, nowMs);
 
     /* legacy's awake for reads: an item marked awake set, or Power Configuration's frame */
-    if (isAwake || (indication->profileId == MODEL_PROFILE_HA && indication->clusterId == MODEL_CLUSTER_POWER_CONFIG))
+    if (isAwake || (indication->profileId == DEVICE_PROFILE_HA && indication->clusterId == DEVICE_CLUSTER_POWER_CONFIG))
         DeviceRead_Heard(model, device, 1, nowMs);
 }
 

@@ -18,11 +18,11 @@
 #include "zcl_codec.h"
 #include "u_sstream.h"
 
-#define MODEL_PROFILE_ZDP 0x0000
-#define MODEL_CLUSTER_BASIC 0x0000
-#define MODEL_CLUSTER_LUMI 0xfcc0
-#define MODEL_CLUSTER_IAS_ZONE 0x0500
-#define MODEL_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
+#define DEVICE_PROFILE_ZDP 0x0000
+#define DEVICE_CLUSTER_BASIC 0x0000
+#define DEVICE_CLUSTER_LUMI 0xfcc0
+#define DEVICE_CLUSTER_IAS_ZONE 0x0500
+#define DEVICE_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
 typedef struct ModelRun
@@ -234,7 +234,7 @@ static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
     else if (Dc_streq(member, "payloadSize"))
         *out = Js_Number(run->payloadLength);
     else if (Dc_streq(member, "isClCmd"))
-        *out = Js_Bool((run->header->frameControl & MODEL_ZCL_FRAME_TYPE_MASK) == ZCL_CODEC_FC_CLUSTER);
+        *out = Js_Bool((run->header->frameControl & DEVICE_ZCL_FRAME_TYPE_MASK) == ZCL_CODEC_FC_CLUSTER);
     else
         return DC_ERR_NOT_FOUND;
 
@@ -317,7 +317,7 @@ static DcStatus modelDeviceItemGet(void *context, Arena *arena, const char *name
         *out = Js_Number(device->networkAddress);
     else if (Dc_streq(name, "attr/otaversion"))
         *out = Js_Number(device->otaVersion);
-    else if (Dc_streq(name, "attr/zonetype") && (device->hasZoneType || modelServes(device, MODEL_CLUSTER_IAS_ZONE)))
+    else if (Dc_streq(name, "attr/zonetype") && (device->hasZoneType || modelServes(device, DEVICE_CLUSTER_IAS_ZONE)))
         *out = Js_Number(device->zoneType);
     else if (Dc_streq(name, "state/reachable"))
         *out = Js_Bool(!device->isUnreachable);
@@ -493,7 +493,7 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     uint8_t endpoint;
     uint16_t mf = 0;
     uint32_t offset = 0;
-    int isProfileWide = (header->frameControl & MODEL_ZCL_FRAME_TYPE_MASK) == 0;
+    int isProfileWide = (header->frameControl & DEVICE_ZCL_FRAME_TYPE_MASK) == 0;
     DcStatus status;
 
     if (fn->hasMf)
@@ -563,7 +563,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     uint16_t cluster = run->indication->clusterId;
 
     if (run->header->command != ZCL_CODEC_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
-        (cluster != MODEL_CLUSTER_BASIC && cluster != MODEL_CLUSTER_LUMI))
+        (cluster != DEVICE_CLUSTER_BASIC && cluster != DEVICE_CLUSTER_LUMI))
         return;
 
     if (fn->hasEp)
@@ -590,7 +590,7 @@ int DeviceParse_Indication(Model *model, ModelDevice *device, const NetDataIndic
     uint32_t r;
     uint32_t i;
 
-    if (indication->profileId == MODEL_PROFILE_ZDP || device->resourceCount == 0)
+    if (indication->profileId == DEVICE_PROFILE_ZDP || device->resourceCount == 0)
         return 0;
 
     if (ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
