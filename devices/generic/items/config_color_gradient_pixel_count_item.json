@@ -3,6 +3,10 @@
   "id": "config/color/gradient/pixel_count",
   "datatype": "UInt8",
   "access": "RW",
+  "range": [
+    5,
+    50
+  ],
   "public": true,
   "default": 0,
   "description": "Number of pixels on Aqara LED Strip T1."

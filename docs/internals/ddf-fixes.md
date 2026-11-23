@@ -38,7 +38,7 @@ Ranges that hold only by how legacy reads them:
 
 | What the DDF says | Where | The fix in the DDF |
 | --- | --- | --- |
-| A generic item's `range` as JSON numbers, which legacy reads with `range.at(0).toString().toDouble()`: a number's `toString()` is empty, so no generic item's range is ever checked; the ranges that are come from `resource.cpp`'s descriptor table (32, battery 0 to 100 among them), which p4 carries (`src/model/model_item.c`) | the 22 generic items with a `range` | none in the DDF: legacy's reader is what is wrong; once it reads numbers, check each range against the items' real values first |
+| A generic item's `range` as JSON numbers, which legacy reads with `range.at(0).toString().toDouble()`: a number's `toString()` is empty, so no generic item's range is ever checked; the ranges that are come from `resource.cpp`'s descriptor table (32, battery 0 to 100 among them) | the 22 generic items with a `range` | none in the DDF: legacy's reader is what is wrong. p4's own item files carry the table's ranges and are read as numbers (`item-definitions.md` §4); the 12 ranges legacy never checked are checked |
 
 Script names and keywords that hold only by how legacy loads a DDF:
 

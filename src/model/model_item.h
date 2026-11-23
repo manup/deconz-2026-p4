@@ -67,9 +67,9 @@ typedef struct ModelItem
     uint8_t hasStored;              /* storedAtS is its row's time */
     int64_t changedAtS;             /* the wall clock's seconds at its last change */
     int64_t storedAtS;
-    uint8_t hasRange;               /* an integer's validMin and validMax, by its name (model_item.c) */
-    int32_t rangeMin;
-    int32_t rangeMax;
+    uint8_t hasRange;               /* an integer's, its item file's "range" */
+    int64_t rangeMin;
+    int64_t rangeMax;
     int64_t number;                 /* a bool as 0 or 1, an integer */
     double real;
     uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, a DcText field (DC_TEXT_GET) */

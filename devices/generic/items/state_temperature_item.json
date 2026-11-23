@@ -3,6 +3,10 @@
   "id": "state/temperature",
   "datatype": "Int16",
   "access": "R",
+  "range": [
+    -27315,
+    32767
+  ],
   "public": true,
   "description": "The current temperature in °C &times; 100.",
   "parse": {

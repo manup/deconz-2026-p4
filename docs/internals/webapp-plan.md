@@ -264,9 +264,8 @@ brings its page.
 
 - **What an item is, from p4.** A DDF's item, merged with its generic item, says its
   datatype, its access (R, W, RW), whether it is public, and its range; p4 compiles
-  that (`DdfItem`) and the model checks values against its own ranges, legacy's
-  descriptor table (`src/model/model_item.c`), since legacy never reads a generic
-  item's `range` (`ddf-fixes.md`). So the page takes an item's description from p4,
+  that (`DdfItem`) and the model checks values against its range, from p4's own item
+  files, which carry legacy's descriptor table's ranges (`item-definitions.md`). So the page takes an item's description from p4,
   as p4 enforces it, never from a copy of the DDF JSON: a catalogue of the items p4
   knows, `{id, type, access, public, range, values}`, fetched once, as the DDFs do not
   change while it runs. `values`, an enumeration's choices, are in 12 generic items

@@ -96,9 +96,13 @@ static int testCase(char *line, const char *expected, uint32_t number)
     else
         testDdf(&ddf, "UInt16");
 
-    /* legacy's descriptor table gives state/battery 0 to 100 */
+    /* state/battery's item file gives it 0 to 100, as legacy's descriptor table does */
     if (strcmp(line, "Int0to100") == 0)
-        ddf.name = testAtom("state/battery");
+    {
+        ddf.hasRange = 1;
+        ddf.rangeMin = 0;
+        ddf.rangeMax = 100;
+    }
 
     ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = testValue(value, storage);
@@ -192,17 +196,18 @@ static void testRead(void)
           "the longest that fits is taken");
 
     testDdf(&ddf, "UInt8");
-    ddf.hasRange = 1;
-    ddf.rangeMax = 10;
+    ddf.name = testAtom("config/tholdoffset");
     ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_Number(200);
     CHECK(!item.hasRange && ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED,
-          "a generic item's own range is not checked, as legacy never reads it");
-    ddf.name = testAtom("config/tholdoffset");
+          "an item whose file has no range takes any value, whatever its name");
+    ddf.hasRange = 1;
+    ddf.rangeMin = 1;
+    ddf.rangeMax = 10;
     ModelItem_Init(&item, &ddf, Harness_Atoms());
     v = Js_Number(0);
     CHECK(item.hasRange && item.rangeMin == 1 && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED,
-          "one of legacy's descriptor table is");
+          "one whose file has one checks it");
 
     CHECK(ModelItem_TypeOf("UInt8") == MODEL_ITEM_INTEGER && ModelItem_TypeOf("Int32") == MODEL_ITEM_INTEGER &&
           ModelItem_TypeOf("Int64") == MODEL_ITEM_INTEGER64 && ModelItem_TypeOf(0) == MODEL_ITEM_OTHER &&

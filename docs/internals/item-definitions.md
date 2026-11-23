@@ -89,6 +89,25 @@ Bool item.
 read by the layer above the model, which hands the model its definitions; the model reads no
 DDF). An item points at its definition. Nothing in `src/` names an item but to find it.
 
+**The files, fixed from legacy's** (each a commit of `devices/generic/items/`), so that
+what legacy checks at run time stands, its C descriptor's datatype and range winning over
+an item file's for an item it knows (legacy reads a file's only for an item it lacks, and
+never its range, `ddf-fixes.md`):
+- the descriptor table's ranges written in: humidity, pressure, speed, temperature, their
+  `_bis`, `config/color/gradient/pixel_count`; `config/coolsetpoint` to 700..3500 and
+  `config/temperature` to −27315..32767, as legacy checks them. Those of items with no
+  file (the alarm system's delays, `sunriseoffset`, `sunsetoffset`,
+  `state/floortemperature`, no DDF naming any) come with the files of their behaviours.
+- the C datatypes written in: `config/temperature`, `state/moisture` Int16;
+  `state/buttonevent`, `state/gesture` Int32; `config/speed` Int8; `config/hostflags`
+  UInt32; `config/pending` UInt16 (a bitmask, which REST shows as names); `cap/color/effects`
+  UInt64.
+- The 12 ranges of the files legacy never checked are checked now: of them six narrower
+  than the datatype, `config/controlsequence` 0..5, `config/detectionrange` 0..600,
+  `config/volume` 0..2, `state/bri` 0..254, `state/lift`, `state/tilt` 0..100,
+  `state/tiltangle` 0..360; a device's value outside one is refused, as an item's script
+  refused, and logged.
+
 **What a script sets** (`Item.val = …`):
 - **Bool**: a bool; a number, true when not 0; NaN, a string refused.
 - **An integer** (UInt8 to Int64): a number, rounded to the nearest, a half away from zero;

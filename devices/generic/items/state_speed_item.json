@@ -3,6 +3,10 @@
   "id": "state/speed",
   "datatype": "UInt8",
   "access": "RW",
+  "range": [
+    0,
+    255
+  ],
   "public": true,
   "default": 0,
   "description": "The fan speed for mains powered devices."

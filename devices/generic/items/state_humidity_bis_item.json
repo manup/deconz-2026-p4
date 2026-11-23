@@ -3,6 +3,10 @@
   "id": "state/humidity_bis",
   "datatype": "UInt16",
   "access": "R",
+  "range": [
+    0,
+    10000
+  ],
   "public": false,
   "default": 0,
   "description": "The current relative humidity in percent."

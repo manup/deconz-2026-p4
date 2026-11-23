@@ -18,52 +18,6 @@
 #define MODEL_INT64_LIMIT 9223372036854775808.0     /* 2^63 */
 #define MODEL_VALUE_TEXT_MAX (MODEL_ITEM_TEXT_MAX + 32) /* any value's text: a String item's, or a number's */
 
-/* The ranges legacy's setValue checks: those of resource.cpp's descriptor table, which
-   wins over a generic item's (DDF_ReadItemFile adds one only for a name it lacks). A
-   generic item's own "range" is never read, as range.at(0).toString() of a JSON number
-   is empty. */
-typedef struct ModelRange
-{
-    const char *name;
-    int32_t min;
-    int32_t max;
-} ModelRange;
-
-static const ModelRange s_ranges[] = {
-    { "state/battery", 0, 100 },
-    { "state/floortemperature", -27315, 32767 },
-    { "state/humidity", 0, 10000 },
-    { "state/humidity_bis", 0, 10000 },
-    { "state/lightlevel", 0, 65534 },
-    { "state/pressure", 0, 32767 },
-    { "state/pressure_bis", 0, 32767 },
-    { "state/speed", 0, 255 },
-    { "state/temperature", -27315, 32767 },
-    { "state/temperature_bis", -27315, 32767 },
-    { "config/armed_away_entry_delay", 0, 255 },
-    { "config/armed_away_exit_delay", 0, 255 },
-    { "config/armed_away_trigger_duration", 0, 255 },
-    { "config/armed_night_entry_delay", 0, 255 },
-    { "config/armed_night_exit_delay", 0, 255 },
-    { "config/armed_night_trigger_duration", 0, 255 },
-    { "config/armed_stay_entry_delay", 0, 255 },
-    { "config/armed_stay_exit_delay", 0, 255 },
-    { "config/armed_stay_trigger_duration", 0, 255 },
-    { "config/battery", 0, 100 },
-    { "config/battery_bis", 0, 100 },
-    { "config/color/gradient/pixel_count", 5, 50 },
-    { "config/coolsetpoint", 700, 3500 },
-    { "config/disarmed_entry_delay", 0, 255 },
-    { "config/disarmed_exit_delay", 0, 255 },
-    { "config/heatsetpoint", 500, 3200 },
-    { "config/unoccupiedheatsetpoint", 500, 3200 },
-    { "config/sunriseoffset", -120, 120 },
-    { "config/sunsetoffset", -120, 120 },
-    { "config/temperature", -27315, 32767 },
-    { "config/tholddark", 0, 65534 },
-    { "config/tholdoffset", 1, 65534 },
-};
-
 /* The JavaScript value as the QVariant DJS_SetItemVal makes of it: a bool, a double or a QString. */
 typedef struct ModelVariant
 {
@@ -533,9 +487,7 @@ int ModelItem_QtBool(const JsValue *value)
 
 void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms)
 {
-    const char *name = DcAtoms_Text(atoms, ddf->name).text;
     ModelVariant v;
-    uint32_t i;
 
     Dc_memset(item, 0, sizeof(*item));
     item->ddf = ddf;
@@ -544,15 +496,9 @@ void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms)
     if (ddf->datatype != 0)
         item->type = (uint8_t)ModelItem_TypeOf(DcAtoms_Text(atoms, ddf->datatype).text);
 
-    for (i = 0; ddf->name != 0 && i < sizeof(s_ranges) / sizeof(s_ranges[0]); i++)
-    {
-        if (Dc_streq(name, s_ranges[i].name))
-        {
-            item->hasRange = 1;
-            item->rangeMin = s_ranges[i].min;
-            item->rangeMax = s_ranges[i].max;
-        }
-    }
+    item->hasRange = ddf->hasRange;
+    item->rangeMin = ddf->rangeMin;
+    item->rangeMax = ddf->rangeMax;
 
     if (ddf->defaultValue.kind == DDF_VALUE_NONE)
         return;

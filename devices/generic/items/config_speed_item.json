@@ -1,7 +1,7 @@
 {
   "schema": "resourceitem1.schema.json",
   "id": "config/speed",
-  "datatype": "UInt8",
+  "datatype": "Int8",
   "access": "RW",
   "public": true,
   "default": 0,

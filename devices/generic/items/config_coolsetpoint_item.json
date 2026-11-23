@@ -7,7 +7,7 @@
   "default": 0,
   "description": "Target cooling temperature of a thermostat.",
   "range": [
-    500,
-    3200
+    700,
+    3500
   ]
 }

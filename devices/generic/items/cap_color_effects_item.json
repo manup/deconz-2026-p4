@@ -1,7 +1,7 @@
 {
   "schema": "resourceitem1.schema.json",
   "id": "cap/color/effects",
-  "datatype": "UInt8",
+  "datatype": "UInt64",
   "access": "R",
   "public": true,
   "default": 0,

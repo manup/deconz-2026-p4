@@ -1,7 +1,7 @@
 {
   "schema": "resourceitem1.schema.json",
   "id": "state/moisture",
-  "datatype": "UInt16",
+  "datatype": "Int16",
   "access": "R",
   "public": true,
   "description": "The current relative moisture in percent &times; 100.",

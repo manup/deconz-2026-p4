@@ -1,7 +1,7 @@
 {
   "schema": "resourceitem1.schema.json",
   "id": "config/pending",
-  "datatype": "Array",
+  "datatype": "UInt16",
   "access": "R",
   "public": true,
   "managed": true,

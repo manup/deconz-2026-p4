@@ -3,6 +3,10 @@
   "id": "state/pressure",
   "datatype": "Int16",
   "access": "R",
+  "range": [
+    0,
+    32767
+  ],
   "public": true,
   "description": "The current air pressure (hPa).",
   "parse": {
