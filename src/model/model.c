@@ -11,6 +11,7 @@
 #include "model.h"
 #include "dc_mem.h"
 #include "model_parse.h"
+#include "model_tag.h"
 
 #define MODEL_TX_ACK 0x04               /* APS acknowledged (Table 2-2's TxOptions) */
 #define MODEL_PROFILE_ZDP 0x0000
@@ -20,16 +21,7 @@
 #define MODEL_ATTR_MANUFACTURER 0x0004
 #define MODEL_ATTR_MODEL 0x0005
 #define MODEL_ZDP_RESPONSE 0x8000
-/* A request's tag: the device's slot + 1 in its top 7 bits, what asked in the next 2, the
-   low 7 bits of its step in the rest, so a confirm finds its machine at once and one of
-   an older step is told apart. */
-#define MODEL_TAG_INTERVIEW 0u
-#define MODEL_TAG_BIND 1u
-#define MODEL_TAG_READ 2u
-#define MODEL_TAG_CHANGE 3u             /* a request's state change: its writes and its reads */
 #define MODEL_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
-#define MODEL_TAG_STEP_MASK 0x7fu
-#define MODEL_TAG_ANSWER 0x7fu          /* the index field of an answer to a device, its index in the low bits: no machine waits */
 #define MODEL_CLUSTER_OTA 0x0019
 #define MODEL_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
 #define MODEL_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
@@ -45,16 +37,8 @@ static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATT
 /* what model_keep.h keeps fits the model's table and an atom's text */
 typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_NAME_MAX < DC_ATOM_LENGTH_MAX)];
 
-static uint16_t modelTag(uint32_t index, uint32_t kind, uint32_t step)
-{
-    return (uint16_t)(((index + 1) << 9) | (kind << 7) | (step & MODEL_TAG_STEP_MASK));
-}
-
-/* 1 when tag is of the step's request */
-static int modelTagIsStep(uint16_t tag, uint32_t step)
-{
-    return (tag & MODEL_TAG_STEP_MASK) == (step & MODEL_TAG_STEP_MASK);
-}
+/* a device's slot fits a request's tag */
+typedef char modelTagFits[1 - 2 * (MODEL_DEVICE_MAX > MODEL_TAG_DEVICE_MAX)];
 
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 static int modelIsDue(uint32_t deadlineMs, uint32_t nowMs)
@@ -165,7 +149,7 @@ static void modelSend(Model *model, ModelDevice *device, const InterviewAction *
     uint8_t sequence = (uint8_t)action->step;
 
     Dc_memset(&request, 0, sizeof(request));
-    request.tag = modelTag(modelIndexOf(model, device), MODEL_TAG_INTERVIEW, action->step);
+    request.tag = ModelTag_Make(modelIndexOf(model, device), MODEL_TAG_INTERVIEW, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = MODEL_PROFILE_ZDP;
@@ -333,7 +317,7 @@ static void modelBindSend(Model *model, ModelDevice *device, const ModelBindActi
     uint32_t i;
 
     Dc_memset(&request, 0, sizeof(request));
-    request.tag = modelTag(modelIndexOf(model, device), MODEL_TAG_BIND, action->step);
+    request.tag = ModelTag_Make(modelIndexOf(model, device), MODEL_TAG_BIND, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = MODEL_PROFILE_ZDP;
@@ -472,7 +456,7 @@ static void modelReadSend(Model *model, ModelDevice *device, const ModelReadActi
     uint16_t mf = 0;
 
     Dc_memset(&request, 0, sizeof(request));
-    request.tag = modelTag(modelIndexOf(model, device), MODEL_TAG_READ, action->step);
+    request.tag = ModelTag_Make(modelIndexOf(model, device), MODEL_TAG_READ, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = DDF_EP_AUTO;
@@ -628,7 +612,7 @@ static void modelReadConfirm(Model *model, ModelDevice *device, const NetDataCon
     event.nowMs = nowMs;
     event.step = device->read.step;
 
-    if (!modelTagIsStep(confirm->tag, device->read.step))
+    if (!ModelTag_IsStep(confirm->tag, device->read.step))
         event.step = device->read.step + 1;
 
     event.type = MODEL_READ_EV_NOT_SENT;
@@ -790,7 +774,7 @@ static void modelChangeSendFrame(Model *model, ModelRequest *request, uint32_t i
 
     device->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
-    net.tag = modelTag(request->device, MODEL_TAG_CHANGE, device->changeStep);
+    net.tag = ModelTag_Make(request->device, MODEL_TAG_CHANGE, device->changeStep);
     net.dstAddrMode = NET_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = send->endpoint;
@@ -831,7 +815,7 @@ static void modelChangeSend(Model *model, ModelRequest *request, const ModelChan
 
     device->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
-    net.tag = modelTag(request->device, MODEL_TAG_CHANGE, device->changeStep);
+    net.tag = ModelTag_Make(request->device, MODEL_TAG_CHANGE, device->changeStep);
     net.dstAddrMode = NET_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = DDF_EP_AUTO;
@@ -964,7 +948,7 @@ static void modelChangeConfirm(Model *model, ModelDevice *device, const NetDataC
     ModelChangeEventType type = MODEL_CHANGE_EV_NOT_SENT;
 
     /* one of a request cancelled, or of a send whose confirm was given up on */
-    if (device->changeSending == 0 || !modelTagIsStep(confirm->tag, device->changeStep))
+    if (device->changeSending == 0 || !ModelTag_IsStep(confirm->tag, device->changeStep))
         return;
 
     request = &model->requests[device->changeSending - 1];
@@ -2791,7 +2775,7 @@ static void modelOtaAnswer(Model *model, ModelDevice *device, const NetDataIndic
         status = MODEL_OTA_ABORT;
 
     Dc_memset(&request, 0, sizeof(request));
-    request.tag = (uint16_t)((MODEL_TAG_ANSWER << 9) | modelIndexOf(model, device));
+    request.tag = ModelTag_Answer(modelIndexOf(model, device));
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = indication->srcEndpoint;
@@ -3058,7 +3042,7 @@ static void modelBindConfirm(Model *model, ModelDevice *device, const NetDataCon
     event.step = device->bind.step;
 
     /* one of an older step is handed on as one, for the round to count */
-    if (!modelTagIsStep(confirm->tag, device->bind.step))
+    if (!ModelTag_IsStep(confirm->tag, device->bind.step))
         event.step = device->bind.step + 1;
 
     event.type = MODEL_BIND_EV_NOT_SENT;
@@ -3073,26 +3057,23 @@ static void modelBindConfirm(Model *model, ModelDevice *device, const NetDataCon
 
 void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs)
 {
-    uint32_t index = (uint32_t)(confirm->tag >> 9);
-    uint32_t kind = (uint32_t)(confirm->tag >> 7) & 3u;
-    int isAnswer = index == MODEL_TAG_ANSWER;
+    ModelTagParts tag;
     ModelDevice *device;
     InterviewEvent event;
 
-    if (isAnswer)
-        index = (uint32_t)(confirm->tag & MODEL_TAG_STEP_MASK) + 1;
+    ModelTag_Read(confirm->tag, &tag);
 
     /* every confirm is of a request the model sent */
     if (model->requestsOut > 0)
         model->requestsOut--;
 
-    if (index == 0 || index > MODEL_DEVICE_MAX || !model->devices[index - 1].isUsed)
+    if (tag.slot == 0 || tag.slot > MODEL_DEVICE_MAX || !model->devices[tag.slot - 1].isUsed)
     {
         model->stats.confirmsUnmatched++;
         return;
     }
 
-    device = &model->devices[index - 1];
+    device = &model->devices[tag.slot - 1];
 
     /* sent, well or not; one the network never sent is no frame of it */
     if (confirm->status == NET_CONFIRM_SUCCESS)
@@ -3118,22 +3099,22 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
         modelTell(model, MODEL_EVENT_UNREACHABLE, device, device->ieee);
     }
 
-    if (isAnswer)
+    if (tag.isAnswer)
         return;
 
-    if (kind == MODEL_TAG_BIND)
+    if (tag.kind == MODEL_TAG_BIND)
     {
         modelBindConfirm(model, device, confirm, nowMs);
         return;
     }
 
-    if (kind == MODEL_TAG_READ)
+    if (tag.kind == MODEL_TAG_READ)
     {
         modelReadConfirm(model, device, confirm, nowMs);
         return;
     }
 
-    if (kind == MODEL_TAG_CHANGE)
+    if (tag.kind == MODEL_TAG_CHANGE)
     {
         modelChangeConfirm(model, device, confirm, nowMs);
         return;
@@ -3144,7 +3125,7 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
     event.step = device->interview.step;
 
     /* a confirm of an older step is handed on as one, for the interview to count */
-    if (!modelTagIsStep(confirm->tag, device->interview.step))
+    if (!ModelTag_IsStep(confirm->tag, device->interview.step))
         event.step = device->interview.step + 1;
 
     event.type = INTERVIEW_EV_NOT_SENT;
