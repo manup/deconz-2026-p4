@@ -26,7 +26,6 @@
 #include "zcl_codec.h"
 #include "zdp_codec.h"
 #include "model_keep.h"
-#include "net_types.h"
 #include "dc_atom.h"
 
 #define MODEL_DEVICE_MAX 64
@@ -215,7 +214,6 @@ typedef struct Model
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
     ModelNames names;               /* the items the model looks up itself */
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
-    NetInfo network;                /* the network's state as it told it last */
     uint32_t defCount;
     ModelItemDef defs[MODEL_ITEM_DEF_MAX];
     ModelDevice devices[MODEL_DEVICE_MAX];

@@ -21,6 +21,7 @@
 #include <stdint.h>
 #include "model.h"
 #include "ddf_index.h"
+#include "net_types.h"
 #include "device_item.h"
 #include "interview.h"
 #include "bind_round.h"
@@ -183,6 +184,7 @@ typedef struct Devices
 {
     Model *model;
     DeviceSink sink;
+    NetInfo network;                /* the network's state as it told it last */
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
     const DdfGeneric *generic;      /* the generic commands and items, read-only; 0: none */
     uint32_t ddfStatusMask;

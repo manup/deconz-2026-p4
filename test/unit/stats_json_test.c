@@ -114,9 +114,9 @@ static void testInputs(StatsSnapshot *snapshot)
     memset(&s_devices, 0, sizeof(s_devices));
     s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
-    s_model.network.state = NET_STATE_UP;
-    s_model.network.channel = 12;
-    s_model.network.panId = 0x4237;
+    s_devices.network.state = NET_STATE_UP;
+    s_devices.network.channel = 12;
+    s_devices.network.panId = 0x4237;
     s_model.resources[0].itemCount = 4;
     s_model.resources[1].firstItem = 4;
     s_model.resources[1].itemCount = 3;
@@ -228,7 +228,7 @@ static void testLongest(void)
     memset(&s_devices, 0, sizeof(s_devices));
     s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
-    s_model.network.state = NET_STATE_UP;
+    s_devices.network.state = NET_STATE_UP;
     memset(&def, 0, sizeof(def));
     def.name = testAtom("state/carbonmonoxide");
     def.type = MODEL_ITEM_INTEGER64;

@@ -87,7 +87,7 @@ documents that cite paths, `module-map.html`.
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
    splits, and with it what `/stats` shows (`stats_json.c`).
-5. **Generic resources and items**: the item definitions read from the item files, the
+5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `net`, `js` and `ddf` in the audit's order, the network's state the device layer's. Left: the time items, compact inside; what `src/` still names by an item; the read-only view): the item definitions read from the item files, the
    kinds, the read-only view; REST and the web app read through the view only. Done when
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
    to find it. Its surveys, the rules and what is open: `item-definitions.md`.

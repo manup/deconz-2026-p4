@@ -414,7 +414,7 @@ void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
     Model *model = devices->model;
     uint32_t i;
 
-    model->network = *info;
+    devices->network = *info;
 
     /* the device tick runs while the network is up, its first visit a while after; down,
        the network has confirmed what it held, and a confirm lost on its way is not

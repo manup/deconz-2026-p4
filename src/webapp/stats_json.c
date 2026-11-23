@@ -242,8 +242,8 @@ static void statsJsonStatus(JsonOut *out, const StatsSnapshot *snapshot)
     const NetInfo *network = 0;
     uint32_t state;
 
-    if (snapshot->model && snapshot->hasNetwork)
-        network = &snapshot->model->network;
+    if (snapshot->devices && snapshot->hasNetwork)
+        network = &snapshot->devices->network;
 
     JsonOut_ObjectBegin(out);
     statsJsonKey(out, "network");
