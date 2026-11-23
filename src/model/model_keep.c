@@ -33,6 +33,8 @@ static const char s_schema[] =
     "item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS groups (gid TEXT PRIMARY KEY, name TEXT, state TEXT, mids TEXT, devicemembership TEXT, "
     "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);"
+    "CREATE TABLE IF NOT EXISTS dev_resource_items ( device_id TEXT REFERENCES devices(id) ON DELETE CASCADE, item "
+    "STRING NOT NULL, value NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (device_id, item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS zcl_values (id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE "
     "CASCADE, endpoint INTEGER NOT NULL, cluster INTEGER NOT NULL, attribute INTEGER NOT NULL, data INTEGER NOT NULL, "
     "timestamp INTEGER NOT NULL);";
@@ -185,9 +187,10 @@ static int modelKeepHasTable(SqlDb *db, const char *name)
     return step == SQL_STEP_ROW;
 }
 
-/* Its OTA version and IAS zone type, as legacy's DEV_InitDeviceBasic loads them from
-   zcl_values with DB_LoadZclValue: of any endpoint, the last row's, none when that is 0;
-   a row that is no integer fails the load. A file without the table has none. */
+/* Its OTA version and IAS zone type where dev_resource_items has none, as legacy's
+   DEV_InitDeviceBasic loads them from zcl_values with DB_LoadZclValue: of any endpoint,
+   the last row's, none when that is 0; a row that is no integer fails the load. A file
+   without the table has none. */
 static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64_t id)
 {
     SqlStatement *statement;
@@ -196,7 +199,7 @@ static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64
     int isRead[2] = { 1, 1 };
     uint32_t which;
 
-    if (!modelKeepHasTable(db, "zcl_values"))
+    if (!modelKeepHasTable(db, "zcl_values") || (device->hasOtaVersion && device->hasZoneType))
         return DC_OK;
 
     if (Sql_Prepare(db,
@@ -224,11 +227,55 @@ static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64
     if (step != SQL_STEP_DONE)
         return DC_ERR_IO;
 
-    if (isRead[0])
+    if (isRead[0] && !device->hasOtaVersion)
         device->otaVersion = (uint32_t)values[0];
 
-    if (isRead[1])
+    if (isRead[1] && !device->hasZoneType)
         device->zoneType = (uint16_t)values[1];
+
+    return DC_OK;
+}
+
+/* The device's own attr/otaversion and attr/zonetype, as p4 keeps them in legacy's table of
+   a device's own items: a value in decimal; one that is no integer is none. */
+static DcStatus modelKeepReadDeviceItems(SqlDb *db, ModelKeptDevice *device, int64_t id)
+{
+    SqlStatement *statement;
+    SqlStep step;
+    int64_t value;
+
+    if (Sql_Prepare(db,
+                    "SELECT item = 'attr/zonetype', CAST(value AS INTEGER), CAST(CAST(value AS INTEGER) AS TEXT) = "
+                    "CAST(value AS TEXT) FROM dev_resource_items WHERE device_id = ?1 AND item IN ('attr/otaversion', "
+                    "'attr/zonetype')",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindInt64(statement, 1, id);
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        value = Sql_ColumnInt64(statement, 1);
+
+        if (Sql_ColumnInt64(statement, 2) != 0 && Sql_ColumnInt64(statement, 0) != 0)
+        {
+            device->zoneType = (uint16_t)value;
+            device->hasZoneType = 1;
+        }
+        else if (Sql_ColumnInt64(statement, 2) != 0)
+        {
+            device->otaVersion = (uint32_t)value;
+            device->hasOtaVersion = 1;
+        }
+
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
 
     return DC_OK;
 }
@@ -479,6 +526,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
             status = modelKeepReadConfigGroups(db, out, device, mac);
 
         if (status == DC_OK)
+            status = modelKeepReadDeviceItems(db, device, id);
+
+        if (status == DC_OK)
             status = modelKeepReadZclValues(db, device, id);
 
         out->count++;
@@ -556,6 +606,30 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
     Sql_BindInt64(statement, 2, endpoint);
     Sql_BindInt64(statement, 3, type);
     Sql_BindBlob(statement, 4, data, length);
+    return modelKeepStepDone(statement);
+}
+
+/* An item of the device's own, as a row of dev_resource_items: its value in decimal, its
+   time in milliseconds as legacy's DB_StoreDeviceItem writes it; none when it holds the same. */
+static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char *item, int64_t value)
+{
+    SqlStatement *statement;
+    char text[24];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_longlong(&ss, value);
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO dev_resource_items (device_id, item, value, timestamp) SELECT id, ?2, ?3, "
+                    "strftime('%s','now') * 1000 FROM devices WHERE mac = ?1 AND NOT EXISTS (SELECT 1 FROM "
+                    "dev_resource_items d WHERE d.device_id = devices.id AND d.item = ?2 AND d.value = ?3)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindText(statement, 2, item);
+    Sql_BindText(statement, 3, text);
     return modelKeepStepDone(statement);
 }
 
@@ -713,9 +787,17 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
 
     /* only a value read in this run, and none of 0, which legacy's load takes for none */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
+        status = modelKeepWriteDeviceItem(db, mac, "attr/zonetype", device->zoneType);
+
+    /* in zcl_values too, legacy's only place for them, while a switch back to it is kept */
+    if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
         status = modelKeepWriteZclValue(db, mac, device->zoneTypeEndpoint, MODEL_KEEP_CLUSTER_IAS_ZONE,
                                         MODEL_KEEP_ATTR_ZONE_TYPE, device->zoneType);
 
+    if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
+        status = modelKeepWriteDeviceItem(db, mac, "attr/otaversion", device->otaVersion);
+
+    /* in zcl_values too, legacy's only place for them, while a switch back to it is kept */
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
         status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, MODEL_KEEP_CLUSTER_OTA,
                                         MODEL_KEEP_ATTR_OTA_VERSION, device->otaVersion);

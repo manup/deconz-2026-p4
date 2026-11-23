@@ -77,6 +77,20 @@ static void testInit(void)
     s_test.nowMs = 1000;
 }
 
+/* 1 when an event of type was told since index since */
+static int testModelEventSince(uint32_t since, ModelEventType type)
+{
+    uint32_t i;
+
+    for (i = since; i < s_test.eventCount; i++)
+    {
+        if (s_test.events[i].type == type)
+            return 1;
+    }
+
+    return 0;
+}
+
 static uint64_t testIeee(uint32_t i)
 {
     return 0x00212EFFFF000000u + i;
@@ -1172,6 +1186,133 @@ static void testReadBeforeMatch(void)
           "restored with the zone type kept, it is the smoke alarm again");
 }
 
+/* The TRADFRI on/off switch's two DDFs as legacy's, told apart by the OTA version. */
+static const char *const s_otaDdfs[] = {
+    "{\"manufacturername\": \"M\", \"modelid\": \"X8\", \"status\": \"Gold\", \"matchexpr\": "
+    "\"var v = R.item('attr/otaversion').val; (v == 0 || v >= 0x23079631);\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X8\", \"status\": \"Gold\", \"matchexpr\": "
+    "\"var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);\", " TEST_PLUG "}",
+};
+
+/* An OTA frame from device i's endpoint 1: a Query Next Image Request of payload length
+   (9, or 11 with a hardware version) and manufacturer, or a Read Attributes Response of the
+   file version. */
+static void testOtaFrame(uint32_t i, int isQuery, uint32_t length, uint16_t manufacturer, uint32_t version)
+{
+    uint8_t query[] = { 0x01, 0x42, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    uint8_t read[] = { 0x18, 0x43, 0x01, 0x02, 0x00, 0x00, 0x23, 0x00, 0x00, 0x00, 0x00 };
+    NetDataIndication indication;
+    uint32_t k;
+
+    query[4] = (uint8_t)manufacturer;
+    query[5] = (uint8_t)(manufacturer >> 8);
+    query[3] = (uint8_t)(length == 11);
+
+    for (k = 0; k < 4; k++)
+    {
+        query[8 + k] = (uint8_t)(version >> (8 * k));
+        read[7 + k] = (uint8_t)(version >> (8 * k));
+    }
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0019;
+    Dc_memcpy(indication.asdu, query, 3 + length);
+    indication.asduLength = (uint16_t)(3 + length);
+
+    if (!isQuery)
+    {
+        Dc_memcpy(indication.asdu, read, sizeof(read));
+        indication.asduLength = sizeof(read);
+    }
+
+    Model_OnIndication(&s_test.model, &indication, s_test.nowMs);
+}
+
+/* The OTA version from the device's own frames, as legacy's de_otau takes it, the query
+   answered as its OTA plugin answers without an image, the DDF asked again on a change. */
+static void testOtaVersion(void)
+{
+    DdfCompileReport report;
+    NetDataConfirm confirm;
+    const NetDataRequest *answer;
+    const DdfDevice *ddf;
+    const ModelDevice *device;
+    uint32_t requests;
+    uint32_t events;
+    uint32_t first;
+    uint32_t i;
+    int isLoaded = 1;
+
+    testInit();
+    testLoadDdf();
+    first = s_ddf.entryCount;
+
+    for (i = 0; i < 2; i++)
+    {
+        ddf = 0;
+        isLoaded = isLoaded &&
+                   DdfIndex_AddFile(&s_ddf, s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), "m/x8.json",
+                                    DDF_LOCATION_SYSTEM) == DC_OK &&
+                   Ddf_Compile(s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), "m/x8.json", &s_ddf, &s_generic, 0,
+                               &s_ddfArena, s_tokens, 512, &ddf, &report) == DC_OK;
+        s_ddf.entries[first + i].device = ddf;
+    }
+
+    CHECK(isLoaded, "the switch's two DDFs are read and compiled");
+    Model_SetDdf(&s_test.model, &s_ddf, DDF_STATUS_DEFAULT);
+    Model_SetCommands(&s_test.model, &s_generic);
+
+    testInterview(5, '8');
+    device = testDevice(5);
+    CHECK(device && device->interview.state == INTERVIEW_DONE && device->matchReadCount == 0 &&
+          device->ddf.chosen == first && device->resourceCount == 1,
+          "its interview reads no OTA version: matched with 0, the newer firmware's DDF");
+
+    requests = s_test.requestCount;
+    events = s_test.eventCount;
+    testOtaFrame(5, 1, 9, 0x117c, 0x23079630);
+    answer = testLastTo(testAddress(5));
+    CHECK(s_test.requestCount == requests + 1 && answer->clusterId == 0x0019 && answer->dstEndpoint == 0x01 &&
+          answer->profileId == 0x0104 && answer->asduLength == 4 && answer->asdu[0] == 0x19 &&
+          answer->asdu[1] == 0x42 && answer->asdu[2] == 0x02 && answer->asdu[3] == 0x98,
+          "a Query Next Image Request is answered: no image available, with its sequence number");
+    CHECK(device->otaVersion == 0x23079630 && device->otaVersionEndpoint == 0x01 && device->ddf.chosen == first + 1 &&
+          device->resourceCount == 1 && s_test.model.stats.ddfsRematched == 1,
+          "its version, older, gives the device the older firmware's DDF and its resources");
+    CHECK(testModelEventSince(events, MODEL_EVENT_OTA_VERSION) && testModelEventSince(events, MODEL_EVENT_RESOURCES),
+          "the version is told, to be kept, and the resources made again");
+
+    Dc_memset(&confirm, 0, sizeof(confirm));
+    confirm.tag = answer->tag;
+    confirm.status = NET_CONFIRM_SUCCESS;
+    i = s_test.model.stats.confirmsUnmatched;
+    Model_OnConfirm(&s_test.model, &confirm, s_test.nowMs);
+    CHECK(s_test.model.stats.confirmsUnmatched == i, "the answer's confirm is the device's, waited for by no machine");
+
+    events = s_test.eventCount;
+    testOtaFrame(5, 1, 11, 0x117c, 0x23079630);
+    CHECK(s_test.requestCount == requests + 2 && !testModelEventSince(events, MODEL_EVENT_OTA_VERSION),
+          "asked again with a hardware version, answered again; the same version is told once in a run");
+
+    testOtaFrame(5, 0, 0, 0, 0x23079631);
+    CHECK(device->otaVersion == 0x23079631 && device->ddf.chosen == first && s_test.model.stats.ddfsRematched == 2 &&
+          s_test.requestCount == requests + 2, "a Read Attributes Response of the version is taken too, unanswered");
+
+    requests = s_test.requestCount;
+    testOtaFrame(5, 1, 9, 0x112e, 0x23079631);
+    answer = testLastTo(testAddress(5));
+    CHECK(s_test.requestCount == requests + 1 && answer->asdu[3] == 0x95,
+          "Busch-Jaeger's is answered abort, as legacy's OTA plugin answers it");
+
+    testOtaFrame(5, 1, 8, 0x117c, 0x23079630);
+    CHECK(s_test.requestCount == requests + 1 && device->otaVersion == 0x23079631,
+          "a query cut short is neither answered nor taken");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -1192,5 +1333,6 @@ int main(void)
     testRequestsOut();
     testMatchExpr();
     testReadBeforeMatch();
+    testOtaVersion();
     return Harness_Finish("unit.model");
 }

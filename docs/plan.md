@@ -338,7 +338,11 @@ updated with what it taught.
   12. what a matchexpr reads asked in the interview (2026-11-23, the owner: "yes I'd do
      that during interview, we need to determine the "needs to be read as well" from the
      DDF"): each item of the device's own a candidate DDF's matchexpr names, read after
-     Basic by its generic item's read, and kept in `zcl_values` as legacy writes it.
+     Basic by its generic item's read, the zone type; the OTA version from the device's
+     Query Next Image Request, answered with no image, and a changed one matching the device
+     again; both kept in `dev_resource_items` (the owner: "the dev_resource_items and
+     resource_items tables should be used further and are the more modern approach"),
+     `zcl_values` the fallback and a copy for legacy.
   Later in M4: the device's own items parsed from its frames, and its DDF matched again
   when they change; bundles; the other parse functions; items kept between runs.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,

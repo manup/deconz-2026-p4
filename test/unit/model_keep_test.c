@@ -302,7 +302,25 @@ static void testZclValuesWritten(SqlDb *db)
     CHECK(ModelKeep_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1,
           "0 is never written: legacy's load would take it for none");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
-          read->zoneType == 0x002b, "and read back, it is the device's zone type");
+          read->zoneType == 0x002b && read->hasZoneType, "and read back, it is the device's zone type");
+    CHECK(testCount(db, "SELECT count(*) FROM dev_resource_items WHERE device_id = 7 AND item = 'attr/zonetype' AND "
+                        "value = '43' AND timestamp > 1000000000000") == 1,
+          "written as the device's own item too, in decimal, its time in milliseconds");
+
+    sensor.otaVersion = 0x23079630;
+    sensor.otaVersionEndpoint = 1;
+    CHECK(ModelKeep_Write(db, &sensor) == DC_OK &&
+          testCount(db, "SELECT value FROM dev_resource_items WHERE device_id = 7 AND item = 'attr/otaversion'") ==
+              0x23079630 &&
+          testCount(db, "SELECT data FROM zcl_values WHERE device_id = 7 AND cluster = 25 ORDER BY id DESC LIMIT 1") ==
+              0x23079630, "an OTA version taken in the run, in both tables");
+
+    /* dev_resource_items first: legacy's zcl_values only where it has none, or one that is no integer */
+    CHECK(Sql_Exec(db, "UPDATE dev_resource_items SET value = '44' WHERE device_id = 7 AND item = 'attr/zonetype';"
+                       "UPDATE dev_resource_items SET value = 'x' WHERE device_id = 7 AND item = 'attr/otaversion';") ==
+              DC_OK && ModelKeep_Read(db, &s_kept) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
+              read->zoneType == 44 && read->otaVersion == 0x23079630 && !read->hasOtaVersion,
+          "the device's own items win over zcl_values, which stands in for one that is no integer");
 }
 
 /* zcl_values, as legacy's DB_LoadZclValue reads it for a device's attr/otaversion and

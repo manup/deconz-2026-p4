@@ -149,14 +149,15 @@ Measured on macOS 27 (arm64):
 - **The setter's conversions are Qt 6's**, the bench's, where legacy builds against Qt
   5 by default (`test/fixtures/items/README.md`); and out of the 64-bit range a
   double's conversion is arm64's.
-- **DDF matching: what a matchexpr reads comes from the interview or zcl_values only.**
-  Matchexprs are evaluated, and what they read of the device's own items is read in its
-  interview, before the match (the owner, 2026-11-23, `interview-parity.md`), and kept in
-  `zcl_values`. After the interview p4 parses no frame into the device's own items, and it
-  has no OTA cluster, so it never matches a device again. A restored device whose zone
-  type was never kept, one legacy kept without its row, is matched with 0, as in legacy:
-  only the interview reads it. The OTA version is a client attribute, read only where a
-  device serves the OTA cluster as a server, so in practice it is 0 unless legacy kept it. Bundles (`.ddb`), signatures and `attr/ddf_policy` are not read; the status filter
+- **DDF matching: what a matchexpr reads comes from the interview, the OTA query or what is
+  kept.** Matchexprs are evaluated; the device's zone type is read in its interview, before
+  the match (the owner, 2026-11-23, `interview-parity.md`), and its OTA version taken from
+  its Query Next Image Request, which is answered with no image; both are kept in
+  `dev_resource_items`, `zcl_values` the fallback and a copy for legacy. A changed OTA
+  version matches the device again; nothing else does yet (a bundle, a DDF set over REST),
+  and after the interview p4 parses no frame into the device's own items. A restored
+  device whose zone type was never kept, one legacy kept without its row, is matched with
+  0, as in legacy: only the interview reads it. Bundles (`.ddb`), signatures and `attr/ddf_policy` are not read; the status filter
   is legacy's default (Gold), not `config.ini`'s `ddf-filter`. A compiled DDF makes
   resources, items, `zcl:attr` and `xiaomi:special` parses and unicast bindings (Model); an item's `values`
   and a sub-device's `meta`, buttons and button events are skipped (180 in the corpus).

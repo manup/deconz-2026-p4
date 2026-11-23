@@ -29,6 +29,15 @@
 #define MODEL_TAG_CHANGE 3u             /* a request's state change: its writes and its reads */
 #define MODEL_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
 #define MODEL_TAG_STEP_MASK 0x7fu
+#define MODEL_TAG_ANSWER 0x7fu          /* the index field of an answer to a device, its index in the low bits: no machine waits */
+#define MODEL_CLUSTER_OTA 0x0019
+#define MODEL_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
+#define MODEL_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
+#define MODEL_OTA_ATTR_FILE_VERSION 0x0002  /* its type the 32-bit unsigned, MODEL_ZCL_TYPE_UINT32 */
+#define MODEL_ZCL_TYPE_UINT32 0x23
+#define MODEL_OTA_NO_IMAGE_AVAILABLE 0x98
+#define MODEL_OTA_ABORT 0x95
+#define MODEL_VENDOR_BUSCH_JAEGER 0x112e    /* answered ABORT, as legacy's OTA plugin answers it */
 
 static const uint16_t s_basicAttributes[] = { MODEL_ATTR_MANUFACTURER, MODEL_ATTR_MODEL };
 
@@ -2382,9 +2391,10 @@ static void modelAddMatchRead(Model *model, ModelDevice *device, DcAtom name)
         read->mf = fn->mf;
 }
 
-/* What the interview reads before the match (docs/internals/interview-parity.md): each item of the
-   device's own, a zone type or an OTA version, that a matchexpr of a DDF of its
-   manufacturer and model names, where it serves the cluster. */
+/* What the interview reads before the match (docs/internals/interview-parity.md): the
+   device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
+   it, where it serves IAS Zone. Its OTA version is not read: it comes with its Query Next
+   Image Request (modelOtaFrame). */
 static void modelMatchReads(Model *model, ModelDevice *device)
 {
     const DdfDevice *ddf;
@@ -2405,28 +2415,19 @@ static void modelMatchReads(Model *model, ModelDevice *device)
 
         for (j = 0; ddf && j < ddf->matchItemCount; j++)
         {
-            if (ddf->matchItems[j] == model->names.zoneType || ddf->matchItems[j] == model->names.otaVersion)
+            if (ddf->matchItems[j] == model->names.zoneType)
                 modelAddMatchRead(model, device, ddf->matchItems[j]);
         }
     }
 }
 
-/* A value read before the match, set on the device's own item and kept with its endpoint. */
+/* A zone type read before the match, set on the device's own item and kept with its endpoint. */
 static void modelTakeMatchValue(Model *model, ModelDevice *device, const ModelMatchRead *read, uint64_t value)
 {
     model->stats.matchReadsValued++;
-
-    if (read->name == model->names.zoneType)
-    {
-        device->zoneType = (uint16_t)value;
-        device->hasZoneType = device->zoneType != 0;
-        device->zoneTypeEndpoint = read->endpoint;
-    }
-    else
-    {
-        device->otaVersion = (uint32_t)value;
-        device->otaVersionEndpoint = read->endpoint;
-    }
+    device->zoneType = (uint16_t)value;
+    device->hasZoneType = device->zoneType != 0;
+    device->zoneTypeEndpoint = read->endpoint;
 }
 
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
@@ -2676,11 +2677,140 @@ static void modelAwake(Model *model, ModelDevice *device, uint32_t nowMs)
         modelStart(model, device, nowMs);
 }
 
+/* The answer to a Query Next Image Request, as legacy's OTA plugin gives it when it has no
+   image, as p4 never has: no image, or abort to Busch-Jaeger's; to the endpoint and
+   profile it came from, with its sequence number. */
+static void modelOtaAnswer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint8_t sequence,
+                           uint16_t manufacturer)
+{
+    NetDataRequest request;
+    uint8_t status = MODEL_OTA_NO_IMAGE_AVAILABLE;
+
+    if (manufacturer == MODEL_VENDOR_BUSCH_JAEGER)
+        status = MODEL_OTA_ABORT;
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.tag = (uint16_t)((MODEL_TAG_ANSWER << 9) | modelIndexOf(model, device));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.dstEndpoint = indication->srcEndpoint;
+    request.srcEndpoint = MODEL_ENDPOINT;
+    request.profileId = indication->profileId;
+    request.clusterId = MODEL_CLUSTER_OTA;
+    request.txOptions = MODEL_TX_ACK;
+    request.asduLength = (uint16_t)ModelZcl_Command(MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_SERVER_TO_CLIENT |
+                                                        MODEL_ZCL_FC_NO_DEFAULT_RESPONSE,
+                                                    0, sequence, MODEL_OTA_QUERY_NEXT_IMAGE_RESPONSE, &status, 1,
+                                                    request.asdu, NET_ASDU_MAX);
+    model->stats.otaQueries++;
+
+    if (modelRequest(model, &request) != DC_OK)
+        model->stats.requestsRefused++;
+}
+
+/* The DDF asked again, as legacy's REventDDFReload asks it when the OTA version of a device
+   with a DDF changed: another chosen, its resources are made again from it, its groups kept. */
+static void modelRematch(Model *model, ModelDevice *device, uint32_t nowMs)
+{
+    int hadChoice = device->ddf.hasChoice;
+    uint32_t chosen = device->ddf.chosen;
+    int isKept;
+
+    if (device->resourceCount == 0)
+        return;
+
+    modelMatch(model, device);
+
+    if (device->ddf.hasChoice == hadChoice && device->ddf.chosen == chosen)
+        return;
+
+    isKept = Model_Keep(model, device, &model->remade);
+    modelReleaseResources(model, device);
+    model->stats.ddfsRematched++;
+
+    if (isKept)
+        modelMakeResources(model, device, &model->remade);
+    else
+        modelMakeResources(model, device, 0);
+
+    modelBindStart(model, device, nowMs);
+}
+
+/* An OTA version from the device: told and kept once in a run, and when it changed the DDF
+   asked again. */
+static void modelTakeOtaVersion(Model *model, ModelDevice *device, uint8_t endpoint, uint32_t version,
+                                uint32_t nowMs)
+{
+    int isChanged = device->otaVersion != version;
+
+    if (!isChanged && device->otaVersionEndpoint != 0)
+        return;
+
+    device->otaVersion = version;
+    device->otaVersionEndpoint = endpoint;
+    modelTell(model, MODEL_EVENT_OTA_VERSION, device, device->ieee);
+
+    if (isChanged)
+        modelRematch(model, device, nowMs);
+}
+
+/* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
+   Query Next Image Request, which is answered, or a Read Attributes Response of its current
+   file version; a version of 0 is none. 1 when the frame was one of them. */
+static int modelOtaFrame(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+{
+    ModelZclRecord records[MODEL_ZCL_RECORD_MAX];
+    ModelZclHeader header;
+    const uint8_t *payload;
+    uint32_t length;
+    uint32_t count = 0;
+    uint32_t version = 0;
+    uint32_t i;
+
+    if (indication->profileId == MODEL_PROFILE_ZDP || indication->clusterId != MODEL_CLUSTER_OTA ||
+        ModelZcl_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+        return 0;
+
+    payload = indication->asdu + header.payloadOffset;
+    length = indication->asduLength - header.payloadOffset;
+
+    if ((header.frameControl & (MODEL_ZCL_FC_CLUSTER | MODEL_ZCL_FC_SERVER_TO_CLIENT)) == MODEL_ZCL_FC_CLUSTER &&
+        header.command == MODEL_OTA_QUERY_NEXT_IMAGE)
+    {
+        /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
+        if (length == 9 || length == 11)
+            modelOtaAnswer(model, device, indication, header.sequence, (uint16_t)modelLittleEndian(payload + 1, 2));
+
+        if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
+            version = (uint32_t)modelLittleEndian(payload + 5, 4);
+    }
+    else if ((header.frameControl & MODEL_ZCL_FC_CLUSTER) == 0 && header.command == MODEL_ZCL_READ_ATTRIBUTES_RESPONSE &&
+             ModelZcl_ParseReadResponse(payload, length, records, MODEL_ZCL_RECORD_MAX, &count) == DC_OK)
+    {
+        for (i = 0; i < count; i++)
+        {
+            if (records[i].attributeId == MODEL_OTA_ATTR_FILE_VERSION && records[i].status == 0 &&
+                records[i].type == MODEL_ZCL_TYPE_UINT32 && records[i].length == 4)
+                version = (uint32_t)modelLittleEndian(records[i].value, 4);
+        }
+    }
+    else
+    {
+        return 0;
+    }
+
+    if (version != 0)
+        modelTakeOtaVersion(model, device, indication->srcEndpoint, version, nowMs);
+
+    return 1;
+}
+
 void Model_OnIndication(Model *model, const NetDataIndication *indication, uint32_t nowMs)
 {
     ModelDevice *device = modelByAddress(model, indication->srcAddress);
     InterviewEvent event;
     int isAnswer = 0;
+    int isOta;
     int isAwake;
 
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
@@ -2711,9 +2841,13 @@ void Model_OnIndication(Model *model, const NetDataIndication *indication, uint3
             isAnswer = modelReadBasic(model, device, indication, &event);
     }
 
+    isOta = modelOtaFrame(model, device, indication, nowMs);
+
     if (!isAnswer && device->resourceCount == 0)
     {
-        model->stats.answersUnmatched++;
+        if (!isOta)
+            model->stats.answersUnmatched++;
+
         return;
     }
 
@@ -2796,8 +2930,12 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
 {
     uint32_t index = (uint32_t)(confirm->tag >> 9);
     uint32_t kind = (uint32_t)(confirm->tag >> 7) & 3u;
+    int isAnswer = index == MODEL_TAG_ANSWER;
     ModelDevice *device;
     InterviewEvent event;
+
+    if (isAnswer)
+        index = (uint32_t)(confirm->tag & MODEL_TAG_STEP_MASK) + 1;
 
     /* every confirm is of a request the model sent */
     if (model->requestsOut > 0)
@@ -2834,6 +2972,9 @@ void Model_OnConfirm(Model *model, const NetDataConfirm *confirm, uint32_t nowMs
         model->stats.devicesUnreachable++;
         modelTell(model, MODEL_EVENT_UNREACHABLE, device, device->ieee);
     }
+
+    if (isAnswer)
+        return;
 
     if (kind == MODEL_TAG_BIND)
     {

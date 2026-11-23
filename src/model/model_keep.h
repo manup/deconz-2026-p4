@@ -32,9 +32,11 @@
      IEEE addresses of the nodes they name, read and never written here, so that a node
      the network keeps, a child or a device with a link key of its own, counts as
      known though no devices row names it. No key column is read.
-   - zcl_values: a device's OTA file version and IAS zone type, which its matchexprs
-     read (ddf_index.h), read as legacy's DEV_InitDeviceBasic reads them, and written as
-     its DB_StoreZclValue writes them when the interview read one.
+   - dev_resource_items: the device's own items, attr/otaversion and attr/zonetype, which
+     its matchexprs read (ddf_index.h), a row each, written when one was read in the run.
+   - zcl_values: the same two as legacy keeps them, read as its DEV_InitDeviceBasic reads
+     them where dev_resource_items has none, and written as its DB_StoreZclValue writes
+     them, so that legacy finds them too.
 
    A device is read back with what it needs to be matched and bound without an
    interview: its descriptors, its manufacturer and model (from its sub-devices' items,
@@ -77,8 +79,10 @@ typedef struct ModelKeptDevice
     ModelSimpleDesc simple[MODEL_ENDPOINT_MAX];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];    /* DcText fields, empty when not known */
     uint8_t model[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];
-    uint32_t otaVersion;                /* from zcl_values: 0 when none */
+    uint32_t otaVersion;                /* from dev_resource_items, else zcl_values: 0 when none */
     uint16_t zoneType;
+    uint8_t hasOtaVersion;              /* read only: dev_resource_items held it */
+    uint8_t hasZoneType;
     uint8_t otaVersionEndpoint;         /* written only: where a value was read in this run; 0: not written */
     uint8_t zoneTypeEndpoint;
     uint32_t subCount;                  /* written all; read back, those with a config/group */

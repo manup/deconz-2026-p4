@@ -224,7 +224,8 @@ typedef enum ModelEventType
     MODEL_EVENT_UNREACHABLE = 19,   /* device: more than MODEL_UNREACHABLE_AFTER requests failed in a row */
     MODEL_EVENT_REACHABLE = 20,     /* device: heard again */
     MODEL_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
-    MODEL_EVENT_REQUEST_HANDLED = 22 /* device, request: it ended (its change's result), forgotten after this */
+    MODEL_EVENT_REQUEST_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
+    MODEL_EVENT_OTA_VERSION = 23    /* device: its OTA version, from its OTA frames, changed; to be kept */
 } ModelEventType;
 
 typedef struct ModelEvent
@@ -270,6 +271,8 @@ typedef struct ModelStats
     uint32_t matchExprErrors;       /* of them, a run that threw: its DDF left out, as a false one is */
     uint32_t matchReadsDropped;     /* beyond MODEL_MATCH_READ_MAX */
     uint32_t matchReadsValued;      /* answered with the attribute's value */
+    uint32_t otaQueries;            /* Query Next Image Requests, each answered: no image */
+    uint32_t ddfsRematched;         /* devices given another DDF when their OTA version changed */
     uint32_t resourcesRefused;      /* no room in the pools */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */
@@ -340,6 +343,7 @@ typedef struct Model
     uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
                                        zclNextSequenceNumber, so no answer is taken for another's */
     ModelRequest requests[MODEL_REQUEST_MAX];
+    ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
     ModelStats stats;
 } Model;
 

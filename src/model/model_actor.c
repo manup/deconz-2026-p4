@@ -332,7 +332,8 @@ static void modelActorLogBinding(const ModelEvent *event)
 static void modelActorSaveDue(const ModelEvent *event)
 {
     if (event->type != MODEL_EVENT_INTERVIEWED && event->type != MODEL_EVENT_RESOURCES &&
-        event->type != MODEL_EVENT_ANNOUNCED && event->type != MODEL_EVENT_ADDRESS)
+        event->type != MODEL_EVENT_ANNOUNCED && event->type != MODEL_EVENT_ADDRESS &&
+        event->type != MODEL_EVENT_OTA_VERSION)
         return;
 
     s_modelActor.isSaveDue[event->device - s_modelActor.model.devices] = 1;
@@ -438,6 +439,11 @@ static void modelActorOnEvent(void *context, const ModelEvent *event)
         U_sstream_put_str(&line.ss, " not reachable: 17 requests failed in a row; not read until heard");
     else if (event->type == MODEL_EVENT_REACHABLE)
         U_sstream_put_str(&line.ss, " heard: reachable again");
+    else if (event->type == MODEL_EVENT_OTA_VERSION)
+    {
+        U_sstream_put_str(&line.ss, " OTA version 0x");
+        U_sstream_put_hex_u64(&line.ss, event->device->otaVersion, 8, 1);
+    }
     else
         U_sstream_put_str(&line.ss, " did not answer its interview");
 
