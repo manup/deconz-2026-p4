@@ -311,7 +311,7 @@ and "ok lets implement this in a feature branch".
   devices, whose full state in legacy's shape is estimated at 0.5 to 1 MB (one device of
   p4's `/devices` is 0.4 to 1.1 KB on the bench); a build may raise it
   (`DECONZ_HTTP_STORE_BYTES`). An answer that does not fit is 503 with `Retry-After: 1`.
-- **In steps**, on the branch `feature/http-store`: the store; bodies in pieces in the
+- **In steps**, on a branch merged the same day: the store; bodies in pieces in the
   connection machine; answers in the store, the slots then holding requests' bodies and
   events only; events in the store, which takes the sockets' queues' place, and the slots
   smaller.
