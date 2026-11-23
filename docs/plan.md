@@ -438,6 +438,12 @@ updated with what it taught.
   two DDFs ask for a zone type, so a new one gets neither, in legacy as in p4. Reading
   what a matchexpr asks before the match, as the lesson above says, would be a deviation,
   and the owner's to decide.
+- An actor tells its client before its supervisor (2026-11-23). The net actor reported a
+  state to the supervisor and only then sent it to its client, so at a stop the
+  supervisor could finish, and the process shut the runtime down, before the client was
+  sent `STOPPED`: `integration.net_actor` failed five times from 2026-11-17 to 2026-11-23,
+  mostly under load, in all three builds. A delay put between the two made it fail every
+  time, and once the client is sent the state first it passes with the delay too.
 - What legacy does is best taken from the engine and the library it runs on, not from a
   reading of them. Legacy's own Duktape, run over every DDF script, found four `padStart`
   and `R.item()` edges p4 had wrong; the bench's Qt contradicted what would have been

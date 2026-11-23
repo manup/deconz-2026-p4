@@ -184,16 +184,22 @@ static void netActorOnEvent(void *context, const NetEvent *event)
         return;
     }
 
+    /* the client is told before the supervisor: once a stop is reported the process may end */
     if (event->type == NET_EVENT_STATE)
     {
         netActorLogState(&event->info);
-        netActorReportState(event->info.state);
         msg = netActorNewMessage(NET_M_STATE);
 
         if (msg)
+        {
             NetMsg_PutState(msg, &event->info);
+            netActorSend(msg);
+        }
+
+        netActorReportState(event->info.state);
+        return;
     }
-    else if (event->type == NET_EVENT_INDICATION)
+    if (event->type == NET_EVENT_INDICATION)
     {
         msg = netActorNewMessage(NET_M_DATA_INDICATION);
 

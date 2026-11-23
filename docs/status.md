@@ -207,14 +207,6 @@ Measured on macOS 27 (arm64):
   `DECONZ_FUZZ=ON` needs Linux or Homebrew's llvm. The replay driver runs every
   target in the meantime.
 - **Fuzz corpora**: none kept yet.
-- **A failure not reproduced**: `integration.net_actor` failed twice (2026-11-17), once in
-  the `address` build and once in the plain one, each time with all suites at `-j8` and
-  `unit.tls` making RSA keys beside it; it passed in 20 runs after, 10 alone and 10
-  under the same load. Its output was not kept (run `ctest --output-on-failure` to keep
-  it). It waits on the supervisor's real-time start deadlines, so a deadline missed
-  under load is the first suspect; not chased yet. Twice more on 2026-11-20: in the
-  plain build alone, right after a build, and in the `thread` build at `-j6`; again its
-  output not kept, and it passed some 40 runs after, alone and under load.
 - **Polling**: the timer thread wakes every 10 ms and the network's every 5 ms, since
   a queue cannot be waited on with a timeout (§3, R1).
 - **SIGINT in the background**: a shell that starts the process in the background
