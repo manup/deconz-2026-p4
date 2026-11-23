@@ -20,15 +20,15 @@ ok	"4294967295"
 ok	"4294967296"
 ok	"-2147483648"
 ok	"-2147483649"
-ok	"1e+10"
-ok	"1e+21"
-ok	"nan"
-ok	"inf"
-ok	"-inf"
+ok	"10000000000"
+ok	"1000000000000000000000"
+refused
+refused
+refused
 ok	"0.1"
 ok	"23.5"
-ok	"1e+08"
-ok	"1e-07"
+ok	"100000000"
+ok	"0.0000001"
 ok	"123456789012"
 ok	"0"
 ok	""
@@ -77,17 +77,7 @@ ok	true
 ok	true
 ok	true
 ok	true
-ok	false
-ok	true
-ok	true
-ok	false
-ok	true
-ok	true
-ok	false
-ok	true
-ok	false
-ok	false
-ok	false
+refused
 ok	true
 ok	true
 ok	true
@@ -96,20 +86,30 @@ ok	true
 ok	true
 ok	true
 ok	false
-ok	false
-ok	true
-ok	true
-ok	true
-ok	true
-ok	true
-ok	true
-ok	true
-ok	true
-ok	true
-ok	false
-ok	true
-ok	1
-ok	0
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
 ok	0
 ok	1
 ok	-1
@@ -132,9 +132,9 @@ ok	-2147483648
 ok	-2147483649
 ok	10000000000
 ok	1e+21
-ok	nan
-ok	inf
-ok	-inf
+refused
+refused
+refused
 ok	0.10000000000000001
 ok	23.5
 ok	100000000
@@ -142,65 +142,60 @@ ok	9.9999999999999995e-08
 ok	123456789012
 ok	-0
 refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
 ok	0
 ok	1
-ok	12
-ok	12
-ok	12.5
 refused
-refused
-refused
-refused
-refused
-refused
-refused
-ok	-5
-ok	5
-ok	1000
-ok	7
-ok	2147483648
-refused
-ok	0
-refused
-refused
-ok	1
-ok	0
-ok	0
-ok	1
-ok	-1
 ok	1
 ok	2
 ok	3
-ok	-1
-ok	-2
-ok	-3
+refused
+refused
+refused
 ok	255
 ok	255
 ok	256
 ok	65535
-ok	2147483647
-ok	-2147483648
-ok	-2147483648
-ok	-1
-ok	0
-ok	-2147483648
-ok	2147483647
-ok	1410065408
-ok	-1
 refused
-ok	-1
-ok	0
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
 ok	0
 ok	24
-ok	100000000
-ok	0
-ok	-1097262572
+refused
 ok	0
 refused
 ok	0
-ok	1
-ok	12
-ok	12
 refused
 refused
 refused
@@ -209,17 +204,22 @@ refused
 refused
 refused
 refused
-ok	-5
-ok	5
-refused
-ok	7
-ok	-2147483648
 refused
 refused
 refused
 refused
-ok	1
-ok	0
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
+refused
 ok	0
 ok	1
 refused
@@ -237,14 +237,14 @@ refused
 refused
 refused
 refused
-ok	0
 refused
 refused
 refused
 refused
 refused
 refused
-ok	0
+refused
+refused
 ok	0
 ok	24
 refused
@@ -252,10 +252,6 @@ ok	0
 refused
 ok	0
 refused
-ok	0
-ok	1
-ok	12
-ok	12
 refused
 refused
 refused
@@ -265,9 +261,13 @@ refused
 refused
 refused
 refused
-ok	5
 refused
-ok	7
+refused
+refused
+refused
+refused
+refused
+refused
 refused
 refused
 refused
@@ -294,65 +294,65 @@ ok	1200
 ok	"10000"
 ok	10000
 ok	10000
-ok	"1e+05"
+ok	"100000"
 ok	100000
-ok	100000
-ok	"1e+06"
+refused
+ok	"1000000"
 ok	1000000
-ok	1000000
+refused
 ok	"1500000"
 ok	1500000
-ok	1500000
+refused
 ok	"0.001"
 ok	0.001
 ok	0
-ok	"1e-04"
+ok	"0.0001"
 ok	0.0001
 ok	0
-ok	"1e-05"
+ok	"0.00001"
 ok	1.0000000000000001e-05
 ok	0
 ok	"0.00012"
 ok	0.00012
 ok	0
-ok	"1.5e-05"
+ok	"0.000015"
 ok	1.5e-05
 ok	0
-ok	"1e+100"
+ok	"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 ok	1e+100
-ok	-1
-ok	"1.7976931348623157e+308"
+refused
+refused
 ok	1.7976931348623157e+308
-ok	-1
-ok	"5e-324"
+refused
+refused
 ok	4.9406564584124654e-324
 ok	0
 ok	"123456"
 ok	123456
-ok	123456
+refused
 ok	"1234567"
 ok	1234567
-ok	1234567
+refused
 ok	"inf"
-ok	inf
+refused
 refused
 ok	"nan"
-ok	nan
+refused
 refused
 ok	"inf"
-ok	inf
+refused
 refused
 ok	"1e5"
-ok	100000
+refused
 refused
 ok	"1E5"
-ok	100000
+refused
 refused
 ok	".5"
-ok	0.5
+refused
 refused
 ok	"5."
-ok	5
+refused
 refused
 ok	"0x1p3"
 refused
@@ -364,71 +364,71 @@ ok	"--1"
 refused
 refused
 ok	"9223372036854775808"
-ok	9.2233720368547758e+18
+refused
 refused
 ok	"-9223372036854775809"
-ok	-9.2233720368547758e+18
+refused
 refused
 ok	"4294967296"
-ok	4294967296
-ok	0
+refused
+refused
 ok	""
-ok	true
+refused
 refused
 refused
 refused
 ok	"a  b"
-ok	true
+refused
 refused
 refused
 refused
 ok	"1 2"
-ok	true
+refused
 refused
 refused
 refused
 ok	"0.49999999999999994"
-ok	false
+ok	true
 ok	0.49999999999999994
 ok	0
 ok	0
 ok	"-0.49999999999999994"
-ok	false
+ok	true
 ok	-0.49999999999999994
 ok	0
 ok	0
 ok	"9223372036854776000"
 ok	true
 ok	9.2233720368547758e+18
-ok	-1
+refused
 refused
 ok	"-9223372036854776000"
 ok	true
 ok	-9.2233720368547758e+18
-ok	0
-ok	0
-ok	"12"
-ok	true
-ok	12
 refused
 refused
-ok	"12"
-ok	true
-ok	12
-refused
-refused
-ok	"x"
-ok	true
+ok	" 12"
 refused
 refused
 refused
-ok	"12"
-ok	true
-ok	12
+refused
+ok	"12…"
+refused
+refused
+refused
+refused
+ok	" x "
+refused
+refused
+refused
+refused
+ok	"…12…"
+refused
+refused
 refused
 refused
 ok	"1 2"
-ok	true
+refused
 refused
 refused
 refused

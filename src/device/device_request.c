@@ -530,7 +530,7 @@ static DeviceRefusal modelRequestCheck(Devices *devices, ModelDevice *device, Mo
         made->heardCounts[t] = item->heardCount;
         made->sequences[t] = 0xffff;
 
-        if (ModelItem_Set(&made->targets[t], &targets[i].value) == MODEL_ITEM_REFUSED ||
+        if (DeviceParse_Set(&made->targets[t], &targets[i].value) == MODEL_ITEM_REFUSED ||
             DeviceParse_WriteValue(devices, device, resource, &made->targets[t], &Device_DdfItem(devices, item)->write, value, sizeof(value),
                                   &length) != DC_OK)
             return DEVICE_REFUSED_INVALID_VALUE;

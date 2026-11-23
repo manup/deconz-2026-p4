@@ -64,6 +64,9 @@ void JsonOut_Key(JsonOut *out, DcStr key);
 
 void JsonOut_String(JsonOut *out, DcStr text);
 void JsonOut_Double(JsonOut *out, double value);
+/* A finite number as JsonOut_Double writes it, its shortest digits in fixed notation,
+   into out, terminated; its length, 0 when it does not fit or is not finite. */
+uint32_t JsonOut_DoubleText(double value, char *out, uint32_t cap);
 void JsonOut_Int(JsonOut *out, int64_t value);
 void JsonOut_UInt(JsonOut *out, uint64_t value);
 void JsonOut_Bool(JsonOut *out, int value);

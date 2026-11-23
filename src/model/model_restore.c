@@ -63,7 +63,6 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
     const ModelResource *resource;
     const ModelKeptItem *row;
     ModelItem *item;
-    JsValue text;
     int64_t ageMs;
     uint32_t r;
     uint32_t i;
@@ -85,9 +84,7 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
                     item->def->name == model->names.configGroup)
                     continue;
 
-                text = Js_StaticString((const char *)DC_TEXT_GET(row->value).text, DC_TEXT_GET(row->value).length);
-
-                if (ModelItem_Set(item, &text) == MODEL_ITEM_REFUSED)
+                if (ModelItem_SetText(item, DC_TEXT_GET(row->value)) == MODEL_ITEM_REFUSED)
                     continue;
 
                 /* its age at most what the millisecond clock spans: an item older is read at once */

@@ -9,10 +9,10 @@
  */
 
 /* src/model/model_item: every case of test/fixtures/items/setvalue.txt set on an item of
-   its kind and compared with what legacy's ResourceItem::setValue makes of it under Qt
-   (setvalue-expected.txt; the fixtures' README says how it was made); then what no case
-   covers: the read by type, the default and the static value, changed against set, and
-   a text too long. The suite's arguments are the two files. */
+   its kind and compared with what p4's rules make of it (setvalue-expected.txt, written
+   by test/tools/item_rules.py, the rules' own statement apart from the C; the fixtures'
+   README says so); then what no case covers: a datatype's bounds, a kept row's text,
+   changed against set, and a text too long. The suite's arguments are the two files. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,9 +22,6 @@
 #include "harness_atoms.h"
 
 #define TEST_LINE_MAX 1024
-
-static Arena s_arena;
-ARENA_STORAGE(s_storage, 64 * 1024);
 
 static DcAtom testAtom(const char *text)
 {
@@ -36,39 +33,65 @@ static DcAtom testAtom(const char *text)
 
 static void testDef(ModelItemDef *def, const char *datatype)
 {
-    memset(def, 0, sizeof(*def));
-    def->name = testAtom("state/x");
-    def->type = (uint8_t)ModelItem_TypeOf(datatype);
+    ModelItem_Define(def, testAtom("state/x"), datatype);
 }
 
-/* The oracle's parse of a case's value: the octets between quotes as they are. */
-static JsValue testValue(char *text, char *storage)
+static ModelValue testNumber(double number)
+{
+    ModelValue v;
+
+    memset(&v, 0, sizeof(v));
+    v.kind = MODEL_VALUE_NUMBER;
+    v.number = number;
+    return v;
+}
+
+static ModelValue testBool(int isTrue)
+{
+    ModelValue v = testNumber(isTrue != 0);
+
+    v.kind = MODEL_VALUE_BOOL;
+    return v;
+}
+
+static ModelValue testString(const char *text, uint32_t length)
+{
+    ModelValue v;
+
+    memset(&v, 0, sizeof(v));
+    v.kind = MODEL_VALUE_STRING;
+    v.text = DcStr_Make(text, length);
+    return v;
+}
+
+/* A case's value: the octets between quotes as they are. */
+static ModelValue testValue(char *text, char *storage)
 {
     size_t length = strlen(text);
 
     if (strcmp(text, "true") == 0)
-        return Js_Bool(1);
+        return testBool(1);
 
     if (strcmp(text, "false") == 0)
-        return Js_Bool(0);
+        return testBool(0);
 
     if (text[0] == '"')
     {
         memcpy(storage, text + 1, length - 2);
         storage[length - 2] = '\0';
-        return Js_StaticString(storage, (uint32_t)(length - 2));
+        return testString(storage, (uint32_t)(length - 2));
     }
 
     if (strcmp(text, "NaN") == 0)
-        return Js_Number(strtod("nan", 0));
+        return testNumber(strtod("nan", 0));
 
     if (strcmp(text, "Infinity") == 0)
-        return Js_Number(strtod("inf", 0));
+        return testNumber(strtod("inf", 0));
 
     if (strcmp(text, "-Infinity") == 0)
-        return Js_Number(strtod("-inf", 0));
+        return testNumber(strtod("-inf", 0));
 
-    return Js_Number(strtod(text, 0));
+    return testNumber(strtod(text, 0));
 }
 
 static int testCase(char *line, const char *expected, uint32_t number)
@@ -78,7 +101,7 @@ static int testCase(char *line, const char *expected, uint32_t number)
     char *value = strchr(line, '\t');
     ModelItemDef def;
     ModelItem item;
-    JsValue v;
+    ModelValue v;
     ModelItemResult result;
 
     if (!value)
@@ -123,92 +146,104 @@ static int testCase(char *line, const char *expected, uint32_t number)
     if (strcmp(got, expected) == 0)
         return 1;
 
-    printf("case %u: %s %s\n  qt: %s\n  p4: %s\n", (unsigned)number, line, value, expected, got);
+    printf("case %u: %s %s\n  rules: %s\n  p4: %s\n", (unsigned)number, line, value, expected, got);
     return 0;
 }
 
-static void testRead(void)
+static void testItems(void)
 {
     ModelItemDef def;
-    ModelValue value;
     ModelItem item;
-    JsValue v;
-    JsValue out;
+    ModelValue v;
     char text[64];
     char longText[MODEL_ITEM_TEXT_MAX];
 
-    Arena_Init(&s_arena, s_storage, sizeof(s_storage));
-
-    testDef(&def, "UInt64");
+    testDef(&def, "UInt8");
+    CHECK(def.type == MODEL_ITEM_INTEGER && def.valueMin == 0 && def.valueMax == 255, "a UInt8's bounds are its own");
     ModelItem_Init(&item, &def);
-    v = Js_Number(3000000000.0);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_OK &&
-          out.type == JS_STRING && strcmp(out.text, "-1294967296") == 0,
-          "a UInt64 is set through a 32-bit toInt, as legacy sets it, and read as a decimal string");
+    v = testNumber(255);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && item.number == 255, "its largest is taken");
+    v = testNumber(256);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && item.number == 255,
+          "one past it refused, where Qt kept its low bits, and the item keeps its value");
+    v = testNumber(-0.4);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && item.number == 0, "a fraction rounds to the nearest");
 
     testDef(&def, "Int16");
     ModelItem_Init(&item, &def);
-    v = Js_Number(-25.5);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_OK &&
-          out.type == JS_NUMBER && out.number == -26, "an Int16 reads as a number");
+    v = testNumber(-25.5);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && item.number == -26, "a half away from zero");
+    v = testNumber(-32769);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED, "an Int16 below its bounds refused");
+
+    testDef(&def, "UInt64");
+    ModelItem_Init(&item, &def);
+    v = testNumber(3000000000.0);
+    CHECK(def.type == MODEL_ITEM_INTEGER64 && ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED &&
+          item.number == 3000000000LL, "a UInt64 takes a number past 32 bits as it is");
+    CHECK(ModelItem_SetText(&item, DC_STR("9007199254740993")) == MODEL_ITEM_CHANGED && item.number == 9007199254740993LL,
+          "and its kept text past a double's exact integers too");
 
     testDef(&def, "Double");
     ModelItem_Init(&item, &def);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID,
-          "a Double is set but not read: legacy's unsupported ApiDataType");
+    v = testNumber(23.5);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Text(&item, text, sizeof(text)) == 4 &&
+          strcmp(text, "23.5") == 0, "a Double is set, and written as p4's JSON writes it");
+    v = testNumber(1e8);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Text(&item, text, sizeof(text)) == 9 &&
+          strcmp(text, "100000000") == 0, "in fixed notation, as a kept row holds it");
 
     testDef(&def, "Array");
     ModelItem_Init(&item, &def);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID,
-          "an Array is neither");
+    CHECK(def.type == MODEL_ITEM_OTHER && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED, "an Array takes nothing yet");
 
     testDef(&def, "ISO 8601 timestamp");
     ModelItem_Init(&item, &def);
-    v = Js_StaticString("2026-11-16T10:00:00Z", 20);
-    CHECK(item.type == MODEL_ITEM_TIME && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED &&
-          ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID, "a Time item is not served yet");
+    v = testString("2026-11-16T10:00:00Z", 20);
+    CHECK(item.type == MODEL_ITEM_TIME && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED, "a Time item is not served yet");
 
     testDef(&def, "Bool");
     ModelItem_Init(&item, &def);
-    value.kind = MODEL_VALUE_BOOL;
-    value.number = 1;
-    ModelItem_SetDefault(&item, &value);
-    CHECK(item.isSet && ModelItem_Get(&item, &s_arena, &out) == DC_OK && out.type == JS_BOOL && out.number == 1,
-          "an item starts from its default");
-    v = Js_Bool(1);
+    v = testBool(1);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && item.isSet, "a Bool is set");
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_SET, "the same value again is set, not changed");
-    v = Js_Number(0);
+    v = testNumber(0);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Text(&item, text, sizeof(text)) == 5 &&
-          strcmp(text, "false") == 0, "another is changed, and the log shows it");
+          strcmp(text, "false") == 0, "a number is taken, 0 false, and the log shows it");
+    CHECK(ModelItem_SetText(&item, DC_STR("true")) == MODEL_ITEM_CHANGED && item.number == 1 &&
+          ModelItem_SetText(&item, DC_STR("0")) == MODEL_ITEM_CHANGED && item.number == 0 &&
+          ModelItem_SetText(&item, DC_STR("on")) == MODEL_ITEM_REFUSED, "a kept row's true, false, 1 or 0, and no other");
 
     testDef(&def, "String");
     ModelItem_Init(&item, &def);
-    value.kind = MODEL_VALUE_STRING;
-    value.text = DC_STR("  0.1.2  ");
-    ModelItem_SetDefault(&item, &value);
-    CHECK(DC_TEXT_GET(item.text).length == 5 && strcmp(DC_TEXT_GET(item.text).text, "0.1.2") == 0, "a static value is set as any value, trimmed");
+    v = testString("  0.1.2  ", 9);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && DC_TEXT_GET(item.text).length == 5 &&
+          strcmp(DC_TEXT_GET(item.text).text, "0.1.2") == 0, "a String's text is trimmed of ASCII spaces");
+    v = testString("\xa0x\xa0", 3);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && DC_TEXT_GET(item.text).length == 3,
+          "and of no Latin-1 space, which Qt took off");
 
     memset(longText, 'x', sizeof(longText));
-    v = Js_StaticString(longText, MODEL_ITEM_TEXT_MAX);
-    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && strcmp(DC_TEXT_GET(item.text).text, "0.1.2") == 0,
+    v = testString(longText, MODEL_ITEM_TEXT_MAX);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && DC_TEXT_GET(item.text).length == 3,
           "a text too long is refused, and the item keeps its value");
-    v = Js_StaticString(longText, MODEL_ITEM_TEXT_MAX - 1);
+    v = testString(longText, MODEL_ITEM_TEXT_MAX - 1);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && DC_TEXT_GET(item.text).length == MODEL_ITEM_TEXT_MAX - 1,
           "the longest that fits is taken");
 
     testDef(&def, "UInt8");
     def.name = testAtom("config/tholdoffset");
     ModelItem_Init(&item, &def);
-    v = Js_Number(200);
+    v = testNumber(200);
     CHECK(!item.hasRange && ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED,
-          "an item whose file has no range takes any value, whatever its name");
+          "an item whose file has no range takes any value of its datatype, whatever its name");
     def.hasRange = 1;
     def.rangeMin = 1;
     def.rangeMax = 10;
     ModelItem_Init(&item, &def);
-    v = Js_Number(0);
-    CHECK(item.hasRange && item.rangeMin == 1 && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED,
-          "one whose file has one checks it");
+    v = testNumber(0);
+    CHECK(item.hasRange && item.rangeMin == 1 && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED &&
+          ModelItem_SetText(&item, DC_STR("0")) == MODEL_ITEM_REFUSED, "one whose file has one checks it, a kept row too");
 
     CHECK(ModelItem_TypeOf("UInt8") == MODEL_ITEM_INTEGER && ModelItem_TypeOf("Int32") == MODEL_ITEM_INTEGER &&
           ModelItem_TypeOf("Int64") == MODEL_ITEM_INTEGER64 && ModelItem_TypeOf(0) == MODEL_ITEM_OTHER &&
@@ -225,7 +260,7 @@ int main(int argc, char **argv)
     uint32_t passed = 0;
     size_t length;
 
-    CHECK(argc == 3, "the suite is given the cases and Qt's answers");
+    CHECK(argc == 3, "the suite is given the cases and the rules' answers");
 
     if (argc != 3)
         return Harness_Finish("unit.model_item");
@@ -237,7 +272,7 @@ int main(int argc, char **argv)
     if (!cases || !answers)
         return Harness_Finish("unit.model_item");
 
-    testRead();
+    testItems();
 
     while (fgets(line, sizeof(line), cases))
     {
@@ -261,9 +296,9 @@ int main(int argc, char **argv)
         passed += (uint32_t)testCase(line, expected, count);
     }
 
-    printf("unit.model_item: %u of %u cases as Qt answers them\n", (unsigned)passed, (unsigned)count);
+    printf("unit.model_item: %u of %u cases as the rules answer them\n", (unsigned)passed, (unsigned)count);
     CHECK(count > 400, "the cases are all there");
-    CHECK(passed == count, "every case sets what legacy's setValue sets under Qt");
+    CHECK(passed == count, "every case sets what the rules say");
     fclose(cases);
     fclose(answers);
     return Harness_Finish("unit.model_item");

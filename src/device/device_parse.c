@@ -146,18 +146,76 @@ static ModelItem *modelRunItem(const ModelRun *run, const char *name)
     return run->item;
 }
 
+int DeviceParse_ValueOf(const JsValue *value, ModelValue *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+    out->number = value->number;
+
+    if (value->type == JS_BOOL)
+        out->kind = MODEL_VALUE_BOOL;
+    else if (value->type == JS_NUMBER)
+        out->kind = MODEL_VALUE_NUMBER;
+    else if (value->type == JS_STRING)
+    {
+        out->kind = MODEL_VALUE_STRING;
+        out->text = DcStr_Make(value->text, value->length);
+    }
+
+    return out->kind != MODEL_VALUE_NONE;
+}
+
+ModelItemResult DeviceParse_Set(ModelItem *item, const JsValue *value)
+{
+    ModelValue v;
+
+    if (!DeviceParse_ValueOf(value, &v))
+        return MODEL_ITEM_REFUSED;
+
+    return ModelItem_Set(item, &v);
+}
+
+DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out)
+{
+    DcStr text;
+    char decimal[24];
+    U_SStream ss;
+
+    switch (item->type)
+    {
+    case MODEL_ITEM_BOOL:
+        *out = Js_Bool(item->number != 0);
+        return DC_OK;
+
+    case MODEL_ITEM_INTEGER:
+        *out = Js_Number((double)item->number);
+        return DC_OK;
+
+    case MODEL_ITEM_INTEGER64:
+        U_sstream_init(&ss, decimal, sizeof(decimal));
+        U_sstream_put_longlong(&ss, item->number);
+        return Js_NewString(arena, decimal, U_sstream_pos(&ss), out);
+
+    case MODEL_ITEM_STRING:
+        text = DC_TEXT_GET(item->text);
+        return Js_NewString(arena, text.text, text.length, out);
+
+    default:
+        return DC_ERR_INVALID;
+    }
+}
+
 static DcStatus modelItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
     const ModelRun *run = (const ModelRun *)context;
 
-    return ModelItem_Get(modelRunItem(run, name), arena, out);
+    return DeviceParse_Get(modelRunItem(run, name), arena, out);
 }
 
 static DcStatus modelItemSet(void *context, const char *name, const JsValue *value)
 {
     ModelRun *run = (ModelRun *)context;
     ModelItem *item = modelRunItem(run, name);
-    ModelItemResult result = ModelItem_Set(item, value);
+    ModelItemResult result = DeviceParse_Set(item, value);
     ModelEvent event;
 
     if (result == MODEL_ITEM_REFUSED)
@@ -341,7 +399,6 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
     ModelRun run;
     JsHost host;
     JsValue result;
-    JsValue text;
     JsError error;
     DcStatus status = DC_ERR_INVALID;
     int isTrue = 0;
@@ -367,11 +424,9 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
     if (program)
         status = Js_Run(program, &host, &devices->scratch, &result, &error);
 
-    /* the result as legacy's QVariant takes it: a number, a bool, else its text */
-    if (status == DC_OK && (result.type == JS_NUMBER || result.type == JS_BOOL))
-        isTrue = ModelItem_QtBool(&result);
-    else if (status == DC_OK && Js_ToString(&devices->scratch, &result, &text) == DC_OK)
-        isTrue = ModelItem_QtBool(&text);
+    /* the result true as JavaScript's own ToBoolean takes it: every DDF's matchexpr gives a bool */
+    if (status == DC_OK)
+        isTrue = Js_ToBoolean(&result);
 
     if (status != DC_OK)
         model->stats.matchExprErrors++;
@@ -662,7 +717,7 @@ static DcStatus modelWriteItemSet(void *context, const char *name, const JsValue
     ModelRun *run = (ModelRun *)context;
     ModelItem *item = modelRunItem(run, name);
 
-    if (item != run->item || ModelItem_Set(item, value) == MODEL_ITEM_REFUSED)
+    if (item != run->item || DeviceParse_Set(item, value) == MODEL_ITEM_REFUSED)
         return DC_ERR_INVALID;
 
     return DC_OK;
@@ -761,7 +816,7 @@ static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *nam
     uint32_t index = (uint32_t)(item - &run->model->items[run->resource->firstItem]);
 
     if (index < scope->expectedCount && scope->expected[index])
-        return ModelItem_Get(scope->expected[index], arena, out);
+        return DeviceParse_Get(scope->expected[index], arena, out);
 
     /* a static item, a capability, is never heard and always known */
     if (!item->isHeard && !item->isStatic)
@@ -770,7 +825,7 @@ static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *nam
         return DC_ERR_NOT_FOUND;
     }
 
-    return ModelItem_Get(item, arena, out);
+    return DeviceParse_Get(item, arena, out);
 }
 
 static DcStatus modelCommandItemSet(void *context, const char *name, const JsValue *value)
@@ -860,7 +915,7 @@ DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelR
     run.scope = scope;
     status = modelCommandRun(&run, target->program, &result);
 
-    if (status == DC_OK && ModelItem_Set(out, &result) == MODEL_ITEM_REFUSED)
+    if (status == DC_OK && DeviceParse_Set(out, &result) == MODEL_ITEM_REFUSED)
         status = DC_ERR_INVALID;
 
     Arena_Rewind(&devices->scratch, mark);

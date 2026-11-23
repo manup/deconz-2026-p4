@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "dc_mem.h"
 #include "dc_str.h"
+#include "json_out.h"
 #include "model_item.h"
 #include "pl.h"
 #include "u_sstream_ex.h"
@@ -18,427 +19,186 @@
 #define MODEL_INT64_LIMIT 9223372036854775808.0     /* 2^63 */
 #define MODEL_VALUE_TEXT_MAX (MODEL_ITEM_TEXT_MAX + 32) /* any value's text: a String item's, or a number's */
 
-/* The JavaScript value as the QVariant DJS_SetItemVal makes of it: a bool, a double or a QString. */
-typedef struct ModelVariant
+typedef struct ModelDatatype
 {
-    uint8_t type;                   /* JS_BOOL, JS_NUMBER or JS_STRING */
-    double number;
-    const char *text;
-    uint32_t length;
-} ModelVariant;
+    const char *name;
+    uint8_t type;                   /* ModelItemType */
+    int64_t min;                    /* an integer's */
+    int64_t max;
+} ModelDatatype;
+
+/* The item files' datatypes; a UInt64 is kept as an int64, so its half above INT64_MAX is not. */
+static const ModelDatatype s_datatypes[] = {
+    { "Bool", MODEL_ITEM_BOOL, 0, 0 },
+    { "UInt8", MODEL_ITEM_INTEGER, 0, 255 },
+    { "UInt16", MODEL_ITEM_INTEGER, 0, 65535 },
+    { "UInt32", MODEL_ITEM_INTEGER, 0, 4294967295LL },
+    { "UInt64", MODEL_ITEM_INTEGER64, 0, INT64_MAX },
+    { "Int8", MODEL_ITEM_INTEGER, -128, 127 },
+    { "Int16", MODEL_ITEM_INTEGER, -32768, 32767 },
+    { "Int32", MODEL_ITEM_INTEGER, -2147483647LL - 1, 2147483647LL },
+    { "Int64", MODEL_ITEM_INTEGER64, INT64_MIN, INT64_MAX },
+    { "Double", MODEL_ITEM_REAL, 0, 0 },
+    { "String", MODEL_ITEM_STRING, 0, 0 },
+    { "TimePattern", MODEL_ITEM_STRING, 0, 0 },
+    { "ISO 8601 timestamp", MODEL_ITEM_TIME, 0, 0 }
+};
+
+static const ModelDatatype *modelDatatype(const char *datatype)
+{
+    uint32_t i;
+
+    for (i = 0; datatype && i < sizeof(s_datatypes) / sizeof(s_datatypes[0]); i++)
+    {
+        if (Dc_streq(datatype, s_datatypes[i].name))
+            return &s_datatypes[i];
+    }
+
+    return 0;
+}
 
 ModelItemType ModelItem_TypeOf(const char *datatype)
 {
-    static const char *const integers[] = { "UInt8", "UInt16", "UInt32", "Int8", "Int16", "Int32" };
-    uint32_t i;
+    const ModelDatatype *found = modelDatatype(datatype);
 
-    if (!datatype)
+    if (!found)
         return MODEL_ITEM_OTHER;
 
-    for (i = 0; i < sizeof(integers) / sizeof(integers[0]); i++)
-    {
-        if (Dc_streq(datatype, integers[i]))
-            return MODEL_ITEM_INTEGER;
-    }
-
-    if (Dc_streq(datatype, "Bool"))
-        return MODEL_ITEM_BOOL;
-
-    if (Dc_streq(datatype, "UInt64") || Dc_streq(datatype, "Int64"))
-        return MODEL_ITEM_INTEGER64;
-
-    if (Dc_streq(datatype, "Double"))
-        return MODEL_ITEM_REAL;
-
-    if (Dc_streq(datatype, "String") || Dc_streq(datatype, "TimePattern"))
-        return MODEL_ITEM_STRING;
-
-    if (Dc_streq(datatype, "ISO 8601 timestamp"))
-        return MODEL_ITEM_TIME;
-
-    return MODEL_ITEM_OTHER;
+    return (ModelItemType)found->type;
 }
 
-/* Space as QString::trimmed and toDouble skip it, QChar::isSpace over Latin-1 (0x85 and
-   0xA0 too), or, isAscii, as toLongLong does, measured: the ASCII ones only. */
-static int modelIsSpace(char c, int isAscii)
+void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype)
 {
-    uint8_t u = (uint8_t)c;
+    const ModelDatatype *found = modelDatatype(datatype);
 
-    if (u == ' ' || (u >= 0x09 && u <= 0x0d))
-        return 1;
+    Dc_memset(def, 0, sizeof(*def));
+    def->name = name;
+    def->type = MODEL_ITEM_OTHER;
 
-    return !isAscii && (u == 0x85 || u == 0xa0);
+    if (!found)
+        return;
+
+    def->type = found->type;
+    def->valueMin = found->min;
+    def->valueMax = found->max;
 }
 
-static void modelTrim(const char **text, uint32_t *length, int isAscii)
+static int modelIsSpace(char c)
 {
-    while (*length > 0 && modelIsSpace((*text)[0], isAscii))
-    {
-        (*text)++;
-        (*length)--;
-    }
-
-    while (*length > 0 && modelIsSpace((*text)[*length - 1], isAscii))
-        (*length)--;
+    return c == ' ' || (c >= 0x09 && c <= 0x0d);
 }
 
 DcStr ModelItem_Trimmed(DcStr text)
 {
-    modelTrim(&text.text, &text.length, 0);
+    while (text.length > 0 && modelIsSpace(text.text[0]))
+    {
+        text.text++;
+        text.length--;
+    }
+
+    while (text.length > 0 && modelIsSpace(text.text[text.length - 1]))
+        text.length--;
+
     return text;
 }
 
-/* qRound64, measured: the nearest, a half away from zero, exact (0.49999999999999994 is 0),
-   saturated at the ends (arm64's conversion; out of range it is undefined in Qt, and x86
-   gives INT64_MIN instead), NaN 0. */
-static int64_t modelRound64(double d)
+/* The nearest integer, a half away from zero; 0 when d is not finite or is out of an int64. */
+static int modelRound(double d, int64_t *out)
 {
     double magnitude = d;
     double whole;
 
-    if (d != d)
-        return 0;
-
     if (d < 0)
         magnitude = -d;
+
+    if (d != d || magnitude >= MODEL_INT64_LIMIT)
+        return 0;
 
     whole = Pl_Floor(magnitude);
 
     if (magnitude - whole >= 0.5)
         whole += 1;
 
-    if (whole >= MODEL_INT64_LIMIT && d < 0)
-        return INT64_MIN;
-
     if (whole >= MODEL_INT64_LIMIT)
-        return INT64_MAX;
+        return 0;
+
+    *out = (int64_t)whole;
 
     if (d < 0)
-        return -(int64_t)whole;
-
-    return (int64_t)whole;
-}
-
-/* An int of the low 32 bits, as QVariant::toInt takes a long long. */
-static int64_t modelLow32(int64_t n)
-{
-    uint32_t low = (uint32_t)((uint64_t)n & 0xffffffffu);
-
-    if (low >= 0x80000000u)
-        return (int64_t)low - 0x100000000LL;
-
-    return (int64_t)low;
-}
-
-/* text, but for ASCII case, is word, which is lower case */
-static int modelEqualsFolded(const char *text, uint32_t length, const char *word)
-{
-    return DcStr_EqualCaseless(DcStr_Make(text, length), DcStr_Bounded(word, length + 1));
-}
-
-/* QVariant::toBool */
-static int modelToBool(const ModelVariant *v)
-{
-    if (v->type == JS_BOOL)
-        return v->number != 0;
-
-    if (v->type == JS_NUMBER)
-        return modelRound64(v->number) != 0;
-
-    if (v->length == 0 || (v->length == 1 && v->text[0] == '0'))
-        return 0;
-
-    return !modelEqualsFolded(v->text, v->length, "false");
-}
-
-/* QVariant::toInt(&ok): through a long long, a string's in base 10. */
-static int modelToInt(const ModelVariant *v, int64_t *out)
-{
-    const char *text = v->text;
-    uint32_t length = v->length;
-    uint64_t magnitude = 0;
-    uint64_t limit = (uint64_t)INT64_MAX;
-    int isNegative = 0;
-    uint32_t i = 0;
-
-    if (v->type == JS_BOOL)
-    {
-        *out = (int64_t)(v->number != 0);
-        return 1;
-    }
-
-    if (v->type == JS_NUMBER)
-    {
-        if (v->number != v->number)
-            return 0;
-
-        *out = modelLow32(modelRound64(v->number));
-        return 1;
-    }
-
-    modelTrim(&text, &length, 1);
-
-    if (length > 0 && (text[0] == '+' || text[0] == '-'))
-    {
-        isNegative = text[0] == '-';
-        i = 1;
-    }
-
-    if (isNegative)
-        limit++;
-
-    if (i == length)
-        return 0;
-
-    for (; i < length; i++)
-    {
-        if (text[i] < '0' || text[i] > '9')
-            return 0;
-
-        if (magnitude > (limit - (uint64_t)(text[i] - '0')) / 10)
-            return 0;
-
-        magnitude = magnitude * 10 + (uint64_t)(text[i] - '0');
-    }
-
-    if (isNegative)
-        *out = modelLow32((int64_t)(0 - magnitude));
-    else
-        *out = modelLow32((int64_t)magnitude);
+        *out = -(int64_t)whole;
 
     return 1;
 }
 
-/* QVariant::toDouble(&ok): a string as QString::toDouble reads one, trimmed, "inf" and "nan" too. */
-static int modelToDouble(const ModelVariant *v, double *out)
+/* The text of a value a String item takes: a string trimmed, a number as p4's JSON writes
+   it, a bool as true or false; 0 for one with none. */
+static int modelTextOf(const ModelValue *value, char *storage, uint32_t cap, DcStr *out)
 {
-    const char *text = v->text;
-    uint32_t length = v->length;
-    uint32_t used = 0;
-    double sign = 1;
-
-    if (v->type != JS_STRING)
-    {
-        *out = v->number;
-        return 1;
-    }
-
-    modelTrim(&text, &length, 0);
-
-    if (length > 0 && (text[0] == '+' || text[0] == '-') && length > 1 &&
-        (modelEqualsFolded(text + 1, length - 1, "inf") || modelEqualsFolded(text + 1, length - 1, "nan")))
-    {
-        if (text[0] == '-')
-            sign = -1;
-
-        text++;
-        length--;
-    }
-
-    if (modelEqualsFolded(text, length, "inf"))
-    {
-        *out = sign * Pl_Infinity();
-        return 1;
-    }
-
-    if (modelEqualsFolded(text, length, "nan"))
-    {
-        *out = Pl_Infinity() - Pl_Infinity();
-        return 1;
-    }
-
-    if (length == 0 || Pl_ParseDecimal(text, length, out, &used) != DC_OK || used != length)
-        return 0;
-
-    return 1;
-}
-
-/* QString::number(d, 'g', QLocale::FloatingPointShortest), measured: the shortest digits,
-   plain or with an exponent of two digits at least, whichever is shorter, plain on a tie. */
-static void modelPutQtNumber(U_SStream *ss, double d)
-{
-    char digits[24];
-    uint32_t k = 0;
-    int32_t n = 0;
-    int32_t x;
-    uint32_t plain;
-    uint32_t scientific;
-    uint32_t i;
-
-    if (d != d)
-    {
-        U_sstream_put_str(ss, "nan");
-        return;
-    }
-
-    if (d < 0)
-    {
-        U_sstream_put_char(ss, '-');
-        d = -d;
-    }
-
-    if (d == Pl_Infinity())
-    {
-        U_sstream_put_str(ss, "inf");
-        return;
-    }
-
-    if (d == 0 || Pl_ShortestDigits(d, digits, sizeof(digits), &k, &n) != DC_OK)
-    {
-        U_sstream_put_char(ss, '0');
-        return;
-    }
-
-    /* value = 0.d1..dk x 10^n */
-    x = n - 1;
-
-    if (n >= (int32_t)k)
-        plain = (uint32_t)n;
-    else if (n > 0)
-        plain = k + 1;
-    else
-        plain = 2 + (uint32_t)(-n) + k;
-
-    scientific = k + 2 + 2;
-
-    if (k > 1)
-        scientific++;
-
-    if (x >= 100 || x <= -100)
-        scientific++;
-
-    if (scientific < plain)
-    {
-        U_sstream_put_char(ss, digits[0]);
-
-        if (k > 1)
-            U_sstream_put_char(ss, '.');
-
-        U_sstream_put_strn(ss, digits + 1, k - 1);
-        U_sstream_put_char(ss, 'e');
-
-        if (x < 0)
-        {
-            U_sstream_put_char(ss, '-');
-            x = -x;
-        }
-        else
-        {
-            U_sstream_put_char(ss, '+');
-        }
-
-        if (x < 10)
-            U_sstream_put_char(ss, '0');
-
-        U_sstream_put_ulonglong(ss, (unsigned long long)x);
-        return;
-    }
-
-    if (n <= 0)
-    {
-        U_sstream_put_str(ss, "0.");
-
-        for (i = 0; i < (uint32_t)(-n); i++)
-            U_sstream_put_char(ss, '0');
-    }
-
-    for (i = 0; i < k; i++)
-    {
-        if ((int32_t)i == n && n > 0)
-            U_sstream_put_char(ss, '.');
-
-        U_sstream_put_char(ss, digits[i]);
-    }
-
-    for (i = k; (int32_t)i < n; i++)
-        U_sstream_put_char(ss, '0');
-}
-
-/* text, at most cap - 1 octets of it, into out, terminated; the length written. The one
-   place a value's text is cut: for the log. */
-static uint32_t modelCopyCut(const char *text, uint32_t length, char *out, uint32_t cap)
-{
-    if (cap == 0)
-        return 0;
-
-    if (length >= cap)
-        length = cap - 1;
-
-    Dc_memcpy(out, text, length);
-    out[length] = '\0';
-    return length;
-}
-
-/* QVariant::toString().trimmed() into the item; 0 when it does not fit. */
-static int modelSetText(ModelItem *item, const ModelVariant *v, int *isChanged)
-{
-    char text[MODEL_ITEM_TEXT_MAX];
-    const char *from = text;
-    U_SStream ss;
     uint32_t length;
 
-    U_sstream_init(&ss, text, sizeof(text));
-
-    if (v->type == JS_BOOL && v->number != 0)
-        U_sstream_put_str(&ss, "true");
-    else if (v->type == JS_BOOL)
-        U_sstream_put_str(&ss, "false");
-    else if (v->type == JS_NUMBER)
-        modelPutQtNumber(&ss, v->number);
-
-    length = U_sstream_pos(&ss);
-
-    if (v->type != JS_BOOL && v->type != JS_NUMBER)
+    switch (value->kind)
     {
-        from = v->text;
-        length = v->length;
-    }
+    case MODEL_VALUE_STRING:
+        *out = ModelItem_Trimmed(value->text);
+        return 1;
 
-    modelTrim(&from, &length, 0);
+    case MODEL_VALUE_BOOL:
+        *out = DC_STR("false");
 
-    if (length >= MODEL_ITEM_TEXT_MAX)
+        if (value->number != 0)
+            *out = DC_STR("true");
+
+        return 1;
+
+    case MODEL_VALUE_NUMBER:
+        length = JsonOut_DoubleText(value->number, storage, cap);
+        *out = DcStr_Make(storage, length);
+        return length > 0;
+
+    default:
         return 0;
-
-    *isChanged = !DcStr_Equal(DC_TEXT_GET(item->text), DcStr_Make(from, length));
-    (void)DC_TEXT_SET(item->text, DcStr_Make(from, length));
-    return 1;
+    }
 }
 
-static ModelItemResult modelSetVariant(ModelItem *item, const ModelVariant *v)
+ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value)
 {
+    char storage[MODEL_VALUE_TEXT_MAX];
     int isChanged = 0;
     int64_t n = 0;
-    double d = 0;
+    DcStr text;
 
     switch (item->type)
     {
     case MODEL_ITEM_STRING:
-        if (!modelSetText(item, v, &isChanged))
+        if (!modelTextOf(value, storage, sizeof(storage), &text) || text.length >= MODEL_ITEM_TEXT_MAX)
             return MODEL_ITEM_REFUSED;
 
+        isChanged = !DcStr_Equal(DC_TEXT_GET(item->text), text);
+        (void)DC_TEXT_SET(item->text, text);
         break;
 
     case MODEL_ITEM_BOOL:
-        n = (int64_t)modelToBool(v);
+        if ((value->kind != MODEL_VALUE_BOOL && value->kind != MODEL_VALUE_NUMBER) || value->number != value->number)
+            return MODEL_ITEM_REFUSED;
+
+        n = value->number != 0;
         isChanged = n != item->number;
         item->number = n;
         break;
 
     case MODEL_ITEM_REAL:
-        if (!modelToDouble(v, &d))
+        if (value->kind != MODEL_VALUE_NUMBER || value->number != value->number ||
+            value->number == Pl_Infinity() || value->number == -Pl_Infinity())
             return MODEL_ITEM_REFUSED;
 
-        isChanged = !(d == item->real);
-        item->real = d;
+        isChanged = !(value->number == item->real);
+        item->real = value->number;
         break;
 
     case MODEL_ITEM_INTEGER:
     case MODEL_ITEM_INTEGER64:
-        if (!modelToInt(v, &n))
-            return MODEL_ITEM_REFUSED;
-
-        if (item->hasRange && (n < item->rangeMin || n > item->rangeMax))
+        if (value->kind != MODEL_VALUE_NUMBER || !modelRound(value->number, &n) || n < item->def->valueMin ||
+            n > item->def->valueMax || (item->hasRange && (n < item->rangeMin || n > item->rangeMax)))
             return MODEL_ITEM_REFUSED;
 
         isChanged = n != item->number;
@@ -457,32 +217,104 @@ static ModelItemResult modelSetVariant(ModelItem *item, const ModelVariant *v)
     return MODEL_ITEM_SET;
 }
 
-ModelItemResult ModelItem_Set(ModelItem *item, const JsValue *value)
+/* A decimal integer, with a sign, all of text. */
+static int modelParseInteger(DcStr text, int64_t *out)
 {
-    ModelVariant v;
+    uint64_t magnitude = 0;
+    uint64_t limit = (uint64_t)INT64_MAX;
+    int isNegative = 0;
+    uint32_t i = 0;
 
-    if (value->type != JS_BOOL && value->type != JS_NUMBER && value->type != JS_STRING)
-        return MODEL_ITEM_REFUSED;
+    if (text.length > 0 && (text.text[0] == '+' || text.text[0] == '-'))
+    {
+        isNegative = text.text[0] == '-';
+        i = 1;
+    }
 
-    v.type = value->type;
-    v.number = value->number;
-    v.text = value->text;
-    v.length = value->length;
-    return modelSetVariant(item, &v);
-}
+    if (isNegative)
+        limit++;
 
-int ModelItem_QtBool(const JsValue *value)
-{
-    ModelVariant v;
-
-    if (value->type != JS_BOOL && value->type != JS_NUMBER && value->type != JS_STRING)
+    if (i == text.length)
         return 0;
 
-    v.type = value->type;
-    v.number = value->number;
-    v.text = value->text;
-    v.length = value->length;
-    return modelToBool(&v);
+    for (; i < text.length; i++)
+    {
+        if (text.text[i] < '0' || text.text[i] > '9' || magnitude > (limit - (uint64_t)(text.text[i] - '0')) / 10)
+            return 0;
+
+        magnitude = magnitude * 10 + (uint64_t)(text.text[i] - '0');
+    }
+
+    *out = (int64_t)magnitude;
+
+    if (isNegative)
+        *out = (int64_t)(0 - magnitude);
+
+    return 1;
+}
+
+ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text)
+{
+    ModelValue value;
+    int64_t n = 0;
+    uint32_t used = 0;
+
+    Dc_memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_NUMBER;
+    text = ModelItem_Trimmed(text);
+
+    switch (item->type)
+    {
+    case MODEL_ITEM_STRING:
+        value.kind = MODEL_VALUE_STRING;
+        value.text = text;
+        break;
+
+    case MODEL_ITEM_BOOL:
+        value.kind = MODEL_VALUE_BOOL;
+
+        if (DcStr_EqualCaseless(text, DC_STR("true")) || DcStr_Equal(text, DC_STR("1")))
+            value.number = 1;
+        else if (!DcStr_EqualCaseless(text, DC_STR("false")) && !DcStr_Equal(text, DC_STR("0")))
+            return MODEL_ITEM_REFUSED;
+
+        break;
+
+    case MODEL_ITEM_INTEGER:
+    case MODEL_ITEM_INTEGER64:
+        if (!modelParseInteger(text, &n) || n < item->def->valueMin || n > item->def->valueMax)
+            return MODEL_ITEM_REFUSED;
+
+        /* through a double, exact in an item's range: one wider is set as it is */
+        if (n > (1LL << 53) || n < -(1LL << 53))
+        {
+            if (item->hasRange && (n < item->rangeMin || n > item->rangeMax))
+                return MODEL_ITEM_REFUSED;
+
+            item->isSet = 1;
+
+            if (n == item->number)
+                return MODEL_ITEM_SET;
+
+            item->number = n;
+            return MODEL_ITEM_CHANGED;
+        }
+
+        value.number = (double)n;
+        break;
+
+    case MODEL_ITEM_REAL:
+        if (text.length == 0 || Pl_ParseDecimal(text.text, text.length, &value.number, &used) != DC_OK ||
+            used != text.length)
+            return MODEL_ITEM_REFUSED;
+
+        break;
+
+    default:
+        return MODEL_ITEM_REFUSED;
+    }
+
+    return ModelItem_Set(item, &value);
 }
 
 void ModelItem_Init(ModelItem *item, const ModelItemDef *def)
@@ -497,73 +329,25 @@ void ModelItem_Init(ModelItem *item, const ModelItemDef *def)
     item->rangeMax = def->rangeMax;
 }
 
-void ModelItem_SetDefault(ModelItem *item, const ModelValue *value)
+/* text, at most cap - 1 octets of it, into out, terminated; the length written. The one
+   place a value's text is cut: for the log. */
+static uint32_t modelCopyCut(const char *text, uint32_t length, char *out, uint32_t cap)
 {
-    ModelVariant v;
+    if (cap == 0)
+        return 0;
 
-    if (value->kind == MODEL_VALUE_NONE)
-        return;
+    if (length >= cap)
+        length = cap - 1;
 
-    Dc_memset(&v, 0, sizeof(v));
-    v.type = JS_NUMBER;
-    v.number = value->number;
-
-    if (value->kind == MODEL_VALUE_BOOL)
-        v.type = JS_BOOL;
-
-    if (value->kind == MODEL_VALUE_STRING)
-    {
-        v.type = JS_STRING;
-        v.text = value->text.text;
-        v.length = value->text.length;
-    }
-
-    (void)modelSetVariant(item, &v);
-}
-
-DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out)
-{
-    DcStr text;
-    char decimal[24];
-    U_SStream ss;
-
-    switch (item->type)
-    {
-    case MODEL_ITEM_BOOL:
-        *out = Js_Bool(item->number != 0);
-        return DC_OK;
-
-    case MODEL_ITEM_INTEGER:
-        *out = Js_Number((double)item->number);
-        return DC_OK;
-
-    case MODEL_ITEM_INTEGER64:
-        U_sstream_init(&ss, decimal, sizeof(decimal));
-        U_sstream_put_longlong(&ss, item->number);
-        return Js_NewString(arena, decimal, U_sstream_pos(&ss), out);
-
-    case MODEL_ITEM_STRING:
-        text = DC_TEXT_GET(item->text);
-        return Js_NewString(arena, text.text, text.length, out);
-
-    default:
-        return DC_ERR_INVALID;
-    }
-}
-
-uint32_t ModelItem_QtNumber(double d, char *out, uint32_t cap)
-{
-    char text[MODEL_VALUE_TEXT_MAX];
-    U_SStream ss;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    modelPutQtNumber(&ss, d);
-    return modelCopyCut(text, U_sstream_pos(&ss), out, cap);
+    Dc_memcpy(out, text, length);
+    out[length] = '\0';
+    return length;
 }
 
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
 {
     char text[MODEL_VALUE_TEXT_MAX];
+    char number[MODEL_VALUE_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -574,8 +358,8 @@ uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
         U_sstream_put_str(&ss, "false");
     else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
         U_sstream_put_longlong(&ss, item->number);
-    else if (item->type == MODEL_ITEM_REAL)
-        modelPutQtNumber(&ss, item->real);
+    else if (item->type == MODEL_ITEM_REAL && JsonOut_DoubleText(item->real, number, sizeof(number)) > 0)
+        U_sstream_put_str(&ss, number);
     else if (item->type == MODEL_ITEM_STRING)
         U_sstream_put_strn(&ss, DC_TEXT_GET(item->text).text, DC_TEXT_GET(item->text).length);
     else

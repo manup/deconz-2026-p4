@@ -22,12 +22,10 @@
 
 #include <stdint.h>
 #include "dc_status.h"
-#include "arena.h"
 #include "model_item.h"
 #include "zcl_codec.h"
 #include "zdp_codec.h"
 #include "model_keep.h"
-#include "js_value.h"
 #include "net_types.h"
 #include "dc_atom.h"
 

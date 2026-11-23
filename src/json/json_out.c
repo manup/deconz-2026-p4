@@ -525,6 +525,41 @@ void JsonOut_Double(JsonOut *out, double value)
     jsonFailed(out);
 }
 
+uint32_t JsonOut_DoubleText(double value, char *out, uint32_t cap)
+{
+    char digits[JSON_DIGITS_MAX];
+    uint32_t count;
+    int32_t exponent;
+    U_SStream ss;
+
+    if (cap == 0 || value != value || value == Pl_Infinity() || value == -Pl_Infinity())
+        return 0;
+
+    U_sstream_init(&ss, out, cap);
+
+    if (value == 0.0)
+        U_sstream_put_char(&ss, '0');
+    else
+    {
+        if (value < 0.0)
+        {
+            U_sstream_put_char(&ss, '-');
+            value = -value;
+        }
+
+        if (Pl_ShortestDigits(value, digits, sizeof(digits), &count, &exponent) != DC_OK)
+            return 0;
+
+        jsonPutDigits(&ss, digits, count, exponent);
+    }
+
+    if (ss.status != U_SSTREAM_OK || U_sstream_pos(&ss) >= cap)
+        return 0;
+
+    out[U_sstream_pos(&ss)] = '\0';
+    return U_sstream_pos(&ss);
+}
+
 void JsonOut_Int(JsonOut *out, int64_t value)
 {
     if (!jsonValueDue(out))

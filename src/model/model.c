@@ -129,7 +129,7 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
     const char *defaultValue;
     DcStr from;
     ModelItem *item;
-    JsValue text;
+    ModelValue text;
     uint32_t i;
 
     for (i = 0; i < device->resourceCount; i++)
@@ -167,7 +167,9 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
 
         (void)ModelGroups_Allocate(&model->groups, device->ieee, defaultValue,
                                    DcAtoms_Text(model->atoms, device->model).text, value);
-        text = Js_StaticString(value, Dc_strnlen(value, MODEL_GROUP_TEXT_MAX));
+        Dc_memset(&text, 0, sizeof(text));
+        text.kind = MODEL_VALUE_STRING;
+        text.text = DcStr_Bounded(value, MODEL_GROUP_TEXT_MAX);
         (void)ModelItem_Set(item, &text);
 
         if (!first->isNamed)
@@ -263,7 +265,7 @@ int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSp
             item->hasRange = spec->items[j].hasRange;
             item->rangeMin = spec->items[j].rangeMin;
             item->rangeMax = spec->items[j].rangeMax;
-            ModelItem_SetDefault(item, &spec->items[j].defaultValue);
+            (void)ModelItem_Set(item, &spec->items[j].defaultValue);
             model->itemCount++;
         }
     }

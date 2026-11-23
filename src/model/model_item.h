@@ -12,37 +12,33 @@
 #define MODEL_ITEM_H
 
 /* A resource item: its definition and its value, typed by its definition's datatype,
-   read and set as a DDF script reads and sets Item.val in legacy deCONZ. The read is legacy's DJS_GetItemVal; the set is
-   ResourceItem::setValue (resource.cpp) on the QVariant DJS_SetItemVal makes, with
-   Qt's own conversions, which test/fixtures/items holds as Qt answers them.
+   set by p4's own rules of what each type takes (docs/internals/item-definitions.md §4),
+   whoever sets it: a DDF's script through the device layer, a request, a kept row.
 
-   Time items (ISO 8601 timestamp) are not served yet: legacy formats them by name and
-   in local time. Pure; the caller's struct. */
+   Time items (ISO 8601 timestamp) are not served yet. Pure; the caller's struct. */
 
 #include <stdint.h>
-#include "arena.h"
 #include "dc_status.h"
 #include "dc_str.h"
 #include "dc_atom.h"
-#include "js_value.h"
 
 #define MODEL_ITEM_TEXT_MAX 128         /* a String item's longest text and its terminator */
 #define MODEL_ITEM_TEXT_FIELD DC_TEXT_SIZE(MODEL_ITEM_TEXT_MAX - 1)
 
 typedef enum ModelItemType
 {
-    MODEL_ITEM_OTHER = 0,           /* Double, Array: legacy reads none ("unsupported ApiDataType") */
+    MODEL_ITEM_OTHER = 0,           /* Array, or a datatype not known */
     MODEL_ITEM_BOOL = 1,
     MODEL_ITEM_INTEGER = 2,         /* UInt8 to Int32 */
-    MODEL_ITEM_INTEGER64 = 3,       /* Int64, UInt64: set as the others, read as a decimal string */
-    MODEL_ITEM_REAL = 4,            /* Double: set, never read */
+    MODEL_ITEM_INTEGER64 = 3,       /* Int64, UInt64 */
+    MODEL_ITEM_REAL = 4,            /* Double */
     MODEL_ITEM_STRING = 5,          /* String, TimePattern */
     MODEL_ITEM_TIME = 6
 } ModelItemType;
 
 typedef enum ModelItemResult
 {
-    MODEL_ITEM_REFUSED = 0,         /* setValue returned false: a TypeError in the script */
+    MODEL_ITEM_REFUSED = 0,         /* not a value of its type, or out of its range: a TypeError in a script */
     MODEL_ITEM_SET = 1,             /* the same value again */
     MODEL_ITEM_CHANGED = 2
 } ModelItemResult;
@@ -69,6 +65,8 @@ typedef struct ModelItemDef
 {
     DcAtom name;
     uint8_t type;                   /* ModelItemType, of its datatype */
+    int64_t valueMin;               /* an integer's, its datatype's */
+    int64_t valueMax;
     char access;                    /* 'R', 'W', 'B' for RW; 0: not stated */
     uint8_t isPublic;
     uint8_t hasRange;               /* an integer's */
@@ -102,36 +100,30 @@ typedef struct ModelItem
 } ModelItem;
 
 ModelItemType ModelItem_TypeOf(const char *datatype);
+/* A definition of name of the item files' datatype, its type and an integer's bounds;
+   the rest of it the caller's. */
+void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype);
 
 /* An item of def, with no value. */
 void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
 
-/* Its default, or its static value, set as a script sets one; a value of kind NONE leaves
-   it unset. */
-void ModelItem_SetDefault(ModelItem *item, const ModelValue *value);
+/* item = value, as item-definitions.md §4 says each type takes one: a Bool a bool or a
+   number, not 0 true; an integer a number, rounded to the nearest, a half away from zero,
+   within its datatype and its range; a Double a finite number; a String a string, ASCII
+   spaces off both ends, a number as p4's JSON writes it, a bool as true or false, and
+   shorter than MODEL_ITEM_TEXT_MAX. Any other value is refused, and the item keeps its
+   own. */
+ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value);
 
-/* Item.val: a bool, a number, or a string in arena; DC_ERR_INVALID for a type legacy
-   does not read, a TypeError. */
-DcStatus ModelItem_Get(const ModelItem *item, Arena *arena, JsValue *out);
+/* item = a kept row's text, as ModelItem_Text writes it and legacy's toString did: a
+   Bool's true or false (1 or 0), an integer's decimal digits, a Double's number, a
+   String's text; then as ModelItem_Set. */
+ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text);
 
-/* Item.val = value, value a bool, a number or a string. A String item's text longer
-   than MODEL_ITEM_TEXT_MAX - 1 is refused, where legacy would take it. */
-ModelItemResult ModelItem_Set(ModelItem *item, const JsValue *value);
-
-/* QVariant::toBool of the value as DJS makes one: a bool, a number as a double, a string
-   as a QString (empty, "0" and "false" but for case false). Another type is false. */
-int ModelItem_QtBool(const JsValue *value);
-
-/* A double as Qt's QVariant::toString writes it (QString::number(d, 'g', shortest)),
-   terminated; its length. */
-uint32_t ModelItem_QtNumber(double d, char *out, uint32_t cap);
-
-/* text as a String item keeps it when a script sets it: QString(QLatin1String(text))
-   .trimmed() (DJS_SetItemVal, setValue), the octets of QChar::isSpace's Latin-1 spaces off
-   both ends. */
+/* text with ASCII spaces off both ends, as a String item takes it. */
 DcStr ModelItem_Trimmed(DcStr text);
 
-/* The value as the log shows it, terminated; its length. */
+/* The value as the log shows it and a kept row holds it, terminated; its length. */
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap);
 
 #endif /* MODEL_ITEM_H */

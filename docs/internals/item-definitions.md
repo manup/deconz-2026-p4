@@ -113,9 +113,20 @@ never its range, `ddf-fixes.md`):
 - **An integer** (UInt8 to Int64): a number, rounded to the nearest, a half away from zero;
   refused when not finite, outside its datatype or its range; a bool, a string refused.
 - **Double**: a finite number; else refused.
-- **String**: a string, ASCII spaces off both ends (devices pad them); a number, an integer
-  as its digits, another as the shortest text that reads back as it; a bool as `true` or
-  `false`; longer than p4 keeps it, refused.
+- **String**: a string, ASCII spaces off both ends (devices pad them); a number as p4's
+  JSON writes it, its shortest digits in fixed notation (`32`, `0.5`, `100000000`); a bool
+  as `true` or `false`; longer than p4 keeps it, refused.
+
+`ModelItem_Set` (`src/model/model_item.h`) holds them; the device layer hands it a
+script's value (`DeviceParse_Set`) and reads one back to a script as legacy's
+`DJS_GetItemVal` does (`DeviceParse_Get`); a kept row's text is read back by
+`ModelItem_SetText`. `test/tools/item_rules.py` states them apart from the C, and
+`unit.model_item` holds the C to it (`test/fixtures/items/`). A matchexpr's result is
+true as JavaScript's ToBoolean takes it.
+
+**An item's range** is its definition's, from its file, or narrower where its DDF says so
+for a device: 40 DDF items do (a Tuya radar's `config/sensitivity` 1..9, a Xiaomi
+`config/detectionrange` 25..600), which legacy never checked either.
 
 Where legacy differs (Qt's): a number outside an Int's datatype kept its low 32 bits; a
 string `"0"` or `"false"` into a Bool was false; 100000 into a String was `"1e+05"`. None

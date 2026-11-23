@@ -146,9 +146,10 @@ Measured on macOS 27 (arm64):
   of a signed 40-bit value and of the types legacy's getter does not list is undefined
   here, since it is the deCONZ library's `toString`, which is not on the bench. The
   clock (`new Date()`) reads 0. `R.hasCluster` takes no third argument (the client side).
-- **The setter's conversions are Qt 6's**, the bench's, where legacy builds against Qt
-  5 by default (`test/fixtures/items/README.md`); and out of the 64-bit range a
-  double's conversion is arm64's.
+- **The setter's rules are p4's, not Qt's** (`item-definitions.md` §4): a value legacy's
+  Qt converted (a string into a Bool, a number past an integer's datatype) is refused, a
+  number into a String written without an exponent. None of these is set by a DDF's
+  script on a real device (§3).
 - **DDF matching: what a matchexpr reads comes from the interview, the OTA query or what is
   kept.** Matchexprs are evaluated; the device's zone type is read in its interview, before
   the match (the owner, 2026-11-23, `interview-parity.md`), and its OTA version taken from

@@ -1044,7 +1044,7 @@ static const char *const s_matchDdfs[] = {
     "\"matchexpr\": \"const v = R.item('attr/zonetype').val; v === 0x0028\", " TEST_PLUG "}",
     "{\"manufacturername\": \"M\", \"modelid\": \"X5\", \"status\": \"Gold\", "
     "\"matchexpr\": \"var v = R.item('attr/otaversion').val; (v != 0 && v < 0x23079631);\", " TEST_PLUG "}",
-    /* results that are no bool, as QVariant::toBool takes them */
+    /* results that are no bool, as JavaScript's ToBoolean takes them */
     "{\"manufacturername\": \"M\", \"modelid\": \"X6\", \"status\": \"Gold\", "
     "\"matchexpr\": \"0.4\", " TEST_PLUG "}",
     "{\"manufacturername\": \"M\", \"modelid\": \"X6\", \"status\": \"Gold\", "
@@ -1113,8 +1113,8 @@ static void testMatchExpr(void)
 
     testInterview(6, '6');
     device = testDevice(6);
-    CHECK(device && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.chosen == first + 8 && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 2,
-          "0.4 is false as Qt rounds it, the text 'false' is false, and undefined, as text, is true");
+    CHECK(device && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.chosen == first + 6 && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 1,
+          "0.4 and the text 'false' are true, undefined false: the first true is chosen");
 }
 
 /* The FireAngel alarm's three DDFs as legacy's, told apart by the zone type, and the

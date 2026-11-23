@@ -45,6 +45,16 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
 /* Attr.val of a value of a ZCL type, as legacy's DJS_GetAttributeValue gives it; a
    string in arena. Undefined for a type it gives none of here (the deCONZ library's
    toString of an octet string and of the types it does not list is not known). */
+/* A script's value as the model takes it (ModelItem_Set): a bool, a number or a string,
+   its octets the value's; 0 for another, which no item takes. */
+int DeviceParse_ValueOf(const JsValue *value, ModelValue *out);
+/* item = a script's value: refused for one no item takes. */
+ModelItemResult DeviceParse_Set(ModelItem *item, const JsValue *value);
+/* Item.val, as legacy's DJS_GetItemVal gives a script an item's value: a bool, a number,
+   a 64-bit integer as its decimal digits, a string, in arena; DC_ERR_INVALID for a Double
+   and the rest, which legacy does not read (a TypeError). */
+DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out);
+
 DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out);
 
 /* A write function's value for target, a copy of an item of resource set to its target:

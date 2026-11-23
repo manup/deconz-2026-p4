@@ -62,13 +62,12 @@ const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResour
 /* An item's definition as its DDF item, merged with its item file, says it. */
 static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef *def)
 {
-    Dc_memset(def, 0, sizeof(*def));
-    def->name = ddf->name;
-    def->type = MODEL_ITEM_OTHER;
+    const char *datatype = 0;
 
     if (ddf->datatype != 0)
-        def->type = (uint8_t)ModelItem_TypeOf(DcAtoms_Text(devices->model->atoms, ddf->datatype).text);
+        datatype = DcAtoms_Text(devices->model->atoms, ddf->datatype).text;
 
+    ModelItem_Define(def, ddf->name, datatype);
     def->access = ddf->access;
     def->isPublic = !(ddf->hasPublic && !ddf->isPublic);
     def->hasRange = ddf->hasRange;
