@@ -24,8 +24,8 @@ static int64_t modelStoreDelayS(const ModelItem *item)
     int64_t delayS = 600;
 #endif
 
-    if (item->ddf->refreshInterval > 0 && item->ddf->refreshInterval > delayS)
-        delayS = (int64_t)item->ddf->refreshInterval * 3 / 4;
+    if (item->refreshS > 0 && item->refreshS > delayS)
+        delayS = (int64_t)item->refreshS * 3 / 4;
 
     return delayS;
 }
@@ -34,13 +34,13 @@ static int64_t modelStoreDelayS(const ModelItem *item)
    (state/presence, attr/mode in scenes mode); config/group is the device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item)
 {
-    DcStr name = DcAtoms_Text(model->atoms, item->ddf->name);
+    DcStr name = DcAtoms_Text(model->atoms, item->def->name);
 
     if (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER && item->type != MODEL_ITEM_INTEGER64 &&
         item->type != MODEL_ITEM_REAL && item->type != MODEL_ITEM_STRING)
         return 0;
 
-    if (item->ddf->name == model->names.configGroup || DcStr_Equal(name, DC_STR("state/presence")))
+    if (item->def->name == model->names.configGroup || DcStr_Equal(name, DC_STR("state/presence")))
         return 0;
 
     return !(DcStr_Equal(name, DC_STR("attr/mode")) && item->number == MODEL_SENSOR_MODE_SCENES);
@@ -50,9 +50,9 @@ int Model_IsKeptType(const Model *model, const ModelItem *item)
 static int modelIsKeptItem(const Model *model, const ModelKeptItem *kept, const ModelResource *resource,
                            const ModelItem *item)
 {
-    return kept->endpoint == resource->endpoint && kept->hasCluster == resource->ddf->hasCluster &&
-           (!kept->hasCluster || kept->cluster == resource->ddf->cluster) &&
-           DcStr_Equal(DC_TEXT_GET(kept->name), DcAtoms_Text(model->atoms, item->ddf->name));
+    return kept->endpoint == resource->endpoint && kept->hasCluster == resource->hasCluster &&
+           (!kept->hasCluster || kept->cluster == resource->cluster) &&
+           DcStr_Equal(DC_TEXT_GET(kept->name), DcAtoms_Text(model->atoms, item->def->name));
 }
 
 /* The kept items' values, as legacy's DEV_InitDeviceDescriptionItem gives them back: each
@@ -81,8 +81,8 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
             {
                 item = &model->items[resource->firstItem + i];
 
-                if (!modelIsKeptItem(model, row, resource, item) || item->ddf->isStatic ||
-                    item->ddf->name == model->names.configGroup)
+                if (!modelIsKeptItem(model, row, resource, item) || item->isStatic ||
+                    item->def->name == model->names.configGroup)
                     continue;
 
                 text = Js_StaticString((const char *)DC_TEXT_GET(row->value).text, DC_TEXT_GET(row->value).length);
@@ -152,8 +152,8 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     {
         resource = &model->resources[device->firstResource + i];
         out->subs[i].endpoint = resource->endpoint;
-        out->subs[i].hasCluster = resource->ddf->hasCluster;
-        out->subs[i].cluster = resource->ddf->cluster;
+        out->subs[i].hasCluster = resource->hasCluster;
+        out->subs[i].cluster = resource->cluster;
         out->subCount++;
 
         for (j = 0; j < resource->itemCount; j++)
@@ -161,7 +161,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
             item = &model->items[resource->firstItem + j];
 
             /* a text too long for the list was never allocated, and is not kept */
-            if (item->ddf->name == model->names.configGroup && item->isSet && item->type == MODEL_ITEM_STRING)
+            if (item->def->name == model->names.configGroup && item->isSet && item->type == MODEL_ITEM_STRING)
                 (void)DC_TEXT_SET(out->subs[i].configGroup, DC_TEXT_GET(item->text));
         }
     }
@@ -202,7 +202,7 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
             }
 
             /* a changed state/ item waits until it changes after its delay, as legacy's does */
-            if (!isFlush && item->hasStored && DcAtoms_Text(model->atoms, item->ddf->name).text[0] == 's' &&
+            if (!isFlush && item->hasStored && DcAtoms_Text(model->atoms, item->def->name).text[0] == 's' &&
                 item->changedAtS - item->storedAtS < modelStoreDelayS(item))
                 continue;
 
@@ -213,10 +213,10 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
             kept = &out->items[out->count];
             Dc_memset(kept, 0, sizeof(*kept));
             kept->endpoint = resource->endpoint;
-            kept->hasCluster = resource->ddf->hasCluster;
-            kept->cluster = resource->ddf->cluster;
+            kept->hasCluster = resource->hasCluster;
+            kept->cluster = resource->cluster;
             kept->timestampS = item->changedAtS;
-            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->ddf->name));
+            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->def->name));
             (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
             out->count++;
             item->isStoreDue = 0;

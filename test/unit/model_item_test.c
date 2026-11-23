@@ -34,12 +34,11 @@ static DcAtom testAtom(const char *text)
     return atom;
 }
 
-static void testDdf(DdfItem *ddf, const char *datatype)
+static void testDef(ModelItemDef *def, const char *datatype)
 {
-    memset(ddf, 0, sizeof(*ddf));
-    ddf->name = testAtom("state/x");
-    ddf->datatype = testAtom(datatype);
-    ddf->refreshInterval = -1;
+    memset(def, 0, sizeof(*def));
+    def->name = testAtom("state/x");
+    def->type = (uint8_t)ModelItem_TypeOf(datatype);
 }
 
 /* The oracle's parse of a case's value: the octets between quotes as they are. */
@@ -77,7 +76,7 @@ static int testCase(char *line, const char *expected, uint32_t number)
     char storage[TEST_LINE_MAX];
     char got[TEST_LINE_MAX];
     char *value = strchr(line, '\t');
-    DdfItem ddf;
+    ModelItemDef def;
     ModelItem item;
     JsValue v;
     ModelItemResult result;
@@ -88,23 +87,23 @@ static int testCase(char *line, const char *expected, uint32_t number)
     *value++ = '\0';
 
     if (strcmp(line, "String") == 0)
-        testDdf(&ddf, "String");
+        testDef(&def, "String");
     else if (strcmp(line, "Bool") == 0)
-        testDdf(&ddf, "Bool");
+        testDef(&def, "Bool");
     else if (strcmp(line, "Real") == 0)
-        testDdf(&ddf, "Double");
+        testDef(&def, "Double");
     else
-        testDdf(&ddf, "UInt16");
+        testDef(&def, "UInt16");
 
     /* state/battery's item file gives it 0 to 100, as legacy's descriptor table does */
     if (strcmp(line, "Int0to100") == 0)
     {
-        ddf.hasRange = 1;
-        ddf.rangeMin = 0;
-        ddf.rangeMax = 100;
+        def.hasRange = 1;
+        def.rangeMin = 0;
+        def.rangeMax = 100;
     }
 
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    ModelItem_Init(&item, &def);
     v = testValue(value, storage);
     result = ModelItem_Set(&item, &v);
 
@@ -130,7 +129,8 @@ static int testCase(char *line, const char *expected, uint32_t number)
 
 static void testRead(void)
 {
-    DdfItem ddf;
+    ModelItemDef def;
+    ModelValue value;
     ModelItem item;
     JsValue v;
     JsValue out;
@@ -139,39 +139,40 @@ static void testRead(void)
 
     Arena_Init(&s_arena, s_storage, sizeof(s_storage));
 
-    testDdf(&ddf, "UInt64");
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "UInt64");
+    ModelItem_Init(&item, &def);
     v = Js_Number(3000000000.0);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_OK &&
           out.type == JS_STRING && strcmp(out.text, "-1294967296") == 0,
           "a UInt64 is set through a 32-bit toInt, as legacy sets it, and read as a decimal string");
 
-    testDdf(&ddf, "Int16");
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "Int16");
+    ModelItem_Init(&item, &def);
     v = Js_Number(-25.5);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_OK &&
           out.type == JS_NUMBER && out.number == -26, "an Int16 reads as a number");
 
-    testDdf(&ddf, "Double");
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "Double");
+    ModelItem_Init(&item, &def);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID,
           "a Double is set but not read: legacy's unsupported ApiDataType");
 
-    testDdf(&ddf, "Array");
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "Array");
+    ModelItem_Init(&item, &def);
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED && ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID,
           "an Array is neither");
 
-    testDdf(&ddf, "ISO 8601 timestamp");
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "ISO 8601 timestamp");
+    ModelItem_Init(&item, &def);
     v = Js_StaticString("2026-11-16T10:00:00Z", 20);
     CHECK(item.type == MODEL_ITEM_TIME && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED &&
           ModelItem_Get(&item, &s_arena, &out) == DC_ERR_INVALID, "a Time item is not served yet");
 
-    testDdf(&ddf, "Bool");
-    ddf.defaultValue.kind = DDF_VALUE_BOOL;
-    ddf.defaultValue.number = 1;
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "Bool");
+    ModelItem_Init(&item, &def);
+    value.kind = MODEL_VALUE_BOOL;
+    value.number = 1;
+    ModelItem_SetDefault(&item, &value);
     CHECK(item.isSet && ModelItem_Get(&item, &s_arena, &out) == DC_OK && out.type == JS_BOOL && out.number == 1,
           "an item starts from its default");
     v = Js_Bool(1);
@@ -180,11 +181,11 @@ static void testRead(void)
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && ModelItem_Text(&item, text, sizeof(text)) == 5 &&
           strcmp(text, "false") == 0, "another is changed, and the log shows it");
 
-    testDdf(&ddf, "String");
-    ddf.isStatic = 1;
-    ddf.defaultValue.kind = DDF_VALUE_STRING;
-    ddf.defaultValue.text = "  0.1.2  ";
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "String");
+    ModelItem_Init(&item, &def);
+    value.kind = MODEL_VALUE_STRING;
+    value.text = DC_STR("  0.1.2  ");
+    ModelItem_SetDefault(&item, &value);
     CHECK(DC_TEXT_GET(item.text).length == 5 && strcmp(DC_TEXT_GET(item.text).text, "0.1.2") == 0, "a static value is set as any value, trimmed");
 
     memset(longText, 'x', sizeof(longText));
@@ -195,16 +196,16 @@ static void testRead(void)
     CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && DC_TEXT_GET(item.text).length == MODEL_ITEM_TEXT_MAX - 1,
           "the longest that fits is taken");
 
-    testDdf(&ddf, "UInt8");
-    ddf.name = testAtom("config/tholdoffset");
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    testDef(&def, "UInt8");
+    def.name = testAtom("config/tholdoffset");
+    ModelItem_Init(&item, &def);
     v = Js_Number(200);
     CHECK(!item.hasRange && ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED,
           "an item whose file has no range takes any value, whatever its name");
-    ddf.hasRange = 1;
-    ddf.rangeMin = 1;
-    ddf.rangeMax = 10;
-    ModelItem_Init(&item, &ddf, Harness_Atoms());
+    def.hasRange = 1;
+    def.rangeMin = 1;
+    def.rangeMax = 10;
+    ModelItem_Init(&item, &def);
     v = Js_Number(0);
     CHECK(item.hasRange && item.rangeMin == 1 && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED,
           "one whose file has one checks it");

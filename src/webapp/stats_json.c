@@ -154,11 +154,11 @@ int StatsJson_IsShown(DcStr name)
    heard, or of a type the table has no use for. */
 static int statsJsonIsValue(const Model *model, const ModelItem *item)
 {
-    if (!item->isHeard || !item->ddf || (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER &&
+    if (!item->isHeard || !item->def || (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER &&
                                          item->type != MODEL_ITEM_INTEGER64))
         return 0;
 
-    return StatsJson_IsShown(DcAtoms_Text(model->atoms, item->ddf->name));
+    return StatsJson_IsShown(DcAtoms_Text(model->atoms, item->def->name));
 }
 
 /* Each sub-device's values, an array of [name, value] pairs, in the DDF's order: a
@@ -188,7 +188,7 @@ static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice 
                 continue;
 
             JsonOut_ArrayBegin(out);
-            JsonOut_String(out, DcAtoms_Text(model->atoms, item->ddf->name));
+            JsonOut_String(out, DcAtoms_Text(model->atoms, item->def->name));
 
             if (item->type == MODEL_ITEM_BOOL)
                 JsonOut_Bool(out, item->number != 0);

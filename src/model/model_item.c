@@ -485,36 +485,37 @@ int ModelItem_QtBool(const JsValue *value)
     return modelToBool(&v);
 }
 
-void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms)
+void ModelItem_Init(ModelItem *item, const ModelItemDef *def)
+{
+    Dc_memset(item, 0, sizeof(*item));
+    item->def = def;
+    item->type = def->type;
+    item->isPublic = def->isPublic;
+    item->refreshS = -1;
+    item->hasRange = def->hasRange;
+    item->rangeMin = def->rangeMin;
+    item->rangeMax = def->rangeMax;
+}
+
+void ModelItem_SetDefault(ModelItem *item, const ModelValue *value)
 {
     ModelVariant v;
 
-    Dc_memset(item, 0, sizeof(*item));
-    item->ddf = ddf;
-    item->type = MODEL_ITEM_OTHER;
-
-    if (ddf->datatype != 0)
-        item->type = (uint8_t)ModelItem_TypeOf(DcAtoms_Text(atoms, ddf->datatype).text);
-
-    item->hasRange = ddf->hasRange;
-    item->rangeMin = ddf->rangeMin;
-    item->rangeMax = ddf->rangeMax;
-
-    if (ddf->defaultValue.kind == DDF_VALUE_NONE)
+    if (value->kind == MODEL_VALUE_NONE)
         return;
 
     Dc_memset(&v, 0, sizeof(v));
     v.type = JS_NUMBER;
-    v.number = (double)ddf->defaultValue.number;
+    v.number = value->number;
 
-    if (ddf->defaultValue.kind == DDF_VALUE_BOOL)
+    if (value->kind == MODEL_VALUE_BOOL)
         v.type = JS_BOOL;
 
-    if (ddf->defaultValue.kind == DDF_VALUE_STRING && ddf->defaultValue.text)
+    if (value->kind == MODEL_VALUE_STRING)
     {
         v.type = JS_STRING;
-        v.text = ddf->defaultValue.text;
-        v.length = Dc_strnlen(v.text, MODEL_ITEM_TEXT_MAX);
+        v.text = value->text.text;
+        v.length = value->text.length;
     }
 
     (void)modelSetVariant(item, &v);

@@ -22,9 +22,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
-#include "ddf_index.h"
 #include "arena.h"
-#include "ddf_compile.h"
 #include "model_item.h"
 #include "zcl_codec.h"
 #include "zdp_codec.h"
@@ -47,14 +45,45 @@ typedef struct ModelGroupList
     uint16_t groups[MODEL_GROUP_LIST_MAX];
 } ModelGroupList;
 
+#define MODEL_ITEM_DEF_MAX 512         /* item definitions: legacy's item files are 232 */
+
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
 {
-    const DdfSubDevice *ddf;
-    uint8_t endpoint;               /* the sub-device's own, its uniqueid's */
+    DcAtom type;                    /* ZHATemperature and the like */
+    uint8_t isLight;                /* /lights; else /sensors */
+    uint8_t endpoint;               /* its uniqueid's */
+    uint8_t hasCluster;             /* its uniqueid's cluster, its third part */
+    uint16_t cluster;
     uint32_t firstItem;
     uint32_t itemCount;
 } ModelResource;
+
+/* An item a resource is made with: its definition, and what its producer, the DDF, says
+   of it there. */
+typedef struct ModelItemSpec
+{
+    const ModelItemDef *def;
+    uint8_t isPublic;
+    uint8_t isStatic;
+    int32_t refreshS;               /* -1: none */
+    uint8_t hasRange;               /* its definition's, or narrower for this device */
+    int64_t rangeMin;
+    int64_t rangeMax;
+    ModelValue defaultValue;        /* or the static value, when isStatic */
+} ModelItemSpec;
+
+/* A resource to be made: what it is, and its items. */
+typedef struct ModelResourceSpec
+{
+    DcAtom type;
+    uint8_t isLight;
+    uint8_t endpoint;
+    uint8_t hasCluster;
+    uint16_t cluster;
+    uint32_t itemCount;
+    const ModelItemSpec *items;
+} ModelResourceSpec;
 
 typedef struct ModelDevice
 {
@@ -76,7 +105,6 @@ typedef struct ModelDevice
     uint8_t hasZoneType;            /* a kept or read zone type; the item is the device's too when it serves IAS Zone */
     uint8_t zoneTypeEndpoint;       /* the endpoint it was read from in this run, to be kept; 0: not read */
     uint8_t otaVersionEndpoint;
-    const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
     uint32_t firstResource;         /* model->resources[firstResource..] */
     uint32_t resourceCount;
     int isKept;                     /* known from an earlier run (model_keep.h), not interviewed in this one */
@@ -95,7 +123,7 @@ typedef enum ModelEventType
 {
     MODEL_EVENT_ADDED = 1,          /* device */
     MODEL_EVENT_TABLE_FULL = 4,     /* ieee: a device that did not fit */
-    MODEL_EVENT_RESOURCES = 6,      /* device: its resources made, from device->ddfDevice */
+    MODEL_EVENT_RESOURCES = 6,      /* device: its resources made */
     MODEL_EVENT_ITEM_SET = 7,       /* device, resource, item: set to the value it had */
     MODEL_EVENT_ITEM_CHANGED = 8,   /* device, resource, item: set to another */
     MODEL_EVENT_RESTORED = 15,      /* device: kept from an earlier run; its resources follow when it is matched */
@@ -146,6 +174,7 @@ typedef struct ModelStats
     uint32_t itemsStored;           /* items handed to a save */
     uint32_t ddfsRematched;         /* devices given another DDF when their OTA version changed */
     uint32_t resourcesRefused;      /* no room in the pools */
+    uint32_t definitionsRefused;    /* no room in the item definitions' table */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */
     uint32_t scriptRuns;
@@ -189,6 +218,8 @@ typedef struct Model
     ModelNames names;               /* the items the model looks up itself */
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     NetInfo network;                /* the network's state as it told it last */
+    uint32_t defCount;
+    ModelItemDef defs[MODEL_ITEM_DEF_MAX];
     ModelDevice devices[MODEL_DEVICE_MAX];
     uint32_t resourceCount;         /* in use, packed: a device's are released when it leaves */
     ModelResource resources[MODEL_RESOURCE_MAX];
@@ -231,12 +262,18 @@ void Model_Tell(Model *model, ModelEventType type, const ModelDevice *device, ui
 DcAtom Model_Name(Model *model, DcStr text);
 /* 1 when the endpoint serves the Basic cluster. */
 int Model_ServesBasic(const ZdpSimpleDesc *desc);
-/* The resources of a device of the DDF ddf, one a sub-device, packed after the others',
-   their items as zll.db kept them (kept, or 0) and each sub-device's config/group
-   allocated; the groups the first one's names in *first. 1 when made; 0 when it has them
-   already, or the pools are full, counted. */
-int Model_MakeResources(Model *model, ModelDevice *device, const DdfDevice *ddf, const ModelKeptDevice *kept, uint32_t nowMs,
-                        ModelGroupList *first);
+/* An item's definition into the table, one of its name taking the place of the one there;
+   0 when the table is full, counted. */
+const ModelItemDef *Model_DefineItem(Model *model, const ModelItemDef *def);
+/* The definition of an item of name; 0: none. */
+const ModelItemDef *Model_ItemDef(const Model *model, DcAtom name);
+
+/* A device's resources, one a spec, packed after the others', their items as zll.db kept
+   them (kept, or 0) and each one's config/group allocated; the groups the first one's
+   names in *first. 1 when made; 0 when it has them already, or the pools are full,
+   counted. */
+int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSpec *specs, uint32_t count,
+                        const ModelKeptDevice *kept, uint32_t nowMs, ModelGroupList *first);
 /* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
    (state/presence, attr/mode in scenes mode); config/group is the device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item);

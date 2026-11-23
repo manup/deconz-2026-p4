@@ -39,9 +39,8 @@ static void modelReadSend(Devices *devices, ModelDevice *device, const ItemReadA
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    const ModelItem *item = &model->items[action->item];
     const ModelResource *resource = modelResourceOfItem(devices, device, action->item);
-    const DdfFunction *fn = &item->ddf->read;
+    const DdfFunction *fn = &devices->items[action->item].ddf->read;
     NetDataRequest request;
     ItemReadEvent busy;
     uint16_t mf = 0;
@@ -142,7 +141,7 @@ static int modelReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
 
         for (i = 0; i < resource->itemCount && count <= ITEM_READ_QUEUE_MAX; i++)
         {
-            if (ItemRead_IsDue(&model->items[resource->firstItem + i], nowMs))
+            if (ItemRead_IsDue(&model->items[resource->firstItem + i], &devices->items[resource->firstItem + i], nowMs))
                 items[count++] = resource->firstItem + i;
         }
     }
@@ -157,10 +156,9 @@ static int modelReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
    Attributes Response or a Default Response. Its value was set by the item's parse. */
 void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
-    Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
     const ItemReadEntry *entry = &state->read.queue[state->read.head];
-    const DdfFunction *fn = &model->items[entry->item].ddf->read;
+    const DdfFunction *fn = &devices->items[entry->item].ddf->read;
     ZclCodecAttribute attribute;
     ZclCodecHeader header;
     ItemReadEvent event;

@@ -151,7 +151,7 @@ static void modelChangeSend(Devices *devices, DeviceRequest *request, const Stat
     ModelDevice *device = &model->devices[request->device];
     ModelResource *resource = modelRequestResource(devices, request);
     ModelItem *item = modelRequestItem(devices, request, action->target);
-    const DdfFunction *fn = &item->ddf->write;
+    const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
     uint8_t value[ZCL_CODEC_VALUE_MAX];
     uint32_t length = 0;
     NetDataRequest net;
@@ -159,7 +159,7 @@ static void modelChangeSend(Devices *devices, DeviceRequest *request, const Stat
     DeviceState *state;
 
     if (action->type == STATE_CHANGE_ACT_READ)
-        fn = &item->ddf->read;
+        fn = &Device_DdfItem(devices, item)->read;
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
@@ -406,7 +406,7 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
 
         for (t = 0; request->id != 0 && request->device == index && t < request->count; t++)
         {
-            fn = &modelRequestItem(devices, request, t)->ddf->write;
+            fn = &Device_DdfItem(devices, modelRequestItem(devices, request, t))->write;
 
             /* a target a command's frame sets is never written: its sequence number is none */
             if (fn->cluster != indication->clusterId || request->sequences[t] != header.sequence ||
@@ -446,9 +446,9 @@ void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResu
 
 /* An item a request may set: its write a zcl:attr of one attribute with a dt and an eval,
    as legacy's writeZclAttribute takes no other. */
-static int modelIsWritable(const ModelItem *item)
+static int modelIsWritable(const Devices *devices, const ModelItem *item)
 {
-    const DdfFunction *fn = &item->ddf->write;
+    const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
 
     return fn->fn == DDF_FN_ZCL_ATTR && fn->hasCluster && fn->atCount == 1 && fn->hasDt && fn->program != 0;
 }
@@ -465,7 +465,7 @@ static int modelItemIndexNamed(const Devices *devices, const ModelResource *reso
 
     for (i = 0; i < resource->itemCount; i++)
     {
-        if (model->items[resource->firstItem + i].ddf->name == atom)
+        if (model->items[resource->firstItem + i].def->name == atom)
         {
             *index = i;
             return 1;
@@ -514,7 +514,7 @@ static DeviceRefusal modelRequestCheck(Devices *devices, ModelDevice *device, Mo
 
         item = &model->items[resource->firstItem + index];
 
-        if (!modelIsWritable(item))
+        if (!modelIsWritable(devices, item))
             return DEVICE_REFUSED_NOT_WRITABLE;
 
         /* a later target of the same item takes the earlier's place */
@@ -531,7 +531,7 @@ static DeviceRefusal modelRequestCheck(Devices *devices, ModelDevice *device, Mo
         made->sequences[t] = 0xffff;
 
         if (ModelItem_Set(&made->targets[t], &targets[i].value) == MODEL_ITEM_REFUSED ||
-            DeviceParse_WriteValue(devices, device, resource, &made->targets[t], &item->ddf->write, value, sizeof(value),
+            DeviceParse_WriteValue(devices, device, resource, &made->targets[t], &Device_DdfItem(devices, item)->write, value, sizeof(value),
                                   &length) != DC_OK)
             return DEVICE_REFUSED_INVALID_VALUE;
     }
@@ -656,12 +656,10 @@ static int modelIsOffered(const DdfSubDevice *sub, const DdfCommand *command, in
 
 static const DdfSubDevice *modelSubDeviceOf(const Devices *devices, const ModelDevice *device, uint32_t resource)
 {
-    const Model *model = devices->model;
-
     if (!device || resource >= device->resourceCount)
         return 0;
 
-    return model->resources[device->firstResource + resource].ddf;
+    return devices->subDevices[device->firstResource + resource];
 }
 
 int Device_CommandAt(const Devices *devices, const ModelDevice *device, uint32_t resource, uint32_t index,
@@ -934,7 +932,7 @@ static DeviceRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, M
         for (k = 0; k < command.targetCount; k++)
         {
             for (index = 0; index < resource->itemCount &&
-                            model->items[resource->firstItem + index].ddf->name != command.targets[k].item; index++)
+                            model->items[resource->firstItem + index].def->name != command.targets[k].item; index++)
             {
             }
 
@@ -943,7 +941,7 @@ static DeviceRefusal modelCommandsCheck(Devices *devices, ModelDevice *device, M
 
             item = &model->items[resource->firstItem + index];
 
-            if (!command.hasSend && !modelIsWritable(item))
+            if (!command.hasSend && !modelIsWritable(devices, item))
                 return DEVICE_REFUSED_NOT_WRITABLE;
 
             /* a later command's target of the same item takes the earlier's place; this
@@ -1013,7 +1011,7 @@ static uint32_t modelRequestMake(Devices *devices, uint64_t ieee, uint32_t resou
     StateChangeSpec spec;
     ModelDevice *device = Model_ByIeee(model, ieee);
     ModelResource *resource;
-    const ModelItem *item;
+    const DdfItem *ddfItem;
     uint32_t slot = DEVICE_REQUEST_MAX;
     uint32_t max = STATE_CHANGE_TARGET_MAX;
     uint32_t i;
@@ -1078,15 +1076,15 @@ static uint32_t modelRequestMake(Devices *devices, uint64_t ieee, uint32_t resou
     /* the longest of its written targets' timeouts, each its write function's or legacy's */
     for (t = 0; t < made.count; t++)
     {
-        item = &model->items[resource->firstItem + made.items[t]];
-        spec.isReadable[t] = item->ddf->read.fn == DDF_FN_ZCL_ATTR && item->ddf->read.hasCluster &&
-                             item->ddf->read.atCount > 0;
+        ddfItem = Device_DdfItem(devices, &model->items[resource->firstItem + made.items[t]]);
+        spec.isReadable[t] = ddfItem->read.fn == DDF_FN_ZCL_ATTR && ddfItem->read.hasCluster &&
+                             ddfItem->read.atCount > 0;
 
-        if (!spec.isBySend[t] && item->ddf->write.stateTimeout * 1000u > spec.stateMs)
-            spec.stateMs = item->ddf->write.stateTimeout * 1000u;
+        if (!spec.isBySend[t] && ddfItem->write.stateTimeout * 1000u > spec.stateMs)
+            spec.stateMs = ddfItem->write.stateTimeout * 1000u;
 
-        if (!spec.isBySend[t] && item->ddf->write.changeTimeout * 1000u > spec.changeMs)
-            spec.changeMs = item->ddf->write.changeTimeout * 1000u;
+        if (!spec.isBySend[t] && ddfItem->write.changeTimeout * 1000u > spec.changeMs)
+            spec.changeMs = ddfItem->write.changeTimeout * 1000u;
     }
 
     devices->requestId++;

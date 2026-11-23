@@ -139,7 +139,7 @@ static ModelItem *modelRunItem(const ModelRun *run, const char *name)
     {
         item = &run->model->items[run->resource->firstItem + i];
 
-        if (item->ddf->name == atom)
+        if (item->def->name == atom)
             return item;
     }
 
@@ -177,7 +177,7 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
     if (result == MODEL_ITEM_CHANGED)
         item->isChangedSinceKept = 1;
 
-    if (item->ddf->isAwake)
+    if (Device_DdfItem(run->devices, item)->isAwake)
         run->isAwake = 1;
     Dc_memset(&event, 0, sizeof(event));
     event.type = MODEL_EVENT_ITEM_SET;
@@ -624,7 +624,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
         for (i = 0; i < run.resource->itemCount; i++)
         {
             run.item = &model->items[run.resource->firstItem + i];
-            fn = &run.item->ddf->parse;
+            fn = &devices->items[run.resource->firstItem + i].ddf->parse;
 
             /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function */
             if ((fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster) && fn->fn != DDF_FN_XIAOMI_SPECIAL)
@@ -764,7 +764,7 @@ static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *nam
         return ModelItem_Get(scope->expected[index], arena, out);
 
     /* a static item, a capability, is never heard and always known */
-    if (!item->isHeard && !item->ddf->isStatic)
+    if (!item->isHeard && !item->isStatic)
     {
         scope->isUnknownRead = 1;
         return DC_ERR_NOT_FOUND;

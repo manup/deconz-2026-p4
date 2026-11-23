@@ -227,7 +227,7 @@ void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
 
-    if (!device->ddfDevice || model->coordinator == 0)
+    if (!state->ddfDevice || model->coordinator == 0)
         return;
 
     state->bind.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;

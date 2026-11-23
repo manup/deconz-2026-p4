@@ -18,15 +18,15 @@ void ItemRead_Init(ItemRead *read, int isRxOn)
     read->isRxOn = isRxOn;
 }
 
-int ItemRead_IsDue(const ModelItem *item, uint32_t nowMs)
+int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t nowMs)
 {
     const DdfFunction *fn;
     uint32_t intervalMs;
 
-    if (!item->ddf || item->isUnsupported)
+    if (!beside->ddf || item->isUnsupported)
         return 0;
 
-    fn = &item->ddf->read;
+    fn = &beside->ddf->read;
 
     if (fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster || fn->atCount == 0)
         return 0;
@@ -34,8 +34,8 @@ int ItemRead_IsDue(const ModelItem *item, uint32_t nowMs)
     /* none, or 0: legacy's 30 s (device_ddf_init.cpp) */
     intervalMs = ITEM_READ_INTERVAL_DEFAULT_S * 1000u;
 
-    if (item->ddf->refreshInterval > 0)
-        intervalMs = (uint32_t)item->ddf->refreshInterval * 1000u;
+    if (beside->ddf->refreshInterval > 0)
+        intervalMs = (uint32_t)beside->ddf->refreshInterval * 1000u;
 
     if (item->isAnswered && nowMs - item->answeredAtMs < intervalMs)
         return 0;

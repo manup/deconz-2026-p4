@@ -63,12 +63,13 @@ static DcAtom testAtom(const char *text)
 
 /* An item of the model's, named as a DDF names it, heard from the device or only set
    to its default. */
-static void testItem(ModelItem *item, DdfItem *ddf, const char *name, uint8_t type, int64_t number, int isHeard)
+static void testItem(ModelItem *item, ModelItemDef *def, const char *name, uint8_t type, int64_t number, int isHeard)
 {
-    memset(ddf, 0, sizeof(*ddf));
-    ddf->name = testAtom(name);
+    memset(def, 0, sizeof(*def));
+    def->name = testAtom(name);
+    def->type = type;
     memset(item, 0, sizeof(*item));
-    item->ddf = ddf;
+    item->def = def;
     item->type = type;
     item->number = number;
     item->isSet = 1;
@@ -78,7 +79,7 @@ static void testItem(ModelItem *item, DdfItem *ddf, const char *name, uint8_t ty
 /* The fixture's inputs: four sources, one not answered, one an allocator's; two devices and a network up. */
 static void testInputs(StatsSnapshot *snapshot)
 {
-    static DdfItem ddf[7];
+    static ModelItemDef def[7];
     StatsReport *report;
     ModelDevice *device;
 
@@ -121,13 +122,13 @@ static void testInputs(StatsSnapshot *snapshot)
     s_model.resources[1].itemCount = 3;
 
     /* shown and heard, below zero among them; not shown; a text; shown, but only its default */
-    testItem(&s_model.items[0], &ddf[0], "state/temperature", MODEL_ITEM_INTEGER, -1250, 1);
-    testItem(&s_model.items[1], &ddf[1], "config/battery", MODEL_ITEM_INTEGER, 87, 1);
-    testItem(&s_model.items[2], &ddf[2], "state/lightlevel", MODEL_ITEM_INTEGER, 21000, 1);
-    testItem(&s_model.items[3], &ddf[3], "attr/modelid", MODEL_ITEM_STRING, 0, 1);
-    testItem(&s_model.items[4], &ddf[4], "state/open", MODEL_ITEM_BOOL, 1, 1);
-    testItem(&s_model.items[5], &ddf[5], "config/battery", MODEL_ITEM_INTEGER, 87, 1);
-    testItem(&s_model.items[6], &ddf[6], "state/pressure", MODEL_ITEM_INTEGER, 0, 0);
+    testItem(&s_model.items[0], &def[0], "state/temperature", MODEL_ITEM_INTEGER, -1250, 1);
+    testItem(&s_model.items[1], &def[1], "config/battery", MODEL_ITEM_INTEGER, 87, 1);
+    testItem(&s_model.items[2], &def[2], "state/lightlevel", MODEL_ITEM_INTEGER, 21000, 1);
+    testItem(&s_model.items[3], &def[3], "attr/modelid", MODEL_ITEM_STRING, 0, 1);
+    testItem(&s_model.items[4], &def[4], "state/open", MODEL_ITEM_BOOL, 1, 1);
+    testItem(&s_model.items[5], &def[5], "config/battery", MODEL_ITEM_INTEGER, 87, 1);
+    testItem(&s_model.items[6], &def[6], "state/pressure", MODEL_ITEM_INTEGER, 0, 0);
 
     device = &s_model.devices[3];
     device->isUsed = 1;
@@ -213,7 +214,7 @@ static void testSnapshot(const char *fixture)
 static void testLongest(void)
 {
     static char json[256u * 1024];
-    static DdfItem ddf;
+    static ModelItemDef def;
     StatsSnapshot snapshot;
     ModelDevice *device;
     JsonOut out;
@@ -228,8 +229,9 @@ static void testLongest(void)
     s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
     s_model.network.state = NET_STATE_UP;
-    memset(&ddf, 0, sizeof(ddf));
-    ddf.name = testAtom("state/carbonmonoxide");
+    memset(&def, 0, sizeof(def));
+    def.name = testAtom("state/carbonmonoxide");
+    def.type = MODEL_ITEM_INTEGER64;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
@@ -254,7 +256,7 @@ static void testLongest(void)
         {
             ModelItem *item = &s_model.items[i * perDevice + k];
 
-            item->ddf = &ddf;
+            item->def = &def;
             item->type = MODEL_ITEM_INTEGER64;
             item->number = INT64_MIN;
             item->isSet = 1;

@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 #include "model.h"
+#include "ddf_index.h"
+#include "device_item.h"
 #include "interview.h"
 #include "bind_round.h"
 #include "item_read.h"
@@ -155,6 +157,7 @@ typedef struct DeviceState
     DeviceMatchRead matchReads[DEVICE_MATCH_READ_MAX];
     int isMatched;                  /* the DDFs were asked, once it was interviewed */
     DdfMatch ddf;
+    const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
     Interview interview;
     uint16_t awaitedCluster;        /* the answer the current step waits for */
     BindRound bind;                 /* its bindings, once it has resources */
@@ -202,7 +205,11 @@ typedef struct Devices
     DeviceRequest requests[DEVICE_REQUEST_MAX];
     ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
     ModelKeptItem remadeItems[MODEL_KEEP_ITEMS_WRITE_MAX];  /* and its items' values */
+    ModelResourceSpec specs[MODEL_RESOURCE_MAX];            /* scratch: a device's resources while they are made */
+    ModelItemSpec specItems[MODEL_ITEM_MAX];
     DeviceState states[MODEL_DEVICE_MAX];
+    const DdfSubDevice *subDevices[MODEL_RESOURCE_MAX];     /* each model resource's sub-device, by its index */
+    DeviceItem items[MODEL_ITEM_MAX];                       /* beside each model item, by its index */
 } Devices;
 
 void Device_Init(Devices *devices, Model *model, const DeviceSink *sink);
@@ -224,13 +231,21 @@ int Device_Keep(const Devices *devices, const ModelDevice *device, ModelKeptDevi
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device);
 const DeviceState *Device_StateOfConst(const Devices *devices, const ModelDevice *device);
 
+/* What the device layer keeps beside the model's item, and its DDF item. */
+DeviceItem *Device_ItemOf(Devices *devices, const ModelItem *item);
+const DeviceItem *Device_ItemOfConst(const Devices *devices, const ModelItem *item);
+const DdfItem *Device_DdfItem(const Devices *devices, const ModelItem *item);
+/* The sub-device of the DDF the model's resource was made from. */
+const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResource *resource);
+
 /* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
    outlives the model and does not change while it is used. */
 void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask);
 
 /* The generic commands a sub-device is offered, with its DDF's changes (ddf-commands.md
-   §6), and the generic items whose reads the interview takes before the match;
-   generic outlives the model and does not change while it is used. */
+   §6), and the generic items whose reads the interview takes before the match, each
+   item defined in the model (Model_DefineItem); generic outlives the model and does not
+   change while it is used. */
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast

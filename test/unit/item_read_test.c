@@ -47,48 +47,49 @@ static void testAnswer(int isUnsupported)
 static void testDue(void)
 {
     DdfItem ddf;
+    DeviceItem beside;
     ModelItem item;
 
     memset(&ddf, 0, sizeof(ddf));
     memset(&item, 0, sizeof(item));
-    item.ddf = &ddf;
+    beside.ddf = &ddf;
     ddf.refreshInterval = -1;
-    CHECK(!ItemRead_IsDue(&item, 1000), "no read function: never");
+    CHECK(!ItemRead_IsDue(&item, &beside, 1000), "no read function: never");
 
     ddf.read.fn = DDF_FN_ZCL_ATTR;
     ddf.read.hasCluster = 1;
     ddf.read.cluster = 0x0006;
-    CHECK(!ItemRead_IsDue(&item, 1000), "no attribute: never");
+    CHECK(!ItemRead_IsDue(&item, &beside, 1000), "no attribute: never");
     ddf.read.atCount = 1;
-    CHECK(ItemRead_IsDue(&item, 1000), "nothing heard of it: due");
+    CHECK(ItemRead_IsDue(&item, &beside, 1000), "nothing heard of it: due");
 
     item.isHeard = 1;
     item.heardAtMs = 1000;
-    CHECK(!ItemRead_IsDue(&item, 1000 + 29999) && ItemRead_IsDue(&item, 1000 + 30000),
+    CHECK(!ItemRead_IsDue(&item, &beside, 1000 + 29999) && ItemRead_IsDue(&item, &beside, 1000 + 30000),
           "no refresh.interval: 30 s after it was last heard");
     ddf.refreshInterval = 0;
-    CHECK(!ItemRead_IsDue(&item, 1000 + 29999) && ItemRead_IsDue(&item, 1000 + 30000), "and 0 is 30 s too");
+    CHECK(!ItemRead_IsDue(&item, &beside, 1000 + 29999) && ItemRead_IsDue(&item, &beside, 1000 + 30000), "and 0 is 30 s too");
     ddf.refreshInterval = 360;
-    CHECK(!ItemRead_IsDue(&item, 1000 + 359999) && ItemRead_IsDue(&item, 1000 + 360000), "else its own");
-    CHECK(!ItemRead_IsDue(&item, 1000 + 1000), "a report just now: not due");
+    CHECK(!ItemRead_IsDue(&item, &beside, 1000 + 359999) && ItemRead_IsDue(&item, &beside, 1000 + 360000), "else its own");
+    CHECK(!ItemRead_IsDue(&item, &beside, 1000 + 1000), "a report just now: not due");
     item.heardAtMs = 0xfffff000u;
-    CHECK(!ItemRead_IsDue(&item, 0x1000) && ItemRead_IsDue(&item, 0xfffff000u + 360000u), "across the clock's wrap");
+    CHECK(!ItemRead_IsDue(&item, &beside, 0x1000) && ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "across the clock's wrap");
 
     item.isHeard = 0;
     item.isAnswered = 1;
     item.answeredAtMs = 5000;
-    CHECK(!ItemRead_IsDue(&item, 5000 + 359999) && ItemRead_IsDue(&item, 5000 + 360000),
+    CHECK(!ItemRead_IsDue(&item, &beside, 5000 + 359999) && ItemRead_IsDue(&item, &beside, 5000 + 360000),
           "answered, its value not set: due again only after its interval");
     item.isHeard = 1;
     item.isAnswered = 0;
 
     item.isUnsupported = 1;
-    CHECK(!ItemRead_IsDue(&item, 0xfffff000u + 360000u), "unsupported: never again");
+    CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "unsupported: never again");
     item.isUnsupported = 0;
     ddf.read.fn = DDF_FN_NONE;
-    CHECK(!ItemRead_IsDue(&item, 0xfffff000u + 360000u), "\"none\": never");
+    CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "\"none\": never");
     ddf.read.fn = DDF_FN_TUYA;
-    CHECK(!ItemRead_IsDue(&item, 0xfffff000u + 360000u), "tuya: not yet");
+    CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "tuya: not yet");
 }
 
 static void testVisit(void)

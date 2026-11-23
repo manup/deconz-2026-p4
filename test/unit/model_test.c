@@ -766,7 +766,8 @@ static void testResources(void)
     b = testDevice(1);
     c = testDevice(2);
     CHECK(a && b && c && a->resourceCount == 1 && b->resourceCount == 1 && c->resourceCount == 1 &&
-          a->ddfDevice == s_ddf.entries[0].device && b->ddfDevice == s_ddf.entries[1].device,
+          Device_StateOf(&s_test.devices, a)->ddfDevice == s_ddf.entries[0].device &&
+          Device_StateOf(&s_test.devices, b)->ddfDevice == s_ddf.entries[1].device,
           "each interviewed device gets the resources of its DDF");
     CHECK(s_test.model.resourceCount == 3 && s_test.model.itemCount == 4 && c->firstResource == 2 &&
           s_test.model.resources[2].firstItem == 3, "packed in the pools in the order they came");
@@ -793,7 +794,7 @@ static void testResources(void)
     testInterviewNamed(3, " M\t", "X2 \0");
     CHECK(testDevice(3) && Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->manufacturer).text, "M") &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->model).text, "X2") &&
-          testDevice(3)->ddfDevice == s_ddf.entries[1].device,
+          Device_StateOf(&s_test.devices, testDevice(3))->ddfDevice == s_ddf.entries[1].device,
           "a manufacturer and model padded with space are trimmed as legacy's attr/ items are, and match");
 }
 

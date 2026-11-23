@@ -150,7 +150,7 @@ static void coreActorPutResources(DcLogLine *line, const ModelDevice *device)
     U_sstream_put_str(&line->ss, " sub-devices, ");
     U_sstream_put_ulonglong(&line->ss, items);
     U_sstream_put_str(&line->ss, " items");
-    coreActorPutCompiled(line, device->ddfDevice);
+    coreActorPutCompiled(line, Device_StateOf(&s_coreActor.devices, device)->ddfDevice);
 }
 
 /* What its interview, or the earlier run that kept it, holds of the device. */
@@ -204,9 +204,9 @@ static void coreActorLogItem(const ModelEvent *event)
     DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
     coreActorPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->ddf->type).text);
+    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->type).text);
     U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->ddf->name).text);
+    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name).text);
     U_sstream_put_str(&line.ss, " = ");
     U_sstream_put_str(&line.ss, text);
 
@@ -447,9 +447,9 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
         DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
         coreActorPutDevice(&line, event->device);
         U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->ddf->type).text);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->type).text);
         U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->ddf->name).text);
+        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name).text);
         U_sstream_put_str(&line.ss, " script failed: ");
         U_sstream_put_str(&line.ss, Js_ErrorName(event->error->kind));
 

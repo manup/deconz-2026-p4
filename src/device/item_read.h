@@ -32,6 +32,7 @@
    frame from the device ends the rest (ItemRead_Heard). */
 
 #include <stdint.h>
+#include "device_item.h"
 #include "model_item.h"
 
 #define ITEM_READ_QUEUE_MAX 32                 /* items a visit reads: the bench's most is 10 */
@@ -118,12 +119,13 @@ typedef struct ItemRead
 
 void ItemRead_Init(ItemRead *read, int isRxOn);
 
-/* 1 when item is to be read at nowMs: its read function a zcl:attr one with a cluster
-   and an attribute, not answered as unsupported, and neither a value from the device nor
-   an answer to its read within its refresh interval (ITEM_READ_INTERVAL_DEFAULT_S when
-   it gives none): an answer whose value its script could not set waits its interval
-   too, so it is not read on every visit. */
-int ItemRead_IsDue(const ModelItem *item, uint32_t nowMs);
+/* 1 when item, with what the device layer keeps beside it, is to be read at nowMs: its
+   DDF item's read function a zcl:attr one with a cluster and an attribute, not answered
+   as unsupported, and neither a value from the device nor an answer to its read within
+   its refresh interval (ITEM_READ_INTERVAL_DEFAULT_S when it gives none): an answer
+   whose value its script could not set waits its interval too, so it is not read on
+   every visit. */
+int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t nowMs);
 
 /* How long the reads rest after the quiet-th visit in a row with nothing answered. */
 uint32_t ItemRead_RestMs(uint32_t quiet);

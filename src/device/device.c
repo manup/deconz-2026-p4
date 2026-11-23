@@ -39,6 +39,124 @@ const DeviceState *Device_StateOfConst(const Devices *devices, const ModelDevice
     return &devices->states[Model_IndexOf(devices->model, device)];
 }
 
+DeviceItem *Device_ItemOf(Devices *devices, const ModelItem *item)
+{
+    return &devices->items[item - devices->model->items];
+}
+
+const DeviceItem *Device_ItemOfConst(const Devices *devices, const ModelItem *item)
+{
+    return &devices->items[item - devices->model->items];
+}
+
+const DdfItem *Device_DdfItem(const Devices *devices, const ModelItem *item)
+{
+    return devices->items[item - devices->model->items].ddf;
+}
+
+const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResource *resource)
+{
+    return devices->subDevices[resource - devices->model->resources];
+}
+
+/* An item's definition as its DDF item, merged with its item file, says it. */
+static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef *def)
+{
+    Dc_memset(def, 0, sizeof(*def));
+    def->name = ddf->name;
+    def->type = MODEL_ITEM_OTHER;
+
+    if (ddf->datatype != 0)
+        def->type = (uint8_t)ModelItem_TypeOf(DcAtoms_Text(devices->model->atoms, ddf->datatype).text);
+
+    def->access = ddf->access;
+    def->isPublic = !(ddf->hasPublic && !ddf->isPublic);
+    def->hasRange = ddf->hasRange;
+    def->rangeMin = ddf->rangeMin;
+    def->rangeMax = ddf->rangeMax;
+}
+
+/* An item a resource is made with: its definition, its item file's, else one its DDF item
+   makes for a name no file has, and what its DDF says of it. 0 when the definitions'
+   table is full. */
+static int deviceSpecOf(Devices *devices, const DdfItem *ddf, ModelItemSpec *spec)
+{
+    ModelItemDef def;
+
+    Dc_memset(spec, 0, sizeof(*spec));
+    spec->def = Model_ItemDef(devices->model, ddf->name);
+
+    if (!spec->def)
+    {
+        deviceDefOf(devices, ddf, &def);
+        spec->def = Model_DefineItem(devices->model, &def);
+    }
+
+    if (!spec->def)
+        return 0;
+
+    spec->isPublic = !(ddf->hasPublic && !ddf->isPublic);
+    spec->isStatic = ddf->isStatic;
+    spec->refreshS = ddf->refreshInterval;
+    spec->hasRange = ddf->hasRange;
+    spec->rangeMin = ddf->rangeMin;
+    spec->rangeMax = ddf->rangeMax;
+    spec->defaultValue.number = (double)ddf->defaultValue.number;
+
+    if (ddf->defaultValue.kind == DDF_VALUE_BOOL)
+        spec->defaultValue.kind = MODEL_VALUE_BOOL;
+    else if (ddf->defaultValue.kind == DDF_VALUE_NUMBER)
+        spec->defaultValue.kind = MODEL_VALUE_NUMBER;
+    else if (ddf->defaultValue.kind == DDF_VALUE_STRING && ddf->defaultValue.text)
+    {
+        spec->defaultValue.kind = MODEL_VALUE_STRING;
+        spec->defaultValue.text = DcStr_Bounded(ddf->defaultValue.text, MODEL_ITEM_TEXT_MAX);
+    }
+
+    return 1;
+}
+
+/* The specs of a DDF's resources, one a sub-device, in devices' scratch: their count, 0
+   when the items do not fit or one has no definition. */
+static uint32_t deviceSpecs(Devices *devices, const DdfDevice *ddf)
+{
+    const DdfSubDevice *sub;
+    ModelResourceSpec *spec;
+    uint32_t items = 0;
+    uint32_t i;
+    uint32_t j;
+
+    if (ddf->subDeviceCount > MODEL_RESOURCE_MAX)
+        return 0;
+
+    for (i = 0; i < ddf->subDeviceCount; i++)
+    {
+        sub = &ddf->subDevices[i];
+        spec = &devices->specs[i];
+
+        if (items + sub->itemCount > MODEL_ITEM_MAX)
+            return 0;
+
+        spec->type = sub->type;
+        spec->isLight = sub->isLight;
+        spec->endpoint = sub->endpoint;
+        spec->hasCluster = sub->hasCluster;
+        spec->cluster = sub->cluster;
+        spec->itemCount = sub->itemCount;
+        spec->items = &devices->specItems[items];
+
+        for (j = 0; j < sub->itemCount; j++)
+        {
+            if (!deviceSpecOf(devices, &sub->items[j], &devices->specItems[items + j]))
+                return 0;
+        }
+
+        items += sub->itemCount;
+    }
+
+    return ddf->subDeviceCount;
+}
+
 void Device_Tell(Devices *devices, DeviceEventType type, const ModelDevice *device, uint64_t ieee)
 {
     DeviceEvent event;
@@ -72,15 +190,41 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
     int isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
+    const DdfDevice *ddf;
     ModelGroupList first;
+    const ModelResource *resource;
+    uint32_t count;
+    uint32_t i;
+    uint32_t j;
 
     if (!state->ddf.hasChoice || device->resourceCount > 0)
         return;
 
-    if (!Model_MakeResources(model, device, devices->ddf->entries[state->ddf.chosen].device, kept, nowMs, &first))
+    ddf = devices->ddf->entries[state->ddf.chosen].device;
+
+    if (!ddf)
         return;
 
-    BindRound_Init(&state->bind, device->ddfDevice, device->ieee, isRxOn);
+    count = deviceSpecs(devices, ddf);
+
+    if (count == 0 || !Model_MakeResources(model, device, devices->specs, count, kept, nowMs, &first))
+        return;
+
+    state->ddfDevice = ddf;
+
+    for (i = 0; i < count; i++)
+    {
+        resource = &model->resources[device->firstResource + i];
+        devices->subDevices[device->firstResource + i] = &ddf->subDevices[i];
+
+        for (j = 0; j < resource->itemCount; j++)
+        {
+            Dc_memset(&devices->items[resource->firstItem + j], 0, sizeof(DeviceItem));
+            devices->items[resource->firstItem + j].ddf = &ddf->subDevices[i].items[j];
+        }
+    }
+
+    BindRound_Init(&state->bind, ddf, device->ieee, isRxOn);
     ItemRead_Init(&state->read, isRxOn);
     model->stats.bindingsNotMade += state->bind.dropped;
 
@@ -207,10 +351,14 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
     {
         model->resources[i - count] = model->resources[i];
         model->resources[i - count].firstItem -= items;
+        devices->subDevices[i - count] = devices->subDevices[i];
     }
 
     for (i = firstItem + items; i < model->itemCount; i++)
+    {
         model->items[i - items] = model->items[i];
+        devices->items[i - items] = devices->items[i];
+    }
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
@@ -224,7 +372,7 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
     model->resourceCount -= count;
     model->itemCount -= items;
     device->resourceCount = 0;
-    device->ddfDevice = 0;
+    state->ddfDevice = 0;
     ItemRead_Init(&state->read, (device->capability & MODEL_CAPABILITY_RX_ON) != 0);
 
     if (devices->visiting == Model_IndexOf(model, device) + 1)
@@ -244,7 +392,16 @@ uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length)
 
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 {
+    ModelItemDef def;
+    uint32_t i;
+
     devices->generic = generic;
+
+    for (i = 0; generic && i < generic->count; i++)
+    {
+        deviceDefOf(devices, &generic->items[i], &def);
+        (void)Model_DefineItem(devices->model, &def);
+    }
 }
 
 void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask)

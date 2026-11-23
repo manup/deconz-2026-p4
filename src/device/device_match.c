@@ -286,10 +286,10 @@ static void modelCarryItems(Devices *devices, const ModelDevice *device, ModelKe
             kept = &devices->remadeItems[remade->itemCount];
             Dc_memset(kept, 0, sizeof(*kept));
             kept->endpoint = resource->endpoint;
-            kept->hasCluster = resource->ddf->hasCluster;
-            kept->cluster = resource->ddf->cluster;
+            kept->hasCluster = resource->hasCluster;
+            kept->cluster = resource->cluster;
             kept->timestampS = item->changedAtS;
-            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->ddf->name));
+            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->def->name));
             (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
             remade->itemCount++;
         }

@@ -25,9 +25,10 @@
 
 /* model.c */
 
-/* Each sub-device's config/group, kept or its default, allocated as legacy's
+/* Each sub-device's config/group, kept or its default (its spec's), allocated as legacy's
    DEV_AllocateGroup does; the first's groups in *first. */
-void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept, ModelGroupList *first);
+void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelResourceSpec *specs,
+                               const ModelKeptDevice *kept, ModelGroupList *first);
 
 /* model_restore.c */
 

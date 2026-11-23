@@ -11,9 +11,8 @@
 #ifndef MODEL_ITEM_H
 #define MODEL_ITEM_H
 
-/* A resource item: one item of a compiled DDF's sub-device with its
-   value, typed by its generic item's datatype, read and set as a DDF script reads and
-   sets Item.val in legacy deCONZ. The read is legacy's DJS_GetItemVal; the set is
+/* A resource item: its definition and its value, typed by its definition's datatype,
+   read and set as a DDF script reads and sets Item.val in legacy deCONZ. The read is legacy's DJS_GetItemVal; the set is
    ResourceItem::setValue (resource.cpp) on the QVariant DJS_SetItemVal makes, with
    Qt's own conversions, which test/fixtures/items holds as Qt answers them.
 
@@ -24,7 +23,7 @@
 #include "arena.h"
 #include "dc_status.h"
 #include "dc_str.h"
-#include "ddf_compile.h"
+#include "dc_atom.h"
 #include "js_value.h"
 
 #define MODEL_ITEM_TEXT_MAX 128         /* a String item's longest text and its terminator */
@@ -48,10 +47,45 @@ typedef enum ModelItemResult
     MODEL_ITEM_CHANGED = 2
 } ModelItemResult;
 
+/* A value as the model takes it: an item's default, or what is set. */
+typedef enum ModelValueKind
+{
+    MODEL_VALUE_NONE = 0,
+    MODEL_VALUE_BOOL = 1,
+    MODEL_VALUE_NUMBER = 2,
+    MODEL_VALUE_STRING = 3
+} ModelValueKind;
+
+typedef struct ModelValue
+{
+    uint8_t kind;                   /* ModelValueKind */
+    double number;                  /* a bool as 0 or 1 */
+    DcStr text;
+} ModelValue;
+
+/* What an item is, by its name, from its item file (docs/internals/item-definitions.md):
+   the same for every resource that has it. */
+typedef struct ModelItemDef
+{
+    DcAtom name;
+    uint8_t type;                   /* ModelItemType, of its datatype */
+    char access;                    /* 'R', 'W', 'B' for RW; 0: not stated */
+    uint8_t isPublic;
+    uint8_t hasRange;               /* an integer's */
+    int64_t rangeMin;
+    int64_t rangeMax;
+} ModelItemDef;
+
 typedef struct ModelItem
 {
-    const DdfItem *ddf;
-    uint8_t type;                   /* ModelItemType */
+    const ModelItemDef *def;
+    uint8_t type;                   /* ModelItemType, its definition's */
+    uint8_t isPublic;               /* shown by the REST API: its definition's, or its DDF's */
+    uint8_t isStatic;               /* its value its DDF's, never the device's */
+    int32_t refreshS;               /* its DDF's refresh interval, which paces its keeping; -1: none */
+    uint8_t hasRange;               /* an integer's: its definition's, or its DDF's for this device */
+    int64_t rangeMin;
+    int64_t rangeMax;
     uint8_t isSet;                  /* set once, its default or static value included */
     uint8_t isHeard;                /* set from the device in this run, by a frame and its script, or restored */
     uint8_t isUnsupported;          /* its read answered UNSUPPORTED_ATTRIBUTE: not read again in the run */
@@ -67,9 +101,6 @@ typedef struct ModelItem
     uint8_t hasStored;              /* storedAtS is its row's time */
     int64_t changedAtS;             /* the wall clock's seconds at its last change */
     int64_t storedAtS;
-    uint8_t hasRange;               /* an integer's, its item file's "range" */
-    int64_t rangeMin;
-    int64_t rangeMax;
     int64_t number;                 /* a bool as 0 or 1, an integer */
     double real;
     uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, a DcText field (DC_TEXT_GET) */
@@ -77,9 +108,12 @@ typedef struct ModelItem
 
 ModelItemType ModelItem_TypeOf(const char *datatype);
 
-/* The item of ddf, whose names are atoms of atoms, with its static value or else its
-   default, when it has one. */
-void ModelItem_Init(ModelItem *item, const DdfItem *ddf, const DcAtoms *atoms);
+/* An item of def, with no value. */
+void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
+
+/* Its default, or its static value, set as a script sets one; a value of kind NONE leaves
+   it unset. */
+void ModelItem_SetDefault(ModelItem *item, const ModelValue *value);
 
 /* Item.val: a bool, a number, or a string in arena; DC_ERR_INVALID for a type legacy
    does not read, a TypeError. */

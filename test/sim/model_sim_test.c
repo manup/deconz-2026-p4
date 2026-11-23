@@ -435,7 +435,7 @@ static uint32_t testItemEvents(int type, const char *name)
 
     for (i = 0; i < s_test.modelEventCount; i++)
     {
-        if (s_test.modelEvents[i].type == type && strcmp(DcAtoms_Text(s_test.model.atoms, s_test.modelEvents[i].item->ddf->name).text, name) == 0)
+        if (s_test.modelEvents[i].type == type && strcmp(DcAtoms_Text(s_test.model.atoms, s_test.modelEvents[i].item->def->name).text, name) == 0)
             count++;
     }
 

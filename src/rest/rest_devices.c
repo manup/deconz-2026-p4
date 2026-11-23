@@ -211,9 +211,9 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
     for (i = 0; i < resource->itemCount && count < REST_DEVICES_ENTRY_MAX; i++)
     {
         item = &model->items[resource->firstItem + i];
-        name = DcAtoms_Text(model->atoms, item->ddf->name);
+        name = DcAtoms_Text(model->atoms, item->def->name);
 
-        if (item->ddf->hasPublic && !item->ddf->isPublic)
+        if (!item->isPublic)
             continue;
 
         for (slash = 0, j = 0; j < name.length; j++)
@@ -244,7 +244,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
     }
 
     restSort(entries, count, 0);
-    ModelUid_SubDevice(device->ieee, resource->endpoint, resource->ddf->hasCluster, resource->ddf->cluster, uniqueId);
+    ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
     JsonOut_ObjectBegin(out);
 
     for (i = 0; i < count; i = j)
@@ -256,7 +256,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
             if (DcStr_Equal(entries[i].name, DC_STR("uniqueid")))
                 JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
             else if (DcStr_Equal(entries[i].name, DC_STR("type")))
-                JsonOut_String(out, DcAtoms_Text(model->atoms, resource->ddf->type));
+                JsonOut_String(out, DcAtoms_Text(model->atoms, resource->type));
             else
                 restValue(entries[i].item, out);
 
@@ -339,7 +339,7 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
             JsonOut_ArrayEnd(out);
         }
         else if (items[i] && (item = restTopItem(model, device, items[i])) != 0 &&
-                 !(item->ddf->hasPublic && !item->ddf->isPublic))
+                 item->isPublic)
         {
             /* as legacy's toString of the item */
             JsonOut_Key(out, DcStr_Bounded(keys[i], 32));
@@ -366,7 +366,7 @@ int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr s
     for (r = 0; device && r < device->resourceCount; r++)
     {
         resource = &model->resources[device->firstResource + r];
-        ModelUid_SubDevice(device->ieee, resource->endpoint, resource->ddf->hasCluster, resource->ddf->cluster,
+        ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster,
                            uniqueId);
 
         if (DcStr_Equal(DcStr_Bounded(uniqueId, sizeof(uniqueId)), subDevice))
@@ -481,7 +481,7 @@ void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uin
     DdfCommand command;
     DcAtom names[DDF_GENERIC_COMMAND_MAX];
     uint32_t order[DDF_GENERIC_COMMAND_MAX];
-    const DdfSubDevice *sub = model->resources[device->firstResource + resource].ddf;
+    const DdfSubDevice *sub = Device_SubDeviceOf(devices, &model->resources[device->firstResource + resource]);
     uint32_t count = 0;
     uint32_t i;
     uint32_t j;
@@ -540,7 +540,7 @@ static void restTargets(const Model *model, const DeviceRequest *request, JsonOu
         target = &request->change.targets[t];
         JsonOut_ObjectBegin(out);
         JsonOut_Key(out, DC_STR("item"));
-        JsonOut_String(out, DcAtoms_Text(model->atoms, request->targets[t].ddf->name));
+        JsonOut_String(out, DcAtoms_Text(model->atoms, request->targets[t].def->name));
         JsonOut_Key(out, DC_STR("value"));
         restValue(&request->targets[t], out);
         JsonOut_Key(out, DC_STR("verified"));
@@ -601,7 +601,7 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
     if (device && request->resource < device->resourceCount)
     {
         resource = &model->resources[device->firstResource + request->resource];
-        ModelUid_SubDevice(device->ieee, resource->endpoint, resource->ddf->hasCluster, resource->ddf->cluster,
+        ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster,
                            uniqueId);
         JsonOut_Key(out, DC_STR("uniqueid"));
         JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));

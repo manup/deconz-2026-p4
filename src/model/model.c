@@ -90,7 +90,7 @@ static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, Dc
 
     for (i = 0; name != 0 && i < resource->itemCount; i++)
     {
-        if (model->items[resource->firstItem + i].ddf->name == name)
+        if (model->items[resource->firstItem + i].def->name == name)
             return &model->items[resource->firstItem + i];
     }
 
@@ -107,8 +107,8 @@ static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResour
     {
         sub = &kept->subs[i];
 
-        if (sub->endpoint == resource->endpoint && sub->hasCluster == resource->ddf->hasCluster &&
-            (!sub->hasCluster || sub->cluster == resource->ddf->cluster) && DC_TEXT_GET(sub->configGroup).length > 0)
+        if (sub->endpoint == resource->endpoint && sub->hasCluster == resource->hasCluster &&
+            (!sub->hasCluster || sub->cluster == resource->cluster) && DC_TEXT_GET(sub->configGroup).length > 0)
             return DC_TEXT_GET(sub->configGroup);
     }
 
@@ -119,10 +119,13 @@ static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResour
    DEV_AllocateGroup does; the groupcast bindings take the first sub-device's, as legacy's
    binding check takes them. The name a group gets is the device's model until the REST
    API names sub-devices. */
-void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept, ModelGroupList *first)
+void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelResourceSpec *specs,
+                               const ModelKeptDevice *kept, ModelGroupList *first)
 {
     char value[MODEL_GROUP_TEXT_MAX];
+    char defaultText[MODEL_GROUP_TEXT_MAX];
     const ModelResource *resource;
+    const ModelValue *fallback;
     const char *defaultValue;
     DcStr from;
     ModelItem *item;
@@ -138,9 +141,14 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKep
             continue;
 
         defaultValue = 0;
+        fallback = &specs[i].items[item - &model->items[resource->firstItem]].defaultValue;
 
-        if (item->ddf->defaultValue.kind == DDF_VALUE_STRING)
-            defaultValue = item->ddf->defaultValue.text;
+        if (fallback->kind == MODEL_VALUE_STRING && fallback->text.length < MODEL_GROUP_TEXT_MAX)
+        {
+            Dc_memcpy(defaultText, fallback->text.text, fallback->text.length);
+            defaultText[fallback->text.length] = '\0';
+            defaultValue = defaultText;
+        }
 
         from = modelKeptConfigGroup(kept, resource);
 
@@ -170,52 +178,98 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKep
     }
 }
 
-int Model_MakeResources(Model *model, ModelDevice *device, const DdfDevice *ddf, const ModelKeptDevice *kept, uint32_t nowMs,
-                        ModelGroupList *first)
+const ModelItemDef *Model_DefineItem(Model *model, const ModelItemDef *def)
 {
-    const DdfSubDevice *sub;
+    uint32_t i;
+
+    for (i = 0; i < model->defCount && model->defs[i].name != def->name; i++)
+    {
+    }
+
+    if (i == MODEL_ITEM_DEF_MAX)
+    {
+        model->stats.definitionsRefused++;
+        return 0;
+    }
+
+    model->defs[i] = *def;
+
+    if (i == model->defCount)
+        model->defCount++;
+
+    return &model->defs[i];
+}
+
+const ModelItemDef *Model_ItemDef(const Model *model, DcAtom name)
+{
+    uint32_t i;
+
+    for (i = 0; name != 0 && i < model->defCount; i++)
+    {
+        if (model->defs[i].name == name)
+            return &model->defs[i];
+    }
+
+    return 0;
+}
+
+int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSpec *specs, uint32_t count,
+                        const ModelKeptDevice *kept, uint32_t nowMs, ModelGroupList *first)
+{
+    const ModelResourceSpec *spec;
     ModelResource *resource;
+    ModelItem *item;
     uint32_t items = 0;
     uint32_t i;
     uint32_t j;
 
     Dc_memset(first, 0, sizeof(*first));
 
-    if (!ddf || device->resourceCount > 0)
+    if (count == 0 || device->resourceCount > 0)
         return 0;
 
-    for (i = 0; i < ddf->subDeviceCount; i++)
-        items += ddf->subDevices[i].itemCount;
+    for (i = 0; i < count; i++)
+        items += specs[i].itemCount;
 
-    if (model->resourceCount + ddf->subDeviceCount > MODEL_RESOURCE_MAX || model->itemCount + items > MODEL_ITEM_MAX)
+    if (model->resourceCount + count > MODEL_RESOURCE_MAX || model->itemCount + items > MODEL_ITEM_MAX)
     {
         model->stats.resourcesRefused++;
         return 0;
     }
 
-    device->ddfDevice = ddf;
     device->firstResource = model->resourceCount;
-    device->resourceCount = ddf->subDeviceCount;
+    device->resourceCount = count;
 
-    for (i = 0; i < ddf->subDeviceCount; i++)
+    for (i = 0; i < count; i++)
     {
-        sub = &ddf->subDevices[i];
+        spec = &specs[i];
         resource = &model->resources[model->resourceCount];
         model->resourceCount++;
-        resource->ddf = sub;
-        resource->endpoint = sub->endpoint;
+        resource->type = spec->type;
+        resource->isLight = spec->isLight;
+        resource->endpoint = spec->endpoint;
+        resource->hasCluster = spec->hasCluster;
+        resource->cluster = spec->cluster;
         resource->firstItem = model->itemCount;
-        resource->itemCount = sub->itemCount;
+        resource->itemCount = spec->itemCount;
 
-        for (j = 0; j < sub->itemCount; j++)
+        for (j = 0; j < spec->itemCount; j++)
         {
-            ModelItem_Init(&model->items[model->itemCount], &sub->items[j], model->atoms);
+            item = &model->items[model->itemCount];
+            ModelItem_Init(item, spec->items[j].def);
+            item->isPublic = spec->items[j].isPublic;
+            item->isStatic = spec->items[j].isStatic;
+            item->refreshS = spec->items[j].refreshS;
+            item->hasRange = spec->items[j].hasRange;
+            item->rangeMin = spec->items[j].rangeMin;
+            item->rangeMax = spec->items[j].rangeMax;
+            ModelItem_SetDefault(item, &spec->items[j].defaultValue);
             model->itemCount++;
         }
     }
 
     ModelRestore_Items(model, device, kept, nowMs);
-    ModelInner_AllocateGroups(model, device, kept, first);
+    ModelInner_AllocateGroups(model, device, specs, kept, first);
     return 1;
 }
 
@@ -275,7 +329,7 @@ const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uin
 
     for (i = 0; i < r->itemCount; i++)
     {
-        if (model->items[r->firstItem + i].ddf->name == atom)
+        if (model->items[r->firstItem + i].def->name == atom)
             return &model->items[r->firstItem + i];
     }
 
