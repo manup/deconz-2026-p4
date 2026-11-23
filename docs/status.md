@@ -167,8 +167,9 @@ Measured on macOS 27 (arm64):
 - **Items kept as legacy keeps them, with three deviations** (2026-11-23,
   `keep-parity.md`): an unchanged item's row time is not written again; at the stop
   every item marked is written, its store delay or not; a string is written as UTF-8
-  once. The older `sensors` and `nodes` tables give no item values, and the flush at
-  the stop is held by no suite. A device that left for good stays kept, as legacy keeps
+  once. The older `sensors` and `nodes` tables give no item values. The flush at the
+  stop is held by no suite; on the bench, two restarts on 2026-11-23 wrote and read back
+  the rows as legacy keeps them. A device that left for good stays kept, as legacy keeps
   the repeater's row.
   A sleepy end device is simulated only in `sim.devices`, the RODRET's profile polling
   its parent (Z7); the model's suites still give it a sleeper's frames and polls
