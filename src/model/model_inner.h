@@ -16,7 +16,9 @@
    of one concern:
    - model.c: the device table, the interview, frames and confirms routed to their
      machines, the turn;
-   - model_requests.c: requests, their state changes and commands.
+   - model_requests.c: requests, their state changes and commands;
+   - model_restore.c: the devices, items and groups kept in zll.db given back, and what
+     is due to be kept chosen (keep-parity.md).
    Each part's functions carry its file's name (ModelRequests_), the table's ModelInner_. */
 
 #include <stdint.h>
@@ -34,6 +36,28 @@ ModelDevice *ModelInner_ByIeee(Model *model, uint64_t ieee);
 uint8_t ModelInner_NextSequence(Model *model);
 /* request handed to the model's sink, counted until its confirm; DC_ERR_NO_SPACE when the sink refuses it. */
 DcStatus ModelInner_Request(Model *model, const NetDataRequest *request);
+/* A device of ieee added to the table; 0 when it is full. */
+ModelDevice *ModelInner_Add(Model *model, uint64_t ieee);
+/* The model's event of type for the device, handed to its sink. */
+void ModelInner_Tell(Model *model, ModelEventType type, const ModelDevice *device, uint64_t ieee);
+/* A node known though the table holds no device of it; one that finds no room ends the
+   removal of bindings to unknown nodes. */
+void ModelInner_Learn(Model *model, uint64_t ieee);
+/* A name as the atom it is; none when the table refuses it, counted. */
+DcAtom ModelInner_Name(Model *model, DcStr text);
+/* 1 when the endpoint serves the Basic cluster. */
+int ModelInner_ServesBasic(const ModelSimpleDesc *desc);
+/* The DDFs asked for the device's manufacturer and model, when it named both, each
+   matchexpr evaluated against the device as it is now. */
+void ModelInner_Match(Model *model, ModelDevice *device);
+/* The resources of a device matched without doubt, one a sub-device, packed after the
+   others'; kept the device as zll.db has it, or 0. */
+void ModelInner_MakeResources(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs);
+/* Each sub-device's config/group, kept or its default, allocated as legacy's
+   DEV_AllocateGroup does. */
+void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelKeptDevice *kept);
+/* A first round of bindings for a device with resources, once the coordinator is known. */
+void ModelInner_BindStart(Model *model, ModelDevice *device, uint32_t nowMs);
 
 /* model_requests.c */
 
@@ -52,5 +76,14 @@ void ModelRequests_Heard(Model *model, ModelDevice *device, uint32_t nowMs);
 void ModelRequests_Answer(Model *model, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 /* Every open request of the device ended with result. */
 void ModelRequests_EndAll(Model *model, ModelDevice *device, ModelChangeResult result, uint32_t nowMs);
+
+/* model_restore.c */
+
+/* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
+   (state/presence, attr/mode in scenes mode); config/group is the device save's. */
+int ModelRestore_IsKeptType(const Model *model, const ModelItem *item);
+/* The kept items' values given back, as legacy's DEV_InitDeviceDescriptionItem gives
+   them, each as heard at its row's time. */
+void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs);
 
 #endif /* MODEL_INNER_H */

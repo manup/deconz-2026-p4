@@ -4,7 +4,7 @@ What legacy deCONZ does to set a device's items to a target and see that they go
 (`state_change.h`, `state_change.cpp`; driven by `DEV_CheckItemChanges` in `device.cpp`;
 made in `device_ddf_init.cpp`, `zcl_tasks.cpp`, `rest_lights.cpp`, `rest_sensors.cpp`;
 the DDF write functions in `device_access_fn.cpp`), what p4 does (`src/model/model_change.h`,
-its requests in `src/model/model.c`), and the test that holds it. Legacy is de_web
+its requests in `src/model/model_requests.c`), and the test that holds it. Legacy is de_web
 `ebb7216`. 2026-11-19.
 
 The owner, 2026-11-19, on the REST API's answers and on StateChange: "Yes Rest api

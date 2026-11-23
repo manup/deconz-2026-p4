@@ -2,7 +2,7 @@
 
 What legacy deCONZ keeps of a device's items in zll.db (`database.cpp`,
 `DB_StoreSubDeviceItem`, `DEV_InitDeviceDescriptionItem` in `device_ddf_init.cpp`), what
-p4 keeps (`src/model/model_keep.h`, `Model_StoreItems`), and the test that holds it. A row
+p4 keeps (`src/model/model_keep.h`, `Model_StoreItems` in `src/model/model_restore.c`), and the test that holds it. A row
 where p4 does otherwise is marked **deviation**, and one not done yet **open**. The
 devices, their descriptors, groups and the device's own items are in `model_keep.h`;
 the device's own `attr/otaversion` and `attr/zonetype` in `interview-parity.md`.

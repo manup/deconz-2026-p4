@@ -150,7 +150,7 @@ target_include_directories(deconz_ddf PUBLIC src/ddf)
 target_link_libraries(deconz_ddf PUBLIC deconz_js cj)
 deconz_target_rules(deconz_ddf)
 
-add_library(deconz_model STATIC src/model/model_zdp.c src/model/model_zcl.c src/model/model_item.c src/model/model_parse.c src/model/model_bind.c src/model/model_read.c src/model/model_change.c src/model/model_uid.c src/model/model_tag.c src/model/model_keep.c src/model/model_group.c src/model/interview.c src/model/model.c src/model/model_requests.c src/model/model_actor.c)
+add_library(deconz_model STATIC src/model/model_zdp.c src/model/model_zcl.c src/model/model_item.c src/model/model_parse.c src/model/model_bind.c src/model/model_read.c src/model/model_change.c src/model/model_uid.c src/model/model_tag.c src/model/model_keep.c src/model/model_group.c src/model/interview.c src/model/model.c src/model/model_requests.c src/model/model_restore.c src/model/model_actor.c)
 target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_net deconz_ddf)
 deconz_target_rules(deconz_model)
