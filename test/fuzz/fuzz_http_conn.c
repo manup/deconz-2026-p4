@@ -96,6 +96,9 @@ static void fuzzCheck(void)
 
     FUZZ_REQUIRE(s_conn.inLength <= HTTP_CONN_IN_MAX && s_conn.outSent <= s_conn.outLength &&
                  s_conn.outLength <= HTTP_CONN_OUT_MAX);
+    FUZZ_REQUIRE(s_conn.answerSent <= s_conn.answerLength &&
+                 s_conn.pieceOffset + s_conn.pieceLength <= s_conn.answerLength &&
+                 (s_conn.answerSent >= s_conn.pieceOffset || s_conn.answerBody == 0));
     pending = HttpConn_Pending(&s_conn, &length);
 
     if (pending)
@@ -153,6 +156,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 8:
             if (Fuzz_Byte(&in) % 16 == 0)
                 HttpConn_Close(&s_conn, HTTP_WS_CLOSE_GOING_AWAY, nowMs);
+            else if (HttpConn_CanSend(&s_conn) && (Fuzz_Byte(&in) & 1) == 0)
+            {
+                FUZZ_REQUIRE(HttpConn_SendFramePieced(&s_conn, HTTP_WS_OP_TEXT, 1u + Fuzz_Byte(&in), nowMs) == DC_OK);
+                FUZZ_REQUIRE(!HttpConn_CanSend(&s_conn));
+            }
             else if (HttpConn_CanSend(&s_conn))
             {
                 FUZZ_REQUIRE(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, s_body, Fuzz_Byte(&in) % sizeof(s_body),
@@ -175,10 +183,20 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             HttpAnswer_Init(&answer, (uint16_t)(200 + Fuzz_Byte(&in) % 4 * 100), Fuzz_Byte(&in) & 1);
             answer.contentLength = Fuzz_Byte(&in) % sizeof(s_body);
 
-            if (HttpConn_Answer(&s_conn, &answer, s_body, nowMs) == DC_OK)
+            /* now and then its body in pieces, as the http actor gives one from its store */
+            if ((Fuzz_Byte(&in) & 1) == 0 && HttpConn_Answer(&s_conn, &answer, s_body, nowMs) == DC_OK)
+                FUZZ_REQUIRE(s_conn.state == HTTP_CONN_WRITING);
+            else if (HttpConn_AnswerPieced(&s_conn, &answer, nowMs) == DC_OK)
                 FUZZ_REQUIRE(s_conn.state == HTTP_CONN_WRITING);
             break;
         case 4:
+            if (HttpConn_NeedsPiece(&s_conn, &length))
+            {
+                FUZZ_REQUIRE(length < s_conn.answerLength);
+                length = Fuzz_Byte(&in) % sizeof(s_body);
+                HttpConn_GivePiece(&s_conn, s_body + length, 1u + Fuzz_Byte(&in) % (sizeof(s_body) - length));
+            }
+
             if (HttpConn_Pending(&s_conn, &length))
                 HttpConn_Sent(&s_conn, 1 + Fuzz_Byte(&in) % length, nowMs);
             break;

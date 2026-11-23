@@ -476,6 +476,79 @@ static void testSocketTime(void)
     CHECK(s_conn.state == HTTP_CONN_CLOSED, "a connection not a WebSocket closes at once");
 }
 
+/* Sends what is pending, giving each piece the connection asks for: piece octets of
+   body at a time, from a buffer written again for each, as the http actor's is. */
+static void testSendPieced(const char *body, uint32_t piece, uint64_t nowMs)
+{
+    static uint8_t buffer[64];
+    uint32_t offset;
+    uint32_t length;
+
+    for (;;)
+    {
+        if (HttpConn_NeedsPiece(&s_conn, &offset))
+        {
+            length = (uint32_t)strlen(body) - offset;
+
+            if (length > piece)
+                length = piece;
+
+            memcpy(buffer, body + offset, length);
+            memset(buffer + length, '#', sizeof(buffer) - length);
+
+            /* the last given as the whole buffer: cut where the body ends */
+            if (offset + length == strlen(body))
+                length = sizeof(buffer);
+
+            HttpConn_GivePiece(&s_conn, buffer, length);
+        }
+
+        if (testSend(5, nowMs) == 0)
+            return;
+    }
+}
+
+/* A body given in pieces as they are asked for, as the http actor copies one out of its
+   store: an answer and a frame, each piece the caller's until it is sent. */
+static void testPieced(void)
+{
+    static const char body[] = "a body longer than one piece, sent in pieces of seven";
+    HttpAnswer answer;
+    HttpWsFrame frame;
+    uint32_t offset = 99;
+    uint32_t at;
+
+    testReset(0);
+    testFeed("GET /a HTTP/1.1\r\nHost: p4\r\n\r\n", 1);
+    HttpConn_Next(&s_conn, 1);
+    HttpAnswer_Init(&answer, 200, 1);
+    answer.contentLength = strlen(body);
+    CHECK(HttpConn_AnswerPieced(&s_conn, &answer, 2) == DC_OK && HttpConn_HoldsBody(&s_conn) &&
+          HttpConn_NeedsPiece(&s_conn, &offset) && offset == 0, "an answer in pieces: the first asked for at once");
+    testSendPieced(body, 7, 3);
+    CHECK(strstr(s_sent, "Content-Length: 53\r\n") && strstr(s_sent, "\r\n\r\na body longer") &&
+          strcmp(strstr(s_sent, "\r\n\r\n") + 4, body) == 0,
+          "sent whole, each piece as far as the body goes, the buffer's rest never sent");
+    CHECK(s_conn.state == HTTP_CONN_HEAD && !HttpConn_HoldsBody(&s_conn) && !HttpConn_NeedsPiece(&s_conn, &offset),
+          "then the next request is read");
+
+    testFeed("HEAD /a HTTP/1.1\r\nHost: p4\r\n\r\n", 4);
+    HttpConn_Next(&s_conn, 4);
+    CHECK(HttpConn_AnswerPieced(&s_conn, &answer, 5) == DC_OK && !HttpConn_HoldsBody(&s_conn) &&
+          !HttpConn_NeedsPiece(&s_conn, &offset), "a HEAD's answer in pieces carries its length and asks for none");
+    testSendAll(6);
+
+    testUpgrade(0);
+    testSendAll(0);
+    at = s_sentLength;
+    CHECK(HttpConn_SendFramePieced(&s_conn, HTTP_WS_OP_TEXT, (uint32_t)strlen(body), 10) == DC_OK &&
+          !HttpConn_CanSend(&s_conn), "a frame in pieces taken, none other while it is sent");
+    testSendPieced(body, 7, 11);
+    CHECK(testSentFrame(at, &frame) && frame.payloadLength == strlen(body) &&
+          memcmp(s_sent + at + frame.headLength, body, strlen(body)) == 0 && HttpConn_CanSend(&s_conn),
+          "the frame sent whole from its pieces, the next one taken after it");
+}
+
 int main(void)
 {
     testOneRequest();
@@ -489,5 +562,6 @@ int main(void)
     testSocketSend();
     testSocketRefusals();
     testSocketTime();
+    testPieced();
     return Harness_Finish("http_conn");
 }

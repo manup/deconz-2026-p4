@@ -83,9 +83,12 @@ typedef struct HttpConn
     uint32_t inLength;
     uint32_t outLength;
     uint32_t outSent;
-    const uint8_t *answerBody;      /* the caller's, while WRITING */
+    const uint8_t *answerBody;      /* the caller's, while WRITING: the body, or its piece at pieceOffset */
     uint32_t answerLength;
     uint32_t answerSent;
+    uint32_t pieceOffset;           /* where answerBody's piece starts in the body */
+    uint32_t pieceLength;
+    uint8_t isPieced;               /* the body given in pieces as they are asked for */
     int closeAfter;                 /* the connection ends once the answer is sent */
     int isFragmented;               /* a WebSocket message begun, its continuation awaited */
     int hasPong;
@@ -121,6 +124,10 @@ int HttpConn_Next(HttpConn *conn, uint64_t nowMs);
    DC_ERR_NO_SPACE when the head does not fit. */
 DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t *body, uint64_t nowMs);
 
+/* The same, its body of answer->contentLength octets given in pieces: each when
+   HttpConn_NeedsPiece asks for it, by HttpConn_GivePiece; none for a HEAD's answer. */
+DcStatus HttpConn_AnswerPieced(HttpConn *conn, const HttpAnswer *answer, uint64_t nowMs);
+
 /* The request WAITING, a WebSocket handshake its handler took, answered with answer's
    head (101 and its fields): the connection is then SOCKET, and octets read past the
    request are its first frames. DC_ERR_STATE when no request waits, DC_ERR_NO_SPACE
@@ -134,8 +141,18 @@ int HttpConn_CanSend(const HttpConn *conn);
    DC_ERR_STATE unless HttpConn_CanSend. */
 DcStatus HttpConn_SendFrame(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length, uint64_t nowMs);
 
+/* A frame of length octets given in pieces, as an answer's (HttpConn_AnswerPieced). */
+DcStatus HttpConn_SendFramePieced(HttpConn *conn, uint8_t opcode, uint32_t length, uint64_t nowMs);
+
 /* 1 while an answer's or a frame's body given by the caller is not all sent. */
 int HttpConn_HoldsBody(const HttpConn *conn);
+
+/* 1 when a body in pieces needs its next, from *offset in it: its last piece is sent. */
+int HttpConn_NeedsPiece(const HttpConn *conn, uint32_t *offset);
+
+/* The piece asked for, the caller's until it is sent or the next is asked for; one longer
+   than what is left of the body is cut. Nothing when none is asked for. */
+void HttpConn_GivePiece(HttpConn *conn, const uint8_t *piece, uint32_t length);
 
 /* A WebSocket closed with code once the frame being sent ends; any other connection
    at once. */

@@ -18,14 +18,44 @@ static void httpConnEnter(HttpConn *conn, HttpConnState state, uint64_t nowMs)
     conn->sinceMs = nowMs;
 }
 
+/* No body to send, the caller's or in pieces. */
+static void httpConnNoBody(HttpConn *conn)
+{
+    conn->answerBody = 0;
+    conn->answerLength = 0;
+    conn->answerSent = 0;
+    conn->pieceOffset = 0;
+    conn->pieceLength = 0;
+    conn->isPieced = 0;
+}
+
+/* A body of length, the caller's whole at body, or in pieces it gives as they are asked for. */
+static void httpConnBody(HttpConn *conn, const uint8_t *body, uint32_t length, int isPieced)
+{
+    httpConnNoBody(conn);
+
+    if (length == 0 || (!body && !isPieced))
+        return;
+
+    conn->answerBody = body;
+    conn->answerLength = length;
+    conn->isPieced = (uint8_t)isPieced;
+
+    if (!isPieced)
+        conn->pieceLength = length;
+}
+
+static int httpConnHasBody(const HttpConn *conn)
+{
+    return (conn->answerBody != 0 || conn->isPieced) && conn->answerSent < conn->answerLength;
+}
+
 void HttpConn_Init(HttpConn *conn, uint64_t nowMs)
 {
     conn->inLength = 0;
     conn->outLength = 0;
     conn->outSent = 0;
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
+    httpConnNoBody(conn);
     conn->closeAfter = 0;
     conn->isFragmented = 0;
     conn->hasPong = 0;
@@ -91,9 +121,7 @@ static void httpConnRefuse(HttpConn *conn, uint16_t status, uint64_t nowMs)
     if (Http_WriteHead(&ss, &answer) == DC_OK)
         conn->outLength = U_sstream_pos(&ss);
 
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
+    httpConnNoBody(conn);
     conn->closeAfter = 1;
     conn->stats.refused++;
     httpConnEnter(conn, HTTP_CONN_WRITING, nowMs);
@@ -168,7 +196,7 @@ static void httpConnConsume(HttpConn *conn, uint32_t count)
 
 static int httpConnInFlight(const HttpConn *conn)
 {
-    return conn->outSent < conn->outLength || (conn->answerBody != 0 && conn->answerSent < conn->answerLength);
+    return conn->outSent < conn->outLength || httpConnHasBody(conn);
 }
 
 /* A WebSocket refusing what it read: the input dropped, a close of code to send. */
@@ -321,9 +349,7 @@ static void httpConnFlush(HttpConn *conn, uint64_t nowMs)
 
     conn->outLength = 0;
     conn->outSent = 0;
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
+    httpConnNoBody(conn);
 
     if (conn->hasPong)
         httpConnPutControl(conn, HTTP_WS_OP_PONG, conn->pong, conn->pongLength);
@@ -397,7 +423,8 @@ int HttpConn_Next(HttpConn *conn, uint64_t nowMs)
     return conn->state == HTTP_CONN_WAITING;
 }
 
-DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t *body, uint64_t nowMs)
+static DcStatus httpConnAnswer(HttpConn *conn, const HttpAnswer *answer, const uint8_t *body, int isPieced,
+                               uint64_t nowMs)
 {
     HttpAnswer head;
     U_SStream ss;
@@ -421,19 +448,24 @@ DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t
         return DC_ERR_NO_SPACE;
 
     conn->outLength += U_sstream_pos(&ss);
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
+    httpConnNoBody(conn);
 
-    if (body && conn->request.method != HTTP_METHOD_HEAD)
-    {
-        conn->answerBody = body;
-        conn->answerLength = (uint32_t)answer->contentLength;
-    }
+    if (conn->request.method != HTTP_METHOD_HEAD)
+        httpConnBody(conn, body, (uint32_t)answer->contentLength, isPieced);
 
     conn->closeAfter = !head.keepAlive;
     httpConnEnter(conn, HTTP_CONN_WRITING, nowMs);
     return DC_OK;
+}
+
+DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t *body, uint64_t nowMs)
+{
+    return httpConnAnswer(conn, answer, body, 0, nowMs);
+}
+
+DcStatus HttpConn_AnswerPieced(HttpConn *conn, const HttpAnswer *answer, uint64_t nowMs)
+{
+    return httpConnAnswer(conn, answer, 0, 1, nowMs);
 }
 
 DcStatus HttpConn_Upgrade(HttpConn *conn, const HttpAnswer *answer, uint64_t nowMs)
@@ -450,9 +482,7 @@ DcStatus HttpConn_Upgrade(HttpConn *conn, const HttpAnswer *answer, uint64_t now
 
     conn->outLength = U_sstream_pos(&ss);
     conn->outSent = 0;
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
+    httpConnNoBody(conn);
     httpConnConsume(conn, conn->request.headLength + conn->body.length);
     conn->body = DcStr_Make(0, 0);
     conn->closeAfter = 0;
@@ -465,30 +495,57 @@ int HttpConn_CanSend(const HttpConn *conn)
     return conn->state == HTTP_CONN_SOCKET && conn->closeCode == 0 && !httpConnInFlight(conn);
 }
 
-DcStatus HttpConn_SendFrame(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length, uint64_t nowMs)
+static DcStatus httpConnSendFrame(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length,
+                                  int isPieced, uint64_t nowMs)
 {
     if (!HttpConn_CanSend(conn))
         return DC_ERR_STATE;
 
     conn->outLength = HttpWs_WriteHead(conn->out, HTTP_CONN_OUT_MAX, opcode, 1, length, 0);
     conn->outSent = 0;
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
-
-    if (length > 0)
-    {
-        conn->answerBody = payload;
-        conn->answerLength = length;
-    }
-
+    httpConnBody(conn, payload, length, isPieced);
     conn->sinceMs = nowMs;
     return DC_OK;
 }
 
+DcStatus HttpConn_SendFrame(HttpConn *conn, uint8_t opcode, const uint8_t *payload, uint32_t length, uint64_t nowMs)
+{
+    return httpConnSendFrame(conn, opcode, payload, length, 0, nowMs);
+}
+
+DcStatus HttpConn_SendFramePieced(HttpConn *conn, uint8_t opcode, uint32_t length, uint64_t nowMs)
+{
+    return httpConnSendFrame(conn, opcode, 0, length, 1, nowMs);
+}
+
 int HttpConn_HoldsBody(const HttpConn *conn)
 {
-    return conn->answerBody != 0 && conn->answerSent < conn->answerLength;
+    return httpConnHasBody(conn);
+}
+
+int HttpConn_NeedsPiece(const HttpConn *conn, uint32_t *offset)
+{
+    if ((conn->state != HTTP_CONN_WRITING && conn->state != HTTP_CONN_SOCKET) || !conn->isPieced ||
+        conn->answerSent >= conn->answerLength || conn->answerSent < conn->pieceOffset + conn->pieceLength)
+        return 0;
+
+    *offset = conn->answerSent;
+    return 1;
+}
+
+void HttpConn_GivePiece(HttpConn *conn, const uint8_t *piece, uint32_t length)
+{
+    uint32_t offset;
+
+    if (!HttpConn_NeedsPiece(conn, &offset))
+        return;
+
+    if (length > conn->answerLength - offset)
+        length = conn->answerLength - offset;
+
+    conn->answerBody = piece;
+    conn->pieceOffset = offset;
+    conn->pieceLength = length;
 }
 
 void HttpConn_Close(HttpConn *conn, uint16_t code, uint64_t nowMs)
@@ -518,11 +575,12 @@ const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length)
         return conn->out + conn->outSent;
     }
 
+    /* the body, as far as its piece goes; the next piece asked for (HttpConn_NeedsPiece) */
     if ((conn->state == HTTP_CONN_WRITING || conn->state == HTTP_CONN_SOCKET) && conn->answerBody != 0 &&
-        conn->answerSent < conn->answerLength)
+        conn->answerSent < conn->pieceOffset + conn->pieceLength)
     {
-        *length = conn->answerLength - conn->answerSent;
-        return conn->answerBody + conn->answerSent;
+        *length = conn->pieceOffset + conn->pieceLength - conn->answerSent;
+        return conn->answerBody + (conn->answerSent - conn->pieceOffset);
     }
 
     return 0;
@@ -540,9 +598,7 @@ static void httpConnFinish(HttpConn *conn, uint64_t nowMs)
     httpConnConsume(conn, conn->request.headLength + conn->body.length);
     conn->outLength = 0;
     conn->outSent = 0;
-    conn->answerBody = 0;
-    conn->answerLength = 0;
-    conn->answerSent = 0;
+    httpConnNoBody(conn);
     conn->body = DcStr_Make(0, 0);
     httpConnEnter(conn, HTTP_CONN_HEAD, nowMs);
 }
@@ -561,7 +617,10 @@ void HttpConn_Sent(HttpConn *conn, uint32_t count, uint64_t nowMs)
 
     if (conn->state == HTTP_CONN_SOCKET)
     {
-        part = conn->answerLength - conn->answerSent;
+        part = conn->pieceOffset + conn->pieceLength - conn->answerSent;
+
+        if (conn->answerSent > conn->pieceOffset + conn->pieceLength)
+            part = 0;
 
         if (part > count)
             part = count;
@@ -580,7 +639,10 @@ void HttpConn_Sent(HttpConn *conn, uint32_t count, uint64_t nowMs)
 
     if (conn->state == HTTP_CONN_WRITING)
     {
-        part = conn->answerLength - conn->answerSent;
+        part = conn->pieceOffset + conn->pieceLength - conn->answerSent;
+
+        if (conn->answerSent > conn->pieceOffset + conn->pieceLength)
+            part = 0;
 
         if (part > count)
             part = count;
