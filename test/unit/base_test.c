@@ -105,6 +105,14 @@ static void testMem(void)
     CHECK(Dc_memcmp(b, a, sizeof(a)) == 1, "a larger first difference compares above");
     Dc_memset(b, 7, 3);
     CHECK(b[0] == 7 && b[2] == 7 && b[3] == 4, "memset fills exactly n bytes");
+    {
+        uint8_t m[6] = { 1, 2, 3, 4, 5, 6 };
+
+        Dc_memmove(m + 2, m, 4);
+        CHECK(m[2] == 1 && m[5] == 4 && m[1] == 2, "memmove up over itself keeps the octets");
+        Dc_memmove(m, m + 2, 4);
+        CHECK(m[0] == 1 && m[3] == 4 && m[4] == 3, "and down over itself");
+    }
     CHECK(Dc_strnlen("abc", 10) == 3, "strnlen counts up to the terminator");
     CHECK(Dc_strnlen("abcdef", 4) == 4, "strnlen stops at max");
     CHECK(Dc_streq("abc", "abc") && !Dc_streq("abc", "abd") && !Dc_streq("ab", "abc"), "streq");

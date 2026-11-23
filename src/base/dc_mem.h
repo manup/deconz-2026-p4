@@ -17,6 +17,8 @@
 #include <stdint.h>
 
 void Dc_memcpy(void *dst, const void *src, uint32_t n);
+/* The same where the two may overlap. */
+void Dc_memmove(void *dst, const void *src, uint32_t n);
 void Dc_memset(void *dst, uint8_t value, uint32_t n);
 int Dc_memcmp(const void *a, const void *b, uint32_t n);
 /* The length of a zero-terminated string, at most max. */

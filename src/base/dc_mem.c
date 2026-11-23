@@ -20,6 +20,24 @@ void Dc_memcpy(void *dst, const void *src, uint32_t n)
         d[i] = s[i];
 }
 
+void Dc_memmove(void *dst, const void *src, uint32_t n)
+{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    uint32_t i;
+
+    if (d <= s)
+    {
+        for (i = 0; i < n; i++)
+            d[i] = s[i];
+
+        return;
+    }
+
+    for (i = n; i > 0; i--)
+        d[i - 1u] = s[i - 1u];
+}
+
 void Dc_memset(void *dst, uint8_t value, uint32_t n)
 {
     uint8_t *d = (uint8_t *)dst;
