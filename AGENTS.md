@@ -44,7 +44,9 @@ rules, its RCPs and what is under way, outside the tracked tree.
   rules are the deCONZ prototypes' and its owner's.
 - `docs/module-map.html` is the coarse picture for the owner: a change that adds,
   removes or rewires a module, an actor or a message updates it in the same change,
-  with its date.
+  and its date. Its header is one lean sentence and a date, never a log of changes,
+  which is git's (the owner, 2026-11-23: "I'd expect one or two VERY LEAN sentences
+  max").
 - Small commits, one concern each, with the documents they change, made freely once
   green (the owner, 2026-11-18: "you can always commit freely doesn't need my
   approval"). Push only when the owner asks. A commit message carries no
