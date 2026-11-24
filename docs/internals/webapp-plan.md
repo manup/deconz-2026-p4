@@ -155,6 +155,9 @@ webapp/
   js/values.js      pure: how a device's values read, by their items' names
   js/controls.js    pure: a sub-device's controls from the commands REST lists for it
   js/api.js         the REST API with the key pasted: joining, a device, its commands
+  js/theme.js       pure: the theme shown, the one switched to or the system's
+  js/theme-early.js a classic script in the head: the theme switched to, set before the page
+                    is drawn
   js/route.js       pure: the address to a page ("#/devices", what follows its own),
                     the digit keys to a page
   js/live.js        the WebSocket, the one source of data: one that closed is opened
@@ -164,7 +167,7 @@ webapp/
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
-  js/views/status.js, joining.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
+  js/views/status.js, joining.js, theme.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
                     each create(root) → {update(state)}, changing only what changed
   test/*.test.js    format.js, state.js, route.js, values.js, controls.js, and live.js and
                     api.js on a fake socket, clock, fetch and storage, under node --test
@@ -298,6 +301,12 @@ brings its page.
   sliders for brightness and colour temperature where its sub-device is offered those
   commands; opening the network for joining in the status line, on every page, with the
   seconds it stays open. A device's page of every item stays for later.
+- **Light and dark** (the owner, 2026-11-24: "can you also add a dark-/light mode switch
+  (with the typical moon/sun symbol)"): the system's setting until the masthead's switch
+  is pressed, then the theme switched to, kept in the browser (`p4.theme`); the switch
+  shows a moon while light and a sun while dark, the theme a press goes to, drawn on a 24
+  grid in one stroke as templates of `index.html` (the page's scripts name no other host,
+  an SVG namespace among them), and names that in its label.
 - **How the controls behave** (the owner, 2026-11-24: "the lights where off and the button
   to turn them on was also labeled off. the sliders seem to jump"): a switch is a switch
   (`role="switch"`), its knob's place its state, no word on it; its state not reported

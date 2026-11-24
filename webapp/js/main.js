@@ -26,6 +26,7 @@ import * as status from './views/status.js';
 import * as traffic from './views/traffic.js';
 import * as tabs from './views/tabs.js';
 import * as joining from './views/joining.js';
+import * as theme from './views/theme.js';
 
 const byId = (id) => document.getElementById(id);
 const ids = PAGES.map((page) => page.id);
@@ -45,6 +46,11 @@ const api = createApi({
     onKey: () => schedule(),
 });
 const context = {api};
+
+theme.create(document.querySelector('.masthead'), {
+    storage: storage || {setItem() {}},
+    matchMedia: window.matchMedia ? (query) => window.matchMedia(query) : null,
+});
 
 const nav = tabs.create(byId('tabs'), PAGES);
 const shell = [
