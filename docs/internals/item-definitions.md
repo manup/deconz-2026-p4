@@ -145,9 +145,10 @@ Where legacy differs (Qt's): a number outside an Int's datatype kept its low 32 
 string `"0"` or `"false"` into a Bool was false; 100000 into a String was `"1e+05"`. None
 of these is in §3.
 
-**What a request sets** (REST), provisional until legacy's PUT handlers are read for each
-resource (`http-parity.md`), since a client sees what they take: the JSON's own type the
-item's, an integer whole, and in its range, its `values` or its pattern.
+**What a request sets** (REST): the JSON's own type the item's, an integer whole, and in its
+range, its `values` or its pattern; anything else refused. When legacy's PUT handlers are read
+for each resource (`http-parity.md`), a rule is loosened only where a client relies on what
+legacy took.
 
 **What is written**: by p4's JSON writer from the item's type and its schema keys.
 
@@ -159,3 +160,9 @@ item's, an integer whole, and in its range, its `values` or its pattern.
 - **Times: what a client sees does not change; inside, a time is compact**, a number, and
   each item's file says how it is written. The owner, 2026-11-23: "for clients there should
   be no visible change, internally we should aim for compact time stamps".
+- **A request's value is held to the item's rules now** (§4), not to legacy's Qt setter's;
+  each resource's handlers, when read, loosen a rule only where a client needs it. The owner,
+  2026-11-24, choosing "Strict now" over legacy's leniency.
+- **The ranges legacy never checked are checked**, as a group: the 12 of the files and the
+  40 a DDF narrows for a device; a DDF whose range is wrong is fixed in the DDF. The owner,
+  2026-11-24, choosing "Keep, as a group".
