@@ -146,6 +146,22 @@ never its range, `ddf-fixes.md`):
   fraction's digits as milliseconds whatever their count (`.5` 5 ms), refused an offset,
   and read a time with no zone in local time. No DDF's script sets a time (§3).
 
+**What stamps a time** is its item file's `stamp`, the device layer's on that event
+(`src/device/device_stamp.c`), the wall clock's time to the millisecond:
+- `heard`, `attr/lastseen`'s: a frame of a profile other than the device profile's, or a
+  MAC Data Request, as legacy's `rx()` takes them; at most once its `stamp.interval`
+  (60 s), legacy's `gwLightLastSeenInterval`, whose `config/lightlastseeninterval` sets it
+  later;
+- `announced`, `attr/lastannounced`'s: the device's Device_annce, on each sub-device, as
+  legacy's `zdp_handlers.cpp` stamps it;
+- `state`, `state/lastupdated`'s: a frame whose parse functions set a `state/` item of the
+  sub-device, once a frame, changed or not, as legacy's `de_web_plugin.cpp` stamps it.
+
+A stamp is no change event: it is neither logged nor kept on its own (legacy keeps no
+lastseen on its own and logs none), and comes to WebSocket clients when the item events
+do. `state/lastcheckin` (Poll Control), `state/utc`, `localtime`, `lastset` (the `time`
+parse function), `sunrise`, `sunset` (the daylight timer) come with what sets them.
+
 `ModelItem_Set` (`src/model/model_item.h`) holds them; the device layer hands it a
 script's value (`DeviceParse_Set`) and reads one back to a script as legacy's
 `DJS_GetItemVal` does (`DeviceParse_Get`); a kept row's text is read back by
@@ -181,7 +197,7 @@ and where it goes:
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
 | `rest_devices.c` | `attr/id`, `state/lastupdated` skipped; `attr/lastannounced`, `lastseen`, `name`, `swversion` at the top | legacy's `/devices` shape | stays: REST's resource module (§2), finding them |
 | `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
-| none | the time items | served from their files' `format` and `zone` (§4), 2026-11-24 | the stamps: an event named in the item's file, to come |
+| none | the time items | served from their files' `format` and `zone`, stamped on the event their `stamp` names (§4), 2026-11-24 | done |
 
 ## 6. Decided
 

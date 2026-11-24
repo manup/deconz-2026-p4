@@ -124,6 +124,32 @@ DcStatus ModelItem_DefineTime(ModelItemDef *def, const char *format, const char 
     return DC_OK;
 }
 
+/* The stamps a time item's file may name, by ModelItemStamp. */
+static const char *const s_stamps[] = { 0, "heard", "announced", "state" };
+
+DcStatus ModelItem_DefineStamp(ModelItemDef *def, const char *stamp, uint32_t intervalS)
+{
+    uint32_t i;
+
+    def->stamp = MODEL_STAMP_NONE;
+    def->stampIntervalS = 0;
+
+    if (!stamp || def->type != MODEL_ITEM_TIME || def->timeFormat == MODEL_TIME_NONE)
+        return DC_ERR_INVALID;
+
+    for (i = 1; i < sizeof(s_stamps) / sizeof(s_stamps[0]); i++)
+    {
+        if (Dc_streq(stamp, s_stamps[i]))
+        {
+            def->stamp = (uint8_t)i;
+            def->stampIntervalS = intervalS;
+            return DC_OK;
+        }
+    }
+
+    return DC_ERR_INVALID;
+}
+
 static int modelIsSpace(char c)
 {
     return c == ' ' || (c >= 0x09 && c <= 0x0d);
@@ -271,6 +297,20 @@ ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value)
         return MODEL_ITEM_CHANGED;
 
     return MODEL_ITEM_SET;
+}
+
+ModelItemResult ModelItem_SetTime(ModelItem *item, int64_t epochMs)
+{
+    if (item->type != MODEL_ITEM_TIME || item->def->timeFormat == MODEL_TIME_NONE || epochMs <= 0)
+        return MODEL_ITEM_REFUSED;
+
+    item->isSet = 1;
+
+    if (epochMs == item->number)
+        return MODEL_ITEM_SET;
+
+    item->number = epochMs;
+    return MODEL_ITEM_CHANGED;
 }
 
 /* A decimal integer, with a sign, all of text. */

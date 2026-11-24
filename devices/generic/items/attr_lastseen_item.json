@@ -3,6 +3,8 @@
   "id": "attr/lastseen",
   "datatype": "ISO 8601 timestamp",
   "format": "YYYY-MM-DDThh:mmZ",
+  "stamp": "heard",
+  "stamp.interval": 60,
   "access": "R",
   "public": true,
   "implicit": true,

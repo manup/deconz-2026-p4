@@ -128,6 +128,8 @@ typedef struct DdfItem
     int32_t refreshInterval;        /* seconds; -1: none */
     DcAtom format;                  /* a time's, of the generic item; 0: none */
     DcAtom zone;
+    DcAtom stamp;                   /* a time's, of the generic item; 0: none */
+    int32_t stampInterval;          /* seconds; -1: none */
     DdfValue defaultValue;          /* or the static value, when isStatic */
     DdfFunction parse;
     DdfFunction read;

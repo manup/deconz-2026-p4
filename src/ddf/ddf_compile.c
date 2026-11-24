@@ -597,6 +597,18 @@ static int ddfItemMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfIt
     if (ddfKeyIs(c, name, "zone"))
         return ddfAtomMember(c, value, &item->zone);
 
+    if (ddfKeyIs(c, name, "stamp"))
+        return ddfAtomMember(c, value, &item->stamp);
+
+    if (ddfKeyIs(c, name, "stamp.interval"))
+    {
+        if (!ddfSigned(c, value, &interval) || interval < 0 || interval > 0x7fffffff)
+            return ddfRefuse(c, "a stamp interval out of range");
+
+        item->stampInterval = (int32_t)interval;
+        return 1;
+    }
+
     if (ddfKeyIs(c, name, "access"))
         return ddfAccess(c, value, &item->access);
 
@@ -663,6 +675,8 @@ static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
     item->datatype = generic->datatype;
     item->format = generic->format;
     item->zone = generic->zone;
+    item->stamp = generic->stamp;
+    item->stampInterval = generic->stampInterval;
 
     if (!item->isStatic)
     {
@@ -727,6 +741,7 @@ static int ddfItem(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
 
     Dc_memset(item, 0, sizeof(*item));
     item->refreshInterval = -1;
+    item->stampInterval = -1;
 
     if (!DdfJson_IsObject(&c->json, ref))
         return ddfRefuse(c, "an item that is no object");

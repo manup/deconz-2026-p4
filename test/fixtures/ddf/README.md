@@ -16,3 +16,7 @@ Added from the same de_web commit, unchanged: the bench's older Xiaomi sensor
 (`xiaomi/xiaomi_wsdcgq01lm_temp_hum_sensor.json`), the `xiaomi_battery.js` both Xiaomi DDFs
 name, and the generic `config/offset`, `state/temperature`, `state/humidity` and their
 `_bis` items, so that `sim.model` takes both sensors' special reports (`xiaomi:special`).
+
+Added from p4's own item files (`devices/generic/items/`, item-definitions.md §4), which
+give each its `format` and `stamp`: `attr/lastseen`, `attr/lastannounced` and
+`state/lastupdated`, so that `sim.model` stamps the plug's.

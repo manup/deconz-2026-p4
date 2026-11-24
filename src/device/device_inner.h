@@ -21,7 +21,8 @@
    - device_read.c: its items read, as legacy's device tick polls them;
    - device_request.c: requests, their state changes and commands;
    - device_parse.c: its frames through its items' DDF functions (device_parse.h);
-   - device_tag.c: the tag a request carries back in its confirm (device_tag.h).
+   - device_tag.c: the tag a request carries back in its confirm (device_tag.h);
+   - device_stamp.c: its time items stamped, each on the event its item file names.
    A function one file gives the others carries that file's name (DeviceBind_Start), the
    main file's Device_. */
 
@@ -106,6 +107,13 @@ void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32
    on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
    visited when it is awake. */
 void DeviceRead_Tick(Devices *devices, uint32_t nowMs);
+
+/* device_stamp.c */
+
+/* Each time item of the resource, or of every resource of the device, whose file names
+   stamp, set to the wall clock. */
+void DeviceStamp_Resource(Devices *devices, ModelResource *resource, ModelItemStamp stamp, uint32_t nowMs);
+void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp stamp, uint32_t nowMs);
 
 /* device_request.c */
 

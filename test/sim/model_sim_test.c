@@ -1557,6 +1557,106 @@ static uint32_t testRequest(const char *name, double value, DeviceRefusal *refus
                          s_test.nowMs, refusal, &refused);
 }
 
+/* A frame of cluster from the plug's endpoint, as the network gives it, straight to the model. */
+static void testFrameOf(uint16_t cluster, const uint8_t *asdu, uint32_t length)
+{
+    NetDataIndication indication;
+
+    memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = s_test.plug.networkAddress;
+    indication.srcEndpoint = DEV_PLUG_ENDPOINT;
+    indication.dstEndpoint = MODEL_ENDPOINT;
+    indication.profileId = 0x0104;
+    indication.clusterId = cluster;
+    memcpy(indication.asdu, asdu, length);
+    indication.asduLength = (uint16_t)length;
+    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+static int testTimeIs(const ModelItem *item, int64_t epochMs)
+{
+    return item && item->isSet && item->number == epochMs;
+}
+
+/* The plug's time items stamped with the wall clock on the events their item files name
+   (docs/internals/item-definitions.md §4): attr/lastseen on a frame, at most once a
+   minute; state/lastupdated on a frame that sets a state/ item of its sub-device, every
+   such frame; attr/lastannounced on a Device_annce, on every sub-device. GET /devices
+   shows lastseen and lastannounced at its top, in their formats. */
+static void testPlugStamped(void)
+{
+    static const uint8_t voltage[] = { 0x18, 0x50, 0x0a, 0x05, 0x05, 0x21, 0xe6, 0x00 };
+    static const uint8_t on[] = { 0x18, 0x51, 0x0a, 0x00, 0x00, 0x10, 0x01 };
+    static char json[16384];
+    const int64_t wallMs = 1794800000000LL;
+    const ModelDevice *device;
+    const ModelItem *seen;
+    const ModelItem *updated;
+    const ModelItem *switchUpdated;
+    const ModelItem *announced;
+    NetJoined joined;
+    JsonOut out;
+    DcStr text;
+
+    testSetUp();
+    Model_SetWallClock(&s_test.model, (uint64_t)wallMs);
+    testStartPlug();
+    testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    seen = 0;
+    updated = 0;
+    switchUpdated = 0;
+    announced = 0;
+
+    if (device)
+    {
+        seen = Model_ItemOf(&s_test.model, device, 2, "attr/lastseen");
+        updated = Model_ItemOf(&s_test.model, device, 2, "state/lastupdated");
+        switchUpdated = Model_ItemOf(&s_test.model, device, 0, "state/lastupdated");
+        announced = Model_ItemOf(&s_test.model, device, 0, "attr/lastannounced");
+    }
+
+    CHECK(seen && seen->type == MODEL_ITEM_TIME && seen->def->stamp == MODEL_STAMP_HEARD &&
+              seen->def->stampIntervalS == 60 && testTimeIs(seen, wallMs),
+          "the plug's frames stamp its lastseen with the wall clock");
+    CHECK(announced && !announced->isSet && !switchUpdated,
+          "its announcement came before it had items, and its switch has no lastupdated");
+
+    Model_SetWallClock(&s_test.model, (uint64_t)wallMs + 30000u);
+    testFrameOf(0x0b04, voltage, sizeof(voltage));
+    CHECK(testTimeIs(updated, wallMs + 30000) && testTimeIs(seen, wallMs),
+          "a report of its voltage stamps the power sensor's lastupdated; lastseen not within its minute");
+    testFrameOf(0x0b04, voltage, sizeof(voltage));
+    CHECK(testTimeIs(updated, wallMs + 30000), "the same value again stamps it too, at the same time");
+
+    Model_SetWallClock(&s_test.model, (uint64_t)wallMs + 61000u);
+    testFrameOf(0x0006, on, sizeof(on));
+    CHECK(testTimeIs(seen, wallMs + 61000) && testTimeIs(updated, wallMs + 30000),
+          "a minute on, lastseen again; an On/Off report stamps no other sub-device's lastupdated");
+
+    Model_SetWallClock(&s_test.model, (uint64_t)wallMs + 90000u);
+    memset(&joined, 0, sizeof(joined));
+    joined.ieee = TEST_PLUG_IEEE;
+    joined.networkAddress = s_test.plug.networkAddress;
+
+    if (device)
+        joined.capability = device->capability;
+
+    Device_OnJoined(&s_test.devices, &joined, s_test.nowMs);
+    CHECK(testTimeIs(announced, wallMs + 90000) && device &&
+              testTimeIs(Model_ItemOf(&s_test.model, device, 1, "attr/lastannounced"), wallMs + 90000) &&
+              testTimeIs(Model_ItemOf(&s_test.model, device, 2, "attr/lastannounced"), wallMs + 90000),
+          "its Device_annce stamps every sub-device's lastannounced");
+
+    JsonOut_Init(&out, json, sizeof(json));
+    CHECK(device && RestDevices_Device(&s_test.model, device, s_test.nowMs, (uint64_t)wallMs + 90000u, &out) &&
+              JsonOut_Finish(&out, &text) == DC_OK &&
+              strstr(json, "\"lastannounced\":\"2026-11-16T03:34:50Z\",\"lastseen\":\"2026-11-16T03:34Z\"") != 0,
+          "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as legacy writes them");
+}
+
 /* A request (docs/internals/state-change-parity.md): the plug's StartUpOnOff written as
    legacy writes a DDF item, its generic write function's, and seen to get there: no
    report comes of it, so it is read back after the state timeout; handled, it is told
@@ -2016,6 +2116,7 @@ int main(int argc, char **argv)
     testKeptPlugRead();
     testKeptPlugItems();
     testPlugWritten();
+    testPlugStamped();
     testPlugCommanded();
     testKeptDevicesThatAreGone();
     testHeardPlugInterviewed();

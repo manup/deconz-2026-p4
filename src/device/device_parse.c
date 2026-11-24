@@ -40,6 +40,7 @@ typedef struct ModelRun
     uint32_t attributeIndex;
     uint32_t nowMs;
     int isAwake;                    /* an item marked awake was set */
+    int isStateSet;                 /* a state/ item of the resource was set */
     ModelCommandScope *scope;       /* a command's run; 0 else */
 } ModelRun;
 
@@ -245,6 +246,10 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
 
     if (Device_DdfItem(run->devices, item)->isAwake)
         run->isAwake = 1;
+
+    if (DcStr_StartsWith(DcAtoms_Text(run->model->atoms, item->def->name), DC_STR("state/")))
+        run->isStateSet = 1;
+
     Dc_memset(&event, 0, sizeof(event));
     event.type = MODEL_EVENT_ITEM_SET;
     event.device = run->device;
@@ -648,7 +653,8 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     run->attribute = 0;
 }
 
-int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
+                           uint32_t *stateSet)
 {
     Model *model = devices->model;
     const DdfFunction *fn;
@@ -657,6 +663,8 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
     uint16_t manufacturer = 0;
     uint32_t r;
     uint32_t i;
+
+    *stateSet = 0;
 
     if (indication->profileId == DEVICE_PROFILE_ZDP || device->resourceCount == 0)
         return 0;
@@ -683,6 +691,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
     for (r = 0; r < device->resourceCount; r++)
     {
         run.resource = &model->resources[device->firstResource + r];
+        run.isStateSet = 0;
 
         for (i = 0; i < run.resource->itemCount; i++)
         {
@@ -714,6 +723,9 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
 
             modelParseItem(&run, fn, manufacturer);
         }
+
+        if (run.isStateSet && r < 32)
+            *stateSet |= 1u << r;
     }
 
     return run.isAwake;

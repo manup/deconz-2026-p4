@@ -1,0 +1,50 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "device_inner.h"
+
+/* A time item that stamp names, stamped with the wall clock: a heard one at most once its
+   interval, as legacy's lastseen at most once gwLightLastSeenInterval. Set from the device
+   for the per-item lastupdated REST writes; no event yet, so neither logged nor kept on its
+   own, as legacy keeps no lastseen on its own. */
+static void deviceStamp(Devices *devices, ModelItem *item, ModelItemStamp stamp, uint32_t nowMs)
+{
+    int64_t wallMs = (int64_t)devices->model->wallMs;
+
+    if (item->def->stamp != stamp || wallMs <= 0)
+        return;
+
+    if (stamp == MODEL_STAMP_HEARD && item->isSet && wallMs - item->number >= 0 &&
+        wallMs - item->number < (int64_t)item->def->stampIntervalS * 1000)
+        return;
+
+    if (ModelItem_SetTime(item, wallMs) == MODEL_ITEM_REFUSED)
+        return;
+
+    item->isHeard = 1;
+    item->isRestored = 0;
+    item->heardAtMs = nowMs;
+}
+
+void DeviceStamp_Resource(Devices *devices, ModelResource *resource, ModelItemStamp stamp, uint32_t nowMs)
+{
+    uint32_t i;
+
+    for (i = 0; i < resource->itemCount; i++)
+        deviceStamp(devices, &devices->model->items[resource->firstItem + i], stamp, nowMs);
+}
+
+void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp stamp, uint32_t nowMs)
+{
+    uint32_t r;
+
+    for (r = 0; r < device->resourceCount; r++)
+        DeviceStamp_Resource(devices, &devices->model->resources[device->firstResource + r], stamp, nowMs);
+}

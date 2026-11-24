@@ -53,6 +53,15 @@ typedef enum ModelTimeFormat
     MODEL_TIME_MINUTES = 3          /* YYYY-MM-DDThh:mm */
 } ModelTimeFormat;
 
+/* What stamps a time item with the wall clock, its item file's stamp. */
+typedef enum ModelItemStamp
+{
+    MODEL_STAMP_NONE = 0,
+    MODEL_STAMP_HEARD = 1,          /* "heard": a frame or a poll from the device, at most once a stamp's interval */
+    MODEL_STAMP_ANNOUNCED = 2,      /* "announced": the device's Device_annce */
+    MODEL_STAMP_STATE = 3           /* "state": a frame that set a state/ item of its resource */
+} ModelItemStamp;
+
 /* A value as the model takes it: an item's default, or what is set. */
 typedef enum ModelValueKind
 {
@@ -84,6 +93,8 @@ typedef struct ModelItemDef
     int64_t rangeMax;
     uint8_t timeFormat;             /* a time's ModelTimeFormat */
     uint8_t timeHasZ;               /* a time written with Z */
+    uint8_t stamp;                  /* a time's ModelItemStamp */
+    uint32_t stampIntervalS;        /* a heard stamp's least seconds between two */
 } ModelItemDef;
 
 typedef struct ModelItem
@@ -121,6 +132,10 @@ void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype);
    local time, which is not served; DC_ERR_INVALID for another pattern or zone. */
 DcStatus ModelItem_DefineTime(ModelItemDef *def, const char *format, const char *zone);
 
+/* A time's stamp of its item file, "heard", "announced" or "state", and a heard one's
+   interval in seconds; DC_ERR_INVALID for another, or for a stamp of no time served. */
+DcStatus ModelItem_DefineStamp(ModelItemDef *def, const char *stamp, uint32_t intervalS);
+
 /* An item of def, with no value. */
 void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
 
@@ -132,6 +147,10 @@ void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
    when it gives no zone, and served. Any other value is refused, and the item keeps its
    own. */
 ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value);
+
+/* A time item = epochMs, the wall clock's at a stamp: refused for one not served, or not
+   after 1970. */
+ModelItemResult ModelItem_SetTime(ModelItem *item, int64_t epochMs);
 
 /* item = a kept row's text, as ModelItem_Text writes it and legacy's toString did: a
    Bool's true or false (1 or 0), an integer's decimal digits, a Double's number, a

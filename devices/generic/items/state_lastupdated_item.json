@@ -4,6 +4,7 @@
   "datatype": "ISO 8601 timestamp",
   "format": "YYYY-MM-DDThh:mm:ss.sss",
   "zone": "UTC",
+  "stamp": "state",
   "access": "R",
   "public": true,
   "implicit": true,

@@ -1,0 +1,13 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "state/lastupdated",
+  "datatype": "ISO 8601 timestamp",
+  "format": "YYYY-MM-DDThh:mm:ss.sss",
+  "zone": "UTC",
+  "stamp": "state",
+  "access": "R",
+  "public": true,
+  "implicit": true,
+  "managed": true,
+  "description": "Timestamp when state was last updated."
+}

@@ -93,7 +93,7 @@ static void testBuiltIn(const char *root)
     DdfIndex_Init(&s_index, Harness_Atoms());
     Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_USER) == DC_OK &&
-          s_scan.stats.genericItems == 16 && s_generic.count == builtIn,
+          s_scan.stats.genericItems == 19 && s_generic.count == builtIn,
           "a user's are, each in the place of the built-in one of its id");
 
     CHECK(DdfGeneric_AddFile(&s_generic, userOn, sizeof(userOn) - 1, "generic/items/state_on_item.json", 0,
@@ -143,7 +143,7 @@ static void testScan(const char *root)
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
-          s_scan.stats.genericItems == 16 && s_scan.stats.compiled == 8 && s_scan.stats.compileRefused == 0,
+          s_scan.stats.genericItems == 19 && s_scan.stats.compiled == 8 && s_scan.stats.compileRefused == 0,
           "with them, the generic items are read and every DDF is compiled");
     DdfIndex_Match(&s_index, "LEDVANCE", "PLUG EU EM T", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice && s_index.entries[match.chosen].device &&

@@ -64,6 +64,7 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
 {
     const char *datatype = 0;
     const char *zone = 0;
+    uint32_t interval = 0;
 
     if (ddf->datatype != 0)
         datatype = DcAtoms_Text(devices->model->atoms, ddf->datatype).text;
@@ -82,6 +83,15 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
             zone = DcAtoms_Text(devices->model->atoms, ddf->zone).text;
 
         (void)ModelItem_DefineTime(def, DcAtoms_Text(devices->model->atoms, ddf->format).text, zone);
+    }
+
+    /* a stamp of a time not served is none */
+    if (ddf->stamp != 0)
+    {
+        if (ddf->stampInterval > 0)
+            interval = (uint32_t)ddf->stampInterval;
+
+        (void)ModelItem_DefineStamp(def, DcAtoms_Text(devices->model->atoms, ddf->stamp).text, interval);
     }
 }
 
@@ -510,6 +520,7 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
     device->capability = joined->capability;
     device->isAnnounced = 1;
     device->isHeard = 1;
+    DeviceStamp_Device(devices, device, MODEL_STAMP_ANNOUNCED, nowMs);
     Device_Tell(devices, DEVICE_EVENT_ANNOUNCED, device, device->ieee);
     DeviceInterview_Start(devices, device, nowMs);
 
@@ -573,6 +584,8 @@ void Device_OnIndication(Devices *devices, const NetDataIndication *indication, 
     int isAnswer = 0;
     int isOta;
     int isAwake;
+    uint32_t stateSet = 0;
+    uint32_t r;
     DeviceState *state;
 
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
@@ -587,6 +600,10 @@ void Device_OnIndication(Devices *devices, const NetDataIndication *indication, 
     device->framesIn++;
     modelAwake(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 0, nowMs);
+
+    /* legacy's rx() of a frame through the DDFs: a device profile frame is none */
+    if (indication->profileId != DEVICE_PROFILE_ZDP)
+        DeviceStamp_Device(devices, device, MODEL_STAMP_HEARD, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
     event.nowMs = nowMs;
@@ -620,7 +637,14 @@ void Device_OnIndication(Devices *devices, const NetDataIndication *indication, 
     if (!isAnswer && BindRound_IsRunning(&state->bind))
         (void)DeviceBind_Answer(devices, device, indication, nowMs);
 
-    isAwake = DeviceParse_Indication(devices, device, indication, nowMs);
+    isAwake = DeviceParse_Indication(devices, device, indication, nowMs, &stateSet);
+
+    /* legacy's lastupdated, once a frame for each sub-device whose state/ items it set, changed or not */
+    for (r = 0; stateSet != 0 && r < device->resourceCount && r < 32; r++)
+    {
+        if ((stateSet & (1u << r)) != 0)
+            DeviceStamp_Resource(devices, &model->resources[device->firstResource + r], MODEL_STAMP_STATE, nowMs);
+    }
 
     if (!isAnswer)
         DeviceRead_Answer(devices, device, indication, nowMs);
@@ -656,6 +680,9 @@ void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
     }
 
     model->stats.polls++;
+
+    /* legacy's rx() of a MAC Data Request, as handleMacDataRequest takes it */
+    DeviceStamp_Device(devices, device, MODEL_STAMP_HEARD, nowMs);
 
     state = Device_StateOf(devices, device);
     if (!state->isPolled)
