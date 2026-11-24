@@ -16,7 +16,8 @@
 
 export const KEY_STORAGE = 'p4.apikey';
 
-const KEY_PATTERN = /^[0-9A-Za-z]{10,40}$/;
+/* letters and digits, as legacy's keys are; any length its auth table holds, 12345 among them */
+const KEY_PATTERN = /^[0-9A-Za-z]{1,40}$/;
 
 export function isKey(text) {
     return KEY_PATTERN.test(text);

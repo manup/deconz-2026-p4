@@ -29,9 +29,11 @@ function fakeFetch(answers) {
     return {fetch, calls};
 }
 
-test('a key is 10 to 40 letters and digits; a device\'s uniqueid its IEEE as REST writes it', () => {
+test('a key is 1 to 40 letters and digits; a device\'s uniqueid its IEEE as REST writes it', () => {
     assert.ok(isKey('ABCDEF0123'));
-    assert.ok(!isKey('short'));
+    assert.ok(isKey('12345'));
+    assert.ok(!isKey(''));
+    assert.ok(!isKey('a'.repeat(41)));
     assert.ok(!isKey('has/slash01'));
     assert.equal(macOf('0x000b57fffe265680'), '00:0b:57:ff:fe:26:56:80');
 });
@@ -81,7 +83,7 @@ test('a key set is kept; one that is no key is refused and none kept', () => {
     const storage = fakeStorage();
     const api = createApi({fetch: async () => null, storage});
 
-    assert.equal(api.setKey('nope'), false);
+    assert.equal(api.setKey('no pe'), false);
     assert.equal(api.hasKey(), false);
     assert.equal(api.setKey('ABCDEF0123'), true);
     assert.equal(storage.map.get(KEY_STORAGE), 'ABCDEF0123');
