@@ -36,6 +36,30 @@ What the answers say, in short:
   aside.
 - Anything else is `0x` and the octets in lower case hex.
 
+## Octet strings
+
+`octets.txt` holds ZCL octet strings (type 0x41), one a line as `strings.txt` holds its
+own: the hand-picked character strings first, then cases of octet strings' own (an
+invalid octet before or after a NUL, trailing NULs, leads cut short or followed by a NUL,
+up to 255 octets), then 300 random ones from a fixed seed, made by
+`~/src/deconz/tmp/qt-oracle/zcloctet-cases.py`. `unit.zcl_codec` reads each with
+`ZclCodec_OctetText` (`src/zcl/zcl_codec.h`).
+
+`octets-expected.txt` holds, line for line, what legacy makes of each (deCONZ commit
+d35ca41c): `ZclAttribute::readFromStream`'s octet string branch, `toString` with
+`U_sstream_is_valid_utf8` and its `U_sstream_utf8_codepoint` copied as they are, Qt 6.11.1's
+own `QString`, then `qPrintable` into `duk_push_string`, so up to its first NUL:
+`~/src/deconz/tmp/qt-oracle/zcloctet.cpp`, built as `zclstring.cpp` is.
+
+What the answers say, in short:
+- No Latin-1 step, and no trailing NUL dropped: what the walk refuses is `0x` and every
+  octet in hex, NULs included (`ff00` is `0xff00`).
+- The walk stops, valid, at the first code point that comes to 0: a NUL, or a sequence
+  of no bits such as `c0 40`, whose following octet it never checks; what comes after is
+  not walked, and Qt's `fromUtf8` makes the whole of it text up to the first NUL octet.
+- A lead whose following octets are there and not 0 passes, whatever they are, and Qt
+  makes each octet it cannot read a U+FFFD, as for character strings.
+
 ## Xiaomi special reports
 
 `xiaomi.txt` holds the payloads of Report Attributes frames, one a line: their octets

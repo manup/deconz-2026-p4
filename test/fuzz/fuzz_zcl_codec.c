@@ -19,7 +19,9 @@
    a Read Reporting Configuration Response, its records are no more than asked for and
    lie inside the payload record by record. The octets read as a character string give
    text that is well-formed UTF-8 without a NUL, within ZCL_CODEC_TEXT_MAX, or are
-   refused exactly when they are longer than legacy reads. A Xiaomi special report's
+   refused exactly when they are longer than legacy reads; read as an octet string, text
+   the same, within ZCL_CODEC_OCTET_TEXT_MAX, or "0x" and two hex digits an octet, or
+   refused exactly when longer than its length octet holds. A Xiaomi special report's
    element, when one is found, is the tag asked, its value inside the payload. */
 
 #include <string.h>
@@ -116,6 +118,32 @@ static void fuzzStringText(const uint8_t *octets, uint32_t length)
     }
 }
 
+static void fuzzOctetText(const uint8_t *octets, uint32_t length)
+{
+    char text[ZCL_CODEC_OCTET_TEXT_MAX];
+    uint32_t written = 0xffffffffu;
+    uint32_t at = 0;
+    DcStatus status = ZclCodec_OctetText(octets, length, text, sizeof(text), &written);
+    int isWhole;
+
+    if (length > ZCL_CODEC_OCTET_READ_MAX)
+    {
+        FUZZ_REQUIRE(status == DC_ERR_INVALID);
+        return;
+    }
+
+    FUZZ_REQUIRE(status == DC_OK && written < sizeof(text) && text[written] == '\0' && strlen(text) == written);
+
+    if (written >= 2 && text[0] == '0' && text[1] == 'x' && written == 2 + 2 * length)
+        return;
+
+    while (at < written)
+    {
+        at += DcStr_Utf8Sequence(DcStr_Make(text, written), at, &isWhole);
+        FUZZ_REQUIRE(isWhole);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
@@ -139,6 +167,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     fuzzAttributes(asdu, length, 1);
     fuzzReporting(asdu, length);
     fuzzStringText(data, (uint32_t)size);
+    fuzzOctetText(data, (uint32_t)size);
     fuzzXiaomiTag(asdu, length);
 
     if (ZclCodec_ParseReadResponse(asdu, length, records, ZCL_CODEC_RECORD_MAX, &count) != DC_OK)

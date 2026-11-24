@@ -14,7 +14,6 @@
 #include "u_bstream_ex.h"
 #include "u_sstream_ex.h"
 
-#define ZCL_CODEC_TYPE_OCTET_STRING 0x41
 #define ZCL_CODEC_TYPE_LONG_OCTET_STRING 0x43
 #define ZCL_CODEC_TYPE_LONG_STRING 0x44
 #define ZCL_CODEC_TYPE_ARRAY 0x48
@@ -757,6 +756,110 @@ DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, 
     else
     {
         /* the octets of a QByteArray marked Prefix, as toString writes them */
+        U_sstream_put_str(&ss, "0x");
+
+        for (i = 0; i < length; i++)
+            U_sstream_put_hex_u64(&ss, octets[i], 2, 0);
+    }
+
+    if (ss.status != U_SSTREAM_OK)
+    {
+        if (cap > 0)
+            out[0] = '\0';
+
+        return DC_ERR_NO_SPACE;
+    }
+
+    *written = U_sstream_pos(&ss);
+    return DC_OK;
+}
+
+/* U_sstream_is_valid_utf8: each lead's following octets there and not 0, up to the first
+   code point that comes to 0, a NUL or a sequence of no bits (C0 80) alike, where it
+   stops; *firstNul the first NUL octet of all, where qPrintable cuts the text, or length.
+   Nothing is valid. */
+static int modelZclOctetUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
+{
+    uint32_t at = 0;
+    uint32_t codepoint;
+    uint32_t n;
+    uint32_t i;
+    uint8_t lead;
+
+    *firstNul = length;
+
+    for (i = length; i > 0; i--)
+    {
+        if (octets[i - 1] == 0)
+            *firstNul = i - 1;
+    }
+
+    if (length == 0)
+        return 0;
+
+    while (at < length)
+    {
+        lead = octets[at];
+        codepoint = lead;
+        n = 1;
+
+        if (lead >= 0x80 && (lead & 0xe0) == 0xc0)
+        {
+            n = 2;
+            codepoint = lead & 0x1fu;
+        }
+        else if (lead >= 0x80 && (lead & 0xf0) == 0xe0)
+        {
+            n = 3;
+            codepoint = lead & 0x0fu;
+        }
+        else if (lead >= 0x80 && (lead & 0xf8) == 0xf0)
+        {
+            n = 4;
+            codepoint = lead & 0x07u;
+        }
+        else if (lead >= 0x80)
+        {
+            return 0;
+        }
+
+        for (i = 1; i < n; i++)
+        {
+            if (at + i >= length || octets[at + i] == 0)
+                return 0;
+
+            codepoint = (codepoint << 6) | (octets[at + i] & 0x3fu);
+        }
+
+        if (codepoint == 0)
+            return 1;
+
+        at += n;
+    }
+
+    return 1;
+}
+
+DcStatus ZclCodec_OctetText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written)
+{
+    U_SStream ss;
+    uint32_t firstNul;
+    uint32_t i;
+
+    if (length > ZCL_CODEC_OCTET_READ_MAX)
+        return DC_ERR_INVALID;
+
+    U_sstream_init(&ss, out, cap);
+
+    if (cap > 0)
+        out[0] = '\0';
+
+    if (modelZclOctetUtf8(octets, length, &firstNul))
+    {
+        modelZclPutUtf8(&ss, octets, firstNul);
+    }
+    else if (length > 0)
+    {
         U_sstream_put_str(&ss, "0x");
 
         for (i = 0; i < length; i++)

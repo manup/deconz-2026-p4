@@ -36,6 +36,7 @@
 #define ZCL_CODEC_DEFAULT_RESPONSE 0x0b
 #define ZCL_CODEC_SUCCESS 0x00
 #define ZCL_CODEC_UNSUPPORTED_ATTRIBUTE 0x86
+#define ZCL_CODEC_TYPE_OCTET_STRING 0x41
 #define ZCL_CODEC_TYPE_STRING 0x42
 
 #define ZCL_CODEC_VALUE_MAX 64          /* the longest value kept; Basic's strings are at most 32 */
@@ -179,6 +180,19 @@ DcStatus ZclCodec_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag
    ZCL_CODEC_STRING_READ_MAX octets, which legacy does not read, DC_ERR_NO_SPACE when
    the text does not fit cap (ZCL_CODEC_TEXT_MAX always does). */
 DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written);
+
+#define ZCL_CODEC_OCTET_READ_MAX 255    /* what its length octet holds */
+#define ZCL_CODEC_OCTET_TEXT_MAX (3 * ZCL_CODEC_OCTET_READ_MAX + 1)  /* an octet string's text at its longest, terminated */
+
+/* An octet string's octets (type 0x41), its length octet taken off, as the text a DDF
+   script's Attr.val holds in legacy deCONZ (zcl.cpp's toString, then DJS_GetAttributeValue's
+   qPrintable): when legacy's U_sstream_is_valid_utf8 takes it, which walks it to its first
+   NUL and asks of a lead only that its following octets are there and not 0, UTF-8 as Qt's
+   fromUtf8 makes it up to that NUL; else "0x" and every octet in hex, trailing NULs
+   included; none, "". Into out, terminated: DC_ERR_INVALID for more than
+   ZCL_CODEC_OCTET_READ_MAX octets, DC_ERR_NO_SPACE when the text does not fit cap
+   (ZCL_CODEC_OCTET_TEXT_MAX always does). */
+DcStatus ZclCodec_OctetText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written);
 
 /* A string record's text (ZclCodec_StringText) into out; 0 when it is no string or does
    not fit cap. */

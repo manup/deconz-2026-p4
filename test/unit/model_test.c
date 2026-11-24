@@ -917,14 +917,15 @@ static void testAttrValues(void)
              v.type == JS_NUMBER && v.number == 1.5;
     isEach = isEach && DeviceParse_AttrValue(0x42, text, 3, &s_test.devices.scratch, &v) == DC_OK &&
              v.type == JS_STRING && v.length == 2 && Dc_memcmp(v.text, "hi", 2) == 0;
+    isEach = isEach && DeviceParse_AttrValue(0x41, text, 3, &s_test.devices.scratch, &v) == DC_OK &&
+             v.type == JS_STRING && v.length == 2 && Dc_memcmp(v.text, "hi", 2) == 0;
     isEach = isEach && DeviceParse_AttrValue(0x10, yes, 1, &s_test.devices.scratch, &v) == DC_OK &&
              v.type == JS_BOOL && v.number == 1;
     isEach = isEach && DeviceParse_AttrValue(0x30, yes, 1, &s_test.devices.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == 2;
     CHECK(isEach, "the types legacy lists give what it gives");
-    CHECK(DeviceParse_AttrValue(0x2c, s40, 5, &s_test.devices.scratch, &v) == DC_OK && v.type == JS_UNDEFINED &&
-          DeviceParse_AttrValue(0x41, text, 3, &s_test.devices.scratch, &v) == DC_OK && v.type == JS_UNDEFINED,
-          "those it does not list, whose text the deCONZ library makes, give none here");
+    CHECK(DeviceParse_AttrValue(0x2c, s40, 5, &s_test.devices.scratch, &v) == DC_OK && v.type == JS_UNDEFINED,
+          "those it does not list, whose text the deCONZ library makes, give none here, but an octet string");
 }
 
 /* Each device's frames: in as heard, out as the network confirms them, sent or failed. */

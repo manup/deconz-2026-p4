@@ -78,7 +78,7 @@ static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
 
 DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out)
 {
-    char text[ZCL_CODEC_TEXT_MAX];
+    char text[ZCL_CODEC_OCTET_TEXT_MAX];
     uint32_t textLength;
     uint32_t bits;
     float single;
@@ -119,6 +119,10 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
 
     if (type == ZCL_CODEC_TYPE_STRING && length >= 1 &&
         ZclCodec_StringText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
+        return Js_NewString(arena, text, textLength, out);
+
+    if (type == ZCL_CODEC_TYPE_OCTET_STRING && length >= 1 &&
+        ZclCodec_OctetText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
         return Js_NewString(arena, text, textLength, out);
 
     return DC_OK;

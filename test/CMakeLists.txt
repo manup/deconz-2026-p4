@@ -77,7 +77,9 @@ deconz_target_rules(unit_zcl_codec)
 add_test(NAME unit.zcl_codec COMMAND unit_zcl_codec ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/strings.txt
                                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/strings-expected.txt
                                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi.txt
-                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi-expected.txt)
+                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi-expected.txt
+                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/octets.txt
+                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/octets-expected.txt)
 set_tests_properties(unit.zcl_codec PROPERTIES LABELS unit TIMEOUT 30)
 deconz_unit_test(bind_round deconz_device)
 deconz_unit_test(item_read deconz_device)

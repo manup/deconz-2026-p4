@@ -225,12 +225,12 @@ static uint32_t testHex(const char *hex, uint8_t *out, uint32_t max)
 }
 
 /* every case of test/fixtures/zcl as legacy deCONZ on Qt 6 answers it (its README.md) */
-static void testStringTexts(const char *casesPath, const char *expectedPath)
+static void testStringTexts(const char *casesPath, const char *expectedPath, int isOctets)
 {
     char line[1024];
-    char expected[1024];
-    char text[ZCL_CODEC_TEXT_MAX];
-    char hex[2 * ZCL_CODEC_TEXT_MAX + 1];
+    char expected[2 * ZCL_CODEC_OCTET_TEXT_MAX + 16];
+    char text[ZCL_CODEC_OCTET_TEXT_MAX];
+    char hex[2 * ZCL_CODEC_OCTET_TEXT_MAX + 1];
     uint8_t octets[256];
     FILE *cases = fopen(casesPath, "r");
     FILE *answers = fopen(expectedPath, "r");
@@ -256,7 +256,11 @@ static void testStringTexts(const char *casesPath, const char *expectedPath)
 
         expected[strcspn(expected, "\n")] = '\0';
         count = testHex(line, octets, sizeof(octets));
-        status = ZclCodec_StringText(octets, count, text, sizeof(text), &written);
+        if (isOctets)
+            status = ZclCodec_OctetText(octets, count, text, sizeof(text), &written);
+        else
+            status = ZclCodec_StringText(octets, count, text, sizeof(text), &written);
+
         hex[0] = '\0';
 
         for (i = 0; status == DC_OK && i < written; i++)
@@ -274,7 +278,10 @@ static void testStringTexts(const char *casesPath, const char *expectedPath)
 
     fclose(cases);
     fclose(answers);
-    CHECK(total > 400 && agreed == total, "every character string becomes the text legacy's Attr.val holds");
+    if (isOctets)
+        CHECK(total > 350 && agreed == total, "every octet string becomes the text legacy's Attr.val holds");
+    else
+        CHECK(total > 400 && agreed == total, "every character string becomes the text legacy's Attr.val holds");
 }
 
 /* every case of test/fixtures/zcl/xiaomi.txt as legacy's parseXiaomiZclTag answers it (its README.md) */
@@ -344,10 +351,13 @@ int main(int argc, char **argv)
     testReporting();
 
     if (argc > 2)
-        testStringTexts(argv[1], argv[2]);
+        testStringTexts(argv[1], argv[2], 0);
 
     if (argc > 4)
         testXiaomiTags(argv[3], argv[4]);
+
+    if (argc > 6)
+        testStringTexts(argv[5], argv[6], 1);
 
     return Harness_Finish("unit.zcl_codec");
 }
