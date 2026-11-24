@@ -11,8 +11,9 @@
      node test/tools/webapp_shoot.mjs <url> <out-dir> [seconds] [page,page...]
 
    Writes wide-light.png, wide-dark.png and narrow-light.png (375 px), for each page
-   named its address's hash (#/devices) and the file names after it (devices-wide-light.png). Chrome is
-   driven over its DevTools protocol with Node's own WebSocket: no package. */
+   named its address's hash (#/devices) and the file names after it (devices-wide-light.png). With
+   P4_KEY set, the page holds that REST key, as one pasted would be. Chrome is driven over its
+   DevTools protocol with Node's own WebSocket: no package. */
 
 import {spawn} from 'node:child_process';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
@@ -63,6 +64,12 @@ async function main() {
     const pages = named ? named.split(',') : [''];
     const shots = pages.flatMap((page) => kinds.map(([kind, width, scheme]) => [page ? page + '-' + kind : kind, width, scheme,
                                                                                page ? url.split('#')[0] + '#/' + page : url]));
+
+    if (process.env.P4_KEY) {
+        await send('Page.navigate', {url: url.split('#')[0]});
+        await sleep(500);
+        await send('Runtime.evaluate', {expression: `localStorage.setItem('p4.apikey', ${JSON.stringify(process.env.P4_KEY)})`});
+    }
 
     for (const [name, width, scheme, address] of shots) {
         await send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: width < 500});

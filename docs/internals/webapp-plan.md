@@ -153,6 +153,8 @@ webapp/
   js/pages/stats.js, devices.js
                     a page each: {id, title, create(root) → {update(state)}, badge?}
   js/values.js      pure: how a device's values read, by their items' names
+  js/controls.js    pure: a sub-device's controls from the commands REST lists for it
+  js/api.js         the REST API with the key pasted: joining, a device, its commands
   js/route.js       pure: the address to a page ("#/devices", what follows its own),
                     the digit keys to a page
   js/live.js        the WebSocket, the one source of data: one that closed is opened
@@ -162,16 +164,17 @@ webapp/
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
-  js/views/status.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
+  js/views/status.js, joining.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
                     each create(root) → {update(state)}, changing only what changed
-  test/*.test.js    format.js, state.js, route.js, values.js, and live.js on a fake socket and
-                    clock, under node --test
+  test/*.test.js    format.js, state.js, route.js, values.js, controls.js, and live.js and
+                    api.js on a fake socket, clock, fetch and storage, under node --test
 ```
 
-Beside it, to see the page without p4: `test/tools/webapp_preview.py` serves `webapp/`
-and a made-up `/stats` (no WebSocket, so the page polls, as behind a proxy), and
-`test/tools/webapp_shoot.mjs` shoots it in headless Chrome, light, dark and at 375 px,
-each page named by its address.
+Beside it, to see the page without p4: `test/tools/webapp_preview.py` serves `webapp/`,
+a made-up `/stats` (no WebSocket, so the page polls, as behind a proxy) and the REST
+calls the controls make, with the key `PREVIEWKEY01`; `test/tools/webapp_shoot.mjs` shoots
+it in headless Chrome, light, dark and at 375 px, each page named by its address, holding
+`P4_KEY`'s key when it is set.
 
 - **No inline script, no `eval`**: the page is served with a strict
   `Content-Security-Policy` (`default-src 'self'`; `connect-src 'self'` takes the same
@@ -357,6 +360,11 @@ WebSocket after them, so the page polls `/stats` first.
    digit keys, from a list of pages that device state and control will join.
 7. **Done 2026-11-19**: a device's values in the table (§5), in the DDF's place; the
    tab's count gone.
+8. **Done 2026-11-24**: the controls (§5): a key pasted, joining opened and closed in the
+   status line (`PUT /config`), a light's switch and its brightness and colour
+   temperature sliders in the Devices table (the `on`, `off`, `bri` and `ct` commands),
+   what they show the device's reports. On the bench, 8080 is opened beyond loopback only
+   with the owner's yes, and the page on 3700 alone has no REST API.
 
 ## 9. For the owner
 

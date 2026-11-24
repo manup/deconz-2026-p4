@@ -9,7 +9,8 @@
  */
 
 /* The wiring: live → state → views. A frame folds into the state, and the views are
-   brought up to date once a frame of the screen; a tick each second ages the link.
+   brought up to date once a frame of the screen; a tick each second ages the link. The
+   controls write through the REST API (api.js), with the key the page holds.
 
    The shell, the status and the APS line, is on every page and always drawn; of the
    pages (pages.js) only the one the address names is, the others hidden and left as
@@ -17,20 +18,38 @@
    where it was left. */
 
 import {Live} from './live.js';
+import {createApi} from './api.js';
 import {apply, initial, withLink} from './state.js';
 import {hashOf, pageOfKey, routeOf} from './route.js';
 import {PAGES} from './pages.js';
 import * as status from './views/status.js';
 import * as traffic from './views/traffic.js';
 import * as tabs from './views/tabs.js';
+import * as joining from './views/joining.js';
 
 const byId = (id) => document.getElementById(id);
 const ids = PAGES.map((page) => page.id);
 const title = document.title;
 
+let storage = null;
+
+try {
+    storage = window.localStorage;
+} catch {
+    storage = null;
+}
+
+const api = createApi({
+    fetch: (...args) => fetch(...args),
+    storage: storage || {getItem: () => null, setItem() {}, removeItem() {}},
+    onKey: () => schedule(),
+});
+const context = {api};
+
 const nav = tabs.create(byId('tabs'), PAGES);
 const shell = [
     status.create({version: byId('version'), link: byId('link'), status: byId('status')}),
+    joining.create(byId('status'), api),
     traffic.create(byId('traffic')),
 ];
 
@@ -99,7 +118,7 @@ function show() {
     }
 
     current = next;
-    current.view = current.view || current.page.create(current.root);
+    current.view = current.view || current.page.create(current.root, context);
     current.root.hidden = false;
     nav.select(current.page.id);
     document.title = title + ' · ' + current.page.title;

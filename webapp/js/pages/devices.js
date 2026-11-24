@@ -16,7 +16,7 @@ export const page = {
     id: 'devices',
     title: 'Devices',
 
-    create(root) {
-        return devices.create(root.querySelector('#devices'));
+    create(root, context) {
+        return devices.create(root.querySelector('#devices'), context ? context.api : null);
     },
 };

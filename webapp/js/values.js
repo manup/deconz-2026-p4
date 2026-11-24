@@ -17,6 +17,7 @@
    percent, colour temperature in mired. An alarm that went off asks to be looked at.
    An item not named here is shown by its name and value, so nothing p4 sends is lost. */
 
+import {percentOf} from './controls.js';
 import {count} from './format.js';
 
 const minus = (text) => text.replace('-', '−');
@@ -25,7 +26,7 @@ const word = (yes, no) => (value) => (value ? yes : no);
 
 const SHOWN = [
     ['state/on', word('on', 'off')],
-    ['state/bri', (v) => 'brightness ' + (v > 0 ? Math.max(Math.round((v / 254) * 100), 1) : 0) + ' %'],
+    ['state/bri', (v) => 'brightness ' + percentOf(v) + ' %'],
     ['state/ct', (v) => (v > 0 ? count(Math.round(1e6 / v / 10) * 10) + ' K' : null)],
     ['state/lift', (v) => 'lift ' + v + ' %'],
     ['state/tilt', (v) => 'tilt ' + v + ' %'],

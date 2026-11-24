@@ -13,6 +13,10 @@
 Serves webapp/ and GET /stats, a snapshot that changes each second. It takes no
 WebSocket, so the page falls back to polling, as it does behind a proxy that does not
 pass the upgrade. The devices and figures are made up: nothing of the bench is in it.
+
+A REST API of the controls' few calls, with the key PREVIEWKEY01 alone: a device and its
+sub-devices' commands, PUT /config's permitjoin, a command POSTed, which the sample's
+values then show, as a device's report would.
 """
 
 import argparse
@@ -20,6 +24,7 @@ import http.server
 import json
 import math
 import pathlib
+import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "webapp"
@@ -36,16 +41,45 @@ DEVICES = [
 ]
 
 
+KEY = "PREVIEWKEY01"
+LOCK = threading.Lock()
+LIGHTS = {1: {"state/on": True}, 2: {"state/on": True, "state/bri": 203, "state/ct": 370},
+          3: {"state/on": False, "state/bri": 1}, 4: {"state/on": True}}
+PERMIT = {"until": 0.0}
+COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
+LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
+                            "transitiontime": {"datatype": "UInt16", "default": 4}},
+                 "targets": ["state/bri", "state/on"], "from": "generic"}}
+COLOUR = {"ct": {"params": {"ct": {"datatype": "UInt16", "range": [153, 500]},
+                            "transitiontime": {"datatype": "UInt16", "default": 4}},
+                 "targets": ["state/ct"], "from": "generic"}}
+SWITCH = {"off": COMMAND, "on": COMMAND, "toggle": COMMAND}
+SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off plug-in unit"],
+              2: ["Color temperature light"], 3: ["Dimmable light"],
+              4: ["Smart plug", "ZHAPower", "ZHAConsumption"], 5: []}
+LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
+
+
+def light(k):
+    with LOCK:
+        return [[name, value] for name, value in sorted(LIGHTS[k].items())]
+
+
+def mac_of(ieee):
+    hex = ieee[2:].rjust(16, "0")
+    return ":".join(hex[i:i + 2] for i in range(0, 16, 2))
+
+
 def values(k, t, wave):
     """Each sub-device's values, as p4 sends those it heard: a sensor below zero, a
     plug's energy, lights, and a device not heard from yet."""
     return [
         [[["state/temperature", -350 + int(40 * wave)], ["config/battery", 87]],
          [["state/humidity", 8120], ["config/battery", 87]], [["state/pressure", 1009]]],
-        [[["state/on", True]]],
-        [[["state/on", True], ["state/bri", 203], ["state/ct", 370]]],
-        [[["state/on", False], ["state/bri", 1]]],
-        [[["state/on", True]], [["state/current", 412], ["state/power", int(92 + 8 * wave)], ["state/voltage", 231]],
+        [light(1)],
+        [light(2)],
+        [light(3)],
+        [light(4), [["state/current", 412], ["state/power", int(92 + 8 * wave)], ["state/voltage", 231]],
          [["state/consumption", 18_342 + t // 60000]]],
         [],
     ][k]
@@ -101,13 +135,77 @@ def snapshot():
                 "nwk": a, "rx": 40 * (k + 1) + t // (4000 * (k + 1)), "state": s, "tx": 12 * (k + 1),
                 "txFailed": int(k == 4) * 3, "values": values(k, t, wave)}
                for k, (i, a, m, mo, s, n) in enumerate(DEVICES)]
-    status = {"network": {"channel": 12, "pan": "0x4237", "state": "up"},
+    left = max(int(math.ceil(PERMIT["until"] - time.monotonic())), 0)
+    status = {"network": {"channel": 12, "pan": "0x4237", "permitjoin": left, "state": "up"},
               "process": {"resident": int(41_000_000 + 600_000 * wave), "residentPeak": 43_118_592},
               "version": "0.1.0 (sample)"}
     return {"devices": devices, "kind": "snapshot", "sources": sources, "status": status, "t": t}
 
 
+def rest(method, parts, body):
+    """The REST API's answer to /api/<key>/<parts...>: its status and JSON."""
+    def error(status, address, kind, description):
+        return status, [{"error": {"address": address, "description": description, "type": kind}}]
+
+    if len(parts) < 2 or parts[1] != KEY:
+        return error(403, "/" + "/".join(parts[2:]), 1, "unauthorized user")
+
+    path = parts[2:]
+    macs = {mac_of(d[0]): k for k, d in enumerate(DEVICES)}
+
+    if method == "PUT" and path == ["config"]:
+        seconds = body.get("permitjoin") if isinstance(body, dict) else None
+        if not isinstance(seconds, int) or not 0 <= seconds <= 254:
+            return error(400, "/config/permitjoin", 7, f"invalid value, {seconds}, for parameter, permitjoin")
+        PERMIT["until"] = time.monotonic() + seconds
+        return 200, [{"success": {"/config/permitjoin": seconds}}]
+
+    if len(path) >= 2 and path[0] == "devices" and path[1] in macs:
+        k = macs[path[1]]
+        subs = [{"type": t, "uniqueid": f"{path[1]}-0{i + 1}"} for i, t in enumerate(SUBDEVICES[k])]
+        if method == "GET" and len(path) == 2:
+            return 200, {"subdevices": subs, "uniqueid": path[1]}
+        if len(path) == 5 and path[2] == "subdevices" and path[4] == "commands":
+            index = next((i for i, sub in enumerate(subs) if sub["uniqueid"] == path[3]), None)
+            if index is None:
+                return error(404, "/" + "/".join(path), 3, "resource, /" + "/".join(path) + ", not available")
+            listing = LISTINGS.get((k, index), {})
+            if method == "GET":
+                return 200, listing
+            if method == "POST" and isinstance(body, list) and body and body[0].get("command") in listing:
+                name, params = body[0]["command"], body[0].get("params") or {}
+                with LOCK:
+                    state = LIGHTS[k]
+                    if name in ("on", "off", "toggle"):
+                        state["state/on"] = {"on": True, "off": False}.get(name, not state["state/on"])
+                    elif name == "bri":
+                        state["state/bri"], state["state/on"] = int(params["bri"]), True
+                    elif name == "ct":
+                        state["state/ct"] = int(params["ct"])
+                return 200, [{"success": {"id": int(time.monotonic() * 1000) % 100000 + 1}}]
+            return error(400, "/" + "/".join(path), 6, "a command it is not offered")
+
+    return error(404, "/" + "/".join(path), 3, "resource, /" + "/".join(path) + ", not available")
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
+    def api(self, method):
+        length = int(self.headers.get("Content-Length") or 0)
+        body = None
+        if length:
+            try:
+                body = json.loads(self.rfile.read(length))
+            except ValueError:
+                body = None
+        status, json_answer = rest(method, self.path.split("?", 1)[0].strip("/").split("/"), body)
+        self.answer(status, json.dumps(json_answer, separators=(",", ":")).encode(), "application/json")
+
+    def do_PUT(self):
+        self.api("PUT")
+
+    def do_POST(self):
+        self.api("POST")
+
     def answer(self, status, body, kind):
         self.send_response(status)
         self.send_header("Content-Type", kind)
@@ -119,6 +217,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+
+        if path.startswith("/api/"):
+            self.api("GET")
+            return
 
         if path == "/stats":
             if self.headers.get("Upgrade", "").lower() == "websocket":
