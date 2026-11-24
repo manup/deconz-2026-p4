@@ -115,6 +115,13 @@ never its range, `ddf-fixes.md`):
   `state/buttonevent`, `state/gesture` Int32; `config/speed` Int8; `config/hostflags`
   UInt32; `config/pending` UInt16 (a bitmask, which REST shows as names); `cap/color/effects`
   UInt64.
+- legacy's time formats written in, each time item's `format` (`YYYY-MM-DDThh:mm:ss.sss`,
+  `YYYY-MM-DDThh:mm:ssZ`, `YYYY-MM-DDThh:mmZ` or `YYYY-MM-DDThh:mm:ss`) and `zone` (`UTC`,
+  which a Z says too; none, local time): lastupdated and lastcheckin to the millisecond,
+  UTC, no Z; lastannounced, lastset, utc to the second with Z; lastseen to the minute with
+  Z; localtime local. `config_lastchange_time_item.json` gets none: its id,
+  `config/lastchange_time`, is not legacy's C name, `config/lastchange/time`, and it gives
+  a number's eval; no DDF names it.
 - The 12 ranges of the files legacy never checked are checked now: of them six narrower
   than the datatype, `config/controlsequence` 0..5, `config/detectionrange` 0..600,
   `config/volume` 0..2, `state/bri` 0..254, `state/lift`, `state/tilt` 0..100,
@@ -129,6 +136,15 @@ never its range, `ddf-fixes.md`):
 - **String**: a string, ASCII spaces off both ends (devices pad them); a number as p4's
   JSON writes it, its shortest digits in fixed notation (`32`, `0.5`, `100000000`); a bool
   as `true` or `false`; longer than p4 keeps it, refused.
+- **A time**: a string of ISO 8601's extended format (`DcTime_Parse`, `src/base/dc_time.h`),
+  read as milliseconds since 1970: a date, then optionally the hour, minutes, seconds and a
+  fraction, then optionally Z or an offset; one with no zone UTC, as legacy added the Z on
+  load; after 1970; a number, a bool refused, as legacy's setter refused them. Held as the
+  milliseconds; written in its format, to a client, a kept row and a script reading it
+  back. A time of local time is not served yet: p4 knows no offset, and writing it as UTC
+  would change what a client sees once it does. Legacy's parser differs: it read a
+  fraction's digits as milliseconds whatever their count (`.5` 5 ms), refused an offset,
+  and read a time with no zone in local time. No DDF's script sets a time (§3).
 
 `ModelItem_Set` (`src/model/model_item.h`) holds them; the device layer hands it a
 script's value (`DeviceParse_Set`) and reads one back to a script as legacy's
@@ -165,7 +181,7 @@ and where it goes:
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
 | `rest_devices.c` | `attr/id`, `state/lastupdated` skipped; `attr/lastannounced`, `lastseen`, `name`, `swversion` at the top | legacy's `/devices` shape | stays: REST's resource module (§2), finding them |
 | `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
-| none yet | the time items | not served | schema: a time's format (§2), the stamps an event named in the item's file |
+| none | the time items | served from their files' `format` and `zone` (§4), 2026-11-24 | the stamps: an event named in the item's file, to come |
 
 ## 6. Decided
 

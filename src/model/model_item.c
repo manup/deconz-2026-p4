@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "dc_mem.h"
 #include "dc_str.h"
+#include "dc_time.h"
 #include "json_out.h"
 #include "model_item.h"
 #include "pl.h"
@@ -81,6 +82,46 @@ void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype)
     def->type = found->type;
     def->valueMin = found->min;
     def->valueMax = found->max;
+}
+
+/* The formats a time item's file may give, without their Z. */
+static const char *const s_timeFormats[] = {
+    0, "YYYY-MM-DDThh:mm:ss", "YYYY-MM-DDThh:mm:ss.sss", "YYYY-MM-DDThh:mm"
+};
+
+DcStatus ModelItem_DefineTime(ModelItemDef *def, const char *format, const char *zone)
+{
+    uint32_t length;
+    uint32_t i;
+    int hasZ;
+
+    def->timeFormat = MODEL_TIME_NONE;
+    def->timeHasZ = 0;
+
+    if (!format)
+        return DC_ERR_INVALID;
+
+    length = Dc_strnlen(format, 32);
+    hasZ = length > 0 && format[length - 1] == 'Z';
+
+    if (hasZ)
+        length--;
+
+    for (i = 1; i < sizeof(s_timeFormats) / sizeof(s_timeFormats[0]); i++)
+    {
+        if (DcStr_Equal(DcStr_Make(format, length), DcStr_Bounded(s_timeFormats[i], 32)))
+            break;
+    }
+
+    if (i == sizeof(s_timeFormats) / sizeof(s_timeFormats[0]) || (zone && !Dc_streq(zone, "UTC")))
+        return DC_ERR_INVALID;
+
+    if (!zone && !hasZ)
+        return DC_ERR_UNSUPPORTED;
+
+    def->timeFormat = (uint8_t)i;
+    def->timeHasZ = (uint8_t)hasZ;
+    return DC_OK;
 }
 
 static int modelIsSpace(char c)
@@ -164,6 +205,7 @@ ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value)
 {
     char storage[MODEL_VALUE_TEXT_MAX];
     int isChanged = 0;
+    int hasZone = 0;
     int64_t n = 0;
     DcStr text;
 
@@ -199,6 +241,20 @@ ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value)
     case MODEL_ITEM_INTEGER64:
         if (value->kind != MODEL_VALUE_NUMBER || !modelRound(value->number, &n) || n < item->def->valueMin ||
             n > item->def->valueMax || (item->hasRange && (n < item->rangeMin || n > item->rangeMax)))
+            return MODEL_ITEM_REFUSED;
+
+        isChanged = n != item->number;
+        item->number = n;
+        break;
+
+    case MODEL_ITEM_TIME:
+        if (value->kind != MODEL_VALUE_STRING || item->def->timeFormat == MODEL_TIME_NONE)
+            return MODEL_ITEM_REFUSED;
+
+        /* a time with no zone is UTC, as every time served is */
+        text = ModelItem_Trimmed(value->text);
+
+        if (DcTime_Parse(text.text, text.length, &n, &hasZone) != DC_OK || n <= 0)
             return MODEL_ITEM_REFUSED;
 
         isChanged = n != item->number;
@@ -266,6 +322,7 @@ ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text)
     switch (item->type)
     {
     case MODEL_ITEM_STRING:
+    case MODEL_ITEM_TIME:
         value.kind = MODEL_VALUE_STRING;
         value.text = text;
         break;
@@ -344,6 +401,31 @@ static uint32_t modelCopyCut(const char *text, uint32_t length, char *out, uint3
     return length;
 }
 
+/* A time in its format, into ss. */
+static void modelTimeText(const ModelItem *item, U_SStream *ss)
+{
+    char text[DC_TIME_TEXT_LENGTH + 1];
+    uint32_t length = DC_TIME_TEXT_LENGTH;
+
+    DcTime_UtcText((uint64_t)item->number, text);
+
+    if (item->def->timeFormat == MODEL_TIME_MINUTES)
+        length = 16;
+
+    U_sstream_put_strn(ss, text, length);
+
+    if (item->def->timeFormat == MODEL_TIME_MILLISECONDS)
+    {
+        U_sstream_put_char(ss, '.');
+        U_sstream_put_char(ss, (char)('0' + item->number / 100 % 10));
+        U_sstream_put_char(ss, (char)('0' + item->number / 10 % 10));
+        U_sstream_put_char(ss, (char)('0' + item->number % 10));
+    }
+
+    if (item->def->timeHasZ)
+        U_sstream_put_char(ss, 'Z');
+}
+
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
 {
     char text[MODEL_VALUE_TEXT_MAX];
@@ -352,7 +434,9 @@ uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
 
     U_sstream_init(&ss, text, sizeof(text));
 
-    if (item->type == MODEL_ITEM_BOOL && item->number != 0)
+    if (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)
+        modelTimeText(item, &ss);
+    else if (item->type == MODEL_ITEM_BOOL && item->number != 0)
         U_sstream_put_str(&ss, "true");
     else if (item->type == MODEL_ITEM_BOOL)
         U_sstream_put_str(&ss, "false");

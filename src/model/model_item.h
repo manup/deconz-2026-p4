@@ -15,7 +15,8 @@
    set by p4's own rules of what each type takes (docs/internals/item-definitions.md §4),
    whoever sets it: a DDF's script through the device layer, a request, a kept row.
 
-   Time items (ISO 8601 timestamp) are not served yet. Pure; the caller's struct. */
+   A time item holds milliseconds since 1970 and is written as its item file's format says;
+   one of local time is not served yet, no offset being known. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -42,6 +43,15 @@ typedef enum ModelItemResult
     MODEL_ITEM_SET = 1,             /* the same value again */
     MODEL_ITEM_CHANGED = 2
 } ModelItemResult;
+
+/* How a time item is written: its item file's format, all in UTC. */
+typedef enum ModelTimeFormat
+{
+    MODEL_TIME_NONE = 0,            /* not served: a local time, or not a time */
+    MODEL_TIME_SECONDS = 1,         /* YYYY-MM-DDThh:mm:ss */
+    MODEL_TIME_MILLISECONDS = 2,    /* YYYY-MM-DDThh:mm:ss.sss */
+    MODEL_TIME_MINUTES = 3          /* YYYY-MM-DDThh:mm */
+} ModelTimeFormat;
 
 /* A value as the model takes it: an item's default, or what is set. */
 typedef enum ModelValueKind
@@ -72,6 +82,8 @@ typedef struct ModelItemDef
     uint8_t hasRange;               /* an integer's */
     int64_t rangeMin;
     int64_t rangeMax;
+    uint8_t timeFormat;             /* a time's ModelTimeFormat */
+    uint8_t timeHasZ;               /* a time written with Z */
 } ModelItemDef;
 
 typedef struct ModelItem
@@ -94,7 +106,7 @@ typedef struct ModelItem
     uint8_t hasStored;              /* storedAtS is its row's time */
     int64_t changedAtS;             /* the wall clock's seconds at its last change */
     int64_t storedAtS;
-    int64_t number;                 /* a bool as 0 or 1, an integer */
+    int64_t number;                 /* a bool as 0 or 1, an integer, a time's milliseconds since 1970 */
     double real;
     uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, a DcText field (DC_TEXT_GET) */
 } ModelItem;
@@ -104,6 +116,11 @@ ModelItemType ModelItem_TypeOf(const char *datatype);
    the rest of it the caller's. */
 void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype);
 
+/* A time's format and zone of its item file: format one of the four patterns of
+   ModelTimeFormat, a Z after it saying UTC, as zone "UTC" does. DC_ERR_UNSUPPORTED for a
+   local time, which is not served; DC_ERR_INVALID for another pattern or zone. */
+DcStatus ModelItem_DefineTime(ModelItemDef *def, const char *format, const char *zone);
+
 /* An item of def, with no value. */
 void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
 
@@ -111,19 +128,21 @@ void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
    number, not 0 true; an integer a number, rounded to the nearest, a half away from zero,
    within its datatype and its range; a Double a finite number; a String a string, ASCII
    spaces off both ends, a number as p4's JSON writes it, a bool as true or false, and
-   shorter than MODEL_ITEM_TEXT_MAX. Any other value is refused, and the item keeps its
+   shorter than MODEL_ITEM_TEXT_MAX; a time a string DcTime_Parse reads, after 1970, UTC
+   when it gives no zone, and served. Any other value is refused, and the item keeps its
    own. */
 ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value);
 
 /* item = a kept row's text, as ModelItem_Text writes it and legacy's toString did: a
    Bool's true or false (1 or 0), an integer's decimal digits, a Double's number, a
-   String's text; then as ModelItem_Set. */
+   String's text, a time's text in any form a time takes; then as ModelItem_Set. */
 ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text);
 
 /* text with ASCII spaces off both ends, as a String item takes it. */
 DcStr ModelItem_Trimmed(DcStr text);
 
-/* The value as the log shows it and a kept row holds it, terminated; its length. */
+/* The value as the log shows it and a kept row holds it, terminated; its length. A time
+   in its format; a time not served "?". */
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap);
 
 #endif /* MODEL_ITEM_H */

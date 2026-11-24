@@ -591,6 +591,12 @@ static int ddfItemMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfIt
     if (ddfKeyIs(c, name, "datatype"))
         return ddfAtomMember(c, value, &item->datatype);
 
+    if (ddfKeyIs(c, name, "format"))
+        return ddfAtomMember(c, value, &item->format);
+
+    if (ddfKeyIs(c, name, "zone"))
+        return ddfAtomMember(c, value, &item->zone);
+
     if (ddfKeyIs(c, name, "access"))
         return ddfAccess(c, value, &item->access);
 
@@ -655,6 +661,8 @@ static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
     item->isImplicit = generic->isImplicit;
     item->isManaged = generic->isManaged;
     item->datatype = generic->datatype;
+    item->format = generic->format;
+    item->zone = generic->zone;
 
     if (!item->isStatic)
     {

@@ -18,6 +18,7 @@
 #include "ddf_scan.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
+#include "model_item.h"
 
 #define TEST_ARENA_BYTES (4 * 1024 * 1024)
 
@@ -26,6 +27,43 @@ static DdfScan s_scan;
 static DdfGeneric s_generic;
 static Arena s_arena;
 ARENA_STORAGE(s_storage, TEST_ARENA_BYTES);
+
+/* The built-in time items served: -1 when one's format is none p4 knows. */
+static int testTimes(void)
+{
+    ModelItemDef def;
+    const DdfItem *item;
+    const char *zone;
+    DcStatus status;
+    DcAtom time;
+    uint32_t i;
+    int served = 0;
+
+    if (DcAtoms_Find(Harness_Atoms(), DC_STR("ISO 8601 timestamp"), &time) != DC_OK)
+        return -1;
+
+    for (i = 0; i < s_generic.count; i++)
+    {
+        item = &s_generic.items[i];
+
+        if (item->datatype != time || item->format == 0)
+            continue;
+
+        zone = 0;
+
+        if (item->zone != 0)
+            zone = DcAtoms_Text(Harness_Atoms(), item->zone).text;
+
+        status = ModelItem_DefineTime(&def, DcAtoms_Text(Harness_Atoms(), item->format).text, zone);
+
+        if (status == DC_OK)
+            served++;
+        else if (status != DC_ERR_UNSUPPORTED)
+            return -1;
+    }
+
+    return served;
+}
 
 /* The built-in items first: the program's directory's are not read then, a user's are,
    each taking the place of the built-in one of its id. */
@@ -47,6 +85,7 @@ static void testBuiltIn(const char *root)
     Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
     builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
     CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
+    CHECK(testTimes() == 6, "the built-in times' formats are p4's, six of them served");
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
           s_scan.stats.genericItems == 0 && s_scan.stats.compiled == 8 && s_generic.count == builtIn,
           "then the program's directory's items are not read, and its DDFs compile with the built-in ones");

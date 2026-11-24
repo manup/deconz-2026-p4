@@ -126,6 +126,8 @@ typedef struct DdfItem
     int64_t rangeMin;
     int64_t rangeMax;
     int32_t refreshInterval;        /* seconds; -1: none */
+    DcAtom format;                  /* a time's, of the generic item; 0: none */
+    DcAtom zone;
     DdfValue defaultValue;          /* or the static value, when isStatic */
     DdfFunction parse;
     DdfFunction read;

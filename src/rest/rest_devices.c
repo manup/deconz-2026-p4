@@ -125,6 +125,8 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
 /* An item's value as its QVariant is written: null while it was never set. */
 static void restValue(const ModelItem *item, JsonOut *out)
 {
+    char time[32];
+
     if (!item->isSet)
         JsonOut_Null(out);
     else if (item->type == MODEL_ITEM_BOOL)
@@ -135,6 +137,8 @@ static void restValue(const ModelItem *item, JsonOut *out)
         JsonOut_Double(out, item->real);
     else if (item->type == MODEL_ITEM_STRING)
         JsonOut_String(out, DC_TEXT_GET(item->text));
+    else if (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)
+        JsonOut_String(out, DcStr_Make(time, ModelItem_Text(item, time, sizeof(time))));
     else
         JsonOut_Null(out);
 }
@@ -341,11 +345,12 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
         else if (items[i] && (item = restTopItem(model, device, items[i])) != 0 &&
                  item->isPublic)
         {
-            /* as legacy's toString of the item */
+            /* as legacy's toString of the item: "" when it has none */
             JsonOut_Key(out, DcStr_Bounded(keys[i], 32));
 
-            if (item->isSet && item->type == MODEL_ITEM_STRING)
-                JsonOut_String(out, DC_TEXT_GET(item->text));
+            if (item->isSet && (item->type == MODEL_ITEM_STRING ||
+                                (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)))
+                restValue(item, out);
             else
                 JsonOut_String(out, DC_STR(""));
         }

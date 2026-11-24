@@ -2,8 +2,9 @@
 
 `setvalue.txt` holds values set on an item, each with the kind of item it is set on:
 `String`, `Bool`, `Real` (Double), `Int` (a UInt16) and `Int0to100`, a UInt16 whose item
-file gives it the range 0 to 100. `unit.model_item` sets each on a p4 item
-(`src/model/model_item.h`).
+file gives it the range 0 to 100; `TimeMs`, `TimeMinZ` and `TimeLocal`, time items of the
+formats of `state/lastupdated`, `attr/lastseen` and `state/localtime`, the last not served.
+`unit.model_item` sets each on a p4 item (`src/model/model_item.h`).
 
 `setvalue-expected.txt` holds, line for line, what p4's rules
 (`docs/internals/item-definitions.md` §4) make of it: `ok`, a tab and the value

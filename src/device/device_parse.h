@@ -51,8 +51,8 @@ int DeviceParse_ValueOf(const JsValue *value, ModelValue *out);
 /* item = a script's value: refused for one no item takes. */
 ModelItemResult DeviceParse_Set(ModelItem *item, const JsValue *value);
 /* Item.val, as legacy's DJS_GetItemVal gives a script an item's value: a bool, a number,
-   a 64-bit integer as its decimal digits, a string, in arena; DC_ERR_INVALID for a Double
-   and the rest, which legacy does not read (a TypeError). */
+   a 64-bit integer as its decimal digits, a string, a time as its text, in arena;
+   DC_ERR_INVALID for a Double and the rest, which legacy does not read (a TypeError). */
 DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out);
 
 DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t length, Arena *arena, JsValue *out);

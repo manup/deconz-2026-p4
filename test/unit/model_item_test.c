@@ -115,8 +115,18 @@ static int testCase(char *line, const char *expected, uint32_t number)
         testDef(&def, "Bool");
     else if (strcmp(line, "Real") == 0)
         testDef(&def, "Double");
+    else if (strncmp(line, "Time", 4) == 0)
+        testDef(&def, "ISO 8601 timestamp");
     else
         testDef(&def, "UInt16");
+
+    /* state/lastupdated's format, attr/lastseen's, and state/localtime's, not served */
+    if (strcmp(line, "TimeMs") == 0)
+        (void)ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mm:ss.sss", "UTC");
+    else if (strcmp(line, "TimeMinZ") == 0)
+        (void)ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mmZ", 0);
+    else if (strcmp(line, "TimeLocal") == 0)
+        (void)ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mm:ss", 0);
 
     /* state/battery's item file gives it 0 to 100, as legacy's descriptor table does */
     if (strcmp(line, "Int0to100") == 0)
@@ -140,6 +150,8 @@ static int testCase(char *line, const char *expected, uint32_t number)
         snprintf(got, sizeof(got), "ok\tfalse");
     else if (item.type == MODEL_ITEM_REAL)
         snprintf(got, sizeof(got), "ok\t%.17g", item.real);
+    else if (item.type == MODEL_ITEM_TIME && ModelItem_Text(&item, storage, sizeof(storage)) > 0)
+        snprintf(got, sizeof(got), "ok\t%s", storage);
     else
         snprintf(got, sizeof(got), "ok\t%lld", (long long)item.number);
 
@@ -200,7 +212,20 @@ static void testItems(void)
     testDef(&def, "ISO 8601 timestamp");
     ModelItem_Init(&item, &def);
     v = testString("2026-11-16T10:00:00Z", 20);
-    CHECK(item.type == MODEL_ITEM_TIME && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED, "a Time item is not served yet");
+    CHECK(item.type == MODEL_ITEM_TIME && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED,
+          "a time whose file gives no format is not served");
+    CHECK(ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mm:ss", 0) == DC_ERR_UNSUPPORTED &&
+          ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mm:ss", "Europe/Berlin") == DC_ERR_INVALID &&
+          ModelItem_DefineTime(&def, "yyyy-MM-ddTHH:mm:ssZ", 0) == DC_ERR_INVALID && def.timeFormat == MODEL_TIME_NONE,
+          "nor one of local time, and no pattern or zone but p4's is a format");
+    CHECK(ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mm:ssZ", 0) == DC_OK && def.timeHasZ, "a Z says UTC");
+    ModelItem_Init(&item, &def);
+    CHECK(ModelItem_Set(&item, &v) == MODEL_ITEM_CHANGED && item.number == 1794823200000LL &&
+          ModelItem_Text(&item, text, sizeof(text)) == 20 && strcmp(text, "2026-11-16T10:00:00Z") == 0 &&
+          ModelItem_Set(&item, &v) == MODEL_ITEM_SET, "a time is held in milliseconds, written in its format");
+    CHECK(ModelItem_SetText(&item, DC_STR("2026-11-16T10:00:00")) == MODEL_ITEM_SET &&
+          ModelItem_SetText(&item, DC_STR("2026-11-16T11:00:00Z")) == MODEL_ITEM_CHANGED,
+          "a kept row's text read back, UTC when it gives no zone, as legacy added the Z on load");
 
     testDef(&def, "Bool");
     ModelItem_Init(&item, &def);

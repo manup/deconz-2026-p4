@@ -2,6 +2,7 @@
   "schema": "resourceitem1.schema.json",
   "id": "state/localtime",
   "datatype": "ISO 8601 timestamp",
+  "format": "YYYY-MM-DDThh:mm:ss",
   "access": "R",
   "public": true,
   "description": "The current local time set on the device.",

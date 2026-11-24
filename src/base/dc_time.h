@@ -12,13 +12,23 @@
 #define DC_TIME_H
 
 /* A UTC time as legacy deCONZ writes one with QDateTime::toString("yyyy-MM-ddTHH:mm:ss"):
-   the date of the proleptic Gregorian calendar, from milliseconds since 1970. Pure. */
+   the date of the proleptic Gregorian calendar, from milliseconds since 1970; and an ISO
+   8601 time read back. Pure. */
 
 #include <stdint.h>
+#include "dc_status.h"
 
 #define DC_TIME_TEXT_LENGTH 19          /* "2026-11-20T12:34:56" */
 
 /* Terminated into out, which holds at least DC_TIME_TEXT_LENGTH + 1; years past 9999 are 9999's. */
 void DcTime_UtcText(uint64_t epochMs, char *out);
+
+/* The milliseconds since 1970 of an ISO 8601 time in the extended format, all of text:
+   YYYY-MM-DD, then optionally Thh, :mm, :ss and a fraction after '.' or ',', its first three
+   digits read as milliseconds, the rest dropped; a second 60 read as 59, as legacy's
+   U_TimeFromISO8601 reads it; then optionally Z or an offset, +hh, +hhmm or +hh:mm (or -).
+   A year 1970 to 9999, a day of its month. *hasZone 0 when it gives none, the time read as
+   UTC then. DC_ERR_INVALID for anything else. */
+DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *hasZone);
 
 #endif /* DC_TIME_H */

@@ -122,7 +122,7 @@ set_tests_properties(unit.js_corpus PROPERTIES LABELS unit TIMEOUT 60)
 
 # the DDF scan reads real DDFs, test/fixtures/ddf (its README.md says from where)
 add_executable(unit_ddf_scan unit/ddf_scan_test.c)
-target_link_libraries(unit_ddf_scan PRIVATE deconz_harness deconz_ddf_builtin)
+target_link_libraries(unit_ddf_scan PRIVATE deconz_harness deconz_ddf_builtin deconz_model)
 deconz_target_rules(unit_ddf_scan)
 add_test(NAME unit.ddf_scan COMMAND unit_ddf_scan ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
 set_tests_properties(unit.ddf_scan PROPERTIES LABELS unit TIMEOUT 30)

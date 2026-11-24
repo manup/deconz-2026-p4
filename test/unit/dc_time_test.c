@@ -8,7 +8,8 @@
  *
  */
 
-/* A UTC time as legacy writes one (src/base/dc_time.h), against Python's datetime. */
+/* A UTC time as legacy writes one, and an ISO 8601 time read (src/base/dc_time.h), against
+   Python's datetime. */
 
 #include <string.h>
 #include "harness.h"
@@ -22,6 +23,23 @@ static int testIs(uint64_t epochMs, const char *expected)
     return strcmp(text, expected) == 0;
 }
 
+/* 1 when text reads as epochMs, with a zone or not */
+static int testParses(const char *text, int64_t epochMs, int hasZone)
+{
+    int64_t ms = -1;
+    int zone = -1;
+
+    return DcTime_Parse(text, (uint32_t)strlen(text), &ms, &zone) == DC_OK && ms == epochMs && zone == hasZone;
+}
+
+static int testRefused(const char *text)
+{
+    int64_t ms = 0;
+    int zone = 0;
+
+    return DcTime_Parse(text, (uint32_t)strlen(text), &ms, &zone) == DC_ERR_INVALID;
+}
+
 int main(void)
 {
     CHECK(testIs(0, "1970-01-01T00:00:00"), "the epoch");
@@ -30,5 +48,26 @@ int main(void)
     CHECK(testIs(4102444799999u, "2099-12-31T23:59:59"), "the last of a century");
     CHECK(testIs(253402300799000u, "9999-12-31T23:59:59") && testIs(0xffffffffffffffffu, "9999-12-31T23:59:59"),
           "the last a four-digit year holds, and nothing past it");
+
+    CHECK(testParses("2026-11-24T12:28:37.123", 1795523317123, 0) &&
+          testParses("2026-11-24T12:28:37.123Z", 1795523317123, 1), "milliseconds, as lastupdated is written");
+    CHECK(testParses("2026-11-24T12:28Z", 1795523280000, 1), "minutes, as lastseen is written");
+    CHECK(testParses("2026-11-24", 1795478400000, 0) && testParses("2026-11-24T12Z", 1795521600000, 1),
+          "a date alone, an hour alone");
+    CHECK(testParses("2026-11-24T12:28:37.1", 1795523317100, 0) &&
+          testParses("2026-11-24T12:28:37,12345Z", 1795523317123, 1), "a fraction read as one, past three digits dropped");
+    CHECK(testParses("2026-11-24T13:28:37+01", 1795523317000, 1) &&
+          testParses("2026-11-24T13:28:37+01:00", 1795523317000, 1) &&
+          testParses("2026-11-24T07:58:37-0430", 1795523317000, 1), "an offset of each form");
+    CHECK(testParses("2024-02-29T00:00:00Z", 1709164800000, 1) && testRefused("2026-02-29T00:00:00Z") &&
+          testRefused("2026-04-31"), "a day of its month only");
+    CHECK(testParses("2026-11-24T12:28:60Z", 1795523339000, 1), "a leap second read as 59, as legacy reads it");
+    CHECK(testParses("9999-12-31T23:59:59Z", 253402300799000, 1) && testRefused("1969-12-31T23:59:59Z"),
+          "the years 1970 to 9999");
+    CHECK(testRefused("") && testRefused("2026-11-24T") && testRefused("2026-11-24T24:00") &&
+          testRefused("2026-11-24T12:60") && testRefused("2026-11-24 12:28") && testRefused("2026-11-24T12:28:37.") &&
+          testRefused("2026-11-24T12:28:37Zx") && testRefused("2026-11-24T12:28+01:") &&
+          testRefused("2026-11-24T12:28+24") && testRefused("26-11-24") && testRefused("2026-13-01"),
+          "anything else refused");
     return Harness_Finish("unit.dc_time");
 }

@@ -178,6 +178,7 @@ DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out)
 {
     DcStr text;
     char decimal[24];
+    char time[32];
     U_SStream ss;
 
     switch (item->type)
@@ -198,6 +199,13 @@ DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out)
     case MODEL_ITEM_STRING:
         text = DC_TEXT_GET(item->text);
         return Js_NewString(arena, text.text, text.length, out);
+
+    /* a time as its text, as legacy's toString; "" when it has none, as legacy's when unset */
+    case MODEL_ITEM_TIME:
+        if (!item->isSet || item->def->timeFormat == MODEL_TIME_NONE)
+            return Js_NewString(arena, "", 0, out);
+
+        return Js_NewString(arena, time, ModelItem_Text(item, time, sizeof(time)), out);
 
     default:
         return DC_ERR_INVALID;

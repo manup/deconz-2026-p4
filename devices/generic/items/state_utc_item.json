@@ -2,6 +2,7 @@
   "schema": "resourceitem1.schema.json",
   "id": "state/utc",
   "datatype": "ISO 8601 timestamp",
+  "format": "YYYY-MM-DDThh:mm:ssZ",
   "access": "RW",
   "public": true,
   "description": "Current timestamp in UTC set on the device.",

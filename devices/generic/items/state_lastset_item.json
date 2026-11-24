@@ -2,6 +2,7 @@
   "schema": "resourceitem1.schema.json",
   "id": "state/lastset",
   "datatype": "ISO 8601 timestamp",
+  "format": "YYYY-MM-DDThh:mm:ssZ",
   "access": "R",
   "public": true,
   "description": "Timestamp when the time attribute was last set on the device.",

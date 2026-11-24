@@ -2,6 +2,8 @@
   "schema": "resourceitem1.schema.json",
   "id": "state/lastcheckin",
   "datatype": "ISO 8601 timestamp",
+  "format": "YYYY-MM-DDThh:mm:ss.sss",
+  "zone": "UTC",
   "access": "R",
   "public": false,
   "managed": true,

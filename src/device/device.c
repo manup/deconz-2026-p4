@@ -63,6 +63,7 @@ const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResour
 static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef *def)
 {
     const char *datatype = 0;
+    const char *zone = 0;
 
     if (ddf->datatype != 0)
         datatype = DcAtoms_Text(devices->model->atoms, ddf->datatype).text;
@@ -73,6 +74,15 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
     def->hasRange = ddf->hasRange;
     def->rangeMin = ddf->rangeMin;
     def->rangeMax = ddf->rangeMax;
+
+    /* a time its file gives no format, or one of local time, is not served */
+    if (def->type == MODEL_ITEM_TIME && ddf->format != 0)
+    {
+        if (ddf->zone != 0)
+            zone = DcAtoms_Text(devices->model->atoms, ddf->zone).text;
+
+        (void)ModelItem_DefineTime(def, DcAtoms_Text(devices->model->atoms, ddf->format).text, zone);
+    }
 }
 
 /* An item a resource is made with: its definition, its item file's, else one its DDF item

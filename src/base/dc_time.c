@@ -73,3 +73,173 @@ void DcTime_UtcText(uint64_t epochMs, char *out)
     dcTimeDigits(out + 17, rest % 60, 2);
     out[DC_TIME_TEXT_LENGTH] = '\0';
 }
+
+/* the digits of text at *at, exactly count of them */
+static int dcTimeNumber(const char *text, uint32_t length, uint32_t *at, uint32_t count, uint32_t *out)
+{
+    uint32_t i;
+
+    *out = 0;
+
+    if (length - *at < count)
+        return 0;
+
+    for (i = 0; i < count; i++)
+    {
+        if (text[*at + i] < '0' || text[*at + i] > '9')
+            return 0;
+
+        *out = *out * 10 + (uint32_t)(text[*at + i] - '0');
+    }
+
+    *at += count;
+    return 1;
+}
+
+static int dcTimeIs(const char *text, uint32_t length, uint32_t at, char c)
+{
+    return at < length && text[at] == c;
+}
+
+static uint32_t dcTimeDaysIn(uint32_t year, uint32_t month)
+{
+    static const uint8_t days[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
+    if (month == 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))
+        return 29;
+
+    return days[month - 1];
+}
+
+/* a civil date to days since 1970: Howard Hinnant's algorithm, as DcTime_UtcText's inverse */
+static int64_t dcTimeDays(uint32_t year, uint32_t month, uint32_t day)
+{
+    uint32_t era;
+    uint32_t yearOfEra;
+    uint32_t dayOfYear;
+    uint32_t dayOfEra;
+    uint32_t mp = month - 3;        /* months from March */
+
+    if (month <= 2)
+    {
+        year--;
+        mp = month + 9;
+    }
+
+    era = year / 400;
+    yearOfEra = year - era * 400;
+    dayOfYear = (153 * mp + 2) / 5 + day - 1;
+    dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;
+    return (int64_t)era * 146097 + (int64_t)dayOfEra - 719468;
+}
+
+DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *hasZone)
+{
+    uint32_t at = 0;
+    uint32_t year;
+    uint32_t month;
+    uint32_t day;
+    uint32_t hour = 0;
+    uint32_t minute = 0;
+    uint32_t second = 0;
+    uint32_t ms = 0;
+    uint32_t scale = 100;           /* a fraction's digit's milliseconds; past three, none */
+    uint32_t offsetHours;
+    uint32_t offsetMinutes = 0;
+    int64_t offsetMs = 0;
+    int isNegative;
+
+    *hasZone = 0;
+
+    if (!text || !dcTimeNumber(text, length, &at, 4, &year) || !dcTimeIs(text, length, at++, '-') ||
+        !dcTimeNumber(text, length, &at, 2, &month) || !dcTimeIs(text, length, at++, '-') ||
+        !dcTimeNumber(text, length, &at, 2, &day))
+        return DC_ERR_INVALID;
+
+    if (year < 1970 || month < 1 || month > 12 || day < 1 || day > dcTimeDaysIn(year, month))
+        return DC_ERR_INVALID;
+
+    if (dcTimeIs(text, length, at, 'T'))
+    {
+        at++;
+
+        if (!dcTimeNumber(text, length, &at, 2, &hour) || hour > 23)
+            return DC_ERR_INVALID;
+
+        if (dcTimeIs(text, length, at, ':'))
+        {
+            at++;
+
+            if (!dcTimeNumber(text, length, &at, 2, &minute) || minute > 59)
+                return DC_ERR_INVALID;
+
+            if (dcTimeIs(text, length, at, ':'))
+            {
+                at++;
+
+                if (!dcTimeNumber(text, length, &at, 2, &second) || second > 60)
+                    return DC_ERR_INVALID;
+
+                if (second == 60)
+                    second = 59;
+
+                if (dcTimeIs(text, length, at, '.') || dcTimeIs(text, length, at, ','))
+                {
+                    at++;
+
+                    if (at >= length || text[at] < '0' || text[at] > '9')
+                        return DC_ERR_INVALID;
+
+                    for (; at < length && text[at] >= '0' && text[at] <= '9'; at++)
+                    {
+                        ms += (uint32_t)(text[at] - '0') * scale;
+                        scale /= 10;
+                    }
+                }
+            }
+        }
+    }
+
+    if (dcTimeIs(text, length, at, 'Z'))
+    {
+        at++;
+        *hasZone = 1;
+    }
+    else if (dcTimeIs(text, length, at, '+') || dcTimeIs(text, length, at, '-'))
+    {
+        isNegative = text[at] == '-';
+        at++;
+
+        if (!dcTimeNumber(text, length, &at, 2, &offsetHours) || offsetHours > 23)
+            return DC_ERR_INVALID;
+
+        if (dcTimeIs(text, length, at, ':'))
+        {
+            at++;
+
+            if (!dcTimeNumber(text, length, &at, 2, &offsetMinutes))
+                return DC_ERR_INVALID;
+        }
+        else if (at < length && !dcTimeNumber(text, length, &at, 2, &offsetMinutes))
+        {
+            return DC_ERR_INVALID;
+        }
+
+        if (offsetMinutes > 59)
+            return DC_ERR_INVALID;
+
+        offsetMs = ((int64_t)offsetHours * 3600 + (int64_t)offsetMinutes * 60) * 1000;
+
+        if (isNegative)
+            offsetMs = -offsetMs;
+
+        *hasZone = 1;
+    }
+
+    if (at != length)
+        return DC_ERR_INVALID;
+
+    *epochMs = ((dcTimeDays(year, month, day) * 86400 + (int64_t)hour * 3600 + (int64_t)minute * 60 + second) * 1000) +
+               ms - offsetMs;
+    return DC_OK;
+}
