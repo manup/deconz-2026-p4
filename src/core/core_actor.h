@@ -40,6 +40,15 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
                                     DeviceRefusal *refusal, uint32_t *refused);
 DcStatus CoreActor_Cancel(uint32_t id);
 
+/* Joining as --permit-join opens it once the network is up, for the seconds left it tells;
+   set before the runtime runs. */
+void CoreActor_SetPermitOnUp(uint8_t seconds);
+/* On the core queue, for the REST API's actor: joining opened for seconds (Mgmt_Permit_Joining_req's,
+   254 at most), or closed by 0, by network 0, logged; DC_ERR_STATE while the network is not up. */
+DcStatus CoreActor_PermitJoin(uint8_t seconds);
+/* The seconds joining stays open, as p4 opened it; 0: closed. */
+uint32_t CoreActor_PermitLeft(void);
+
 /* The model's every event, told to watch as the model tells it, on the core queue: for
    the REST API's actor, which sends a request's handled event to its WebSocket. The
    event's pointers hold while it is told. One watcher; set before the runtime runs. */

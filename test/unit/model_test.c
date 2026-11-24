@@ -23,6 +23,8 @@
 #include "dc_mem.h"
 #include "harness_atoms.h"
 #include "harness_device.h"
+#include "ddf_items.h"
+#include "ddf_commands.h"
 
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
@@ -873,6 +875,87 @@ static void testCommandSend(void)
           refusal == DEVICE_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
 }
 
+/* A light of state/on, state/bri and state/ct, for the built-in bri and ct commands. */
+static const char s_ddfX8[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X8\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Color temperature light\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"state/bri\"}, {\"name\": \"state/ct\"}]}]}";
+
+/* The built-in item file of name into the suite's generic items. */
+static int testBuiltInItem(const char *path)
+{
+    const HttpFile *file = HttpFiles_Find(DdfItemFiles(), DcStr_Bounded(path, 64));
+    DdfCompileReport report;
+
+    return file && DdfGeneric_AddFile(&s_generic, (const char *)file->octets, file->length, file->path, 0, &s_ddfArena,
+                                      s_tokens, 512, &report) == DC_OK;
+}
+
+/* The built-in bri and ct (devices/generic/commands/): Move to Level with On/Off and Move to
+   Color Temperature, their parameters little-endian after the level or the mired, the
+   transition time legacy's 4 when none is given. */
+static void testLevelCommands(void)
+{
+    const DeviceRequest *request;
+    const char *refusal = 0;
+    DdfCompileReport report;
+    const DdfDevice *ddf = 0;
+    DeviceCommandIn command;
+    DeviceTarget params[2];
+    DeviceRefusal refused;
+    uint32_t bad;
+    uint32_t id;
+
+    testInit();
+    testLoadDdf();
+    CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 5 && !refusal &&
+              DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+              Ddf_Compile(s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
+                          &ddf, &report) == DC_OK,
+          "a light and the built-in commands read");
+    s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewNamed(0, "M", "X8");
+
+    Dc_memset(&command, 0, sizeof(command));
+    params[0].name = "bri";
+    params[0].value = Js_Number(200);
+    command.name = "bri";
+    command.params = params;
+    command.paramCount = 1;
+    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
+    request = Device_RequestOf(&s_test.devices, id);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0008 &&
+              request->sends[0].command == 0x04 && request->sends[0].length == 3 && request->sends[0].payload[0] == 200 &&
+              request->sends[0].payload[1] == 4 && request->sends[0].payload[2] == 0,
+          "bri 200: Move to Level with On/Off to 200 over 0.4 s");
+
+    params[0].name = "ct";
+    params[0].value = Js_Number(370);
+    params[1].name = "transitiontime";
+    params[1].value = Js_Number(300);
+    command.name = "ct";
+    command.paramCount = 2;
+    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
+    request = Device_RequestOf(&s_test.devices, id);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
+              request->sends[0].command == 0x0a && request->sends[0].length == 4 &&
+              request->sends[0].payload[0] == 0x72 && request->sends[0].payload[1] == 0x01 &&
+              request->sends[0].payload[2] == 0x2c && request->sends[0].payload[3] == 0x01,
+          "ct 370 over 30 s: Move to Color Temperature, both little-endian");
+
+    params[0].name = "bri";
+    params[0].value = Js_Number(255);
+    command.name = "bri";
+    command.paramCount = 1;
+    CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
+              refused == DEVICE_REFUSED_NO_PARAM,
+          "a brightness past 254 refused, its parameter's range");
+}
+
 /* legacy's setParseFunction: an item that names a command takes its first frame only with
    that command, and from then on any frame of its cluster, manufacturer code and endpoint. */
 static void testLatch(void)
@@ -1609,5 +1692,6 @@ int main(void)
     testItemsKept();
     testSpecDefaults();
     testKeepRules();
+    testLevelCommands();
     return Harness_Finish("unit.model");
 }

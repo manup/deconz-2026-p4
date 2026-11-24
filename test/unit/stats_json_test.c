@@ -156,6 +156,7 @@ static void testInputs(StatsSnapshot *snapshot)
     snapshot->startMs = 1000;
     snapshot->version = DC_STR("0.1.0");
     snapshot->hasNetwork = 1;
+    snapshot->permitJoinS = 42;
     snapshot->hasProcess = 1;
     snapshot->resident = 41000000;
     snapshot->residentPeak = 43118592;

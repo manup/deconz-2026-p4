@@ -21,6 +21,7 @@
 #include "pl.h"
 #include "rest_api.h"
 #include "rest_devices.h"
+#include "rest_config_api.h"
 #include "rest_devices_api.h"
 #include "rest_keys.h"
 #include "rest_route.h"
@@ -221,6 +222,7 @@ typedef struct RestResource
 } RestResource;
 
 static const RestResource s_resources[] = {
+    { "config", RestConfigApi_Call, 0 },
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
 };
 

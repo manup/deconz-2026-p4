@@ -394,6 +394,37 @@ static void testNotAvailable(uint16_t port)
           "OPTIONS: legacy's preflight, the request's origin echoed");
 }
 
+/* PUT /config's permitjoin (http-parity.md): with no network up here, its values checked
+   and then refused for the network; every other way of asking answered as legacy's. */
+static void testConfig(uint16_t port)
+{
+    const char *body;
+
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 18\r\n\r\n{\"permitjoin\": 60}");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 503", 12) == 0 && strstr(body, "\"address\":\"/config/permitjoin\"") &&
+              strstr(body, "\"type\":951"),
+          "permitjoin while no network is up: refused, busy");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 19\r\n\r\n{\"permitjoin\": 300}");
+    CHECK(testIs(body, "HTTP/1.1 400",
+                 "[{\"error\":{\"address\":\"/config/permitjoin\","
+                 "\"description\":\"invalid value, 300, for parameter, permitjoin\",\"type\":7}}]"),
+          "past 254, which one permit holds: invalid value, its text as legacy's");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 20\r\n\r\n{\"permitjoin\": \"60\"}");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(body, "\"type\":7"), "a string: invalid value");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 2\r\n\r\n{}");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(body, "\"type\":5"), "none: missing parameters");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 1\r\n\r\n{");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(body, "\"type\":2"), "no JSON: invalid JSON");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/config/x HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(body, "\"type\":3"),
+          "a path below it: resource not available");
+}
+
 /* A WebSocket's handshake on path: what came within a second, the head and any frames, in s_reply. */
 /* The store full, as answers to slow clients might leave it: 503, to ask again in a second;
    then with room again, the answer. */
@@ -507,6 +538,7 @@ int main(int argc, char **argv)
     CHECK(port != 0, "listening on loopback");
     testKeys(port, HttpActor_ListenerPort(1));
     testNotAvailable(port);
+    testConfig(port);
     testStoreFull(port);
     testMerged(port);
     Supervisor_RequestStop();

@@ -1,0 +1,21 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "bri",
+  "description": "Moves to a brightness, switching it on.",
+  "params": [
+    { "name": "bri", "datatype": "UInt8", "range": [1, 254], "description": "The brightness." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/bri": "Param.bri",
+    "state/on": "true"
+  },
+  "requires": [ "state/bri" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0008",
+    "cmd": "0x04",
+    "eval": "('00' + Param.bri.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)"
+  }
+}

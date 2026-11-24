@@ -282,6 +282,7 @@ static void statsFinish(void)
     snapshot.sources = s_stats.sources;
     snapshot.model = CoreActor_Model();
     snapshot.devices = CoreActor_Devices();
+    snapshot.permitJoinS = CoreActor_PermitLeft();
 
     for (i = 0; i < s_stats.waitingCount; i++)
     {

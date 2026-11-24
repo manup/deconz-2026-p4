@@ -44,6 +44,7 @@ typedef struct StatsSnapshot
     const StatsSource *sources;
     const Model *model;             /* 0: no devices */
     const Devices *devices;         /* the device layer's state beside it */
+    uint32_t permitJoinS;           /* the seconds joining stays open; 0: closed */
 } StatsSnapshot;
 
 /* The snapshot as one object, kind "snapshot"; out's status says whether it fit. */

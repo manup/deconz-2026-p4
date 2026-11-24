@@ -29,7 +29,7 @@ estimated or animated.
 
 | Section | What | From |
 | --- | --- | --- |
-| Status | the version, the uptime, the network (up, channel, PAN), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
+| Status | the version, the uptime, the network (up, channel, PAN, the seconds joining stays open, `permitjoin`), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
 | APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `NetStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on net0 |
 | Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
 | Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
@@ -284,9 +284,17 @@ brings its page.
   come on asking, a request for the device its page shows, and then as changes, a
   queued event each (the model already makes an event of every change), so a change
   is never skipped as a snapshot may be.
-- **Control writes after the login.** The page is read only on the LAN today, without
-  a login (§9). A write goes through the REST API on the HTTP port with a key, as
-  Phoscon's do, once that decision is taken; the page sends nothing until then.
+- **Control writes with a key pasted.** A write goes through the REST API on the HTTP
+  port with a key, as Phoscon's do. The owner, 2026-11-24, of how the page has one,
+  choosing "Paste a key" over legacy's login (HTTP Basic with the gateway's password)
+  and write routes of the page's own: the page asks for a key once and keeps it in the
+  browser (`localStorage`); without one it shows the controls' place and sends nothing.
+  Legacy's login stays open (`http-parity.md`).
+- **Where the controls are**, the owner, 2026-11-24, choosing "Devices table + header"
+  over a page a device: in a light's row of the Devices table, a switch for on and off,
+  sliders for brightness and colour temperature where its sub-device is offered those
+  commands; opening the network for joining in the status line, on every page, with the
+  seconds it stays open. A device's page of every item stays for later.
 
 ## 6. Options
 

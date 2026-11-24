@@ -67,6 +67,9 @@ typedef struct CoreActor
     CoreActorRefusals logged;      /* the refusals logged so far */
     CoreActorWatch watch;          /* 0: none */
     void *watchContext;
+    uint8_t permitOnUp;             /* --permit-join's seconds, opened by the network as it comes up */
+    int isPermitting;               /* joining open, until permitUntilMs */
+    uint32_t permitUntilMs;
 } CoreActor;
 
 static CoreActor s_coreActor;
@@ -614,6 +617,14 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
         if (status == DC_OK && s_coreActor.model.coordinator != coordinator)
             coreActorLogCoordinator();
+
+        /* the network opens joining for --permit-join's seconds as it comes up */
+        if (status == DC_OK && info.state == NET_STATE_UP && s_coreActor.permitOnUp != 0)
+        {
+            s_coreActor.isPermitting = 1;
+            s_coreActor.permitUntilMs = nowMs + (uint32_t)s_coreActor.permitOnUp * 1000u;
+            s_coreActor.permitOnUp = 0;
+        }
     }
     else
     {
@@ -983,6 +994,65 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
 
     coreActorArm(nowMs);
     return id;
+}
+
+void CoreActor_SetPermitOnUp(uint8_t seconds)
+{
+    s_coreActor.permitOnUp = seconds;
+}
+
+DcStatus CoreActor_PermitJoin(uint8_t seconds)
+{
+    uint32_t nowMs = coreActorNowMs();
+    struct am_message *msg;
+    NetPermitJoin permit;
+    DcLogLine line;
+
+    if (s_coreActor.devices.network.state != NET_STATE_UP)
+        return DC_ERR_STATE;
+
+    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_PERMIT_JOIN);
+
+    if (!msg)
+        return DC_ERR_NO_SPACE;
+
+    Dc_memset(&permit, 0, sizeof(permit));
+    permit.seconds = seconds;
+    NetMsg_PutPermitJoin(msg, &permit);
+
+    if (Rt_Send(msg) != DC_OK)
+        return DC_ERR_NO_SPACE;
+
+    s_coreActor.isPermitting = seconds != 0;
+    s_coreActor.permitUntilMs = nowMs + (uint32_t)seconds * 1000u;
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+
+    if (seconds == 0)
+    {
+        U_sstream_put_str(&line.ss, "joining closed");
+    }
+    else
+    {
+        U_sstream_put_str(&line.ss, "joining open for ");
+        U_sstream_put_ulonglong(&line.ss, seconds);
+        U_sstream_put_str(&line.ss, " s");
+    }
+
+    DcLog_LineEnd(&line);
+    return DC_OK;
+}
+
+uint32_t CoreActor_PermitLeft(void)
+{
+    uint32_t nowMs = coreActorNowMs();
+    uint32_t left;
+
+    /* past its end, across the wrap of the millisecond clock */
+    if (!s_coreActor.isPermitting || (int32_t)(nowMs - s_coreActor.permitUntilMs) >= 0)
+        return 0;
+
+    left = s_coreActor.permitUntilMs - nowMs;
+    return (left + 999u) / 1000u;
 }
 
 DcStatus CoreActor_Cancel(uint32_t id)

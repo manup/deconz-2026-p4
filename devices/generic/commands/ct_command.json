@@ -1,0 +1,20 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "ct",
+  "description": "Moves to a colour temperature, in mired.",
+  "params": [
+    { "name": "ct", "datatype": "UInt16", "range": [153, 500], "description": "The colour temperature in mired, 1000000 / kelvin." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/ct": "Param.ct"
+  },
+  "requires": [ "state/ct" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x0a",
+    "eval": "('0000' + Param.ct.toString(16)).slice(-2) + ('0000' + Param.ct.toString(16)).slice(-4, -2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)"
+  }
+}

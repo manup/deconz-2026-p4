@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef REST_CONFIG_API_H
+#define REST_CONFIG_API_H
+
+/* The /config resource's calls, on the core thread, the rest actor's: PUT /config's
+   permitjoin, as legacy's putConfig takes it, joining opened or closed by the core actor
+   (http-parity.md). Its other keys and GET /config are not built. */
+
+#include "rest_api.h"
+
+#define REST_CONFIG_PERMIT_MAX 254      /* one Mgmt_Permit_Joining_req's longest; legacy opens again past it */
+
+RestCallResult RestConfigApi_Call(const RestCall *call);
+
+#endif /* REST_CONFIG_API_H */

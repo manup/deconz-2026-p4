@@ -310,6 +310,9 @@ static DcStatus mainStartRuntime(void)
     if (status == DC_OK)
         status = CoreActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
 
+    if (status == DC_OK)
+        CoreActor_SetPermitOnUp(s_setup.net.net.permitSeconds);
+
     if (status == DC_OK && s_setup.hasNetwork)
         status = NetActor_Init(&s_setup.net);
 
