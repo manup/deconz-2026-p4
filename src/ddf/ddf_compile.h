@@ -38,6 +38,7 @@
 #define DDF_FINGERPRINT_CLUSTER_MAX 32
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
 #define DDF_GENERIC_COMMAND_MAX 64      /* generic commands: this tree has 3 */
+#define DDF_DEVICE_ITEM_MAX 16          /* the device's own items: legacy's Device has 11 */
 #define DDF_COMMAND_PARAM_MAX 8
 #define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (STATE_CHANGE_TARGET_MAX) */
 #define DDF_COMMAND_REQUIRES_MAX 8
@@ -245,6 +246,13 @@ typedef struct DdfDevice
     DdfBinding *bindings;
 } DdfDevice;
 
+/* An item of the device's own resource, and the field of the device it mirrors. */
+typedef struct DdfDeviceItem
+{
+    DcAtom name;                    /* a generic item's */
+    DcAtom source;                  /* 0: none, its item file's default */
+} DdfDeviceItem;
+
 typedef struct DdfGeneric
 {
     DcAtoms *atoms;                 /* the names of these items and of every DDF compiled with them */
@@ -252,6 +260,8 @@ typedef struct DdfGeneric
     DdfItem items[DDF_GENERIC_MAX];
     uint32_t commandCount;
     DdfCommand commands[DDF_GENERIC_COMMAND_MAX];
+    uint32_t deviceItemCount;       /* the device's own resource (devices/generic/resources/device.json) */
+    DdfDeviceItem deviceItems[DDF_DEVICE_ITEM_MAX];
 } DdfGeneric;
 
 /* What a compile met besides what it made. */
@@ -297,6 +307,12 @@ DcStatus DdfGeneric_AddCommandFile(DdfGeneric *generic, const char *text, uint32
                                    const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
                                    uint32_t tokenMax, DdfCompileReport *report);
 const DdfCommand *DdfGeneric_Command(const DdfGeneric *generic, DcAtom name);
+/* The device's own resource file (p4-resource1: "items", each a "name" of an item generic
+   has and the "source" it mirrors, docs/internals/item-definitions.md) into generic, in
+   the place of one it had; refused for an item no file of generic defines, or more than
+   DDF_DEVICE_ITEM_MAX. */
+DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                  Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report);
 
 
 /* A device DDF into arena, merged with generic; constants resolve its $TYPE_ names,

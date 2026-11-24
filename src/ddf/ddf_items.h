@@ -21,10 +21,17 @@
 #include "http_files.h"
 
 const HttpFiles *DdfItemFiles(void);
+/* The generic resources (devices/generic/resources/): the device's own, device.json. */
+const HttpFiles *DdfResourceFiles(void);
 
 /* Every built-in item into generic, before a user's of the same id takes its place
    (DdfScan_Directory); how many were taken, a refusal's reason in *refusal. */
 uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                        const char **refusal);
+
+/* The built-in device's own resource into generic, once its items are (DdfItems_Load);
+   a refusal's reason in *refusal. */
+DcStatus DdfItems_LoadDevice(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
+                             const char **refusal);
 
 #endif /* DDF_ITEMS_H */

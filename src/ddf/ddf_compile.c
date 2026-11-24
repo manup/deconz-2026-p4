@@ -1524,6 +1524,77 @@ void DdfGeneric_Init(DdfGeneric *generic, DcAtoms *atoms)
     generic->atoms = atoms;
     generic->count = 0;
     generic->commandCount = 0;
+    generic->deviceItemCount = 0;
+}
+
+/* One item of the device's own resource: its name a generic item's, its source a name. */
+static int ddfDeviceItem(DdfCompiler *c, const DdfGeneric *generic, cj_token_ref ref, DdfDeviceItem *item)
+{
+    cj_size at = ref + 1;
+    cj_size name;
+
+    Dc_memset(item, 0, sizeof(*item));
+
+    if (!DdfJson_IsObject(&c->json, ref))
+        return ddfRefuse(c, "a device item that is no object");
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        if (ddfKeyIs(c, name, "name") && !ddfAtomMember(c, name + 2, &item->name))
+            return 0;
+
+        if (ddfKeyIs(c, name, "source") && !ddfAtomMember(c, name + 2, &item->source))
+            return 0;
+
+        if (!ddfKeyIs(c, name, "name") && !ddfKeyIs(c, name, "source"))
+            ddfOtherKey(c, name);
+    }
+
+    if (item->name == 0 || !DdfGeneric_Item(generic, item->name))
+        return ddfRefuse(c, "a device item no item file defines");
+
+    return 1;
+}
+
+DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                  Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report)
+{
+    ArenaMark mark = Arena_Mark(arena);
+    uint32_t refusedBefore = arena->refused;
+    DdfDeviceItem items[DDF_DEVICE_ITEM_MAX];
+    cj_token_ref array;
+    DdfCompiler c;
+    uint32_t count;
+    uint32_t i;
+
+    Dc_memset(&c, 0, sizeof(c));
+    c.path = path;
+    c.atoms = generic->atoms;
+
+    if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
+        return DC_ERR_INVALID;
+
+    array = DdfJson_Member(&c.json, DDF_ROOT, "items");
+    count = 0;
+
+    if (DdfJson_IsArray(&c.json, array))
+        count = DdfJson_Count(&c.json, array);
+
+    if (!DdfJson_IsArray(&c.json, array) || count > DDF_DEVICE_ITEM_MAX)
+    {
+        ddfRefuse(&c, "no items, or more device items than kept");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        if (!ddfDeviceItem(&c, generic, DdfJson_Element(&c.json, array, i), &items[i]))
+            return ddfFail(&c, mark, refusedBefore);
+    }
+
+    Dc_memcpy(generic->deviceItems, items, count * sizeof(items[0]));
+    generic->deviceItemCount = count;
+    return DC_OK;
 }
 
 DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,

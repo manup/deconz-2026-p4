@@ -411,8 +411,13 @@ uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length)
 
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 {
+    ModelItemSpec specs[MODEL_DEVICE_ITEM_MAX];
+    uint8_t sources[MODEL_DEVICE_ITEM_MAX];
+    const DdfItem *item;
     ModelItemDef def;
+    uint32_t count = 0;
     uint32_t i;
+    int source;
 
     devices->generic = generic;
 
@@ -421,6 +426,27 @@ void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
         deviceDefOf(devices, &generic->items[i], &def);
         (void)Model_DefineItem(devices->model, &def);
     }
+
+    /* the device's own resource: an item of a source the model does not know is none of it, counted */
+    for (i = 0; generic && i < generic->deviceItemCount && count < MODEL_DEVICE_ITEM_MAX; i++)
+    {
+        item = DdfGeneric_Item(generic, generic->deviceItems[i].name);
+        source = MODEL_SOURCE_NONE;
+
+        if (generic->deviceItems[i].source != 0)
+            source = Model_SourceOf(DcAtoms_Text(devices->model->atoms, generic->deviceItems[i].source));
+
+        if (!item || source < 0 || !deviceSpecOf(devices, item, &specs[count]))
+        {
+            devices->model->stats.definitionsRefused++;
+            continue;
+        }
+
+        sources[count] = (uint8_t)source;
+        count++;
+    }
+
+    (void)Model_DefineDevice(devices->model, specs, sources, count);
 }
 
 void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask)

@@ -35,6 +35,7 @@
 #include "model_keep.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
+#include "harness_device.h"
 
 #define TEST_CHANNEL 15
 #define TEST_PAN_ID 0x4242
@@ -2133,6 +2134,8 @@ int main(int argc, char **argv)
           "the program's commands, on, off and toggle, are read as it builds them in");
     s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],
                                               DDF_LOCATION_SYSTEM) == DC_OK;
+    CHECK(Harness_DeviceResource(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX) == DC_OK,
+          "and the device's own resource, of the program's");
     testPlugIsInterviewed();
     testReportsReachItems();
     testBindingsHourLater();

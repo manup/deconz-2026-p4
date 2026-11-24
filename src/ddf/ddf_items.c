@@ -31,3 +31,24 @@ uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint
 
     return taken;
 }
+
+DcStatus DdfItems_LoadDevice(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
+                             const char **refusal)
+{
+    const HttpFile *file = HttpFiles_Find(DdfResourceFiles(), DC_STR("/device.json"));
+    DdfCompileReport report;
+    DcStatus status;
+
+    *refusal = 0;
+
+    if (!file)
+        return DC_ERR_NOT_FOUND;
+
+    status = DdfGeneric_SetDeviceFile(generic, (const char *)file->octets, file->length, file->path, arena, tokens,
+                                      tokenMax, &report);
+
+    if (status != DC_OK)
+        *refusal = report.refusal;
+
+    return status;
+}

@@ -64,6 +64,7 @@ ModelDevice *Model_Add(Model *model, uint64_t ieee)
         Dc_memset(device, 0, sizeof(*device));
         device->isUsed = 1;
         device->ieee = ieee;
+        ModelInner_MakeDeviceItems(model, device);
         return device;
     }
 
@@ -183,7 +184,7 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
 /* An item's default or static value: a text one of a number or a Bool read as a kept
    row's text is ("1"), as legacy's setter took a DDF's; one its type does not take leaves
    it unset, as legacy's. */
-static void modelSetDefault(ModelItem *item, const ModelValue *value)
+void ModelInner_SetDefault(ModelItem *item, const ModelValue *value)
 {
     if (value->kind == MODEL_VALUE_STRING && item->type != MODEL_ITEM_STRING)
         (void)ModelItem_SetText(item, value->text);
@@ -276,7 +277,7 @@ int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSp
             item->hasRange = spec->items[j].hasRange;
             item->rangeMin = spec->items[j].rangeMin;
             item->rangeMax = spec->items[j].rangeMax;
-            modelSetDefault(item, &spec->items[j].defaultValue);
+            ModelInner_SetDefault(item, &spec->items[j].defaultValue);
             model->itemCount++;
         }
     }

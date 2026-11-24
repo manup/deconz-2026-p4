@@ -1,0 +1,10 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "attr/extaddress",
+  "datatype": "UInt64",
+  "access": "R",
+  "public": false,
+  "implicit": true,
+  "managed": true,
+  "description": "The device's IEEE address."
+}

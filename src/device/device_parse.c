@@ -21,7 +21,6 @@
 #define DEVICE_PROFILE_ZDP 0x0000
 #define DEVICE_CLUSTER_BASIC 0x0000
 #define DEVICE_CLUSTER_LUMI 0xfcc0
-#define DEVICE_CLUSTER_IAS_ZONE 0x0500
 #define DEVICE_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
@@ -339,74 +338,25 @@ static int modelHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
     return 0;
 }
 
-/* 1 when an endpoint of the device serves the cluster */
-static int modelServes(const ModelDevice *device, uint16_t cluster)
-{
-    uint32_t i;
-    uint32_t j;
-
-    for (i = 0; i < device->simpleCount; i++)
-    {
-        for (j = 0; j < device->simple[i].inputCount; j++)
-        {
-            if (device->simple[i].inputClusters[j] == cluster)
-                return 1;
-        }
-    }
-
-    return 0;
-}
-
-/* R.item(name).val of a matchexpr: the items of legacy's Device itself (device.cpp), by
-   their types; attr/zonetype only when it has one. None else: a ReferenceError. */
+/* R.item(name).val of a matchexpr: an item of the device's own resource, as legacy's
+   Device itself holds them; one whose source gives none (attr/zonetype of a device with no
+   zone type) is none, a ReferenceError, as legacy's Device lacks it. */
 static DcStatus modelDeviceItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
     const ModelRun *run = (const ModelRun *)context;
-    const ModelDevice *device = run->device;
-    char mac[MODEL_UID_MAC_MAX];
-    DcStr text;
+    const ModelItem *item;
+    uint8_t source = MODEL_SOURCE_NONE;
+    DcAtom atom;
 
-    if (!name)
+    if (!name || DcAtoms_Find(run->model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK)
         return DC_ERR_NOT_FOUND;
 
-    if (Dc_streq(name, "attr/manufacturername") || Dc_streq(name, "attr/modelid"))
-    {
-        text = DcAtoms_Text(run->model->atoms, device->manufacturer);
+    item = Model_DeviceItem(run->model, run->device, atom, &source);
 
-        if (Dc_streq(name, "attr/modelid"))
-            text = DcAtoms_Text(run->model->atoms, device->model);
-
-        return Js_NewString(arena, text.text, text.length, out);
-    }
-
-    if (Dc_streq(name, "attr/uniqueid"))
-    {
-        ModelUid_Mac(device->ieee, mac);
-        return Js_NewString(arena, mac, Dc_strnlen(mac, sizeof(mac)), out);
-    }
-
-    /* a UInt64 item's val is its decimal text, of the signed number QVariant holds */
-    if (Dc_streq(name, "attr/extaddress"))
-        return modelDecimal(arena, (int64_t)device->ieee, out);
-
-    if (Dc_streq(name, "attr/nwkaddress"))
-        *out = Js_Number(device->networkAddress);
-    else if (Dc_streq(name, "attr/otaversion"))
-        *out = Js_Number(device->otaVersion);
-    else if (Dc_streq(name, "attr/zonetype") && (device->hasZoneType || modelServes(device, DEVICE_CLUSTER_IAS_ZONE)))
-        *out = Js_Number(device->zoneType);
-    else if (Dc_streq(name, "state/reachable"))
-        *out = Js_Bool(!device->isUnreachable);
-    else if (Dc_streq(name, "cap/sleeper"))
-        *out = Js_Bool((device->capability & MODEL_CAPABILITY_RX_ON) == 0);
-    else if (Dc_streq(name, "attr/ddf_policy"))
-        *out = Js_StaticString("latest_prefer_stable", sizeof("latest_prefer_stable") - 1);
-    else if (Dc_streq(name, "attr/ddf_hash"))
-        *out = Js_StaticString("", 0);
-    else
+    if (!item || (source != MODEL_SOURCE_NONE && !item->isSet))
         return DC_ERR_NOT_FOUND;
 
-    return DC_OK;
+    return DeviceParse_Get(item, arena, out);
 }
 
 int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram *program)
@@ -435,6 +385,7 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
 
     host.endpointCount = i;
     host.itemGet = modelDeviceItemGet;
+    Model_SyncDevice(model, device);
     host.hasCluster = modelHasCluster;
     model->stats.matchExprRuns++;
 

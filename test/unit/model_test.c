@@ -22,6 +22,7 @@
 #include "device_parse.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
+#include "harness_device.h"
 
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
@@ -612,6 +613,14 @@ static Arena s_ddfArena;
 static cj_token s_tokens[512];
 ARENA_STORAGE(s_ddfStorage, 256 * 1024);
 
+/* The generic items and commands, and the device's own resource of the program's (harness_device.h). */
+static void testSetCommands(void)
+{
+    CHECK(Harness_DeviceResource(&s_generic, &s_ddfArena, s_tokens, 512) == DC_OK && s_generic.deviceItemCount == 11,
+          "the device's own resource is read, its eleven items");
+    Device_SetCommands(&s_test.devices, &s_generic);
+}
+
 static void testLoadDdf(void)
 {
     static const char *const texts[] = { s_ddfX1, s_ddfX2, s_ddfX3 };
@@ -647,6 +656,7 @@ static void testLoadDdf(void)
                DdfGeneric_AddCommandFile(&s_generic, s_commandMeter, sizeof(s_commandMeter) - 1,
                                          "generic/commands/meter.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK;
     CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs, their generic items and commands are read and compiled");
+    testSetCommands();
 }
 
 static void testInterviewWith(uint32_t i, const char *manufacturer, const char *model, const uint8_t *simple,
@@ -813,7 +823,7 @@ static void testCommandLookup(void)
     testInit();
     testLoadDdf();
     Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
-    Device_SetCommands(&s_test.devices, &s_generic);
+    testSetCommands();
     testInterview(0, '1');
     testInterview(1, '2');
     CHECK(Device_CommandAt(&s_test.devices, testDevice(0), 0, 0, &command) && testIsCommand(&command, "on") &&
@@ -848,7 +858,7 @@ static void testCommandSend(void)
     testInit();
     testLoadDdf();
     Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
-    Device_SetCommands(&s_test.devices, &s_generic);
+    testSetCommands();
     testInterview(0, '2');
     Dc_memset(&command, 0, sizeof(command));
     command.name = "vendor/pulse";
@@ -1199,7 +1209,7 @@ static void testReadBeforeMatch(void)
           Dc_streq(DcAtoms_Text(Harness_Atoms(), ddf->matchItems[0]).text, "attr/zonetype"),
           "the alarm's DDFs compiled, each naming the item its matchexpr reads");
     Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
-    Device_SetCommands(&s_test.devices, &s_generic);
+    testSetCommands();
 
     testInterview(1, '1');
     CHECK(testDevice(1) && Device_StateOf(&s_test.devices, testDevice(1))->interview.state == INTERVIEW_DONE && Device_StateOf(&s_test.devices, testDevice(1))->matchReadCount == 0,
@@ -1239,7 +1249,7 @@ static void testReadBeforeMatch(void)
     /* kept, and the next run's model restores it */
     testInit();
     Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
-    Device_SetCommands(&s_test.devices, &s_generic);
+    testSetCommands();
     kept.zoneTypeEndpoint = 0;
     Device_Restore(&s_test.devices, &kept, 1, s_test.nowMs);
     device = Model_DeviceOf(&s_test.model, testIeee(2));
@@ -1346,7 +1356,7 @@ static void testOtaVersion(void)
 
     CHECK(isLoaded, "the switch's two DDFs are read and compiled");
     Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
-    Device_SetCommands(&s_test.devices, &s_generic);
+    testSetCommands();
 
     testInterview(5, '8');
     device = testDevice(5);

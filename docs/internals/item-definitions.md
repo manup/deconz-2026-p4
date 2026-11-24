@@ -123,6 +123,8 @@ never its range, `ddf-fixes.md`):
   Z; localtime local. `config_lastchange_time_item.json` gets none: its id,
   `config/lastchange_time`, is not legacy's C name, `config/lastchange/time`, and it gives
   a number's eval; no DDF names it.
+- `attr/extaddress` (UInt64) and `attr/nwkaddress` (UInt16) added, both not public, as
+  legacy's C descriptors and `Device` have them and no file of legacy's does.
 - The 12 ranges of the files legacy never checked are checked now: of them six narrower
   than the datatype, `config/controlsequence` 0..5, `config/detectionrange` 0..600,
   `config/volume` 0..2, `state/bri` 0..254, `state/lift`, `state/tilt` 0..100,
@@ -193,7 +195,7 @@ and where it goes:
 
 | Where | Items | What it does | Goes |
 | --- | --- | --- | --- |
-| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | the device a resource of its own from its creation, its sub-devices resources nested in it, its items from their files, as legacy's `Device` is one (§6) |
+| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | done 2026-11-24: the device's own resource (§6), its items named by `devices/generic/resources/device.json`, which `R.item()` reads |
 | `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | schema: `keep` (§2) |
 | `model_keep.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows legacy's device save writes | step 6, with the move to `keep`; from the same `device` key |
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
@@ -224,3 +226,15 @@ and where it goes:
   community developer discussions we also thought about having cascade items, so there
   aren't so many duplicates, but this hasn't happend in legacy deCONZ might be good to
   have this in future".
+
+  Built 2026-11-24, a first step: the device's own items, those of legacy's `Device`
+  (`device.cpp`'s constructor), are named by `devices/generic/resources/device.json`, each
+  with the `source` it mirrors of the device's fields: `reachable`, `sleeper`, `ieee` (all
+  64 bits, as legacy's UInt64 holds them, signed), `nwk`, `uniqueid`, `manufacturer`,
+  `model`, `otaversion`, `zonetype` (none unless the device has a zone type or serves IAS
+  Zone, as legacy adds the item); one with none takes its item file's default
+  (`attr/ddf_policy`'s `latest_prefer_stable`). Each device slot has its block of them
+  (`src/model/model_device.c`), apart from the sub-devices' pools, so a device leaving
+  moves none. The fields stay the truth while the interview, the keep and REST read them;
+  the items mirror them when a matchexpr reads them, its only reader yet.
+

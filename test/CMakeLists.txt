@@ -8,6 +8,11 @@ target_include_directories(deconz_harness PUBLIC harness)
 target_link_libraries(deconz_harness PUBLIC deconz_base)
 deconz_target_rules(deconz_harness)
 
+add_library(deconz_harness_device STATIC harness/harness_device.c)
+target_include_directories(deconz_harness_device PUBLIC harness)
+target_link_libraries(deconz_harness_device PUBLIC deconz_ddf_builtin)
+deconz_target_rules(deconz_harness_device)
+
 # ---- unit: one module's core, no thread, no clock
 
 function(deconz_unit_test name)
@@ -88,7 +93,7 @@ deconz_unit_test(model_keep deconz_model)
 deconz_unit_test(model_group deconz_model)
 deconz_unit_test(model_uid deconz_model)
 deconz_unit_test(device_tag deconz_device)
-deconz_unit_test(model deconz_device)
+deconz_unit_test(model deconz_device deconz_harness_device)
 deconz_unit_test(rest deconz_rest)
 deconz_unit_test(ddf_index deconz_ddf)
 
@@ -164,7 +169,7 @@ add_test(NAME sim.devices COMMAND sim_devices)
 set_tests_properties(sim.devices PROPERTIES LABELS sim TIMEOUT 120)
 
 add_executable(sim_model sim/model_sim_test.c)
-target_link_libraries(sim_model PRIVATE deconz_harness deconz_sim deconz_devices deconz_ddf_builtin deconz_rest)
+target_link_libraries(sim_model PRIVATE deconz_harness deconz_harness_device deconz_sim deconz_devices deconz_ddf_builtin deconz_rest)
 deconz_target_rules(sim_model)
 add_test(NAME sim.model COMMAND sim_model ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
 set_tests_properties(sim.model PROPERTIES LABELS sim TIMEOUT 120)

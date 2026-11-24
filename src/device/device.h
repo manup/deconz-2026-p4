@@ -246,8 +246,9 @@ void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask);
 
 /* The generic commands a sub-device is offered, with its DDF's changes (ddf-commands.md
    §6), and the generic items whose reads the interview takes before the match, each
-   item defined in the model (Model_DefineItem); generic outlives the model and does not
-   change while it is used. */
+   item defined in the model (Model_DefineItem), and the device's own resource's
+   (Model_DefineDevice); generic outlives the model and does not change while it is used;
+   set before a device is added. */
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast

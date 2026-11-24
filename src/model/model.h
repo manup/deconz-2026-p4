@@ -33,6 +33,7 @@
 #define MODEL_RESOURCE_MAX 256          /* every device's sub-devices: 4 a device; one DDF has 12 */
 #define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
+#define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot: legacy's Device has 11 */
 
 /* The groups a config/group names, as its first sub-device's are the groupcast bindings'. */
 typedef struct ModelGroupList
@@ -81,6 +82,22 @@ typedef struct ModelResourceSpec
     uint32_t itemCount;
     const ModelItemSpec *items;
 } ModelResourceSpec;
+
+/* What an item of the device's own resource mirrors of the device: its source in the
+   device's resource file (devices/generic/resources/device.json). */
+typedef enum ModelDeviceSource
+{
+    MODEL_SOURCE_NONE = 0,          /* its item file's default */
+    MODEL_SOURCE_REACHABLE = 1,     /* "reachable": not unreachable */
+    MODEL_SOURCE_SLEEPER = 2,       /* "sleeper": its receiver off when idle */
+    MODEL_SOURCE_IEEE = 3,          /* "ieee": its 64 bits, as legacy's signed UInt64 holds them */
+    MODEL_SOURCE_NWK = 4,           /* "nwk": its network address */
+    MODEL_SOURCE_UNIQUEID = 5,      /* "uniqueid": its MAC address's text */
+    MODEL_SOURCE_MANUFACTURER = 6,  /* "manufacturer": Basic's, as the interview read it */
+    MODEL_SOURCE_MODEL = 7,         /* "model" */
+    MODEL_SOURCE_OTA_VERSION = 8,   /* "otaversion" */
+    MODEL_SOURCE_ZONE_TYPE = 9      /* "zonetype": none unless it has one or serves IAS Zone */
+} ModelDeviceSource;
 
 typedef struct ModelDevice
 {
@@ -222,6 +239,10 @@ typedef struct Model
     ModelResource resources[MODEL_RESOURCE_MAX];
     uint32_t itemCount;
     ModelItem items[MODEL_ITEM_MAX];
+    uint32_t deviceItemCount;       /* the device's own resource's items, every device's alike */
+    ModelItemSpec deviceSpecs[MODEL_DEVICE_ITEM_MAX];
+    uint8_t deviceSources[MODEL_DEVICE_ITEM_MAX];   /* each one's ModelDeviceSource */
+    ModelItem deviceItems[MODEL_DEVICE_MAX * MODEL_DEVICE_ITEM_MAX];    /* devices[i]'s at i * MODEL_DEVICE_ITEM_MAX */
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
     uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
@@ -279,5 +300,19 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
 
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
+
+/* model_device.c: the device's own resource, its sub-devices' resources nested in it
+   (item-definitions.md §6). Its items are made with the device, each mirroring the source
+   its resource file names, the device's fields the truth while the model holds them. */
+
+/* A source's name as the device's resource file gives it; -1 for none known. */
+int Model_SourceOf(DcStr name);
+/* The device's own items, every device's alike, specs[i] mirroring sources[i]; set once,
+   before a device is added. DC_ERR_INVALID for more than MODEL_DEVICE_ITEM_MAX. */
+DcStatus Model_DefineDevice(Model *model, const ModelItemSpec *specs, const uint8_t *sources, uint32_t count);
+/* The device's own item of name; 0 for none. Its source's, when it has one: *source. */
+ModelItem *Model_DeviceItem(Model *model, const ModelDevice *device, DcAtom name, uint8_t *source);
+/* The device's own items set from its fields, each one whose source gives none unset. */
+void Model_SyncDevice(Model *model, ModelDevice *device);
 
 #endif /* MODEL_H */

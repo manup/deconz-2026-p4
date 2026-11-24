@@ -155,7 +155,7 @@ target_include_directories(deconz_zcl PUBLIC src/zcl)
 target_link_libraries(deconz_zcl PUBLIC deconz_base)
 deconz_target_rules(deconz_zcl)
 
-add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_group.c src/model/model.c src/model/model_restore.c)
+add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_group.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
 target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_store deconz_json)
 deconz_target_rules(deconz_model)
@@ -204,8 +204,17 @@ add_custom_command(
     DEPENDS ${DECONZ_ITEM_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
     COMMENT "the generic items")
 
+file(GLOB DECONZ_RESOURCE_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/resources/*)
+add_custom_command(
+    OUTPUT ${PROJECT_BINARY_DIR}/ddf_resources_files.c
+    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/devices/generic/resources
+            -DOUT=${PROJECT_BINARY_DIR}/ddf_resources_files.c -DHEADER=ddf_items.h -DFUNCTION=DdfResourceFiles
+            -P ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    DEPENDS ${DECONZ_RESOURCE_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    COMMENT "the generic resources")
+
 add_library(deconz_ddf_builtin STATIC ${PROJECT_BINARY_DIR}/ddf_commands_files.c src/ddf/ddf_commands.c
-            ${PROJECT_BINARY_DIR}/ddf_items_files.c src/ddf/ddf_items.c)
+            ${PROJECT_BINARY_DIR}/ddf_items_files.c ${PROJECT_BINARY_DIR}/ddf_resources_files.c src/ddf/ddf_items.c)
 target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_builtin)
