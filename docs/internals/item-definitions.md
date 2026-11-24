@@ -193,7 +193,7 @@ and where it goes:
 
 | Where | Items | What it does | Goes |
 | --- | --- | --- | --- |
-| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | open, 2026-11-24: an item file names the device's field it mirrors (a `device` key, the C a table of the fields), or the device a resource of its own from its creation, its items from their files, as legacy's `Device` is one (`layers-plan.md` §1's resources of every kind) |
+| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | the device a resource of its own from its creation, its sub-devices resources nested in it, its items from their files, as legacy's `Device` is one (§6) |
 | `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | schema: `keep` (§2) |
 | `model_keep.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows legacy's device save writes | step 6, with the move to `keep`; from the same `device` key |
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
@@ -215,3 +215,12 @@ and where it goes:
 - **The ranges legacy never checked are checked**, as a group: the 12 of the files and the
   40 a DDF narrows for a device; a DDF whose range is wrong is fixed in the DDF. The owner,
   2026-11-24, choosing "Keep, as a group".
+- **A device is a resource, its sub-devices resources nested in it**, the device's own
+  items (its identity a matchexpr reads before it has sub-devices) its own, from their
+  item files, as legacy's `Device` is a resource. The owner, 2026-11-24, choosing it over
+  an item file naming a device field: "(b) is that I like most, basically a device + sub
+  device are nested Resources". Later, perhaps: items that cascade, a sub-device taking
+  an item of the device rather than holding a copy of its own; the owner: "In past
+  community developer discussions we also thought about having cascade items, so there
+  aren't so many duplicates, but this hasn't happend in legacy deCONZ might be good to
+  have this in future".
