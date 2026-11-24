@@ -15,6 +15,7 @@ uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint
 {
     const HttpFiles *files = DdfItemFiles();
     DdfCompileReport report;
+    const char *deviceRefusal = 0;
     uint32_t taken = 0;
     uint32_t i;
 
@@ -28,6 +29,10 @@ uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint
         else if (!*refusal)
             *refusal = report.refusal;
     }
+
+    /* the device's own resource, of these items, with them: a program has both or neither */
+    if (DdfItems_LoadDevice(generic, arena, tokens, tokenMax, &deviceRefusal) != DC_OK && !*refusal)
+        *refusal = deviceRefusal;
 
     return taken;
 }

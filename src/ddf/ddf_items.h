@@ -25,7 +25,8 @@ const HttpFiles *DdfItemFiles(void);
 const HttpFiles *DdfResourceFiles(void);
 
 /* Every built-in item into generic, before a user's of the same id takes its place
-   (DdfScan_Directory); how many were taken, a refusal's reason in *refusal. */
+   (DdfScan_Directory), then the device's own resource of them (DdfItems_LoadDevice); how
+   many items were taken, a refusal's reason, an item's or the resource's, in *refusal. */
 uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                        const char **refusal);
 
