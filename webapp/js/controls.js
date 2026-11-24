@@ -62,6 +62,27 @@ export function valueOf(values, index, name) {
     return pair ? pair[1] : undefined;
 }
 
+/* How long a control holds what was asked for, waiting for the device to report it. */
+export const HOLD_MS = 10000;
+
+/* What a control shows: the value asked for while the device has not reported it yet,
+   HOLD_MS at most, so a light moving to a brightness in steps, or a report that comes late,
+   does not move the control back; else what the device reported. hold is {target, at}, or
+   null; near how far a reported number may be from the target and count as it. The hold
+   that stands, or null once it is let go. */
+export function settle(hold, reported, now, near = 0) {
+    if (!hold)
+        return {value: reported, hold: null};
+
+    const reached = reported !== undefined &&
+                    (typeof hold.target === 'boolean' ? reported === hold.target : Math.abs(reported - hold.target) <= near);
+
+    if (reached || now - hold.at > HOLD_MS)
+        return {value: reported, hold: null};
+
+    return {value: hold.target, hold};
+}
+
 /* a brightness of 0 to 254 as a share, 1 % at least while it is on, as the State column shows it */
 export function percentOf(bri) {
     return bri > 0 ? Math.max(Math.round((bri / 254) * 100), 1) : 0;

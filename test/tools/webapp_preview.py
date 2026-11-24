@@ -16,7 +16,8 @@ pass the upgrade. The devices and figures are made up: nothing of the bench is i
 
 A REST API of the controls' few calls, with the key PREVIEWKEY01 alone: a device and its
 sub-devices' commands, PUT /config's permitjoin, a command POSTed, which the sample's
-values then show, as a device's report would.
+values then show as a light's reports would: on and off a second later, a brightness or
+a colour temperature in steps over three seconds.
 """
 
 import argparse
@@ -60,9 +61,31 @@ SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off p
 LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
 
 
+MOVES = {}                              # (k, name): (from, to, start), a light on its way
+MOVE_S = 3.0
+STEP_S = 0.6                            # a report each
+
+
+def moved(k, name, value):
+    move = MOVES.get((k, name))
+    if not move:
+        return value
+    start_value, end_value, start = move
+    done = min(math.floor((time.monotonic() - start) / STEP_S) * STEP_S / MOVE_S, 1.0)
+    if isinstance(end_value, bool):
+        return end_value if time.monotonic() - start >= 1.0 else start_value
+    return int(round(start_value + (end_value - start_value) * done))
+
+
 def light(k):
     with LOCK:
-        return [[name, value] for name, value in sorted(LIGHTS[k].items())]
+        return [[name, moved(k, name, value)] for name, value in sorted(LIGHTS[k].items())]
+
+
+def move(k, name, value):
+    """the light on its way to value, from where it reports now"""
+    MOVES[(k, name)] = (moved(k, name, LIGHTS[k].get(name, value)), value, time.monotonic())
+    LIGHTS[k][name] = value
 
 
 def mac_of(ieee):
@@ -177,11 +200,12 @@ def rest(method, parts, body):
                 with LOCK:
                     state = LIGHTS[k]
                     if name in ("on", "off", "toggle"):
-                        state["state/on"] = {"on": True, "off": False}.get(name, not state["state/on"])
+                        move(k, "state/on", {"on": True, "off": False}.get(name, not state["state/on"]))
                     elif name == "bri":
-                        state["state/bri"], state["state/on"] = int(params["bri"]), True
+                        move(k, "state/bri", int(params["bri"]))
+                        move(k, "state/on", True)
                     elif name == "ct":
-                        state["state/ct"] = int(params["ct"])
+                        move(k, "state/ct", int(params["ct"]))
                 return 200, [{"success": {"id": int(time.monotonic() * 1000) % 100000 + 1}}]
             return error(400, "/" + "/".join(path), 6, "a command it is not offered")
 

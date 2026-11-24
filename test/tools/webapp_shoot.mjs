@@ -12,8 +12,10 @@
 
    Writes wide-light.png, wide-dark.png and narrow-light.png (375 px), for each page
    named its address's hash (#/devices) and the file names after it (devices-wide-light.png). With
-   P4_KEY set, the page holds that REST key, as one pasted would be. Chrome is driven over its
-   DevTools protocol with Node's own WebSocket: no package. */
+   P4_KEY set, the page holds that REST key, as one pasted would be; with P4_EVAL set, that
+   script runs in the page once it is up, P4_EVAL_WAIT ms (1200) before each shot, to show a
+   control in use. Chrome is driven over its DevTools protocol with Node's own WebSocket: no
+   package. */
 
 import {spawn} from 'node:child_process';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
@@ -77,6 +79,12 @@ async function main() {
         await send('Page.navigate', {url: 'about:blank'});
         await send('Page.navigate', {url: address});
         await sleep(Number(seconds) * 1000);
+
+        if (process.env.P4_EVAL) {
+            await send('Runtime.evaluate', {expression: process.env.P4_EVAL});
+            await sleep(Number(process.env.P4_EVAL_WAIT || 1200));
+        }
+
         const {result} = await send('Runtime.evaluate', {expression: 'document.documentElement.scrollHeight', returnByValue: true});
         await send('Emulation.setDeviceMetricsOverride', {width, height: result.value, deviceScaleFactor: 1, mobile: width < 500});
         const shot = await send('Page.captureScreenshot', {format: 'png', captureBeyondViewport: true});

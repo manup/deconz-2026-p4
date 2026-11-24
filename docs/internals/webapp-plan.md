@@ -298,6 +298,15 @@ brings its page.
   sliders for brightness and colour temperature where its sub-device is offered those
   commands; opening the network for joining in the status line, on every page, with the
   seconds it stays open. A device's page of every item stays for later.
+- **How the controls behave** (the owner, 2026-11-24: "the lights where off and the button
+  to turn them on was also labeled off. the sliders seem to jump"): a switch is a switch
+  (`role="switch"`), its knob's place its state, no word on it; its state not reported
+  yet a dashed track. A control holds what was asked for until the device reports it, ten
+  seconds at most (`settle`, `controls.js`), so a light moving in steps or a late report
+  does not move it back; meanwhile a faint mark on a slider's track shows where the
+  device is. Keys move a slider and send once they rest; a press that moved nothing sends
+  nothing; an error lets go of the hold and says what failed. Colour temperature runs
+  warm to cool, left to right, on a track of those colours.
 
 ## 6. Options
 

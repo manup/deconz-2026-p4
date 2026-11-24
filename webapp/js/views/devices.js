@@ -14,12 +14,13 @@
    A device's controls are those its sub-devices are offered commands for (controls.js),
    asked of the REST API once a device, with the key the page holds; a switch for on and
    off, sliders for brightness and colour temperature, each sending its command when let
-   go. What they show is what the device reported, from the snapshot, not what was sent. */
+   go. What they show is what the device reported, from the snapshot; what was asked for
+   only until the device reports it, so a light on its way does not move them back. */
 
 import {h, keyed, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {deviceRows} from '../state.js';
-import {deviceControls, kelvinOf, percentOf, valueOf} from '../controls.js';
+import {deviceControls, kelvinOf, percentOf, settle, valueOf} from '../controls.js';
 
 const COLUMNS = ['ieee', 'nwk', 'device', 'values', 'control', 'state', 'heard', 'frames', 'items'];
 const HEADS = {ieee: 'IEEE', nwk: 'Address', device: 'Device', values: 'State', control: 'Control', state: 'Interview',
@@ -81,87 +82,183 @@ function updateRow(element, row) {
     setClass(element, 'is-pending', row.state !== 'done' && row.state !== 'kept');
 }
 
-/* A slider of a command's range; its figure beside it, while it is moved as it is let go. */
-function slider(label, range, figureOf, send) {
-    const input = h('input', {type: 'range', class: 'slider', min: String(range.min), max: String(range.max), step: '1',
-                              'aria-label': label});
-    const figure = h('span', {class: 'slider-figure mono'});
-    const element = h('label', {class: 'control-slider'}, h('span', {class: 'control-label'}, label), input, figure);
+const KEY_SETTLE_MS = 400;          /* keys moving a slider send once they rest this long */
 
-    input.addEventListener('pointerdown', () => { input.isHeld_ = true; });
-    input.addEventListener('input', () => setText(figure, figureOf(Number(input.value))));
-    input.addEventListener('change', () => {
-        input.isHeld_ = false;
-        send(Number(input.value));
+/* A slider of a command's range. It shows what the device reports, but while one is held,
+   or once it was let go until the device reports that value (settle), it keeps the value
+   asked for; a faint mark on the track shows where the device is meanwhile. invert puts the
+   range's top at the left, as warm light is drawn left of cool. */
+function slider(label, range, {figureOf, near, invert, kind}, send) {
+    const toInput = (v) => (invert ? range.min + range.max - v : v);
+    const input = h('input', {type: 'range', class: 'slider slider-' + kind, min: String(range.min), max: String(range.max),
+                              step: '1', 'aria-label': label});
+    const mark = h('span', {class: 'slider-mark', 'aria-hidden': 'true', hidden: ''});
+    const track = h('span', {class: 'slider-track'}, input, mark);
+    const figure = h('span', {class: 'slider-figure mono'});
+    const element = h('label', {class: 'control-slider'}, h('span', {class: 'control-label'}, label), track, figure);
+    let hold = null;
+    let isHeld = false;
+    let keyTimer = null;
+    let pressedAt = null;
+    let reported;
+
+    const valueOfInput = () => toInput(Number(input.value));
+    const share = (v) => (toInput(v) - range.min) / (range.max - range.min);
+
+    function draw(value) {
+        if (!isHeld && Number.isFinite(value))
+            input.value = String(toInput(value));
+
+        const shown = isHeld ? valueOfInput() : value;
+
+        track.style.setProperty('--fill', Number.isFinite(shown) ? String(share(shown)) : '0');
+        input.setAttribute('aria-valuetext', Number.isFinite(shown) ? figureOf(shown) : 'not reported');
+        setText(figure, Number.isFinite(shown) ? figureOf(shown) : '–');
+
+        /* the device on its way: where it is, while the control holds where it goes */
+        const isMoving = (isHeld || hold) && Number.isFinite(reported) && Math.abs(reported - shown) > near;
+
+        mark.hidden = !isMoving;
+
+        if (isMoving)
+            mark.style.setProperty('--at', String(share(reported)));
+    }
+
+    function commit() {
+        clearTimeout(keyTimer);
+        keyTimer = null;
+        isHeld = false;
+
+        /* a press that moved nothing asks nothing */
+        if (pressedAt !== null && valueOfInput() === pressedAt) {
+            pressedAt = null;
+            draw(hold ? hold.target : reported);
+            return;
+        }
+
+        pressedAt = null;
+        hold = {target: valueOfInput(), at: performance.now()};
+        draw(hold.target);
+        send(hold.target).catch(() => {
+            hold = null;
+            draw(reported);
+        });
+    }
+
+    input.addEventListener('pointerdown', () => {
+        isHeld = true;
+        pressedAt = valueOfInput();
+        window.addEventListener('pointerup', () => {
+            if (isHeld)
+                commit();
+        }, {once: true});
+    });
+    input.addEventListener('input', () => {
+        isHeld = true;
+        draw(valueOfInput());
+    });
+    input.addEventListener('keydown', (event) => {
+        if (/^(Arrow|Page|Home|End)/.test(event.key)) {
+            clearTimeout(keyTimer);
+            keyTimer = setTimeout(commit, KEY_SETTLE_MS);
+        }
     });
 
     return {
         element,
-        show(value) {
-            if (input.isHeld_ || document.activeElement === input)
-                return;
+        show(value, now) {
+            reported = value;
+            const settled = settle(hold, value, now, near);
 
-            if (Number.isFinite(value))
-                input.value = String(value);
-
-            setText(figure, Number.isFinite(value) ? figureOf(value) : '–');
+            hold = settled.hold;
+            draw(settled.value);
         },
     };
 }
 
-/* One sub-device's controls, sending through api; note says how the last went. */
+/* A switch: on and off as the device reports them, but what was asked for until it does
+   (settle). Before any report its state is not known, and a press asks for on. */
+function powerSwitch(send) {
+    const element = h('button', {type: 'button', role: 'switch', class: 'switch', 'aria-checked': 'false',
+                                 'aria-label': 'Power'}, h('span', {class: 'switch-knob', 'aria-hidden': 'true'}));
+    let hold = null;
+    let isOn = false;
+    let reported;
+
+    function draw(value, isPending) {
+        isOn = value === true;
+        element.setAttribute('aria-checked', String(isOn));
+        element.title = value === undefined ? 'Not reported yet' : isOn ? 'On: turn off' : 'Off: turn on';
+        setClass(element, 'is-unknown', value === undefined);
+        setClass(element, 'is-pending', isPending);
+    }
+
+    element.addEventListener('click', () => {
+        hold = {target: !isOn, at: performance.now()};
+        draw(hold.target, true);
+        send(hold.target).catch(() => {
+            hold = null;
+            draw(reported, false);
+        });
+    });
+
+    return {
+        element,
+        show(value, now) {
+            reported = value;
+            const settled = settle(hold, value, now);
+
+            hold = settled.hold;
+            draw(settled.value, hold !== null);
+        },
+    };
+}
+
+/* One sub-device's controls, sending through api; note says how the last went. A send
+   resolves when the API took it, and rejects with its error, which note shows. */
 function createControl(api, ieee, control, note) {
     const parts = [];
-    let isOn = false;
 
     async function send(name, params) {
-        setText(note, 'sending');
+        setText(note, '');
         setClass(note, 'is-error', false);
 
         try {
             await api.command(ieee, control.uniqueid, name, params);
-            setText(note, '');
         } catch (failed) {
             setText(note, failed.message);
             setClass(note, 'is-error', true);
+            throw failed;
         }
     }
 
     const element = h('div', {class: 'control'});
-    let onoff = null;
 
     if (control.onoff) {
-        onoff = h('button', {type: 'button', class: 'switch', 'aria-pressed': 'false', 'aria-label': 'On'}, 'Off');
-        onoff.addEventListener('click', () => send(isOn ? 'off' : 'on'));
-        element.append(onoff);
+        const power = powerSwitch((on) => send(on ? 'on' : 'off'));
+        parts.push(['state/on', power]);
+        element.append(power.element);
     }
 
     if (control.bri) {
-        const bri = slider('Brightness', control.bri, (v) => percentOf(v) + ' %', (v) => send('bri', {bri: v}));
+        const bri = slider('Brightness', control.bri, {figureOf: (v) => percentOf(v) + ' %', near: 1, kind: 'bri'},
+                           (v) => send('bri', {bri: v}));
         parts.push(['state/bri', bri]);
         element.append(bri.element);
     }
 
     if (control.ct) {
-        const ct = slider('Colour', control.ct, (v) => kelvinOf(v) + ' K', (v) => send('ct', {ct: v}));
+        const ct = slider('Colour', control.ct, {figureOf: (v) => kelvinOf(v) + ' K', near: 2, invert: true, kind: 'ct'},
+                          (v) => send('ct', {ct: v}));
         parts.push(['state/ct', ct]);
         element.append(ct.element);
     }
 
     return {
         element,
-        show(values) {
-            const on = valueOf(values, control.index, 'state/on');
-
-            isOn = on === true;
-
-            if (onoff) {
-                onoff.setAttribute('aria-pressed', String(isOn));
-                setText(onoff, on === undefined ? 'On · Off' : isOn ? 'On' : 'Off');
-            }
-
+        show(values, now) {
             for (const [name, part] of parts)
-                part.show(valueOf(values, control.index, name));
+                part.show(valueOf(values, control.index, name), now);
         },
     };
 }
@@ -207,7 +304,7 @@ function createLoader(api) {
     };
 }
 
-function drawControls(cell, api, row, entry) {
+function drawControls(cell, api, row, entry, now) {
     const shape = entry ? entry.status + ':' + entry.controls.map((c) => c.uniqueid).join(',') : 'none';
 
     if (cell.shape_ !== shape) {
@@ -219,7 +316,7 @@ function drawControls(cell, api, row, entry) {
     }
 
     for (const control of cell.controls_)
-        control.show(row.values);
+        control.show(row.values, now);
 }
 
 export function create(root, api) {
@@ -233,7 +330,7 @@ export function create(root, api) {
     const loader = api ? createLoader(api) : null;
 
     return {
-        update(state) {
+        update(state, now) {
             const rows = deviceRows(state);
 
             if (rows === null)
@@ -243,7 +340,7 @@ export function create(root, api) {
                 updateRow(element, row);
 
                 if (loader)
-                    drawControls(element.cells_.control, api, row, loader.of(row));
+                    drawControls(element.cells_.control, api, row, loader.of(row), now);
             });
             empty.hidden = rows.length > 0;
         },

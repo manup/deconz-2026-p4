@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {clockOf, deviceControls, kelvinOf, subControls, valueOf} from '../js/controls.js';
+import {clockOf, deviceControls, HOLD_MS, kelvinOf, percentOf, settle, subControls, valueOf} from '../js/controls.js';
 
 /* as GET …/commands lists them (ddf-commands.md §7) */
 const light = {
@@ -67,4 +67,28 @@ test('mired as kelvin to 50, the seconds as m:ss', () => {
     assert.equal(clockOf(254), '4:14');
     assert.equal(clockOf(5), '0:05');
     assert.equal(clockOf(-1), '0:00');
+});
+
+test('a value asked for is held while the device moves towards it, and let go once it reports it', () => {
+    const hold = {target: 200, at: 1000};
+
+    assert.deepEqual(settle(null, 120, 1000), {value: 120, hold: null});
+    assert.deepEqual(settle(hold, 120, 1500), {value: 200, hold}, 'the old report: held');
+    assert.deepEqual(settle(hold, 160, 2000), {value: 200, hold}, 'a step on the way: held');
+    assert.deepEqual(settle(hold, 199, 2500, 1), {value: 199, hold: null}, 'there, within near: let go');
+    assert.deepEqual(settle(hold, 150, 1000 + HOLD_MS + 1), {value: 150, hold: null}, 'never there: let go after HOLD_MS');
+    assert.deepEqual(settle(hold, undefined, 1200), {value: 200, hold}, 'no report yet: held');
+});
+
+test('on and off are held until reported, exactly', () => {
+    const hold = {target: true, at: 0};
+
+    assert.deepEqual(settle(hold, false, 100), {value: true, hold});
+    assert.deepEqual(settle(hold, true, 200), {value: true, hold: null});
+});
+
+test('a brightness as the State column shows it: 1 % at least while on', () => {
+    assert.equal(percentOf(254), 100);
+    assert.equal(percentOf(1), 1);
+    assert.equal(percentOf(0), 0);
 });
