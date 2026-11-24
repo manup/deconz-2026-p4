@@ -1888,6 +1888,8 @@ static void testHandledJson(const ModelDevice *device, const DeviceRequest *hand
           "its handled event: finished, its target synced, its sub-device named");
 }
 
+static const char s_policyFirst[] = "{\"ddf_policy\":\"latest_prefer_stable\",\"lastannounced\":";
+
 static void testDeviceJson(const ModelDevice *device)
 {
     static char json[16384];
@@ -1903,6 +1905,8 @@ static void testDeviceJson(const ModelDevice *device)
           strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01-0702\"") &&
           strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01-0b04\""),
           "its names at the top, its three sub-devices by their type and uniqueid");
+    CHECK(strncmp(json, s_policyFirst, sizeof(s_policyFirst) - 1) == 0,
+          "the device's own ddf_policy first, as legacy's QMap orders it, its item file's default");
     CHECK(strstr(json, "\"on\":{\"lastupdated\":\"2025-11-20T12:14:56Z\",\"value\":false}") != 0,
           "state/on as {lastupdated, value}, heard just now by the wall clock");
     CHECK(strstr(json, "\"startup\"") == 0 && strstr(json, "\"id\"") == 0,

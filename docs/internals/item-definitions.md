@@ -235,6 +235,11 @@ and where it goes:
   Zone, as legacy adds the item); one with none takes its item file's default
   (`attr/ddf_policy`'s `latest_prefer_stable`). Each device slot has its block of them
   (`src/model/model_device.c`), apart from the sub-devices' pools, so a device leaving
-  moves none. The fields stay the truth while the interview, the keep and REST read them;
-  the items mirror them when a matchexpr reads them, its only reader yet.
+  moves none. The fields stay the truth, the items the model's view of them, set from them
+  at the end of each of the device layer's entry points (`Device_SyncAll`), so that a
+  matchexpr and REST's `/devices` (its manufacturername, modelid, uniqueid and
+  ddf_policy) read them current. The fields stay because legacy fills its `Device`'s
+  manufacturer and model from Basic's attribute values or its sub-devices', never through
+  an item's parse script (`device.cpp`, `DEV_BasicClusterStateHandler`): the interview
+  reads them as legacy does (`interview-parity.md`), and the network keeps the addresses.
 

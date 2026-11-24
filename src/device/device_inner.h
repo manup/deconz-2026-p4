@@ -38,6 +38,10 @@
 
 /* device.c */
 
+/* Each device's own items set from its fields (Model_SyncDevice), at the end of each of
+   the layer's entry points that may change them, so that what reads the model between
+   them, REST among them, finds them current. */
+void Device_SyncAll(Devices *devices);
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs);
 /* The next ZCL sequence number of a read or a request's frame. */

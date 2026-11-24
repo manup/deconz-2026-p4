@@ -344,7 +344,7 @@ static void modelTakeKept(Devices *devices, ModelDevice *device, const ModelKept
     device->hasZoneType = kept->zoneType != 0;
 }
 
-void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
+static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device;
@@ -390,4 +390,10 @@ void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t coun
 
         DeviceBind_Start(devices, device, nowMs);
     }
+}
+
+void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
+{
+    deviceRestore(devices, kept, count, nowMs);
+    Device_SyncAll(devices);
 }

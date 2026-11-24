@@ -304,12 +304,36 @@ static const ModelItem *restTopItem(const Model *model, const ModelDevice *devic
     return item;
 }
 
+/* The top's keys, in a QMap's order as legacy's: of the device's own resource, of its first
+   sub-device that has the item (as legacy's toString of it), or its sub-devices. */
+typedef enum RestTopFrom
+{
+    REST_TOP_OWN = 0,
+    REST_TOP_SUB = 1,
+    REST_TOP_SUBDEVICES = 2
+} RestTopFrom;
+
+typedef struct RestTop
+{
+    const char *key;
+    const char *item;
+    uint8_t from;                   /* RestTopFrom */
+} RestTop;
+
+static const RestTop s_deviceTop[] = {
+    { "ddf_policy", "attr/ddf_policy", REST_TOP_OWN },
+    { "lastannounced", "attr/lastannounced", REST_TOP_SUB },
+    { "lastseen", "attr/lastseen", REST_TOP_SUB },
+    { "manufacturername", "attr/manufacturername", REST_TOP_OWN },
+    { "modelid", "attr/modelid", REST_TOP_OWN },
+    { "name", "attr/name", REST_TOP_SUB },
+    { "subdevices", 0, REST_TOP_SUBDEVICES },
+    { "swversion", "attr/swversion", REST_TOP_SUB },
+    { "uniqueid", "attr/uniqueid", REST_TOP_OWN },
+};
+
 int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t nowMs, uint64_t wallMs, JsonOut *out)
 {
-    static const char *const items[] = { "attr/lastannounced", "attr/lastseen", 0, 0, "attr/name", 0, "attr/swversion" };
-    static const char *const keys[] = { "lastannounced", "lastseen", "manufacturername", "modelid", "name", "subdevices",
-                                        "swversion" };
-    char mac[MODEL_UID_MAC_MAX];
     const ModelItem *item;
     uint32_t i;
     uint32_t r;
@@ -317,47 +341,51 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
     if (!device)
         return 0;
 
-    ModelUid_Mac(device->ieee, mac);
     JsonOut_ObjectBegin(out);
 
-    for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+    for (i = 0; i < sizeof(s_deviceTop) / sizeof(s_deviceTop[0]); i++)
     {
-        if (i == 2 && device->manufacturer != 0)
+        if (s_deviceTop[i].from == REST_TOP_SUBDEVICES)
         {
-            JsonOut_Key(out, DC_STR("manufacturername"));
-            JsonOut_String(out, DcAtoms_Text(model->atoms, device->manufacturer));
-        }
-        else if (i == 3 && device->model != 0)
-        {
-            JsonOut_Key(out, DC_STR("modelid"));
-            JsonOut_String(out, DcAtoms_Text(model->atoms, device->model));
-        }
-        else if (i == 5)
-        {
-            JsonOut_Key(out, DC_STR("subdevices"));
+            JsonOut_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
             JsonOut_ArrayBegin(out);
 
             for (r = 0; r < device->resourceCount; r++)
                 restSubDevice(model, device, &model->resources[device->firstResource + r], nowMs, wallMs, out);
 
             JsonOut_ArrayEnd(out);
+            continue;
         }
-        else if (items[i] && (item = restTopItem(model, device, items[i])) != 0 &&
-                 item->isPublic)
-        {
-            /* as legacy's toString of the item: "" when it has none */
-            JsonOut_Key(out, DcStr_Bounded(keys[i], 32));
 
-            if (item->isSet && (item->type == MODEL_ITEM_STRING ||
-                                (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)))
-                restValue(item, out);
-            else
-                JsonOut_String(out, DC_STR(""));
+        /* the device's own: one it has no text of is left out, as when none of legacy's sub-devices has it */
+        if (s_deviceTop[i].from == REST_TOP_OWN)
+        {
+            item = Model_DeviceItemOf(model, device, s_deviceTop[i].item);
+
+            if (item && item->isSet && item->type == MODEL_ITEM_STRING && DC_TEXT_GET(item->text).length > 0)
+            {
+                JsonOut_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
+                JsonOut_String(out, DC_TEXT_GET(item->text));
+            }
+
+            continue;
         }
+
+        item = restTopItem(model, device, s_deviceTop[i].item);
+
+        if (!item || !item->isPublic)
+            continue;
+
+        /* as legacy's toString of the item: "" when it has none */
+        JsonOut_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
+
+        if (item->isSet && (item->type == MODEL_ITEM_STRING ||
+                            (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)))
+            restValue(item, out);
+        else
+            JsonOut_String(out, DC_STR(""));
     }
 
-    JsonOut_Key(out, DC_STR("uniqueid"));
-    JsonOut_String(out, DcStr_Bounded(mac, sizeof(mac)));
     JsonOut_ObjectEnd(out);
     return 1;
 }

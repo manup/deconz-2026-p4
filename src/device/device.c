@@ -176,6 +176,17 @@ static uint32_t deviceSpecs(Devices *devices, const DdfDevice *ddf)
     return ddf->subDeviceCount;
 }
 
+void Device_SyncAll(Devices *devices)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        if (devices->model->devices[i].isUsed)
+            Model_SyncDevice(devices->model, &devices->model->devices[i]);
+    }
+}
+
 void Device_Tell(Devices *devices, DeviceEventType type, const ModelDevice *device, uint64_t ieee)
 {
     DeviceEvent event;
@@ -455,7 +466,7 @@ void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask)
     devices->ddfStatusMask = statusMask;
 }
 
-void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
+static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t i;
@@ -511,7 +522,13 @@ void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
     }
 }
 
-void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
+void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
+{
+    deviceOnState(devices, info, nowMs);
+    Device_SyncAll(devices);
+}
+
+static void deviceOnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, joined->ieee);
@@ -553,6 +570,12 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
     /* as legacy's device starts over at an announcement: its bindings checked afresh, every report read back */
     if (device->resourceCount > 0)
         DeviceBind_Start(devices, device, nowMs);
+}
+
+void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
+{
+    deviceOnJoined(devices, joined, nowMs);
+    Device_SyncAll(devices);
 }
 
 /* A frame or a poll from an address no device of the table holds, whose sender the network knows by its
@@ -602,7 +625,7 @@ static void modelAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
         DeviceInterview_Start(devices, device, nowMs);
 }
 
-void Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
+static void deviceOnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, indication->srcAddress);
@@ -690,7 +713,13 @@ void Device_OnIndication(Devices *devices, const NetDataIndication *indication, 
         DeviceRead_Heard(devices, device, 1, nowMs);
 }
 
-void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
+void Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
+{
+    deviceOnIndication(devices, indication, nowMs);
+    Device_SyncAll(devices);
+}
+
+static void deviceOnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, polled->networkAddress);
@@ -723,7 +752,13 @@ void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
     DeviceRead_Heard(devices, device, 1, nowMs);
 }
 
-void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs)
+void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
+{
+    deviceOnPolled(devices, polled, nowMs);
+    Device_SyncAll(devices);
+}
+
+static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceTagParts tag;
@@ -807,7 +842,13 @@ void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t 
     DeviceInterview_Handle(devices, device, &event);
 }
 
-void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
+void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs)
+{
+    deviceOnConfirm(devices, confirm, nowMs);
+    Device_SyncAll(devices);
+}
+
+static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, left->ieee);
@@ -827,7 +868,13 @@ void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
     DeviceInterview_StartWaiting(devices, nowMs);
 }
 
-void Device_OnAddress(Devices *devices, const NetAddressChange *address)
+void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
+{
+    deviceOnLeft(devices, left, nowMs);
+    Device_SyncAll(devices);
+}
+
+static void deviceOnAddress(Devices *devices, const NetAddressChange *address)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, address->ieee);
@@ -843,7 +890,13 @@ void Device_OnAddress(Devices *devices, const NetAddressChange *address)
     Model_Tell(model, MODEL_EVENT_ADDRESS, device, device->ieee);
 }
 
-void Device_Turn(Devices *devices, uint32_t nowMs)
+void Device_OnAddress(Devices *devices, const NetAddressChange *address)
+{
+    deviceOnAddress(devices, address);
+    Device_SyncAll(devices);
+}
+
+static void deviceTurn(Devices *devices, uint32_t nowMs)
 {
     Model *model = devices->model;
     ItemReadEvent readEvent;
@@ -890,6 +943,12 @@ void Device_Turn(Devices *devices, uint32_t nowMs)
     /* a user waits for a request, not for a read: requests are sent first */
     DeviceRequest_Tick(devices, nowMs);
     DeviceRead_Tick(devices, nowMs);
+}
+
+void Device_Turn(Devices *devices, uint32_t nowMs)
+{
+    deviceTurn(devices, nowMs);
+    Device_SyncAll(devices);
 }
 
 int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)

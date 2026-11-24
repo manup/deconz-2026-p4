@@ -92,6 +92,24 @@ ModelItem *Model_DeviceItem(Model *model, const ModelDevice *device, DcAtom name
     return 0;
 }
 
+const ModelItem *Model_DeviceItemOf(const Model *model, const ModelDevice *device, const char *name)
+{
+    const ModelItem *items = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
+    DcAtom atom;
+    uint32_t i;
+
+    if (!name || DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK)
+        return 0;
+
+    for (i = 0; i < model->deviceItemCount; i++)
+    {
+        if (items[i].def && items[i].def->name == atom)
+            return &items[i];
+    }
+
+    return 0;
+}
+
 static int modelServes(const ModelDevice *device, uint16_t cluster)
 {
     uint32_t i;

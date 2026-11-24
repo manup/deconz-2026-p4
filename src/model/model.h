@@ -312,6 +312,8 @@ int Model_SourceOf(DcStr name);
 DcStatus Model_DefineDevice(Model *model, const ModelItemSpec *specs, const uint8_t *sources, uint32_t count);
 /* The device's own item of name; 0 for none. Its source's, when it has one: *source. */
 ModelItem *Model_DeviceItem(Model *model, const ModelDevice *device, DcAtom name, uint8_t *source);
+/* The device's own item of name, for a reader; 0 for none. */
+const ModelItem *Model_DeviceItemOf(const Model *model, const ModelDevice *device, const char *name);
 /* The device's own items set from its fields, each one whose source gives none unset. */
 void Model_SyncDevice(Model *model, ModelDevice *device);
 
