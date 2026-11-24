@@ -123,6 +123,9 @@ never its range, `ddf-fixes.md`):
   Z; localtime local. `config_lastchange_time_item.json` gets none: its id,
   `config/lastchange_time`, is not legacy's C name, `config/lastchange/time`, and it gives
   a number's eval; no DDF names it.
+- what legacy does not keep: `state/presence` `"keep": false`, `attr/mode`
+  `"keep.except": [1]` (scenes mode), as `DB_StoreSubDeviceItem` skips them by name; an
+  item not kept is not read back from a row either.
 - `attr/extaddress` (UInt64) and `attr/nwkaddress` (UInt16) added, both not public, as
   legacy's C descriptors and `Device` have them and no file of legacy's does.
 - The 12 ranges of the files legacy never checked are checked now: of them six narrower
@@ -196,7 +199,7 @@ and where it goes:
 | Where | Items | What it does | Goes |
 | --- | --- | --- | --- |
 | `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | done 2026-11-24: the device's own resource (§6), its items named by `devices/generic/resources/device.json`, which `R.item()` reads |
-| `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | schema: `keep` (§2) |
+| `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | done 2026-11-24: presence and attr/mode by their files' `keep` and `keep.except` (§4); `config/group` stays the group behaviour's, found by name, kept with the device (step 6) |
 | `model_keep.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows legacy's device save writes | step 6, with the move to `keep`; from the same `device` key |
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
 | `rest_devices.c` | `attr/id`, `state/lastupdated` skipped; `attr/lastannounced`, `lastseen`, `name`, `swversion` at the top | legacy's `/devices` shape | stays: REST's resource module (§2), finding them |

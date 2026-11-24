@@ -65,6 +65,7 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
     const char *datatype = 0;
     const char *zone = 0;
     uint32_t interval = 0;
+    uint32_t i;
 
     if (ddf->datatype != 0)
         datatype = DcAtoms_Text(devices->model->atoms, ddf->datatype).text;
@@ -84,6 +85,12 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
 
         (void)ModelItem_DefineTime(def, DcAtoms_Text(devices->model->atoms, ddf->format).text, zone);
     }
+
+    def->isNotKept = ddf->isNotKept;
+    def->keepExceptCount = ddf->keepExceptCount;
+
+    for (i = 0; i < ddf->keepExceptCount && i < sizeof(def->keepExcept) / sizeof(def->keepExcept[0]); i++)
+        def->keepExcept[i] = ddf->keepExcept[i];
 
     /* a stamp of a time not served is none */
     if (ddf->stamp != 0)

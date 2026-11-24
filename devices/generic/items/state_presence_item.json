@@ -3,6 +3,7 @@
   "id": "state/presence",
   "datatype": "Bool",
   "access": "R",
+  "keep": false,
   "public": true,
   "description": "True when presence is detected.",
   "parse": {

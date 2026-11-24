@@ -1522,6 +1522,34 @@ static void testItemsKept(void)
           "and is kept at the stop, its delay or not");
 }
 
+/* What is kept is what an item's file says (item-definitions.md §5): none of an item it
+   says is not kept, none of one at a value it is not kept at, as legacy skips presence and
+   attr/mode in scenes mode; names alone decide nothing. */
+static void testKeepRules(void)
+{
+    ModelItemDef def;
+    ModelItem item;
+    DcAtom name = 0;
+
+    testInit();
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("state/presence"), &name);
+    ModelItem_Define(&def, name, "Bool");
+    ModelItem_Init(&item, &def);
+    CHECK(Model_IsKeptType(&s_test.model, &item), "a Bool whose file says nothing is kept, whatever its name");
+    def.isNotKept = 1;
+    CHECK(!Model_IsKeptType(&s_test.model, &item), "one whose file says keep false is not");
+
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("attr/mode"), &name);
+    ModelItem_Define(&def, name, "UInt32");
+    def.keepExceptCount = 1;
+    def.keepExcept[0] = 1;
+    ModelItem_Init(&item, &def);
+    item.number = 1;
+    CHECK(!Model_IsKeptType(&s_test.model, &item), "one at a value its keep.except names is not");
+    item.number = 2;
+    CHECK(Model_IsKeptType(&s_test.model, &item), "at another it is");
+}
+
 /* Resources made from specs alone, as the device layer gives them: a default as text of a
    number read as a kept row's text, one its type does not take left unset. */
 static void testSpecDefaults(void)
@@ -1580,5 +1608,6 @@ int main(void)
     testOtaVersion();
     testItemsKept();
     testSpecDefaults();
+    testKeepRules();
     return Harness_Finish("unit.model");
 }

@@ -581,9 +581,32 @@ static int ddfRange(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
            ddfSigned(c, DdfJson_Element(&c->json, ref, 1), &item->rangeMax);
 }
 
+/* "keep.except": the values an item is not kept at, integers */
+static int ddfKeepExcept(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    if (DdfJson_IsArray(&c->json, ref))
+        count = DdfJson_Count(&c->json, ref);
+
+    if (!DdfJson_IsArray(&c->json, ref) || count > DDF_KEEP_EXCEPT_MAX)
+        return ddfRefuse(c, "a keep.except that is no array of a few integers");
+
+    for (i = 0; i < count; i++)
+    {
+        if (!ddfSigned(c, DdfJson_Element(&c->json, ref, i), &item->keepExcept[i]))
+            return 0;
+    }
+
+    item->keepExceptCount = (uint8_t)count;
+    return 1;
+}
+
 static int ddfItemMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfItem *item)
 {
     int64_t interval;
+    uint8_t isKept = 1;
 
     if (ddfKeyIs(c, name, "name") || (c->generic == 0 && ddfKeyIs(c, name, "id")))
         return ddfAtomMember(c, value, &item->name);
@@ -599,6 +622,18 @@ static int ddfItemMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfIt
 
     if (ddfKeyIs(c, name, "stamp"))
         return ddfAtomMember(c, value, &item->stamp);
+
+    if (ddfKeyIs(c, name, "keep") && !ddfFlag(c, value, &isKept))
+        return 0;
+
+    if (ddfKeyIs(c, name, "keep"))
+    {
+        item->isNotKept = !isKept;
+        return 1;
+    }
+
+    if (ddfKeyIs(c, name, "keep.except"))
+        return ddfKeepExcept(c, value, item);
 
     if (ddfKeyIs(c, name, "stamp.interval"))
     {
@@ -677,6 +712,9 @@ static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
     item->zone = generic->zone;
     item->stamp = generic->stamp;
     item->stampInterval = generic->stampInterval;
+    item->isNotKept = generic->isNotKept;
+    item->keepExceptCount = generic->keepExceptCount;
+    Dc_memcpy(item->keepExcept, generic->keepExcept, sizeof(item->keepExcept));
 
     if (!item->isStatic)
     {

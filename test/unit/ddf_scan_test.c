@@ -86,6 +86,12 @@ static void testBuiltIn(const char *root)
     builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
     CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
     CHECK(testTimes() == 6, "the built-in times' formats are p4's, six of them served");
+    CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("state/presence"), &on) == DC_OK &&
+              (item = DdfGeneric_Item(&s_generic, on)) != 0 && item->isNotKept &&
+              DcAtoms_Find(Harness_Atoms(), DC_STR("attr/mode"), &on) == DC_OK &&
+              (item = DdfGeneric_Item(&s_generic, on)) != 0 && !item->isNotKept && item->keepExceptCount == 1 &&
+              item->keepExcept[0] == 1,
+          "presence is not kept, attr/mode not in scenes mode, as their item files say");
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
           s_scan.stats.genericItems == 0 && s_scan.stats.compiled == 8 && s_generic.count == builtIn,
           "then the program's directory's items are not read, and its DDFs compile with the built-in ones");

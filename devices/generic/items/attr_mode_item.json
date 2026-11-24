@@ -3,6 +3,7 @@
   "id": "attr/mode",
   "datatype": "UInt32",
   "access": "RW",
+  "keep.except": [1],
   "public": true,
   "description": "Operational mode.",
   "default": 1,

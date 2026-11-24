@@ -12,7 +12,6 @@
 #include "dc_mem.h"
 #include "model_inner.h"
 
-#define MODEL_SENSOR_MODE_SCENES 1      /* legacy's Sensor::ModeScenes: an attr/mode it does not keep */
 
 /* Legacy's storeDelay for a changed state/ item: 30 minutes on Linux on ARM (its
    ARCH_ARM), else 10; three quarters of the item's refresh interval when that is longer. */
@@ -31,21 +30,28 @@ static int64_t modelStoreDelayS(const ModelItem *item)
 }
 
 /* 1 when the item is one legacy keeps: of a type it writes as text, a time served among
-   them, and not one it skips (state/presence, attr/mode in scenes mode); config/group is
-   the device save's. */
+   them, and not one its file says is not kept, or not at its value (state/presence; attr/mode
+   in scenes mode, as legacy's DB_StoreSubDeviceItem skips them); config/group is the
+   device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item)
 {
-    DcStr name = DcAtoms_Text(model->atoms, item->def->name);
+    uint32_t i;
 
     if (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER && item->type != MODEL_ITEM_INTEGER64 &&
         item->type != MODEL_ITEM_REAL && item->type != MODEL_ITEM_STRING &&
         !(item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE))
         return 0;
 
-    if (item->def->name == model->names.configGroup || DcStr_Equal(name, DC_STR("state/presence")))
+    if (item->def->name == model->names.configGroup || item->def->isNotKept)
         return 0;
 
-    return !(DcStr_Equal(name, DC_STR("attr/mode")) && item->number == MODEL_SENSOR_MODE_SCENES);
+    for (i = 0; i < item->def->keepExceptCount; i++)
+    {
+        if (item->type != MODEL_ITEM_STRING && item->number == item->def->keepExcept[i])
+            return 0;
+    }
+
+    return 1;
 }
 
 /* A kept item's sub-device and name are the resource's and the item's. */
@@ -82,8 +88,9 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
             {
                 item = &model->items[resource->firstItem + i];
 
+                /* one not kept is not read back: legacy's kept presence of true was set false on load */
                 if (!modelIsKeptItem(model, row, resource, item) || item->isStatic ||
-                    item->def->name == model->names.configGroup)
+                    item->def->name == model->names.configGroup || item->def->isNotKept)
                     continue;
 
                 if (ModelItem_SetText(item, DC_TEXT_GET(row->value)) == MODEL_ITEM_REFUSED)

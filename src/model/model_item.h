@@ -95,6 +95,9 @@ typedef struct ModelItemDef
     uint8_t timeHasZ;               /* a time written with Z */
     uint8_t stamp;                  /* a time's ModelItemStamp */
     uint32_t stampIntervalS;        /* a heard stamp's least seconds between two */
+    uint8_t isNotKept;              /* its file's "keep": false: no row written, none read back */
+    uint8_t keepExceptCount;        /* its file's "keep.except": the values it is not kept at */
+    int64_t keepExcept[4];
 } ModelItemDef;
 
 typedef struct ModelItem

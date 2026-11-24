@@ -39,6 +39,7 @@
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
 #define DDF_GENERIC_COMMAND_MAX 64      /* generic commands: this tree has 3 */
 #define DDF_DEVICE_ITEM_MAX 16          /* the device's own items: legacy's Device has 11 */
+#define DDF_KEEP_EXCEPT_MAX 4           /* values an item is not kept at: attr/mode has one */
 #define DDF_COMMAND_PARAM_MAX 8
 #define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (STATE_CHANGE_TARGET_MAX) */
 #define DDF_COMMAND_REQUIRES_MAX 8
@@ -131,6 +132,9 @@ typedef struct DdfItem
     DcAtom zone;
     DcAtom stamp;                   /* a time's, of the generic item; 0: none */
     int32_t stampInterval;          /* seconds; -1: none */
+    uint8_t isNotKept;              /* the generic item's "keep": false */
+    uint8_t keepExceptCount;        /* its "keep.except": values it is not kept at */
+    int64_t keepExcept[DDF_KEEP_EXCEPT_MAX];
     DdfValue defaultValue;          /* or the static value, when isStatic */
     DdfFunction parse;
     DdfFunction read;
