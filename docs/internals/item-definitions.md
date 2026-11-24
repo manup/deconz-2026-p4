@@ -152,7 +152,22 @@ legacy took.
 
 **What is written**: by p4's JSON writer from the item's type and its schema keys.
 
-## 5. Decided
+## 5. What `src/` still names, 2026-11-24
+
+Step 5 is done when nothing in `src/` names an item but to find it. Each name left in `src/`,
+and where it goes:
+
+| Where | Items | What it does | Goes |
+| --- | --- | --- | --- |
+| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | schema: an item file names the device's field it mirrors (`device`), the C a table of the fields |
+| `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | schema: `keep` (§2) |
+| `model_keep.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows legacy's device save writes | step 6, with the move to `keep`; from the same `device` key |
+| `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
+| `rest_devices.c` | `attr/id`, `state/lastupdated` skipped; `attr/lastannounced`, `lastseen`, `name`, `swversion` at the top | legacy's `/devices` shape | stays: REST's resource module (§2), finding them |
+| `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
+| none yet | the time items | not served | schema: a time's format (§2), the stamps an event named in the item's file |
+
+## 6. Decided
 
 - **p4 keeps its own copy of the item files**, `devices/generic/items/`, from legacy's at
   d35ca41c, built into the program as the generic commands are; it is fixed and grows its

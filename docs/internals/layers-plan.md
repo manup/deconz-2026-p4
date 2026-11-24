@@ -87,11 +87,11 @@ documents that cite paths, `module-map.html`.
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
    splits, and with it what `/stats` shows (`stats_json.c`).
-5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `net`, `js` and `ddf` in the audit's order, the network's state the device layer's. Left: the time items, compact inside; what `src/` still names by an item; the read-only view): the item definitions read from the item files, the
+5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `net`, `js` and `ddf` in the audit's order, the network's state the device layer's. the two rules the owner left open decided 2026-11-24. Left: the time items, compact inside; what `src/` still names by an item, each name's place in `item-definitions.md` §5, the device's rows `model_keep` writes by name going with step 6; the read-only view): the item definitions read from the item files, the
    kinds, the read-only view; REST and the web app read through the view only. Done when
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
    to find it. Its surveys, the rules and what is open: `item-definitions.md`.
-6. **`keep`**: `model_keep`, `model_restore` moved. Done when the model knows no table.
+6. **`keep`**: `model_keep`, `model_restore` moved; the device's rows written from the items' definitions, not by name. Done when the model knows no table.
 7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
    `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
    `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
