@@ -91,7 +91,8 @@ The other values the rules see, checked the same day:
   as 1; a DDF's default as text of a number or a Bool is therefore read as a kept row's
   text is.
 - **Kept rows**: the bench's zll.db, read only, its 117 `resource_items` rows of 29 items:
-  none refused. A row refused is counted (`keptRefused`).
+  none refused, but for its 20 times (lastseen, lastannounced, lastupdated), not served
+  until 2026-11-24 and each read since. A row refused is counted (`keptRefused`).
 - **Requests**: a `/devices` write's values go through the same setter, so a string into a
   Bool or a number, a bool into an integer, a value past a datatype or a range is refused
   there now, where legacy's Qt took it.
@@ -192,7 +193,7 @@ and where it goes:
 
 | Where | Items | What it does | Goes |
 | --- | --- | --- | --- |
-| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | schema: an item file names the device's field it mirrors (`device`), the C a table of the fields |
+| `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as legacy's `Device` holds them | open, 2026-11-24: an item file names the device's field it mirrors (a `device` key, the C a table of the fields), or the device a resource of its own from its creation, its items from their files, as legacy's `Device` is one (`layers-plan.md` §1's resources of every kind) |
 | `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | schema: `keep` (§2) |
 | `model_keep.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows legacy's device save writes | step 6, with the move to `keep`; from the same `device` key |
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |

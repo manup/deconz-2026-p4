@@ -113,6 +113,7 @@ header comment. The targets today:
 | `fuzz_arena` | allocations lie inside the arena, aligned, never overlapping a live one; refusals change nothing |
 | `fuzz_u_sstream_ex` | a number read in any base is the C library's `strtoull` of its digits, out of range exactly when that is; hex of any width and case reads back as its value; a put fits whole or writes nothing |
 | `fuzz_dc_str` | a field of any content reads as text inside it, terminated, or as empty; a text set reads back as itself or is refused exactly when it does not fit, the field unchanged; caseless equality is ASCII folding, symmetric |
+| `fuzz_dc_time` | any octets read as an ISO 8601 time or refused, a time read within 1970 to 9999, a day's offset either side; a UTC time as `DcTime_UtcText` writes it, with any milliseconds and a Z, reads back as itself |
 | `fuzz_u_base64_ex` | a decode of any octets stays within its buffers and writes nothing past outlen, past 0x7f or into none gives 0, else at most outlen - 1 octets, terminated; a refused one leaves none of its octets; any octets encode whole in `U_BASE64_ENCODED_SIZE`, are refused in less, and decode back |
 | `fuzz_dc_digest` | SHA-1's digest of any octets is the same however they are split between updates |
 | `fuzz_http_parse` | a request head of any octets, half of them heads of real pieces: nothing read past the input, a head read whole has every view inside it, a part of it waits for more and the head arriving in pieces reads as it does whole |
