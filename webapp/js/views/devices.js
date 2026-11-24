@@ -8,25 +8,29 @@
  *
  */
 
-/* The model's devices, a row each, by IEEE address: what each is, what it reports now
-   (values.js says how), its controls, and how p4 has heard from it.
+/* The model's devices, a row each, by IEEE address: its addresses, what it is, its state
+   (values.js says how a value reads) with its controls in it, and how p4 has heard from it.
 
    A device's controls are those its sub-devices are offered commands for (controls.js),
    asked of the REST API once a device, with the key the page holds; a switch for on and
    off, sliders for brightness and colour temperature, each sending its command when let
-   go. What they show is what the device reported, from the snapshot; what was asked for
-   only until the device reports it, so a light on its way does not move them back. */
+   go. A control takes the place of the values it shows; the rest stay text beside it.
+   What they show is what the device reported, from the snapshot; what was asked for only
+   until the device reports it, so a light on its way does not move them back. A device
+   whose interview is not done says where it is under its name. */
 
 import {h, keyed, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {deviceRows} from '../state.js';
 import {deviceControls, kelvinOf, percentOf, settle, valueOf} from '../controls.js';
 
-const COLUMNS = ['ieee', 'nwk', 'device', 'values', 'control', 'state', 'heard', 'frames', 'items'];
-const HEADS = {ieee: 'IEEE', nwk: 'Address', device: 'Device', values: 'State', control: 'Control', state: 'Interview',
-               heard: 'Heard', frames: 'RX · TX', items: 'Items'};
-const NUMERIC = new Set(['heard', 'frames', 'items']);
-const MONO = new Set(['ieee', 'nwk', 'heard', 'frames', 'items']);
+const COLUMNS = ['ieee', 'device', 'state', 'heard', 'frames'];
+const HEADS = {ieee: 'Address', device: 'Device', state: 'State', heard: 'Heard', frames: 'RX · TX'};
+const NUMERIC = new Set(['heard', 'frames']);
+const MONO = new Set(['ieee', 'heard', 'frames']);
+
+/* the values a control shows, by the control's kind */
+const COVERS = {onoff: 'state/on', bri: 'state/bri', ct: 'state/ct'};
 
 function createRow() {
     const cells = {};
@@ -38,9 +42,16 @@ function createRow() {
                                                           scope: column === 'ieee' ? 'row' : null});
     }
 
+    cells.mac = h('span', {class: 'device-ieee'});
+    cells.nwk = h('span', {class: 'device-nwk'});
+    cells.ieee.append(cells.mac, cells.nwk);
     cells.model = h('span', {class: 'device-model'});
     cells.maker = h('span', {class: 'device-maker'});
-    cells.device.append(cells.model, cells.maker);
+    cells.interview = h('span', {class: 'device-interview'});
+    cells.device.append(cells.model, cells.maker, cells.interview);
+    cells.controls = h('div', {class: 'device-controls'});
+    cells.values = h('div', {class: 'device-values'});
+    cells.state.append(cells.controls, cells.values);
     cells.counts = h('span', {class: 'device-counts'});
     cells.failed = h('span', {class: 'device-failed'});
     cells.frames.append(cells.counts, cells.failed);
@@ -51,9 +62,9 @@ function createRow() {
 }
 
 /* A value a span, an alarm that went off in ochre; drawn again only when one changed.
-   None heard yet is a dash. */
-function drawValues(cell, shown) {
-    const drawn = JSON.stringify(shown);
+   Neither a value nor a control yet is a dash. */
+function drawValues(cell, shown, hasControls) {
+    const drawn = JSON.stringify(shown) + hasControls;
 
     if (cell.drawn_ === drawn)
         return;
@@ -61,25 +72,27 @@ function drawValues(cell, shown) {
     cell.drawn_ = drawn;
     cell.replaceChildren(...(shown.length > 0
         ? shown.map((value) => h('span', {class: value.attention ? 'value is-attention' : 'value'}, value.text))
-        : [h('span', {class: 'is-faint'}, '–')]));
+        : hasControls ? [] : [h('span', {class: 'is-faint'}, '–')]));
+    cell.hidden = shown.length === 0 && hasControls;
 }
 
-function updateRow(element, row) {
+function updateRow(element, row, covered) {
     const c = element.cells_;
+    const isDone = row.state === 'done' || row.state === 'kept';
 
-    setText(c.ieee, row.ieee || '–');
+    setText(c.mac, row.ieee || '–');
     setText(c.nwk, row.nwk || '–');
     setText(c.model, row.model || 'unknown model');
     setText(c.maker, row.manufacturer || '');
     setClass(c.model, 'is-faint', !row.model);
-    drawValues(c.values, row.shown);
-    setText(c.state, row.state || '–');
+    setText(c.interview, isDone ? '' : 'interview: ' + (row.state || '–'));
+    c.interview.hidden = isDone;
+    drawValues(c.values, row.shown.filter((value) => !covered.has(value.name)), covered.size > 0);
     setText(c.heard, row.heardAgo === null ? '–' : span(row.heardAgo) + ' ago');
     setText(c.counts, (Number.isFinite(row.rx) ? count(row.rx) : '–') + ' · ' + (Number.isFinite(row.tx) ? count(row.tx) : '–'));
     setText(c.failed, row.txFailed > 0 ? count(row.txFailed) + ' failed' : '');
     c.failed.hidden = !(row.txFailed > 0);
-    setText(c.items, Number.isFinite(row.items) ? count(row.items) : '–');
-    setClass(element, 'is-pending', row.state !== 'done' && row.state !== 'kept');
+    setClass(element, 'is-pending', !isDone);
 }
 
 const KEY_SETTLE_MS = 400;          /* keys moving a slider send once they rest this long */
@@ -304,19 +317,32 @@ function createLoader(api) {
     };
 }
 
+/* The device's controls into cell; the names of the values they show. */
 function drawControls(cell, api, row, entry, now) {
     const shape = entry ? entry.status + ':' + entry.controls.map((c) => c.uniqueid).join(',') : 'none';
+    const isReady = Boolean(entry && entry.status === 'ready');
 
     if (cell.shape_ !== shape) {
         cell.shape_ = shape;
         cell.note_ = h('span', {class: 'control-note'});
-        cell.controls_ = entry && entry.status === 'ready' ? entry.controls.map((c) => createControl(api, row.ieee, c, cell.note_)) : [];
-        cell.replaceChildren(...(cell.controls_.length > 0 ? [...cell.controls_.map((c) => c.element), cell.note_]
-                                                           : [h('span', {class: 'is-faint'}, '–')]));
+        cell.controls_ = isReady ? entry.controls.map((c) => createControl(api, row.ieee, c, cell.note_)) : [];
+        cell.replaceChildren(...(cell.controls_.length > 0 ? [...cell.controls_.map((c) => c.element), cell.note_] : []));
+        cell.hidden = cell.controls_.length === 0;
     }
 
     for (const control of cell.controls_)
         control.show(row.values, now);
+
+    const covered = new Set();
+
+    for (const control of isReady ? entry.controls : []) {
+        for (const kind of Object.keys(COVERS)) {
+            if (control[kind])
+                covered.add(COVERS[kind]);
+        }
+    }
+
+    return covered;
 }
 
 export function create(root, api) {
@@ -337,10 +363,9 @@ export function create(root, api) {
                 return;
 
             keyed(body, rows, createRow, (element, row) => {
-                updateRow(element, row);
+                const covered = loader ? drawControls(element.cells_.controls, api, row, loader.of(row), now) : new Set();
 
-                if (loader)
-                    drawControls(element.cells_.control, api, row, loader.of(row), now);
+                updateRow(element, row, covered);
             });
             empty.hidden = rows.length > 0;
         },

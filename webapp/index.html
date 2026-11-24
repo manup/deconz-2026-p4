@@ -15,7 +15,9 @@
 <header class="masthead">
   <h1 class="title">deCONZ <span class="title-sub">overview</span></h1>
   <span class="version mono" id="version"></span>
-  <p class="link" id="link" data-state="waiting" role="status" aria-live="polite"><span class="link-mark" aria-hidden="true"></span><span class="link-word">connecting</span></p>
+  <div class="masthead-end" id="masthead-end">
+    <p class="link" id="link" data-state="waiting" role="status" aria-live="polite"><span class="link-mark" aria-hidden="true"></span><span class="link-word">connecting</span></p>
+  </div>
 </header>
 
 <nav class="tabs" id="tabs" aria-label="Pages"></nav>
@@ -68,7 +70,6 @@
 <section class="section" id="devices" aria-labelledby="devices-title">
   <header class="section-head">
     <h2 class="section-title" id="devices-title">Devices</h2>
-    <p class="section-lead">The model's devices by IEEE address. State is what each reported in this run, a dash until it does; Heard the time since p4 last had a frame from it; RX · TX its APS frames in this run, in and out, out those the network confirmed.</p>
   </header>
   <div class="table-frame">
     <table class="table devices stack">

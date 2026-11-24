@@ -47,7 +47,7 @@ const api = createApi({
 });
 const context = {api};
 
-theme.create(document.querySelector('.masthead'), {
+theme.create(byId('masthead-end'), {
     storage: storage || {setItem() {}},
     matchMedia: window.matchMedia ? (query) => window.matchMedia(query) : null,
 });

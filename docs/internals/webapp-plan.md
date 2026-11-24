@@ -33,7 +33,7 @@ estimated or animated.
 | APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `NetStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on net0 |
 | Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
 | Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
-| Devices | each device: IEEE, short address, manufacturer and model, what it reported in this run (on, brightness, a temperature, a battery, …: §5), its interview's state, last heard, its APS frames in and out (`rx`, `tx`, `txFailed`), its items' count | the model's table and its items |
+| Devices | each device: its IEEE over its short address, its model over its manufacturer (its interview's state under them while not done), its state, its controls with what it reported in this run that none of them shows (on, brightness, a temperature, a battery, …: §5), last heard, its APS frames in and out (`rx`, `tx`, `txFailed`) | the model's table and its items |
 
 The regions, each with its owner and the constant that sizes it:
 
@@ -307,6 +307,15 @@ brings its page.
   shows a moon while light and a sun while dark, the theme a press goes to, drawn on a 24
   grid in one stroke as templates of `index.html` (the page's scripts name no other host,
   an SVG namespace among them), and names that in its label.
+- **One State column** (the owner, 2026-11-24: "since we now have the controls which
+  partially duplicate the state (e.g. on/off brightness) we can merge these two columns to
+  get a leaner interface. also the interview and items colums can be removed [...] The
+  prose under Devices isnt really needed. For IEEE and Address columns these can be merged
+  and shown on two rows"): Address (the IEEE over the short address), Device (the model
+  over its manufacturer, the interview's state under them while it is not done), State
+  (the controls, a sub-device's switch beside its sliders stacked, then the values no
+  control shows as text), Heard, RX · TX. The theme's switch and the link's state share
+  the masthead's end, on one line.
 - **How the controls behave** (the owner, 2026-11-24: "the lights where off and the button
   to turn them on was also labeled off. the sliders seem to jump"): a switch is a switch
   (`role="switch"`), its knob's place its state, no word on it; its state not reported

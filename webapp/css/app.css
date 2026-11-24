@@ -172,8 +172,17 @@ dd {
     color: var(--faint);
 }
 
-.link {
+/* The link's state and the theme's switch, at the masthead's end, centred on one line. */
+.masthead-end {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    align-self: center;
+}
+
+.link {
+    margin: 0;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -189,14 +198,13 @@ dd {
     place-items: center;
     width: 2rem;
     height: 2rem;
-    margin: -0.5rem -0.375rem -0.5rem 0;
+    margin: -0.5rem -0.5rem -0.5rem 0;
     padding: 0;
     color: var(--muted);
     background: transparent;
     border: 1px solid transparent;
     border-radius: 50%;
     cursor: pointer;
-    align-self: center;
 }
 
 .theme-switch:hover {
@@ -765,15 +773,41 @@ dd {
     color: var(--faint);
 }
 
-.devices tbody .col-ieee,
-.devices tbody .col-nwk {
+/* Its addresses: the IEEE over the network's, as the model over its manufacturer. */
+.devices tbody .col-ieee {
     font-size: 14px;
+    font-weight: 400;
 }
 
-/* A device's values: each kept whole, a line wrapping between them; an alarm that went
-   off in ochre, and bold, so it is not told by colour alone. */
-.devices .col-values {
-    min-width: 12rem;
+.device-ieee,
+.device-nwk {
+    display: block;
+}
+
+.device-nwk {
+    margin-top: 0.125rem;
+    font-size: 13px;
+    color: var(--faint);
+}
+
+/* A device not done with its interview says where it is, under its name. */
+.device-interview {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--faint);
+}
+
+/* Its state: the controls, then the values none of them shows; each value kept whole, a
+   line wrapping between them; an alarm that went off in ochre, and bold, so it is not
+   told by colour alone. */
+.devices .col-state {
+    min-width: 16rem;
+}
+
+.device-controls + .device-values {
+    margin-top: 0.625rem;
 }
 
 .value {
@@ -798,13 +832,8 @@ dd {
     color: var(--ochre);
 }
 
-.devices .is-faint,
-.devices tr.is-pending .col-state {
+.devices .is-faint {
     color: var(--faint);
-}
-
-.devices tr.is-pending .col-state {
-    font-style: italic;
 }
 
 /* Narrow: the headings above their content, the device table as stacked rows. */
@@ -872,15 +901,21 @@ dd {
     outline-offset: 2px;
 }
 
-.devices .col-control {
-    min-width: 15rem;
-}
-
+/* A sub-device's controls: its switch in the first column, its sliders stacked in the
+   second, so they line up whether or not a switch is beside them. */
 .control {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0.4rem 0.9rem;
+}
+
+.control .control-slider {
+    grid-column: 2;
+}
+
+.control .switch {
+    grid-row: 1;
 }
 
 .control + .control {
@@ -1040,8 +1075,16 @@ dd {
 }
 
 @media (max-width: 40rem) {
+    .control {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .control .control-slider {
+        grid-column: 1;
+    }
+
     .control-slider {
-        grid-template-columns: 5.5rem minmax(3rem, 1fr) 3.2rem;
+        grid-template-columns: 5.5rem minmax(3rem, 1fr) 3.4rem;
     }
 }
 
