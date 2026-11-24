@@ -30,14 +30,16 @@ static int64_t modelStoreDelayS(const ModelItem *item)
     return delayS;
 }
 
-/* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
-   (state/presence, attr/mode in scenes mode); config/group is the device save's. */
+/* 1 when the item is one legacy keeps: of a type it writes as text, a time served among
+   them, and not one it skips (state/presence, attr/mode in scenes mode); config/group is
+   the device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item)
 {
     DcStr name = DcAtoms_Text(model->atoms, item->def->name);
 
     if (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER && item->type != MODEL_ITEM_INTEGER64 &&
-        item->type != MODEL_ITEM_REAL && item->type != MODEL_ITEM_STRING)
+        item->type != MODEL_ITEM_REAL && item->type != MODEL_ITEM_STRING &&
+        !(item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE))
         return 0;
 
     if (item->def->name == model->names.configGroup || DcStr_Equal(name, DC_STR("state/presence")))
@@ -170,13 +172,39 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     return 1;
 }
 
+/* The item's row into out; 0 when out is full. */
+static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem *item, ModelKeptItems *out)
+{
+    ModelKeptItem *kept;
+    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    uint32_t length;
+
+    if (out->count >= MODEL_KEEP_ITEMS_WRITE_MAX)
+        return 0;
+
+    length = ModelItem_Text(item, value, sizeof(value));
+    kept = &out->items[out->count];
+    Dc_memset(kept, 0, sizeof(*kept));
+    kept->endpoint = resource->endpoint;
+    kept->hasCluster = resource->hasCluster;
+    kept->cluster = resource->cluster;
+    kept->timestampS = item->changedAtS;
+    (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->def->name));
+    (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
+    out->count++;
+    item->isStoreDue = 0;
+    item->isChangedSinceKept = 0;
+    item->hasStored = 1;
+    item->storedAtS = item->changedAtS;
+    model->stats.itemsStored++;
+    return 1;
+}
+
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out)
 {
     const ModelResource *resource;
-    ModelKeptItem *kept;
     ModelItem *item;
-    char value[MODEL_KEEP_ITEM_VALUE_MAX];
-    uint32_t length;
+    uint32_t written;
     uint32_t r;
     uint32_t i;
 
@@ -186,6 +214,7 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
     for (r = 0; r < device->resourceCount; r++)
     {
         resource = &model->resources[device->firstResource + r];
+        written = out->count;
 
         for (i = 0; i < resource->itemCount; i++)
         {
@@ -206,24 +235,22 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
                 item->changedAtS - item->storedAtS < modelStoreDelayS(item))
                 continue;
 
-            if (out->count >= MODEL_KEEP_ITEMS_WRITE_MAX)
+            if (!modelStoreItem(model, resource, item, out))
                 return out->count;
+        }
 
-            length = ModelItem_Text(item, value, sizeof(value));
-            kept = &out->items[out->count];
-            Dc_memset(kept, 0, sizeof(*kept));
-            kept->endpoint = resource->endpoint;
-            kept->hasCluster = resource->hasCluster;
-            kept->cluster = resource->cluster;
-            kept->timestampS = item->changedAtS;
-            (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->def->name));
-            (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
-            out->count++;
-            item->isStoreDue = 0;
-            item->isChangedSinceKept = 0;
-            item->hasStored = 1;
-            item->storedAtS = item->changedAtS;
-            model->stats.itemsStored++;
+        /* a heard stamp is never due on its own, as legacy's lastseen: kept with its
+           resource's other rows, or at the stop */
+        if (!isFlush && out->count == written)
+            continue;
+
+        for (i = 0; i < resource->itemCount; i++)
+        {
+            item = &model->items[resource->firstItem + i];
+
+            if (item->def->stamp == MODEL_STAMP_HEARD && item->isChangedSinceKept && !item->isStoreDue &&
+                Model_IsKeptType(model, item) && !modelStoreItem(model, resource, item, out))
+                return out->count;
         }
     }
 

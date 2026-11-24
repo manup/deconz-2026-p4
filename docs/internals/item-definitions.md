@@ -157,9 +157,10 @@ never its range, `ddf-fixes.md`):
 - `state`, `state/lastupdated`'s: a frame whose parse functions set a `state/` item of the
   sub-device, once a frame, changed or not, as legacy's `de_web_plugin.cpp` stamps it.
 
-A stamp is no change event: it is neither logged nor kept on its own (legacy keeps no
-lastseen on its own and logs none), and comes to WebSocket clients when the item events
-do. `state/lastcheckin` (Poll Control), `state/utc`, `localtime`, `lastset` (the `time`
+A stamp is no change event: it is not logged (legacy logs none), and comes to WebSocket
+clients when the item events do. It is kept as legacy keeps it: `announced` and `state`
+stamps as any item set, `heard` ones (lastseen) only with their sub-device's other rows or
+at the stop, as legacy's `prevent flooding database writes` leaves them. `state/lastcheckin` (Poll Control), `state/utc`, `localtime`, `lastset` (the `time`
 parse function), `sunrise`, `sunset` (the daylight timer) come with what sets them.
 
 `ModelItem_Set` (`src/model/model_item.h`) holds them; the device layer hands it a

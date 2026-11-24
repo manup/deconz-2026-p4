@@ -12,11 +12,13 @@
 
 /* A time item that stamp names, stamped with the wall clock: a heard one at most once its
    interval, as legacy's lastseen at most once gwLightLastSeenInterval. Set from the device
-   for the per-item lastupdated REST writes; no event yet, so neither logged nor kept on its
-   own, as legacy keeps no lastseen on its own. */
+   for the per-item lastupdated REST writes; no event yet, so not logged. Due to be kept as
+   legacy's setter marks an item, but a heard one, which legacy keeps only with its
+   resource's other items (Model_StoreItems). */
 static void deviceStamp(Devices *devices, ModelItem *item, ModelItemStamp stamp, uint32_t nowMs)
 {
     int64_t wallMs = (int64_t)devices->model->wallMs;
+    ModelItemResult result;
 
     if (item->def->stamp != stamp || wallMs <= 0)
         return;
@@ -25,12 +27,23 @@ static void deviceStamp(Devices *devices, ModelItem *item, ModelItemStamp stamp,
         wallMs - item->number < (int64_t)item->def->stampIntervalS * 1000)
         return;
 
-    if (ModelItem_SetTime(item, wallMs) == MODEL_ITEM_REFUSED)
+    result = ModelItem_SetTime(item, wallMs);
+
+    if (result == MODEL_ITEM_REFUSED)
         return;
 
     item->isHeard = 1;
     item->isRestored = 0;
     item->heardAtMs = nowMs;
+
+    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
+        item->changedAtS = wallMs / 1000;
+
+    if (result == MODEL_ITEM_CHANGED)
+        item->isChangedSinceKept = 1;
+
+    if (stamp != MODEL_STAMP_HEARD)
+        item->isStoreDue = 1;
 }
 
 void DeviceStamp_Resource(Devices *devices, ModelResource *resource, ModelItemStamp stamp, uint32_t nowMs)

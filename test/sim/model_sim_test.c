@@ -1574,6 +1574,22 @@ static void testFrameOf(uint16_t cluster, const uint8_t *asdu, uint32_t length)
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
+/* How many of the rows are of name, with value. */
+static uint32_t testKeptIs(const ModelKeptItems *items, const char *name, const char *value)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < items->count; i++)
+    {
+        if (strcmp(DC_TEXT_GET(items->items[i].name).text, name) == 0 &&
+            strcmp(DC_TEXT_GET(items->items[i].value).text, value) == 0)
+            count++;
+    }
+
+    return count;
+}
+
 static int testTimeIs(const ModelItem *item, int64_t epochMs)
 {
     return item && item->isSet && item->number == epochMs;
@@ -1589,6 +1605,7 @@ static void testPlugStamped(void)
     static const uint8_t voltage[] = { 0x18, 0x50, 0x0a, 0x05, 0x05, 0x21, 0xe6, 0x00 };
     static const uint8_t on[] = { 0x18, 0x51, 0x0a, 0x00, 0x00, 0x10, 0x01 };
     static char json[16384];
+    static ModelKeptItems items;
     const int64_t wallMs = 1794800000000LL;
     const ModelDevice *device;
     const ModelItem *seen;
@@ -1655,6 +1672,19 @@ static void testPlugStamped(void)
               JsonOut_Finish(&out, &text) == DC_OK &&
               strstr(json, "\"lastannounced\":\"2026-11-16T03:34:50Z\",\"lastseen\":\"2026-11-16T03:34Z\"") != 0,
           "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as legacy writes them");
+
+    CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) > 0 &&
+              testKeptIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 3 &&
+              testKeptIs(&items, "state/lastupdated", "2026-11-16T03:33:50.000") == 1 &&
+              testKeptIs(&items, "attr/lastseen", "2026-11-16T03:34Z") == 3,
+          "kept in their formats: lastannounced and lastupdated due, lastseen with its sub-device's other rows");
+
+    Model_SetWallClock(&s_test.model, (uint64_t)wallMs + 200000u);
+    testFrameOf(0x0006, on, sizeof(on));
+    CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) == 0 &&
+              Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items) == 3 &&
+              testKeptIs(&items, "attr/lastseen", "2026-11-16T03:36Z") == 3,
+          "a lastseen stamped alone is not kept on its own, as legacy's is not, but at the stop");
 }
 
 /* A request (docs/internals/state-change-parity.md): the plug's StartUpOnOff written as
