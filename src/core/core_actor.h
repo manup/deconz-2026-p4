@@ -49,9 +49,10 @@ DcStatus CoreActor_PermitJoin(uint8_t seconds);
 /* The seconds joining stays open, as p4 opened it; 0: closed. */
 uint32_t CoreActor_PermitLeft(void);
 
-/* The model's every event, told to watch as the model tells it, on the core queue: for
-   the REST API's actor, which sends a request's handled event to its WebSocket. The
-   event's pointers hold while it is told. One watcher; set before the runtime runs. */
+/* The device layer's every event, told to watch as the layer tells it, on the core
+   queue: for the REST API's actor, which sends a request's handled event to its
+   WebSocket. The event's pointers hold while it is told. One watcher; set before the
+   runtime runs. */
 typedef void (*CoreActorWatch)(void *context, const DeviceEvent *event);
 void CoreActor_Watch(CoreActorWatch watch, void *context);
 

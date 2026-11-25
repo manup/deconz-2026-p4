@@ -480,9 +480,10 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
 
     devices->network = *info;
 
-    /* the device tick runs while the network is up, its first visit a while after; down,
-       the network has confirmed what it held, and a confirm lost on its way is not
-       waited for any more */
+    /* the device tick runs while the network is up, its first visit a while after. Down,
+       the count of requests out starts again: a stop or a failed start has confirmed
+       what the network held, and a lost network still holds it, its confirms coming
+       once the radio is back or the network's deadline is past */
     if (info->state != NET_STATE_UP)
     {
         devices->hasReadTick = 0;
