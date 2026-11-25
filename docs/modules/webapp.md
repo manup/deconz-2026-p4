@@ -1,0 +1,64 @@
+# webapp
+
+## Overview
+
+The web app is a page the process serves itself. It shows a live view of the running process: its memory, each layer's counters, the devices, and the APS traffic on the network. Whoever pastes a REST API key also gets controls: opening and closing joining, and switching, dimming or changing the colour temperature of a light.
+
+![Four horizontal bands, one per place things run: the browser at the top, then the io thread, the core thread, and the threads that own the rest of the state. The left side is the read path: the page gets snapshots from the stats actor through /stats, with no key, and the stats actor asks the other threads for reports. The right side is the write path: the page calls /api/<key>/ and the REST actor changes core's state. The two paths meet only there.](../images/webapp-overview.png)
+
+The page reads snapshots, which need no key. It writes through the REST API like any other client, so the web app adds no write path of its own.
+
+## Parts
+
+**stats actor** gathers a snapshot of the whole process when someone is waiting for one. It runs on the core thread and answers `/stats`.
+
+**stats_json** turns a snapshot into the JSON the page reads. Its test fixture is that shape, so a change on either side shows up there first.
+
+**webapp_files** is the page, built into the program from `webapp/`. A change to the page needs a rebuild.
+
+**live** is the page's only link to the process. It keeps a WebSocket on `/stats` open, and falls back to polling when sockets can't get through, as behind some proxies.
+
+**state** folds each snapshot into the page's state and works out what the views draw. It never changes a state in place, so a view can tell what changed.
+
+**views** draw the state: the Stats page and the Devices page. Only the page on screen is redrawn.
+
+**api** is the page's REST client. It keeps the pasted key in the browser and forgets it once the API refuses it. The device table draws a control only for a command the REST API says the device takes.
+
+## Interface
+
+The page is a client of `/stats` and of the REST API, as the Overview shows. On the process side, the web app is the http actor's handler for `/stats`.
+
+## How it works
+
+### A snapshot
+
+![A sequence diagram with four lifelines: the page, the http actor on the io thread, the stats actor on the core thread, and the other owners, the store and network 0. The page opens a WebSocket on /stats. Then, in a loop while a socket is open: the http actor lends the stats actor a place for the next frame. The stats actor waits until one is due, asks the owners for their reports, and each owner answers with a copy made on its own thread; this report is highlighted. An owner that answers too late is shown with its last report, marked not answered. The stats actor reads the model, DDFs, atoms and runtime itself, writes the snapshot as JSON into the http store, and sends it to the http actor as the latest event, which replaces the one before. The page gets it as a frame, and a slow socket skips to the newest. Below, as the alternative, the page polls GET /stats, which joins a round under way or starts one and is answered with the same snapshot.](../images/webapp-snapshot.png)
+
+Nothing is gathered until someone waits for a snapshot, so a process with no page open does no work for the web app. A timer of the web app's own would make it work for nobody. One round then answers everyone waiting, sockets and GETs alike.
+
+### A control
+
+![A sequence diagram with four lifelines: the page with a key held, the REST actor on the core thread, the device over the network, and the snapshot from the stats actor. First, once for each interviewed device, the page asks the REST API for the device and for each sub-device's commands, and gets on, off, bri and ct with their ranges; a control is drawn only where a command is offered. Then a slider is let go: the page POSTs the command and gets back only that it was taken. An amber bar on the page's lifeline shows that from here the page holds the value it asked for. The core thread sends the command to the device, the device reports the new brightness into the model, and the next snapshot carries it to the page, which lets the hold go and shows what the device reported. If no report comes for a while, the hold lapses and the reported value shows. Below, joining works the same way: a PUT of /config permitjoin, and the next snapshot says joining is open and how long it stays open.](../images/webapp-controls.png)
+
+The REST API's answer only means the command was taken. A control shows what the device last reported, and the hold covers the time in between, so a light that reports late doesn't make the slider jump back.
+
+## Rules
+
+- `/stats` needs no key, so a snapshot never carries an API key, a network key or a link key.
+- The page calls the REST API on the host and port it was loaded from. The web app's own port has no API, so the controls work only on the REST API's port.
+
+## Testing
+
+- `node --test webapp/test/` runs the page's suites without a browser. ctest runs them under the label `webapp` when it finds Node.
+- `unit.stats_json` checks the JSON against `test/fixtures/webapp/snapshot.json`, the shape the page reads.
+- `audit.webapp` checks the page's rules a machine can check, such as no eval and nothing loaded from another host.
+- `python3 -I test/tools/webapp_preview.py` serves the page with made-up values and a stand-in REST API that takes the key `PREVIEWKEY01`. It has no WebSocket, so the page polls.
+
+## Related docs
+
+- [http](http.md): the http actor, its sites and the WebSocket.
+- [rest](rest.md): the REST API the controls call.
+- [devices API](../api/devices.md) and [config API](../api/config.md): the calls behind the controls and joining.
+- [model](model.md): where the devices and their values live.
+- [runtime](runtime.md): the actors and queues the stats actor runs on.
+- [webapp-plan](../internal/webapp-plan.md): the web app's plan.

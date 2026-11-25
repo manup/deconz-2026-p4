@@ -1,0 +1,71 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="834" viewBox="-30 0 1120 834"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M140 128 V788"/>
+<path class="f-life" d="M420 128 V788"/>
+<path class="f-life" d="M680 128 V788"/>
+<path class="f-life" d="M930 128 V788"/>
+<text class="f-title" x="24" y="34">A CONTROL</text>
+<text class="f-lead" x="24" y="54">a write goes through the REST API; what the control shows comes back in a snapshot</text>
+<rect class="f-hd" x="45" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="140" y="103" text-anchor="middle">page</text>
+<text class="f-sub" x="140" y="119" text-anchor="middle">a key held</text>
+<rect class="f-hd" x="325" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="420" y="103" text-anchor="middle">REST actor</text>
+<text class="f-sub" x="420" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="585" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="680" y="103" text-anchor="middle">the device</text>
+<text class="f-sub" x="680" y="119" text-anchor="middle">over the network</text>
+<rect class="f-hd" x="835" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="930" y="103" text-anchor="middle">snapshot</text>
+<text class="f-sub" x="930" y="119" text-anchor="middle">stats actor</text>
+<text class="f-msg" x="152" y="188">GET /devices/&lt;id&gt;</text>
+<path class="f-out" d="M142 194 L418 194" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="209">its sub-devices</text>
+<text class="f-msg" x="152" y="234">GET …/subdevices/&lt;id&gt;/commands</text>
+<path class="f-out" d="M142 240 L418 240" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="408" y="268" text-anchor="end">on · off · bri · ct, their ranges</text>
+<path class="f-back" d="M418 274 L142 274" marker-end="url(#a-line)"/>
+<text class="f-sub" x="408" y="289" text-anchor="end">a control only where one is offered</text>
+<rect class="f-alt" x="30" y="150" width="500" height="156" rx="2"/>
+<text class="f-cap" x="38" y="164">ONCE A DEVICE, INTERVIEWED</text>
+<text class="f-msg" x="152" y="330">POST …/commands</text>
+<path class="f-out" d="M142 336 L418 336" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="351">a slider let go: [{command: "bri", …}]</text>
+<text class="f-msg" x="408" y="376" text-anchor="end">taken</text>
+<path class="f-back" d="M418 382 L142 382" marker-end="url(#a-line)"/>
+<text class="f-sub" x="408" y="397" text-anchor="end">not yet done</text>
+<text class="f-msg" x="432" y="422">the command</text>
+<path class="f-out" d="M422 428 L678 428" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="432" y="443">by the core thread</text>
+<text class="f-msg" x="692" y="468">reports state/bri</text>
+<path class="f-back" d="M682 474 L928 474" marker-end="url(#a-line)"/>
+<text class="f-sub" x="692" y="489">kept in the model</text>
+<text class="f-msg" x="918" y="514" text-anchor="end">the next snapshot</text>
+<path class="f-back" d="M928 520 L142 520" marker-end="url(#a-line)"/>
+<text class="f-sub" x="918" y="535" text-anchor="end">carries state/bri</text>
+<path class="f-out" d="M142 560 L168 560 L168 574 L142 574" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="176" y="571">lets the hold go</text>
+<text class="f-sub" x="176" y="585">shows what the device reported</text>
+<rect class="f-now" x="135" y="342" width="10" height="218" rx="1"/>
+<text class="f-sub" x="126" y="428" text-anchor="end">holds the value</text>
+<text class="f-sub" x="126" y="442" text-anchor="end">asked for, until</text>
+<text class="f-sub" x="126" y="456" text-anchor="end">the device</text>
+<text class="f-sub" x="126" y="470" text-anchor="end">reports it</text>
+<rect class="f-gap" x="30" y="604" width="500" height="24" rx="2"/>
+<text class="f-sub" x="280" y="620" text-anchor="middle">no report for a while: the hold lapses, the reported value shows</text>
+<text class="f-msg" x="152" y="684">PUT /config  permitjoin</text>
+<path class="f-out" d="M142 690 L418 690" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="705">open, or close with 0</text>
+<text class="f-msg" x="918" y="730" text-anchor="end">the next snapshot</text>
+<path class="f-back" d="M928 736 L142 736" marker-end="url(#a-line)"/>
+<text class="f-sub" x="918" y="751" text-anchor="end">joining open, and the time left</text>
+<rect class="f-alt" x="30" y="646" width="1010" height="122" rx="2"/>
+<text class="f-cap" x="38" y="660">JOINING, THE SAME WAY</text>
+<path class="f-out" d="M24 815 L42 815"/>
+<text class="f-sub" x="50" y="818">a request</text>
+<path class="f-back" d="M121.52 815 L139.52 815"/>
+<text class="f-sub" x="147.52" y="818">what comes back</text>
+<rect class="f-now" x="253.72" y="809" width="12" height="12" rx="2"/>
+<text class="f-sub" x="276.72" y="818">the page holds what it asked for</text>
+<rect class="f-alt" x="469.68" y="809" width="18" height="12" rx="1"/>
+<text class="f-sub" x="495.68" y="818">a step of its own</text>
+</svg>

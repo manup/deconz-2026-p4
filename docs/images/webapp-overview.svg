@@ -1,0 +1,94 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="740" viewBox="-30 0 1120 740"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE WEB APP</text>
+<text class="f-lead" x="24" y="54">the page reads snapshots from the stats actor and writes through the REST API; the two meet only in core's state</text>
+<rect class="f-band" x="180" y="82" width="856" height="98" rx="3"/>
+<text class="f-lab" x="24" y="104">browser</text>
+<text class="f-sub" x="24" y="120">the page</text>
+<text class="f-lab" x="194" y="106">webapp/</text>
+<rect class="f-amb" x="194" y="114" width="189" height="52" rx="2"/>
+<text class="f-aid" x="206" y="137">live</text>
+<text class="f-asub" x="206" y="153">WebSocket, or polls</text>
+<rect class="f-amb" x="407" y="114" width="189" height="52" rx="2"/>
+<text class="f-aid" x="419" y="137">state</text>
+<text class="f-asub" x="419" y="153">snapshots folded in</text>
+<rect class="f-amb" x="620" y="114" width="189" height="52" rx="2"/>
+<text class="f-aid" x="632" y="137">views</text>
+<text class="f-asub" x="632" y="153">overview · devices</text>
+<rect class="f-amb" x="833" y="114" width="189" height="52" rx="2"/>
+<text class="f-aid" x="845" y="137">api</text>
+<text class="f-asub" x="845" y="153">the REST API, a pasted key</text>
+<path class="f-out" d="M384 140 L405 140" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M597 140 L618 140" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M810 140 L831 140" marker-end="url(#a-ink)"/>
+<rect class="f-band" x="180" y="258" width="856" height="98" rx="3"/>
+<text class="f-lab" x="24" y="280">io thread</text>
+<text class="f-sub" x="24" y="296">the http actor, one port</text>
+<rect class="f-blk" x="194" y="290" width="402" height="52" rx="2"/>
+<text class="f-id" x="206" y="313">web app site</text>
+<text class="f-sub" x="206" y="329">the page's files · /stats</text>
+<rect class="f-amb" x="620" y="290" width="189" height="52" rx="2"/>
+<text class="f-aid" x="632" y="313">webapp_files</text>
+<text class="f-asub" x="632" y="329">the page, built in</text>
+<rect class="f-blk" x="833" y="290" width="189" height="52" rx="2"/>
+<text class="f-id" x="845" y="313">REST API site</text>
+<text class="f-sub" x="845" y="329">every other path</text>
+<path class="f-out" d="M619 316 L598 316" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M288.5 288 L288.5 168" marker-end="url(#a-line)"/>
+<text class="f-msg" x="296.5" y="212">a snapshot</text>
+<text class="f-sub" x="296.5" y="227">no key asked</text>
+<path class="f-out" d="M927.5 168 L927.5 288" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="935.5" y="212">/api/&lt;key&gt;/…</text>
+<text class="f-sub" x="935.5" y="227">commands, joining</text>
+<rect class="f-band" x="180" y="434" width="856" height="98" rx="3"/>
+<text class="f-lab" x="24" y="456">core thread</text>
+<text class="f-sub" x="24" y="472">one queue</text>
+<rect class="f-amb" x="194" y="466" width="189" height="52" rx="2"/>
+<text class="f-aid" x="206" y="489">stats actor</text>
+<text class="f-asub" x="206" y="505">gathers a snapshot</text>
+<rect class="f-amb" x="407" y="466" width="189" height="52" rx="2"/>
+<text class="f-aid" x="419" y="489">stats_json</text>
+<text class="f-asub" x="419" y="505">the snapshot as JSON</text>
+<rect class="f-blk" x="620" y="466" width="189" height="52" rx="2"/>
+<text class="f-id" x="632" y="489">core's state</text>
+<text class="f-sub" x="632" y="505">model · joining</text>
+<rect class="f-blk" x="833" y="466" width="189" height="52" rx="2"/>
+<text class="f-id" x="845" y="489">REST actor</text>
+<text class="f-sub" x="845" y="505">requests, joining</text>
+<path class="f-out" d="M384 492 L405 492" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M618 492 L598 492" marker-end="url(#a-line)"/>
+<path class="f-out" d="M832 492 L811 492" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M258.5 344 L258.5 464" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M318.5 464 L318.5 344" marker-end="url(#a-line)"/>
+<text class="f-msg" x="326.5" y="370">the snapshot</text>
+<text class="f-sub" x="326.5" y="385">kept in the http store</text>
+<text class="f-msg" x="250.5" y="370" text-anchor="end">/stats</text>
+<path class="f-out" d="M927.5 344 L927.5 464" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="935.5" y="370">every API call</text>
+<rect class="f-band" x="180" y="610" width="856" height="80" rx="3"/>
+<text class="f-lab" x="24" y="632">their own threads</text>
+<text class="f-sub" x="24" y="648">asked, never read</text>
+<rect class="f-blk" x="194" y="624" width="189" height="52" rx="2"/>
+<text class="f-id" x="206" y="647">store</text>
+<text class="f-sub" x="206" y="663">zll.db</text>
+<rect class="f-blk" x="407" y="624" width="189" height="52" rx="2"/>
+<text class="f-id" x="419" y="647">network 0</text>
+<text class="f-sub" x="419" y="663">the RCP</text>
+<rect class="f-blk" x="620" y="624" width="189" height="52" rx="2"/>
+<text class="f-id" x="632" y="647">http actor</text>
+<text class="f-sub" x="632" y="663">its own report</text>
+<path class="f-out" d="M258.5 520 L258.5 608" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M318.5 608 L318.5 520" marker-end="url(#a-line)"/>
+<text class="f-msg" x="250.5" y="546" text-anchor="end">STATS_M_ASK</text>
+<text class="f-msg" x="326.5" y="546">STATS_M_REPORT</text>
+<text class="f-sub" x="326.5" y="561">a copy, made on the owner's thread</text>
+<rect class="f-amb" x="24" y="715" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="724">this module</text>
+<rect class="f-blk" x="132.08" y="715" width="18" height="12" rx="1"/>
+<text class="f-sub" x="158.08" y="724">a neighbour</text>
+<rect class="f-band" x="240.16" y="715" width="18" height="12" rx="1"/>
+<text class="f-sub" x="266.16" y="724">the thread it runs on</text>
+<path class="f-out" d="M401.04 721 L419.04 721"/>
+<text class="f-sub" x="427.04" y="724">a request</text>
+<path class="f-back" d="M498.56 721 L516.56 721"/>
+<text class="f-sub" x="524.56" y="724">what comes back</text>
+</svg>

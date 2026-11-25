@@ -1,0 +1,73 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="902" viewBox="-30 0 1120 902"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M130 128 V856"/>
+<path class="f-life" d="M400 128 V856"/>
+<path class="f-life" d="M680 128 V856"/>
+<path class="f-life" d="M930 128 V856"/>
+<text class="f-title" x="24" y="34">A SNAPSHOT</text>
+<text class="f-lead" x="24" y="54">gathered only when someone waits for one; each thread reports its own numbers</text>
+<rect class="f-hd" x="40" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="130" y="103" text-anchor="middle">page</text>
+<text class="f-sub" x="130" y="119" text-anchor="middle">live, in the browser</text>
+<rect class="f-hd" x="310" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="400" y="103" text-anchor="middle">http actor</text>
+<text class="f-sub" x="400" y="119" text-anchor="middle">io thread</text>
+<rect class="f-hd" x="590" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="680" y="103" text-anchor="middle">stats actor</text>
+<text class="f-sub" x="680" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="840" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="930" y="103" text-anchor="middle">other owners</text>
+<text class="f-sub" x="930" y="119" text-anchor="middle">store · network 0</text>
+<text class="f-msg" x="142" y="158">WebSocket on /stats</text>
+<path class="f-out" d="M132 164 L398 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="142" y="179">the stats actor takes it</text>
+<text class="f-msg" x="412" y="226">HTTP_M_EVENT_READY</text>
+<path class="f-out" d="M402 232 L678 232" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="412" y="247">a place for the next frame</text>
+<path class="f-out" d="M682 272 L708 272 L708 286 L682 286" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="716" y="283">waits until one is due</text>
+<text class="f-sub" x="716" y="297">paced from the last frame</text>
+<text class="f-msg" x="692" y="322">STATS_M_ASK</text>
+<path class="f-out" d="M682 328 L928 328" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="692" y="343">the http actor is asked too</text>
+<text class="f-msg" x="918" y="368" text-anchor="end">STATS_M_REPORT</text>
+<path class="f-back" d="M928 374 L682 374" marker-end="url(#a-line)"/>
+<rect class="f-now" x="706" y="367" width="8" height="14" rx="1"/>
+<text class="f-sub" x="918" y="389" text-anchor="end">a copy, made on its own thread</text>
+<rect class="f-gap" x="620" y="408" width="370" height="24" rx="2"/>
+<text class="f-sub" x="805" y="424" text-anchor="middle">one too late: its last report goes in, marked not answered</text>
+<path class="f-out" d="M682 450 L708 450 L708 464 L682 464" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="716" y="461">reads what core owns</text>
+<text class="f-sub" x="716" y="475">model · DDFs · atoms · runtime</text>
+<path class="f-out" d="M682 500 L708 500 L708 514 L682 514" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="716" y="511">writes the snapshot</text>
+<text class="f-sub" x="716" y="525">JSON, kept in the http store</text>
+<text class="f-msg" x="668" y="550" text-anchor="end">HTTP_M_EVENT</text>
+<path class="f-out" d="M678 556 L402 556" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="668" y="571" text-anchor="end">latest: it replaces the one before</text>
+<text class="f-msg" x="388" y="596" text-anchor="end">a frame: the snapshot</text>
+<path class="f-back" d="M398 602 L132 602" marker-end="url(#a-line)"/>
+<text class="f-sub" x="388" y="617" text-anchor="end">a slow socket skips to the newest</text>
+<rect class="f-alt" x="30" y="196" width="1000" height="438" rx="2"/>
+<text class="f-cap" x="38" y="210">WHILE A SOCKET IS OPEN, AGAIN AND AGAIN</text>
+<text class="f-msg" x="142" y="672">GET /stats</text>
+<path class="f-out" d="M132 678 L398 678" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="142" y="693">only when the socket will not open</text>
+<text class="f-msg" x="412" y="718">HTTP_M_REQUEST</text>
+<path class="f-out" d="M402 724 L678 724" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="412" y="739">joins a round under way, or starts one</text>
+<text class="f-msg" x="668" y="764" text-anchor="end">HTTP_M_ANSWER</text>
+<path class="f-back" d="M678 770 L402 770" marker-end="url(#a-line)"/>
+<text class="f-sub" x="668" y="785" text-anchor="end">the same snapshot</text>
+<text class="f-msg" x="388" y="810" text-anchor="end">200, the snapshot</text>
+<path class="f-back" d="M398 816 L132 816" marker-end="url(#a-line)"/>
+<rect class="f-alt" x="30" y="642" width="1000" height="194" rx="2"/>
+<text class="f-cap" x="38" y="656">OR, POLLED</text>
+<path class="f-out" d="M24 883 L42 883"/>
+<text class="f-sub" x="50" y="886">a message</text>
+<path class="f-back" d="M121.52 883 L139.52 883"/>
+<text class="f-sub" x="147.52" y="886">an answer</text>
+<rect class="f-now" x="222.04" y="877" width="12" height="12" rx="2"/>
+<text class="f-sub" x="245.04" y="886">each owner reports itself</text>
+<rect class="f-alt" x="401.04" y="877" width="18" height="12" rx="1"/>
+<text class="f-sub" x="427.04" y="886">when it happens</text>
+</svg>

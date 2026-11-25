@@ -1,0 +1,70 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="462" viewBox="-24 0 1120 462"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ONE MESSAGE</text>
+<text class="f-lead" x="24" y="54">the clock read once, the message handed in, then the same three closing steps</text>
+<rect class="f-blk" x="312" y="86" width="736" height="52" rx="2"/>
+<text class="f-id" x="324" y="109">start, stop</text>
+<text class="f-sub" x="324" y="125">load the kept devices, or keep every item due; the closing steps are skipped</text>
+<rect class="f-tag" x="24" y="224" width="110" height="80" rx="2"/>
+<text class="f-id" x="36" y="261">a message</text>
+<text class="f-sub" x="36" y="277">any sender</text>
+<rect class="f-blk" x="158" y="238" width="130" height="52" rx="2"/>
+<text class="f-id" x="170" y="261">the clock</text>
+<text class="f-sub" x="170" y="277">read once: now</text>
+<path class="f-out" d="M136 264 L156 264" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M290 264 L298 264"/>
+<path class="f-out" d="M298 200 L298 328"/>
+<path class="f-out" d="M298 200 L298 112 L310 112" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="290" y="160" text-anchor="end">the supervisor's</text>
+<rect class="f-blk" x="312" y="174" width="186" height="52" rx="2"/>
+<text class="f-id" x="324" y="197">from network 0</text>
+<text class="f-sub" x="324" y="213">Device_On...(now)</text>
+<path class="f-out" d="M298 200 L310 200" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="312" y="238" width="186" height="52" rx="2"/>
+<text class="f-id" x="324" y="261">from the store</text>
+<text class="f-sub" x="324" y="277">load restored, save done</text>
+<path class="f-out" d="M298 264 L310 264" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="312" y="302" width="186" height="52" rx="2"/>
+<text class="f-id" x="324" y="325">from the timer</text>
+<text class="f-sub" x="324" y="341">expired: no longer armed</text>
+<path class="f-out" d="M298 328 L310 328" marker-end="url(#a-ink)"/>
+<rect class="f-band" x="522" y="202" width="526" height="104" rx="3"/>
+<text class="f-cap" x="530" y="216">AFTER EVERY MESSAGE</text>
+<rect class="f-amb" x="534" y="238" width="154" height="52" rx="2"/>
+<text class="f-aid" x="546" y="261">Device_Turn</text>
+<text class="f-asub" x="546" y="277">every deadline due</text>
+<rect class="f-amb" x="708" y="238" width="154" height="52" rx="2"/>
+<text class="f-aid" x="720" y="261">arm the timer</text>
+<text class="f-asub" x="720" y="277">the earliest deadline</text>
+<rect class="f-amb" x="882" y="238" width="154" height="52" rx="2"/>
+<text class="f-aid" x="894" y="261">next save</text>
+<text class="f-asub" x="894" y="277">one device due, if any</text>
+<path class="f-out" d="M690 264 L706 264" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M864 264 L880 264" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M500 200 L510 200"/>
+<path class="f-out" d="M500 264 L510 264"/>
+<path class="f-out" d="M500 328 L510 328"/>
+<path class="f-out" d="M510 200 L510 328"/>
+<path class="f-out" d="M510 264 L532 264" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="534" y="354" width="154" height="52" rx="2"/>
+<text class="f-id" x="546" y="377">network 0</text>
+<text class="f-sub" x="546" y="393">the layers' requests</text>
+<path class="f-back" d="M611 292 L611 352" marker-end="url(#a-line)"/>
+<rect class="f-tag" x="708" y="354" width="154" height="52" rx="2"/>
+<text class="f-id" x="720" y="377">timer</text>
+<text class="f-sub" x="720" y="393">armed for that time</text>
+<path class="f-back" d="M785 292 L785 352" marker-end="url(#a-line)"/>
+<rect class="f-tag" x="882" y="354" width="154" height="52" rx="2"/>
+<text class="f-id" x="894" y="377">store</text>
+<text class="f-sub" x="894" y="393">its rows, lent until done</text>
+<path class="f-back" d="M959 292 L959 352" marker-end="url(#a-line)"/>
+<rect class="f-amb" x="24" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="446">the closing steps</text>
+<rect class="f-blk" x="163.76" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="189.76" y="446">a step</text>
+<rect class="f-tag" x="245.44" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="271.44" y="446">another actor</text>
+<path class="f-out" d="M364.08 443 L382.08 443"/>
+<text class="f-sub" x="390.08" y="446">the order of steps</text>
+<path class="f-back" d="M509.12 443 L527.12 443"/>
+<text class="f-sub" x="535.12" y="446">a message out</text>
+</svg>
