@@ -6,7 +6,7 @@
 
 ![A tree of three paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims or sets the colour temperature. All three paths are legacy deCONZ's.](../images/api-lights-paths.png)
 
-The three calls work as in legacy deCONZ. Its other `/lights` calls, such as renaming or deleting a light, aren't served.
+The three calls answer as legacy deCONZ does; of a light's state, `on`, `bri`, `ct` and `transitiontime` are set. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
 
 ## Calls
 

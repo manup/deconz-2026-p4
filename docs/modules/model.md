@@ -16,6 +16,8 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model_group** works out the groups for a device's config/group item. It gives them the same ids legacy deCONZ does, so a device keeps its groups under both programs. The device layer binds the device to them.
 
+**model_light** gives each light legacy deCONZ's id, the one in `/lights/<id>`: the id in legacy's `nodes` table, or for a new light the lowest one free, as legacy draws it. It writes a new light's row, so a light keeps its id under both programs.
+
 **model_uid** makes and reads legacy deCONZ's uniqueids, the ids zll.db and the REST API use for devices, resources and groups.
 
 **model_restore** connects the tables to zll.db. When a device's resources are made, it puts their kept values back into the items. When the core actor asks, it copies out what is due to be written: the device's own rows, and the items that changed since they were last kept.

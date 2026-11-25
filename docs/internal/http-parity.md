@@ -86,6 +86,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | `hascolor`: it has `state/colormode` | the same | `unit.rest_lights` |
 | `etag`: an MD5 of the time of its last change | **deviation**: 32 hex digits of a hash of its items, so it changes as they do | `unit.rest_lights` etag |
 | `attr/lastseen` and `attr/lastannounced` never 0: the device's creation time when they are | **open** | |
+| `state.reachable` of a light: the device's, which its code sets on each sub-device | **open**: nothing sets a sub-device's own `state/reachable` yet, so a light's is `null` until something does; the device's own resource has it | `sim.model` plug |
 | API version 2 and 3 (`_links`, no `colorcapabilities`, `ctmin`, `ctmax`, `hascolor`), Amazon Echo's mode | **open**: version 1 alone | |
 | A light not known: 404, resource not available (3) | the same | `integration.rest_actor` |
 | A light of a device with no DDF, made from its descriptors | **open**: a light is a DDF's sub-device | |

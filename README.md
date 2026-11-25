@@ -77,7 +77,7 @@ The other labels are `sim` (the network against simulated devices), `integration
 
 ## Status
 
-An early prototype, version 0.1.0. The REST API serves keys, `/devices` and joining, but not deCONZ's `/lights`, `/sensors`, `/groups` or event stream, so apps written for deCONZ don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ formed, so devices have to be paired again.
+An early prototype, version 0.1.0. The REST API serves keys, `/devices`, joining, and reading and switching `/lights`, but not deCONZ's `/sensors`, `/groups` or event stream, so apps written for deCONZ don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ formed, so devices have to be paired again.
 
 ## Documentation
 
