@@ -316,7 +316,9 @@ deconz_fuzz_target(js deconz_js)
 add_test(NAME audit.source COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/source_audit.py ${PROJECT_SOURCE_DIR})
 add_test(NAME audit.vendor COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/vendor_audit.py ${PROJECT_SOURCE_DIR})
 add_test(NAME audit.webapp COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/audit/webapp_audit.py ${PROJECT_SOURCE_DIR})
-set_tests_properties(audit.source audit.vendor audit.webapp PROPERTIES LABELS audit)
+add_test(NAME audit.docs COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/docs/diagrams/all.py --names)
+add_test(NAME audit.site COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/docs/site/build.py ${PROJECT_SOURCE_DIR}/docs --out ${CMAKE_CURRENT_BINARY_DIR}/site)
+set_tests_properties(audit.source audit.vendor audit.webapp audit.docs audit.site PROPERTIES LABELS audit)
 
 # ---- webapp: the page's own modules under Node's runner, where a Node is found
 

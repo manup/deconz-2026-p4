@@ -10,7 +10,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | --- | --- |
 | arrive | `README.md`, then `docs/internal/plan.md` |
 | change code | `docs/internal/coding-rules.md` |
-| add a module or an actor | `docs/internal/architecture.md`, `docs/module-map.html` |
+| add a module or an actor | `docs/internal/architecture.md`, `docs/architecture.md` |
 | move code between layers, or add a layer | `docs/internal/layers-plan.md` |
 | add or change a suite | `docs/internal/testing.md` |
 | find out what is built | `docs/internal/status.md` |
@@ -45,11 +45,13 @@ rules, its RCPs and what is under way, outside the tracked tree.
   interfaces, pinned, and what this tree needs from it is asked of that project.
 - No RCP is opened from this tree until M6 (`docs/internal/plan.md` §5.1). The bench's
   rules are the deCONZ prototypes' and its owner's.
-- `docs/module-map.html` is the coarse picture for the owner: a change that adds,
-  removes or rewires a module, an actor or a message updates it in the same change,
-  and its date. Its header is one lean sentence and a date, never a log of changes,
-  which is git's (the owner, 2026-11-23: "I'd expect one or two VERY LEAN sentences
-  max").
+- `docs/architecture.md` and its figures are the coarse picture for the owner, and the
+  map of the documentation site (`docs/internal/docs-plan.md`): a change that adds,
+  removes or rewires a module, an actor or a message updates the figure's script in
+  `docs/diagrams/` and its page in the same change, and `python3 docs/diagrams/all.py
+  --check` passes. The published pages say the current fact only, never a log of
+  changes, which is git's (the owner, 2026-11-23: "I'd expect one or two VERY LEAN
+  sentences max").
 - Small commits, one concern each, with the documents they change, made freely once
   green (the owner, 2026-11-18: "you can always commit freely doesn't need my
   approval"). Push only when the owner asks. A commit message carries no

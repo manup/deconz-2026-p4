@@ -74,7 +74,7 @@ rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside i
 Each green in the three builds, both audits clean; a move checked move-only as the
 split of `model.c` was. Each counts what follows it: suite and fuzz names
 (`unit.model_*`, `fuzz_model_*`), `testing.md`'s tables, the CMake libraries, the parity
-documents that cite paths, `module-map.html`.
+documents that cite paths, the figures in `docs/diagrams/`.
 
 1. **The audit's ranks** (done 2026-11-23). Done when a behaviour including another's header fails.
 2. **`zcl`** (done 2026-11-23): `model_zdp`, `model_zcl` moved, renamed. Done when nothing in `model`

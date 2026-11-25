@@ -133,7 +133,7 @@ the source audit learns to refuse those field names in `src/webapp/`.
 - **Content types** by extension: `.html`, `.css`, `.js` as `text/javascript`
   (modules need it), `.svg`, `.json`. Anything else is not embedded: the script refuses.
 - **The page's own stylesheet**, `webapp/css/app.css`. The Phoscon design language
-  (`~/src/phoscon_designsys`) is the inspiration, not a dependency (the owner,
+  is the inspiration, not a dependency (the owner,
   2026-11-18: it is still in development): nothing of it is vendored or served.
 
 ## 5. The page

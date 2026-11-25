@@ -68,7 +68,7 @@ Each found, with its evidence, by a read of legacy's REST plugin; where it goes:
 
 Every parse function of legacy's DDFs that has a script, 5 795 of them (326 distinct
 script and datatype pairs), joined to its item's datatype and run against the JS corpus'
-18 hosts (`test/fixtures/js/README.md`): `~/src/deconz/tmp/js-oracle/conversions.py`. The
+18 hosts (`test/fixtures/js/README.md`), a local script outside the tree. The
 hosts are made up, so a kind of value a host alone gives (a string into a UInt8) says
 nothing; the cases below are those real attributes give, found from the attribute each
 `Item.val = Attr.val` copies.

@@ -14,7 +14,7 @@ deCONZ, written new, that keeps what users and integrations depend on and
 drops what holds the legacy code back.
 
 Prototype 4 is the first of these: a completely new project from scratch in
-`~/src/deconz-2026-p4` (deCONZ prototype 4, 2026). More prototypes will follow.
+this repository (deCONZ prototype 4, 2026). More prototypes will follow.
 
 Anything below about the legacy code that hasn't been checked against the code
 is marked **unverified**.
@@ -85,7 +85,7 @@ asks of a stack, with the clause, never as a deCONZ need. It is pinned from its 
 repository, https://github.com/dresden-elektronik/phoscon-zbstack, by tag and commit
 (the owner, 2026-11-17: "we'll use the public version from now on but can also have
 the private clone … as remote if needed"); a change not public yet may come from the
-owner's clone, `~/src/phoscon-zbstack-public`. Its history starts anew there, so
+owner's public clone. Its history starts anew there, so
 older notes' commit ids name the private branch of their time. What it was asked for
 and when is `docs/internal/status.md` §3.
 
@@ -255,7 +255,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 
 ## 5. Prototype 4
 
-The tree is `~/src/deconz-2026-p4`. Its rules are `docs/internal/coding-rules.md`,
+This tree's rules are `docs/internal/coding-rules.md`,
 its shape `docs/internal/architecture.md`, its suites `docs/internal/testing.md`,
 and what is built `docs/internal/status.md`.
 

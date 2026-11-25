@@ -39,11 +39,11 @@ Measured on macOS 27 (arm64):
 - A restored coordinator, its link to the router settled before the capture, is
   answered by the router at once and without a rejoin (`sim.net`).
 - On a copy of the bench's zll.db, p4 reads the network p3 left (state version 2,
-  channel 12, PAN 0x4237, 6 link keys, 1 child, 8 frame-counter windows) and
+  channel 12, the bench's PAN, 6 link keys, 1 child, 8 frame-counter windows) and
   restores it to up on a loopback radio. The copy was deleted after the check.
 - On the bench's stick (ConBee II, phoscon_zbstack 480b138), p4 took over the network
-  p3 left, from a copy of its zll.db: up 28 ms after the start on channel 12, PAN
-  0x4237, with no scan and no formation; saved once up and again at the stop, exit 0.
+  p3 left, from a copy of its zll.db: up 28 ms after the start on channel 12 and the
+  bench's PAN, with no scan and no formation; saved once up and again at the stop, exit 0.
   In 272 s it sent a link status every 15 s (its NWK sequence number advanced by 19)
   and accepted fresh secured frames from 4 of the 8 senders it keeps windows for
   (their saved incoming counters advanced). Every outgoing counter it saved is ahead
@@ -108,8 +108,8 @@ Measured on macOS 27 (arm64):
   state as known too, and log the removal armed ("every node known"): again nothing
   was unbound.
 - On phoscon_zbstack v0.6.0 and Phoscon RCP 0.3.0 (2026-11-17, 152 s, p4 alone, with
-  the interview on a first frame in): up 11 ms after the start on channel 12, PAN
-  0x4237, from the kept state; the 8 kept devices known, none to interview; the first
+  the interview on a first frame in): up 11 ms after the start on channel 12 and the
+  bench's PAN, from the kept state; the 8 kept devices known, none to interview; the first
   rounds failed at 10 s and were done by 17 s, as on the older pins; the real plug's
   and the GU10's reports reached their items; exit 0, the memory peak as before. Every
   device heard was kept, so no device was added on its first frame: only the sim
@@ -227,8 +227,8 @@ Measured on macOS 27 (arm64):
 ## 3. Open needs
 
 How each is to be met: a u_* library by an `_ex` module here first, a feature branch the
-last resort (coding rules §1); the actor service on its branch `feature/deconz-p4` in
-`~/src/actor_model`, local and unpushed, meant for upstream; phoscon_zbstack by asking
+last resort (coding rules §1); the actor service on its branch `feature/deconz-p4` of
+`actor_model`, local and unpushed, meant for upstream; phoscon_zbstack by asking
 it (`docs/internal/plan.md` §1).
 
 | # | Library | Need | Route | Until then |
@@ -238,7 +238,7 @@ it (`docs/internal/plan.md` §1).
 | R3 | u_threads | an opaque handle in `u_threads.h` instead of `pthread_t` and friends | a branch of u_threads, the header being the library's | the platform types reach every module that includes it (`coding-rules.md` §1 deviation) |
 | R4 | actor service | an application hook for `AM_ErrorHandler`, which `am_service.c` defines and leaves empty | the branch | a full queue or an unknown destination is seen only as `send_message` returning 0, counted in `RtStats.sendsFailed` |
 | R5 | actor service | a response timeout per request (`AM_DEFAULT_RESPONSE_TIMEOUT`, 400 ms at build time) | the branch | slow operations are notifications with the timer as deadline |
-| R6 | actor service | its repository | **done**: `git.sr.ht/~cryo/actor_model`, cloned to `~/src/actor_model` | |
+| R6 | actor service | its repository | **done**: `git.sr.ht/~cryo/actor_model` | |
 | R7 | actor service | `AM_SERVICE_VERSION_*` in a header rather than from its CMake | the branch | the tree's CMake defines them (0.11.9) |
 | R8 | actor service | `send_message` saying whether a message was queued (upstream answers 1 for a full queue too) | **on the branch** (3f77db8, prototype 2's fix, with a test in d013a10); not upstream yet | |
 | R9 | u_bstream | a stream over const octets, as a received frame is (`U_bstream_init` takes `void *`) | **done**: `U_bstream_init_read` in `src/base/u_bstream_ex.h` | |
@@ -246,7 +246,7 @@ it (`docs/internal/plan.md` §1).
 | R11 | u_base64 | its decode reading past its table for an octet 0xff (`b64_decode` has 255 entries, indexed with `& 0xff`), and writing its terminator before it checks an `outlen` of 0; both found under the sanitizers, 2026-11-18 ; also a refused decode leaving the octets it had decoded | **done** in u_base64 8442b4d (the owner's, 2026-11-18), pinned; this tree's guard retired | `unit.base`, `fuzz.u_base64_ex` |
 | Z1 | phoscon_zbstack | its sanitizers off when it is embedded | **done** in 0b3703e (`ZB_SANITIZE`) | |
 | Z2 | phoscon_zbstack | an energy-detection scan before formation, levels per channel to the application | **done** in dd5bb34 (`Zb_StackEnergyScan`, D-298 there: the peak in dBm, a flag for unmeasured channels) | |
-| Z3 | phoscon_zbstack | a sleepy end device, as the specification defines one: macRxOnWhenIdle 0, capability bit 3 clear, polling its parent with MAC Data Requests | asked of it; the owner wants it (2026-11-15); planned (phoscon_zbstack's `tmp/2026-11-15-sleepy-end-device-plan.md`: medium, about 1 000 lines and as many of tests, no firmware change for the base case); the owner's go 2026-11-16; **done** in d802f86 (pinned): `Zb_StackConfig.sleepy`, `pollIntervalMs` (0: 7.5 s), `hearsWhileAsleep` (frames between polls kept, for debugging; discarded by default), `Zb_StackPoll`; 250 ms polls while attaching; every end device's capability octet now follows R23.1 2.3.2.3.7 (0x84 sleepy, 0x8c receiver on). The Ack's Frame Pending bit is measured only on the AT86RF233 (ConBee II): on a ConBee III or XIAO C6 run with `hearsWhileAsleep` until the stack's bench run measures it. On air (2026-11-16): a sleepy child on a XIAO C6, with `hearsWhileAsleep`, joined p4 on DE1997691, and p4 interviewed it through its 2 s polls in 817 ms | p4's simulated devices are not sleepy yet, and a restored sleeper must be given the same config, as `Zb_State` does not keep it |
+| Z3 | phoscon_zbstack | a sleepy end device, as the specification defines one: macRxOnWhenIdle 0, capability bit 3 clear, polling its parent with MAC Data Requests | asked of it; the owner wants it (2026-11-15); planned (phoscon_zbstack's `tmp/2026-11-15-sleepy-end-device-plan.md`: medium, about 1 000 lines and as many of tests, no firmware change for the base case); the owner's go 2026-11-16; **done** in d802f86 (pinned): `Zb_StackConfig.sleepy`, `pollIntervalMs` (0: 7.5 s), `hearsWhileAsleep` (frames between polls kept, for debugging; discarded by default), `Zb_StackPoll`; 250 ms polls while attaching; every end device's capability octet now follows R23.1 2.3.2.3.7 (0x84 sleepy, 0x8c receiver on). The Ack's Frame Pending bit is measured only on the AT86RF233 (ConBee II): on a ConBee III or XIAO C6 run with `hearsWhileAsleep` until the stack's bench run measures it. On air (2026-11-16): a sleepy child on a XIAO C6, with `hearsWhileAsleep`, joined p4 on a ConBee II, and p4 interviewed it through its 2 s polls in 817 ms | p4's simulated devices are not sleepy yet, and a restored sleeper must be given the same config, as `Zb_State` does not keep it |
 | Z5 | phoscon_zbstack | a device restored from `Zb_State` resolving its bindings' IEEE destinations at once: it keeps `trustCenterIeee` but not its address map, so a report bound to the coordinator is confirmed with APS status NO_SHORT_ADDRESS (0xa9) and never sent, until a later frame teaches the map the coordinator's pair | asked of it on 2026-11-16, with the sim's reproduction (`sim.model`); **done** in d026794 (pinned): a restore maps the pairs the state names, the trust centre at 0x0000, an end device's parent, each child; the map itself is still not kept (3.6.9 does not list it), other destinations learnt from traffic | |
 | Z4 | phoscon_zbstack | a joiner's own Request-Key and Verify-Key, the trust-centre link key update Zigbee 3.0 asks of a joining device (R23.1 4.7.3.8) | **done** in 831a05f (pinned since, now d802f86): a joiner asks by default, `keepJoinedLinkKey` makes an older device; `sim.devices` holds both against p4's coordinator | |
 | Z7 | phoscon_zbstack | a parent telling its application that a child polled it: the MAC Data Request command (IEEE 802.15.4, Table 7-11's 0x04, which extracts an indirect transaction, 10.22.3) is how a sleeper says it is awake, which legacy takes as an awake event (`handleMacDataRequest`); `ZB_EVENT_POLLED` is an end device's own poll only | **done** in f3cc472, v0.7.0 (`ZB_EVENT_CHILD_POLL`, D-303 there): one event per Data Request from an end-device child, its NWK address, its IEEE when known, whether a frame was held for it; asked 2026-11-17, pinned the same day | the model takes each as an awake (`Device_OnPolled`); `sim.devices` sleeper polls |

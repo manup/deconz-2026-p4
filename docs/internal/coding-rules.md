@@ -31,7 +31,7 @@ review.
   service and CJ are the owner's, general and not coupled to deCONZ, so the rule
   above holds for each. JSON is read with CJ (`git.sr.ht/~cryo/cj`, vendored from
   v0.9.2; legacy carries an older copy); the actor service is improved on a branch of
-  `~/src/actor_model`, meant for upstream (`docs/internal/status.md` §3). SQLite is the
+  `actor_model`, meant for upstream (`docs/internal/status.md` §3). SQLite is the
   release current when vendored, 3.54.1, not legacy's 3.42.0: the file format is
   the same, and the releases between carry security fixes; it is fetched from
   sqlite.org and checked against the published hash.

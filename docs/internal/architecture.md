@@ -3,7 +3,7 @@
 What the tree is made of, how its parts talk and in which order they start and
 stop. The plan behind it is `docs/internal/plan.md` (§3 for the actor layout, §5 for the
 milestones). **After reading** you know where something happens and where a new
-part goes. The same in one picture, without the detail: `docs/module-map.html`.
+part goes. The same in pictures, without the detail: `docs/architecture.md`.
 
 ## 1. Layers
 
@@ -53,7 +53,7 @@ use. The owner's notes of the same day, kept in mind and not built yet: the supe
 gets restart policies per component, Erlang-like, before the components multiply; the
 hand-written message codecs are to become more manageable, still testable, before the
 model's and the REST API's messages; the actor service itself is improved on a branch
-of `~/src/actor_model` for general use (`docs/internal/status.md` §3).
+of `actor_model` for general use (`docs/internal/status.md` §3).
 
 The actor service (`vendor/actor_model`) delivers messages between actors. Each
 actor belongs to one message queue, and each queue is served by one thread.

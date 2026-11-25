@@ -164,3 +164,8 @@ header comment. The targets today:
 - `audit.webapp` (`webapp_audit.py`): in `webapp/`, markup made from text
   (`innerHTML` and its kin), `eval` and its kin, a URL of another host, an inline
   script or style, and the license block.
+- `audit.docs` (`docs/diagrams/all.py --names`): every name a figure of the
+  documentation shows, a path or a symbol, is still in the tree. Whether a figure's
+  picture is current is `all.py --check`, which needs a Chrome and is run by hand.
+- `audit.site` (`docs/site/build.py`): the documentation's site builds, into the
+  build's `test/site/`.

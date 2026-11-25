@@ -6,7 +6,7 @@ documentation for p4 prototype as README + html docs, I'd like to bring this in 
 project now, so once we publish the repository on github later on the html docs can be
 served via github pages. lets plan first to get our documentation in shape".
 
-So p4 takes the suckless-docs system (`~/src/suckless-docs`, not part of this tree): plain
+So p4 takes the suckless-docs system (a project of its own, not part of this tree): plain
 Markdown under `docs/`, made into a static site by its `site/build.py`, its figures drawn by
 `figure.py` from scripts that are checked against the code. p4 is the first project to take
 it. Its guides, its tools and the trial set it wrote from p4's source are that project's;
