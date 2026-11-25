@@ -117,6 +117,12 @@ Measured on macOS 27 (arm64):
 
 ## 2. Not yet
 
+- **Joining opens on the coordinator only.** `PUT /config` `permitjoin` and
+  `--permit-join` reach `Zb_StackPermitJoining`, which sets the coordinator's own NWK
+  permit; legacy also broadcasts ZDP Mgmt_Permit_Joining_req to every router (0xFFFC),
+  so a device can join through one. p4 sends no such request yet, so a new device has
+  to join within the coordinator's reach (found writing `docs/api/config.md`,
+  2026-11-25).
 - **The interpreter's strings are byte strings**, where Duktape counts UTF-16 code
   units: a string with non-ASCII text from the host differs in `.length`, `.slice` and
   indexing. Every literal in the DDFs is ASCII (`ddf-js-survey.md` §7.8), so only host
