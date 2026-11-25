@@ -8,6 +8,7 @@ Python's standard library only, so the same command runs on a laptop and in CI:
     python3 docs/site/build.py docs                       # writes _site/ beside docs/
     python3 docs/site/build.py docs --out /tmp/site --title "deCONZ p4"
     python3 docs/site/build.py docs --repo https://github.com/org/project/blob/main/
+    python3 docs/site/build.py docs --strict              # fails on a dangling link or image
 
 Open _site/index.html in a browser; no server is needed.
 
@@ -21,7 +22,8 @@ published.
 A figure the renderer wrote as images/x.png with images/x.svg beside it is put into the page as
 that SVG, so it follows the light or dark theme, and a module's name in it links to the module's
 page. Links to .md files point to their pages; with
---repo, a link out of docs/ points to the file in the repository.
+--repo, a link out of docs/ points to the file in the repository. A link or image whose file
+doesn't exist is reported; with --strict the build then fails, so CI can run it as a check.
 
 The Markdown is the subset the guides use: headings, paragraphs, lists, tables, fenced code,
 block quotes, rules, images, links, code spans, bold and italics.
@@ -451,8 +453,17 @@ class Page(object):
         path = target.split('#', 1)[0]
         return os.path.normpath(os.path.join(os.path.dirname(self.src), path)).replace(os.sep, '/')
 
+    def check(self, rel, target):
+        """Notes a link or image whose file doesn't exist, or a .md that isn't published."""
+        if rel is None:
+            return
+        if (not os.path.exists(os.path.join(self.site.docs, rel))
+                or rel.endswith('.md') and not rel.startswith('../') and rel not in self.site.by_src):
+            self.site.dangling.add((self.src, target))
+
     def link(self, target):
         rel = self.resolve(target)
+        self.check(rel, target)
         if rel is None:
             return target
         anchor = '#' + target.split('#', 1)[1] if '#' in target else ''
@@ -468,12 +479,14 @@ class Page(object):
 
     def asset(self, target):
         rel = self.resolve(target)
+        self.check(rel, target)
         if rel and not rel.startswith('../'):
             self.site.assets.add(rel)
         return target
 
     def figure(self, alt, target):
         rel = self.resolve(target)
+        self.check(rel, target)
         if rel and rel.endswith('.png'):
             vector = os.path.join(self.site.docs, rel[:-4] + '.svg')
             if os.path.exists(vector):
@@ -559,6 +572,7 @@ class Site(object):
     def __init__(self, docs, out, title, repo):
         self.docs, self.out, self.title, self.repo = docs, out, title, repo
         self.assets = set()
+        self.dangling = set()                               # (page, target) whose file is missing
         self.pages = []
         for base, dirs, names in os.walk(docs):
             dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and d[0] not in '._')
@@ -703,7 +717,7 @@ class Site(object):
         return css
 
 
-USAGE = 'usage: build.py <docs> [--out DIR] [--title NAME] [--repo URL]'
+USAGE = 'usage: build.py <docs> [--out DIR] [--title NAME] [--repo URL] [--strict]'
 
 
 def main(argv):
@@ -713,9 +727,13 @@ def main(argv):
     out = os.path.join(os.path.dirname(docs), '_site')
     title = os.path.basename(os.path.dirname(docs))
     repo = None
+    strict = False
     i = 1
     while i < len(argv):
-        if argv[i] in ('--out', '--title', '--repo') and i + 1 < len(argv):
+        if argv[i] == '--strict':
+            strict = True
+            i += 1
+        elif argv[i] in ('--out', '--title', '--repo') and i + 1 < len(argv):
             if argv[i] == '--out':
                 out = os.path.abspath(argv[i + 1])
             elif argv[i] == '--title':
@@ -729,9 +747,12 @@ def main(argv):
         raise SystemExit('build.py: %s is not a folder' % docs)
     if os.path.commonpath([docs, out]) == docs:
         raise SystemExit('build.py: the site cannot be written inside docs/')
-    n = Site(docs, out, title, repo).build()
+    site = Site(docs, out, title, repo)
+    n = site.build()
+    for src, target in sorted(site.dangling):
+        print('build.py: %s: dangling link: %s' % (src, target), file=sys.stderr)
     print('wrote %d pages to %s' % (n, out))
-    return 0
+    return 1 if strict and site.dangling else 0
 
 
 if __name__ == '__main__':
