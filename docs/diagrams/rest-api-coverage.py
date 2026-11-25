@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Legacy deCONZ's resources as blocks: the three partly served in amber, the rest not served.
+
+    python3 diagrams/rest-api-coverage.py --root <deconz-2026-p4>     # images/rest-api-coverage.png
+Brief: rest-api-coverage.brief.md
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import figure  # noqa: E402
+from figure import MX, S3, S4, S5  # noqa: E402
+
+W = 960
+CW = W - 2 * MX
+BH = 50
+COLS = 5
+
+# (resource, what of it works)
+PARTLY = [
+    ('/api', 'make a key, from the gateway itself'),
+    ('/config', 'open and close joining'),
+    ('/devices', 'list devices, read one'),
+]
+
+NOT_SERVED = [
+    '/lights', '/groups', '/scenes', '/sensors', '/schedules',
+    '/rules', '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
+    '/info', '/gateways', '/userparameter', '/ddf', 'event stream',
+]
+
+PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c']
+SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'restCreateUser']
+
+
+def build():
+    f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
+                   'three resources are partly served; the others are not served yet')
+
+    y = f.top + 22
+    f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')
+    pw = (CW - 2 * S3) / 3.0
+    for i, (name, sub) in enumerate(PARTLY):
+        f.block(MX + i * (pw + S3), y, pw, BH, name, sub, 'amb')
+
+    y += BH + S5 + 22
+    f.text(MX, y - 10, 'NOT SERVED', 'f-cap')
+    uw = (CW - (COLS - 1) * S3) / float(COLS)
+    for i, name in enumerate(NOT_SERVED):
+        r, c = divmod(i, COLS)
+        f.block(MX + c * (uw + S3), y + r * (BH - 8 + S3), uw, BH - 8, name, None, 'owe')
+
+    rows = (len(NOT_SERVED) + COLS - 1) // COLS
+    bottom = y + rows * (BH - 8 + S3) - S3
+    ly = f.legend(bottom + 34, [('amb', 'partly served, with what works'),
+                                ('owe', 'not served yet')])
+    f.h = ly + S4
+    return f
+
+
+if __name__ == '__main__':
+    sys.exit(figure.main('rest-api-coverage', build, paths=PATHS, symbols=SYMBOLS))

@@ -1,0 +1,152 @@
+# REST API coverage
+
+## Overview
+
+This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
+
+![Eighteen blocks in two groups. Three amber blocks on top are partly served: /api, where a key can be made from the gateway itself; /config, which opens and closes joining; and /devices, which lists devices and reads one. Under them, fifteen dashed blocks are not served yet: every other legacy resource and the event stream.](images/rest-api-coverage.png)
+
+A client can make a key, open the network for joining, and read devices. Nothing else from legacy works yet, and that includes the event stream. p4 also has a few new draft calls under `/devices`, listed at the end.
+
+Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
+
+A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve answers 404: error 3 for a GET, error 4 for any other method.
+
+## Keys: /api
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `POST /api` | Make a key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
+| `GET /api/challenge` | Get a challenge to make a key with | not served: 403, error 1 |
+| `GET /api/<apikey>` | Read everything at once | not served |
+
+## /config
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /config` | Read the configuration | not served: 404, error 4 |
+| `GET /api/config`, `GET /api/<anything>/config` | Read the short configuration, without a key | not served: 403, error 1 |
+| `PUT /config` | Change the configuration | partly: only `permitjoin`, 0 to 254 seconds, and only by PUT |
+| `DELETE /config/whitelist/<apikey>` | Delete a key | not served |
+| `PUT /config/password` | Change the password | not served |
+| `DELETE /api/config/password` | Reset the password | not served: 403, error 1 |
+| `GET /config/zigbee`, `PUT /config/zigbee/<id>` | Read the saved Zigbee networks, switch to one | not served |
+| `POST /config/update`, `POST /config/updatefirmware` | Update the software or the radio's firmware | not served |
+| `POST /config/restart`, `/restartapp`, `/shutdown` | Restart or shut down | not served |
+| `POST /config/export`, `/import`, `/reset` | Back up, restore, reset | not served |
+| `GET` and `PUT /config/wifi`, `PUT /config/wifi/restore`, `/updated`, `/scanresult`, `POST /config/wifiscan` | Wi-Fi on the gateway image | not served |
+| `PUT /config/homebridge/reset`, `/updated` | Homebridge on the gateway image | not served |
+
+## /lights
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /lights`, `GET /lights/<id>` | Read lights | not served |
+| `POST /lights`, `GET /lights/new` | Search for new lights | not served |
+| `PUT /lights/<id>/state` | Switch, dim, change colour | not served |
+| `PUT /lights/<id>`, `PUT /lights/<id>/config` | Rename, configure | not served |
+| `DELETE /lights/<id>`, `/groups`, `/scenes` | Delete a light, or take it out of all its groups or scenes | not served |
+| `GET /lights/<id>/data` | Read stored values | not served |
+
+## /groups
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /groups`, `GET /groups/<id>` | Read groups | not served |
+| `POST /groups`, `PUT /groups/<id>`, `DELETE /groups/<id>` | Make, change, delete a group | not served |
+| `PUT /groups/<id>/action` | Switch a group | not served |
+| `GET` and `POST /groups/<id>/scenes`, `GET`, `PUT` and `DELETE /groups/<id>/scenes/<sid>` | Read, make, change, delete scenes | not served |
+| `PUT /groups/<id>/scenes/<sid>/store`, `/recall` | Store or recall a scene | not served |
+| `PUT /groups/<id>/scenes/<sid>/lights/<lid>/state` | Change a light's state in a scene | not served |
+
+## /scenes
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| any call on `/scenes` | Legacy answers `{}`; scenes are under `/groups` | not served |
+
+## /sensors
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /sensors`, `GET /sensors/<id>` | Read sensors | not served |
+| `POST /sensors` with an empty body, `GET /sensors/new` | Search for new sensors | not served |
+| `POST /sensors` with a body | Make a virtual sensor | not served |
+| `PUT /sensors/<id>`, `/config`, `/state` | Rename, configure, set state | not served |
+| `DELETE /sensors/<id>` | Delete a sensor | not served |
+| `POST` and `DELETE /sensors/<id>/config/schedule/<Wbbb>` | Change a thermostat's schedule | not served |
+| `GET /sensors/<id>/data` | Read stored values | not served |
+
+## /schedules, /rules, /resourcelinks
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET` and `POST /schedules`, `GET`, `PUT` and `DELETE /schedules/<id>` | Read, make, change, delete schedules | not served |
+| `GET` and `POST /rules`, `GET`, `PUT` and `DELETE /rules/<id>` | Read, make, change, delete rules | not served |
+| `GET` and `POST /resourcelinks`, `GET`, `PUT` and `DELETE /resourcelinks/<id>` | Read, make, change, delete resource links | not served |
+
+## /touchlink
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `POST /touchlink/scan`, `GET /touchlink/scan` | Start a scan, read what it found | not served |
+| `POST /touchlink/<id>/identify`, `/reset` | Make a light blink, reset it | not served |
+
+## /devices
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /devices` | List the devices' uniqueids | served |
+| `GET /devices/<uniqueid>` | Read a device and its sub-devices | partly: no `productid` or `ddf_hash` |
+| `GET /devices/<uniqueid>/ddf`, `/ddffull` | Read the device's DDF | not served |
+| `PUT /devices/<uniqueid>/ddf/reload`, `/ddf/policy` | Reload the DDF, choose how it is picked | not served |
+| `GET /devices/<uniqueid>/introspect`, `GET /devices/<uniqueid>/<item>/introspect` | Describe the device or one item | not served |
+| `PUT /devices/<uniqueid>/installcode` | Add an install code | not served |
+
+## /alarmsystems
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /alarmsystems`, `GET /alarmsystems/<id>` | Read alarm systems | not served |
+| `PUT /alarmsystems/<id>`, `/config` | Rename, configure | not served |
+| `PUT` and `DELETE /alarmsystems/<id>/device/<uniqueid>` | Add or remove a device | not served |
+| `PUT /alarmsystems/<id>/disarm`, `/arm_stay`, `/arm_night`, `/arm_away` | Arm or disarm | not served |
+
+## /ddf
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /ddf/descriptors` | List the DDFs | not served |
+| `GET /ddf/bundles/<hash>`, `POST /ddf/bundles` | Download or upload a DDF bundle | not served |
+
+## Other resources
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /capabilities` | Read how many more lights, sensors and groups fit | not served |
+| `GET /info/timezones` | List the time zones | not served |
+| `GET /userparameter`, `GET`, `POST`, `PUT` and `DELETE /userparameter/<name>` | Store a client's own values | not served |
+| `GET /gateways`, `GET /gateways/<id>`, `PUT /gateways/<id>/state`, `POST` and `DELETE /gateways/<id>/cascadegroup` | Link other gateways; only in legacy builds with `USE_GATEWAY_API` | not served |
+
+## WebSocket
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| event stream, on `websocketport` or the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | not served: a handshake on any path but `/api/<apikey>/devices/requests` answers 404 |
+
+## New calls
+
+These calls are new: legacy deCONZ has none of them. They are a draft, open for comment, so their paths and answers may still change.
+
+| Call | What it does | p4 |
+| --- | --- | --- |
+| `GET /devices/<uniqueid>/subdevices/<subdevice>/commands` | List a sub-device's commands | served |
+| `POST /devices/<uniqueid>/subdevices/<subdevice>/commands` | Send commands as one request | served |
+| `GET /devices/requests/<id>` | Read an open request | served |
+| `DELETE /devices/requests/<id>` | Cancel a request | served |
+| WebSocket on `/api/<apikey>/devices/requests` | Get each request's `handled` event | served |
+
+## Related docs
+
+- [/devices](api/devices.md): the device calls, the new ones and their event.
+- [/config](api/config.md): opening and closing joining.

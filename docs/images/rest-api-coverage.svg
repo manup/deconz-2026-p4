@@ -1,0 +1,49 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="396" viewBox="-80 0 1120 396"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">LEGACY deCONZ'S API IN p4</text>
+<text class="f-lead" x="24" y="54">three resources are partly served; the others are not served yet</text>
+<text class="f-cap" x="24" y="90">PARTLY SERVED</text>
+<rect class="f-amb" x="24" y="100" width="296" height="50" rx="2"/>
+<text class="f-aid" x="36" y="122">/api</text>
+<text class="f-asub" x="36" y="138">make a key, from the gateway itself</text>
+<rect class="f-amb" x="332" y="100" width="296" height="50" rx="2"/>
+<text class="f-aid" x="344" y="122">/config</text>
+<text class="f-asub" x="344" y="138">open and close joining</text>
+<rect class="f-amb" x="640" y="100" width="296" height="50" rx="2"/>
+<text class="f-aid" x="652" y="122">/devices</text>
+<text class="f-asub" x="652" y="138">list devices, read one</text>
+<text class="f-cap" x="24" y="186">NOT SERVED</text>
+<rect class="f-owe" x="24.75" y="196.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="36" y="221.5">/lights</text>
+<rect class="f-owe" x="209.55" y="196.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="220.8" y="221.5">/groups</text>
+<rect class="f-owe" x="394.35" y="196.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="405.6" y="221.5">/scenes</text>
+<rect class="f-owe" x="579.15" y="196.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="590.4" y="221.5">/sensors</text>
+<rect class="f-owe" x="763.95" y="196.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="775.2" y="221.5">/schedules</text>
+<rect class="f-owe" x="24.75" y="250.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="36" y="275.5">/rules</text>
+<rect class="f-owe" x="209.55" y="250.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="220.8" y="275.5">/resourcelinks</text>
+<rect class="f-owe" x="394.35" y="250.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="405.6" y="275.5">/touchlink</text>
+<rect class="f-owe" x="579.15" y="250.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="590.4" y="275.5">/alarmsystems</text>
+<rect class="f-owe" x="763.95" y="250.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="775.2" y="275.5">/capabilities</text>
+<rect class="f-owe" x="24.75" y="304.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="36" y="329.5">/info</text>
+<rect class="f-owe" x="209.55" y="304.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="220.8" y="329.5">/gateways</text>
+<rect class="f-owe" x="394.35" y="304.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="405.6" y="329.5">/userparameter</text>
+<rect class="f-owe" x="579.15" y="304.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="590.4" y="329.5">/ddf</text>
+<rect class="f-owe" x="763.95" y="304.75" width="171.3" height="40.5" rx="2"/>
+<text class="f-id" x="775.2" y="329.5">event stream</text>
+<rect class="f-amb" x="24" y="371" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="380">partly served, with what works</text>
+<rect class="f-owe" x="233.15" y="371.75" width="16.5" height="10.5" rx="1"/>
+<text class="f-sub" x="258.4" y="380">not served yet</text>
+</svg>

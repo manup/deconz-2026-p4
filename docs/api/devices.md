@@ -6,7 +6,7 @@
 
 ![A tree of five paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices and a single device, both GET, are legacy deCONZ's. The three highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
-Reading devices works as in legacy deCONZ. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes.
+Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes.
 
 The new calls and their event are a draft, open for comment: their paths and answers may still change.
 
