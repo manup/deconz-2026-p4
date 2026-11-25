@@ -56,4 +56,10 @@ uint32_t CoreActor_PermitLeft(void);
 typedef void (*CoreActorWatch)(void *context, const DeviceEvent *event);
 void CoreActor_Watch(CoreActorWatch watch, void *context);
 
+/* The model's every event, its items' changes among them, told to watch as the model tells
+   it, on the core queue: for the REST API's actor, which sends legacy's changed events.
+   One watcher; set before the runtime runs. */
+typedef void (*CoreActorModelWatch)(void *context, const ModelEvent *event);
+void CoreActor_WatchModel(CoreActorModelWatch watch, void *context);
+
 #endif /* CORE_ACTOR_H */

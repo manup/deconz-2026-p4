@@ -172,6 +172,35 @@ static void testEtag(void)
     CHECK(testLight(2) && strncmp(before, s_json + sizeof(s_before) - 1, 32) != 0, "its etag changes with it");
 }
 
+static int testLightEvent(uint16_t id, const char *part, const char *expected)
+{
+    JsonOut out;
+    DcStr text;
+
+    JsonOut_Init(&out, s_json, sizeof(s_json));
+    return RestLights_Event(&s_model, id, part, &out) && JsonOut_Finish(&out, &text) == DC_OK &&
+           strcmp(s_json, expected) == 0;
+}
+
+/* legacy's changed events of a light, as its stream sends them: state, config and attr,
+   each its object, the keys in a QMap's order */
+static void testEvents(void)
+{
+    CHECK(testLightEvent(2, "state", "{\"e\":\"changed\",\"id\":\"2\",\"r\":\"lights\",\"state\":{\"alert\":\"none\","
+                                "\"bri\":10,\"colormode\":\"ct\",\"ct\":370,\"on\":true,\"xy\":[0.4578,0.3967]},"
+                                "\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
+          "a state event: its whole state, as legacy's notify-all");
+    CHECK(testLightEvent(2, "config", "{\"config\":{\"groups\":[],\"on\":{\"startup\":true}},\"e\":\"changed\",\"id\":\"2\","
+                                 "\"r\":\"lights\",\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
+          "a config event, config first");
+    CHECK(testLightEvent(2, "attr", "{\"attr\":{\"modelid\":\"LCT015\",\"name\":\"Extended color light 2\",\"swversion\":\"\","
+                               "\"type\":\"Extended color light\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"},"
+                               "\"e\":\"changed\",\"id\":\"2\",\"r\":\"lights\",\"t\":\"event\","
+                               "\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
+          "an attr event: its attributes, none of legacy's own keys");
+    CHECK(!testLightEvent(3, "state", ""), "no event of a light not known");
+}
+
 static void testList(void)
 {
     JsonOut out;
@@ -328,6 +357,7 @@ int main(void)
     testModel();
     testOneLight();
     testEtag();
+    testEvents();
     testList();
     testRoutes();
     testCascade();

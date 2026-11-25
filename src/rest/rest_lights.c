@@ -646,11 +646,31 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
 }
 
 /* The members, sorted, as nested objects: each path's parts below its last an object. */
-static void restWrite(const RestLight *light, JsonOut *out)
+/* 1 when entry is of part: every one for none; under its prefix for state and config;
+   for attr, legacy's attr event, an item at the top, its type and uniqueid. */
+static int restIsOf(const RestLight *light, const RestLightEntry *entry, const char *part)
+{
+    if (entry->kind == REST_LIGHT_ETAG && light->isEtagLeftOut)
+        return 0;
+
+    if (!part)
+        return 1;
+
+    if (Dc_streq(part, "attr"))
+        return entry->depth == 1 && (entry->kind == REST_LIGHT_ITEM || entry->kind == REST_LIGHT_TYPE ||
+                                     entry->kind == REST_LIGHT_UNIQUEID) &&
+               !restIs(entry->parts[0], "ctmin") && !restIs(entry->parts[0], "ctmax");
+
+    return entry->depth >= 2 && restIs(entry->parts[0], part);
+}
+
+/* The members of part, sorted, as nested objects: each path's parts below its last an
+   object, the part's own prefix left out (offset). */
+static void restWritePart(const RestLight *light, const char *part, uint32_t offset, JsonOut *out)
 {
     const RestLightEntry *entry;
     DcStr open[REST_LIGHTS_DEPTH_MAX];
-    uint32_t depth = 0;
+    uint32_t depth = offset;
     uint32_t common;
     uint32_t i;
 
@@ -660,10 +680,10 @@ static void restWrite(const RestLight *light, JsonOut *out)
     {
         entry = &light->entries[i];
 
-        if (entry->kind == REST_LIGHT_ETAG && light->isEtagLeftOut)
+        if (!restIsOf(light, entry, part))
             continue;
 
-        common = 0;
+        common = offset;
 
         while (common < depth && common + 1 < entry->depth && DcStr_Equal(open[common], entry->parts[common]))
             common++;
@@ -682,15 +702,20 @@ static void restWrite(const RestLight *light, JsonOut *out)
         restMember(light, entry, out);
     }
 
-    for (; depth > 0; depth--)
+    for (; depth > offset; depth--)
         JsonOut_ObjectEnd(out);
 
     JsonOut_ObjectEnd(out);
 }
 
-int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
+static void restWrite(const RestLight *light, JsonOut *out)
 {
-    RestLight *light = &s_light;
+    restWritePart(light, 0, 0, out);
+}
+
+/* The light of id built, its members sorted and its etag hashed: 0 for no such light. */
+static int restBuild(RestLight *light, const Model *model, uint16_t id)
+{
     JsonOut scratch;
     DcStr text;
     const ModelItem *items;
@@ -731,7 +756,61 @@ int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
         text = DcStr_Make("", 0);
 
     restEtagText(light, text);
-    restWrite(light, out);
+    return 1;
+}
+
+int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
+{
+    if (!restBuild(&s_light, model, id))
+        return 0;
+
+    restWrite(&s_light, out);
+    return 1;
+}
+
+int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonOut *out)
+{
+    char uniqueId[MODEL_UID_MAX];
+    char text[REST_LIGHTS_ID_TEXT_MAX];
+    const ModelResource *resource;
+    U_SStream ss;
+    int isAttr = Dc_streq(part, "attr");
+
+    if (!restBuild(&s_light, model, id))
+        return 0;
+
+    resource = s_light.resource;
+    ModelUid_SubDevice(s_light.device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_ulonglong(&ss, id);
+
+    /* legacy's keys in a QMap's order: attr, config, e, id, r, state, t, uniqueid */
+    JsonOut_ObjectBegin(out);
+
+    if (isAttr || Dc_streq(part, "config"))
+    {
+        JsonOut_Key(out, DcStr_Bounded(part, 8));
+        restWritePart(&s_light, part, (uint32_t)!isAttr, out);
+    }
+
+    JsonOut_Key(out, DC_STR("e"));
+    JsonOut_String(out, DC_STR("changed"));
+    JsonOut_Key(out, DC_STR("id"));
+    JsonOut_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+    JsonOut_Key(out, DC_STR("r"));
+    JsonOut_String(out, DC_STR("lights"));
+
+    if (Dc_streq(part, "state"))
+    {
+        JsonOut_Key(out, DC_STR("state"));
+        restWritePart(&s_light, part, 1, out);
+    }
+
+    JsonOut_Key(out, DC_STR("t"));
+    JsonOut_String(out, DC_STR("event"));
+    JsonOut_Key(out, DC_STR("uniqueid"));
+    JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+    JsonOut_ObjectEnd(out);
     return 1;
 }
 

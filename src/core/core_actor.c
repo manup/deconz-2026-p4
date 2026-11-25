@@ -67,6 +67,8 @@ typedef struct CoreActor
     CoreActorRefusals logged;      /* the refusals logged so far */
     CoreActorWatch watch;          /* 0: none */
     void *watchContext;
+    CoreActorModelWatch modelWatch; /* 0: none */
+    void *modelWatchContext;
     uint8_t permitOnUp;             /* --permit-join's seconds, opened by the network as it comes up */
     int isPermitting;               /* joining open, until permitUntilMs */
     uint32_t permitUntilMs;
@@ -372,6 +374,9 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
     int isItem = event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED;
 
     (void)context;
+
+    if (s_coreActor.modelWatch)
+        s_coreActor.modelWatch(s_coreActor.modelWatchContext, event);
 
     if (event->device)
         coreActorSaveDue(event->device, isItem,
@@ -985,6 +990,12 @@ void CoreActor_Watch(CoreActorWatch watch, void *context)
 {
     s_coreActor.watch = watch;
     s_coreActor.watchContext = context;
+}
+
+void CoreActor_WatchModel(CoreActorModelWatch watch, void *context)
+{
+    s_coreActor.modelWatch = watch;
+    s_coreActor.modelWatchContext = context;
 }
 
 uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,

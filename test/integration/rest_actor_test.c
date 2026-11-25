@@ -551,8 +551,8 @@ static void testMerged(uint16_t port)
     CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0 && testFind(s_reply, sizeof(s_reply) - 1, "{\"page\":"),
           "a WebSocket on the page's path: its handler's, with its events");
     testUpgrade(port, "/", 0);
-    CHECK(strncmp(s_reply, "HTTP/1.1 404", 12) == 0 && strstr(s_reply, "Access-Control-Allow-Origin: *\r\n"),
-          "one on any other path: the API's, which has none yet");
+    CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0,
+          "one on any other path, / as Home Assistant opens it: legacy's event stream, no key needed");
     testUpgrade(port, "/api/" TEST_KEY "/devices/requests", 0);
     CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0, "one on /devices/requests with its key: the requests' socket");
     testUpgrade(port, "/api/0000000000/devices/requests", 0);

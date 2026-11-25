@@ -86,6 +86,11 @@ const ModelDevice *RestLights_Find(const Model *model, uint16_t id, uint32_t *re
    and its forms of alert, xy and the startup values. 0 for no such light. */
 int RestLights_Light(const Model *model, uint16_t id, JsonOut *out);
 
+/* The light of id's changed event of legacy's stream, as its lightToMap with an event:
+   {"e": "changed", "id", "r": "lights", part, "t": "event", "uniqueid"}, part "state" or
+   "config" its object of that prefix, "attr" its attributes. 0 for no such light. */
+int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonOut *out);
+
 /* GET /lights: every light by its id. */
 void RestLights_List(const Model *model, JsonOut *out);
 

@@ -23,6 +23,7 @@
 #include "rest_devices.h"
 #include "rest_config_api.h"
 #include "rest_devices_api.h"
+#include "rest_lights.h"
 #include "rest_lights_api.h"
 #include "rest_keys.h"
 #include "rest_route.h"
@@ -37,7 +38,8 @@
 #define REST_BODY_MAX (16u * 1024)      /* the http actor's largest: HTTP_CONN_IN_MAX */
 #define REST_TOKENS_MAX 256
 #define REST_WRITES_MAX 8               /* keys made and not written yet */
-#define REST_EVENTS_MAX 8               /* handled events waiting for the slot lent for the next */
+#define REST_EVENTS_MAX 32              /* events waiting for the slot lent for the next */
+#define REST_STREAM_LEGACY 2            /* legacy's event stream, a WebSocket on any other path (http_msg.h) */
 #define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
 #define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
 
@@ -68,12 +70,14 @@ typedef struct RestActor
 typedef struct RestEvent
 {
     uint32_t madeMs;
+    uint8_t stream;                 /* the sockets it goes to: the requests', or legacy's */
     uint32_t length;
     char text[REST_EVENT_BYTES];
 } RestEvent;
 
 static RestActor s_rest;
 static RestEvent s_events[REST_EVENTS_MAX];
+static JsonOut s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
 static cj_token s_tokens[REST_TOKENS_MAX];
 
@@ -334,7 +338,7 @@ static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t 
 
 /* A handshake: on a path of a resource's stream, /api/<key>/devices/requests, with a key
    known, a socket of that stream; with a key not known, legacy's unauthorized user's
-   status. Any other path is legacy's event stream, not built yet. */
+   status. Any other path is legacy's event stream. */
 static void restUpgrade(const HttpMsgRequest *request)
 {
     const RestResource *resource;
@@ -347,8 +351,9 @@ static void restUpgrade(const HttpMsgRequest *request)
     if (route.kind == REST_ROUTE_RESOURCE && resource && resource->stream)
         stream = resource->stream(&route);
 
+    /* any other path, as legacy's on its WebSocket port, its event stream, needing no key */
     if (stream == 0)
-        restAnswer(request, 404, HTTP_STORE_NONE);
+        restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_LEGACY);
     else if (!RestKeys_Has(&s_rest.keys, route.key))
         restAnswer(request, 403, HTTP_STORE_NONE);
     else
@@ -401,7 +406,7 @@ static void restSendEvent(void)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_QUEUED, REST_DEVICES_STREAM_REQUESTS);
+    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_QUEUED, event->stream);
 
     if (Rt_Send(msg) != DC_OK)
     {
@@ -415,27 +420,26 @@ static void restSendEvent(void)
     s_rest.eventsSent++;
 }
 
-/* The model's events: a request's end written as its handled event while the request
-   is still there to read, the oldest dropped when as many wait as are kept. */
-static void restOnDeviceEvent(void *context, const DeviceEvent *event)
+/* The next event's place, the oldest dropped when as many wait as are kept. */
+static RestEvent *restNextEvent(JsonOut *out, uint8_t stream)
 {
     RestEvent *entry;
-    JsonOut out;
-    DcStr text;
-
-    (void)context;
-
-    if (event->type != DEVICE_EVENT_REQUEST_HANDLED || !event->request)
-        return;
 
     if (s_rest.eventCount == REST_EVENTS_MAX)
         restDropEvent();
 
     entry = &s_events[(s_rest.eventHead + s_rest.eventCount) % REST_EVENTS_MAX];
-    JsonOut_Init(&out, entry->text, sizeof(entry->text));
-    RestDevices_Handled(CoreActor_Model(), event->device, event->request, &out);
+    entry->stream = stream;
+    JsonOut_Init(out, entry->text, sizeof(entry->text));
+    return entry;
+}
 
-    if (JsonOut_Finish(&out, &text) != DC_OK)
+/* The event written into entry queued, and sent when a place is lent. */
+static void restQueueEvent(RestEvent *entry, JsonOut *out)
+{
+    DcStr text;
+
+    if (JsonOut_Finish(out, &text) != DC_OK)
     {
         s_rest.eventsDropped++;
         return;
@@ -445,6 +449,73 @@ static void restOnDeviceEvent(void *context, const DeviceEvent *event)
     entry->length = text.length;
     s_rest.eventCount++;
     restSendEvent();
+}
+
+/* The device layer's events: a request's end written as its handled event while the
+   request is still there to read. */
+static void restOnDeviceEvent(void *context, const DeviceEvent *event)
+{
+    RestEvent *entry;
+    JsonOut out;
+
+    (void)context;
+
+    if (event->type != DEVICE_EVENT_REQUEST_HANDLED || !event->request)
+        return;
+
+    entry = restNextEvent(&out, REST_DEVICES_STREAM_REQUESTS);
+    RestDevices_Handled(CoreActor_Model(), event->device, event->request, &out);
+    restQueueEvent(entry, &out);
+}
+
+/* A light's changed event of part on legacy's stream. */
+static void restLightEvent(uint16_t id, const char *part)
+{
+    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+
+    if (!RestLights_Event(CoreActor_Model(), id, part, &s_eventOut))
+        return;
+
+    restQueueEvent(entry, &s_eventOut);
+}
+
+/* The model's events as legacy's stream tells them: a light's item changed, its object of
+   that prefix (state, config or attr); its device unreachable or heard again, its state,
+   whose reachable is the device's (item-definitions.md §7). */
+static void restOnModelEvent(void *context, const ModelEvent *event)
+{
+    const ModelDevice *device = event->device;
+    const ModelResource *resource;
+    DcStr name;
+    uint32_t r;
+
+    (void)context;
+
+    if (event->type == MODEL_EVENT_ITEM_CHANGED && event->resource && event->item && event->resource->isLight &&
+        event->resource->lightId != 0)
+    {
+        name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
+
+        if (DcStr_StartsWith(name, DC_STR("state/")))
+            restLightEvent(event->resource->lightId, "state");
+        else if (DcStr_StartsWith(name, DC_STR("config/")))
+            restLightEvent(event->resource->lightId, "config");
+        else if (DcStr_StartsWith(name, DC_STR("attr/")))
+            restLightEvent(event->resource->lightId, "attr");
+
+        return;
+    }
+
+    if ((event->type != MODEL_EVENT_UNREACHABLE && event->type != MODEL_EVENT_REACHABLE) || !device)
+        return;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &CoreActor_Model()->resources[device->firstResource + r];
+
+        if (resource->isLight && resource->lightId != 0)
+            restLightEvent(resource->lightId, "state");
+    }
 }
 
 static void restOnRequest(struct am_message *msg)
@@ -622,5 +693,6 @@ DcStatus RestActor_Init(uint16_t httpPort, DcStr version)
     s_rest.writeJob.context = &s_rest.writing;
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
     CoreActor_Watch(restOnDeviceEvent, 0);
+    CoreActor_WatchModel(restOnModelEvent, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }
