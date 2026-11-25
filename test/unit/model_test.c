@@ -1513,6 +1513,15 @@ static const char s_genericConfigOn[] =
 
 #define TEST_WALL_S 1794800000
 
+/* legacy's delay for a changed state/ item, as model_restore.c takes it: 30 minutes on
+   Linux on ARM, else 10 */
+#if defined(__linux__) && !defined(__x86_64__) && !defined(__i386__)
+#define TEST_STORE_DELAY_S 1800
+#else
+#define TEST_STORE_DELAY_S 600
+#endif
+#define TEST_PAST_DELAY_S (TEST_STORE_DELAY_S + 100)   /* past the delay of a row 100 s before TEST_WALL_S */
+
 /* device i, as the actor holds it */
 static ModelDevice *testMutable(uint32_t i)
 {
@@ -1590,12 +1599,12 @@ static void testItemsKept(void)
           out.ieee == testIeee(0) && out.items[0].endpoint == 0x01,
           "the config/ item kept at once; the state/ one 100 s after its row waits its delay");
 
-    Model_SetWallClock(&s_test.model, (uint64_t)(TEST_WALL_S + 700) * 1000u);
+    Model_SetWallClock(&s_test.model, (uint64_t)(TEST_WALL_S + TEST_PAST_DELAY_S) * 1000u);
     testReport(0, 1);
     CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 2 &&
           Dc_streq(DC_TEXT_GET(out.items[0].name).text, "state/on") &&
-          Dc_streq(DC_TEXT_GET(out.items[0].value).text, "true") && out.items[0].timestampS == TEST_WALL_S + 700,
-          "changed again 800 s after its row, the state/ item is kept, at the time it changed");
+          Dc_streq(DC_TEXT_GET(out.items[0].value).text, "true") && out.items[0].timestampS == TEST_WALL_S + TEST_PAST_DELAY_S,
+          "changed again past its delay after its row, the state/ item is kept, at the time it changed");
 
     testReport(0, 0);
     CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 1 && on->isStoreDue,
