@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Three amber blocks on top are partly served: /api, where a key can be made from the gateway itself; /config, which opens and closes joining; and /devices, which lists devices and reads one. Under them, fifteen dashed blocks are not served yet: every other legacy resource and the event stream.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Four amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; and /lights, whose lights can be read, switched, dimmed and given a colour temperature. Under them, fourteen dashed blocks are not served yet: every other legacy resource and the event stream.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, and read devices. Nothing else from legacy works yet, and that includes the event stream. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, and read and switch lights. Nothing else from legacy works yet, and that includes the event stream. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -41,9 +41,9 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /lights`, `GET /lights/<id>` | Read lights | not served |
+| `GET /lights`, `GET /lights/<id>` | Read lights | served; a light's groups are not listed yet (`config.groups` is `[]`), and its `etag` is p4's own |
 | `POST /lights`, `GET /lights/new` | Search for new lights | not served |
-| `PUT /lights/<id>/state` | Switch, dim, change colour | not served |
+| `PUT /lights/<id>/state` | Switch, dim, change colour | partly: `on`, `bri`, `ct` and `transitiontime`; legacy's other keys answer error 6 |
 | `PUT /lights/<id>`, `PUT /lights/<id>/config` | Rename, configure | not served |
 | `DELETE /lights/<id>`, `/groups`, `/scenes` | Delete a light, or take it out of all its groups or scenes | not served |
 | `GET /lights/<id>/data` | Read stored values | not served |

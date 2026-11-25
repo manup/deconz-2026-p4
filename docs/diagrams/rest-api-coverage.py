@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Legacy deCONZ's resources as blocks: the three partly served in amber, the rest not served.
+"""Legacy deCONZ's resources as blocks: the four partly served in amber, the rest not served.
 
     python3 diagrams/rest-api-coverage.py --root <deconz-2026-p4>     # images/rest-api-coverage.png
 Brief: rest-api-coverage.brief.md
@@ -19,28 +19,30 @@ COLS = 5
 
 # (resource, what of it works)
 PARTLY = [
-    ('/api', 'make a key, from the gateway itself'),
+    ('/api', 'make a key, on the gateway'),
     ('/config', 'open and close joining'),
     ('/devices', 'list devices, read one'),
+    ('/lights', 'read, switch, dim, colour'),
 ]
 
 NOT_SERVED = [
-    '/lights', '/groups', '/scenes', '/sensors', '/schedules',
+    '/groups', '/scenes', '/sensors', '/schedules',
     '/rules', '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
     '/info', '/gateways', '/userparameter', '/ddf', 'event stream',
 ]
 
-PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c']
-SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'restCreateUser']
+PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c',
+         'src/rest/rest_lights_api.c']
+SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestLightsApi_Call', 'restCreateUser']
 
 
 def build():
     f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
-                   'three resources are partly served; the others are not served yet')
+                   'four resources are partly served; the others are not served yet')
 
     y = f.top + 22
     f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')
-    pw = (CW - 2 * S3) / 3.0
+    pw = (CW - (len(PARTLY) - 1) * S3) / float(len(PARTLY))
     for i, (name, sub) in enumerate(PARTLY):
         f.block(MX + i * (pw + S3), y, pw, BH, name, sub, 'amb')
 

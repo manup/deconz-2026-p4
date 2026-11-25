@@ -63,4 +63,13 @@ Each with its suites, green in the three builds, and its parity rows.
 7. Later: window coverings, Tuya, warning devices, door locks; `DELETE /lights/<id>` and
    its groups and scenes once `/groups` and scenes are served.
 
-Steps 1 to 4 are what a client such as Home Assistant needs to list and switch lights.
+A client that lists and switches lights needs steps 1 to 3; one that follows them, as Home
+Assistant does, needs step 4 too. Which `GET /config` fields such a client reads is to be
+checked before step 4 is built, as a partial `/config` a client refuses is worse than none.
+
+## 4. Where it stands, 2026-11-25
+
+Steps 1 to 3 are built on `feature/lights` (`keep-parity.md`, `http-parity.md` /lights):
+legacy's ids read, drawn and written; `GET /lights` and `GET /lights/<id>`; `PUT …/state`
+for `on`, `bri`, `ct` and `transitiontime`. Legacy's `setLightState` has no `toggle`, so it
+is not among them. Step 4 waits for the owner.
