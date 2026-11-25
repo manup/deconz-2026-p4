@@ -54,7 +54,7 @@ Content-Length: 17
 [{"success": {"/config/permitjoin": 0}}]
 ```
 
-The answer gives back the seconds as sent. A success means the gateway has asked the network to open or close. No call or event tells how many seconds are left, so a client that shows a countdown keeps its own.
+The answer gives back the seconds as sent. A success means the gateway has asked the network to open or close. No REST call or event tells how many seconds are left, so a client that shows a countdown keeps its own.
 
 **Errors**
 

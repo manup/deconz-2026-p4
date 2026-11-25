@@ -412,7 +412,7 @@ updated with what it taught.
 - A young link is not a settled one: a router has no outgoing cost toward the
   coordinator until the coordinator's first link status, 15 s after its start. A
   capture before that, restored, leaves the router refusing the coordinator's route
-  requests until the next exchange (the zbstack session's reading, R23.1 3.6.3.5.1).
+  requests until the next exchange (phoscon_zbstack's reading, R23.1 3.6.3.5.1).
   On a settled link a restored coordinator reaches its routers at once.
 - p4 reads the network prototype 3 left on the bench and restores it unchanged; M6
   can take it over without a re-pairing.
