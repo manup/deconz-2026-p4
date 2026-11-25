@@ -11,7 +11,7 @@
 #ifndef HTTP_WS_H
 #define HTTP_WS_H
 
-/* WebSocket's handshake key and frames, as RFC 6455 writes them (docs/internals/
+/* WebSocket's handshake key and frames, as RFC 6455 writes them (docs/internal/
    http-plan.md §3). Pure: octets in, a frame's head or a key out, nothing kept.
 
    Either side's frames are read and written, masked or not, so a test can play the

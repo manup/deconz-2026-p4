@@ -165,7 +165,7 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
 
 ## 5. Kept and changed
 
-The full list goes into `docs/internals/http-parity.md`, begun with step 1's JSON, a row per legacy
+The full list goes into `docs/internal/http-parity.md`, begun with step 1's JSON, a row per legacy
 behaviour with its file and line, as `interview-parity.md` and `binding-parity.md` are
 kept. What G4 needs is the wire as clients see it; where legacy breaks HTTP, p4 does
 not, and says so:
@@ -271,7 +271,7 @@ SSDP) as an actor of its own.
 
 | Question | Answer |
 | --- | --- |
-| the shape of §2, and with it `docs/plan.md` Q16 and Q14 for the io thread | as proposed: "as you suggest, I like the plan so far" |
+| the shape of §2, and with it `docs/internal/plan.md` Q16 and Q14 for the io thread | as proposed: "as you suggest, I like the plan so far" |
 | local, behind TLS and proxies | as §4 proposes: "we can change later if it is a problem" |
 | IPv6 | "both ipv4 and ipv6" by default, where legacy's `0.0.0.0` takes IPv4 alone |
 | a proxy on the bench | "nginx is fine": installed with Homebrew when the bench step or its fixtures need it |

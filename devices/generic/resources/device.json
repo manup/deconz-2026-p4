@@ -1,6 +1,6 @@
 {
   "schema": "p4-resource1",
-  "description": "The device's own resource, its sub-devices nested in it, as legacy's Device (device.cpp) holds them: its items, each an item of devices/generic/items, and the field of the device each mirrors (its source), set by the program; one with no source takes its item file's default. docs/internals/item-definitions.md says what each source is.",
+  "description": "The device's own resource, its sub-devices nested in it, as legacy's Device (device.cpp) holds them: its items, each an item of devices/generic/items, and the field of the device each mirrors (its source), set by the program; one with no source takes its item file's default. docs/internal/item-definitions.md says what each source is.",
   "items": [
     { "name": "state/reachable", "source": "reachable" },
     { "name": "cap/sleeper", "source": "sleeper" },

@@ -1,7 +1,7 @@
 # Coding rules
 
 Binding for every C source in `src/` and `test/`. The shape follows phoscon_zbstack's
-`docs/internals/coding-rules.md`; where this tree differs, the rule says so.
+`docs/internal/coding-rules.md`; where this tree differs, the rule says so.
 **After reading** you can write code here that the audits and a review accept.
 
 `test/audit/source_audit.py` checks what a machine can: the includes, the calls,
@@ -22,8 +22,8 @@ review.
   upstream header and adds to it, as legacy's `u_sstream_ex` does; only what that
   cannot do goes to a feature branch of the library, the last resort (the owner,
   2026-11-15). What phoscon_zbstack lacks is asked of that project, as what the
-  Zigbee specification asks of a stack (`docs/plan.md` §1). Open needs are
-  `docs/status.md` §3.
+  Zigbee specification asks of a stack (`docs/internal/plan.md` §1). Open needs are
+  `docs/internal/status.md` §3.
   - **Known deviation:** `u_threads.h` includes `<pthread.h>` (or Win32 types) in a
     public header, so a module that includes it sees platform types. Only the
     log, the runtime and `main.c` include it.
@@ -31,7 +31,7 @@ review.
   service and CJ are the owner's, general and not coupled to deCONZ, so the rule
   above holds for each. JSON is read with CJ (`git.sr.ht/~cryo/cj`, vendored from
   v0.9.2; legacy carries an older copy); the actor service is improved on a branch of
-  `~/src/actor_model`, meant for upstream (`docs/status.md` §3). SQLite is the
+  `~/src/actor_model`, meant for upstream (`docs/internal/status.md` §3). SQLite is the
   release current when vendored, 3.54.1, not legacy's 3.42.0: the file format is
   the same, and the releases between carry security fixes; it is fetched from
   sqlite.org and checked against the published hash.
@@ -46,7 +46,7 @@ review.
 - **A platform is chosen by the file the build links** (`pl_posix.c` or
   `pl_win32.c`), never by a conditional above the platform layer.
 - **An unimplemented platform is a stub** that answers `DC_ERR_UNSUPPORTED`, and
-  `docs/status.md` says so.
+  `docs/internal/status.md` says so.
 
 ## 2. Naming
 
@@ -95,7 +95,7 @@ Any component with more than two meaningful modes is an explicit state machine (
 
 ## 4. Structure
 
-- **Layers in one direction** (`docs/internals/architecture.md` §1): base,
+- **Layers in one direction** (`docs/internal/architecture.md` §1): base,
   platform, log, runtime, app. A layer includes its own headers and those below;
   the audit fails on an include from a layer above. Layers of one rank are peers
   (`layers-plan.md`): none includes another's headers, they meet in the model's events.
@@ -106,7 +106,7 @@ Any component with more than two meaningful modes is an explicit state machine (
 - **Every pool states its full policy**, refuses rather than overwrites, and
   counts the refusal where it can be read (`Arena.refused`, `LogRing.refused`,
   `RtStats`).
-- **A module without a suite is not finished** (`docs/internals/testing.md`).
+- **A module without a suite is not finished** (`docs/internal/testing.md`).
 
 ## 5. Memory
 
@@ -119,7 +119,7 @@ Any component with more than two meaningful modes is an explicit state machine (
 - **The budget** (the owner, 2026-11-15): the whole application may take 32 MiB,
   even 64 MiB. A pool is sized against it as the parts that fill it arrive, not
   tuned before. OpenSSL's own heap is the one stated exception, bounded by a fixed
-  number of TLS connections (`docs/internals/architecture.md` §6).
+  number of TLS connections (`docs/internal/architecture.md` §6).
 
 ## 6. Style
 

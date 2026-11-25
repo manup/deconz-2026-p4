@@ -11,7 +11,7 @@
 /* The process: reads its options, brings up the log, the runtime and the
    supervisor with the components app_setup.h settles, then waits on the main thread
    for a stop signal or the supervisor's end, and takes everything down in reverse
-   (docs/internals/architecture.md §3). */
+   (docs/internal/architecture.md §3). */
 
 #include "actor/service.h"
 #include "u_threads.h"
@@ -169,7 +169,7 @@ static void mainLogAtoms(void)
 }
 
 /* The generic items: this tree's, built in; the user's, one of the same id taking its
-   place, come with the user's DDFs (docs/internals/item-definitions.md). */
+   place, come with the user's DDFs (docs/internal/item-definitions.md). */
 static void mainLoadItems(void)
 {
     const char *refusal = 0;
@@ -191,7 +191,7 @@ static void mainLoadItems(void)
 }
 
 /* The generic commands: this tree's, built in, then the user's, one of the same id taking
-   its place (docs/internals/ddf-commands.md §8). */
+   its place (docs/internal/ddf-commands.md §8). */
 static void mainLoadCommands(void)
 {
     const char *refusal = 0;

@@ -12,7 +12,7 @@
 #define RT_H
 
 /* The actor runtime: the actor service (vendor/actor_model) on static memory, and
-   the threads that host its message queues (docs/internals/architecture.md §2).
+   the threads that host its message queues (docs/internal/architecture.md §2).
 
    The service keeps its tables in globals, so there is one runtime per process:
    Rt_Init, then queues, actors and threads, then Rt_Shutdown, which stops the

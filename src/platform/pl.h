@@ -12,7 +12,7 @@
 #define PL_H
 
 /* The platform layer: the only code that calls the operating system or the C
-   library (docs/internals/coding-rules.md §4). A target is chosen by the file the
+   library (docs/internal/coding-rules.md §4). A target is chosen by the file the
    build links: pl_posix.c (Linux, macOS, the BSDs) or pl_win32.c.
 
    Threads are u_threads' (vendor/u_threads), not this layer's. */

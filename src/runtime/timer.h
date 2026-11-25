@@ -21,7 +21,7 @@
    its step counter into the id (supervisor.c).
 
    The actor has its own queue and thread, which looks at the clock every
-   TIMER_TICK_MS (docs/status.md: u_threads has no timed wait yet). */
+   TIMER_TICK_MS (docs/internal/status.md: u_threads has no timed wait yet). */
 
 #include <stdint.h>
 #include "actor/plugin.h"

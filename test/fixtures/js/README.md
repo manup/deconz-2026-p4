@@ -2,8 +2,8 @@
 
 `cases.txt` holds one-line programs for p4's DDF interpreter:
 each with the `Attr.val` it runs with and the `Item.val` it starts from. Its lines
-cover what the DDFs use (`docs/internals/ddf-js-survey.md`), the quirks they depend on
-(`docs/internals/ddf-fixes.md`), and where an interpreter commonly goes wrong.
+cover what the DDFs use (`docs/internal/ddf-js-survey.md`), the quirks they depend on
+(`docs/internal/ddf-fixes.md`), and where an interpreter commonly goes wrong.
 
 `expected.txt` holds, line for line, what legacy deCONZ's own engine gives for them:
 Duktape 2.7.0 (`DUK_VERSION` 20700), from deCONZ commit d35ca41c35b50fef17766b0335b6978dc21815e8,

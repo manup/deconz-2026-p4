@@ -6,7 +6,7 @@
 # style license a copy of which has been included with this distribution in
 # the LICENSE.txt file.
 
-"""The source audit: the rules of docs/internals/coding-rules.md that a machine can
+"""The source audit: the rules of docs/internal/coding-rules.md that a machine can
 check, over every C file in src/ and, for the rules marked *, in test/. Fails with
 one line per finding.
 
@@ -24,7 +24,7 @@ one line per finding.
             header declares has the name of one a vendored header declares
   text      outside src/base/ and src/platform/, a loop that walks text to its
             terminator: text is a view or a DcText field (dc_str.h), written with
-            U_SStream (docs/internals/coding-rules.md §8)
+            U_SStream (docs/internal/coding-rules.md §8)
 """
 
 import pathlib
@@ -40,7 +40,7 @@ FORBIDDEN_CALLS = {
     "exit", "abort", "atoi", "strtol",
 }
 
-# The layers in ranks, bottom up (docs/internals/architecture.md §1, layers-plan.md): a
+# The layers in ranks, bottom up (docs/internal/architecture.md §1, layers-plan.md): a
 # layer may include its own headers and those of the ranks below it, and none of a peer
 # of its own rank. vendor/ headers are below every layer.
 RANKS = [["base"], ["platform"], ["json"], ["log"], ["tls"], ["runtime"], ["http"], ["store"], ["zcl"], ["model"], ["net"],

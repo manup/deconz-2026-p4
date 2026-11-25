@@ -8,23 +8,23 @@ rules, its RCPs and what is under way, outside the tracked tree.
 
 | Before you… | Read |
 | --- | --- |
-| arrive | `README.md`, then `docs/plan.md` |
-| change code | `docs/internals/coding-rules.md` |
-| add a module or an actor | `docs/internals/architecture.md`, `docs/module-map.html` |
-| move code between layers, or add a layer | `docs/internals/layers-plan.md` |
-| add or change a suite | `docs/internals/testing.md` |
-| find out what is built | `docs/status.md` |
-| change the interview | `docs/internals/interview-parity.md` |
-| change the binding rounds | `docs/internals/binding-parity.md` |
-| change how items are read | `docs/internals/read-parity.md` |
-| change how items are written, state changes | `docs/internals/state-change-parity.md` |
-| define an item, change what a script or a request may set on one | `docs/internals/item-definitions.md` |
-| change what is kept in zll.db | `docs/internals/keep-parity.md` |
-| add or change a command, its format | `docs/internals/ddf-commands.md` |
-| build the REST API or WebSocket | `docs/internals/http-plan.md`, `docs/internals/http-parity.md` |
-| build the web app | `docs/internals/webapp-plan.md` |
-| write or change the documentation | `docs/internals/docs-plan.md` |
-| touch the DDF interpreter | `docs/internals/ddf-js-survey.md`, `docs/internals/ddf-fixes.md` |
+| arrive | `README.md`, then `docs/internal/plan.md` |
+| change code | `docs/internal/coding-rules.md` |
+| add a module or an actor | `docs/internal/architecture.md`, `docs/module-map.html` |
+| move code between layers, or add a layer | `docs/internal/layers-plan.md` |
+| add or change a suite | `docs/internal/testing.md` |
+| find out what is built | `docs/internal/status.md` |
+| change the interview | `docs/internal/interview-parity.md` |
+| change the binding rounds | `docs/internal/binding-parity.md` |
+| change how items are read | `docs/internal/read-parity.md` |
+| change how items are written, state changes | `docs/internal/state-change-parity.md` |
+| define an item, change what a script or a request may set on one | `docs/internal/item-definitions.md` |
+| change what is kept in zll.db | `docs/internal/keep-parity.md` |
+| add or change a command, its format | `docs/internal/ddf-commands.md` |
+| build the REST API or WebSocket | `docs/internal/http-plan.md`, `docs/internal/http-parity.md` |
+| build the web app | `docs/internal/webapp-plan.md` |
+| write or change the documentation | `docs/internal/docs-plan.md` |
+| touch the DDF interpreter | `docs/internal/ddf-js-survey.md`, `docs/internal/ddf-fixes.md` |
 | touch `vendor/` | `vendor/MANIFEST`: nothing there is edited |
 
 ## How work is done here
@@ -33,17 +33,17 @@ rules, its RCPs and what is under way, outside the tracked tree.
   build and the `address` and `thread` sanitizer builds for a milestone.
 - A decision the owner takes goes the same day into the document it concerns, with
   the owner's words and the date, unnumbered: there is no index of decisions
-  (`docs/plan.md` §2 says which document holds what). A lesson a milestone teaches
-  goes into `docs/plan.md` §5.
+  (`docs/internal/plan.md` §2 says which document holds what). A lesson a milestone teaches
+  goes into `docs/internal/plan.md` §5.
 - Code comments cite no index of the plan (decisions, goals, the actor layout, open
   needs, milestones): a comment says the reason in words, or names a document.
 - `vendor/` is never edited. A u_* library is extended in an `_ex` module of this
   tree, a feature branch of the library being the last resort (`coding-rules.md` §1);
   what phoscon_zbstack lacks is asked of that project. Open needs are
-  `docs/status.md` §3.
-- phoscon_zbstack is a separate project (`docs/plan.md` §1): it is used through its
+  `docs/internal/status.md` §3.
+- phoscon_zbstack is a separate project (`docs/internal/plan.md` §1): it is used through its
   interfaces, pinned, and what this tree needs from it is asked of that project.
-- No RCP is opened from this tree until M6 (`docs/plan.md` §5.1). The bench's
+- No RCP is opened from this tree until M6 (`docs/internal/plan.md` §5.1). The bench's
   rules are the deCONZ prototypes' and its owner's.
 - `docs/module-map.html` is the coarse picture for the owner: a change that adds,
   removes or rewires a module, an actor or a message updates it in the same change,

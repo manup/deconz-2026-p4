@@ -11,7 +11,7 @@
 #ifndef WEBAPP_FILES_H
 #define WEBAPP_FILES_H
 
-/* The web app's page (webapp/, docs/internals/webapp-plan.md §4), built into the
+/* The web app's page (webapp/, docs/internal/webapp-plan.md §4), built into the
    program by cmake/embed_files.cmake: its suites in webapp/test/ are left out. */
 
 #include "http_files.h"

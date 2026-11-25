@@ -16,11 +16,11 @@
    undefined when it has none. Every name it declares is hoisted; one it assigns
    without declaring becomes a global; nothing of it outlives the run.
 
-   The built-ins are those the DDFs use (docs/internals/ddf-js-survey.md §3), with
+   The built-ins are those the DDFs use (docs/internal/ddf-js-survey.md §3), with
    legacy's own String.prototype.padStart. The host objects, Item, Attr, R and the
    items R.item() names, and ZclFrame, are the host's to answer through JsHost; which
    of them a run has depends on what it runs for, as in legacy. A command's run has
-   Param too, which legacy has not (docs/internals/ddf-commands.md §4). An uncaught throw, an
+   Param too, which legacy has not (docs/internal/ddf-commands.md §4). An uncaught throw, an
    error the language raises or a limit reached ends the run, with the error.
 
    Everything a run makes is in the scratch arena, which the caller rewinds after. */

@@ -12,7 +12,7 @@
 #define MODEL_ITEM_H
 
 /* A resource item: its definition and its value, typed by its definition's datatype,
-   set by p4's own rules of what each type takes (docs/internals/item-definitions.md §4),
+   set by p4's own rules of what each type takes (docs/internal/item-definitions.md §4),
    whoever sets it: a DDF's script through the device layer, a request, a kept row.
 
    A time item holds milliseconds since 1970 and is written as its item file's format says;
@@ -78,7 +78,7 @@ typedef struct ModelValue
     DcStr text;
 } ModelValue;
 
-/* What an item is, by its name, from its item file (docs/internals/item-definitions.md):
+/* What an item is, by its name, from its item file (docs/internal/item-definitions.md):
    the same for every resource that has it. */
 typedef struct ModelItemDef
 {

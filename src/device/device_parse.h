@@ -68,7 +68,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
 DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 
-/* What a command's expressions see (docs/internals/ddf-commands.md §4): its parameters,
+/* What a command's expressions see (docs/internal/ddf-commands.md §4): its parameters,
    and each item of the sub-device as it is to be, an open request's target for it where
    one is, this request's where it has computed one; its send's Item is its first
    target, the state change's copy at its value. A run that reads an item

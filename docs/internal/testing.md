@@ -77,7 +77,7 @@ whole legacy corpus; `webapp_preview.py` serves the web app's page with made-up 
 until p4 serves it, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,
 dark and at 375 px, each of its pages by its address.
 
-Planned, added with the milestone that needs them (`docs/plan.md` §5.1):
+Planned, added with the milestone that needs them (`docs/internal/plan.md` §5.1):
 **compat**, REST and WebSocket answers compared with legacy deCONZ (M5); **hil**,
 the bench with an RCP (M6). No directory exists before its first suite.
 
@@ -147,7 +147,7 @@ header comment. The targets today:
 - **`-DDECONZ_FUZZ=ON`**: each target is linked with libFuzzer, ASan and UBSan, to
   be run for as long as wanted (`./build-fuzz/test/fuzz_sup corpus/sup/`). This
   needs an LLVM clang with libFuzzer: Linux, or Homebrew's llvm on macOS; Apple's
-  clang lacks it (`docs/status.md`).
+  clang lacks it (`docs/internal/status.md`).
 - An input libFuzzer finds is kept under `test/fuzz/corpus/<target>/` and replayed
   in ctest from then on (none yet).
 - Every parser that takes outside input (ZCL frames, REST bodies, DDF files, JS)

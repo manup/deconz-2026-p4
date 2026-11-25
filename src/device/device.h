@@ -139,7 +139,7 @@ typedef struct DeviceEvent
 } DeviceEvent;
 
 /* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
-   by its generic item's read function (docs/internals/interview-parity.md). */
+   by its generic item's read function (docs/internal/interview-parity.md). */
 typedef struct DeviceMatchRead
 {
     DcAtom name;                    /* attr/zonetype or attr/otaversion */

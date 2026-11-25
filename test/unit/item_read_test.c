@@ -9,7 +9,7 @@
  */
 
 /* A device's items read (src/device/item_read.h), as legacy's poll states read them
-   (docs/internals/read-parity.md): which items are due, one read at a time, the
+   (docs/internal/read-parity.md): which items are due, one read at a time, the
    confirm and the answer waited for, three attempts, a request the network did not
    take, an answer ahead of its confirm, and an attribute the device has not. */
 

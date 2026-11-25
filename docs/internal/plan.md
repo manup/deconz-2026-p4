@@ -46,13 +46,13 @@ Numbered so later sections and decisions can refer to them.
   change in the model (the owner, 2026-11-19: "the legacy api should ideally be mapped
   on top of the modern /devices api which aims for a clean implementation but needs to
   be extended with commands and similar functionality";
-  `docs/internals/state-change-parity.md`).
+  `docs/internal/state-change-parity.md`).
 - **G5 Full DDF support.** Existing DDF files and bundles load and behave as in
   legacy deCONZ, including the DDF JavaScript expressions (G12). Device-specific
   behaviour lives in DDF/JS, not in code.
   Commands are a new part of the format, defined as items are, in JSON and
   JavaScript, a generic default per command and a DDF's changes (the owner,
-  2026-11-19; `docs/internals/state-change-parity.md` §7).
+  2026-11-19; `docs/internal/state-change-parity.md` §7).
 
 Compatibility is measured by tests, and by comparing against a live network and
 legacy deCONZ side by side (the owner, 2026-11-15), on bench setups built for it, the
@@ -87,7 +87,7 @@ repository, https://github.com/dresden-elektronik/phoscon-zbstack, by tag and co
 the private clone … as remote if needed"); a change not public yet may come from the
 owner's clone, `~/src/phoscon-zbstack-public`. Its history starts anew there, so
 older notes' commit ids name the private branch of their time. What it was asked for
-and when is `docs/status.md` §3.
+and when is `docs/internal/status.md` §3.
 
 **The firmware is Phoscon RCP only** (the owner, 2026-11-15): no legacy deCONZ
 firmware protocol.
@@ -111,7 +111,7 @@ firmware protocol.
   - **JavaScript for DDF:** instead of an external JS engine as in legacy deCONZ,
     our own minimal interpreter, which only covers what DDF scripts use; it fits
     G10 and G11 (no hidden heap). Decided on the survey,
-    `docs/internals/ddf-js-survey.md`.
+    `docs/internal/ddf-js-survey.md`.
 - **G13 A high-quality test harness.** Maintained throughout the project, and
   kept structured instead of growing into a pile of random tests. Each test has
   a reason to exist and a place in the structure (unit tests of state machines
@@ -129,27 +129,27 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | Subject | Document |
 | --- | --- |
 | the stack, the firmware, compatibility, the bench setups | this plan, §1 |
-| actors, the store and zll.db, sockets and TLS, the options and their defaults | `docs/internals/architecture.md` §2, §4, §6, §7 |
-| the layers p4 grows into, what lands where | `docs/internals/layers-plan.md` |
-| the vendored libraries and extending them, style, naming, memory and its budget, text and atoms | `docs/internals/coding-rules.md` |
-| simulated devices, fuzzing | `docs/internals/testing.md` |
-| the DDF interpreter | `docs/internals/ddf-js-survey.md`, `ddf-fixes.md` |
-| bindings and their removal | `docs/internals/binding-parity.md` |
-| the interview, the match of a device to its DDF | `docs/internals/interview-parity.md` |
-| items' definitions, what may be set on one | `docs/internals/item-definitions.md` |
-| what is kept in zll.db of a device's items | `docs/internals/keep-parity.md` |
-| the REST API and WebSocket | `docs/internals/http-plan.md` §8 |
-| writes, state changes, the legacy resources on `/devices`, the tree | `docs/internals/state-change-parity.md` |
-| commands in DDFs, their format | `docs/internals/ddf-commands.md` |
-| the web app | `docs/internals/webapp-plan.md` |
-| the documentation, its site | `docs/internals/docs-plan.md` |
-| what is asked of phoscon_zbstack and the u_* libraries | `docs/status.md` §3 |
+| actors, the store and zll.db, sockets and TLS, the options and their defaults | `docs/internal/architecture.md` §2, §4, §6, §7 |
+| the layers p4 grows into, what lands where | `docs/internal/layers-plan.md` |
+| the vendored libraries and extending them, style, naming, memory and its budget, text and atoms | `docs/internal/coding-rules.md` |
+| simulated devices, fuzzing | `docs/internal/testing.md` |
+| the DDF interpreter | `docs/internal/ddf-js-survey.md`, `ddf-fixes.md` |
+| bindings and their removal | `docs/internal/binding-parity.md` |
+| the interview, the match of a device to its DDF | `docs/internal/interview-parity.md` |
+| items' definitions, what may be set on one | `docs/internal/item-definitions.md` |
+| what is kept in zll.db of a device's items | `docs/internal/keep-parity.md` |
+| the REST API and WebSocket | `docs/internal/http-plan.md` §8 |
+| writes, state changes, the legacy resources on `/devices`, the tree | `docs/internal/state-change-parity.md` |
+| commands in DDFs, their format | `docs/internal/ddf-commands.md` |
+| the web app | `docs/internal/webapp-plan.md` |
+| the documentation, its site | `docs/internal/docs-plan.md` |
+| what is asked of phoscon_zbstack and the u_* libraries | `docs/internal/status.md` §3 |
 
 ## 3. Recommendations: actor layout
 
-Concurrency is actors on `U_thread` (`docs/internals/architecture.md` §2); the layout
+Concurrency is actors on `U_thread` (`docs/internal/architecture.md` §2); the layout
 below is the working assumption, not decided as a whole (Q14), the io thread's part
-settled for the REST API (`docs/internals/http-plan.md`). Based on prototype 3, where `net_core` already runs as
+settled for the REST API (`docs/internal/http-plan.md`). Based on prototype 3, where `net_core` already runs as
 actors on the actor model library (deCONZ's `src/3rdparty/actor_model`, on
 u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 
@@ -217,7 +217,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   `NET_APS_CAPACITY` in prototype 3. Large payloads (a compiled DDF, OTA image
   blocks) are handed over by arena ownership, not copied. (Prototype 4 uses the
   actor service's encoded messages, up to 4096 bytes, rather than C structs:
-  `docs/internals/architecture.md` §2.)
+  `docs/internal/architecture.md` §2.)
 - **A9 Each actor has a lifecycle state machine** (starting, running, stopping)
   under one startup order: store loads, model, ddf, net, http. Shutdown runs in
   reverse, with the store flushing last.
@@ -240,7 +240,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 - **Q16 REST round trip.** Is one message round trip per REST request fast enough
   for bursts from apps, or does the http actor need a published read-only
   snapshot for GET requests (A6)? Answered with the REST API's shape
-  (`docs/internals/http-plan.md` §8): the rest actor beside the model, no snapshot
+  (`docs/internal/http-plan.md` §8): the rest actor beside the model, no snapshot
   unless a measurement asks for one.
 - **Q17 DDF reload.** DDFs reload without a restart (the owner, 2026-11-16: "legacy
   deCONZ supported hot reload of DDFs in order to update/add them without having to
@@ -255,9 +255,9 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 
 ## 5. Prototype 4
 
-The tree is `~/src/deconz-2026-p4`. Its rules are `docs/internals/coding-rules.md`,
-its shape `docs/internals/architecture.md`, its suites `docs/internals/testing.md`,
-and what is built `docs/status.md`.
+The tree is `~/src/deconz-2026-p4`. Its rules are `docs/internal/coding-rules.md`,
+its shape `docs/internal/architecture.md`, its suites `docs/internal/testing.md`,
+and what is built `docs/internal/status.md`.
 
 ### 5.1 Milestones
 
@@ -282,7 +282,7 @@ updated with what it taught.
 - **M4 The model and DDF:** devices and resource items (A2, A3), the DDF loader
   (A7), and the JavaScript survey that decides the interpreter (G12). In steps,
   each ending green:
-  1. a simulated device (`docs/internals/testing.md` §2), the bench's LEDVANCE plug from its DDF and the
+  1. a simulated device (`docs/internal/testing.md` §2), the bench's LEDVANCE plug from its DDF and the
      descriptors legacy deCONZ kept of it, on the loopback radio first; its frames
      written as bytes from the ZCL tables, not with the model's codec, so a codec bug
      cannot cancel out (done 2026-11-15: in the sim, `sim.devices`, and on air on a
@@ -299,7 +299,7 @@ updated with what it taught.
      model, on air too; every DDF compiled, with the generic items merged in; the
      matchexpr since 2026-11-23 (step 11), bundles to come, and the resources made from a compiled DDF);
   4. beside them, the JavaScript survey, a document for the owner to decide G12 on
-     (done 2026-11-15: `docs/internals/ddf-js-survey.md`; decided there, and the
+     (done 2026-11-15: `docs/internal/ddf-js-survey.md`; decided there, and the
      interpreter built: Duktape's answers on 176 cases and on every DDF script against 18
      scripted hosts, every DDF's JavaScript compiled).
   5. the host binding (2026-11-16): a matched device's resources and items, its frames
@@ -308,7 +308,7 @@ updated with what it taught.
      under Qt; in the sim the plug's On/Off reports reach `state/on`. `xiaomi:special`
      since 2026-11-18, as legacy's `parseXiaomiSpecial`: a Xiaomi sleeper's hourly
      special report, which comes with its poll. Reads since 2026-11-19, as legacy's
-     device tick polls (`docs/internals/read-parity.md`): `zcl:attr` read functions, so
+     device tick polls (`docs/internal/read-parity.md`): `zcl:attr` read functions, so
      a restart's state comes within seconds. The other parse functions, the `zcl:cmd`
      and `tuya` reads, and write are to come.
   6. bindings and reporting (2026-11-16): a device's DDF bindings made, its reports
@@ -331,12 +331,12 @@ updated with what it taught.
      and nothing refused room since. On air no real device held such a binding.
   10. interviewing a device the model first hears from (2026-11-17): added on its first
      frame when the network knows its IEEE address, where legacy's core adds one from
-     routers' neighbour tables (a deviation, `docs/internals/interview-parity.md`), and a
-     kept one without names asked, a sleeper once heard (`docs/internals/interview-parity.md`);
+     routers' neighbour tables (a deviation, `docs/internal/interview-parity.md`), and a
+     kept one without names asked, a sleeper once heard (`docs/internal/interview-parity.md`);
      a sleeper's MAC Data Requests seen as awake events since v0.7.0 (Z7), as legacy's.
   11. the DDF match by matchexpr (2026-11-23), the step the owner asked for ("lets proceed
      with m4"): each DDF's matchexpr evaluated as it is found, against the device's own
-     resource, as legacy's `DeviceDescriptions::get` does (`docs/internals/interview-parity.md`),
+     resource, as legacy's `DeviceDescriptions::get` does (`docs/internal/interview-parity.md`),
      its OTA version and zone type as legacy's `zcl_values` keep them; in the sim the
      SNZB-03 gets its motion or water leak DDF by its kept zone type.
   12. what a matchexpr reads asked in the interview (2026-11-23, the owner: "yes I'd do
@@ -350,15 +350,15 @@ updated with what it taught.
   13. items kept between runs (2026-11-23, the owner: "the dev_resource_items and
      resource_items tables should be used further"): each sub-device's items in legacy's
      `resource_items`, written as its `DB_StoreSubDeviceItem` writes them, read back with
-     the device, a restored item heard at its row's time (`docs/internals/keep-parity.md`).
+     the device, a restored item heard at its row's time (`docs/internal/keep-parity.md`).
   Later in M4: the device's own items parsed from its frames, and its DDF matched again
   when they change; bundles; the other parse functions.
 - **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
   compared against legacy deCONZ on the bench (§1). Its foundation and steps are
-  `docs/internals/http-plan.md` (decided 2026-11-18).
+  `docs/internal/http-plan.md` (decided 2026-11-18).
 - **M6 The bench:** the same on a real RCP. The bench is free since the old
   prototypes' deCONZ was stopped (the owner allowed it, 2026-11-15). Done towards it: the options and their
-  defaults (`docs/internals/architecture.md` §7); the store and network 0 run from them; a new network's channel
+  defaults (`docs/internal/architecture.md` §7); the store and network 0 run from them; a new network's channel
   chosen by the stack's energy scan; the first run on the bench's RCP
   (2026-11-15), which took over the network p3 left without a re-pairing.
 
@@ -366,7 +366,7 @@ updated with what it taught.
 
 - The actor service is usable on static memory as it is: it allocates its queues
   once and grows its message pool to the peak in flight, then recycles. Its
-  limits and what it lacks are in `docs/status.md`, as requests to its maintainer.
+  limits and what it lacks are in `docs/internal/status.md`, as requests to its maintainer.
 - Its request tracking answers any request after 400 ms with a timeout. Anything
   slower (starting a component) is a notification answered by a notification,
   with the deadline on the timer actor.
@@ -428,7 +428,7 @@ updated with what it taught.
   a frame's MIC checks, so a window that advances is a fresh frame authenticated
   under the kept key.
 - The suites do not predict the runtime's memory on a stick: 943 936 bytes against
-  539 952. Within the memory budget (`docs/internals/coding-rules.md` §5) that is a sizing input, not a problem.
+  539 952. Within the memory budget (`docs/internal/coding-rules.md` §5) that is a sizing input, not a problem.
 - A simulated device's descriptors are worth checking octet for octet against the real
   one's: the stack sets only the manufacturer code of the node descriptor, and a
   device that answered UNSUPPORTED_CLUSTER for clusters it advertises would mislead an
@@ -453,7 +453,7 @@ updated with what it taught.
   two DDFs ask for a zone type, so a new one gets neither, in legacy. Reading what a
   matchexpr asks before the match is a deviation, which the owner took the same day:
   what a DDF's matchexpr reads is read as a step of the interview
-  (`docs/internals/interview-parity.md`).
+  (`docs/internal/interview-parity.md`).
 - An actor tells its client before its supervisor (2026-11-23). The net actor reported a
   state to the supervisor and only then sent it to its client, so at a stop the
   supervisor could finish, and the process shut the runtime down, before the client was

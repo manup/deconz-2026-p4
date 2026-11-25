@@ -12,7 +12,7 @@
 #define REST_DEVICES_H
 
 /* /devices' answers as legacy's rest_devices.cpp writes them, from the model; each row
-   against legacy's in docs/internals/http-parity.md. Pure: the model and the clocks are
+   against legacy's in docs/internal/http-parity.md. Pure: the model and the clocks are
    the caller's, on the thread that owns the model. */
 
 #include <stdint.h>
@@ -48,7 +48,7 @@ typedef enum RestDevicesKind
 } RestDevicesKind;
 
 /* What a path under /devices names, as legacy's and this tree's extension have it
-   (docs/internals/ddf-commands.md §7, state-change-parity.md §7); views into the path. */
+   (docs/internal/ddf-commands.md §7, state-change-parity.md §7); views into the path. */
 typedef struct RestDevicesRoute
 {
     RestDevicesKind kind;

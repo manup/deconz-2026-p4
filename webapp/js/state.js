@@ -12,7 +12,7 @@
    derive from it. Pure: a frame and the time in, a new state out; nothing is changed
    in place, so a view can compare what it was given last.
 
-   Frames (docs/internals/webapp-plan.md §3):
+   Frames (docs/internal/webapp-plan.md §3):
      {kind: "stats", t, status, sources}       every second
      {kind: "devices", t, devices}             on a change, and on connecting
      {kind: "snapshot", t, status, sources, devices}   GET /stats

@@ -11,7 +11,7 @@
 #ifndef HTTP_ACTOR_H
 #define HTTP_ACTOR_H
 
-/* The http actor (docs/internals/http-plan.md §2, webapp-plan.md §3): HTTP/1.1 on a
+/* The http actor (docs/internal/http-plan.md §2, webapp-plan.md §3): HTTP/1.1 on a
    thread and queue of its own, the io thread, a component of the supervisor
    (lifecycle.h). The thread polls its sockets for HTTP_ACTOR_POLL_MS, then serves its
    queue, so a message waits at most that long.

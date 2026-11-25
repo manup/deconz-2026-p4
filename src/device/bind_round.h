@@ -13,7 +13,7 @@
 
 /* A device's bindings and reporting as its DDF states them, made and checked as legacy
    deCONZ's binding sub-state machine does (device.cpp, DEV_BindingHandler and the states
-   after it); each outcome against legacy's in docs/internals/binding-parity.md. A pure state machine, one per device, the caller's struct; the model
+   after it); each outcome against legacy's in docs/internal/binding-parity.md. A pure state machine, one per device, the caller's struct; the model
    sends what it asks for and hands back what came of it.
 
    A round: the device's binding table is read (Mgmt_Bind_req, page by page), unless the

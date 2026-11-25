@@ -587,7 +587,7 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
 
 /* A frame or a poll from an address no device of the table holds, whose sender the network knows by its
    IEEE address, ieee: a device it holds at another address, or one it does not hold yet, which enters
-   it, as a node legacy's core adds becomes a device (docs/internals/interview-parity.md). 0 for one the
+   it, as a node legacy's core adds becomes a device (docs/internal/interview-parity.md). 0 for one the
    network does not know either, ieee 0. */
 static ModelDevice *modelHeard(Devices *devices, uint16_t address, uint64_t ieee)
 {

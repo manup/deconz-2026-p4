@@ -13,7 +13,7 @@
 
 /* A device's items read, as legacy deCONZ's poll states read them (device.cpp,
    DEV_GetPollItems and DEV_Poll*StateHandler); each outcome against legacy's in
-   docs/internals/read-parity.md. A pure state machine, one per device, the caller's
+   docs/internal/read-parity.md. A pure state machine, one per device, the caller's
    struct; the device layer says which items are due, sends what it asks for and hands
    back what came of it.
 

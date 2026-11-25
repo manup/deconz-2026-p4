@@ -258,7 +258,7 @@ void Model_SetWallClock(Model *model, uint64_t wallMs);
    each then not due: one set since it was kept that has no row yet or whose row holds
    another value, but a state/ item only when it changed its store delay or more after its
    row's time, unless isFlush (the stop); a String, a number or a bool, of the items legacy
-   keeps (docs/internals/keep-parity.md). Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
+   keeps (docs/internal/keep-parity.md). Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
    at most, the rest still due. */
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
 

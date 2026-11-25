@@ -24,7 +24,7 @@ elseif (DECONZ_SANITIZE)
     message(FATAL_ERROR "DECONZ_SANITIZE is address, thread or empty")
 endif ()
 
-# The language rules of docs/internals/coding-rules.md §1, for our own targets only:
+# The language rules of docs/internal/coding-rules.md §1, for our own targets only:
 # vendor/ is compiled as it is.
 function(deconz_target_rules target)
     if (MSVC)
@@ -77,7 +77,7 @@ target_include_directories(sqlite3 PUBLIC vendor/sqlite3)
 target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD_EXTENSION SQLITE_DQS=0)
 
 # ---- src/: one library per layer, each linking only the layers below it
-# (docs/internals/architecture.md §1)
+# (docs/internal/architecture.md §1)
 
 add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c src/base/dc_digest.c src/base/dc_time.c)
 target_include_directories(deconz_base PUBLIC src/base)

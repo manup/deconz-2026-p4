@@ -11,7 +11,7 @@
 #ifndef SIM_H
 #define SIM_H
 
-/* A simulated Zigbee network for the sim suites (docs/internals/testing.md §2).
+/* A simulated Zigbee network for the sim suites (docs/internal/testing.md §2).
 
    Each node is a phoscon_zbstack loopback radio; the air carries every frame a node
    sends to every other node before the next turn, the way phoscon_zbstack's own

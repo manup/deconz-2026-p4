@@ -649,7 +649,7 @@ static void testBusyCountedOnce(void)
           "read again in round 0, and the round ends with two reports checked, not three");
 }
 
-/* What devices answer that legacy's handlers take too (docs/internals/binding-parity.md). */
+/* What devices answer that legacy's handlers take too (docs/internal/binding-parity.md). */
 static void testDeviceAnswers(void)
 {
     ZdpCodecBindTable table;

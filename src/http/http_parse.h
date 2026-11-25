@@ -11,7 +11,7 @@
 #ifndef HTTP_PARSE_H
 #define HTTP_PARSE_H
 
-/* A request's head, as RFC 9112 asks a server to read it (docs/internals/http-plan.md
+/* A request's head, as RFC 9112 asks a server to read it (docs/internal/http-plan.md
    §3). Pure: octets in, a request out, every text a view into those octets, which
    must outlive it.
 

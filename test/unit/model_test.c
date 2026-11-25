@@ -815,7 +815,7 @@ static int testIsCommand(const DdfCommand *command, const char *name)
     return Dc_streq(DcAtoms_Text(Harness_Atoms(), command->name).text, name);
 }
 
-/* The commands a sub-device is offered (docs/internals/ddf-commands.md §6): the generic
+/* The commands a sub-device is offered (docs/internal/ddf-commands.md §6): the generic
    ones whose items it has; its DDF's entry changes one by the fields it gives, takes one
    away, or adds its own. */
 static void testCommandLookup(void)
@@ -846,7 +846,7 @@ static void testCommandLookup(void)
           !Device_CommandOf(&s_test.devices, testDevice(0), 1, "on", &command), "and by name the same");
 }
 
-/* A send's eval (docs/internals/ddf-commands.md §4): its Item the command's first target at
+/* A send's eval (docs/internal/ddf-commands.md §4): its Item the command's first target at
    its value, as legacy's write function sees its item; another item by R.item(), refused
    while its value is not known. */
 static void testCommandSend(void)
@@ -1046,7 +1046,7 @@ static void testFrameCounts(void)
 
 /* Legacy's idle state: more than 16 confirms failed in a row, of any request, and the
    device is not reachable, so not read; one that went well starts the count again; a
-   frame from it makes it reachable (docs/internals/read-parity.md). */
+   frame from it makes it reachable (docs/internal/read-parity.md). */
 static uint32_t testEvents(int type)
 {
     uint32_t count = 0;

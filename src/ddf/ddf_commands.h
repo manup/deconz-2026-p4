@@ -12,7 +12,7 @@
 #define DDF_COMMANDS_H
 
 /* The generic commands of this tree (devices/generic/commands/,
-   docs/internals/ddf-commands.md §8), built into the program by cmake/embed_files.cmake
+   docs/internal/ddf-commands.md §8), built into the program by cmake/embed_files.cmake
    as the web app's files are. */
 
 #include <stdint.h>

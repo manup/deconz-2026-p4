@@ -13,7 +13,7 @@
 
 /* A state change: a sub-device's items set to their targets and seen to get there, as
    legacy deCONZ's StateChange does it (state_change.cpp); each outcome against
-   legacy's in docs/internals/state-change-parity.md. A pure state machine, the
+   legacy's in docs/internal/state-change-parity.md. A pure state machine, the
    caller's struct; the model holds one for each request, sends what it asks for when
    the device may be sent to, and hands back what came of it.
 
@@ -23,7 +23,7 @@
    value then written again, one not heard read (READ); all heard at their values, the
    change is FINISHED. STATE_CHANGE_TIMEOUT_MS after its start it has FAILED.
 
-   A command's change has sends too (docs/internals/ddf-commands.md): its frames, sent
+   A command's change has sends too (docs/internal/ddf-commands.md): its frames, sent
    in order before any target's write, its targets then only verified. A report may be
    lost or late, and a toggle sent twice undoes itself: a target heard not at its value
    is read back first, and only when the read's answer disagrees too are the sends sent

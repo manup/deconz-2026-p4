@@ -50,7 +50,7 @@ typedef enum JsHostObject
     JS_HOST_R,
     JS_HOST_RITEM,                  /* R.item(name) */
     JS_HOST_ZCLFRAME,
-    JS_HOST_PARAM                   /* a command's Param, its parameters (docs/internals/ddf-commands.md) */
+    JS_HOST_PARAM                   /* a command's Param, its parameters (docs/internal/ddf-commands.md) */
 } JsHostObject;
 
 struct JsObject;

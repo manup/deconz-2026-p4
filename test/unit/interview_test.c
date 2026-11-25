@@ -204,7 +204,7 @@ static void testToBasic(uint32_t reads)
     Interview_Handle(&s_interview, &event, &s_action);
 }
 
-/* What a DDF's matchexpr reads, a step each after Basic (docs/internals/interview-parity.md). */
+/* What a DDF's matchexpr reads, a step each after Basic (docs/internal/interview-parity.md). */
 static void testReads(void)
 {
     uint32_t step;

@@ -255,7 +255,7 @@ static DcStatus testParamGet(void *context, Arena *arena, const char *name, JsVa
     return DC_OK;
 }
 
-/* A command's run (docs/internals/ddf-commands.md §4): Param, which only it has. */
+/* A command's run (docs/internal/ddf-commands.md §4): Param, which only it has. */
 static DcStatus testCommandRun(const char *source, int hasCommand, JsValue *result, JsError *error)
 {
     const JsProgram *program = 0;

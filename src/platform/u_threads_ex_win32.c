@@ -8,7 +8,7 @@
  *
  */
 
-/* A stub like the rest of the Windows port (docs/status.md). */
+/* A stub like the rest of the Windows port (docs/internal/status.md). */
 
 #include "u_threads_ex.h"
 

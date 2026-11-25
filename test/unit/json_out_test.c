@@ -183,7 +183,7 @@ static uint32_t testUnhex(const char *hex, uint8_t *out, uint32_t cap)
 }
 
 /* Legacy's answer as p4 writes it: its controls not escaped as \u00xx, its NaN and
-   infinities as null (docs/internals/http-parity.md). */
+   infinities as null (docs/internal/http-parity.md). */
 static uint32_t testAsP4(const uint8_t *legacy, uint32_t length, char *out)
 {
     uint32_t at = 0;

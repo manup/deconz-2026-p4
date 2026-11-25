@@ -48,4 +48,4 @@ What the answers say, in short:
 
 `unit.json_out` writes each case and requires legacy's octets, but where legacy writes
 what no parser takes: there it requires `\u00xx` for a control and `null` for NaN and
-the infinities (`docs/internals/http-parity.md`).
+the infinities (`docs/internal/http-parity.md`).

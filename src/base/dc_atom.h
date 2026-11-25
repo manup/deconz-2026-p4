@@ -12,7 +12,7 @@
 #define DC_ATOM_H
 
 /* Atoms: text that never changes once made, kept once and named by a small id, as
-   legacy deCONZ's atom table keeps it (atom_table.c; docs/internals/coding-rules.md §8). An atom
+   legacy deCONZ's atom table keeps it (atom_table.c; docs/internal/coding-rules.md §8). An atom
    is never removed, so an id stays valid for the table's life; adding text that is
    there already gives its id. Id 0 is the empty text, which is also "none".
 

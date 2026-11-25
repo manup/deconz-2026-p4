@@ -6,7 +6,7 @@
 // the LICENSE.txt file.
 
 /* Shots of the web app's page in headless Chrome, in real time, so the page's own
-   socket and timers run as in a browser (docs/internals/webapp-plan.md §7).
+   socket and timers run as in a browser (docs/internal/webapp-plan.md §7).
 
      node test/tools/webapp_shoot.mjs <url> <out-dir> [seconds] [page,page...]
 

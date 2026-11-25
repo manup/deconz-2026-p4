@@ -3,7 +3,7 @@
 A new deCONZ, written from scratch in C99: one headless application, no Qt,
 cross-platform, on the Phoscon Zigbee stack and a Phoscon RCP, compatible with
 legacy deCONZ's REST API, WebSocket and DDFs. Prototype 4 is the first of the
-prototypes that lead there; `docs/plan.md` holds the goals, the decisions and the
+prototypes that lead there; `docs/internal/plan.md` holds the goals, the decisions and the
 milestones.
 
 ## Build and test
@@ -19,7 +19,7 @@ Without options `deconz` takes legacy deCONZ's data directory and the first ConB
 attached (`deconz --help`), as an installation would; it must not run beside legacy
 deCONZ on the same RCP or database.
 
-Sanitizer builds and fuzzing are in `docs/internals/testing.md` §1.
+Sanitizer builds and fuzzing are in `docs/internal/testing.md` §1.
 
 ## Layout
 
@@ -32,17 +32,17 @@ Sanitizer builds and fuzzing are in `docs/internals/testing.md` §1.
 | `src/app/` | the supervisor, the lifecycle protocol, `main.c` |
 | `vendor/` | the owner's u_* libraries and the actor service, pinned in `vendor/MANIFEST` |
 | `test/` | the suites, by level: `unit/`, `integration/`, `fuzz/`, `audit/` |
-| `docs/` | the plan and the status; `docs/internals/` for changing the code |
+| `docs/` | the plan and the status; `docs/internal/` for changing the code |
 
 ## Documentation
 
 | Document | Read it to |
 | --- | --- |
-| `docs/plan.md` | know the goals, the decisions and what each milestone builds |
-| `docs/status.md` | know what works, what does not, and what the vendored libraries lack |
-| `docs/internals/architecture.md` | find where something happens and where a new part goes |
-| `docs/internals/coding-rules.md` | write code the audits and a review accept |
-| `docs/internals/testing.md` | run the suites and add one in the right place |
+| `docs/internal/plan.md` | know the goals, the decisions and what each milestone builds |
+| `docs/internal/status.md` | know what works, what does not, and what the vendored libraries lack |
+| `docs/internal/architecture.md` | find where something happens and where a new part goes |
+| `docs/internal/coding-rules.md` | write code the audits and a review accept |
+| `docs/internal/testing.md` | run the suites and add one in the right place |
 
 ## License
 

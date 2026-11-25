@@ -11,7 +11,7 @@
 #ifndef NET_MSG_H
 #define NET_MSG_H
 
-/* The net actor's messages, and their encoding (docs/internals/architecture.md §2).
+/* The net actor's messages, and their encoding (docs/internal/architecture.md §2).
 
    All are notifications, specific to the net actor: a client checks that one comes
    from it. A request takes longer than the actor service tracks a request (400 ms),

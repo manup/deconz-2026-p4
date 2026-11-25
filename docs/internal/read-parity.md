@@ -29,7 +29,7 @@ marked **deviation**, one not done yet **open**.
 | An item with read parameters whose function is not `none` | The same, `zcl:attr` only (`DdfItem.read`) | `unit.item_read` due |
 | Its refresh interval the DDF's or the generic item's `refresh.interval`; none, or 0, with a read function: 30 s (`device_ddf_init.cpp`) | The same | `unit.item_read` due |
 | Due when no ZCL report came within the interval, and no value from the device was set within it | Due when no value came from the device within it (`ModelItem.heardAtMs`): a report and a read's answer both set it. **deviation**: nor when its read was answered within it (`ModelItem.answeredAtMs`), its value set or not. On the bench the IKEA bulbs' `attr/productid`, Basic's 0x000A, an octet string, to which p4 gives a script no `Attr.val` (what legacy's library makes of one is not known), was set never and read on every visit, about 15 times a minute, where its interval is a day | `unit.item_read` due |
-| An item restored from zll.db is set at its row's time (`lastSet`), so read once its interval has passed since | The same (`docs/internals/keep-parity.md`) | `sim.model` kept plug's items |
+| An item restored from zll.db is set at its row's time (`lastSet`), so read once its interval has passed since | The same (`docs/internal/keep-parity.md`) | `sim.model` kept plug's items |
 | An attribute the device answered as unsupported (0x86) is never read again in the run (`setZclUnsupportedAttribute`) | The same (`ModelItem.isUnsupported`) | `unit.item_read`; `sim.model` reads |
 
 ## A read

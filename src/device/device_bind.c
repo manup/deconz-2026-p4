@@ -299,7 +299,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     /* legacy takes a Read Reporting Configuration Response of any sequence number and
        endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
        the first for its cluster as well, or an On/Off record could pass for a Metering
-       one of the same attribute (docs/internals/binding-parity.md). */
+       one of the same attribute (docs/internal/binding-parity.md). */
     if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE &&
         indication->clusterId == entry->ddf->cluster)
     {

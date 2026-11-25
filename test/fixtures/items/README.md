@@ -7,7 +7,7 @@ formats of `state/lastupdated`, `attr/lastseen` and `state/localtime`, the last 
 `unit.model_item` sets each on a p4 item (`src/model/model_item.h`).
 
 `setvalue-expected.txt` holds, line for line, what p4's rules
-(`docs/internals/item-definitions.md` §4) make of it: `ok`, a tab and the value
+(`docs/internal/item-definitions.md` §4) make of it: `ok`, a tab and the value
 stored, or `refused`, where a script's setter throws a TypeError.
 `test/tools/item_rules.py` wrote it, the rules stated in Python apart from the C, so the
 suite holds the C to the rules, not to itself:

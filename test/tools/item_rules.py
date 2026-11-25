@@ -6,7 +6,7 @@
 # style license a copy of which has been included with this distribution in
 # the LICENSE.txt file.
 
-"""p4's rules of what an item takes (docs/internals/item-definitions.md section 4), written
+"""p4's rules of what an item takes (docs/internal/item-definitions.md section 4), written
 apart from the C, which unit.model_item holds to: the answer to each case of
 test/fixtures/items/setvalue.txt, a line each, as setvalue-expected.txt holds them.
 

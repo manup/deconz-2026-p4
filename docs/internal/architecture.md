@@ -1,7 +1,7 @@
 # Architecture
 
 What the tree is made of, how its parts talk and in which order they start and
-stop. The plan behind it is `docs/plan.md` (§3 for the actor layout, §5 for the
+stop. The plan behind it is `docs/internal/plan.md` (§3 for the actor layout, §5 for the
 milestones). **After reading** you know where something happens and where a new
 part goes. The same in one picture, without the detail: `docs/module-map.html`.
 
@@ -33,7 +33,7 @@ legacy's features come: `layers-plan.md`.
 | base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), SHA-1 (`dc_digest.h`), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream, u_sstream and u_base64 (`u_bstream_ex.h`, `u_sstream_ex.h`, `u_base64_ex.h`) |
 | vendor | `u_bstream`, `u_sstream`, `u_base64`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
-Later layers go between model and app as they come (`docs/plan.md` §5.1). The http
+Later layers go between model and app as they come (`docs/internal/plan.md` §5.1). The http
 layer sits above runtime, so the web app and the REST API above model both use it,
 and it knows no route of theirs: the webapp layer hands it its files and its handler. The model uses only `net_types.h`
 of the net layer's headers, so no type of the Zigbee stack reaches it.
@@ -53,7 +53,7 @@ use. The owner's notes of the same day, kept in mind and not built yet: the supe
 gets restart policies per component, Erlang-like, before the components multiply; the
 hand-written message codecs are to become more manageable, still testable, before the
 model's and the REST API's messages; the actor service itself is improved on a branch
-of `~/src/actor_model` for general use (`docs/status.md` §3).
+of `~/src/actor_model` for general use (`docs/internal/status.md` §3).
 
 The actor service (`vendor/actor_model`) delivers messages between actors. Each
 actor belongs to one message queue, and each queue is served by one thread.

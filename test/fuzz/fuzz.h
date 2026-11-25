@@ -11,7 +11,7 @@
 #ifndef FUZZ_H
 #define FUZZ_H
 
-/* The fuzz targets' common part (docs/internals/testing.md §4).
+/* The fuzz targets' common part (docs/internal/testing.md §4).
 
    A target is libFuzzer's entry point. Built with DECONZ_FUZZ it links libFuzzer;
    otherwise it links fuzz_replay.c, which feeds it the corpus files it is given and

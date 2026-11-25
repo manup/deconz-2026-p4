@@ -11,7 +11,7 @@
 #ifndef REST_ACTOR_H
 #define REST_ACTOR_H
 
-/* The REST API's actor (docs/internals/http-plan.md §2, §7 step 7), on the core queue
+/* The REST API's actor (docs/internal/http-plan.md §2, §7 step 7), on the core queue
    beside the model, so a request reads the model by function call on the thread that
    owns it: the http actor's handler for the API's site, a component of the supervisor.
    It starts once the keys of legacy's auth table are read (rest_keys.h).
@@ -22,7 +22,7 @@
    password and the HMAC challenge are not built yet: another request is refused as
    legacy refuses it, link button not pressed. A request of /api/<key>/… with a key
    not known is legacy's unauthorized user. What it answers of /devices is
-   docs/internals/state-change-parity.md's; everything else is legacy's resource not
+   docs/internal/state-change-parity.md's; everything else is legacy's resource not
    available, or method not available.
 
    A WebSocket on /api/<key>/devices/requests, its key known, is a socket of a stream of
