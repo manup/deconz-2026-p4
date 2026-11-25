@@ -21,7 +21,7 @@
 #define APP_STORE_DEADLINE_MS 5000
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
-#define APP_MODEL_DEADLINE_MS 1000          /* nothing to load yet */
+#define APP_MODEL_DEADLINE_MS 5000          /* its load of the kept devices, through the store */
 #define APP_MODEL_STOP_DEADLINE_MS 5000     /* its last save of every item changed, the store's own deadline */
 #define APP_HTTP_DEADLINE_MS 2000
 
