@@ -13,7 +13,7 @@
 <text class="f-asub" x="419" y="153">snapshots folded in</text>
 <rect class="f-amb" x="620" y="114" width="189" height="52" rx="2"/>
 <text class="f-aid" x="632" y="137">views</text>
-<text class="f-asub" x="632" y="153">overview · devices</text>
+<text class="f-asub" x="632" y="153">Stats · Devices</text>
 <rect class="f-amb" x="833" y="114" width="189" height="52" rx="2"/>
 <text class="f-aid" x="845" y="137">api</text>
 <text class="f-asub" x="845" y="153">the REST API, a pasted key</text>
@@ -73,14 +73,11 @@
 <rect class="f-blk" x="407" y="624" width="189" height="52" rx="2"/>
 <text class="f-id" x="419" y="647">network 0</text>
 <text class="f-sub" x="419" y="663">the RCP</text>
-<rect class="f-blk" x="620" y="624" width="189" height="52" rx="2"/>
-<text class="f-id" x="632" y="647">http actor</text>
-<text class="f-sub" x="632" y="663">its own report</text>
 <path class="f-out" d="M258.5 520 L258.5 608" marker-end="url(#a-ink)"/>
 <path class="f-back" d="M318.5 608 L318.5 520" marker-end="url(#a-line)"/>
-<text class="f-msg" x="250.5" y="546" text-anchor="end">STATS_M_ASK</text>
-<text class="f-msg" x="326.5" y="546">STATS_M_REPORT</text>
-<text class="f-sub" x="326.5" y="561">a copy, made on the owner's thread</text>
+<text class="f-msg" x="250.5" y="546" text-anchor="end">asks</text>
+<text class="f-msg" x="326.5" y="546">reports</text>
+<text class="f-sub" x="326.5" y="561">a copy, made on the owner's thread; the http actor reports too</text>
 <rect class="f-amb" x="24" y="715" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="724">this module</text>
 <rect class="f-blk" x="132.08" y="715" width="18" height="12" rx="1"/>

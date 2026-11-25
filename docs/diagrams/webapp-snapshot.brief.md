@@ -10,5 +10,5 @@ Arrows:    the socket opened; the place lent; the wait until one is due; ask and
            reads on core; the snapshot written and sent as the latest event; the frame to the
            page. Then the polled way: GET /stats joining the same round.
 Highlight: the report each owner makes of itself
-Left out:  the handshake's 101, timer ids, the wait's and the pace's milliseconds, slot counts,
+Left out:  the message names (plain words instead), the handshake's 101, timer ids, the wait's and the pace's milliseconds, slot counts,
            a refused message's fallback

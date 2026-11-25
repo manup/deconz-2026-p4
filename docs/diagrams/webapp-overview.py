@@ -36,7 +36,7 @@ PATHS = ['webapp/index.html', 'webapp/js/live.js', 'webapp/js/state.js', 'webapp
          'webapp/js/api.js', 'src/webapp/stats_actor.c', 'src/webapp/stats_json.c',
          'src/webapp/webapp_files.h', 'src/http/http_actor.h', 'src/rest/rest_actor.h',
          'src/app/app_setup.c']
-SYMBOLS = ['STATS_M_ASK', 'STATS_M_REPORT', 'RT_ACTOR_STATS', 'RT_ACTOR_REST']
+SYMBOLS = ['RT_ACTOR_STATS', 'RT_ACTOR_REST']
 
 
 def band(f, y, h, name, sub):
@@ -58,7 +58,7 @@ def build():
     f.text(col(0), y - 8, 'webapp/', 'f-lab')
     f.block(col(0), y, CW, BH, 'live', 'WebSocket, or polls', 'amb')
     f.block(col(1), y, CW, BH, 'state', 'snapshots folded in', 'amb')
-    f.block(col(2), y, CW, BH, 'views', 'overview ' + D + ' devices', 'amb')
+    f.block(col(2), y, CW, BH, 'views', 'Stats ' + D + ' Devices', 'amb')
     f.block(col(3), y, CW, BH, 'api', 'the REST API, a pasted key', 'amb')
     ym = y + BH / 2.0
     for i in range(3):
@@ -120,13 +120,12 @@ def build():
     y = yo + PAD
     f.block(col(0), y, CW, BH, 'store', 'zll.db', 'blk')
     f.block(col(1), y, CW, BH, 'network 0', 'the RCP', 'blk')
-    f.block(col(2), y, CW, BH, 'http actor', 'its own report', 'blk')
     x = mid(0)
     f.arrow([(x - 30, yc1 + 2), (x - 30, yo - 2)])
     f.arrow([(x + 30, yo - 2), (x + 30, yc1 + 2)], back=True)
-    f.text(x - 30 - S2, yc1 + 28, 'STATS_M_ASK', 'f-msg', 'end')
-    f.text(x + 30 + S2, yc1 + 28, 'STATS_M_REPORT', 'f-msg')
-    f.text(x + 30 + S2, yc1 + 43, 'a copy, made on the owner\'s thread', 'f-sub')
+    f.text(x - 30 - S2, yc1 + 28, 'asks', 'f-msg', 'end')
+    f.text(x + 30 + S2, yc1 + 28, 'reports', 'f-msg')
+    f.text(x + 30 + S2, yc1 + 43, 'a copy, made on the owner\'s thread; the http actor reports too', 'f-sub')
     yend = yo + ho
 
     ly = f.legend(yend + 34, [('amb', 'this module'), ('blk', 'a neighbour'),

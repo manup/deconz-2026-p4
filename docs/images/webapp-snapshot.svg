@@ -20,16 +20,16 @@
 <text class="f-msg" x="142" y="158">WebSocket on /stats</text>
 <path class="f-out" d="M132 164 L398 164" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="142" y="179">the stats actor takes it</text>
-<text class="f-msg" x="412" y="226">HTTP_M_EVENT_READY</text>
+<text class="f-msg" x="412" y="226">a place for the next frame</text>
 <path class="f-out" d="M402 232 L678 232" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="412" y="247">a place for the next frame</text>
+<text class="f-sub" x="412" y="247">lent while a socket is open</text>
 <path class="f-out" d="M682 272 L708 272 L708 286 L682 286" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="716" y="283">waits until one is due</text>
 <text class="f-sub" x="716" y="297">paced from the last frame</text>
-<text class="f-msg" x="692" y="322">STATS_M_ASK</text>
+<text class="f-msg" x="692" y="322">asks for a report</text>
 <path class="f-out" d="M682 328 L928 328" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="692" y="343">the http actor is asked too</text>
-<text class="f-msg" x="918" y="368" text-anchor="end">STATS_M_REPORT</text>
+<text class="f-msg" x="918" y="368" text-anchor="end">its report</text>
 <path class="f-back" d="M928 374 L682 374" marker-end="url(#a-line)"/>
 <rect class="f-now" x="706" y="367" width="8" height="14" rx="1"/>
 <text class="f-sub" x="918" y="389" text-anchor="end">a copy, made on its own thread</text>
@@ -41,9 +41,9 @@
 <path class="f-out" d="M682 500 L708 500 L708 514 L682 514" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="716" y="511">writes the snapshot</text>
 <text class="f-sub" x="716" y="525">JSON, kept in the http store</text>
-<text class="f-msg" x="668" y="550" text-anchor="end">HTTP_M_EVENT</text>
+<text class="f-msg" x="668" y="550" text-anchor="end">the snapshot</text>
 <path class="f-out" d="M678 556 L402 556" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="668" y="571" text-anchor="end">latest: it replaces the one before</text>
+<text class="f-sub" x="668" y="571" text-anchor="end">the latest: it replaces the one before</text>
 <text class="f-msg" x="388" y="596" text-anchor="end">a frame: the snapshot</text>
 <path class="f-back" d="M398 602 L132 602" marker-end="url(#a-line)"/>
 <text class="f-sub" x="388" y="617" text-anchor="end">a slow socket skips to the newest</text>
@@ -52,10 +52,10 @@
 <text class="f-msg" x="142" y="672">GET /stats</text>
 <path class="f-out" d="M132 678 L398 678" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="142" y="693">only when the socket will not open</text>
-<text class="f-msg" x="412" y="718">HTTP_M_REQUEST</text>
+<text class="f-msg" x="412" y="718">the request</text>
 <path class="f-out" d="M402 724 L678 724" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="412" y="739">joins a round under way, or starts one</text>
-<text class="f-msg" x="668" y="764" text-anchor="end">HTTP_M_ANSWER</text>
+<text class="f-msg" x="668" y="764" text-anchor="end">the answer</text>
 <path class="f-back" d="M678 770 L402 770" marker-end="url(#a-line)"/>
 <text class="f-sub" x="668" y="785" text-anchor="end">the same snapshot</text>
 <text class="f-msg" x="388" y="810" text-anchor="end">200, the snapshot</text>

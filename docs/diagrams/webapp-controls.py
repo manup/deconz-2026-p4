@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-from figure import S4  # noqa: E402
+from figure import D, S4  # noqa: E402
 
 PATHS = ['webapp/js/views/devices.js', 'webapp/js/views/joining.js', 'webapp/js/controls.js',
          'webapp/js/api.js', 'src/rest/rest_devices_api.h', 'src/rest/rest_config_api.h',
@@ -25,9 +25,9 @@ def build():
     f = figure.Fig(1060, 1100, 'A CONTROL',
                    'a write goes through the REST API; what the control shows comes back in a snapshot')
     seq = figure.Seq(f, {'page': (140, 'page', 'a key held'),
-                         'rest': (420, 'REST actor', 'core thread'),
-                         'dev': (680, 'the device', 'over the network'),
-                         'snap': (930, 'snapshot', 'stats actor')},
+                         'rest': (420, 'core thread', 'REST actor ' + D + ' model'),
+                         'snap': (680, 'stats actor', 'the snapshot'),
+                         'dev': (930, 'the device', 'over the network')},
                      f.top + 8, head_w=190)
 
     y0 = seq.y
@@ -41,8 +41,9 @@ def build():
     seq.skip(8)
     ya = seq.msg('page', 'rest', 'POST …/commands', 'a slider let go: [{command: "bri", …}]')
     seq.msg('rest', 'page', 'taken', 'not yet done', back=True)
-    seq.msg('rest', 'dev', 'the command', 'by the core thread')
-    seq.msg('dev', 'snap', 'reports state/bri', 'kept in the model', back=True)
+    seq.msg('rest', 'dev', 'the command', 'over the network')
+    seq.msg('dev', 'rest', 'reports state/bri', 'kept in the model', back=True)
+    seq.msg('snap', 'rest', 'reads the model', 'its next round')
     seq.msg('snap', 'page', 'the next snapshot', 'carries state/bri', back=True)
     yb = seq.self_msg('page', 'lets the hold go', 'shows what the device reported')
     x = seq.x['page']
