@@ -26,7 +26,7 @@ static NetChannelLevel testLevel(uint8_t channel, int8_t dbm)
 
 int main(void)
 {
-    NetChannelLevel levels[6];
+    NetChannelLevel levels[6] = { { 0 } };
 
     CHECK(NetChannel_Choose(levels, 0) == NET_CHANNEL_DEFAULT, "nothing measured: the default, 15");
 

@@ -168,7 +168,7 @@ static int testCase(char *line, const char *expected, uint32_t number)
 {
     static char attrText[TEST_LINE_MAX];
     static char itemText[TEST_LINE_MAX];
-    char got[TEST_LINE_MAX];
+    char got[2 * TEST_LINE_MAX + 2];  /* shown, a tab and item: room for both whole */
     char shown[TEST_LINE_MAX];
     char item[TEST_LINE_MAX];
     const JsProgram *program = 0;

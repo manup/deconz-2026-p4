@@ -24,6 +24,7 @@
    on the same path, has that stream's events, and the site's own socket none of them. */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "u_threads.h"
 #include "harness.h"

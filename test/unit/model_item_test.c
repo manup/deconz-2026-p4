@@ -97,7 +97,7 @@ static ModelValue testValue(char *text, char *storage)
 static int testCase(char *line, const char *expected, uint32_t number)
 {
     char storage[TEST_LINE_MAX];
-    char got[TEST_LINE_MAX];
+    char got[TEST_LINE_MAX + 8];      /* "ok\t" and storage whole */
     char *value = strchr(line, '\t');
     ModelItemDef def;
     ModelItem item;
