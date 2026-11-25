@@ -937,6 +937,7 @@ static uint16_t testPutState(const char *body)
 static void testLightState(void)
 {
     const DeviceRequest *request;
+    const ModelItem *on;
 
     CHECK(testPutState("{\"bri\": 100}") == 200 &&
               Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
@@ -967,6 +968,30 @@ static void testLightState(void)
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
               request->sends[0].payload[0] == 0xf4 && request->sends[0].payload[1] == 0x01,
           "Move to Color Temperature to 500");
+
+    CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+                                    "\"description\":\"parameter, bri, is not modifiable. Device is set to off.\","
+                                    "\"type\":201}},{\"success\":{\"/lights/1/state/on\":false}}]"),
+          "off already: bri's device off in its place, then the off, as legacy's");
+
+    on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
+    CHECK(on && ModelItem_SetText(&s_test.model.items[on - s_test.model.items], DC_STR("true")) != MODEL_ITEM_REFUSED,
+          "the light reported on");
+    CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"success\":{\"/lights/1/state/on\":false}}]"),
+          "on false with bri and transitiontime: off alone, no bri answer, as legacy's");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0006 && request->sends[0].command == 0x00,
+          "Off");
+
+    s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 1;
+    CHECK(testPutState("{\"on\": true}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"resource, "
+                                    "/lights/1/state, is not modifiable. Device is not reachable.\",\"type\":202}}]") &&
+              s_lightRequest == 0,
+          "a light not reachable: legacy's not reachable, nothing asked");
+    s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 0;
 }
 
 static void testLevelCommands(void)

@@ -92,8 +92,8 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | `PUT /lights/<id>/state` (`setLightState`): each key checked in a QMap's order of the keys, an error each of a key the light has not (6), a bad value (7), `colormode` (8); no key that does something, missing parameter (5); then what the good ones set, their successes in a fixed order: on, bri, xy, ct, hue and sat, effect, alert, off | the same for `on`, `bri`, `ct` and `transitiontime`, one request of the light's commands (`rest_lights.h`); legacy's other keys answered not available (6) until their commands are written (`lights-plan.md` §3) | `sim.model` plug's state; `unit.model` light state |
 | `on`: a bool; `bri` a number of 0 to 255, 255 taken as 254; `ct` 0 to 65535, taken into the light's `cap/color/ct` range; `transitiontime` 0 to 65535, 65535 as 65534 | the same; `bri` and `ct` then taken into their command's range, so 0 is 1 and a `ct` past 500 is 500 | `unit.model` light state |
 | `bri` while the light is off, without `on: true` or `config/bri/execute_if_off`: device off (201) | the same | `unit.model` light state |
-| `on: false` with `transitiontime` and `bri`: Move to Level with On/Off to 0, if the light moves with on/off | **deviation**: Off, and no `bri` answer, as legacy gives none | |
-| A light not reachable: 200, not reachable (202), nothing sent | the same | |
+| `on: false` with `transitiontime` and `bri`: Move to Level with On/Off to 0, if the light moves with on/off | **deviation**: Off, and no `bri` answer, as legacy gives none | `unit.model` light state |
+| A light not reachable: 200, not reachable (202), nothing sent | the same | `unit.model` light state |
 | A command the queue does not take: internal error (901) "Internal error, 951" | the same for each key, when the request is refused whole | |
 | `on`, `bri` and `ct` each a task of legacy's queue | **deviation**: one request of p4's (`ddf-commands.md` §7), verified as every request is; its answer at once | `unit.model` light state |
 | A light not known: 404, resource not available (3) | the same | `integration.rest_actor` |
