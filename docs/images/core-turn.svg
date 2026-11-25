@@ -17,7 +17,7 @@
 <text class="f-sub" x="290" y="160" text-anchor="end">the supervisor's</text>
 <rect class="f-blk" x="312" y="174" width="186" height="52" rx="2"/>
 <text class="f-id" x="324" y="197">from network 0</text>
-<text class="f-sub" x="324" y="213">Device_On...(now)</text>
+<text class="f-sub" x="324" y="213">to the device layer, with now</text>
 <path class="f-out" d="M298 200 L310 200" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="312" y="238" width="186" height="52" rx="2"/>
 <text class="f-id" x="324" y="261">from the store</text>
@@ -30,7 +30,7 @@
 <rect class="f-band" x="522" y="202" width="526" height="104" rx="3"/>
 <text class="f-cap" x="530" y="216">AFTER EVERY MESSAGE</text>
 <rect class="f-amb" x="534" y="238" width="154" height="52" rx="2"/>
-<text class="f-aid" x="546" y="261">Device_Turn</text>
+<text class="f-aid" x="546" y="261">turn the layer</text>
 <text class="f-asub" x="546" y="277">every deadline due</text>
 <rect class="f-amb" x="708" y="238" width="154" height="52" rx="2"/>
 <text class="f-aid" x="720" y="261">arm the timer</text>

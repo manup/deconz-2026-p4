@@ -1,49 +1,97 @@
-# deCONZ prototype 4
+# deCONZ p4
 
-A new deCONZ, written from scratch in C99: one headless application, no Qt,
-cross-platform, on the Phoscon Zigbee stack and a Phoscon RCP, compatible with
-legacy deCONZ's REST API, WebSocket and DDFs. Prototype 4 is the first of the
-prototypes that lead there; `docs/internal/plan.md` holds the goals, the decisions and the
-milestones.
+deCONZ p4 is a prototype of a new deCONZ, the Zigbee gateway. It is one C program that runs the Zigbee network itself and serves a REST API and a web app on one port.
 
-## Build and test
+![Four rows, read top-down. At the top, a browser and a REST client talk HTTP to the deconz process on one port. The process is highlighted and holds three parts: the web app and REST API, the devices, and the Zigbee network. Beside it, it reads the DDFs and reads and writes zll.db. Below it, over Spinel on USB or a UART, is the ConBee or RaspBee running Phoscon RCP firmware, which is only the radio. At the bottom, it reaches the Zigbee devices over 802.15.4. Everything Zigbee happens in the one process on the host.](docs/images/readme-overview.png)
+
+DDFs are deCONZ's device description files. They tell the program how to read and drive each kind of device. `zll.db` is deCONZ's database.
+
+## Supported
+
+- **Radio**: a ConBee running Phoscon RCP firmware instead of the usual deCONZ firmware. Tested on a ConBee II with Phoscon RCP 0.3.1.
+- **Host**: macOS. It hasn't been built on Linux yet.
+- **To build**: CMake 3.16 or newer, a C99 compiler, Python 3.
+
+## Get started
+
+Flash the stick with [Phoscon RCP](https://github.com/dresden-elektronik/phoscon-rcp) first. Its README says how.
+
+There is no published build yet, so build it:
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake -B build
 cmake --build build
-ctest --test-dir build --output-on-failure
-./build/deconz --appdata=/tmp/p4 --dev=none     # runs until SIGINT or SIGTERM
 ```
 
-Without options `deconz` takes legacy deCONZ's data directory and the first ConBee
-attached (`deconz --help`), as an installation would; it must not run beside legacy
-deCONZ on the same RCP or database.
+Run it with a directory of DDFs, such as `devices/` from [deconz-rest-plugin](https://github.com/dresden-elektronik/deconz-rest-plugin), and joining open for two minutes:
 
-Sanitizer builds and fuzzing are in `docs/internal/testing.md` §1.
+```sh
+./build/deconz --ddf-root=<dir> --permit-join=120
+```
 
-## Layout
+It finds a ConBee by itself. Open http://localhost:8080 to see it running.
 
-| Path | Holds |
-| --- | --- |
-| `src/base/` | status codes, byte primitives, the arena |
-| `src/platform/` | the only code that calls the operating system |
-| `src/log/` | the process log |
-| `src/runtime/` | the actor runtime and the timer actor |
-| `src/app/` | the supervisor, the lifecycle protocol, `main.c` |
-| `vendor/` | the owner's u_* libraries and the actor service, pinned in `vendor/MANIFEST` |
-| `test/` | the suites, by level: `unit/`, `integration/`, `fuzz/`, `audit/` |
-| `docs/` | the plan and the status; `docs/internal/` for changing the code |
+It keeps its data where deCONZ does, so it writes its devices into an installed deCONZ's `zll.db`. Quit deCONZ first, or keep the data apart with `--appdata=<dir>`. `./build/deconz --help` lists every option.
+
+## Use it
+
+**Make a key.** The REST API and the web app's controls need a key. Make one from the same machine:
+
+```sh
+curl -X POST -d '{"devicetype":"my-script"}' http://localhost:8080/api
+# [{"success":{"username":"<key>"}}]
+```
+
+**Use the web app.** The page at http://localhost:8080 shows the network, the Zigbee traffic, and every device with its latest values. Paste the key into it to open joining and to switch lights, dim them and set their colour temperature.
+
+**Join devices.** Joining is closed by default. Open it with `--permit-join` at the start, with the web app's Joining button, or through the REST API. It opens for up to 254 seconds at a time, and 0 closes it:
+
+```sh
+curl -X PUT -d '{"permitjoin":120}' http://localhost:8080/api/<key>/config
+```
+
+**Drive devices.** List the devices, ask a sub-device which commands it takes, then send it some:
+
+```sh
+curl http://localhost:8080/api/<key>/devices
+curl http://localhost:8080/api/<key>/devices/<uniqueid>/subdevices/<sub-uniqueid>/commands
+curl -X POST -d '[{"command":"bri","params":{"bri":128}}]' \
+     http://localhost:8080/api/<key>/devices/<uniqueid>/subdevices/<sub-uniqueid>/commands
+```
+
+## Development
+
+None of the tests needs a radio. With the build from Get started, run the fast unit tests, then everything:
+
+```sh
+cd build
+ctest -L unit
+ctest --output-on-failure
+```
+
+The other labels are `sim` (the network against simulated devices), `integration` (the running process), `fuzz`, `audit` and `webapp` (needs Node).
+
+- **Sanitizers:** configure a second build with `-DDECONZ_SANITIZE=address` or `-DDECONZ_SANITIZE=thread`.
+- **Fuzzing:** `-DDECONZ_FUZZ=ON` builds libFuzzer targets and needs LLVM's own clang, not Apple's. Without it, the fuzz tests replay their saved inputs.
+- **Web app:** `python3 -I test/tools/webapp_preview.py` serves the page with made-up devices on http://127.0.0.1:3701, without a build. Its controls work with the key `PREVIEWKEY01`.
+
+## Status
+
+An early prototype, version 0.1.0. The REST API serves keys, `/devices` and joining, but not deCONZ's `/lights`, `/sensors`, `/groups` or event stream, so apps written for deCONZ don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ formed, so devices have to be paired again.
 
 ## Documentation
 
-| Document | Read it to |
-| --- | --- |
-| `docs/internal/plan.md` | know the goals, the decisions and what each milestone builds |
-| `docs/internal/status.md` | know what works, what does not, and what the vendored libraries lack |
-| `docs/internal/architecture.md` | find where something happens and where a new part goes |
-| `docs/internal/coding-rules.md` | write code the audits and a review accept |
-| `docs/internal/testing.md` | run the suites and add one in the right place |
+- [Architecture](docs/architecture.md): how the program is built, with a page per module
+- [Zigbee flow](docs/flows/zigbee.md): a Zigbee frame's way in and out
+- [Memory](docs/concepts/memory.md): every byte reserved at the start, each thread with its own share
+- [Devices API](docs/api/devices.md): `/devices` and sending commands
+- [Config API](docs/api/config.md): `/config`, opening and closing joining
+- [Plan](docs/internal/plan.md), [status](docs/internal/status.md), [coding rules](docs/internal/coding-rules.md), [testing](docs/internal/testing.md): for working on the code
+
+## Contributing
+
+deCONZ p4 is open source, but as a prototype it takes no contributions.
 
 ## License
 
-BSD 3-Clause, `LICENSE.txt`.
+BSD 3-Clause, see [LICENSE.txt](LICENSE.txt). The code under `vendor/` keeps its own licenses.

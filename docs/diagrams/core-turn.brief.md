@@ -12,5 +12,5 @@ Arrows:    left to right through the steps; from each sender's step into the clo
            from the closing steps to the actors they message; what the layers tell comes back
            through their sinks
 Highlight: the closing steps, run after every message
-Left out:  log lines, the refusal counters, message names, the timer's id, the device layer's own
+Left out:  function names, log lines, the refusal counters, message names, the timer's id, the device layer's own
            deadlines and what they are for

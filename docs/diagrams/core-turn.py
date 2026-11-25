@@ -47,7 +47,7 @@ def build():
     f.arrow([(xa + wa + 2, ym), (xb - 2, ym)])
 
 
-    steps = [('from network 0', 'Device_On...(now)'), ('from the store', 'load restored, save done'),
+    steps = [('from network 0', 'to the device layer, with now'), ('from the store', 'load restored, save done'),
              ('from the timer', 'expired: no longer armed')]
     xj = xc - 14                           # where the clock's arrow fans out
     f.line([(xb + wb + 2, ym), (xj, ym)], 'f-out')
@@ -66,7 +66,7 @@ def build():
     by1 = yd + BH + 16
     f.band(bx0, by0, W - MX - bx0, by1 - by0, 'AFTER EVERY MESSAGE')
     yd = ym - BH / 2.0
-    close = [('Device_Turn', 'every deadline due'), ('arm the timer', 'the earliest deadline'),
+    close = [('turn the layer', 'every deadline due'), ('arm the timer', 'the earliest deadline'),
              ('next save', 'one device due, if any')]
     xs_ = [xd + i * (wd + 20) for i in range(3)]
     for (name, sub), x in zip(close, xs_):
