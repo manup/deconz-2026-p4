@@ -176,6 +176,12 @@ def rest(method, parts, body):
     path = parts[2:]
     macs = {mac_of(d[0]): k for k, d in enumerate(DEVICES)}
 
+    if method == "PUT" and path == ["config"] and isinstance(body, dict) and "unlock" in body and "permitjoin" not in body:
+        seconds = body.get("unlock")
+        if not isinstance(seconds, int) or not 0 <= seconds <= 600:
+            return error(400, "/config/unlock", 7, f"invalid value, {seconds}, for parameter, unlock")
+        return 200, [{"success": {"/config/unlock": seconds}}]
+
     if method == "PUT" and path == ["config"]:
         seconds = body.get("permitjoin") if isinstance(body, dict) else None
         if not isinstance(seconds, int) or not 0 <= seconds <= 254:

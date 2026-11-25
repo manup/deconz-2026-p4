@@ -64,6 +64,16 @@ test('a key kept is used; opening joining is PUT /config, a command POSTs legacy
     assert.equal(calls[1].body, '[{"command":"bri","params":{"bri":200}}]');
 });
 
+test('unlocking the gateway is PUT /config unlock, as the Phoscon App does it', async () => {
+    const {fetch, calls} = fakeFetch([{status: 200, json: [{success: {'/config/unlock': 60}}]}]);
+    const api = createApi({fetch, storage: fakeStorage({[KEY_STORAGE]: 'ABCDEF0123'})});
+
+    await api.unlock(60);
+    assert.equal(calls[0].url, '/api/ABCDEF0123/config');
+    assert.equal(calls[0].method, 'PUT');
+    assert.equal(calls[0].body, '{"unlock":60}');
+});
+
 test('an error is legacy\'s description; a key refused (403) is forgotten', async () => {
     const storage = fakeStorage({[KEY_STORAGE]: 'ABCDEF0123'});
     const {fetch} = fakeFetch([{status: 400, json: [{error: {address: '/config/permitjoin', type: 7,

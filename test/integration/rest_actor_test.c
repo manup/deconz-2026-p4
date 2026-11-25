@@ -349,6 +349,26 @@ static void testKeys(uint16_t port, uint16_t port6)
                                       "Content-Length: 24\r\n\r\n{\"devicetype\":\"p4#test\"}");
     CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/\",\"description\":\"link button not pressed\",\"type\":101}}]"),
           "nor through a proxy on this host");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 13\r\n\r\n{\"unlock\":60}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/config/unlock\":60}}]"),
+          "PUT /config unlock: the gateway unlocked for a minute, as the Phoscon App's unlock gateway");
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: 192.168.178.47\r\nContent-Length: 24\r\n\r\n"
+                                      "{\"devicetype\":\"p4#test\"}");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, "[{\"success\":{\"username\":\"", 25) == 0,
+          "unlocked: a key for a client of another host");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 12\r\n\r\n{\"unlock\":0}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/config/unlock\":0}}]"), "unlock 0 locks it again");
+    body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: 192.168.178.47\r\nContent-Length: 24\r\n\r\n"
+                                      "{\"devicetype\":\"p4#test\"}");
+    CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/\",\"description\":\"link button not pressed\",\"type\":101}}]"),
+          "locked: link button not pressed again");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 14\r\n\r\n{\"unlock\":601}");
+    CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/config/unlock\","
+                                      "\"description\":\"invalid value, 601, for parameter, unlock\",\"type\":7}}]"),
+          "past legacy's 600 s: invalid value");
     body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\n{\"de\"");
     CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/\",\"description\":\"body contains invalid JSON\",\"type\":2}}]"),
           "a body that is no JSON: invalid JSON");
@@ -556,6 +576,6 @@ int main(int argc, char **argv)
     Rt_Shutdown();
     DcLog_Shutdown();
     CHECK(!s_test.hasFailed, "every component starts and stops");
-    CHECK(testKeysKept(argv[1]) == 2, "the key made is in the auth table after the run, beside legacy's");
+    CHECK(testKeysKept(argv[1]) == 3, "the keys made, from this host and unlocked, are in the auth table after the run, beside legacy's");
     return Harness_Finish("integration.rest_actor");
 }

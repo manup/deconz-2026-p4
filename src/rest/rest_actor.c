@@ -135,7 +135,8 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     cj_token_ref ref;
     DcStr key;
 
-    if (!request->isLocal || !restIsLocalHost(request->host))
+    /* this host, or any while the gateway is unlocked, as legacy's link button */
+    if ((!request->isLocal || !restIsLocalHost(request->host)) && !RestConfig_IsUnlocked((uint32_t)Pl_MonotonicMs()))
     {
         RestApi_Error(answer, 403, REST_ERR_LINK_BUTTON, DC_STR("/"), DC_STR("link button not pressed"));
         return;

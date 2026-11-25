@@ -26,6 +26,7 @@ import * as status from './views/status.js';
 import * as traffic from './views/traffic.js';
 import * as tabs from './views/tabs.js';
 import * as joining from './views/joining.js';
+import * as unlock from './views/unlock.js';
 import * as theme from './views/theme.js';
 
 const byId = (id) => document.getElementById(id);
@@ -56,6 +57,7 @@ const nav = tabs.create(byId('tabs'), PAGES);
 const shell = [
     status.create({version: byId('version'), link: byId('link'), status: byId('status')}),
     joining.create(byId('status'), api),
+    unlock.create(byId('status'), api),
     traffic.create(byId('traffic')),
 ];
 
