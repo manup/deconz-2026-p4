@@ -277,7 +277,7 @@ int ModelGroups_Allocate(ModelGroups *groups, uint64_t ieee, const char *default
                          char value[MODEL_GROUP_TEXT_MAX])
 {
     char text[MODEL_GROUP_TEXT_MAX];
-    char uniqueId[MODEL_GROUP_UNIQUEID_MAX];
+    char uniqueId[MODEL_UID_MAX];
     char mac[MODEL_UID_MAC_MAX];
     ModelGroupList defaults;
     ModelGroupList list;
