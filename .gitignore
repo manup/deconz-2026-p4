@@ -3,3 +3,5 @@
 /AGENTS.local.md
 .DS_Store
 /tmp/
+/_site/
+__pycache__/
