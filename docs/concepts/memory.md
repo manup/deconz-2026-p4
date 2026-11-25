@@ -1,0 +1,61 @@
+# Memory
+
+## Overview
+
+Every byte the program uses is reserved as static storage when it starts. The code never asks the system for more. Each thread owns its share and works only in it. Work that needs memory for a while borrows it from an arena and gives it back when it ends.
+
+Data that crosses to another thread is copied into a message. Anything too big for a message is lent instead, and given back when the work is done.
+
+## Memory sizes
+
+![Two horizontal bars, drawn to scale. The top bar is all of src/'s static memory: the DDF arena, in amber, takes most of it, SQLite's hatched heap takes a smaller part on the right, and a dashed segment between them, the rest, is opened up below. The lower bar shows the rest at its own scale, grouped by owner under brackets. The core thread's model and devices come first, with a thin amber sliver for the script scratch. Next are the io thread's connections, its body slots, and the grey answer store. The runtime's queues and messages, in amber, and the atoms sit under a bracket for every thread. The start-up DDF index follows, and last comes everything else: net, rest, log and the smaller parts. Each segment is labelled with its size.](../images/memory-map.png)
+
+Most of the memory holds the DDFs, filled once and then only read. The shares the threads work in are small beside them. The whole application may take 32 MiB, and 64 MiB at most.
+
+## Forms
+
+**Fixed tables** hold what the program knows: the devices, the network's requests, connections, log lines. A table has a fixed number of entries, set by a constant, and one owner that keeps it for the whole run. The atoms are the one exception: a table of names that every thread adds to, under a lock.
+
+**Arenas** hold memory for work with a clear end. An arena hands out memory front to back and never frees a single piece. Work takes a mark when it starts and rewinds to it when it ends, which gives everything back at once. The DDF arena is filled once at start-up and then only read. The script scratch is rewound after every script run. The runtime's arena holds the queues and messages; messages are recycled, and the arena is kept until shutdown.
+
+**A library's own heap** is a static block handed to SQLite at start-up. SQLite allocates and frees in it as it likes. Only the store thread uses it.
+
+**Lent memory** goes from one thread to another for one piece of work. A body slot holds a request's body for its handler, the answer store holds an answer until it is sent, and a store job holds an actor's data while the store reads or writes it. The borrower reaches it by a slot number or an id. The owner doesn't touch it until it is given back.
+
+## In use
+
+![A sequence whose lifelines are pieces of memory, not actors: client, connection on the io thread, body slot, REST actor on the core thread, model and devices, and answer store. A PUT arrives in the connection's buffer, and its body is copied into the body slot. The request message to the REST actor carries only the slot's number. The REST actor copies the body out and parses it into tokens, reads or changes the model's and devices' tables in place, and writes the answer as JSON straight into the answer store. The answer message carries the slot back and the answer's id; at that point the slot's bar, which shows how long it holds the request, ends and the slot is free again. The answer is copied from the store a piece at a time into the connection's own buffer and sent to the client. After the last piece the answer is let go, and the store's bar ends.](../images/memory-request.png)
+
+A request's bytes go from one owner's memory to the next, and the messages between the threads carry only numbers. The slot is free again as soon as the handler answers, and the answer as soon as its last piece is sent.
+
+A DDF script run borrows memory on a single thread. The device layer takes a mark in its scratch arena, the run puts everything it makes there, and one rewind gives it all back.
+
+## Limits
+
+When a share is full, the new work is refused and counted, and the program goes on. Nothing in use is overwritten, and nothing grows.
+
+- A full table refuses the new entry. A device that joins when the device table is full is not added. A log line that finds the ring full is dropped.
+- An arena that runs out hands out nothing, and the work that asked for it ends. A script run stops with an error; a DDF that doesn't fit is left out.
+- The queues are taken whole at start-up. If they don't fit the runtime's memory, the build fails or the program doesn't start.
+- When SQLite's heap runs out, the job fails, its writes are rolled back, and the actor that lent it is told.
+- When no body slot is free or an answer doesn't fit the store, the client gets a 503.
+
+The main shares report their size, use, peak and refusals to the web app's stats page, so a share running short shows up there first.
+
+## Rules
+
+- Reserve memory as static storage, sized by a constant. Never call `malloc`, and never put a large struct on the stack.
+- Size a new share from what fills it, with room to spare, and weigh it against the memory budget.
+- Memory for one piece of work comes from an arena. Take a mark before it and rewind on every way out.
+- Lend memory to another thread for one piece of work, and don't touch it until it is given back.
+- When a share is full, refuse the new work and count it. Never overwrite what is in use.
+- Report a new share to the stats page: its size, use, peak and refusals.
+
+## Related docs
+
+- [Architecture](../architecture.md): the threads, the actors and the principle of no heap.
+- [http](../modules/http.md): the body slots and the answer store.
+- [model](../modules/model.md): the device tables.
+- [ddf](../modules/ddf.md): how the DDFs are loaded into their arena at start-up.
+- [js](../modules/js.md): a script run in the scratch arena.
+- [runtime](../modules/runtime.md): the queues, and the runtime's arena for the actor service.

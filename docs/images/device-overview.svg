@@ -1,0 +1,99 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="618" viewBox="-24 0 1120 618"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE DEVICE LAYER</text>
+<text class="f-lead" x="24" y="54">one entry hands each event to its concern; the machines are pure; the core actor turns it all</text>
+<rect class="f-tag" x="24" y="82" width="506" height="52" rx="2"/>
+<text class="f-id" x="36" y="105">core actor</text>
+<text class="f-sub" x="36" y="121">owns the layer · its thread · its timer</text>
+<rect class="f-tag" x="714.667" y="82" width="333.333" height="52" rx="2"/>
+<text class="f-id" x="726.667" y="105">REST API</text>
+<text class="f-sub" x="726.667" y="121">on the same queue</text>
+<path class="f-out" d="M712.667 108 L532 108" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="622.333" y="100" text-anchor="middle">commands</text>
+<text class="f-sub" x="622.333" y="124" text-anchor="middle">cancels</text>
+<path class="f-out" d="M84 136 L84 186" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="92" y="164">the network's events</text>
+<text class="f-sub" x="92" y="179">the time: Device_Turn</text>
+<path class="f-out" d="M470 186 L470 136" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="462" y="164" text-anchor="end">requests · events</text>
+<text class="f-sub" x="462" y="179" text-anchor="end">through its sink</text>
+<path class="f-out" d="M881.333 136 L881.333 186" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="889.333" y="164">reads</text>
+<text class="f-sub" x="889.333" y="179">commands offered, open requests</text>
+<rect class="f-band" x="12" y="188" width="1048" height="262" rx="3"/>
+<text class="f-cap" x="20" y="202">DEVICE LAYER · NO THREAD, NO CLOCK, NO I/O OF ITS OWN</text>
+<rect class="f-blk" x="24" y="218" width="1024" height="52" rx="2"/>
+<text class="f-id" x="36" y="241">device</text>
+<text class="f-sub" x="36" y="257">the entry points: each frame, confirm and deadline handed to its concern</text>
+<path class="f-out" d="M104.333 272 L104.333 300" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="24" y="302" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="36" y="325">device_interview</text>
+<text class="f-sub" x="36" y="341">ZDP and Basic frames</text>
+<path class="f-out" d="M88.3333 356 L88.3333 384" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M120.333 384 L120.333 356" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="80.3333" y="375" text-anchor="end">events</text>
+<text class="f-sub" x="128.333" y="375">actions</text>
+<rect class="f-amb" x="24" y="386" width="160.667" height="52" rx="2"/>
+<text class="f-aid" x="36" y="409">interview</text>
+<text class="f-asub" x="36" y="425">what the device is</text>
+<path class="f-out" d="M277 272 L277 300" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="196.667" y="302" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="208.667" y="325">device_bind</text>
+<text class="f-sub" x="208.667" y="341">ZDP and reporting frames</text>
+<path class="f-out" d="M261 356 L261 384" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M293 384 L293 356" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="196.667" y="386" width="160.667" height="52" rx="2"/>
+<text class="f-aid" x="208.667" y="409">bind_round</text>
+<text class="f-asub" x="208.667" y="425">bindings, reporting</text>
+<path class="f-out" d="M449.667 272 L449.667 300" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="369.333" y="302" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="381.333" y="325">device_read</text>
+<text class="f-sub" x="381.333" y="341">the device tick</text>
+<path class="f-out" d="M433.667 356 L433.667 384" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M465.667 384 L465.667 356" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="369.333" y="386" width="160.667" height="52" rx="2"/>
+<text class="f-aid" x="381.333" y="409">item_read</text>
+<text class="f-asub" x="381.333" y="425">its items read</text>
+<path class="f-out" d="M622.333 272 L622.333 300" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="542" y="302" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="554" y="325">device_request</text>
+<text class="f-sub" x="554" y="341">requests and commands</text>
+<path class="f-out" d="M606.333 356 L606.333 384" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M638.333 384 L638.333 356" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="542" y="386" width="160.667" height="52" rx="2"/>
+<text class="f-aid" x="554" y="409">state_change</text>
+<text class="f-asub" x="554" y="425">one per open request</text>
+<path class="f-out" d="M795 272 L795 300" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="714.667" y="302" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="726.667" y="325">device_match</text>
+<text class="f-sub" x="726.667" y="341">the DDF chosen</text>
+<path class="f-out" d="M967.667 272 L967.667 300" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="887.333" y="302" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="899.333" y="325">device_parse</text>
+<text class="f-sub" x="899.333" y="341">a frame to its items</text>
+<rect class="f-tag" x="24" y="514" width="506" height="52" rx="2"/>
+<text class="f-id" x="36" y="537">model</text>
+<text class="f-sub" x="36" y="553">the tables: devices, resources, items</text>
+<path class="f-out" d="M277 452 L277 512" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="285" y="486">sets them</text>
+<rect class="f-tag" x="542" y="514" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="554" y="537">zcl</text>
+<text class="f-sub" x="554" y="553">ZCL and ZDP codecs</text>
+<path class="f-out" d="M622.333 452 L622.333 512" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="630.333" y="486">frames</text>
+<rect class="f-tag" x="714.667" y="514" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="726.667" y="537">ddf</text>
+<text class="f-sub" x="726.667" y="553">DDFs: read-only</text>
+<path class="f-out" d="M795 512 L795 452" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="887.333" y="514" width="160.667" height="52" rx="2"/>
+<text class="f-id" x="899.333" y="537">js</text>
+<text class="f-sub" x="899.333" y="553">runs the scripts</text>
+<path class="f-out" d="M967.667 356 L967.667 512" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="24" y="593" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="602">a pure machine: events in, actions out</text>
+<rect class="f-blk" x="274.64" y="593" width="18" height="12" rx="1"/>
+<text class="f-sub" x="300.64" y="602">a part of the layer</text>
+<rect class="f-tag" x="424.96" y="593" width="18" height="12" rx="1"/>
+<text class="f-sub" x="450.96" y="602">a neighbour</text>
+<rect class="f-band" x="533.04" y="593" width="18" height="12" rx="1"/>
+<text class="f-sub" x="559.04" y="602">the layer</text>
+</svg>

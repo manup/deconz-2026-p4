@@ -1,0 +1,92 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="964" viewBox="-199 0 1120 964"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">RECEIVING</text>
+<text class="f-lead" x="24" y="54">sorted by the stack, then by the device; then offered to all that waits</text>
+<rect class="f-brd" x="38" y="82" width="214" height="40" rx="2"/>
+<text class="f-brt" x="145" y="99" text-anchor="middle">RCP</text>
+<text class="f-bsub" x="145" y="115" text-anchor="middle">a frame off the air</text>
+<rect class="f-band" x="24" y="132" width="674" height="216" rx="3"/>
+<text class="f-cap" x="32" y="146">NETWORK THREAD</text>
+<path class="f-out" d="M145 123 L145 160" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="38" y="162" width="214" height="88" rx="2"/>
+<text class="f-id" x="50" y="203">phoscon_zbstack</text>
+<text class="f-sub" x="50" y="219">sorts what came in</text>
+<path class="f-out" d="M253 182 L382 182" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="260" y="176">Device_annce</text>
+<rect class="f-blk" x="384" y="162" width="300" height="40" rx="2"/>
+<text class="f-id" x="396" y="179">a join</text>
+<text class="f-sub" x="396" y="195">a new device is added and interviewed</text>
+<path class="f-out" d="M253 230 L382 230" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="260" y="224">ZDP request</text>
+<rect class="f-gap" x="384" y="210" width="300" height="40" rx="2"/>
+<text class="f-id" x="396" y="227">the stack answers it</text>
+<text class="f-sub" x="396" y="243">a request to the coordinator: never passed up</text>
+<path class="f-out" d="M145 251 L145 288" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="153" y="274">everything else</text>
+<rect class="f-blk" x="38" y="290" width="214" height="48" rx="2"/>
+<text class="f-id" x="50" y="311">net</text>
+<text class="f-sub" x="50" y="327">an indication</text>
+<path class="f-out" d="M145 339 L145 400" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="153" y="374">a net message, to the core thread</text>
+<rect class="f-band" x="24" y="378" width="674" height="534" rx="3"/>
+<text class="f-cap" x="32" y="392">CORE THREAD</text>
+<rect class="f-blk" x="38" y="402" width="214" height="88" rx="2"/>
+<text class="f-id" x="50" y="443">device</text>
+<text class="f-sub" x="50" y="459">finds the sender</text>
+<path class="f-out" d="M253 422 L382 422" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="260" y="416">new</text>
+<rect class="f-blk" x="384" y="402" width="300" height="40" rx="2"/>
+<text class="f-id" x="396" y="419">added, then interviewed</text>
+<text class="f-sub" x="396" y="435">not known, but its IEEE address came along</text>
+<path class="f-out" d="M253 470 L382 470" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="260" y="464">unknown</text>
+<rect class="f-gap" x="384" y="450" width="300" height="40" rx="2"/>
+<text class="f-id" x="396" y="467">dropped</text>
+<text class="f-sub" x="396" y="483">no device and no IEEE address</text>
+<path class="f-out" d="M145 491 L145 606" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="153" y="553">known, or added</text>
+<rect class="f-amb" x="38" y="608" width="214" height="48" rx="2"/>
+<text class="f-aid" x="50" y="629">device</text>
+<text class="f-asub" x="50" y="645">offers it to what waits</text>
+<text class="f-sub" x="384" y="522">each takes only the answer it waits for</text>
+<path class="f-out" d="M253 632 L318 632"/>
+<rect class="f-blk" x="384" y="530" width="300" height="36" rx="2"/>
+<text class="f-id" x="396" y="545">interview</text>
+<text class="f-sub" x="396" y="561">the answer to its step</text>
+<path class="f-out" d="M318 548 L382 548" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="384" y="572" width="300" height="36" rx="2"/>
+<text class="f-id" x="396" y="587">binding round</text>
+<text class="f-sub" x="396" y="603">the answer to its step</text>
+<path class="f-out" d="M318 590 L382 590" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="384" y="614" width="300" height="36" rx="2"/>
+<text class="f-id" x="396" y="629">item read</text>
+<text class="f-sub" x="396" y="645">the answer to its read</text>
+<path class="f-out" d="M318 632 L382 632" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="384" y="656" width="300" height="36" rx="2"/>
+<text class="f-id" x="396" y="671">request</text>
+<text class="f-sub" x="396" y="687">a Default Response to its command</text>
+<path class="f-out" d="M318 674 L382 674" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="384" y="698" width="300" height="36" rx="2"/>
+<text class="f-id" x="396" y="713">OTA answer</text>
+<text class="f-sub" x="396" y="729">a Query Next Image: no image, sent back</text>
+<path class="f-out" d="M318 716 L382 716" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M318 548 L318 716"/>
+<path class="f-out" d="M145 657 L145 764" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="153" y="715">a device with resources</text>
+<rect class="f-blk" x="38" y="766" width="214" height="48" rx="2"/>
+<text class="f-id" x="50" y="787">DDF parse</text>
+<text class="f-sub" x="50" y="803">its items' functions</text>
+<path class="f-out" d="M145 815 L145 848" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="38" y="850" width="214" height="48" rx="2"/>
+<text class="f-id" x="50" y="871">model</text>
+<text class="f-sub" x="50" y="887">the device's items set</text>
+<rect class="f-amb" x="24" y="939" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="948">where the frame is shared out</text>
+<rect class="f-blk" x="227.12" y="939" width="18" height="12" rx="1"/>
+<text class="f-sub" x="253.12" y="948">a step</text>
+<rect class="f-gap" x="308.8" y="939" width="18" height="12" rx="1"/>
+<text class="f-sub" x="334.8" y="948">where it ends</text>
+<rect class="f-band" x="427.44" y="939" width="18" height="12" rx="1"/>
+<text class="f-sub" x="453.44" y="948">the thread it runs on</text>
+<rect class="f-brd" x="588.32" y="939" width="18" height="12" rx="1"/>
+<text class="f-sub" x="614.32" y="948">hardware</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="636" viewBox="-24 0 1120 636"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M210 118 V590"/>
+<path class="f-life" d="M460 118 V590"/>
+<path class="f-life" d="M710 118 V590"/>
+<path class="f-life" d="M920 118 V590"/>
+<text class="f-title" x="24" y="34">A START AND ITS DEADLINE</text>
+<text class="f-lead" x="24" y="54">the command and its timer carry the same step; whatever carries an old step is ignored</text>
+<rect class="f-hd" x="130" y="86" width="160" height="30" rx="2"/>
+<text class="f-head" x="210" y="105.5" text-anchor="middle">supervisor</text>
+<rect class="f-hd" x="380" y="86" width="160" height="30" rx="2"/>
+<text class="f-head" x="460" y="105.5" text-anchor="middle">timer</text>
+<rect class="f-hd" x="630" y="86" width="160" height="30" rx="2"/>
+<text class="f-head" x="710" y="105.5" text-anchor="middle">a component</text>
+<rect class="f-hd" x="840" y="86" width="160" height="30" rx="2"/>
+<text class="f-head" x="920" y="105.5" text-anchor="middle">the next one</text>
+<text class="f-msg" x="222" y="148">LIFECYCLE_M_START  tag 4</text>
+<path class="f-out" d="M212 154 L708 154" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="222" y="182">TIMER_M_START  id 4</text>
+<path class="f-out" d="M212 188 L458 188" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="222" y="203">its deadline, named by the step</text>
+<path class="f-out" d="M712 228 L738 228 L738 242 L712 242" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="746" y="239">starts</text>
+<text class="f-sub" x="746" y="253">may take seconds</text>
+<text class="f-msg" x="698" y="304" text-anchor="end">LIFECYCLE_M_STATE  4, STARTED</text>
+<path class="f-back" d="M708 310 L212 310" marker-end="url(#a-line)"/>
+<text class="f-sub" x="698" y="325" text-anchor="end">the tag it was given</text>
+<text class="f-msg" x="222" y="350">LIFECYCLE_M_START  tag 5</text>
+<path class="f-out" d="M212 356 L918 356" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="222" y="384">TIMER_M_STOP  id 4</text>
+<path class="f-out" d="M212 390 L458 390" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="222" y="418">TIMER_M_START  id 5</text>
+<path class="f-out" d="M212 424 L458 424" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="448" y="452" text-anchor="end">TIMER_M_EXPIRED  id 4</text>
+<path class="f-back" d="M458 458 L212 458" marker-end="url(#a-line)"/>
+<rect class="f-now" x="236" y="451" width="8" height="14" rx="1"/>
+<text class="f-sub" x="448" y="473" text-anchor="end">not step 5: ignored</text>
+<rect class="f-alt" x="70" y="270" width="990" height="220" rx="2"/>
+<text class="f-cap" x="78" y="284">IN TIME</text>
+<text class="f-msg" x="448" y="532" text-anchor="end">TIMER_M_EXPIRED  id 4</text>
+<path class="f-back" d="M458 538 L212 538" marker-end="url(#a-line)"/>
+<text class="f-sub" x="448" y="553" text-anchor="end">step 4 is current: the start failed</text>
+<rect class="f-alt" x="70" y="498" width="990" height="72" rx="2"/>
+<text class="f-cap" x="78" y="512">OR NO ANSWER</text>
+<path class="f-out" d="M24 617 L42 617"/>
+<text class="f-sub" x="50" y="620">a command</text>
+<path class="f-back" d="M121.52 617 L139.52 617"/>
+<text class="f-sub" x="147.52" y="620">an answer or an expiry</text>
+<rect class="f-now" x="290.68" y="611" width="12" height="12" rx="2"/>
+<text class="f-sub" x="313.68" y="620">a stale expiry</text>
+<rect class="f-alt" x="411.6" y="611" width="18" height="12" rx="1"/>
+<text class="f-sub" x="437.6" y="620">one way on</text>
+</svg>

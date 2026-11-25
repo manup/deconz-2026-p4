@@ -1,0 +1,73 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="590" viewBox="-86 0 1120 590"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A NETWORK'S LIFE</text>
+<text class="f-lead" x="24" y="54">net's states, with the actor's load before them and its last save after</text>
+<rect class="f-band" x="24" y="92" width="200" height="328" rx="3"/>
+<text class="f-cap" x="32" y="106">NET_ACTOR</text>
+<rect class="f-band" x="724" y="452" width="200" height="98" rx="3"/>
+<text class="f-cap" x="732" y="466">NET_ACTOR</text>
+<path class="f-out" d="M160 70 L160 120" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="168" y="82">start</text>
+<rect class="f-blk" x="40" y="122" width="168" height="52" rx="2"/>
+<text class="f-id" x="52" y="145">load</text>
+<text class="f-sub" x="52" y="161">the kept network, if any</text>
+<rect class="f-blk" x="500" y="122" width="168" height="52" rx="2"/>
+<text class="f-id" x="512" y="145">STARTING</text>
+<text class="f-sub" x="512" y="161">the RCP comes up</text>
+<rect class="f-blk" x="740" y="122" width="168" height="52" rx="2"/>
+<text class="f-id" x="752" y="145">UP</text>
+<text class="f-sub" x="752" y="161">saved now, then when due</text>
+<rect class="f-blk" x="270" y="242" width="168" height="52" rx="2"/>
+<text class="f-id" x="282" y="265">SCANNING</text>
+<text class="f-sub" x="282" y="281">picks the channel</text>
+<rect class="f-blk" x="740" y="242" width="168" height="52" rx="2"/>
+<text class="f-id" x="752" y="265">LOST</text>
+<text class="f-sub" x="752" y="281">the RCP is away</text>
+<rect class="f-amb" x="40" y="352" width="168" height="52" rx="2"/>
+<text class="f-aid" x="52" y="375">start fails</text>
+<text class="f-asub" x="52" y="391">nothing is formed over it</text>
+<rect class="f-blk" x="500" y="352" width="168" height="52" rx="2"/>
+<text class="f-id" x="512" y="375">FAILED</text>
+<text class="f-sub" x="512" y="391">did not come up</text>
+<rect class="f-blk" x="740" y="482" width="168" height="52" rx="2"/>
+<text class="f-id" x="752" y="505">last save</text>
+<text class="f-sub" x="752" y="521">the network as it is</text>
+<rect class="f-blk" x="500" y="482" width="168" height="52" rx="2"/>
+<text class="f-id" x="512" y="505">STOPPING</text>
+<text class="f-sub" x="512" y="521">requests flushed</text>
+<rect class="f-blk" x="270" y="482" width="168" height="52" rx="2"/>
+<text class="f-id" x="282" y="512.5">STOPPED</text>
+<path class="f-out" d="M209 148 L498 148" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="354" y="140" text-anchor="middle">kept: it comes back</text>
+<text class="f-sub" x="354" y="164" text-anchor="middle">or new on a named channel</text>
+<path class="f-out" d="M168 175 L168 268 L268 268" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="176" y="204">none kept, no channel</text>
+<path class="f-out" d="M439 268 L540 268 L540 176" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="532" y="204" text-anchor="end">channel chosen</text>
+<path class="f-out" d="M80 175 L80 350" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="88" y="336">unreadable</text>
+<path class="f-out" d="M669 148 L738 148" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="704" y="140" text-anchor="middle">up</text>
+<path class="f-out" d="M628 175 L628 350" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="636" y="322">failed</text>
+<path class="f-out" d="M790 175 L790 240" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="782" y="212" text-anchor="end">RCP lost</text>
+<path class="f-out" d="M850 241 L850 176" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="858" y="212">RCP back</text>
+<path class="f-out" d="M860 295 L860 480" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="852" y="372" text-anchor="end">stop, from UP</text>
+<text class="f-sub" x="852" y="387" text-anchor="end">or LOST</text>
+<path class="f-out" d="M739 508 L670 508" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M540 405 L540 480" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="532" y="434" text-anchor="end">stop, from FAILED,</text>
+<text class="f-sub" x="532" y="449" text-anchor="end">SCANNING or STARTING</text>
+<path class="f-out" d="M499 508 L440 508" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="469" y="500" text-anchor="middle">stopped</text>
+<rect class="f-blk" x="24" y="565" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="574">a state of net, or a step</text>
+<rect class="f-band" x="206" y="565" width="18" height="12" rx="1"/>
+<text class="f-sub" x="232" y="574">the actor's steps around net</text>
+<rect class="f-amb" x="403.84" y="565" width="18" height="12" rx="1"/>
+<text class="f-sub" x="429.84" y="574">a kept network is never replaced</text>
+<path class="f-out" d="M622.8 571 L640.8 571"/>
+<text class="f-sub" x="648.8" y="574">a transition</text>
+</svg>

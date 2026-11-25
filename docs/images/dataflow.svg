@@ -1,0 +1,73 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="866" viewBox="-0 0 1120 866"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M110 128 V820"/>
+<path class="f-life" d="M330 128 V820"/>
+<path class="f-life" d="M580 128 V820"/>
+<path class="f-life" d="M830 128 V820"/>
+<path class="f-life" d="M1010 128 V820"/>
+<text class="f-title" x="24" y="34">DATA FLOW: A COMMAND AND ITS OUTCOME</text>
+<text class="f-lead" x="24" y="54">the id comes back at once; the outcome follows once the device reports it</text>
+<rect class="f-hd" x="35" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="110" y="103" text-anchor="middle">REST client</text>
+<text class="f-sub" x="110" y="119" text-anchor="middle">outside</text>
+<rect class="f-hd" x="255" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="330" y="103" text-anchor="middle">http</text>
+<text class="f-sub" x="330" y="119" text-anchor="middle">io thread</text>
+<rect class="f-hd" x="505" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="580" y="103" text-anchor="middle">rest · core</text>
+<text class="f-sub" x="580" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="755" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="830" y="103" text-anchor="middle">net</text>
+<text class="f-sub" x="830" y="119" text-anchor="middle">net0 thread</text>
+<rect class="f-hd" x="935" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="1010" y="103" text-anchor="middle">device</text>
+<text class="f-sub" x="1010" y="119" text-anchor="middle">beyond the RCP</text>
+<text class="f-cap" x="24" y="164">NOW</text>
+<text class="f-msg" x="122" y="180">POST .../commands</text>
+<path class="f-out" d="M112 186 L328 186" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="122" y="201">a sub-device's commands</text>
+<text class="f-msg" x="342" y="226">HTTP_M_REQUEST</text>
+<path class="f-out" d="M332 232 L578 232" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="342" y="247">the body in a slot http lends</text>
+<path class="f-out" d="M582 272 L608 272 L608 286 L582 286" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="616" y="283">CoreActor_RequestCommands</text>
+<text class="f-sub" x="616" y="297">the model opens a request</text>
+<text class="f-msg" x="568" y="322" text-anchor="end">HTTP_M_ANSWER</text>
+<path class="f-back" d="M578 328 L332 328" marker-end="url(#a-line)"/>
+<text class="f-sub" x="568" y="343" text-anchor="end">success, and the request's id</text>
+<text class="f-msg" x="318" y="368" text-anchor="end">200</text>
+<path class="f-back" d="M328 374 L112 374" marker-end="url(#a-line)"/>
+<rect class="f-now" x="136" y="367" width="8" height="14" rx="1"/>
+<text class="f-sub" x="318" y="389" text-anchor="end">the id</text>
+<text class="f-cap" x="24" y="428">LATER</text>
+<text class="f-msg" x="592" y="444">NET_M_DATA_REQUEST</text>
+<path class="f-out" d="M582 450 L828 450" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="592" y="465">the command's frame</text>
+<text class="f-msg" x="842" y="490">APS frame</text>
+<path class="f-out" d="M832 496 L1008 496" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="842" y="511">stack, then RCP</text>
+<text class="f-msg" x="818" y="536" text-anchor="end">NET_M_DATA_CONFIRM</text>
+<path class="f-back" d="M828 542 L582 542" marker-end="url(#a-line)"/>
+<text class="f-sub" x="818" y="557" text-anchor="end">sent</text>
+<text class="f-msg" x="998" y="582" text-anchor="end">report</text>
+<path class="f-out" d="M1008 588 L832 588" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="998" y="603" text-anchor="end">its new state</text>
+<text class="f-msg" x="818" y="628" text-anchor="end">NET_M_DATA_INDICATION</text>
+<path class="f-out" d="M828 634 L582 634" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="818" y="649" text-anchor="end">the report, in this tree's types</text>
+<path class="f-out" d="M582 674 L608 674 L608 688 L582 688" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="616" y="685">Device_OnIndication</text>
+<text class="f-sub" x="616" y="699">a DDF script sets the item</text>
+<text class="f-msg" x="568" y="724" text-anchor="end">HTTP_M_EVENT</text>
+<path class="f-out" d="M578 730 L332 730" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="568" y="745" text-anchor="end">the request handled</text>
+<text class="f-msg" x="318" y="770" text-anchor="end">WebSocket frame</text>
+<path class="f-out" d="M328 776 L112 776" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="136" y="769" width="8" height="14" rx="1"/>
+<text class="f-sub" x="318" y="791" text-anchor="end">on .../devices/requests</text>
+<rect class="f-now" x="27" y="841" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="850">what the client gets</text>
+<path class="f-out" d="M179.6 847 L197.6 847"/>
+<text class="f-sub" x="205.6" y="850">a message or a call</text>
+<path class="f-back" d="M329.92 847 L347.92 847"/>
+<text class="f-sub" x="355.92" y="850">an answer</text>
+</svg>

@@ -1,0 +1,384 @@
+# /devices
+
+## Overview
+
+`/devices` lists the devices the gateway knows and shows each one with its sub-devices. A client can also send commands to a sub-device and follow them until the device has carried them out. Every path starts with `/api/<apikey>`.
+
+![A tree of five paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices and a single device, both GET, are legacy deCONZ's. The three highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
+
+Reading devices works as in legacy deCONZ. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes.
+
+## Calls
+
+### List devices
+
+`GET /api/<apikey>/devices`
+
+Returns the uniqueid of every device the gateway knows.
+
+**Origin**: legacy
+
+**Parameters**: none besides the key.
+
+**Example**
+
+A gateway with eight devices; the LEDVANCE plug of Get a device is the fourth.
+
+```http
+GET /api/<apikey>/devices HTTP/1.1
+Host: localhost
+```
+
+```json
+[
+  "00:0d:6f:ff:fe:9f:7f:52",
+  "00:21:2e:ff:ff:00:c5:ff",
+  "00:21:2e:ff:ff:05:a8:88",
+  "f0:d1:b8:ff:fe:00:00:01",
+  "00:0b:57:ff:fe:26:56:80",
+  "00:15:8d:00:01:0f:fd:66",
+  "00:0b:57:ff:fe:13:05:3f",
+  "10:bd:a3:ff:fe:af:df:4c"
+]
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| each element | string | A device's uniqueid, which is its MAC address, such as `f0:d1:b8:ff:fe:00:00:01`. |
+
+**Errors**: only the shared ones.
+
+### Get a device
+
+`GET /api/<apikey>/devices/<uniqueid>`
+
+Returns one device: its names at the top, then each of its sub-devices with their items.
+
+**Origin**: legacy
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | The device's MAC address, as List devices gives it. |
+
+**Example**
+
+A LEDVANCE plug that has been on the network for a while.
+
+```http
+GET /api/<apikey>/devices/f0:d1:b8:ff:fe:00:00:01 HTTP/1.1
+Host: localhost
+```
+
+```json
+{
+  "ddf_policy": "latest_prefer_stable",
+  "lastannounced": "2026-11-14T17:13:47Z",
+  "lastseen": "2026-11-25T01:47Z",
+  "manufacturername": "LEDVANCE",
+  "modelid": "PLUG EU EM T",
+  "name": "Smart plug 4",
+  "subdevices": [
+    {
+      "state": {
+        "alert": {"lastupdated": "", "value": "none"},
+        "on": {"lastupdated": "2026-11-25T01:47:38Z", "value": false},
+        "reachable": {"lastupdated": "2026-11-14T17:13:47Z", "value": true}
+      },
+      "type": "Smart plug",
+      "uniqueid": "f0:d1:b8:ff:fe:00:00:01-01"
+    },
+    {
+      "config": {
+        "on": {"lastupdated": "2026-11-14T17:13:47Z", "value": true},
+        "reachable": {"lastupdated": "2026-11-14T17:13:47Z", "value": true}
+      },
+      "state": {
+        "consumption": {"lastupdated": "2026-11-25T01:47:48Z", "value": 15}
+      },
+      "type": "ZHAConsumption",
+      "uniqueid": "f0:d1:b8:ff:fe:00:00:01-01-0702"
+    },
+    {
+      "config": {
+        "on": {"lastupdated": "2026-11-14T17:13:47Z", "value": true},
+        "reachable": {"lastupdated": "2026-11-14T17:13:47Z", "value": true}
+      },
+      "state": {
+        "current": {"lastupdated": "2026-11-25T01:48:18Z", "value": 0},
+        "power": {"lastupdated": "2026-11-25T01:48:19Z", "value": 0},
+        "voltage": {"lastupdated": "2026-11-25T01:48:19Z", "value": 239}
+      },
+      "type": "ZHAPower",
+      "uniqueid": "f0:d1:b8:ff:fe:00:00:01-01-0b04"
+    }
+  ],
+  "swversion": "03483712",
+  "uniqueid": "f0:d1:b8:ff:fe:00:00:01"
+}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ddf_policy` | string | How the gateway picks the device's DDF, such as `latest_prefer_stable`. |
+| `lastannounced` | string | When the device last announced itself, in UTC to the second: `2026-11-16T03:34:50Z`. `""` if not known. |
+| `lastseen` | string | When the gateway last heard from the device, in UTC to the minute: `2026-11-16T03:34Z`. `""` if not known. |
+| `manufacturername`, `modelid` | string | The device's own names. Missing while not known. |
+| `name`, `swversion` | string | The device's name and firmware version. `""` while not known. |
+| `subdevices` | list | One object per sub-device, described below. |
+| `uniqueid` | string | The device's MAC address. |
+
+Each sub-device has:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `type`, `uniqueid` and its other attributes | string, number or bool | The sub-device's attributes, each as a plain value. Use this `uniqueid` in the commands path. Names and times such as `name` and `lastseen` are at the top, not here. |
+| `config`, `state` and its other groups | object | The sub-device's other items, by name. Items with a three-part name, such as `config/on/startup`, are left out. |
+| `<group>.<item>.value` | any | The item's value; `null` if it has none yet. |
+| `<group>.<item>.lastupdated` | string | When the device last reported the value, in UTC: `2026-11-25T01:47:38Z`. Each item has its own; there is no `state.lastupdated`. `""` if never. |
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | no body | No device has this uniqueid, or it isn't a MAC address. |
+
+### List a sub-device's commands
+
+`GET /api/<apikey>/devices/<uniqueid>/subdevices/<subdevice>/commands`
+
+Returns every command the sub-device accepts, by name.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | The device's MAC address. |
+| `subdevice` | string | The sub-device's uniqueid, as Get a device gives it, such as `f0:d1:b8:ff:fe:00:00:01-01`. |
+
+**Example**
+
+The plug's switch:
+
+```http
+GET /api/<apikey>/devices/f0:d1:b8:ff:fe:00:00:01/subdevices/f0:d1:b8:ff:fe:00:00:01-01/commands HTTP/1.1
+Host: localhost
+```
+
+```json
+{
+  "off": {"description": "Switches it off.", "from": "generic", "params": {}, "targets": ["state/on"]},
+  "on": {"description": "Switches it on.", "from": "generic", "params": {}, "targets": ["state/on"]},
+  "toggle": {"description": "Switches it to the other of on and off.", "from": "generic", "params": {}, "targets": ["state/on"]}
+}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `description` | string | What the command does; `""` if it has no description. |
+| `from` | string | Where the command comes from. `generic`: a gateway command, offered because the sub-device has the item it sets. `ddf`: a gateway command that the device's DDF names. `own`: a command the device's DDF defines itself. |
+| `params` | object | Each parameter by name: its `datatype`, its `default` if it has one, and its `range` as `[min, max]` if it has one. |
+| `targets` | list | The items the command sets. Get a request reports on these. |
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, <path>, not available` | The device or the sub-device isn't known. |
+
+### Send commands
+
+`POST /api/<apikey>/devices/<uniqueid>/subdevices/<subdevice>/commands`
+
+Sends one or more commands to the sub-device, in order, as one request, and answers at once with the request's id. The device hasn't carried them out yet: follow the request with Get a request or on the WebSocket. A new request for the same items replaces an open one, which ends `replaced`.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | The device's MAC address. |
+| `subdevice` | string | The sub-device's uniqueid. |
+| body | list | 1 to 8 commands, each an object as below. |
+| `[].command` | string | A command's name, as List a sub-device's commands gives it. |
+| `[].params` | object | Optional. Each parameter by name. A value is a string, a number or a bool, never `null`. |
+
+**Example**
+
+```http
+POST /api/<apikey>/devices/f0:d1:b8:ff:fe:00:00:01/subdevices/f0:d1:b8:ff:fe:00:00:01-01/commands HTTP/1.1
+Host: localhost
+Content-Type: application/json
+
+[{"command": "off"}]
+```
+
+```json
+[{"success": {"id": 1}}]
+```
+
+**Errors**
+
+A refused POST makes no request. In a refusal, `n` is the position of the refused command in the list, counting from 0.
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, <path>, not available` | The device or the sub-device isn't known. |
+| 400 | 2, `body contains invalid JSON: a list of {"command", "params"} is due` | The body isn't a list of commands as above, or has more than 8. |
+| 400 | 6, `command n: a command it is not offered` | The sub-device has no command of that name. |
+| 400 | 6, `command n: a parameter it has not, or one missing or out of range` | A parameter is unknown, missing, of the wrong type, or out of range. |
+| 400 | 11, `command n: no command, or more than one request takes` | The list is empty, or the commands set more items than one request can hold. |
+| 400 | 7, `command n: a value it reads is not known yet` | The command needs a value the device hasn't reported since the gateway started, such as `toggle` on a plug not heard from yet. |
+| 400 | 7, `command n: an item it has not`, `an item that is not writable`, `a value it does not take`, `a command with nothing to verify` or `a command that cannot be sent` | The command doesn't fit this sub-device; the text says why. |
+| 503 | 951, `command n: too many requests open` | The gateway has no room for another open request. Try again once one has ended. |
+
+### Get a request
+
+`GET /api/<apikey>/devices/requests/<id>`
+
+Returns an open request: its state and each item it sets.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | number | The id Send commands gave. |
+
+**Example**
+
+Right after the `off` above:
+
+```http
+GET /api/<apikey>/devices/requests/1 HTTP/1.1
+Host: localhost
+```
+
+```json
+{"id": 1, "state": "sending", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | number | The request's id. |
+| `state` | string | `queued`, `sending`, `reading` or `verifying`. See Lifecycle. |
+| `targets[].item` | string | An item the request sets. |
+| `targets[].value` | any | The value the item is to have. |
+| `targets[].verified` | string | `unknown` until the device reports the item after the request was made; then `synced` if it has the value, `not synced` if not. |
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, <path>, not available` | No open request has this id. A request is gone once it has ended, so this is also the answer after its handled event. |
+
+### Cancel a request
+
+`DELETE /api/<apikey>/devices/requests/<id>`
+
+Cancels an open request. It ends `cancelled`, and its handled event comes as for any other end.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | number | The id Send commands gave. |
+
+**Example**
+
+While the request is still open:
+
+```http
+DELETE /api/<apikey>/devices/requests/1 HTTP/1.1
+Host: localhost
+```
+
+```json
+[{"success": {"id": 1}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, <path>, not available` | No open request has this id; it may have ended already. |
+
+## Events
+
+**Origin**: new. These events come only on this socket, never on legacy's event stream.
+
+Open a WebSocket on `/api/<apikey>/devices/requests`, on the same port as the REST API:
+
+```http
+GET /api/<apikey>/devices/requests HTTP/1.1
+Host: localhost
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+```
+
+The answer is `101`, or `403` with no body if the key isn't known. A plain GET of the path, without the upgrade, gives 404.
+
+When a request ends, for any reason, its handled event comes once, as a text frame. Every socket on this path gets every request's event, so match them by `id`. Events aren't replayed, so open the socket before you send commands.
+
+The `off` request above, once the plug has switched off:
+
+```json
+{"e": "handled", "id": 1, "r": "requests", "result": "finished", "t": "event", "targets": [{"item": "state/on", "value": false, "verified": "synced"}], "uniqueid": "f0:d1:b8:ff:fe:00:00:01-01"}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `e` | string | Always `handled`. |
+| `id` | number | The request's id. |
+| `r` | string | Always `requests`. |
+| `result` | string | How it ended: `finished`, `failed`, `refused`, `cancelled`, `replaced` or `gone`. See Lifecycle. |
+| `t` | string | Always `event`. |
+| `targets` | list | As in Get a request, as they stood at the end. |
+| `uniqueid` | string | The sub-device the request was for. It can be missing when the request ended `gone`. |
+
+## Lifecycle
+
+![Four columns read left to right. On the left, a POST of commands either gets an id, which opens a request, or is refused at once with an error and makes no request. The open request is a shaded band holding the four states a GET can show: queued, sending, verifying and reading, with no order drawn between them; in the band, GET of the request reads it and DELETE cancels it. From the band, six arrows lead to the six results: finished, when every target is heard at its value; failed, when its timeout passes first; refused, when the device answers with an error; cancelled, by DELETE; replaced, by a later request of the same items; and gone, when the device leaves. All six lead to one highlighted box, the handled event, which comes once on the WebSocket. After it the request is forgotten, and GET and DELETE of it answer 404.](../images/api-devices-request.png)
+
+The open states come in no fixed order. A request goes back to `queued` when the device hasn't reached the value yet and something must be sent or read again.
+
+## Errors
+
+Errors come as a list with one error:
+
+```json
+[{"error": {"address": "/devices", "description": "unauthorized user", "type": 1}}]
+```
+
+`address` is the path after the key. `type` is legacy deCONZ's error number. Two errors have no body: the 404 of Get a device, and the 503 with `Retry-After` below.
+
+Any call can give:
+
+| Status | Error | When |
+| --- | --- | --- |
+| 403 | 1, `unauthorized user` | The key isn't known. |
+| 404 | 3, `resource, <path>, not available` | A GET of a path `/devices` doesn't have. |
+| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/devices` doesn't have, or a method the path doesn't take, such as `PUT /devices`. |
+| 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
+
+## Related docs
+
+- Getting a key with `POST /api` works as in legacy deCONZ.
+- [rest](../modules/rest.md): how the server answers these calls.

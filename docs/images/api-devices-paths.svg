@@ -1,0 +1,45 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="438" viewBox="-170 0 1120 438"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE PATHS OF /devices</text>
+<text class="f-lead" x="24" y="54">amber paths are new in this server; the others are legacy deCONZ's</text>
+<rect class="f-blk" x="24" y="86" width="380" height="46" rx="2"/>
+<text class="f-id" x="36" y="113.5">/api/&lt;apikey&gt;/devices</text>
+<rect class="f-tag" x="420" y="98" width="39.478" height="20" rx="1"/>
+<text class="f-id" x="428" y="112.5">GET</text>
+<text class="f-sub" x="522" y="112">every device's uniqueid</text>
+<rect class="f-blk" x="64" y="150" width="340" height="46" rx="2"/>
+<text class="f-id" x="76" y="177.5">/&lt;uniqueid&gt;</text>
+<path class="f-rule" d="M42 132 L42 173 L63 173"/>
+<rect class="f-tag" x="420" y="162" width="39.478" height="20" rx="1"/>
+<text class="f-id" x="428" y="176.5">GET</text>
+<text class="f-sub" x="522" y="176">a device and its sub-devices</text>
+<rect class="f-amb" x="104" y="214" width="300" height="46" rx="2"/>
+<text class="f-aid" x="116" y="241.5">/subdevices/&lt;subdevice&gt;/commands</text>
+<path class="f-rule" d="M82 196 L82 237 L103 237"/>
+<rect class="f-tag" x="420" y="214" width="39.478" height="20" rx="1"/>
+<text class="f-id" x="428" y="228.5">GET</text>
+<text class="f-sub" x="522" y="228">the commands it is offered</text>
+<rect class="f-tag" x="420" y="238" width="47.304" height="20" rx="1"/>
+<text class="f-id" x="428" y="252.5">POST</text>
+<text class="f-sub" x="522" y="252">send commands as one request</text>
+<rect class="f-amb" x="64" y="278" width="340" height="46" rx="2"/>
+<text class="f-aid" x="76" y="305.5">/requests</text>
+<path class="f-rule" d="M42 132 L42 301 L63 301"/>
+<rect class="f-tag" x="420" y="290" width="86.434" height="20" rx="1"/>
+<text class="f-id" x="428" y="304.5">WebSocket</text>
+<text class="f-sub" x="522" y="304">each request's handled event</text>
+<rect class="f-amb" x="104" y="342" width="300" height="46" rx="2"/>
+<text class="f-aid" x="116" y="369.5">/&lt;id&gt;</text>
+<path class="f-rule" d="M82 324 L82 365 L103 365"/>
+<rect class="f-tag" x="420" y="342" width="39.478" height="20" rx="1"/>
+<text class="f-id" x="428" y="356.5">GET</text>
+<text class="f-sub" x="522" y="356">an open request</text>
+<rect class="f-tag" x="420" y="366" width="62.956" height="20" rx="1"/>
+<text class="f-id" x="428" y="380.5">DELETE</text>
+<text class="f-sub" x="522" y="380">cancel it</text>
+<rect class="f-blk" x="24" y="413" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="422">legacy deCONZ's path</text>
+<rect class="f-amb" x="179.6" y="413" width="18" height="12" rx="1"/>
+<text class="f-sub" x="205.6" y="422">new in this server</text>
+<rect class="f-tag" x="324.64" y="413" width="18" height="12" rx="1"/>
+<text class="f-sub" x="350.64" y="422">a method</text>
+</svg>

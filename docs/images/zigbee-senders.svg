@@ -1,0 +1,64 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="516" viewBox="-43 0 1120 516"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">SENDERS</text>
+<text class="f-lead" x="24" y="54">five senders, all in the device layer; only the request comes from a user</text>
+<rect class="f-band" x="144" y="90" width="724" height="374" rx="3"/>
+<text class="f-cap" x="152" y="104">CORE THREAD</text>
+<text class="f-lab" x="424" y="114">device</text>
+<text class="f-sub" x="475.344" y="114">its senders</text>
+<path class="f-rule" d="M424 121 L634 121"/>
+<rect class="f-blk" x="424" y="124" width="210" height="48" rx="2"/>
+<text class="f-id" x="436" y="145">request</text>
+<text class="f-sub" x="436" y="161">its commands, then reads</text>
+<path class="f-out" d="M635 148 L702 148" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="424" y="186" width="210" height="48" rx="2"/>
+<text class="f-id" x="436" y="207">interview</text>
+<text class="f-sub" x="436" y="223">asks what a device is</text>
+<text class="f-sub" x="390" y="207" text-anchor="end">a join, or a frame from a</text>
+<text class="f-sub" x="390" y="221" text-anchor="end">device not interviewed yet</text>
+<path class="f-out" d="M398 210 L422 210" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M635 210 L702 210" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="424" y="248" width="210" height="48" rx="2"/>
+<text class="f-id" x="436" y="269">binding round</text>
+<text class="f-sub" x="436" y="285">bindings and reports</text>
+<text class="f-sub" x="390" y="269" text-anchor="end">its interview done, an</text>
+<text class="f-sub" x="390" y="283" text-anchor="end">announcement, or due again</text>
+<path class="f-out" d="M398 272 L422 272" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M635 272 L702 272" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="424" y="310" width="210" height="48" rx="2"/>
+<text class="f-id" x="436" y="331">item reads</text>
+<text class="f-sub" x="436" y="347">items that fall due</text>
+<text class="f-sub" x="390" y="331" text-anchor="end">the read tick, one device</text>
+<text class="f-sub" x="390" y="345" text-anchor="end">at a time, network up</text>
+<path class="f-out" d="M398 334 L422 334" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M635 334 L702 334" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="424" y="372" width="210" height="48" rx="2"/>
+<text class="f-id" x="436" y="393">OTA answer</text>
+<text class="f-sub" x="436" y="409">no image available</text>
+<text class="f-sub" x="390" y="393" text-anchor="end">a device asks for</text>
+<text class="f-sub" x="390" y="407" text-anchor="end">a new image</text>
+<path class="f-out" d="M398 396 L422 396" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M635 396 L702 396" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="24" y="128" width="104" height="40" rx="2"/>
+<text class="f-id" x="76" y="152.5" text-anchor="middle">REST client</text>
+<rect class="f-blk" x="198" y="128" width="192" height="40" rx="2"/>
+<text class="f-id" x="210" y="145">rest</text>
+<text class="f-sub" x="210" y="161">a POST of commands</text>
+<path class="f-out" d="M129 148 L196 148" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M391 148 L422 148" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="704" y="124" width="150" height="296" rx="2"/>
+<text class="f-aid" x="779" y="269" text-anchor="middle">the one send</text>
+<text class="f-asub" x="779" y="285" text-anchor="middle">every frame</text>
+<rect class="f-tag" x="900" y="246" width="110" height="52" rx="2"/>
+<text class="f-id" x="955" y="269" text-anchor="middle">net</text>
+<text class="f-sub" x="955" y="285" text-anchor="middle">network thread</text>
+<path class="f-out" d="M855 272 L898 272" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="158" y="450">between messages, the core actor's one timer wakes each sender at its next deadline</text>
+<rect class="f-amb" x="24" y="491" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="500">where every sender joins the path</text>
+<rect class="f-blk" x="248.24" y="491" width="18" height="12" rx="1"/>
+<text class="f-sub" x="274.24" y="500">a sender, or a module</text>
+<rect class="f-tag" x="409.12" y="491" width="18" height="12" rx="1"/>
+<text class="f-sub" x="435.12" y="500">outside the core thread</text>
+<rect class="f-band" x="580.56" y="491" width="18" height="12" rx="1"/>
+<text class="f-sub" x="606.56" y="500">the thread it runs on</text>
+</svg>

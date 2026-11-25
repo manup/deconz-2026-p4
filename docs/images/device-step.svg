@@ -1,0 +1,73 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="894" viewBox="-60 0 1120 894"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M120 128 V848"/>
+<path class="f-life" d="M370 128 V848"/>
+<path class="f-life" d="M720 128 V848"/>
+<path class="f-life" d="M900 128 V848"/>
+<text class="f-title" x="24" y="34">ONE STEP OF A MACHINE</text>
+<text class="f-lead" x="24" y="54">the machine only answers events; the tag brings back what belongs to its step</text>
+<rect class="f-hd" x="35" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="120" y="103" text-anchor="middle">machine</text>
+<text class="f-sub" x="120" y="119" text-anchor="middle">pure</text>
+<rect class="f-hd" x="285" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="370" y="103" text-anchor="middle">device layer</text>
+<text class="f-sub" x="370" y="119" text-anchor="middle">the glue</text>
+<rect class="f-hd" x="635" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="720" y="103" text-anchor="middle">network</text>
+<text class="f-sub" x="720" y="119" text-anchor="middle">via the core actor</text>
+<rect class="f-hd" x="815" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="900" y="103" text-anchor="middle">device</text>
+<text class="f-sub" x="900" y="119" text-anchor="middle">on the air</text>
+<text class="f-msg" x="132" y="158">SEND  step 7</text>
+<path class="f-back" d="M122 164 L368 164" marker-end="url(#a-line)"/>
+<text class="f-sub" x="132" y="179">what to ask, and a deadline</text>
+<text class="f-msg" x="382" y="204">data request</text>
+<path class="f-out" d="M372 210 L718 210" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="686" y="203" width="8" height="14" rx="1"/>
+<text class="f-sub" x="382" y="225">tag: device · machine · step 7</text>
+<text class="f-msg" x="732" y="250">the frame</text>
+<path class="f-out" d="M722 256 L898 256" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="708" y="284" text-anchor="end">confirm</text>
+<path class="f-back" d="M718 290 L372 290" marker-end="url(#a-line)"/>
+<rect class="f-now" x="396" y="283" width="8" height="14" rx="1"/>
+<text class="f-sub" x="708" y="305" text-anchor="end">the same tag back</text>
+<text class="f-msg" x="358" y="330" text-anchor="end">CONFIRMED  step 7</text>
+<path class="f-out" d="M368 336 L122 336" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="358" y="351" text-anchor="end">to the tag's device and machine</text>
+<text class="f-msg" x="132" y="376">WAIT</text>
+<path class="f-back" d="M122 382 L368 382" marker-end="url(#a-line)"/>
+<text class="f-sub" x="132" y="397">a deadline for the answer</text>
+<text class="f-msg" x="888" y="422" text-anchor="end">its answer</text>
+<path class="f-back" d="M898 428 L722 428" marker-end="url(#a-line)"/>
+<text class="f-msg" x="708" y="456" text-anchor="end">indication</text>
+<path class="f-back" d="M718 462 L372 462" marker-end="url(#a-line)"/>
+<text class="f-sub" x="708" y="477" text-anchor="end">matched by its sequence number</text>
+<text class="f-msg" x="358" y="502" text-anchor="end">ANSWER  step 7</text>
+<path class="f-out" d="M368 508 L122 508" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="132" y="536">SEND  step 8</text>
+<path class="f-back" d="M122 542 L368 542" marker-end="url(#a-line)"/>
+<text class="f-sub" x="132" y="557">the next question</text>
+<text class="f-msg" x="358" y="606" text-anchor="end">DEADLINE  step 7</text>
+<path class="f-out" d="M368 612 L122 612" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="358" y="627" text-anchor="end">no confirm by its deadline</text>
+<text class="f-msg" x="132" y="652">SEND  step 8</text>
+<path class="f-back" d="M122 658 L368 658" marker-end="url(#a-line)"/>
+<text class="f-sub" x="132" y="673">the same question again</text>
+<text class="f-msg" x="382" y="698">data request</text>
+<path class="f-out" d="M372 704 L718 704" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="382" y="719">tag: device · machine · step 8</text>
+<text class="f-msg" x="708" y="744" text-anchor="end">confirm, late</text>
+<path class="f-back" d="M718 750 L372 750" marker-end="url(#a-line)"/>
+<text class="f-sub" x="708" y="765" text-anchor="end">tag: device · machine · step 7</text>
+<text class="f-msg" x="358" y="790" text-anchor="end">CONFIRMED  step 7</text>
+<path class="f-out" d="M368 796 L122 796" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="146" y="789" width="8" height="14" rx="1"/>
+<text class="f-sub" x="358" y="811" text-anchor="end">an older step: counted, dropped</text>
+<rect class="f-alt" x="40" y="574" width="760" height="254" rx="2"/>
+<text class="f-cap" x="390" y="590">OR, FROM THE CONFIRM ON: IT COMES LATE</text>
+<path class="f-out" d="M24 875 L42 875"/>
+<text class="f-sub" x="50" y="878">an event, or a request sent</text>
+<path class="f-back" d="M216.56 875 L234.56 875"/>
+<text class="f-sub" x="242.56" y="878">an action, or what comes back</text>
+<rect class="f-now" x="422.68" y="869" width="12" height="12" rx="2"/>
+<text class="f-sub" x="445.68" y="878">where the tag decides</text>
+</svg>

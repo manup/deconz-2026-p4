@@ -1,0 +1,56 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="370" viewBox="-118 0 1120 370"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">KEEPING THE MODEL</text>
+<text class="f-lead" x="24" y="54">the tables stay on the core queue; only copies cross to the store's thread</text>
+<rect class="f-band" x="124" y="88" width="156" height="230" rx="3"/>
+<text class="f-cap" x="132" y="102">STORE THREAD</text>
+<rect class="f-band" x="444" y="88" width="316" height="230" rx="3"/>
+<text class="f-cap" x="452" y="102">CORE QUEUE</text>
+<rect class="f-keep" x="24" y="118" width="84" height="188" rx="2"/>
+<text class="f-id" x="66" y="216.5" text-anchor="middle">zll.db</text>
+<rect class="f-blk" x="776" y="118" width="84" height="188" rx="2"/>
+<text class="f-id" x="818" y="216.5" text-anchor="middle">tables</text>
+<rect class="f-blk" x="136" y="118" width="132" height="52" rx="2"/>
+<text class="f-id" x="202" y="141" text-anchor="middle">model_keep</text>
+<text class="f-sub" x="202" y="157" text-anchor="middle">reads legacy's rows</text>
+<rect class="f-amb" x="296" y="118" width="132" height="52" rx="2"/>
+<text class="f-aid" x="362" y="141" text-anchor="middle">the load</text>
+<text class="f-asub" x="362" y="157" text-anchor="middle">every kept device</text>
+<rect class="f-blk" x="456" y="118" width="132" height="52" rx="2"/>
+<text class="f-id" x="522" y="141" text-anchor="middle">device layer</text>
+<text class="f-sub" x="522" y="157" text-anchor="middle">adds each, matches</text>
+<rect class="f-blk" x="616" y="118" width="132" height="52" rx="2"/>
+<text class="f-id" x="682" y="141" text-anchor="middle">model_restore</text>
+<text class="f-sub" x="682" y="157" text-anchor="middle">gives values back</text>
+<path class="f-out" d="M109 144 L134 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M269 144 L294 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M429 144 L454 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M589 144 L614 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M749 144 L774 144" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="362" y="192" text-anchor="middle">at the start</text>
+<rect class="f-blk" x="616" y="254" width="132" height="52" rx="2"/>
+<text class="f-id" x="682" y="277" text-anchor="middle">model_restore</text>
+<text class="f-sub" x="682" y="293" text-anchor="middle">picks what is due</text>
+<rect class="f-blk" x="456" y="254" width="132" height="52" rx="2"/>
+<text class="f-id" x="522" y="277" text-anchor="middle">core actor</text>
+<text class="f-sub" x="522" y="293" text-anchor="middle">lends it, one by one</text>
+<rect class="f-amb" x="296" y="254" width="132" height="52" rx="2"/>
+<text class="f-aid" x="362" y="277" text-anchor="middle">a save</text>
+<text class="f-asub" x="362" y="293" text-anchor="middle">one device's rows</text>
+<rect class="f-blk" x="136" y="254" width="132" height="52" rx="2"/>
+<text class="f-id" x="202" y="277" text-anchor="middle">model_keep</text>
+<text class="f-sub" x="202" y="293" text-anchor="middle">writes as legacy does</text>
+<path class="f-out" d="M775 280 L750 280" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M615 280 L590 280" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M455 280 L430 280" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M295 280 L270 280" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M135 280 L110 280" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="362" y="242" text-anchor="middle">while running, and at the stop</text>
+<rect class="f-amb" x="24" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="354">a copy, lent to the store</text>
+<rect class="f-blk" x="206" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="232" y="354">a step</text>
+<rect class="f-band" x="287.68" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="313.68" y="354">the thread it runs on</text>
+<rect class="f-keep" x="448.56" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="474.56" y="354">legacy's file</text>
+</svg>

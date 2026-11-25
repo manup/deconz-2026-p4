@@ -1,0 +1,82 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="678" viewBox="-0 0 1120 678"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">REST MODULE</text>
+<text class="f-lead" x="24" y="54">the REST API on the core thread beside the model; HTTP, the database and the supervisor only by messages</text>
+<rect class="f-band" x="284" y="78" width="552" height="540" rx="3"/>
+<text class="f-cap" x="292" y="92">CORE THREAD</text>
+<rect class="f-band" x="24" y="186" width="180" height="104" rx="3"/>
+<text class="f-cap" x="32" y="200">HTTP THREAD</text>
+<rect class="f-band" x="916" y="186" width="180" height="104" rx="3"/>
+<text class="f-cap" x="924" y="200">STORE THREAD</text>
+<rect class="f-tag" x="296" y="110" width="240" height="52" rx="2"/>
+<text class="f-id" x="308" y="133">supervisor</text>
+<text class="f-sub" x="308" y="149">starts and stops it</text>
+<rect class="f-amb" x="296" y="226" width="528" height="56" rx="2"/>
+<text class="f-aid" x="308" y="251">rest_actor</text>
+<text class="f-asub" x="308" y="267">takes each request, sends its answer; keeps the keys; queues the events</text>
+<rect class="f-blk" x="296" y="330" width="168" height="52" rx="2"/>
+<text class="f-id" x="308" y="353">rest_route</text>
+<text class="f-sub" x="308" y="369">what a path names</text>
+<rect class="f-blk" x="476" y="330" width="168" height="52" rx="2"/>
+<text class="f-id" x="488" y="353">rest_keys</text>
+<text class="f-sub" x="488" y="369">the API keys</text>
+<rect class="f-blk" x="656" y="330" width="168" height="52" rx="2"/>
+<text class="f-id" x="668" y="353">rest_api</text>
+<text class="f-sub" x="668" y="369">a call and its answer</text>
+<text class="f-lab" x="296" y="408">RESOURCES</text>
+<text class="f-sub" x="369.016" y="408">one per name after /api/&lt;key&gt;/</text>
+<path class="f-rule" d="M296 415 L824 415"/>
+<rect class="f-blk" x="296" y="422" width="168" height="52" rx="2"/>
+<text class="f-id" x="308" y="445">rest_config_api</text>
+<text class="f-sub" x="308" y="461">/config: joining</text>
+<rect class="f-blk" x="476" y="422" width="168" height="52" rx="2"/>
+<text class="f-id" x="488" y="445">rest_devices_api</text>
+<text class="f-sub" x="488" y="461">/devices: the calls</text>
+<rect class="f-blk" x="656" y="422" width="168" height="52" rx="2"/>
+<text class="f-id" x="668" y="445">rest_devices</text>
+<text class="f-sub" x="668" y="461">/devices: the JSON</text>
+<rect class="f-tag" x="296" y="554" width="528" height="52" rx="2"/>
+<text class="f-id" x="308" y="577">core_actor</text>
+<text class="f-sub" x="308" y="593">runs the model and the devices</text>
+<path class="f-out" d="M416 164 L416 224" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-msg" x="432" y="190">start · stop</text>
+<text class="f-sub" x="432" y="206">started · stopped</text>
+<path class="f-out" d="M560 476 L560 552" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-msg" x="576" y="504">plain calls</text>
+<text class="f-sub" x="576" y="520">read the model · ask for commands</text>
+<rect class="f-tag" x="36" y="78" width="156" height="52" rx="2"/>
+<text class="f-id" x="48" y="101">REST client</text>
+<text class="f-sub" x="48" y="117">an app, a script</text>
+<rect class="f-tag" x="36" y="226" width="156" height="56" rx="2"/>
+<text class="f-id" x="48" y="251">http actor</text>
+<text class="f-sub" x="48" y="267">sockets and files</text>
+<path class="f-out" d="M144 132 L144 224" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-msg" x="152" y="156">HTTP</text>
+<text class="f-sub" x="152" y="172">WebSocket</text>
+<path class="f-out" d="M194 254 L294 254" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-msg" x="244" y="246" text-anchor="middle">messages</text>
+<text class="f-sub" x="244" y="272" text-anchor="middle">requests in</text>
+<text class="f-sub" x="244" y="286" text-anchor="middle">answers out</text>
+<text class="f-sub" x="244" y="300" text-anchor="middle">events out</text>
+<rect class="f-tag" x="928" y="226" width="156" height="56" rx="2"/>
+<text class="f-id" x="940" y="251">store</text>
+<text class="f-sub" x="940" y="267">runs jobs on zll.db</text>
+<path class="f-out" d="M826 254 L926 254" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-msg" x="876" y="246" text-anchor="middle">jobs</text>
+<text class="f-sub" x="876" y="272" text-anchor="middle">read the keys</text>
+<text class="f-sub" x="876" y="286" text-anchor="middle">write a key</text>
+<rect class="f-keep" x="928" y="360" width="156" height="52" rx="2"/>
+<text class="f-id" x="940" y="383">zll.db</text>
+<text class="f-sub" x="940" y="399">its auth table</text>
+<path class="f-out" d="M1006 296 L1006 358" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="1014" y="320">SQL</text>
+<rect class="f-amb" x="24" y="653" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="662">the only part that sends or takes messages</text>
+<rect class="f-blk" x="295.76" y="653" width="18" height="12" rx="1"/>
+<text class="f-sub" x="321.76" y="662">a part</text>
+<rect class="f-tag" x="377.44" y="653" width="18" height="12" rx="1"/>
+<text class="f-sub" x="403.44" y="662">another module, or a client</text>
+<rect class="f-band" x="570" y="653" width="18" height="12" rx="1"/>
+<text class="f-sub" x="596" y="662">the thread it runs on</text>
+<rect class="f-keep" x="730.88" y="653" width="18" height="12" rx="1"/>
+<text class="f-sub" x="756.88" y="662">shared with legacy deCONZ</text>
+</svg>

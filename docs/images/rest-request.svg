@@ -1,0 +1,54 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="568" viewBox="-0 0 1120 568"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M110 128 V522"/>
+<path class="f-life" d="M330 128 V522"/>
+<path class="f-life" d="M550 128 V522"/>
+<path class="f-life" d="M780 128 V522"/>
+<path class="f-life" d="M1000 128 V522"/>
+<text class="f-title" x="24" y="34">A REQUEST</text>
+<text class="f-lead" x="24" y="54">the body is lent, the answer is written into the http store, only its id goes back</text>
+<rect class="f-hd" x="20" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="110" y="103" text-anchor="middle">REST client</text>
+<text class="f-sub" x="110" y="119" text-anchor="middle">over HTTP</text>
+<rect class="f-hd" x="240" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="330" y="103" text-anchor="middle">http actor</text>
+<text class="f-sub" x="330" y="119" text-anchor="middle">http thread</text>
+<rect class="f-hd" x="460" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="550" y="103" text-anchor="middle">http store</text>
+<text class="f-sub" x="550" y="119" text-anchor="middle">both threads use it</text>
+<rect class="f-hd" x="690" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="780" y="103" text-anchor="middle">rest_actor</text>
+<text class="f-sub" x="780" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="910" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="1000" y="103" text-anchor="middle">core_actor</text>
+<text class="f-sub" x="1000" y="119" text-anchor="middle">core thread</text>
+<text class="f-msg" x="122" y="158">GET /api/&lt;key&gt;/devices/…</text>
+<path class="f-out" d="M112 164 L328 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="122" y="179">any path that is not a file</text>
+<text class="f-msg" x="342" y="204">HTTP_M_REQUEST</text>
+<path class="f-out" d="M332 210 L778 210" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="342" y="225">with a body slot, lent until the answer</text>
+<path class="f-out" d="M782 250 L808 250 L808 264 L782 264" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="816" y="261">route · key · resource</text>
+<text class="f-sub" x="816" y="275">a key not known: 403</text>
+<text class="f-msg" x="792" y="300">reads the model</text>
+<path class="f-out" d="M782 306 L998 306" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="792" y="321">a plain call</text>
+<text class="f-msg" x="768" y="346" text-anchor="end">the answer's JSON</text>
+<path class="f-out" d="M778 352 L552 352" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="576" y="345" width="8" height="14" rx="1"/>
+<text class="f-sub" x="768" y="367" text-anchor="end">written in place, however long</text>
+<text class="f-msg" x="768" y="392" text-anchor="end">HTTP_M_ANSWER</text>
+<path class="f-back" d="M778 398 L332 398" marker-end="url(#a-line)"/>
+<text class="f-sub" x="768" y="413" text-anchor="end">status and the answer's id; the slot back</text>
+<text class="f-msg" x="342" y="438">copies it out</text>
+<path class="f-out" d="M332 444 L548 444" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="342" y="459">in pieces, then lets it go</text>
+<text class="f-msg" x="318" y="484" text-anchor="end">200 and the JSON</text>
+<path class="f-back" d="M328 490 L112 490" marker-end="url(#a-line)"/>
+<path class="f-out" d="M24 549 L42 549"/>
+<text class="f-sub" x="50" y="552">a message or a call</text>
+<path class="f-back" d="M174.32 549 L192.32 549"/>
+<text class="f-sub" x="200.32" y="552">an answer</text>
+<rect class="f-now" x="274.84" y="543" width="12" height="12" rx="2"/>
+<text class="f-sub" x="297.84" y="552">where the answer lives until it is sent</text>
+</svg>

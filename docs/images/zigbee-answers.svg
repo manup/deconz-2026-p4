@@ -1,0 +1,63 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="818" viewBox="-60 0 1120 818"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M130 128 V772"/>
+<path class="f-life" d="M400 128 V772"/>
+<path class="f-life" d="M660 128 V772"/>
+<path class="f-life" d="M890 128 V772"/>
+<text class="f-title" x="24" y="34">ANSWERS</text>
+<text class="f-lead" x="24" y="54">the confirm comes by its tag, a reply by its device and number, the result by its request id</text>
+<rect class="f-hd" x="35" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="130" y="103" text-anchor="middle">REST client</text>
+<text class="f-sub" x="130" y="119" text-anchor="middle">over HTTP</text>
+<rect class="f-hd" x="305" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="400" y="103" text-anchor="middle">core thread</text>
+<text class="f-sub" x="400" y="119" text-anchor="middle">rest · device</text>
+<rect class="f-hd" x="565" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="660" y="103" text-anchor="middle">network thread</text>
+<text class="f-sub" x="660" y="119" text-anchor="middle">net · phoscon_zbstack</text>
+<rect class="f-hd" x="795" y="86" width="190" height="40" rx="2"/>
+<text class="f-head" x="890" y="103" text-anchor="middle">the device</text>
+<text class="f-sub" x="890" y="119" text-anchor="middle">over the air</text>
+<text class="f-cap" x="150" y="164">A REQUEST OF COMMANDS, FROM REST</text>
+<text class="f-msg" x="142" y="190">POST …/commands</text>
+<path class="f-out" d="M132 196 L398 196" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="388" y="224" text-anchor="end">success: request id</text>
+<path class="f-back" d="M398 230 L132 230" marker-end="url(#a-line)"/>
+<text class="f-sub" x="388" y="245" text-anchor="end">answered at once, nothing sent yet</text>
+<text class="f-msg" x="412" y="270">data request, tag</text>
+<path class="f-out" d="M402 276 L658 276" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="412" y="291">the tag: device, sender and step</text>
+<text class="f-msg" x="672" y="316">ZCL command</text>
+<path class="f-out" d="M662 322 L888 322" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="648" y="350" text-anchor="end">confirm, same tag</text>
+<path class="f-back" d="M658 356 L402 356" marker-end="url(#a-line)"/>
+<text class="f-sub" x="648" y="371" text-anchor="end">sent or not: the next send may go</text>
+<text class="f-msg" x="878" y="396" text-anchor="end">Report Attributes</text>
+<path class="f-back" d="M888 402 L662 402" marker-end="url(#a-line)"/>
+<text class="f-msg" x="648" y="430" text-anchor="end">indication</text>
+<path class="f-back" d="M658 436 L402 436" marker-end="url(#a-line)"/>
+<rect class="f-now" x="426" y="429" width="8" height="14" rx="1"/>
+<text class="f-sub" x="648" y="451" text-anchor="end">its DDF sets the item: target met</text>
+<text class="f-msg" x="388" y="476" text-anchor="end">handled event, request id</text>
+<path class="f-back" d="M398 482 L132 482" marker-end="url(#a-line)"/>
+<text class="f-sub" x="388" y="497" text-anchor="end">on the requests WebSocket</text>
+<text class="f-cap" x="150" y="548">A SENDER WAITING FOR A REPLY</text>
+<text class="f-msg" x="412" y="574">data request, tag</text>
+<path class="f-out" d="M402 580 L658 580" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="672" y="608">Read Attributes, seq m</text>
+<path class="f-out" d="M662 614 L888 614" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="878" y="642" text-anchor="end">its response, seq m</text>
+<path class="f-back" d="M888 648 L662 648" marker-end="url(#a-line)"/>
+<text class="f-msg" x="648" y="676" text-anchor="end">indication</text>
+<path class="f-back" d="M658 682 L402 682" marker-end="url(#a-line)"/>
+<rect class="f-now" x="426" y="675" width="8" height="14" rx="1"/>
+<text class="f-sub" x="648" y="697" text-anchor="end">found by device, cluster and seq m</text>
+<text class="f-msg" x="648" y="722" text-anchor="end">confirm, same tag</text>
+<path class="f-back" d="M658 728 L402 728" marker-end="url(#a-line)"/>
+<text class="f-sub" x="648" y="743" text-anchor="end">it may come after the reply</text>
+<path class="f-out" d="M24 799 L42 799"/>
+<text class="f-sub" x="50" y="802">sent</text>
+<path class="f-back" d="M95.12 799 L113.12 799"/>
+<text class="f-sub" x="121.12" y="802">an answer</text>
+<rect class="f-now" x="195.64" y="793" width="12" height="12" rx="2"/>
+<text class="f-sub" x="218.64" y="802">the answer the sender waits for</text>
+</svg>

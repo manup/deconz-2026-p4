@@ -1,0 +1,68 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="-0 0 1120 660"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<rect class="f-band" x="1011" y="388" width="10" height="186" rx="1"/>
+<rect class="f-tag" x="1011" y="388" width="10" height="186" rx="1"/>
+<rect class="f-band" x="461" y="210" width="10" height="224" rx="1"/>
+<rect class="f-tag" x="461" y="210" width="10" height="224" rx="1"/>
+<path class="f-life" d="M96 128 V614"/>
+<path class="f-life" d="M280 128 V614"/>
+<path class="f-life" d="M466 128 V614"/>
+<path class="f-life" d="M652 128 V614"/>
+<path class="f-life" d="M838 128 V614"/>
+<path class="f-life" d="M1016 128 V614"/>
+<text class="f-title" x="24" y="34">A REQUEST'S MEMORY</text>
+<text class="f-lead" x="24" y="54">the bytes go from one piece of memory to the next; the messages between the threads carry only a number</text>
+<rect class="f-hd" x="17" y="86" width="158" height="30" rx="2"/>
+<text class="f-head" x="96" y="105.5" text-anchor="middle">client</text>
+<rect class="f-hd" x="201" y="86" width="158" height="40" rx="2"/>
+<text class="f-head" x="280" y="103" text-anchor="middle">connection</text>
+<text class="f-sub" x="280" y="119" text-anchor="middle">io thread</text>
+<rect class="f-hd" x="387" y="86" width="158" height="40" rx="2"/>
+<text class="f-head" x="466" y="103" text-anchor="middle">body slot</text>
+<text class="f-sub" x="466" y="119" text-anchor="middle">lent</text>
+<rect class="f-hd" x="573" y="86" width="158" height="40" rx="2"/>
+<text class="f-head" x="652" y="103" text-anchor="middle">REST actor</text>
+<text class="f-sub" x="652" y="119" text-anchor="middle">core thread, its buffers</text>
+<rect class="f-hd" x="759" y="86" width="158" height="40" rx="2"/>
+<text class="f-head" x="838" y="103" text-anchor="middle">model and devices</text>
+<text class="f-sub" x="838" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="937" y="86" width="158" height="40" rx="2"/>
+<text class="f-head" x="1016" y="103" text-anchor="middle">answer store</text>
+<text class="f-sub" x="1016" y="119" text-anchor="middle">lent</text>
+<text class="f-msg" x="108" y="158">PUT .../state</text>
+<path class="f-out" d="M98 164 L278 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="108" y="179">into its buffer</text>
+<text class="f-msg" x="292" y="204">the body, copied</text>
+<path class="f-out" d="M282 210 L464 210" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="292" y="244">request message</text>
+<path class="f-out" d="M282 250 L650 250" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="292" y="265">the slot's number, not the body</text>
+<text class="f-msg" x="478" y="290">copied out</text>
+<path class="f-out" d="M468 296 L650 296" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="478" y="311">then parsed into tokens</text>
+<text class="f-msg" x="664" y="336">read or changed</text>
+<path class="f-out" d="M654 342 L836 342" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="664" y="357">their tables, in place</text>
+<text class="f-msg" x="664" y="382">the answer, as JSON</text>
+<path class="f-out" d="M654 388 L1014 388" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="664" y="403">written straight into the store</text>
+<text class="f-msg" x="640" y="428" text-anchor="end">answer message</text>
+<path class="f-out" d="M650 434 L282 434" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="640" y="449" text-anchor="end">the slot back, the answer's id</text>
+<text class="f-msg" x="1004" y="474" text-anchor="end">a piece at a time</text>
+<path class="f-back" d="M1014 480 L282 480" marker-end="url(#a-line)"/>
+<text class="f-sub" x="1004" y="495" text-anchor="end">into the connection's own buffer</text>
+<text class="f-msg" x="268" y="520" text-anchor="end">the answer</text>
+<path class="f-back" d="M278 526 L98 526" marker-end="url(#a-line)"/>
+<path class="f-out" d="M1014 560 L988 560 L988 574 L1014 574" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="980" y="571" text-anchor="end">let go</text>
+<text class="f-sub" x="980" y="585" text-anchor="end">after the last piece</text>
+<text class="f-sub" x="456" y="448" text-anchor="end">free again</text>
+<text class="f-sub" x="1026" y="572">free again</text>
+<path class="f-out" d="M24 641 L42 641"/>
+<text class="f-sub" x="50" y="644">a copy, a call or a message</text>
+<path class="f-back" d="M216.56 641 L234.56 641"/>
+<text class="f-sub" x="242.56" y="644">what comes back</text>
+<rect class="f-band" x="345.76" y="635" width="18" height="12" rx="1"/>
+<text class="f-sub" x="371.76" y="644">how long a lent piece holds it</text>
+<rect class="f-tag" x="345.76" y="635" width="18" height="12" rx="1"/>
+</svg>

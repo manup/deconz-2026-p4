@@ -1,0 +1,54 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="370" viewBox="-0 0 1120 370"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ONE MESSAGE</text>
+<text class="f-lead" x="24" y="54">the receiver gets a copy in its own queue; the sender's message is back in the pool at once</text>
+<rect class="f-band" x="24" y="88" width="492" height="98" rx="3"/>
+<text class="f-cap" x="32" y="102">SENDER'S THREAD</text>
+<rect class="f-band" x="768" y="88" width="328" height="98" rx="3"/>
+<text class="f-cap" x="776" y="102">RECEIVER'S THREAD</text>
+<rect class="f-blk" x="36" y="118" width="140" height="56" rx="2"/>
+<text class="f-id" x="48" y="143">Rt_NewMessage</text>
+<text class="f-sub" x="48" y="159">takes one</text>
+<rect class="f-blk" x="200" y="118" width="140" height="56" rx="2"/>
+<text class="f-id" x="212" y="143">msg_put_*</text>
+<text class="f-sub" x="212" y="159">fills it in</text>
+<rect class="f-blk" x="364" y="118" width="140" height="56" rx="2"/>
+<text class="f-id" x="376" y="143">Rt_Send</text>
+<text class="f-sub" x="376" y="159">hands it over</text>
+<rect class="f-amb" x="572" y="118" width="140" height="56" rx="2"/>
+<text class="f-aid" x="584" y="143">its queue</text>
+<text class="f-asub" x="584" y="159">a copy of the bytes</text>
+<rect class="f-blk" x="780" y="118" width="140" height="56" rx="2"/>
+<text class="f-id" x="792" y="143">AM_Tick</text>
+<text class="f-sub" x="792" y="159">takes the next copy</text>
+<rect class="f-blk" x="944" y="118" width="140" height="56" rx="2"/>
+<text class="f-id" x="956" y="143">the actor</text>
+<text class="f-sub" x="956" y="159">reads it in place</text>
+<path class="f-out" d="M177 146 L198 146" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M341 146 L362 146" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M505 146 L570 146" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M713 146 L778 146" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M921 146 L942 146" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="544" y="138" text-anchor="middle">copied</text>
+<text class="f-sub" x="740" y="138" text-anchor="middle">taken</text>
+<rect class="f-blk" x="36" y="258" width="468" height="56" rx="2"/>
+<text class="f-id" x="48" y="283">message pool</text>
+<text class="f-sub" x="48" y="299">shared by every thread</text>
+<path class="f-out" d="M106 257 L106 176" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M434 175 L434 256" marker-end="url(#a-line)"/>
+<text class="f-sub" x="442" y="204">back at once,</text>
+<text class="f-sub" x="442" y="218">delivered or not</text>
+<text class="f-sub" x="572" y="196">a full queue takes no copy:</text>
+<text class="f-sub" x="572" y="210">Rt_Send says so, and counts it</text>
+<text class="f-sub" x="944" y="208">the next message</text>
+<text class="f-sub" x="944" y="222">overwrites the copy</text>
+<rect class="f-amb" x="24" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="354">the only copy the receiver sees</text>
+<rect class="f-blk" x="237.68" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="263.68" y="354">a step</text>
+<rect class="f-band" x="319.36" y="345" width="18" height="12" rx="1"/>
+<text class="f-sub" x="345.36" y="354">the thread it runs on</text>
+<path class="f-out" d="M480.24 351 L498.24 351"/>
+<text class="f-sub" x="506.24" y="354">the message</text>
+<path class="f-back" d="M588.32 351 L606.32 351"/>
+<text class="f-sub" x="614.32" y="354">the pool's message returned</text>
+</svg>

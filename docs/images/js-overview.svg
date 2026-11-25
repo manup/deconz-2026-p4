@@ -1,0 +1,63 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="550" viewBox="-24 0 1120 550"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">DDF JAVASCRIPT</text>
+<text class="f-lead" x="24" y="54">compiled once when the DDFs load; run each time a device needs a value</text>
+<rect class="f-tag" x="24" y="86" width="440" height="52" rx="2"/>
+<text class="f-id" x="36" y="109">DDF loader</text>
+<text class="f-sub" x="36" y="125">ddf_compile · at startup, before any actor runs</text>
+<rect class="f-tag" x="608" y="86" width="440" height="52" rx="2"/>
+<text class="f-id" x="620" y="109">device layer</text>
+<text class="f-sub" x="620" y="125">device_parse · a parse, write, match or command</text>
+<text class="f-lab" x="24" y="202">src/js/</text>
+<text class="f-sub" x="82.568" y="202">the interpreter</text>
+<path class="f-rule" d="M24 209 L1048 209"/>
+<rect class="f-blk" x="24" y="224" width="192" height="52" rx="2"/>
+<text class="f-id" x="36" y="247">js_lex</text>
+<text class="f-sub" x="36" y="263">tokens</text>
+<rect class="f-blk" x="272" y="224" width="192" height="52" rx="2"/>
+<text class="f-id" x="284" y="247">js_parse</text>
+<text class="f-sub" x="284" y="263">builds the tree</text>
+<rect class="f-blk" x="608" y="224" width="192" height="52" rx="2"/>
+<text class="f-id" x="620" y="247">js_run</text>
+<text class="f-sub" x="620" y="263">walks the tree</text>
+<rect class="f-blk" x="856" y="224" width="192" height="52" rx="2"/>
+<text class="f-id" x="868" y="247">js_native</text>
+<text class="f-sub" x="868" y="263">built-ins · host objects</text>
+<path class="f-out" d="M217 250 L270 250" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M801 250 L854 250" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M368 139 L368 198" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="376" y="168">Js_Compile</text>
+<text class="f-sub" x="376" y="183">once per script</text>
+<path class="f-out" d="M704 140 L704 198" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-msg" x="712" y="168">Js_Run</text>
+<text class="f-sub" x="712" y="183">a JsHost in, the result out</text>
+<path class="f-out" d="M952 223 L952 140" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="960" y="168">JsHost callbacks</text>
+<text class="f-sub" x="960" y="183">Item · Attr · R</text>
+<text class="f-sub" x="960" y="197">ZclFrame · Param</text>
+<rect class="f-amb" x="24" y="332" width="440" height="52" rx="2"/>
+<text class="f-aid" x="36" y="355">the compiled program</text>
+<text class="f-asub" x="36" y="371">a tree in the DDF arena · read-only after startup</text>
+<path class="f-out" d="M368 277 L368 330" marker-end="url(#a-ink)"/>
+<rect class="f-gap" x="608" y="332" width="440" height="52" rx="2"/>
+<text class="f-id" x="620" y="355">scratch arena</text>
+<text class="f-sub" x="620" y="371">the caller's · all a run makes · rewound after</text>
+<path class="f-out" d="M704 277 L704 330" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M952 277 L952 330" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M465 358 L536 358 L536 250 L606 250" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="544" y="302">read by</text>
+<text class="f-sub" x="544" y="316">every run</text>
+<rect class="f-blk" x="24" y="408" width="1024" height="44" rx="2"/>
+<text class="f-id" x="36" y="427">js_value</text>
+<text class="f-sub" x="36" y="443">the values and their conversions: numbers, strings, objects and arrays, all in an arena</text>
+<rect class="f-tag" x="24" y="464" width="1024" height="36" rx="2"/>
+<text class="f-id" x="36" y="479">base · platform</text>
+<text class="f-sub" x="36" y="495">arenas, math, number parsing</text>
+<rect class="f-amb" x="24" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="534">made once, shared by every run</text>
+<rect class="f-blk" x="232.4" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="258.4" y="534">a part of the module</text>
+<rect class="f-tag" x="388" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="414" y="534">outside the module</text>
+<rect class="f-gap" x="533.04" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="559.04" y="534">the caller's memory, for one run</text>
+</svg>

@@ -1,0 +1,91 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="570" viewBox="-0 0 1120 570"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ACTOR RUNTIME</text>
+<text class="f-lead" x="24" y="54">every actor sits on one queue, every queue has one thread; threads meet only in the queues</text>
+<rect class="f-band" x="24" y="86" width="284" height="196" rx="3"/>
+<text class="f-cap" x="32" y="100">CORE THREAD</text>
+<rect class="f-amb" x="36" y="230" width="260" height="40" rx="2"/>
+<text class="f-aid" x="48" y="254.5">core queue</text>
+<rect class="f-band" x="331" y="86" width="174" height="196" rx="3"/>
+<text class="f-cap" x="339" y="100">TIMER THREAD</text>
+<rect class="f-amb" x="343" y="230" width="150" height="40" rx="2"/>
+<text class="f-aid" x="355" y="254.5">timer queue</text>
+<rect class="f-band" x="528" y="86" width="174" height="196" rx="3"/>
+<text class="f-cap" x="536" y="100">NET0 THREAD</text>
+<rect class="f-amb" x="540" y="230" width="150" height="40" rx="2"/>
+<text class="f-aid" x="552" y="254.5">net0 queue</text>
+<rect class="f-band" x="725" y="86" width="174" height="196" rx="3"/>
+<text class="f-cap" x="733" y="100">STORE THREAD</text>
+<rect class="f-amb" x="737" y="230" width="150" height="40" rx="2"/>
+<text class="f-aid" x="749" y="254.5">store queue</text>
+<rect class="f-band" x="922" y="86" width="174" height="196" rx="3"/>
+<text class="f-cap" x="930" y="100">IO THREAD</text>
+<rect class="f-amb" x="934" y="230" width="150" height="40" rx="2"/>
+<text class="f-aid" x="946" y="254.5">io queue</text>
+<rect class="f-hd" x="36" y="114" width="124" height="44" rx="2"/>
+<text class="f-head" x="48" y="133">supervisor</text>
+<text class="f-sub" x="48" y="149">starts, stops</text>
+<rect class="f-hd" x="172" y="114" width="124" height="44" rx="2"/>
+<text class="f-head" x="184" y="133">model</text>
+<text class="f-sub" x="184" y="149">the core actor</text>
+<rect class="f-hd" x="36" y="166" width="124" height="44" rx="2"/>
+<text class="f-head" x="48" y="185">rest</text>
+<text class="f-sub" x="48" y="201">the REST API</text>
+<rect class="f-hd" x="172" y="166" width="124" height="44" rx="2"/>
+<text class="f-head" x="184" y="185">stats</text>
+<text class="f-sub" x="184" y="201">the web app's</text>
+<rect class="f-blk" x="343" y="114" width="150" height="44" rx="2"/>
+<text class="f-id" x="355" y="133">timer</text>
+<text class="f-sub" x="355" y="149">timeouts as messages</text>
+<rect class="f-hd" x="540" y="114" width="150" height="44" rx="2"/>
+<text class="f-head" x="552" y="133">net actor</text>
+<text class="f-sub" x="552" y="149">network 0</text>
+<rect class="f-hd" x="737" y="114" width="150" height="44" rx="2"/>
+<text class="f-head" x="749" y="133">store</text>
+<text class="f-sub" x="749" y="149">the database</text>
+<rect class="f-hd" x="934" y="114" width="150" height="44" rx="2"/>
+<text class="f-head" x="946" y="133">http</text>
+<text class="f-sub" x="946" y="149">polls its sockets</text>
+<path class="f-out" d="M166 229 L166 212" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M418 229 L418 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M615 229 L615 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M812 229 L812 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M1009 229 L1009 160" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="174" y="224">calls</text>
+<rect class="f-keep" x="24" y="346" width="1072" height="52" rx="2"/>
+<text class="f-id" x="560" y="376.5" text-anchor="middle">actor service</text>
+<path class="f-out" d="M166 284 L166 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M418 284 L418 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M615 284 L615 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M812 284 L812 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M1009 284 L1009 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="174" y="310">a message sent is copied</text>
+<text class="f-sub" x="174" y="324">into its receiver's queue</text>
+<rect class="f-hd" x="24" y="462" width="196" height="52" rx="2"/>
+<text class="f-head" x="36" y="485">main</text>
+<text class="f-sub" x="36" y="501">sets it up, shuts it down</text>
+<rect class="f-blk" x="276" y="462" width="193" height="52" rx="2"/>
+<text class="f-id" x="288" y="485">rt</text>
+<text class="f-sub" x="288" y="501">its memory, the threads</text>
+<rect class="f-blk" x="485" y="462" width="193" height="52" rx="2"/>
+<text class="f-id" x="497" y="485">lifecycle</text>
+<text class="f-sub" x="497" y="501">start, stop, state</text>
+<rect class="f-blk" x="694" y="462" width="193" height="52" rx="2"/>
+<text class="f-id" x="706" y="485">stats</text>
+<text class="f-sub" x="706" y="501">an actor's report</text>
+<rect class="f-blk" x="903" y="462" width="193" height="52" rx="2"/>
+<text class="f-id" x="915" y="485">rt_ids</text>
+<text class="f-sub" x="915" y="501">every id</text>
+<path class="f-out" d="M221 488 L274 488" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M372.5 461 L372.5 400" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="380.5" y="422">memory</text>
+<rect class="f-amb" x="24" y="545" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="554">a queue: the only way between threads</text>
+<rect class="f-band" x="269.36" y="545" width="18" height="12" rx="1"/>
+<text class="f-sub" x="295.36" y="554">a thread</text>
+<rect class="f-blk" x="361.6" y="545" width="18" height="12" rx="1"/>
+<text class="f-sub" x="387.6" y="554">a part of the runtime</text>
+<rect class="f-hd" x="522.48" y="545" width="18" height="12" rx="1"/>
+<text class="f-sub" x="548.48" y="554">another module's actor</text>
+<rect class="f-keep" x="688.64" y="545" width="18" height="12" rx="1"/>
+<text class="f-sub" x="714.64" y="554">vendored, not this project's</text>
+</svg>

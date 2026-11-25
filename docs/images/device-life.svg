@@ -1,0 +1,63 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="493" viewBox="-24 0 1120 493"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A DEVICE'S LIFE</text>
+<text class="f-lead" x="24" y="54">no DDF, no resources; and without resources nothing binds, reads or takes requests</text>
+<rect class="f-tag" x="186" y="94" width="204" height="44" rx="2"/>
+<text class="f-id" x="198" y="113">zll.db</text>
+<text class="f-sub" x="198" y="129">kept from an earlier run</text>
+<path class="f-out" d="M226 140 L226 226" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="234" y="170">kept in part</text>
+<path class="f-out" d="M392 116 L436 116 L436 226" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="444" y="170">kept whole</text>
+<text class="f-sub" x="24" y="234">announced,</text>
+<text class="f-sub" x="24" y="248">or first heard</text>
+<path class="f-out" d="M24 256 L168 256" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="170" y="228" width="170" height="56" rx="2"/>
+<text class="f-id" x="182" y="253">interview</text>
+<text class="f-sub" x="182" y="269">what it is: ZDP, Basic</text>
+<path class="f-out" d="M342 256 L394 256" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="368" y="248" text-anchor="middle">answered</text>
+<rect class="f-amb" x="396" y="228" width="170" height="56" rx="2"/>
+<text class="f-aid" x="408" y="253">match</text>
+<text class="f-asub" x="408" y="269">its DDF chosen</text>
+<path class="f-out" d="M568 256 L620 256" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="594" y="248" text-anchor="middle">a DDF</text>
+<rect class="f-blk" x="622" y="228" width="160" height="56" rx="2"/>
+<text class="f-id" x="634" y="253">resources</text>
+<text class="f-sub" x="634" y="269">made from the DDF</text>
+<path class="f-out" d="M784 256 L806 256"/>
+<rect class="f-blk" x="838" y="175" width="210" height="46" rx="2"/>
+<text class="f-id" x="850" y="195">binding rounds</text>
+<text class="f-sub" x="850" y="211">made, then checked again</text>
+<path class="f-out" d="M806 256 L806 198 L836 198" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="838" y="233" width="210" height="46" rx="2"/>
+<text class="f-id" x="850" y="253">reads</text>
+<text class="f-sub" x="850" y="269">due items, on the tick</text>
+<path class="f-out" d="M806 256 L806 256 L836 256" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="838" y="291" width="210" height="46" rx="2"/>
+<text class="f-id" x="850" y="311">requests</text>
+<text class="f-sub" x="850" y="327">REST commands, seen through</text>
+<path class="f-out" d="M806 256 L806 314 L836 314" marker-end="url(#a-ink)"/>
+<text class="f-cap" x="838" y="165">SIDE BY SIDE</text>
+<path class="f-out" d="M702 226 L702 188 L526 188 L526 226" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="534" y="180">a new OTA version: matched again</text>
+<path class="f-out" d="M290 286 L290 318 L220 318 L220 286" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="255" y="334" text-anchor="middle">failed: asked again when heard</text>
+<path class="f-out" d="M481 286 L481 352" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="489" y="324">none</text>
+<rect class="f-gap" x="396" y="354" width="170" height="44" rx="2"/>
+<text class="f-id" x="408" y="373">no resources</text>
+<text class="f-sub" x="408" y="389">nothing more runs</text>
+<path class="f-out" d="M943 339 L943 395" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="951" y="371">left, at any stage</text>
+<rect class="f-blk" x="838" y="397" width="210" height="44" rx="2"/>
+<text class="f-id" x="850" y="416">released</text>
+<text class="f-sub" x="850" y="432">its requests end</text>
+<rect class="f-amb" x="24" y="468" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="477">the gate: only a match gives a device resources</text>
+<rect class="f-blk" x="322.16" y="468" width="18" height="12" rx="1"/>
+<text class="f-sub" x="348.16" y="477">a stage</text>
+<rect class="f-tag" x="409.12" y="468" width="18" height="12" rx="1"/>
+<text class="f-sub" x="435.12" y="477">kept</text>
+<rect class="f-gap" x="480.24" y="468" width="18" height="12" rx="1"/>
+<text class="f-sub" x="506.24" y="477">a dead end</text>
+</svg>

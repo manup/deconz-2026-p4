@@ -1,0 +1,56 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="582" viewBox="-0 0 1120 582"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE HTTP MODULE</text>
+<text class="f-lead" x="24" y="54">one thread owns every socket; handlers get requests as messages and hand bodies back through the store</text>
+<rect class="f-band" x="244" y="82" width="282" height="448" rx="3"/>
+<text class="f-cap" x="252" y="96">IO THREAD</text>
+<rect class="f-band" x="814" y="82" width="282" height="342" rx="3"/>
+<text class="f-cap" x="822" y="96">CORE THREAD</text>
+<rect class="f-blk" x="260" y="112" width="250" height="296" rx="2"/>
+<text class="f-id" x="272" y="257">http_actor</text>
+<text class="f-sub" x="272" y="273">polls every socket, routes requests</text>
+<text class="f-sub" x="272" y="289">answers built-in files itself</text>
+<rect class="f-blk" x="260" y="462" width="250" height="52" rx="2"/>
+<text class="f-id" x="272" y="485">http_conn</text>
+<text class="f-sub" x="272" y="501">one per connection; knows no socket</text>
+<path class="f-out" d="M385 410 L385 460" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="393" y="439">octets in, octets out</text>
+<rect class="f-tag" x="24" y="190" width="124" height="130" rx="2"/>
+<text class="f-id" x="86" y="252" text-anchor="middle">clients</text>
+<text class="f-sub" x="86" y="268" text-anchor="middle">browsers, REST apps</text>
+<path class="f-out" d="M150 255 L258 255" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="204" y="233" text-anchor="middle">HTTP/1.1,</text>
+<text class="f-sub" x="204" y="247" text-anchor="middle">WebSocket</text>
+<rect class="f-tag" x="830" y="112" width="250" height="52" rx="2"/>
+<text class="f-id" x="842" y="135">supervisor</text>
+<text class="f-sub" x="842" y="151">starts and stops it</text>
+<rect class="f-tag" x="830" y="190" width="250" height="218" rx="2"/>
+<text class="f-id" x="842" y="296">a site's handler</text>
+<text class="f-sub" x="842" y="312">the stats actor: the web app</text>
+<text class="f-sub" x="842" y="326">the REST actor: the API</text>
+<path class="f-out" d="M828 138 L512 138" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="670" y="130" text-anchor="middle">start, stop</text>
+<rect class="f-amb" x="566" y="190" width="208" height="52" rx="2"/>
+<text class="f-aid" x="578" y="213">body slots</text>
+<text class="f-asub" x="578" y="229">a request's body, the handler's</text>
+<path class="f-out" d="M512 216 L564 216" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M776 216 L828 216" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="566" y="268" width="208" height="52" rx="2"/>
+<text class="f-aid" x="578" y="291">store</text>
+<text class="f-asub" x="578" y="307">answer and event bodies, by id</text>
+<path class="f-out" d="M828 294 L776 294" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M564 294 L512 294" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M512 362 L828 362" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="670" y="355" text-anchor="middle">request, or: send the next event</text>
+<path class="f-out" d="M828 394 L512 394" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="670" y="387" text-anchor="middle">answer, or event: an id in the store</text>
+<rect class="f-amb" x="24" y="557" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="566">memory both threads touch</text>
+<rect class="f-blk" x="206" y="557" width="18" height="12" rx="1"/>
+<text class="f-sub" x="232" y="566">a part of the module</text>
+<rect class="f-band" x="361.6" y="557" width="18" height="12" rx="1"/>
+<text class="f-sub" x="387.6" y="566">the thread it runs on</text>
+<rect class="f-tag" x="522.48" y="557" width="18" height="12" rx="1"/>
+<text class="f-sub" x="548.48" y="566">outside the module</text>
+<path class="f-out" d="M667.52 563 L685.52 563"/>
+<text class="f-sub" x="693.52" y="566">a message, or a copy into memory</text>
+</svg>

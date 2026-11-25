@@ -1,0 +1,58 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="754" viewBox="-60 0 1120 754"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M190 128 V708"/>
+<path class="f-life" d="M540 128 V708"/>
+<path class="f-life" d="M850 128 V708"/>
+<text class="f-title" x="24" y="34">ONE RUN</text>
+<text class="f-lead" x="24" y="54">a parse script, Item.val = Math.round(Attr.val / 10), for an attribute report of 2700</text>
+<rect class="f-hd" x="85" y="86" width="210" height="40" rx="2"/>
+<text class="f-head" x="190" y="103" text-anchor="middle">device layer</text>
+<text class="f-sub" x="190" y="119" text-anchor="middle">the caller and the host</text>
+<rect class="f-hd" x="435" y="86" width="210" height="40" rx="2"/>
+<text class="f-head" x="540" y="103" text-anchor="middle">js_native</text>
+<text class="f-sub" x="540" y="119" text-anchor="middle">built-ins, host objects</text>
+<rect class="f-hd" x="745" y="86" width="210" height="40" rx="2"/>
+<text class="f-head" x="850" y="103" text-anchor="middle">js_run</text>
+<text class="f-sub" x="850" y="119" text-anchor="middle">walks the tree</text>
+<text class="f-msg" x="202" y="158">Js_Run(program, host, scratch)</text>
+<path class="f-out" d="M192 164 L848 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="202" y="179">a parse: Item, Attr and ZclFrame exist</text>
+<text class="f-msg" x="838" y="204" text-anchor="end">get Attr.val</text>
+<path class="f-out" d="M848 210 L542 210" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="528" y="238" text-anchor="end">attrGet("val")</text>
+<path class="f-out" d="M538 244 L192 244" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="216" y="237" width="8" height="14" rx="1"/>
+<text class="f-sub" x="528" y="259" text-anchor="end">asked now, nothing is cached</text>
+<text class="f-msg" x="202" y="284">2700</text>
+<path class="f-back" d="M192 290 L538 290" marker-end="url(#a-line)"/>
+<text class="f-sub" x="202" y="305">the attribute as the frame carried it</text>
+<text class="f-msg" x="552" y="330">2700</text>
+<path class="f-back" d="M542 336 L848 336" marker-end="url(#a-line)"/>
+<path class="f-out" d="M848 364 L822 364 L822 378 L848 378" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="814" y="375" text-anchor="end">2700 / 10 = 270</text>
+<text class="f-msg" x="838" y="402" text-anchor="end">call Math.round(270)</text>
+<path class="f-out" d="M848 408 L542 408" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="552" y="436">270</text>
+<path class="f-back" d="M542 442 L848 442" marker-end="url(#a-line)"/>
+<text class="f-sub" x="552" y="457">a built-in: answered inside</text>
+<text class="f-msg" x="838" y="482" text-anchor="end">set Item.val = 270</text>
+<path class="f-out" d="M848 488 L542 488" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="528" y="516" text-anchor="end">itemSet(Item, 270)</text>
+<path class="f-out" d="M538 522 L192 522" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="216" y="515" width="8" height="14" rx="1"/>
+<text class="f-sub" x="528" y="537" text-anchor="end">a refusal becomes a TypeError</text>
+<text class="f-msg" x="202" y="562">DC_OK</text>
+<path class="f-back" d="M192 568 L538 568" marker-end="url(#a-line)"/>
+<text class="f-sub" x="202" y="583">the item takes the value</text>
+<text class="f-msg" x="838" y="608" text-anchor="end">DC_OK, result 270</text>
+<path class="f-back" d="M848 614 L192 614" marker-end="url(#a-line)"/>
+<text class="f-sub" x="838" y="629" text-anchor="end">or DC_ERR_INVALID and the error</text>
+<path class="f-out" d="M192 654 L218 654 L218 668 L192 668" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="226" y="665">read result and error</text>
+<text class="f-sub" x="226" y="679">then Arena_Rewind(scratch)</text>
+<path class="f-out" d="M24 735 L42 735"/>
+<text class="f-sub" x="50" y="738">a call</text>
+<path class="f-back" d="M105.68 735 L123.68 735"/>
+<text class="f-sub" x="131.68" y="738">its answer</text>
+<rect class="f-now" x="211.48" y="729" width="12" height="12" rx="2"/>
+<text class="f-sub" x="234.48" y="738">a host callback into the device layer</text>
+</svg>

@@ -1,0 +1,70 @@
+# Architecture
+
+deCONZ prototype 4 is one process. It runs a Zigbee network through a ConBee or RaspBee radio and offers the devices on it through a REST API and a small web app.
+
+## Overview
+
+![Threads stacked as bands between what lies outside the process: HTTP clients above, the radio and the database below, the device descriptions feeding in once at start. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
+
+Each thread owns what it talks to, and threads only exchange messages. Everything known about the devices lives in one place, the core actor.
+
+## Modules
+
+![The modules in rows, each linking only the rows below it, with the vendored libraries beside the modules that use them. One rule, above the platform row, is the only place where src/ reaches the system, and the only place the code splits per OS.](images/layers.png)
+
+Each module is a library that links only the modules below it.
+
+**app** is the program itself. It reads the options, decides which actors run, and starts and stops them.
+
+**rest** is the REST API. It runs on the core thread and reads the devices straight from the core actor, so there is no copy that can go out of date.
+
+**webapp** serves the web app. The page is built into the program, so there are no files to install.
+
+**core** owns the devices. It holds the model and the device layer, and it feeds them the network's messages and the time, so neither of them has to deal with threads.
+
+**device** decides what to do with a device: interview it when it joins, bind it, read it, and carry out REST commands.
+
+**model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.
+
+**net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart.
+
+**ddf** loads the device description files once at start. A description says what a device is and how to talk to it, partly in JavaScript, which **js** runs.
+
+**store** owns the one database connection. It has no tables of its own; each actor sends the work it wants done on the database.
+
+**http** handles every socket: HTTP/1.1 and WebSockets. It has no routes of its own and passes each request to the module that serves it.
+
+**runtime** provides the actors: the threads they run on, the timer, and starting and stopping. It is built on the vendored actor service.
+
+## Platforms
+
+The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
+
+## Seams
+
+- **net_msg.h**, core and net0: data requests and permit-join go down; network state, confirms, incoming frames, joins and leaves come up. No Zigbee stack type crosses.
+- **http_msg.h**, http and the handlers rest and stats: requests go to the handler and answers come back; WebSocket events go from the handler to http.
+- **store.h**, core, net0 and rest to store: work on the database goes in, and the answer comes back once it is saved.
+- **lifecycle.h**, the supervisor and every actor: start and stop go down; started, failed or stopped come back.
+- **timer.h**, the timer to any actor: a timeout arrives as a message.
+- **core_actor.h**, rest and stats to core: plain function calls on the core thread, the one seam that is not a message.
+
+## Data flow
+
+![A sequence across five lifelines, from the REST client through http, the core thread and net to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
+
+A command is answered as soon as the model has taken it. Whether it reached the device is known only when the device reports its new state, and the client learns that on a WebSocket.
+
+## Principles
+
+- **The logic stays pure.** net, model and device know no threads, messages or clocks. The actors call them and pass in the time. Keep it that way, or the tests can no longer drive them by hand.
+- **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
+- **Stay compatible with legacy deCONZ.** zll.db uses legacy's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as legacy does, so existing clients keep working.
+
+## Related docs
+
+- [internal/coding-rules.md](internal/coding-rules.md): the coding rules
+- [internal/http-plan.md](internal/http-plan.md) and [internal/webapp-plan.md](internal/webapp-plan.md): the http actor, the REST API and the web app
+- [internal/ddf-commands.md](internal/ddf-commands.md) and [internal/ddf-js-survey.md](internal/ddf-js-survey.md): device descriptions, their commands and their JavaScript
+- internal/*-parity.md: how each part compares with legacy deCONZ
+- [internal/status.md](internal/status.md): what is built and what is not

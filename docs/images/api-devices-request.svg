@@ -1,0 +1,83 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="422" viewBox="-60 0 1120 422"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A REQUEST'S LIFE</text>
+<text class="f-lead" x="24" y="54">open until it ends one way of six; its handled event comes once, then it is gone</text>
+<rect class="f-tag" x="24" y="201" width="150" height="50" rx="2"/>
+<text class="f-id" x="36" y="223">POST</text>
+<text class="f-sub" x="36" y="239">…/commands</text>
+<path class="f-out" d="M99 253 L99 314" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="107" y="277">refused at once</text>
+<rect class="f-gap" x="24" y="316" width="150" height="50" rx="2"/>
+<text class="f-id" x="36" y="338">an error</text>
+<text class="f-sub" x="36" y="354">no request is made</text>
+<path class="f-out" d="M176 226 L216 226" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="180" y="218">an id</text>
+<rect class="f-band" x="218" y="86" width="262" height="280" rx="3"/>
+<text class="f-cap" x="226" y="100">OPEN</text>
+<text class="f-sub" x="226" y="120">its state, as GET shows it:</text>
+<rect class="f-blk" x="230" y="134" width="115" height="36" rx="2"/>
+<text class="f-id" x="287.5" y="156.5" text-anchor="middle">queued</text>
+<rect class="f-blk" x="353" y="134" width="115" height="36" rx="2"/>
+<text class="f-id" x="410.5" y="156.5" text-anchor="middle">sending</text>
+<rect class="f-blk" x="230" y="178" width="115" height="36" rx="2"/>
+<text class="f-id" x="287.5" y="200.5" text-anchor="middle">verifying</text>
+<rect class="f-blk" x="353" y="178" width="115" height="36" rx="2"/>
+<text class="f-id" x="410.5" y="200.5" text-anchor="middle">reading</text>
+<rect class="f-tag" x="230" y="298" width="39.478" height="22" rx="1"/>
+<text class="f-id" x="238" y="313.5">GET</text>
+<text class="f-sub" x="277.478" y="313">…/requests/&lt;id&gt; reads it</text>
+<rect class="f-tag" x="230" y="328" width="62.956" height="22" rx="1"/>
+<text class="f-id" x="238" y="343.5">DELETE</text>
+<text class="f-sub" x="300.956" y="343">…/requests/&lt;id&gt; cancels it</text>
+<path class="f-out" d="M480 226 L500 226"/>
+<path class="f-out" d="M500 106 L500 346"/>
+<rect class="f-blk" x="524" y="86" width="224" height="40" rx="2"/>
+<text class="f-id" x="536" y="103">finished</text>
+<text class="f-sub" x="536" y="119">every target heard at its value</text>
+<path class="f-out" d="M500 106 L522 106" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="524" y="134" width="224" height="40" rx="2"/>
+<text class="f-id" x="536" y="151">failed</text>
+<text class="f-sub" x="536" y="167">its timeout passed first</text>
+<path class="f-out" d="M500 154 L522 154" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="524" y="182" width="224" height="40" rx="2"/>
+<text class="f-id" x="536" y="199">refused</text>
+<text class="f-sub" x="536" y="215">the device answered an error</text>
+<path class="f-out" d="M500 202 L522 202" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="524" y="230" width="224" height="40" rx="2"/>
+<text class="f-id" x="536" y="247">cancelled</text>
+<text class="f-sub" x="536" y="263">by DELETE</text>
+<path class="f-out" d="M500 250 L522 250" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="524" y="278" width="224" height="40" rx="2"/>
+<text class="f-id" x="536" y="295">replaced</text>
+<text class="f-sub" x="536" y="311">a later request, same items</text>
+<path class="f-out" d="M500 298 L522 298" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="524" y="326" width="224" height="40" rx="2"/>
+<text class="f-id" x="536" y="343">gone</text>
+<text class="f-sub" x="536" y="359">the device left</text>
+<path class="f-out" d="M500 346 L522 346" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M748 106 L768 106"/>
+<path class="f-out" d="M748 154 L768 154"/>
+<path class="f-out" d="M748 202 L768 202"/>
+<path class="f-out" d="M748 250 L768 250"/>
+<path class="f-out" d="M748 298 L768 298"/>
+<path class="f-out" d="M748 346 L768 346"/>
+<path class="f-out" d="M768 106 L768 346"/>
+<path class="f-out" d="M768 182 L790 182" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="792" y="150" width="184" height="64" rx="2"/>
+<text class="f-aid" x="804" y="179">handled</text>
+<text class="f-asub" x="804" y="195">its event, once, on the socket</text>
+<text class="f-sub" x="804" y="230">WebSocket …/devices/requests</text>
+<path class="f-out" d="M884 238 L884 264" marker-end="url(#a-ink)"/>
+<rect class="f-gap" x="792" y="266" width="184" height="50" rx="2"/>
+<text class="f-id" x="804" y="288">forgotten</text>
+<text class="f-sub" x="804" y="304">GET and DELETE: 404</text>
+<rect class="f-amb" x="24" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="406">where the outcome arrives</text>
+<rect class="f-band" x="206" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="232" y="406">open: it can be read and cancelled</text>
+<rect class="f-blk" x="435.52" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="461.52" y="406">a state or a result</text>
+<rect class="f-tag" x="585.84" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="611.84" y="406">a call</text>
+<rect class="f-gap" x="667.52" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="693.52" y="406">no request</text>
+</svg>
