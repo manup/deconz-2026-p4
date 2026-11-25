@@ -11,6 +11,7 @@
 #include "model.h"
 #include "dc_mem.h"
 #include "model_inner.h"
+#include "u_sstream_ex.h"
 
 
 
@@ -181,6 +182,53 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
     }
 }
 
+/* Each light's legacy id, its nodes row's or the lowest free (model_light.h), and its
+   attr/name, when no kept item gave it one: its row's, else legacy's "<type> <id>". */
+static void modelAssignLights(Model *model, ModelDevice *device)
+{
+    char text[MODEL_LIGHT_NAME_MAX + 1];
+    ModelResource *resource;
+    ModelLight *light;
+    ModelItem *item;
+    U_SStream ss;
+    DcStr name;
+    uint32_t i;
+
+    for (i = 0; i < device->resourceCount; i++)
+    {
+        resource = &model->resources[device->firstResource + i];
+
+        if (!resource->isLight)
+            continue;
+
+        light = ModelLights_Assign(&model->lights, device->ieee, resource->endpoint, resource->hasCluster,
+                                   resource->cluster);
+
+        if (!light)
+            continue;
+
+        resource->lightId = light->id;
+        item = modelItemNamed(model, resource, model->names.name);
+
+        if (!item || (item->isSet && item->type == MODEL_ITEM_STRING && DC_TEXT_GET(item->text).length > 0))
+            continue;
+
+        name = DC_TEXT_GET(light->name);
+
+        if (name.length == 0)
+        {
+            U_sstream_init(&ss, text, sizeof(text));
+            U_sstream_put_str(&ss, DcAtoms_Text(model->atoms, resource->type).text);
+            U_sstream_put_char(&ss, ' ');
+            U_sstream_put_ulonglong(&ss, light->id);
+            name = DcStr_Make(text, U_sstream_pos(&ss));
+            (void)DC_TEXT_SET(light->name, name);
+        }
+
+        (void)ModelItem_SetText(item, name);
+    }
+}
+
 /* An item's default or static value: a text one of a number or a Bool read as a kept
    row's text is ("1"), as legacy's setter took a DDF's; one its type does not take leaves
    it unset, as legacy's. */
@@ -284,6 +332,7 @@ int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSp
 
     ModelRestore_Items(model, device, kept, nowMs);
     ModelInner_AllocateGroups(model, device, specs, kept, first);
+    modelAssignLights(model, device);
     return 1;
 }
 
@@ -306,6 +355,8 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     (void)DcAtoms_Add(atoms, DC_STR("config/group"), &model->names.configGroup);
     (void)DcAtoms_Add(atoms, DC_STR("attr/zonetype"), &model->names.zoneType);
     (void)DcAtoms_Add(atoms, DC_STR("attr/otaversion"), &model->names.otaVersion);
+    (void)DcAtoms_Add(atoms, DC_STR("attr/name"), &model->names.name);
+    ModelLights_Init(&model->lights);
 }
 
 void Model_SetWallClock(Model *model, uint64_t wallMs)

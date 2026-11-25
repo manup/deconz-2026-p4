@@ -216,7 +216,7 @@ static void testOlderTables(SqlDb *db)
     const ModelKeptDevice *sensor;
     const ModelKeptDevice *light;
 
-    CHECK(Sql_Exec(db, "CREATE TABLE nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, "
+    CHECK(Sql_Exec(db, "CREATE TABLE IF NOT EXISTS nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, "
                        "endpoint TEXT, modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);"
                        "CREATE TABLE sensors (sid TEXT PRIMARY KEY, name TEXT, type TEXT, modelid TEXT, "
                        "manufacturername TEXT, uniqueid TEXT, swversion TEXT, state TEXT, config TEXT, "
@@ -392,6 +392,60 @@ static void testZclValues(SqlDb *db)
     testZclValuesWritten(db);
 }
 
+/* legacy's lights in nodes (model_light.h): a row's id and name read by its uniqueid, every
+   row's id counted, a deleted one's too; a light's row written where none is, never one
+   there replaced, and a deleted one taken back. */
+static void testLights(SqlDb *db)
+{
+    const ModelLight *light;
+    ModelKeptDevice device;
+
+    CHECK(Sql_Exec(db, "INSERT INTO nodes (mac, id, state, name, endpoint, ritems) VALUES "
+                       "('00:0b:57:ff:fe:13:05:3f-01', '3', 'normal', 'Desk', '1', '{\"kept\":1}'),"
+                       "('00:0b:57:ff:fe:aa:bb:cc-01', '1', 'deleted', 'Gone', '1', ''),"
+                       "('00:0b:57:ff:fe:aa:bb:cd-01', 'x', 'normal', 'No id', '1', '');") == DC_OK,
+          "legacy's rows: a light, a deleted one, one of no id");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
+
+    light = ModelLights_ById(&s_kept.lights, 3);
+    CHECK(light && light->ieee == TEST_BULB && light->endpoint == 0x01 && !light->hasCluster &&
+          Dc_streq(DC_TEXT_GET(light->name).text, "Desk"), "the light by its uniqueid, its id and name");
+    CHECK(!ModelLights_ById(&s_kept.lights, 1) && (s_kept.lights.used[0] & 0x0a) == 0x0a,
+          "the deleted row is no light, its id taken all the same");
+
+    Dc_memset(&device, 0, sizeof(device));
+    device.ieee = TEST_BULB;
+    device.networkAddress = 15153;
+    (void)DC_TEXT_SET(device.manufacturer, DC_STR("IKEA of Sweden"));
+    (void)DC_TEXT_SET(device.model, DC_STR("TRADFRI bulb E14 WS opal 400lm"));
+    device.lightCount = 2;
+    device.lights[0] = *light;
+    (void)DC_TEXT_SET(device.lights[0].name, DC_STR("Renamed"));
+    device.lights[1].endpoint = 0x02;
+    device.lights[1].id = 2;
+    (void)DC_TEXT_SET(device.lights[1].name, DC_STR("Dimmable light 2"));
+    CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
+    CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND name = 'Desk' "
+                        "AND ritems = '{\"kept\":1}'") == 1,
+          "a row there is not replaced");
+    CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-02' AND id = '2' AND "
+                        "state = 'normal' AND name = 'Dimmable light 2' AND endpoint = '2' AND "
+                        "modelid = 'TRADFRI bulb E14 WS opal 400lm' AND manufacturername = 'IKEA of Sweden'") == 1,
+          "a new light's row as legacy's saveDb writes one");
+
+    Dc_memset(&device, 0, sizeof(device));
+    device.ieee = 0x000B57FFFEAABBCCu;
+    device.networkAddress = 4660;
+    device.lightCount = 1;
+    device.lights[0].endpoint = 0x01;
+    device.lights[0].id = 4;
+    (void)DC_TEXT_SET(device.lights[0].name, DC_STR("Back"));
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND id = '4' AND "
+                        "state = 'normal' AND name = 'Back'") == 1,
+          "a deleted row taken back by the light that came again, at its new id");
+}
+
 int main(void)
 {
     SqlDb *db = 0;
@@ -408,6 +462,7 @@ int main(void)
         testGroups(db);
         testNetworkNodes(db);
         testZclValues(db);
+        testLights(db);
         Sql_Close(db);
     }
 

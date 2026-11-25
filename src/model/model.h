@@ -53,6 +53,7 @@ typedef struct ModelResource
     uint8_t endpoint;               /* its uniqueid's */
     uint8_t hasCluster;             /* its uniqueid's cluster, its third part */
     uint16_t cluster;
+    uint16_t lightId;               /* a light's legacy id, /lights/<id> (model_light.h); 0: none */
     uint32_t firstItem;
     uint32_t itemCount;
 } ModelResource;
@@ -168,6 +169,7 @@ typedef struct ModelNames
     DcAtom configGroup;
     DcAtom zoneType;                /* the device's own items a matchexpr reads */
     DcAtom otaVersion;
+    DcAtom name;                    /* attr/name: a light's, from its nodes row or legacy's "<type> <id>" */
 } ModelNames;
 
 typedef struct ModelStats
@@ -244,6 +246,7 @@ typedef struct Model
     uint8_t deviceSources[MODEL_DEVICE_ITEM_MAX];   /* each one's ModelDeviceSource */
     ModelItem deviceItems[MODEL_DEVICE_MAX * MODEL_DEVICE_ITEM_MAX];    /* devices[i]'s at i * MODEL_DEVICE_ITEM_MAX */
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
+    ModelLights lights;             /* legacy's light ids, as its nodes table keeps them (model_light.h) */
     uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
 } Model;
@@ -264,6 +267,8 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
 
 /* The groups an earlier run or legacy kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
+/* The lights an earlier run or legacy kept, and every id their rows hold, before the devices are restored. */
+void Model_RestoreLights(Model *model, const ModelLights *lights);
 /* What of device is to be kept: 1 and *out, or 0 while it has no node descriptor; the
    caller keeps only one whose interview is done (Device_Keep). */
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);

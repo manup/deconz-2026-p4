@@ -1677,6 +1677,56 @@ static void testSpecDefaults(void)
           "a DDF's \"1\" is 1, as legacy's setter took it; its \"0xfeff\" is no decimal, unset as in legacy");
 }
 
+/* A light's legacy id and name as its resources are made (model_light.h): a kept row's id
+   and name; a new light the lowest id free and legacy's "<type> <id>"; a sensor none. */
+static void testLightIds(void)
+{
+    ModelItemDef def;
+    ModelItemSpec items[1];
+    ModelResourceSpec specs[3];
+    ModelLights kept;
+    ModelGroupList first;
+    ModelDevice *device;
+    const ModelItemDef *defined;
+    const ModelItem *name;
+    DcAtom atom = 0;
+    DcAtom type = 0;
+
+    testInit();
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("attr/name"), &atom);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("On/Off plug-in unit"), &type);
+    ModelItem_Define(&def, atom, "String");
+    defined = Model_DefineItem(&s_test.model, &def);
+    Dc_memset(items, 0, sizeof(items));
+    items[0].def = defined;
+    Dc_memset(specs, 0, sizeof(specs));
+    specs[0].type = type;
+    specs[0].isLight = 1;
+    specs[0].endpoint = 0x01;
+    specs[0].itemCount = 1;
+    specs[0].items = items;
+    specs[1] = specs[0];
+    specs[1].endpoint = 0x02;
+    specs[2] = specs[0];
+    specs[2].isLight = 0;
+    specs[2].endpoint = 0x03;
+
+    ModelLights_Init(&kept);
+    ModelLights_Use(&kept, 1);
+    CHECK(ModelLights_Keep(&kept, testIeee(0), 0x01, 0, 0, 7, DC_STR("Desk")), "a row kept");
+    Model_RestoreLights(&s_test.model, &kept);
+
+    device = Model_Add(&s_test.model, testIeee(0));
+    CHECK(device && Model_MakeResources(&s_test.model, device, specs, 3, 0, s_test.nowMs, &first), "made");
+    CHECK(s_test.model.resources[device->firstResource].lightId == 7, "the kept light its row's id");
+    name = Model_ItemOf(&s_test.model, device, 0, "attr/name");
+    CHECK(name && name->isSet && Dc_streq(DC_TEXT_GET(name->text).text, "Desk"), "and its name");
+    CHECK(s_test.model.resources[device->firstResource + 1].lightId == 2, "a new one the lowest id free, 1 a row's");
+    name = Model_ItemOf(&s_test.model, device, 1, "attr/name");
+    CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "On/Off plug-in unit 2"), "named as legacy names it");
+    CHECK(s_test.model.resources[device->firstResource + 2].lightId == 0, "a sensor has no light id");
+}
+
 int main(void)
 {
     testAtOnceAndWaiting();
@@ -1702,5 +1752,6 @@ int main(void)
     testSpecDefaults();
     testKeepRules();
     testLevelCommands();
+    testLightIds();
     return Harness_Finish("unit.model");
 }

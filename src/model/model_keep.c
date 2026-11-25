@@ -37,7 +37,10 @@ static const char s_schema[] =
     "STRING NOT NULL, value NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (device_id, item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS zcl_values (id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE "
     "CASCADE, endpoint INTEGER NOT NULL, cluster INTEGER NOT NULL, attribute INTEGER NOT NULL, data INTEGER NOT NULL, "
-    "timestamp INTEGER NOT NULL);";
+    "timestamp INTEGER NOT NULL);"
+    /* with the columns its later versions add, which it adds where they are not */
+    "CREATE TABLE IF NOT EXISTS nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, endpoint TEXT, "
+    "modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);";
 
 DcStatus ModelKeep_Create(SqlDb *db)
 {
@@ -172,7 +175,7 @@ static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *patte
     return DC_OK;
 }
 
-/* 1 when the file holds the table: legacy's older ones are its own to make, never p4's. */
+/* 1 when the file holds the table: legacy's older sensors is its own to make, never p4's. */
 static int modelKeepHasTable(SqlDb *db, const char *name)
 {
     SqlStatement *statement;
@@ -495,6 +498,83 @@ static DcStatus modelKeepReadGroups(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
+/* 1 when nodes has the columns a light's row is read and written by: legacy's older versions
+   made it without them and add them themselves, which p4 leaves to them. */
+static int modelKeepHasLightColumns(SqlDb *db)
+{
+    SqlStatement *statement;
+
+    if (Sql_Prepare(db, "SELECT mac, id, state, name, endpoint, modelid, manufacturername, swbuildid, ritems FROM nodes "
+                        "LIMIT 0",
+                    &statement) != DC_OK)
+        return 0;
+
+    Sql_Finalize(statement);
+    return 1;
+}
+
+/* legacy's lights, nodes (model_light.h): every row's id, whatever its state, never drawn
+   again; a row not deleted kept with its name, by its uniqueid. */
+static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
+{
+    char mac[MODEL_KEEP_TEXT_MAX];
+    char text[MODEL_KEEP_TEXT_MAX];
+    char name[MODEL_LIGHT_NAME_MAX + 2];
+    SqlStatement *statement;
+    unsigned long long id;
+    const char *end;
+    uint64_t ieee;
+    uint8_t endpoint;
+    uint16_t cluster;
+    int hasCluster;
+    uint32_t length;
+    SqlStep step;
+    int err;
+
+    if (!modelKeepHasLightColumns(db))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT mac, id, state, name FROM nodes", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        (void)Sql_ColumnText(statement, 0, mac, sizeof(mac));
+        length = Sql_ColumnText(statement, 1, text, sizeof(text));
+        id = U_strtou64(text, length, 10, &end, &err);
+
+        if (length == 0 || err != 0 || end != text + length || id == 0 || id > 0xffff)
+        {
+            step = Sql_Step(statement);
+            continue;
+        }
+
+        ModelLights_Use(&kept->lights, (uint32_t)id);
+        (void)Sql_ColumnText(statement, 2, text, sizeof(text));
+        length = Sql_ColumnText(statement, 3, name, sizeof(name));
+
+        /* a name too long for a light's is left out: its type and id then name it */
+        if (length > MODEL_LIGHT_NAME_MAX)
+            length = 0;
+
+        if (!Dc_streq(text, "deleted") &&
+            ModelUid_ParseSubDevice(mac, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
+            (void)ModelLights_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
+                                   DcStr_Make(name, length));
+
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* The IEEE addresses of the nodes the network's own tables keep, where it has them. */
 static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
 {
@@ -611,6 +691,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = modelKeepReadNodes(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadLights(db, out);
 
     return status;
 }
@@ -736,6 +819,42 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
 
     Sql_BindText(statement, 1, mac);
     Sql_BindText(statement, 2, uniqueId);
+    return modelKeepStepDone(statement);
+}
+
+/* A light's nodes row as legacy's saveDb writes one, where none is or where a deleted one
+   is: one there is never replaced, as legacy keeps more in it than p4 does (ritems). */
+static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelLight *light)
+{
+    char uniqueId[MODEL_UID_MAX];
+    char id[8];
+    char endpoint[4];
+    char name[MODEL_LIGHT_NAME_MAX + 1];
+    SqlStatement *statement;
+    U_SStream ss;
+    DcStr text = DC_TEXT_GET(light->name);
+
+    ModelUid_SubDevice(device->ieee, light->endpoint, light->hasCluster, light->cluster, uniqueId);
+    U_sstream_init(&ss, id, sizeof(id));
+    U_sstream_put_ulonglong(&ss, light->id);
+    U_sstream_init(&ss, endpoint, sizeof(endpoint));
+    U_sstream_put_ulonglong(&ss, light->endpoint);
+    Dc_memcpy(name, text.text, text.length);
+    name[text.length] = '\0';
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO nodes (id, state, mac, name, groups, endpoint, modelid, manufacturername, swbuildid, "
+                    "ritems) VALUES (?1, 'normal', ?2, ?3, '', ?4, ?5, ?6, '', '') ON CONFLICT(mac) DO UPDATE SET "
+                    "id = excluded.id, state = 'normal', name = excluded.name WHERE nodes.state = 'deleted'",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, id);
+    Sql_BindText(statement, 2, uniqueId);
+    Sql_BindText(statement, 3, name);
+    Sql_BindText(statement, 4, endpoint);
+    Sql_BindText(statement, 5, DC_TEXT_GET(device->model).text);
+    Sql_BindText(statement, 6, DC_TEXT_GET(device->manufacturer).text);
     return modelKeepStepDone(statement);
 }
 
@@ -880,6 +999,9 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
 
     for (i = 0; i < device->groupCount && status == DC_OK; i++)
         status = modelKeepWriteGroup(db, &device->groups[i]);
+
+    for (i = 0; i < device->lightCount && status == DC_OK && modelKeepHasLightColumns(db); i++)
+        status = modelKeepWriteLight(db, device, &device->lights[i]);
 
     /* only a value read in this run, and none of 0, which legacy's load takes for none */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
