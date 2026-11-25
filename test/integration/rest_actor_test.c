@@ -216,7 +216,7 @@ static int testStart(const char *path)
     queue = Rt_CreateQueue(TEST_QUEUE, 32);
 
     if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
-        CoreActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK || RestActor_Init() != DC_OK ||
+        CoreActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK || RestActor_Init(8080, DC_STR("0.1.0")) != DC_OK ||
         HttpActor_Init(&config) != DC_OK)
         return 0;
 
@@ -310,6 +310,9 @@ static int testIs(const char *body, const char *status, const char *expected)
     return body && strncmp(s_reply, status, strlen(status)) == 0 && strcmp(body, expected) == 0;
 }
 
+static const char s_configFirst[] = "{\"apiversion\":\"0.1.0\",\"bridgeid\":\"\",\"datastoreversion\":\"93\"";
+static const char s_stateFirst[] = "{\"config\":{\"apiversion\"";
+
 static void testKeys(uint16_t port, uint16_t port6)
 {
     char request[512];
@@ -349,6 +352,17 @@ static void testKeys(uint16_t port, uint16_t port6)
                                       "Content-Length: 24\r\n\r\n{\"devicetype\":\"p4#test\"}");
     CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/\",\"description\":\"link button not pressed\",\"type\":101}}]"),
           "nor through a proxy on this host");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 &&
+              strncmp(body, s_configFirst, sizeof(s_configFirst) - 1) == 0 &&
+              strstr(body, "\"linkbutton\":false,\"modelid\":\"deCONZ\",\"name\":\"Phoscon-GW\"") &&
+              strstr(body, "\"websocketnotifyall\":true,\"websocketport\":8080,\"whitelist\":{},\"zigbeechannel\":0}"),
+          "GET /config: legacy's keys a client needs, in a QMap's order; no network yet, so no bridge id");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY " HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, s_stateFirst, sizeof(s_stateFirst) - 1) == 0 &&
+              strstr(body, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{},\"rules\":{},\"schedules\":{},"
+                           "\"sensors\":{}}"),
+          "GET /api/<key>: the whole state, every resource there, as Home Assistant needs them");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
                                       "Content-Length: 13\r\n\r\n{\"unlock\":60}");
     CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/config/unlock\":60}}]"),

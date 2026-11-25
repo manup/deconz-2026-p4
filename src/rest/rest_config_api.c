@@ -9,7 +9,10 @@
  */
 
 #include "cj_ex.h"
+#include "dc_mem.h"
 #include "core_actor.h"
+#include "device.h"
+#include "rest_lights.h"
 #include "pl.h"
 #include "ddf_json.h"
 #include "u_sstream_ex.h"
@@ -19,6 +22,11 @@
 
 static cj_token s_tokens[REST_CONFIG_TOKENS_MAX];   /* a PUT's, read on the core thread */
 
+#define REST_CONFIG_VERSION_MAX 32
+#define REST_CONFIG_NAME "Phoscon-GW"   /* legacy's gateway name until one is set */
+
+static uint16_t s_httpPort;
+static char s_version[REST_CONFIG_VERSION_MAX];
 static uint8_t s_isUnlocked;            /* PUT /config's unlock: keys made from any host until */
 static uint32_t s_unlockedUntilMs;
 
@@ -131,10 +139,106 @@ static void restPut(const RestCall *call)
     JsonOut_ArrayEnd(&answer->json);
 }
 
+void RestConfigApi_Init(uint16_t httpPort, DcStr version)
+{
+    s_httpPort = httpPort;
+    Dc_memset(s_version, 0, sizeof(s_version));
+
+    if (version.length < sizeof(s_version))
+        Dc_memcpy(s_version, version.text, version.length);
+}
+
+/* GET /config, its keys in a QMap's order as legacy's: the bridge's id the coordinator's
+   IEEE address in hex, as legacy's gwBridgeId; the WebSocket on the HTTP port, as p4 serves
+   both on one; the whitelist without its keys, which legacy lists to any key's holder. */
+static void restConfig(JsonOut *out)
+{
+    const Model *model = CoreActor_Model();
+    const NetInfo *network = &CoreActor_Devices()->network;
+    char bridgeId[17];
+    U_SStream ss;
+    DcStr version = DcStr_Bounded(s_version, sizeof(s_version));
+
+    U_sstream_init(&ss, bridgeId, sizeof(bridgeId));
+
+    if (model->coordinator != 0)
+        U_sstream_put_hex_u64(&ss, model->coordinator, 16, 1);
+
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("apiversion"));
+    JsonOut_String(out, version);
+    JsonOut_Key(out, DC_STR("bridgeid"));
+    JsonOut_String(out, DcStr_Make(bridgeId, U_sstream_pos(&ss)));
+    JsonOut_Key(out, DC_STR("datastoreversion"));
+    JsonOut_String(out, DC_STR("93"));
+    JsonOut_Key(out, DC_STR("factorynew"));
+    JsonOut_Bool(out, 0);
+    JsonOut_Key(out, DC_STR("linkbutton"));
+    JsonOut_Bool(out, RestConfig_IsUnlocked((uint32_t)Pl_MonotonicMs()));
+    JsonOut_Key(out, DC_STR("modelid"));
+    JsonOut_String(out, DC_STR("deCONZ"));
+    JsonOut_Key(out, DC_STR("name"));
+    JsonOut_String(out, DC_STR(REST_CONFIG_NAME));
+    JsonOut_Key(out, DC_STR("panid"));
+    JsonOut_UInt(out, network->panId);
+    JsonOut_Key(out, DC_STR("permitjoin"));
+    JsonOut_UInt(out, CoreActor_PermitLeft());
+    JsonOut_Key(out, DC_STR("replacesbridgeid"));
+    JsonOut_Null(out);
+    JsonOut_Key(out, DC_STR("starterkitid"));
+    JsonOut_String(out, DC_STR(""));
+    JsonOut_Key(out, DC_STR("swversion"));
+    JsonOut_String(out, version);
+    JsonOut_Key(out, DC_STR("websocketnotifyall"));
+    JsonOut_Bool(out, 1);
+    JsonOut_Key(out, DC_STR("websocketport"));
+    JsonOut_UInt(out, s_httpPort);
+    JsonOut_Key(out, DC_STR("whitelist"));
+    JsonOut_ObjectBegin(out);
+    JsonOut_ObjectEnd(out);
+    JsonOut_Key(out, DC_STR("zigbeechannel"));
+    JsonOut_UInt(out, network->channel);
+    JsonOut_ObjectEnd(out);
+}
+
+void RestConfigApi_FullState(JsonOut *out)
+{
+    static const char *const empty[] = { "groups", 0, "resourcelinks", "rules", "schedules", "sensors" };
+    uint32_t i;
+
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("config"));
+    restConfig(out);
+
+    for (i = 0; i < sizeof(empty) / sizeof(empty[0]); i++)
+    {
+        /* the second, in a QMap's order, the lights */
+        if (i == 1)
+        {
+            JsonOut_Key(out, DC_STR("lights"));
+            RestLights_List(CoreActor_Model(), out);
+            continue;
+        }
+
+        JsonOut_Key(out, DcStr_Bounded(empty[i], 16));
+        JsonOut_ObjectBegin(out);
+        JsonOut_ObjectEnd(out);
+    }
+
+    JsonOut_ObjectEnd(out);
+}
+
 RestCallResult RestConfigApi_Call(const RestCall *call)
 {
     if (call->route->partCount != 3)
         return REST_CALL_NO_PATH;
+
+    if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
+    {
+        call->answer->status = 200;
+        restConfig(&call->answer->json);
+        return REST_CALL_ANSWERED;
+    }
 
     if (call->method != HTTP_METHOD_PUT)
         return REST_CALL_NO_METHOD;

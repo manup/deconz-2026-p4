@@ -33,8 +33,10 @@
    stream, not built yet: 404. */
 
 #include "dc_status.h"
+#include "dc_str.h"
 
-/* After CoreActor_Init: it watches the model's events (core_actor.h). */
-DcStatus RestActor_Init(void);
+/* After CoreActor_Init: it watches the model's events (core_actor.h). httpPort and version
+   are what GET /config tells: the port its WebSocket is on, the program's version. */
+DcStatus RestActor_Init(uint16_t httpPort, DcStr version);
 
 #endif /* REST_ACTOR_H */

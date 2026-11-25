@@ -54,6 +54,7 @@ typedef struct AppSetup
     int hasWebapp;                  /* on --http-port: the stats actor and the page */
     HttpActorConfig http;
     int hasRest;                    /* on --http-port: the rest actor */
+    uint16_t httpPort;              /* --http-port, legacy's websocketport too: one port serves both */
     uint32_t componentCount;
     SupervisorComponent components[APP_COMPONENT_MAX];
 } AppSetup;

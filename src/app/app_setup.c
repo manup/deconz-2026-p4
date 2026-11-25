@@ -224,6 +224,7 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     {
         setup->hasWebapp = 1;
         setup->hasRest = 1;
+        setup->httpPort = args->httpPort;
         appLogNumber("the web app and the REST API on port ", args->httpPort);
     }
 }

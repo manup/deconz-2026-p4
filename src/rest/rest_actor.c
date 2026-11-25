@@ -273,6 +273,14 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         return;
     }
 
+    /* GET /api/<key>: the whole state, as legacy's getFullState */
+    if (route.name.length == 0 && (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD))
+    {
+        answer->status = 200;
+        RestConfigApi_FullState(&answer->json);
+        return;
+    }
+
     resource = restResourceOf(&route);
 
     if (resource)
@@ -604,9 +612,10 @@ static int restOnMessage(struct am_message *msg)
     return AM_CB_STATUS_UNSUPPORTED;
 }
 
-DcStatus RestActor_Init(void)
+DcStatus RestActor_Init(uint16_t httpPort, DcStr version)
 {
     Dc_memset(&s_rest, 0, sizeof(s_rest));
+    RestConfigApi_Init(httpPort, version);
     s_rest.loadJob.run = restLoadJob;
     s_rest.loadJob.context = &s_rest.keys;
     s_rest.writeJob.run = restWriteJob;
