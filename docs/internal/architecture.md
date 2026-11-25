@@ -1,4 +1,4 @@
-# Architecture
+# Architecture in detail
 
 What the tree is made of, how its parts talk and in which order they start and
 stop. The plan behind it is `docs/internal/plan.md` (§3 for the actor layout, §5 for the
