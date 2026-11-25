@@ -672,7 +672,7 @@ static void coreActorSaveNext(void)
             continue;
 
         device = &s_coreActor.model.devices[i];
-        save->hasDevice = s_coreActor.isSaveDue[i] && Model_Keep(&s_coreActor.model, device, &save->device);
+        save->hasDevice = s_coreActor.isSaveDue[i] && Device_Keep(&s_coreActor.devices, device, &save->device);
         save->items.count = 0;
 
         if (s_coreActor.isItemsDue[i])
