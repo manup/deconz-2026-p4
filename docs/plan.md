@@ -142,6 +142,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | writes, state changes, the legacy resources on `/devices`, the tree | `docs/internals/state-change-parity.md` |
 | commands in DDFs, their format | `docs/internals/ddf-commands.md` |
 | the web app | `docs/internals/webapp-plan.md` |
+| the documentation, its site | `docs/internals/docs-plan.md` |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/status.md` §3 |
 
 ## 3. Recommendations: actor layout

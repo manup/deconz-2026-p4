@@ -1,0 +1,77 @@
+# The documentation: a site from docs/
+
+The owner, 2026-11-25: "lets check with the other session suckless-docs in which I'
+establishing a system to update the docs for various projects. also build a temporary
+documentation for p4 prototype as README + html docs, I'd like to bring this in this
+project now, so once we publish the repository on github later on the html docs can be
+served via github pages. lets plan first to get our documentation in shape".
+
+So p4 takes the suckless-docs system (`~/src/suckless-docs`, not part of this tree): plain
+Markdown under `docs/`, made into a static site by its `site/build.py`, its figures drawn by
+`figure.py` from scripts that are checked against the code. p4 is the first project to take
+it. Its guides, its tools and the trial set it wrote from p4's source are that project's;
+the copies here stay unchanged so that they can be refreshed, and what does not fit p4 is
+told to that project, not changed here.
+
+## 1. The layout
+
+```
+README.md                  the first visit: what p4 is, how to run it
+docs/
+  architecture.md          the shape; its module figure is the map of the docs
+  modules/                 a page per module, named after it
+  concepts/  flows/        ideas and paths that cross modules
+  api/                     the REST API, a page per resource
+  internal/                plans, status, rules, the parity notes: the project's own
+  diagrams/                each figure's script and brief, figure.py, phoscon.css
+  images/                  each figure as PNG and SVG, committed
+  site/                    build.py and site.css
+.github/workflows/pages.yml
+```
+
+The HTML is not committed: `python3 docs/site/build.py docs` writes `_site/` here, and the
+workflow builds the same on a push to main once the repository is public and Pages is set to
+GitHub Actions.
+
+## 2. Decided
+
+The owner, 2026-11-25, on the guides' rule that a doc is no ledger of decisions, against
+this tree's rule that a decision goes into its document with the owner's words and date:
+"internal/ keeps it". The pages under `internal/` keep the owner's words and dates; the
+published pages beside them say the current fact only.
+
+The owner, 2026-11-25, on moving `docs/internals/` to `docs/internal/` with `plan.md` and
+`status.md`, as the system groups the project's own pages: "Rename now".
+
+The owner, 2026-11-25, on the architecture's module figure taking the place of
+`docs/module-map.html`: "Replace it". The rule of AGENTS.md that a change rewiring modules
+updates the map then holds for the figure's script, and its check.
+
+The owner, 2026-11-25, on contributions: "its a prototype, no contribution but open
+source". The README says so.
+
+## 3. Steps
+
+Each a commit of its own, every suite green after it.
+
+1. The tools, copied unchanged: `site/`, `figure.py`, `phoscon.css`, the workflow; `_site/`
+   and `__pycache__/` ignored.
+2. The move to `docs/internal/`, and every path that names it: AGENTS.md, the README,
+   the comments in `src/` and `test/`, the audits.
+3. The trial pages and figures brought in, every figure's check run against this tree. A
+   page that fails one, or that covers what changed since it was written (joining, the
+   brightness and colour commands, the device's own items, the web app's controls), is
+   written again and reviewed, each by a fresh agent, as the system's workflow asks; the
+   rest stay as the owner read them. New: `modules/webapp.md`, `api/config.md`.
+4. The README, written again from the system's guide.
+5. The published pages scrubbed of the bench: no serials, PANs, keys, addresses or local
+   paths. `AGENTS.local.md` stays outside the tree.
+6. `module-map.html` retired, AGENTS.md pointed at the new paths and the figure.
+
+## 4. Open
+
+- Whether `api/devices.md` marks the answers p4 adds (the commands listing, a request, the
+  handled event) as provisional until the owner confirms them; proposed: yes.
+- The memory figure, 49.4 MiB of static memory against a budget of 32 MiB, goes to
+  `internal/status.md` rather than a published page; proposed.
+- The repository's URL, for the site's links into the code, once it is known.

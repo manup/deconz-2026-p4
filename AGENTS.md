@@ -23,6 +23,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | add or change a command, its format | `docs/internals/ddf-commands.md` |
 | build the REST API or WebSocket | `docs/internals/http-plan.md`, `docs/internals/http-parity.md` |
 | build the web app | `docs/internals/webapp-plan.md` |
+| write or change the documentation | `docs/internals/docs-plan.md` |
 | touch the DDF interpreter | `docs/internals/ddf-js-survey.md`, `docs/internals/ddf-fixes.md` |
 | touch `vendor/` | `vendor/MANIFEST`: nothing there is edited |
 
