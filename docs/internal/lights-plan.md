@@ -73,3 +73,11 @@ Steps 1 to 3 are built on `feature/lights` (`keep-parity.md`, `http-parity.md` /
 legacy's ids read, drawn and written; `GET /lights` and `GET /lights/<id>`; `PUT …/state`
 for `on`, `bri`, `ct` and `transitiontime`. Legacy's `setLightState` has no `toggle`, so it
 is not among them. Step 4 waits for the owner.
+
+The owner, 2026-11-25, on what step 3 left open: of a light's `state/reachable`, which
+nothing sets yet, "the state reachable is quite important, from my wish list this is one
+where I'd like a cascade, the sub resources don't really need that item but should get the
+value directly from the parent (device resource) … I'm not sure whats the best approach yet
+so we have to plan first" (`item-definitions.md` §7); of the etag, "fine as long as it's
+simple and actually changes when a item or resource is changed"; of step 4, "yes check
+whats needed".

@@ -18,6 +18,7 @@
 #define REST_LIGHTS_DEPTH_MAX 5         /* a key's parts: cap/color/xy/blue_x is four */
 #define REST_LIGHTS_ENTRY_MAX 160       /* a light's members: its items, the device's, legacy's own */
 #define REST_LIGHTS_ID_TEXT_MAX 6       /* an id's decimal text, 65535 at most */
+#define REST_LIGHTS_SCRATCH_MAX 8192    /* a light's JSON, its etag hashed from it */
 
 /* legacy's cap/color/capabilities bits (rest_lights.cpp) */
 #define REST_LIGHTS_CC_HS 0x01
@@ -69,6 +70,9 @@ typedef struct RestLight
     int hasTriggerEffect;
     int hasGroups;
     int hasAlert;
+    int isEtagLeftOut;              /* the pass the etag is hashed from */
+    char etag[32];
+    char scratch[REST_LIGHTS_SCRATCH_MAX];
 } RestLight;
 
 static RestLight s_light;
@@ -481,58 +485,37 @@ static void restSort(RestLight *light)
     }
 }
 
-/* FNV-1a over what the light shows, so that its etag changes as it does; legacy's is an
-   MD5 of the time of its last change. */
-static uint64_t restHash(uint64_t hash, const void *data, uint32_t length)
+/* FNV-1a over the light's JSON but its etag, so that the etag changes whenever anything the
+   light shows does; legacy's is an MD5 of the time of its last change. */
+static uint64_t restHash(uint64_t hash, const char *text, uint32_t length)
 {
-    const uint8_t *octets = (const uint8_t *)data;
     uint32_t i;
 
     for (i = 0; i < length; i++)
     {
-        hash ^= octets[i];
+        hash ^= (uint8_t)text[i];
         hash *= 0x100000001b3u;
     }
 
     return hash;
 }
 
-static void restEtag(const RestLight *light, JsonOut *out)
+static void restEtagText(RestLight *light, DcStr json)
 {
     static const char hex[] = "0123456789abcdef";
-    uint64_t hashes[2] = { 0xcbf29ce484222325u, 0x84222325cbf29ce4u };
-    char text[32];
-    const ModelItem *item;
-    DcStr value;
+    uint64_t hashes[2];
     uint32_t h;
     uint32_t i;
-    uint32_t k;
+    uint32_t k = 0;
+
+    hashes[0] = restHash(0xcbf29ce484222325u, json.text, json.length);
+    hashes[1] = restHash(0x84222325cbf29ce4u, json.text, json.length);
 
     for (h = 0; h < 2; h++)
     {
-        hashes[h] = restHash(hashes[h], &light->id, sizeof(light->id));
-
-        for (i = 0; i < light->resource->itemCount; i++)
-        {
-            item = &light->model->items[light->resource->firstItem + i];
-            hashes[h] = restHash(hashes[h], &item->isSet, sizeof(item->isSet));
-            hashes[h] = restHash(hashes[h], &item->number, sizeof(item->number));
-
-            if (item->type == MODEL_ITEM_STRING)
-            {
-                value = DC_TEXT_GET(item->text);
-                hashes[h] = restHash(hashes[h], value.text, value.length);
-            }
-        }
-    }
-
-    for (h = 0, k = 0; h < 2; h++)
-    {
         for (i = 0; i < 16; i++, k++)
-            text[k] = hex[(hashes[h] >> (60 - 4 * i)) & 0x0f];
+            light->etag[k] = hex[(hashes[h] >> (60 - 4 * i)) & 0x0f];
     }
-
-    JsonOut_String(out, DcStr_Make(text, sizeof(text)));
 }
 
 static void restStrings(const char *const *values, uint32_t count, JsonOut *out)
@@ -657,7 +640,7 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
     }
     else
     {
-        restEtag(light, out);
+        JsonOut_String(out, DcStr_Make(light->etag, sizeof(light->etag)));
     }
 }
 
@@ -675,6 +658,9 @@ static void restWrite(const RestLight *light, JsonOut *out)
     for (i = 0; i < light->count; i++)
     {
         entry = &light->entries[i];
+
+        if (entry->kind == REST_LIGHT_ETAG && light->isEtagLeftOut)
+            continue;
 
         common = 0;
 
@@ -704,6 +690,8 @@ static void restWrite(const RestLight *light, JsonOut *out)
 int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
 {
     RestLight *light = &s_light;
+    JsonOut scratch;
+    DcStr text;
     const ModelItem *items;
     uint32_t resource;
     uint32_t index;
@@ -731,6 +719,17 @@ int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
 
     restAddOwn(light);
     restSort(light);
+
+    /* the etag first, from what the light shows but it */
+    JsonOut_Init(&scratch, light->scratch, sizeof(light->scratch));
+    light->isEtagLeftOut = 1;
+    restWrite(light, &scratch);
+    light->isEtagLeftOut = 0;
+
+    if (JsonOut_Finish(&scratch, &text) != DC_OK)
+        text = DcStr_Make("", 0);
+
+    restEtagText(light, text);
     restWrite(light, out);
     return 1;
 }

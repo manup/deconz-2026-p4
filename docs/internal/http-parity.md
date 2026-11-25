@@ -84,7 +84,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | `colorcapabilities` its number (API version 1), `capabilities.color.modes` from its bits: ct, effect, gradient, hs, xy; `effects` with colour loop | **deviation**: ct, hs and xy; `effects` with colour loop as `["none","colorloop"]`; Philips' and Müller's effects, the gradient and the Xmas strip's not yet | `unit.rest_lights` |
 | `config.groups`: the groups it is in | **open**: `[]`, as p4 has no `/groups` yet | `sim.model` plug |
 | `hascolor`: it has `state/colormode` | the same | `unit.rest_lights` |
-| `etag`: an MD5 of the time of its last change | **deviation**: 32 hex digits of a hash of its items, so it changes as they do | `unit.rest_lights` etag |
+| `etag`: an MD5 of the time of its last change | **deviation**: 32 hex digits of a hash of the light's JSON but its etag, so it changes whenever anything the light shows does (the owner, 2026-11-25: "etag is fine as long as it's simple and actually changes when a item or resource is changed") | `unit.rest_lights` etag |
 | `attr/lastseen` and `attr/lastannounced` never 0: the device's creation time when they are | **open** | |
 | `state.reachable` of a light: the device's, which its code sets on each sub-device | **open**: nothing sets a sub-device's own `state/reachable` yet, so a light's is `null` until something does; the device's own resource has it | `sim.model` plug |
 | API version 2 and 3 (`_links`, no `colorcapabilities`, `ctmin`, `ctmax`, `hascolor`), Amazon Echo's mode | **open**: version 1 alone | |
