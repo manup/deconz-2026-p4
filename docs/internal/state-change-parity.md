@@ -113,6 +113,12 @@ What is not one device's items, and so needs more than a change of items:
 - a command with no item to end at: toggle, `alert`, an effect, a step of brightness;
 - a parameter that is no item: `transitiontime`.
 
+The owner, 2026-11-25, of the last two: "transiontime is just a parameter for a command
+like brightness", and of `alert` and the effects: "same in the end these are commands
+which end up being ZCL commands". So each is a command with its parameters, as `bri`
+and its `transitiontime` are (`ddf-commands.md` §2); a command with no target ends when
+its frame is confirmed.
+
 ## 6. The tree
 
 The owner, 2026-11-19: "For the devices api note that everything could also be seen as
@@ -292,8 +298,9 @@ Proposed:
    outside `/devices`?
 2. ~~A command on `/devices`~~: answered, commands are defined as DDF items are, a
    generic default per command and a DDF's changes (§7).
-3. A failed change: fall back to the last value heard, with a `changed` event, as §5
-   proposes, or keep legacy's target, as clients see it now?
+3. ~~A failed change~~: answered, the owner, 2026-11-25: "im not sure for the changed
+   event, do as you suggest for now": the item falls back to the last value heard, and a
+   `changed` event says so (§5), until the bench shows otherwise.
 4. Commands in the tree (§6, §7): listed under the sub-device's `…/commands`, and run
    by a request to `…/commands` with a list (§7), so that list, read, write and the
    notifications are the whole of `/devices`? The VFS has no write and no command yet.

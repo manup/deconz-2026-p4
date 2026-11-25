@@ -1,0 +1,66 @@
+# /lights on top of /devices
+
+The owner, 2026-11-25: "how complex would it be to support /lights ? ideally this would be
+mapped on top of /devices so the same logic could be reused". And, of the questions this
+raised: "im not sure for the changed event, do as you suggest for now", "transiontime is
+just a parameter for a command like brightness", and of `alert` and the effects: "same in
+the end these are commands which end up being ZCL commands" (`state-change-parity.md` §5,
+§8).
+
+So: legacy's `/lights` served as a face of `/devices`. A route reads its light by legacy's
+id, finds the sub-device, and turns its body into one `/devices` request; the request runs
+as every command does (`ddf-commands.md`, `state-change-parity.md` §7), and the route
+answers in legacy's words. Nothing below the route knows `/lights`.
+
+## 1. What legacy does
+
+`rest_lights.cpp`, about 4 100 lines, most of them per device: window coverings, Tuya,
+warning devices and door locks have state setters of their own beside the light's.
+
+| Call | Legacy |
+| --- | --- |
+| `GET /lights`, `GET /lights/<id>` | every light, or one: `state`, `name`, `type`, `modelid`, `manufacturername`, `uniqueid`, `swversion`, `etag`, `hascolor`, `capabilities`, `config`, `lastannounced`, `lastseen`, from the light's items |
+| `PUT /lights/<id>/state` | `on`, `bri`, `ct`, `xy`, `hue`, `sat`, `bri_inc`, `ct_inc`, `hue_inc`, `sat_inc`, `alert`, `effect`, `colorloopspeed`, `transitiontime`, `toggle`; one success per key (`/lights/<id>/state/on`), the good keys run when others fail |
+| `PUT /lights/<id>` | `name` |
+| `PUT /lights/<id>/config` | startup values, `bri/min` and `bri/max`, `couple_ct`, `execute_if_off` and the like |
+| `POST /lights`, `GET /lights/new` | joining opened, and what joined since |
+| `DELETE /lights/<id>`, `…/groups`, `…/scenes` | the light deleted, or taken out of every group or scene |
+| Ids | `nodes.id`, text of a number, kept in zll.db by the light's uniqueid (`nodes.mac`); a new light gets the lowest id no row has, a deleted row's included (`getFreeLightId`, `database.cpp`) |
+| Events | `changed`, `added`, `deleted` of `r: "lights"` on the event stream, whose port `GET /config` names as `websocketport` |
+
+## 2. The shape
+
+- **An id table in the model**, legacy's ids read from `nodes` at the start, a new light's
+  drawn as legacy draws it and written back, so legacy deCONZ and every client keep their
+  ids. A light is a sub-device whose DDF says `restapi` `/lights` (`isLight`, already
+  compiled).
+- **A light's object from its items**, a table of names and sources as `/devices`' top
+  (`rest_devices.c`): no copy, read from the model as every answer is.
+- **A body into commands**: each key of `PUT …/state` is a command of the sub-device,
+  `transitiontime` a parameter of each that takes one, the whole body one request. The
+  route checks every key first; legacy runs the good ones when others fail, and so does
+  the route, its answer a success or an error per key.
+- **Commands as files**: `xy`, `hue_sat`, `bri_inc`, `ct_inc`, `alert`, `effect` beside
+  `on`, `bri` and `ct` in `devices/generic/commands/`, each a ZCL command with its
+  parameters; one without a target ends when its frame is confirmed.
+- **A failed change** falls back to the last value heard, and a `changed` event says so
+  (`state-change-parity.md` §8, the owner's "for now").
+- **The event stream legacy's**: the model's item changes as legacy's `changed` events of
+  `lights`, on the HTTP port's WebSocket, which `GET /config`'s `websocketport` names.
+
+## 3. Steps
+
+Each with its suites, green in the three builds, and its parity rows.
+
+1. Ids: read, kept, a new light's drawn and written (`unit.model_keep`, `sim.model`).
+2. `GET /lights` and `GET /lights/<id>` (`unit.rest`, `integration.rest_actor`).
+3. `PUT /lights/<id>/state` for `on`, `bri`, `ct`, `toggle`, `transitiontime`; legacy's
+   answers per key (`unit.rest`, `sim.model` commands).
+4. The event stream for lights, and `GET /config` as far as clients need it to find it.
+5. Colour and the rest of a light's state: `xy`, `hue`, `sat`, the steps, `alert`,
+   `effect`, `colorloopspeed`, each a command file.
+6. `PUT /lights/<id>` (name), `POST /lights` and `GET /lights/new`, `PUT …/config`.
+7. Later: window coverings, Tuya, warning devices, door locks; `DELETE /lights/<id>` and
+   its groups and scenes once `/groups` and scenes are served.
+
+Steps 1 to 4 are what a client such as Home Assistant needs to list and switch lights.

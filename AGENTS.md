@@ -22,6 +22,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | change what is kept in zll.db | `docs/internal/keep-parity.md` |
 | add or change a command, its format | `docs/internal/ddf-commands.md` |
 | build the REST API or WebSocket | `docs/internal/http-plan.md`, `docs/internal/http-parity.md` |
+| build `/lights` | `docs/internal/lights-plan.md` |
 | build the web app | `docs/internal/webapp-plan.md` |
 | write or change the documentation | `docs/internal/docs-plan.md` |
 | touch the DDF interpreter | `docs/internal/ddf-js-survey.md`, `docs/internal/ddf-fixes.md` |
