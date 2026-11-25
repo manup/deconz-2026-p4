@@ -1,0 +1,47 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="478" viewBox="-0 0 1120 478"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">REQUESTS WHILE THE NETWORK IS DOWN</text>
+<text class="f-lead" x="24" y="54">only an up network sends; a network on its way up or back holds what it takes</text>
+<rect class="f-blk" x="24" y="108" width="290" height="64" rx="2"/>
+<text class="f-id" x="36" y="130">coming up</text>
+<text class="f-sub" x="36" y="148">takes requests and holds them</text>
+<rect class="f-amb" x="415" y="108" width="290" height="64" rx="2"/>
+<text class="f-aid" x="427" y="130">up</text>
+<text class="f-asub" x="427" y="148">takes requests, and sends them</text>
+<text class="f-asub" x="427" y="163">as the stack has room</text>
+<rect class="f-blk" x="806" y="108" width="290" height="64" rx="2"/>
+<text class="f-id" x="818" y="130">lost</text>
+<text class="f-sub" x="818" y="148">the radio is away: takes requests</text>
+<text class="f-sub" x="818" y="163">and holds them until it is back</text>
+<rect class="f-blk" x="24" y="292" width="290" height="64" rx="2"/>
+<text class="f-id" x="36" y="314">start failed</text>
+<text class="f-sub" x="36" y="332">confirms what it held "not up"</text>
+<text class="f-sub" x="36" y="347">a new request: "not up", at once</text>
+<rect class="f-blk" x="415" y="292" width="290" height="64" rx="2"/>
+<text class="f-id" x="427" y="314">stopped</text>
+<text class="f-sub" x="427" y="332">confirms what it held "stopped"</text>
+<text class="f-sub" x="427" y="347">a new request: "not up", at once</text>
+<path class="f-out" d="M315 140 L413 140" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="364.5" y="132" text-anchor="middle">formed, or</text>
+<text class="f-sub" x="364.5" y="156" text-anchor="middle">back as kept</text>
+<path class="f-out" d="M706 130 L804 130" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="755.5" y="122" text-anchor="middle">radio lost</text>
+<path class="f-out" d="M805 150 L707 150" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="755.5" y="166" text-anchor="middle">back</text>
+<path class="f-out" d="M84 173 L84 290" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="92" y="252">fails</text>
+<path class="f-out" d="M254 173 L254 216"/>
+<path class="f-out" d="M866 173 L866 216"/>
+<path class="f-out" d="M254 216 L866 216"/>
+<path class="f-out" d="M560 173 L560 290" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="568" y="208">stop</text>
+<rect class="f-gap" x="24" y="386" width="1072" height="40" rx="2"/>
+<text class="f-id" x="36" y="410.5">held 30 s from taken, without an outcome: confirmed "timed out"</text>
+<rect class="f-amb" x="24" y="453" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="462">the one state that sends</text>
+<rect class="f-blk" x="200.72" y="453" width="18" height="12" rx="1"/>
+<text class="f-sub" x="226.72" y="462">a state</text>
+<rect class="f-gap" x="287.68" y="453" width="18" height="12" rx="1"/>
+<text class="f-sub" x="313.68" y="462">wherever a request is held</text>
+<path class="f-out" d="M474.96 459 L492.96 459"/>
+<text class="f-sub" x="500.96" y="462">a change of state</text>
+</svg>

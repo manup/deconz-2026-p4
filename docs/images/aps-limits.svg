@@ -1,0 +1,78 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="710" viewBox="-0 0 1120 710"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">REQUESTS IN FLIGHT</text>
+<text class="f-lead" x="24" y="54">each sender holds itself back; the network's table is the one limit every request meets</text>
+<rect class="f-band" x="24" y="86" width="996" height="216" rx="3"/>
+<text class="f-cap" x="32" y="100">CORE THREAD</text>
+<text class="f-lab" x="36" y="120">device</text>
+<text class="f-sub" x="87.344" y="120">the senders: each but the OTA answer waits on one request for a device at a time</text>
+<path class="f-rule" d="M36 127 L964 127"/>
+<rect class="f-blk" x="36" y="134" width="176" height="56" rx="2"/>
+<text class="f-id" x="48" y="159">interview</text>
+<text class="f-sub" x="48" y="175">4 devices at once</text>
+<rect class="f-blk" x="224" y="134" width="176" height="56" rx="2"/>
+<text class="f-id" x="236" y="159">binding round</text>
+<text class="f-sub" x="236" y="175">4 devices at once</text>
+<rect class="f-blk" x="412" y="134" width="176" height="56" rx="2"/>
+<text class="f-id" x="424" y="159">item reads</text>
+<text class="f-sub" x="424" y="175">no visit while 4 are out</text>
+<rect class="f-blk" x="600" y="134" width="176" height="56" rx="2"/>
+<text class="f-id" x="612" y="159">REST request</text>
+<text class="f-sub" x="612" y="175">none while 4 are out</text>
+<rect class="f-blk" x="788" y="134" width="176" height="56" rx="2"/>
+<text class="f-id" x="800" y="159">OTA answer</text>
+<text class="f-sub" x="800" y="175">never held back</text>
+<rect class="f-blk" x="36" y="234" width="928" height="56" rx="2"/>
+<text class="f-id" x="48" y="259">one send</text>
+<text class="f-sub" x="48" y="275">hands each request to the network thread, counts it until its confirm, and gives the confirm to the sender its tag names</text>
+<path class="f-out" d="M124 191 L124 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M312 191 L312 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M500 191 L500 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M688 191 L688 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M876 191 L876 232" marker-end="url(#a-ink)"/>
+<rect class="f-band" x="24" y="330" width="996" height="176" rx="3"/>
+<text class="f-cap" x="32" y="344">NETWORK THREAD</text>
+<text class="f-lab" x="36" y="364">net</text>
+<text class="f-sub" x="65.672" y="364">the network</text>
+<path class="f-rule" d="M36 371 L964 371"/>
+<path class="f-out" d="M500 291 L500 376" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="36" y="378" width="928" height="112" rx="2"/>
+<text class="f-aid" x="48" y="402">request table</text>
+<text class="f-asub" x="48" y="420">32 requests, every device's</text>
+<text class="f-asub" x="48" y="436">each confirmed within 30 s</text>
+<text class="f-asub" x="48" y="452">of being taken</text>
+<text class="f-asub" x="48" y="474">full: confirmed "no room" at once</text>
+<rect class="f-blk" x="336" y="406" width="250" height="56" rx="2"/>
+<text class="f-id" x="348" y="431">queued</text>
+<text class="f-sub" x="348" y="447">until up, and the stack has room</text>
+<rect class="f-blk" x="646" y="406" width="306" height="56" rx="2"/>
+<text class="f-id" x="658" y="431">sent</text>
+<text class="f-sub" x="658" y="447">until the stack's confirm</text>
+<path class="f-out" d="M587 434 L644 434" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="36" y="534" width="928" height="56" rx="2"/>
+<text class="f-id" x="48" y="559">phoscon_zbstack</text>
+<text class="f-sub" x="48" y="575">takes a request when it has room, and reports its outcome under net's tag</text>
+<path class="f-out" d="M706 463 L706 532" marker-end="url(#a-ink)"/>
+<rect class="f-brd" x="36" y="618" width="928" height="40" rx="2"/>
+<text class="f-brt" x="500" y="635" text-anchor="middle">RCP</text>
+<text class="f-bsub" x="500" y="651" text-anchor="middle">the radio</text>
+<path class="f-out" d="M500 591 L500 616" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M965 562 L1000 562 L1000 444 L954 444" marker-end="url(#a-line)"/>
+<text class="f-sub" x="1008" y="497">confirm,</text>
+<text class="f-sub" x="1008" y="511">net's tag</text>
+<path class="f-back" d="M965 394 L1000 394 L1000 262 L966 262" marker-end="url(#a-line)"/>
+<text class="f-sub" x="1008" y="322">confirm,</text>
+<text class="f-sub" x="1008" y="336">the sender's</text>
+<text class="f-sub" x="1008" y="350">own tag</text>
+<rect class="f-amb" x="24" y="685" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="694">the one limit for every device</text>
+<rect class="f-blk" x="232.4" y="685" width="18" height="12" rx="1"/>
+<text class="f-sub" x="258.4" y="694">a part of p4</text>
+<rect class="f-tag" x="345.76" y="685" width="18" height="12" rx="1"/>
+<text class="f-sub" x="371.76" y="694">outside p4</text>
+<rect class="f-band" x="448.56" y="685" width="18" height="12" rx="1"/>
+<text class="f-sub" x="474.56" y="694">a thread</text>
+<path class="f-out" d="M540.8 691 L558.8 691"/>
+<text class="f-sub" x="566.8" y="694">the request</text>
+<path class="f-back" d="M648.88 691 L666.88 691"/>
+<text class="f-sub" x="674.88" y="694">its confirm</text>
+</svg>

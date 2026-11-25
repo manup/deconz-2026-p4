@@ -77,11 +77,11 @@ be part of public page"; it stays on `concepts/memory.md`. On the pages still to
 
 ## 4. Where it stands, 2026-11-25
 
-Steps 1 to 6 are done. The site builds into 34 pages: the architecture, ten module pages
-(core and webapp new), the Zigbee flow, memory, `/devices` and `/config` (new), and
+Steps 1 to 6 are done. The site builds into 36 pages: the architecture, eleven module pages
+(core, webapp and zcl new), the Zigbee flow, memory, APS requests, `/devices` and `/config` (new), and
 `internal/`; 45 figures, each current and its names in the tree, held by `audit.docs`, the
 build by `audit.site`. The README was written again and reviewed. The owner's word was
-"we might need to document more or some details different": pages for zcl and aps follow.
+"we might need to document more or some details different": `modules/zcl.md` and `concepts/aps.md` were written and reviewed the same day.
 
 ## 5. Open
 
