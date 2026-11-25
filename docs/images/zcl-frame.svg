@@ -1,0 +1,83 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="628" viewBox="-80 0 1120 628"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A CLUSTER LIBRARY FRAME</text>
+<text class="f-lead" x="24" y="54">a value's type says where it ends</text>
+<text class="f-cap" x="24" y="92">THE FRAME</text>
+<rect class="f-blk" x="24" y="100" width="196" height="48" rx="2"/>
+<text class="f-id" x="122" y="121" text-anchor="middle">frame control</text>
+<text class="f-sub" x="122" y="137" text-anchor="middle">which way, whose command</text>
+<rect class="f-gap" x="220" y="100" width="170" height="48" rx="2"/>
+<text class="f-id" x="305" y="121" text-anchor="middle">manufacturer</text>
+<text class="f-sub" x="305" y="137" text-anchor="middle">only when flagged</text>
+<rect class="f-blk" x="390" y="100" width="150" height="48" rx="2"/>
+<text class="f-id" x="465" y="121" text-anchor="middle">sequence</text>
+<text class="f-sub" x="465" y="137" text-anchor="middle">pairs an answer</text>
+<rect class="f-blk" x="540" y="100" width="170" height="48" rx="2"/>
+<text class="f-id" x="625" y="121" text-anchor="middle">command</text>
+<text class="f-sub" x="625" y="137" text-anchor="middle">read, report, write</text>
+<rect class="f-blk" x="710" y="100" width="226" height="48" rx="2"/>
+<text class="f-id" x="823" y="121" text-anchor="middle">payload</text>
+<text class="f-sub" x="823" y="137" text-anchor="middle">its attributes, one after another</text>
+<path class="f-rule" d="M710 148 L24 186"/>
+<path class="f-rule" d="M936 148 L936 186"/>
+<text class="f-cap" x="24" y="202">ONE ATTRIBUTE OF A REPORT OR OF A READ'S ANSWER</text>
+<rect class="f-blk" x="24" y="212" width="170" height="48" rx="2"/>
+<text class="f-id" x="109" y="233" text-anchor="middle">attribute id</text>
+<text class="f-sub" x="109" y="249" text-anchor="middle">which attribute</text>
+<rect class="f-gap" x="194" y="212" width="196" height="48" rx="2"/>
+<text class="f-id" x="292" y="233" text-anchor="middle">status</text>
+<text class="f-sub" x="292" y="249" text-anchor="middle">in a read's answer only</text>
+<rect class="f-amb" x="390" y="212" width="216" height="48" rx="2"/>
+<text class="f-aid" x="498" y="233" text-anchor="middle">type</text>
+<text class="f-asub" x="498" y="249" text-anchor="middle">says where the value ends</text>
+<rect class="f-blk" x="606" y="212" width="210" height="48" rx="2"/>
+<text class="f-id" x="711" y="233" text-anchor="middle">value</text>
+<text class="f-sub" x="711" y="249" text-anchor="middle">ends where its type says</text>
+<rect class="f-gap" x="816" y="212" width="120" height="48" rx="2"/>
+<text class="f-id" x="876" y="240.5" text-anchor="middle">next ...</text>
+<text class="f-sub" x="24" y="278">a status other than success has no type and no value after it</text>
+<text class="f-cap" x="24" y="320">WHERE THE VALUE ENDS</text>
+<text class="f-lab" x="24" y="351">a number</text>
+<text class="f-sub" x="24" y="366">integers, bitmaps, enums,</text>
+<text class="f-sub" x="24" y="379">floats, times, addresses</text>
+<rect class="f-amb" x="254" y="336" width="90" height="40" rx="2"/>
+<text class="f-aid" x="299" y="360.5" text-anchor="middle">type</text>
+<rect class="f-blk" x="344" y="336" width="330" height="40" rx="2"/>
+<text class="f-id" x="509" y="353" text-anchor="middle">value</text>
+<text class="f-sub" x="509" y="369" text-anchor="middle">as wide as its type says</text>
+<text class="f-lab" x="24" y="415">a string</text>
+<text class="f-sub" x="24" y="430">characters or octets</text>
+<rect class="f-amb" x="254" y="400" width="90" height="40" rx="2"/>
+<text class="f-aid" x="299" y="424.5" text-anchor="middle">type</text>
+<rect class="f-blk" x="344" y="400" width="130" height="40" rx="2"/>
+<text class="f-id" x="409" y="417" text-anchor="middle">length</text>
+<text class="f-sub" x="409" y="433" text-anchor="middle">one octet</text>
+<rect class="f-blk" x="474" y="400" width="200" height="40" rx="2"/>
+<text class="f-id" x="574" y="417" text-anchor="middle">the string</text>
+<text class="f-sub" x="574" y="433" text-anchor="middle">that many octets</text>
+<text class="f-lab" x="24" y="479">a long string</text>
+<text class="f-sub" x="24" y="494">characters or octets</text>
+<rect class="f-amb" x="254" y="464" width="90" height="40" rx="2"/>
+<text class="f-aid" x="299" y="488.5" text-anchor="middle">type</text>
+<rect class="f-blk" x="344" y="464" width="130" height="40" rx="2"/>
+<text class="f-id" x="409" y="481" text-anchor="middle">length</text>
+<text class="f-sub" x="409" y="497" text-anchor="middle">two octets</text>
+<rect class="f-blk" x="474" y="464" width="200" height="40" rx="2"/>
+<text class="f-id" x="574" y="481" text-anchor="middle">the string</text>
+<text class="f-sub" x="574" y="497" text-anchor="middle">that many octets</text>
+<text class="f-lab" x="24" y="543">anything else</text>
+<text class="f-sub" x="24" y="558">arrays, structures,</text>
+<text class="f-sub" x="24" y="571">a type not known</text>
+<rect class="f-amb" x="254" y="528" width="90" height="40" rx="2"/>
+<text class="f-aid" x="299" y="552.5" text-anchor="middle">type</text>
+<rect class="f-gap" x="344" y="528" width="330" height="40" rx="2"/>
+<text class="f-id" x="509" y="545" text-anchor="middle">value</text>
+<text class="f-sub" x="509" y="561" text-anchor="middle">length not known</text>
+<path class="f-out" d="M682 548 L720 548" marker-end="url(#a-ink)"/>
+<text class="f-err" x="728" y="552">reading stops here</text>
+<rect class="f-amb" x="24" y="603" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="612">the type: it says where the value ends</text>
+<rect class="f-blk" x="274.64" y="603" width="18" height="12" rx="1"/>
+<text class="f-sub" x="300.64" y="612">a field</text>
+<rect class="f-gap" x="361.6" y="603" width="18" height="12" rx="1"/>
+<text class="f-sub" x="387.6" y="612">there only sometimes, or of no known length</text>
+</svg>

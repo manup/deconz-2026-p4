@@ -1,0 +1,64 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="628" viewBox="-60 0 1120 628"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A STRING ATTRIBUTE AS TEXT</text>
+<text class="f-lead" x="24" y="54">what a DDF script gets is what legacy deCONZ makes of the octets, quirks included</text>
+<text class="f-lab" x="24" y="92">A CHARACTER STRING</text>
+<path class="f-rule" d="M24 99 L976 99"/>
+<rect class="f-blk" x="24" y="118" width="150" height="52" rx="2"/>
+<text class="f-id" x="36" y="141">its octets</text>
+<text class="f-sub" x="36" y="157">after the length</text>
+<rect class="f-blk" x="214" y="118" width="150" height="52" rx="2"/>
+<text class="f-id" x="226" y="141">drop the NULs</text>
+<text class="f-sub" x="226" y="157">at the end</text>
+<rect class="f-amb" x="404" y="118" width="210" height="52" rx="2"/>
+<text class="f-aid" x="416" y="141">legacy's UTF-8 test</text>
+<text class="f-asub" x="416" y="157">takes every octet?</text>
+<rect class="f-blk" x="674" y="118" width="300" height="52" rx="2"/>
+<text class="f-id" x="686" y="141">UTF-8</text>
+<text class="f-sub" x="686" y="157">up to a NUL; ill-formed parts U+FFFD</text>
+<rect class="f-blk" x="404" y="210" width="210" height="52" rx="2"/>
+<text class="f-id" x="416" y="233">Latin-1 test</text>
+<text class="f-sub" x="416" y="249">every octet printable?</text>
+<rect class="f-blk" x="674" y="210" width="300" height="52" rx="2"/>
+<text class="f-id" x="686" y="233">Latin-1, made UTF-8</text>
+<text class="f-sub" x="686" y="249">no-break space a space, soft hyphen a minus</text>
+<rect class="f-blk" x="674" y="302" width="300" height="52" rx="2"/>
+<text class="f-id" x="686" y="325">"0x" and hex</text>
+<text class="f-sub" x="686" y="341">the octets, in lower case</text>
+<path class="f-out" d="M176 144 L212 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M366 144 L402 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M616 144 L672 144" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="622" y="137">yes</text>
+<path class="f-out" d="M616 236 L672 236" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="622" y="229">yes</text>
+<path class="f-out" d="M509 172 L509 208" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="517" y="194">no</text>
+<path class="f-out" d="M509 264 L509 328 L672 328" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="517" y="286">no</text>
+<text class="f-lab" x="24" y="402">AN OCTET STRING</text>
+<path class="f-rule" d="M24 409 L976 409"/>
+<rect class="f-blk" x="24" y="428" width="150" height="52" rx="2"/>
+<text class="f-id" x="36" y="451">its octets</text>
+<text class="f-sub" x="36" y="467">after the length</text>
+<rect class="f-blk" x="214" y="428" width="150" height="52" rx="2"/>
+<text class="f-id" x="226" y="451">keep the NULs</text>
+<text class="f-sub" x="226" y="467">none dropped</text>
+<rect class="f-amb" x="404" y="428" width="210" height="52" rx="2"/>
+<text class="f-aid" x="416" y="451">legacy's octet test</text>
+<text class="f-asub" x="416" y="467">takes them to a NUL?</text>
+<rect class="f-blk" x="674" y="428" width="300" height="52" rx="2"/>
+<text class="f-id" x="686" y="451">UTF-8</text>
+<text class="f-sub" x="686" y="467">up to a NUL; ill-formed parts U+FFFD</text>
+<rect class="f-blk" x="674" y="520" width="300" height="52" rx="2"/>
+<text class="f-id" x="686" y="543">"0x" and hex</text>
+<text class="f-sub" x="686" y="559">the octets, NULs too</text>
+<path class="f-out" d="M176 454 L212 454" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M366 454 L402 454" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M616 454 L672 454" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="622" y="447">yes</text>
+<path class="f-out" d="M509 482 L509 546 L672 546" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="517" y="504">no</text>
+<rect class="f-amb" x="24" y="603" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="612">legacy's own test, where the codec follows legacy</text>
+<rect class="f-blk" x="332.72" y="603" width="18" height="12" rx="1"/>
+<text class="f-sub" x="358.72" y="612">a step, or the text that comes out</text>
+</svg>
