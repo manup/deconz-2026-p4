@@ -29,7 +29,7 @@ docs/
 .github/workflows/pages.yml
 ```
 
-The HTML is not committed: `python3 docs/site/build.py docs` writes `_site/` here, and the
+The HTML is not committed: `python3 docs/site/build.py docs --public` writes `_site/` here, and the
 workflow builds the same on a push to main once the repository is public and Pages is set to
 GitHub Actions.
 
@@ -76,9 +76,11 @@ be part of public page"; it stays on `concepts/memory.md`. On the pages still to
 "pages for zcl and aps would be good, store and app aren't needed right now".
 
 The owner, 2026-11-25: "in the public html site the internals shouldn't be shown
-(section INTERNAL)". The published site leaves `internal/` out, its links into it going to
-the repository; asked of suckless-docs' build the same day. `internal/` stays in the tree
-and in the local build.
+(section INTERNAL)", and: "the internal files should just be .md files not parth of any
+html". No build makes HTML of `internal/`: the site is always built with `--public`
+(suckless-docs' build has it since the same day), its links into `internal/` going to the
+Markdown in the repository. Locally:
+`python3 docs/site/build.py docs --public --repo "file://$PWD/" && open _site/index.html`.
 
 ## 4. Where it stands, 2026-11-25
 

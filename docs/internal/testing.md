@@ -167,8 +167,7 @@ header comment. The targets today:
 - `audit.docs` (`docs/diagrams/all.py --names`): every name a figure of the
   documentation shows, a path or a symbol, is still in the tree. Whether a figure's
   picture is current is `all.py --check`, which needs a Chrome and is run by hand.
-- `audit.site` (`docs/site/build.py --strict`): the documentation's site builds, into
-  the build's `test/site/`, with no link or image to a file that does not exist.
-- `audit.site_public` (`build.py --public`): the site as GitHub Pages publishes it,
-  without `internal/`, its links into it going to the repository; a published page that
-  shows an image of `internal/` fails it.
+- `audit.site` (`docs/site/build.py --public --strict`): the documentation's site
+  builds as GitHub Pages publishes it, into the build's `test/site/`: without
+  `internal/`, its links into it going to the repository, and no link or image to a
+  file that does not exist.
