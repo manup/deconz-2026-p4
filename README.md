@@ -87,6 +87,7 @@ An early prototype, version 0.1.0. The REST API serves keys, `/devices` and join
 - [Memory](docs/concepts/memory.md): every byte reserved at the start, each thread with its own share
 - [REST API coverage](docs/rest-api.md): which of deCONZ's calls p4 serves, and which not yet
 - [Devices API](docs/api/devices.md): `/devices` and sending commands
+- [Lights API](docs/api/lights.md): `/lights`, reading and switching lights
 - [Config API](docs/api/config.md): `/config`, opening and closing joining
 - [Plan](docs/internal/plan.md), [status](docs/internal/status.md), [coding rules](docs/internal/coding-rules.md), [testing](docs/internal/testing.md): for working on the code
 
