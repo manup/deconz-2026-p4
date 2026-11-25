@@ -81,3 +81,31 @@ value directly from the parent (device resource) … I'm not sure whats the best
 so we have to plan first" (`item-definitions.md` §7); of the etag, "fine as long as it's
 simple and actually changes when a item or resource is changed"; of step 4, "yes check
 whats needed".
+
+## 5. What Home Assistant needs (step 4)
+
+Read from its deCONZ library's source (`pydeconz` 120, which Home Assistant pins) and the
+integration's, 2026-11-25. Phoscon's app has no public source.
+
+- **A key**: `POST /api`, legacy's error 101 until the gateway is unlocked. p4 makes keys
+  only from its own host, so a Home Assistant elsewhere needs legacy's unlock (the link
+  button, `PUT /config {"unlock": <s>}`) or the web app's.
+- **Setup reads `GET /api/<key>/config` for `bridgeid`** (12 hex digits), then at every
+  start **one `GET /api/<key>`**, the whole state: `config`, `groups`, `lights` and
+  `sensors` all present (each may be `{}`), ids that parse as integers, every group with
+  `state` and `scenes`. `config` must have `websocketport`, or no WebSocket is opened.
+- **A light needs `state.reachable` and `state.on`**; its features follow which state keys
+  it has; a key of no value is better left out than `null` (`"xy": null` breaks the light
+  platform, `"effect": null` turns the effect feature on). Its uniqueid has seven colons,
+  as p4's have. `etag` is never read.
+- **No optimistic state**: Home Assistant shows a change only when the WebSocket's
+  `changed` event of the light comes (`{"e": "changed", "r": "lights", "id", "state"}`), its
+  own PUTs' too; only `state`, `config` and `name` are taken from it, of a light it knows.
+- **The WebSocket**: `ws://host:<websocketport>/`, JSON text frames, pings answered; no
+  header of an API version is sent. After a reconnect the state is not read again.
+- Discovery (optional) goes through Phoscon's cloud or SSDP, never `/api/config`.
+
+So step 4 grows: `GET /api/<key>` and `GET /api/<key>/config` with `bridgeid` and
+`websocketport` (the HTTP port, as p4 serves its WebSocket there), empty `groups` and
+`sensors`, the legacy stream's `changed` events of lights, and a way to unlock key making.
+`state.reachable` comes with the cascade (`item-definitions.md` §7).
