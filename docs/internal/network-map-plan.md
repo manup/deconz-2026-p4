@@ -78,10 +78,22 @@ the page or the core thread.
    `webapp_preview.py`, its motion off under `prefers-reduced-motion`.
 6. Docs: the API page, the web app module page, the coverage page.
 
-## 5. For the owner
+## 5. Decided
 
-- The whole map in one call: `GET /devices/neighbors`, or the `/stats` snapshot.
-- How frames are switched on: a WebSocket of its own path, delivering while it is open
-  (the http actor telling the REST actor when its first socket opens and its last closes);
-  or a lease, `PUT …` with seconds, renewed by the page while the map is shown.
-- The pace of the Mgmt_Lqi round, and whether it runs only while the map is shown.
+The owner, 2026-11-26:
+
+- On one call for the whole map: "not at all, since such request bodies dont scale". The
+  page asks `GET …/devices/<uniqueid>/neighbors` device by device, as it draws them, and
+  keeps what it has; the snapshot carries no links.
+- On switching frames: "there is only one websocket. and on it a command to turn aps events
+  on/off can be send from a client". So the frames go on legacy's stream, the one socket,
+  and only to a socket that asked: a client sends a command on its socket (proposed
+  `{"aps": true}`, `{"aps": false}`), and that socket alone gets them from then on. The
+  http actor passes a socket's text frames to its handler and keeps, per socket, which
+  kinds of event it takes; a legacy client, which asks for nothing, gets none of them.
+  The net actor makes no frame event while no socket asked.
+- On the Mgmt_Lqi round: "Slow, always": one router a minute in the background.
+
+So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
+frames, a socket's event kinds), the frame events on legacy's stream to the sockets that
+asked, their rate.
