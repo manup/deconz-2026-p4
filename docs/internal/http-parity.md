@@ -69,3 +69,23 @@ dispatch of `de_web_plugin.cpp`; p4's `src/rest/`. 2026-11-20.
 | `productid` (the DDF's product), `ddf_policy`, `ddf_hash` of a bundle's | `ddf_policy` the same, the device's own item, its file's default `latest_prefer_stable`, since 2026-11-24; **open**: `productid`, the compiled DDF keeps no product yet; `ddf_hash`, bundles are not read | `sim.model` commands |
 | attr/name, attr/swversion, attr/lastseen and attr/lastannounced with their values | **open**: p4 sets none of them yet, so `""` | |
 | No commands, no requests: `/devices` is read only | **new**, p4's extension (`ddf-commands.md` §10): a sub-device's commands listed and asked for, a request's state and its cancel | `unit.rest`; `sim.model` commands; `integration.rest_actor` |
+
+## /lights
+
+A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says `restapi`
+`/lights`, found by its legacy id (`keep-parity.md`, a light's id and name). 2026-11-25.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| `GET /lights`: every light by its id, a QMap's order of the ids' text | the same (`rest_lights.c`) | `unit.rest_lights` list; `sim.model` plug |
+| `GET /lights/<id>` (`lightToMap`): the light's public items, attr/ ones at the top, cap/ as `capabilities`, the rest under their prefix; the device's public items set, where the light has none, but `ddf_hash` and `ddf_policy` | the same | `unit.rest_lights`; `sim.model` plug |
+| An item never set: `""` for a string, else `null` | the same | `unit.rest_lights` |
+| `state.alert` always `"none"`, `capabilities.alerts` its values (with `cap/alert/trigger_effect` the long list); `state.xy` and the `xy` startup and primaries as `[x, y]` of four decimals; `cap/bri/min_dim_level` in hundredths; a startup value of all ones `"previous"`; `ctmin` and `ctmax` beside `capabilities.color.ct` | the same | `unit.rest_lights` |
+| `colorcapabilities` its number (API version 1), `capabilities.color.modes` from its bits: ct, effect, gradient, hs, xy; `effects` with colour loop | **deviation**: ct, hs and xy; `effects` with colour loop as `["none","colorloop"]`; Philips' and Müller's effects, the gradient and the Xmas strip's not yet | `unit.rest_lights` |
+| `config.groups`: the groups it is in | **open**: `[]`, as p4 has no `/groups` yet | `sim.model` plug |
+| `hascolor`: it has `state/colormode` | the same | `unit.rest_lights` |
+| `etag`: an MD5 of the time of its last change | **deviation**: 32 hex digits of a hash of its items, so it changes as they do | `unit.rest_lights` etag |
+| `attr/lastseen` and `attr/lastannounced` never 0: the device's creation time when they are | **open** | |
+| API version 2 and 3 (`_links`, no `colorcapabilities`, `ctmin`, `ctmax`, `hascolor`), Amazon Echo's mode | **open**: version 1 alone | |
+| A light not known: 404, resource not available (3) | the same | `integration.rest_actor` |
+| A light of a device with no DDF, made from its descriptors | **open**: a light is a DDF's sub-device | |

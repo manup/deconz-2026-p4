@@ -27,6 +27,7 @@
 #include "model.h"
 #include "ddf_commands.h"
 #include "rest_devices.h"
+#include "rest_lights.h"
 #include "ddf_scan.h"
 #include "net.h"
 #include "sim.h"
@@ -1913,6 +1914,28 @@ static void testDeviceJson(const ModelDevice *device)
           "no item of three parts (config/on/startup), nor attr/id, as legacy leaves them out");
 }
 
+static void testLightJson(const ModelDevice *device)
+{
+    static char json[16384];
+    JsonOut out;
+    DcStr text;
+    uint32_t resource = 0;
+
+    JsonOut_Init(&out, json, sizeof(json));
+    CHECK(RestLights_Find(&s_test.model, 1, &resource) == device && resource == 0,
+          "the plug's switch is light 1, its two meters no lights");
+    RestLights_List(&s_test.model, &out);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK &&
+          strncmp(json, "{\"1\":{\"capabilities\":{\"alerts\":[\"none\",\"select\",\"lselect\"]},\"config\":{\"groups\":[]",
+                  70) == 0,
+          "GET /lights: the plug by its id, its members in legacy's order");
+    CHECK(strstr(json, "\"hascolor\":false") && strstr(json, "\"manufacturername\":\"LEDVANCE\",\"modelid\":\"PLUG EU EM T\"") &&
+          strstr(json, "\"state\":{\"alert\":\"none\",\"on\":false") &&
+          strstr(json, "\"type\":\"Smart plug\",\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"}}"),
+          "its names the device's own, its state with legacy's alert, its type and uniqueid the sub-device's");
+    CHECK(strstr(json, "-0702") == 0 && strstr(json, "-0b04") == 0, "its meters are sensors, not lights");
+}
+
 static uint32_t testCommands(const DeviceCommandIn *commands, uint32_t count, DeviceRefusal *refusal)
 {
     const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
@@ -1977,6 +2000,7 @@ static void testPlugCommanded(void)
           handled->change.writes == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
     testHandledJson(device, handled);
     testDeviceJson(device);
+    testLightJson(device);
 
     memset(commands, 0, sizeof(commands));
     commands[0].name = "off";

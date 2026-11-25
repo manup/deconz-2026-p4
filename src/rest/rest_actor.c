@@ -23,6 +23,7 @@
 #include "rest_devices.h"
 #include "rest_config_api.h"
 #include "rest_devices_api.h"
+#include "rest_lights_api.h"
 #include "rest_keys.h"
 #include "rest_route.h"
 #include "rt.h"
@@ -224,6 +225,7 @@ typedef struct RestResource
 static const RestResource s_resources[] = {
     { "config", RestConfigApi_Call, 0 },
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
+    { "lights", RestLightsApi_Call, 0 },
 };
 
 static const RestResource *restResourceOf(const RestRoute *route)

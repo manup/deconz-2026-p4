@@ -96,6 +96,7 @@ deconz_unit_test(model_uid deconz_model)
 deconz_unit_test(device_tag deconz_device)
 deconz_unit_test(model deconz_device deconz_harness_device)
 deconz_unit_test(rest deconz_rest)
+deconz_unit_test(rest_lights deconz_rest)
 deconz_unit_test(ddf_index deconz_ddf)
 
 add_executable(unit_ddf_compile unit/ddf_compile_test.c)
