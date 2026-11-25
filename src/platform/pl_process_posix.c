@@ -64,6 +64,10 @@ DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak)
         return DC_ERR_IO;
 
     *resident = (uint64_t)residentPages * (uint64_t)sysconf(_SC_PAGESIZE);
+
+    /* the kernel updates ru_maxrss behind statm: a peak is never below now */
+    if (*residentPeak < *resident)
+        *residentPeak = *resident;
 #endif
 
     return DC_OK;
