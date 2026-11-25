@@ -182,6 +182,48 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
     }
 }
 
+/* The device's items its sub-devices read (item-definitions.md §7): the device's name, what
+   a /lights sub-device calls it, what a /sensors one does, as legacy's DEV_CheckReachable
+   writes reachable into a sensor's config/reachable. */
+static const char *const s_cascades[MODEL_CASCADE_MAX][3] = {
+    { "state/reachable", "state/reachable", "config/reachable" },
+    { "attr/lastseen", "attr/lastseen", "attr/lastseen" },
+    { "attr/lastannounced", "attr/lastannounced", "attr/lastannounced" },
+    { "attr/swversion", "attr/swversion", "attr/swversion" },
+};
+
+/* A sub-device's item of a cascaded name, its device's item: a reference when its DDF gives
+   it no source of its own, else its value written through to the device's (Model_SyncDevice). */
+static void modelCascade(Model *model, const ModelDevice *device, const ModelResource *resource, ModelItem *item,
+                         const ModelItemSpec *spec)
+{
+    uint32_t face = 1;
+    uint32_t index;
+    uint32_t i;
+    uint32_t k;
+
+    if (!resource->isLight)
+        face = 2;
+
+    index = Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX;
+
+    for (k = 0; k < MODEL_CASCADE_MAX; k++)
+    {
+        if (model->names.cascade[k][face] != item->def->name)
+            continue;
+
+        for (i = 0; i < model->deviceItemCount; i++)
+        {
+            if (model->deviceItems[index + i].def && model->deviceItems[index + i].def->name == model->names.cascade[k][0])
+            {
+                item->cascadeFrom = (uint16_t)(index + i + 1);
+                item->isReference = (uint8_t)!spec->hasSource;
+                return;
+            }
+        }
+    }
+}
+
 /* Each light's legacy id, its nodes row's or the lowest free (model_light.h), and its
    attr/name, when no kept item gave it one: its row's, else legacy's "<type> <id>". */
 static void modelAssignLights(Model *model, ModelDevice *device)
@@ -326,6 +368,12 @@ int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSp
             item->rangeMin = spec->items[j].rangeMin;
             item->rangeMax = spec->items[j].rangeMax;
             ModelInner_SetDefault(item, &spec->items[j].defaultValue);
+            modelCascade(model, device, resource, item, &spec->items[j]);
+
+            /* a reference holds no value, its default neither */
+            if (item->isReference)
+                item->isSet = 0;
+
             model->itemCount++;
         }
     }
@@ -349,6 +397,9 @@ DcAtom Model_Name(Model *model, DcStr text)
 
 void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
 {
+    uint32_t i;
+    uint32_t j;
+
     Dc_memset(model, 0, sizeof(*model));
     model->sink = *sink;
     model->atoms = atoms;
@@ -357,6 +408,12 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     (void)DcAtoms_Add(atoms, DC_STR("attr/otaversion"), &model->names.otaVersion);
     (void)DcAtoms_Add(atoms, DC_STR("attr/name"), &model->names.name);
     ModelLights_Init(&model->lights);
+
+    for (i = 0; i < MODEL_CASCADE_MAX; i++)
+    {
+        for (j = 0; j < 3; j++)
+            (void)DcAtoms_Add(atoms, DcStr_Bounded(s_cascades[i][j], DC_ATOM_LENGTH_MAX), &model->names.cascade[i][j]);
+    }
 }
 
 void Model_SetWallClock(Model *model, uint64_t wallMs)
@@ -375,6 +432,14 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee)
     }
 
     return 0;
+}
+
+const ModelItem *Model_Value(const Model *model, const ModelItem *item)
+{
+    if (item && item->isReference && item->cascadeFrom != 0)
+        return &model->deviceItems[item->cascadeFrom - 1];
+
+    return item;
 }
 
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name)

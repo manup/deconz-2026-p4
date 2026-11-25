@@ -347,6 +347,52 @@ static DcStatus modelKeepReadDeviceItems(SqlDb *db, ModelKeptDevice *device, int
     return DC_OK;
 }
 
+/* Its own cascaded items (item-definitions.md §7), their values as text and their times. */
+static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
+{
+    char name[MODEL_KEEP_ITEM_NAME_MAX];
+    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    SqlStatement *statement;
+    ModelKeptItem *own;
+    uint32_t nameLength;
+    uint32_t valueLength;
+    SqlStep step;
+
+    if (Sql_Prepare(db,
+                    "SELECT item, value, timestamp FROM dev_resource_items WHERE device_id = ?1 AND item IN "
+                    "('attr/lastseen', 'attr/lastannounced', 'attr/swversion')",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindInt64(statement, 1, id);
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW && device->ownCount < MODEL_KEEP_OWN_MAX)
+    {
+        nameLength = Sql_ColumnText(statement, 0, name, sizeof(name));
+        valueLength = Sql_ColumnText(statement, 1, value, sizeof(value));
+
+        if (nameLength < sizeof(name) && valueLength < sizeof(value))
+        {
+            own = &device->own[device->ownCount];
+            Dc_memset(own, 0, sizeof(*own));
+            own->timestampS = Sql_ColumnInt64(statement, 2) / 1000;
+            (void)DC_TEXT_SET(own->name, DcStr_Make(name, nameLength));
+            (void)DC_TEXT_SET(own->value, DcStr_Make(value, valueLength));
+            device->ownCount++;
+        }
+
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE && step != SQL_STEP_ROW)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* Its manufacturer and model as legacy keeps them: its sub-devices' items, else the
    older tables of lights and sensors, each row by a uniqueid that starts with the mac. */
 static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const char *mac)
@@ -676,6 +722,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
             status = modelKeepReadDeviceItems(db, device, id);
 
         if (status == DC_OK)
+            status = modelKeepReadOwn(db, device, id);
+
+        if (status == DC_OK)
             status = modelKeepReadZclValues(db, device, id);
 
         out->count++;
@@ -882,6 +931,7 @@ static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *
 DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
 {
     char uniqueId[MODEL_UID_MAX];
+    char mac[MODEL_KEEP_MAC_LEN + 1];
     SqlStatement *statement;
     const ModelKeptItem *item;
     DcStatus status = DC_OK;
@@ -899,6 +949,26 @@ DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, uniqueId);
+        Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
+        Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
+        Sql_BindInt64(statement, 4, item->timestampS);
+        status = modelKeepStepDone(statement);
+    }
+
+    /* the device's own cascaded items, a row each, its time in milliseconds as legacy's are */
+    ModelUid_Mac(items->ieee, mac);
+
+    for (i = 0; i < items->ownCount && status == DC_OK; i++)
+    {
+        item = &items->own[i];
+
+        if (Sql_Prepare(db,
+                        "INSERT INTO dev_resource_items (device_id, item, value, timestamp) "
+                        "SELECT id, ?2, ?3, ?4 * 1000 FROM devices WHERE mac = ?1",
+                        &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, mac);
         Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
         Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
         Sql_BindInt64(statement, 4, item->timestampS);

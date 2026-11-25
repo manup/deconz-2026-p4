@@ -206,6 +206,123 @@ static void testRoutes(void)
     testRoute("/api/KEY/lights/7/state", HTTP_METHOD_GET, REST_LIGHTS_STATE, 7, 0);
 }
 
+static Model s_cascade;
+static ModelItemDef s_cascadeDefs[4];
+static ModelItemSpec s_ownSpecs[2];
+static ModelItemSpec s_lightSpecs[2];
+static ModelItemSpec s_sensorSpecs[2];
+static ModelKeptItem s_keptRows[1];
+
+static const ModelItemDef *testDefine(Model *model, uint32_t i, const char *name, const char *datatype)
+{
+    DcAtom atom = 0;
+
+    (void)DcAtoms_Add(Harness_Atoms(), DcStr_Bounded(name, 40), &atom);
+    ModelItem_Define(&s_cascadeDefs[i], atom, datatype);
+    return Model_DefineItem(model, &s_cascadeDefs[i]);
+}
+
+/* The cascade (item-definitions.md §7): a light's state/reachable and a sensor's
+   config/reachable, listed with no source of their own, read the device's; a sensor's
+   attr/swversion with a parse of its own sets the device's, which the light reads; a
+   light's kept row seeds the device's item, due to be kept as the device's own. */
+static void testCascade(void)
+{
+    static const uint8_t sources[2] = { MODEL_SOURCE_REACHABLE, MODEL_SOURCE_NONE };
+    ModelResourceSpec resources[2];
+    ModelKeptDevice kept;
+    ModelGroupList first;
+    ModelSink sink;
+    ModelDevice *device;
+    const ModelItem *reach;
+    const ModelItem *sensorReach;
+    const ModelItem *version;
+    const ModelItem *own;
+    ModelItem *sensorVersion;
+    DcAtom type = 0;
+    JsonOut out;
+    DcStr text;
+
+    sink.event = testEvent;
+    sink.context = 0;
+    Model_Init(&s_cascade, &sink, Harness_Atoms());
+    Dc_memset(s_ownSpecs, 0, sizeof(s_ownSpecs));
+    s_ownSpecs[0].def = testDefine(&s_cascade, 0, "state/reachable", "Bool");
+    s_ownSpecs[1].def = testDefine(&s_cascade, 1, "attr/swversion", "String");
+    s_ownSpecs[0].isPublic = 1;
+    s_ownSpecs[1].isPublic = 1;
+    CHECK(Model_DefineDevice(&s_cascade, s_ownSpecs, sources, 2) == DC_OK, "the device's own items");
+
+    Dc_memset(s_lightSpecs, 0, sizeof(s_lightSpecs));
+    s_lightSpecs[0] = s_ownSpecs[0];
+    s_lightSpecs[1] = s_ownSpecs[1];
+    Dc_memset(s_sensorSpecs, 0, sizeof(s_sensorSpecs));
+    s_sensorSpecs[0].def = testDefine(&s_cascade, 2, "config/reachable", "Bool");
+    s_sensorSpecs[0].isPublic = 1;
+    s_sensorSpecs[1] = s_ownSpecs[1];
+    s_sensorSpecs[1].hasSource = 1;
+
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("Color temperature light"), &type);
+    Dc_memset(resources, 0, sizeof(resources));
+    resources[0].type = type;
+    resources[0].isLight = 1;
+    resources[0].endpoint = 0x01;
+    resources[0].itemCount = 2;
+    resources[0].items = s_lightSpecs;
+    resources[1].type = type;
+    resources[1].endpoint = 0x02;
+    resources[1].itemCount = 2;
+    resources[1].items = s_sensorSpecs;
+
+    Dc_memset(&kept, 0, sizeof(kept));
+    Dc_memset(s_keptRows, 0, sizeof(s_keptRows));
+    s_keptRows[0].endpoint = 0x01;
+    s_keptRows[0].timestampS = 1794800000;
+    (void)DC_TEXT_SET(s_keptRows[0].name, DC_STR("attr/swversion"));
+    (void)DC_TEXT_SET(s_keptRows[0].value, DC_STR("1.5"));
+    kept.itemCount = 1;
+    kept.items = s_keptRows;
+
+    device = Model_Add(&s_cascade, TEST_LAMP);
+    CHECK(device && Model_MakeResources(&s_cascade, device, resources, 2, &kept, 1000, &first), "a light and a sensor");
+
+    if (!device)
+        return;
+
+    Model_SyncDevice(&s_cascade, device);
+    reach = Model_ItemOf(&s_cascade, device, 0, "state/reachable");
+    sensorReach = Model_ItemOf(&s_cascade, device, 1, "config/reachable");
+    version = Model_ItemOf(&s_cascade, device, 0, "attr/swversion");
+    own = Model_DeviceItemOf(&s_cascade, device, "attr/swversion");
+    CHECK(reach && reach->isReference && !reach->isSet && Model_Value(&s_cascade, reach)->isSet &&
+              Model_Value(&s_cascade, reach)->number == 1,
+          "the light's reachable holds nothing, and reads the device's, true");
+    CHECK(sensorReach && sensorReach->isReference && Model_Value(&s_cascade, sensorReach) == Model_Value(&s_cascade, reach),
+          "the sensor's config/reachable is the same device's item");
+    CHECK(own && version && version->isReference && Dc_streq(DC_TEXT_GET(Model_Value(&s_cascade, version)->text).text, "1.5") &&
+              own->isStoreDue,
+          "the light's kept row of swversion seeded the device's, due to be kept as the device's own");
+
+    device->isUnreachable = 1;
+    Model_SyncDevice(&s_cascade, device);
+    CHECK(Model_Value(&s_cascade, reach)->number == 0 && Model_Value(&s_cascade, sensorReach)->number == 0,
+          "the device unreachable: both read false at once");
+
+    sensorVersion = &s_cascade.items[Model_ItemOf(&s_cascade, device, 1, "attr/swversion") - s_cascade.items];
+    CHECK(!sensorVersion->isReference && sensorVersion->cascadeFrom != 0 &&
+              ModelItem_SetText(sensorVersion, DC_STR("2.0")) != MODEL_ITEM_REFUSED,
+          "the sensor's swversion, with a parse of its own, keeps its own value");
+    Model_SyncDevice(&s_cascade, device);
+    CHECK(Dc_streq(DC_TEXT_GET(own->text).text, "2.0") &&
+              Dc_streq(DC_TEXT_GET(Model_Value(&s_cascade, version)->text).text, "2.0"),
+          "and sets the device's, which the light reads");
+
+    JsonOut_Init(&out, s_json, sizeof(s_json));
+    CHECK(RestLights_Light(&s_cascade, 1, &out) && JsonOut_Finish(&out, &text) == DC_OK &&
+              strstr(s_json, "\"state\":{\"reachable\":false}") && strstr(s_json, "\"swversion\":\"2.0\""),
+          "GET /lights/<id> shows the device's reachable and swversion");
+}
+
 int main(void)
 {
     testModel();
@@ -213,5 +330,6 @@ int main(void)
     testEtag();
     testList();
     testRoutes();
+    testCascade();
     return Harness_Finish("rest_lights");
 }

@@ -370,6 +370,7 @@ static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_
         }
 
         modelTakeKept(devices, device, &kept[i]);
+        Model_RestoreOwn(model, device, &kept[i]);
         model->stats.devicesRestored++;
 
         /* without them it is interviewed: a receiver-on one once the network is up, a sleeper when it is heard */

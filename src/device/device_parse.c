@@ -220,15 +220,22 @@ static DcStatus modelItemGet(void *context, Arena *arena, const char *name, JsVa
 {
     const ModelRun *run = (const ModelRun *)context;
 
-    return DeviceParse_Get(modelRunItem(run, name), arena, out);
+    /* a reference's value its device's (item-definitions.md §7) */
+    return DeviceParse_Get(Model_Value(run->model, modelRunItem(run, name)), arena, out);
 }
 
 static DcStatus modelItemSet(void *context, const char *name, const JsValue *value)
 {
     ModelRun *run = (ModelRun *)context;
     ModelItem *item = modelRunItem(run, name);
-    ModelItemResult result = DeviceParse_Set(item, value);
+    ModelItemResult result;
     ModelEvent event;
+
+    /* a reference has no value of its own to set */
+    if (item->isReference)
+        return DC_ERR_INVALID;
+
+    result = DeviceParse_Set(item, value);
 
     if (result == MODEL_ITEM_REFUSED)
         return DC_ERR_INVALID;

@@ -71,6 +71,7 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
     const ModelResource *resource;
     const ModelKeptItem *row;
     ModelItem *item;
+    int isSeed;
     int64_t ageMs;
     uint32_t r;
     uint32_t i;
@@ -93,6 +94,18 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
                     item->def->name == model->names.configGroup || item->def->isNotKept)
                     continue;
 
+                /* a reference's row seeds its device's item, while that has none, which then
+                   keeps it in its own row (item-definitions.md §7) */
+                isSeed = item->isReference;
+
+                if (isSeed)
+                {
+                    item = &model->deviceItems[item->cascadeFrom - 1];
+
+                    if (item->isSet)
+                        continue;
+                }
+
                 if (ModelItem_SetText(item, DC_TEXT_GET(row->value)) == MODEL_ITEM_REFUSED)
                 {
                     model->stats.keptRefused++;
@@ -114,8 +127,8 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
                 item->hasStored = 1;
                 item->storedAtS = row->timestampS;
                 item->changedAtS = row->timestampS;
-                item->isStoreDue = 0;
-                item->isChangedSinceKept = 0;
+                item->isStoreDue = (uint8_t)isSeed;
+                item->isChangedSinceKept = (uint8_t)isSeed;
                 model->stats.itemsRestored++;
             }
         }
@@ -237,6 +250,41 @@ static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem
     return 1;
 }
 
+/* The device's own cascaded items due, into out's own rows: one due on its own, or one
+   changed when its sub-devices' rows are written or at the stop, as a heard stamp is kept. */
+static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out)
+{
+    ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
+    ModelKeptItem *kept;
+    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    uint32_t i;
+    uint32_t k;
+
+    for (i = 0; i < model->deviceItemCount && out->ownCount < MODEL_KEEP_OWN_MAX; i++)
+    {
+        k = 1;
+
+        while (k < MODEL_CASCADE_MAX && (!own[i].def || own[i].def->name != model->names.cascade[k][0]))
+            k++;
+
+        /* state/reachable, the first, is the device's field, never kept */
+        if (k == MODEL_CASCADE_MAX || !own[i].isSet ||
+            !(own[i].isStoreDue || (own[i].isChangedSinceKept && (isFlush || out->count > 0))))
+            continue;
+
+        kept = &out->own[out->ownCount];
+        Dc_memset(kept, 0, sizeof(*kept));
+        kept->timestampS = own[i].changedAtS;
+        (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, own[i].def->name));
+        (void)DC_TEXT_SET(kept->value, DcStr_Make(value, ModelItem_Text(&own[i], value, sizeof(value))));
+        out->ownCount++;
+        own[i].isStoreDue = 0;
+        own[i].isChangedSinceKept = 0;
+        own[i].hasStored = 1;
+        own[i].storedAtS = own[i].changedAtS;
+    }
+}
+
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out)
 {
     const ModelResource *resource;
@@ -247,6 +295,7 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
 
     out->ieee = device->ieee;
     out->count = 0;
+    out->ownCount = 0;
 
     for (r = 0; r < device->resourceCount; r++)
     {
@@ -291,5 +340,34 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
         }
     }
 
+    modelStoreOwn(model, device, isFlush, out);
     return out->count;
+}
+
+void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+{
+    ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
+    const ModelKeptItem *row;
+    uint32_t i;
+    uint32_t k;
+
+    for (k = 0; k < kept->ownCount; k++)
+    {
+        row = &kept->own[k];
+
+        for (i = 0; i < model->deviceItemCount; i++)
+        {
+            if (!own[i].def || !DcStr_Equal(DcAtoms_Text(model->atoms, own[i].def->name), DC_TEXT_GET(row->name)) ||
+                ModelItem_SetText(&own[i], DC_TEXT_GET(row->value)) == MODEL_ITEM_REFUSED)
+                continue;
+
+            own[i].isRestored = 1;
+            own[i].hasStored = 1;
+            own[i].storedAtS = row->timestampS;
+            own[i].changedAtS = row->timestampS;
+            own[i].isStoreDue = 0;
+            own[i].isChangedSinceKept = 0;
+            model->stats.itemsRestored++;
+        }
+    }
 }

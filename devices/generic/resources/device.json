@@ -12,6 +12,9 @@
     { "name": "attr/ddf_policy" },
     { "name": "attr/ddf_hash" },
     { "name": "attr/otaversion", "source": "otaversion" },
-    { "name": "attr/zonetype", "source": "zonetype" }
+    { "name": "attr/zonetype", "source": "zonetype" },
+    { "name": "attr/lastseen" },
+    { "name": "attr/lastannounced" },
+    { "name": "attr/swversion" }
   ]
 }

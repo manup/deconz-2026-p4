@@ -158,6 +158,50 @@ static void modelSetBool(ModelItem *item, int isTrue)
     (void)ModelItem_Set(item, &value);
 }
 
+/* A sub-device's item of a cascaded name with a source of its own: its value the device's
+   too, so that its other sub-devices read it (item-definitions.md §7); not over one the
+   device fills from a field of its own. */
+static void modelWriteThrough(Model *model, ModelDevice *device)
+{
+    const ModelResource *resource;
+    const ModelItem *from;
+    ModelItem *to;
+    uint32_t base = Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX;
+    uint32_t r;
+    uint32_t i;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &model->resources[device->firstResource + r];
+
+        for (i = 0; i < resource->itemCount; i++)
+        {
+            from = &model->items[resource->firstItem + i];
+
+            if (from->cascadeFrom == 0 || from->isReference || !from->isSet ||
+                model->deviceSources[from->cascadeFrom - 1 - base] != MODEL_SOURCE_NONE)
+                continue;
+
+            to = &model->deviceItems[from->cascadeFrom - 1];
+
+            if (to->isSet && to->number == from->number && to->real == from->real &&
+                Dc_memcmp(to->text, from->text, sizeof(to->text)) == 0)
+                continue;
+
+            to->number = from->number;
+            to->real = from->real;
+            Dc_memcpy(to->text, from->text, sizeof(to->text));
+            to->isSet = 1;
+            to->isHeard = from->isHeard;
+            to->heardAtMs = from->heardAtMs;
+            to->isRestored = from->isRestored;
+            to->changedAtS = from->changedAtS;
+            to->isStoreDue = 1;
+            to->isChangedSinceKept = 1;
+        }
+    }
+}
+
 void Model_SyncDevice(Model *model, ModelDevice *device)
 {
     ModelItem *items = modelDeviceItems(model, device);
@@ -222,4 +266,6 @@ void Model_SyncDevice(Model *model, ModelDevice *device)
             break;
         }
     }
+
+    modelWriteThrough(model, device);
 }

@@ -1028,8 +1028,9 @@ static void testKeptPlugItems(void)
     testNewRun(kept.devices, kept.count);
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     voltage = testItemOf(device, "state/voltage");
-    CHECK(voltage && voltage->number == 230 && voltage->isRestored && s_test.model.stats.itemsRestored == stored,
-          "the new run has the voltage from the start, kept a minute ago");
+    CHECK(voltage && voltage->number == 230 && voltage->isRestored &&
+              s_test.model.stats.itemsRestored == stored + kept.devices[0].ownCount && kept.devices[0].ownCount > 0,
+          "the new run has the voltage from the start, kept a minute ago, and the device's own rows");
     testRunFor(DEVICE_READ_BOOT_MS + 10000);
     CHECK(s_test.readRequestsSent == 0 && s_test.model.stats.readsSent == 0,
           "none of its items is read: each was set within its refresh interval");
@@ -1592,6 +1593,22 @@ static uint32_t testKeptIs(const ModelKeptItems *items, const char *name, const 
     return count;
 }
 
+/* The device's own rows of name and value one save writes (item-definitions.md §7). */
+static uint32_t testOwnIs(const ModelKeptItems *items, const char *name, const char *value)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < items->ownCount; i++)
+    {
+        if (strcmp(DC_TEXT_GET(items->own[i].name).text, name) == 0 &&
+            strcmp(DC_TEXT_GET(items->own[i].value).text, value) == 0)
+            count++;
+    }
+
+    return count;
+}
+
 static int testTimeIs(const ModelItem *item, int64_t epochMs)
 {
     return item && item->isSet && item->number == epochMs;
@@ -1631,15 +1648,15 @@ static void testPlugStamped(void)
 
     if (device)
     {
-        seen = Model_ItemOf(&s_test.model, device, 2, "attr/lastseen");
+        seen = Model_Value(&s_test.model, Model_ItemOf(&s_test.model, device, 2, "attr/lastseen"));
         updated = Model_ItemOf(&s_test.model, device, 2, "state/lastupdated");
         switchUpdated = Model_ItemOf(&s_test.model, device, 0, "state/lastupdated");
-        announced = Model_ItemOf(&s_test.model, device, 0, "attr/lastannounced");
+        announced = Model_Value(&s_test.model, Model_ItemOf(&s_test.model, device, 0, "attr/lastannounced"));
     }
 
     CHECK(seen && seen->type == MODEL_ITEM_TIME && seen->def->stamp == MODEL_STAMP_HEARD &&
               seen->def->stampIntervalS == 60 && testTimeIs(seen, wallMs),
-          "the plug's frames stamp its lastseen with the wall clock");
+          "the plug's frames stamp its lastseen with the wall clock, the device's own, which its sub-devices read");
     CHECK(announced && !announced->isSet && !switchUpdated,
           "its announcement came before it had items, and its switch has no lastupdated");
 
@@ -1665,9 +1682,11 @@ static void testPlugStamped(void)
 
     Device_OnJoined(&s_test.devices, &joined, s_test.nowMs);
     CHECK(testTimeIs(announced, wallMs + 90000) && device &&
-              testTimeIs(Model_ItemOf(&s_test.model, device, 1, "attr/lastannounced"), wallMs + 90000) &&
-              testTimeIs(Model_ItemOf(&s_test.model, device, 2, "attr/lastannounced"), wallMs + 90000),
-          "its Device_annce stamps every sub-device's lastannounced");
+              testTimeIs(Model_Value(&s_test.model, Model_ItemOf(&s_test.model, device, 1, "attr/lastannounced")),
+                         wallMs + 90000) &&
+              testTimeIs(Model_Value(&s_test.model, Model_ItemOf(&s_test.model, device, 2, "attr/lastannounced")),
+                         wallMs + 90000),
+          "its Device_annce stamps the device's lastannounced, which every sub-device reads");
 
     JsonOut_Init(&out, json, sizeof(json));
     CHECK(device && RestDevices_Device(&s_test.model, device, s_test.nowMs, (uint64_t)wallMs + 90000u, &out) &&
@@ -1676,17 +1695,21 @@ static void testPlugStamped(void)
           "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as legacy writes them");
 
     CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) > 0 &&
-              testKeptIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 3 &&
+              testKeptIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 0 &&
+              testOwnIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 1 &&
               testKeptIs(&items, "state/lastupdated", "2026-11-16T03:33:50.000") == 1 &&
-              testKeptIs(&items, "attr/lastseen", "2026-11-16T03:34Z") == 3,
-          "kept in their formats: lastannounced and lastupdated due, lastseen with its sub-device's other rows");
+              testKeptIs(&items, "attr/lastseen", "2026-11-16T03:34Z") == 0 &&
+              testOwnIs(&items, "attr/lastseen", "2026-11-16T03:34Z") == 1,
+          "kept in their formats: lastupdated due; lastannounced and lastseen the device's own rows, none per "
+          "sub-device");
 
     Model_SetWallClock(&s_test.model, (uint64_t)wallMs + 200000u);
     testFrameOf(0x0006, on, sizeof(on));
     CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) == 0 &&
-              Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items) == 3 &&
-              testKeptIs(&items, "attr/lastseen", "2026-11-16T03:36Z") == 3,
-          "a lastseen stamped alone is not kept on its own, as legacy's is not, but at the stop");
+              items.ownCount == 0 &&
+              Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items) == 0 &&
+              testOwnIs(&items, "attr/lastseen", "2026-11-16T03:36Z") == 1,
+          "a lastseen stamped alone is not kept on its own, as legacy's is not, but at the stop, the device's row");
 }
 
 /* A request (docs/internal/state-change-parity.md): the plug's StartUpOnOff written as

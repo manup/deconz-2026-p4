@@ -123,6 +123,9 @@ typedef struct ModelItem
     int64_t number;                 /* a bool as 0 or 1, an integer, a time's milliseconds since 1970 */
     double real;
     uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, a DcText field (DC_TEXT_GET) */
+    uint16_t cascadeFrom;           /* a sub-device's item of a cascaded name: its device's item, as
+                                       model->deviceItems' index + 1; 0: none (item-definitions.md §7) */
+    uint8_t isReference;            /* with cascadeFrom: no value of its own, the device's read */
 } ModelItem;
 
 ModelItemType ModelItem_TypeOf(const char *datatype);

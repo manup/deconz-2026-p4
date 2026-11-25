@@ -123,6 +123,7 @@ static int deviceSpecOf(Devices *devices, const DdfItem *ddf, ModelItemSpec *spe
 
     spec->isPublic = !(ddf->hasPublic && !ddf->isPublic);
     spec->isStatic = ddf->isStatic;
+    spec->hasSource = ddf->isStatic || ddf->parse.fn != 0 || ddf->read.fn != 0 || ddf->write.fn != 0;
     spec->refreshS = ddf->refreshInterval;
     spec->hasRange = ddf->hasRange;
     spec->rangeMin = ddf->rangeMin;

@@ -20,7 +20,8 @@ static void deviceStamp(Devices *devices, ModelItem *item, ModelItemStamp stamp,
     int64_t wallMs = (int64_t)devices->model->wallMs;
     ModelItemResult result;
 
-    if (item->def->stamp != stamp || wallMs <= 0)
+    /* a reference has no value of its own: its device's item is stamped */
+    if (item->def->stamp != stamp || wallMs <= 0 || item->isReference)
         return;
 
     if (stamp == MODEL_STAMP_HEARD && item->isSet && wallMs - item->number >= 0 &&
@@ -56,8 +57,17 @@ void DeviceStamp_Resource(Devices *devices, ModelResource *resource, ModelItemSt
 
 void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp stamp, uint32_t nowMs)
 {
+    Model *model = devices->model;
+    ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
     uint32_t r;
+    uint32_t i;
+
+    for (i = 0; i < model->deviceItemCount; i++)
+    {
+        if (own[i].def)
+            deviceStamp(devices, &own[i], stamp, nowMs);
+    }
 
     for (r = 0; r < device->resourceCount; r++)
-        DeviceStamp_Resource(devices, &devices->model->resources[device->firstResource + r], stamp, nowMs);
+        DeviceStamp_Resource(devices, &model->resources[device->firstResource + r], stamp, nowMs);
 }

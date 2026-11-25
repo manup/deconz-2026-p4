@@ -650,7 +650,7 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (save->hasDevice)
         status = ModelKeep_Write(db, &save->device);
 
-    if (status == DC_OK && save->items.count > 0)
+    if (status == DC_OK && (save->items.count > 0 || save->items.ownCount > 0))
         status = ModelKeep_WriteItems(db, &save->items);
 
     return status;
@@ -681,7 +681,7 @@ static void coreActorSaveNext(void)
         s_coreActor.isSaveDue[i] = 0;
         s_coreActor.isItemsDue[i] = save->items.count == MODEL_KEEP_ITEMS_WRITE_MAX;
 
-        if (!save->hasDevice && save->items.count == 0)
+        if (!save->hasDevice && save->items.count == 0 && save->items.ownCount == 0)
             continue;
 
         if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_SAVE, &s_coreActor.saveJob) != DC_OK)

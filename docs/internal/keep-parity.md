@@ -50,3 +50,13 @@ legacy's `nodes` table (`database.cpp`, `DEV_InitCompatNodeFromDescription` in
 | Its row written by `REPLACE INTO nodes` with its id, state `normal`, its uniqueid in lower case, name, groups, endpoint, model, manufacturer, software build and `ritems` | **Deviation:** a row inserted only where none is, or where a deleted one is, which it takes back; a row there is never replaced, as p4 has no `ritems` or groups to write | `unit.model_keep` lights |
 | A light deleted has its row deleted | **Open**: `DELETE /lights/<id>` is not served | |
 | `nodes` made by legacy, its columns added by its later versions | p4 makes it with them where it is not; a `nodes` without them, an older legacy's, is neither read for ids nor written, its columns legacy's to add | `unit.model_keep` older tables |
+
+## A device's cascaded items
+
+The device's `attr/lastseen`, `attr/lastannounced` and `attr/swversion`, which its
+sub-devices read (`item-definitions.md` §7). 2026-11-26.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| Each sub-device's own row in `resource_items`, `state/reachable` and `config/reachable` copied into each and stored | **Deviation** (the owner: "No" rows per sub-device): one row of the device's in `dev_resource_items`, its time in milliseconds, with the items' saves, a heard stamp only with other rows or at the stop; `state/reachable` the device's field, never kept | `sim.model` plug stamped; `sim.model` kept plug's items |
+| Read back from each sub-device's row | The device's row read back before its resources are made; a sub-device's row of a reference, legacy's or an older p4's, seeds the device's item while that has none, which then writes its own row | `unit.rest_lights` cascade; `sim.model` kept plug's items |

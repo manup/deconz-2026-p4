@@ -152,13 +152,14 @@ int StatsJson_IsShown(DcStr name)
 
 /* A shown item's value as the device gave it in this run; 0 for one not shown, not
    heard, or of a type the table has no use for. */
-static int statsJsonIsValue(const Model *model, const ModelItem *item)
+/* item the value of slot, its device's when slot is a reference (item-definitions.md §7) */
+static int statsJsonIsValue(const Model *model, const ModelItem *slot, const ModelItem *item)
 {
     if (!item->isHeard || !item->def || (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER &&
                                          item->type != MODEL_ITEM_INTEGER64))
         return 0;
 
-    return StatsJson_IsShown(DcAtoms_Text(model->atoms, item->def->name));
+    return StatsJson_IsShown(DcAtoms_Text(model->atoms, slot->def->name));
 }
 
 /* Each sub-device's values, an array of [name, value] pairs, in the DDF's order: a
@@ -167,6 +168,7 @@ static int statsJsonIsValue(const Model *model, const ModelItem *item)
 static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice *device)
 {
     const ModelResource *resource;
+    const ModelItem *slot;
     const ModelItem *item;
     uint32_t written = 0;
     uint32_t r;
@@ -182,13 +184,14 @@ static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice 
 
         for (i = 0; i < resource->itemCount && resource->firstItem + i < MODEL_ITEM_MAX; i++)
         {
-            item = &model->items[resource->firstItem + i];
+            slot = &model->items[resource->firstItem + i];
+            item = Model_Value(model, slot);
 
-            if (written == STATS_JSON_VALUES_MAX || !statsJsonIsValue(model, item))
+            if (written == STATS_JSON_VALUES_MAX || !statsJsonIsValue(model, slot, item))
                 continue;
 
             JsonOut_ArrayBegin(out);
-            JsonOut_String(out, DcAtoms_Text(model->atoms, item->def->name));
+            JsonOut_String(out, DcAtoms_Text(model->atoms, slot->def->name));
 
             if (item->type == MODEL_ITEM_BOOL)
                 JsonOut_Bool(out, item->number != 0);

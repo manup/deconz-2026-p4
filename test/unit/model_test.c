@@ -619,8 +619,8 @@ ARENA_STORAGE(s_ddfStorage, 256 * 1024);
 /* The generic items and commands, and the device's own resource of the program's (harness_device.h). */
 static void testSetCommands(void)
 {
-    CHECK(Harness_DeviceResource(&s_generic, &s_ddfArena, s_tokens, 512) == DC_OK && s_generic.deviceItemCount == 11,
-          "the device's own resource is read, its eleven items");
+    CHECK(Harness_DeviceResource(&s_generic, &s_ddfArena, s_tokens, 512) == DC_OK && s_generic.deviceItemCount == 14,
+          "the device's own resource is read, its fourteen items");
     Device_SetCommands(&s_test.devices, &s_generic);
 }
 

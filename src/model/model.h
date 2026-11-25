@@ -34,6 +34,7 @@
 #define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
 #define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot: legacy's Device has 11 */
+#define MODEL_CASCADE_MAX 4             /* the device's items its sub-devices read (item-definitions.md §7) */
 
 /* The groups a config/group names, as its first sub-device's are the groupcast bindings'. */
 typedef struct ModelGroupList
@@ -70,6 +71,7 @@ typedef struct ModelItemSpec
     int64_t rangeMin;
     int64_t rangeMax;
     ModelValue defaultValue;        /* or the static value, when isStatic */
+    uint8_t hasSource;              /* its DDF gives it a parse, read or write function, or it is static */
 } ModelItemSpec;
 
 /* A resource to be made: what it is, and its items. */
@@ -170,6 +172,7 @@ typedef struct ModelNames
     DcAtom zoneType;                /* the device's own items a matchexpr reads */
     DcAtom otaVersion;
     DcAtom name;                    /* attr/name: a light's, from its nodes row or legacy's "<type> <id>" */
+    DcAtom cascade[MODEL_CASCADE_MAX][3];  /* each cascaded item: the device's name, a light's, a sensor's */
 } ModelNames;
 
 typedef struct ModelStats
@@ -265,6 +268,8 @@ void Model_SetWallClock(Model *model, uint64_t wallMs);
    at most, the rest still due. */
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
 
+/* The device's own cascaded items an earlier run kept, before its resources are made. */
+void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept);
 /* The groups an earlier run or legacy kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
 /* The lights an earlier run or legacy kept, and every id their rows hold, before the devices are restored. */
@@ -305,6 +310,10 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
 
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
+
+/* The item whose value item shows: its device's when it is a reference of a cascaded item
+   (item-definitions.md §7), else itself. */
+const ModelItem *Model_Value(const Model *model, const ModelItem *item);
 
 /* model_device.c: the device's own resource, its sub-devices' resources nested in it
    (item-definitions.md §6). Its items are made with the device, each mirroring the source

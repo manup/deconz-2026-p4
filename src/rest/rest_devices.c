@@ -234,7 +234,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
 
         entries[count].key = DcStr_Make(name.text, slash);
         entries[count].name = DcStr_Make(name.text + slash + 1, name.length - slash - 1);
-        entries[count].item = item;
+        entries[count].item = Model_Value(model, item);
         entries[count].isAttr = DcStr_Equal(entries[count].key, DC_STR("attr"));
 
         if (entries[count].isAttr)
@@ -301,7 +301,7 @@ static const ModelItem *restTopItem(const Model *model, const ModelDevice *devic
     for (r = 0; !item && r < device->resourceCount; r++)
         item = Model_ItemOf(model, device, r, name);
 
-    return item;
+    return Model_Value(model, item);
 }
 
 /* The top's keys, in a QMap's order as legacy's: of the device's own resource, of its first

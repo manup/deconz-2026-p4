@@ -327,13 +327,14 @@ static int restHasPath(const RestLight *light, const RestLightEntry *entry)
 }
 
 /* An item of the light's: one legacy writes in a form of its own is held for it. */
-static void restAddItem(RestLight *light, const ModelItem *item, int isDevice)
+static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
 {
-    DcStr name = DcAtoms_Text(light->model->atoms, item->def->name);
+    DcStr name = DcAtoms_Text(light->model->atoms, slot->def->name);
+    const ModelItem *item = Model_Value(light->model, slot);
     RestLightEntry *entry;
     uint32_t i;
 
-    if (!item->isPublic || restIs(name, "attr/id") || restIs(name, "attr/uniqueid") || restIs(name, "attr/type") ||
+    if (!slot->isPublic || restIs(name, "attr/id") || restIs(name, "attr/uniqueid") || restIs(name, "attr/type") ||
         restIs(name, "attr/ddf_hash") || restIs(name, "attr/ddf_policy") || restIs(name, "state/gradient") ||
         restIs(name, "cap/color/effects"))
         return;
@@ -991,7 +992,7 @@ static const RestLightsKey *restKey(const RestLightCall *call, const char *name)
 /* The light's item of name, 0 when it has none. */
 static const ModelItem *restItem(const ModelDevice *device, uint32_t resource, const char *name)
 {
-    return Model_ItemOf(s_stateModel, device, resource, name);
+    return Model_Value(s_stateModel, Model_ItemOf(s_stateModel, device, resource, name));
 }
 
 static int64_t restNumber(const ModelDevice *device, uint32_t resource, const char *name, int64_t fallback)

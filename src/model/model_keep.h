@@ -38,7 +38,9 @@
      the network keeps, a child or a device with a link key of its own, counts as
      known though no devices row names it. No key column is read.
    - dev_resource_items: the device's own items, attr/otaversion and attr/zonetype, which
-     its matchexprs read (ddf_index.h), a row each, written when one was read in the run.
+     its matchexprs read (ddf_index.h), a row each, written when one was read in the run;
+     and its own cascaded ones, attr/lastseen, attr/lastannounced and attr/swversion, which
+     its sub-devices read (item-definitions.md §7), with the items' saves.
    - zcl_values: the same two as legacy keeps them, read as its DEV_InitDeviceBasic reads
      them where dev_resource_items has none, and written as its DB_StoreZclValue writes
      them, so that legacy finds them too.
@@ -69,6 +71,7 @@
 #define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name: the corpus's longest is 35 */
 #define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */
 #define MODEL_KEEP_ITEMS_WRITE_MAX 64       /* items one save writes; the rest the next */
+#define MODEL_KEEP_OWN_MAX 4                /* the device's own cascaded items kept (item-definitions.md §7) */
 
 /* An item of a sub-device, as resource_items keeps it: its value as text, its time in seconds. */
 typedef struct ModelKeptItem
@@ -81,12 +84,15 @@ typedef struct ModelKeptItem
     uint8_t value[DC_TEXT_SIZE(MODEL_KEEP_ITEM_VALUE_MAX - 1)];
 } ModelKeptItem;
 
-/* The items one save writes, of one device. */
+/* The items one save writes, of one device: its sub-devices', and its own cascaded ones,
+   which its sub-devices read (item-definitions.md §7), endpoint 0, into dev_resource_items. */
 typedef struct ModelKeptItems
 {
     uint64_t ieee;
     uint32_t count;
     ModelKeptItem items[MODEL_KEEP_ITEMS_WRITE_MAX];
+    uint32_t ownCount;
+    ModelKeptItem own[MODEL_KEEP_OWN_MAX];
 } ModelKeptItems;
 
 /* A sub-device as its uniqueid names it: the mac, its endpoint, and a cluster when the DDF states one. */
@@ -122,6 +128,8 @@ typedef struct ModelKeptDevice
     ModelLight lights[MODEL_KEEP_SUB_MAX];
     uint32_t itemCount;                 /* read only: its sub-devices' items, of the read's pool */
     const ModelKeptItem *items;
+    uint32_t ownCount;                  /* read only: its own cascaded items, from dev_resource_items */
+    ModelKeptItem own[MODEL_KEEP_OWN_MAX];
 } ModelKeptDevice;
 
 typedef struct ModelKept
