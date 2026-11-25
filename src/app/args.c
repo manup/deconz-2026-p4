@@ -17,8 +17,12 @@
 
 /* legacy deCONZ's options with a value that this tree does not use yet */
 static const char *const s_legacyOptions[] = {
-    "--ws-port", "--auto-connect", "--upnp", "--baudrate"
+    "--ws-port", "--auto-connect", "--upnp"
 };
+
+/* The rates the RCP's serial link takes (phoscon_zbstack's port), so a rate mistyped is refused
+   rather than run at the link's default. */
+static const uint32_t s_bauds[] = { 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600 };
 
 /* The value of "--name=value" when arg is that option: 0 when it is another. */
 static const char *argsValue(const char *arg, const char *name)
@@ -54,6 +58,34 @@ static int argsDecimal(const char *value, uint32_t digits, uint32_t min, uint32_
 
     *out = (uint8_t)number;
     return 1;
+}
+
+static int argsBaud(const char *value, uint32_t *out)
+{
+    uint32_t length = Dc_strnlen(value, 8);
+    unsigned long long number;
+    const char *end;
+    uint32_t i;
+    int err;
+
+    if (length == 0 || length > 7 || value[0] == '0')
+        return 0;
+
+    number = U_strtou64(value, length, 10, &end, &err);
+
+    if (err != 0 || end != value + length)
+        return 0;
+
+    for (i = 0; i < sizeof(s_bauds) / sizeof(s_bauds[0]); i++)
+    {
+        if (number == s_bauds[i])
+        {
+            *out = s_bauds[i];
+            return 1;
+        }
+    }
+
+    return 0;
 }
 
 static int argsPort(const char *value, uint16_t *out)
@@ -152,6 +184,11 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
 
     if (value)
         return argsDecimal(value, 3, 0, ARGS_PERMIT_MAX, &args->permitSeconds);
+
+    value = argsValue(arg, "--baudrate");
+
+    if (value)
+        return argsBaud(value, &args->baud);
 
     value = argsValue(arg, "--http-port");
 

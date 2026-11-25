@@ -23,6 +23,7 @@
      --ddf-root  legacy deCONZ's own DDFs (Pl_DdfRoot), and the user's in <appdata>/devices
      --http-port     8080, 0 for none: the REST API and the web app's page, one port
      --http-listen   every IPv4 and IPv6 address; or the one named
+     --baudrate      the RCP's kind's: 57600 for a ConBee I, else 115200; a RaspBee I wants 57600
 
    The components, in the supervisor's order: the store, the model, the rest actor
    with the REST API, the http actor when there is a port, then network 0, whose

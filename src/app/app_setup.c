@@ -103,7 +103,8 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
         appCopy(setup->device, NET_RCP_PATH_MAX, args->dev);
         setup->hasNetwork = 1;
 
-        /* a ConBee named is known by its kind; anything else, a RaspBee's UART, takes the stack's default */
+        /* a ConBee named is known by its kind; anything else, a RaspBee's UART, takes the stack's
+           default unless --baudrate names one */
         if (NetRcp_Describe(args->dev, &rcp) == DC_OK)
         {
             setup->net.net.baud = rcp.baud;
@@ -188,13 +189,13 @@ static int appListen(HttpActorConfig *http, const char *address, uint16_t port, 
     return 1;
 }
 
-static void appLogPort(const char *what, uint16_t port)
+static void appLogNumber(const char *what, uint32_t number)
 {
     DcLogLine line;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_str(&line.ss, what);
-    U_sstream_put_ulonglong(&line.ss, port);
+    U_sstream_put_ulonglong(&line.ss, number);
     DcLog_LineEnd(&line);
 }
 
@@ -223,7 +224,7 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     {
         setup->hasWebapp = 1;
         setup->hasRest = 1;
-        appLogPort("the web app and the REST API on port ", args->httpPort);
+        appLogNumber("the web app and the REST API on port ", args->httpPort);
     }
 }
 
@@ -264,6 +265,13 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
 
     if (!setup->hasNetwork)
         return DC_OK;
+
+    /* legacy's --baudrate over the RCP's kind: a RaspBee's UART has none to tell */
+    if (args->baud != 0)
+    {
+        setup->net.net.baud = args->baud;
+        appLogNumber("the RCP's link at baud ", args->baud);
+    }
 
     setup->net.client = RT_ACTOR_MODEL;
     setup->net.hasStore = 1;

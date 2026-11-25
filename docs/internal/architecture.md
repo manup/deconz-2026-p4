@@ -197,5 +197,7 @@ through the API. `--http-port=<n>`, legacy's 8080 by default, 0 for none, and
 `--http-listen=<address>`, every IPv4 and IPv6 address by default, serve the REST API
 and the web app's page on one port (`http-plan.md` §3; the owner, 2026-11-20: "it's
 good to just expose minimal ports"). The page's port of its own, 3700 until then and
-`--webapp-port` after, is gone (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway"). A port that cannot be bound is logged and
+`--webapp-port` after, is gone (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway"). `--baudrate=<n>`, legacy's, sets the RCP's serial rate, one the stack's link takes (9600 to
+921600); without it a ConBee I runs at 57600 and every other RCP at 115200, so a RaspBee I on
+its UART needs `--baudrate=57600` (the owner, 2026-11-25: "note the baudrate is 57600"). A port that cannot be bound is logged and
 left out, the rest runs.

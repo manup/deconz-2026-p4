@@ -77,6 +77,8 @@ static const char s_usage[] =
     "                    The user's own are <appdata>/devices and win over them\n"
     "  --channel=<n>     a new network's channel, 11 to 26; a kept network keeps its own\n"
     "  --permit-join=<s> joining open for s seconds once the network is up, 0 to 254; closed by default\n"
+    "  --baudrate=<n>    the RCP's serial rate, as 57600 for a RaspBee I; by default 57600 for a ConBee I,\n"
+    "                    115200 for the others\n"
     "  --http-port=<n>   the REST API's port, the web app's page on it too; 8080 by default, 0 for none\n"
     "  --http-listen=<address>  the address it listens on, numeric; every IPv4 and IPv6 one by default\n"
     "  --help, --version\n"

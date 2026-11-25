@@ -36,6 +36,7 @@ typedef struct AppArgs
     uint8_t permitSeconds;      /* --permit-join=<0..254>, once the network is up; 0: closed */
     uint16_t httpPort;          /* --http-port=<0..65535>; ARGS_HTTP_PORT by default, 0: no REST API, the web app not on it */
     const char *httpListen;     /* --http-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
+    uint32_t baud;              /* --baudrate=<n>, legacy's, one of the RCP link's rates; 0: by the RCP's kind */
     int isHelp;                 /* --help */
     int isVersion;              /* --version */
     uint32_t legacyIgnored;     /* legacy options accepted and not used yet */

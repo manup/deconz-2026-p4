@@ -129,6 +129,31 @@ static void testHttp(void)
           "port of its own, which is no more, are refused");
 }
 
+static void testBaud(void)
+{
+    static const char *const argv[] = { "deconz", "--dev=/dev/ttyAMA0", "--baudrate=57600" };
+    static const char *const refused[] = { "--baudrate=", "--baudrate=0", "--baudrate=057600", "--baudrate=57601",
+                                           "--baudrate=1000000", "--baudrate=5760a", "--baudrate=-57600" };
+    const char *one[2];
+    uint32_t i;
+    int isRefused = 1;
+
+    CHECK(testParse(3, argv) == DC_OK && s_args.baud == 57600 && s_args.legacyIgnored == 0,
+          "legacy's --baudrate is taken, a RaspBee I's 57600");
+
+    one[0] = "deconz";
+
+    for (i = 0; i < sizeof(refused) / sizeof(refused[0]); i++)
+    {
+        one[1] = refused[i];
+
+        if (testParse(2, one) != DC_ERR_INVALID || s_bad != 1)
+            isRefused = 0;
+    }
+
+    CHECK(isRefused, "a rate the RCP's link does not take is refused, not run at its default");
+}
+
 static void testLegacy(void)
 {
     static const char *const argv[] = { "deCONZ", "-platform", "minimal", "--http-port=80", "--ws-port=443",
@@ -168,6 +193,7 @@ int main(void)
     testChannels();
     testPermitJoin();
     testHttp();
+    testBaud();
     testLegacy();
     testRefused();
     testHelpVersion();
