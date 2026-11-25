@@ -246,3 +246,60 @@ and where it goes:
   an item's parse script (`device.cpp`, `DEV_BasicClusterStateHandler`): the interview
   reads them as legacy does (`interview-parity.md`), and the network keeps the addresses.
 
+
+## 7. Cascade: a sub-device's item from its device (proposed)
+
+The owner, 2026-11-25: "the state reachable is quite important, from my wish list this is
+one where I'd like a cascade, the sub resources don't really need that item but should get
+the value directly from the parent (device resource), so the way to do it would be to mark
+various items cascade on the device resoure and unless a sub resoource in a ddf is
+specifying the item it can be queried from the parent resource, I'm not sure whats the
+best approach yet so we have to plan first". And in past community discussions: "cascade
+items, so there aren't so many duplicates" (2026-11-24, §6).
+
+**What legacy does.** `DEV_CheckReachable` (`device.cpp`) copies the device's
+`state/reachable` into each sub-device on every change: into its `config/reachable` when it
+has one (a sensor), else its `state/reachable` (a light), and marks it to be stored. Of
+legacy's 761 DDF files, 235 list `state/reachable` and 393 `config/reachable` in their
+sub-devices, none of them with a parse or read function of its own: the item is listed so
+that the copy has somewhere to go. p4 has the device's own `state/reachable`
+(`devices/generic/resources/device.json`, source `reachable`), and copies it nowhere: a
+light's own is what its kept row last held.
+
+**The two ways.**
+
+| | A copy, as legacy | A cascade, by reference |
+| --- | --- | --- |
+| How | the device layer writes the device's value into each sub-device's item of that name when it changes | the sub-device's item has no value of its own: every read of it reads the device's |
+| A sub-device that does not list it | has none, as in legacy | has it all the same, from its device |
+| Kept in zll.db | a row per sub-device, as legacy writes | the device's own row only (`dev_resource_items`) |
+| Readers to change | none | every one that walks a sub-device's items by index (about ten files: REST, the keep, the parse, the page's stats) through one accessor |
+| An event of a change | one per sub-device, each its own item's | the device's one change, told for each sub-device that shows it |
+
+**Proposed: the cascade, as the owner wishes**, in four parts:
+
+1. `device.json` marks an item `"cascade"`, and names what it is called in a sub-device by
+   its REST face, as legacy's copy does: `state/reachable` as `config/reachable` in a
+   `/sensors` sub-device, as itself in a `/lights` one.
+2. A sub-device's item of a cascaded name whose DDF gives it no source of its own (no
+   parse, read or write function, not static) is a reference: it holds no value, and reads,
+   lists and REST answers give the device's. One with a source of its own keeps it, as the
+   owner said ("unless a sub resoource in a ddf is specifying the item").
+3. A sub-device that does not list the item gets it from its device wherever its items are
+   shown: `/lights` already adds the device's items it lacks (`rest_lights.c`); `/sensors`
+   will. A script's `R.item(name)` of a cascaded name reads the device's.
+4. The keep writes no row for a reference; restoring sets the device's item, not the
+   sub-device's. A change of the device's item is told once per sub-device that shows it,
+   when the event stream comes (`lights-plan.md` step 4).
+
+**For the owner:**
+
+- the cascade (proposed) or legacy's copy;
+- the names a cascaded item takes, by REST face (`state/reachable` as `config/reachable`
+  in sensors), in `device.json` or fixed in the code;
+- which items cascade first: proposed `state/reachable`; candidates after it
+  `attr/lastseen`, `attr/lastannounced` and `attr/swversion`, which are the device's in
+  truth and which legacy keeps per sub-device;
+- whether a reference writes legacy's per-sub-device row too, so that legacy started on
+  the file again finds it: proposed no, as legacy's `DEV_CheckReachable` sets the value
+  again at its start.
