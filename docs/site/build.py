@@ -9,6 +9,7 @@ Python's standard library only, so the same command runs on a laptop and in CI:
     python3 docs/site/build.py docs --out /tmp/site --title "deCONZ p4"
     python3 docs/site/build.py docs --repo https://github.com/org/project/blob/main/
     python3 docs/site/build.py docs --strict              # fails on a dangling link or image
+    python3 docs/site/build.py docs --public --repo URL   # the published site, without internal/
 
 Open _site/index.html in a browser; no server is needed.
 
@@ -24,6 +25,8 @@ that SVG, so it follows the light or dark theme, and a module's name in it links
 page. Links to .md files point to their pages; with
 --repo, a link out of docs/ points to the file in the repository. A link or image whose file
 doesn't exist is reported; with --strict the build then fails, so CI can run it as a check.
+--public leaves internal/ out of the site: a link into it points to the repository, as a link
+out of docs/ does, and without --repo it is reported like a dangling link.
 
 The Markdown is the subset the guides use: headings, paragraphs, lists, tables, fenced code,
 block quotes, rules, images, links, code spans, bold and italics.
@@ -453,12 +456,20 @@ class Page(object):
         path = target.split('#', 1)[0]
         return os.path.normpath(os.path.join(os.path.dirname(self.src), path)).replace(os.sep, '/')
 
+    def hidden(self, rel):
+        """Whether a path relative to docs/ is in internal/ and the site leaves it out."""
+        return self.site.public and (rel + '/').startswith(LAST_GROUP + '/')
+
     def check(self, rel, target):
         """Notes a link or image whose file doesn't exist, or a .md that isn't published."""
         if rel is None:
             return
-        if (not os.path.exists(os.path.join(self.site.docs, rel))
-                or rel.endswith('.md') and not rel.startswith('../') and rel not in self.site.by_src):
+        exists = os.path.exists(os.path.join(self.site.docs, rel))
+        if self.hidden(rel):
+            bad = not self.site.repo or not exists
+        else:
+            bad = not exists or rel.endswith('.md') and not rel.startswith('../') and rel not in self.site.by_src
+        if bad:
             self.site.dangling.add((self.src, target))
 
     def link(self, target):
@@ -467,7 +478,7 @@ class Page(object):
         if rel is None:
             return target
         anchor = '#' + target.split('#', 1)[1] if '#' in target else ''
-        if rel.startswith('../'):
+        if rel.startswith('../') or self.hidden(rel):
             if self.site.repo:
                 return self.site.repo + os.path.normpath(os.path.join('docs', rel)).replace(os.sep, '/') + anchor
             return target
@@ -480,14 +491,16 @@ class Page(object):
     def asset(self, target):
         rel = self.resolve(target)
         self.check(rel, target)
-        if rel and not rel.startswith('../'):
+        if rel and self.hidden(rel):                        # left out: no copy, and not a repo link
+            self.site.dangling.add((self.src, target))
+        elif rel and not rel.startswith('../'):
             self.site.assets.add(rel)
         return target
 
     def figure(self, alt, target):
         rel = self.resolve(target)
         self.check(rel, target)
-        if rel and rel.endswith('.png'):
+        if rel and rel.endswith('.png') and not self.hidden(rel):
             vector = os.path.join(self.site.docs, rel[:-4] + '.svg')
             if os.path.exists(vector):
                 with open(vector, encoding='utf-8') as f:
@@ -569,13 +582,14 @@ m.onclick=function(){{var o=d.classList.toggle("nav-open");m.setAttribute("aria-
 
 
 class Site(object):
-    def __init__(self, docs, out, title, repo):
-        self.docs, self.out, self.title, self.repo = docs, out, title, repo
+    def __init__(self, docs, out, title, repo, public=False):
+        self.docs, self.out, self.title, self.repo, self.public = docs, out, title, repo, public
         self.assets = set()
         self.dangling = set()                               # (page, target) whose file is missing
         self.pages = []
         for base, dirs, names in os.walk(docs):
-            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and d[0] not in '._')
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and d[0] not in '._'
+                             and not (public and base == docs and d == LAST_GROUP))
             for n in sorted(names):
                 if n.endswith('.md') and n[0] not in '._':
                     rel = os.path.relpath(os.path.join(base, n), docs).replace(os.sep, '/')
@@ -717,7 +731,7 @@ class Site(object):
         return css
 
 
-USAGE = 'usage: build.py <docs> [--out DIR] [--title NAME] [--repo URL] [--strict]'
+USAGE = 'usage: build.py <docs> [--out DIR] [--title NAME] [--repo URL] [--strict] [--public]'
 
 
 def main(argv):
@@ -727,11 +741,14 @@ def main(argv):
     out = os.path.join(os.path.dirname(docs), '_site')
     title = os.path.basename(os.path.dirname(docs))
     repo = None
-    strict = False
+    strict = public = False
     i = 1
     while i < len(argv):
         if argv[i] == '--strict':
             strict = True
+            i += 1
+        elif argv[i] == '--public':
+            public = True
             i += 1
         elif argv[i] in ('--out', '--title', '--repo') and i + 1 < len(argv):
             if argv[i] == '--out':
@@ -747,7 +764,7 @@ def main(argv):
         raise SystemExit('build.py: %s is not a folder' % docs)
     if os.path.commonpath([docs, out]) == docs:
         raise SystemExit('build.py: the site cannot be written inside docs/')
-    site = Site(docs, out, title, repo)
+    site = Site(docs, out, title, repo, public)
     n = site.build()
     for src, target in sorted(site.dangling):
         print('build.py: %s: dangling link: %s' % (src, target), file=sys.stderr)

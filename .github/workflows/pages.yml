@@ -1,6 +1,7 @@
 # Builds docs/ into the site and publishes it on GitHub Pages, on every push to main that
 # changes docs/. Copy to .github/workflows/pages.yml and set Settings > Pages > Source to
 # "GitHub Actions". The build is the same command as on a laptop; nothing is installed.
+# --public leaves docs/internal/ out: links into it point to the repository.
 name: docs
 
 on:
@@ -23,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: python3 docs/site/build.py docs --out _site --title "${{ github.event.repository.name }}" --repo "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/"
+      - run: python3 docs/site/build.py docs --public --out _site --title "${{ github.event.repository.name }}" --repo "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
