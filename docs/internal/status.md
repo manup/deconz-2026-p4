@@ -214,7 +214,9 @@ Measured on macOS 27 (arm64):
   `pl_posix.c` and `u_threads_ex_posix.c` set their feature macros themselves.
 - **Windows**: `pl_win32.c` and `u_threads_ex_win32.c` answer `DC_ERR_UNSUPPORTED`
   or 0. No Windows toolchain is on the bench, so nothing Windows-specific has been
-  compiled.
+  compiled. Linux, a RaspBee on its UART and a Windows build are to be tested before a
+  public release (the owner, 2026-11-25: "I don't expect problems we can't fix easily,
+  we'll test this before a public release also windows build").
 - **libFuzzer on macOS**: Apple's clang has no libFuzzer runtime, so
   `DECONZ_FUZZ=ON` needs Linux or Homebrew's llvm. The replay driver runs every
   target in the meantime.

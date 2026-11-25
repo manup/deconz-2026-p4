@@ -120,6 +120,11 @@ Any component with more than two meaningful modes is an explicit state machine (
   even 64 MiB. A pool is sized against it as the parts that fill it arrive, not
   tuned before. OpenSSL's own heap is the one stated exception, bounded by a fixed
   number of TLS connections (`docs/internal/architecture.md` §6).
+- **Small targets** (the owner, 2026-11-25, of an ESP32-P4: "should still be possible
+  but not with the desktop parameters but we can adapt memory sizes to fit"): the
+  sizes are the desktop's today, 49.4 MiB of static memory, the DDF arena 32 MiB of it;
+  a small target takes sizes of its own, so a size stays a named constant, never a
+  number spread through the code.
 
 ## 6. Style
 
