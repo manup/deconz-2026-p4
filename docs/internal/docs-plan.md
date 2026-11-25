@@ -71,19 +71,20 @@ Each a commit of its own, every suite green after it.
    paths. `AGENTS.local.md` stays outside the tree.
 6. `module-map.html` retired, AGENTS.md pointed at the new paths and the figure.
 
+The owner, 2026-11-25, on the memory figure against the budget: "memory figure should als
+be part of public page"; it stays on `concepts/memory.md`. On the pages still to write:
+"pages for zcl and aps would be good, store and app aren't needed right now".
+
 ## 4. Where it stands, 2026-11-25
 
 Steps 1 to 6 are done. The site builds into 34 pages: the architecture, ten module pages
 (core and webapp new), the Zigbee flow, memory, `/devices` and `/config` (new), and
 `internal/`; 45 figures, each current and its names in the tree, held by `audit.docs`, the
 build by `audit.site`. The README was written again and reviewed. The owner's word was
-"we might need to document more or some details different": pages for zcl, store, app
-and the smaller modules are not written yet, nor a page for the bench's setup.
+"we might need to document more or some details different": pages for zcl and aps follow.
 
 ## 5. Open
 
 - Whether `api/devices.md` marks the answers p4 adds (the commands listing, a request, the
   handled event) as provisional until the owner confirms them; proposed: yes.
-- The memory figure, 49.4 MiB of static memory against a budget of 32 MiB, goes to
-  `internal/status.md` rather than a published page; proposed.
 - The repository's URL: the workflow passes it to the build itself, from GitHub.
