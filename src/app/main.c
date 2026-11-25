@@ -76,6 +76,7 @@ static const char s_usage[] =
     "  --ddf-root=<dir>  the DDFs that come with the program; legacy deCONZ's place by default.\n"
     "                    The user's own are <appdata>/devices and win over them\n"
     "  --channel=<n>     a new network's channel, 11 to 26; a kept network keeps its own\n"
+    "  --pan=<0xnnnn>    a new network's PAN, 0x0001 to 0xfffe; drawn by default, a kept one keeps its own\n"
     "  --permit-join=<s> joining open for s seconds once the network is up, 0 to 254; closed by default\n"
     "  --baudrate=<n>    the RCP's serial rate, as 57600 for a RaspBee I; by default 57600 for a ConBee I,\n"
     "                    115200 for the others\n"

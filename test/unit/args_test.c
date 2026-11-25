@@ -154,6 +154,33 @@ static void testBaud(void)
     CHECK(isRefused, "a rate the RCP's link does not take is refused, not run at its default");
 }
 
+static void testPan(void)
+{
+    static const char *const argv[] = { "deconz", "--channel=11", "--pan=0x4b1d" };
+    static const char *const upper[] = { "deconz", "--pan=0X4B1D" };
+    static const char *const refused[] = { "--pan=", "--pan=4b1d", "--pan=0x", "--pan=0x0000", "--pan=0xffff",
+                                           "--pan=0x4b1", "--pan=0x4b1d0", "--pan=0x4g1d", "--pan=19229" };
+    const char *one[2];
+    uint32_t i;
+    int isRefused = 1;
+
+    CHECK(testParse(3, argv) == DC_OK && s_args.channel == 11 && s_args.panId == 0x4b1d,
+          "a new network's channel and PAN are taken");
+    CHECK(testParse(2, upper) == DC_OK && s_args.panId == 0x4b1d, "in capitals too");
+
+    one[0] = "deconz";
+
+    for (i = 0; i < sizeof(refused) / sizeof(refused[0]); i++)
+    {
+        one[1] = refused[i];
+
+        if (testParse(2, one) != DC_ERR_INVALID || s_bad != 1)
+            isRefused = 0;
+    }
+
+    CHECK(isRefused, "a PAN is 0x and four hex digits, neither 0 nor the broadcast 0xffff");
+}
+
 static void testLegacy(void)
 {
     static const char *const argv[] = { "deCONZ", "-platform", "minimal", "--http-port=80", "--ws-port=443",
@@ -194,6 +221,7 @@ int main(void)
     testPermitJoin();
     testHttp();
     testBaud();
+    testPan();
     testLegacy();
     testRefused();
     testHelpVersion();

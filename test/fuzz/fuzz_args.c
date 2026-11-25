@@ -27,7 +27,7 @@ static char *s_argv[FUZZ_ARGS_MAX + 1];
 
 static const char *const s_prefixes[] = {
     "", "--appdata=", "--dev=", "--channel=", "--permit-join=", "--ddf-root=", "--dbg-", "--http-port=", "-platform", "--help", "--dev=none",
-    "--http-listen=", "--baudrate="
+    "--http-listen=", "--baudrate=", "--pan=0x"
 };
 
 /* 1 when value lies within one of the arguments */
@@ -89,6 +89,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FUZZ_REQUIRE(!args.appdata || (fuzzInArgv(args.appdata, argc) && args.appdata[0] != '\0'));
     FUZZ_REQUIRE(!args.dev || (fuzzInArgv(args.dev, argc) && args.dev[0] != '\0'));
     FUZZ_REQUIRE(!args.ddfRoot || (fuzzInArgv(args.ddfRoot, argc) && args.ddfRoot[0] != '\0'));
+    FUZZ_REQUIRE(args.panId != 0xffff);
     FUZZ_REQUIRE(args.baud == 0 || args.baud == 9600 || args.baud == 19200 || args.baud == 38400 ||
                  args.baud == 57600 || args.baud == 115200 || args.baud == 230400 || args.baud == 460800 ||
                  args.baud == 921600);

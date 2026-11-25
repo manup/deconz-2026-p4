@@ -17,6 +17,7 @@
                  existing installation keeps its zll.db
      --dev       the first ConBee attached (net_rcp.h), by its serial number;
                  none found, or --dev=none: no network, the rest runs
+     --pan       for a new network only, as --channel; without it the stack draws one
      --channel   for a new network only: a kept one keeps its own. Without it an
                  energy scan chooses among 11, 15, 20 and 25 (net_channel.h)
      --permit-join  joining closed; opened for that long once the network is up

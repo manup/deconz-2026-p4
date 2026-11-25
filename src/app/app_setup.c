@@ -282,6 +282,8 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     if (args->channel != 0)
         setup->net.net.channel = args->channel;
 
+    setup->net.net.panId = args->panId;
+
     setup->net.net.permitSeconds = args->permitSeconds;
 
     if (args->permitSeconds != 0)

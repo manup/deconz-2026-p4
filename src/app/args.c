@@ -88,6 +88,25 @@ static int argsBaud(const char *value, uint32_t *out)
     return 0;
 }
 
+/* A PAN as 0x and four hex digits, 0x0001 to 0xfffe: 0xffff is the broadcast PAN. */
+static int argsPan(const char *value, uint16_t *out)
+{
+    unsigned long long number;
+    const char *end;
+    int err;
+
+    if (Dc_strnlen(value, 7) != 6 || value[0] != '0' || (value[1] != 'x' && value[1] != 'X'))
+        return 0;
+
+    number = U_strtou64(value + 2, 4, 16, &end, &err);
+
+    if (err != 0 || end != value + 6 || number == 0 || number == 0xffff)
+        return 0;
+
+    *out = (uint16_t)number;
+    return 1;
+}
+
 static int argsPort(const char *value, uint16_t *out)
 {
     uint32_t length = Dc_strnlen(value, 6);
@@ -179,6 +198,11 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
 
     if (value)
         return argsDecimal(value, 2, ARGS_CHANNEL_MIN, ARGS_CHANNEL_MAX, &args->channel);
+
+    value = argsValue(arg, "--pan");
+
+    if (value)
+        return argsPan(value, &args->panId);
 
     value = argsValue(arg, "--permit-join");
 
