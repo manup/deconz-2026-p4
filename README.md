@@ -83,6 +83,7 @@ An early prototype, version 0.1.0. The REST API serves keys, `/devices` and join
 
 - [Architecture](docs/architecture.md): how the program is built, with a page per module
 - [Zigbee flow](docs/flows/zigbee.md): a Zigbee frame's way in and out
+- [APS requests](docs/concepts/aps.md): how frames to devices are sent, confirmed and held back
 - [Memory](docs/concepts/memory.md): every byte reserved at the start, each thread with its own share
 - [Devices API](docs/api/devices.md): `/devices` and sending commands
 - [Config API](docs/api/config.md): `/config`, opening and closing joining
