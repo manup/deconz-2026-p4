@@ -40,6 +40,13 @@ typedef struct NetActor
     NetActorPhase phase;
     uint16_t commandTag;        /* the supervisor's last command's, which the report carries back */
     uint32_t sendsFailed;
+    /* confirms not yet sent to the client, the oldest first: one whose message could
+       not be made waits for the next turn, as the client counts its requests out until
+       each one's confirm */
+    NetDataConfirm held[NET_FLOW_CAPACITY];
+    uint32_t heldFirst;
+    uint32_t heldCount;
+    uint32_t confirmsLost;      /* held while the hold was full: dropped */
     NetKeeper keeper;
     Net net;
 } NetActor;
@@ -135,17 +142,48 @@ static void netActorSend(struct am_message *msg)
         s_netActor.sendsFailed++;
 }
 
-static void netActorSendConfirm(const NetDataConfirm *confirm)
+/* The held confirms sent in order, until one's message cannot be made or sent. */
+static void netActorSendHeld(void)
 {
     struct am_message *msg;
 
-    msg = netActorNewMessage(NET_M_DATA_CONFIRM);
+    while (s_netActor.heldCount > 0)
+    {
+        if (s_netActor.config.client == 0)
+        {
+            s_netActor.heldCount = 0;
+            return;
+        }
 
-    if (!msg)
+        msg = netActorNewMessage(NET_M_DATA_CONFIRM);
+
+        if (!msg)
+            return;
+
+        NetMsg_PutDataConfirm(msg, &s_netActor.held[s_netActor.heldFirst]);
+
+        if (Rt_Send(msg) != DC_OK)
+        {
+            s_netActor.sendsFailed++;
+            return;
+        }
+
+        s_netActor.heldFirst = (s_netActor.heldFirst + 1) % NET_FLOW_CAPACITY;
+        s_netActor.heldCount--;
+    }
+}
+
+static void netActorSendConfirm(const NetDataConfirm *confirm)
+{
+    if (s_netActor.heldCount == NET_FLOW_CAPACITY)
+    {
+        s_netActor.confirmsLost++;
         return;
+    }
 
-    NetMsg_PutDataConfirm(msg, confirm);
-    netActorSend(msg);
+    s_netActor.held[(s_netActor.heldFirst + s_netActor.heldCount) % NET_FLOW_CAPACITY] = *confirm;
+    s_netActor.heldCount++;
+    netActorSendHeld();
 }
 
 /* What the network's state means for the supervisor's last command. */
@@ -449,6 +487,8 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("stackRefusals"), stats->stackRefusals);
     Stats_Counter(&report, DC_STR("eventsIgnored"), stats->eventsIgnored);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
+    Stats_Counter(&report, DC_STR("confirmsHeld"), s_netActor.heldCount);
+    Stats_Counter(&report, DC_STR("confirmsLost"), s_netActor.confirmsLost);
     Stats_Send(RT_ACTOR_NET0, asker, tag, &report);
 }
 
@@ -487,6 +527,7 @@ static void netActorMain(void *arg)
         if (AM_Tick(s_netActor.queue) == 0)
             break;
 
+        netActorSendHeld();
         Net_Turn(&s_netActor.net, netActorNowMs(), NET_ACTOR_TURN_MS);
 
         if (s_netActor.config.hasStore && s_netActor.phase == NET_ACTOR_RUNNING)
@@ -504,6 +545,9 @@ DcStatus NetActor_Init(const NetActorConfig *config)
     s_netActor.config = *config;
     s_netActor.phase = NET_ACTOR_IDLE;
     s_netActor.sendsFailed = 0;
+    s_netActor.heldFirst = 0;
+    s_netActor.heldCount = 0;
+    s_netActor.confirmsLost = 0;
     NetKeeper_Init(&s_netActor.keeper, RT_ACTOR_NET0, 0);
     Net_Init(&s_netActor.net, netActorOnEvent, 0);
     s_netActor.queue = Rt_CreateQueue(RT_QUEUE_NET0, NET_ACTOR_QUEUE_CAPACITY);

@@ -24,7 +24,7 @@ Each sender limits itself. The network's table is the only limit they share. The
 
 ![A timeline to scale in seconds, one lane per waiter. The top lane, highlighted, is the network: from taking a request it waits a fixed time, then confirms it as timed out; a vertical rule marks that deadline through every lane. Interviews and binding rounds each wait for a confirm a little longer than the network's deadline. Item reads and a REST request's writes and frames wait clearly less; between their own deadline and the network's, a dashed stretch marks where a confirm may still come but is stale for them. To the right of each sender's lane is how long it then waits for the answer: longer for an interview, and longer from a sleeping device than from one whose receiver is on.](../images/aps-deadlines.png)
 
-Every sender waits for a confirm with a deadline of its own, because a confirm can get lost between the threads. Interviews and binding rounds wait just past the network's deadline, so the network's own confirm normally reaches them first.
+Every sender waits for a confirm with a deadline of its own as well, so no sender waits for ever. Interviews and binding rounds wait just past the network's deadline, so the network's own confirm normally reaches them first.
 
 ![Three columns. In the middle, the confirm in five kinds: delivered, no room, failed or timed out, not sent, and, dashed, no confirm by the sender's own deadline. On the right, what the waiting sender does: after delivered it waits for the answer or sends its next step; after no room it tries again soon, a REST request at once and the others after a short wait; after the last three it counts a failed try, and asks again later or gives up. On the left, what the device's count of failures in a row does: delivered clears it, from any sender; failed or timed out adds one, whichever sender sent it; the other kinds leave it alone. Below "one more failure", highlighted, the device is unreachable after more failures in a row than a fixed number: no reads and no REST sends go to it until a frame or a poll comes from it.](../images/aps-confirm.png)
 
@@ -41,7 +41,7 @@ While the network isn't up, the device layer starts no item reads and sends no R
 Two failures between the threads end differently from the rest:
 
 - If the core thread can't make the message to the network, the send fails at once, and the sender treats it as "no room".
-- If the network can't make the message for a confirm, the confirm is lost. The sender's own deadline ends the wait.
+- If the network can't make the message for a confirm, it holds the confirm and sends it on its next turn, so no confirm is lost on the way back.
 
 ## Rules
 
