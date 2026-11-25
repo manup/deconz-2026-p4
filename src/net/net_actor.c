@@ -46,6 +46,7 @@ typedef struct NetActor
     NetDataConfirm held[NET_FLOW_CAPACITY];
     uint32_t heldFirst;
     uint32_t heldCount;
+    int isHeldFailing;          /* the first held one's send failed, counted once in sendsFailed */
     uint32_t confirmsLost;      /* held while the hold was full: dropped */
     NetKeeper keeper;
     Net net;
@@ -142,7 +143,17 @@ static void netActorSend(struct am_message *msg)
         s_netActor.sendsFailed++;
 }
 
-/* The held confirms sent in order, until one's message cannot be made or sent. */
+/* A held confirm's send failed: counted once, not again on each turn that retries it. */
+static void netActorHeldFailed(void)
+{
+    if (!s_netActor.isHeldFailing)
+        s_netActor.sendsFailed++;
+
+    s_netActor.isHeldFailing = 1;
+}
+
+/* The held confirms sent in order, until one's message cannot be made or sent; a
+   message whose send fails is the runtime's to free. */
 static void netActorSendHeld(void)
 {
     struct am_message *msg;
@@ -155,19 +166,23 @@ static void netActorSendHeld(void)
             return;
         }
 
-        msg = netActorNewMessage(NET_M_DATA_CONFIRM);
+        msg = Rt_NewMessage(RT_ACTOR_NET0, s_netActor.config.client, NET_M_DATA_CONFIRM);
 
         if (!msg)
+        {
+            netActorHeldFailed();
             return;
+        }
 
         NetMsg_PutDataConfirm(msg, &s_netActor.held[s_netActor.heldFirst]);
 
         if (Rt_Send(msg) != DC_OK)
         {
-            s_netActor.sendsFailed++;
+            netActorHeldFailed();
             return;
         }
 
+        s_netActor.isHeldFailing = 0;
         s_netActor.heldFirst = (s_netActor.heldFirst + 1) % NET_FLOW_CAPACITY;
         s_netActor.heldCount--;
     }
@@ -547,6 +562,7 @@ DcStatus NetActor_Init(const NetActorConfig *config)
     s_netActor.sendsFailed = 0;
     s_netActor.heldFirst = 0;
     s_netActor.heldCount = 0;
+    s_netActor.isHeldFailing = 0;
     s_netActor.confirmsLost = 0;
     NetKeeper_Init(&s_netActor.keeper, RT_ACTOR_NET0, 0);
     Net_Init(&s_netActor.net, netActorOnEvent, 0);
