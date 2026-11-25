@@ -50,7 +50,7 @@ curl -X POST -d '{"devicetype":"my-script"}' http://localhost:8080/api
 curl -X PUT -d '{"permitjoin":120}' http://localhost:8080/api/<key>/config
 ```
 
-**Drive devices.** List the devices, ask a sub-device which commands it takes, then send it some:
+**Drive devices.** List the devices, ask a sub-device which commands it takes, then send it some. The commands calls are new to p4 and still a draft:
 
 ```sh
 curl http://localhost:8080/api/<key>/devices
