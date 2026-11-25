@@ -108,4 +108,4 @@ integration's, 2026-11-25. Phoscon's app has no public source.
 So step 4 grows: `GET /api/<key>` and `GET /api/<key>/config` with `bridgeid` and
 `websocketport` (the HTTP port, as p4 serves its WebSocket there), empty `groups` and
 `sensors`, the legacy stream's `changed` events of lights, and a way to unlock key making.
-`state.reachable` comes with the cascade (`item-definitions.md` §7).
+`state.reachable` comes with the cascade (`item-definitions.md` §7), built 2026-11-26 (80bed60) and run on the bench: an absent plug's light turned unreachable through it.
