@@ -8,8 +8,8 @@ DDFs are deCONZ's device description files. They tell the program how to read an
 
 ## Supported
 
-- **Radio**: a ConBee running Phoscon RCP firmware instead of the usual deCONZ firmware. Tested on a ConBee II with Phoscon RCP 0.3.1.
-- **Host**: macOS. It hasn't been built on Linux yet.
+- **Radio**: a ConBee or RaspBee running Phoscon RCP firmware instead of the usual deCONZ firmware. Tested on a ConBee II with Phoscon RCP 0.3.1, and a RaspBee I on a Raspberry Pi 5 (`--dev=/dev/ttyAMA0 --baudrate=57600`).
+- **Host**: macOS, and Linux on a Raspberry Pi 5 (Debian 13, aarch64).
 - **To build**: CMake 3.16 or newer, a C99 compiler, Python 3.
 
 ## Get started

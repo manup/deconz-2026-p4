@@ -206,12 +206,14 @@ Measured on macOS 27 (arm64):
   `--dev=none`.
 - **RaspBee I**: on a UART at 57 600, it is not found and not known by its kind, so
   it needs a baud option, which there is none of yet.
-- **Linux: not compiled yet.** No Linux host or container is on the bench. Expected
-  on glibc under `-std=c99`: vendored `u_threads_pthreads.c` calls `nanosleep`
-  and, under `__linux__`, `pthread_setname_np`, which glibc declares only with
-  `_POSIX_C_SOURCE` and `_GNU_SOURCE`; the fix would be a compile definition on the
-  `u_threads` target in `CMakeLists.txt`, not a change to the vendored file.
-  `pl_posix.c` and `u_threads_ex_posix.c` set their feature macros themselves.
+- **Linux: built and run, 2026-11-25**, on a Raspberry Pi 5 (skynet11, Debian 13,
+  aarch64, GCC): every suite green but the web app's (no Node there). What GCC found is
+  fixed (a group's uniqueid buffer, four suites), and two things the Pi taught: Linux's
+  peak resident size lags its current one, and SQLite's first write on an SD card took
+  2.3 s, past the model's old 1 s start deadline. A RaspBee I on its UART at 57600 baud
+  (`--dev=/dev/ttyAMA0 --baudrate=57600`) formed a new network on channel 11 / PAN 0x4B1D
+  in 70 ms (`--channel=11 --pan=0x4b1d`) and came back from zll.db on it; nothing joined.
+  An x86_64 Linux and a RaspBee II are not run yet.
 - **Windows**: `pl_win32.c` and `u_threads_ex_win32.c` answer `DC_ERR_UNSUPPORTED`
   or 0. No Windows toolchain is on the bench, so nothing Windows-specific has been
   compiled. Linux, a RaspBee on its UART and a Windows build are to be tested before a
