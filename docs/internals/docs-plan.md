@@ -54,15 +54,18 @@ source". The README says so.
 
 Each a commit of its own, every suite green after it.
 
-1. The tools, copied unchanged: `site/`, `figure.py`, `phoscon.css`, the workflow; `_site/`
-   and `__pycache__/` ignored.
+1. The tools, copied unchanged: `build.py` and `site.css` into `docs/site/`, `figure.py` and
+   `phoscon.css` into `docs/diagrams/`, `pages.yml` into `.github/workflows/`; `_site/` and
+   `__pycache__/` ignored. A figure's check reads the tree from the nearest `.git`, so it
+   needs no `--root` here.
 2. The move to `docs/internal/`, and every path that names it: AGENTS.md, the README,
    the comments in `src/` and `test/`, the audits.
 3. The trial pages and figures brought in, every figure's check run against this tree. A
    page that fails one, or that covers what changed since it was written (joining, the
    brightness and colour commands, the device's own items, the web app's controls), is
    written again and reviewed, each by a fresh agent, as the system's workflow asks; the
-   rest stay as the owner read them. New: `modules/webapp.md`, `api/config.md`.
+   rest stay as the owner read them. New: `modules/webapp.md`, `api/config.md`. The trial's
+   `internal/coding-rules.md` and `testing.md` are copies of this tree's and are not brought.
 4. The README, written again from the system's guide.
 5. The published pages scrubbed of the bench: no serials, PANs, keys, addresses or local
    paths. `AGENTS.local.md` stays outside the tree.
