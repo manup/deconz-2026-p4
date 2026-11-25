@@ -75,6 +75,11 @@ The owner, 2026-11-25, on the memory figure against the budget: "memory figure s
 be part of public page"; it stays on `concepts/memory.md`. On the pages still to write:
 "pages for zcl and aps would be good, store and app aren't needed right now".
 
+The owner, 2026-11-25: "in the public html site the internals shouldn't be shown
+(section INTERNAL)". The published site leaves `internal/` out, its links into it going to
+the repository; asked of suckless-docs' build the same day. `internal/` stays in the tree
+and in the local build.
+
 ## 4. Where it stands, 2026-11-25
 
 Steps 1 to 6 are done. The site builds into 36 pages: the architecture, eleven module pages
