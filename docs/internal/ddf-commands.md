@@ -237,6 +237,11 @@ request asks for them, so a user's file reaches every DDF.
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
 | 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |
 
+The owner, 2026-11-25, of the REST face below (the commands' listing, a request, its id,
+the handled event): "yes the api which was added, should be documented, but are basically
+request for comments state and not final". `docs/api/devices.md` documents them as a draft
+for comment.
+
 ## 10. What is built (2026-11-20)
 
 | Part | Where | Held by |

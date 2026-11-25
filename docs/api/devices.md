@@ -8,6 +8,8 @@
 
 Reading devices works as in legacy deCONZ. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes.
 
+The new calls and their event are a draft, open for comment: their paths and answers may still change.
+
 ## Calls
 
 ### List devices
@@ -320,7 +322,7 @@ Host: localhost
 
 ## Events
 
-**Origin**: new. These events come only on this socket, never on legacy's event stream.
+**Origin**: new, a draft like the calls above. These events come only on this socket, never on legacy's event stream.
 
 Open a WebSocket on `/api/<apikey>/devices/requests`, on the same port as the REST API:
 
