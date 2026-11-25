@@ -2,61 +2,61 @@
 <text class="f-title" x="24" y="34">WHERE THE MEMORY GOES</text>
 <text class="f-lead" x="24" y="54">all of src/'s static memory to scale, each share with one owner; the colour is its form</text>
 <text class="f-lab" x="24" y="96">src/'s static memory</text>
-<text class="f-sub" x="176.48" y="96">49.5 MiB</text>
-<rect class="f-amb" x="24" y="108" width="692.996" height="46" rx="0"/>
-<text class="f-aid" x="370.498" y="129" text-anchor="middle">DDF arena</text>
-<text class="f-asub" x="370.498" y="144" text-anchor="middle">32.0 MiB</text>
-<rect class="f-gap" x="716.996" y="108" width="205.755" height="46" rx="0"/>
-<text class="f-id" x="819.873" y="129" text-anchor="middle">the rest</text>
-<text class="f-sub" x="819.873" y="144" text-anchor="middle">9.5 MiB</text>
-<rect class="f-keep" x="922.751" y="108" width="173.249" height="46" rx="0"/>
-<rect class="f-blk" x="950.507" y="114" width="117.738" height="34" rx="1"/>
-<text class="f-id" x="1009.38" y="129" text-anchor="middle">SQLite's heap</text>
-<text class="f-sub" x="1009.38" y="144" text-anchor="middle">8.0 MiB</text>
-<path class="f-rule" d="M716.996 154 L24 224"/>
-<path class="f-rule" d="M922.751 154 L1096 224"/>
-<text class="f-lab" x="689.937" y="193" text-anchor="middle">the rest, to its own scale</text>
-<rect class="f-blk" x="24" y="264" width="235.894" height="46" rx="0"/>
-<text class="f-id" x="141.947" y="285" text-anchor="middle">model and devices</text>
-<text class="f-sub" x="141.947" y="300" text-anchor="middle">2.1 MiB</text>
-<rect class="f-amb" x="259.894" y="264" width="7.05187" height="46" rx="0"/>
-<rect class="f-blk" x="266.946" y="264" width="86.9346" height="46" rx="0"/>
-<rect class="f-band" x="353.881" y="264" width="7.05187" height="46" rx="0"/>
-<rect class="f-tag" x="353.881" y="264" width="7.05187" height="46" rx="0"/>
-<rect class="f-band" x="360.933" y="264" width="225.66" height="46" rx="0"/>
-<rect class="f-tag" x="360.933" y="264" width="225.66" height="46" rx="0"/>
-<text class="f-id" x="473.762" y="285" text-anchor="middle">answer store</text>
-<text class="f-sub" x="473.762" y="300" text-anchor="middle">2.0 MiB</text>
-<rect class="f-amb" x="586.592" y="264" width="225.66" height="46" rx="0"/>
-<text class="f-aid" x="699.422" y="285" text-anchor="middle">queues, messages</text>
-<text class="f-asub" x="699.422" y="300" text-anchor="middle">2.0 MiB</text>
-<rect class="f-blk" x="812.252" y="264" width="141.037" height="46" rx="0"/>
-<text class="f-id" x="882.771" y="285" text-anchor="middle">atoms</text>
-<text class="f-sub" x="882.771" y="300" text-anchor="middle">1.2 MiB</text>
-<rect class="f-blk" x="953.29" y="264" width="102.937" height="46" rx="0"/>
-<text class="f-id" x="1004.76" y="285" text-anchor="middle">DDF index</text>
-<text class="f-sub" x="1004.76" y="300" text-anchor="middle">934 KiB</text>
-<rect class="f-blk" x="1056.23" y="264" width="39.7731" height="46" rx="0"/>
-<path class="f-rule" d="M263.42 310 L263.42 386"/>
-<text class="f-lab" x="267.42" y="398">script scratch</text>
-<text class="f-sub" x="267.42" y="412">64 KiB</text>
-<path class="f-rule" d="M310.413 310 L310.413 352"/>
-<text class="f-lab" x="314.413" y="364">connections</text>
-<text class="f-sub" x="314.413" y="378">789 KiB</text>
-<path class="f-rule" d="M357.407 310 L357.407 318"/>
-<text class="f-lab" x="361.407" y="330">body slots</text>
-<text class="f-sub" x="361.407" y="344">64 KiB</text>
-<path class="f-rule" d="M1076.11 310 L1076.11 318"/>
-<text class="f-lab" x="1072.11" y="330" text-anchor="end">everything else</text>
-<text class="f-sub" x="1072.11" y="344" text-anchor="end">net, rest, log, ...</text>
-<path class="f-br" d="M26 258 V252 H264.946 V258"/>
-<text class="f-sub" x="145.473" y="248" text-anchor="middle">core thread</text>
-<path class="f-br" d="M268.946 258 V252 H584.592 V258"/>
-<text class="f-sub" x="426.769" y="248" text-anchor="middle">io thread</text>
-<path class="f-br" d="M955.29 258 V252 H1054.23 V258"/>
-<text class="f-sub" x="1004.76" y="248" text-anchor="middle">start-up</text>
-<path class="f-br" d="M588.592 258 V252 H951.29 V258"/>
-<text class="f-sub" x="769.941" y="248" text-anchor="middle">every thread</text>
+<text class="f-sub" x="176.48" y="96">49.7 MiB</text>
+<rect class="f-amb" x="24" y="108" width="690.573" height="46" rx="0"/>
+<text class="f-aid" x="369.286" y="129" text-anchor="middle">DDF arena</text>
+<text class="f-asub" x="369.286" y="144" text-anchor="middle">32.0 MiB</text>
+<rect class="f-gap" x="714.573" y="108" width="208.784" height="46" rx="0"/>
+<text class="f-id" x="818.965" y="129" text-anchor="middle">the rest</text>
+<text class="f-sub" x="818.965" y="144" text-anchor="middle">9.7 MiB</text>
+<rect class="f-keep" x="923.357" y="108" width="172.643" height="46" rx="0"/>
+<rect class="f-blk" x="950.809" y="114" width="117.738" height="34" rx="1"/>
+<text class="f-id" x="1009.68" y="129" text-anchor="middle">SQLite's heap</text>
+<text class="f-sub" x="1009.68" y="144" text-anchor="middle">8.0 MiB</text>
+<path class="f-rule" d="M714.573 154 L24 224"/>
+<path class="f-rule" d="M923.357 154 L1096 224"/>
+<text class="f-lab" x="689.482" y="193" text-anchor="middle">the rest, to its own scale</text>
+<rect class="f-blk" x="24" y="264" width="239.583" height="46" rx="0"/>
+<text class="f-id" x="143.791" y="285" text-anchor="middle">model and devices</text>
+<text class="f-sub" x="143.791" y="300" text-anchor="middle">2.2 MiB</text>
+<rect class="f-amb" x="263.583" y="264" width="6.92528" height="46" rx="0"/>
+<rect class="f-blk" x="270.508" y="264" width="85.3741" height="46" rx="0"/>
+<rect class="f-band" x="355.882" y="264" width="6.92528" height="46" rx="0"/>
+<rect class="f-tag" x="355.882" y="264" width="6.92528" height="46" rx="0"/>
+<rect class="f-band" x="362.807" y="264" width="221.609" height="46" rx="0"/>
+<rect class="f-tag" x="362.807" y="264" width="221.609" height="46" rx="0"/>
+<text class="f-id" x="473.612" y="285" text-anchor="middle">answer store</text>
+<text class="f-sub" x="473.612" y="300" text-anchor="middle">2.0 MiB</text>
+<rect class="f-amb" x="584.416" y="264" width="221.609" height="46" rx="0"/>
+<text class="f-aid" x="695.221" y="285" text-anchor="middle">queues, messages</text>
+<text class="f-asub" x="695.221" y="300" text-anchor="middle">2.0 MiB</text>
+<rect class="f-blk" x="806.025" y="264" width="138.506" height="46" rx="0"/>
+<text class="f-id" x="875.278" y="285" text-anchor="middle">atoms</text>
+<text class="f-sub" x="875.278" y="300" text-anchor="middle">1.2 MiB</text>
+<rect class="f-blk" x="944.531" y="264" width="101.09" height="46" rx="0"/>
+<text class="f-id" x="995.076" y="285" text-anchor="middle">DDF index</text>
+<text class="f-sub" x="995.076" y="300" text-anchor="middle">934 KiB</text>
+<rect class="f-blk" x="1045.62" y="264" width="50.3794" height="46" rx="0"/>
+<path class="f-rule" d="M267.045 310 L267.045 386"/>
+<text class="f-lab" x="271.045" y="398">script scratch</text>
+<text class="f-sub" x="271.045" y="412">64 KiB</text>
+<path class="f-rule" d="M313.195 310 L313.195 352"/>
+<text class="f-lab" x="317.195" y="364">connections</text>
+<text class="f-sub" x="317.195" y="378">789 KiB</text>
+<path class="f-rule" d="M359.345 310 L359.345 318"/>
+<text class="f-lab" x="363.345" y="330">body slots</text>
+<text class="f-sub" x="363.345" y="344">64 KiB</text>
+<path class="f-rule" d="M1070.81 310 L1070.81 318"/>
+<text class="f-lab" x="1066.81" y="330" text-anchor="end">everything else</text>
+<text class="f-sub" x="1066.81" y="344" text-anchor="end">rest, net, log, ...</text>
+<path class="f-br" d="M26 258 V252 H268.508 V258"/>
+<text class="f-sub" x="147.254" y="248" text-anchor="middle">core thread</text>
+<path class="f-br" d="M272.508 258 V252 H582.416 V258"/>
+<text class="f-sub" x="427.462" y="248" text-anchor="middle">io thread</text>
+<path class="f-br" d="M946.531 258 V252 H1043.62 V258"/>
+<text class="f-sub" x="995.076" y="248" text-anchor="middle">start-up</text>
+<path class="f-br" d="M586.416 258 V252 H942.531 V258"/>
+<text class="f-sub" x="764.474" y="248" text-anchor="middle">every thread</text>
 <rect class="f-amb" x="24" y="447" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="456">an arena: taken front to back, given back by rewinding</text>
 <rect class="f-blk" x="359.12" y="447" width="18" height="12" rx="1"/>
