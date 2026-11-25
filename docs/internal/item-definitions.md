@@ -303,3 +303,22 @@ light's own is what its kept row last held.
 - whether a reference writes legacy's per-sub-device row too, so that legacy started on
   the file again finds it: proposed no, as legacy's `DEV_CheckReachable` sets the value
   again at its start.
+
+**Decided**, the owner, 2026-11-26: by reference ("By reference"); the names a cascaded
+item takes in a light and a sensor fixed in the code ("Fixed in the code"); cascaded first
+`state/reachable`, `attr/lastseen`, `attr/lastannounced` and `attr/swversion`; no row of
+legacy's per sub-device for a reference ("No").
+
+So, as built:
+
+- The device's own resource (`device.json`) holds the four items; the model's table of
+  cascaded names says what each is called in a `/lights` and a `/sensors` sub-device
+  (`state/reachable` as `config/reachable` in a sensor).
+- A sub-device's item of a cascaded name whose DDF gives it no source of its own is a
+  reference: it holds no value, and every read gives the device's. Neither the parse, a
+  read nor a stamp sets it; a kept row of it seeds the device's item when that has none,
+  and no row is written of it.
+- One whose DDF gives it a source (`attr/swversion`'s parse of Basic) keeps its own value,
+  and each set of it sets the device's too, so the other sub-devices read it.
+- A sub-device that lists no item of a cascaded name shows the device's wherever its items
+  are shown.
