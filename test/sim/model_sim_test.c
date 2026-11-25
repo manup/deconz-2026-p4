@@ -1936,6 +1936,81 @@ static void testLightJson(const ModelDevice *device)
     CHECK(strstr(json, "-0702") == 0 && strstr(json, "-0b04") == 0, "its meters are sensors, not lights");
 }
 
+static uint32_t s_lightRequest;
+
+static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                             uint32_t count, uint32_t *id)
+{
+    DeviceRefusal refusal;
+    uint32_t refused;
+
+    (void)context;
+    *id = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal, &refused);
+    s_lightRequest = *id;
+}
+
+/* PUT /lights/<id>/state's answer to body, into json; its status. */
+static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32_t size)
+{
+    char path[64];
+    RestRoute route;
+    RestAnswer answer;
+    DcStr text;
+
+    snprintf(path, sizeof(path), "/api/KEY/lights/%u/state", (unsigned)id);
+    RestRoute_Parse(DcStr_Bounded(path, sizeof(path)), HTTP_METHOD_PUT, &route);
+    memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, json, size);
+    s_lightRequest = 0;
+    RestLights_SetState(&s_test.model, &s_test.devices, id, &route, body, (uint32_t)strlen(body), testLightRequest, 0,
+                        &answer);
+
+    if (JsonOut_Finish(&answer.json, &text) != DC_OK)
+        json[0] = '\0';
+
+    return answer.status;
+}
+
+/* PUT /lights/1/state on the plug, as legacy's setLightState answers it. */
+static void testPlugLightState(const DevAttribute *onOff)
+{
+    static char json[2048];
+    const DeviceRequest *handled;
+
+    CHECK(testLightState(1, "{\"on\": false, \"transitiontime\": 5}", json, sizeof(json)) == 200 &&
+          strcmp(json, "[{\"success\":{\"/lights/1/state/on\":false}}]") == 0 && s_lightRequest != 0,
+          "on false: off asked for, its success; transitiontime no parameter of off");
+    testRunUntilHandled(s_lightRequest, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(s_lightRequest);
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && onOff && onOff->value[0] == 0,
+          "and the plug is off");
+
+    CHECK(testLightState(1, "{\"on\": true, \"alert\": \"select\"}", json, sizeof(json)) == 200 &&
+          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state/alert\","
+                       "\"description\":\"parameter, alert, not available\",\"type\":6}},"
+                       "{\"success\":{\"/lights/1/state/on\":true}}]") == 0 && s_lightRequest != 0,
+          "a key without a command: its error first, the good one run all the same");
+    testRunUntilHandled(s_lightRequest, TEST_HANDLED_WITHIN_MS);
+
+    CHECK(testLightState(1, "{\"on\": \"yes\", \"bri\": 100}", json, sizeof(json)) == 200 &&
+          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+                       "\"description\":\"parameter, bri, not available\",\"type\":6}},"
+                       "{\"error\":{\"address\":\"/lights/1/state/on\","
+                       "\"description\":\"invalid value, yes, for parameter, on\",\"type\":7}}]") == 0 &&
+              s_lightRequest == 0,
+          "errors in the keys' order; on a key it knows, so no missing parameter, as legacy's; no request");
+    CHECK(testLightState(1, "{\"transitiontime\": 5}", json, sizeof(json)) == 200 &&
+          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state\","
+                       "\"description\":\"missing parameter to set light state\",\"type\":5}}]") == 0,
+          "nothing to set: missing parameter");
+    CHECK(testLightState(1, "[1]", json, sizeof(json)) == 400 &&
+          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"body contains invalid JSON\","
+                       "\"type\":2}}]") == 0,
+          "a body that is no object: invalid JSON");
+    CHECK(testLightState(9, "{\"on\": true}", json, sizeof(json)) == 404 &&
+          strstr(json, "\"resource, /lights/9/state, not available\"") != 0, "a light not known");
+}
+
 static uint32_t testCommands(const DeviceCommandIn *commands, uint32_t count, DeviceRefusal *refusal)
 {
     const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
@@ -2032,6 +2107,8 @@ static void testPlugCommanded(void)
     handled = testHandled(id);
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sent == 1 && onOff &&
           onOff->value[0] == 1, "both sent, the plug is where it was, and the second was not sent again");
+
+    testPlugLightState(onOff);
 
     /* its report of the switch lost, and a stale one of the old value heard: read back
        before the toggle is sent again, which would undo it */

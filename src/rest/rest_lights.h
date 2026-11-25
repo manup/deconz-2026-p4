@@ -17,8 +17,11 @@
    model is the caller's, on the thread that owns it. */
 
 #include <stdint.h>
+#include "cj_ex.h"
 #include "json_out.h"
+#include "device.h"
 #include "model.h"
+#include "rest_api.h"
 #include "rest_route.h"
 
 typedef enum RestLightsKind
@@ -36,6 +39,41 @@ typedef struct RestLightsRoute
     uint16_t id;                    /* 0: the path's id is none a light can have */
 } RestLightsRoute;
 
+#define REST_LIGHTS_KEYS_MAX 24         /* a state's keys: legacy takes 19 */
+#define REST_LIGHTS_KEY_TEXT_MAX 32     /* a key's name */
+#define REST_LIGHTS_VALUE_TEXT_MAX 48   /* a value's text, as an error names it */
+#define REST_LIGHTS_STATE_TOKENS 128
+
+typedef enum RestLightsValue
+{
+    REST_LIGHTS_VALUE_OTHER = 0,    /* a string, a list, an object, null */
+    REST_LIGHTS_VALUE_BOOL = 1,
+    REST_LIGHTS_VALUE_NUMBER = 2
+} RestLightsValue;
+
+/* A key of a PUT …/state body: its name, its value and the value's text as legacy's
+   QVariant::toString gives it. */
+typedef struct RestLightsKey
+{
+    char name[REST_LIGHTS_KEY_TEXT_MAX];
+    char text[REST_LIGHTS_VALUE_TEXT_MAX];
+    uint8_t value;                  /* RestLightsValue */
+    uint8_t isInteger;              /* a number without a fraction */
+    double number;                  /* a bool's 0 or 1 */
+} RestLightsKey;
+
+/* A PUT …/state body read: its keys in a QMap's order of their names, as legacy walks them. */
+typedef struct RestLightsState
+{
+    uint32_t count;
+    RestLightsKey keys[REST_LIGHTS_KEYS_MAX];
+    cj_token tokens[REST_LIGHTS_STATE_TOKENS];
+} RestLightsState;
+
+/* body, a JSON object of at least one key, into out: DC_ERR_INVALID for any other, legacy's
+   invalid JSON; DC_ERR_NO_SPACE for more keys than it holds, or a name too long. */
+DcStatus RestLights_ParseState(const char *body, uint32_t length, RestLightsState *out);
+
 /* What route, a path of /lights, names for method; *out always written. */
 void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute *out);
 
@@ -50,5 +88,20 @@ int RestLights_Light(const Model *model, uint16_t id, JsonOut *out);
 
 /* GET /lights: every light by its id. */
 void RestLights_List(const Model *model, JsonOut *out);
+
+/* A request of a light's commands, as CoreActor_RequestCommands makes one: *id its id, or 0
+   when it is refused whole. */
+typedef void (*RestLightsRequest)(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *in,
+                                  uint32_t count, uint32_t *id);
+
+/* PUT /lights/<id>/state as legacy's setLightState, into answer: a light not known, one not
+   reachable and a body of no keys answered as legacy's; else each key checked, its error in
+   a QMap's order of the keys, then the light's commands of the good ones (on, bri, ct, off,
+   transitiontime a parameter of bri and ct) asked for in one request, each key's success in
+   legacy's order, or its bridge busy when the request is refused. Legacy's keys p4 has no
+   command for yet are not available. */
+void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id, const RestRoute *route,
+                         const char *body, uint32_t length, RestLightsRequest request, void *context,
+                         RestAnswer *answer);
 
 #endif /* REST_LIGHTS_H */

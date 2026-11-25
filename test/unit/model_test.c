@@ -23,6 +23,7 @@
 #include "dc_mem.h"
 #include "harness_atoms.h"
 #include "harness_device.h"
+#include "rest_lights.h"
 #include "ddf_items.h"
 #include "ddf_commands.h"
 
@@ -895,6 +896,79 @@ static int testBuiltInItem(const char *path)
 /* The built-in bri and ct (devices/generic/commands/): Move to Level with On/Off and Move to
    Color Temperature, their parameters little-endian after the level or the mired, the
    transition time legacy's 4 when none is given. */
+static uint32_t s_lightRequest;
+
+static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                             uint32_t count, uint32_t *id)
+{
+    DeviceRefusal refusal;
+    uint32_t refused;
+
+    (void)context;
+    *id = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal, &refused);
+    s_lightRequest = *id;
+}
+
+/* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */
+static char s_lightJson[2048];
+
+static uint16_t testPutState(const char *body)
+{
+    RestRoute route;
+    RestAnswer answer;
+    DcStr text;
+
+    RestRoute_Parse(DC_STR("/api/KEY/lights/1/state"), HTTP_METHOD_PUT, &route);
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonOut_Init(&answer.json, s_lightJson, sizeof(s_lightJson));
+    s_lightRequest = 0;
+    RestLights_SetState(&s_test.model, &s_test.devices, 1, &route, body, (uint32_t)Dc_strnlen(body, 256),
+                        testLightRequest, 0, &answer);
+
+    if (JsonOut_Finish(&answer.json, &text) != DC_OK)
+        s_lightJson[0] = '\0';
+
+    return answer.status;
+}
+
+/* PUT /lights/<id>/state on X8, a light with the built-in bri and ct (rest_lights.h):
+   legacy's checks and order of answers, its 255 254, transitiontime a parameter of bri, a
+   colour temperature taken into the command's range, bri refused while the light is off. */
+static void testLightState(void)
+{
+    const DeviceRequest *request;
+
+    CHECK(testPutState("{\"bri\": 100}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+                                    "\"description\":\"parameter, bri, is not modifiable. Device is set to off.\","
+                                    "\"type\":201}}]") && s_lightRequest == 0,
+          "bri while the light is off: legacy's device off, nothing asked");
+
+    CHECK(testPutState("{\"transitiontime\": 20, \"bri\": 255, \"on\": true}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"success\":{\"/lights/1/state/on\":true}},"
+                                    "{\"success\":{\"/lights/1/state/bri\":254}}]"),
+          "on and bri: on first, 255 as 254");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->sendCount == 2 && request->sends[0].cluster == 0x0006 &&
+              request->sends[1].cluster == 0x0008 && request->sends[1].payload[0] == 254 &&
+              request->sends[1].payload[1] == 20 && request->sends[1].payload[2] == 0,
+          "one request: On, then Move to Level to 254 over 2 s");
+
+    CHECK(testPutState("{\"on\": true, \"bri\": 300}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+                                    "\"description\":\"invalid value, 300, for parameter, bri\",\"type\":7}},"
+                                    "{\"success\":{\"/lights/1/state/on\":true}}]"),
+          "a brightness past 255 its error, on run all the same");
+
+    CHECK(testPutState("{\"ct\": 600}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"success\":{\"/lights/1/state/ct\":500}}]"),
+          "a colour temperature past the command's range taken to its end");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
+              request->sends[0].payload[0] == 0xf4 && request->sends[0].payload[1] == 0x01,
+          "Move to Color Temperature to 500");
+}
+
 static void testLevelCommands(void)
 {
     const DeviceRequest *request;
@@ -954,6 +1028,8 @@ static void testLevelCommands(void)
     CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
               refused == DEVICE_REFUSED_NO_PARAM,
           "a brightness past 254 refused, its parameter's range");
+
+    testLightState();
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with

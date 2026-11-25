@@ -9,8 +9,20 @@
  */
 
 #include "core_actor.h"
+#include "device.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
+
+/* the core actor's request of the light's commands */
+static void restRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                        uint32_t count, uint32_t *id)
+{
+    DeviceRefusal refusal;
+    uint32_t refused;
+
+    (void)context;
+    *id = CoreActor_RequestCommands(ieee, resource, commands, count, &refusal, &refused);
+}
 
 RestCallResult RestLightsApi_Call(const RestCall *call)
 {
@@ -19,7 +31,7 @@ RestCallResult RestLightsApi_Call(const RestCall *call)
 
     RestLights_Route(call->route, call->method, &path);
 
-    if (path.kind == REST_LIGHTS_NONE || path.kind == REST_LIGHTS_STATE)
+    if (path.kind == REST_LIGHTS_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)
@@ -29,6 +41,13 @@ RestCallResult RestLightsApi_Call(const RestCall *call)
     {
         answer->status = 200;
         RestLights_List(CoreActor_Model(), &answer->json);
+        return REST_CALL_ANSWERED;
+    }
+
+    if (path.kind == REST_LIGHTS_STATE)
+    {
+        RestLights_SetState(CoreActor_Model(), CoreActor_Devices(), path.id, call->route, call->body,
+                            call->bodyLength, restRequest, 0, answer);
         return REST_CALL_ANSWERED;
     }
 

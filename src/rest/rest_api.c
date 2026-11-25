@@ -11,21 +11,26 @@
 #include "u_sstream_ex.h"
 #include "rest_api.h"
 
+void RestApi_ErrorEntry(JsonOut *out, uint32_t type, DcStr address, DcStr description)
+{
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("error"));
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("address"));
+    JsonOut_String(out, address);
+    JsonOut_Key(out, DC_STR("description"));
+    JsonOut_String(out, description);
+    JsonOut_Key(out, DC_STR("type"));
+    JsonOut_UInt(out, type);
+    JsonOut_ObjectEnd(out);
+    JsonOut_ObjectEnd(out);
+}
+
 void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description)
 {
     answer->status = status;
     JsonOut_ArrayBegin(&answer->json);
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("error"));
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("address"));
-    JsonOut_String(&answer->json, address);
-    JsonOut_Key(&answer->json, DC_STR("description"));
-    JsonOut_String(&answer->json, description);
-    JsonOut_Key(&answer->json, DC_STR("type"));
-    JsonOut_UInt(&answer->json, type);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ObjectEnd(&answer->json);
+    RestApi_ErrorEntry(&answer->json, type, address, description);
     JsonOut_ArrayEnd(&answer->json);
 }
 

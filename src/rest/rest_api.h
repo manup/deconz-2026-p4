@@ -29,9 +29,12 @@
 #define REST_ERR_MISSING_PARAMETER 5
 #define REST_ERR_PARAMETER_NOT_AVAILABLE 6
 #define REST_ERR_INVALID_VALUE 7
+#define REST_ERR_PARAMETER_NOT_MODIFIABLE 8
 #define REST_ERR_TOO_MANY_ITEMS 11
 #define REST_ERR_LINK_BUTTON 101
 #define REST_ERR_INTERNAL 901
+#define REST_ERR_DEVICE_OFF 201
+#define REST_ERR_DEVICE_NOT_REACHABLE 202
 #define REST_ERR_BRIDGE_BUSY 951
 
 /* One call's answer: its status and its JSON, written into the room the actor gives. */
@@ -62,6 +65,8 @@ typedef enum RestCallResult
 
 /* [{"error": {"address", "description", "type"}}], as legacy's errorToMap */
 void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description);
+/* One {"error": …} of a list the caller writes, as legacy's errorToMap */
+void RestApi_ErrorEntry(JsonOut *out, uint32_t type, DcStr address, DcStr description);
 
 /* "resource, <r>, not available" */
 void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route);
