@@ -144,6 +144,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | the web app | `docs/internal/webapp-plan.md` |
 | the documentation, its site | `docs/internal/docs-plan.md` |
 | `/lights` on top of `/devices` | `docs/internal/lights-plan.md` |
+| the web app's network map, neighbours, frames | `docs/internal/network-map-plan.md` |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/internal/status.md` §3 |
 
 ## 3. Recommendations: actor layout

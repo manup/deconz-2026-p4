@@ -1,0 +1,87 @@
+# The web app's network map
+
+The owner, 2026-11-26: "after this is done I'd like to extend the webapp with a network
+map, similar to @../phoscon_analyzer/ but more in tsyle of http://192.168.40.27:5555/v21/
+(the fake map here looks better with the nice animations), after step 4 is done plan this,
+we likely need to expose neighbors / childs via /devices/<uuid>/neighbors and also some
+lean optional websocket events for rx/tx aps requests. where delivery can be
+enabled/disabled so we only receive them when needed".
+
+## 1. The two references
+
+- **Phoscon Analyzer** (`~/src/phoscon_analyzer`, `src/viz/`): a canvas, a force layout of
+  every node a sniffer hears; a unicast `src → dst` link pulls its ends together and
+  flashes yellow on each frame, then fades to grey; click a node for its links; pan and
+  zoom. Its links are what was heard, MAC hop by MAC hop.
+- **The v21 page's map** (`/v21/`, "the network as a map"): a small SVG, nodes drawn as
+  circles with name and address, the coordinator in the accent colour, routers filled,
+  end devices hollow; nodes and links fade in hop by hop from the coordinator; a packet, a
+  dot, travels a link in 700 ms and the receiver flashes a widening ring; a link touched
+  in the last 900 ms is drawn in the accent. It is fake: fixed positions, random traffic.
+
+The map takes the second's look and motion and the first's truth: real nodes, real links,
+real frames.
+
+## 2. What the page shows
+
+A **Network** page beside Stats and Devices, in the page's design (`webapp-plan.md` §5):
+
+- every device of the model, the coordinator at the centre; routers filled, end devices
+  hollow, the unreachable faded; name and short address beside each;
+- its links: a router's neighbours as their tables say (with their LQI as the line's
+  weight), an end device to its parent;
+- laid out by hop from the coordinator, as the v21 map orders its fade-in, settled by a
+  small force pass so labels do not collide, positions kept across snapshots so nothing
+  jumps;
+- with frames switched on, each APS frame received or sent a dot along the link from
+  sender to receiver, the receiver's ring flashing, as v21 animates its fake traffic;
+- a node chosen: its neighbours, LQI, last heard, frames in and out.
+
+No library: SVG and the page's own modules, as every view is.
+
+## 3. The data
+
+**Neighbours.** Who is next to whom is in each router's neighbour table, which ZDP's
+Mgmt_Lqi_req (cluster 0x0031) reads in pages of three, and the coordinator's own, which the
+stack keeps (its link status costs and LQI). p4 has neither yet:
+
+- a ZDP codec of Mgmt_Lqi_req and _rsp (`zdp_codec`), and a device-layer round that asks
+  each reachable router, and the coordinator, in turn, at a slow pace (proposed: one
+  router a minute, a table read whole page by page), kept in memory, not in zll.db;
+- from phoscon_zbstack, a read of the coordinator's own neighbour table, asked of that
+  project (`status.md` §3);
+- children: the network's own table (`net_child`), and each end device's parent from the
+  tables read.
+
+Served as **`GET /api/<key>/devices/<uniqueid>/neighbors`**, p4's own, a draft for comment
+as the commands are: a list of `{uniqueid, nwk, relationship (parent, child, sibling,
+previous child, other), type (coordinator, router, end device), lqi, depth, lastread}`.
+For the page one call for the whole map is cheaper than one per device: either
+`GET /api/<key>/devices/neighbors`, or the snapshot of `/stats` carries the links (the page
+reads the snapshot already, with no key).
+
+**Frames.** The net actor sees every APS indication and confirm. An event each, lean:
+`{"e": "frame", "dir": "rx"|"tx", "src", "dst", "cluster", "lqi", "t"}`, addresses as short
+hex, on a stream of its own (as the requests' is), never on legacy's. Delivery only while
+asked for, and at most so many a second, the rest counted, so a busy network does not flood
+the page or the core thread.
+
+## 4. Steps
+
+1. Mgmt_Lqi: the codec, the round, the table in memory, its suites against simulated
+   routers.
+2. The coordinator's own table, once phoscon_zbstack offers it.
+3. `…/neighbors` (and the whole map's call or the snapshot's links), with their tests and
+   parity rows.
+4. The frames stream, its switch and its rate.
+5. The Network page: the layout, the motion, the chosen node; previewed with
+   `webapp_preview.py`, its motion off under `prefers-reduced-motion`.
+6. Docs: the API page, the web app module page, the coverage page.
+
+## 5. For the owner
+
+- The whole map in one call: `GET /devices/neighbors`, or the `/stats` snapshot.
+- How frames are switched on: a WebSocket of its own path, delivering while it is open
+  (the http actor telling the REST actor when its first socket opens and its last closes);
+  or a lease, `PUT …` with seconds, renewed by the page while the map is shown.
+- The pace of the Mgmt_Lqi round, and whether it runs only while the map is shown.
