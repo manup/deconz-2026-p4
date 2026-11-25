@@ -2,11 +2,45 @@
 
 ## Overview
 
-`/config` opens the Zigbee network so new devices can join, and closes it again. It has one call.
+`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get a key. It has two calls.
 
 ## Calls
 
-### Open or close joining
+### Read the configuration
+
+`GET /api/<apikey>/config`
+
+The gateway's configuration: the keys a client needs of legacy deCONZ's, in its order. `GET /api/<apikey>` gives the same object as its `config`, beside the lights.
+
+**Origin**: legacy
+
+**Example**
+
+```http
+GET /api/<apikey>/config HTTP/1.1
+Host: localhost:8080
+```
+
+```json
+{"apiversion": "0.1.0", "bridgeid": "00212EFFFF00ABCD", "datastoreversion": "93", "factorynew": false,
+ "linkbutton": false, "modelid": "deCONZ", "name": "Phoscon-GW", "panid": 16951, "permitjoin": 0,
+ "replacesbridgeid": null, "starterkitid": "", "swversion": "0.1.0", "websocketnotifyall": true,
+ "websocketport": 8080, "whitelist": {}, "zigbeechannel": 12}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `bridgeid` | string | The coordinator's IEEE address in 16 hex digits, as legacy deCONZ's. `""` before the network is up. |
+| `websocketport` | number | The port of the event stream: the REST API's own, as p4 serves both on one. |
+| `linkbutton` | bool | Whether the gateway is unlocked for making keys. |
+| `panid`, `zigbeechannel` | number | The network's PAN id and channel. |
+| `permitjoin` | number | The seconds joining stays open, 0 when closed. |
+| `apiversion`, `swversion` | string | p4's version. |
+| `whitelist` | object | Empty: legacy deCONZ lists every key here, p4 lists none. |
+
+### Open or close joining, unlock the gateway
 
 `PUT /api/<apikey>/config`
 
@@ -19,8 +53,9 @@ Opens the network for joining for a number of seconds, or closes it with 0. Unli
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `permitjoin` | number | How many seconds joining stays open, a whole number from 0 to 254. 0 closes it now. A new PUT replaces the time left. Legacy deCONZ takes larger values too; here they give error 7. |
+| `unlock` | number | How many seconds a client on any host may get a key with `POST /api`, a whole number from 0 to 600; 0 locks it now. The web app's Unlock button sends 60, as the Phoscon App does. |
 
-Other keys in the body are ignored.
+Either key, or both. Other keys in the body are ignored. The answer has a success for each, `permitjoin`'s first.
 
 **Example**
 

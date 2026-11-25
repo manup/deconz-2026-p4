@@ -74,6 +74,12 @@ legacy's ids read, drawn and written; `GET /lights` and `GET /lights/<id>`; `PUT
 for `on`, `bri`, `ct` and `transitiontime`. Legacy's `setLightState` has no `toggle`, so it
 is not among them. Step 4 waits for the owner.
 
+Step 4 built 2026-11-26 (63dcc55, 37ebbce, c23b553): `PUT /config`'s unlock and the web app's
+Gateway figure, as the owner chose ("the unlock can be done with a webapp unlock gateway
+button thats also how the phoscon app does it"); `GET /config` and `GET /api/<key>`;
+legacy's event stream with lights' changed events. On the bench a WebSocket on `/` got
+bulb 5's state events as it moved to a brightness and back.
+
 The owner, 2026-11-25, on what step 3 left open: of a light's `state/reachable`, which
 nothing sets yet, "the state reachable is quite important, from my wish list this is one
 where I'd like a cascade, the sub resources don't really need that item but should get the

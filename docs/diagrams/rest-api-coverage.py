@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Legacy deCONZ's resources as blocks: the four partly served in amber, the rest not served.
+"""Legacy deCONZ's resources as blocks: the four partly served and the event stream in amber, the rest not served.
 
     python3 diagrams/rest-api-coverage.py --root <deconz-2026-p4>     # images/rest-api-coverage.png
 Brief: rest-api-coverage.brief.md
@@ -23,12 +23,13 @@ PARTLY = [
     ('/config', 'open and close joining'),
     ('/devices', 'list devices, read one'),
     ('/lights', 'read, switch, dim, colour'),
+    ('event stream', 'lights changed'),
 ]
 
 NOT_SERVED = [
     '/groups', '/scenes', '/sensors', '/schedules',
     '/rules', '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
-    '/info', '/gateways', '/userparameter', '/ddf', 'event stream',
+    '/info', '/gateways', '/userparameter', '/ddf',
 ]
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c',
@@ -38,7 +39,7 @@ SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestLightsApi_Call', 'r
 
 def build():
     f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
-                   'four resources are partly served; the others are not served yet')
+                   'four resources and the event stream are partly served; the others are not yet')
 
     y = f.top + 22
     f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')

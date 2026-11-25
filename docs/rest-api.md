@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Four amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; and /lights, whose lights can be read, switched, dimmed and given a colour temperature. Under them, fourteen dashed blocks are not served yet: every other legacy resource and the event stream.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Five amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; and the event stream, which tells lights' changes. Under them, thirteen dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, and read and switch lights. Nothing else from legacy works yet, and that includes the event stream. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, and follow lights' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -18,15 +18,15 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `POST /api` | Make a key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
 | `GET /api/challenge` | Get a challenge to make a key with | not served: 403, error 1 |
-| `GET /api/<apikey>` | Read everything at once | not served |
+| `GET /api/<apikey>` | Read everything at once | served: `config` and `lights`; groups, sensors, rules, schedules and resourcelinks empty |
 
 ## /config
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /config` | Read the configuration | not served: 404, error 4 |
+| `GET /config` | Read the configuration | partly: the keys a client needs, `bridgeid`, `websocketport`, the network's channel and PAN among them |
 | `GET /api/config`, `GET /api/<anything>/config` | Read the short configuration, without a key | not served: 403, error 1 |
-| `PUT /config` | Change the configuration | partly: only `permitjoin`, 0 to 254 seconds, and only by PUT |
+| `PUT /config` | Change the configuration | partly: only `permitjoin`, 0 to 254 seconds, and `unlock`, 0 to 600, and only by PUT |
 | `DELETE /config/whitelist/<apikey>` | Delete a key | not served |
 | `PUT /config/password` | Change the password | not served |
 | `DELETE /api/config/password` | Reset the password | not served: 403, error 1 |
@@ -132,7 +132,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| event stream, on `websocketport` or the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | not served: a handshake on any path but `/api/<apikey>/devices/requests` answers 404 |
+| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights' `changed` events, on any path but `/api/<apikey>/devices/requests`, no key needed |
 
 ## New calls
 
