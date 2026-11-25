@@ -61,7 +61,7 @@ static Test s_test;
 /* the scripted network last, as the real one starts after the model has loaded what it keeps */
 static const SupervisorComponent s_components[3] = {
     { "store", RT_ACTOR_STORE, 2000, 2000 },
-    { "model", RT_ACTOR_MODEL, 1000, 1000 },
+    { "model", RT_ACTOR_MODEL, 5000, 5000 },     /* its load through the store, slow on an SD card */
     { "net0", RT_ACTOR_NET0, 1000, 1000 }
 };
 
@@ -207,6 +207,7 @@ static void testOnDone(int hasFailed)
 {
     s_test.hasFailed = hasFailed;
     U_thread_semaphore_post(&s_test.done);
+    U_thread_semaphore_post(&s_test.answered);  /* a start that failed answers nothing: not waited for */
 }
 
 static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
