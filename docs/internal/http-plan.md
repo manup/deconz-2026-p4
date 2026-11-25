@@ -139,8 +139,8 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   `/`, as Phoscon and Home Assistant open it, is the API's. Each answer carries its
   site's headers, the page's Content-Security-Policy or legacy's CORS origin, and
   each site's events go to its own sockets from slots of its own, so the snapshot and
-  the API's events do not wait for each other. `--webapp-port` gives the page a port
-  of its own besides, none by default.
+  the API's events do not wait for each other. The page has no port of its own
+  (`webapp-plan.md` §6).
   The backup legacy serves at `…deCONZ.tar.gz` comes with the REST routes, behind
   authorisation (§8).
 

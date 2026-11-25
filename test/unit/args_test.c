@@ -30,7 +30,7 @@ static void testDefaults(void)
     CHECK(testParse(1, argv) == DC_OK, "no option is fine");
     CHECK(!s_args.appdata && !s_args.dev && !s_args.hasNoNetwork && s_args.channel == 0 && s_args.permitSeconds == 0,
           "and leaves every choice to its default");
-    CHECK(s_args.httpPort == ARGS_HTTP_PORT && !s_args.httpListen && s_args.webappPort == 0 && !s_args.webappListen,
+    CHECK(s_args.httpPort == ARGS_HTTP_PORT && !s_args.httpListen,
           "the REST API and the web app on 8080, every address; no port of the web app's own");
 }
 
@@ -100,19 +100,20 @@ static void testPermitJoin(void)
     CHECK(isRefused, "anything but a decimal of 0 to 254 is refused: 255 would open joining for ever");
 }
 
-static void testWebapp(void)
+static void testHttp(void)
 {
-    static const char *const argv[] = { "deconz", "--webapp-port=8088", "--webapp-listen=192.168.1.5" };
-    static const char *const off[] = { "deconz", "--webapp-port=0" };
-    static const char *const refused[] = { "--webapp-port=65536", "--webapp-port=", "--webapp-port=03700",
-                                           "--webapp-port=-1", "--webapp-port=37a0", "--webapp-listen=" };
+    static const char *const argv[] = { "deconz", "--http-port=8088", "--http-listen=192.168.1.5" };
+    static const char *const off[] = { "deconz", "--http-port=0" };
+    static const char *const refused[] = { "--http-port=65536", "--http-port=", "--http-port=08080",
+                                           "--http-port=-1", "--http-port=80a0", "--http-listen=",
+                                           "--webapp-port=3700", "--webapp-listen=0.0.0.0" };
     const char *one[2];
     uint32_t i;
     int isRefused = 1;
 
-    CHECK(testParse(3, argv) == DC_OK && s_args.webappPort == 8088 && strcmp(s_args.webappListen, "192.168.1.5") == 0,
-          "--webapp-port and --webapp-listen are taken");
-    CHECK(testParse(2, off) == DC_OK && s_args.webappPort == 0, "--webapp-port=0: no port of its own");
+    CHECK(testParse(3, argv) == DC_OK && s_args.httpPort == 8088 && strcmp(s_args.httpListen, "192.168.1.5") == 0,
+          "--http-port and --http-listen are taken");
+    CHECK(testParse(2, off) == DC_OK && s_args.httpPort == 0, "--http-port=0: no port");
 
     one[0] = "deconz";
 
@@ -124,7 +125,8 @@ static void testWebapp(void)
             isRefused = 0;
     }
 
-    CHECK(isRefused, "a port past 65535, with a leading zero or not decimal, and an empty address are refused");
+    CHECK(isRefused, "a port past 65535, with a leading zero or not decimal, an empty address, and the web app's "
+          "port of its own, which is no more, are refused");
 }
 
 static void testLegacy(void)
@@ -165,7 +167,7 @@ int main(void)
     testOptions();
     testChannels();
     testPermitJoin();
-    testWebapp();
+    testHttp();
     testLegacy();
     testRefused();
     testHelpVersion();

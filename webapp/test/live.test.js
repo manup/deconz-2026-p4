@@ -59,10 +59,10 @@ test('frames from an open socket are parsed and passed on, text that is no JSON 
     const w = world();
     w.live.start();
     w.socket().onopen();
-    w.socket().onmessage({data: '{"kind":"stats","t":1}'});
+    w.socket().onmessage({data: '{"kind":"snapshot","t":1}'});
     w.socket().onmessage({data: 'not json'});
 
-    assert.deepEqual(w.frames, [{kind: 'stats', t: 1}]);
+    assert.deepEqual(w.frames, [{kind: 'snapshot', t: 1}]);
     assert.deepEqual(w.links, ['connecting', 'open']);
 });
 
@@ -130,7 +130,7 @@ test('stop closes the socket, and a late event of it is ignored', () => {
     w.live.stop();
 
     assert.equal(socket.closed, true);
-    socket.onmessage({data: '{"kind":"stats"}'});
+    socket.onmessage({data: '{"kind":"snapshot"}'});
     socket.onclose();
     assert.deepEqual(w.frames, []);
     assert.equal(w.timers.length, 0, 'nothing is scheduled after a stop');

@@ -45,7 +45,7 @@ The REST API's answer only means the command was taken. A control shows what the
 ## Rules
 
 - `/stats` needs no key, so a snapshot never carries an API key, a network key or a link key.
-- The page calls the REST API on the host and port it was loaded from. The web app's own port has no API, so the controls work only on the REST API's port.
+- The page calls the REST API on the host and port it was loaded from, the one port both share.
 
 ## Testing
 

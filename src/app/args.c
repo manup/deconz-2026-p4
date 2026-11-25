@@ -153,11 +153,6 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
     if (value)
         return argsDecimal(value, 3, 0, ARGS_PERMIT_MAX, &args->permitSeconds);
 
-    value = argsValue(arg, "--webapp-port");
-
-    if (value)
-        return argsPort(value, &args->webappPort);
-
     value = argsValue(arg, "--http-port");
 
     if (value)
@@ -168,14 +163,6 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
     if (value)
     {
         args->httpListen = value;
-        return argsNonEmpty(value);
-    }
-
-    value = argsValue(arg, "--webapp-listen");
-
-    if (value)
-    {
-        args->webappListen = value;
         return argsNonEmpty(value);
     }
 

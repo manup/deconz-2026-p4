@@ -91,7 +91,7 @@ thin (`stats_actor.c`), as the coding rules ask.
 ## 3. On the wire
 
 A site of the http actor on the HTTP port, 8080, beside the REST API's (`http-plan.md`
-§3), plain HTTP, and on `--webapp-port` too when one is named. Its routes are its
+§3), plain HTTP. Its routes are its
 files and `/stats`; every other path, method and upgrade is the API's:
 
 | Route | What |
@@ -100,17 +100,19 @@ files and `/stats`; every other path, method and upgrade is the API's:
 | `GET /stats` | one snapshot as JSON: status, regions, counters, devices |
 | `GET /stats` with `Upgrade: websocket` | the same snapshot as a text frame each second, live |
 
-A frame is one JSON object, its kind first among keys as the writer orders them. What
-p4 sends today is the `snapshot` of `GET /stats`; the page also reads these two, kept
-for a split if the snapshot grows past a second's frame (§2):
+A frame is one JSON object, its kind first among keys as the writer orders them. p4
+sends one kind, the `snapshot` of `GET /stats`, on the WebSocket too. The page read two
+more, `stats` and `devices`, kept for a split if the snapshot outgrew a second's frame
+(§2); nothing sent them, and they were dropped (the owner, 2026-11-25, of what writing
+the documentation found: "lets fix what you found"). The snapshot's parts:
 
 ```
-{"kind":"stats","regions":[{"name":"runtime","peak":943936,"refused":0,"size":1048576,
+{"kind":"snapshot","regions":[{"name":"runtime","peak":943936,"refused":0,"size":1048576,
   "source":"runtime","used":412160}, ...],"counters":[...],"status":{...},"t":12345}
   (a region of a fixed size, the stack's layers, is {"fixed":true,"name":..,"size":..}:
    used whole from the start, it has no used or peak; an allocator's, SQLite's heap,
    carries "heap":true: its used is an amount, and where it lies is not said)
-{"kind":"devices","devices":[{"ieee":"0x00158d00010ffd66","items":7,
+  "devices":[{"ieee":"0x00158d00010ffd66","items":7,
   "lastheard":12001,"manufacturer":"LUMI","model":"lumi.weather","nwk":"0x9ce6",
   "rx":12,"state":"done","tx":5,"txFailed":1,
   "values":[[["state/temperature",-1250],["config/battery",87]],
@@ -331,8 +333,10 @@ brings its page.
 | Option | Default | What |
 | --- | --- | --- |
 | `--http-port` | 8080 | the REST API's port, the page's too; 0: neither on it |
-| `--webapp-port` | none | a port of the page's own besides, the page alone on it |
-| `--webapp-listen` | every interface, IPv4 and IPv6 | the address that one listens on, as `--http-listen` for the HTTP port |
+| `--http-listen` | every interface, IPv4 and IPv6 | the address it listens on |
+
+`--webapp-port` and `--webapp-listen`, a port of the page's own besides, were removed
+2026-11-25 (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway").
 
 A port that cannot be bound is logged and left out; p4 runs on. `--http-root`
 stays legacy's, accepted and unused (`http-plan.md` §3). `architecture.md` §7 gets
@@ -381,8 +385,8 @@ WebSocket after them, so the page polls `/stats` first.
    pass the upgrade.
 6. **Done 2026-11-20**: one port (the owner: "it's good to just expose minimal
    ports"): the page on the HTTP port beside the REST API, its files and `/stats` its,
-   the rest the API's; `--webapp-port` a port of its own besides, none by default
-   (`integration.process.webapp`, `integration.rest_actor`).
+   the rest the API's; `--webapp-port` a port of its own besides, none by default,
+   removed 2026-11-25 (§6) (`integration.process.webapp`, `integration.rest_actor`).
 6. **Done 2026-11-19**: pages (§5): Stats and Devices, switched by the address and the
    digit keys, from a list of pages that device state and control will join.
 7. **Done 2026-11-19**: a device's values in the table (§5), in the DDF's place; the

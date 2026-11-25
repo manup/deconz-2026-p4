@@ -12,10 +12,8 @@
    derive from it. Pure: a frame and the time in, a new state out; nothing is changed
    in place, so a view can compare what it was given last.
 
-   Frames (docs/internal/webapp-plan.md §3):
-     {kind: "stats", t, status, sources}       every second
-     {kind: "devices", t, devices}             on a change, and on connecting
-     {kind: "snapshot", t, status, sources, devices}   GET /stats
+   Frames (docs/internal/webapp-plan.md §3), on the WebSocket and from GET /stats alike:
+     {kind: "snapshot", t, status, sources, devices}
    t is milliseconds since p4 started. */
 
 import {deviceValues} from './values.js';
@@ -41,23 +39,15 @@ export function withLink(state, link) {
 }
 
 export function apply(state, frame, now) {
-    if (!frame || typeof frame !== 'object')
+    if (!frame || typeof frame !== 'object' || frame.kind !== 'snapshot')
         return state;
 
     const next = {...state, frameAt: now, t: Number.isFinite(frame.t) ? frame.t : state.t};
 
-    if (frame.kind === 'stats' || frame.kind === 'snapshot') {
-        next.status = frame.status || null;
-        next.sources = Array.isArray(frame.sources) ? frame.sources : [];
-        next.traffic = withSample(state.traffic, apsSample(next.sources, next.t));
-    }
-
-    if (frame.kind === 'devices' || frame.kind === 'snapshot')
-        next.devices = Array.isArray(frame.devices) ? frame.devices : [];
-
-    if (frame.kind !== 'stats' && frame.kind !== 'devices' && frame.kind !== 'snapshot')
-        return state;
-
+    next.status = frame.status || null;
+    next.sources = Array.isArray(frame.sources) ? frame.sources : [];
+    next.traffic = withSample(state.traffic, apsSample(next.sources, next.t));
+    next.devices = Array.isArray(frame.devices) ? frame.devices : [];
     return next;
 }
 

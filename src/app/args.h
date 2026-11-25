@@ -34,8 +34,6 @@ typedef struct AppArgs
     int hasNoNetwork;           /* --dev=none */
     uint8_t channel;            /* --channel=<11..26> for a new network; 0: chosen */
     uint8_t permitSeconds;      /* --permit-join=<0..254>, once the network is up; 0: closed */
-    uint16_t webappPort;        /* --webapp-port=<0..65535>, the web app's own besides --http-port; 0, the default: none */
-    const char *webappListen;   /* --webapp-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
     uint16_t httpPort;          /* --http-port=<0..65535>; ARGS_HTTP_PORT by default, 0: no REST API, the web app not on it */
     const char *httpListen;     /* --http-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
     int isHelp;                 /* --help */

@@ -18,7 +18,7 @@ import {apply, apsTraffic, cellBytes, counterGroups, deviceRows, freshness, init
 const fixture = JSON.parse(readFileSync(new URL('../../test/fixtures/webapp/snapshot.json', import.meta.url), 'utf8'));
 
 const stats = {
-    kind: 'stats',
+    kind: 'snapshot',
     t: 5000,
     status: {version: '0.1.0'},
     sources: [
@@ -40,22 +40,24 @@ test('a frame is folded in without changing the state it came to', () => {
     assert.equal(after.status.version, '0.1.0');
     assert.equal(after.t, 5000);
     assert.equal(after.frameAt, 100);
-    assert.equal(after.devices, null, 'a stats frame leaves the devices');
+    assert.deepEqual(after.devices, [], 'a snapshot without devices has none');
 });
 
 test('a frame of no known kind, or none, changes nothing', () => {
     const state = apply(initial(), stats, 100);
 
     assert.equal(apply(state, {kind: 'other', t: 1}, 200), state);
+    assert.equal(apply(state, {kind: 'stats', t: 1, sources: []}, 200), state, 'p4 sends snapshots only');
+    assert.equal(apply(state, {kind: 'devices', t: 1, devices: []}, 200), state);
     assert.equal(apply(state, null, 200), state);
     assert.equal(apply(state, 'text', 200), state);
 });
 
-test('devices and a snapshot replace what they carry', () => {
+test('a snapshot replaces what the last one carried', () => {
     let state = apply(initial(), stats, 100);
-    state = apply(state, {kind: 'devices', t: 6000, devices: [{ieee: '0x02'}, {ieee: '0x01', lastheard: 4000}]}, 200);
+    state = apply(state, {...stats, t: 6000, devices: [{ieee: '0x02'}, {ieee: '0x01', lastheard: 4000}]}, 200);
 
-    assert.equal(state.sources.length, 2, 'a devices frame leaves the sources');
+    assert.equal(state.sources.length, 2);
     assert.deepEqual(deviceRows(state).map((row) => [row.ieee, row.heardAgo]), [['0x01', 2000], ['0x02', null]]);
 
     state = apply(state, {kind: 'snapshot', t: 7000, status: {}, sources: [], devices: []}, 300);
@@ -141,7 +143,7 @@ test('cells: a power of two each, more of them the larger the region, never past
 
 test('the memory block: bytes only, an arena filled from its start, the peak behind it', () => {
     const map = memoryMap(apply(initial(), {
-        kind: 'stats', t: 1, sources: [
+        kind: 'snapshot', t: 1, sources: [
             {source: 'runtime', thread: 'any', regions: [
                 {name: 'messages', unit: 'bytes', size: 2097152, used: 1084136, peak: 1150000, refused: 0}]},
             {source: 'net', thread: 'net0', answered: false, regions: [
@@ -180,9 +182,9 @@ test('the memory block: bytes only, an arena filled from its start, the peak beh
     assert.equal(heap.cells[0].peak, 1);
 });
 
-/* A stats frame at t of the network's APS counters. */
+/* A snapshot at t of the network's APS counters. */
 function traffic(t, received, sent, failed = 0) {
-    return {kind: 'stats', t, status: {}, sources: [
+    return {kind: 'snapshot', t, status: {}, sources: [
         {source: 'net', thread: 'net0', regions: [], counters: [
             {name: 'apsReceived', value: received}, {name: 'apsSent', value: sent}, {name: 'apsFailed', value: failed}]}]};
 }
@@ -207,7 +209,7 @@ test('APS traffic: totals, the last minute, a bar a frame', () => {
     state = apply(state, traffic(70000, 2, 1), 0);
     assert.deepEqual([apsTraffic(state).windowMs, apsTraffic(state).bars.length], [0, 0], 'counters gone down: p4 anew, the window too');
 
-    state = apply(state, {kind: 'stats', t: 71000, status: {}, sources: []}, 0);
+    state = apply(state, {kind: 'snapshot', t: 71000, status: {}, sources: []}, 0);
     assert.equal(apsTraffic(state), null, 'no network: none');
 });
 

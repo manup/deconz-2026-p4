@@ -198,9 +198,8 @@ static void appLogPort(const char *what, uint16_t port)
     DcLog_LineEnd(&line);
 }
 
-/* The web app and the REST API on --http-port, one port as legacy's (http-plan.md §3);
-   the web app on --webapp-port too when one is named. The page is the REST API's
-   neighbour: its files and /stats, every other path the API's. */
+/* The web app and the REST API on --http-port, one port as legacy's (http-plan.md §3).
+   The page is the REST API's neighbour: its files and /stats, every other path the API's. */
 static void appHttp(const AppArgs *args, AppSetup *setup)
 {
     HttpActorConfig *http = &setup->http;
@@ -226,19 +225,6 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
         setup->hasRest = 1;
         appLogPort("the web app and the REST API on port ", args->httpPort);
     }
-
-    if (args->webappPort == 0)
-        return;
-
-    if (!appListen(http, args->webappListen, args->webappPort, 1u << APP_SITE_WEBAPP))
-    {
-        appLog(DC_LOG_LEVEL_WARN, "no port of the web app's own: --webapp-listen=", args->webappListen,
-               " is no numeric address");
-        return;
-    }
-
-    setup->hasWebapp = 1;
-    appLogPort("the web app on port ", args->webappPort);
 }
 
 static void appComponent(AppSetup *setup, const char *name, am_actor_id actor, uint32_t startMs, uint32_t stopMs)

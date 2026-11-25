@@ -23,8 +23,6 @@
      --ddf-root  legacy deCONZ's own DDFs (Pl_DdfRoot), and the user's in <appdata>/devices
      --http-port     8080, 0 for none: the REST API and the web app's page, one port
      --http-listen   every IPv4 and IPv6 address; or the one named
-     --webapp-port   none: a port of the page's own besides (webapp-plan.md)
-     --webapp-listen every IPv4 and IPv6 address; or the one named
 
    The components, in the supervisor's order: the store, the model, the rest actor
    with the REST API, the http actor when there is a port, then network 0, whose
@@ -51,7 +49,7 @@ typedef struct AppSetup
     char device[NET_RCP_PATH_MAX];
     int hasNetwork;
     NetActorConfig net;
-    int hasWebapp;                  /* on a port: --http-port's, --webapp-port's or both */
+    int hasWebapp;                  /* on --http-port: the stats actor and the page */
     HttpActorConfig http;
     int hasRest;                    /* on --http-port: the rest actor */
     uint32_t componentCount;
