@@ -155,7 +155,7 @@ target_include_directories(deconz_zcl PUBLIC src/zcl)
 target_link_libraries(deconz_zcl PUBLIC deconz_base)
 deconz_target_rules(deconz_zcl)
 
-add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_group.c src/model/model_light.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
+add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_group.c src/model/model_light.c src/model/model_neighbor.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
 target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_store deconz_json)
 deconz_target_rules(deconz_model)

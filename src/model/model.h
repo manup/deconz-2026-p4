@@ -26,6 +26,7 @@
 #include "zcl_codec.h"
 #include "zdp_codec.h"
 #include "model_keep.h"
+#include "model_neighbor.h"
 #include "dc_atom.h"
 
 #define MODEL_DEVICE_MAX 64
@@ -250,6 +251,7 @@ typedef struct Model
     ModelItem deviceItems[MODEL_DEVICE_MAX * MODEL_DEVICE_ITEM_MAX];    /* devices[i]'s at i * MODEL_DEVICE_ITEM_MAX */
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
     ModelLights lights;             /* legacy's light ids, as its nodes table keeps them (model_light.h) */
+    ModelNeighbors neighbors;       /* the routers' and the coordinator's neighbour tables (model_neighbor.h) */
     uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
 } Model;
