@@ -187,7 +187,7 @@ def snapshot():
                 "txFailed": int(k == 4) * 3, "values": values(k, t, wave)}
                for k, (i, a, m, mo, s, n) in enumerate(DEVICES)]
     left = max(int(math.ceil(PERMIT["until"] - time.monotonic())), 0)
-    status = {"network": {"channel": 12, "pan": "0x4237", "permitjoin": left, "state": "up"},
+    status = {"network": {"channel": 12, "extpan": "0x00212effff0a0b0c", "pan": "0x4237", "permitjoin": left, "state": "up"},
               "process": {"resident": int(41_000_000 + 600_000 * wave), "residentPeak": 43_118_592},
               "version": "0.1.0 (sample)"}
     return {"devices": devices, "kind": "snapshot", "sources": sources, "status": status, "t": t}

@@ -1216,54 +1216,22 @@ dd {
    hairlines for what is; amber for the coordinator and for what moves now; red only for a
    request not delivered. */
 
-.net-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--hair);
-}
-
-/* right under the tab bar's rule, the APS line its own */
-.view > .section-flush:first-child {
-    padding-top: 0.25rem;
-}
-
-.net-stream {
-    font-size: 14px;
-    color: var(--muted);
-}
-
-.net-stream[data-state="live"] {
-    color: var(--ink);
-}
-
-.net-stream[data-state="live"]::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 0.4rem;
-    border-radius: 50%;
-    background: var(--amber);
-    box-shadow: 0 0 0 1px var(--amber-edge);
-}
-
-.net-counts {
-    font-size: 13px;
-    color: var(--faint);
-}
-
-.net-bar-end {
-    margin-left: auto;
-}
-
 .net-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 20rem;
     column-gap: var(--gap);
     margin-top: 1.25rem;
+}
+
+/* right under the tab bar's rule */
+.view > .section-flush:first-child {
+    padding-top: 0.25rem;
+}
+
+/* the map's text is a drawing's, not to be selected */
+.net {
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .net-figure {

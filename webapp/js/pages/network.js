@@ -14,10 +14,10 @@
 
    While the page is shown and the key holds, it asks the coordinator's IEEE address of
    GET /config, then each device's place on the map once, each router's table, the
-   nearest first, and each device's name once;
-   then a table again once it is READ_AGAIN_MS old, as p4 reads them no faster. Only
-   while shown, and while the traffic is not paused, a socket asks for the APS events;
-   hidden, or the browser's tab in the background, it is closed, so p4 makes none.
+   nearest first, and each device's name once; then a table again once it is
+   READ_AGAIN_MS old, as p4 reads them no faster. While the page is shown a socket asks
+   for the APS events, with nothing to switch; hidden, or the browser's tab in the
+   background, it is closed, so p4 makes none.
 
    With a key, nothing is drawn until p4 has read the coordinator's table and every
    device's place is known (or a call failed, or READY_MS passed), so the map comes in
@@ -73,18 +73,12 @@ export const page = {
         let isLate = false;             /* READY_MS passed: drawn with what there is */
         let firstAskAt = null;
         let shown = false;
-        let wantTraffic = true;
         let timer = null;
         let asking = false;
 
         const drawing = view.create(root.querySelector('#network'), {
             api,
             reducedMotion: () => Boolean(reducedMotion && reducedMotion.matches),
-            onTraffic(on) {
-                wantTraffic = on;
-                drawing.setTraffic(on);
-                stream();
-            },
             onPin: (key, p) => place(key, p),
             onUnpin: (key) => place(key, null),
         });
@@ -96,11 +90,11 @@ export const page = {
             setTimeout: (run, ms) => setTimeout(run, ms),
             clearTimeout: (id) => clearTimeout(id),
             onEvent: (event) => drawing.play(event),
-            onState: (word) => drawing.drawStream(word),
+            onState: (word) => drawing.streamState(word),
         });
 
         function stream() {
-            if (shown && wantTraffic && !document.hidden)
+            if (shown && !document.hidden)
                 aps.start();
             else
                 aps.stop();

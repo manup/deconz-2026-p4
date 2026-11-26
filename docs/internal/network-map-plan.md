@@ -121,6 +121,16 @@ The owner, 2026-11-26:
   drawn, so a pinned node comes in where it was put; the snapshot does not carry them, as
   it is held within one slot.
 
+- On the map's text and its APS line, 2026-11-26: "note text within the map should not be
+  selectable. lets also remove the row above the map which starts with "APS TRAFFIC"
+  including the button (the events are automatically enabled when on the map tab).
+  Under "The network" remove the last two in no tables and tables read entries. (when no
+  node is selected). Instead we can show Zigbee channel, panid and extended panid". So
+  the map's text is not selectable; there is no APS line, counts or pause: the page's
+  socket asks for the events while the map is shown; with no node chosen the panel shows
+  the devices, routers and end devices, then the channel, the PAN ID and the extended
+  PAN ID, which the snapshot's status carries (`extpan`).
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on legacy's stream to the sockets that
 asked, their rate.

@@ -41,7 +41,6 @@ const HIT_MS = 900;                     /* a link lit after a dot */
 const MOVE_MS = 600;                    /* a node gliding to its new place */
 const REVEAL_HOP_MS = 450;              /* the first drawing: each hop after the one before */
 const REVEAL_EACH_MS = 35;
-const COUNT_WINDOW_MS = 60000;
 const MARGIN_X = 160;                   /* room for a node's label while its size is not known */
 const MARGIN_Y = 44;
 const PAD = 16;                         /* around the nodes and their labels */
@@ -53,20 +52,8 @@ const MIN_SCALE = 0.72;                 /* the drawing no smaller: 11 units of t
 
 const KIND_WORDS = {coordinator: 'coordinator', router: 'router', end: 'end device', unknown: 'type not known'};
 const RADIUS = {coordinator: 8, router: 6, end: 5, unknown: 5};
-const STREAM_WORDS = {off: 'off', connecting: 'connecting', live: 'live', closed: 'reconnecting'};
 
 const linkKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
-
-function createBar(onTraffic) {
-    const toggle = h('button', {type: 'button', class: 'button', 'aria-pressed': 'true'}, 'Pause traffic');
-    const stream = h('span', {class: 'net-stream'});
-    const counts = h('span', {class: 'net-counts mono'});
-    const element = h('div', {class: 'net-bar'},
-                      h('span', {class: 'label'}, 'APS traffic'), stream, counts, h('span', {class: 'net-bar-end'}, toggle));
-
-    toggle.addEventListener('click', () => onTraffic(toggle.getAttribute('aria-pressed') !== 'true'));
-    return {element, toggle, stream, counts};
-}
 
 function createKey() {
     const item = (cls, text, mark) => h('li', {}, svg('svg', {class: 'net-key-mark', viewBox: '-9 -9 18 18', 'aria-hidden': 'true'},
@@ -85,8 +72,7 @@ function createKey() {
              item('', 'not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
 }
 
-export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedMotion}) {
-    const bar = createBar(onTraffic);
+export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
     const layers = {links: svg('g', {class: 'links'}), routes: svg('g', {class: 'routes'}),
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
     const map = svg('svg', {class: 'net', role: 'group', 'aria-label': 'Network map', preserveAspectRatio: 'xMidYMid meet'},
@@ -94,13 +80,12 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
     const panel = h('aside', {class: 'net-panel', 'aria-label': 'Chosen node'});
     const figure = h('figure', {class: 'net-figure'}, h('div', {class: 'net-frame'}, map), createKey());
 
-    root.append(bar.element, h('div', {class: 'net-body'}, figure, panel));
+    root.append(h('div', {class: 'net-body'}, figure, panel));
 
     const nodeEls = new Map();
     const linkEls = new Map();
     const playback = new Playback();
     const flights = [];                 /* {dot, from, to, startAt, isOk, route} */
-    const counted = {in: [], out: [], failed: []};
     let network = null;
     let state = null;
     let selected = null;
@@ -510,21 +495,23 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
         return [h('dt', {}, term), dd];
     }
 
-    function summaryPanel() {
+    /* The network's counts, and its channel and PAN IDs as the snapshot tells them while it is up. */
+    function summaryRows() {
         const nodes = network ? [...network.nodes.values()] : [];
         const by = (kind) => nodes.filter((node) => node.kind === kind).length;
-        const tablesRead = nodes.filter((node) => node.table && node.table.lastread).length;
-        const unlinked = nodes.filter((node) => node.hop === null && node.kind !== 'coordinator').length;
+        const up = (state && state.status && state.status.network) || {};
 
-        return [
-            h('h3', {class: 'net-panel-title'}, 'The network'),
-            h('dl', {class: 'net-facts'},
-              row('Devices', count(Math.max(nodes.length - (network && network.coordinator ? 1 : 0), 0)), true),
-              row('Routers', count(by('router')), true),
-              row('End devices', count(by('end')), true),
-              row('In no table', count(unlinked), true),
-              row('Tables read', count(tablesRead), true)),
-        ];
+        return [['Devices', count(Math.max(nodes.length - (network && network.coordinator ? 1 : 0), 0))],
+                ['Routers', count(by('router'))],
+                ['End devices', count(by('end'))],
+                ['Channel', up.channel ? String(up.channel) : '–'],
+                ['PAN ID', up.pan || '–'],
+                ['Extended PAN ID', up.extpan || '–']];
+    }
+
+    function summaryPanel(rows) {
+        return [h('h3', {class: 'net-panel-title'}, 'The network'),
+                h('dl', {class: 'net-facts'}, rows.flatMap(([term, value]) => row(term, value, true)))];
     }
 
     /* A device first as its user sees it: its name, what it is, when it was last heard,
@@ -655,18 +642,29 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
         const node = selected && network ? network.nodes.get(selected) : null;
         const key = node ? node.key : '';
 
+        if (!node) {
+            const rows = summaryRows();
+            const drawn = JSON.stringify(rows);
+
+            if (panelFor !== key || panel.drawn_ !== drawn) {
+                panelFor = key;
+                panelParts = null;
+                panel.drawn_ = drawn;
+                panel.replaceChildren(...summaryPanel(rows));
+                setClass(panel, 'is-node', false);
+            }
+
+            return;
+        }
+
         if (panelFor !== key) {
             panelFor = key;
             panelParts = null;
-            panel.replaceChildren(...(node ? nodePanel(node) : summaryPanel()));
-            setClass(panel, 'is-node', Boolean(node));
+            panel.drawn_ = null;
+            panel.replaceChildren(...nodePanel(node));
+            setClass(panel, 'is-node', true);
             isNetworkNew = true;
-        } else if (!node && isNetworkNew) {
-            panel.replaceChildren(...summaryPanel());
         }
-
-        if (!node)
-            return;
 
         if (isNetworkNew) {
             drawMore(node);
@@ -695,15 +693,6 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
     function start(event, now) {
         if (!network || event.src === event.dst)
             return;
-
-        if (event.isRequest) {
-            counted.out.push(now);
-
-            if (!event.isOk)
-                counted.failed.push(now);
-        } else {
-            counted.in.push(now);
-        }
 
         const from = network.byNwk.get(event.src) ?? null;
         const to = event.isGroup ? null : network.byNwk.get(event.dst) ?? null;
@@ -741,38 +730,10 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
         flights.push({dot, from, to, startAt: now, isOk: event.isOk, route, landedAt: null});
     }
 
-    function drawStream(word) {
-        /* a socket opened anew may face p4 started anew, its at from 0 again */
+    /* the stream's state: a socket opened anew may face p4 started anew, its at from 0 again */
+    function streamState(word) {
         if (word === 'live')
             playback.reset();
-
-        setText(bar.stream, STREAM_WORDS[word] || word);
-        bar.stream.dataset.state = word;
-    }
-
-    function setTraffic(on) {
-        bar.toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
-        setText(bar.toggle, on ? 'Pause traffic' : 'Show traffic');
-
-        if (!on) {
-            playback.reset();
-
-            for (const flight of flights.splice(0)) {
-                flight.dot?.remove();
-                flight.route?.remove();
-            }
-        }
-    }
-
-    function drawCounts(now) {
-        for (const list of Object.values(counted)) {
-            while (list.length > 0 && now - list[0] > COUNT_WINDOW_MS)
-                list.shift();
-        }
-
-        setText(bar.counts, count(counted.in.length) + ' in · ' + count(counted.out.length) + ' out' +
-                            (counted.failed.length > 0 ? ' · ' + count(counted.failed.length) + ' not delivered' : '') +
-                            ', last minute');
     }
 
     /* ---- the frame loop: runs while anything moves ---- */
@@ -904,8 +865,7 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
     return {
         setNetwork,
         play,
-        setTraffic,
-        drawStream,
+        streamState,
 
         update(next, now) {
             state = next;
@@ -913,7 +873,6 @@ export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedM
             if (network)
                 drawPanel(false);
 
-            drawCounts(now);
             run();
         },
 
