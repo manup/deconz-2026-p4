@@ -145,6 +145,7 @@ typedef struct Test
     uint32_t sleeperRequests;
     uint32_t changeRequestsSent;
     uint32_t neighborRequestsSent;
+    uint32_t neighborConfirms;
     uint32_t handledCount;          /* requests handled, each as its event told it */
     DeviceRequest handled[TEST_HANDLED_MAX];
 } Test;
@@ -246,7 +247,12 @@ static void testDeliver(void)
         else if (event->type == NET_EVENT_INDICATION)
             Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
         else if (event->type == NET_EVENT_CONFIRM)
+        {
+            if (TEST_TAG_KIND(event->confirm.tag) == 4)
+                s_test.neighborConfirms++;
+
             Device_OnConfirm(&s_test.devices, &event->confirm, s_test.nowMs);
+        }
         else if (event->type == NET_EVENT_LEFT)
             Device_OnLeft(&s_test.devices, &event->left, s_test.nowMs);
         else if (event->type == NET_EVENT_ADDRESS)
@@ -1579,6 +1585,9 @@ static void testNeighborsRead(void)
     testRunFor(DEVICE_NEIGHBORS_EVERY_MS);
     CHECK(s_test.devices.neighbors.tablesRead == 3 && testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE),
           "and round again: the coordinator's once more");
+    CHECK(s_test.devices.requestsOut == 0 && s_test.neighborConfirms == s_test.neighborRequestsSent &&
+              s_test.neighborRequestsSent == 3,
+          "each of the round's requests confirmed, the loopback's too: none left out");
 
     /* the plug silent: its read fails, the table read before it kept */
     s_test.hasPlug = 0;
