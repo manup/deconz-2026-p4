@@ -20,6 +20,8 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **log**: the core actor writes what the layers report to the log, one line each: a device found, interviewed, bound, an item changed, a request ended.
 
+**core_frames**: while the REST API wants them, the core actor tells it each APS frame the model receives or sends. A frame sent is held until its confirm comes, so it can be told as delivered or not.
+
 ## Interface
 
 The overview shows every neighbour. `main.c` creates the actor before the core thread runs and hands it the DDF index and the generic items and commands, which it only reads.

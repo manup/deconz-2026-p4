@@ -153,7 +153,10 @@ The owner, 2026-11-26, of the design below: "yes build it, we'll make a review l
 Step 4 built 2026-11-26 as §7 has it: `core_frames` (a frame sent told once its confirm
 comes), the core actor's frame watch, `rest_frames` (the rate, the event, the command), the
 http actor's socket texts, kinds and droppable events. A message of the actor model is at
-least three octets, so the kinds wanted go as a u32. On the bench (20cbd20) a WebSocket on `/`
+least three octets, so the kinds wanted go as a u32. A socket's texts reach the handler at
+most every 250 ms, the latest winning, as a LAN client could otherwise fill the core queue
+with them; a frame's staleness counts from when it was kept, as a failed delivery's confirm
+comes seconds after the send. On the bench (20cbd20) a WebSocket on `/`
 that sent `{"aps": true}` got 65 frame events in the 45 s after the start, each sent one with
 its delivery and each received one with its LQI; a socket that never asked got none, and none
 came after `{"aps": false}` while the round went on.

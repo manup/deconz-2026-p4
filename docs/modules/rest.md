@@ -18,6 +18,8 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_devices_api** answers everything under `/devices`: the devices, their commands, and the requests those commands start. **rest_devices** writes the JSON for it. It needs no threads, so tests call it directly.
 
+**rest_frames** keeps the APS frames waiting for their events, at most 20 a second, writes each frame's event and reads a socket's `{"aps": true}` or `{"aps": false}`. It needs no threads either.
+
 ## Interface
 
 The Overview shows each neighbour and what goes each way. A REST client can get a key, read the devices, send them commands and open joining. A WebSocket on `/api/<key>/devices/requests` tells the client when each request is done.
