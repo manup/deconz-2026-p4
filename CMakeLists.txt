@@ -165,7 +165,7 @@ target_include_directories(deconz_device PUBLIC src/device)
 target_link_libraries(deconz_device PUBLIC deconz_model deconz_net deconz_ddf)
 deconz_target_rules(deconz_device)
 
-add_library(deconz_core STATIC src/core/core_actor.c)
+add_library(deconz_core STATIC src/core/core_actor.c src/core/core_frames.c)
 target_include_directories(deconz_core PUBLIC src/core)
 target_link_libraries(deconz_core PUBLIC deconz_device)
 deconz_target_rules(deconz_core)

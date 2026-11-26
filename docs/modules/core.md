@@ -46,6 +46,7 @@ The supervisor starts its components in order, store first and network 0 last, a
 - Start and stop rely on the order of components in `app_setup.c`. Putting the model after network 0, or the store after the model, breaks them with no error.
 - The log never holds a key. A new log line must not print key material from network 0's messages.
 - There is one watcher of device events, set before the runtime runs. An event's pointers are valid only during the call, so a watcher copies what it keeps.
+- The APS frames are told to their watcher only while `CoreActor_WantFrames` says they are wanted. A frame sent is told when its confirm comes, so it can say whether it was delivered; turning them off forgets the confirms awaited.
 
 ## Testing
 
