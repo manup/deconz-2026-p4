@@ -1170,13 +1170,12 @@ dd {
     border-radius: 2px;
 }
 
-/* as tall as the drawing is for its width; on a narrow screen no smaller than its text
-   reads, and scrolled across */
+/* a height of its own, so a drawing that grows scales within it and moves nothing below;
+   on a narrow screen no smaller than its text reads, and scrolled across */
 .net {
     display: block;
     width: 100%;
-    height: auto;
-    max-height: 78vh;
+    height: clamp(20rem, 70vh, 50rem);
     font-family: var(--sans);
 }
 

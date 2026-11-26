@@ -16,7 +16,12 @@
    GET /config, then each router's table, the nearest first, and each device's name once;
    then a table again once it is READ_AGAIN_MS old, as p4 reads them no faster. Only
    while shown, and while the traffic is not paused, a socket asks for the APS events;
-   hidden, or the browser's tab in the background, it is closed, so p4 makes none. */
+   hidden, or the browser's tab in the background, it is closed, so p4 makes none.
+
+   With a key, nothing is drawn until the coordinator's table was asked for, so the map
+   comes in from the coordinator rather than as rows that then move. The nodes are laid
+   out again only when the network's shape changed, its nodes, hops and links: a name, an
+   LQI or a table read again moves nothing. */
 
 import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
@@ -25,6 +30,13 @@ import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 const READ_AGAIN_MS = 60000;
 const ASK_EVERY_MS = 300;               /* between two calls while some are due */
 const IDLE_MS = 5000;                   /* between two looks when none is */
+
+/* What the layout depends on: the nodes, their hops and parents, the links. */
+function shapeOf(network) {
+    return [network.coordinator || '',
+            [...network.nodes.values()].map((node) => node.key + ':' + (node.hop ?? '') + ':' + (node.parent || '')).sort().join(','),
+            [...network.links.keys()].sort().join(',')].join(';');
+}
 
 export const page = {
     id: 'network',
@@ -43,6 +55,8 @@ export const page = {
         let built = null;
         let positions = null;
         let signature = '';
+        let shape = '';
+        let isReady = false;            /* the coordinator's table asked for, or a call failed */
         let shown = false;
         let wantTraffic = true;
         let timer = null;
@@ -82,12 +96,19 @@ export const page = {
                 .join(','), [...tables.entries()].map(([k, t]) => k + (t.lastread || '')).join(','),
                            [...names.entries()].map(([k, n]) => k + n).join(',')].join(';');
 
-            if (parts === signature && built)
+            if ((parts === signature && built) || !(isReady || !api.hasKey()))
                 return;
 
             signature = parts;
             built = buildNetwork({devices, coordinator, tables, names, previous: built});
-            positions = layoutNetwork(built, positions);
+
+            const next = shapeOf(built);
+
+            if (next !== shape || !positions) {
+                shape = next;
+                positions = layoutNetwork(built, positions);
+            }
+
             drawing.setNetwork(built, positions);
         }
 
@@ -98,6 +119,7 @@ export const page = {
             readAt = new Map();
             nameAsked = new Set();
             signature = '';
+            shape = '';
             positions = null;
         }
 
@@ -124,6 +146,9 @@ export const page = {
                             if (failed.status !== 404)
                                 throw failed;
                         }
+
+                        if (key === coordinator)
+                            isReady = true;
                     };
             }
 
@@ -161,6 +186,7 @@ export const page = {
                     await call();
                 } catch {
                     call = null;        /* asked again in its turn */
+                    isReady = true;
                 }
 
                 asking = false;

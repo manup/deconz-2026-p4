@@ -143,7 +143,10 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         const hop = node.hop === null ? 'in no neighbour table' : node.hop === 0 ? 'the coordinator'
                                                                                 : node.hop + (node.hop === 1 ? ' hop' : ' hops');
 
-        el.g.setAttribute('class', 'node kind-' + node.kind);
+        /* the node's other classes kept: one taken off and put back a frame later fades */
+        for (const kind of Object.keys(RADIUS))
+            setClass(el.g, 'kind-' + kind, node.kind === kind);
+
         setClass(el.g, 'is-quiet', !heard);
         el.dot.setAttribute('r', r);
         el.halo.setAttribute('r', r + 5);
@@ -198,7 +201,6 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
             }
 
             drawNode(el, node, positions.get(node.key), now, i);
-            layers.nodes.append(el.g);      /* in hop order: the order Tab takes them in */
         });
 
         for (const [key, el] of nodeEls) {
@@ -206,6 +208,20 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
                 el.g.remove();
                 nodeEls.delete(key);
             }
+        }
+
+        /* in hop order, the order Tab takes them in; moved only when it changed, as a
+           node moved loses the focus */
+        const wanted = order.map((node) => nodeEls.get(node.key).g);
+        const children = layers.nodes.children;
+
+        if (wanted.length !== children.length || wanted.some((g, i) => children[i] !== g)) {
+            const focused = document.activeElement;
+
+            layers.nodes.append(...wanted);
+
+            if (focused && focused !== document.activeElement && layers.nodes.contains(focused))
+                focused.focus({preventScroll: true});
         }
 
         for (const link of next.links.values()) {
@@ -269,6 +285,9 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         const target = {x: cx - w / 2, y: cy - hgt / 2, w, h: hgt};
 
         map.style.minWidth = Math.round(w * MIN_SCALE) + 'px';
+
+        if (boxTarget && ['x', 'y', 'w', 'h'].every((k) => Math.abs(boxTarget[k] - target[k]) < 0.5))
+            return;
 
         if (!box || !motion()) {
             box = target;
