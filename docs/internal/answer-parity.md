@@ -2,16 +2,16 @@
 
 What legacy deCONZ sends back to a frame a device sends it unasked, or that asks for an
 answer (`aps_controller_wrapper.cpp`, `ZclDefaultResponder`, its OTA plugin `std_otau2`),
-what p4 sends (`ZclCodec_DefaultStatus` in `src/zcl/zcl_codec.h`, the answer in
-`src/device/device.c`), and the test that holds it. A row where p4 does otherwise is
+what p4 sends (`ZclCodec_DefaultStatus` in `src/zcl/zcl_codec.h`, the answers in
+`src/zcl_server/zcl_server.h`, `zcl-server-plan.md`), and the test that holds it. A row where p4 does otherwise is
 marked **deviation**, and one not done yet **open**. The answer to a Query Next Image
 Request is `interview-parity.md`'s (`attr/otaversion`). 2026-11-26.
 
 The owner, 2026-11-26, asked whether a device asking for a ZCL Default Response gets one,
 and of the choice between legacy's SUCCESS to everything and the Cluster Library's
 statuses: "Yes lets do this spec correct". In `layers-plan.md` the decision is
-`aps_router`'s, once every behaviour has had the frame; until that layer is built it is
-made at the end of the device layer's indication.
+`aps_router`'s, once every behaviour has had the frame; until that layer is built
+`zcl_server` makes it, the device layer having had the frame first.
 
 ## A frame's Default Response
 
@@ -30,13 +30,13 @@ disabled or an error results, and not to a frame in error sent by broadcast or g
 
 ## Where the reading is p4's
 
-- The coordinator's endpoint declares Basic and OTA Upgrade as its servers and no client
-  clusters (`app_setup.c`, `appEndpoint`), where legacy's lists many. A frame from a
-  server (a report, a response, a server's command) is taken as to the coordinator as
-  the client of every cluster, so it never draws UNSUPPORTED_CLUSTER; read strictly, R8
-  would have every report answered so. **Open:** the endpoint's client clusters, which a
-  Match_Desc also reads.
-- Basic is declared, and its Read Attributes not served: it draws UNSUP_COMMAND. **Open:**
-  a Basic server's answer.
+- The coordinator's endpoint is legacy's (`zcl-server-plan.md` §1): the server of Basic,
+  On/Off, Time, OTA and IAS ACE, the client of Power Configuration, Poll Control, IAS
+  Zone and IAS WD. A frame from a server (a report, a response, a server's command) is
+  taken as to the coordinator as the client of every cluster, so it never draws
+  UNSUPPORTED_CLUSTER, as devices bind clusters to the coordinator that no endpoint lists;
+  read strictly, R8 would have nearly every report answered so.
+- A server declared whose requests are not answered yet (Basic's and Time's reads, IAS
+  ACE's commands, `zcl-server-plan.md` §3) draws UNSUP_COMMAND until its step is built.
 - A command known whose fields are wrong draws MALFORMED_COMMAND only where p4 checks
   them, the Query Next Image Request; a report whose records end early is SUCCESS.

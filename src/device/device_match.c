@@ -16,12 +16,8 @@
 #include "device_tag.h"
 
 #define DEVICE_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
-#define DEVICE_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
 #define DEVICE_OTA_ATTR_FILE_VERSION 0x0002  /* its type the 32-bit unsigned, DEVICE_ZCL_TYPE_UINT32 */
 #define DEVICE_ZCL_TYPE_UINT32 0x23
-#define DEVICE_OTA_NO_IMAGE_AVAILABLE 0x98
-#define DEVICE_OTA_ABORT 0x95
-#define DEVICE_VENDOR_BUSCH_JAEGER 0x112e    /* answered ABORT, as legacy's OTA plugin answers it */
 
 typedef struct ModelMatchRun
 {
@@ -222,38 +218,6 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
     return 1;
 }
 
-/* The answer to a Query Next Image Request, as legacy's OTA plugin gives it when it has no
-   image, as p4 never has: no image, or abort to Busch-Jaeger's; to the endpoint and
-   profile it came from, with its sequence number. */
-static void modelOtaAnswer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint8_t sequence,
-                           uint16_t manufacturer)
-{
-    Model *model = devices->model;
-    NetDataRequest request;
-    uint8_t status = DEVICE_OTA_NO_IMAGE_AVAILABLE;
-
-    if (manufacturer == DEVICE_VENDOR_BUSCH_JAEGER)
-        status = DEVICE_OTA_ABORT;
-
-    Dc_memset(&request, 0, sizeof(request));
-    request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.dstEndpoint = indication->srcEndpoint;
-    request.srcEndpoint = MODEL_ENDPOINT;
-    request.profileId = indication->profileId;
-    request.clusterId = DEVICE_CLUSTER_OTA;
-    request.txOptions = DEVICE_TX_ACK;
-    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT |
-                                                        ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
-                                                    0, sequence, DEVICE_OTA_QUERY_NEXT_IMAGE_RESPONSE, &status, 1,
-                                                    request.asdu, NET_ASDU_MAX);
-    model->stats.otaQueries++;
-
-    if (Device_Send(devices, &request) != DC_OK)
-        model->stats.requestsRefused++;
-}
-
 /* The values of the device's items heard, to be given to the same items of the same
    sub-devices of its new resources, as legacy's reload reads them back from zll.db. */
 static void modelCarryItems(Devices *devices, const ModelDevice *device, ModelKeptDevice *remade)
@@ -349,10 +313,9 @@ static void modelTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t e
 }
 
 /* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
-   Query Next Image Request, which is answered, or a Read Attributes Response of its current
-   file version; a version of 0 is none. 1 when the frame was one of them. */
-int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
-                         ZclCodecTaken *taken)
+   Query Next Image Request, which zcl_server answers, or a Read Attributes Response of its
+   current file version; a version of 0 is none. 1 when the frame was one of them. */
+int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     ZclCodecHeader header;
@@ -361,8 +324,6 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
     uint32_t count = 0;
     uint32_t version = 0;
     uint32_t i;
-
-    *taken = ZCL_CODEC_NOT_TAKEN;
 
     if (indication->profileId == DEVICE_PROFILE_ZDP || indication->clusterId != DEVICE_CLUSTER_OTA ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
@@ -375,14 +336,6 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
         header.command == DEVICE_OTA_QUERY_NEXT_IMAGE)
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
-        *taken = ZCL_CODEC_MALFORMED;
-
-        if (length == 9 || length == 11)
-        {
-            modelOtaAnswer(devices, device, indication, header.sequence, (uint16_t)Device_LittleEndian(payload + 1, 2));
-            *taken = ZCL_CODEC_ANSWERED;
-        }
-
         if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
             version = (uint32_t)Device_LittleEndian(payload + 5, 4);
     }

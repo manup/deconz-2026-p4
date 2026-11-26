@@ -95,6 +95,9 @@ documents that cite paths, the figures in `docs/diagrams/`.
 7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
    `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
    `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
+   (`zcl_server` begun 2026-11-27, `zcl-server-plan.md`: the core gives it each frame after
+   `device`, with what `device` made of it; the OTA answer and the Default Response moved
+   into it; its answers go out through `device`'s budget until `aps_scheduler` holds it.)
 8. **`core`**: `model_actor` moved and renamed. Done when nothing above `core` names the
    model's actor.
 

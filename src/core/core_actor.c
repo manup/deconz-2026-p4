@@ -21,6 +21,7 @@
 #include "store.h"
 #include "timer.h"
 #include "u_sstream_ex.h"
+#include "zcl_server.h"
 
 #define MODEL_ACTOR_TAG_LOAD 1
 #define MODEL_ACTOR_TAG_SAVE 2
@@ -46,6 +47,7 @@ typedef struct CoreActor
     struct am_actor actor;
     Model model;
     Devices devices;
+    ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
     uint32_t armedAtMs;
@@ -229,9 +231,8 @@ static void coreActorLogItem(const ModelEvent *event)
 static const char *const s_changeResults[] = { "open", "finished", "failed", "refused", "cancelled", "replaced",
                                                  "gone" };
 
-/* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
 /* A device's first Default Response of a status in the run: the frame it answered; its others counted. */
-static void coreActorLogDefault(const DeviceEvent *event)
+static void coreActorOnZclServerEvent(void *context, const ZclServerEvent *event)
 {
     DcLogLine line;
     const char *word = "MALFORMED_COMMAND";
@@ -243,12 +244,14 @@ static void coreActorLogDefault(const DeviceEvent *event)
     else if (event->status == ZCL_CODEC_UNSUPPORTED_CLUSTER)
         word = "UNSUPPORTED_CLUSTER";
 
+    (void)context;
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     coreActorPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " answered with a Default Response ");
     U_sstream_put_str(&line.ss, word);
     U_sstream_put_str(&line.ss, ": cluster 0x");
     U_sstream_put_hex_u64(&line.ss, event->cluster, 4, 1);
+
     if (event->isClusterCommand)
         U_sstream_put_str(&line.ss, ", its command 0x");
     else
@@ -259,6 +262,14 @@ static void coreActorLogDefault(const DeviceEvent *event)
     DcLog_LineEnd(&line);
 }
 
+/* zcl_server's answers, within the device layer's budget. */
+static DcStatus coreActorSendAnswer(void *context, const ModelDevice *device, NetDataRequest *request)
+{
+    (void)context;
+    return Device_SendAnswer(&s_coreActor.devices, device, request);
+}
+
+/* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
 static void coreActorLogRequest(const DeviceEvent *event)
 {
     const StateChange *change = &event->request->change;
@@ -517,12 +528,6 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
         return;
     }
 
-    if (event->type == DEVICE_EVENT_DEFAULT_RESPONSE)
-    {
-        coreActorLogDefault(event);
-        return;
-    }
-
     if (event->type == DEVICE_EVENT_ANNOUNCED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
         coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again: already interviewed");
     else if (event->type == DEVICE_EVENT_ANNOUNCED)
@@ -625,7 +630,8 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         }
 
         if (status == DC_OK)
-            Device_OnIndication(&s_coreActor.devices, &indication, nowMs);
+            ZclServer_OnIndication(&s_coreActor.zclServer, &indication,
+                                   Device_OnIndication(&s_coreActor.devices, &indication, nowMs), nowMs);
     }
     else if (msg->id == NET_M_DATA_CONFIRM)
     {
@@ -1023,6 +1029,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
 {
     ModelSink sink;
     DeviceSink deviceSink;
+    ZclServerSink serverSink;
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     deviceSink.request = coreActorRequest;
@@ -1032,6 +1039,10 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     sink.context = 0;
     Model_Init(&s_coreActor.model, &sink, atoms);
     Device_Init(&s_coreActor.devices, &s_coreActor.model, &deviceSink);
+    serverSink.send = coreActorSendAnswer;
+    serverSink.event = coreActorOnZclServerEvent;
+    serverSink.context = 0;
+    ZclServer_Init(&s_coreActor.zclServer, &s_coreActor.model, &serverSink);
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;

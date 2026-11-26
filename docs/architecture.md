@@ -20,9 +20,11 @@ Each module is a library that links only the modules below it.
 
 **webapp** serves the web app. The page is built into the program, so there are no files to install.
 
-**core** owns the devices. It holds the model and the device layer, and it feeds them the network's messages and the time, so neither of them has to deal with threads.
+**core** owns the devices. It holds the model, the device layer and zcl_server, and it feeds them the network's messages and the time, so none of them has to deal with threads.
 
 **device** decides what to do with a device: interview it when it joins, bind it, read it, and carry out REST commands.
+
+**zcl_server** answers a device as the coordinator: its endpoint's servers, such as OTA, and the Default Response each frame is due.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.
 

@@ -14,6 +14,7 @@
 #include "pl.h"
 #include "rt_ids.h"
 #include "webapp_files.h"
+#include "zcl_server.h"
 #include "app_setup.h"
 
 #define APP_DATABASE_NAME "zll.db"
@@ -134,18 +135,10 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "more than one ConBee attached: the first is taken (name one with --dev)");
 }
 
-/* The coordinator's endpoint until the model states its own: Home Automation, a
-   configuration tool, serving Basic and OTA Upgrade. */
+/* The coordinator's endpoint, as zcl_server declares the clusters it plays. */
 static void appEndpoint(NetConfig *config)
 {
-    NetEndpoint *endpoint = &config->endpoints[0];
-
-    endpoint->endpoint = 0x01;
-    endpoint->profileId = 0x0104;
-    endpoint->deviceId = 0x0005;
-    endpoint->inputClusterCount = 2;
-    endpoint->inputClusters[0] = 0x0000;
-    endpoint->inputClusters[1] = 0x0019;
+    ZclServer_Endpoint(&config->endpoints[0]);
     config->endpointCount = 1;
 }
 

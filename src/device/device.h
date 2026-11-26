@@ -19,6 +19,7 @@
    come out through the model's sink. Pure: no actor, no thread, no clock. */
 
 #include <stdint.h>
+#include "zcl_codec.h"
 #include "model.h"
 #include "ddf_index.h"
 #include "net_types.h"
@@ -125,8 +126,7 @@ typedef enum DeviceEventType
     DEVICE_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
     DEVICE_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
     DEVICE_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
-    DEVICE_EVENT_REQUEST_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
-    DEVICE_EVENT_DEFAULT_RESPONSE = 24 /* device, status, cluster, command: its first Default Response of the status in this run */
+    DEVICE_EVENT_REQUEST_HANDLED = 22 /* device, request: it ended (its change's result), forgotten after this */
 } DeviceEventType;
 
 /* What the device layer tells of what it does. */
@@ -142,10 +142,6 @@ typedef struct DeviceEvent
     uint32_t count;
     const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
     const DeviceRequest *request;   /* REQUEST_HANDLED: valid while the event is told */
-    uint8_t status;                 /* DEFAULT_RESPONSE: the frame it answered, and how */
-    uint16_t cluster;
-    uint8_t command;
-    uint8_t isClusterCommand;
 } DeviceEvent;
 
 /* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
@@ -174,7 +170,6 @@ typedef struct DeviceState
     BindRound bind;                 /* its bindings, once it has resources */
     uint32_t bindFailures;          /* rounds failed in a row */
     int isPolled;                   /* polled in this run: told once */
-    uint8_t defaultsTold;           /* the statuses of Default Responses told in this run, a bit each */
     ItemRead read;                 /* its items read, as legacy polls them (item_read.h) */
     uint32_t confirmsFailed;        /* in a row */
     uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
@@ -290,7 +285,13 @@ void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs);
 
 void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs);
 
-void Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
+/* A frame from a device; what the layer made of it, for zcl_server's answer: TAKEN when an
+   item's parse ran on it, else NOT_TAKEN. */
+ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
+
+/* Another behaviour's answer to device, zcl_server's, tagged as an answer and sent within
+   the layer's budget of requests out, which its confirm frees as any. */
+DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, NetDataRequest *request);
 
 void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs);
 

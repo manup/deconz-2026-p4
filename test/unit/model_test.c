@@ -20,6 +20,7 @@
 #include "harness.h"
 #include "model.h"
 #include "device_parse.h"
+#include "device_tag.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
 #include "harness_device.h"
@@ -1509,7 +1510,6 @@ static void testOtaVersion(void)
 {
     DdfCompileReport report;
     NetDataConfirm confirm;
-    const NetDataRequest *answer;
     const DdfDevice *ddf;
     const ModelDevice *device;
     uint32_t requests;
@@ -1552,11 +1552,7 @@ static void testOtaVersion(void)
     requests = s_test.requestCount;
     events = s_test.eventCount;
     testOtaFrame(5, 1, 9, 0x117c, 0x23079630);
-    answer = testLastTo(testAddress(5));
-    CHECK(s_test.requestCount == requests + 1 && answer->clusterId == 0x0019 && answer->dstEndpoint == 0x01 &&
-          answer->profileId == 0x0104 && answer->asduLength == 4 && answer->asdu[0] == 0x19 &&
-          answer->asdu[1] == 0x42 && answer->asdu[2] == 0x02 && answer->asdu[3] == 0x98,
-          "a Query Next Image Request is answered: no image available, with its sequence number");
+    CHECK(s_test.requestCount == requests, "a Query Next Image Request is not the device layer's to answer, but zcl_server's");
     CHECK(device->otaVersion == 0x23079630 && device->otaVersionEndpoint == 0x01 && Device_StateOf(&s_test.devices, device)->ddf.chosen == first + 1 &&
           device->resourceCount == 1 && s_test.model.stats.ddfsRematched == 1,
           "its version, older, gives the device the older firmware's DDF and its resources");
@@ -1566,30 +1562,23 @@ static void testOtaVersion(void)
           "its state/on, heard on before, is carried to the new resources");
 
     Dc_memset(&confirm, 0, sizeof(confirm));
-    confirm.tag = answer->tag;
+    confirm.tag = DeviceTag_Answer(Model_IndexOf(&s_test.model, device));
     confirm.status = NET_CONFIRM_SUCCESS;
     i = s_test.model.stats.confirmsUnmatched;
     Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
-    CHECK(s_test.model.stats.confirmsUnmatched == i, "the answer's confirm is the device's, waited for by no machine");
+    CHECK(s_test.model.stats.confirmsUnmatched == i, "an answer's confirm is the device's, waited for by no machine");
 
     events = s_test.eventCount;
     testOtaFrame(5, 1, 11, 0x117c, 0x23079630);
-    CHECK(s_test.requestCount == requests + 2 && !testModelEventSince(events, MODEL_EVENT_OTA_VERSION),
-          "asked again with a hardware version, answered again; the same version is told once in a run");
+    CHECK(!testModelEventSince(events, MODEL_EVENT_OTA_VERSION),
+          "asked again with a hardware version: the same version is told once in a run");
 
     testOtaFrame(5, 0, 0, 0, 0x23079631);
-    CHECK(device->otaVersion == 0x23079631 && Device_StateOf(&s_test.devices, device)->ddf.chosen == first && s_test.model.stats.ddfsRematched == 2 &&
-          s_test.requestCount == requests + 2, "a Read Attributes Response of the version is taken too, unanswered");
-
-    requests = s_test.requestCount;
-    testOtaFrame(5, 1, 9, 0x112e, 0x23079631);
-    answer = testLastTo(testAddress(5));
-    CHECK(s_test.requestCount == requests + 1 && answer->asdu[3] == 0x95,
-          "Busch-Jaeger's is answered abort, as legacy's OTA plugin answers it");
+    CHECK(device->otaVersion == 0x23079631 && Device_StateOf(&s_test.devices, device)->ddf.chosen == first && s_test.model.stats.ddfsRematched == 2,
+          "a Read Attributes Response of the version is taken too");
 
     testOtaFrame(5, 1, 8, 0x117c, 0x23079630);
-    CHECK(s_test.requestCount == requests + 1 && device->otaVersion == 0x23079631,
-          "a query cut short is neither answered nor taken");
+    CHECK(s_test.requestCount == requests && device->otaVersion == 0x23079631, "a query cut short is not taken");
 
     /* the older firmware's DDF binds to a group of its config/group: matched to it again, the same group */
     testOtaFrame(5, 0, 0, 0, 0x23079630);

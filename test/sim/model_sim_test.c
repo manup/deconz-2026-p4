@@ -26,6 +26,7 @@
 #include "device_tag.h"
 #include "harness.h"
 #include "model.h"
+#include "zcl_server.h"
 #include "ddf_commands.h"
 #include "rest_devices.h"
 #include "rest_lights.h"
@@ -155,6 +156,8 @@ typedef struct Test
     uint32_t neighborConfirms;
     uint32_t answersSent;           /* to a device's frame: an OTA answer, a Default Response */
     NetDataRequest lastAnswer;
+    ZclServer zclServer;            /* the coordinator answering devices, beside the device layer, as the core runs it */
+    uint32_t zclServerEvents;
     uint32_t handledCount;          /* requests handled, each as its event told it */
     DeviceRequest handled[TEST_HANDLED_MAX];
 } Test;
@@ -494,8 +497,33 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* A frame from the plug of a cluster, to an address mode, address and endpoint, straight to
-   the model; 1 when the model answered it, with *answer its frame. */
+static DcStatus testSendAnswer(void *context, const ModelDevice *device, NetDataRequest *request)
+{
+    (void)context;
+    return Device_SendAnswer(&s_test.devices, device, request);
+}
+
+static void testZclServerEvent(void *context, const ZclServerEvent *event)
+{
+    (void)context;
+    (void)event;
+    s_test.zclServerEvents++;
+}
+
+/* zcl_server beside the device layer, as the core runs it */
+static void testZclServer(void)
+{
+    ZclServerSink sink;
+
+    sink.send = testSendAnswer;
+    sink.event = testZclServerEvent;
+    sink.context = 0;
+    ZclServer_Init(&s_test.zclServer, &s_test.model, &sink);
+    s_test.zclServerEvents = 0;
+}
+
+/* A frame from the plug of a cluster, to an address mode, address and endpoint, through the
+   device layer and zcl_server; 1 when one of them answered it, with *answer its frame. */
 static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dstAddress, uint8_t dstEndpoint,
                              const uint8_t *asdu, uint32_t length, NetDataRequest *answer)
 {
@@ -513,7 +541,8 @@ static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dst
     indication.clusterId = cluster;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    ZclServer_OnIndication(&s_test.zclServer, &indication, Device_OnIndication(&s_test.devices, &indication, s_test.nowMs),
+                           s_test.nowMs);
     *answer = s_test.lastAnswer;
     return s_test.answersSent != before;
 }
@@ -527,8 +556,8 @@ static int testIsDefault(const NetDataRequest *answer, uint16_t cluster, const u
 
 /* The Default Response (ZCL 2.5.12.2) to the plug's frames, as the interviewed plug sends
    them: SUCCESS to a report asking for one, none when it does not; UNSUP_COMMAND to a
-   command no item takes, though it asks for none; UNSUPPORTED_CLUSTER to a read of Time,
-   which the coordinator's endpoint does not serve, and UNSUP_COMMAND to one of Basic,
+   command no item takes, though it asks for none; UNSUPPORTED_CLUSTER to a read of
+   Thermostat, which the coordinator's endpoint does not serve, and UNSUP_COMMAND to one of Basic,
    which it does; none to a groupcast, a broadcast, a Default Response, nor to a Query
    Next Image Request, which its own answer answers; each status's first told. */
 static void testDefaultResponses(void)
@@ -538,7 +567,7 @@ static void testDefaultResponses(void)
     static const uint8_t success[] = { 0x10, 0x50, 0x0b, 0x0a, 0x00 };
     static const uint8_t strange[] = { 0x19, 0x52, 0x40 };
     static const uint8_t unsupported[] = { 0x10, 0x52, 0x0b, 0x40, 0x81 };
-    static const uint8_t readTime[] = { 0x10, 0x53, 0x00, 0x00, 0x00 };
+    static const uint8_t readThermostat[] = { 0x10, 0x53, 0x00, 0x00, 0x00 };
     static const uint8_t noCluster[] = { 0x18, 0x53, 0x0b, 0x00, 0xc3 };
     static const uint8_t readBasic[] = { 0x10, 0x54, 0x00, 0x00, 0x00 };
     static const uint8_t noRead[] = { 0x18, 0x54, 0x0b, 0x00, 0x81 };
@@ -547,11 +576,11 @@ static void testDefaultResponses(void)
     static const uint8_t queryShort[] = { 0x01, 0x57, 0x01, 0x00, 0x89 };
     NetDataRequest answer;
     uint32_t told;
-    uint32_t i;
 
     testSetUp();
     testStartPlug();
     testRunUntil(DEVICE_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
+    testZclServer();
     CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportAsking, sizeof(reportAsking), &answer) &&
               testIsDefault(&answer, 0x0006, success, sizeof(success)),
           "a report asking for one: SUCCESS, client to server, its sequence number, to its endpoint");
@@ -560,9 +589,10 @@ static void testDefaultResponses(void)
     CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
               testIsDefault(&answer, 0x0006, unsupported, sizeof(unsupported)),
           "a command no item takes, asking for none: UNSUP_COMMAND, an error being always answered");
-    CHECK(testFrameAnswered(0x000a, NET_ADDR_MODE_IEEE, 0x0000, MODEL_ENDPOINT, readTime, sizeof(readTime), &answer) &&
-              testIsDefault(&answer, 0x000a, noCluster, sizeof(noCluster)),
-          "a read of Time, to the coordinator's IEEE address: UNSUPPORTED_CLUSTER, server to client");
+    CHECK(testFrameAnswered(0x0201, NET_ADDR_MODE_IEEE, 0x0000, MODEL_ENDPOINT, readThermostat, sizeof(readThermostat),
+                            &answer) &&
+              testIsDefault(&answer, 0x0201, noCluster, sizeof(noCluster)),
+          "a read of Thermostat, to the coordinator's IEEE address: UNSUPPORTED_CLUSTER, server to client");
     CHECK(testFrameAnswered(0x0000, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, readBasic, sizeof(readBasic), &answer) &&
               testIsDefault(&answer, 0x0000, noRead, sizeof(noRead)),
           "a read of Basic, which the endpoint serves and p4 does not answer yet: UNSUP_COMMAND");
@@ -588,15 +618,7 @@ static void testDefaultResponses(void)
               s_test.model.stats.defaultNoCluster == 1 && s_test.model.stats.defaultMalformed == 1,
           "each counted by its status");
 
-    told = 0;
-
-    for (i = 0; i < s_test.modelEventCount; i++)
-    {
-        if (s_test.modelEvents[i].type == DEVICE_EVENT_DEFAULT_RESPONSE)
-            told++;
-    }
-
-    CHECK(told == 4, "the first of each status told, the others counted");
+    CHECK(s_test.zclServerEvents == 4, "the first of each status told, the others counted");
 }
 
 /* The plug's On/Off reports reach state/on through its DDF's parse function and script. */
