@@ -84,16 +84,13 @@ void RestFrames_Event(const CoreFrame *frame, uint32_t startMs, JsonOut *out)
     JsonOut_Key(out, DC_STR("at"));
     JsonOut_Int(out, frame->atMs - startMs);
     restFramesHex(out, "cluster", frame->clusterId);
-    JsonOut_Key(out, DC_STR("dir"));
-
-    if (frame->isTx)
-        JsonOut_String(out, DC_STR("tx"));
-    else
-        JsonOut_String(out, DC_STR("rx"));
-
     restFramesHex(out, "dst", frame->dst);
     JsonOut_Key(out, DC_STR("e"));
-    JsonOut_String(out, DC_STR("frame"));
+
+    if (frame->isTx)
+        JsonOut_String(out, DC_STR("aps_req"));
+    else
+        JsonOut_String(out, DC_STR("aps_ind"));
 
     if (frame->isGroup)
     {

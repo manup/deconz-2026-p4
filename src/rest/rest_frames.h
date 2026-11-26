@@ -48,9 +48,9 @@ int RestFrames_Add(RestFrames *frames, const CoreFrame *frame, uint32_t nowMs);
 const CoreFrame *RestFrames_Oldest(RestFrames *frames, uint32_t nowMs);
 void RestFrames_Pop(RestFrames *frames);
 
-/* frame's event: {"at": ms since startMs, "cluster", "dir", "dst", "e": "frame", "group",
-   "lqi" or "ok", "profile", "src", "t": "event"}, addresses and ids in hex; group only when
-   it is one's. */
+/* frame's event: {"at": ms since startMs, "cluster", "dst", "e": "aps_ind" (received) or
+   "aps_req" (sent), "group", "lqi" or "ok", "profile", "src", "t": "event"}, addresses and
+   ids in hex; group only when it is one's. */
 void RestFrames_Event(const CoreFrame *frame, uint32_t startMs, JsonOut *out);
 
 /* A socket's command, {"aps": true} or {"aps": false}: 1 and the socket's kinds; 0 for

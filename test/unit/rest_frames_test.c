@@ -91,7 +91,7 @@ static void testEvents(void)
     frame.clusterId = 0x0006;
     frame.profileId = 0x0104;
     frame.lqi = 200;
-    CHECK(strcmp(testEvent(&frame), "{\"at\":12345,\"cluster\":\"0x0006\",\"dir\":\"rx\",\"dst\":\"0x0000\",\"e\":\"frame\","
+    CHECK(strcmp(testEvent(&frame), "{\"at\":12345,\"cluster\":\"0x0006\",\"dst\":\"0x0000\",\"e\":\"aps_ind\","
                                     "\"lqi\":200,\"profile\":\"0x0104\",\"src\":\"0x3b31\",\"t\":\"event\"}") == 0,
           "a frame received: its LQI, its time since the start");
 
@@ -102,7 +102,7 @@ static void testEvents(void)
     frame.isOk = 0;
     frame.clusterId = 0x0031;
     frame.profileId = 0x0000;
-    CHECK(strcmp(testEvent(&frame), "{\"at\":12345,\"cluster\":\"0x0031\",\"dir\":\"tx\",\"dst\":\"0x0001\",\"e\":\"frame\","
+    CHECK(strcmp(testEvent(&frame), "{\"at\":12345,\"cluster\":\"0x0031\",\"dst\":\"0x0001\",\"e\":\"aps_req\","
                                     "\"group\":true,\"ok\":false,\"profile\":\"0x0000\",\"src\":\"0x0000\",\"t\":\"event\"}") == 0,
           "one sent to a group, not delivered");
 }

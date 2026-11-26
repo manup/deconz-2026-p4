@@ -64,7 +64,7 @@ For the page one call for the whole map is cheaper than one per device: either
 reads the snapshot already, with no key).
 
 **Frames.** The net actor sees every APS indication and confirm. An event each, lean:
-`{"e": "frame", "dir": "rx"|"tx", "src", "dst", "cluster", "lqi", "t"}`, addresses as short
+`{"e": "aps_ind"|"aps_req", "src", "dst", "cluster", "lqi", "t"}`, addresses as short
 hex, on a stream of its own (as the requests' is), never on legacy's. Delivery only while
 asked for, and at most so many a second, the rest counted, so a busy network does not flood
 the page or the core thread.
@@ -143,10 +143,12 @@ The owner, 2026-11-26, of the design below: "yes build it, we'll make a review l
   ZDO, NWK commands) are not shown. The core actor sends batches of frames to the rest
   actor at most every 100 ms and at most 20 frames a second, and counts the rest; the
   rest actor writes one event per frame.
-- **The event:** `{"t": "event", "e": "frame", "dir": "rx"|"tx", "src", "dst", "cluster",
+- **The event:** `{"t": "event", "e": "aps_ind"|"aps_req", "src", "dst", "cluster",
   "profile", "lqi", "at"}`, addresses and ids as hex strings, `at` in ms since the start.
   "t" is already legacy's key for the message type, so the plan's "t" for the time becomes
-  "at". A failed tx carries `"ok": false`.
+  "at". A request sent carries `ok`, whether its confirm told it delivered. The event is
+  named for the APS primitive, not "frame", and so needs no `dir` (the owner, 2026-11-26:
+  "I'd prefer if we call "e" not frame but what it actually is, like aps_ind or aps_req").
 - **Docs and figures.** The new messages go into `docs/architecture.md`, its figure and the
   http module page in the same commits, with the event on the API page.
 
