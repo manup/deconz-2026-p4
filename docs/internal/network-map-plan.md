@@ -100,3 +100,16 @@ The owner, 2026-11-26:
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on legacy's stream to the sockets that
 asked, their rate.
+
+## 6. Where it stands
+
+Step 1 built 2026-11-26 on `feature/network-map`: the codec (`zdp_codec`), the table
+(`model_neighbor`, 512 records), and the round (`device_neighbors`): the coordinator by
+0x0000, then each router the model holds as reachable with a node descriptor of a router,
+one table a minute from 30 s after the network is up, a page awaited 10 s, a table of at
+most 64 records. Its requests carry a fifth tag kind, which took a bit of the step's. A
+failed read keeps the table before and does not count against the device's reachability,
+which stays the reads' and the frames' heard. Run in `sim.model` against real stacks:
+phoscon_zbstack answers by R23, so a router beside the coordinator is a sibling, not a
+child, and a page holds at most two records.
+

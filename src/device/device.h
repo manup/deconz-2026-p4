@@ -36,6 +36,11 @@
 #define DEVICE_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: a device visited each second */
 #define DEVICE_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
 #define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
+#define DEVICE_NEIGHBORS_FIRST_MS 30000  /* the first neighbour table read after the network is up */
+#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read: one router a minute, the owner's "slow, always" */
+#define DEVICE_NEIGHBORS_ANSWER_MS 10000 /* a page's answer awaited */
+#define DEVICE_NEIGHBORS_RECORD_MAX 64   /* one table's records gathered; a router lists up to some 30 */
+#define DEVICE_NEIGHBORS_PAGES_MAX 24    /* one table's pages asked, three records each */
 #define DEVICE_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
 #define DEVICE_REQUEST_MAX 32            /* requests open, every device's */
 #define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
@@ -180,6 +185,27 @@ typedef struct DeviceSink
 } DeviceSink;
 
 /* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
+/* The round of neighbour tables (docs/internal/network-map-plan.md): the coordinator's and
+   each reachable router's in turn, by Mgmt_Lqi_req, page by page, a table replaced in the
+   model once read whole (model_neighbor.h); the coordinator's by its APS loopback. */
+typedef struct DeviceNeighborRound
+{
+    uint8_t isScheduled;            /* the network is up: nextAtMs holds */
+    uint8_t isReading;              /* a table is being read: deadlineMs holds */
+    uint8_t owner;                  /* the one read: a device's index, or MODEL_NEIGHBOR_COORDINATOR */
+    uint8_t step;                   /* the ZDP sequence number and the tag's step of the page asked */
+    uint8_t startIndex;
+    uint8_t pages;
+    uint16_t address;
+    uint32_t cursor;                /* the next to read: 0 the coordinator, i + 1 device i */
+    uint32_t deadlineMs;
+    uint32_t nextAtMs;
+    uint32_t count;
+    ZdpCodecLqiRecord records[DEVICE_NEIGHBORS_RECORD_MAX];
+    uint32_t tablesRead;
+    uint32_t tablesFailed;          /* no answer, a refusal, or a send that failed */
+} DeviceNeighborRound;
+
 typedef struct Devices
 {
     Model *model;
@@ -205,6 +231,7 @@ typedef struct Devices
     uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
                                        zclNextSequenceNumber, so no answer is taken for another's */
     DeviceRequest requests[DEVICE_REQUEST_MAX];
+    DeviceNeighborRound neighbors;
     ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
     ModelKeptItem remadeItems[MODEL_KEEP_ITEMS_WRITE_MAX];  /* and its items' values */
     ModelResourceSpec specs[MODEL_RESOURCE_MAX];            /* scratch: a device's resources while they are made */

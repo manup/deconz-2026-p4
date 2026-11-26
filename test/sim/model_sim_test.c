@@ -144,6 +144,7 @@ typedef struct Test
     uint16_t sleeperAddress;        /* a kept sleeper's, whose requests are counted */
     uint32_t sleeperRequests;
     uint32_t changeRequestsSent;
+    uint32_t neighborRequestsSent;
     uint32_t handledCount;          /* requests handled, each as its event told it */
     DeviceRequest handled[TEST_HANDLED_MAX];
 } Test;
@@ -182,6 +183,8 @@ static DcStatus testModelRequest(void *context, const NetDataRequest *request)
         s_test.readRequestsSent++;
     else if (TEST_TAG_KIND(request->tag) == 3)
         s_test.changeRequestsSent++;
+    else if (TEST_TAG_KIND(request->tag) == 4)
+        s_test.neighborRequestsSent++;
     else
         s_test.requestsSent++;
 
@@ -1522,6 +1525,69 @@ static void testRouterWithoutEndpoints(void)
     CHECK(device && !Device_StateOf(&s_test.devices, device)->isMatched, "a device that names no manufacturer and model is not matched");
 }
 
+/* The neighbour of owner's table at ieee; 0: none. */
+static const ModelNeighbor *testNeighborOf(uint8_t owner, uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_test.model.neighbors.count; i++)
+    {
+        if (s_test.model.neighbors.entries[i].owner == owner && s_test.model.neighbors.entries[i].ieee == ieee)
+            return &s_test.model.neighbors.entries[i];
+    }
+
+    return 0;
+}
+
+/* The neighbour tables' round against real stacks: the coordinator's own table by its
+   loopback, then the plug's, a router, over the air; each holds the other; a silent one's
+   read fails and keeps the table before. */
+static void testNeighborsRead(void)
+{
+    const ModelNeighbor *child;
+    const ModelNeighbor *parent;
+    const ModelDevice *device;
+    uint8_t plug;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(DEVICE_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_INTERVIEW_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
+    CHECK(device != 0 && s_test.neighborRequestsSent == 0, "the plug interviewed; no table asked yet");
+
+    if (!device)
+        return;
+
+    plug = (uint8_t)Model_IndexOf(&s_test.model, device);
+    testRunFor(DEVICE_NEIGHBORS_FIRST_MS);
+    child = testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE);
+    CHECK(child && child->networkAddress == device->networkAddress && child->deviceType == 1 &&
+              child->relationship == 2 && child->lqi > 0,
+          "the coordinator's table, read by its loopback: the plug, a router, a sibling as R23's mesh has it");
+    CHECK(testNeighborOf(plug, TEST_COORDINATOR_IEEE) == 0, "the plug's not yet: one table a minute");
+
+    testRunFor(DEVICE_NEIGHBORS_EVERY_MS + 2000);
+    parent = testNeighborOf(plug, TEST_COORDINATOR_IEEE);
+    CHECK(parent && parent->networkAddress == 0x0000 && parent->deviceType == 0 && parent->relationship == 2,
+          "then the plug's, over the air: the coordinator, a sibling");
+    CHECK(s_test.devices.neighbors.tablesRead == 2 && s_test.devices.neighbors.tablesFailed == 0 &&
+              s_test.neighborRequestsSent == 2,
+          "two tables, a page each, nothing failed");
+    CHECK(s_test.model.stats.indicationsUnknown == 0 && s_test.model.stats.confirmsUnmatched == 0,
+          "the coordinator's answer from its own address, and every confirm, taken");
+
+    testRunFor(DEVICE_NEIGHBORS_EVERY_MS);
+    CHECK(s_test.devices.neighbors.tablesRead == 3 && testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE),
+          "and round again: the coordinator's once more");
+
+    /* the plug silent: its read fails, the table read before it kept */
+    s_test.hasPlug = 0;
+    testRunFor(DEVICE_NEIGHBORS_EVERY_MS + DEVICE_NEIGHBORS_ANSWER_MS);
+    CHECK(s_test.devices.neighbors.tablesFailed == 1 && !s_test.devices.neighbors.isReading &&
+              testNeighborOf(plug, TEST_COORDINATOR_IEEE) != 0,
+          "a router silent: its read fails, the table before kept");
+}
+
 /* The plug's sub-device holding name, by its index among the device's. */
 static uint32_t testResourceOf(const ModelDevice *device, const char *name)
 {
@@ -2297,6 +2363,7 @@ int main(int argc, char **argv)
     testDimmerGroupKept();
     testUnknownDeviceRemoved();
     testRouterWithoutEndpoints();
+    testNeighborsRead();
     testQuietDeviceFails();
     testMatchedByZoneType();
     return Harness_Finish("sim.model");

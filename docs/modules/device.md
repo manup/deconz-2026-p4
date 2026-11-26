@@ -4,7 +4,7 @@
 
 The device layer decides what happens to each device on the network. It interviews a device that joins, matches it to its DDF, binds it, reads its items and carries out REST commands. It behaves like legacy deCONZ, the older program p4 replaces, so a device acts the same under both.
 
-![The device layer as a band in the middle, its neighbours above and below. Above, the core actor hands it the network's events and the time, and takes back the requests to send and the layer's events through its sink. Beside the core actor, the REST API sends commands and cancels through the core actor, and reads the commands on offer and the open requests straight from the layer. Inside the band, one entry part hands each frame, confirm and deadline to its concern. Four of the concerns are a file of glue over a pure machine, and the four machines are highlighted: interview, bind round, item read and state change. The match and the frame parsing have no machine. Below the band, the layer sets the model's tables, frames its messages with the ZCL and ZDP codecs, reads the DDFs without changing them, and runs their scripts through js.](../images/device-overview.png)
+![The device layer as a band in the middle, its neighbours above and below. Above, the core actor hands it the network's events and the time, and takes back the requests to send and the layer's events through its sink. Beside the core actor, the REST API sends commands and cancels through the core actor, and reads the commands on offer and the open requests straight from the layer. Inside the band, one entry part hands each frame, confirm and deadline to its concern. Four of the concerns are a file of glue over a pure machine, and the four machines are highlighted: interview, bind round, item read and state change. The neighbour round, the frame parsing and the match have no machine; the match sits below the round, above the DDFs it reads. Below the band, the layer sets the model's tables, frames its messages with the ZCL and ZDP codecs, reads the DDFs without changing them, and runs their scripts through js.](../images/device-overview.png)
 
 The core actor turns the layer, and everything the layer wants sent leaves through its sink.
 
@@ -23,6 +23,8 @@ The core actor turns the layer, and everything the layer wants sent leaves throu
 **device_request** carries out a REST command. It checks the whole request before it sends anything, so a request is either taken whole or refused with a reason.
 
 **state_change** sees a request through. It sends the frames and watches the items until the device shows the new values; if they don't arrive, it reads them back or sends again.
+
+**device_neighbors** reads the coordinator's and each reachable router's neighbour table in turn, one a minute, page by page with ZDP's Mgmt_Lqi_req. The coordinator answers its own through the stack's loopback. A table replaces the old one in the model only once it is read whole.
 
 **device_parse** runs the DDF's scripts. A frame from a device sets its items through their parse functions, and the DDF's match expressions, writes and command values run through it too.
 
@@ -52,7 +54,7 @@ Interview, bind round, item read and state change all work like this. A machine 
 - Reads and request frames share one ZCL sequence counter, so an answer is never taken for another request's.
 - Releasing a device's resources moves the later resources and items down. State kept beside them must move with them, as `Device_ReleaseResources` does for the layer's own.
 - Bindings to nodes the network doesn't know are removed only after `Device_KnowAllNodes`. Calling it before every kept device and node is loaded deletes bindings that are still in use.
-- The tag has room for four machines, and all four are taken. A fifth machine needs a new tag layout.
+- The tag has room for eight kinds of request, and five are taken; a step is told apart from the 63 before it.
 
 ## Testing
 

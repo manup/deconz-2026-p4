@@ -489,6 +489,7 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
     {
         devices->hasReadTick = 0;
         devices->requestsOut = 0;
+        DeviceNeighbors_Stop(devices);
 
         for (i = 0; i < MODEL_DEVICE_MAX; i++)
         {
@@ -507,6 +508,7 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
     {
         devices->hasReadTick = 1;
         devices->readAtMs = nowMs + DEVICE_READ_BOOT_MS;
+        DeviceNeighbors_Start(devices, nowMs);
     }
 
     if (info->state != NET_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
@@ -649,6 +651,10 @@ static void deviceOnIndication(Devices *devices, const NetDataIndication *indica
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
         device = modelHeard(devices, indication->srcAddress, indication->srcExtAddress);
 
+    /* a neighbour table's page, the coordinator's from its own address, which is no device */
+    if (DeviceNeighbors_Answer(devices, indication, nowMs) && !device)
+        return;
+
     if (!device)
     {
         model->stats.indicationsUnknown++;
@@ -780,6 +786,13 @@ static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uin
     if (devices->requestsOut > 0)
         devices->requestsOut--;
 
+    /* the neighbour round's, the coordinator's too, whose slot is past the devices' */
+    if (!tag.isAnswer && tag.kind == DEVICE_TAG_NEIGHBORS)
+    {
+        DeviceNeighbors_Confirm(devices, confirm, tag.step, nowMs);
+        return;
+    }
+
     if (tag.slot == 0 || tag.slot > MODEL_DEVICE_MAX || !model->devices[tag.slot - 1].isUsed)
     {
         model->stats.confirmsUnmatched++;
@@ -873,6 +886,7 @@ static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
        light that was reset is not removed before it rejoins */
     Device_Learn(devices, device->ieee);
     Device_ReleaseResources(devices, device);
+    ModelNeighbors_Forget(&model->neighbors, (uint8_t)Model_IndexOf(model, device));
     Dc_memset(device, 0, sizeof(*device));
     DeviceInterview_StartWaiting(devices, nowMs);
 }
@@ -952,6 +966,7 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
     /* a user waits for a request, not for a read: requests are sent first */
     DeviceRequest_Tick(devices, nowMs);
     DeviceRead_Tick(devices, nowMs);
+    DeviceNeighbors_Tick(devices, nowMs);
 }
 
 void Device_Turn(Devices *devices, uint32_t nowMs)
@@ -1009,6 +1024,13 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
     if (devices->hasReadTick && (!hasOne || (int32_t)(devices->readAtMs - nowMs) < (int32_t)(earliest - nowMs)))
     {
         earliest = devices->readAtMs;
+        hasOne = 1;
+    }
+
+    if (DeviceNeighbors_Deadline(devices, &deadline) &&
+        (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs)))
+    {
+        earliest = deadline;
         hasOne = 1;
     }
 

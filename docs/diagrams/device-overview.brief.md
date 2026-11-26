@@ -7,7 +7,7 @@ Boxes:     outside: the core actor (above), the REST API (above, right); model, 
            (below)
            inside: device (the entry points); device_interview, device_bind, device_read,
            device_request, each over its machine (interview, bind_round, item_read, state_change);
-           device_match, device_parse
+           device_neighbors, device_parse; device_match below them, above ddf
 Arrows:    core actor -> layer: the network's events and the time; layer -> core actor: requests and
            events through the sink; REST -> core actor: commands and cancels; REST -> layer: reads
            what is offered and what is open; layer -> model: sets the tables; ddf -> layer: read-only;

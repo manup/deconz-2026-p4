@@ -26,6 +26,7 @@ def col(i):
 PATHS = ['src/core/core_actor.c', 'src/rest/rest_devices_api.c', 'src/device/device.c',
          'src/device/device_interview.c', 'src/device/device_bind.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_match.c', 'src/device/device_parse.c',
+         'src/device/device_neighbors.c',
          'src/device/interview.c', 'src/device/bind_round.c', 'src/device/item_read.c',
          'src/device/state_change.c', 'src/model/model.h', 'src/zcl/zcl_codec.h',
          'src/zcl/zdp_codec.h', 'src/ddf/ddf_index.h', 'src/js/js_run.h']
@@ -90,13 +91,17 @@ def build():
         mname, msub = MACHINES[i]
         f.block(x, ym, CW, BH, mname, msub, 'amb')
 
-    # the two concerns without a machine
-    for i, (name, sub) in ((4, ('device_match', 'the DDF chosen')),
+    # the three concerns without a machine
+    for i, (name, sub) in ((4, ('device_neighbors', 'routers\' tables')),
                            (5, ('device_parse', 'a frame to its items'))):
         x = col(i)
         f.arrow([(x + CW / 2.0, yb + BH + 2), (x + CW / 2.0, yg - 2)])
         f.block(x, yg, CW, BH, name, sub)
 
+    # the match in the row of no machine, above the DDFs it reads
+    x = col(4)
+    f.arrow([(x - G / 2.0, yb + BH + 2), (x - G / 2.0, ym + BH / 2.0), (x - 2, ym + BH / 2.0)])
+    f.block(x, ym, CW, BH, 'device_match', 'the DDF chosen')
 
     # ---- below: what it uses
     yl = bandBot + 64

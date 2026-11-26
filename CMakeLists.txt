@@ -160,7 +160,7 @@ target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_store deconz_json)
 deconz_target_rules(deconz_model)
 
-add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/device/bind_round.c src/device/item_read.c src/device/state_change.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_request.c src/device/device_parse.c src/device/device_tag.c src/device/device_stamp.c)
+add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/device/bind_round.c src/device/item_read.c src/device/state_change.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_request.c src/device/device_parse.c src/device/device_tag.c src/device/device_stamp.c src/device/device_neighbors.c)
 target_include_directories(deconz_device PUBLIC src/device)
 target_link_libraries(deconz_device PUBLIC deconz_model deconz_net deconz_ddf)
 deconz_target_rules(deconz_device)

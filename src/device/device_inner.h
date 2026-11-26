@@ -121,6 +121,15 @@ void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp st
 
 /* device_request.c */
 
+/* The neighbour tables' round (device_neighbors.c). */
+void DeviceNeighbors_Start(Devices *devices, uint32_t nowMs);
+void DeviceNeighbors_Stop(Devices *devices);
+void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs);
+int DeviceNeighbors_Deadline(const Devices *devices, uint32_t *atMs);
+/* 1 when indication is a Mgmt_Lqi_rsp, taken by the round or dropped as stale. */
+int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
+void DeviceNeighbors_Confirm(Devices *devices, const NetDataConfirm *confirm, uint32_t step, uint32_t nowMs);
+
 void DeviceRequest_Event(Devices *devices, DeviceRequest *request, StateChangeEventType type, uint32_t nowMs);
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */
 void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs);
