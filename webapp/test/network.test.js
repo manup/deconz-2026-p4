@@ -114,6 +114,36 @@ test('a node drawn before stays near where it was', () => {
     assert.ok(Math.hypot(after.get(key).x - moved.get(key).x, after.get(key).y - moved.get(key).y) < 40);
 });
 
+test('a pinned node stays where it was put, the others kept apart from it; one in no table pinned is not in the rows', () => {
+    const pins = new Map([['000b57fffe000002', {x: 300, y: -200}], ['10bda3fffe000005', {x: -250, y: 90}]]);
+    const at = layoutNetwork(sample(), null, pins);
+    const points = [...at.entries()];
+
+    assert.deepEqual(at.get('000b57fffe000002'), {x: 300, y: -200, isPinned: true});
+    assert.deepEqual(at.get('10bda3fffe000005'), {x: -250, y: 90, isPinned: true});
+    assert.deepEqual(at.get(C), {x: 0, y: 0});
+
+    for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+            const d = Math.hypot(points[i][1].x - points[j][1].x, points[i][1].y - points[j][1].y);
+            assert.ok(d >= SPACING - 1, points[i][0] + ' and ' + points[j][0] + ' ' + d.toFixed(1) + ' apart');
+        }
+    }
+
+    const again = layoutNetwork(sample(), at, pins);
+    assert.deepEqual(again.get('000b57fffe000002'), {x: 300, y: -200, isPinned: true}, 'and stays there laid out again');
+    assert.ok(!layoutNetwork(sample(), at).get('000b57fffe000002').isPinned, 'let go, the layout places it');
+});
+
+test('a node pinned onto another pushes the other off the whole way', () => {
+    const free = layoutNetwork(sample());
+    const end = free.get('00124b0000a1b2c3');
+    const at = layoutNetwork(sample(), free, new Map([['000b57fffe000002', {x: end.x, y: end.y}]]));
+    const p = at.get('00124b0000a1b2c3');
+
+    assert.ok(Math.hypot(p.x - end.x, p.y - end.y) >= SPACING - 1);
+});
+
 test('a parent is kept while it still is one, though another is heard better', () => {
     const first = sample();
     first.nodes.get('00124b0000a1b2c3').parent = 'elsewhere';

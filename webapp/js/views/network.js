@@ -23,7 +23,10 @@
 
    A node is a button: chosen, the map dims the rest, and the panel shows the device as
    its user sees it, its values and its controls, and folded below them its addresses,
-   its neighbours, each side's LQI and the table's age. Escape lets it go. */
+   its neighbours, each side's LQI and the table's age. Escape, or a press on the map
+   beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
+   (onPin), marked so, the others laid out around it; the panel's Place automatically
+   lets it go again (onUnpin). The coordinator stays at the centre. */
 
 import {h, svg, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
@@ -39,13 +42,14 @@ const MOVE_MS = 600;                    /* a node gliding to its new place */
 const REVEAL_HOP_MS = 450;              /* the first drawing: each hop after the one before */
 const REVEAL_EACH_MS = 35;
 const COUNT_WINDOW_MS = 60000;
-const MARGIN_X = 160;                   /* room for the labels beside the outer nodes */
+const MARGIN_X = 160;                   /* room for a node's label while its size is not known */
 const MARGIN_Y = 44;
+const PAD = 16;                         /* around the nodes and their labels */
+const DRAG_PX = 4;                      /* a press that moves less is a click */
 const MIN_W = 620;
 const MIN_H = 380;
 const CROWDED = 28;                     /* more nodes than this: their addresses only when chosen */
 const MIN_SCALE = 0.72;                 /* the drawing no smaller: 11 units of text 8 px at least */
-const LABEL_MAX = 22;                   /* a longer name cut, whole in its title and the panel */
 
 const KIND_WORDS = {coordinator: 'coordinator', router: 'router', end: 'end device', unknown: 'type not known'};
 const RADIUS = {coordinator: 8, router: 6, end: 5, unknown: 5};
@@ -73,13 +77,15 @@ function createKey() {
              item('kind-end', 'end device'),
              item('kind-unknown', 'type unknown'),
              item('kind-end is-quiet', 'not heard'),
+             item('', 'pinned', svg('g', {class: 'node-pin is-shown'}, svg('line', {x1: 0, x2: 0, y1: 7, y2: -2}),
+                                    svg('circle', {cy: -4, r: 2.4}))),
              item('', 'link, by LQI', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'route unknown', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'APS frame', svg('circle', {class: 'packet', r: 3})),
              item('', 'not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
 }
 
-export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
+export function create(root, {api, onTraffic, onSelect, onPin, onUnpin, reducedMotion}) {
     const bar = createBar(onTraffic);
     const layers = {links: svg('g', {class: 'links'}), routes: svg('g', {class: 'routes'}),
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
@@ -107,6 +113,9 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
     let boxFrom = null;
     let boxAt = 0;
     let revealed = false;               /* the hop by hop entrance done, or begun */
+    let positions = new Map();          /* the last laid out, isPinned among them */
+    let drag = null;                    /* {el, pointerId, startX, startY, offX, offY, origin, isMoving} */
+    let isClickTaken = false;           /* a drag just ended: its click chooses nothing */
     let raf = 0;
     let shown = false;
 
@@ -118,14 +127,26 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
         const dot = svg('circle', {class: 'node-dot'});
         const halo = svg('circle', {class: 'node-halo'});
         const ring = svg('circle', {class: 'node-ring', opacity: 0});
+        const pin = svg('g', {class: 'node-pin'}, svg('line', {x1: 0, x2: 0}), svg('circle', {r: 2.4}));
         const name = svg('text', {class: 'node-name', y: -2});
         const addr = svg('text', {class: 'node-addr', y: 10});
         const title = svg('title');
-        const g = svg('g', {class: 'node', tabindex: 0, role: 'button'}, title, halo, ring, dot, name, addr);
-        const el = {g, dot, halo, ring, name, addr, title, at: null, from: null, to: null, moveAt: 0, revealAt: 0,
+        const g = svg('g', {class: 'node', tabindex: 0, role: 'button'}, title, halo, ring, dot, pin, name, addr);
+        const el = {g, dot, halo, ring, pin, name, addr, title, at: null, from: null, to: null, moveAt: 0, revealAt: 0,
                     flashAt: -1e9, flashFailed: false};
 
-        g.addEventListener('click', () => choose(el.key === selected ? null : el.key));
+        g.addEventListener('click', () => {
+            if (isClickTaken) {
+                isClickTaken = false;
+                return;
+            }
+
+            choose(el.key === selected ? null : el.key);
+        });
+        g.addEventListener('pointerdown', (event) => pressNode(el, event));
+        g.addEventListener('pointermove', (event) => dragNode(event));
+        g.addEventListener('pointerup', (event) => dropNode(event, false));
+        g.addEventListener('pointercancel', (event) => dropNode(event, true));
         g.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
@@ -152,6 +173,10 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
             setClass(el.g, 'kind-' + kind, node.kind === kind);
 
         setClass(el.g, 'is-quiet', !heard);
+        setClass(el.g, 'is-pinned', Boolean(p.isPinned));
+        el.pin.firstChild.setAttribute('y1', -(r + 1));
+        el.pin.firstChild.setAttribute('y2', -(r + 9));
+        el.pin.lastChild.setAttribute('cy', -(r + 10));
         el.dot.setAttribute('r', r);
         el.halo.setAttribute('r', r + 5);
         el.ring.setAttribute('r', r + 3);
@@ -161,12 +186,15 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
             text.setAttribute('text-anchor', right ? 'start' : 'end');
         }
 
-        setText(el.name, node.name.length > LABEL_MAX ? node.name.slice(0, LABEL_MAX - 1).trimEnd() + '…' : node.name);
+        setText(el.name, node.name);
         setText(el.addr, nwkText(node.nwk));
         setText(el.title, node.name + ' · ' + nwkText(node.nwk));
-        el.g.setAttribute('aria-label', node.name + ', ' + KIND_WORDS[node.kind] + ', ' + nwkText(node.nwk) + ', ' + hop);
+        el.g.setAttribute('aria-label', node.name + ', ' + KIND_WORDS[node.kind] + ', ' + nwkText(node.nwk) + ', ' + hop +
+                          (p.isPinned ? ', pinned' : ''));
 
-        if (el.at === null) {
+        if (drag && drag.el === el) {
+            /* held by the pointer: where it is dropped is its place */
+        } else if (el.at === null) {
             el.at = {...p};
             el.to = {...p};
             el.revealAt = revealed ? now : now + (node.hop ?? 0) * REVEAL_HOP_MS + order * REVEAL_EACH_MS;
@@ -185,11 +213,12 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
     }
 
     /* The network built anew and where its nodes go: nodes and links made, kept or let go. */
-    function setNetwork(next, positions) {
+    function setNetwork(next, laidOut) {
         const now = performance.now();
         const firstWithLinks = !revealed && next.links.size > 0;
 
         network = next;
+        positions = laidOut;
 
         if (!revealed && !firstWithLinks && nodeEls.size === 0 && next.nodes.size > 0 && !next.coordinator)
             revealed = true;                /* no coordinator yet: nothing to come in from */
@@ -272,19 +301,36 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
         run();
     }
 
-    function fitBox(positions, now) {
-        const points = [...positions.values()];
+    /* Where a node and its label reach, about p: its drawing's box, or room for a label
+       while the page is not drawn and the box is not known. */
+    function reachOf(key, p) {
+        const el = nodeEls.get(key);
+        let b = null;
 
-        if (points.length === 0)
+        try {
+            b = el ? el.g.getBBox() : null;
+        } catch {
+            b = null;
+        }
+
+        if (!b || (b.width === 0 && b.height === 0))
+            return {x0: p.x - MARGIN_X, x1: p.x + MARGIN_X, y0: p.y - MARGIN_Y, y1: p.y + MARGIN_Y};
+
+        return {x0: p.x + b.x - PAD, x1: p.x + b.x + b.width + PAD, y0: p.y + b.y - PAD, y1: p.y + b.y + b.height + PAD};
+    }
+
+    function fitBox(positions, now) {
+        if (positions.size === 0 || (drag && drag.isMoving))
             return;
 
-        const xs = points.map((p) => p.x);
-        const ys = points.map((p) => p.y);
-        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-        const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-        const w = Math.max(MIN_W, Math.max(...xs) - Math.min(...xs) + 2 * MARGIN_X);
-        const hgt = Math.max(MIN_H, Math.max(...ys) - Math.min(...ys) + 2 * MARGIN_Y);
-        const target = {x: cx - w / 2, y: cy - hgt / 2, w, h: hgt};
+        const reach = [...positions].map(([key, p]) => reachOf(key, p));
+        const x0 = Math.min(...reach.map((r) => r.x0));
+        const x1 = Math.max(...reach.map((r) => r.x1));
+        const y0 = Math.min(...reach.map((r) => r.y0));
+        const y1 = Math.max(...reach.map((r) => r.y1));
+        const w = Math.max(MIN_W, x1 - x0);
+        const hgt = Math.max(MIN_H, y1 - y0);
+        const target = {x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - hgt / 2, w, h: hgt};
 
         map.style.minWidth = Math.round(w * MIN_SCALE) + 'px';
 
@@ -305,6 +351,83 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
 
     function drawBox() {
         map.setAttribute('viewBox', [box.x, box.y, box.w, box.h].map((n) => n.toFixed(1)).join(' '));
+    }
+
+    /* ---- dragging a node: pinned where it is dropped ---- */
+
+    function mapPoint(event) {
+        const matrix = map.getScreenCTM();
+
+        if (!matrix)
+            return null;
+
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        return {x: point.x, y: point.y};
+    }
+
+    function pressNode(el, event) {
+        const node = network && network.nodes.get(el.key);
+        const point = mapPoint(event);
+
+        isClickTaken = false;
+
+        if (event.button !== 0 || !onPin || !node || !node.device || !point || !el.at)
+            return;
+
+        drag = {el, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+                offX: point.x - el.at.x, offY: point.y - el.at.y, origin: {...el.at}, isMoving: false};
+        el.g.setPointerCapture(event.pointerId);
+    }
+
+    function dragNode(event) {
+        if (!drag || event.pointerId !== drag.pointerId)
+            return;
+
+        if (!drag.isMoving && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_PX)
+            return;
+
+        const point = mapPoint(event);
+
+        if (!point)
+            return;
+
+        drag.isMoving = true;
+        setClass(drag.el.g, 'is-dragging', true);
+        setClass(map, 'is-dragging', true);
+        drag.el.from = null;
+        drag.el.at = {x: point.x - drag.offX, y: point.y - drag.offY};
+        drag.el.to = {...drag.el.at};
+        place(drag.el, drag.el.at);
+        run();
+    }
+
+    function dropNode(event, isCancelled) {
+        if (!drag || event.pointerId !== drag.pointerId)
+            return;
+
+        const {el, isMoving, origin} = drag;
+
+        drag = null;
+        setClass(el.g, 'is-dragging', false);
+        setClass(map, 'is-dragging', false);
+
+        if (!isMoving)
+            return;
+
+        isClickTaken = !isCancelled;
+
+        if (isCancelled) {
+            el.from = {...el.at};
+            el.to = origin;
+            el.moveAt = performance.now();
+            run();
+            return;
+        }
+
+        el.at = {x: Math.round(el.at.x), y: Math.round(el.at.y)};
+        el.to = {...el.at};
+        place(el, el.at);
+        onPin(el.key, {...el.at});
     }
 
     /* ---- choosing a node ---- */
@@ -343,6 +466,12 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
 
     root.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && selected !== null)
+            choose(null);
+    });
+
+    /* a press on the map beside the nodes lets the chosen go */
+    map.addEventListener('click', (event) => {
+        if (selected !== null && !event.target.closest('.node'))
             choose(null);
     });
 
@@ -411,6 +540,7 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
             interview: h('p', {class: 'net-interview'}),
             controls: h('div', {class: 'net-controls'}),
             readings: h('dl', {class: 'net-readings'}),
+            pin: h('p', {class: 'net-pin'}),
             summary: h('summary', {class: 'net-more-title'}),
             more: h('div', {class: 'net-more-body'}),
             frames: null,
@@ -434,9 +564,17 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
         parts.seen.hidden = node.kind === 'coordinator';
         parts.controls.hidden = true;
         parts.readings.hidden = true;
+        const release = h('button', {type: 'button', class: 'button'}, 'Place automatically');
+
+        release.addEventListener('click', () => {
+            if (onUnpin)
+                onUnpin(node.key);
+        });
+        parts.pin.append(h('span', {}, 'Pinned on the map'), release);
+        parts.pin.hidden = true;
         return [h('div', {class: 'net-panel-head'}, h('h3', {class: 'net-panel-title'}, node.name), close),
                 sub ? h('p', {class: 'net-sub'}, sub) : null, parts.seen, parts.interview, parts.controls,
-                parts.readings, details];
+                parts.readings, parts.pin, details];
     }
 
     /* The folded part, from the network as last built: its facts and its neighbours. */
@@ -530,8 +668,10 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
         if (!node)
             return;
 
-        if (isNetworkNew)
+        if (isNetworkNew) {
             drawMore(node);
+            panelParts.pin.hidden = !(positions.get(node.key) || {}).isPinned;
+        }
 
         drawDevice(node, performance.now());
     }
@@ -643,7 +783,7 @@ export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
 
     function frame(now) {
         raf = 0;
-        let busy = false;
+        let busy = Boolean(drag && drag.isMoving);
 
         for (const event of playback.due(now))
             start(event, now);

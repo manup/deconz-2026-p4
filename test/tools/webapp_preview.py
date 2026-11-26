@@ -22,7 +22,8 @@ group's, and the coordinator's own loopback, which the page skips.
 
 A REST API of the controls' and the map's few calls, with the key PREVIEWKEY01 alone: a
 device with its name and its sub-devices' commands, GET /config's bridgeid, each router's
-neighbours (none read for the first 20 s, a router's for 40, as after p4's start), PUT /config's permitjoin, a command POSTed, which the sample's
+neighbours (none read for the first 20 s, a router's for 40, as after p4's start), each
+device's place on the map, kept while the preview runs, PUT /config's permitjoin, a command POSTed, which the sample's
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
 """
@@ -73,6 +74,7 @@ LOCK = threading.Lock()
 LIGHTS = {1: {"state/on": True}, 2: {"state/on": True, "state/bri": 203, "state/ct": 370},
           3: {"state/on": False, "state/bri": 1}, 4: {"state/on": True}}
 PERMIT = {"until": 0.0}
+PINS = {}                               # a device's place on the map, by its index: GET and PUT …/position
 COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
 LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
                             "transitiontime": {"datatype": "UInt16", "default": 4}},
@@ -229,6 +231,17 @@ def rest(method, parts, body):
             return 200, {"name": NAMES[k], "subdevices": subs, "uniqueid": path[1]}
         if method == "GET" and path[2:] == ["neighbors"]:
             return neighbors(k)
+        if path[2:] == ["position"] and method == "GET":
+            return 200, PINS.get(k, {"pinned": False})
+        if path[2:] == ["position"] and method == "PUT" and isinstance(body, dict):
+            address = "/" + "/".join(path)
+            if body.get("pinned") is False:
+                PINS.pop(k, None)
+            elif all(isinstance(body.get(c), int) and abs(body[c]) <= 100000 for c in ("x", "y")):
+                PINS[k] = {"pinned": True, "x": body["x"], "y": body["y"]}
+            else:
+                return error(400, address, 7, "invalid value for parameter, x")
+            return 200, [{"success": {address: PINS.get(k, {"pinned": False})}}]
         if len(path) == 5 and path[2] == "subdevices" and path[4] == "commands":
             index = next((i for i, sub in enumerate(subs) if sub["uniqueid"] == path[3]), None)
             if index is None:

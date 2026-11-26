@@ -100,6 +100,9 @@ export function createApi({fetch, storage, onKey}) {
         device: (ieee) => call('GET', '/devices/' + macOf(ieee)),
         config: () => call('GET', '/config'),
         neighbors: (ieee) => call('GET', '/devices/' + macOf(ieee) + '/neighbors'),
+        position: (ieee) => call('GET', '/devices/' + macOf(ieee) + '/position'),
+        pin: (ieee, x, y) => call('PUT', '/devices/' + macOf(ieee) + '/position', {x, y}),
+        unpin: (ieee) => call('PUT', '/devices/' + macOf(ieee) + '/position', {pinned: false}),
         commands: (ieee, sub) => call('GET', '/devices/' + macOf(ieee) + '/subdevices/' + sub + '/commands'),
         command: (ieee, sub, name, params) =>
             call('POST', '/devices/' + macOf(ieee) + '/subdevices/' + sub + '/commands', [{command: name, params: params || {}}]),

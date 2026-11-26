@@ -48,7 +48,6 @@ const api = createApi({
     storage: storage || {getItem: () => null, setItem() {}, removeItem() {}},
     onKey: () => schedule(),
 });
-const context = {api};
 
 theme.create(byId('masthead-end'), {
     storage: storage || {setItem() {}},
@@ -58,6 +57,7 @@ theme.create(byId('masthead-end'), {
 const nav = tabs.create(byId('tabs'), PAGES);
 const note = h('span', {class: 'tools-note', role: 'status'});
 const say = (text) => setText(note, text);
+const context = {api, say};
 
 byId('tools').append(note);
 

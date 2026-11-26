@@ -196,8 +196,10 @@ function hopsOf(network, previous) {
    nodes it leads to, turned a little by its key so no chain lies on one line; then the
    links pull, the nodes push each other off and each is held to its ring, a fixed number
    of rounds, and nodes still too close are pushed apart. A node that was drawn stays near
-   where it was. The unlinked go in rows below. */
-export function layoutNetwork(network, previous) {
+   where it was. A pinned node (pins, {key → {x, y}}, where its user put it) stays exactly
+   there, held as the coordinator is, the others laid out around it. The unlinked go in
+   rows below, but for the pinned. */
+export function layoutNetwork(network, previous, pins = new Map()) {
     const {nodes, coordinator} = network;
     const at = new Map();
     const children = new Map([...nodes.keys()].map((key) => [key, []]));
@@ -245,9 +247,20 @@ export function layoutNetwork(network, previous) {
             if (before && !before.isApart)
                 at.set(key, {x: before.x, y: before.y});
         }
+    }
 
-        settle(at, network, coordinator, previous ? 60 : FORCE_ROUNDS);
-        relax(at, coordinator);
+    const fixed = new Set(coordinator && at.has(coordinator) ? [coordinator] : []);
+
+    for (const [key, pin] of pins) {
+        if (nodes.has(key) && key !== coordinator) {
+            at.set(key, {x: pin.x, y: pin.y, isPinned: true});
+            fixed.add(key);
+        }
+    }
+
+    if (coordinator && at.has(coordinator)) {
+        settle(at, network, fixed, previous ? 60 : FORCE_ROUNDS);
+        relax(at, fixed);
     }
 
     const unlinked = [...nodes.values()].filter((node) => !at.has(node.key)).map((node) => node.key).sort(byKey);
@@ -278,8 +291,8 @@ function turnOf(key) {
 }
 
 /* The links as springs RING long, every two nodes pushing each other off, each node held
-   to its hop's ring; rounds rounds, each moving less than the one before. The coordinator
-   is held. */
+   to its hop's ring; rounds rounds, each moving less than the one before. The fixed, the
+   coordinator and the pinned, are held; a node of no hop known is held to no ring. */
 function settle(at, network, fixed, rounds) {
     const keys = [...at.keys()].sort();
     const links = [...network.links.values()].filter((link) => at.has(link.a) && at.has(link.b));
@@ -324,15 +337,19 @@ function settle(at, network, fixed, rounds) {
         }
 
         for (const key of keys) {
-            if (key === fixed)
+            if (fixed.has(key))
                 continue;
 
             const p = at.get(key);
             const d = push.get(key);
-            const r = Math.max(Math.hypot(p.x, p.y), 1);
-            const f = (network.nodes.get(key).hop * RING - r) * 0.2;
-            d.x += p.x / r * f;
-            d.y += p.y / r * f;
+            const hop = network.nodes.get(key).hop;
+
+            if (hop !== null) {
+                const r = Math.max(Math.hypot(p.x, p.y), 1);
+                const f = (hop * RING - r) * 0.2;
+                d.x += p.x / r * f;
+                d.y += p.y / r * f;
+            }
 
             const length = Math.hypot(d.x, d.y);
             const most = 2 + 18 * cool;
@@ -348,7 +365,8 @@ function settle(at, network, fixed, rounds) {
     }
 }
 
-/* Nodes closer than SPACING pushed apart, the coordinator held; a few rounds, in key order. */
+/* Nodes closer than SPACING pushed apart, the fixed held, the other of a fixed one pushed
+   the whole way; a few rounds, in key order. */
 function relax(at, fixed) {
     const keys = [...at.keys()].sort();
 
@@ -372,16 +390,22 @@ function relax(at, fixed) {
                     d = 1;
                 }
 
-                const push = (SPACING - d) / 2;
+                const heldP = fixed.has(keys[i]);
+                const heldQ = fixed.has(keys[j]);
+
+                if (heldP && heldQ)
+                    continue;
+
+                const push = (SPACING - d) / (heldP || heldQ ? 1 : 2);
                 const ux = dx / d * push;
                 const uy = dy / d * push;
 
-                if (keys[i] !== fixed) {
+                if (!heldP) {
                     p.x -= ux;
                     p.y -= uy;
                 }
 
-                if (keys[j] !== fixed) {
+                if (!heldQ) {
                     q.x += ux;
                     q.y += uy;
                 }
