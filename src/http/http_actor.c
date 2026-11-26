@@ -58,6 +58,10 @@ typedef struct HttpClient
     uint8_t site;                   /* its request's, a socket's for good: an index of the config's sites */
     uint8_t stream;                 /* a socket's, which its handler named in the 101 (http_msg.h) */
     uint8_t kinds;                  /* a socket's kinds of event, as its handler named them; 0 when it opens */
+    uint8_t hasText;                /* its client's latest text, waiting for HTTP_ACTOR_TEXT_MS to pass */
+    uint32_t textLength;
+    uint64_t textAtMs;              /* the last passed */
+    uint8_t text[HTTP_CONN_TEXT_MAX];
     PlAddress peer;
     uint8_t sending;                /* HTTP_SEND_* */
     uint32_t object;                /* in the store: its answer's body or its frame's, being sent; HTTP_STORE_NONE */
@@ -680,16 +684,36 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         httpAnswerEmpty(client, 404, nowMs);
 }
 
-/* A socket's client's text frame to its site's handler, tagged as the socket's request
-   was; lost when no message can be had, as a frame dropped on the way would be. */
-static void httpPassText(HttpClient *client, DcStr text)
+/* A socket's client's text frame kept as its latest, replacing one that waits. */
+static void httpKeepText(HttpClient *client, DcStr text)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_HTTP, httpSite(client)->handler, HTTP_M_SOCKET_TEXT);
+    if (client->hasText)
+        s_http.stats.textsReplaced++;
+
+    Dc_memcpy(client->text, text.text, text.length);
+    client->textLength = text.length;
+    client->hasText = 1;
+}
+
+/* A socket's latest text to its site's handler, tagged as the socket's request was, once
+   HTTP_ACTOR_TEXT_MS have passed since the last; lost when no message can be had, as a
+   frame dropped on the way would be. */
+static void httpPassText(HttpClient *client, uint64_t nowMs)
+{
+    struct am_message *msg;
+
+    if (!client->hasText || (client->textAtMs != 0 && nowMs - client->textAtMs < HTTP_ACTOR_TEXT_MS))
+        return;
+
+    client->hasText = 0;
+    client->textAtMs = nowMs;
+    msg = Rt_NewMessage(RT_ACTOR_HTTP, httpSite(client)->handler, HTTP_M_SOCKET_TEXT);
 
     if (!msg)
         return;
 
-    HttpMsg_PutSocketText(msg, httpIndex(client) << 16 | client->generation, text);
+    HttpMsg_PutSocketText(msg, httpIndex(client) << 16 | client->generation,
+                          DcStr_Make((const char *)client->text, client->textLength));
 
     if (Rt_Send(msg) == DC_OK)
         s_http.stats.textsPassed++;
@@ -728,12 +752,15 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         if (!client->isForwarded && HttpConn_Next(&client->conn, nowMs))
             httpRoute(client, nowMs);
 
-        /* each text passed on lets the frames after it be read */
+        /* each text taken lets the frames after it be read; the latest passed on in time */
         while (client->isSocket && HttpConn_TakeText(&client->conn, &text))
         {
-            httpPassText(client, text);
+            httpKeepText(client, text);
             (void)HttpConn_Next(&client->conn, nowMs);
         }
+
+        if (client->isSocket)
+            httpPassText(client, nowMs);
 
         httpNextFrame(client, nowMs);
 
@@ -813,6 +840,8 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->site = 0;
         client->stream = HTTP_MSG_STREAM_SITE;
         client->kinds = 0;
+        client->hasText = 0;
+        client->textAtMs = 0;
         client->peer = peer;
         client->sending = HTTP_SEND_NONE;
         client->object = HTTP_STORE_NONE;
@@ -1255,6 +1284,7 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("framesRefused"), s_http.stats.framesRefused);
     Stats_Counter(&report, DC_STR("eventsDropped"), s_http.stats.eventsDropped);
     Stats_Counter(&report, DC_STR("textsPassed"), s_http.stats.textsPassed);
+    Stats_Counter(&report, DC_STR("textsReplaced"), s_http.stats.textsReplaced);
     Stats_Send(RT_ACTOR_HTTP, asker, tag, &report);
 }
 

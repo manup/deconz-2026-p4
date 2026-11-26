@@ -961,12 +961,15 @@ static int testQuiet(PlSocket *socket, uint32_t ms)
 }
 
 /* Two sockets of the second site's stream 2: neither takes a kind, so none is told and no
-   event of it comes; one sends "on", the handler names its kind, and is told it is wanted:
+   event of it comes; one sends twenty "off" and an "on" in a burst: the first passed at
+   once, the rest kept as the latest, "on" passed a moment later; the handler names its
+   kind, and is told it is wanted:
    that socket has the droppable events, the other none; it closes, and the handler is told
    none is wanted any more. */
 static void testKinds(uint16_t port)
 {
     static const uint8_t on[] = {'o', 'n'};
+    static const uint8_t off[] = {'o', 'f', 'f'};
     const uint8_t *payload;
     HttpWsFrame frame;
     PlSocket asks;
@@ -975,12 +978,17 @@ static void testKinds(uint16_t port)
     uint32_t told = 0;
     uint64_t untilMs;
     int isDropped = 1;
+    int isSent = 1;
+    uint32_t i;
 
     CHECK(testOpenSocketBy(port, &asks, 1, s_kindsHandshake) && testOpenSocketBy(port, &other, 2, s_kindsHandshake),
           "two sockets of the stream whose events want a kind");
     CHECK(testQuiet(&asks, 300) && testKindsWanted(&told) == 0 && told == 0, "neither asked: none told, no event");
 
-    CHECK(testSendFrame(&asks, HTTP_WS_OP_TEXT, on, sizeof(on)), "one sends its text");
+    for (i = 0; i < 20; i++)
+        isSent = isSent && testSendFrame(&asks, HTTP_WS_OP_TEXT, off, sizeof(off));
+
+    CHECK(isSent && testSendFrame(&asks, HTTP_WS_OP_TEXT, on, sizeof(on)), "one sends a burst of texts, \"on\" last");
     CHECK(testKindsBecome(TEST_KIND), "the handler named its kind, and is told it is wanted");
     untilMs = Pl_MonotonicMs() + 400;
 
@@ -1033,7 +1041,8 @@ int main(void)
     CHECK(s_test.requests == 13 && s_test.secondRequests == 4 && stats.forwarded == 17 && stats.answerTimeouts == 1,
           "seven requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
     CHECK(stats.upgrades == 9 && stats.socketsOpen == 0, "nine sockets, none open");
-    CHECK(stats.textsPassed == 1, "one text passed on");
+    CHECK(stats.textsPassed == 2 && stats.textsReplaced == 19,
+          "of the burst, the first text passed and the last, the rest replaced");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
     CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");

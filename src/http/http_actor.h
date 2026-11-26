@@ -33,7 +33,9 @@
    socket whose queue is full is closed with 1008. A droppable one goes only to the
    sockets that take its kind, and is dropped where the queue is half full, never
    closing a socket. A client's whole text frame of a socket goes to the handler, which
-   names the socket's kinds; the handler is told when the kinds any socket takes change.
+   names the socket's kinds, at most one a socket in HTTP_ACTOR_TEXT_MS, a newer one
+   replacing one that waits, so no client floods the handler's queue; the handler is told
+   when the kinds any socket takes change.
    A latest one is held at its place,
    each socket skipping to the newest when it reads slowly (http_events.h), so no socket
    holds another back; at most a site's eventSlots places are its events', and at that
@@ -74,6 +76,7 @@
 #define HTTP_ACTOR_SLOT_COUNT 4             /* requests at the handlers at once, each its body's slot */
 #define HTTP_ACTOR_SLOT_BYTES HTTP_CONN_IN_MAX  /* a request's body at most */
 #define HTTP_ACTOR_ANSWER_MS 2000u
+#define HTTP_ACTOR_TEXT_MS 250u           /* a socket's texts passed at most so often, the latest kept */
 #define HTTP_ACTOR_QUEUE_MAX 32u            /* a socket's events that must arrive, not sent yet */
 #define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default: its slow readers need 4 */
 #define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's 4, the REST API's 1 */
@@ -129,6 +132,7 @@ typedef struct HttpActorStats
     uint32_t framesRefused;         /* the client's, by the closed connections */
     uint32_t eventsDropped;         /* droppable events a socket had no room for */
     uint32_t textsPassed;           /* a client's text frames handed to its handler */
+    uint32_t textsReplaced;         /* one waiting replaced by a newer within HTTP_ACTOR_TEXT_MS */
     uint32_t textsIgnored;          /* longer, fragmented or binary, by the closed connections */
     uint32_t objectsLive;           /* the store's objects not let go */
     uint32_t storePeak;             /* its highest use, in octets */
