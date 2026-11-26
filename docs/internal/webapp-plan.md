@@ -172,6 +172,8 @@ webapp/
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
   js/views/status.js, joining.js, unlock.js, key.js, theme.js, traffic.js, tabs.js, map.js, memory.js,
                     counters.js, devices.js, network.js
+  js/views/device-controls.js
+                    a device's switch and sliders, the Devices table's and the map panel's
                     each create(root) → {update(state)}, changing only what changed
   test/*.test.js    format.js, state.js, route.js, values.js, controls.js, and live.js and
                     api.js on a fake socket, clock, fetch and storage, under node --test

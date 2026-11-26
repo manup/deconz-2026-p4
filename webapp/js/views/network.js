@@ -21,13 +21,16 @@
    With reduced motion asked for, nothing travels: the link or line and the ring light
    where the dot would have landed.
 
-   A node is a button: chosen, the panel lists its neighbours, each side's LQI and the
-   table's age, and the map dims the rest. Escape lets it go. */
+   A node is a button: chosen, the map dims the rest, and the panel shows the device as
+   its user sees it, its values and its controls, and folded below them its addresses,
+   its neighbours, each side's LQI and the table's age. Escape lets it go. */
 
 import {h, svg, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {Playback} from '../aps.js';
 import {keyOf, linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../network.js';
+import {deviceReadings} from '../values.js';
+import {createLoader, drawControls} from './device-controls.js';
 
 const TRAVEL_MS = 700;                  /* a dot along its way */
 const RING_MS = 700;                    /* a landing's ring */
@@ -76,7 +79,7 @@ function createKey() {
              item('', 'not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
 }
 
-export function create(root, {onTraffic, onSelect, reducedMotion}) {
+export function create(root, {api, onTraffic, onSelect, reducedMotion}) {
     const bar = createBar(onTraffic);
     const layers = {links: svg('g', {class: 'links'}), routes: svg('g', {class: 'routes'}),
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
@@ -95,8 +98,10 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
     let network = null;
     let state = null;
     let selected = null;
-    let panelFor = null;                /* what the panel was built for: selection and network */
+    let panelFor = null;                /* the node the panel was built for, '' the network's */
     let panelParts = null;
+    let moreOpen = false;               /* a device's network part unfolded, kept from one to the next */
+    const loader = api ? createLoader(api) : null;
     let box = null;                     /* the viewBox drawn, gliding to target */
     let boxTarget = null;
     let boxFrom = null;
@@ -263,8 +268,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         drawSelection();
         setClass(map, 'is-crowded', next.nodes.size > CROWDED);
         fitBox(positions, now);
-        panelFor = null;
-        drawPanel();
+        drawPanel(true);
         run();
     }
 
@@ -308,8 +312,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
     function choose(key) {
         selected = key;
         drawSelection();
-        panelFor = null;
-        drawPanel();
+        drawPanel(true);
 
         if (onSelect)
             onSelect(key);
@@ -349,20 +352,14 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         return devices.find((device) => keyOf(device.ieee) === node.key) || node.device;
     }
 
-    function heardText(node) {
-        const device = deviceNow(node);
-
-        if (node.kind === 'coordinator')
-            return 'this gateway';
-
+    function seenText(device) {
         if (!device || !Number.isFinite(device.lastheard) || !state || state.t === null)
-            return 'not in this run';
+            return 'Not seen since p4 started';
 
-        return span(Math.max(state.t - device.lastheard, 0)) + ' ago';
+        return 'Seen ' + span(Math.max(state.t - device.lastheard, 0)) + ' ago';
     }
 
-    function framesText(node) {
-        const device = deviceNow(node);
+    function framesText(device) {
         return count(device.rx) + ' · ' + count(device.tx) + (device.txFailed ? ' (' + count(device.txFailed) + ' failed)' : '');
     }
 
@@ -401,21 +398,60 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         ];
     }
 
+    /* A device first as its user sees it: its name, what it is, when it was last heard,
+       its controls and its values; then, folded, what the map is drawn from. */
     function nodePanel(node) {
-        const device = node.device;
-        const heard = h('dd', {class: 'mono'});
+        const device = deviceNow(node);
+        const close = h('button', {type: 'button', class: 'button net-close'}, 'Close');
+        const sub = node.kind === 'coordinator' ? 'Coordinator'
+            : device ? [device.model, device.manufacturer].filter(Boolean).join(' · ') : '';
+        const parts = {
+            key: node.key,
+            seen: h('p', {class: 'net-seen'}),
+            interview: h('p', {class: 'net-interview'}),
+            controls: h('div', {class: 'net-controls'}),
+            readings: h('dl', {class: 'net-readings'}),
+            summary: h('summary', {class: 'net-more-title'}),
+            more: h('div', {class: 'net-more-body'}),
+            frames: null,
+        };
+        const details = h('details', {class: 'net-more'}, parts.summary, parts.more);
+
+        details.open = !node.device || moreOpen;
+        details.addEventListener('toggle', () => {
+            if (node.device)
+                moreOpen = details.open;
+        });
+        close.addEventListener('click', () => {
+            const el = nodeEls.get(node.key);
+            choose(null);
+
+            if (el)
+                el.g.focus();
+        });
+
+        panelParts = parts;
+        parts.seen.hidden = node.kind === 'coordinator';
+        parts.controls.hidden = true;
+        parts.readings.hidden = true;
+        return [h('div', {class: 'net-panel-head'}, h('h3', {class: 'net-panel-title'}, node.name), close),
+                sub ? h('p', {class: 'net-sub'}, sub) : null, parts.seen, parts.interview, parts.controls,
+                parts.readings, details];
+    }
+
+    /* The folded part, from the network as last built: its facts and its neighbours. */
+    function drawMore(node) {
+        const device = deviceNow(node);
+        const hops = node.hop === null ? 'in no table' : node.hop === 0 ? '' : node.hop + (node.hop === 1 ? ' hop' : ' hops');
+        const rows = neighboursOf(network, node.key);
         const frames = h('dd', {class: 'mono'});
-        const hop = node.hop === null ? 'in no neighbour table' : node.hop === 0 ? '–' : count(node.hop);
         const facts = h('dl', {class: 'net-facts'},
                         row('Type', KIND_WORDS[node.kind]),
                         row('Address', nwkText(node.nwk), true),
                         row('IEEE', macOfKey(node.key), true),
-                        row('Hops', hop, true),
-                        h('dt', {}, 'Heard'), heard,
-                        device ? row('Model', [device.model || '–', device.manufacturer ? ' · ' + device.manufacturer : '']) : null,
+                        row('Hops', node.hop === null ? 'in no neighbour table' : node.hop === 0 ? '–' : count(node.hop), true),
                         device ? [h('dt', {}, 'RX · TX'), frames] : null,
                         row('Table', tableText(node)));
-        const rows = neighboursOf(network, node.key);
         const body = rows.map((n) => {
             const pick = h('button', {type: 'button', class: 'net-link'}, n.name);
             pick.addEventListener('click', () => {
@@ -431,8 +467,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
                      h('td', {class: 'num mono'}, n.heardHere ?? '–'),
                      h('td', {class: 'num mono'}, n.heardThere ?? '–'));
         });
-        const table = rows.length === 0
-            ? h('p', {class: 'net-hint'}, node.hop === null ? 'No table read names it, and it names none.' : 'No neighbours.')
+        const table = rows.length === 0 ? null
             : h('table', {class: 'table net-neighbours'},
                 h('caption', {class: 'visually-hidden'}, 'Neighbours of ' + node.name),
                 h('thead', {}, h('tr', {},
@@ -440,38 +475,65 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
                                  h('th', {scope: 'col', class: 'num', title: 'how this node hears the neighbour'}, 'LQI here'),
                                  h('th', {scope: 'col', class: 'num', title: 'how the neighbour hears this node'}, 'there'))),
                 h('tbody', {}, body));
-        const close = h('button', {type: 'button', class: 'button net-close'}, 'Close');
 
-        close.addEventListener('click', () => {
-            const el = nodeEls.get(node.key);
-            choose(null);
-
-            if (el)
-                el.g.focus();
-        });
-
-        panelParts = {heard, frames: device ? frames : null, node};
-        return [h('div', {class: 'net-panel-head'}, h('h3', {class: 'net-panel-title'}, node.name), close), facts,
-                h('h4', {class: 'net-panel-sub'}, 'Neighbours'), table];
+        setText(panelParts.summary, ['Network', KIND_WORDS[node.kind], hops].filter(Boolean).join(' · '));
+        panelParts.frames = device ? frames : null;
+        panelParts.more.replaceChildren(facts, table ? h('h4', {class: 'net-panel-sub'}, 'Neighbours') : null, table);
     }
 
-    function drawPanel() {
-        const node = selected && network ? network.nodes.get(selected) : null;
-        const signature = node ? node.key : '';
+    /* The device's state, from the latest snapshot: drawn again each time, changing only
+       what changed. */
+    function drawDevice(node, now) {
+        const parts = panelParts;
+        const device = deviceNow(node);
+        const isDone = !device || device.state === 'done' || device.state === 'kept';
 
-        if (panelFor !== signature) {
-            panelFor = signature;
+        setText(parts.seen, seenText(device));
+        setText(parts.interview, isDone ? '' : 'Interview: ' + (device.state || '–'));
+        parts.interview.hidden = isDone;
+
+        if (parts.frames)
+            setText(parts.frames, framesText(device));
+
+        if (!device)
+            return;
+
+        const covered = loader ? drawControls(parts.controls, api, device, loader.of(device), now) : new Set();
+        const readings = deviceReadings(device.values).filter((reading) => !covered.has(reading.name));
+        const drawn = JSON.stringify(readings);
+
+        if (parts.readings.drawn_ !== drawn) {
+            parts.readings.drawn_ = drawn;
+            parts.readings.replaceChildren(...readings.map((reading) => [
+                h('dt', {}, reading.label),
+                h('dd', {class: reading.attention ? 'mono is-attention' : 'mono'}, reading.text)]).flat());
+            parts.readings.hidden = readings.length === 0;
+        }
+    }
+
+    /* The panel built anew only when another node is chosen, so a control in it is not
+       taken from under the pointer; the folded part when the network changed. */
+    function drawPanel(isNetworkNew) {
+        const node = selected && network ? network.nodes.get(selected) : null;
+        const key = node ? node.key : '';
+
+        if (panelFor !== key) {
+            panelFor = key;
             panelParts = null;
             panel.replaceChildren(...(node ? nodePanel(node) : summaryPanel()));
             setClass(panel, 'is-node', Boolean(node));
+            isNetworkNew = true;
+        } else if (!node && isNetworkNew) {
+            panel.replaceChildren(...summaryPanel());
         }
 
-        if (panelParts) {
-            setText(panelParts.heard, heardText(panelParts.node));
+        if (!node)
+            return;
 
-            if (panelParts.frames)
-                setText(panelParts.frames, framesText(panelParts.node));
-        }
+        if (isNetworkNew)
+            drawMore(node);
+
+        drawDevice(node, performance.now());
     }
 
     /* ---- the events ---- */
@@ -709,7 +771,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
             state = next;
 
             if (network)
-                drawPanel();
+                drawPanel(false);
 
             drawCounts(now);
             run();

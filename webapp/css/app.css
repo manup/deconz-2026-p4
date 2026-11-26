@@ -1007,8 +1007,18 @@ dd {
     grid-column: 2;
 }
 
-.control .switch {
+.control .control-power {
     grid-row: 1;
+}
+
+.control-power {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* the switch's word only where there is room for it, in the map's panel */
+.control-power-label {
+    display: none;
 }
 
 .control + .control {
@@ -1212,8 +1222,12 @@ dd {
     align-items: baseline;
     gap: 0.5rem 1rem;
     padding: 0.75rem 0;
-    border-top: 1px solid var(--hair-strong);
     border-bottom: 1px solid var(--hair);
+}
+
+/* right under the tab bar's rule, the APS line its own */
+.view > .section-flush:first-child {
+    padding-top: 0.25rem;
 }
 
 .net-stream {
@@ -1491,9 +1505,99 @@ dd {
     font-size: 13px;
 }
 
-.net-hint {
-    margin-top: 1rem;
+/* a device: what it is and when it was heard under its name, then its controls and its
+   values, label over a measured value; the network folded below */
+
+.net-sub {
+    margin-top: 0.25rem;
     color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.net-seen,
+.net-interview {
+    margin-top: 0.25rem;
+    font-size: 13px;
+    color: var(--faint);
+}
+
+.net-controls {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--hair);
+}
+
+.net-controls .control {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.net-controls .control .control-slider {
+    grid-column: 1;
+    grid-template-columns: 6rem minmax(0, 1fr) 3.6rem;
+}
+
+.net-controls .control-power {
+    display: grid;
+    grid-template-columns: 6rem auto;
+    gap: 0.5rem;
+    justify-content: start;
+}
+
+.net-controls .control-power-label {
+    display: block;
+}
+
+.net-readings {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.6rem 0.5rem;
+    align-items: baseline;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--hair);
+}
+
+.net-readings dt {
+    font: 600 11px/1.2 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.net-readings dd {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.net-readings dd.is-attention {
+    color: var(--ochre);
+}
+
+.net-more {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--hair);
+}
+
+.net-more-title {
+    padding: 0.75rem 0 0.25rem;
+    font: 600 12px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    cursor: pointer;
+}
+
+.net-more-title:hover {
+    color: var(--ink);
+}
+
+.net-more-title:focus-visible {
+    outline: 2px solid var(--amber-edge);
+    outline-offset: 2px;
 }
 
 .net-neighbours {

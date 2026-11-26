@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deviceValues} from '../js/values.js';
+import {deviceReadings, deviceValues} from '../js/values.js';
 
 const G = '\u202f';
 const texts = (subDevices) => deviceValues(subDevices).map((value) => value.text);
@@ -46,4 +46,13 @@ test('a name not known is shown by its name, and what is not a pair is passed ov
     assert.deepEqual(texts([[['state/speed', 3]]]), ['speed 3']);
     assert.deepEqual(texts(undefined), []);
     assert.deepEqual(texts([null, [null, [1, 2], ['state/on', true]]]), ['on']);
+});
+
+test('the panel\'s readings: a label and its value, alarms as yes, one that says nothing left out', () => {
+    const readings = deviceReadings([[['state/temperature', 2150], ['state/presence', false], ['state/tampered', false],
+                                      ['state/water', true], ['config/battery', 90], ['state/speed', 3]]]);
+
+    assert.deepEqual(readings.map((r) => [r.label, r.text, r.attention]),
+                     [['Temperature', '21.5 °C', false], ['Presence', 'no', false], ['Water', 'yes', true],
+                      ['Battery', '90 %', false], ['speed', '3', false]]);
 });

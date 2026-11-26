@@ -63,6 +63,7 @@ export const page = {
         let asking = false;
 
         const drawing = view.create(root.querySelector('#network'), {
+            api,
             reducedMotion: () => Boolean(reducedMotion && reducedMotion.matches),
             onTraffic(on) {
                 wantTraffic = on;
