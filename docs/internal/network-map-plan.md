@@ -96,6 +96,9 @@ The owner, 2026-11-26:
   kinds of event it takes; a legacy client, which asks for nothing, gets none of them.
   The net actor makes no frame event while no socket asked.
 - On the Mgmt_Lqi round: "Slow, always": one router a minute in the background.
+- On step 5 before step 6 (2026-11-26): "Don't do the docs for now, first we need a working
+  implementation", and of later steps, the map is to show more of each device, its state
+  (a temperature and the like) among it.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on legacy's stream to the sockets that

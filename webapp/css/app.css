@@ -1294,8 +1294,10 @@ dd {
     fill: var(--amber);
 }
 
-.kind-unknown .node-dot {
-    stroke-dasharray: 2 2;
+.kind-unknown .node-dot,
+.node-dot.kind-unknown {
+    stroke: var(--faint);
+    stroke-width: 1;
 }
 
 .node.is-quiet .node-dot,

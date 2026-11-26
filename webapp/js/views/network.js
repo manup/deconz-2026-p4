@@ -27,7 +27,7 @@
 import {h, svg, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {Playback} from '../aps.js';
-import {linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../network.js';
+import {keyOf, linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../network.js';
 
 const TRAVEL_MS = 700;                  /* a dot along its way */
 const RING_MS = 700;                    /* a landing's ring */
@@ -68,6 +68,7 @@ function createKey() {
              item('kind-coordinator', 'coordinator'),
              item('kind-router', 'router'),
              item('kind-end', 'end device'),
+             item('kind-unknown', 'type not known yet'),
              item('kind-end is-quiet', 'not heard in this run'),
              item('', 'link, thicker as its LQI is higher', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'not neighbours: the route is not known', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
@@ -343,14 +344,27 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         note.hidden = text === '';
     }
 
+    /* The device as the latest snapshot has it: the network keeps the one it was built from. */
+    function deviceNow(node) {
+        const devices = state && Array.isArray(state.devices) ? state.devices : [];
+        return devices.find((device) => keyOf(device.ieee) === node.key) || node.device;
+    }
+
     function heardText(node) {
+        const device = deviceNow(node);
+
         if (node.kind === 'coordinator')
             return 'this gateway';
 
-        if (!node.device || !Number.isFinite(node.device.lastheard) || !state || state.t === null)
+        if (!device || !Number.isFinite(device.lastheard) || !state || state.t === null)
             return 'not in this run';
 
-        return span(Math.max(state.t - node.device.lastheard, 0)) + ' ago';
+        return span(Math.max(state.t - device.lastheard, 0)) + ' ago';
+    }
+
+    function framesText(node) {
+        const device = deviceNow(node);
+        return count(device.rx) + ' · ' + count(device.tx) + (device.txFailed ? ' (' + count(device.txFailed) + ' failed)' : '');
     }
 
     function tableText(node) {
@@ -392,6 +406,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
     function nodePanel(node) {
         const device = node.device;
         const heard = h('dd', {class: 'mono'});
+        const frames = h('dd', {class: 'mono'});
         const hop = node.hop === null ? 'in no neighbour table' : node.hop === 0 ? '–' : count(node.hop);
         const facts = h('dl', {class: 'net-facts'},
                         row('Type', KIND_WORDS[node.kind]),
@@ -400,8 +415,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
                         row('Hops', hop, true),
                         h('dt', {}, 'Heard'), heard,
                         device ? row('Model', [device.model || '–', device.manufacturer ? ' · ' + device.manufacturer : '']) : null,
-                        device ? row('RX · TX', count(device.rx) + ' · ' + count(device.tx) +
-                                                (device.txFailed ? ' (' + count(device.txFailed) + ' failed)' : ''), true) : null,
+                        device ? [h('dt', {}, 'RX · TX'), frames] : null,
                         row('Table', tableText(node)));
         const rows = neighboursOf(network, node.key);
         const body = rows.map((n) => {
@@ -438,7 +452,7 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
                 el.g.focus();
         });
 
-        panelParts = {heard, node};
+        panelParts = {heard, frames: device ? frames : null, node};
         return [h('div', {class: 'net-panel-head'}, h('h3', {class: 'net-panel-title'}, node.name), close), facts,
                 h('h4', {class: 'net-panel-sub'}, 'Neighbours'), table];
     }
@@ -454,8 +468,12 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
             setClass(panel, 'is-node', Boolean(node));
         }
 
-        if (panelParts)
+        if (panelParts) {
             setText(panelParts.heard, heardText(panelParts.node));
+
+            if (panelParts.frames)
+                setText(panelParts.frames, framesText(panelParts.node));
+        }
     }
 
     /* ---- the events ---- */
@@ -524,6 +542,10 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
     }
 
     function drawStream(word) {
+        /* a socket opened anew may face p4 started anew, its at from 0 again */
+        if (word === 'live')
+            playback.reset();
+
         setText(bar.stream, STREAM_WORDS[word] || word);
         bar.stream.dataset.state = word;
     }
