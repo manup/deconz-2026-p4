@@ -159,5 +159,6 @@ with them; a frame's staleness counts from when it was kept, as a failed deliver
 comes seconds after the send. On the bench (20cbd20) a WebSocket on `/`
 that sent `{"aps": true}` got 65 frame events in the 45 s after the start, each sent one with
 its delivery and each received one with its LQI; a socket that never asked got none, and none
-came after `{"aps": false}` while the round went on.
+came after `{"aps": false}` while the round went on. With the two fixes (4915973) a socket open for nine minutes got 62 frames received, 39 sent
+and delivered and 39 sent and not, from the absent repeater, plug and example routers.
 
