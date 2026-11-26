@@ -22,7 +22,7 @@ group's, and the coordinator's own loopback, which the page skips.
 
 A REST API of the controls' and the map's few calls, with the key PREVIEWKEY01 alone: a
 device with its name and its sub-devices' commands, GET /config's bridgeid, each router's
-neighbours, PUT /config's permitjoin, a command POSTed, which the sample's
+neighbours (none read for the first 20 s, a router's for 40, as after p4's start), PUT /config's permitjoin, a command POSTed, which the sample's
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
 """
@@ -257,6 +257,10 @@ def neighbors(k):
     """A router's table, or 404 with an empty body for one that keeps none, as p4 does."""
     if k not in TABLES:
         return 404, None
+
+    # as p4 after a start: a table not read yet, the coordinator's for its first 20 s
+    if time.monotonic() - START < 20 * (1 if k is None else 2):
+        return 200, {"lastread": None, "neighbors": []}
 
     def record(other, relationship, lqi):
         ieee, nwk = (COORDINATOR, "0x0000") if other is None else DEVICES[other][:2]

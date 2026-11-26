@@ -18,8 +18,9 @@
    while shown, and while the traffic is not paused, a socket asks for the APS events;
    hidden, or the browser's tab in the background, it is closed, so p4 makes none.
 
-   With a key, nothing is drawn until the coordinator's table was asked for, so the map
-   comes in from the coordinator rather than as rows that then move. The nodes are laid
+   With a key, nothing is drawn until p4 has read the coordinator's table (or a call
+   failed, or READY_MS passed), so the map comes in from the coordinator rather than as
+   rows that then move; a table p4 has not read yet is asked again after UNREAD_AGAIN_MS. The nodes are laid
    out again only when the network's shape changed, its nodes, hops and links: a name, an
    LQI or a table read again moves nothing. */
 
@@ -28,6 +29,8 @@ import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 
 const READ_AGAIN_MS = 60000;
+const UNREAD_AGAIN_MS = 10000;          /* p4 reads the coordinator's 30 s after its start */
+const READY_MS = 45000;                 /* the map drawn without its links after this long */
 const ASK_EVERY_MS = 300;               /* between two calls while some are due */
 const IDLE_MS = 5000;                   /* between two looks when none is */
 
@@ -56,7 +59,8 @@ export const page = {
         let positions = null;
         let signature = '';
         let shape = '';
-        let isReady = false;            /* the coordinator's table asked for, or a call failed */
+        let isReady = false;            /* the coordinator's table read, a call failed, or READY_MS passed */
+        let firstAskAt = null;
         let shown = false;
         let wantTraffic = true;
         let timer = null;
@@ -135,7 +139,10 @@ export const page = {
             for (const key of built ? tablesToRead(built) : [coordinator]) {
                 const at = readAt.get(key);
 
-                if (at === undefined || now - at >= READ_AGAIN_MS)
+                const table = tables.get(key);
+                const again = table && !table.lastread ? UNREAD_AGAIN_MS : READ_AGAIN_MS;
+
+                if (at === undefined || now - at >= again)
                     return async () => {
                         readAt.set(key, now);
 
@@ -148,7 +155,7 @@ export const page = {
                                 throw failed;
                         }
 
-                        if (key === coordinator)
+                        if (key === coordinator && tables.get(key)?.lastread)
                             isReady = true;
                     };
             }
@@ -176,6 +183,13 @@ export const page = {
             if (api.version() !== keyVersion) {
                 keyVersion = api.version();
                 forget();
+            }
+
+            firstAskAt = firstAskAt ?? Date.now();
+
+            if (!isReady && Date.now() - firstAskAt >= READY_MS) {
+                isReady = true;
+                rebuild();
             }
 
             let call = api.hasKey() ? nextCall(Date.now()) : null;
