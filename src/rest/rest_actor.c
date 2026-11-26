@@ -68,6 +68,7 @@ typedef struct RestActor
     uint32_t eventsSent;
     uint32_t eventsDropped;         /* the oldest when full, a stale one, one too long */
     RestFrames frames;              /* the APS frames waiting for their events, while a socket asks for them */
+    uint32_t startMs;               /* a frame's time counts from it */
     uint32_t framesSent;
 } RestActor;
 
@@ -392,7 +393,7 @@ static void restSendFrame(void)
         return;
 
     JsonOut_Init(&out, s_frameText, sizeof(s_frameText));
-    RestFrames_Event(frame, &out);
+    RestFrames_Event(frame, s_rest.startMs, &out);
     RestFrames_Pop(&s_rest.frames);
     HttpStore_GetStats(store, &stats);
 
@@ -820,6 +821,7 @@ static int restOnMessage(struct am_message *msg)
 DcStatus RestActor_Init(uint16_t httpPort, DcStr version)
 {
     Dc_memset(&s_rest, 0, sizeof(s_rest));
+    s_rest.startMs = (uint32_t)Pl_MonotonicMs();
     RestConfigApi_Init(httpPort, version);
     s_rest.loadJob.run = restLoadJob;
     s_rest.loadJob.context = &s_rest.keys;

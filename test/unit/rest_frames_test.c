@@ -9,7 +9,8 @@
  */
 
 /* src/rest/rest_frames: frames kept within the rate and the room, the rest counted; a
-   stale one dropped; each frame's event in legacy's key order; a socket's command. */
+   stale one dropped, staleness counted from when it was kept; each frame's event in
+   legacy's key order, its time since the start; a socket's command. */
 
 #include <string.h>
 #include "harness.h"
@@ -25,7 +26,7 @@ static const char *testEvent(const CoreFrame *frame)
     DcStr text;
 
     JsonOut_Init(&out, s_json, sizeof(s_json));
-    RestFrames_Event(frame, &out);
+    RestFrames_Event(frame, 1000, &out);
 
     if (JsonOut_Finish(&out, &text) != DC_OK)
         return "";
@@ -71,6 +72,13 @@ static void testRate(void)
           "a stale one dropped, the next the oldest");
     RestFrames_Pop(&s_frames);
     CHECK(!RestFrames_Oldest(&s_frames, 7600), "none left");
+
+    /* a frame sent is told once its confirm comes, a failed one after the retries */
+    frame.atMs = 7600;
+    frame.isTx = 1;
+    (void)RestFrames_Add(&s_frames, &frame, 10600);
+    CHECK(RestFrames_Oldest(&s_frames, 10700) && RestFrames_Oldest(&s_frames, 10700)->atMs == 7600,
+          "one sent 3 s before its confirm: stale by the time it was kept, not by when it was sent");
 }
 
 static void testEvents(void)
@@ -78,14 +86,14 @@ static void testEvents(void)
     CoreFrame frame;
 
     Dc_memset(&frame, 0, sizeof(frame));
-    frame.atMs = 12345;
+    frame.atMs = 13345;
     frame.src = 0x3b31;
     frame.clusterId = 0x0006;
     frame.profileId = 0x0104;
     frame.lqi = 200;
     CHECK(strcmp(testEvent(&frame), "{\"at\":12345,\"cluster\":\"0x0006\",\"dir\":\"rx\",\"dst\":\"0x0000\",\"e\":\"frame\","
                                     "\"lqi\":200,\"profile\":\"0x0104\",\"src\":\"0x3b31\",\"t\":\"event\"}") == 0,
-          "a frame received: its LQI");
+          "a frame received: its LQI, its time since the start");
 
     frame.isTx = 1;
     frame.src = 0x0000;

@@ -37,6 +37,7 @@ int RestFrames_Add(RestFrames *frames, const CoreFrame *frame, uint32_t nowMs)
 
     frames->inWindow++;
     frames->frames[(frames->head + frames->count) % REST_FRAMES_MAX] = *frame;
+    frames->keptMs[(frames->head + frames->count) % REST_FRAMES_MAX] = nowMs;
     frames->count++;
     return 1;
 }
@@ -52,7 +53,7 @@ void RestFrames_Pop(RestFrames *frames)
 
 const CoreFrame *RestFrames_Oldest(RestFrames *frames, uint32_t nowMs)
 {
-    while (frames->count > 0 && nowMs - frames->frames[frames->head].atMs > REST_FRAMES_STALE_MS)
+    while (frames->count > 0 && nowMs - frames->keptMs[frames->head] > REST_FRAMES_STALE_MS)
     {
         RestFrames_Pop(frames);
         frames->dropped++;
@@ -76,12 +77,12 @@ static void restFramesHex(JsonOut *out, const char *key, uint32_t value)
     JsonOut_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-void RestFrames_Event(const CoreFrame *frame, JsonOut *out)
+void RestFrames_Event(const CoreFrame *frame, uint32_t startMs, JsonOut *out)
 {
     /* the keys in legacy's order, as JsonOut takes them */
     JsonOut_ObjectBegin(out);
     JsonOut_Key(out, DC_STR("at"));
-    JsonOut_Int(out, frame->atMs);
+    JsonOut_Int(out, frame->atMs - startMs);
     restFramesHex(out, "cluster", frame->clusterId);
     JsonOut_Key(out, DC_STR("dir"));
 
