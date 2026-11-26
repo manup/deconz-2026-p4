@@ -106,8 +106,11 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
 
         /* a ConBee named is known by its kind; anything else, a RaspBee's UART, takes the stack's
            default unless --baudrate names one */
+        appCopy(setup->radioName, sizeof(setup->radioName), "RaspBee");
+
         if (NetRcp_Describe(args->dev, &rcp) == DC_OK)
         {
+            appCopy(setup->radioName, sizeof(setup->radioName), NetRcp_Name(rcp.kind));
             setup->net.net.baud = rcp.baud;
             appLog(DC_LOG_LEVEL_INFO, NetRcp_Name(rcp.kind), " at ", setup->device);
         }
@@ -127,6 +130,7 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
     }
 
     appCopy(setup->device, NET_RCP_PATH_MAX, rcp.path);
+    appCopy(setup->radioName, sizeof(setup->radioName), NetRcp_Name(rcp.kind));
     setup->net.net.baud = rcp.baud;
     setup->hasNetwork = 1;
     appLog(DC_LOG_LEVEL_INFO, "the RCP found: ", NetRcp_Name(rcp.kind), "");

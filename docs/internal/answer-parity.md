@@ -28,6 +28,19 @@ disabled or an error results, and not to a frame in error sent by broadcast or g
 | Its frame: general, the direction turned, default response disabled, the frame's manufacturer code when it had one, its sequence number; the frame's command and the status; to the sender's endpoint from the one it came to, radius 0 | The same, from the coordinator's endpoint, APS acknowledged as p4's answers are | `unit.zcl_codec` Default Response; `sim.model` Default Responses |
 | No count, no log | Counted by status, and the frames to senders the model does not know, which are not answered; each device's first of a status in a run logged with the cluster and command it answered, the counts logged at the stop | `sim.model` Default Responses |
 
+## Basic, server
+
+legacy's `basic.cpp`, `handleBasicClusterIndication`, `sendBasicClusterResponse`. 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A Read Attributes of Basic answered whatever its direction | **Deviation:** only client to server, to the coordinator's Basic server; one server to client, of a client that has no attributes, draws UNSUP_COMMAND | `unit.zcl_server` Basic |
+| A Read Attributes Response, server to client, default response disabled, its sequence number, the request's manufacturer code when it had one; each attribute asked in its order | The same | `unit.zcl_server` Basic; `sim.model` Default Responses |
+| ZCL version 2, application version 0 (17 to a TRADFRI remote control), stack and hardware version 0, manufacturer "dresden elektronik", power source 0x04 (DC); 0xF000 0x000000D5 to Legrand's code (0x1021); any other UNSUPPORTED_ATTRIBUTE | The same | `unit.zcl_server` Basic |
+| Model identifier: the radio's name, as its firmware says it ("ConBee II", "RaspBee") | The radio's name as p4 finds it: a ConBee's kind, else "RaspBee", legacy's rule for a port that is no ConBee | `unit.zcl_server` Basic |
+| SW build id: the radio's firmware version ("0x26780700") | **Deviation:** p4's version, as p4 reads no firmware version of the radio | `unit.zcl_server` Basic |
+| Any payload read attribute by attribute to its end | **Deviation:** a payload of an odd length, or of more than 16 attributes, draws MALFORMED_COMMAND | `unit.zcl_server` Basic |
+
 ## Where the reading is p4's
 
 - The coordinator's endpoint is legacy's (`zcl-server-plan.md` §1): the server of Basic,
@@ -36,7 +49,7 @@ disabled or an error results, and not to a frame in error sent by broadcast or g
   taken as to the coordinator as the client of every cluster, so it never draws
   UNSUPPORTED_CLUSTER, as devices bind clusters to the coordinator that no endpoint lists;
   read strictly, R8 would have nearly every report answered so.
-- A server declared whose requests are not answered yet (Basic's and Time's reads, IAS
-  ACE's commands, `zcl-server-plan.md` §3) draws UNSUP_COMMAND until its step is built.
+- A server declared whose requests are not answered yet (Time's reads, IAS ACE's
+  commands, `zcl-server-plan.md` §3) draws UNSUP_COMMAND until its step is built.
 - A command known whose fields are wrong draws MALFORMED_COMMAND only where p4 checks
   them, the Query Next Image Request; a report whose records end early is SUCCESS.

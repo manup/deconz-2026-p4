@@ -9,7 +9,8 @@
  */
 
 /* src/zcl_server: the coordinator's endpoint as legacy's firmware declared it, server and
-   client; the OTA query answered as legacy's OTA plugin answers it without an image; the
+   client; the OTA query answered as legacy's OTA plugin answers it without an image; Basic's
+   attributes read, as legacy's basic.cpp answers them; the
    Default Response sent to a device the model knows, counted by its status, its first
    told, and none to a sender it does not know. */
 
@@ -180,10 +181,68 @@ static void testDefaults(void)
           "to a sender the model does not know: none, counted");
 }
 
+/* legacy's basic.cpp: each attribute asked, in its order; the TRADFRI remote's application
+   version, Legrand's 0xF000; only client to server */
+static void testBasic(void)
+{
+    static const uint8_t read[] = { 0x00, 0x60, 0x00, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00, 0x07, 0x00, 0x00, 0x40,
+                                    0x10, 0x00 };
+    static const uint8_t answer[] = { 0x18, 0x60, 0x01,
+                                      0x00, 0x00, 0x00, 0x20, 0x02,
+                                      0x04, 0x00, 0x00, 0x42, 0x12, 'd', 'r', 'e', 's', 'd', 'e', 'n', ' ', 'e', 'l',
+                                      'e', 'k', 't', 'r', 'o', 'n', 'i', 'k',
+                                      0x05, 0x00, 0x00, 0x42, 0x09, 'C', 'o', 'n', 'B', 'e', 'e', ' ', 'I', 'I',
+                                      0x07, 0x00, 0x00, 0x30, 0x04,
+                                      0x00, 0x40, 0x00, 0x42, 0x05, '0', '.', '1', '.', '0',
+                                      0x10, 0x00, 0x86 };
+    static const uint8_t readVersion[] = { 0x00, 0x61, 0x00, 0x01, 0x00 };
+    static const uint8_t version17[] = { 0x18, 0x61, 0x01, 0x01, 0x00, 0x00, 0x20, 0x11 };
+    static const uint8_t legrand[] = { 0x04, 0x21, 0x10, 0x62, 0x00, 0x00, 0xf0 };
+    static const uint8_t legrandAnswer[] = { 0x1c, 0x21, 0x10, 0x62, 0x01, 0x00, 0xf0, 0x00, 0x23, 0xd5, 0x00, 0x00, 0x00 };
+    static const uint8_t notLegrand[] = { 0x00, 0x63, 0x00, 0x00, 0xf0 };
+    static const uint8_t unsupported[] = { 0x18, 0x63, 0x01, 0x00, 0xf0, 0x86 };
+    static const uint8_t fromServer[] = { 0x08, 0x64, 0x00, 0x00, 0x00 };
+    static const uint8_t odd[] = { 0x00, 0x65, 0x00, 0x00 };
+    const NetDataRequest *sent;
+    ModelDevice *device;
+
+    testInit();
+    ZclServer_SetIdentity(&s_server, DC_STR("ConBee II"), DC_STR("0.1.0"));
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+              testSentIs(sent, 0x0000, answer, sizeof(answer)),
+          "a Read Attributes of Basic: ZCL version 2, the manufacturer, the radio's name, DC, the program's version, "
+          "an attribute it has not unsupported; its sequence number, server to client, no Default Response beside it");
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              sent->asduLength == 8 && sent->asdu[7] == 0x00,
+          "the application version: 0");
+    device = Model_ByAddress(&s_model, TEST_ADDRESS);
+
+    if (device)
+        device->model = Model_Name(&s_model, DC_STR("TRADFRI remote control"));
+
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0000, version17, sizeof(version17)),
+          "to a TRADFRI remote control 17, without which its buttons send no hold");
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, legrand, sizeof(legrand), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0000, legrandAnswer, sizeof(legrandAnswer)),
+          "Legrand's 0xF000, to its manufacturer code: 0x000000D5, its code in the answer");
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, notLegrand, sizeof(notLegrand), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0000, unsupported, sizeof(unsupported)),
+          "to anyone else unsupported");
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, fromServer, sizeof(fromServer), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              sent->asdu[2] == 0x0b && sent->asdu[4] == 0x81,
+          "a Read Attributes server to client, of a Basic client the coordinator does not have attributes of: "
+          "UNSUP_COMMAND");
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, odd, sizeof(odd), ZCL_CODEC_NOT_TAKEN, &sent) && sent->asdu[2] == 0x0b &&
+              sent->asdu[4] == 0x80,
+          "one of an odd length: MALFORMED_COMMAND");
+}
+
 int main(void)
 {
     testEndpoint();
     testOta();
     testDefaults();
+    testBasic();
     return Harness_Finish("unit.zcl_server");
 }

@@ -557,8 +557,8 @@ static int testIsDefault(const NetDataRequest *answer, uint16_t cluster, const u
 /* The Default Response (ZCL 2.5.12.2) to the plug's frames, as the interviewed plug sends
    them: SUCCESS to a report asking for one, none when it does not; UNSUP_COMMAND to a
    command no item takes, though it asks for none; UNSUPPORTED_CLUSTER to a read of
-   Thermostat, which the coordinator's endpoint does not serve, and UNSUP_COMMAND to one of Basic,
-   which it does; none to a groupcast, a broadcast, a Default Response, nor to a Query
+   Thermostat, which the coordinator's endpoint does not serve, and Basic's answer to one of
+   Basic, which it does; none to a groupcast, a broadcast, a Default Response, nor to a Query
    Next Image Request, which its own answer answers; each status's first told. */
 static void testDefaultResponses(void)
 {
@@ -570,7 +570,7 @@ static void testDefaultResponses(void)
     static const uint8_t readThermostat[] = { 0x10, 0x53, 0x00, 0x00, 0x00 };
     static const uint8_t noCluster[] = { 0x18, 0x53, 0x0b, 0x00, 0xc3 };
     static const uint8_t readBasic[] = { 0x10, 0x54, 0x00, 0x00, 0x00 };
-    static const uint8_t noRead[] = { 0x18, 0x54, 0x0b, 0x00, 0x81 };
+    static const uint8_t basicVersion[] = { 0x18, 0x54, 0x01, 0x00, 0x00, 0x00, 0x20, 0x02 };
     static const uint8_t defaultIn[] = { 0x08, 0x55, 0x0b, 0x01, 0x00 };
     static const uint8_t query[] = { 0x01, 0x56, 0x01, 0x00, 0x89, 0x11, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00 };
     static const uint8_t queryShort[] = { 0x01, 0x57, 0x01, 0x00, 0x89 };
@@ -594,8 +594,8 @@ static void testDefaultResponses(void)
               testIsDefault(&answer, 0x0201, noCluster, sizeof(noCluster)),
           "a read of Thermostat, to the coordinator's IEEE address: UNSUPPORTED_CLUSTER, server to client");
     CHECK(testFrameAnswered(0x0000, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, readBasic, sizeof(readBasic), &answer) &&
-              testIsDefault(&answer, 0x0000, noRead, sizeof(noRead)),
-          "a read of Basic, which the endpoint serves and p4 does not answer yet: UNSUP_COMMAND");
+              testIsDefault(&answer, 0x0000, basicVersion, sizeof(basicVersion)),
+          "a read of Basic's ZCL version, which the coordinator serves: its Read Attributes Response, no Default Response");
     CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_GROUP, 0x4e20, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
               !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0xfffd, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
               !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0xff, strange, sizeof(strange), &answer) &&
@@ -614,7 +614,7 @@ static void testDefaultResponses(void)
     CHECK(testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, queryShort, sizeof(queryShort), &answer) &&
               answer.asdu[2] == 0x0b && answer.asdu[4] == 0x80,
           "one too short to answer: MALFORMED_COMMAND");
-    CHECK(s_test.model.stats.defaultSuccess == 2 && s_test.model.stats.defaultUnsupported == 2 &&
+    CHECK(s_test.model.stats.defaultSuccess == 2 && s_test.model.stats.defaultUnsupported == 1 &&
               s_test.model.stats.defaultNoCluster == 1 && s_test.model.stats.defaultMalformed == 1,
           "each counted by its status");
 

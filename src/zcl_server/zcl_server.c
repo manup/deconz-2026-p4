@@ -9,6 +9,7 @@
  */
 
 #include "dc_mem.h"
+#include "u_bstream.h"
 #include "zcl_server.h"
 
 #define ZCL_SERVER_PROFILE_ZDP 0x0000
@@ -24,6 +25,14 @@
 #define ZCL_SERVER_OTA_ABORT 0x95
 #define ZCL_SERVER_VENDOR_BUSCH_JAEGER 0x112e /* answered ABORT, as legacy's OTA plugin answers it */
 
+#define ZCL_SERVER_CLUSTER_BASIC 0x0000
+#define ZCL_SERVER_VENDOR_LEGRAND 0x1021    /* reads Basic's 0xF000 to pair */
+#define ZCL_SERVER_TYPE_UINT8 0x20
+#define ZCL_SERVER_TYPE_UINT32 0x23
+#define ZCL_SERVER_TYPE_ENUM8 0x30
+#define ZCL_SERVER_TYPE_STRING 0x42
+#define ZCL_SERVER_ATTRIBUTES_MAX 16        /* a Read Attributes answered, at most; more are not asked in one frame */
+
 /* legacy's endpoint, as its firmware had it (p3's aps_adapter.cpp, defaultEndpoints) */
 static const uint16_t s_servers[] = { 0x0000, 0x0006, 0x000a, 0x0019, 0x0501 };
 static const uint16_t s_clients[] = { 0x0001, 0x0020, 0x0500, 0x0502 };
@@ -33,6 +42,23 @@ void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink)
     Dc_memset(server, 0, sizeof(*server));
     server->model = model;
     server->sink = *sink;
+}
+
+static void zclServerCopy(char *out, DcStr text)
+{
+    uint32_t length = text.length;
+
+    if (length > ZCL_SERVER_NAME_MAX)
+        length = ZCL_SERVER_NAME_MAX;
+
+    Dc_memcpy(out, text.text, length);
+    out[length] = '\0';
+}
+
+void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild)
+{
+    zclServerCopy(server->modelId, modelId);
+    zclServerCopy(server->swBuild, swBuild);
 }
 
 void ZclServer_Endpoint(NetEndpoint *out)
@@ -122,6 +148,135 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
     return ZCL_CODEC_ANSWERED;
 }
 
+/* A Read Attributes Response's record: the attribute, SUCCESS, its type and value; or
+   UNSUPPORTED_ATTRIBUTE alone when type is 0. */
+static void zclServerRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length)
+{
+    uint32_t i;
+
+    U_bstream_put_u16_le(bs, attribute);
+
+    if (type == 0)
+    {
+        U_bstream_put_u8(bs, ZCL_CODEC_UNSUPPORTED_ATTRIBUTE);
+        return;
+    }
+
+    U_bstream_put_u8(bs, ZCL_CODEC_SUCCESS);
+    U_bstream_put_u8(bs, type);
+
+    for (i = 0; i < length; i++)
+        U_bstream_put_u8(bs, value[i]);
+}
+
+static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
+{
+    uint8_t value[ZCL_SERVER_NAME_MAX + 1];
+    uint32_t length = Dc_strnlen(text, ZCL_SERVER_NAME_MAX);
+
+    value[0] = (uint8_t)length;
+    Dc_memcpy(value + 1, text, length);
+    zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_STRING, value, length + 1);
+}
+
+/* A TRADFRI remote control reads Basic's application version when its middle button is
+   pressed (firmware 2.3.014 and later); its left and right buttons send no hold or long
+   press unless it is 17, as its older firmware reported. legacy's basic.cpp. */
+static uint8_t zclServerApplicationVersion(const ZclServer *server, const ModelDevice *device)
+{
+    DcStr model = DcAtoms_Text(server->model->atoms, device->model);
+
+    if (DcStr_Equal(model, DC_STR("TRADFRI remote control")))
+        return 17;
+
+    return 0;
+}
+
+/* Basic's Read Attributes, client to server, as legacy's basic.cpp answers it: the
+   response server to client, default response disabled, its sequence number and
+   manufacturer code; each attribute asked, in its order. */
+static ZclCodecTaken zclServerBasic(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
+                                    const ZclCodecHeader *header)
+{
+    const uint8_t *payload = indication->asdu + header->payloadOffset;
+    uint32_t length = indication->asduLength - header->payloadOffset;
+    uint8_t frameControl = ZCL_CODEC_FC_SERVER_TO_CLIENT | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE;
+    uint16_t mf = 0;
+    uint8_t records[NET_ASDU_MAX - 5];      /* room for the header, a manufacturer's code in it */
+    NetDataRequest request;
+    uint16_t attribute;
+    uint8_t value[4];
+    U_BStream bs;
+    uint32_t i;
+
+    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) != 0 ||
+        header->command != ZCL_CODEC_READ_ATTRIBUTES)
+        return ZCL_CODEC_NOT_TAKEN;
+
+    if (length == 0 || (length % 2) != 0 || length / 2 > ZCL_SERVER_ATTRIBUTES_MAX)
+        return ZCL_CODEC_MALFORMED;
+
+    if (header->frameControl & ZCL_CODEC_FC_MANUFACTURER)
+    {
+        frameControl |= ZCL_CODEC_FC_MANUFACTURER;
+        mf = header->manufacturerCode;
+    }
+
+    U_bstream_init(&bs, records, sizeof(records));
+
+    for (i = 0; i + 1 < length; i += 2)
+    {
+        attribute = (uint16_t)(payload[i] | (payload[i + 1] << 8));
+
+        if (attribute == 0x0000)            /* ZCL version, legacy's */
+        {
+            value[0] = 0x02;
+            zclServerRecord(&bs, attribute, ZCL_SERVER_TYPE_UINT8, value, 1);
+        }
+        else if (attribute == 0x0001)       /* application version */
+        {
+            value[0] = zclServerApplicationVersion(server, device);
+            zclServerRecord(&bs, attribute, ZCL_SERVER_TYPE_UINT8, value, 1);
+        }
+        else if (attribute == 0x0002 || attribute == 0x0003) /* stack, hardware version */
+        {
+            value[0] = 0x00;
+            zclServerRecord(&bs, attribute, ZCL_SERVER_TYPE_UINT8, value, 1);
+        }
+        else if (attribute == 0x0004)
+            zclServerString(&bs, attribute, "dresden elektronik");
+        else if (attribute == 0x0005)
+            zclServerString(&bs, attribute, server->modelId);
+        else if (attribute == 0x0007)       /* power source: DC */
+        {
+            value[0] = 0x04;
+            zclServerRecord(&bs, attribute, ZCL_SERVER_TYPE_ENUM8, value, 1);
+        }
+        else if (attribute == 0x4000)
+            zclServerString(&bs, attribute, server->swBuild);
+        else if (attribute == 0xf000 && mf == ZCL_SERVER_VENDOR_LEGRAND)
+        {
+            value[0] = 0xd5;
+            value[1] = 0x00;
+            value[2] = 0x00;
+            value[3] = 0x00;
+            zclServerRecord(&bs, attribute, ZCL_SERVER_TYPE_UINT32, value, 4);
+        }
+        else
+            zclServerRecord(&bs, attribute, 0, 0, 0);
+    }
+
+    if (bs.status != U_BSTREAM_OK)
+        return ZCL_CODEC_MALFORMED;
+
+    zclServerAnswerTo(device, indication, &request);
+    request.asduLength = (uint16_t)ZclCodec_Command(frameControl, mf, header->sequence,
+                                                    ZCL_CODEC_READ_ATTRIBUTES_RESPONSE, records,
+                                                    (uint32_t)U_bstream_pos(&bs), request.asdu, NET_ASDU_MAX);
+    (void)zclServerSend(server, device, &request);
+    return ZCL_CODEC_ANSWERED;
+}
+
 /* The Default Response, its count, and the device's first of the status told. */
 static void zclServerDefault(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                              const ZclCodecHeader *header, uint8_t status)
@@ -197,6 +352,8 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
 
     if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_OTA)
         taken = zclServerOta(server, device, indication, &header);
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_BASIC)
+        taken = zclServerBasic(server, device, indication, &header);
 
     if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
                                 indication->dstEndpoint == ZCL_SERVER_ENDPOINT_BROADCAST, &status))

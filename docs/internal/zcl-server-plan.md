@@ -81,7 +81,7 @@ states) are `layers-plan.md`'s later `alarm` behaviour.
    what `device` made of it; the OTA answer and the Default Response moved into it; the
    endpoint's table, legacy's. `docs/architecture.md` and its figure in the same change.
    Built 2026-11-27.
-2. **Basic server**, as legacy, but a Read Attributes only client to server.
+2. **Basic server**, as legacy, but a Read Attributes only client to server. Built 2026-11-27 (`answer-parity.md`).
 3. **Time server**, the time zone and its transitions from the platform (a
    `Pl_UtcOffset`; the transitions found by search, as no C library gives them), only
    client to server.

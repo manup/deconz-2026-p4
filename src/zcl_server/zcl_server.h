@@ -27,6 +27,7 @@
 
 #define ZCL_SERVER_ENDPOINT MODEL_ENDPOINT
 #define ZCL_SERVER_PROFILE_HA 0x0104
+#define ZCL_SERVER_NAME_MAX 32              /* a character string of Basic's, at most */
 
 /* What happened, for the core's log. */
 typedef enum ZclServerEventType
@@ -58,10 +59,16 @@ typedef struct ZclServer
 {
     Model *model;
     ZclServerSink sink;
+    char modelId[ZCL_SERVER_NAME_MAX + 1];  /* Basic's model identifier: the RCP's name */
+    char swBuild[ZCL_SERVER_NAME_MAX + 1];  /* Basic's SW build id: the program's version */
     uint8_t defaultsTold[MODEL_DEVICE_MAX]; /* the statuses of Default Responses told in this run, a bit each */
 } ZclServer;
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);
+
+/* What Basic tells of the coordinator: its model identifier, legacy's the radio's name
+   ("ConBee II"), and its SW build id; each cut to ZCL_SERVER_NAME_MAX octets. */
+void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild);
 
 /* The coordinator's endpoint as legacy's firmware declared it: HA, a configuration tool;
    the server of Basic, On/Off, Time, OTA Upgrade and IAS ACE, the client of Power
@@ -72,7 +79,9 @@ void ZclServer_Endpoint(NetEndpoint *out);
 int ZclServer_IsServer(uint16_t cluster);
 
 /* A frame from a device, after the device layer: taken, what it made of it. A request to
-   a server the coordinator plays is answered, then the Default Response it is due. */
+   a server the coordinator plays is answered, then the Default Response it is due:
+   - OTA Upgrade: a Query Next Image Request, no image available;
+   - Basic: a Read Attributes, client to server, as legacy's basic.cpp answers it. */
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
 

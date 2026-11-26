@@ -49,6 +49,7 @@ typedef struct AppSetup
     char ddfUser[APP_PATH_MAX];     /* the user's own, <appdata>/devices */
     int hasDdfRoot;
     char device[NET_RCP_PATH_MAX];
+    char radioName[32];             /* the RCP's, as legacy names it: a ConBee's kind, else RaspBee */
     int hasNetwork;
     NetActorConfig net;
     int hasWebapp;                  /* on --http-port: the stats actor and the page */

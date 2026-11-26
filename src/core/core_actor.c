@@ -1100,6 +1100,11 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
     return id;
 }
 
+void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)
+{
+    ZclServer_SetIdentity(&s_coreActor.zclServer, modelId, swBuild);
+}
+
 void CoreActor_SetPermitOnUp(uint8_t seconds)
 {
     s_coreActor.permitOnUp = seconds;

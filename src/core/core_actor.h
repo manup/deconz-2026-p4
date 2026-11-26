@@ -46,6 +46,10 @@ DcStatus CoreActor_Cancel(uint32_t id);
    DC_ERR_INVALID for a place beyond MODEL_KEEP_PIN_MAX. */
 DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y);
 
+/* What Basic tells devices of the coordinator (ZclServer_SetIdentity): its model
+   identifier, the radio's name, and its SW build id; set before the runtime runs. */
+void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild);
+
 /* Joining as --permit-join opens it once the network is up, for the seconds left it tells;
    set before the runtime runs. */
 void CoreActor_SetPermitOnUp(uint8_t seconds);
