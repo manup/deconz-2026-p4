@@ -27,9 +27,11 @@
 #define ZDP_CODEC_ACTIVE_EP_RSP 0x8005
 #define ZDP_CODEC_BIND_REQ 0x0021
 #define ZDP_CODEC_UNBIND_REQ 0x0022
+#define ZDP_CODEC_MGMT_LQI_REQ 0x0031
 #define ZDP_CODEC_MGMT_BIND_REQ 0x0033
 #define ZDP_CODEC_BIND_RSP 0x8021
 #define ZDP_CODEC_UNBIND_RSP 0x8022
+#define ZDP_CODEC_MGMT_LQI_RSP 0x8031
 #define ZDP_CODEC_MGMT_BIND_RSP 0x8033
 #define ZDP_CODEC_SUCCESS 0x00
 #define ZDP_CODEC_NOT_SUPPORTED 0x84    /* Table 2-139 */
@@ -41,6 +43,8 @@
 #define ZDP_CODEC_BIND_RECORD_MAX 8     /* in one Mgmt_Bind_rsp: a group record is 14 octets */
 #define ZDP_CODEC_BIND_GROUP 0x01       /* a binding record's destination modes (Table 2-106) */
 #define ZDP_CODEC_BIND_IEEE 0x03
+#define ZDP_CODEC_LQI_RECORD_MAX 3      /* in one Mgmt_Lqi_rsp: a record is 22 octets */
+#define ZDP_CODEC_LQI_RECORD_LEN 22     /* Table 2-127's NeighborTableList record */
 
 typedef struct ZdpSimpleDesc
 {
@@ -89,6 +93,35 @@ typedef struct ZdpCodecBindTable
     ZdpCodecBindRecord records[ZDP_CODEC_BIND_RECORD_MAX];
 } ZdpCodecBindTable;
 
+/* Table 2-127's NeighborTableList record (R23.1 2.4.4.3.2): a neighbour of the node that
+   answered, its addresses, its kind and how the node hears it. */
+typedef struct ZdpCodecLqiRecord
+{
+    uint64_t extendedPanId;
+    uint64_t ieee;
+    uint16_t networkAddress;
+    uint8_t deviceType;             /* 0 coordinator, 1 router, 2 end device, 3 unknown */
+    uint8_t rxOnWhenIdle;           /* 0 off, 1 on, 2 unknown */
+    uint8_t relationship;           /* 0 parent, 1 child, 2 sibling, 3 none, 4 previous child */
+    uint8_t permitJoining;          /* 0 not accepting, 1 accepting, 2 unknown */
+    uint8_t depth;
+    uint8_t lqi;
+} ZdpCodecLqiRecord;
+
+/* A Mgmt_Lqi_rsp (Figure 2-91): entries, start and count are 0 when the answer is too
+   short for them. */
+typedef struct ZdpCodecLqiTable
+{
+    uint8_t sequence;
+    uint8_t status;
+    uint8_t entries;                /* NeighborTableEntries: the node's whole table */
+    uint8_t startIndex;
+    uint8_t count;                  /* NeighborTableListCount: this page's */
+    uint32_t recordCount;           /* the records read, at most ZDP_CODEC_LQI_RECORD_MAX */
+    int isMalformed;                /* a record cut short, or more of them than a page holds */
+    ZdpCodecLqiRecord records[ZDP_CODEC_LQI_RECORD_MAX];
+} ZdpCodecLqiTable;
+
 /* A request's payload into out; its length, 0 when cap is too small. */
 uint32_t ZdpCodec_NodeDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap);
 uint32_t ZdpCodec_ActiveEpReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap);
@@ -108,6 +141,7 @@ uint32_t ZdpCodec_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEn
                                uint16_t group, uint8_t *out, uint32_t cap);
 /* Figure 2-34's Mgmt_Bind_req: the index the table is read from. */
 uint32_t ZdpCodec_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap);
+uint32_t ZdpCodec_MgmtLqiReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap);
 
 /* DC_ERR_INVALID when a response is shorter than its header. */
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header);
@@ -130,6 +164,8 @@ DcStatus ZdpCodec_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *seq
 /* A Mgmt_Bind_rsp: DC_ERR_INVALID when it is shorter than its sequence number and
    status; the records only when the status is SUCCESS, those that fit and are whole. */
 DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecBindTable *out);
+/* A Mgmt_Lqi_rsp's page: DC_ERR_INVALID when it has not even a sequence number and a status. */
+DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLqiTable *out);
 
 /* The manufacturer code of a node descriptor (Figure 2-34). */
 uint16_t ZdpCodec_ManufacturerCode(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN]);

@@ -37,6 +37,31 @@ static void fuzzSimpleBody(const uint8_t *body, uint32_t length)
     FUZZ_REQUIRE(memcmp(out + 1, body + 1, 4) == 0 && memcmp(out + 6, body + 6, length - 6) == 0);
 }
 
+/* A Mgmt_Lqi_rsp: refused only without a status; never more records than a page holds,
+   nor than the octets after the header carry whole. */
+static void fuzzLqiTable(const uint8_t *asdu, uint32_t length)
+{
+    ZdpCodecLqiTable table;
+
+    if (ZdpCodec_ParseLqiTable(asdu, length, &table) != DC_OK)
+    {
+        FUZZ_REQUIRE(length < 2);
+        return;
+    }
+
+    FUZZ_REQUIRE(table.sequence == asdu[0] && table.status == asdu[1]);
+    FUZZ_REQUIRE(table.recordCount <= ZDP_CODEC_LQI_RECORD_MAX && table.recordCount <= table.count);
+
+    if (table.status != ZDP_CODEC_SUCCESS || length < 5)
+    {
+        FUZZ_REQUIRE(table.recordCount == 0 && table.entries == 0);
+        return;
+    }
+
+    FUZZ_REQUIRE(5 + table.recordCount * ZDP_CODEC_LQI_RECORD_LEN <= length);
+    FUZZ_REQUIRE(table.isMalformed || table.recordCount == table.count);
+}
+
 static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 {
     ZdpCodecBindTable table;
@@ -98,6 +123,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     memcpy(asdu, data, length);
     fuzzBindTable(asdu, length);
+    fuzzLqiTable(asdu, length);
     fuzzSimpleBody(asdu, length);
 
     if (ZdpCodec_ParseHeader(asdu, length, &header) == DC_OK)

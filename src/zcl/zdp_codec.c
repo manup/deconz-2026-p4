@@ -110,6 +110,11 @@ uint32_t ZdpCodec_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out
     return modelZdpLength(&bs);
 }
 
+uint32_t ZdpCodec_MgmtLqiReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap)
+{
+    return ZdpCodec_MgmtBindReq(sequence, startIndex, out, cap);
+}
+
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header)
 {
     U_BStream bs;
@@ -330,6 +335,55 @@ DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecB
             break;
         }
 
+        out->recordCount++;
+    }
+
+    return DC_OK;
+}
+
+DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLqiTable *out)
+{
+    ZdpCodecLqiRecord *record;
+    uint8_t bits;
+    U_BStream bs;
+
+    if (length < 2)
+        return DC_ERR_INVALID;
+
+    Dc_memset(out, 0, sizeof(*out));
+    U_bstream_init_read(&bs, asdu, length);
+    out->sequence = U_bstream_get_u8(&bs);
+    out->status = U_bstream_get_u8(&bs);
+
+    if (out->status != ZDP_CODEC_SUCCESS || length < ZDP_CODEC_BIND_TABLE_HEADER_LEN)
+        return DC_OK;
+
+    out->entries = U_bstream_get_u8(&bs);
+    out->startIndex = U_bstream_get_u8(&bs);
+    out->count = U_bstream_get_u8(&bs);
+
+    if (out->count > ZDP_CODEC_LQI_RECORD_MAX)
+        out->isMalformed = 1;
+
+    while (out->recordCount < out->count && out->recordCount < ZDP_CODEC_LQI_RECORD_MAX)
+    {
+        if (!U_bstream_fits(&bs, ZDP_CODEC_LQI_RECORD_LEN))
+        {
+            out->isMalformed = 1;
+            break;
+        }
+
+        record = &out->records[out->recordCount];
+        record->extendedPanId = U_bstream_get_u64_le(&bs);
+        record->ieee = U_bstream_get_u64_le(&bs);
+        record->networkAddress = U_bstream_get_u16_le(&bs);
+        bits = U_bstream_get_u8(&bs);
+        record->deviceType = bits & 0x03;
+        record->rxOnWhenIdle = (bits >> 2) & 0x03;
+        record->relationship = (bits >> 4) & 0x07;
+        record->permitJoining = U_bstream_get_u8(&bs) & 0x03;
+        record->depth = U_bstream_get_u8(&bs);
+        record->lqi = U_bstream_get_u8(&bs);
         out->recordCount++;
     }
 

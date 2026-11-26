@@ -163,9 +163,52 @@ static void testBindResponses(void)
     CHECK(ZdpCodec_ParseBindTable(table, 1, &out) == DC_ERR_INVALID, "one without a status is refused");
 }
 
+/* Mgmt_Lqi (R23.1 2.4.3.3.2, 2.4.4.3.2): the request its StartIndex; a page of the
+   neighbour table, each record's fields from its octets; one cut short, one of more records
+   than a page holds, a refusal. */
+static void testLqi(void)
+{
+    static const uint8_t page[] = {
+        0x17, 0x00, 0x05, 0x03, 0x02,
+        0x37, 0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,          /* extended PAN id */
+        0x80, 0x56, 0x26, 0xfe, 0xff, 0x57, 0x0b, 0x00,          /* 00:0b:57:ff:fe:26:56:80 */
+        0x51, 0xef, 0x25, 0x02, 0x01, 0xc8,                      /* a router, rx on, a sibling; depth 1, LQI 200 */
+        0x37, 0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x66, 0xfd, 0x0f, 0x01, 0x00, 0x8d, 0x15, 0x00,          /* 00:15:8d:00:01:0f:fd:66 */
+        0xe6, 0x9c, 0x12, 0x00, 0x02, 0x7f                       /* an end device, rx off, a child; depth 2, LQI 127 */
+    };
+    static const uint8_t tooMany[] = { 0x18, 0x00, 0x09, 0x00, 0x04 };
+    static const uint8_t refused[] = { 0x19, 0x84 };
+    uint8_t out[8];
+    ZdpCodecLqiTable table;
+
+    CHECK(ZdpCodec_MgmtLqiReq(0x17, 3, out, sizeof(out)) == 2 && out[0] == 0x17 && out[1] == 3,
+          "Mgmt_Lqi_req: its sequence number and StartIndex");
+    CHECK(ZdpCodec_ParseLqiTable(page, sizeof(page), &table) == DC_OK && table.sequence == 0x17 && table.entries == 5 &&
+              table.startIndex == 3 && table.count == 2 && table.recordCount == 2 && !table.isMalformed,
+          "a page: five in the table, two from the fourth");
+    CHECK(table.records[0].ieee == 0x000B57FFFE265680u && table.records[0].networkAddress == 0xef51 &&
+              table.records[0].deviceType == 1 && table.records[0].rxOnWhenIdle == 1 &&
+              table.records[0].relationship == 2 && table.records[0].depth == 1 && table.records[0].lqi == 200 &&
+              table.records[0].extendedPanId == 0x4237 && table.records[0].permitJoining == 2,
+          "a router heard at LQI 200, a sibling");
+    CHECK(table.records[1].ieee == 0x00158D00010FFD66u && table.records[1].deviceType == 2 &&
+              table.records[1].rxOnWhenIdle == 0 && table.records[1].relationship == 1 && table.records[1].lqi == 127,
+          "an end device, its child");
+    CHECK(ZdpCodec_ParseLqiTable(page, sizeof(page) - 1, &table) == DC_OK && table.recordCount == 1 && table.isMalformed,
+          "a record cut short ends the list, malformed");
+    CHECK(ZdpCodec_ParseLqiTable(tooMany, sizeof(tooMany), &table) == DC_OK && table.isMalformed && table.recordCount == 0,
+          "more records than a page holds: malformed");
+    CHECK(ZdpCodec_ParseLqiTable(refused, sizeof(refused), &table) == DC_OK && table.status == ZDP_CODEC_NOT_SUPPORTED &&
+              table.count == 0,
+          "a refusal: its status, no records");
+    CHECK(ZdpCodec_ParseLqiTable(page, 1, &table) == DC_ERR_INVALID, "one without a status is refused");
+}
+
 int main(void)
 {
     testRequests();
+    testLqi();
     testBindRequests();
     testBindResponses();
     testNodeDescAndEndpoints();
