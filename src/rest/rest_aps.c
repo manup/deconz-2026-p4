@@ -11,61 +11,61 @@
 #include "dc_mem.h"
 #include "ddf_json.h"
 #include "u_sstream_ex.h"
-#include "rest_frames.h"
+#include "rest_aps.h"
 
-#define REST_FRAMES_TOKENS_MAX 8u
-#define REST_FRAMES_WINDOW_MS 1000u
+#define REST_APS_TOKENS_MAX 8u
+#define REST_APS_WINDOW_MS 1000u
 
-void RestFrames_Init(RestFrames *frames)
+void RestAps_Init(RestAps *events)
 {
-    Dc_memset(frames, 0, sizeof(*frames));
+    Dc_memset(events, 0, sizeof(*events));
 }
 
-int RestFrames_Add(RestFrames *frames, const CoreFrame *frame, uint32_t nowMs)
+int RestAps_Add(RestAps *events, const CoreAps *aps, uint32_t nowMs)
 {
-    if (nowMs - frames->windowMs >= REST_FRAMES_WINDOW_MS)
+    if (nowMs - events->windowMs >= REST_APS_WINDOW_MS)
     {
-        frames->windowMs = nowMs;
-        frames->inWindow = 0;
+        events->windowMs = nowMs;
+        events->inWindow = 0;
     }
 
-    if (frames->inWindow >= REST_FRAMES_PER_S || frames->count == REST_FRAMES_MAX)
+    if (events->inWindow >= REST_APS_PER_S || events->count == REST_APS_MAX)
     {
-        frames->dropped++;
+        events->dropped++;
         return 0;
     }
 
-    frames->inWindow++;
-    frames->frames[(frames->head + frames->count) % REST_FRAMES_MAX] = *frame;
-    frames->keptMs[(frames->head + frames->count) % REST_FRAMES_MAX] = nowMs;
-    frames->count++;
+    events->inWindow++;
+    events->waiting[(events->head + events->count) % REST_APS_MAX] = *aps;
+    events->keptMs[(events->head + events->count) % REST_APS_MAX] = nowMs;
+    events->count++;
     return 1;
 }
 
-void RestFrames_Pop(RestFrames *frames)
+void RestAps_Pop(RestAps *events)
 {
-    if (frames->count == 0)
+    if (events->count == 0)
         return;
 
-    frames->head = (frames->head + 1) % REST_FRAMES_MAX;
-    frames->count--;
+    events->head = (events->head + 1) % REST_APS_MAX;
+    events->count--;
 }
 
-const CoreFrame *RestFrames_Oldest(RestFrames *frames, uint32_t nowMs)
+const CoreAps *RestAps_Oldest(RestAps *events, uint32_t nowMs)
 {
-    while (frames->count > 0 && nowMs - frames->keptMs[frames->head] > REST_FRAMES_STALE_MS)
+    while (events->count > 0 && nowMs - events->keptMs[events->head] > REST_APS_STALE_MS)
     {
-        RestFrames_Pop(frames);
-        frames->dropped++;
+        RestAps_Pop(events);
+        events->dropped++;
     }
 
-    if (frames->count == 0)
+    if (events->count == 0)
         return 0;
 
-    return &frames->frames[frames->head];
+    return &events->waiting[events->head];
 }
 
-static void restFramesHex(JsonOut *out, const char *key, uint32_t value)
+static void restApsHex(JsonOut *out, const char *key, uint32_t value)
 {
     char text[8];
     U_SStream ss;
@@ -77,53 +77,53 @@ static void restFramesHex(JsonOut *out, const char *key, uint32_t value)
     JsonOut_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-void RestFrames_Event(const CoreFrame *frame, uint32_t startMs, JsonOut *out)
+void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonOut *out)
 {
     /* the keys in legacy's order, as JsonOut takes them */
     JsonOut_ObjectBegin(out);
     JsonOut_Key(out, DC_STR("at"));
-    JsonOut_Int(out, frame->atMs - startMs);
-    restFramesHex(out, "cluster", frame->clusterId);
-    restFramesHex(out, "dst", frame->dst);
+    JsonOut_Int(out, aps->atMs - startMs);
+    restApsHex(out, "cluster", aps->clusterId);
+    restApsHex(out, "dst", aps->dst);
     JsonOut_Key(out, DC_STR("e"));
 
-    if (frame->isTx)
+    if (aps->isRequest)
         JsonOut_String(out, DC_STR("aps_req"));
     else
         JsonOut_String(out, DC_STR("aps_ind"));
 
-    if (frame->isGroup)
+    if (aps->isGroup)
     {
         JsonOut_Key(out, DC_STR("group"));
         JsonOut_Bool(out, 1);
     }
 
-    if (frame->isTx)
+    if (aps->isRequest)
     {
         JsonOut_Key(out, DC_STR("ok"));
-        JsonOut_Bool(out, frame->isOk);
+        JsonOut_Bool(out, aps->isOk);
     }
     else
     {
         JsonOut_Key(out, DC_STR("lqi"));
-        JsonOut_Int(out, frame->lqi);
+        JsonOut_Int(out, aps->lqi);
     }
 
-    restFramesHex(out, "profile", frame->profileId);
-    restFramesHex(out, "src", frame->src);
+    restApsHex(out, "profile", aps->profileId);
+    restApsHex(out, "src", aps->src);
     JsonOut_Key(out, DC_STR("t"));
     JsonOut_String(out, DC_STR("event"));
     JsonOut_ObjectEnd(out);
 }
 
-int RestFrames_Command(DcStr text, uint8_t *kinds)
+int RestAps_Command(DcStr text, uint8_t *kinds)
 {
-    cj_token tokens[REST_FRAMES_TOKENS_MAX];
+    cj_token tokens[REST_APS_TOKENS_MAX];
     const cj_token *token;
     cj_token_ref ref;
     DdfJson json;
 
-    if (DdfJson_Parse(&json, text.text, text.length, tokens, REST_FRAMES_TOKENS_MAX) != DC_OK ||
+    if (DdfJson_Parse(&json, text.text, text.length, tokens, REST_APS_TOKENS_MAX) != DC_OK ||
         !DdfJson_IsObject(&json, 0))
         return 0;
 
@@ -139,7 +139,7 @@ int RestFrames_Command(DcStr text, uint8_t *kinds)
         return 0;
 
     if (DcStr_Equal(DcStr_Make((const char *)json.ctx.buf + token->pos, token->len), DC_STR("true")))
-        *kinds = REST_KIND_FRAMES;
+        *kinds = REST_KIND_APS;
     else if (DcStr_Equal(DcStr_Make((const char *)json.ctx.buf + token->pos, token->len), DC_STR("false")))
         *kinds = 0;
     else

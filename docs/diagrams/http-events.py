@@ -67,7 +67,7 @@ def build():
     f.line([(PX + PW + 2, py + BH / 2.0), (mx, py + BH / 2.0)], 'f-out')
     f.arrow([(mx, py + BH / 2.0), (mx, rq + kh / 2.0), (KX - 2, rq + kh / 2.0)])
     f.arrow([(mx, py + BH / 2.0), (mx, rl + kh / 2.0), (KX - 2, rl + kh / 2.0)])
-    f.text(KX, rd - 14, "THE MAP'S FRAMES", 'f-cap')
+    f.text(KX, rd - 14, "THE MAP'S APS EVENTS", 'f-cap')
     f.block(KX, rd, KW, kh, 'droppable', 'to the sockets that asked', 'amb')
     f.arrow([(mx, rl + kh / 2.0), (mx, rd + kh / 2.0), (KX - 2, rd + kh / 2.0)])
 
@@ -101,7 +101,7 @@ def build():
     y = rd
     f.arrow([(KX + KW + 2, y + CH / 2.0), (SX - 6, y + CH / 2.0)])
     f.text(SX, y + CH / 2.0 + 4, 'socket A', 'f-lab')
-    x = cells(f, CX, y, ['f8', 'f9'])
+    x = cells(f, CX, y, ['a8', 'a9'])
     f.text(x + S2, y + CH / 2.0 + 4, 'half full: the next dropped, never closed', 'f-sub')
     y = rd + CH + CG
     f.line([(KX + KW + 2, y + CH / 2.0), (SX - 6, y + CH / 2.0)], 'f-rule')

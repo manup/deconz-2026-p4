@@ -20,7 +20,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **log**: the core actor writes what the layers report to the log, one line each: a device found, interviewed, bound, an item changed, a request ended.
 
-**core_frames**: while the REST API wants them, the core actor tells it each APS frame the model receives or sends. A frame sent is held until its confirm comes, so it can be told as delivered or not.
+**core_aps**: while the REST API wants them, the core actor tells it each APS indication the model receives and each APS request it sends. A request is held until its confirm comes, so it can be told as delivered or not.
 
 ## Interface
 
@@ -48,7 +48,7 @@ The supervisor starts its components in order, store first and network 0 last, a
 - Start and stop rely on the order of components in `app_setup.c`. Putting the model after network 0, or the store after the model, breaks them with no error.
 - The log never holds a key. A new log line must not print key material from network 0's messages.
 - There is one watcher of device events, set before the runtime runs. An event's pointers are valid only during the call, so a watcher copies what it keeps.
-- The APS frames are told to their watcher only while `CoreActor_WantFrames` says they are wanted. A frame sent is told when its confirm comes, so it can say whether it was delivered; turning them off forgets the confirms awaited.
+- The APS indications and requests are told to their watcher only while `CoreActor_WantAps` says they are wanted. A request is told when its confirm comes, so it can say whether it was delivered; turning them off forgets the confirms awaited.
 
 ## Testing
 

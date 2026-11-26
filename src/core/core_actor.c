@@ -69,10 +69,10 @@ typedef struct CoreActor
     void *watchContext;
     CoreActorModelWatch modelWatch; /* 0: none */
     void *modelWatchContext;
-    CoreActorFrameWatch frameWatch; /* 0: none */
-    void *frameWatchContext;
-    int isFramesWanted;
-    CoreFrames frames;              /* the frames sent while wanted, their confirms awaited */
+    CoreActorApsWatch apsWatch;    /* 0: none */
+    void *apsWatchContext;
+    int isApsWanted;
+    CoreApsRequests apsRequests;   /* the APS requests sent while wanted, their confirms awaited */
     uint8_t permitOnUp;             /* --permit-join's seconds, opened by the network as it comes up */
     int isPermitting;               /* joining open, until permitUntilMs */
     uint32_t permitUntilMs;
@@ -506,8 +506,8 @@ static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
 
     (void)context;
 
-    if (s_coreActor.isFramesWanted && s_coreActor.frameWatch)
-        CoreFrames_Sent(&s_coreActor.frames, request, coreActorNowMs());
+    if (s_coreActor.isApsWanted && s_coreActor.apsWatch)
+        CoreAps_Request(&s_coreActor.apsRequests, request, coreActorNowMs());
 
     msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
 
@@ -569,7 +569,7 @@ static void coreActorLogCoordinator(void)
 static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 {
     NetDataIndication indication;
-    CoreFrame frame;
+    CoreAps aps;
     NetDataConfirm confirm;
     NetAddressChange address;
     NetPolled polled;
@@ -583,10 +583,10 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     {
         status = NetMsg_GetDataIndication(msg, &indication);
 
-        if (status == DC_OK && s_coreActor.isFramesWanted && s_coreActor.frameWatch)
+        if (status == DC_OK && s_coreActor.isApsWanted && s_coreActor.apsWatch)
         {
-            CoreFrames_Received(&indication, nowMs, &frame);
-            s_coreActor.frameWatch(s_coreActor.frameWatchContext, &frame);
+            CoreAps_Indication(&indication, nowMs, &aps);
+            s_coreActor.apsWatch(s_coreActor.apsWatchContext, &aps);
         }
 
         if (status == DC_OK)
@@ -596,9 +596,9 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     {
         status = NetMsg_GetDataConfirm(msg, &confirm);
 
-        if (status == DC_OK && s_coreActor.isFramesWanted && s_coreActor.frameWatch &&
-            CoreFrames_Confirmed(&s_coreActor.frames, &confirm, &frame))
-            s_coreActor.frameWatch(s_coreActor.frameWatchContext, &frame);
+        if (status == DC_OK && s_coreActor.isApsWanted && s_coreActor.apsWatch &&
+            CoreAps_Confirm(&s_coreActor.apsRequests, &confirm, &aps))
+            s_coreActor.apsWatch(s_coreActor.apsWatchContext, &aps);
 
         if (status == DC_OK)
             Device_OnConfirm(&s_coreActor.devices, &confirm, nowMs);
@@ -1017,18 +1017,18 @@ void CoreActor_WatchModel(CoreActorModelWatch watch, void *context)
     s_coreActor.modelWatchContext = context;
 }
 
-void CoreActor_WatchFrames(CoreActorFrameWatch watch, void *context)
+void CoreActor_WatchAps(CoreActorApsWatch watch, void *context)
 {
-    s_coreActor.frameWatch = watch;
-    s_coreActor.frameWatchContext = context;
+    s_coreActor.apsWatch = watch;
+    s_coreActor.apsWatchContext = context;
 }
 
-void CoreActor_WantFrames(int isWanted)
+void CoreActor_WantAps(int isWanted)
 {
     if (!isWanted)
-        CoreFrames_Init(&s_coreActor.frames);
+        CoreAps_Init(&s_coreActor.apsRequests);
 
-    s_coreActor.isFramesWanted = isWanted != 0;
+    s_coreActor.isApsWanted = isWanted != 0;
 }
 
 uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,

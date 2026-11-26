@@ -18,7 +18,7 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_devices_api** answers everything under `/devices`: the devices, their commands, and the requests those commands start. **rest_devices** writes the JSON for it. It needs no threads, so tests call it directly.
 
-**rest_frames** keeps the APS frames waiting for their events, at most 20 a second, writes each frame's event and reads a socket's `{"aps": true}` or `{"aps": false}`. It needs no threads either.
+**rest_aps** keeps the APS indications and requests waiting for their events, at most 20 a second, writes each one's event and reads a socket's `{"aps": true}` or `{"aps": false}`. It needs no threads either.
 
 ## Interface
 
@@ -38,9 +38,9 @@ The answer is never copied between threads. rest_actor writes it into the http a
 
 An event is written as soon as the model reports it, because the request is gone after that. The http actor takes one event at a time, so the others wait in rest_actor.
 
-### Frames
+### APS events
 
-A client on legacy's stream that sends `{"aps": true}` gets an event for each APS frame the model receives or sends, for the web app's network map. core_actor hands rest_actor each frame while any socket wants them, and none while none does. At most 20 frames a second become events, sent after any events that must arrive, and only while the store has room to spare; the rest are dropped and counted.
+A client on legacy's stream that sends `{"aps": true}` gets an event for each APS indication the model receives and each APS request it sends, for the web app's network map. core_actor hands rest_actor each one while any socket wants them, and none while none does. At most 20 a second become events, sent after any events that must arrive, and only while the store has room to spare; the rest are dropped and counted.
 
 ## Rules
 
@@ -48,7 +48,7 @@ A client on legacy's stream that sends `{"aps": true}` gets an event for each AP
 - Every request gets exactly one answer, even an error. The answer also hands back the body slot the http actor lent.
 - Answers and errors keep legacy deCONZ's JSON, because existing apps parse it.
 - Handled events go only to the requests stream. Legacy clients on the other sockets don't know them.
-- Frame events go only to the sockets that asked for them, as droppable events: a legacy client never sees one.
+- APS events go only to the sockets that asked for them, as droppable events: a legacy client never sees one.
 - p4 only adds rows to the `auth` table and keeps legacy's columns, so legacy deCONZ can still read the keys.
 - A key is made only for a request from this host whose Host is `localhost` or `127.0.0.1`.
 - A key is never logged.

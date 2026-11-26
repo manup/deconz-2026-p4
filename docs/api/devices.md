@@ -398,7 +398,7 @@ The `off` request above, once the plug has switched off:
 | `targets` | list | As in Get a request, as they stood at the end. |
 | `uniqueid` | string | The sub-device the request was for. It can be missing when the request ended `gone`. |
 
-### Frame events
+### APS events
 
 **Origin**: new, a draft like the calls above. These come on legacy's event stream, but only to a socket that asks for them.
 
@@ -408,7 +408,7 @@ On a WebSocket of legacy's event stream (any path but `/api/<apikey>/devices/req
 {"aps": true}
 ```
 
-From then on that socket gets an event for each APS frame the gateway receives or sends; `{"aps": false}` stops them. The gateway takes one such text from a socket at most every 250 ms, the latest one sent winning. Other sockets get none, so a legacy client sees nothing new. At most 20 frames a second become events; the rest are dropped, as are frames a slow socket has no room for.
+From then on that socket gets an event for each APS indication the gateway receives and each APS request it sends; `{"aps": false}` stops them. The gateway takes one such text from a socket at most every 250 ms, the latest one sent winning. Other sockets get none, so a legacy client sees nothing new. At most 20 a second become events; the rest are dropped, as are events a slow socket has no room for.
 
 ```json
 {"at": 1834512, "cluster": "0x0006", "dst": "0x0000", "e": "aps_ind", "lqi": 200, "profile": "0x0104", "src": "0x3b31", "t": "event"}
@@ -417,15 +417,15 @@ From then on that socket gets an event for each APS frame the gateway receives o
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `at` | number | When it was received or sent, in milliseconds since the gateway started. |
-| `cluster`, `profile` | string | The frame's cluster and profile. |
+| `cluster`, `profile` | string | Its cluster and profile. |
 | `e` | string | `aps_ind` for an APS indication, a frame the gateway received; `aps_req` for an APS request, one it sent. |
 | `src`, `dst` | string | Network addresses; the gateway's own is `0x0000`. |
 | `group` | boolean | Present and true when `dst` is a group. |
-| `lqi` | number | A received frame's link quality. |
-| `ok` | boolean | A sent frame's: whether it was delivered. A sent frame's event comes once its delivery is known, so it can follow the answer to it: order events by `at`. |
+| `lqi` | number | An indication's link quality. |
+| `ok` | boolean | A request's: whether its confirm says it was delivered. A request's event comes once its confirm does, so it can follow the answer to it: order events by `at`. |
 | `t` | string | Always `event`. |
 
-Only the frames to and from the gateway's own application show up; those the stack answers by itself do not.
+Only the indications and requests of the gateway's own application show up; those the stack answers by itself do not.
 
 ## Lifecycle
 

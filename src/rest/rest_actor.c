@@ -25,7 +25,7 @@
 #include "rest_devices_api.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
-#include "rest_frames.h"
+#include "rest_aps.h"
 #include "rest_keys.h"
 #include "rest_route.h"
 #include "rt.h"
@@ -43,8 +43,8 @@
 #define REST_STREAM_LEGACY 2            /* legacy's event stream, a WebSocket on any other path (http_msg.h) */
 #define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
 #define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
-#define REST_FRAMES_OBJECTS_MAX (HTTP_STORE_OBJECTS_MAX / 2)    /* the store's objects a frame may be made beside */
-#define REST_FRAMES_ROOM_MIN (HTTP_ACTOR_STORE_BYTES / 4)       /* the room it leaves the answers and the other events */
+#define REST_APS_OBJECTS_MAX (HTTP_STORE_OBJECTS_MAX / 2)  /* the store's objects an APS event may be made beside */
+#define REST_APS_ROOM_MIN (HTTP_ACTOR_STORE_BYTES / 4)     /* the room it leaves the answers and the other events */
 
 typedef struct RestActor
 {
@@ -67,9 +67,9 @@ typedef struct RestActor
     uint32_t eventCount;
     uint32_t eventsSent;
     uint32_t eventsDropped;         /* the oldest when full, a stale one, one too long */
-    RestFrames frames;              /* the APS frames waiting for their events, while a socket asks for them */
-    uint32_t startMs;               /* a frame's time counts from it */
-    uint32_t framesSent;
+    RestAps aps;                    /* the APS events waiting, while a socket asks for them */
+    uint32_t startMs;               /* an APS event's at counts from it */
+    uint32_t apsSent;
 } RestActor;
 
 /* A request's handled event, written when the model tells it, sent once a slot is held. */
@@ -83,7 +83,7 @@ typedef struct RestEvent
 
 static RestActor s_rest;
 static RestEvent s_events[REST_EVENTS_MAX];
-static char s_frameText[REST_FRAMES_TEXT_MAX];
+static char s_apsText[REST_APS_TEXT_MAX];
 static JsonOut s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
 static cj_token s_tokens[REST_TOKENS_MAX];
@@ -374,13 +374,13 @@ static void restDropEvent(void)
     s_rest.eventsDropped++;
 }
 
-/* The oldest frame's event kept in the store and sent to the place lent, droppable, to the
-   legacy stream's sockets that asked for frames. Made only while the store has room to
+/* The oldest APS event kept in the store and sent to the place lent, droppable, to the
+   legacy stream's sockets that asked for them. Made only while the store has room to
    spare beside it, for the answers and the events that must arrive. */
-static void restSendFrame(void)
+static void restSendAps(void)
 {
     HttpStore *store = HttpActor_Store();
-    const CoreFrame *frame = RestFrames_Oldest(&s_rest.frames, (uint32_t)Pl_MonotonicMs());
+    const CoreAps *aps = RestAps_Oldest(&s_rest.aps, (uint32_t)Pl_MonotonicMs());
     HttpStoreStats stats;
     struct am_message *msg;
     uint8_t *room;
@@ -389,23 +389,23 @@ static void restSendFrame(void)
     JsonOut out;
     DcStr text;
 
-    if (!frame)
+    if (!aps)
         return;
 
-    JsonOut_Init(&out, s_frameText, sizeof(s_frameText));
-    RestFrames_Event(frame, s_rest.startMs, &out);
-    RestFrames_Pop(&s_rest.frames);
+    JsonOut_Init(&out, s_apsText, sizeof(s_apsText));
+    RestAps_Event(aps, s_rest.startMs, &out);
+    RestAps_Pop(&s_rest.aps);
     HttpStore_GetStats(store, &stats);
 
-    if (JsonOut_Finish(&out, &text) != DC_OK || stats.live >= REST_FRAMES_OBJECTS_MAX)
+    if (JsonOut_Finish(&out, &text) != DC_OK || stats.live >= REST_APS_OBJECTS_MAX)
     {
-        s_rest.frames.dropped++;
+        s_rest.aps.dropped++;
         return;
     }
 
     room = HttpStore_Begin(store, &cap);
 
-    if (cap >= REST_FRAMES_ROOM_MIN && text.length <= cap)
+    if (cap >= REST_APS_ROOM_MIN && text.length <= cap)
         Dc_memcpy(room, text.text, text.length);
     else
         text.length = 0;
@@ -414,7 +414,7 @@ static void restSendFrame(void)
 
     if (object == HTTP_STORE_NONE)
     {
-        s_rest.frames.dropped++;
+        s_rest.aps.dropped++;
         return;
     }
 
@@ -426,7 +426,7 @@ static void restSendFrame(void)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_DROPPABLE, REST_STREAM_LEGACY, REST_KIND_FRAMES);
+    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_DROPPABLE, REST_STREAM_LEGACY, REST_KIND_APS);
 
     if (Rt_Send(msg) != DC_OK)
     {
@@ -435,7 +435,7 @@ static void restSendFrame(void)
     }
 
     s_rest.hasEventPlace = 0;
-    s_rest.framesSent++;
+    s_rest.apsSent++;
 }
 
 /* The oldest handled event kept in the store and sent to the place lent, queued to the
@@ -457,10 +457,10 @@ static void restSendEvent(void)
     if (!s_rest.hasEventPlace || s_rest.isAnswering)
         return;
 
-    /* the events that must arrive first, then a frame's */
+    /* the events that must arrive first, then an APS event */
     if (s_rest.eventCount == 0)
     {
-        restSendFrame();
+        restSendAps();
         return;
     }
 
@@ -596,13 +596,13 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     }
 }
 
-/* An APS frame the model received or sent, while a socket asks for them: kept for its
-   event within the rate, sent at the next place. */
-static void restOnFrame(void *context, const CoreFrame *frame)
+/* An APS indication the model received or a request it sent, while a socket asks for
+   them: kept for its event within the rate, sent at the next place. */
+static void restOnAps(void *context, const CoreAps *aps)
 {
     (void)context;
 
-    if (RestFrames_Add(&s_rest.frames, frame, (uint32_t)Pl_MonotonicMs()))
+    if (RestAps_Add(&s_rest.aps, aps, (uint32_t)Pl_MonotonicMs()))
         restSendEvent();
 }
 
@@ -615,7 +615,7 @@ static void restOnSocketText(struct am_message *msg)
     uint8_t kinds;
     DcStr text;
 
-    if (HttpMsg_GetSocketText(msg, &tag, &text) != DC_OK || !RestFrames_Command(text, &kinds))
+    if (HttpMsg_GetSocketText(msg, &tag, &text) != DC_OK || !RestAps_Command(text, &kinds))
         return;
 
     out = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_SOCKET_KINDS);
@@ -627,7 +627,7 @@ static void restOnSocketText(struct am_message *msg)
     (void)Rt_Send(out);
 }
 
-/* The kinds any socket takes: the frames made while one asks for them, none else. */
+/* The kinds any socket takes: the APS events made while one asks for them, none else. */
 static void restOnKindsWanted(struct am_message *msg)
 {
     uint8_t kinds;
@@ -635,10 +635,10 @@ static void restOnKindsWanted(struct am_message *msg)
     if (HttpMsg_GetKindsWanted(msg, &kinds) != DC_OK)
         return;
 
-    if ((kinds & REST_KIND_FRAMES) == 0)
-        RestFrames_Init(&s_rest.frames);
+    if ((kinds & REST_KIND_APS) == 0)
+        RestAps_Init(&s_rest.aps);
 
-    CoreActor_WantFrames((kinds & REST_KIND_FRAMES) != 0);
+    CoreActor_WantAps((kinds & REST_KIND_APS) != 0);
 }
 
 static void restOnRequest(struct am_message *msg)
@@ -830,6 +830,6 @@ DcStatus RestActor_Init(uint16_t httpPort, DcStr version)
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
     CoreActor_Watch(restOnDeviceEvent, 0);
     CoreActor_WatchModel(restOnModelEvent, 0);
-    CoreActor_WatchFrames(restOnFrame, 0);
+    CoreActor_WatchAps(restOnAps, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }

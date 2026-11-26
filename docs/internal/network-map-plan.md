@@ -152,8 +152,8 @@ The owner, 2026-11-26, of the design below: "yes build it, we'll make a review l
 - **Docs and figures.** The new messages go into `docs/architecture.md`, its figure and the
   http module page in the same commits, with the event on the API page.
 
-Step 4 built 2026-11-26 as §7 has it: `core_frames` (a frame sent told once its confirm
-comes), the core actor's frame watch, `rest_frames` (the rate, the event, the command), the
+Step 4 built 2026-11-26 as §7 has it: `core_aps` (a request told once its confirm
+comes), the core actor's APS watch, `rest_aps` (the rate, the event, the command), the
 http actor's socket texts, kinds and droppable events. A message of the actor model is at
 least three octets, so the kinds wanted go as a u32. A socket's texts reach the handler at
 most every 250 ms, the latest winning, as a LAN client could otherwise fill the core queue

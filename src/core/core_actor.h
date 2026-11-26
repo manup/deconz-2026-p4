@@ -21,7 +21,7 @@
 #include "actor/plugin.h"
 #include "dc_status.h"
 #include "device.h"
-#include "core_frames.h"
+#include "core_aps.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
@@ -63,14 +63,14 @@ void CoreActor_Watch(CoreActorWatch watch, void *context);
 typedef void (*CoreActorModelWatch)(void *context, const ModelEvent *event);
 void CoreActor_WatchModel(CoreActorModelWatch watch, void *context);
 
-/* The APS frames the model receives and sends (core_frames.h), told to watch on the core
-   queue while they are wanted: for the REST API's actor, whose sockets may ask for them
-   (docs/internal/network-map-plan.md). None is made while they are not. One watcher; set
-   before the runtime runs. */
-typedef void (*CoreActorFrameWatch)(void *context, const CoreFrame *frame);
-void CoreActor_WatchFrames(CoreActorFrameWatch watch, void *context);
+/* The APS indications the model receives and the requests it sends (core_aps.h), told to
+   watch on the core queue while they are wanted: for the REST API's actor, whose sockets
+   may ask for them (docs/internal/network-map-plan.md). None is made while they are not.
+   One watcher; set before the runtime runs. */
+typedef void (*CoreActorApsWatch)(void *context, const CoreAps *aps);
+void CoreActor_WatchAps(CoreActorApsWatch watch, void *context);
 
-/* Frames wanted or not, from the core queue; their confirms awaited forgotten when not. */
-void CoreActor_WantFrames(int isWanted);
+/* APS events wanted or not, from the core queue; their confirms awaited forgotten when not. */
+void CoreActor_WantAps(int isWanted);
 
 #endif /* CORE_ACTOR_H */
