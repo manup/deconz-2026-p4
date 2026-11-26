@@ -60,3 +60,17 @@ sub-devices read (`item-definitions.md` §7). 2026-11-26.
 | --- | --- | --- |
 | Each sub-device's own row in `resource_items`, `state/reachable` and `config/reachable` copied into each and stored | **Deviation** (the owner: "No" rows per sub-device): one row of the device's in `dev_resource_items`, its time in milliseconds, with the items' saves, a heard stamp only with other rows or at the stop; `state/reachable` the device's field, never kept | `sim.model` plug stamped; `sim.model` kept plug's items |
 | Read back from each sub-device's row | The device's row read back before its resources are made; a sub-device's row of a reference, legacy's or an older p4's, seeds the device's item while that has none, which then writes its own row | `unit.rest_lights` cascade; `sim.model` kept plug's items |
+
+## A node's place on the map
+
+Legacy's GUI keeps each node's place in its scene in `device_gui` (`db_nodes.cpp` before
+p3: read by `DB_LoadNodes`, which joins the devices by it, written by `INSERT OR REPLACE`
+of `device_id`, `scene_x` and `scene_y` when a node was moved). p4 keeps the web app
+map's pins there (`network-map-plan.md` §5). 2026-11-26.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A row each device, its place in the GUI's scene; `flags` written by none, its default 0 | **Deviation:** a device pinned on the map is marked by bit 0x01 of `flags` (`MODEL_KEEP_GUI_PINNED`), its place in `scene_x` and `scene_y`, whole, in the map's units with the coordinator at 0, 0; a row without the bit is no place, so the GUI's own places are not read as pins | `unit.model_keep` pins |
+| The GUI's row written again when it moves a node, `flags` back to 0 | The same row read as no place: the node placed by the map again | `unit.model_keep` pins |
+| A row with the device, as the load joins by it; p3 inserted one at 0, 0 for a device with none | The same: a device's row inserted with it where none is, at 0, 0, as legacy's load needs one; a pin let go clears the bit and leaves the coordinates, the other bits of `flags` kept | `unit.model_keep` pins |
+| The coordinator's own row | Not written: the coordinator is no device of the model, and stays at the map's centre | |

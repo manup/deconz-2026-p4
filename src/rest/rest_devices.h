@@ -45,7 +45,8 @@ typedef enum RestDevicesKind
     REST_DEVICES_COMMANDS = 3,      /* GET, POST /devices/<uniqueid>/subdevices/<uniqueid>/commands */
     REST_DEVICES_REQUEST = 4,       /* GET, DELETE /devices/requests/<id> */
     REST_DEVICES_REQUESTS = 5,      /* GET /devices/requests: the WebSocket of their handled events */
-    REST_DEVICES_NEIGHBORS = 6      /* GET /devices/<uniqueid>/neighbors, the coordinator's too */
+    REST_DEVICES_NEIGHBORS = 6,     /* GET /devices/<uniqueid>/neighbors, the coordinator's too */
+    REST_DEVICES_POSITION = 7       /* GET, PUT /devices/<uniqueid>/position */
 } RestDevicesKind;
 
 /* What a path under /devices names, as legacy's and this tree's extension have it
@@ -80,6 +81,25 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
    "lqi"}]}, lastread null and the list empty before the first read. The coordinator's by
    its uniqueid, which /devices does not list. 0 when uniqueId is neither. */
 int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out);
+
+/* GET /devices/<uniqueid>/position, p4's own and a draft for comment
+   (docs/internal/network-map-plan.md): the device's place on the web app's map, kept in
+   zll.db's device_gui, {"pinned": true, "x", "y"} in the map's units with the coordinator
+   at 0, 0, or {"pinned": false} where the map places it itself. */
+void RestDevices_Position(const ModelDevice *device, JsonOut *out);
+
+/* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
+   it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,
+   else 0 and *fault: the member at fault, "pinned", "x" or "y"; "" for an object that
+   holds none of them; 0 for a body that is no JSON object. */
+typedef struct RestPosition
+{
+    int isPinned;
+    int32_t x;
+    int32_t y;
+} RestPosition;
+
+int RestDevices_ParsePosition(const char *body, uint32_t length, RestPosition *out, const char **fault);
 
 /* The index of device's sub-device whose uniqueid is subDevice; 1 and *index, or 0. */
 int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index);

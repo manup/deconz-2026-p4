@@ -35,6 +35,9 @@ static const char s_schema[] =
     "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);"
     "CREATE TABLE IF NOT EXISTS dev_resource_items ( device_id TEXT REFERENCES devices(id) ON DELETE CASCADE, item "
     "STRING NOT NULL, value NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (device_id, item) ON CONFLICT REPLACE);"
+    "CREATE TABLE IF NOT EXISTS device_gui ( id INTEGER PRIMARY KEY, device_id INTEGER UNIQUE, flags INTEGER NOT NULL "
+    "DEFAULT 0, scene_x REAL NOT NULL, scene_y REAL NOT NULL, FOREIGN KEY(device_id) REFERENCES devices(id) ON DELETE "
+    "CASCADE);"
     "CREATE TABLE IF NOT EXISTS zcl_values (id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE "
     "CASCADE, endpoint INTEGER NOT NULL, cluster INTEGER NOT NULL, attribute INTEGER NOT NULL, data INTEGER NOT NULL, "
     "timestamp INTEGER NOT NULL);"
@@ -393,6 +396,41 @@ static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
     return DC_OK;
 }
 
+/* Its place on the map: a device_gui row with p4's bit, its scene's coordinates whole and in range. */
+static DcStatus modelKeepReadPin(SqlDb *db, ModelKeptDevice *device, int64_t id)
+{
+    SqlStatement *statement;
+    SqlStep step;
+    int64_t x;
+    int64_t y;
+
+    if (Sql_Prepare(db, "SELECT flags, scene_x, scene_y FROM device_gui WHERE device_id = ?1", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindInt64(statement, 1, id);
+    step = Sql_Step(statement);
+
+    if (step == SQL_STEP_ROW && (Sql_ColumnInt64(statement, 0) & MODEL_KEEP_GUI_PINNED) != 0)
+    {
+        x = Sql_ColumnInt64(statement, 1);
+        y = Sql_ColumnInt64(statement, 2);
+
+        if (x >= -MODEL_KEEP_PIN_MAX && x <= MODEL_KEEP_PIN_MAX && y >= -MODEL_KEEP_PIN_MAX && y <= MODEL_KEEP_PIN_MAX)
+        {
+            device->isPinned = 1;
+            device->pinX = (int32_t)x;
+            device->pinY = (int32_t)y;
+        }
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE && step != SQL_STEP_ROW)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* Its manufacturer and model as legacy keeps them: its sub-devices' items, else the
    older tables of lights and sensors, each row by a uniqueid that starts with the mac. */
 static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const char *mac)
@@ -727,6 +765,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         if (status == DC_OK)
             status = modelKeepReadZclValues(db, device, id);
 
+        if (status == DC_OK)
+            status = modelKeepReadPin(db, device, id);
+
         out->count++;
     }
 
@@ -852,6 +893,39 @@ static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endp
     Sql_BindInt64(statement, 3, cluster);
     Sql_BindInt64(statement, 4, attribute);
     Sql_BindInt64(statement, 5, data);
+    return modelKeepStepDone(statement);
+}
+
+/* Its device_gui row: inserted where it has none, as legacy's load joins by it, at 0, 0
+   unless placed; else p4's bit set or cleared, and the coordinates only of a place, so a
+   row of legacy's GUI keeps its own; written only when that changes something. */
+static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, const ModelKeptDevice *device)
+{
+    SqlStatement *statement;
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO device_gui (device_id, flags, scene_x, scene_y) SELECT id, ?2, ?3, ?4 FROM devices "
+                    "WHERE mac = ?1 ON CONFLICT(device_id) DO UPDATE SET flags = (flags & ~?5) | excluded.flags, "
+                    "scene_x = CASE WHEN excluded.flags != 0 THEN excluded.scene_x ELSE scene_x END, "
+                    "scene_y = CASE WHEN excluded.flags != 0 THEN excluded.scene_y ELSE scene_y END "
+                    "WHERE (flags & ?5) != excluded.flags OR (excluded.flags != 0 AND (scene_x != excluded.scene_x OR "
+                    "scene_y != excluded.scene_y))",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    Sql_BindInt64(statement, 2, 0);
+    Sql_BindInt64(statement, 3, 0);
+    Sql_BindInt64(statement, 4, 0);
+    Sql_BindInt64(statement, 5, MODEL_KEEP_GUI_PINNED);
+
+    if (device->isPinned)
+    {
+        Sql_BindInt64(statement, 2, MODEL_KEEP_GUI_PINNED);
+        Sql_BindInt64(statement, 3, device->pinX);
+        Sql_BindInt64(statement, 4, device->pinY);
+    }
+
     return modelKeepStepDone(statement);
 }
 
@@ -1038,6 +1112,9 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
 
     if (status == DC_OK)
         status = modelKeepWriteRow(db, mac, device->networkAddress);
+
+    if (status == DC_OK)
+        status = modelKeepWritePin(db, mac, device);
 
     if (status == DC_OK && device->hasNodeDesc)
         status = modelKeepWriteDescriptor(db, mac, 0, MODEL_KEEP_NODE_DESC, device->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);

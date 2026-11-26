@@ -403,6 +403,12 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/neighbors HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "") && strstr(s_reply, "Content-Length: 0\r\n"),
           "the neighbours of a device not known: a 404 of no body too");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/position HTTP/1.1\r\n"
+                                      "Host: localhost\r\nContent-Length: 16\r\n\r\n{\"x\": 1, \"y\": 2}");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/devices/00:21:2e:ff:ff:00:00:01/position\","
+                                      "\"description\":\"resource, /devices/00:21:2e:ff:ff:00:00:01/position, not "
+                                      "available\",\"type\":3}}]"),
+          "the place of a device not known: resource not available");
 
     body = testAsk("127.0.0.1", port, "POST /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/subdevices/"
                                       "00:21:2e:ff:ff:00:00:01-01/commands HTTP/1.1\r\nHost: localhost\r\n"

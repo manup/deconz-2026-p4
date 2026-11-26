@@ -892,6 +892,9 @@ static void testKeepPlug(ModelKeptDevice *out)
     Dc_memset(out, 0, sizeof(*out));
     CHECK(device && Model_Keep(&s_test.model, device, &written) && written.subCount == 3,
           "the interviewed plug is to be kept with its three sub-devices");
+    written.isPinned = 1;               /* put on the map by its user */
+    written.pinX = -240;
+    written.pinY = 75;
     CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
           ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1, "written to legacy's tables and read back");
 
@@ -924,6 +927,9 @@ static void testKeptPlugRestarts(void)
     CHECK(device && device->isKept && Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_DONE && device->resourceCount == 3 &&
           testModelEventOf(MODEL_EVENT_RESTORED, TEST_PLUG_IEEE) != 0,
           "the new run knows the plug before it is heard: matched, its three sub-devices made");
+    CHECK(device && device->isPinned && device->pinX == -240 && device->pinY == 75 &&
+              Model_Keep(&s_test.model, device, &kept) && kept.isPinned && kept.pinX == -240 && kept.pinY == 75,
+          "in its place on the map, kept so again");
     testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
     CHECK(s_test.requestsSent == 0 && s_test.model.stats.bindingRounds == 1 && device && Device_StateOf(&s_test.devices, device)->bind.round == 1,
           "no question of an interview; its first round is done");

@@ -72,6 +72,7 @@ dispatch of `de_web_plugin.cpp`; p4's `src/rest/`. 2026-11-20.
 | No commands, no requests: `/devices` is read only | **new**, p4's extension (`ddf-commands.md` §10): a sub-device's commands listed and asked for, a request's state and its cancel | `unit.rest`; `sim.model` commands; `integration.rest_actor` |
 | The event stream: every event to every socket; a client's text frames ignored | **addition** (2026-11-26, `network-map-plan.md` §7): a socket's `{"aps": true}` gets it the APS events, a draft for comment, droppable, at most 20 a second; other sockets as before | `unit.rest_aps`, `unit.core_aps`, `unit.http_conn`, `integration.http_actor` |
 | No neighbour tables | **new** (2026-11-26, `network-map-plan.md`): `GET /devices/<uniqueid>/neighbors`, a draft for comment, the table the device's last Mgmt_Lqi read gave, and the coordinator's by its uniqueid, which `/devices` does not list; a device not known 404 of no body | `unit.rest`; `sim.model` (the round); `integration.rest_actor` |
+| A node's place only in its GUI, kept in zll.db's `device_gui` | **new** (2026-11-26, `network-map-plan.md` §5): `GET /devices/<uniqueid>/position`, `{"pinned": true, "x", "y"}` or `{"pinned": false}`, and its PUT, `{"x", "y"}` whole numbers within ±100000 to pin it, `{"pinned": false}` to let it go, answered `[{"success": {"/devices/<uniqueid>/position": …}}]`; a draft for comment; kept in `device_gui` (`keep-parity.md`); a device not known resource not available | `unit.rest`; `unit.model_keep`; `sim.model` kept plug; `integration.rest_actor` |
 
 ## /lights
 

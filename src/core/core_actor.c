@@ -1108,3 +1108,31 @@ DcStatus CoreActor_Cancel(uint32_t id)
     coreActorArm(nowMs);
     return status;
 }
+
+DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
+{
+    const ModelDevice *found = Model_DeviceOf(&s_coreActor.model, ieee);
+    ModelDevice *device;
+
+    if (!found)
+        return DC_ERR_NOT_FOUND;
+
+    device = &s_coreActor.model.devices[found - s_coreActor.model.devices];
+
+    if (isPinned && (x < -MODEL_KEEP_PIN_MAX || x > MODEL_KEEP_PIN_MAX || y < -MODEL_KEEP_PIN_MAX || y > MODEL_KEEP_PIN_MAX))
+        return DC_ERR_INVALID;
+
+    device->isPinned = isPinned != 0;
+    device->pinX = 0;
+    device->pinY = 0;
+
+    if (isPinned)
+    {
+        device->pinX = x;
+        device->pinY = y;
+    }
+
+    coreActorSaveDue(device, 0, 1);
+    coreActorSaveNext();
+    return DC_OK;
+}

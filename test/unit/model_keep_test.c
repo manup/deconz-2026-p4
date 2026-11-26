@@ -13,7 +13,8 @@
    row more; the coordinator's row left out; a changed address updated in place; a new
    device written as legacy writes one; names from legacy's older tables; a newer
    descriptor row of an endpoint over an older one; a mac that is no mac; groups and
-   config/group as legacy writes them. Only rows that hold no key. */
+   config/group as legacy writes them; a node's place on the map in device_gui. Only rows
+   that hold no key. */
 
 #include "harness.h"
 #include "model_keep.h"
@@ -446,6 +447,57 @@ static void testLights(SqlDb *db)
           "a deleted row taken back by the light that came again, at its new id");
 }
 
+/* A node's place on the map in device_gui: legacy's GUI's own row read as no place and
+   its coordinates kept, p4's bit set and cleared beside legacy's, legacy's rewrite of the
+   row taken as letting it go. The plug is device 5. */
+static void testPins(SqlDb *db)
+{
+    const ModelKeptDevice *kept;
+    ModelKeptDevice plug;
+
+    CHECK(testCount(db, "SELECT count(*) FROM device_gui JOIN devices ON devices.id = device_id WHERE flags = 0 AND "
+                        "scene_x = 0 AND scene_y = 0 AND mac IN ('f0:d1:b8:be:24:0a:d5:6a', '00:0b:57:ff:fe:13:05:3f', "
+                        "'00:0b:57:ff:fe:aa:bb:cc')") == 3,
+          "each device written has its row, at 0, 0 and no place, as legacy's load joins by it");
+    CHECK(Sql_Exec(db, "UPDATE device_gui SET scene_x = -94.0, scene_y = 40.5 WHERE device_id = 5") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
+          "a place legacy's GUI gave is none of the map's");
+
+    plug = *testKept(TEST_PLUG);
+    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5 AND flags = 0 AND scene_x = -94.0 AND "
+                            "scene_y = 40.5") == 1,
+          "written again without a place, the GUI's coordinates kept");
+
+    plug.isPinned = 1;
+    plug.pinX = 120;
+    plug.pinY = -40;
+    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5 AND flags = 1 AND scene_x = 120 AND "
+                            "scene_y = -40") == 1,
+          "a place written with p4's bit");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && kept->isPinned &&
+              kept->pinX == 120 && kept->pinY == -40,
+          "and read back");
+
+    CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 6 WHERE device_id = 5") == DC_OK && ModelKeep_Write(db, &plug) == DC_OK &&
+              testCount(db, "SELECT flags FROM device_gui WHERE device_id = 5") == 7,
+          "the other bits of flags kept");
+    plug.isPinned = 0;
+    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5 AND flags = 6 AND scene_x = 120") == 1,
+          "let go: the bit cleared, the others and the coordinates kept");
+
+    CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 1 WHERE device_id = 5;"
+                       "INSERT OR REPLACE INTO device_gui (device_id, scene_x, scene_y) VALUES (5, 10, 20)") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
+          "legacy's GUI moving the node writes its row again with flags 0: placed by the map again");
+
+    CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 1, scene_x = 100001 WHERE device_id = 5") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
+          "a place beyond MODEL_KEEP_PIN_MAX is none");
+}
+
 int main(void)
 {
     SqlDb *db = 0;
@@ -463,6 +515,7 @@ int main(void)
         testNetworkNodes(db);
         testZclValues(db);
         testLights(db);
+        testPins(db);
         Sql_Close(db);
     }
 

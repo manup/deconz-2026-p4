@@ -84,6 +84,12 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
         out->device = parts[3];
         out->isMethodKnown = isGet;
     }
+    else if (route->partCount == 5 && restIs(parts[4], "position"))
+    {
+        out->kind = REST_DEVICES_POSITION;
+        out->device = parts[3];
+        out->isMethodKnown = isGet || method == HTTP_METHOD_PUT;
+    }
     else if (route->partCount == 7 && restIs(parts[4], "subdevices") && restIs(parts[6], "commands"))
     {
         out->kind = REST_DEVICES_COMMANDS;
@@ -127,6 +133,92 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
         return 0;
 
     return Model_DeviceOf(model, ieee);
+}
+
+void RestDevices_Position(const ModelDevice *device, JsonOut *out)
+{
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("pinned"));
+    JsonOut_Bool(out, device->isPinned);
+
+    if (device->isPinned)
+    {
+        JsonOut_Key(out, DC_STR("x"));
+        JsonOut_Int(out, device->pinX);
+        JsonOut_Key(out, DC_STR("y"));
+        JsonOut_Int(out, device->pinY);
+    }
+
+    JsonOut_ObjectEnd(out);
+}
+
+/* A whole number within MODEL_KEEP_PIN_MAX; 1 and *value, else 0. */
+static int restCoordinate(DdfJson *json, cj_token_ref ref, int32_t *value)
+{
+    long number;
+
+    if (cj_ref_to_long(&json->ctx, &number, ref) != 1 || number < -MODEL_KEEP_PIN_MAX || number > MODEL_KEEP_PIN_MAX)
+        return 0;
+
+    *value = (int32_t)number;
+    return 1;
+}
+
+int RestDevices_ParsePosition(const char *body, uint32_t length, RestPosition *out, const char **fault)
+{
+    cj_token tokens[16];
+    cj_token_ref pinned;
+    cj_token_ref x;
+    cj_token_ref y;
+    const cj_token *token;
+    DcStr word;
+    DdfJson json;
+
+    Dc_memset(out, 0, sizeof(*out));
+    *fault = 0;
+
+    if (DdfJson_Parse(&json, body, length, tokens, sizeof(tokens) / sizeof(tokens[0])) != DC_OK ||
+        !DdfJson_IsObject(&json, 0))
+        return 0;
+
+    *fault = "";
+
+    pinned = DdfJson_Member(&json, 0, "pinned");
+    x = DdfJson_Member(&json, 0, "x");
+    y = DdfJson_Member(&json, 0, "y");
+    out->isPinned = 1;
+
+    if (pinned != DDF_JSON_NONE)
+    {
+        token = &json.ctx.tokens[pinned];
+        word = DcStr_Make((const char *)json.ctx.buf + token->pos, token->len);
+        *fault = "pinned";
+
+        if (token->type != CJ_TOKEN_PRIMITIVE || (!DcStr_Equal(word, DC_STR("true")) && !DcStr_Equal(word, DC_STR("false"))))
+            return 0;
+
+        out->isPinned = DcStr_Equal(word, DC_STR("true"));
+        *fault = "";
+
+        if (!out->isPinned)
+            return 1;
+    }
+
+    if (x == DDF_JSON_NONE && y == DDF_JSON_NONE)
+        return 0;
+
+    *fault = "x";
+
+    if (x == DDF_JSON_NONE || !restCoordinate(&json, x, &out->x))
+        return 0;
+
+    *fault = "y";
+
+    if (y == DDF_JSON_NONE || !restCoordinate(&json, y, &out->y))
+        return 0;
+
+    *fault = "";
+    return 1;
 }
 
 /* A neighbour record's fields in words; their codes are R23.1 Table 2-127's. */

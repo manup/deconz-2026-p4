@@ -175,6 +175,9 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     out->otaVersionEndpoint = device->otaVersionEndpoint;
     out->zoneType = device->zoneType;
     out->zoneTypeEndpoint = device->zoneTypeEndpoint;
+    out->isPinned = device->isPinned;
+    out->pinX = device->pinX;
+    out->pinY = device->pinY;
 
     for (i = 0; i < device->resourceCount && i < MODEL_KEEP_SUB_MAX; i++)
     {

@@ -342,6 +342,9 @@ static void modelTakeKept(Devices *devices, ModelDevice *device, const ModelKept
     device->otaVersion = kept->otaVersion;
     device->zoneType = kept->zoneType;
     device->hasZoneType = kept->zoneType != 0;
+    device->isPinned = kept->isPinned;
+    device->pinX = kept->pinX;
+    device->pinY = kept->pinY;
 }
 
 static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)

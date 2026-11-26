@@ -40,6 +40,10 @@ const Devices *CoreActor_Devices(void);
 uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
                                     DeviceRefusal *refusal, uint32_t *refused);
 DcStatus CoreActor_Cancel(uint32_t id);
+/* On the core queue, for the REST API's actor: the device's place on the web app's map,
+   kept with it in device_gui (model_keep.h), or none; DC_ERR_NOT_FOUND for no such device,
+   DC_ERR_INVALID for a place beyond MODEL_KEEP_PIN_MAX. */
+DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y);
 
 /* Joining as --permit-join opens it once the network is up, for the seconds left it tells;
    set before the runtime runs. */

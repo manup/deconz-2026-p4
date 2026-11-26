@@ -106,6 +106,21 @@ The owner, 2026-11-26:
   panel shows its state and its controls first, its addresses, hops and neighbours
   folded below them.
 
+- On moving nodes, 2026-11-26: "in the @../phoscon_analyzer/ I could also reposition the
+  nodes and they had this sticky bit once done which could also be reverted so it
+  automatically positions, I really liked that. in the zll.db there is already table for
+  node position which we could use for that. also it would be good to not shorten node
+  names with ... when clicking in a empty area on the map a selected node should be
+  deselected". So a device's node dragged is pinned where it is dropped, the others laid
+  out around it, kept in `device_gui` (`keep-parity.md`) through p4's own
+  `…/devices/<uniqueid>/position` (`http-parity.md`); the panel's Place automatically
+  lets it go. Legacy's GUI never reads `flags`, so a bit of it marks a pin, and a node its
+  GUI moves is placed by the map again. The coordinator stays at the centre, as it is no
+  device of the model. Names are drawn whole, the drawing fitted to them; a press on the
+  map beside the nodes lets the chosen go. The places are read before the map is first
+  drawn, so a pinned node comes in where it was put; the snapshot does not carry them, as
+  it is held within one slot.
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on legacy's stream to the sockets that
 asked, their rate.

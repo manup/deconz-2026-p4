@@ -94,6 +94,72 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
     RestApi_SuccessId(answer, id);
 }
 
+/* …/position: the device's place on the map, or a PUT's, kept */
+static void restPosition(const RestCall *call, const RestDevicesRoute *path)
+{
+    const ModelDevice *device = RestDevices_Find(CoreActor_Model(), path->device);
+    RestAnswer *answer = call->answer;
+    const char *fault;
+    RestPosition position;
+    char address[96];
+    char text[64];
+    U_SStream ss;
+
+    if (!device)
+    {
+        RestApi_NotAvailableResource(answer, call->route);
+        return;
+    }
+
+    if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
+    {
+        answer->status = 200;
+        RestDevices_Position(device, &answer->json);
+        return;
+    }
+
+    U_sstream_init(&ss, address, sizeof(address));
+    U_sstream_put_strn(&ss, call->route->resource.text, call->route->resource.length);
+
+    if (!RestDevices_ParsePosition(call->body, call->bodyLength, &position, &fault))
+    {
+        if (!fault)
+            RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->resource, DC_STR("body contains invalid JSON"));
+        else if (fault[0] == '\0')
+            RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, call->route->resource,
+                          DC_STR("missing parameters in body"));
+        else
+        {
+            U_sstream_put_str(&ss, "/");
+            U_sstream_put_str(&ss, fault);
+            U_sstream_init(&ss, text, sizeof(text));
+            U_sstream_put_str(&ss, "invalid value for parameter, ");
+            U_sstream_put_str(&ss, fault);
+            RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
+                          DcStr_Make(text, U_sstream_pos(&ss)));
+        }
+
+        return;
+    }
+
+    if (CoreActor_Pin(device->ieee, position.isPinned, position.x, position.y) != DC_OK)
+    {
+        RestApi_Error(answer, 500, REST_ERR_INTERNAL, call->route->resource, DC_STR("the place was not taken"));
+        return;
+    }
+
+    answer->status = 200;
+    JsonOut_ArrayBegin(&answer->json);
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("success"));
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
+    RestDevices_Position(device, &answer->json);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ArrayEnd(&answer->json);
+}
+
 /* /devices/requests/<id>: an open request's state, or cancelled */
 static void restRequest(const RestCall *call, const RestDevicesRoute *path)
 {
@@ -167,6 +233,8 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
         if (!answer->isEmpty)
             answer->status = 200;
     }
+    else if (path.kind == REST_DEVICES_POSITION)
+        restPosition(call, &path);
     else if (path.kind == REST_DEVICES_COMMANDS)
         restCommands(call, &path);
     else if (path.kind == REST_DEVICES_REQUEST)

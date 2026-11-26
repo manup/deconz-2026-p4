@@ -133,6 +133,9 @@ typedef struct ModelDevice
     uint32_t framesOut;             /* requests to it the network confirmed, sent or failed */
     uint32_t framesFailed;          /* of those, failed */
     int isUnreachable;              /* more than DEVICE_UNREACHABLE_AFTER failed in a row: not visited until heard */
+    uint8_t isPinned;               /* put on the web app's map by its user, kept in device_gui (model_keep.h) */
+    int32_t pinX;                   /* where, in the map's units, the coordinator at 0, 0; while isPinned */
+    int32_t pinY;
 } ModelDevice;
 
 /* What the model tells of its data; numbered apart from DeviceEventType's (device.h), the

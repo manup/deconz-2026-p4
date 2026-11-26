@@ -10,7 +10,7 @@
 
 /* The REST API's pure parts: a path as legacy splits it, its key and its resource's
    name (src/rest/rest_route.h), what a path of /devices names, and a POST of commands
-   read (rest_devices.h), a device's neighbours; legacy's answers, octet for octet
+   read (rest_devices.h), a device's neighbours and its place on the map; legacy's answers, octet for octet
    (rest_api.h). */
 
 #include <string.h>
@@ -222,10 +222,69 @@ static void testNeighborTables(void)
           "a device not known: none");
 }
 
+static int testPosition(const char *body, RestPosition *position, const char **fault)
+{
+    return RestDevices_ParsePosition(body, (uint32_t)strlen(body), position, fault);
+}
+
+/* GET and PUT /devices/<uniqueid>/position: the route; a device's place as JSON, pinned
+   or not; a PUT's body read: a place, a place let go, each fault by its member. */
+static void testPositions(void)
+{
+    RestPosition position;
+    ModelDevice device;
+    const char *fault;
+    JsonOut out;
+    DcStr text;
+
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/position", HTTP_METHOD_PUT);
+    CHECK(s_devices.kind == REST_DEVICES_POSITION && s_devices.isMethodKnown &&
+              testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"),
+          "a device's place, put");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/position", HTTP_METHOD_GET);
+    CHECK(s_devices.kind == REST_DEVICES_POSITION && s_devices.isMethodKnown, "and read");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/position", HTTP_METHOD_DELETE);
+    CHECK(s_devices.kind == REST_DEVICES_POSITION && !s_devices.isMethodKnown, "no DELETE of it");
+
+    Dc_memset(&device, 0, sizeof(device));
+    JsonOut_Init(&out, s_json, sizeof(s_json));
+    RestDevices_Position(&device, &out);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":false}") == 0, "a device the map places");
+    device.isPinned = 1;
+    device.pinX = -120;
+    device.pinY = 45;
+    JsonOut_Init(&out, s_json, sizeof(s_json));
+    RestDevices_Position(&device, &out);
+    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":true,\"x\":-120,\"y\":45}") == 0,
+          "one put in its place");
+
+    CHECK(testPosition("{\"x\": -120, \"y\": 45}", &position, &fault) && position.isPinned && position.x == -120 &&
+              position.y == 45,
+          "a place pins it");
+    CHECK(testPosition("{\"pinned\": true, \"x\": 0, \"y\": 100000}", &position, &fault) && position.isPinned &&
+              position.y == 100000,
+          "pinned true beside it, at the farthest");
+    CHECK(testPosition("{\"pinned\": false}", &position, &fault) && !position.isPinned, "pinned false lets it go");
+    CHECK(testPosition("{\"pinned\": false, \"x\": \"far\"}", &position, &fault) && !position.isPinned,
+          "its coordinates then not read");
+    CHECK(!testPosition("{\"x\": 1.5, \"y\": 2}", &position, &fault) && fault && strcmp(fault, "x") == 0,
+          "a coordinate not whole: x at fault");
+    CHECK(!testPosition("{\"x\": 1, \"y\": -100001}", &position, &fault) && fault && strcmp(fault, "y") == 0,
+          "beyond the farthest: y at fault");
+    CHECK(!testPosition("{\"x\": 1}", &position, &fault) && fault && strcmp(fault, "y") == 0, "one missing");
+    CHECK(!testPosition("{\"pinned\": 1, \"x\": 1, \"y\": 1}", &position, &fault) && fault &&
+              strcmp(fault, "pinned") == 0,
+          "pinned not true or false");
+    CHECK(!testPosition("{\"name\": \"x\"}", &position, &fault) && fault && fault[0] == '\0', "none of them");
+    CHECK(!testPosition("[1, 2]", &position, &fault) && !fault && !testPosition("{", &position, &fault) && !fault,
+          "no JSON object");
+}
+
 int main(void)
 {
     testRoutes();
     testNeighborTables();
+    testPositions();
     testLegacyAnswers();
     testCommands();
     return Harness_Finish("unit.rest");

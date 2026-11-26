@@ -41,6 +41,12 @@
      its matchexprs read (ddf_index.h), a row each, written when one was read in the run;
      and its own cascaded ones, attr/lastseen, attr/lastannounced and attr/swversion, which
      its sub-devices read (item-definitions.md §7), with the items' saves.
+   - device_gui: legacy's GUI's place of each node, scene_x and scene_y, which its load
+     joins the devices by. p4 keeps a node's place on the web app's map there, marked
+     by a bit of flags of its own (MODEL_KEEP_GUI_PINNED), which legacy neither reads
+     nor keeps: its GUI moving the node writes the row again with flags 0, and the node is
+     placed by the map again. A row without the bit is read as no place. A device kept
+     gets a row where it has none, at 0, 0, as legacy's load needs one.
    - zcl_values: the same two as legacy keeps them, read as its DEV_InitDeviceBasic reads
      them where dev_resource_items has none, and written as its DB_StoreZclValue writes
      them, so that legacy finds them too.
@@ -72,6 +78,8 @@
 #define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */
 #define MODEL_KEEP_ITEMS_WRITE_MAX 64       /* items one save writes; the rest the next */
 #define MODEL_KEEP_OWN_MAX 4                /* the device's own cascaded items kept (item-definitions.md §7) */
+#define MODEL_KEEP_GUI_PINNED 0x01          /* device_gui.flags: the node placed on the web app's map */
+#define MODEL_KEEP_PIN_MAX 100000           /* a place's farthest from the coordinator, each way */
 
 /* An item of a sub-device, as resource_items keeps it: its value as text, its time in seconds. */
 typedef struct ModelKeptItem
@@ -130,6 +138,9 @@ typedef struct ModelKeptDevice
     const ModelKeptItem *items;
     uint32_t ownCount;                  /* read only: its own cascaded items, from dev_resource_items */
     ModelKeptItem own[MODEL_KEEP_OWN_MAX];
+    uint8_t isPinned;                   /* its place on the map, from device_gui */
+    int32_t pinX;
+    int32_t pinY;
 } ModelKeptDevice;
 
 typedef struct ModelKept
@@ -154,7 +165,7 @@ typedef struct ModelKept
 DcStatus ModelKeep_Create(SqlDb *db);
 /* Every device kept, the coordinator's row left out, and every group. */
 DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out);
-/* The device's row, descriptors, sub-devices and their manufacturer and model. */
+/* The device's row, descriptors, sub-devices and their manufacturer and model, its place. */
 DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
 /* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem
    writes one: its value, source "dev", its time; of a sub-device kept already. */
