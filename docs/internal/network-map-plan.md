@@ -113,3 +113,8 @@ which stays the reads' and the frames' heard. Run in `sim.model` against real st
 phoscon_zbstack answers by R23, so a router beside the coordinator is a sibling, not a
 child, and a page holds at most two records.
 
+Step 3 built the same day: `GET /devices/<uniqueid>/neighbors` (`http-parity.md`, the API
+page). On the bench (c42c387) the coordinator's table came by loopback 30 s after the start,
+and the real routers' one a minute after another: the LEDVANCE plug's, the two IKEA bulbs',
+the GU10 naming the plug its parent; an absent repeater fails its turn and costs a minute.
+
