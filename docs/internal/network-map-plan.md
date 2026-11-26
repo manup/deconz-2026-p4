@@ -118,3 +118,33 @@ page). On the bench (c42c387) the coordinator's table came by loopback 30 s afte
 and the real routers' one a minute after another: the LEDVANCE plug's, the two IKEA bulbs',
 the GU10 naming the plug its parent; an absent repeater fails its turn and costs a minute.
 
+## 7. Step 4, proposed design (for the owner, 2026-11-26)
+
+- **The command.** A client sends `{"aps": true}` or `{"aps": false}` as a text frame on its
+  legacy stream socket. The http actor hands a whole, unfragmented text frame of at most
+  128 octets to its site's handler (a new `HTTP_M_SOCKET_TEXT`: the socket's id and the
+  text); a longer or fragmented one is ignored and counted. The handler parses it and
+  answers with the socket's kinds of event (`HTTP_M_SOCKET_KINDS`: its id and a mask). The
+  http actor keeps the mask per socket, 0 when the socket opens.
+- **Who wants frames.** The http actor tells the handler whenever the union of its open
+  sockets' masks changes, closes and expiries included, so the count can never leak. The
+  rest actor passes "frames on" or "frames off" to their producer only on those changes.
+- **A droppable kind of event.** Today a queued event must arrive, and a socket whose queue
+  is full is closed. Frames get a third kind, `HTTP_MSG_EVENT_DROPPABLE`, sent only to
+  sockets whose mask asks for it. It is queued while the socket's queue is under half full
+  and the store keeps a reserve for legacy's events; otherwise it is dropped and counted,
+  and the socket is never closed for it. So a burst of frames can't push out a `changed`
+  event or drop the client that asked.
+- **The producer: the core actor, not the net actor.** It already sees every indication
+  (rx, with its LQI) and every request the model sends with its confirm (tx). So no new
+  message from the net actor is needed. The cost: frames the stack answers itself (its own
+  ZDO, NWK commands) are not shown. The core actor sends batches of frames to the rest
+  actor at most every 100 ms and at most 20 frames a second, and counts the rest; the
+  rest actor writes one event per frame.
+- **The event:** `{"t": "event", "e": "frame", "dir": "rx"|"tx", "src", "dst", "cluster",
+  "profile", "lqi", "at"}`, addresses and ids as hex strings, `at` in ms since the start.
+  "t" is already legacy's key for the message type, so the plan's "t" for the time becomes
+  "at". A failed tx carries `"ok": false`.
+- **Docs and figures.** The new messages go into `docs/architecture.md`, its figure and the
+  http module page in the same commits, with the event on the API page.
+
