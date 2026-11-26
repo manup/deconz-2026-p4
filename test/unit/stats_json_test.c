@@ -117,6 +117,7 @@ static void testInputs(StatsSnapshot *snapshot)
     s_devices.network.state = NET_STATE_UP;
     s_devices.network.channel = 12;
     s_devices.network.panId = 0x4237;
+    s_devices.network.extendedPanId = 0x00212effff0e212eu;
     s_model.resources[0].itemCount = 4;
     s_model.resources[1].firstItem = 4;
     s_model.resources[1].itemCount = 3;

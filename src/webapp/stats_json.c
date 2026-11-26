@@ -255,6 +255,7 @@ static void statsJsonStatus(JsonOut *out, const StatsSnapshot *snapshot)
     if (network && network->state == NET_STATE_UP)
     {
         statsJsonNumber(out, "channel", network->channel);
+        statsJsonHex(out, "extpan", network->extendedPanId, 16);
         statsJsonHex(out, "pan", network->panId, 4);
         statsJsonNumber(out, "permitjoin", snapshot->permitJoinS);
     }

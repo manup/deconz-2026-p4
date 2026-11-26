@@ -29,7 +29,7 @@ estimated or animated.
 
 | Section | What | From |
 | --- | --- | --- |
-| Status | the version, the uptime, the network (up, channel, PAN, the seconds joining stays open, `permitjoin`), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
+| Status | the version, the uptime, the network (up, channel, PAN, extended PAN `extpan`, the seconds joining stays open, `permitjoin`), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
 | APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `NetStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on net0 |
 | Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
 | Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
@@ -253,6 +253,9 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
   status line and the APS line are the Stats page's; Join, Unlock and the key are small
   buttons at the tab bar's right, pressed with the time left while open, the key's field
   under its button.
+
+- **The masthead's name** (the owner, 2026-11-26): "On the very top of the webapp replace
+  deCONZ overview with deCONZ Prototype".
 
   The pages are a list (`js/pages.js`), and the tabs, the addresses and the keys
   follow it: a page is an entry and a root in `index.html`. A page owns its root and
