@@ -4,9 +4,9 @@
 
 `/devices` lists the devices the gateway knows and shows each one with its sub-devices. A client can also send commands to a sub-device and follow them until the device has carried them out. Every path starts with `/api/<apikey>`.
 
-![A tree of five paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices and a single device, both GET, are legacy deCONZ's. The three highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
+![A tree of six paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices and a single device, both GET, are legacy deCONZ's. The four highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
-Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes.
+Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
 
 The new calls and their event are a draft, open for comment: their paths and answers may still change.
 
@@ -319,6 +319,49 @@ Host: localhost
 | Status | Error | When |
 | --- | --- | --- |
 | 404 | 3, `resource, <path>, not available` | No open request has this id; it may have ended already. |
+
+### Get a device's neighbours
+
+`GET /api/<apikey>/devices/<uniqueid>/neighbors`
+
+Returns the neighbour table the device gave when it was last read. The gateway reads the coordinator's table and each reachable router's in turn, one a minute, so a table can be some minutes old. End devices keep no table: they show up in their parent's.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | A device's uniqueid, or the coordinator's: its IEEE address as `GET /config`'s `bridgeid` has it, written with colons. `/devices` does not list the coordinator. |
+
+**Example**
+
+```http
+GET /api/<apikey>/devices/f0:d1:b8:ff:fe:00:00:01/neighbors HTTP/1.1
+Host: localhost
+```
+
+```json
+{"lastread": "2026-11-26T10:31:07Z", "neighbors": [{"lqi": 200, "nwk": "0x0000", "relationship": "sibling", "rxonwhenidle": true, "type": "coordinator", "uniqueid": "00:21:2e:ff:ff:0a:0b:0c"}]}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `lastread` | string or null | When the table was read, UTC; null and no neighbours before the first read. |
+| `neighbors[].uniqueid` | string or null | The neighbour's uniqueid; null when the device that answered doesn't know its IEEE address. |
+| `neighbors[].nwk` | string | Its network address. |
+| `neighbors[].type` | string | `coordinator`, `router`, `end device` or `unknown`. |
+| `neighbors[].relationship` | string | `parent`, `child`, `sibling`, `previous child` or `none`. Routers in a mesh name each other `sibling`. |
+| `neighbors[].rxonwhenidle` | boolean or null | Whether its receiver is on while idle; null when not known. |
+| `neighbors[].lqi` | number | How well the device that answered hears it, 0 to 255. |
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | none, an empty body | No device and not the coordinator has this uniqueid. |
 
 ## Events
 

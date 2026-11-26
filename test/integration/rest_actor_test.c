@@ -400,6 +400,9 @@ static void testNotAvailable(uint16_t port)
           "a device not known: legacy's 404 of no body");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/notamac HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", ""), "nor one that is no mac");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/neighbors HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "") && strstr(s_reply, "Content-Length: 0\r\n"),
+          "the neighbours of a device not known: a 404 of no body too");
 
     body = testAsk("127.0.0.1", port, "POST /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/subdevices/"
                                       "00:21:2e:ff:ff:00:00:01-01/commands HTTP/1.1\r\nHost: localhost\r\n"

@@ -44,7 +44,8 @@ typedef enum RestDevicesKind
     REST_DEVICES_DEVICE = 2,        /* GET /devices/<uniqueid> */
     REST_DEVICES_COMMANDS = 3,      /* GET, POST /devices/<uniqueid>/subdevices/<uniqueid>/commands */
     REST_DEVICES_REQUEST = 4,       /* GET, DELETE /devices/requests/<id> */
-    REST_DEVICES_REQUESTS = 5       /* GET /devices/requests: the WebSocket of their handled events */
+    REST_DEVICES_REQUESTS = 5,      /* GET /devices/requests: the WebSocket of their handled events */
+    REST_DEVICES_NEIGHBORS = 6      /* GET /devices/<uniqueid>/neighbors, the coordinator's too */
 } RestDevicesKind;
 
 /* What a path under /devices names, as legacy's and this tree's extension have it
@@ -72,6 +73,13 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 
 /* The device of a uniqueid's text, a mac; 0 for none. */
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
+
+/* GET /devices/<uniqueid>/neighbors, p4's own and a draft for comment
+   (docs/internal/network-map-plan.md): the neighbour table the device's last read gave,
+   {"lastread", "neighbors": [{"uniqueid", "nwk", "type", "relationship", "rxonwhenidle",
+   "lqi"}]}, lastread null and the list empty before the first read. The coordinator's by
+   its uniqueid, which /devices does not list. 0 when uniqueId is neither. */
+int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out);
 
 /* The index of device's sub-device whose uniqueid is subDevice; 1 and *index, or 0. */
 int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index);

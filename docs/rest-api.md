@@ -144,6 +144,7 @@ These calls are new: legacy deCONZ has none of them. They are a draft, open for 
 | `POST /devices/<uniqueid>/subdevices/<subdevice>/commands` | Send commands as one request | served |
 | `GET /devices/requests/<id>` | Read an open request | served |
 | `DELETE /devices/requests/<id>` | Cancel a request | served |
+| `GET /devices/<uniqueid>/neighbors` | Read a router's or the coordinator's neighbour table | served |
 | WebSocket on `/api/<apikey>/devices/requests` | Get each request's `handled` event | served |
 
 ## Related docs

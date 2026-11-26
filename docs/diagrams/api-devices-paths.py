@@ -25,12 +25,13 @@ ROWS = [
     (1, '/<uniqueid>', ['GET'], ['a device and its sub-devices'], False),
     (2, '/subdevices/<subdevice>/commands', ['GET', 'POST'],
      ['the commands it is offered', 'send commands as one request'], True),
+    (2, '/neighbors', ['GET'], ['its neighbour table'], True),
     (1, '/requests', ['WebSocket'], ['each request\'s handled event'], True),
     (2, '/<id>', ['GET', 'DELETE'], ['an open request', 'cancel it'], True),
 ]
 
 PATHS = ['src/rest/rest_devices.c', 'src/rest/rest_devices_api.c']
-SYMBOLS = ['devices', 'subdevices', 'commands', 'requests', 'handled']
+SYMBOLS = ['devices', 'subdevices', 'commands', 'neighbors', 'requests', 'handled']
 
 
 def build():

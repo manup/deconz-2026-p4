@@ -10,7 +10,8 @@
 
 /* The REST API's pure parts: a path as legacy splits it, its key and its resource's
    name (src/rest/rest_route.h), what a path of /devices names, and a POST of commands
-   read (rest_devices.h); legacy's answers, octet for octet (rest_api.h). */
+   read (rest_devices.h), a device's neighbours; legacy's answers, octet for octet
+   (rest_api.h). */
 
 #include <string.h>
 #include "harness.h"
@@ -18,10 +19,14 @@
 #include "rest_api.h"
 #include "rest_route.h"
 #include "rest_devices.h"
+#include "harness_atoms.h"
+#include "model.h"
 
 static RestRoute s_route;
 static RestDevicesRoute s_devices;
 static RestCommands s_commands;
+static Model s_model;
+static char s_json[2048];
 
 static void testParse(const char *path, HttpMethod method)
 {
@@ -153,9 +158,74 @@ static void testLegacyAnswers(void)
     CHECK(testAnswers(&answer, 200, "[{\"success\":{\"id\":4711}}]"), "a success of an id");
 }
 
+static void testNoEvent(void *context, const ModelEvent *event)
+{
+    (void)context;
+    (void)event;
+}
+
+static int testNeighbors(const char *uniqueId)
+{
+    JsonOut out;
+    DcStr text;
+
+    JsonOut_Init(&out, s_json, sizeof(s_json));
+    return RestDevices_Neighbors(&s_model, DcStr_Bounded(uniqueId, 40), &out) && JsonOut_Finish(&out, &text) == DC_OK;
+}
+
+/* GET /devices/<uniqueid>/neighbors: the route; a router's table in words, a neighbour
+   of no IEEE address known; the coordinator's by its uniqueid; one not read yet; one not
+   known. */
+static void testNeighborTables(void)
+{
+    ZdpCodecLqiRecord records[2];
+    ModelSink sink;
+    ModelDevice *device;
+
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/neighbors", HTTP_METHOD_GET);
+    CHECK(s_devices.kind == REST_DEVICES_NEIGHBORS && s_devices.isMethodKnown &&
+              testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"),
+          "a device's neighbours");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/neighbors", HTTP_METHOD_POST);
+    CHECK(s_devices.kind == REST_DEVICES_NEIGHBORS && !s_devices.isMethodKnown, "no POST of them");
+
+    sink.event = testNoEvent;
+    sink.context = 0;
+    Model_Init(&s_model, &sink, Harness_Atoms());
+    s_model.coordinator = 0x00212EFFFF0A0B0Cu;
+    device = Model_Add(&s_model, 0xF0D1B8FFFE000001u);
+    Dc_memset(records, 0, sizeof(records));
+    records[0].ieee = 0x00212EFFFF0A0B0Cu;
+    records[0].deviceType = 0;
+    records[0].rxOnWhenIdle = 1;
+    records[0].relationship = 2;
+    records[0].lqi = 200;
+    records[1].ieee = 0xffffffffffffffffu;
+    records[1].networkAddress = 0x9ce6;
+    records[1].deviceType = 3;
+    records[1].rxOnWhenIdle = 2;
+    records[1].relationship = 4;
+    records[1].lqi = 7;
+    ModelNeighbors_Replace(&s_model.neighbors, (uint8_t)Model_IndexOf(&s_model, device), records, 2,
+                           1795651200000u);
+
+    CHECK(device && testNeighbors("f0:d1:b8:ff:fe:00:00:01") &&
+              strcmp(s_json, "{\"lastread\":\"2026-11-26T00:00:00Z\",\"neighbors\":["
+                             "{\"lqi\":200,\"nwk\":\"0x0000\",\"relationship\":\"sibling\",\"rxonwhenidle\":true,"
+                             "\"type\":\"coordinator\",\"uniqueid\":\"00:21:2e:ff:ff:0a:0b:0c\"},"
+                             "{\"lqi\":7,\"nwk\":\"0x9ce6\",\"relationship\":\"previous child\",\"rxonwhenidle\":null,"
+                             "\"type\":\"unknown\",\"uniqueid\":null}]}") == 0,
+          "a router's table: the coordinator a sibling; one of no address known, its fields unknown");
+    CHECK(testNeighbors("00:21:2e:ff:ff:0a:0b:0c") && strcmp(s_json, "{\"lastread\":null,\"neighbors\":[]}") == 0,
+          "the coordinator's by its uniqueid, not read yet: none, no time");
+    CHECK(!testNeighbors("00:21:2e:ff:ff:0a:0b:0d") && !testNeighbors("notamac") && !testNeighbors(""),
+          "a device not known: none");
+}
+
 int main(void)
 {
     testRoutes();
+    testNeighborTables();
     testLegacyAnswers();
     testCommands();
     return Harness_Finish("unit.rest");

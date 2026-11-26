@@ -159,6 +159,14 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
         if (!answer->isEmpty)
             answer->status = 200;
     }
+    else if (path.kind == REST_DEVICES_NEIGHBORS)
+    {
+        answer->status = 404;
+        answer->isEmpty = !RestDevices_Neighbors(CoreActor_Model(), path.device, &answer->json);
+
+        if (!answer->isEmpty)
+            answer->status = 200;
+    }
     else if (path.kind == REST_DEVICES_COMMANDS)
         restCommands(call, &path);
     else if (path.kind == REST_DEVICES_REQUEST)

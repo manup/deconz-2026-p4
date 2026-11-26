@@ -10,6 +10,7 @@
 
 #include "device.h"
 #include "dc_mem.h"
+#include "u_sstream_ex.h"
 #include "dc_time.h"
 #include "ddf_json.h"
 #include "pl.h"
@@ -77,6 +78,12 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
         out->device = parts[3];
         out->isMethodKnown = isGet;
     }
+    else if (route->partCount == 5 && restIs(parts[4], "neighbors"))
+    {
+        out->kind = REST_DEVICES_NEIGHBORS;
+        out->device = parts[3];
+        out->isMethodKnown = isGet;
+    }
     else if (route->partCount == 7 && restIs(parts[4], "subdevices") && restIs(parts[6], "commands"))
     {
         out->kind = REST_DEVICES_COMMANDS;
@@ -120,6 +127,122 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
         return 0;
 
     return Model_DeviceOf(model, ieee);
+}
+
+/* A neighbour record's fields in words; their codes are R23.1 Table 2-127's. */
+static const char *const s_neighborTypes[] = { "coordinator", "router", "end device", "unknown" };
+static const char *const s_relationships[] = { "parent", "child", "sibling", "none", "previous child" };
+
+static void restNeighbor(const ModelNeighbor *entry, JsonOut *out)
+{
+    char mac[MODEL_UID_MAC_MAX];
+    char nwk[8];
+    const char *word;
+    U_SStream ss;
+
+    /* the keys in legacy's order, as JsonOut takes them */
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("lqi"));
+    JsonOut_Int(out, entry->lqi);
+    JsonOut_Key(out, DC_STR("nwk"));
+    U_sstream_init(&ss, nwk, sizeof(nwk));
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, entry->networkAddress, 4, 0);
+    JsonOut_String(out, DcStr_Make(nwk, U_sstream_pos(&ss)));
+    JsonOut_Key(out, DC_STR("relationship"));
+    word = "none";
+
+    if (entry->relationship < sizeof(s_relationships) / sizeof(s_relationships[0]))
+        word = s_relationships[entry->relationship];
+
+    JsonOut_String(out, DcStr_Bounded(word, 16));
+    JsonOut_Key(out, DC_STR("rxonwhenidle"));
+
+    if (entry->rxOnWhenIdle <= 1)
+        JsonOut_Bool(out, entry->rxOnWhenIdle == 1);
+    else
+        JsonOut_Null(out);
+
+    JsonOut_Key(out, DC_STR("type"));
+    word = s_neighborTypes[entry->deviceType & 0x03];
+    JsonOut_String(out, DcStr_Bounded(word, 16));
+    JsonOut_Key(out, DC_STR("uniqueid"));
+
+    /* a neighbour whose IEEE address its owner never learnt */
+    if (entry->ieee == 0 || entry->ieee == 0xffffffffffffffffu)
+        JsonOut_Null(out);
+    else
+    {
+        ModelUid_Mac(entry->ieee, mac);
+        JsonOut_String(out, DcStr_Bounded(mac, sizeof(mac)));
+    }
+
+    JsonOut_ObjectEnd(out);
+}
+
+int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out)
+{
+    const ModelDevice *device = RestDevices_Find(model, uniqueId);
+    const ModelNeighbors *neighbors;
+    char text[DC_TIME_TEXT_LENGTH + 2];
+    char mac[MODEL_UID_MAC_MAX];
+    uint64_t readAtMs = 0;
+    uint64_t ieee = 0;
+    uint32_t owner;
+    uint32_t i;
+
+    if (!model)
+        return 0;
+
+    neighbors = &model->neighbors;
+    owner = MODEL_NEIGHBOR_COORDINATOR;
+
+    if (device)
+        owner = Model_IndexOf(model, device);
+    else if (uniqueId.length >= sizeof(mac) || uniqueId.length == 0)
+        return 0;
+    else
+    {
+        Dc_memcpy(mac, uniqueId.text, uniqueId.length);
+        mac[uniqueId.length] = '\0';
+
+        if (ModelUid_ParseMac(mac, &ieee) != DC_OK || model->coordinator == 0 || ieee != model->coordinator)
+            return 0;
+    }
+
+    for (i = 0; i < neighbors->count; i++)
+    {
+        if (neighbors->entries[i].owner == owner)
+        {
+            readAtMs = neighbors->entries[i].readAtMs;
+            break;
+        }
+    }
+
+    JsonOut_ObjectBegin(out);
+    JsonOut_Key(out, DC_STR("lastread"));
+
+    if (readAtMs == 0)
+        JsonOut_Null(out);
+    else
+    {
+        DcTime_UtcText(readAtMs, text);
+        text[DC_TIME_TEXT_LENGTH] = 'Z';
+        JsonOut_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
+    }
+
+    JsonOut_Key(out, DC_STR("neighbors"));
+    JsonOut_ArrayBegin(out);
+
+    for (i = 0; i < neighbors->count; i++)
+    {
+        if (neighbors->entries[i].owner == owner)
+            restNeighbor(&neighbors->entries[i], out);
+    }
+
+    JsonOut_ArrayEnd(out);
+    JsonOut_ObjectEnd(out);
+    return 1;
 }
 
 /* An item's value as its QVariant is written: null while it was never set. */
