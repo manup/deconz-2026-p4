@@ -70,7 +70,7 @@ map's pins there (`network-map-plan.md` §5). 2026-11-26.
 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
-| A row each device, its place in the GUI's scene; `flags` written by none, its default 0 | **Deviation:** a device pinned on the map is marked by bit 0x01 of `flags` (`MODEL_KEEP_GUI_PINNED`), its place in `scene_x` and `scene_y`, whole, in the map's units with the coordinator at 0, 0; a row without the bit is no place, so the GUI's own places are not read as pins | `unit.model_keep` pins |
+| A row each device, its place in the GUI's scene; `flags` written by none, its default 0 | **Deviation:** a device pinned on the map is marked by bit 0x01 of `flags` (`MODEL_KEEP_GUI_PINNED`), its place in `scene_x` and `scene_y`, whole, in the map's units with the coordinator at 0, 0; a row without the bit is no place, so the GUI's own places are not read as pins; written with the device's save, so a device still interviewed has its pin kept once it is done | `unit.model_keep` pins; `integration.process.pins` |
 | The GUI's row written again when it moves a node, `flags` back to 0 | The same row read as no place: the node placed by the map again | `unit.model_keep` pins |
 | A row with the device, as the load joins by it; p3 inserted one at 0, 0 for a device with none | The same: a device's row inserted with it where none is, at 0, 0, as legacy's load needs one; a pin let go clears the bit and leaves the coordinates, the other bits of `flags` kept | `unit.model_keep` pins |
 | The coordinator's own row | Not written: the coordinator is no device of the model, and stays at the map's centre | |

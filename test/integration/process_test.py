@@ -12,7 +12,9 @@ the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
 legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
 holds it, and its stats, by GET and pushed each second over a WebSocket, on the REST
-API's port, which answers in legacy's shape beside them.
+API's port, which answers in legacy's shape beside them; and a kept device's place on the
+map, put by PUT …/position, is in zll.db's device_gui after the stop and read back by the
+next run.
 
 Every run that starts the process names a data directory of the suite's own and
 --dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
@@ -29,6 +31,7 @@ import pathlib
 import shutil
 import signal
 import socket
+import sqlite3
 import json
 import subprocess
 import sys
@@ -220,6 +223,108 @@ def check_stop(executable, scratch, sig, extra, http_port=0):
     return failed
 
 
+# legacy's rows of the bench's LEDVANCE plug, kept with its descriptors and names
+PLUG_ROWS = """
+CREATE TABLE devices (id INTEGER PRIMARY KEY, mac TEXT UNIQUE, timestamp INTEGER NOT NULL, nwk INTEGER);
+CREATE TABLE device_descriptors ( id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE CASCADE,
+    flags INTEGER NOT NULL DEFAULT 0, endpoint INTEGER NOT NULL, type INTEGER NOT NULL, data BLOB NOT NULL,
+    timestamp INTEGER NOT NULL);
+CREATE TABLE sub_devices ( id INTEGER PRIMARY KEY, uniqueid TEXT NOT NULL, device_id INTEGER REFERENCES devices(id)
+    ON DELETE CASCADE, timestamp INTEGER NOT NULL, UNIQUE(uniqueid) ON CONFLICT IGNORE);
+CREATE TABLE resource_items ( sub_device_id TEXT REFERENCES sub_devices(id) ON DELETE CASCADE, item STRING NOT NULL,
+    value NOT NULL, source STRING NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (sub_device_id, item) ON CONFLICT
+    REPLACE);
+INSERT INTO devices (id, mac, timestamp, nwk) VALUES (5, 'f0:d1:b8:be:24:0a:d5:6a', 1794676427, 46861);
+INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) VALUES
+    (5, 0, 2, X'01408E89114A9401002A940100', 1794676427),
+    (5, 1, 4, X'0104010A01010A00000300040005000600050B040B020710FC07FC041900000401040604', 1794676427);
+INSERT INTO sub_devices (id, uniqueid, device_id, timestamp) VALUES (2, 'f0:d1:b8:be:24:0a:d5:6a-01', 5, 1794676427);
+INSERT INTO resource_items (sub_device_id, item, value, source, timestamp) VALUES
+    (2, 'attr/manufacturername', 'LEDVANCE', 'dev', 1794676427), (2, 'attr/modelid', 'PLUG EU EM T', 'dev', 1794676427);
+"""
+
+
+def ask(port, method, path, body=None):
+    """The answer's status and JSON, an error's too."""
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method, data=data)
+
+    try:
+        with urllib.request.urlopen(request, timeout=RUN_TIMEOUT_S) as answer:
+            return answer.status, json.loads(answer.read())
+    except urllib.error.HTTPError as answer:
+        return answer.code, json.loads(answer.read() or b"null")
+
+
+def run_until_stopped(executable, scratch, port, during):
+    """One run on scratch: during(port) once it is running, then SIGTERM; its result, or None
+    when the run did not stop with exit 0."""
+    proc = subprocess.Popen([executable] + safe_args(scratch, port), stderr=subprocess.PIPE, text=True)
+    result = None
+
+    for line in proc.stderr:
+        if " running" in line:
+            result = during(port)
+            break
+
+    proc.send_signal(signal.SIGTERM)
+
+    try:
+        _, rest = proc.communicate(timeout=RUN_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        return None
+
+    if proc.returncode != 0:
+        sys.stderr.write(rest)
+        return None
+
+    return result
+
+
+def check_pins(executable, scratch):
+    """The plug pinned by PUT …/position in one run, its device_gui row after the stop, and
+    its place read back by the next."""
+    shutil.rmtree(scratch, ignore_errors=True)
+    pathlib.Path(scratch).mkdir(parents=True)
+    db = sqlite3.connect(pathlib.Path(scratch) / "zll.db")
+    db.executescript(PLUG_ROWS)
+    db.commit()
+    db.close()
+    port = free_port()
+    position = "/devices/f0:d1:b8:be:24:0a:d5:6a/position"
+    key = {}
+
+    def pin(port):
+        _, made = ask(port, "POST", "/api", {"devicetype": "process-test"})
+        key["key"] = made[0]["success"]["username"]
+        return ask(port, "GET", f"/api/{key['key']}{position}"), ask(port, "PUT", f"/api/{key['key']}{position}",
+                                                                     {"x": -240, "y": 75})
+
+    first = run_until_stopped(executable, scratch, port, pin)
+
+    if first != ((200, {"pinned": False}), (200, [{"success": {position: {"pinned": True, "x": -240, "y": 75}}}])):
+        print(f"the first run: {first}")
+        return 1
+
+    db = sqlite3.connect(pathlib.Path(scratch) / "zll.db")
+    rows = db.execute("SELECT flags, scene_x, scene_y FROM device_gui JOIN devices ON devices.id = device_id "
+                      "WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'").fetchall()
+    db.close()
+
+    if rows != [(1, -240.0, 75.0)]:
+        print(f"device_gui after the stop: {rows}")
+        return 1
+
+    second = run_until_stopped(executable, scratch, port, lambda port: ask(port, "GET", f"/api/{key['key']}{position}"))
+
+    if second != (200, {"pinned": True, "x": -240, "y": 75}):
+        print(f"the second run: {second}")
+        return 1
+
+    return 0
+
+
 def check_exit(executable, args, code, starts_with):
     proc = subprocess.run([executable] + args, capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
 
@@ -245,6 +350,9 @@ def main():
 
     if scenario == "webapp":
         return check_stop(executable, scratch, signal.SIGTERM, [], free_port())
+
+    if scenario == "pins":
+        return check_pins(executable, scratch)
 
     if scenario == "unknown":
         return check_exit(executable, ["unknown-argument"] + safe_args(scratch), 2, "deconz: option not known")
