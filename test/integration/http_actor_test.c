@@ -49,6 +49,8 @@
 #define TEST_QUEUED_BYTES 1024u
 #define TEST_LATEST_BYTES (64u * 1024)          /* a latest event, longer than a piece */
 #define TEST_STREAM 1                           /* the second site's other sockets' */
+#define TEST_KINDS_STREAM 2                     /* the second site's sockets that may ask for a kind */
+#define TEST_KIND 0x01u
 
 static const uint8_t s_index[] = "<!doctype html><title>t</title>";
 static const uint8_t s_module[] = "export const x = 1;\n";
@@ -73,6 +75,8 @@ typedef struct Test
     uint32_t heldSlot;
     uint32_t secondRequests;
     uint32_t secondEvents;
+    uint8_t kindsWanted;            /* the second site's, as the http actor told them; under lock */
+    uint32_t kindsTold;
 } Test;
 
 #define TEST_LARGE 300000u              /* an answer far longer than a slot */
@@ -174,12 +178,14 @@ static void testEvent(uint32_t place)
     }
 
     msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_EVENT);
-    HttpMsg_PutEvent(msg, place, HttpStore_Commit(HttpActor_Store(), length, 1), kind, HTTP_MSG_STREAM_SITE);
+    HttpMsg_PutEvent(msg, place, HttpStore_Commit(HttpActor_Store(), length, 1), kind, HTTP_MSG_STREAM_SITE, 0);
     Rt_Send(msg);
 }
 
-/* The second site's handler: its socket taken, of stream 1 when its query asks; its
-   events by turns {"s":N}, latest ones, and {"k":N}, queued to stream 1. */
+/* The second site's handler: its socket taken, of stream 1 or 2 when its query asks; its
+   events by turns {"s":N}, latest ones, and {"k":N}, queued to stream 1; while a socket
+   takes its kind, {"d":N} alone, droppable, to stream 2 for the sockets that take it. A
+   socket's text "on" gives it the kind, any other none. */
 static int testOnSecond(struct am_message *msg)
 {
     HttpMsgRequest request;
@@ -187,7 +193,32 @@ static int testOnSecond(struct am_message *msg)
     uint32_t length;
     uint32_t slot;
     uint32_t cap;
+    uint32_t tag;
     uint8_t *octets;
+    uint8_t kinds;
+    DcStr text;
+
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_SOCKET_TEXT && HttpMsg_GetSocketText(msg, &tag, &text) == DC_OK)
+    {
+        kinds = 0;
+
+        if (DcStr_Equal(text, DC_STR("on")))
+            kinds = TEST_KIND;
+
+        event = Rt_NewMessage(TEST_SECOND, RT_ACTOR_HTTP, HTTP_M_SOCKET_KINDS);
+        HttpMsg_PutSocketKinds(event, tag, kinds);
+        Rt_Send(event);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_KINDS_WANTED && HttpMsg_GetKindsWanted(msg, &kinds) == DC_OK)
+    {
+        U_thread_mutex_lock(&s_test.lock);
+        s_test.kindsWanted = kinds;
+        s_test.kindsTold++;
+        U_thread_mutex_unlock(&s_test.lock);
+        return AM_CB_STATUS_OK;
+    }
 
     if (msg->src == RT_ACTOR_HTTP && msg->id == HTTP_M_EVENT_READY && HttpMsg_GetEventReady(msg, &slot) == DC_OK)
     {
@@ -195,18 +226,27 @@ static int testOnSecond(struct am_message *msg)
         s_test.secondEvents++;
         octets = HttpStore_Begin(HttpActor_Store(), &cap);
         event = Rt_NewMessage(TEST_SECOND, RT_ACTOR_HTTP, HTTP_M_EVENT);
+        U_thread_mutex_lock(&s_test.lock);
+        kinds = s_test.kindsWanted;
+        U_thread_mutex_unlock(&s_test.lock);
 
-        if (s_test.secondEvents % 2 == 1)
+        if (kinds & TEST_KIND)
+        {
+            length = (uint32_t)snprintf((char *)octets, cap, "{\"d\":%u}", s_test.secondEvents);
+            HttpMsg_PutEvent(event, slot, HttpStore_Commit(HttpActor_Store(), length, 1), HTTP_MSG_EVENT_DROPPABLE,
+                             TEST_KINDS_STREAM, TEST_KIND);
+        }
+        else if (s_test.secondEvents % 2 == 1)
         {
             length = (uint32_t)snprintf((char *)octets, cap, "{\"s\":%u}", s_test.secondEvents);
             HttpMsg_PutEvent(event, slot, HttpStore_Commit(HttpActor_Store(), length, 1), HTTP_MSG_EVENT_LATEST,
-                             HTTP_MSG_STREAM_SITE);
+                             HTTP_MSG_STREAM_SITE, 0);
         }
         else
         {
             length = (uint32_t)snprintf((char *)octets, cap, "{\"k\":%u}", s_test.secondEvents);
             HttpMsg_PutEvent(event, slot, HttpStore_Commit(HttpActor_Store(), length, 1), HTTP_MSG_EVENT_QUEUED,
-                             TEST_STREAM);
+                             TEST_STREAM, 0);
         }
 
         Rt_Send(event);
@@ -219,6 +259,8 @@ static int testOnSecond(struct am_message *msg)
 
         if (DcStr_Equal(request.query, DC_STR("stream=1")))
             testAnswerOf(TEST_SECOND, &request, 101, "", TEST_STREAM);
+        else if (DcStr_Equal(request.query, DC_STR("stream=2")))
+            testAnswerOf(TEST_SECOND, &request, 101, "", TEST_KINDS_STREAM);
         else
             testAnswerAs(TEST_SECOND, &request, 101, "");
         return AM_CB_STATUS_OK;
@@ -657,6 +699,10 @@ static const char s_streamHandshake[] = "GET /second?stream=1 HTTP/1.1\r\nHost: 
                                         "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
                                         "Sec-WebSocket-Version: 13\r\n\r\n";
 
+static const char s_kindsHandshake[] = "GET /second?stream=2 HTTP/1.1\r\nHost: p4\r\nUpgrade: websocket\r\n"
+                                       "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                                       "Sec-WebSocket-Version: 13\r\n\r\n";
+
 static int testOpenSocketBy(uint16_t port, PlSocket *socket, uint32_t which, const char *handshake)
 {
     s_framesLength[which] = 0;
@@ -879,6 +925,79 @@ static void testSites(uint16_t port)
     Pl_SocketClose(&first);
 }
 
+static uint8_t testKindsWanted(uint32_t *told)
+{
+    uint8_t kinds;
+
+    U_thread_mutex_lock(&s_test.lock);
+    kinds = s_test.kindsWanted;
+    *told = s_test.kindsTold;
+    U_thread_mutex_unlock(&s_test.lock);
+    return kinds;
+}
+
+/* 1 when the kinds told reach kinds within a second. */
+static int testKindsBecome(uint8_t kinds)
+{
+    uint32_t told;
+    uint32_t i;
+
+    for (i = 0; i < 100 && testKindsWanted(&told) != kinds; i++)
+        U_thread_msleep(10);
+
+    return testKindsWanted(&told) == kinds;
+}
+
+/* 1 when nothing comes on socket for ms. */
+static int testQuiet(PlSocket *socket, uint32_t ms)
+{
+    PlPoll entry;
+    uint32_t ready = 0;
+
+    entry.socket = socket;
+    entry.wants = PL_POLL_READ;
+    entry.ready = 0;
+    return Pl_Poll(&entry, 1, ms, &ready) == DC_OK && ready == 0;
+}
+
+/* Two sockets of the second site's stream 2: neither takes a kind, so none is told and no
+   event of it comes; one sends "on", the handler names its kind, and is told it is wanted:
+   that socket has the droppable events, the other none; it closes, and the handler is told
+   none is wanted any more. */
+static void testKinds(uint16_t port)
+{
+    static const uint8_t on[] = {'o', 'n'};
+    const uint8_t *payload;
+    HttpWsFrame frame;
+    PlSocket asks;
+    PlSocket other;
+    uint32_t count = 0;
+    uint32_t told = 0;
+    uint64_t untilMs;
+    int isDropped = 1;
+
+    CHECK(testOpenSocketBy(port, &asks, 1, s_kindsHandshake) && testOpenSocketBy(port, &other, 2, s_kindsHandshake),
+          "two sockets of the stream whose events want a kind");
+    CHECK(testQuiet(&asks, 300) && testKindsWanted(&told) == 0 && told == 0, "neither asked: none told, no event");
+
+    CHECK(testSendFrame(&asks, HTTP_WS_OP_TEXT, on, sizeof(on)), "one sends its text");
+    CHECK(testKindsBecome(TEST_KIND), "the handler named its kind, and is told it is wanted");
+    untilMs = Pl_MonotonicMs() + 400;
+
+    while (Pl_MonotonicMs() < untilMs && testReadFrame(&asks, 1, &frame, &payload))
+    {
+        isDropped = isDropped && frame.opcode == HTTP_WS_OP_TEXT && payload[2] == 'd';
+        count++;
+    }
+
+    CHECK(count >= 5 && isDropped, "that socket has the droppable events");
+    CHECK(testQuiet(&other, 100), "the other none");
+
+    Pl_SocketClose(&asks);
+    CHECK(testKindsBecome(0), "it closed: told none is wanted any more");
+    Pl_SocketClose(&other);
+}
+
 int main(void)
 {
     HttpActorStats stats;
@@ -901,6 +1020,7 @@ int main(void)
     testHandshakes(port);
     testSockets(port);
     testSites(port);
+    testKinds(port);
     testLargeAnswer(port);
 
     Supervisor_RequestStop();
@@ -910,14 +1030,15 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 13 && s_test.secondRequests == 2 && stats.forwarded == 15 && stats.answerTimeouts == 1,
-          "seven requests and six handshakes forwarded to the first site, one too late; two handshakes to the second");
-    CHECK(stats.upgrades == 7 && stats.socketsOpen == 0, "seven sockets, none open");
+    CHECK(s_test.requests == 13 && s_test.secondRequests == 4 && stats.forwarded == 17 && stats.answerTimeouts == 1,
+          "seven requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
+    CHECK(stats.upgrades == 9 && stats.socketsOpen == 0, "nine sockets, none open");
+    CHECK(stats.textsPassed == 1, "one text passed on");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
     CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 15 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 17 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     CHECK(stats.objectsLive == 0 && stats.storePeak >= TEST_LARGE, "every answer's body let go, the late one's too");
     return Harness_Finish("http_actor");
 }

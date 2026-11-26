@@ -32,6 +32,12 @@
    does, held at its place until no socket holds it, a socket that reads slowly
    skipping to the newest.
 
+   A socket also has kinds, 0 when it opens: a text frame its client sends is passed to
+   the handler (HTTP_M_SOCKET_TEXT), which names the kinds of event the socket takes from
+   then on (HTTP_M_SOCKET_KINDS). An event that wants a kind goes only to sockets that
+   take it, as a client's own choice of events; the handler is told which kinds any
+   socket takes (HTTP_M_KINDS_WANTED), so it makes none of them while none does.
+
    A site's sockets are of streams: a handler that takes a handshake names the socket's
    in its 101, 0 the site's own, and an event goes to the sockets of the stream it names
    alone. So a handler keeps a socket a client asked for apart from the site's others,
@@ -54,12 +60,23 @@
 /* notify, http actor to handler: u32 place, the next event's */
 #define HTTP_M_EVENT_READY AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
 /* notify, handler to http actor: u32 place, u32 object: the event's id in the store, u8
-   kind (HTTP_MSG_EVENT_*), u8 stream: the sockets it goes to; HTTP_STORE_NONE gives the
-   place back with none */
+   kind (HTTP_MSG_EVENT_*), u8 stream: the sockets it goes to, u8 wants: the bits of a
+   socket's kinds it needs, 0 for every socket; HTTP_STORE_NONE gives the place back with
+   none */
 #define HTTP_M_EVENT    AM_MESSAGE_ID_SPECIFIC_NOTIFY(4)
+/* notify, http actor to handler: u32 tag, the socket's as a request's, string text: a
+   whole text frame its client sent, at most HTTP_CONN_TEXT_MAX octets */
+#define HTTP_M_SOCKET_TEXT AM_MESSAGE_ID_SPECIFIC_NOTIFY(5)
+/* notify, handler to http actor: u32 tag, u8 kinds: the kinds of event the socket takes */
+#define HTTP_M_SOCKET_KINDS AM_MESSAGE_ID_SPECIFIC_NOTIFY(6)
+/* notify, http actor to handler: u32 kinds: those any of the site's open sockets takes,
+   sent whenever that changes, a socket closed among the reasons; a u32, as the actor
+   model takes no message shorter than three octets */
+#define HTTP_M_KINDS_WANTED AM_MESSAGE_ID_SPECIFIC_NOTIFY(7)
 
 #define HTTP_MSG_EVENT_QUEUED 0
 #define HTTP_MSG_EVENT_LATEST 1
+#define HTTP_MSG_EVENT_DROPPABLE 2      /* queued where there is room, else dropped and counted; never closes a socket */
 
 #define HTTP_MSG_STREAM_SITE 0          /* a site's own sockets' */
 
@@ -102,8 +119,20 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer);
 void HttpMsg_PutEventReady(struct am_message *msg, uint32_t place);
 DcStatus HttpMsg_GetEventReady(struct am_message *msg, uint32_t *place);
 
-/* A latest event of a stream other than the site's own is refused, DC_ERR_INVALID. */
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t place, uint32_t object, uint8_t kind, uint8_t stream);
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *place, uint32_t *object, uint8_t *kind, uint8_t *stream);
+/* A latest event of a stream other than the site's own, or one that wants a kind, is
+   refused, DC_ERR_INVALID. */
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t place, uint32_t object, uint8_t kind, uint8_t stream,
+                      uint8_t wants);
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *place, uint32_t *object, uint8_t *kind, uint8_t *stream,
+                          uint8_t *wants);
+
+void HttpMsg_PutSocketText(struct am_message *msg, uint32_t tag, DcStr text);
+DcStatus HttpMsg_GetSocketText(struct am_message *msg, uint32_t *tag, DcStr *text);
+
+void HttpMsg_PutSocketKinds(struct am_message *msg, uint32_t tag, uint8_t kinds);
+DcStatus HttpMsg_GetSocketKinds(struct am_message *msg, uint32_t *tag, uint8_t *kinds);
+
+void HttpMsg_PutKindsWanted(struct am_message *msg, uint8_t kinds);
+DcStatus HttpMsg_GetKindsWanted(struct am_message *msg, uint8_t *kinds);
 
 #endif /* HTTP_MSG_H */

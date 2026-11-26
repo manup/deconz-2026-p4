@@ -108,26 +108,73 @@ DcStatus HttpMsg_GetEventReady(struct am_message *msg, uint32_t *place)
     return httpMsgEnd(msg);
 }
 
-void HttpMsg_PutEvent(struct am_message *msg, uint32_t place, uint32_t object, uint8_t kind, uint8_t stream)
+void HttpMsg_PutEvent(struct am_message *msg, uint32_t place, uint32_t object, uint8_t kind, uint8_t stream,
+                      uint8_t wants)
 {
     AM_MessagePutU32(msg, place);
     AM_MessagePutU32(msg, object);
     AM_MessagePutU8(msg, kind);
     AM_MessagePutU8(msg, stream);
+    AM_MessagePutU8(msg, wants);
 }
 
-DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *place, uint32_t *object, uint8_t *kind, uint8_t *stream)
+DcStatus HttpMsg_GetEvent(struct am_message *msg, uint32_t *place, uint32_t *object, uint8_t *kind, uint8_t *stream,
+                          uint8_t *wants)
 {
     *place = AM_MessageGetU32(msg);
     *object = AM_MessageGetU32(msg);
     *kind = AM_MessageGetU8(msg);
     *stream = AM_MessageGetU8(msg);
+    *wants = AM_MessageGetU8(msg);
 
-    if (*kind != HTTP_MSG_EVENT_QUEUED && *kind != HTTP_MSG_EVENT_LATEST)
+    if (*kind != HTTP_MSG_EVENT_QUEUED && *kind != HTTP_MSG_EVENT_LATEST && *kind != HTTP_MSG_EVENT_DROPPABLE)
         return DC_ERR_INVALID;
 
-    if (*kind == HTTP_MSG_EVENT_LATEST && *stream != HTTP_MSG_STREAM_SITE)
+    /* a latest event replaces the site's last of all its own sockets' */
+    if (*kind == HTTP_MSG_EVENT_LATEST && (*stream != HTTP_MSG_STREAM_SITE || *wants != 0))
         return DC_ERR_INVALID;
 
+    return httpMsgEnd(msg);
+}
+
+void HttpMsg_PutSocketText(struct am_message *msg, uint32_t tag, DcStr text)
+{
+    AM_MessagePutU32(msg, tag);
+    httpMsgPutText(msg, text);
+}
+
+DcStatus HttpMsg_GetSocketText(struct am_message *msg, uint32_t *tag, DcStr *text)
+{
+    *tag = AM_MessageGetU32(msg);
+    *text = httpMsgGetText(msg);
+    return httpMsgEnd(msg);
+}
+
+void HttpMsg_PutSocketKinds(struct am_message *msg, uint32_t tag, uint8_t kinds)
+{
+    AM_MessagePutU32(msg, tag);
+    AM_MessagePutU8(msg, kinds);
+}
+
+DcStatus HttpMsg_GetSocketKinds(struct am_message *msg, uint32_t *tag, uint8_t *kinds)
+{
+    *tag = AM_MessageGetU32(msg);
+    *kinds = AM_MessageGetU8(msg);
+    return httpMsgEnd(msg);
+}
+
+void HttpMsg_PutKindsWanted(struct am_message *msg, uint8_t kinds)
+{
+    AM_MessagePutU32(msg, kinds);
+}
+
+DcStatus HttpMsg_GetKindsWanted(struct am_message *msg, uint8_t *kinds)
+{
+    uint32_t value = AM_MessageGetU32(msg);
+
+    if (value > 0xff)
+        return DC_ERR_INVALID;
+
+    *kinds = (uint8_t)value;
     return httpMsgEnd(msg);
 }

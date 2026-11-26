@@ -247,7 +247,7 @@ static void statsPush(const StatsSnapshot *snapshot)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_stats.eventPlace, object, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
+    HttpMsg_PutEvent(msg, s_stats.eventPlace, object, HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE, 0);
 
     if (Rt_Send(msg) != DC_OK)
     {

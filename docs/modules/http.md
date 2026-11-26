@@ -47,13 +47,14 @@ Files never leave the io thread. Everything else crosses to the handler and back
 
 ### Events to the WebSockets
 
-![A handler on the left exchanges two messages with "the place lent": the http actor tells it to send the next event, and the handler sends one event into that place. From there the path forks into two highlighted kinds. A queued event, which is the REST API's kind, goes into every socket's own queue and is sent oldest first. A socket whose queue is full is closed. A latest event, which is the web app's snapshot, replaces the last. Each socket holds the one it is sending and the newest waiting. A socket that keeps up just sends the newest. A slow socket is still sending an old one, while the one waiting has been replaced twice, so it skips ahead.](../images/http-events.png)
+![A handler on the left exchanges two messages with "the place lent": the http actor tells it to send the next event, and the handler sends one event into that place. From there the path forks into three highlighted kinds. A queued event, which is the REST API's kind, goes into every socket's own queue and is sent oldest first. A socket whose queue is full is closed. A latest event, which is the web app's snapshot, replaces the last. Each socket holds the one it is sending and the newest waiting. A socket that keeps up just sends the newest. A slow socket is still sending an old one, while the one waiting has been replaced twice, so it skips ahead. A droppable event, the map's frames, goes only to a socket whose client sent {"aps": true}; once that socket's queue is half full, the next is dropped and the socket stays open. A socket whose client did not ask gets none.](../images/http-events.png)
 
-A handler sends one event at a time, and only when the http actor asks for it. The REST API's events must all arrive, so a socket that falls too far behind is closed. The web app only needs its newest snapshot, so a slow socket simply skips the old ones.
+A handler sends one event at a time, and only when the http actor asks for it. The REST API's events must all arrive, so a socket that falls too far behind is closed. The web app only needs its newest snapshot, so a slow socket simply skips the old ones. A droppable event is for a client that asked for it and can do without some: a socket's whole text frame goes to the handler, which names the kinds of event the socket takes, and the http actor tells the handler whenever the kinds any socket takes change, so it makes none nobody wants.
 
 ## Rules
 
 - A handler fills every event place it is lent, or gives it back empty. Until it does, its site's sockets get no more events.
+- No message of the actor model may be shorter than three octets; a message of a single octet is refused on its way.
 - A write to the store that has begun must be committed, even with nothing in it. The store takes one writer at a time.
 - A body in the store is reached by its id, never by a pointer kept across calls, because freeing room moves the bodies.
 - Each body is let go exactly once: by the http actor once it is sent, or by the handler if its answer never got out.

@@ -63,6 +63,8 @@ void HttpConn_Init(HttpConn *conn, uint64_t nowMs)
     conn->closeCode = 0;
     conn->isCloseWritten = 0;
     conn->pongLength = 0;
+    conn->hasText = 0;
+    conn->textLength = 0;
     conn->body = DcStr_Make(0, 0);
     Dc_memset(&conn->stats, 0, (uint32_t)sizeof(conn->stats));
     httpConnEnter(conn, HTTP_CONN_HEAD, nowMs);
@@ -95,6 +97,16 @@ void HttpConn_Received(HttpConn *conn, uint32_t count, uint64_t nowMs)
         count = HTTP_CONN_IN_MAX - conn->inLength;
 
     conn->inLength += count;
+}
+
+int HttpConn_TakeText(HttpConn *conn, DcStr *text)
+{
+    if (!conn->hasText)
+        return 0;
+
+    conn->hasText = 0;
+    *text = DcStr_Make((const char *)conn->text, conn->textLength);
+    return 1;
 }
 
 void HttpConn_PeerClosed(HttpConn *conn)
@@ -260,6 +272,20 @@ static int httpConnTakeFrame(HttpConn *conn, const HttpWsFrame *frame, const uin
             break;
 
         conn->isFragmented = !frame->isFinal;
+
+        if (frame->opcode == HTTP_WS_OP_TEXT && frame->isFinal && length > 0 && length <= HTTP_CONN_TEXT_MAX)
+        {
+            for (i = 0; i < length; i++)
+                conn->text[i] = payload[i];
+
+            conn->textLength = length;
+            conn->hasText = 1;
+        }
+        else
+        {
+            conn->stats.textsIgnored++;
+        }
+
         return 1;
     }
 
@@ -274,7 +300,7 @@ static void httpConnReadFrames(HttpConn *conn)
     HttpWsParse result;
     uint32_t total;
 
-    while (conn->closeCode == 0 && conn->inLength > 0)
+    while (conn->closeCode == 0 && conn->inLength > 0 && !conn->hasText)
     {
         result = HttpWs_ParseHead(conn->in, conn->inLength, &frame);
 

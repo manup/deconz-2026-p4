@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""WebSocket events: one place lent at a time, then queued to every socket or kept as the latest.
+"""WebSocket events: one place lent at a time, then queued to every socket, kept as the latest,
+or queued as droppable to the sockets that asked.
 
     python3 diagrams/http-events.py --root <deconz-2026-p4>    # images/http-events.png
 Brief: http-events.brief.md
@@ -25,7 +26,7 @@ CG = 14                         # between two sockets of a kind
 PATHS = ['src/http/http_actor.c', 'src/http/http_events.c', 'src/rest/rest_actor.c',
          'src/webapp/stats_actor.c']
 SYMBOLS = ['HTTP_M_EVENT_READY', 'HTTP_M_EVENT', 'HTTP_MSG_EVENT_QUEUED', 'HTTP_MSG_EVENT_LATEST',
-           'HTTP_WS_CLOSE_POLICY']
+           'HTTP_MSG_EVENT_DROPPABLE', 'HTTP_M_SOCKET_KINDS', 'HTTP_WS_CLOSE_POLICY']
 
 
 def cells(f, x, y, names, w=40, kind='blk'):
@@ -36,15 +37,16 @@ def cells(f, x, y, names, w=40, kind='blk'):
 
 
 def build():
-    f = figure.Fig(W, 560, 'EVENTS TO THE WEBSOCKETS',
+    f = figure.Fig(W, 760, 'EVENTS TO THE WEBSOCKETS',
                    'one place lent at a time; a queued event must reach every socket, a latest one '
-                   'replaces the last')
+                   'replaces the last, a droppable one goes where asked')
     rq = f.top + 44                     # the queued row: two sockets
     rl = rq + 2 * CH + CG + 70          # the latest row
     kh = 2 * CH + CG
+    rd = rl + kh + 70                   # the droppable row
 
-    # the handler, across both rows
-    f.block(HX, rq, HW, rl + kh - rq, 'handler', 'on the core thread', 'tag', center=True)
+    # the handler, across every row
+    f.block(HX, rq, HW, rd + kh - rq, 'handler', 'on the core thread', 'tag', center=True)
 
     # the place lent, between the rows
     py = (rq + rl + kh) / 2.0 - BH / 2.0
@@ -65,6 +67,9 @@ def build():
     f.line([(PX + PW + 2, py + BH / 2.0), (mx, py + BH / 2.0)], 'f-out')
     f.arrow([(mx, py + BH / 2.0), (mx, rq + kh / 2.0), (KX - 2, rq + kh / 2.0)])
     f.arrow([(mx, py + BH / 2.0), (mx, rl + kh / 2.0), (KX - 2, rl + kh / 2.0)])
+    f.text(KX, rd - 14, "THE MAP'S FRAMES", 'f-cap')
+    f.block(KX, rd, KW, kh, 'droppable', 'to the sockets that asked', 'amb')
+    f.arrow([(mx, rl + kh / 2.0), (mx, rd + kh / 2.0), (KX - 2, rd + kh / 2.0)])
 
     # queued: each socket's own queue
     f.text(SX, rq - 14, 'oldest first', 'f-sub')
@@ -91,7 +96,19 @@ def build():
     f.text(x + S2, y + CH / 2.0 - 3, 's9 replaced s7, then s8:', 'f-sub')
     f.text(x + S2, y + CH / 2.0 + 11, 'a slow socket skips ahead', 'f-sub')
 
-    ly = f.legend(rl + kh + 50, [('amb', 'the two kinds of event'), ('blk', 'an event a socket holds'),
+    # droppable: only a socket that asked, its queue kept to half
+    f.text(SX, rd - 14, 'its client sent {"aps": true}', 'f-sub')
+    y = rd
+    f.arrow([(KX + KW + 2, y + CH / 2.0), (SX - 6, y + CH / 2.0)])
+    f.text(SX, y + CH / 2.0 + 4, 'socket A', 'f-lab')
+    x = cells(f, CX, y, ['f8', 'f9'])
+    f.text(x + S2, y + CH / 2.0 + 4, 'half full: the next dropped, never closed', 'f-sub')
+    y = rd + CH + CG
+    f.line([(KX + KW + 2, y + CH / 2.0), (SX - 6, y + CH / 2.0)], 'f-rule')
+    f.text(SX, y + CH / 2.0 + 4, 'socket B', 'f-lab')
+    f.text(CX, y + CH / 2.0 + 4, 'did not ask: none', 'f-sub')
+
+    ly = f.legend(rd + kh + 50, [('amb', 'the three kinds of event'), ('blk', 'an event a socket holds'),
                                   ('tag', 'outside the module'), ('out', 'a message or a copy')])
     f.h = ly + S4
     return f

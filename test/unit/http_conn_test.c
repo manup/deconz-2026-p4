@@ -549,6 +549,37 @@ static void testPieced(void)
           "the frame sent whole from its pieces, the next one taken after it");
 }
 
+/* A client's text frames on a socket: each whole one taken in turn, the one after it read
+   only once it is; one too long, fragmented or binary ignored and counted. */
+static void testSocketTexts(void)
+{
+    static const uint8_t on[] = "{\"aps\": true}";
+    static const uint8_t off[] = "{\"aps\": false}";
+    static const uint8_t half[] = "{\"aps\"";
+    uint8_t tooLong[HTTP_CONN_TEXT_MAX + 1];
+    DcStr text;
+
+    memset(tooLong, ' ', sizeof(tooLong));
+    testUpgrade(1000);
+    testClientFrame(HTTP_WS_OP_TEXT, 1, on, sizeof(on) - 1, 1, 1000);
+    testClientFrame(HTTP_WS_OP_TEXT, 1, off, sizeof(off) - 1, 1, 1000);
+    CHECK(HttpConn_Next(&s_conn, 1000) == 0 && HttpConn_TakeText(&s_conn, &text) &&
+              DcStr_Equal(text, DC_STR("{\"aps\": true}")),
+          "the first text taken");
+    CHECK(!HttpConn_TakeText(&s_conn, &text), "taken once");
+    CHECK(HttpConn_Next(&s_conn, 1000) == 0 && HttpConn_TakeText(&s_conn, &text) &&
+              DcStr_Equal(text, DC_STR("{\"aps\": false}")),
+          "then the second, read once the first was taken");
+
+    testClientFrame(HTTP_WS_OP_TEXT, 1, tooLong, sizeof(tooLong), 1, 1000);
+    testClientFrame(HTTP_WS_OP_BINARY, 1, on, sizeof(on) - 1, 1, 1000);
+    testClientFrame(HTTP_WS_OP_TEXT, 0, half, sizeof(half) - 1, 1, 1000);
+    testClientFrame(HTTP_WS_OP_CONTINUATION, 1, on, 6, 1, 1000);
+    CHECK(HttpConn_Next(&s_conn, 1000) == 0 && !HttpConn_TakeText(&s_conn, &text) &&
+              s_conn.stats.textsIgnored == 3 && s_conn.state == HTTP_CONN_SOCKET,
+          "one too long, a binary one, a fragmented one: ignored, the socket open");
+}
+
 int main(void)
 {
     testOneRequest();
@@ -562,6 +593,7 @@ int main(void)
     testSocketSend();
     testSocketRefusals();
     testSocketTime();
+    testSocketTexts();
     testPieced();
     return Harness_Finish("http_conn");
 }

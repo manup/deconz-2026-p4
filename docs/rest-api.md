@@ -145,6 +145,7 @@ These calls are new: legacy deCONZ has none of them. They are a draft, open for 
 | `GET /devices/requests/<id>` | Read an open request | served |
 | `DELETE /devices/requests/<id>` | Cancel a request | served |
 | `GET /devices/<uniqueid>/neighbors` | Read a router's or the coordinator's neighbour table | served |
+| `{"aps": true}` on the event stream | Get an event for each APS frame the gateway receives or sends | served |
 | WebSocket on `/api/<apikey>/devices/requests` | Get each request's `handled` event | served |
 
 ## Related docs

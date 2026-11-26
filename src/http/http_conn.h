@@ -47,6 +47,7 @@
 #include "http_ws.h"
 
 #define HTTP_CONN_IN_MAX (16u * 1024)       /* a head and a body: a REST body larger is 413 */
+#define HTTP_CONN_TEXT_MAX 128u             /* a client's text frame passed on: a command on its socket */
 #define HTTP_CONN_OUT_MAX 2048u             /* an answer's head, and a 100 Continue */
 #define HTTP_CONN_HEAD_MS 10000u            /* legacy's 10 s idle */
 #define HTTP_CONN_BODY_MS 30000u
@@ -72,6 +73,7 @@ typedef struct HttpConnStats
     uint32_t framesRead;
     uint32_t framesRefused;         /* closed with 1002 or 1009 */
     uint32_t pings;
+    uint32_t textsIgnored;          /* a client's message longer, fragmented or binary */
 } HttpConnStats;
 
 typedef struct HttpConn
@@ -97,6 +99,9 @@ typedef struct HttpConn
     int isCloseWritten;
     uint32_t pongLength;
     uint8_t pong[HTTP_WS_CONTROL_MAX];
+    int hasText;                    /* a client's text frame, not taken yet: no frame after it is read */
+    uint32_t textLength;
+    uint8_t text[HTTP_CONN_TEXT_MAX];
     HttpConnStats stats;
     uint8_t in[HTTP_CONN_IN_MAX];
     uint8_t out[HTTP_CONN_OUT_MAX];
@@ -110,6 +115,11 @@ uint8_t *HttpConn_InSpace(HttpConn *conn, uint32_t *cap);
 
 /* count octets read into HttpConn_InSpace. */
 void HttpConn_Received(HttpConn *conn, uint32_t count, uint64_t nowMs);
+
+/* 1 and the client's text frame not taken yet, a view into conn that holds until the next
+   HttpConn_Next; taking it lets the frames after it be read. A socket's alone: a whole
+   text frame of at most HTTP_CONN_TEXT_MAX octets, others ignored and counted. */
+int HttpConn_TakeText(HttpConn *conn, DcStr *text);
 
 /* The peer closed its side: a connection with nothing under way closes. */
 void HttpConn_PeerClosed(HttpConn *conn);

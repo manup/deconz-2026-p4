@@ -92,7 +92,7 @@ static int testOnPage(struct am_message *msg)
         HttpMsg_PutEvent(out, slot,
                          HttpStore_Commit(HttpActor_Store(),
                                           (uint32_t)snprintf((char *)octets, cap, "{\"page\":%u}", events), 1),
-                         HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE);
+                         HTTP_MSG_EVENT_LATEST, HTTP_MSG_STREAM_SITE, 0);
         Rt_Send(out);
         return AM_CB_STATUS_OK;
     }

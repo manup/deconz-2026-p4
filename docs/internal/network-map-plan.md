@@ -118,7 +118,9 @@ page). On the bench (c42c387) the coordinator's table came by loopback 30 s afte
 and the real routers' one a minute after another: the LEDVANCE plug's, the two IKEA bulbs',
 the GU10 naming the plug its parent; an absent repeater fails its turn and costs a minute.
 
-## 7. Step 4, proposed design (for the owner, 2026-11-26)
+## 7. Step 4, the design
+
+The owner, 2026-11-26, of the design below: "yes build it, we'll make a review later on".
 
 - **The command.** A client sends `{"aps": true}` or `{"aps": false}` as a text frame on its
   legacy stream socket. The http actor hands a whole, unfragmented text frame of at most
@@ -147,4 +149,9 @@ the GU10 naming the plug its parent; an absent repeater fails its turn and costs
   "at". A failed tx carries `"ok": false`.
 - **Docs and figures.** The new messages go into `docs/architecture.md`, its figure and the
   http module page in the same commits, with the event on the API page.
+
+Step 4 built 2026-11-26 as §7 has it: `core_frames` (a frame sent told once its confirm
+comes), the core actor's frame watch, `rest_frames` (the rate, the event, the command), the
+http actor's socket texts, kinds and droppable events. A message of the actor model is at
+least three octets, so the kinds wanted go as a u32.
 

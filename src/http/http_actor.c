@@ -57,6 +57,7 @@ typedef struct HttpClient
     uint8_t sites;                  /* its listener's, a bit each of the config's sites */
     uint8_t site;                   /* its request's, a socket's for good: an index of the config's sites */
     uint8_t stream;                 /* a socket's, which its handler named in the 101 (http_msg.h) */
+    uint8_t kinds;                  /* a socket's kinds of event, as its handler named them; 0 when it opens */
     PlAddress peer;
     uint8_t sending;                /* HTTP_SEND_* */
     uint32_t object;                /* in the store: its answer's body or its frame's, being sent; HTTP_STORE_NONE */
@@ -81,6 +82,7 @@ typedef struct HttpActor
     HttpEvents events[HTTP_ACTOR_SITE_MAX]; /* each site's slots of latest events, and who holds which */
     uint32_t places[HTTP_ACTOR_EVENTS_MAX];     /* a latest event's object, by its place in s_http.events */
     uint8_t placeUsed[HTTP_ACTOR_EVENTS_MAX];
+    uint8_t kindsWanted[HTTP_ACTOR_SITE_MAX];  /* each site's: what any of its sockets takes, as told */
     HttpActorStats stats;
     PlPoll polls[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
     HttpClient *polled[HTTP_ACTOR_LISTENER_MAX + HTTP_ACTOR_CONN_MAX];
@@ -303,8 +305,38 @@ static void httpNextFrame(HttpClient *client, uint64_t nowMs)
         httpSendObject(client, s_http.places[place], HTTP_SEND_LATEST, nowMs);
 }
 
+/* The kinds any open socket of site takes, told to its handler when they changed. */
+static void httpTellKinds(uint8_t site)
+{
+    struct am_message *msg;
+    uint8_t kinds = 0;
+    uint32_t i;
+
+    for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
+    {
+        if (s_http.clients[i].isOpen && s_http.clients[i].isSocket && s_http.clients[i].site == site)
+            kinds |= s_http.clients[i].kinds;
+    }
+
+    if (kinds == s_http.kindsWanted[site])
+        return;
+
+    msg = Rt_NewMessage(RT_ACTOR_HTTP, s_http.config.sites[site].handler, HTTP_M_KINDS_WANTED);
+
+    if (!msg)
+        return;
+
+    HttpMsg_PutKindsWanted(msg, kinds);
+
+    /* not told: told again at the next change */
+    if (Rt_Send(msg) == DC_OK)
+        s_http.kindsWanted[site] = kinds;
+}
+
 static void httpCloseClient(HttpClient *client)
 {
+    uint8_t hadKinds = client->isSocket && client->kinds != 0;
+
     HttpEventsFreed freed;
 
     Pl_SocketClose(&client->socket);
@@ -326,12 +358,17 @@ static void httpCloseClient(HttpClient *client)
     httpReleaseObject(client);
 
     s_http.stats.framesRefused += client->conn.stats.framesRefused;
+    s_http.stats.textsIgnored += client->conn.stats.textsIgnored;
     client->slot = HTTP_ACTOR_NO_SLOT;
     client->isForwarded = 0;
     client->isHandshake = 0;
     client->isSocket = 0;
     client->stream = HTTP_MSG_STREAM_SITE;
+    client->kinds = 0;
     s_http.stats.connsOpen--;
+
+    if (hadKinds)
+        httpTellKinds(client->site);
 }
 
 static void httpCloseAll(void)
@@ -643,6 +680,21 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         httpAnswerEmpty(client, 404, nowMs);
 }
 
+/* A socket's client's text frame to its site's handler, tagged as the socket's request
+   was; lost when no message can be had, as a frame dropped on the way would be. */
+static void httpPassText(HttpClient *client, DcStr text)
+{
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_HTTP, httpSite(client)->handler, HTTP_M_SOCKET_TEXT);
+
+    if (!msg)
+        return;
+
+    HttpMsg_PutSocketText(msg, httpIndex(client) << 16 | client->generation, text);
+
+    if (Rt_Send(msg) == DC_OK)
+        s_http.stats.textsPassed++;
+}
+
 /* Reads what is there, hands out what is whole, sends what it can. */
 static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
 {
@@ -651,6 +703,7 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
     uint32_t count;
     uint8_t *space;
     DcStatus status;
+    DcStr text;
 
     if (ready & (PL_POLL_READ | PL_POLL_ERROR))
     {
@@ -674,6 +727,13 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
     {
         if (!client->isForwarded && HttpConn_Next(&client->conn, nowMs))
             httpRoute(client, nowMs);
+
+        /* each text passed on lets the frames after it be read */
+        while (client->isSocket && HttpConn_TakeText(&client->conn, &text))
+        {
+            httpPassText(client, text);
+            (void)HttpConn_Next(&client->conn, nowMs);
+        }
 
         httpNextFrame(client, nowMs);
 
@@ -752,6 +812,7 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->sites = sites;
         client->site = 0;
         client->stream = HTTP_MSG_STREAM_SITE;
+        client->kinds = 0;
         client->peer = peer;
         client->sending = HTTP_SEND_NONE;
         client->object = HTTP_STORE_NONE;
@@ -936,9 +997,11 @@ static void httpOpenSocket(HttpClient *client, uint8_t stream, uint64_t nowMs)
     httpTurnClient(client, 0, nowMs);
 }
 
-/* A queued event to the queue of every socket of its site and stream, a reader each: one
-   whose queue is full is closed. */
-static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t object, uint64_t nowMs)
+/* A queued event to the queue of every socket of its site and stream that takes what it
+   wants, a reader each: one whose queue is full is closed; a droppable one is dropped for
+   it where the queue is half full, and kept from the room the rest must have. */
+static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t object, uint8_t wants, int isDroppable,
+                           uint64_t nowMs)
 {
     HttpClient *client;
     uint32_t i;
@@ -948,8 +1011,14 @@ static void httpQueueEvent(uint8_t site, uint8_t stream, uint32_t object, uint64
         client = &s_http.clients[i];
 
         if (!client->isOpen || !client->isSocket || client->conn.closeCode != 0 || client->site != site ||
-            client->stream != stream)
+            client->stream != stream || (client->kinds & wants) != wants)
             continue;
+
+        if (isDroppable && client->queueCount >= HTTP_ACTOR_QUEUE_MAX / 2)
+        {
+            s_http.stats.eventsDropped++;
+            continue;
+        }
 
         /* an event that must arrive and cannot: the socket is told so, and closed */
         if (client->queueCount == HTTP_ACTOR_QUEUE_MAX || !HttpStore_Retain(&s_store, object, 1))
@@ -975,10 +1044,11 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
     uint32_t place;
     uint8_t kind;
     uint8_t stream;
+    uint8_t wants;
     uint64_t nowMs = httpNow();
     uint32_t i;
 
-    if (HttpMsg_GetEvent(msg, &place, &object, &kind, &stream) != DC_OK)
+    if (HttpMsg_GetEvent(msg, &place, &object, &kind, &stream, &wants) != DC_OK)
         return;
 
     /* not at the place lent: never to be sent */
@@ -990,11 +1060,11 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
         return;
     }
 
-    if (kind == HTTP_MSG_EVENT_QUEUED || object == HTTP_STORE_NONE)
+    if (kind != HTTP_MSG_EVENT_LATEST || object == HTTP_STORE_NONE)
     {
         if (object != HTTP_STORE_NONE)
         {
-            httpQueueEvent(site, stream, object, nowMs);
+            httpQueueEvent(site, stream, object, wants, kind == HTTP_MSG_EVENT_DROPPABLE, nowMs);
             HttpStore_Release(&s_store, object);
         }
 
@@ -1118,6 +1188,32 @@ static void httpOnAnswer(struct am_message *msg)
     httpTurnClient(client, 0, nowMs);
 }
 
+/* A handler's kinds of event for one of its site's sockets: kept, and the site's told
+   again when what any socket takes changed. One closed or of another site's: dropped. */
+static void httpOnSocketKinds(struct am_message *msg, uint8_t site)
+{
+    HttpClient *client;
+    uint32_t index;
+    uint32_t tag;
+    uint8_t kinds;
+
+    if (HttpMsg_GetSocketKinds(msg, &tag, &kinds) != DC_OK)
+        return;
+
+    index = tag >> 16;
+
+    if (index >= HTTP_ACTOR_CONN_MAX)
+        return;
+
+    client = &s_http.clients[index];
+
+    if (!client->isOpen || !client->isSocket || client->generation != (uint16_t)tag || client->site != site)
+        return;
+
+    client->kinds = kinds;
+    httpTellKinds(site);
+}
+
 /* Latest events every site's sockets skipped. */
 static uint32_t httpReplaced(void)
 {
@@ -1157,6 +1253,8 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("socketsFull"), s_http.stats.socketsFull);
     Stats_Counter(&report, DC_STR("socketsSlow"), s_http.stats.socketsSlow);
     Stats_Counter(&report, DC_STR("framesRefused"), s_http.stats.framesRefused);
+    Stats_Counter(&report, DC_STR("eventsDropped"), s_http.stats.eventsDropped);
+    Stats_Counter(&report, DC_STR("textsPassed"), s_http.stats.textsPassed);
     Stats_Send(RT_ACTOR_HTTP, asker, tag, &report);
 }
 
@@ -1203,6 +1301,12 @@ static int httpOnMessage(struct am_message *msg)
     if (msg->id == HTTP_M_EVENT && httpSiteOf(msg->src, &site))
     {
         httpOnEvent(msg, site);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->id == HTTP_M_SOCKET_KINDS && httpSiteOf(msg->src, &site))
+    {
+        httpOnSocketKinds(msg, site);
         return AM_CB_STATUS_OK;
     }
 

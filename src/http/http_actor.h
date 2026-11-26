@@ -30,7 +30,11 @@
    sockets are open, the handler is told it may send the next event, its object in the
    store, to a place lent for it (http_msg.h), and the next is told once it comes. A
    queued event goes to each socket's queue of HTTP_ACTOR_QUEUE_MAX, sent first; a
-   socket whose queue is full is closed with 1008. A latest one is held at its place,
+   socket whose queue is full is closed with 1008. A droppable one goes only to the
+   sockets that take its kind, and is dropped where the queue is half full, never
+   closing a socket. A client's whole text frame of a socket goes to the handler, which
+   names the socket's kinds; the handler is told when the kinds any socket takes change.
+   A latest one is held at its place,
    each socket skipping to the newest when it reads slowly (http_events.h), so no socket
    holds another back; at most a site's eventSlots places are its events', and at that
    cap the next is lent once a socket lets one go; of every site's together at most
@@ -123,6 +127,9 @@ typedef struct HttpActorStats
     uint32_t socketsFull;           /* closed with 1008: their queue full */
     uint32_t socketsSlow;           /* closed: a frame not taken in time */
     uint32_t framesRefused;         /* the client's, by the closed connections */
+    uint32_t eventsDropped;         /* droppable events a socket had no room for */
+    uint32_t textsPassed;           /* a client's text frames handed to its handler */
+    uint32_t textsIgnored;          /* longer, fragmented or binary, by the closed connections */
     uint32_t objectsLive;           /* the store's objects not let go */
     uint32_t storePeak;             /* its highest use, in octets */
     uint32_t storeRefused;          /* objects a handler could not keep: answered 503 */

@@ -398,6 +398,35 @@ The `off` request above, once the plug has switched off:
 | `targets` | list | As in Get a request, as they stood at the end. |
 | `uniqueid` | string | The sub-device the request was for. It can be missing when the request ended `gone`. |
 
+### Frame events
+
+**Origin**: new, a draft like the calls above. These come on legacy's event stream, but only to a socket that asks for them.
+
+On a WebSocket of legacy's event stream (any path but `/api/<apikey>/devices/requests`), send a text frame:
+
+```json
+{"aps": true}
+```
+
+From then on that socket gets an event for each APS frame the gateway receives or sends; `{"aps": false}` stops them. Other sockets get none, so a legacy client sees nothing new. At most 20 frames a second become events; the rest are dropped, as are frames a slow socket has no room for.
+
+```json
+{"at": 1834512, "cluster": "0x0006", "dir": "rx", "dst": "0x0000", "e": "frame", "lqi": 200, "profile": "0x0104", "src": "0x3b31", "t": "event"}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `at` | number | When, in milliseconds of the gateway's own clock; only differences between events mean anything. |
+| `cluster`, `profile` | string | The frame's cluster and profile. |
+| `dir` | string | `rx` for a frame the gateway received, `tx` for one it sent. |
+| `src`, `dst` | string | Network addresses; the gateway's own is `0x0000`. |
+| `group` | boolean | Present and true when `dst` is a group. |
+| `lqi` | number | A received frame's link quality. |
+| `ok` | boolean | A sent frame's: whether it was delivered. A sent frame's event comes once its delivery is known. |
+| `e`, `t` | string | Always `frame` and `event`. |
+
+Only the frames to and from the gateway's own application show up; those the stack answers by itself do not.
+
 ## Lifecycle
 
 ![Four columns read left to right. On the left, a POST of commands either gets an id, which opens a request, or is refused at once with an error and makes no request. The open request is a shaded band holding the four states a GET can show: queued, sending, verifying and reading, with no order drawn between them; in the band, GET of the request reads it and DELETE cancels it. From the band, six arrows lead to the six results: finished, when every target is heard at its value; failed, when its timeout passes first; refused, when the device answers with an error; cancelled, by DELETE; replaced, by a later request of the same items; and gone, when the device leaves. All six lead to one highlighted box, the handled event, which comes once on the WebSocket. After it the request is forgotten, and GET and DELETE of it answer 404.](../images/api-devices-request.png)
