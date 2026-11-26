@@ -29,12 +29,17 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "device.h"
+#include "zcl_codec.h"
 
 #define DEVICE_TX_ACK 0x04               /* APS acknowledged (Table 2-2's TxOptions) */
 #define DEVICE_PROFILE_HA 0x0104
 #define DEVICE_PROFILE_ZDP 0x0000
+#define DEVICE_PROFILE_GP 0xa1e0        /* Green Power's, whose frames get no Default Response here */
 #define DEVICE_CLUSTER_BASIC 0x0000
+#define DEVICE_CLUSTER_OTA 0x0019
 #define DEVICE_ZDP_RESPONSE 0x8000
+#define DEVICE_ENDPOINT_BROADCAST 0xff
+#define DEVICE_BROADCAST_MIN 0xfff8      /* network addresses from here on are reserved or broadcasts */
 
 /* device.c */
 
@@ -84,8 +89,11 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
                               InterviewEvent *event);
 /* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
    Query Next Image Request, which is answered, or a Read Attributes Response of its current
-   file version; a version of 0 is none. 1 when the frame was one of them. */
-int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+   file version; a version of 0 is none. 1 when the frame was one of them; *taken, for its
+   Default Response, ANSWERED for a request answered, MALFORMED for one of a length no
+   request has. */
+int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
+                         ZclCodecTaken *taken);
 
 /* device_bind.c */
 

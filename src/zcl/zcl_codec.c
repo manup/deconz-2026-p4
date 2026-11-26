@@ -138,6 +138,57 @@ uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, u
     return modelZclLength(&bs);
 }
 
+int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, int isServed, int isAnyEndpoint,
+                           uint8_t *status)
+{
+    int isGeneral = (header->frameControl & ZCL_CODEC_FC_CLUSTER) == 0;
+    uint8_t command = header->command;
+
+    if ((isGeneral && command == ZCL_CODEC_DEFAULT_RESPONSE) || taken == ZCL_CODEC_ANSWERED)
+        return 0;
+
+    if (isGeneral && (command == ZCL_CODEC_REPORT_ATTRIBUTES || command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE ||
+                      command == ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE ||
+                      command == ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE ||
+                      command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE))
+        taken = ZCL_CODEC_TAKEN;
+
+    if (taken == ZCL_CODEC_TAKEN)
+    {
+        *status = ZCL_CODEC_SUCCESS;
+        return (header->frameControl & ZCL_CODEC_FC_NO_DEFAULT_RESPONSE) == 0;
+    }
+
+    if (isAnyEndpoint)
+        return 0;
+
+    *status = ZCL_CODEC_UNSUP_COMMAND;
+
+    if (taken == ZCL_CODEC_MALFORMED)
+        *status = ZCL_CODEC_MALFORMED_COMMAND;
+    else if ((header->frameControl & ZCL_CODEC_FC_SERVER_TO_CLIENT) == 0 && !isServed)
+        *status = ZCL_CODEC_UNSUPPORTED_CLUSTER;
+
+    return 1;
+}
+
+uint32_t ZclCodec_DefaultResponse(const ZclCodecHeader *header, uint8_t status, uint8_t *out, uint32_t cap)
+{
+    uint8_t frameControl = ZCL_CODEC_FC_NO_DEFAULT_RESPONSE;
+    uint8_t payload[2];
+
+    if ((header->frameControl & ZCL_CODEC_FC_SERVER_TO_CLIENT) == 0)
+        frameControl |= ZCL_CODEC_FC_SERVER_TO_CLIENT;
+
+    if (header->frameControl & ZCL_CODEC_FC_MANUFACTURER)
+        frameControl |= ZCL_CODEC_FC_MANUFACTURER;
+
+    payload[0] = header->command;
+    payload[1] = status;
+    return ZclCodec_Command(frameControl, header->manufacturerCode, header->sequence, ZCL_CODEC_DEFAULT_RESPONSE,
+                            payload, 2, out, cap);
+}
+
 uint32_t ZclCodec_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t cap)
 {
     uint32_t width = 0;

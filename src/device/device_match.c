@@ -15,7 +15,6 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-#define DEVICE_CLUSTER_OTA 0x0019
 #define DEVICE_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
 #define DEVICE_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
 #define DEVICE_OTA_ATTR_FILE_VERSION 0x0002  /* its type the 32-bit unsigned, DEVICE_ZCL_TYPE_UINT32 */
@@ -352,7 +351,8 @@ static void modelTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t e
 /* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
    Query Next Image Request, which is answered, or a Read Attributes Response of its current
    file version; a version of 0 is none. 1 when the frame was one of them. */
-int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
+                         ZclCodecTaken *taken)
 {
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     ZclCodecHeader header;
@@ -361,6 +361,8 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
     uint32_t count = 0;
     uint32_t version = 0;
     uint32_t i;
+
+    *taken = ZCL_CODEC_NOT_TAKEN;
 
     if (indication->profileId == DEVICE_PROFILE_ZDP || indication->clusterId != DEVICE_CLUSTER_OTA ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
@@ -373,8 +375,13 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
         header.command == DEVICE_OTA_QUERY_NEXT_IMAGE)
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
+        *taken = ZCL_CODEC_MALFORMED;
+
         if (length == 9 || length == 11)
+        {
             modelOtaAnswer(devices, device, indication, header.sequence, (uint16_t)Device_LittleEndian(payload + 1, 2));
+            *taken = ZCL_CODEC_ANSWERED;
+        }
 
         if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
             version = (uint32_t)Device_LittleEndian(payload + 5, 4);

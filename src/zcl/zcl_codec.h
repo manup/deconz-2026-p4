@@ -14,8 +14,9 @@
 /* The Cluster Library R8's frame (Figure 2-2), the Read Attributes command an
    interview sends (2.5.1) and the response it reads (2.5.2), with Table 2-18's data
    types to find where a value ends; and the reporting a binding asks for: Configure
-   Reporting (2.5.7) and Read Reporting Configuration (2.5.9), with their responses.
-   Pure codecs; a response is outside input. */
+   Reporting (2.5.7) and Read Reporting Configuration (2.5.9), with their responses; and
+   the Default Response a frame received is due (2.5.12): whether, and its status. Pure
+   codecs; a response is outside input. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -35,7 +36,10 @@
 #define ZCL_CODEC_REPORT_ATTRIBUTES 0x0a
 #define ZCL_CODEC_DEFAULT_RESPONSE 0x0b
 #define ZCL_CODEC_SUCCESS 0x00
+#define ZCL_CODEC_MALFORMED_COMMAND 0x80
+#define ZCL_CODEC_UNSUP_COMMAND 0x81    /* R8's name; UNSUP_GENERAL_COMMAND and the manufacturer's two are deprecated for it */
 #define ZCL_CODEC_UNSUPPORTED_ATTRIBUTE 0x86
+#define ZCL_CODEC_UNSUPPORTED_CLUSTER 0xc3
 #define ZCL_CODEC_TYPE_OCTET_STRING 0x41
 #define ZCL_CODEC_TYPE_STRING 0x42
 
@@ -85,7 +89,34 @@ typedef struct ZclCodecReporting
     uint64_t change;                /* for a type that has one (ZclCodec_ChangeLength) */
 } ZclCodecReporting;
 
+/* What became of a frame received, for its Default Response. */
+typedef enum ZclCodecTaken
+{
+    ZCL_CODEC_NOT_TAKEN = 0,        /* nothing took it */
+    ZCL_CODEC_TAKEN = 1,            /* executed: an item parsed it */
+    ZCL_CODEC_ANSWERED = 2,         /* another command was sent with its sequence number */
+    ZCL_CODEC_MALFORMED = 3         /* a command known, its fields wrong */
+} ZclCodecTaken;
+
 DcStatus ZclCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZclCodecHeader *header);
+
+/* The Default Response due to a unicast frame received (2.5.12.2): 1 and *status, or 0
+   for none. None to a Default Response, nor to a frame answered otherwise. SUCCESS to one
+   taken, or to a general command a client receives (Report Attributes, and the responses
+   to Read and Write Attributes, Configure Reporting and Read Reporting Configuration),
+   only when its default response is not disabled; else an error, even when it is:
+   MALFORMED_COMMAND, UNSUPPORTED_CLUSTER for a frame to the server side of a cluster
+   isServed says the endpoint has not, UNSUP_COMMAND for any other. The coordinator is
+   the client of every cluster, so a frame from a server is never of a cluster it has
+   not. isAnyEndpoint, a frame to the broadcast endpoint, draws no error (2.3.2.1). */
+int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, int isServed, int isAnyEndpoint,
+                           uint8_t *status);
+
+/* The Default Response to a frame received, header its header (2.5.12.1): a general
+   command, the direction turned, its own default response disabled, manufacturer
+   specific with the frame's code when the frame was, the frame's sequence number, its
+   command and status; its length, 0 when cap is too small. */
+uint32_t ZclCodec_DefaultResponse(const ZclCodecHeader *header, uint8_t status, uint8_t *out, uint32_t cap);
 
 /* The record at *offset of a report's payload or, isReadResponse, a response's, and
    *offset past it: DC_ERR_NOT_FOUND at the end; DC_ERR_INVALID for one cut short or of a

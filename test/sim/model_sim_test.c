@@ -60,12 +60,19 @@
 #define TEST_INTERVIEW_WITHIN_MS 20000
 #define TEST_FAIL_WITHIN_MS 200000
 #define TEST_BIND_WITHIN_MS 20000
-/* the machine that asked (device_tag.h): 0 an interview, 1 a binding round, 2 a read, 3 a request, 4 neighbours */
+/* the machine that asked (device_tag.h): 0 an interview, 1 a binding round, 2 a read, 3 a request, 4 neighbours;
+   TEST_TAG_ANSWER an answer to a device's frame */
+#define TEST_TAG_ANSWER 99
+
 static uint32_t testTagKind(uint16_t tag)
 {
     DeviceTagParts parts;
 
     DeviceTag_Read(tag, &parts);
+
+    if (parts.isAnswer)
+        return TEST_TAG_ANSWER;
+
     return (uint32_t)parts.kind;
 }
 
@@ -146,6 +153,8 @@ typedef struct Test
     uint32_t changeRequestsSent;
     uint32_t neighborRequestsSent;
     uint32_t neighborConfirms;
+    uint32_t answersSent;           /* to a device's frame: an OTA answer, a Default Response */
+    NetDataRequest lastAnswer;
     uint32_t handledCount;          /* requests handled, each as its event told it */
     DeviceRequest handled[TEST_HANDLED_MAX];
 } Test;
@@ -186,6 +195,11 @@ static DcStatus testModelRequest(void *context, const NetDataRequest *request)
         s_test.changeRequestsSent++;
     else if (TEST_TAG_KIND(request->tag) == 4)
         s_test.neighborRequestsSent++;
+    else if (TEST_TAG_KIND(request->tag) == TEST_TAG_ANSWER)
+    {
+        s_test.answersSent++;
+        s_test.lastAnswer = *request;
+    }
     else
         s_test.requestsSent++;
 
@@ -478,6 +492,111 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+/* A frame from the plug of a cluster, to an address mode, address and endpoint, straight to
+   the model; 1 when the model answered it, with *answer its frame. */
+static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dstAddress, uint8_t dstEndpoint,
+                             const uint8_t *asdu, uint32_t length, NetDataRequest *answer)
+{
+    NetDataIndication indication;
+    uint32_t before = s_test.answersSent;
+
+    memset(&indication, 0, sizeof(indication));
+    indication.dstAddrMode = dstAddrMode;
+    indication.dstAddress = dstAddress;
+    indication.dstEndpoint = dstEndpoint;
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = s_test.plug.networkAddress;
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = cluster;
+    memcpy(indication.asdu, asdu, length);
+    indication.asduLength = (uint16_t)length;
+    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    *answer = s_test.lastAnswer;
+    return s_test.answersSent != before;
+}
+
+static int testIsDefault(const NetDataRequest *answer, uint16_t cluster, const uint8_t *expected, uint32_t length)
+{
+    return answer->clusterId == cluster && answer->dstAddress == s_test.plug.networkAddress &&
+           answer->dstEndpoint == 0x01 && answer->srcEndpoint == MODEL_ENDPOINT && answer->profileId == 0x0104 &&
+           answer->asduLength == length && memcmp(answer->asdu, expected, length) == 0;
+}
+
+/* The Default Response (ZCL 2.5.12.2) to the plug's frames, as the interviewed plug sends
+   them: SUCCESS to a report asking for one, none when it does not; UNSUP_COMMAND to a
+   command no item takes, though it asks for none; UNSUPPORTED_CLUSTER to a read of Time,
+   which the coordinator's endpoint does not serve, and UNSUP_COMMAND to one of Basic,
+   which it does; none to a groupcast, a broadcast, a Default Response, nor to a Query
+   Next Image Request, which its own answer answers; each status's first told. */
+static void testDefaultResponses(void)
+{
+    static const uint8_t reportAsking[] = { 0x08, 0x50, 0x0a, 0x00, 0x00, 0x10, 0x01 };
+    static const uint8_t reportQuiet[] = { 0x18, 0x51, 0x0a, 0x00, 0x00, 0x10, 0x01 };
+    static const uint8_t success[] = { 0x10, 0x50, 0x0b, 0x0a, 0x00 };
+    static const uint8_t strange[] = { 0x19, 0x52, 0x40 };
+    static const uint8_t unsupported[] = { 0x10, 0x52, 0x0b, 0x40, 0x81 };
+    static const uint8_t readTime[] = { 0x10, 0x53, 0x00, 0x00, 0x00 };
+    static const uint8_t noCluster[] = { 0x18, 0x53, 0x0b, 0x00, 0xc3 };
+    static const uint8_t readBasic[] = { 0x10, 0x54, 0x00, 0x00, 0x00 };
+    static const uint8_t noRead[] = { 0x18, 0x54, 0x0b, 0x00, 0x81 };
+    static const uint8_t defaultIn[] = { 0x08, 0x55, 0x0b, 0x01, 0x00 };
+    static const uint8_t query[] = { 0x01, 0x56, 0x01, 0x00, 0x89, 0x11, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00 };
+    static const uint8_t queryShort[] = { 0x01, 0x57, 0x01, 0x00, 0x89 };
+    NetDataRequest answer;
+    uint32_t told;
+    uint32_t i;
+
+    testSetUp();
+    testStartPlug();
+    testRunUntil(DEVICE_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
+    CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportAsking, sizeof(reportAsking), &answer) &&
+              testIsDefault(&answer, 0x0006, success, sizeof(success)),
+          "a report asking for one: SUCCESS, client to server, its sequence number, to its endpoint");
+    CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportQuiet, sizeof(reportQuiet), &answer),
+          "one asking for none: none");
+    CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
+              testIsDefault(&answer, 0x0006, unsupported, sizeof(unsupported)),
+          "a command no item takes, asking for none: UNSUP_COMMAND, an error being always answered");
+    CHECK(testFrameAnswered(0x000a, NET_ADDR_MODE_IEEE, 0x0000, MODEL_ENDPOINT, readTime, sizeof(readTime), &answer) &&
+              testIsDefault(&answer, 0x000a, noCluster, sizeof(noCluster)),
+          "a read of Time, to the coordinator's IEEE address: UNSUPPORTED_CLUSTER, server to client");
+    CHECK(testFrameAnswered(0x0000, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, readBasic, sizeof(readBasic), &answer) &&
+              testIsDefault(&answer, 0x0000, noRead, sizeof(noRead)),
+          "a read of Basic, which the endpoint serves and p4 does not answer yet: UNSUP_COMMAND");
+    CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_GROUP, 0x4e20, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
+              !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0xfffd, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
+              !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0xff, strange, sizeof(strange), &answer) &&
+              !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0x02, strange, sizeof(strange), &answer),
+          "none to a groupcast, a broadcast, an error to the broadcast endpoint, nor to an endpoint not the coordinator's");
+    CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0xff, reportAsking, sizeof(reportAsking), &answer),
+          "a SUCCESS to the broadcast endpoint, which is unicast still");
+    CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, defaultIn, sizeof(defaultIn), &answer),
+          "never to a Default Response");
+    CHECK(testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, query, sizeof(query), &answer) &&
+              answer.clusterId == 0x0019 && answer.asdu[2] == 0x02 && s_test.answersSent > 0,
+          "a Query Next Image Request: its own answer, Query Next Image Response, and no Default Response beside it");
+    told = s_test.answersSent;
+    (void)testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, query, sizeof(query), &answer);
+    CHECK(s_test.answersSent == told + 1, "one answer to each");
+    CHECK(testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, queryShort, sizeof(queryShort), &answer) &&
+              answer.asdu[2] == 0x0b && answer.asdu[4] == 0x80,
+          "one too short to answer: MALFORMED_COMMAND");
+    CHECK(s_test.model.stats.defaultSuccess == 2 && s_test.model.stats.defaultUnsupported == 2 &&
+              s_test.model.stats.defaultNoCluster == 1 && s_test.model.stats.defaultMalformed == 1,
+          "each counted by its status");
+
+    told = 0;
+
+    for (i = 0; i < s_test.modelEventCount; i++)
+    {
+        if (s_test.modelEvents[i].type == DEVICE_EVENT_DEFAULT_RESPONSE)
+            told++;
+    }
+
+    CHECK(told == 4, "the first of each status told, the others counted");
 }
 
 /* The plug's On/Off reports reach state/on through its DDF's parse function and script. */
@@ -2357,6 +2476,7 @@ int main(int argc, char **argv)
           "and the device's own resource, of the program's");
     testPlugIsInterviewed();
     testReportsReachItems();
+    testDefaultResponses();
     testBindingsHourLater();
     testStrayRemoved();
     testRestoredPlugReports();

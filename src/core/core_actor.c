@@ -230,6 +230,35 @@ static const char *const s_changeResults[] = { "open", "finished", "failed", "re
                                                  "gone" };
 
 /* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
+/* A device's first Default Response of a status in the run: the frame it answered; its others counted. */
+static void coreActorLogDefault(const DeviceEvent *event)
+{
+    DcLogLine line;
+    const char *word = "MALFORMED_COMMAND";
+
+    if (event->status == ZCL_CODEC_SUCCESS)
+        word = "SUCCESS";
+    else if (event->status == ZCL_CODEC_UNSUP_COMMAND)
+        word = "UNSUP_COMMAND";
+    else if (event->status == ZCL_CODEC_UNSUPPORTED_CLUSTER)
+        word = "UNSUPPORTED_CLUSTER";
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    coreActorPutDevice(&line, event->device);
+    U_sstream_put_str(&line.ss, " answered with a Default Response ");
+    U_sstream_put_str(&line.ss, word);
+    U_sstream_put_str(&line.ss, ": cluster 0x");
+    U_sstream_put_hex_u64(&line.ss, event->cluster, 4, 1);
+    if (event->isClusterCommand)
+        U_sstream_put_str(&line.ss, ", its command 0x");
+    else
+        U_sstream_put_str(&line.ss, ", general command 0x");
+
+    U_sstream_put_hex_u64(&line.ss, event->command, 2, 1);
+    U_sstream_put_str(&line.ss, "; its others of this status in this run counted");
+    DcLog_LineEnd(&line);
+}
+
 static void coreActorLogRequest(const DeviceEvent *event)
 {
     const StateChange *change = &event->request->change;
@@ -485,6 +514,12 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
     if (event->type == DEVICE_EVENT_REQUEST_HANDLED)
     {
         coreActorLogRequest(event);
+        return;
+    }
+
+    if (event->type == DEVICE_EVENT_DEFAULT_RESPONSE)
+    {
+        coreActorLogDefault(event);
         return;
     }
 
@@ -820,7 +855,7 @@ static void coreActorLogRefusals(void)
     }
 }
 
-/* The children's polls of the run, at its end: each device's first is logged as it comes. */
+/* The children's polls and the Default Responses of the run, at its end: each device's first is logged as it comes. */
 static void coreActorLogPolls(void)
 {
     DcLogLine line;
@@ -830,6 +865,19 @@ static void coreActorLogPolls(void)
     U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.polls);
     U_sstream_put_str(&line.ss, ", of children not known ");
     U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.pollsUnknown);
+    DcLog_LineEnd(&line);
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, "Default Responses in this run: SUCCESS ");
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultSuccess);
+    U_sstream_put_str(&line.ss, ", UNSUP_COMMAND ");
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultUnsupported);
+    U_sstream_put_str(&line.ss, ", UNSUPPORTED_CLUSTER ");
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultNoCluster);
+    U_sstream_put_str(&line.ss, ", MALFORMED_COMMAND ");
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultMalformed);
+    U_sstream_put_str(&line.ss, ", to senders not known ");
+    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultNotSent);
     DcLog_LineEnd(&line);
 }
 

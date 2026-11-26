@@ -233,6 +233,11 @@ typedef struct ModelStats
     uint32_t writesSent;            /* a target's Write Attributes the network took */
     uint32_t writesRefused;         /* its value not made when it was to be sent */
     uint32_t commandsSent;          /* a command's frame the network took */
+    uint32_t defaultSuccess;        /* Default Responses sent (ZCL 2.5.12): SUCCESS */
+    uint32_t defaultUnsupported;    /* UNSUP_COMMAND */
+    uint32_t defaultNoCluster;      /* UNSUPPORTED_CLUSTER */
+    uint32_t defaultMalformed;      /* MALFORMED_COMMAND */
+    uint32_t defaultNotSent;        /* one due to a sender the model does not know, which has no slot to send from */
 } ModelStats;
 
 typedef struct Model

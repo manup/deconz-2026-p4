@@ -636,12 +636,16 @@ static void modelAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
         DeviceInterview_Start(devices, device, nowMs);
 }
 
-static void deviceOnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
+/* The frame and what became of it, for its Default Response; *deviceOut its sender, 0 when unknown. */
+static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs,
+                                        ModelDevice **deviceOut)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, indication->srcAddress);
     InterviewEvent event;
+    ZclCodecTaken taken = ZCL_CODEC_NOT_TAKEN;
     int isAnswer = 0;
+    int isTaken = 0;
     int isOta;
     int isAwake;
     uint32_t stateSet = 0;
@@ -651,14 +655,16 @@ static void deviceOnIndication(Devices *devices, const NetDataIndication *indica
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
         device = modelHeard(devices, indication->srcAddress, indication->srcExtAddress);
 
+    *deviceOut = device;
+
     /* a neighbour table's page, the coordinator's from its own address, which is no device */
     if (DeviceNeighbors_Answer(devices, indication, nowMs) && !device)
-        return;
+        return ZCL_CODEC_ANSWERED;
 
     if (!device)
     {
         model->stats.indicationsUnknown++;
-        return;
+        return ZCL_CODEC_NOT_TAKEN;
     }
 
     device->framesIn++;
@@ -685,14 +691,14 @@ static void deviceOnIndication(Devices *devices, const NetDataIndication *indica
             isAnswer = DeviceInterview_ReadBasic(devices, device, indication, &event);
     }
 
-    isOta = DeviceMatch_OtaFrame(devices, device, indication, nowMs);
+    isOta = DeviceMatch_OtaFrame(devices, device, indication, nowMs, &taken);
 
     if (!isAnswer && device->resourceCount == 0)
     {
         if (!isOta)
             model->stats.answersUnmatched++;
 
-        return;
+        return taken;
     }
 
     if (isAnswer)
@@ -701,7 +707,10 @@ static void deviceOnIndication(Devices *devices, const NetDataIndication *indica
     if (!isAnswer && BindRound_IsRunning(&state->bind))
         (void)DeviceBind_Answer(devices, device, indication, nowMs);
 
-    isAwake = DeviceParse_Indication(devices, device, indication, nowMs, &stateSet);
+    isAwake = DeviceParse_Indication(devices, device, indication, nowMs, &stateSet, &isTaken);
+
+    if (isTaken && taken == ZCL_CODEC_NOT_TAKEN)
+        taken = ZCL_CODEC_TAKEN;
 
     /* legacy's lastupdated, once a frame for each sub-device whose state/ items it set, changed or not */
     for (r = 0; stateSet != 0 && r < device->resourceCount && r < 32; r++)
@@ -726,11 +735,113 @@ static void deviceOnIndication(Devices *devices, const NetDataIndication *indica
     /* legacy's awake for reads: an item marked awake set, or Power Configuration's frame */
     if (isAwake || (indication->profileId == DEVICE_PROFILE_HA && indication->clusterId == DEVICE_CLUSTER_POWER_CONFIG))
         DeviceRead_Heard(devices, device, 1, nowMs);
+
+    return taken;
+}
+
+/* The clusters the coordinator's endpoint serves, as app_setup.c's appEndpoint declares
+   them: Basic and OTA Upgrade. */
+static int deviceIsServed(uint16_t cluster)
+{
+    return cluster == DEVICE_CLUSTER_BASIC || cluster == DEVICE_CLUSTER_OTA;
+}
+
+/* The Default Response a ZCL frame is due, once everything else has had it (ZCL 2.5.12.2):
+   to a unicast frame of a ZCL profile to the coordinator's endpoint, or to the broadcast
+   endpoint without an error, from a device the model knows; ZclCodec_DefaultStatus
+   decides. Sent as an answer, its confirm not awaited by anything; its first of each
+   status in a run told. */
+static void deviceAnswerDefault(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
+                                ZclCodecTaken taken)
+{
+    Model *model = devices->model;
+    DeviceState *state;
+    ZclCodecHeader header;
+    NetDataRequest request;
+    DeviceEvent event;
+    uint8_t status = 0;
+    uint8_t bit;
+    int isUnicast = indication->dstAddrMode == NET_ADDR_MODE_IEEE ||
+                    (indication->dstAddrMode == NET_ADDR_MODE_NWK && indication->dstAddress < DEVICE_BROADCAST_MIN);
+
+    if (!isUnicast || indication->profileId == DEVICE_PROFILE_ZDP || indication->profileId == DEVICE_PROFILE_GP ||
+        (indication->dstEndpoint != MODEL_ENDPOINT && indication->dstEndpoint != DEVICE_ENDPOINT_BROADCAST) ||
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+        return;
+
+    if (!ZclCodec_DefaultStatus(&header, taken, deviceIsServed(indication->clusterId),
+                                indication->dstEndpoint == DEVICE_ENDPOINT_BROADCAST, &status))
+        return;
+
+    if (!device)
+    {
+        model->stats.defaultNotSent++;
+        return;
+    }
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.dstEndpoint = indication->srcEndpoint;
+    request.srcEndpoint = MODEL_ENDPOINT;
+    request.profileId = indication->profileId;
+    request.clusterId = indication->clusterId;
+    request.txOptions = DEVICE_TX_ACK;
+    request.asduLength = (uint16_t)ZclCodec_DefaultResponse(&header, status, request.asdu, NET_ASDU_MAX);
+
+    if (Device_Send(devices, &request) != DC_OK)
+    {
+        model->stats.requestsRefused++;
+        return;
+    }
+
+    bit = 0x08;
+
+    if (status == ZCL_CODEC_SUCCESS)
+    {
+        model->stats.defaultSuccess++;
+        bit = 0x01;
+    }
+    else if (status == ZCL_CODEC_UNSUP_COMMAND)
+    {
+        model->stats.defaultUnsupported++;
+        bit = 0x02;
+    }
+    else if (status == ZCL_CODEC_UNSUPPORTED_CLUSTER)
+    {
+        model->stats.defaultNoCluster++;
+        bit = 0x04;
+    }
+    else
+    {
+        model->stats.defaultMalformed++;
+    }
+
+    state = Device_StateOf(devices, device);
+
+    if ((state->defaultsTold & bit) != 0)
+        return;
+
+    state->defaultsTold |= bit;
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = DEVICE_EVENT_DEFAULT_RESPONSE;
+    event.device = device;
+    event.ieee = device->ieee;
+    event.status = status;
+    event.cluster = indication->clusterId;
+    event.command = header.command;
+    event.isClusterCommand = (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0;
+    if (devices->sink.event)
+        devices->sink.event(devices->sink.context, &event);
 }
 
 void Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
 {
-    deviceOnIndication(devices, indication, nowMs);
+    ModelDevice *device = 0;
+    ZclCodecTaken taken = deviceOnIndication(devices, indication, nowMs, &device);
+
+    deviceAnswerDefault(devices, device, indication, taken);
     Device_SyncAll(devices);
 }
 

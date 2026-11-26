@@ -39,6 +39,7 @@ typedef struct ModelRun
     uint32_t attributeIndex;
     uint32_t nowMs;
     int isAwake;                    /* an item marked awake was set */
+    int isTaken;                    /* an item's parse ran on the frame */
     int isStateSet;                 /* a state/ item of the resource was set */
     ModelCommandScope *scope;       /* a command's run; 0 else */
 } ModelRun;
@@ -422,6 +423,7 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
     DcStatus status;
     uint32_t i;
 
+    run->isTaken = 1;
     Dc_memset(&host, 0, sizeof(host));
     host.context = run;
     host.hasItem = 1;
@@ -616,7 +618,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
 }
 
 int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
-                           uint32_t *stateSet)
+                           uint32_t *stateSet, int *isTaken)
 {
     Model *model = devices->model;
     const DdfFunction *fn;
@@ -627,6 +629,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
     uint32_t i;
 
     *stateSet = 0;
+    *isTaken = 0;
 
     if (indication->profileId == DEVICE_PROFILE_ZDP || device->resourceCount == 0)
         return 0;
@@ -690,6 +693,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
             *stateSet |= 1u << r;
     }
 
+    *isTaken = run.isTaken;
     return run.isAwake;
 }
 

@@ -136,6 +136,7 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | the DDF interpreter | `docs/internal/ddf-js-survey.md`, `ddf-fixes.md` |
 | bindings and their removal | `docs/internal/binding-parity.md` |
 | the interview, the match of a device to its DDF | `docs/internal/interview-parity.md` |
+| what p4 answers to a device's frames, the ZCL Default Response | `docs/internal/answer-parity.md` |
 | items' definitions, what may be set on one | `docs/internal/item-definitions.md` |
 | what is kept in zll.db of a device's items | `docs/internal/keep-parity.md` |
 | the REST API and WebSocket | `docs/internal/http-plan.md` §8 |

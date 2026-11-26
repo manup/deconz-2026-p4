@@ -125,7 +125,8 @@ typedef enum DeviceEventType
     DEVICE_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
     DEVICE_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
     DEVICE_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
-    DEVICE_EVENT_REQUEST_HANDLED = 22 /* device, request: it ended (its change's result), forgotten after this */
+    DEVICE_EVENT_REQUEST_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
+    DEVICE_EVENT_DEFAULT_RESPONSE = 24 /* device, status, cluster, command: its first Default Response of the status in this run */
 } DeviceEventType;
 
 /* What the device layer tells of what it does. */
@@ -141,6 +142,10 @@ typedef struct DeviceEvent
     uint32_t count;
     const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
     const DeviceRequest *request;   /* REQUEST_HANDLED: valid while the event is told */
+    uint8_t status;                 /* DEFAULT_RESPONSE: the frame it answered, and how */
+    uint16_t cluster;
+    uint8_t command;
+    uint8_t isClusterCommand;
 } DeviceEvent;
 
 /* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
@@ -169,6 +174,7 @@ typedef struct DeviceState
     BindRound bind;                 /* its bindings, once it has resources */
     uint32_t bindFailures;          /* rounds failed in a row */
     int isPolled;                   /* polled in this run: told once */
+    uint8_t defaultsTold;           /* the statuses of Default Responses told in this run, a bit each */
     ItemRead read;                 /* its items read, as legacy polls them (item_read.h) */
     uint32_t confirmsFailed;        /* in a row */
     uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */

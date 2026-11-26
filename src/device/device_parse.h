@@ -34,9 +34,10 @@
 
 /* 1 when the frame set an item its DDF marks awake: the device is awake, as legacy takes it.
    *stateSet the device's resources whose state/ items it set, a bit each by its index
-   among them, the first 32 (a DDF has 12 at most). */
+   among them, the first 32 (a DDF has 12 at most); *isTaken 1 when an item's parse ran on
+   it, for its Default Response. */
 int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
-                           uint32_t *stateSet);
+                           uint32_t *stateSet, int *isTaken);
 
 /* 1 when a DDF's matchexpr is true of the device, as legacy's DeviceDescriptions::get
    evaluates one: R the device's own resource, its active endpoints, the server clusters

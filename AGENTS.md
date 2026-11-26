@@ -17,6 +17,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | change the interview | `docs/internal/interview-parity.md` |
 | change the binding rounds | `docs/internal/binding-parity.md` |
 | change how items are read | `docs/internal/read-parity.md` |
+| change what p4 answers to a device's frames | `docs/internal/answer-parity.md` |
 | change how items are written, state changes | `docs/internal/state-change-parity.md` |
 | define an item, change what a script or a request may set on one | `docs/internal/item-definitions.md` |
 | change what is kept in zll.db | `docs/internal/keep-parity.md` |
