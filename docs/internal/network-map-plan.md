@@ -48,8 +48,11 @@ stack keeps (its link status costs and LQI). p4 has neither yet:
 - a ZDP codec of Mgmt_Lqi_req and _rsp (`zdp_codec`), and a device-layer round that asks
   each reachable router, and the coordinator, in turn, at a slow pace (proposed: one
   router a minute, a table read whole page by page), kept in memory, not in zll.db;
-- from phoscon_zbstack, a read of the coordinator's own neighbour table, asked of that
-  project (`status.md` §3);
+- the coordinator's own table the same way: phoscon_zbstack's device object answers
+  Mgmt_Lqi_req itself, and a request to 0x0000 goes through its APS loopback, nothing on
+  air (v0.7.1, `zdo.c`, its `caseStackRequestsToItselfAreLoopedBack`; phoscon-zbstack,
+  2026-11-26). Its records carry no link status costs; an accessor for those is asked of
+  that project only if the map needs them;
 - children: the network's own table (`net_child`), and each end device's parent from the
   tables read.
 
@@ -70,7 +73,7 @@ the page or the core thread.
 
 1. Mgmt_Lqi: the codec, the round, the table in memory, its suites against simulated
    routers.
-2. The coordinator's own table, once phoscon_zbstack offers it.
+2. The coordinator's own table, by the same request to 0x0000 (folded into step 1).
 3. `…/neighbors` (and the whole map's call or the snapshot's links), with their tests and
    parity rows.
 4. The frames stream, its switch and its rate.

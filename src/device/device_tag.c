@@ -11,16 +11,18 @@
 #include "device_tag.h"
 
 #define DEVICE_TAG_SLOT_SHIFT 9u
-#define DEVICE_TAG_KIND_SHIFT 7u
-#define DEVICE_TAG_KIND_MASK 3u
+#define DEVICE_TAG_KIND_SHIFT 6u
+#define DEVICE_TAG_KIND_MASK 7u
+#define DEVICE_TAG_INDEX_MASK 0x1ffu         /* an answer's device index: the kind's and the step's bits */
 
 /* the fields fill the 16 bits and no more; a slot below the answer's; a device's index
-   of an answer in the step's 7 bits */
+   of an answer in the low 9 bits */
 typedef char modelTagFits[1 - 2 * ((DEVICE_TAG_ANSWER << DEVICE_TAG_SLOT_SHIFT) > 0xffffu ||
                                    (DEVICE_TAG_KIND_MASK << DEVICE_TAG_KIND_SHIFT) >= (1u << DEVICE_TAG_SLOT_SHIFT) ||
-                                   DEVICE_TAG_CHANGE > DEVICE_TAG_KIND_MASK ||
+                                   DEVICE_TAG_NEIGHBORS > DEVICE_TAG_KIND_MASK ||
+                                   DEVICE_TAG_STEP_MASK >= (1u << DEVICE_TAG_KIND_SHIFT) ||
                                    DEVICE_TAG_DEVICE_MAX + 1u != DEVICE_TAG_ANSWER ||
-                                   DEVICE_TAG_DEVICE_MAX - 1u > DEVICE_TAG_STEP_MASK)];
+                                   DEVICE_TAG_DEVICE_MAX - 1u > DEVICE_TAG_INDEX_MASK)];
 
 uint16_t DeviceTag_Make(uint32_t index, DeviceTagKind kind, uint32_t step)
 {
@@ -30,7 +32,7 @@ uint16_t DeviceTag_Make(uint32_t index, DeviceTagKind kind, uint32_t step)
 
 uint16_t DeviceTag_Answer(uint32_t index)
 {
-    return (uint16_t)((DEVICE_TAG_ANSWER << DEVICE_TAG_SLOT_SHIFT) | (index & DEVICE_TAG_STEP_MASK));
+    return (uint16_t)((DEVICE_TAG_ANSWER << DEVICE_TAG_SLOT_SHIFT) | (index & DEVICE_TAG_INDEX_MASK));
 }
 
 void DeviceTag_Read(uint16_t tag, DeviceTagParts *out)
@@ -42,7 +44,7 @@ void DeviceTag_Read(uint16_t tag, DeviceTagParts *out)
 
     if (out->isAnswer)
     {
-        out->slot = out->step + 1u;
+        out->slot = ((uint32_t)tag & DEVICE_TAG_INDEX_MASK) + 1u;
         out->kind = DEVICE_TAG_INTERVIEW;
         out->step = 0;
     }

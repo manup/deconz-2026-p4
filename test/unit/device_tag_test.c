@@ -26,7 +26,7 @@ static void testMachines(void)
 
     for (device = 0; device < DEVICE_TAG_DEVICE_MAX; device++)
     {
-        for (kind = DEVICE_TAG_INTERVIEW; kind <= DEVICE_TAG_CHANGE; kind++)
+        for (kind = DEVICE_TAG_INTERVIEW; kind <= DEVICE_TAG_NEIGHBORS; kind++)
         {
             for (step = 0; step < 300; step++)
             {
@@ -41,10 +41,10 @@ static void testMachines(void)
         }
     }
 
-    CHECK(wrong == 0, "a machine's tag reads back its slot, kind and step, the step's low 7 bits");
-    CHECK(DeviceTag_Make(0, DEVICE_TAG_INTERVIEW, 0) == 0x0200 && DeviceTag_Make(2, DEVICE_TAG_READ, 5) == 0x0705 &&
-              DeviceTag_Make(63, DEVICE_TAG_CHANGE, 0x85) == 0x8185,
-          "the layout as before: slot << 9, kind << 7, step");
+    CHECK(wrong == 0, "a machine's tag reads back its slot, kind and step, the step's low 6 bits");
+    CHECK(DeviceTag_Make(0, DEVICE_TAG_INTERVIEW, 0) == 0x0200 && DeviceTag_Make(2, DEVICE_TAG_READ, 5) == 0x0685 &&
+              DeviceTag_Make(63, DEVICE_TAG_CHANGE, 0x85) == 0x80c5 && DeviceTag_Make(0, DEVICE_TAG_NEIGHBORS, 1) == 0x0301,
+          "the layout: slot << 9, kind << 6 of five kinds, step");
 }
 
 static void testAnswers(void)
@@ -80,10 +80,9 @@ static void testEveryTag(void)
 
         if (parts.isAnswer)
         {
-            /* the bits between the slot and the device's index are none of an answer's */
             again = DeviceTag_Answer(parts.slot - 1u);
 
-            if (((uint32_t)again | (tag & 0x0180u)) != tag)
+            if ((uint32_t)again != tag)
                 wrong++;
         }
         else if (parts.slot > 0 && DeviceTag_Make(parts.slot - 1u, parts.kind, parts.step) != tag)

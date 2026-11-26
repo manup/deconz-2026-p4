@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "device.h"
+#include "device_tag.h"
 #include "harness.h"
 #include "model.h"
 #include "ddf_commands.h"
@@ -59,7 +60,16 @@
 #define TEST_INTERVIEW_WITHIN_MS 20000
 #define TEST_FAIL_WITHIN_MS 200000
 #define TEST_BIND_WITHIN_MS 20000
-#define TEST_TAG_KIND(tag) (((tag) >> 7) & 3u)    /* model.c: 0 an interview, 1 a binding round, 2 a read, 3 a request */
+/* the machine that asked (device_tag.h): 0 an interview, 1 a binding round, 2 a read, 3 a request, 4 neighbours */
+static uint32_t testTagKind(uint16_t tag)
+{
+    DeviceTagParts parts;
+
+    DeviceTag_Read(tag, &parts);
+    return (uint32_t)parts.kind;
+}
+
+#define TEST_TAG_KIND(tag) testTagKind(tag)
 #define TEST_HANDLED_MAX 16
 #define TEST_HANDLED_WITHIN_MS 15000
 
