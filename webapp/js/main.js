@@ -12,9 +12,9 @@
    brought up to date once a frame of the screen; a tick each second ages the link. The
    controls write through the REST API (api.js), with the key the page holds.
 
-   The shell, the status and the APS line, is on every page and always drawn; of the
-   pages (pages.js) only the one the address names is, the others hidden and left as
-   they were. A page shown is drawn at once from the state as it is, and scrolled to
+   The shell, the masthead and the tool bar (Join, Unlock, the key) beside the tabs, is
+   on every page and always drawn; of the pages (pages.js) only the one the address
+   names is, the others hidden and left as they were. A page shown is drawn at once from the state as it is, and scrolled to
    where it was left; a page with show() and hide() is told, so it holds a socket or a
    timer only while it is seen. */
 
@@ -23,11 +23,12 @@ import {createApi} from './api.js';
 import {apply, initial, withLink} from './state.js';
 import {hashOf, pageOfKey, routeOf} from './route.js';
 import {PAGES} from './pages.js';
+import {h, setText} from './dom.js';
 import * as status from './views/status.js';
-import * as traffic from './views/traffic.js';
 import * as tabs from './views/tabs.js';
 import * as joining from './views/joining.js';
 import * as unlock from './views/unlock.js';
+import * as key from './views/key.js';
 import * as theme from './views/theme.js';
 
 const byId = (id) => document.getElementById(id);
@@ -55,11 +56,16 @@ theme.create(byId('masthead-end'), {
 });
 
 const nav = tabs.create(byId('tabs'), PAGES);
+const note = h('span', {class: 'tools-note', role: 'status'});
+const say = (text) => setText(note, text);
+
+byId('tools').append(note);
+
 const shell = [
-    status.create({version: byId('version'), link: byId('link'), status: byId('status')}),
-    joining.create(byId('status'), api),
-    unlock.create(byId('status'), api),
-    traffic.create(byId('traffic')),
+    status.createLink({version: byId('version'), link: byId('link')}),
+    joining.create(byId('tools'), api, say),
+    unlock.create(byId('tools'), api, say),
+    key.create(byId('tools'), api, say),
 ];
 
 const pages = new Map(PAGES.map((page) => [page.id, {

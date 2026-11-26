@@ -8,7 +8,8 @@
  *
  */
 
-/* The masthead's version and link, and the status line: label over value. */
+/* The masthead's version and link, on every page; and the Stats page's status line:
+   label over value. */
 
 import {h, setText, setClass} from '../dom.js';
 import {bytes, count, span} from '../format.js';
@@ -36,16 +37,8 @@ function show(fig, text, note) {
     setText(fig.note, note || '');
 }
 
-export function create({version, link, status}) {
+export function createLink({version, link}) {
     const word = link.querySelector('.link-word');
-    const figures = {
-        uptime: figure('Uptime'),
-        network: figure('Network'),
-        resident: figure('Resident memory'),
-        devices: figure('Devices'),
-    };
-
-    status.append(...Object.values(figures).map((fig) => fig.element));
 
     return {
         update(state, now) {
@@ -58,14 +51,30 @@ export function create({version, link, status}) {
 
             link.dataset.state = fresh;
             setText(word, fresh === 'stale' ? words.stale + ', ' + span(now - state.frameAt).replace(' ', ' ') : words[fresh]);
-            setClass(status, 'is-stale', fresh === 'stale');
+            setText(version, state.status && state.status.version ? 'p4 ' + state.status.version : '');
+        },
+    };
+}
+
+export function create(status) {
+    const figures = {
+        uptime: figure('Uptime'),
+        network: figure('Network'),
+        resident: figure('Resident memory'),
+        devices: figure('Devices'),
+    };
+
+    status.append(...Object.values(figures).map((fig) => fig.element));
+
+    return {
+        update(state, now) {
+            setClass(status, 'is-stale', freshness(state, now) === 'stale');
 
             const s = state.status;
 
             if (!s)
                 return;
 
-            setText(version, s.version ? 'p4 ' + s.version : '');
             show(figures.uptime, span(state.t));
 
             const network = s.network || {};

@@ -23,4 +23,4 @@ import {page as stats} from './pages/stats.js';
 import {page as devices} from './pages/devices.js';
 import {page as network} from './pages/network.js';
 
-export const PAGES = [stats, devices, network];
+export const PAGES = [network, devices, stats];

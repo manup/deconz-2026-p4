@@ -146,13 +146,14 @@ direction of data:
 
 ```
 webapp/
-  index.html        the shell: the masthead, the tabs, the status and the APS line;
-                    then a root for each page, data-page its id, its sections in it
+  index.html        the shell: the masthead, the tabs and the tools beside them (Join,
+                    Unlock, the key); then a root for each page, data-page its id, its
+                    sections in it
   css/app.css       the page's tokens, light and dark, its type and its grid
   js/main.js        wiring: live → state → views; the shell drawn always, of the
                     pages only the one the address names, which keeps its scroll
   js/pages.js       the pages in the order of their tabs and their keys
-  js/pages/stats.js, devices.js
+  js/pages/network.js, devices.js, stats.js
                     a page each: {id, title, create(root) → {update(state)}, badge?}
   js/values.js      pure: how a device's values read, by their items' names
   js/controls.js    pure: a sub-device's controls from the commands REST lists for it
@@ -169,7 +170,8 @@ webapp/
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
-  js/views/status.js, joining.js, theme.js, traffic.js, tabs.js, map.js, memory.js, counters.js, devices.js
+  js/views/status.js, joining.js, unlock.js, key.js, theme.js, traffic.js, tabs.js, map.js, memory.js,
+                    counters.js, devices.js, network.js
                     each create(root) → {update(state)}, changing only what changed
   test/*.test.js    format.js, state.js, route.js, values.js, controls.js, and live.js and
                     api.js on a fake socket, clock, fetch and storage, under node --test
@@ -231,14 +233,24 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
   address's hash, so a switch fetches nothing, the socket stays open and the APS
   line's minute is kept; back, forward and a bookmark work, and the address leaves
   room for what is a page's own (`#/devices/<ieee>`, a device's). The masthead, the
-  tabs, the status and the APS line are on every page. Stats holds the memory and the
-  counters; Devices the table, as wide as the page, its heading above it. The tabs
+  tabs and the tools are on every page. Map holds the network map; Devices the table,
+  as wide as the page, its heading above it; Stats the status line, the APS line, the
+  memory and the counters. The tabs
   are links, the page shown marked `aria-current`, a title and nothing beside it (the
   owner, 2026-11-19: "yes the count next to device can be removed"). The digits
   1 to 9 open the pages in their order, unless held with a modifier (Cmd+1 is the
   browser's) or typed into a field. A page is made the first time it is shown and
   drawn only while it is: shown again, it is drawn at once and scrolled to where it
-  was left. Stats is the first, the one an address without a page opens.
+  was left. Map is the first, the one an address without a page opens.
+
+  The owner, 2026-11-26: "lets set the Network tab (which should be MAP) as first and
+  Stats as last tab entry in the top navigation bar. below the tab bar, the section with
+  uptime joining, etc, takes way too much space, it should only be shown on the stats
+  page. the joining and gateway unlock buttons should be on the navigation tab/tool bar
+  but on the right side with minimal design." So the tabs are Map, Devices, Stats; the
+  status line and the APS line are the Stats page's; Join, Unlock and the key are small
+  buttons at the tab bar's right, pressed with the time left while open, the key's field
+  under its button.
 
   The pages are a list (`js/pages.js`), and the tabs, the addresses and the keys
   follow it: a page is an entry and a root in `index.html`. A page owns its root and
@@ -302,7 +314,7 @@ brings its page.
   over a page a device: in a light's row of the Devices table, a switch for on and off,
   sliders for brightness and colour temperature where its sub-device is offered those
   commands; opening the network for joining in the status line, on every page, with the
-  seconds it stays open. A device's page of every item stays for later.
+  seconds it stays open (since 2026-11-26 in the tab bar, above). A device's page of every item stays for later.
 - **Light and dark** (the owner, 2026-11-24: "can you also add a dark-/light mode switch
   (with the typical moon/sun symbol)"): the system's setting until the masthead's switch
   is pressed, then the theme switched to, kept in the browser (`p4.theme`); the switch

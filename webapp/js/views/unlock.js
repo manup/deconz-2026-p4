@@ -8,28 +8,26 @@
  *
  */
 
-/* The status line's Gateway figure: the control that unlocks the gateway for a minute, as
-   the Phoscon App's "unlock gateway" does, so a client on another host can make a key
-   (POST /api), through the REST API's PUT /config unlock (webapp-plan.md §5). The time left
-   is the page's own count from the answer: the gateway tells none. With a key only. */
+/* The tool bar's Unlock: the gateway unlocked for a minute, as the Phoscon App's "unlock
+   gateway" does, so a client on another host can make a key (POST /api), through the REST
+   API's PUT /config unlock (webapp-plan.md §5); pressed while unlocked, a press locks it
+   again. The time left is the page's own count from the answer: the gateway tells none.
+   With a key only; say(text) tells what went wrong. */
 
 import {h, setText} from '../dom.js';
 import {clockOf} from '../controls.js';
 
 export const UNLOCK_SECONDS = 60;       /* the Phoscon App's */
 
-export function create(status, api, now = () => Date.now(), every = (fn, ms) => setInterval(fn, ms)) {
-    const value = h('span', {class: 'figure-value'}, 'locked');
-    const note = h('span', {class: 'figure-note'});
-    const toggle = h('button', {type: 'button', class: 'button'}, 'Unlock');
-    const element = h('div', {class: 'figure figure-gateway'}, h('span', {class: 'label'}, 'Gateway'),
-                      h('span', {class: 'figure-line'}, value), note,
-                      h('span', {class: 'figure-actions'}, toggle));
+export function create(root, api, say, now = () => Date.now(), every = (fn, ms) => setInterval(fn, ms)) {
+    const word = h('span', {}, 'Unlock');
+    const clock = h('span', {class: 'tool-clock'});
+    const toggle = h('button', {type: 'button', class: 'tool', 'aria-pressed': 'false'},
+                     h('span', {class: 'tool-mark', 'aria-hidden': 'true'}), word, clock);
     let untilMs = 0;
     let busy = false;
-    let error = '';
 
-    status.append(element);
+    root.append(toggle);
 
     function left() {
         return Math.max(0, Math.ceil((untilMs - now()) / 1000));
@@ -38,25 +36,27 @@ export function create(status, api, now = () => Date.now(), every = (fn, ms) => 
     function draw() {
         const seconds = left();
 
-        element.hidden = !api.hasKey();
+        toggle.hidden = !api.hasKey();
         toggle.disabled = busy;
-        setText(value, seconds > 0 ? 'unlocked' : 'locked');
-        setText(toggle, seconds > 0 ? 'Lock' : 'Unlock for ' + clockOf(UNLOCK_SECONDS));
-        setText(note, error || (seconds > 0 ? clockOf(seconds) + ' left to make a key' : ''));
+        toggle.setAttribute('aria-pressed', String(seconds > 0));
+        setText(word, seconds > 0 ? 'Unlocked' : 'Unlock');
+        setText(clock, seconds > 0 ? clockOf(seconds) : '');
+        toggle.title = seconds > 0 ? 'Lock the gateway again'
+                                   : 'Unlock the gateway for ' + clockOf(UNLOCK_SECONDS) + ', so an app can make a key';
     }
 
     toggle.addEventListener('click', async () => {
         const opening = left() === 0;
 
         busy = true;
-        error = '';
+        say('');
         draw();
 
         try {
             await api.unlock(opening ? UNLOCK_SECONDS : 0);
             untilMs = opening ? now() + UNLOCK_SECONDS * 1000 : 0;
         } catch (failed) {
-            error = failed.message;
+            say('Unlock: ' + failed.message);
         }
 
         busy = false;

@@ -8,8 +8,11 @@
  *
  */
 
-/* The process's page: its memory, as a block and as a table, and each layer's counters. */
+/* The process's page: its status line and its APS line, its memory, as a block and as a
+   table, and each layer's counters. */
 
+import * as status from '../views/status.js';
+import * as traffic from '../views/traffic.js';
 import * as map from '../views/map.js';
 import * as memory from '../views/memory.js';
 import * as counters from '../views/counters.js';
@@ -20,6 +23,8 @@ export const page = {
 
     create(root) {
         const views = [
+            status.create(root.querySelector('#status')),
+            traffic.create(root.querySelector('#traffic')),
             map.create(root.querySelector('#memory-map')),
             memory.create(root.querySelector('#memory')),
             counters.create(root.querySelector('#counters')),

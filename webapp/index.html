@@ -20,13 +20,27 @@
   </div>
 </header>
 
-<nav class="tabs" id="tabs" aria-label="Pages"></nav>
+<div class="navbar">
+  <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+  <div class="tools" id="tools" role="group" aria-label="Gateway"></div>
+</div>
+
+<div class="view view-wide" data-page="map" hidden>
+
+<section class="section" id="network" aria-labelledby="network-title">
+  <header class="section-head">
+    <h2 class="section-title" id="network-title">Network</h2>
+    <p class="section-lead">Who hears whom, as each router’s neighbour table last said it, and the APS frames of p4’s own application as they pass.</p>
+  </header>
+</section>
+
+</div>
+
+<div class="view" data-page="stats" hidden>
 
 <section class="status" id="status" aria-label="Status"></section>
 
 <section class="traffic" id="traffic" aria-label="APS frames"></section>
-
-<div class="view" data-page="stats">
 
 <section class="section" id="memory" aria-labelledby="memory-title">
   <header class="section-head">
@@ -63,6 +77,8 @@
   <p class="empty" hidden>No counters reported yet.</p>
 </section>
 
+<footer class="colophon">Values as p4 reports them, read on the thread that owns each. Nothing on this page is estimated.</footer>
+
 </div>
 
 <div class="view view-wide" data-page="devices" hidden>
@@ -82,21 +98,8 @@
 
 </div>
 
-<div class="view view-wide" data-page="network" hidden>
-
-<section class="section" id="network" aria-labelledby="network-title">
-  <header class="section-head">
-    <h2 class="section-title" id="network-title">Network</h2>
-    <p class="section-lead">Who hears whom, as each router’s neighbour table last said it, and the APS frames of p4’s own application as they pass.</p>
-  </header>
-</section>
-
-</div>
-
 <template id="icon-sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M19.50 12.00L21.50 12.00M17.30 17.30L18.72 18.72M12.00 19.50L12.00 21.50M6.70 17.30L5.28 18.72M4.50 12.00L2.50 12.00M6.70 6.70L5.28 5.28M12.00 4.50L12.00 2.50M17.30 6.70L18.72 5.28"/></svg></template>
 <template id="icon-moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></template>
-
-<footer class="colophon">Values as p4 reports them, read on the thread that owns each. Nothing on this page is estimated.</footer>
 
 </div>
 </body>

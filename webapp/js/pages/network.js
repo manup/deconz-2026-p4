@@ -39,8 +39,8 @@ function shapeOf(network) {
 }
 
 export const page = {
-    id: 'network',
-    title: 'Network',
+    id: 'map',
+    title: 'Map',
 
     create(root, context) {
         const api = context.api;
