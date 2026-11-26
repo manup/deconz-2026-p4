@@ -11,20 +11,32 @@
   python3 -I test/tools/webapp_preview.py [--port 3701] [--bind 127.0.0.1]
 
 Serves webapp/ and GET /stats, a snapshot that changes each second. It takes no
-WebSocket, so the page falls back to polling, as it does behind a proxy that does not
-pass the upgrade. The devices and figures are made up: nothing of the bench is in it.
+WebSocket on /stats, so the page falls back to polling, as it does behind a proxy that
+does not pass the upgrade. The devices and figures are made up: nothing of the bench is
+in it.
 
-A REST API of the controls' few calls, with the key PREVIEWKEY01 alone: a device and its
-sub-devices' commands, PUT /config's permitjoin, a command POSTed, which the sample's
+A WebSocket on / is legacy's event stream as far as the Network page needs it: once the
+client sends {"aps": true}, made-up APS events, an indication and the request that asked
+for it in the wrong order as p4 sends them, now and then a request not delivered, a
+group's, and the coordinator's own loopback, which the page skips.
+
+A REST API of the controls' and the map's few calls, with the key PREVIEWKEY01 alone: a
+device with its name and its sub-devices' commands, GET /config's bridgeid, each router's
+neighbours, PUT /config's permitjoin, a command POSTed, which the sample's
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
 """
 
 import argparse
+import base64
+import hashlib
 import http.server
 import json
 import math
 import pathlib
+import random
+import socket
+import struct
 import threading
 import time
 
@@ -40,6 +52,20 @@ DEVICES = [
     ("0x10bda3fffe000004", "0x92a3", "LEDVANCE", "PLUG EU EM T", "done", 11),
     ("0x10bda3fffe000005", "0xb4c5", "", "", "simple descriptor", 0),
 ]
+NAMES = ["Hall climate", "Kitchen plug", "Desk spot", "Shelf light", "Garden plug", ""]
+
+COORDINATOR = "0x00212effff0a0b0c"
+
+# each router's neighbour table, by its index in DEVICES (the coordinator: None): who it
+# names, as what, and how well it hears it
+TABLES = {
+    None: [(1, "sibling", 214), (2, "sibling", 176)],
+    1: [(None, "sibling", 208), (2, "sibling", 151), (4, "sibling", 96)],
+    2: [(None, "sibling", 181), (1, "sibling", 139), (3, "sibling", 122)],
+    3: [(2, "sibling", 117), (4, "sibling", 58)],
+    4: [(1, "sibling", 88), (3, "sibling", 63), (0, "child", 143)],
+}
+KINDS = {None: "coordinator", 0: "end device", 1: "router", 2: "router", 3: "router", 4: "router"}
 
 
 KEY = "PREVIEWKEY01"
@@ -176,6 +202,13 @@ def rest(method, parts, body):
     path = parts[2:]
     macs = {mac_of(d[0]): k for k, d in enumerate(DEVICES)}
 
+    if method == "GET" and path == ["config"]:
+        return 200, {"bridgeid": COORDINATOR[2:].upper(), "name": "deCONZ-p4 (sample)", "panid": 0x4237,
+                     "zigbeechannel": 12}
+
+    if method == "GET" and path[:1] == ["devices"] and path[1:] == [mac_of(COORDINATOR), "neighbors"]:
+        return neighbors(None)
+
     if method == "PUT" and path == ["config"] and isinstance(body, dict) and "unlock" in body and "permitjoin" not in body:
         seconds = body.get("unlock")
         if not isinstance(seconds, int) or not 0 <= seconds <= 600:
@@ -193,7 +226,9 @@ def rest(method, parts, body):
         k = macs[path[1]]
         subs = [{"type": t, "uniqueid": f"{path[1]}-0{i + 1}"} for i, t in enumerate(SUBDEVICES[k])]
         if method == "GET" and len(path) == 2:
-            return 200, {"subdevices": subs, "uniqueid": path[1]}
+            return 200, {"name": NAMES[k], "subdevices": subs, "uniqueid": path[1]}
+        if method == "GET" and path[2:] == ["neighbors"]:
+            return neighbors(k)
         if len(path) == 5 and path[2] == "subdevices" and path[4] == "commands":
             index = next((i for i, sub in enumerate(subs) if sub["uniqueid"] == path[3]), None)
             if index is None:
@@ -218,7 +253,107 @@ def rest(method, parts, body):
     return error(404, "/" + "/".join(path), 3, "resource, /" + "/".join(path) + ", not available")
 
 
+def neighbors(k):
+    """A router's table, or 404 with an empty body for one that keeps none, as p4 does."""
+    if k not in TABLES:
+        return 404, None
+
+    def record(other, relationship, lqi):
+        ieee, nwk = (COORDINATOR, "0x0000") if other is None else DEVICES[other][:2]
+        return {"lqi": lqi, "nwk": nwk, "relationship": relationship, "rxonwhenidle": KINDS[other] != "end device",
+                "type": KINDS[other], "uniqueid": mac_of(ieee)}
+
+    return 200, {"lastread": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 40 * (k or 0) - 12)),
+                 "neighbors": [record(*r) for r in TABLES[k]]}
+
+
+def aps_events():
+    """One go of made-up traffic, as p4 would send it: (seconds to wait, event)."""
+    at = int((time.monotonic() - START) * 1000)
+    k = random.choice([0, 1, 2, 3, 4, 4, 2])
+    nwk = DEVICES[k][1]
+    roll = random.random()
+    cluster = random.choice(["0x0006", "0x0008", "0x0402", "0x0b04", "0x0702"])
+
+    def event(e, src, dst, **more):
+        late = more.pop("late", 0)
+        return dict(sorted({"at": at + late, "cluster": cluster, "dst": dst, "e": e, "profile": "0x0104", "src": src,
+                            "t": "event", **more}.items()))
+
+    if roll < 0.08:
+        return [(0.0, event("aps_req", "0x0000", "0x0000", ok=True, cluster="0x0031", profile="0x0000"))]
+    if roll < 0.14:
+        return [(0.0, event("aps_req", "0x0000", "0x0001", group=True, ok=True))]
+    if roll < 0.22:
+        # a request to a device not heard: its confirm, failed, seconds later
+        return [(2.5, event("aps_req", "0x0000", DEVICES[5][1], ok=False))]
+    if roll < 0.6:
+        # a read and its answer: the answer comes first, the request's event once confirmed
+        return [(0.02, event("aps_ind", nwk, "0x0000", lqi=random.randint(60, 230), late=45)),
+                (0.08, event("aps_req", "0x0000", nwk, ok=True))]
+    return [(0.0, event("aps_ind", nwk, "0x0000", lqi=random.randint(60, 230)))]
+
+
+def ws_frame(text):
+    data = text.encode()
+    head = bytes([0x81, len(data)]) if len(data) < 126 else bytes([0x81, 126]) + struct.pack(">H", len(data))
+    return head + data
+
+
+def ws_read(conn):
+    """The client's next text frame, masked as a client's are; None when none came yet."""
+    try:
+        head = conn.recv(2)
+    except (socket.timeout, BlockingIOError):
+        return None
+    if len(head) < 2:
+        raise ConnectionError
+    length = head[1] & 0x7F
+    if length == 126:
+        length = struct.unpack(">H", conn.recv(2))[0]
+    mask = conn.recv(4)
+    data = bytearray(conn.recv(length))
+    for i in range(len(data)):
+        data[i] ^= mask[i % 4]
+    if head[0] & 0x0F == 8:
+        raise ConnectionError
+    return data.decode(errors="replace")
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
+    def websocket(self):
+        accept = base64.b64encode(hashlib.sha1((self.headers["Sec-WebSocket-Key"] +
+                                                 "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        self.protocol_version = "HTTP/1.1"     # a browser takes a 101 of HTTP/1.1 alone
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept)
+        self.end_headers()
+        self.wfile.flush()
+        conn = self.connection
+        conn.settimeout(0.05)
+        wanted = False
+        queue = []
+        try:
+            while True:
+                text = ws_read(conn)
+                if text is not None:
+                    try:
+                        wanted = json.loads(text).get("aps") is True
+                    except ValueError:
+                        pass
+                    queue.clear()
+                if wanted and not queue:
+                    time.sleep(random.uniform(0.15, 0.6))
+                    queue = [(time.monotonic() + wait, e) for wait, e in aps_events()]
+                for due, e in [q for q in queue if q[0] <= time.monotonic()]:
+                    conn.sendall(ws_frame(json.dumps(e, separators=(",", ":"))))
+                    queue.remove((due, e))
+        except (ConnectionError, OSError):
+            pass
+        self.close_connection = True
+
     def api(self, method):
         length = int(self.headers.get("Content-Length") or 0)
         body = None
@@ -228,7 +363,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError:
                 body = None
         status, json_answer = rest(method, self.path.split("?", 1)[0].strip("/").split("/"), body)
-        self.answer(status, json.dumps(json_answer, separators=(",", ":")).encode(), "application/json")
+        self.answer(status, b"" if json_answer is None else json.dumps(json_answer, separators=(",", ":")).encode(),
+                    "application/json")
 
     def do_PUT(self):
         self.api("PUT")
@@ -250,6 +386,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/api/"):
             self.api("GET")
+            return
+
+        if path == "/" and self.headers.get("Upgrade", "").lower() == "websocket":
+            self.websocket()
             return
 
         if path == "/stats":

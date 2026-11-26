@@ -13,7 +13,7 @@ machine can check. Fails with one line per finding.
             insertAdjacentHTML, document.write; text from p4 is set only as text
   eval      eval, new Function, or a string given to setTimeout or setInterval
   host      a URL of another host: the page loads nothing from elsewhere (not
-            webapp/test/, which is never served)
+            webapp/test/, which is never served); SVG's namespace, a name, is no URL
   inline    an inline script or style attribute, which the page's
             Content-Security-Policy refuses
   license   a script or stylesheet does not start with the license block
@@ -29,7 +29,8 @@ CHECKS = {
     ".js": [
         ("markup", re.compile(r"\.(innerHTML|outerHTML)\b|insertAdjacentHTML|document\.write")),
         ("eval", re.compile(r"\beval\s*\(|\bnew\s+Function\b|\bset(Timeout|Interval)\s*\(\s*['\"`]")),
-        ("host", re.compile(r"\b(https?|wss?):\/\/[A-Za-z0-9]")),
+        # SVG's namespace is a name, never fetched
+        ("host", re.compile(r"\b(https?|wss?):\/\/(?!www\.w3\.org\/2000\/svg['\"])[A-Za-z0-9]")),
     ],
     ".css": [
         ("host", re.compile(r"url\(\s*['\"]?(https?:)?\/\/|@import")),

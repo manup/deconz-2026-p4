@@ -34,6 +34,25 @@ export function h(tag, attrs, ...children) {
     return element;
 }
 
+/* h's twin for SVG's elements, which live in their own namespace. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+export function svg(tag, attrs, ...children) {
+    const element = document.createElementNS(SVG_NS, tag);
+
+    for (const [name, value] of Object.entries(attrs || {})) {
+        if (value !== null && value !== undefined && value !== false)
+            element.setAttribute(name, value === true ? '' : String(value));
+    }
+
+    for (const child of children.flat()) {
+        if (child !== null && child !== undefined && child !== false)
+            element.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+
+    return element;
+}
+
 /* Sets an element's text, touching the DOM only when it changes. */
 export function setText(element, text) {
     const value = String(text);

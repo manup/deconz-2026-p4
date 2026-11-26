@@ -15,7 +15,8 @@
    The shell, the status and the APS line, is on every page and always drawn; of the
    pages (pages.js) only the one the address names is, the others hidden and left as
    they were. A page shown is drawn at once from the state as it is, and scrolled to
-   where it was left. */
+   where it was left; a page with show() and hide() is told, so it holds a socket or a
+   timer only while it is seen. */
 
 import {Live} from './live.js';
 import {createApi} from './api.js';
@@ -123,11 +124,13 @@ function show() {
     if (current) {
         current.scrollY = window.scrollY;
         current.root.hidden = true;
+        current.view.hide?.();
     }
 
     current = next;
     current.view = current.view || current.page.create(current.root, context);
     current.root.hidden = false;
+    current.view.show?.();
     nav.select(current.page.id);
     document.title = title + ' · ' + current.page.title;
 
