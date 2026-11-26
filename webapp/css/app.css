@@ -1272,12 +1272,6 @@ dd {
     font-family: var(--sans);
 }
 
-.net-note {
-    margin-top: 0.75rem;
-    font-size: 14px;
-    color: var(--muted);
-}
-
 .net-key {
     display: flex;
     flex-wrap: wrap;

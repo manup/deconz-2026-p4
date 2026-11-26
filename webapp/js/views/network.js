@@ -68,12 +68,12 @@ function createKey() {
              item('kind-coordinator', 'coordinator'),
              item('kind-router', 'router'),
              item('kind-end', 'end device'),
-             item('kind-unknown', 'type not known yet'),
-             item('kind-end is-quiet', 'not heard in this run'),
-             item('', 'link, thicker as its LQI is higher', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
-             item('', 'not neighbours: the route is not known', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
-             item('', 'an APS frame on its way', svg('circle', {class: 'packet', r: 3})),
-             item('', 'a request not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
+             item('kind-unknown', 'type unknown'),
+             item('kind-end is-quiet', 'not heard'),
+             item('', 'link, by LQI', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
+             item('', 'route unknown', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
+             item('', 'APS frame', svg('circle', {class: 'packet', r: 3})),
+             item('', 'not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
 }
 
 export function create(root, {onTraffic, onSelect, reducedMotion}) {
@@ -82,9 +82,8 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
     const map = svg('svg', {class: 'net', role: 'group', 'aria-label': 'Network map', preserveAspectRatio: 'xMidYMid meet'},
                     layers.links, layers.routes, layers.packets, layers.nodes);
-    const note = h('p', {class: 'net-note'});
     const panel = h('aside', {class: 'net-panel', 'aria-label': 'Chosen node'});
-    const figure = h('figure', {class: 'net-figure'}, h('div', {class: 'net-frame'}, map), note, createKey());
+    const figure = h('figure', {class: 'net-figure'}, h('div', {class: 'net-frame'}, map), createKey());
 
     root.append(bar.element, h('div', {class: 'net-body'}, figure, panel));
 
@@ -264,7 +263,6 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
         drawSelection();
         setClass(map, 'is-crowded', next.nodes.size > CROWDED);
         fitBox(positions, now);
-        drawNote();
         panelFor = null;
         drawPanel();
         run();
@@ -345,24 +343,6 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
             choose(null);
     });
 
-    function drawNote() {
-        if (!network) {
-            setText(note, '');
-            note.hidden = true;
-            return;
-        }
-
-        let text = '';
-
-        if (!network.coordinator)
-            text = 'The links need the API key: enter it above, under Joining, and the neighbour tables are read.';
-        else if (network.links.size === 0)
-            text = 'No neighbour table read yet. p4 reads the coordinator’s 30 s after the start, then a router a minute.';
-
-        setText(note, text);
-        note.hidden = text === '';
-    }
-
     /* The device as the latest snapshot has it: the network keeps the one it was built from. */
     function deviceNow(node) {
         const devices = state && Array.isArray(state.devices) ? state.devices : [];
@@ -418,7 +398,6 @@ export function create(root, {onTraffic, onSelect, reducedMotion}) {
               row('End devices', count(by('end')), true),
               row('In no table', count(unlinked), true),
               row('Tables read', count(tablesRead), true)),
-            h('p', {class: 'net-hint'}, 'Choose a node, by pointer or Tab and Enter, for its neighbours.'),
         ];
     }
 
