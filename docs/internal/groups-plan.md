@@ -75,6 +75,10 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
 3. **Phoscon's own keys** (`hidden`, `lightsequence`, `multideviceids`). Proposed: kept and
    answered with `Accept: vnd.ddel.v1` alone, as legacy.
 
+Step 1 built 2026-11-27: `GET /groups`, `/groups/<id>`, `groups` in `GET /api/<key>` and a
+light's `config.groups`, from the groups' rows and the lights' `nodes.groups`
+(`http-parity.md` /groups).
+
 The owner, 2026-11-27, of the plans as a whole: "ok proceed till finished". The three
 questions above are built as proposed, pending the owner's confirmation, not as decisions.
 

@@ -29,6 +29,7 @@
 #include "rest_resource_json.h"
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
+#include "rest_groups_api.h"
 #include "rest_aps.h"
 #include "rest_keys.h"
 #include "rest_route.h"
@@ -274,6 +275,7 @@ typedef struct RestRouteRow
 static const RestRouteRow s_resources[] = {
     { "config", RestConfigApi_Call, 0 },
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
+    { "groups", RestGroupsApi_Call, 0 },
     { "lights", RestLightsApi_Call, 0 },
     { "sensors", RestSensorsApi_Call, 0 },
 };

@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Six amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; and the event stream, which tells lights' and sensors' changes. Under them, twelve dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Seven amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read; and the event stream, which tells lights' and sensors' changes. Under them, eleven dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, and follow lights' and sensors' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read groups, and follow lights' and sensors' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -18,7 +18,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `POST /api` | Make a key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
 | `GET /api/challenge` | Get a challenge to make a key with | not served: 403, error 1 |
-| `GET /api/<apikey>` | Read everything at once | served: `config`, `lights` and `sensors`; groups, rules, schedules and resourcelinks empty |
+| `GET /api/<apikey>` | Read everything at once | served: `config`, `groups`, `lights` and `sensors`; rules, schedules and resourcelinks empty |
 
 ## /config
 
@@ -41,7 +41,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /lights`, `GET /lights/<id>` | Read lights | served; a light's groups are not listed yet (`config.groups` is `[]`), and its `etag` is p4's own |
+| `GET /lights`, `GET /lights/<id>` | Read lights | served; its `etag` is p4's own |
 | `POST /lights`, `GET /lights/new` | Search for new lights | not served |
 | `PUT /lights/<id>/state` | Switch, dim, change colour | partly: `on`, `bri`, `ct` and `transitiontime`; legacy's other keys answer error 6 |
 | `PUT /lights/<id>`, `PUT /lights/<id>/config` | Rename, configure | not served |
@@ -52,7 +52,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /groups`, `GET /groups/<id>` | Read groups | not served |
+| `GET /groups`, `GET /groups/<id>` | Read groups | served; scenes not listed yet, `etag` p4's own |
 | `POST /groups`, `PUT /groups/<id>`, `DELETE /groups/<id>` | Make, change, delete a group | not served |
 | `PUT /groups/<id>/action` | Switch a group | not served |
 | `GET` and `POST /groups/<id>/scenes`, `GET`, `PUT` and `DELETE /groups/<id>/scenes/<sid>` | Read, make, change, delete scenes | not served |

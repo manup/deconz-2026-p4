@@ -12,6 +12,7 @@
 #include "core_actor.h"
 #include "device.h"
 #include "pl.h"
+#include "rest_groups.h"
 #include "rest_lights.h"
 #include "rest_sensors.h"
 #include "pl.h"
@@ -203,7 +204,7 @@ static void restConfig(JsonWrite *out)
 
 void RestConfigApi_FullState(JsonWrite *out)
 {
-    static const char *const empty[] = { "groups", 0, "resourcelinks", "rules", "schedules", 0 };
+    static const char *const empty[] = { 0, 0, "resourcelinks", "rules", "schedules", 0 };
     uint32_t i;
 
     JsonWrite_ObjectBegin(out);
@@ -212,7 +213,14 @@ void RestConfigApi_FullState(JsonWrite *out)
 
     for (i = 0; i < sizeof(empty) / sizeof(empty[0]); i++)
     {
-        /* in a QMap's order, the lights second and the sensors last */
+        /* in a QMap's order, the groups first, the lights second and the sensors last */
+        if (i == 0)
+        {
+            JsonWrite_Key(out, DC_STR("groups"));
+            RestGroups_List(CoreActor_Model(), out);
+            continue;
+        }
+
         if (i == 1)
         {
             JsonWrite_Key(out, DC_STR("lights"));

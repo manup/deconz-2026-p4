@@ -13,6 +13,7 @@
 #include "pl.h"
 #include "u_sstream_ex.h"
 #include "rest_lights.h"
+#include "rest_groups.h"
 #include "rest_resource_json.h"
 
 /* legacy's cap/color/capabilities bits (rest_lights.cpp) */
@@ -341,9 +342,7 @@ static void restMember(const RestResource *resource, const RestResourceEntry *en
     }
     else if (entry->kind == REST_LIGHT_GROUPS)
     {
-        /* its groups are not known before /groups is served */
-        JsonWrite_ArrayBegin(out);
-        JsonWrite_ArrayEnd(out);
+        RestGroups_OfLight(resource->model, resource->id, out);
     }
     else
     {

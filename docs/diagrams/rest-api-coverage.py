@@ -26,23 +26,25 @@ PARTLY = [
     ('/devices', 'list, read, delete one'),
     ('/lights', 'read, switch, dim, colour'),
     ('/sensors', 'read, set, make, delete'),
+    ('/groups', 'read'),
     ('event stream', 'lights, sensors changed'),
 ]
 
 NOT_SERVED = [
-    '/groups', '/scenes', '/schedules',
+    '/scenes', '/schedules',
     '/rules', '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
     '/info', '/gateways', '/userparameter', '/ddf',
 ]
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c',
-         'src/rest/rest_lights_api.c', 'src/rest/rest_sensors_api.c']
-SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestLightsApi_Call', 'RestSensorsApi_Call', 'restCreateUser']
+         'src/rest/rest_lights_api.c', 'src/rest/rest_sensors_api.c', 'src/rest/rest_groups_api.c']
+SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestGroupsApi_Call', 'RestLightsApi_Call', 'RestSensorsApi_Call',
+           'restCreateUser']
 
 
 def build():
     f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
-                   'five resources and the event stream are partly served; the others are not yet')
+                   'six resources and the event stream are partly served; the others are not yet')
 
     y = f.top + 22
     f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')

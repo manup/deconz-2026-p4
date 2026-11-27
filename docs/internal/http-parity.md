@@ -87,7 +87,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | An item never set: `""` for a string, else `null` | the same | `unit.rest_lights` |
 | `state.alert` always `"none"`, `capabilities.alerts` its values (with `cap/alert/trigger_effect` the long list); `state.xy` and the `xy` startup and primaries as `[x, y]` of four decimals; `cap/bri/min_dim_level` in hundredths; a startup value of all ones `"previous"`; `ctmin` and `ctmax` beside `capabilities.color.ct` | the same | `unit.rest_lights` |
 | `colorcapabilities` its number (API version 1), `capabilities.color.modes` from its bits: ct, effect, gradient, hs, xy; `effects` with colour loop | **deviation**: ct, hs and xy; `effects` with colour loop as `["none","colorloop"]`; Philips' and Müller's effects, the gradient and the Xmas strip's not yet | `unit.rest_lights` |
-| `config.groups`: the groups it is in | **open**: `[]`, as p4 has no `/groups` yet | `sim.model` plug |
+| `config.groups`: the groups it is in, the All group as `"0"` | the same, from its `nodes` row's groups | `unit.rest_groups` |
 | `hascolor`: it has `state/colormode` | the same | `unit.rest_lights` |
 | `etag`: an MD5 of the time of its last change | **deviation**: 32 hex digits of a hash of the light's JSON but its etag, so it changes whenever anything the light shows does (the owner, 2026-11-25: "etag is fine as long as it's simple and actually changes when a item or resource is changed") | `unit.rest_lights` etag |
 | `attr/lastseen` and `attr/lastannounced` never 0: the device's creation time when they are | **open** | |
@@ -104,7 +104,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | `on`, `bri` and `ct` each a task of legacy's queue | **deviation**: one request of p4's (`ddf-commands.md` §7), verified as every request is; its answer at once | `unit.model` light state |
 | A light not known: 404, resource not available (3) | the same | `integration.rest_actor` |
 | `GET /api/<key>/config` (`configToMap`): some 70 keys of the gateway, its network, its software, its WiFi and its portal | **partly**: the ones a client needs, in a QMap's order: `apiversion` and `swversion` p4's version, `bridgeid` the coordinator's IEEE address in 16 hex digits as legacy's, `datastoreversion`, `factorynew`, `linkbutton` (unlocked), `modelid` `deCONZ`, `name` legacy's default `Phoscon-GW`, `panid`, `permitjoin`, `replacesbridgeid`, `starterkitid`, `websocketnotifyall`, `websocketport` (the HTTP port, p4's one), `zigbeechannel`; `whitelist` `{}`, as legacy lists every key there | `integration.rest_actor` |
-| `GET /api/<key>` (`getFullState`): `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules`, `sensors` | the same, `lights` and `sensors` p4's, the others `{}` | `integration.rest_actor` |
+| `GET /api/<key>` (`getFullState`): `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules`, `sensors` | the same, `groups`, `lights` and `sensors` p4's, the others `{}` | `integration.rest_actor` |
 | The event stream: a WebSocket on its own port (`websocketport`), every client every event, no key | on the HTTP port, `websocketport` saying so, on any path but `/api/<key>/devices/requests` (`/` as Home Assistant opens it), no key | `integration.rest_actor` |
 | A light's `changed` event: `{"e", "id", "r": "lights", "state"|"config"|"attr", "t": "event", "uniqueid"}`, the whole object of its prefix with `websocketnotifyall`, on each change of an item of it | the same, on a change of an item of the light, and of its state when its device turns unreachable or is heard again (its reachable the device's, `item-definitions.md` §7); told once the frame that set it is done, one event a part, from the values the frame left, as legacy's event queue tells it after the frame | `unit.rest_lights` events |
 | `attr` events of `lastseen` as it is stamped | **open**: a stamp of the device's own items tells no event yet | |
@@ -146,3 +146,17 @@ found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
 | A CLIP sensor's `PUT …/config`: its keys; `battery`, `reachable` and `url` answered 608, legacy having no branch for them | **deviation**: every config item it has set | `unit.rest_sensors` virtual |
 | `DELETE /sensors/<id>` of a CLIP sensor: deleted, its `deleted` event, its row deleted | the same | `unit.rest_sensors` virtual; `integration.rest_actor` |
 | `DELETE /sensors/<id>` of a device's sensor (`deleteSensor`): the sensor marked deleted, its `deleted` event, its row deleted, then `reset` read, a reset asking the device to leave ten times; `{"id"}` or `{"/sensors/<id>/reset": bool}`; the sensor back with a new id when its device joins again | the same without a reset: the sensor hidden, its row deleted, its id never given again in this run, back with a new id when its device announces again; **deviation** with `reset: true`: the whole device deleted, as `DELETE /devices` (`delete-plan.md`; the owner, 2026-11-27, `sensors-plan.md` §4.3); `reset` checked before anything is deleted, where legacy deletes first | `unit.rest_sensors` delete; `unit.model` hidden |
+
+## /groups
+
+The model's groups (`model_group.h`, legacy's `groups` table) and the groups its lights list
+(their `nodes` rows' `groups`), as `groups-plan.md` maps them. 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| `GET /groups`: every group by its id, a QMap's order of the ids' text, none deleted and not the All group (config `group0`) | the same | `unit.rest_groups` |
+| `GET /groups/<id>`, `/groups/0` the All group, its `id` its address | the same | `unit.rest_groups` |
+| `groupToMap`: `action` the last command's cached values (`on` false, `bri` and `sat` 127, `colormode` `hs` by default), `class` of a Room, `devicemembership`, `etag`, `id`, `lights` the lights that list it, `name`, `scenes`, `state` `any_on` and `all_on` of its reachable lights, `type`, `uniqueid` when set | the same; `etag` p4's, as a light's; `scenes` `[]` until scenes are served (`groups-plan.md` step 5) | `unit.rest_groups` |
+| `hidden`, `multideviceids`, `lightsequence` with Phoscon's `Accept: vnd.ddel.v1` | **open**: the REST layer reads no `Accept` yet | |
+| A group not known: 404, resource not available (3) | the same | `unit.rest_groups` |
+| `POST`, `PUT`, `DELETE /groups`, the action, scenes, the events of groups | **open**: `groups-plan.md` steps 2 to 5 | |

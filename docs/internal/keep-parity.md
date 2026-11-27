@@ -77,6 +77,17 @@ as JSON (`Sensor::stateToString`, `configToString`, `jsonToState`). 2026-11-27.
 | Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **Deviation:** its name, `state` and `config` updated, each item's key its value (legacy's `toVariant` serialized, `null` for one unset), every other key of the row's JSON kept as written, in a QMap's order of the keys; a new one's row inserted with legacy's columns; never a row replaced, as zll.db is extended and not migrated | `unit.model_keep` sensors |
 | A virtual sensor deleted has its row deleted | The same | `unit.model_keep` sensors |
 
+## A group's row and a light's groups
+
+`/groups`' (`groups-plan.md`) from legacy's `groups` table, its lights' `nodes.groups`, and the
+All group's address in `config2`. 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A group's `type`, `class`, `hidden`, `lightsequence`, `mids` and `devicemembership` read with it | the same, a text longer than 96 octets left out | `unit.rest_groups` |
+| A light's groups its `nodes` row's `groups`, decimal ids | the same, 16 at most | `unit.rest_groups` |
+| The All group's address, config `group0`, decimal | the same, read from `config2` | |
+
 ## A device's cascaded items
 
 The device's `attr/lastseen`, `attr/lastannounced` and `attr/swversion`, which its

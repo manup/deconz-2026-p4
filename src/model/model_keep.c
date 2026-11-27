@@ -523,6 +523,15 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
 }
 
 /* legacy's group load: a gid in hex, a name, and only "deleted" a state that counts */
+static void modelKeepGroupText(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
+{
+    char text[MODEL_GROUP_LIST_TEXT_MAX + 1];
+    uint32_t length = Sql_ColumnText(statement, column, text, sizeof(text));
+
+    if (length < sizeof(text))
+        (void)DcText_Set(field, size, DcStr_Make(text, length));
+}
+
 static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
 {
     char name[MODEL_GROUP_NAME_MAX + 1];
@@ -559,6 +568,13 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
     if (length < sizeof(text))
         (void)DC_TEXT_SET(group->uniqueId, DcStr_Make(text, length));
 
+    /* legacy's columns of a group's REST face, a text too long left out */
+    modelKeepGroupText(statement, 4, group->type, sizeof(group->type));
+    modelKeepGroupText(statement, 5, group->className, sizeof(group->className));
+    group->isHidden = (uint8_t)Sql_ColumnIsText(statement, 6, "true");
+    modelKeepGroupText(statement, 7, group->lightSequence, sizeof(group->lightSequence));
+    modelKeepGroupText(statement, 8, group->multiDeviceIds, sizeof(group->multiDeviceIds));
+    modelKeepGroupText(statement, 9, group->deviceMembership, sizeof(group->deviceMembership));
     kept->groupCount++;
 }
 
@@ -567,7 +583,16 @@ static DcStatus modelKeepReadGroups(SqlDb *db, ModelKept *kept)
     SqlStatement *statement;
     SqlStep step;
 
-    if (Sql_Prepare(db, "SELECT gid, name, state, uniqueid FROM groups", &statement) != DC_OK)
+    char text[MODEL_KEEP_TEXT_MAX];
+    unsigned long long address;
+    const char *end;
+    uint32_t length;
+    int err;
+
+    if (Sql_Prepare(db, "SELECT gid, name, state, uniqueid, type, class, hidden, lightsequence, mids, devicemembership "
+                        "FROM groups",
+                    &statement) != DC_OK &&
+        Sql_Prepare(db, "SELECT gid, name, state, uniqueid FROM groups", &statement) != DC_OK)
         return DC_ERR_IO;
 
     step = Sql_Step(statement);
@@ -582,6 +607,22 @@ static DcStatus modelKeepReadGroups(SqlDb *db, ModelKept *kept)
 
     if (step != SQL_STEP_DONE)
         return DC_ERR_IO;
+
+    /* legacy's All group, its config's group0 in decimal */
+    if (modelKeepHasTable(db, "config2") &&
+        Sql_Prepare(db, "SELECT value FROM config2 WHERE key = 'group0'", &statement) == DC_OK)
+    {
+        if (Sql_Step(statement) == SQL_STEP_ROW)
+        {
+            length = Sql_ColumnText(statement, 0, text, sizeof(text));
+            address = U_strtou64(text, length, 10, &end, &err);
+
+            if (length > 0 && err == 0 && end == text + length && address > 0 && address < 0xfff8)
+                kept->allGroup = (uint16_t)address;
+        }
+
+        Sql_Finalize(statement);
+    }
 
     return DC_OK;
 }
@@ -605,6 +646,7 @@ static int modelKeepHasLightColumns(SqlDb *db)
    again; a row not deleted kept with its name, by its uniqueid. */
 static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
 {
+    char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
     char mac[MODEL_KEEP_TEXT_MAX];
     char text[MODEL_KEEP_TEXT_MAX];
     char name[MODEL_REST_NAME_MAX + 2];
@@ -622,7 +664,7 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
     if (!modelKeepHasLightColumns(db))
         return DC_OK;
 
-    if (Sql_Prepare(db, "SELECT mac, id, state, name FROM nodes", &statement) != DC_OK)
+    if (Sql_Prepare(db, "SELECT mac, id, state, name, groups FROM nodes", &statement) != DC_OK)
         return DC_ERR_IO;
 
     step = Sql_Step(statement);
@@ -648,9 +690,16 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
             length = 0;
 
         if (!Dc_streq(text, "deleted") &&
-            ModelUid_ParseSubDevice(mac, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
-            (void)ModelRestIds_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
-                                   DcStr_Make(name, length));
+            ModelUid_ParseSubDevice(mac, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK &&
+            ModelRestIds_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
+                              DcStr_Make(name, length)))
+        {
+            /* its groups, decimal ids as legacy's saveDb lists them */
+            length = Sql_ColumnText(statement, 4, groups, sizeof(groups));
+
+            if (length < sizeof(groups))
+                ModelRestIds_SetGroupsText(&kept->lights, (uint16_t)id, DcStr_Make(groups, length));
+        }
 
         step = Sql_Step(statement);
     }

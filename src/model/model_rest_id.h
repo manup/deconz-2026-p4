@@ -25,6 +25,7 @@
 
 #define MODEL_REST_ID_MAX 512               /* lights or sensors known: kept rows and new ones */
 #define MODEL_REST_ID_LIMIT 1024            /* ids drawn are below it; a kept one beyond is counted */
+#define MODEL_REST_GROUPS_MAX 16            /* a light's groups: the ZCL group table a light commonly has */
 #define MODEL_REST_NAME_MAX 32              /* legacy's longest name of a light or a sensor (REST's limit) */
 
 /* How a new id is drawn. */
@@ -44,6 +45,9 @@ typedef struct ModelRestId
     uint16_t cluster;
     uint16_t id;
     uint8_t isNew;                          /* drawn in this run: its row is to be written */
+    uint8_t groupCount;                     /* a light's groups, as its nodes row's groups list them */
+    uint8_t isGroupsChanged;                /* its groups changed since its row was written */
+    uint16_t groups[MODEL_REST_GROUPS_MAX];
     uint8_t name[DC_TEXT_SIZE(MODEL_REST_NAME_MAX)];  /* a DcText field, empty when its row has none */
 } ModelRestId;
 
@@ -73,6 +77,10 @@ ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpo
 /* An id drawn as the table draws its kind and held, for one of no sub-device (a virtual
    sensor); 0 when none is left. */
 uint16_t ModelRestIds_Draw(ModelRestIds *ids);
+
+/* The groups of the entry of id, a light's, from its row's list of decimal ids: one past
+   MODEL_REST_GROUPS_MAX, or no id, left out. */
+void ModelRestIds_SetGroupsText(ModelRestIds *ids, uint16_t id, DcStr text);
 
 /* The entry of id forgotten, its id kept as used: never drawn again. */
 void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);

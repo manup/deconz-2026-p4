@@ -44,8 +44,25 @@
 #define MODEL_GROUP_AUTO_LAST 24999
 #define MODEL_GROUP_LIST_MAX 8              /* config/group's entries: the corpus has 4 at most */
 #define MODEL_GROUP_TEXT_MAX 64             /* its text: eight ids and their commas */
+#define MODEL_GROUP_TYPE_MAX 24             /* a group's type or class: "Lightsource", "Living room" */
+#define MODEL_GROUP_LIST_TEXT_MAX 96        /* a group's list of ids, as its row writes it */
 #define MODEL_GROUP_NAME_MAX (DC_ATOM_LENGTH_MAX + 4) /* the longest: a sub-device's name, " " and an index */
 #define MODEL_GROUP_UNIQUEID_MAX (MODEL_UID_MAX - 1)    /* the longest uniqueid */
+
+/* A group's action, as legacy's Group caches its last command: not kept, legacy's defaults
+   before the first (bri and sat 127, colormode hs). */
+typedef struct ModelGroupAction
+{
+    uint8_t isSet;
+    uint8_t on;
+    uint8_t bri;
+    uint8_t sat;
+    uint16_t hue;
+    uint16_t ct;
+    uint16_t x;
+    uint16_t y;
+    char colormode[4];
+} ModelGroupAction;
 
 typedef struct ModelGroup
 {
@@ -53,12 +70,20 @@ typedef struct ModelGroup
     uint8_t isDeleted;
     uint8_t uniqueId[DC_TEXT_SIZE(MODEL_GROUP_UNIQUEID_MAX)];    /* DcText fields: both change */
     uint8_t name[DC_TEXT_SIZE(MODEL_GROUP_NAME_MAX)];
+    uint8_t type[DC_TEXT_SIZE(MODEL_GROUP_TYPE_MAX)];   /* legacy's: LightGroup, Room, Luminaire, Lightsource */
+    uint8_t className[DC_TEXT_SIZE(MODEL_GROUP_TYPE_MAX)];   /* a Room's class: Living room, Other, … */
+    uint8_t isHidden;
+    uint8_t lightSequence[DC_TEXT_SIZE(MODEL_GROUP_LIST_TEXT_MAX)];   /* Phoscon's lists, as legacy keeps them */
+    uint8_t multiDeviceIds[DC_TEXT_SIZE(MODEL_GROUP_LIST_TEXT_MAX)];
+    uint8_t deviceMembership[DC_TEXT_SIZE(MODEL_GROUP_LIST_TEXT_MAX)];
+    ModelGroupAction action;
 } ModelGroup;
 
 typedef struct ModelGroups
 {
     uint32_t count;
     ModelGroup groups[MODEL_GROUP_MAX];
+    uint16_t allAddress;                    /* legacy's "All" group's, its config group0; 0: none */
     uint32_t refused;                       /* a group to make, and no room */
     uint32_t overlong;                      /* a list longer than its text, or that might not fit it rewritten: left as it was */
 } ModelGroups;

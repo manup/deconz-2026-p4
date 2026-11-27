@@ -204,6 +204,7 @@ typedef struct ModelKept
     uint32_t unreadable;                /* a mac, descriptor or group that could not be read: left out */
     uint32_t rulesUnreadable;           /* a rule's conditions that could not be read: their sensor ids may be drawn */
     uint32_t groupCount;                /* every group of the file, a deleted one too */
+    uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */

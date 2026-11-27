@@ -168,6 +168,43 @@ ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpo
     return entry;
 }
 
+void ModelRestIds_SetGroupsText(ModelRestIds *ids, uint16_t id, DcStr text)
+{
+    ModelRestId *entry = 0;
+    uint32_t number = 0;
+    uint32_t digits = 0;
+    uint32_t i;
+
+    for (i = 0; i < ids->count && !entry; i++)
+    {
+        if (ids->entries[i].id == id)
+            entry = &ids->entries[i];
+    }
+
+    if (!entry)
+        return;
+
+    entry->groupCount = 0;
+
+    for (i = 0; i <= text.length; i++)
+    {
+        if (i < text.length && text.text[i] >= '0' && text.text[i] <= '9')
+        {
+            if (number <= 0xffff)
+                number = number * 10 + (uint32_t)(text.text[i] - '0');
+
+            digits++;
+            continue;
+        }
+
+        if (digits > 0 && number > 0 && number <= 0xffff && entry->groupCount < MODEL_REST_GROUPS_MAX)
+            entry->groups[entry->groupCount++] = (uint16_t)number;
+
+        number = 0;
+        digits = 0;
+    }
+}
+
 void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id)
 {
     uint32_t i;
