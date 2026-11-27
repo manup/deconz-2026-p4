@@ -78,6 +78,16 @@ The zone's status items are the device layer's `ias:zonestatus` (`status.md`). 2
 | The enrolment's states, kept in `config/enrolled`, set to INIT at each start: read ZoneState, ZoneType and the CIE address; write the coordinator's IEEE address to it where it is 0 or all FF, never over another coordinator's; 5 s later the Enroll Response unasked; 2 s later read again; enrolled once ZoneState is 1 and the address set; a read or write unanswered more than 8 s starts again; a send not taken tried at the next call | The same states, held by `zcl_server`, so each run starts again as legacy's | `unit.zcl_server` IAS Zone |
 | Moved only when called: the zone's frames, its polls while a search is open, the binding check, a sensor's probe | The same: the zone's frames, its polls while joining is open, its interview done, its binding round done | `unit.zcl_server` IAS Zone |
 
+## Poll Control, client
+
+legacy's `poll_control.cpp`, `handlePollControlIndication`. Not of the owner's list of
+2026-11-27, but of legacy's endpoint, which declares the coordinator Poll Control's client,
+so a sleeper may bind it and check in. 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A Check-in: the sensor's `state/lastcheckin` stamped, its check-in and long poll intervals written when pending; no Check-in Response, the Default Response SUCCESS standing for it | **Deviation:** a Check-in Response, client to server, default response disabled, its sequence number, that starts no fast poll (R8 3.16.5.1), as legacy asks for none. **Open:** `state/lastcheckin` and the intervals | `unit.zcl_server` Poll Control |
+
 ## IAS ACE, server
 
 legacy's `ias_ace.cpp`, `IAS_IasAceClusterIndication`, without an alarm system: the owner,

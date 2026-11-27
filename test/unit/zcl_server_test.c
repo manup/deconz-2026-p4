@@ -583,6 +583,19 @@ static void testZone(void)
     CHECK(s_sentCount == 0 && s_server.zones[0].state == ZCL_SERVER_ZONE_INIT, "a device serving no IAS Zone: left be");
 }
 
+/* a Check-in answered with a Check-in Response that starts no fast poll */
+static void testPollControl(void)
+{
+    static const uint8_t checkIn[] = { 0x09, 0x90, 0x00 };
+    static const uint8_t noFastPoll[] = { 0x11, 0x90, 0x00, 0x00, 0x00, 0x00 };
+    const NetDataRequest *sent;
+
+    testInit();
+    CHECK(testFrame(TEST_ADDRESS, 0x0020, checkIn, sizeof(checkIn), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+              testSentIs(sent, 0x0020, noFastPoll, sizeof(noFastPoll)),
+          "a Check-in: its Check-in Response, client to server, no fast poll, no Default Response beside it");
+}
+
 int main(void)
 {
     testEndpoint();
@@ -594,5 +607,6 @@ int main(void)
     testTime();
     testAce();
     testZone();
+    testPollControl();
     return Harness_Finish("unit.zcl_server");
 }

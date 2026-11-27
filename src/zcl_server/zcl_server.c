@@ -54,6 +54,10 @@
 #define ZCL_SERVER_ACE_PANEL_NOT_READY 0x06  /* the panel's status: not ready to arm */
 #define ZCL_SERVER_ACE_AUDIBLE_DEFAULT 0x01
 
+#define ZCL_SERVER_CLUSTER_POLL_CONTROL 0x0020 /* ZCL 3.16 */
+#define ZCL_SERVER_POLL_CHECK_IN 0x00       /* server to client */
+#define ZCL_SERVER_POLL_CHECK_IN_RESPONSE 0x00 /* client to server */
+
 #define ZCL_SERVER_CLUSTER_IAS_ZONE 0x0500  /* ZCL 8.2 */
 #define ZCL_SERVER_ZONE_STATUS_CHANGE 0x00  /* server to client */
 #define ZCL_SERVER_ZONE_ENROLL_REQUEST 0x01
@@ -879,6 +883,28 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
     return taken;
 }
 
+/* Poll Control, the coordinator its client: a Check-in answered with a Check-in Response
+   that starts no fast poll, as legacy asks for none; legacy sends no response and the
+   Default Response stands for it. */
+static ZclCodecTaken zclServerPollControl(ZclServer *server, const ModelDevice *device,
+                                          const NetDataIndication *indication, const ZclCodecHeader *header)
+{
+    static const uint8_t noFastPoll[] = { 0x00, 0x00, 0x00 }; /* start fast polling: no; its timeout */
+    NetDataRequest request;
+
+    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) !=
+            (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT) ||
+        header->command != ZCL_SERVER_POLL_CHECK_IN)
+        return ZCL_CODEC_NOT_TAKEN;
+
+    zclServerAnswerTo(device, indication, &request);
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, 0,
+                                                    header->sequence, ZCL_SERVER_POLL_CHECK_IN_RESPONSE, noFastPoll,
+                                                    sizeof(noFastPoll), request.asdu, NET_ASDU_MAX);
+    (void)zclServerSend(server, device, &request);
+    return ZCL_CODEC_ANSWERED;
+}
+
 /* The Default Response, its count, and the device's first of the status told. */
 static void zclServerDefault(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                              const ZclCodecHeader *header, uint8_t status)
@@ -960,6 +986,8 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
         taken = zclServerAce(server, device, indication, &header);
     else if (device && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ZONE)
         taken = zclServerZone(server, device, indication, &header, taken, nowMs);
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_POLL_CONTROL)
+        taken = zclServerPollControl(server, device, indication, &header);
 
     /* every cluster has Read Attributes: one of a server the coordinator declares, On/Off's,
        OTA's or IAS ACE's, answered though it gives none of them */

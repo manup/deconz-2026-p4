@@ -139,7 +139,8 @@ int ZclServer_IsServer(uint16_t cluster);
    - IAS ACE: a keypad's Arm and Get Panel Status, client to server, as legacy's
      ias_ace.cpp answers them without an alarm system: not ready;
    - IAS Zone, as the zone's CIE, its client: a Zone Enroll Request answered, a Zone
-     Status Change Notification taken; and the zone's enrolment moved on. */
+     Status Change Notification taken; and the zone's enrolment moved on;
+   - Poll Control, its client: a Check-in answered, no fast poll. */
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
 
