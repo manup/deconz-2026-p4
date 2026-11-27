@@ -97,7 +97,7 @@ endif ()
 target_link_libraries(deconz_platform PUBLIC ${CMAKE_DL_LIBS})   # Pl_LibraryOpen
 deconz_target_rules(deconz_platform)
 
-add_library(deconz_json STATIC src/json/json_write.c src/json/json_parse.c)
+add_library(deconz_json STATIC src/json/json_write.c src/json/json_parse.c src/json/json_canon.c)
 target_include_directories(deconz_json PUBLIC src/json)
 target_link_libraries(deconz_json PUBLIC deconz_platform cj)
 deconz_target_rules(deconz_json)
@@ -164,6 +164,11 @@ add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/
 target_include_directories(deconz_device PUBLIC src/device)
 target_link_libraries(deconz_device PUBLIC deconz_model deconz_net deconz_ddf)
 deconz_target_rules(deconz_device)
+
+add_library(deconz_schedule STATIC src/schedule/schedule.c)
+target_include_directories(deconz_schedule PUBLIC src/schedule)
+target_link_libraries(deconz_schedule PUBLIC deconz_json deconz_base)
+deconz_target_rules(deconz_schedule)
 
 add_library(deconz_group STATIC src/group/group.c)
 target_include_directories(deconz_group PUBLIC src/group)
