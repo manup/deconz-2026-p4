@@ -120,10 +120,9 @@ name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids,
 the seven sensors legacy never had got 6 to 12, after its largest.
 
 Step 3's changed events built 2026-11-27 (`http-parity.md` /sensors); `added` and
-`deleted` are left of it. On the bench (c806149), one event a frame of each sensor; the
-light sensor's `lightlevel` and `lux` and the SML001's `temperature` change back and forth
-between two values within one millisecond, two parses of one frame writing one item:
-**open**, the device layer's.
+`deleted` are left of it. On the bench (5cd7c00), one event a frame of each sensor, its
+values the frame's: the light sensor's `lightlevel` and `lux` together, the SML001's
+`measured_value` and `temperature` together; light 5 one event a report as it moved.
 
 Step 2 built 2026-11-27: `GET /sensors`, `GET /sensors/<id>` and `sensors` in
 `GET /api/<key>`, the object written by `/lights`' code made common
