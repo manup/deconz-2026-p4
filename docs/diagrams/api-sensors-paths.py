@@ -17,7 +17,7 @@ BH = 46
 STEP = BH + 18          # one row of the tree
 INDENT = 40
 MCOL = 420              # the methods' column
-TCOL = MCOL + 60        # what each method does
+TCOL = MCOL + 84        # what each method does
 
 # (depth, path, method, what)
 ROWS = [

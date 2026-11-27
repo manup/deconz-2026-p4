@@ -155,3 +155,4 @@ These calls are new: legacy deCONZ has none of them. They are a draft, open for 
 - [/devices](api/devices.md): the device calls, the new ones and their event.
 - [/config](api/config.md): opening and closing joining.
 - [/sensors](api/sensors.md): reading sensors.
+- [/groups](api/groups.md): groups, switching them, and their scenes.

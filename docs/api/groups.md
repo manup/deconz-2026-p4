@@ -1,0 +1,312 @@
+# /groups
+
+## Overview
+
+`/groups` lists the gateway's groups by their ids and shows each one. A client can make a group, rename it and choose its lights, switch all its lights at once, and make, store, recall and delete its scenes. Every path starts with `/api/<apikey>`.
+
+A group is a Zigbee group: its id is its group address, and each light keeps its own list of the groups it is in. The gateway sends a light Add Group or Remove Group when a client changes the group's lights, and checks now and then that each light still has its groups. A switch of the group is one message to the group's address, which every light in it hears. Afterwards, the gateway reads back what each light did.
+
+![A tree of the paths rooted at /api/<apikey>/groups, each with its method beside it. GET on /groups returns every group by its id, POST on it makes a group. GET on /groups/<id> returns one group, /groups/0 the All group; PUT changes its name, lights, class and hidden; DELETE deletes it. PUT on /groups/<id>/action switches its lights at once. GET on /groups/<id>/scenes returns its scenes by their id, POST makes a scene of its lights. GET on /groups/<id>/scenes/<sid> returns one scene with each light's state, PUT renames it, DELETE deletes it. PUT on …/store takes its lights' state anew, PUT on …/recall recalls it, next and prev too. All paths are legacy deCONZ's.](../images/api-groups-paths.png)
+
+The calls answer as legacy deCONZ does ([coverage](../rest-api.md)).
+
+## Calls
+
+### List groups
+
+`GET /api/<apikey>/groups`
+
+Returns every group, by its id, as Get a group returns each. A deleted group and the All group are left out.
+
+**Origin**: legacy
+
+**Parameters**: none besides the key.
+
+**Errors**: only the shared ones.
+
+### Get a group
+
+`GET /api/<apikey>/groups/<id>`
+
+Returns one group: its name, its lights, its scenes, the values of the last switch sent to it, and whether any or all of its lights are on.
+
+**Origin**: legacy
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | The group's id, as List groups gives it. `0` is legacy deCONZ's All group. |
+
+**Example**
+
+A room of two lights, with one scene.
+
+```http
+GET /api/<apikey>/groups/3 HTTP/1.1
+Host: localhost:8080
+```
+
+```json
+{
+  "action": {"alert": "none", "bri": 60, "colormode": "hs", "ct": 0, "effect": "none", "hue": 0,
+             "on": true, "sat": 127, "scene": "1", "xy": [0, 0]},
+  "class": "Living room",
+  "devicemembership": [],
+  "etag": "2d6b21d91bef63e6148f9ad412d823cb",
+  "id": "3",
+  "lights": ["5", "6"],
+  "name": "Living",
+  "scenes": [{"id": "1", "lightcount": 2, "name": "Evening", "transitiontime": 10}],
+  "state": {"all_on": true, "any_on": true},
+  "type": "Room"
+}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `action` | object | The values of the last switch sent to the group, not its lights' own. `scene` is the scene recalled last. |
+| `class` | string | A room's kind. Only a `Room` has it. |
+| `lights` | list of strings | The ids of the lights in the group. |
+| `scenes` | list | Each scene's `id`, `name`, `transitiontime` in tenths of a second, and `lightcount`. |
+| `state` | object | `any_on` when one of its reachable lights is on, `all_on` when every one is. |
+| `type` | string | `LightGroup`, `Luminaire`, `Lightsource` or `Room`. |
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, /groups/<id>, not available` | No group has the id, or it was deleted. |
+
+### Make a group
+
+`POST /api/<apikey>/groups`
+
+Makes a group at the lowest free address from 1.
+
+**Origin**: legacy
+
+**Body**
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | Required, at most 32 characters. |
+| `type` | string | `LightGroup` by default, or `Luminaire`, `Lightsource`, `Room`. |
+| `class` | string | A room's kind, `Other` by default. |
+| `uniqueid` | string | 11 or 14 characters, for a group of Phoscon's. |
+
+**Example**
+
+```http
+POST /api/<apikey>/groups HTTP/1.1
+Host: localhost:8080
+
+{"name": "Living", "type": "Room", "class": "Living room"}
+```
+
+```json
+[{"success": {"id": "3"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 5, `missing parameters in body` | No `name`. |
+| 400 | 7, `invalid value, <value>, for parameter, <key>` | A value of the wrong type, or out of its range. |
+| 400 | 301, `group could not be created. Group table is full.` | The gateway has 128 groups. |
+
+### Change a group
+
+`PUT /api/<apikey>/groups/<id>`
+
+Changes a group's name, class, lights and Phoscon's own keys. Each key answers on its own.
+
+**Origin**: legacy
+
+**Body**
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | At most 32 characters. |
+| `class` | string | A room's kind. |
+| `lights` | list of strings | The group's lights after the call. Each listed light is added, each other one taken out. |
+| `hidden` | bool | Phoscon's: the group isn't shown. |
+| `lightsequence`, `multideviceids` | list of strings | Phoscon's own lists. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/groups/3 HTTP/1.1
+Host: localhost:8080
+
+{"lights": ["5", "6"]}
+```
+
+```json
+[{"success": {"/groups/3/lights": ["5", "6"]}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 200 | 7, ` device, <id>, could not be added to group. Device does not exist.` | A listed light isn't known. Then no light is taken out, and `lights` has no success. |
+| 200 | 302, ` Could not add <name> to group. Group capacity of the device is reached.` | The light is in 16 groups already. |
+| 400 | 7, `invalid value, …` | A value of the wrong type. Nothing is changed. |
+
+### Delete a group
+
+`DELETE /api/<apikey>/groups/<id>`
+
+Deletes the group and its scenes, and takes every light out of it.
+
+**Origin**: legacy
+
+**Example**
+
+```json
+[{"success": {"id": "3"}}]
+```
+
+**Errors**: 404, 3, for a group not known, or the All group.
+
+### Switch a group
+
+`PUT /api/<apikey>/groups/<id>/action`
+
+Switches all the group's lights at once. Each command is one message to the group's address. Afterwards, each light that is reachable is read back, so its state shows what the light did.
+
+**Origin**: legacy
+
+**Body**
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `on` | bool | On or off. |
+| `toggle` | bool | `true` switches the group on when none of its lights is on, else off. |
+| `bri` | number | Brightness, 0 to 255; 255 is 254. It switches the lights on. |
+| `ct` | number | Colour temperature in mired, taken into the lights' range. |
+| `transitiontime` | number | In tenths of a second, for `bri` and `ct`. |
+
+`/groups/0`, the All group, is switched only when the gateway runs with `--all-group`.
+
+**Example**
+
+```http
+PUT /api/<apikey>/groups/3/action HTTP/1.1
+Host: localhost:8080
+
+{"on": true, "bri": 100}
+```
+
+```json
+[{"success": {"/groups/3/action/on": true}}, {"success": {"/groups/3/action/bri": 100}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 6, `parameter, <key>, not available` | A key legacy deCONZ has and the gateway doesn't serve yet, such as `hue`. Nothing is sent. |
+| 400 | 7, `invalid value, <value>, for parameter, <key>` | A value of the wrong type, or out of range. Nothing is sent. |
+
+### List a group's scenes
+
+`GET /api/<apikey>/groups/<id>/scenes`
+
+Returns each scene of the group, by its id: its `name`, its `lights` and its `transitiontime`. A group without scenes answers `{}`.
+
+**Origin**: legacy
+
+### Get a scene
+
+`GET /api/<apikey>/groups/<id>/scenes/<sid>`
+
+Returns one scene: its name, and each light's state in it.
+
+**Origin**: legacy
+
+**Example**
+
+```json
+{
+  "lights": [{"bri": 254, "colormode": "ct", "ct": 383, "id": "5", "on": true, "transitiontime": 10},
+             {"bri": 254, "colormode": "ct", "ct": 454, "id": "6", "on": true, "transitiontime": 10}],
+  "name": "Evening",
+  "state": 0
+}
+```
+
+### Make a scene
+
+`POST /api/<apikey>/groups/<id>/scenes`
+
+Makes a scene of the group's lights as they are now. Each light that is reachable stores its own state for the scene.
+
+**Origin**: legacy
+
+**Body**
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | At most 32 characters, not the name of another scene of the group. `Scene <id>` when there is none. |
+| `id` | number | 0 to 255; the lowest free one from 1 by default. |
+
+**Example**
+
+```json
+[{"success": {"id": "1"}}]
+```
+
+**Errors**: 400, 100, `resource, /groups/<id>/scenes/<name>, already exists`, for a name or id the group has already.
+
+### Rename a scene
+
+`PUT /api/<apikey>/groups/<id>/scenes/<sid>` with `{"name": "Night"}`.
+
+**Origin**: legacy
+
+### Store a scene
+
+`PUT /api/<apikey>/groups/<id>/scenes/<sid>/store`
+
+Takes the lights' state anew into the scene. `transitiontime`, in tenths of a second, sets the scene's.
+
+**Origin**: legacy
+
+### Recall a scene
+
+`PUT /api/<apikey>/groups/<id>/scenes/<sid>/recall`
+
+Recalls the scene, one message to the group's address. `next` and `prev` in place of `<sid>` step through the group's scenes from the one recalled last. Afterwards, each light that is reachable is read back.
+
+**Origin**: legacy
+
+### Delete a scene
+
+`DELETE /api/<apikey>/groups/<id>/scenes/<sid>`
+
+Deletes the scene and sends each light of the group Remove Scene.
+
+**Origin**: legacy
+
+## Events
+
+On the event stream, a group's `changed` event tells its `state` whenever one of its lights switches:
+
+```json
+{"e": "changed", "id": "3", "r": "groups", "state": {"all_on": true, "any_on": true}, "t": "event"}
+```
+
+## Errors
+
+Every error answer is a list, as on [/sensors](sensors.md#errors). Besides a call's own errors, the shared ones apply: 403 for a key not known, 404 for a path `/groups` doesn't have, and 503 with `Retry-After: 1` when the gateway has no room for the answer.
+
+## Related docs
+
+- [/lights](lights.md): each light, and its `config.groups`.
+- [REST API overview](../rest-api.md): what is served of legacy deCONZ's API.
+- [rest](../modules/rest.md): how the server answers these calls.
