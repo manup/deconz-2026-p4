@@ -30,7 +30,6 @@
 #include "dc_status.h"
 #include "device.h"
 
-#define DEVICE_TX_ACK 0x04               /* APS acknowledged (Table 2-2's TxOptions) */
 #define DEVICE_ZDP_RESPONSE 0x8000
 
 /* device.c */

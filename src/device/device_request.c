@@ -192,7 +192,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
             return;
         }
 
-        net.txOptions = DEVICE_TX_ACK;
+        net.txOptions = NET_TX_OPTION_ACK;
         request->sequences[action->target] = Device_NextSequence(devices);
         net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
                                                            fn->at[0], fn->dt, value, length, net.asdu, NET_ASDU_MAX);

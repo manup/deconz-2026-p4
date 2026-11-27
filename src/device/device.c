@@ -930,7 +930,7 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_CODEC_PROFILE;
     request.clusterId = ZDP_CODEC_MGMT_LEAVE_REQ;
-    request.txOptions = DEVICE_TX_ACK;
+    request.txOptions = NET_TX_OPTION_ACK;
     request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Device_NextSequence(devices), ieee, request.asdu, NET_ASDU_MAX);
 
     if (Device_Send(devices, &request) != DC_OK)

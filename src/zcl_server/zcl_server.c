@@ -16,7 +16,6 @@
 #define ZCL_SERVER_PROFILE_GP 0xa1e0        /* Green Power's, whose frames get no Default Response here */
 #define ZCL_SERVER_ENDPOINT_BROADCAST 0xff
 #define ZCL_SERVER_BROADCAST_MIN 0xfff8     /* network addresses from here on are reserved or broadcasts */
-#define ZCL_SERVER_TX_ACK 0x04              /* APS acknowledged (Table 2-2's TxOptions) */
 
 #define ZCL_SERVER_VENDOR_BUSCH_JAEGER 0x112e /* answered ABORT, as legacy's OTA plugin answers it */
 #define ZCL_SERVER_VENDOR_LEGRAND 0x1021    /* reads Basic's 0xF000 to pair */
@@ -121,7 +120,7 @@ static void zclServerAnswerTo(const ModelDevice *device, const NetDataIndication
     out->srcEndpoint = ZCL_SERVER_ENDPOINT;
     out->profileId = indication->profileId;
     out->clusterId = indication->clusterId;
-    out->txOptions = ZCL_SERVER_TX_ACK;
+    out->txOptions = NET_TX_OPTION_ACK;
 }
 
 static int zclServerSend(ZclServer *server, const ModelDevice *device, NetDataRequest *request)
@@ -635,7 +634,7 @@ static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8
     request.srcEndpoint = ZCL_SERVER_ENDPOINT;
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_IAS_ZONE;
-    request.txOptions = ZCL_SERVER_TX_ACK;
+    request.txOptions = NET_TX_OPTION_ACK;
     request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, sequence, command, payload, length, request.asdu,
                                                     NET_ASDU_MAX);
     return zclServerSend(server, device, &request);

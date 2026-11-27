@@ -126,7 +126,7 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_CODEC_PROFILE;
-    request.txOptions = DEVICE_TX_ACK;
+    request.txOptions = NET_TX_OPTION_ACK;
 
     switch (action->request)
     {

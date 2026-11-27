@@ -64,7 +64,7 @@ static void deviceAsk(Devices *devices, uint32_t nowMs)
     request.dstAddress = round->address;
     request.profileId = ZDP_CODEC_PROFILE;
     request.clusterId = ZDP_CODEC_MGMT_LQI_REQ;
-    request.txOptions = DEVICE_TX_ACK;
+    request.txOptions = NET_TX_OPTION_ACK;
     request.asduLength = (uint16_t)ZdpCodec_MgmtLqiReq(round->step, round->startIndex, request.asdu, NET_ASDU_MAX);
     round->deadlineMs = nowMs + DEVICE_NEIGHBORS_ANSWER_MS;
 
