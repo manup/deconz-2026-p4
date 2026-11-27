@@ -79,8 +79,17 @@ Step 1 built 2026-11-27: `GET /groups`, `/groups/<id>`, `groups` in `GET /api/<k
 light's `config.groups`, from the groups' rows and the lights' `nodes.groups`
 (`http-parity.md` /groups).
 
-The owner, 2026-11-27, of the plans as a whole: "ok proceed till finished". The three
-questions above are built as proposed, pending the owner's confirmation, not as decisions.
+4. **bri and ct at once on IKEA bulbs.** On the bench (2026-11-27) bulbs 5 and 6 (IKEA)
+   given Move to Level with On/Off and Move to Colour Temperature one after the other end
+   at bri 3 to 5, whatever bri was asked; each alone lands where asked. `/lights` does the
+   same to one bulb, so it is not the groupcast's. Legacy spaces a group's frames 50 ms apart
+   (`groupdelay`) and a light's by its task queue, neither waiting for a transition.
+   Proposed: a light's or a group's next command sent once the last one's transition has
+   passed, for every light; until the owner says, p4 sends them as legacy does.
+
+The owner, 2026-11-27, of the plans as a whole: "ok proceed till finished". The
+first three questions above are built as proposed, pending the owner's confirmation, not as
+decisions; the fourth is not built.
 
 ## 5. Steps
 
@@ -108,7 +117,10 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    address; the group behaviour reads each reachable member back once the transition has
    passed (`Device_ReadNow`), as §4.1 proposes; a group's `changed` event at each change of a
    member's state. Its suites are `unit.model`, `unit.group` and `unit.rest_groups`; the
-   simulated air has no bulb, so the bench switches a group of real ones.
+   simulated air has no bulb, so the bench switches a group of real ones. On the bench
+   (0b16575): a group of bulbs 5 and 6 switched on at bri 100 and off, each bulb's reports
+   and the group's `any_on` and `all_on` events as they changed; then bri 120 with ct 400 left
+   the bulbs at bri 100 and 3, ct 400 (§4.4).
 4. **"All"**, after §4.2.
 5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`
    for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`).
