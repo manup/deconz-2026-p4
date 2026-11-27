@@ -9,6 +9,7 @@
  */
 
 #include "actor/plugin.h"
+#include "dc_digest.h"
 #include "dc_log.h"
 #include "dc_mem.h"
 #include "dc_time.h"
@@ -45,6 +46,7 @@
 #define REST_STREAM_LEGACY 2            /* legacy's event stream, a WebSocket on any other path (http_msg.h) */
 #define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
 #define REST_CHANGES_MAX 64             /* lights' and sensors' parts changed, told once the frame is done */
+#define REST_TOLD_MAX 128               /* lights' and sensors' parts whose last event is remembered */
 #define REST_PART_STATE 0x01
 #define REST_PART_CONFIG 0x02
 #define REST_PART_ATTR 0x04
@@ -89,6 +91,15 @@ typedef struct RestChange
     uint16_t id;
 } RestChange;
 
+/* The last event told of a light's or a sensor's part, as a hash of its text. */
+typedef struct RestTold
+{
+    uint8_t isLight;
+    uint8_t part;                   /* REST_PART_* */
+    uint16_t id;
+    uint64_t hash;
+} RestTold;
+
 /* A request's handled event, written when the model tells it, sent once a slot is held. */
 typedef struct RestEvent
 {
@@ -105,6 +116,9 @@ static RestActor s_rest;
 static RestEvent s_events[REST_EVENTS_MAX];
 static uint32_t s_changeCount;
 static RestChange s_changes[REST_CHANGES_MAX];
+static uint32_t s_toldCount;
+static uint32_t s_toldNext;               /* the one replaced next once the table is full */
+static RestTold s_told[REST_TOLD_MAX];
 static char s_apsText[REST_APS_TEXT_MAX];
 static JsonWrite s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
@@ -553,8 +567,20 @@ static int restIsQueued(const RestEvent *entry, DcStr text)
     return 0;
 }
 
-/* The event written into entry queued, and sent when a place is lent; one the same as an
-   event still waiting left out, as legacy's event queue leaves it. */
+/* The event text written into entry queued, and sent when a place is lent; one the same as
+   an event still waiting left out, as legacy's event queue leaves it. */
+static void restQueueText(RestEvent *entry, DcStr text)
+{
+    if (restIsQueued(entry, text))
+        return;
+
+    entry->madeMs = (uint32_t)Pl_MonotonicMs();
+    entry->length = text.length;
+    s_rest.eventCount++;
+    restSendEvent();
+}
+
+/* The event written into entry queued (restQueueText). */
 static void restQueueEvent(RestEvent *entry, JsonWrite *out)
 {
     DcStr text;
@@ -565,13 +591,7 @@ static void restQueueEvent(RestEvent *entry, JsonWrite *out)
         return;
     }
 
-    if (restIsQueued(entry, text))
-        return;
-
-    entry->madeMs = (uint32_t)Pl_MonotonicMs();
-    entry->length = text.length;
-    s_rest.eventCount++;
-    restSendEvent();
+    restQueueText(entry, text);
 }
 
 /* The device layer's events: a request's end written as its handled event while the
@@ -591,26 +611,77 @@ static void restOnDeviceEvent(void *context, const DeviceEvent *event)
     restQueueEvent(entry, &out);
 }
 
-/* A light's changed event of part on legacy's stream. */
-static void restLightEvent(uint16_t id, const char *part)
+/* 1 when hash is the last event told of the light's or sensor's part, which is then left
+   out: nothing it shows changed, a sensor's lastupdated to the millisecond among it; else
+   hash remembered as its last. */
+static int restIsLastTold(int isLight, uint16_t id, uint8_t part, uint64_t hash)
 {
-    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+    RestTold *told;
+    uint32_t i;
 
-    if (!RestLights_Event(CoreActor_Model(), id, part, &s_eventOut))
-        return;
+    for (i = 0; i < s_toldCount; i++)
+    {
+        told = &s_told[i];
 
-    restQueueEvent(entry, &s_eventOut);
+        if (told->isLight == (uint8_t)(isLight != 0) && told->id == id && told->part == part)
+        {
+            if (told->hash == hash)
+                return 1;
+
+            told->hash = hash;
+            return 0;
+        }
+    }
+
+    if (s_toldCount < REST_TOLD_MAX)
+    {
+        told = &s_told[s_toldCount];
+        s_toldCount++;
+    }
+    else
+    {
+        told = &s_told[s_toldNext];
+        s_toldNext = (s_toldNext + 1) % REST_TOLD_MAX;
+    }
+
+    told->isLight = (uint8_t)(isLight != 0);
+    told->id = id;
+    told->part = part;
+    told->hash = hash;
+    return 0;
 }
 
-/* A sensor's changed event of part on legacy's stream. */
-static void restSensorEvent(uint16_t id, const char *part)
+/* A light's or a sensor's changed event of part on legacy's stream, but one the same as its
+   last. */
+static void restTellPart(int isLight, uint16_t id, uint8_t part)
 {
     RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+    const char *name = "attr";
+    DcStr text;
+    int isWritten;
 
-    if (!RestSensors_Event(CoreActor_Model(), id, part, (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &s_eventOut))
+    if (part == REST_PART_STATE)
+        name = "state";
+    else if (part == REST_PART_CONFIG)
+        name = "config";
+
+    if (isLight)
+        isWritten = RestLights_Event(CoreActor_Model(), id, name, &s_eventOut);
+    else
+        isWritten = RestSensors_Event(CoreActor_Model(), id, name, (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(),
+                                      &s_eventOut);
+
+    if (!isWritten)
         return;
 
-    restQueueEvent(entry, &s_eventOut);
+    if (JsonWrite_Finish(&s_eventOut, &text) != DC_OK)
+    {
+        s_rest.eventsDropped++;
+        return;
+    }
+
+    if (!restIsLastTold(isLight, id, part, DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length)))
+        restQueueText(entry, text);
 }
 
 /* Every change marked told, a part an event, and forgotten. */
@@ -625,23 +696,14 @@ static void restTellChanges(void)
     {
         change = &s_changes[i];
 
-        if (change->isLight && (change->parts & REST_PART_STATE) != 0)
-            restLightEvent(change->id, "state");
+        if ((change->parts & REST_PART_STATE) != 0)
+            restTellPart(change->isLight, change->id, REST_PART_STATE);
 
-        if (change->isLight && (change->parts & REST_PART_CONFIG) != 0)
-            restLightEvent(change->id, "config");
+        if ((change->parts & REST_PART_CONFIG) != 0)
+            restTellPart(change->isLight, change->id, REST_PART_CONFIG);
 
-        if (change->isLight && (change->parts & REST_PART_ATTR) != 0)
-            restLightEvent(change->id, "attr");
-
-        if (!change->isLight && (change->parts & REST_PART_STATE) != 0)
-            restSensorEvent(change->id, "state");
-
-        if (!change->isLight && (change->parts & REST_PART_CONFIG) != 0)
-            restSensorEvent(change->id, "config");
-
-        if (!change->isLight && (change->parts & REST_PART_ATTR) != 0)
-            restSensorEvent(change->id, "attr");
+        if ((change->parts & REST_PART_ATTR) != 0)
+            restTellPart(change->isLight, change->id, REST_PART_ATTR);
     }
 
     s_changeCount = 0;

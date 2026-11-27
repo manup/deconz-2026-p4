@@ -128,6 +128,6 @@ found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
 | `lastseen` and `lastannounced` the device's creation time while unset | **open**, as a light's | |
 | A sensor not known: 404, resource not available (3) | the same | `integration.rest_actor` |
 | A sensor's `changed` event, `r: "sensors"`, one per prefix, the whole prefix with `websocketnotifyall`; a state one on every set of a state item, as each stamps `state/lastupdated` (`de_web_plugin.cpp`), a config or attr one on a change | the same; a config event when its device turns unreachable or is heard again, its `config.reachable` the device's | `unit.rest_sensors` events |
-| A pending event the same as one queued dropped (`event_emitter.cpp`) | the same: a light's or a sensor's parts changed in one frame told once it is done, one event a part; of any stream, an event the same as one still waiting to be sent left out | |
+| A pending event the same as one queued dropped (`event_emitter.cpp`) | the same: a light's or a sensor's parts changed in one frame told once it is done, one event a part, and one the same as the last told of its part left out, as nothing it shows changed (a sensor's `lastupdated` to the millisecond among it); of any stream, an event the same as one still waiting to be sent left out | |
 | `added` and `deleted` of sensors | **open**: `sensors-plan.md` step 3 | |
 | `POST`, `PUT`, `DELETE` of `/sensors` | **open**: `sensors-plan.md` steps 4 to 7 | |
