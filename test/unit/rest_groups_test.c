@@ -151,11 +151,17 @@ static int testSetHidden(void *context, uint16_t address, int isHidden)
     return 1;
 }
 
+static int s_isFull;                /* the writer's lights at their groups' limit */
+
 static int testAddLight(void *context, uint16_t lightId, uint16_t address)
 {
     ModelRestId *light = testLight(lightId);
 
     (void)context;
+
+    if (s_isFull)
+        return 0;
+
     light->groups[light->groupCount++] = address;
     return 1;
 }
@@ -222,13 +228,21 @@ static void testWrites(void)
                    "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for parameter, "
                    "type\",\"type\":7}}]"),
           "a type legacy has not: invalid value");
-    CHECK(testCall(1, 1, "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 400, 0) &&
+    CHECK(testCall(1, 1, "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 200, 0) &&
               strstr(s_json, "{\"success\":{\"/groups/1/name\":\"Lounge\"}}") &&
               strstr(s_json, "{\"success\":{\"/groups/1/hidden\":true}}") &&
               strstr(s_json, "device, 9, could not be added to group. Device does not exist.") &&
-              strstr(s_json, "{\"success\":{\"/groups/1/lights\":[\"3\", \"9\"]}}") &&
+              !strstr(s_json, "/groups/1/lights\":[") &&
               ModelGroups_ByAddress(&s_model.groups, 1)->isHidden && testLight(3)->groupCount == 3,
-          "PUT /groups/<id>: its name, hidden, its lights; one not known an error beside the success, 400");
+          "PUT /groups/<id>: its name, hidden; a light not known its error and no success of lights, the known one added");
+    CHECK(testCall(1, 1, "{\"lights\": [3]}", 400, "[]"), "a light not named by a text: 400, nothing told");
+    s_isFull = 1;
+    CHECK(testCall(1, 1, "{\"lights\": [\"3\"]}", 200, 0) && strstr(s_json, "\"type\":302") &&
+              strstr(s_json, "\"address\":\"/groups/1/lights/3\"") &&
+              strstr(s_json, "Group capacity of the device is reached.") &&
+              strstr(s_json, "{\"success\":{\"/groups/1/lights\":[\"3\"]}}"),
+          "a light at its groups' limit: 302, the success told all the same, as legacy");
+    s_isFull = 0;
     CHECK(testCall(1, 1, "{\"lights\": []}", 200, "[{\"success\":{\"/groups/1/lights\":[]}}]") &&
               testLight(3)->groupCount == 2,
           "its lights none: the light it had removed");

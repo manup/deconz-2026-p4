@@ -569,11 +569,20 @@ static int restGroupsListText(DcStr raw, char *out, uint32_t cap)
     return 1;
 }
 
-/* lights: the group's lights after the call; each listed added, each other removed; a light not
-   known an error in the list. 1 when every one was known. */
-static int restGroupsLights(const Model *model, const ModelGroup *group, uint16_t id, DcStr raw,
-                            const RestGroupsWriter *writer, JsonWrite *out)
+/* What a PUT's lights did, as legacy's setGroupAttributes tells it. */
+typedef enum RestGroupsLightsResult
 {
+    REST_GROUPS_LIGHTS_DONE = 0,            /* its success told */
+    REST_GROUPS_LIGHTS_UNKNOWN = 1,         /* a light not known: its error, no success, none removed */
+    REST_GROUPS_LIGHTS_BAD = 2              /* no list of texts: 400, no success, none removed */
+} RestGroupsLightsResult;
+
+/* lights: the group's lights after the call; each listed added (one at its groups' limit an
+   error 302, the success told all the same), each other removed once every one is known. */
+static RestGroupsLightsResult restGroupsLights(const Model *model, const ModelGroup *group, uint16_t id, DcStr raw,
+                                               const RestGroupsWriter *writer, JsonWrite *out)
+{
+    const ModelRestId *light;
     JsonParseToken tokens[REST_GROUPS_LIST_TOKENS];
     char item[REST_RESOURCE_ID_TEXT_MAX + 32];
     char address[48];
@@ -590,16 +599,24 @@ static int restGroupsLights(const Model *model, const ModelGroup *group, uint16_
 
     if (JsonParse_Document(&parse, raw.text, raw.length, tokens, REST_GROUPS_LIST_TOKENS) != DC_OK ||
         !JsonParse_IsArray(&parse, 0))
-        return 0;
+        return REST_GROUPS_LIGHTS_BAD;
+
+    for (i = 0; i < JsonParse_Count(&parse, 0); i++)
+    {
+        if (!JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item)))
+            return REST_GROUPS_LIGHTS_BAD;
+    }
 
     for (i = 0; i < JsonParse_Count(&parse, 0) && count < MODEL_REST_ID_MAX; i++)
     {
-        lightId = 0;
+        (void)JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item));
+        lightId = RestResource_Id(DcStr_Bounded(item, sizeof(item)));
+        light = 0;
 
-        if (JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item)))
-            lightId = RestResource_Id(DcStr_Bounded(item, sizeof(item)));
+        if (lightId != 0)
+            light = ModelRestIds_ById(&model->lights, lightId);
 
-        if (lightId == 0 || !ModelRestIds_ById(&model->lights, lightId))
+        if (!light)
         {
             U_sstream_init(&ss, text, sizeof(text));
             U_sstream_put_str(&ss, " device, ");
@@ -612,8 +629,26 @@ static int restGroupsLights(const Model *model, const ModelGroup *group, uint16_
         }
 
         listed[count++] = lightId;
-        (void)writer->addLight(writer->context, lightId, group->address);
+
+        if (!writer->addLight(writer->context, lightId, group->address))
+        {
+            char lightAddress[64];
+
+            U_sstream_init(&ss, lightAddress, sizeof(lightAddress));
+            U_sstream_put_str(&ss, "/lights/");
+            U_sstream_put_str(&ss, item);
+            U_sstream_init(&ss, text, sizeof(text));
+            U_sstream_put_str(&ss, " Could not add ");
+            U_sstream_put_str(&ss, DC_TEXT_GET(light->name).text);
+            U_sstream_put_str(&ss, " to group. Group capacity of the device is reached.");
+            RestApi_ErrorEntry(out, REST_ERR_DEVICE_GROUP_TABLE_FULL,
+                               restGroupsAddress(id, lightAddress, address, sizeof(address)),
+                               DcStr_Make(text, U_sstream_pos(&ss)));
+        }
     }
+
+    if (!isAll)
+        return REST_GROUPS_LIGHTS_UNKNOWN;
 
     /* the lights it had and the list does not name */
     for (i = 0; i < model->lights.count; i++)
@@ -633,7 +668,7 @@ static int restGroupsLights(const Model *model, const ModelGroup *group, uint16_
         }
     }
 
-    return isAll;
+    return REST_GROUPS_LIGHTS_DONE;
 }
 
 int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length,
@@ -641,6 +676,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 {
     const ModelGroup *group = RestGroups_Find(model, id);
     const RestBodyKey *key;
+    RestGroupsLightsResult lights;
     char address[48];
     char list[MODEL_GROUP_LIST_TEXT_MAX];
 
@@ -721,10 +757,13 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 
     if (key)
     {
-        if (!restGroupsLights(model, group, id, key->raw, writer, &answer->json))
+        lights = restGroupsLights(model, group, id, key->raw, writer, &answer->json);
+
+        if (lights == REST_GROUPS_LIGHTS_BAD)
             answer->status = 400;
 
-        restGroupsSuccess(&answer->json, restGroupsAddress(id, "/lights", address, sizeof(address)), key->raw);
+        if (lights == REST_GROUPS_LIGHTS_DONE)
+            restGroupsSuccess(&answer->json, restGroupsAddress(id, "/lights", address, sizeof(address)), key->raw);
     }
 
     key = restGroupsKey(&s_body, "multideviceids");

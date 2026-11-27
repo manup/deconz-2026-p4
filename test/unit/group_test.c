@@ -236,6 +236,40 @@ static void testDefaultResponse(void)
     CHECK(s_sentCount == 1, "not asked again");
 }
 
+/* a lost Remove Group: sent again while the light holds the group, until a read shows it gone;
+   a deleted group the light holds removed, not learnt */
+static void testLostRemove(void)
+{
+    static const uint8_t holds[] = { 0x10, 0x02, 0x05, 0x00, 0x08, 0x00 };
+    static const uint8_t none[] = { 0x10, 0x00 };
+    ModelGroup groups[2];
+    uint32_t i;
+    uint32_t nowMs = 900;
+
+    testInit(0, "5");
+    Dc_memset(groups, 0, sizeof(groups));
+    groups[0].address = 5;
+    groups[1].address = 8;
+    groups[1].isDeleted = 1;
+    Model_RestoreGroups(&s_model, groups, 2);
+    (void)Group_RemoveLight(&s_group, 3, 5);
+
+    for (i = 0; i < GROUP_TRIES_MAX + 1; i++, nowMs += GROUP_RETRY_MS + GROUP_PACE_MS)
+        Group_Turn(&s_group, nowMs);
+
+    CHECK(s_sentCount == GROUP_TRIES_MAX && s_group.stats.givenUp == 1, "Remove Group lost: given up after its tries");
+    CHECK(testAnswer(0x02, holds, sizeof(holds)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 0 &&
+              s_group.stats.learnt == 0,
+          "a read shows it holds the group, and a deleted one: neither learnt");
+    Group_Turn(&s_group, nowMs);
+    Group_Turn(&s_group, nowMs + GROUP_PACE_MS);
+    CHECK(s_sentCount == GROUP_TRIES_MAX + 2 && s_sent[GROUP_TRIES_MAX].asdu[2] == 0x03 &&
+              s_sent[GROUP_TRIES_MAX + 1].asdu[2] == 0x03,
+          "both removed");
+    (void)testAnswer(0x02, none, sizeof(none));
+    CHECK(s_group.removed[0].lightId == 0, "a read shows it gone: the removal forgotten");
+}
+
 /* the All group and a group deleted: neither learnt nor added again */
 static void testAllGroup(void)
 {
@@ -265,5 +299,6 @@ int main(void)
     testUnreachable();
     testAllGroup();
     testDefaultResponse();
+    testLostRemove();
     return Harness_Finish("unit.group");
 }

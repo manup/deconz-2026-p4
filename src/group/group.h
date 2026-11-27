@@ -23,8 +23,10 @@
    - a light heard within GROUP_READ_HEARD_MS is asked Get Group Membership every
      GROUP_READ_EVERY_MS, as legacy's idle check asks it: a group it has that it does not list
      is learnt, one the model has no row of made as legacy's "Group <id>"; one it lists that the
-     light lost is added again. Nothing is removed for what the light holds: only a client
-     removes a light from a group.
+     light lost is added again. A group a client removed the light from is removed again
+     while the light still holds it, until a read shows it gone, where legacy gives up a lost
+     Remove Group; a deleted group it holds is removed, not learnt. Nothing else is removed for
+     what the light holds: only a client removes a light from a group.
    Its frames go out through the sink, on the device layer's budget; its answers are taken, so
    zcl_server answers no Default Response of them as unsupported. */
 
@@ -34,6 +36,7 @@
 #include "zcl_codec.h"
 
 #define GROUP_OPS_MAX 64                    /* commands to send: lights times their groups' changes */
+#define GROUP_REMOVED_MAX 64                /* a client's removals not yet seen done */
 #define GROUP_PACE_MS 250u                  /* legacy's processGroupTasks timer */
 #define GROUP_RETRY_MS 10000u               /* an answer awaited this long: sent again */
 #define GROUP_TRIES_MAX 3u                  /* sent this often, then given up, counted */
@@ -46,6 +49,13 @@ typedef enum GroupOpKind
     GROUP_OP_REMOVE = 2,
     GROUP_OP_READ = 3                       /* Get Group Membership */
 } GroupOpKind;
+
+/* A light a client removed from a group, until it is seen not to hold it. */
+typedef struct GroupRemoved
+{
+    uint16_t lightId;                       /* 0: free */
+    uint16_t address;
+} GroupRemoved;
 
 typedef struct GroupOp
 {
@@ -83,6 +93,7 @@ typedef struct Group
     Model *model;
     GroupSink sink;
     GroupOp ops[GROUP_OPS_MAX];
+    GroupRemoved removed[GROUP_REMOVED_MAX];
     uint32_t lastSentMs;
     uint8_t hasSent;
     uint32_t readAtMs[MODEL_REST_ID_LIMIT]; /* a light's last membership read, by its id; 0: none */

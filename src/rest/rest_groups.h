@@ -73,10 +73,11 @@ typedef struct RestGroupsWriter
 void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RestGroupsWriter *writer,
                        RestAnswer *answer);
 
-/* PUT /groups/<id> as legacy's setGroupAttributes: name (1 to 32 characters), hidden, class
-   (a Room's), lights (its lights after the call: those listed added, others removed), each
-   key's success; a light not known an error beside the success, 400; a bad value the first
-   fault alone, 400. 0 for no such group. */
+/* PUT /groups/<id> as legacy's setGroupAttributes: name (at most 32 characters, trimmed),
+   hidden, class (a Room's), lights (its lights after the call: those listed added, others
+   removed), each key's success; a light not known its error and no success of lights, none
+   removed; a light at its groups' limit 302 beside the success; a bad value the first fault
+   alone, 400. 0 for no such group, a deleted one among them. */
 int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length,
                    const RestGroupsWriter *writer, RestAnswer *answer);
 

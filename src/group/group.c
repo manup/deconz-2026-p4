@@ -18,6 +18,8 @@
 #define GROUP_CMD_GET_MEMBERSHIP 0x02
 #define GROUP_CMD_REMOVE 0x03
 
+#define GROUP_HELD_MAX 255                  /* a membership answer's count, one octet */
+
 void Group_Init(Group *group, Model *model, const GroupSink *sink)
 {
     Dc_memset(group, 0, sizeof(*group));
@@ -149,6 +151,45 @@ static void groupQueue(Group *group, uint8_t kind, uint16_t lightId, uint16_t ad
     group->stats.full++;
 }
 
+static GroupRemoved *groupRemoved(Group *group, uint16_t lightId, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; i < GROUP_REMOVED_MAX; i++)
+    {
+        if (group->removed[i].lightId == lightId && group->removed[i].address == address)
+            return &group->removed[i];
+    }
+
+    return 0;
+}
+
+/* a client's removal kept until the light is seen not to hold the group */
+static void groupRemember(Group *group, uint16_t lightId, uint16_t address)
+{
+    GroupRemoved *free = groupRemoved(group, 0, 0);
+
+    if (groupRemoved(group, lightId, address))
+        return;
+
+    if (!free)
+    {
+        group->stats.full++;
+        return;
+    }
+
+    free->lightId = lightId;
+    free->address = address;
+}
+
+static void groupForget(Group *group, uint16_t lightId, uint16_t address)
+{
+    GroupRemoved *removed = groupRemoved(group, lightId, address);
+
+    if (removed)
+        Dc_memset(removed, 0, sizeof(*removed));
+}
+
 int Group_AddLight(Group *group, uint16_t lightId, uint16_t address)
 {
     ModelRestId *light = groupLight(group, lightId);
@@ -156,6 +197,7 @@ int Group_AddLight(Group *group, uint16_t lightId, uint16_t address)
     if (!light || !groupList(group, light, address))
         return 0;
 
+    groupForget(group, lightId, address);
     groupQueue(group, GROUP_OP_ADD, lightId, address);
     return 1;
 }
@@ -167,6 +209,7 @@ int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
     if (!light || !groupUnlist(group, light, address))
         return 0;
 
+    groupRemember(group, lightId, address);
     groupQueue(group, GROUP_OP_REMOVE, lightId, address);
     return 1;
 }
@@ -226,11 +269,13 @@ static void groupFound(Group *group, uint16_t address)
 /* A Get Group Membership Response: what the light has learnt, what it lost added again. */
 static void groupMembership(Group *group, ModelRestId *light, const uint8_t *payload, uint32_t length)
 {
-    uint16_t held[MODEL_REST_GROUPS_MAX];
+    uint16_t held[GROUP_HELD_MAX];
+    const ModelGroup *row;
     uint32_t heldCount = 0;
     uint32_t count;
     uint32_t i;
     uint32_t j;
+    uint16_t address;
     int isHeld;
 
     if (length < 2)
@@ -240,21 +285,42 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
 
     for (i = 0; i < count && 2 + 2 * i + 1 < length; i++)
     {
-        held[heldCount] = (uint16_t)(payload[2 + 2 * i] | payload[3 + 2 * i] << 8);
+        address = (uint16_t)(payload[2 + 2 * i] | payload[3 + 2 * i] << 8);
 
-        if (!groupIsKept(group, held[heldCount]))
+        if (heldCount < GROUP_HELD_MAX)
+            held[heldCount++] = address;
+
+        if (!groupIsKept(group, address) || groupHas(light, address))
             continue;
 
-        if (!groupHas(light, held[heldCount]))
-        {
-            groupFound(group, held[heldCount]);
+        /* removed by a client, or deleted: removed again, not learnt */
+        row = ModelGroups_ByAddress(&group->model->groups, address);
 
-            if (groupList(group, light, held[heldCount]))
-                group->stats.learnt++;
+        if (groupRemoved(group, light->id, address) || (row && row->isDeleted))
+        {
+            groupQueue(group, GROUP_OP_REMOVE, light->id, address);
+            continue;
         }
 
-        if (heldCount + 1 < MODEL_REST_GROUPS_MAX)
-            heldCount++;
+        groupFound(group, address);
+
+        if (groupList(group, light, address))
+            group->stats.learnt++;
+    }
+
+    /* a removal the light is seen done */
+    for (i = 0; i < GROUP_REMOVED_MAX; i++)
+    {
+        if (group->removed[i].lightId != light->id)
+            continue;
+
+        isHeld = 0;
+
+        for (j = 0; j < heldCount; j++)
+            isHeld = isHeld || held[j] == group->removed[i].address;
+
+        if (!isHeld)
+            Dc_memset(&group->removed[i], 0, sizeof(group->removed[i]));
     }
 
     /* a group it lists that the light does not hold: added again, as legacy re-adds it */
@@ -383,6 +449,9 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
         if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_NOT_FOUND)
             return ZCL_CODEC_TAKEN;
+
+        if (status == ZCL_STATUS_SUCCESS || status == ZCL_STATUS_NOT_FOUND)
+            groupForget(group, light->id, address);
     }
 
     if (op)
