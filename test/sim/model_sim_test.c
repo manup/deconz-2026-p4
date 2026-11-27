@@ -28,6 +28,7 @@
 #include "model.h"
 #include "zcl_server.h"
 #include "ddf_commands.h"
+#include "ddf_functions.h"
 #include "rest_devices.h"
 #include "rest_lights.h"
 #include "ddf_scan.h"
@@ -2494,6 +2495,8 @@ int main(int argc, char **argv)
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
     CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 5 && !refusal,
           "the program's commands, on, off, toggle, bri and ct, are read as it builds them in");
+    CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,
+          "and its function files, xiaomi:special's among them");
     s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],
                                               DDF_LOCATION_SYSTEM) == DC_OK;
     CHECK(Harness_DeviceResource(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX) == DC_OK,

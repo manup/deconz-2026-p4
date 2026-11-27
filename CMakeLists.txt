@@ -200,6 +200,16 @@ add_custom_command(
     DEPENDS ${DECONZ_COMMAND_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
     COMMENT "the generic commands")
 
+# this tree's function files, DDF functions as scripts
+file(GLOB DECONZ_FUNCTION_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/functions/*)
+add_custom_command(
+    OUTPUT ${PROJECT_BINARY_DIR}/ddf_functions_files.c
+    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/devices/generic/functions
+            -DOUT=${PROJECT_BINARY_DIR}/ddf_functions_files.c -DHEADER=ddf_functions.h -DFUNCTION=DdfFunctionFiles
+            -P ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    DEPENDS ${DECONZ_FUNCTION_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    COMMENT "the function files")
+
 # this tree's vendor quirks, what the coordinator answers a device unlike every other
 file(GLOB DECONZ_QUIRK_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/quirks/*)
 add_custom_command(
@@ -230,7 +240,8 @@ add_custom_command(
 
 add_library(deconz_ddf_builtin STATIC ${PROJECT_BINARY_DIR}/ddf_commands_files.c src/ddf/ddf_commands.c
             ${PROJECT_BINARY_DIR}/ddf_items_files.c ${PROJECT_BINARY_DIR}/ddf_resources_files.c src/ddf/ddf_items.c
-            ${PROJECT_BINARY_DIR}/ddf_quirks_files.c src/ddf/ddf_quirk_files.c)
+            ${PROJECT_BINARY_DIR}/ddf_quirks_files.c src/ddf/ddf_quirk_files.c
+            ${PROJECT_BINARY_DIR}/ddf_functions_files.c src/ddf/ddf_functions.c)
 target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_builtin)

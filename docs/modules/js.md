@@ -14,7 +14,7 @@ The module has no thread, no timer and no memory of its own, and keeps nothing f
 
 **js_run** executes the tree. A script's result is the value of the last statement it ran, as in Duktape. The caller depends on this: a write script's result is the value sent to the device, and a match expression's result decides whether a DDF fits. js_run also ends a script that runs too long or nests too deep.
 
-**js_native** answers everything a script reaches that isn't one of its own variables. It works out built-ins such as Math and the string methods itself. Host objects such as Item and Attr hold no data; each access is a call to the device layer.
+**js_native** answers everything a script reaches that isn't one of its own variables. It works out built-ins such as Math and the string methods itself. Host objects such as Item and Attr hold no data; each access is a call to the device layer. A DDF function's own script also gets `ZclFrame.length`, `ZclFrame.value` and an `Attr` it can set, which no other script sees.
 
 **js_value** holds the values and the language's rules for converting and comparing them. Much of the work of matching Duktape is here, for example how a number becomes text or how `==` compares a string with a number.
 

@@ -202,6 +202,7 @@ typedef struct ModelStats
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */
     uint32_t scriptRuns;
+    uint32_t functionScriptRuns;    /* a scripted function's own script run on a frame, before any item's */
     uint32_t scriptErrors;          /* a run that threw, a setter's refusal among them */
     uint32_t scriptsOutOfSpace;     /* a run whose scratch ran out: DEVICE_SCRATCH_BYTES too small */
     uint32_t scriptsMissing;        /* a parse function whose script did not compile */

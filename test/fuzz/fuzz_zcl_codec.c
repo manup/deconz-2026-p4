@@ -21,8 +21,7 @@
    text that is well-formed UTF-8 without a NUL, within ZCL_CODEC_TEXT_MAX, or are
    refused exactly when they are longer than legacy reads; read as an octet string, text
    the same, within ZCL_CODEC_OCTET_TEXT_MAX, or "0x" and two hex digits an octet, or
-   refused exactly when longer than its length octet holds. A Xiaomi special report's
-   element, when one is found, is the tag asked, its value inside the payload. */
+   refused exactly when longer than its length octet holds. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -84,17 +83,6 @@ static void fuzzAttributes(const uint8_t *payload, uint32_t length, int isReadRe
 }
 
 /* the first octet the tag, the rest a special report's payload */
-static void fuzzXiaomiTag(const uint8_t *octets, uint32_t length)
-{
-    ZclCodecAttribute attribute;
-
-    if (length == 0 || ZclCodec_XiaomiTag(octets + 1, length - 1, octets[0], &attribute) != DC_OK)
-        return;
-
-    FUZZ_REQUIRE(attribute.attributeId == octets[0] && attribute.length >= 1 && attribute.value > octets + 1 &&
-                 attribute.value + attribute.length <= octets + length);
-}
-
 static void fuzzStringText(const uint8_t *octets, uint32_t length)
 {
     char text[ZCL_CODEC_TEXT_MAX];
@@ -168,7 +156,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     fuzzReporting(asdu, length);
     fuzzStringText(data, (uint32_t)size);
     fuzzOctetText(data, (uint32_t)size);
-    fuzzXiaomiTag(asdu, length);
 
     if (ZclCodec_ParseReadResponse(asdu, length, records, ZCL_CODEC_RECORD_MAX, &count) != DC_OK)
     {

@@ -9,7 +9,7 @@
 <text class="f-sub" x="316" y="125">&lt;appdata&gt;/devices/</text>
 <rect class="f-tag" x="560" y="86" width="228" height="52" rx="2"/>
 <text class="f-id" x="572" y="109">devices/</text>
-<text class="f-sub" x="572" y="125">generic/, quirks/: this tree's, built in</text>
+<text class="f-sub" x="572" y="125">generic/, quirks/: built in</text>
 <rect class="f-band" x="24" y="178" width="1024" height="236" rx="3"/>
 <text class="f-cap" x="1040" y="192" text-anchor="end">AT START, BEFORE ANY ACTOR RUNS</text>
 <text class="f-lab" x="48" y="204">src/ddf/</text>
@@ -18,8 +18,8 @@
 <text class="f-id" x="60" y="253">ddf_scan</text>
 <text class="f-sub" x="60" y="269">walks a directory in name order, one file at a time</text>
 <rect class="f-blk" x="560" y="230" width="228" height="52" rx="2"/>
-<text class="f-id" x="572" y="253">items · commands · quirks</text>
-<text class="f-sub" x="572" y="269">ddf_*: load the built-in files</text>
+<text class="f-id" x="572" y="253">ddf_items, _commands,</text>
+<text class="f-sub" x="572" y="269">_functions, _quirks: built in</text>
 <path class="f-out" d="M164 140 L164 228" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M420 140 L420 228" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M674 140 L674 228" marker-end="url(#a-ink)"/>

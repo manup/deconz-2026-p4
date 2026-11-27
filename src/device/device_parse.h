@@ -12,20 +12,20 @@
 #define DEVICE_PARSE_H
 
 /* A ZCL frame from a device with resources, through each of its items' parse function,
-   as legacy deCONZ's parseZclAttribute and parseXiaomiSpecial (device_access_fn.cpp)
-   take one: zcl:attr, zcl:cmd (legacy parses it as zcl:attr) and xiaomi:special so far,
-   the other functions being skipped.
+   as legacy deCONZ's parseZclAttribute takes one: zcl:attr and zcl:cmd (legacy parses it
+   as zcl:attr), ias:zonestatus, and every scripted function, the vendors' among them
+   (docs/internal/ddf-function-scripts.md); the other functions are skipped.
 
    A zcl:attr item takes a first frame through a stricter gate (its command, or a Read Attributes
    Response or a Report; its manufacturer code; its endpoint resolved) and from then on
    only the cluster, manufacturer code and endpoint are checked, as legacy latches the
    function with setParseFunction. An item with attributes runs its script once for each
-   attribute of the frame it names; one without, once for the frame. A xiaomi:special
-   item runs its script for the element of a special report its idx tags
-   (ZclCodec_XiaomiTag), Attr its tag, type and value. The script runs
-   with legacy's host (DeviceJs): Item is the item, Attr the attribute, ZclFrame the
-   frame, R.item() an item of the same sub-device or else the item itself, SrcEp and
-   ClusterId the frame's. Its result is not used: the work is the setter's. */
+   attribute of the frame it names; one without, once for the frame. A scripted function's
+   file runs its parse script on the frame first, ZclFrame and Param the function's fields;
+   when it finds the item's value it sets Attr, and the item's script runs on that. The
+   item's script runs with legacy's host (DeviceJs): Item is the item, Attr the attribute,
+   ZclFrame the frame, R.item() an item of the same sub-device or else the item itself,
+   SrcEp and ClusterId the frame's. Its result is not used: the work is the setter's. */
 
 #include <stdint.h>
 #include "dc_status.h"

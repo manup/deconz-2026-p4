@@ -283,8 +283,7 @@ static int ddfValue(DdfCompiler *c, cj_token_ref ref, DdfValue *value)
 }
 
 /* the native functions, by their names; any other is a function file's */
-static const char *const s_fnNames[] = { "", "none", "zcl:attr", "zcl:cmd", "ias:zonestatus", "numtostr", "time",
-                                         "xiaomi:special" };
+static const char *const s_fnNames[] = { "", "none", "zcl:attr", "zcl:cmd", "ias:zonestatus", "numtostr", "time" };
 
 static int ddfFnOf(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
@@ -520,9 +519,6 @@ static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, D
         f->isNoSeq = (uint8_t)(flag != 0);
         return 1;
     }
-
-    if (ddfKeyIs(c, name, "idx"))
-        return ddfU8(c, value, &f->idx);
 
     if (ddfKeyIs(c, name, "state.timeout"))
         return ddfU32(c, value, &f->stateTimeout);

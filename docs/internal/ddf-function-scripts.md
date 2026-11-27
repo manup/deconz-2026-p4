@@ -69,6 +69,13 @@ once for the item, as a script's is.
    legacy's walk as it is: a raw datapoint's value not skipped, a bitmap of another length
    keeping the type before it, a string ending the frame.
 
+**Built**: steps 1 to 3, 2026-11-27. `zcl:cmd` for items (`unit.model` zcl:cmd parse,
+read and write); the function files, `DdfFunctions_Load`, `DdfScan_Functions`,
+`DdfGeneric_AddFunctionFile`, a scripted function's fields (`unit.ddf_compile`); its parse
+in the device layer (`sim.model`'s Xiaomi sensors); `xiaomi:special` as
+`xiaomi_special_report_tag.js`, its golden cases (`unit.function_scripts`). A scripted
+function's read and write come with step 4, which has the first that needs them.
+
 **Open**: legacy throttles Tuya's read, across every device, to one in 15 s; Tuya's time
 sync (command 0x24) is answered outside the DDFs (`tuya.cpp`), which is the coordinator
 answering a device, `ddf-quirks.md`'s kind, and comes after.

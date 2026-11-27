@@ -18,11 +18,14 @@
 #include "zcl_codec.h"
 #include "u_sstream.h"
 
-#define DEVICE_CLUSTER_LUMI 0xfcc0
 #define ZCL_FC_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
-typedef struct DeviceRun
+typedef struct DeviceRun DeviceRun;
+
+static uint8_t deviceEndpointOf(const ModelResource *resource, const DdfFunction *fn);
+
+struct DeviceRun
 {
     Devices *devices;
     Model *model;
@@ -35,12 +38,17 @@ typedef struct DeviceRun
     uint32_t payloadLength;
     const ZclCodecAttribute *attribute;
     uint32_t attributeIndex;
+    const DdfFunction *scripted;     /* a scripted function's run, its Param the function's fields; 0 else */
+    int hasScriptedAttr;            /* the function's script set Attr, which the item's eval then reads */
+    int hasScriptedVal;             /* Attr.val assigned, undefined among the values */
+    JsValue scriptedId;
+    JsValue scriptedVal;
     uint32_t nowMs;
     int isAwake;                    /* an item marked awake was set */
     int isTaken;                    /* an item's parse ran on the frame */
     int isStateSet;                 /* a state/ item of the resource was set */
     DeviceCommandScope *scope;       /* a command's run; 0 else */
-} DeviceRun;
+};
 
 static int64_t deviceSigned(const uint8_t *value, uint32_t length)
 {
@@ -270,6 +278,19 @@ static DcStatus deviceAttrGet(void *context, Arena *arena, const char *member, J
     const DeviceRun *run = (const DeviceRun *)context;
     const ZclCodecAttribute *attribute = run->attribute;
 
+    /* what a scripted function's script set: its id and val, nothing else */
+    if (run->hasScriptedAttr || run->scripted)
+    {
+        if (Dc_streq(member, "val"))
+            *out = run->scriptedVal;
+        else if (Dc_streq(member, "id"))
+            *out = run->scriptedId;
+        else
+            return DC_ERR_NOT_FOUND;
+
+        return DC_OK;
+    }
+
     if (Dc_streq(member, "val"))
         return DeviceParse_AttrValue(attribute->type, attribute->value, attribute->length, arena, out);
 
@@ -302,6 +323,10 @@ static DcStatus deviceFrameGet(void *context, const char *member, JsValue *out)
 
     if (Dc_streq(member, "cmd"))
         *out = Js_Number(run->header->command);
+    else if (Dc_streq(member, "mf") && run->scripted && (run->header->frameControl & ZCL_FC_MANUFACTURER_SPECIFIC))
+        *out = Js_Number(run->header->manufacturerCode);
+    else if (Dc_streq(member, "mf") && run->scripted)
+        *out = Js_Number(0);
     else if (Dc_streq(member, "payloadSize"))
         *out = Js_Number(run->payloadLength);
     else if (Dc_streq(member, "isClCmd"))
@@ -310,6 +335,83 @@ static DcStatus deviceFrameGet(void *context, const char *member, JsValue *out)
         return DC_ERR_NOT_FOUND;
 
     return DC_OK;
+}
+
+/* A scripted function's script sets Attr's id and val, kept in the scratch for the item's eval. */
+static DcStatus deviceAttrSet(void *context, Arena *arena, const char *member, const JsValue *value)
+{
+    DeviceRun *run = (DeviceRun *)context;
+
+    (void)arena;
+
+    if (Dc_streq(member, "val"))
+    {
+        run->scriptedVal = *value;
+        run->hasScriptedVal = 1;
+    }
+    else if (Dc_streq(member, "id"))
+        run->scriptedId = *value;
+
+    return DC_OK;
+}
+
+static uint32_t deviceFrameLength(void *context, uint32_t offset, uint32_t type)
+{
+    const DeviceRun *run = (const DeviceRun *)context;
+
+    if (offset >= run->payloadLength)
+        return 0;
+
+    return ZclCodec_StreamLength((uint8_t)type, run->payload + offset, run->payloadLength - offset);
+}
+
+static DcStatus deviceFrameValue(void *context, Arena *arena, uint32_t offset, uint32_t type, JsValue *out)
+{
+    const DeviceRun *run = (const DeviceRun *)context;
+    uint32_t length = deviceFrameLength(context, offset, type);
+
+    if (length == 0)
+        return DC_ERR_INVALID;
+
+    return DeviceParse_AttrValue((uint8_t)type, run->payload + offset, length, arena, out);
+}
+
+/* Param of a scripted function: its fields as its DDF writes them, ep the endpoint it resolves to. */
+static DcStatus deviceScriptedParamGet(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    const DeviceRun *run = (const DeviceRun *)context;
+    const DdfFunction *fn = run->scripted;
+    const DdfField *field;
+    uint32_t i;
+
+    if (Dc_streq(name, "ep"))
+    {
+        if (!fn->hasEp)
+            return DC_ERR_NOT_FOUND;
+
+        *out = Js_Number(deviceEndpointOf(run->resource, fn));
+        return DC_OK;
+    }
+
+    for (i = 0; i < fn->fieldCount; i++)
+    {
+        field = &fn->fields[i];
+
+        if (!DcStr_Equal(DcAtoms_Text(run->model->atoms, field->name), DcStr_Bounded(name, DC_ATOM_LENGTH_MAX)))
+            continue;
+
+        if (field->isText)
+            return Js_NewString(arena, field->text, Dc_strnlen(field->text, DC_ATOM_LENGTH_MAX * 8), out);
+
+        if (field->isBool)
+            *out = Js_Bool(field->number != 0);
+        else
+            *out = Js_Number(field->number);
+
+        return DC_OK;
+    }
+
+    return DC_ERR_NOT_FOUND;
 }
 
 /* legacy's R.hasCluster(ep, cluster), the server side, which is all a DDF asks of it */
@@ -415,7 +517,7 @@ static void deviceRunScript(DeviceRun *run, const DdfFunction *fn)
     Dc_memset(&host, 0, sizeof(host));
     host.context = run;
     host.hasItem = 1;
-    host.hasAttr = run->attribute != 0;
+    host.hasAttr = run->attribute != 0 || run->hasScriptedAttr;
     host.hasFrame = 1;
     host.srcEp = run->indication->srcEndpoint;
     host.clusterId = run->indication->clusterId;
@@ -650,33 +752,64 @@ static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
     (void)deviceItemSet(run, 0, &value);     /* no name: the run's own item */
 }
 
-/* legacy's parseXiaomiSpecial: a report of Basic or of Lumi's own cluster, whatever its frame type and
-   manufacturer code, from the function's endpoint, any by default; its attribute the element idx tags in
-   the frame's first special attribute, which at does not choose. No latch: nothing is checked differently
-   once one has been taken. */
-static void deviceParseXiaomi(DeviceRun *run, const DdfFunction *fn)
+/* A scripted function (docs/internal/ddf-function-scripts.md): its file's parse script finds the item's value
+   in the frame, Param the function's fields, and sets Attr; the item's own eval then runs on that Attr, as
+   legacy's evalZclAttribute. */
+static void deviceParseScripted(DeviceRun *run, const DdfFunction *fn)
 {
-    ZclCodecAttribute attribute;
-    uint8_t endpoint = DDF_EP_ANY;
-    uint16_t cluster = run->indication->clusterId;
+    Devices *devices = run->devices;
+    const DdfFunctionFile *file = 0;
+    ArenaMark mark = Arena_Mark(&devices->scratch);
+    JsHost host;
+    JsValue result;
+    JsError error;
+    DcStatus status;
 
-    if (run->header->command != ZCL_CMD_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
-        (cluster != ZCL_CLUSTER_BASIC && cluster != DEVICE_CLUSTER_LUMI))
+    if (devices->generic)
+        file = DdfGeneric_Function(devices->generic, fn->name);
+
+    if (!file || !file->parse.program)
+    {
+        run->model->stats.scriptsMissing++;
         return;
+    }
 
-    if (fn->hasEp)
-        endpoint = deviceEndpointOf(run->resource, fn);
+    run->scripted = fn;
+    run->scriptedId = Js_Undefined();
+    run->scriptedVal = Js_Undefined();
+    run->hasScriptedVal = 0;
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = run;
+    host.hasAttr = 1;
+    host.hasFrame = 1;
+    host.hasParam = 1;
+    host.srcEp = run->indication->srcEndpoint;
+    host.clusterId = run->indication->clusterId;
+    host.attrGet = deviceAttrGet;
+    host.attrSet = deviceAttrSet;
+    host.frameAt = deviceFrameAt;
+    host.frameGet = deviceFrameGet;
+    host.frameLength = deviceFrameLength;
+    host.frameValue = deviceFrameValue;
+    host.paramGet = deviceScriptedParamGet;
+    run->model->stats.functionScriptRuns++;
+    status = Js_Run(file->parse.program, &host, &devices->scratch, &result, &error);
+    run->scripted = 0;
 
-    if (endpoint == DDF_EP_AUTO || (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint))
-        return;
+    if (status == DC_ERR_NO_SPACE)
+        run->model->stats.scriptsOutOfSpace++;
+    else if (status != DC_OK)
+        run->model->stats.scriptErrors++;
 
-    if (ZclCodec_XiaomiTag(run->payload, run->payloadLength, fn->idx, &attribute) != DC_OK)
-        return;
+    if (status == DC_OK && Js_ToBoolean(&result) && run->hasScriptedVal)
+    {
+        run->hasScriptedAttr = 1;
+        run->attributeIndex = 0;
+        deviceRunScript(run, fn);
+        run->hasScriptedAttr = 0;
+    }
 
-    run->attribute = &attribute;
-    run->attributeIndex = 0;
-    deviceRunScript(run, fn);
-    run->attribute = 0;
+    Arena_Rewind(&devices->scratch, mark);
 }
 
 int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
@@ -734,7 +867,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
             /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function;
                zcl:cmd is parsed as zcl:attr is, legacy's parseZclAttribute taking both */
             if (((fn->fn != DDF_FN_ZCL_ATTR && fn->fn != DDF_FN_ZCL_CMD) || !fn->hasCluster) &&
-                fn->fn != DDF_FN_XIAOMI_SPECIAL)
+                fn->fn != DDF_FN_SCRIPTED)
                 continue;
 
             if (!fn->program)
@@ -745,9 +878,9 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
                 continue;
             }
 
-            if (fn->fn == DDF_FN_XIAOMI_SPECIAL)
+            if (fn->fn == DDF_FN_SCRIPTED)
             {
-                deviceParseXiaomi(&run, fn);
+                deviceParseScripted(&run, fn);
                 continue;
             }
 

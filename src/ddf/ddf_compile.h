@@ -60,8 +60,7 @@ typedef enum DdfFn
     DDF_FN_IAS_ZONESTATUS = 4,
     DDF_FN_NUMTOSTR = 5,
     DDF_FN_TIME = 6,
-    DDF_FN_XIAOMI_SPECIAL = 7,
-    DDF_FN_SCRIPTED = 8             /* any other name: a function file's (docs/internal/ddf-function-scripts.md) */
+    DDF_FN_SCRIPTED = 7             /* any other name: a function file's (docs/internal/ddf-function-scripts.md) */
 } DdfFn;
 
 /* A member of a scripted function as its DDF writes it, for the script's Param: a JSON
@@ -115,7 +114,6 @@ typedef struct DdfFunction
     uint8_t hasDt;
     uint8_t dt;
     uint8_t isNoSeq;                /* a read's answer of any sequence number */
-    uint8_t idx;                    /* xiaomi:special */
     DcAtom name;                    /* a scripted function's, as its DDF writes it */
     uint8_t fieldCount;
     const DdfField *fields;         /* a scripted function's members, in the arena */

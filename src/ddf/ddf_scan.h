@@ -39,6 +39,7 @@ typedef struct DdfScanStats
     uint32_t skipped;               /* too deep, a name too long, or a directory too full */
     uint32_t genericItems;
     uint32_t genericCommands;       /* read by DdfScan_Commands */
+    uint32_t genericFunctions;      /* read by DdfScan_Functions */
     uint32_t compiled;
     uint32_t compileRefused;        /* DDFs whose identity was read and whose compile was refused */
     uint32_t compileSkipped;        /* parts of them known and not used yet */
@@ -76,5 +77,9 @@ DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
    generic: one of an id it has takes its place (DdfGeneric_AddCommandFile). Read before
    any request is taken; DC_ERR_NOT_FOUND only for a root too long. */
 DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
+/* The user's function files, each .json of root's generic/functions/, taking the place of the
+   built-in one of its function's name (docs/internal/ddf-function-scripts.md §1), its
+   scripts read beside it. */
+DcStatus DdfScan_Functions(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
 
 #endif /* DDF_SCAN_H */

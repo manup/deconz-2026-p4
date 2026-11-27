@@ -468,7 +468,7 @@ static int zclCodecIsListed(uint8_t type)
    avail are there: the types of its knownDataType at general.xml's lengths, which are
    Table 2-18's; an array the rest of the frame, up to 253 octets after its count, or
    its header alone when it counts none, 0xffff or more than 32. 0 for one it refuses. */
-static uint32_t zclCodecLegacyLength(uint8_t type, const uint8_t *value, uint32_t avail)
+uint32_t ZclCodec_StreamLength(uint8_t type, const uint8_t *value, uint32_t avail)
 {
     uint32_t length = zclCodecFixedLength(type);
     uint32_t count;
@@ -506,91 +506,6 @@ static uint32_t zclCodecLegacyLength(uint8_t type, const uint8_t *value, uint32_
         return 0;
 
     return length;
-}
-
-DcStatus ZclCodec_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag, ZclCodecAttribute *out)
-{
-    U_BStream bs;
-    uint16_t special = 0;
-    uint16_t id;
-    uint8_t type = 0;
-    uint8_t skip;
-    uint8_t at = 0;
-    uint32_t valueLength;
-    int isIndexed = 0;
-
-    U_bstream_init_read(&bs, payload, length);
-
-    /* a stream read past its end is at its end, which ends both walks with none */
-    while (special == 0 && U_bstream_remaining(&bs) > 0)
-    {
-        id = U_bstream_get_u16_le(&bs);
-        type = U_bstream_get_u8(&bs);
-        skip = 0;
-
-        if (type == ZCL_TYPE_CHARACTER_STRING || type == ZCL_TYPE_OCTET_STRING)
-            skip = U_bstream_get_u8(&bs);
-
-        if (id == 0xff01 && type == ZCL_TYPE_CHARACTER_STRING)
-        {
-            special = id;
-        }
-        else if (id == 0xff02 && type == ZCL_TYPE_STRUCTURE)
-        {
-            special = id;
-            isIndexed = U_bstream_get_u16_le(&bs) != 0;
-        }
-        else if (id == 0x00f7 && type == ZCL_TYPE_OCTET_STRING)
-        {
-            special = id;
-        }
-
-        /* a failed read does not move the stream: there is no more */
-        if (bs.status != U_BSTREAM_OK)
-            return DC_ERR_NOT_FOUND;
-
-        /* an octet string, or any other type, is not skipped; a string's skip stops at the end */
-        if (type == ZCL_TYPE_CHARACTER_STRING && special != 0xff01 && skip < U_bstream_remaining(&bs))
-            U_bstream_seek(&bs, U_bstream_pos(&bs) + skip);
-        else if (type == ZCL_TYPE_CHARACTER_STRING && special != 0xff01)
-            U_bstream_seek(&bs, length);
-    }
-
-    if (U_bstream_remaining(&bs) == 0 || special == 0)
-        return DC_ERR_NOT_FOUND;
-
-    while (U_bstream_remaining(&bs) > 0)
-    {
-        if (special != 0xff02)
-            at = U_bstream_get_u8(&bs);
-
-        type = U_bstream_get_u8(&bs);
-
-        if (bs.status != U_BSTREAM_OK)
-            return DC_ERR_NOT_FOUND;
-
-        valueLength = zclCodecLegacyLength(type, payload + U_bstream_pos(&bs), (uint32_t)U_bstream_remaining(&bs));
-
-        if (valueLength == 0)
-            return DC_ERR_NOT_FOUND;
-
-        if (at == tag)
-        {
-            Dc_memset(out, 0, sizeof(*out));
-            out->attributeId = at;
-            out->type = type;
-            out->value = payload + U_bstream_pos(&bs);
-            out->length = valueLength;
-            return DC_OK;
-        }
-
-        U_bstream_seek(&bs, U_bstream_pos(&bs) + valueLength);
-
-        if (isIndexed)
-            at++;
-    }
-
-    return DC_ERR_NOT_FOUND;
 }
 
 DcStatus ZclCodec_ParseReadResponse(const uint8_t *payload, uint32_t length, ZclCodecRecord *out, uint32_t max,

@@ -17,7 +17,7 @@ BH = 52
 X0, X1 = 48, 788            # the module's column
 JX, JW = 874, 150           # js, beside the compile
 PATHS = ['src/ddf/ddf_scan.c', 'src/ddf/ddf_index.c', 'src/ddf/ddf_compile.c', 'src/ddf/ddf_items.c',
-         'src/ddf/ddf_commands.c', 'src/ddf/ddf_quirks.c', 'src/js', 'devices/generic/items',
+         'src/ddf/ddf_commands.c', 'src/ddf/ddf_functions.c', 'src/ddf/ddf_quirks.c', 'src/js', 'devices/generic/items',
          'devices/generic/commands', 'devices/quirks', 'src/device/device_match.c', 'src/zcl_server/zcl_server.c',
          'src/rest/rest_devices.c', 'src/webapp/stats_actor.c']
 
@@ -44,7 +44,7 @@ def build():
     ys = f.top + 8
     f.block(48, ys, 232, BH, "legacy deCONZ's DDFs", 'its devices/ directory, or --ddf-root', 'keep')
     f.block(304, ys, 232, BH, "the user's DDFs", '<appdata>/devices/', 'tag')
-    f.block(560, ys, 228, BH, 'devices/', "generic/, quirks/: this tree's, built in", 'tag')
+    f.block(560, ys, 228, BH, 'devices/', "generic/, quirks/: built in", 'tag')
 
     # ---- at start
     bt = ys + BH + 40
@@ -55,7 +55,7 @@ def build():
     f.group(X0, bt + 26, X1 - X0, 'src/ddf/')
 
     f.block(48, ya, 488, BH, 'ddf_scan', 'walks a directory in name order, one file at a time')
-    f.block(560, ya, 228, BH, 'items ' + D + ' commands ' + D + ' quirks', 'ddf_*: load the built-in files')
+    f.block(560, ya, 228, BH, 'ddf_items, _commands,', '_functions, _quirks: built in')
     down(f, 164, ys + BH, ya)
     down(f, 420, ys + BH, ya)
     down(f, 674, ys + BH, ya)

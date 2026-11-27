@@ -18,6 +18,8 @@ Everything ddf makes is finished before the first actor starts, and nobody write
 
 **ddf_items** and **ddf_commands** load the generic items and commands built into the program from devices/generic/. They are this program's own, not read from legacy's directory. A user's generic file with the same id replaces a built-in one. ddf_items also loads the items every device carries, such as its address and manufacturer name.
 
+**ddf_functions** loads the function files built in from devices/generic/functions/: each is a DDF function, such as `xiaomi:special`, done by a script rather than by C. A function name that is not native compiles as a scripted function, and the device layer runs its file's script. A user's file of the same function replaces a built-in one.
+
 **ddf_quirks** loads the vendor quirks built in from devices/quirks/: what the coordinator answers a device unlike every other. zcl_server finds a device's quirk by its names or its manufacturer code, so the C code names no vendor.
 
 The parts read a DDF's JSON with the json module's parser, which the REST API uses for request bodies too.

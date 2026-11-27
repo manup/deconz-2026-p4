@@ -1,0 +1,4 @@
+{
+  "fn": "xiaomi:special",
+  "parse": { "script": "xiaomi_special_report_tag.js" }
+}

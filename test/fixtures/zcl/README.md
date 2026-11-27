@@ -70,7 +70,9 @@ its tags, attributes before and after the special one, a tag twice, values cut s
 octet, 0x00 to 0xff, as tag 5 between tags 1 and 2, which measures how much of the
 frame each type takes and which end the walk; then 300 random ones from a fixed seed,
 20261118, by `~/src/deconz/tmp/qt-oracle/xiaomitag-cases.py` (run with `python3 -I`).
-`unit.zcl_codec` reads each with `ZclCodec_XiaomiTag` (`src/zcl/zcl_codec.h`).
+`unit.function_scripts` runs `xiaomi:special`'s script on each
+(`devices/generic/functions/xiaomi_special_report_tag.js`), and compares what it sets
+`Attr` to with legacy's answer, its value as `Attr.val` gives one of that type.
 
 `xiaomi-expected.txt` holds, line for line, what legacy deCONZ finds (deCONZ commit
 d35ca41c35b50fef17766b0335b6978dc21815e8, de_web ebb7216d7d254195d72eb2ad4a342ec791374af9):

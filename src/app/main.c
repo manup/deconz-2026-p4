@@ -30,6 +30,7 @@
 #include "ddf_scan.h"
 #include "ddf_commands.h"
 #include "ddf_items.h"
+#include "ddf_functions.h"
 #include "ddf_quirks.h"
 #include "rest_actor.h"
 #include "supervisor.h"
@@ -200,8 +201,11 @@ static void mainLoadCommands(void)
     const char *refusal = 0;
     DcLogLine line;
     uint32_t taken = DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal);
+    const char *functionRefusal = 0;
+    uint32_t functions = DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &functionRefusal);
 
     (void)DdfScan_Commands(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
+    (void)DdfScan_Functions(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_str(&line.ss, "commands: ");
     U_sstream_put_ulonglong(&line.ss, taken);
@@ -215,6 +219,20 @@ static void mainLoadCommands(void)
     {
         U_sstream_put_str(&line.ss, "; one refused: ");
         U_sstream_put_str(&line.ss, refusal);
+    }
+
+    DcLog_LineEnd(&line);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "function files: ");
+    U_sstream_put_ulonglong(&line.ss, functions);
+    U_sstream_put_str(&line.ss, " built in, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericFunctions);
+    U_sstream_put_str(&line.ss, " the user's");
+
+    if (functionRefusal)
+    {
+        U_sstream_put_str(&line.ss, "; one refused: ");
+        U_sstream_put_str(&line.ss, functionRefusal);
     }
 
     DcLog_LineEnd(&line);

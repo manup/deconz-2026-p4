@@ -74,10 +74,10 @@ typedef struct JsHost
     /* Attr.<member> = value; 0: ignored, as legacy's Attr has no setter. */
     DcStatus (*attrSet)(void *context, Arena *arena, const char *member, const JsValue *value);
     /* ZclFrame.length(offset, type): the octets of the payload's value of the ZCL type at
-       offset; DC_ERR_INVALID for one whose length is not known or that does not fit. */
-    DcStatus (*frameLength)(void *context, uint32_t offset, uint32_t type, uint32_t *out);
+       offset, as legacy's library reads one; 0 for one it does not read or that does not fit. */
+    uint32_t (*frameLength)(void *context, uint32_t offset, uint32_t type);
     /* ZclFrame.value(offset, type): that value as Attr.val gives a value of the type;
-       DC_ERR_INVALID as frameLength's. */
+       DC_ERR_INVALID for one whose length is 0, a RangeError. */
     DcStatus (*frameValue)(void *context, Arena *arena, uint32_t offset, uint32_t type, JsValue *out);
 } JsHost;
 

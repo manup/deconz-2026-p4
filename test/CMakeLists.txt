@@ -85,8 +85,6 @@ target_link_libraries(unit_zcl_codec PRIVATE deconz_harness deconz_zcl)
 deconz_target_rules(unit_zcl_codec)
 add_test(NAME unit.zcl_codec COMMAND unit_zcl_codec ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/strings.txt
                                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/strings-expected.txt
-                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi.txt
-                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi-expected.txt
                                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/octets.txt
                                                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/octets-expected.txt)
 set_tests_properties(unit.zcl_codec PROPERTIES LABELS unit TIMEOUT 30)
@@ -107,6 +105,13 @@ deconz_unit_test(rest_lights deconz_rest)
 deconz_unit_test(rest_aps deconz_rest)
 deconz_unit_test(ddf_index deconz_ddf)
 deconz_unit_test(ddf_quirks deconz_ddf_builtin)
+
+add_executable(unit_function_scripts unit/function_scripts_test.c)
+target_link_libraries(unit_function_scripts PRIVATE deconz_harness deconz_ddf_builtin deconz_device)
+deconz_target_rules(unit_function_scripts)
+add_test(NAME unit.function_scripts COMMAND unit_function_scripts ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi.txt
+                                                                ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zcl/xiaomi-expected.txt)
+set_tests_properties(unit.function_scripts PROPERTIES LABELS unit TIMEOUT 30)
 
 add_executable(unit_ddf_compile unit/ddf_compile_test.c)
 target_link_libraries(unit_ddf_compile PRIVATE deconz_harness deconz_ddf)

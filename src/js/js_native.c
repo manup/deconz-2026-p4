@@ -1408,19 +1408,20 @@ static DcStatus jsFrameValue(JsRun *run, int isValue, const JsValue *args, uint3
     if (Js_IsNaN(offset) || offset < 0 || Js_IsNaN(type) || type < 0 || type > 0xff)
         return JsRun_Raise(run, JS_ERROR_RANGE, "ZclFrame: no value there");
 
-    if (isValue)
-        status = host->frameValue(host->context, run->arena, (uint32_t)offset, (uint32_t)type, out);
-    else
-        status = host->frameLength(host->context, (uint32_t)offset, (uint32_t)type, &length);
+    if (!isValue)
+    {
+        length = host->frameLength(host->context, (uint32_t)offset, (uint32_t)type);
+        *out = Js_Number(length);
+        return DC_OK;
+    }
+
+    status = host->frameValue(host->context, run->arena, (uint32_t)offset, (uint32_t)type, out);
 
     if (status == DC_ERR_NO_SPACE)
         return JsRun_NoSpace(run);
 
     if (status != DC_OK)
         return JsRun_Raise(run, JS_ERROR_RANGE, "ZclFrame: no value there");
-
-    if (!isValue)
-        *out = Js_Number(length);
 
     return DC_OK;
 }
