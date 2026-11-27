@@ -116,7 +116,8 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 
 Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 (`model_rest_id.h`), `sensors` read, made and written (`keep-parity.md`, a sensor's id and
-name).
+name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
+the seven sensors legacy never had got 6 to 12, after its largest.
 
 A client that lists sensors and follows them, as Home Assistant does, needs steps 1 to 3;
 one that configures them step 4; rules on switches and CLIP flags (`rules-plan.md`) steps
