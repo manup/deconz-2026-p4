@@ -16,7 +16,7 @@
 <text class="f-asub" x="36" y="200">read, switch, dim, colour</text>
 <rect class="f-amb" x="332" y="162" width="296" height="50" rx="2"/>
 <text class="f-aid" x="344" y="184">/sensors</text>
-<text class="f-asub" x="344" y="200">read</text>
+<text class="f-asub" x="344" y="200">read, rename, configure</text>
 <rect class="f-amb" x="640" y="162" width="296" height="50" rx="2"/>
 <text class="f-aid" x="652" y="184">event stream</text>
 <text class="f-asub" x="652" y="200">lights, sensors changed</text>

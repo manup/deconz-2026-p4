@@ -2,11 +2,11 @@
 
 ## Overview
 
-`/sensors` lists the gateway's sensors by their ids and shows each one. Every path starts with `/api/<apikey>`.
+`/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor and change its settings. Every path starts with `/api/<apikey>`.
 
-![A tree of two paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id. GET on /sensors/<id> returns one sensor, by its id or its uniqueid. Both paths are legacy deCONZ's.](../images/api-sensors-paths.png)
+![A tree of three paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, and PUT on it renames it. PUT on /sensors/<id>/config changes its settings. All paths are legacy deCONZ's.](../images/api-sensors-paths.png)
 
-Both calls answer as legacy deCONZ does. Its other `/sensors` calls, such as configuring, renaming or deleting a sensor, aren't served yet ([coverage](../rest-api.md)).
+The calls answer as legacy deCONZ does. Its other `/sensors` calls, such as deleting a sensor or setting a virtual sensor's state, aren't served yet ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -146,6 +146,87 @@ Which fields a sensor has depends on its type: a temperature sensor has `state.t
 | --- | --- | --- |
 | 404 | 3, `resource, /sensors/<id>, not available` | No sensor has that id or uniqueid. |
 
+### Rename a sensor
+
+`PUT /api/<apikey>/sensors/<id>`
+
+Gives the sensor a new name. A body may also hold `config`, which is changed as Change a sensor's settings changes it.
+
+**Origin**: legacy
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | The sensor's id or its `uniqueid`. |
+| `name` | string | The new name, 1 to 32 characters. |
+| `config` | object | Settings to change, as below. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/sensors/4 HTTP/1.1
+Host: localhost:8080
+
+{"name": "Hall"}
+```
+
+```json
+[{"success": {"/sensors/4/name": "Hall"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object. |
+| 400 | 6, `parameter, <key>, not available` | A key other than `name`, `config` or one of the sensor's attributes. |
+| 400 | 7, `invalid value, <value>, for parameter, name` | The name is empty, longer than 32 characters, or not a string. |
+| 400 | 8, `parameter, <key>, not modifiable` | One of the sensor's attributes, such as `modelid`, or `mode`. |
+
+The first such key's error comes alone, and nothing is changed.
+
+### Change a sensor's settings
+
+`PUT /api/<apikey>/sensors/<id>/config`
+
+Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way. A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device; the answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once.
+
+**Origin**: legacy
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | The sensor's id or its `uniqueid`. |
+| any `config` field | any | Its new value. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/sensors/4/config HTTP/1.1
+Host: localhost:8080
+
+{"offset": 50, "battery": 10}
+```
+
+```json
+[
+  {"error": {"address": "/sensors/4/config/battery", "description": "parameter, battery, not modifiable", "type": 8}},
+  {"success": {"/sensors/4/config/offset": 50}}
+]
+```
+
+**Errors**, each in the list:
+
+| Error | When |
+| --- | --- |
+| 6, `parameter, <key>, not available` | The sensor has no such field. |
+| 7, `invalid value, <value>, for parameter, <key>` | The field doesn't take the value. |
+| 8, `parameter, <key>, not modifiable` | Its value comes from the device, such as `battery` or `reachable`. |
+| 608, `Could not set attribute` | The device can't be written this field. |
+| 901, `Internal error, 951` | The gateway has no room for one more request; try again. |
+
 ## Errors
 
 Every error answer is a list:
@@ -162,7 +243,7 @@ Besides a call's own errors:
 | --- | --- | --- |
 | 403 | 1, `unauthorized user` | The key isn't known. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path `/sensors` doesn't have, such as `/sensors/new`. |
-| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/sensors` doesn't have, or a method a path doesn't take, such as `POST /sensors`. |
+| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/sensors` doesn't have, or a method a path doesn't take, such as `POST /sensors` or `DELETE /sensors/4`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
 
 ## Related docs

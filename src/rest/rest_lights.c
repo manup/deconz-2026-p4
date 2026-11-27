@@ -417,113 +417,8 @@ void RestLights_List(const Model *model, JsonWrite *out)
     RestResource_List(model, 1, 0, restListLight, 0, out);
 }
 
-/* A key's value, and its text as legacy's QVariant::toString gives it: a bool's and a
-   number's as written, a string's its text, "" for any other. */
-static int restStateValue(JsonParse *json, JsonParseRef ref, RestLightsKey *key)
-{
-    DcStr written = JsonParse_Raw(json, ref);
-    uint32_t used = 0;
-    double parsed;
-    uint32_t length = written.length;
 
-    key->value = REST_LIGHTS_VALUE_OTHER;
-    key->text[0] = '\0';
-
-    if (JsonParse_IsString(json, ref))
-    {
-        if (!JsonParse_String(json, ref, key->text, sizeof(key->text)))
-            key->text[0] = '\0';
-
-        return 1;
-    }
-
-    if (!JsonParse_IsPrimitive(json, ref) || length == 0)
-        return 1;
-
-    if (length >= sizeof(key->text))
-        length = sizeof(key->text) - 1;
-
-    Dc_memcpy(key->text, written.text, length);
-    key->text[length] = '\0';
-
-    if (key->text[0] == 't' || key->text[0] == 'f')
-    {
-        key->value = REST_LIGHTS_VALUE_BOOL;
-        key->number = (double)(key->text[0] == 't');
-        return 1;
-    }
-
-    if (key->text[0] == 'n')
-    {
-        key->text[0] = '\0';
-        return 1;
-    }
-
-    if (Pl_ParseDecimal(key->text, length, &parsed, &used) != DC_OK || used != length || length != written.length)
-        return 1;
-
-    key->value = REST_LIGHTS_VALUE_NUMBER;
-    key->number = parsed;
-    key->isInteger = parsed == (double)(int64_t)parsed;
-    return 1;
-}
-
-DcStatus RestLights_ParseState(const char *body, uint32_t length, RestLightsState *out)
-{
-    RestLightsKey key;
-    JsonParse json;
-    JsonParseRef name = JSON_PARSE_NONE;
-    JsonParseRef value;
-    uint32_t i;
-    uint32_t j;
-
-    out->count = 0;
-
-    if (JsonParse_Document(&json, body, length, out->tokens, REST_LIGHTS_STATE_TOKENS) != DC_OK ||
-        !JsonParse_IsObject(&json, 0))
-        return DC_ERR_INVALID;
-
-    /* each member: its name, then its value */
-    while ((name = JsonParse_NextMember(&json, 0, name, &value)) != JSON_PARSE_NONE)
-    {
-        if (out->count == REST_LIGHTS_KEYS_MAX)
-            return DC_ERR_NO_SPACE;
-
-        Dc_memset(&key, 0, sizeof(key));
-
-        if (!JsonParse_String(&json, name, key.name, sizeof(key.name)))
-            return DC_ERR_NO_SPACE;
-
-        (void)restStateValue(&json, value, &key);
-
-        /* in a QMap's order of the names; a name twice, the last */
-        i = 0;
-
-        while (i < out->count && JsonWrite_KeyCompare(DcStr_Bounded(out->keys[i].name, sizeof(key.name)),
-                                                      DcStr_Bounded(key.name, sizeof(key.name))) < 0)
-            i++;
-
-        if (i < out->count && Dc_streq(out->keys[i].name, key.name))
-        {
-            out->keys[i] = key;
-        }
-        else
-        {
-            for (j = out->count; j > i; j--)
-                out->keys[j] = out->keys[j - 1];
-
-            out->keys[i] = key;
-            out->count++;
-        }
-    }
-
-    if (out->count == 0)
-        return DC_ERR_INVALID;
-
-    return DC_OK;
-}
-
-#define REST_LIGHTS_ANSWER_MAX (REST_LIGHTS_KEYS_MAX + 4)  /* a state's answers: its keys' and one more */
+#define REST_LIGHTS_ANSWER_MAX (REST_BODY_KEYS_MAX + 4)  /* a state's answers: its keys' and one more */
 #define REST_LIGHTS_TEXT_MAX 160                            /* an address or a description */
 #define REST_LIGHTS_COMMANDS_MAX 4                          /* on, bri, ct, off */
 #define REST_LIGHTS_UINT16_MAX 0xffff
@@ -542,7 +437,7 @@ typedef struct RestLightAnswer
 /* What one call of PUT …/state takes and answers; the core thread's alone. */
 typedef struct RestLightCall
 {
-    RestLightsState state;
+    RestBody state;
     uint32_t answerCount;
     RestLightAnswer answers[REST_LIGHTS_ANSWER_MAX];
     uint32_t commandCount;
@@ -589,7 +484,7 @@ static void restError(RestLightCall *call, uint32_t type, const char *key, const
     U_sstream_put_str(&ss, d);
 }
 
-static const RestLightsKey *restKey(const RestLightCall *call, const char *name)
+static const RestBodyKey *restKey(const RestLightCall *call, const char *name)
 {
     uint32_t i;
 
@@ -702,7 +597,7 @@ static void restTransition(RestLightCall *call, const DdfCommand *command, int h
 
 /* A key's verdict as legacy's parameter check gives it: 1 when it is good and does
    something, its errors in its place otherwise. */
-static int restCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const RestLightsKey *key,
+static int restCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const RestBodyKey *key,
                      int *hasCommand)
 {
     DdfCommand command;
@@ -737,8 +632,8 @@ static int restCheck(RestLightCall *call, const ModelDevice *device, uint32_t re
     if (Dc_streq(name, "bri"))
         max = 0xff;
 
-    if ((Dc_streq(name, "on") && key->value == REST_LIGHTS_VALUE_BOOL) ||
-        (!Dc_streq(name, "on") && key->value == REST_LIGHTS_VALUE_NUMBER && key->isInteger && key->number >= 0 &&
+    if ((Dc_streq(name, "on") && key->value == REST_BODY_BOOL) ||
+        (!Dc_streq(name, "on") && key->value == REST_BODY_NUMBER && key->isInteger && key->number >= 0 &&
          key->number <= (double)max))
         return 1;
 
@@ -805,7 +700,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
 {
     RestLightCall *light = &s_call;
     char address[REST_LIGHTS_TEXT_MAX];
-    const RestLightsKey *key;
+    const RestBodyKey *key;
     const ModelDevice *device;
     const ModelItem *reachable;
     DdfCommand command;
@@ -847,7 +742,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
         return;
     }
 
-    if (RestLights_ParseState(body, length, &light->state) != DC_OK)
+    if (RestBody_Parse(body, length, &light->state) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));

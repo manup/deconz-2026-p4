@@ -1189,6 +1189,20 @@ static DcStatus modelKeepWriteSensor(SqlDb *db, const ModelKeptDevice *device, c
     Sql_BindText(statement, 4, DC_TEXT_GET(device->model).text);
     Sql_BindText(statement, 5, DC_TEXT_GET(device->manufacturer).text);
     Sql_BindText(statement, 6, uniqueId);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    /* its name, a client's rename, as legacy's saveDb writes it, which legacy reads back */
+    if (name[0] == '\0')
+        return DC_OK;
+
+    if (Sql_Prepare(db, "UPDATE sensors SET name = ?2 WHERE uniqueid = ?1 AND deletedState = 'normal' AND name IS NOT ?2",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, uniqueId);
+    Sql_BindText(statement, 2, name);
     return modelKeepStepDone(statement);
 }
 

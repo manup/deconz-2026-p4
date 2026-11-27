@@ -639,6 +639,39 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
     return id;
 }
 
+uint32_t CoreActor_Request(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+                           DeviceRefusal *refusal, uint32_t *refused)
+{
+    uint32_t nowMs = coreActorNowMs();
+    uint32_t id = Device_Request(&s_coreActor.devices, ieee, resource, targets, count, nowMs, refusal, refused);
+
+    coreActorArm(nowMs);
+    return id;
+}
+
+ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
+{
+    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
+    ModelResource *sub;
+    ModelItem *item;
+    uint32_t i;
+
+    if (!device || resource >= device->resourceCount)
+        return MODEL_ITEM_REFUSED;
+
+    sub = &s_coreActor.model.resources[device->firstResource + resource];
+
+    for (i = 0; i < sub->itemCount; i++)
+    {
+        item = &s_coreActor.model.items[sub->firstItem + i];
+
+        if (DcStr_EqualText(DcAtoms_Text(s_coreActor.model.atoms, item->def->name), name))
+            return Device_SetItem(&s_coreActor.devices, device, sub, item, value);
+    }
+
+    return MODEL_ITEM_REFUSED;
+}
+
 DcStatus CoreActor_Delete(uint64_t ieee)
 {
     uint32_t nowMs = coreActorNowMs();

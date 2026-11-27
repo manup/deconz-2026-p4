@@ -56,6 +56,11 @@ static void testLookups(void)
               JsonParse_IsString(&json, JsonParse_Element(&json, list, 1)) &&
               JsonParse_Element(&json, list, 3) == JSON_PARSE_NONE,
           "an array's elements by index, none past the last");
+    CHECK(DcStr_Equal(JsonParse_Extent(&json, list), DC_STR("[1, \"two\", null]")) &&
+              DcStr_Equal(JsonParse_Extent(&json, JsonParse_Element(&json, list, 1)), DC_STR("\"two\"")) &&
+              DcStr_Equal(JsonParse_Extent(&json, JsonParse_Member(&json, 0, "ct")), DC_STR("2.5")) &&
+              JsonParse_Extent(&json, 0).length == sizeof(text) - 1,
+          "a value's whole extent: a list to its end, a string with its quotes, the document whole");
 }
 
 /* each member in turn, its name and its value; a nested object's members not among them */

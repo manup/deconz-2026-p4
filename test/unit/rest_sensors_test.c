@@ -46,6 +46,7 @@ static const TestItem s_switch[] = {
     { "attr/name", "String", 0 },
     { "attr/modelid", "String", "lumi.weather" },
     { "state/buttonevent", "UInt32", 0 },
+    { "config/delay", "UInt16", 0 },
 };
 
 static Model s_model;
@@ -173,7 +174,7 @@ static void testOneSensor(void)
                                       "\"none\",\"temperature\":2120},\"type\":\"ZHATemperature\",\"uniqueid\":"
                                       "\"00:15:8d:00:01:71:f3:ac-01-0402\"}"),
           "GET /sensors/<id>: config with legacy's on, ep, its kept name, lastupdated none while nothing was heard");
-    CHECK(testSensor(5) && testAround("{\"config\":{\"on\":true},\"ep\":2,\"etag\":\"",
+    CHECK(testSensor(5) && testAround("{\"config\":{\"delay\":null,\"on\":true},\"ep\":2,\"etag\":\"",
                                       "\",\"mode\":1,\"modelid\":\"lumi.weather\",\"name\":\"Switch 5\",\"state\":"
                                       "{\"buttonevent\":null,\"lastupdated\":\"none\"},\"type\":\"ZHASwitch\","
                                       "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}"),
@@ -248,6 +249,132 @@ static void testPresence(void)
     CHECK(!RestResource_Deleted(&s_model, 1, 4, "lights", &out), "no light of a sensor's id");
 }
 
+/* the writer of the writes' tests: config/delay written to the device, config/battery the
+   device's, any other set on the model at once */
+static char s_target[32];
+static double s_targetValue;
+
+static int testIsWritten(void *context, const ModelItem *item)
+{
+    (void)context;
+    return DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/delay");
+}
+
+static int testIsFromDevice(void *context, const ModelItem *item)
+{
+    (void)context;
+    return DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/battery");
+}
+
+static uint32_t testRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+                            uint32_t count, DeviceRefusal *refusal)
+{
+    (void)context;
+    (void)ieee;
+    (void)resource;
+    (void)refusal;
+
+    if (count != 1)
+        return 0;
+
+    Dc_memcpy(s_target, targets[0].name, Dc_strnlen(targets[0].name, sizeof(s_target) - 1));
+    s_target[Dc_strnlen(targets[0].name, sizeof(s_target) - 1)] = '\0';
+    s_targetValue = targets[0].value.number;
+    return 7;
+}
+
+static ModelItem *testItem(uint32_t r, const char *name)
+{
+    const ModelResource *resource = &s_model.resources[s_device->firstResource + r];
+    uint32_t i;
+
+    for (i = 0; i < resource->itemCount; i++)
+    {
+        if (DcStr_EqualText(DcAtoms_Text(s_model.atoms, s_model.items[resource->firstItem + i].def->name), name))
+            return &s_model.items[resource->firstItem + i];
+    }
+
+    return 0;
+}
+
+static ModelItemResult testWriterSet(void *context, uint64_t ieee, uint32_t resource, const char *name,
+                               const ModelValue *value)
+{
+    ModelItem *item = testItem(resource, name);
+
+    (void)context;
+    (void)ieee;
+
+    if (!item)
+        return MODEL_ITEM_REFUSED;
+
+    return ModelItem_Set(item, value);
+}
+
+static const RestSensorsWriter s_writer = { testIsWritten, testIsFromDevice, testRequest, testWriterSet, 0 };
+
+static RestAnswer s_answer;
+
+static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t status, const char *expected)
+{
+    DcStr text;
+    int isFound;
+
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+
+    if (isConfig)
+        isFound = RestSensors_SetConfig(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+    else
+        isFound = RestSensors_SetSensor(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+
+    return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
+           strcmp(s_json, expected) == 0;
+}
+
+/* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
+static void testWrites(void)
+{
+    CHECK(testWrite(1, 4, "{\"offset\": 50, \"battery\": 10, \"nokey\": 1, \"on\": false}", 200,
+                    "[{\"error\":{\"address\":\"/sensors/4/config/battery\",\"description\":\"parameter, battery, "
+                    "not modifiable\",\"type\":8}},{\"error\":{\"address\":\"/sensors/4/config/nokey\","
+                    "\"description\":\"parameter, nokey, not available\",\"type\":6}},{\"success\":"
+                    "{\"/sensors/4/config/offset\":50}},{\"error\":{\"address\":\"/sensors/4/config/on\","
+                    "\"description\":\"parameter, on, not available\",\"type\":6}}]"),
+          "config: each key in a QMap's order, the device's not modifiable, one not on it not available, 200");
+    CHECK(testItem(0, "config/offset")->number == 50, "the stored one set at once");
+    CHECK(testWrite(1, 4, "{\"offset\": \"warm\"}", 200,
+                    "[{\"error\":{\"address\":\"/sensors/4/config/offset\",\"description\":\"invalid value, warm, "
+                    "for parameter, offset\",\"type\":7}}]"),
+          "a value the item does not take: invalid value");
+    CHECK(testWrite(1, 5, "{\"delay\": 30}", 200, "[{\"success\":{\"/sensors/5/config/delay\":30}}]") &&
+              Dc_streq(s_target, "config/delay") && s_targetValue == 30,
+          "one its DDF writes to the device: a request of it");
+    CHECK(testWrite(1, 4, "[1]", 400, "[{\"error\":{\"address\":\"/sensors/4/config\",\"description\":"
+                                     "\"body contains invalid JSON\",\"type\":2}}]"),
+          "no object: invalid JSON");
+    CHECK(testWrite(0, 4, "{\"name\": \"Kitchen\"}", 200, "[{\"success\":{\"/sensors/4/name\":\"Kitchen\"}}]") &&
+              Dc_streq(DC_TEXT_GET(testItem(0, "attr/name")->text).text, "Kitchen"),
+          "PUT /sensors/<id>: its name");
+    CHECK(testWrite(0, 4, "{\"name\": \"\"}", 400, "[{\"error\":{\"address\":\"/sensors/4/name\",\"description\":"
+                                                   "\"invalid value, , for parameter, name\",\"type\":7}}]"),
+          "an empty name: invalid value, 400");
+    CHECK(testWrite(0, 4, "{\"modelid\": \"x\", \"name\": \"Y\"}", 400,
+                    "[{\"error\":{\"address\":\"/sensors/4/modelid\",\"description\":\"parameter, modelid, not "
+                    "modifiable\",\"type\":8}}]") &&
+              Dc_streq(DC_TEXT_GET(testItem(0, "attr/name")->text).text, "Kitchen"),
+          "an attribute: not modifiable, alone, nothing set");
+    CHECK(testWrite(0, 4, "{\"colour\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/4/colour\",\"description\":"
+                                                  "\"parameter, colour, not available\",\"type\":6}}]"),
+          "any other key: not available");
+    CHECK(testWrite(0, 4, "{\"config\": {\"offset\": -20}}", 200,
+                    "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
+              testItem(0, "config/offset")->number == -20,
+          "config as PUT …/config takes it");
+    CHECK(!RestSensors_SetConfig(&s_model, 9, "{}", 2, &s_writer, &s_answer), "no such sensor");
+    (void)testWrite(0, 4, "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
+}
+
 static void testIds(void)
 {
     CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
@@ -292,9 +419,12 @@ static void testRoutes(void)
     testRoute("/api/KEY/sensors", HTTP_METHOD_GET, REST_SENSORS_LIST, "", 1);
     testRoute("/api/KEY/sensors", HTTP_METHOD_POST, REST_SENSORS_LIST, "", 0);
     testRoute("/api/KEY/sensors/12", HTTP_METHOD_GET, REST_SENSORS_SENSOR, "12", 1);
-    testRoute("/api/KEY/sensors/12", HTTP_METHOD_PUT, REST_SENSORS_SENSOR, "12", 0);
+    testRoute("/api/KEY/sensors/12", HTTP_METHOD_PUT, REST_SENSORS_SENSOR, "12", 1);
+    testRoute("/api/KEY/sensors/12", HTTP_METHOD_DELETE, REST_SENSORS_SENSOR, "12", 0);
+    testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_PUT, REST_SENSORS_CONFIG, "12", 1);
+    testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_GET, REST_SENSORS_CONFIG, "12", 0);
     testRoute("/api/KEY/sensors/new", HTTP_METHOD_GET, REST_SENSORS_NONE, "", 0);
-    testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_PUT, REST_SENSORS_NONE, "", 0);
+    testRoute("/api/KEY/sensors/12/state", HTTP_METHOD_PUT, REST_SENSORS_NONE, "", 0);
 }
 
 int main(void)
@@ -305,6 +435,7 @@ int main(void)
     {
         testOneSensor();
         testLastUpdated();
+        testWrites();
         testEvents();
         testPresence();
         testIds();

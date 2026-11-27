@@ -268,6 +268,18 @@ const DdfItem *Device_DdfItem(const Devices *devices, const ModelItem *item);
 /* The sub-device of the DDF the model's resource was made from. */
 const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResource *resource);
 
+/* 1 when its DDF writes the item to the device: a request sets it (Device_Request). */
+int Device_IsItemWritten(const Devices *devices, const ModelItem *item);
+/* 1 when its value comes from the device: its DDF parses or reads it, or it is the device's
+   own (a reference). */
+int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item);
+
+/* The device's sub-device's item set to value by a client, as legacy's REST sets an item it
+   keeps alone (a sensor's config/offset, its name): kept and told as one the device set, but
+   not heard from it. MODEL_ITEM_REFUSED for a value the item does not take, or a reference. */
+ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                               const ModelValue *value);
+
 /* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
    outlives the model and does not change while it is used. */
 void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask);

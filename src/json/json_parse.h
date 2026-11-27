@@ -57,6 +57,10 @@ int JsonParse_String(JsonParse *json, cj_token_ref ref, char *out, uint32_t cap)
 /* The token at ref as it is written in the document, a string's without its quotes; empty
    for no token. */
 DcStr JsonParse_Raw(const JsonParse *json, cj_token_ref ref);
+
+/* The whole value at ref as it is written, an object or a list to its end, a string with its
+   quotes; empty for no token. */
+DcStr JsonParse_Extent(const JsonParse *json, cj_token_ref ref);
 /* A whole number at ref; 1 and *out, else 0, a fraction, an exponent or a string among it. */
 int JsonParse_Long(JsonParse *json, cj_token_ref ref, long *out);
 /* true or false at ref; 1 and *out, else 0. */

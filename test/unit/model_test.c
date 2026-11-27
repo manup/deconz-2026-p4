@@ -2277,6 +2277,27 @@ static void testRestIds(void)
           "a sensor its own id, after the largest a sensors row holds below 1000");
     name = Model_ItemOf(&s_test.model, device, 2, "attr/name");
     CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "Temperature 5"), "named as legacy names a sensor");
+
+    /* a client's rename (Device_SetItem): set, kept, told; the same again told as set */
+    {
+        ModelResource *sensor = &s_test.model.resources[device->firstResource + 2];
+        ModelItem *item = &s_test.model.items[sensor->firstItem];
+        ModelValue value;
+        uint32_t since = s_test.eventCount;
+
+        Dc_memset(&value, 0, sizeof(value));
+        value.kind = MODEL_VALUE_STRING;
+        value.text = DC_STR("Hall");
+        item->isStoreDue = 0;
+        CHECK(Device_SetItem(&s_test.devices, device, sensor, item, &value) == MODEL_ITEM_CHANGED &&
+                  Dc_streq(DC_TEXT_GET(item->text).text, "Hall") && item->isStoreDue && !item->isHeard &&
+                  testModelEventSince(since, MODEL_EVENT_ITEM_CHANGED),
+              "a client's value set, to be kept, told as changed, not heard from the device");
+        since = s_test.eventCount;
+        CHECK(Device_SetItem(&s_test.devices, device, sensor, item, &value) == MODEL_ITEM_SET &&
+                  testModelEventSince(since, MODEL_EVENT_ITEM_SET) && !testModelEventSince(since, MODEL_EVENT_ITEM_CHANGED),
+              "the same again: told as set");
+    }
 }
 
 int main(void)

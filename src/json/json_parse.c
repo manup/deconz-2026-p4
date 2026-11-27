@@ -108,6 +108,41 @@ int JsonParse_String(JsonParse *json, cj_token_ref ref, char *out, uint32_t cap)
     return cj_copy_ref_utf8(&json->ctx, out, (cj_size)cap, ref) == 1;
 }
 
+DcStr JsonParse_Extent(const JsonParse *json, cj_token_ref ref)
+{
+    const cj_token *first;
+    const cj_token *token;
+    uint32_t depth = 0;
+    cj_token_ref i;
+
+    if (json->ctx.status != CJ_OK || ref >= json->ctx.tokens_pos)
+        return DcStr_Make("", 0);
+
+    first = &json->ctx.tokens[ref];
+
+    /* a string's token is its text alone, its quotes beside it */
+    if (first->type == CJ_TOKEN_STRING)
+        return DcStr_Make((const char *)json->ctx.buf + first->pos - 1, first->len + 2);
+
+    if (first->type != CJ_TOKEN_OBJECT_BEG && first->type != CJ_TOKEN_ARRAY_BEG)
+        return JsonParse_Raw(json, ref);
+
+    for (i = ref; i < json->ctx.tokens_pos; i++)
+    {
+        token = &json->ctx.tokens[i];
+
+        if (token->type == CJ_TOKEN_OBJECT_BEG || token->type == CJ_TOKEN_ARRAY_BEG)
+            depth++;
+        else if (token->type == CJ_TOKEN_OBJECT_END || token->type == CJ_TOKEN_ARRAY_END)
+            depth--;
+
+        if (depth == 0)
+            return DcStr_Make((const char *)json->ctx.buf + first->pos, token->pos + token->len - first->pos);
+    }
+
+    return DcStr_Make("", 0);
+}
+
 DcStr JsonParse_Raw(const JsonParse *json, cj_token_ref ref)
 {
     const cj_token *token;

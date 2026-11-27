@@ -55,6 +55,64 @@ const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResour
     return devices->subDevices[resource - devices->model->resources];
 }
 
+int Device_IsItemWritten(const Devices *devices, const ModelItem *item)
+{
+    const DdfItem *ddf = Device_DdfItem(devices, item);
+
+    return ddf && ddf->write.fn != DDF_FN_ABSENT && ddf->write.fn != DDF_FN_NONE;
+}
+
+int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item)
+{
+    const DdfItem *ddf = Device_DdfItem(devices, item);
+
+    if (item->isReference)
+        return 1;
+
+    return ddf && ((ddf->parse.fn != DDF_FN_ABSENT && ddf->parse.fn != DDF_FN_NONE) ||
+                   (ddf->read.fn != DDF_FN_ABSENT && ddf->read.fn != DDF_FN_NONE));
+}
+
+ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                               const ModelValue *value)
+{
+    Model *model = devices->model;
+    ModelItemResult result;
+    ModelEvent event;
+
+    if (item->isReference)
+        return MODEL_ITEM_REFUSED;
+
+    result = ModelItem_Set(item, value);
+
+    if (result == MODEL_ITEM_REFUSED)
+        return result;
+
+    /* kept as legacy's setValue marks it, at the wall clock's time of its last change */
+    item->isStoreDue = 1;
+
+    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
+        item->changedAtS = (int64_t)(model->wallMs / 1000u);
+
+    if (result == MODEL_ITEM_CHANGED)
+        item->isChangedSinceKept = 1;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_EVENT_ITEM_SET;
+    event.device = device;
+    event.ieee = device->ieee;
+    event.resource = resource;
+    event.item = item;
+
+    if (result == MODEL_ITEM_CHANGED)
+        event.type = MODEL_EVENT_ITEM_CHANGED;
+
+    if (model->sink.event)
+        model->sink.event(model->sink.context, &event);
+
+    return result;
+}
+
 /* An item's definition as its DDF item, merged with its item file, says it. */
 static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef *def)
 {

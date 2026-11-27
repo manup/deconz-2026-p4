@@ -42,6 +42,15 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
                                     DeviceRefusal *refusal, uint32_t *refused);
 DcStatus CoreActor_Cancel(uint32_t id);
 
+/* A request of the device's sub-device of index resource: count targets set by their items'
+   write functions (Device_Request); its id, or 0 and *refusal. */
+uint32_t CoreActor_Request(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+                           DeviceRefusal *refusal, uint32_t *refused);
+
+/* The device's sub-device's item of name set to value by a client (Device_SetItem); its
+   result, MODEL_ITEM_REFUSED for no such item too. */
+ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);
+
 /* On the core queue, for the REST API's actor: a device deleted (docs/internal/delete-plan.md):
    asked to leave, released, its rows deleted from zll.db in turn, and network 0 told to
    forget its link key; one the network alone knows only forgotten there. DC_ERR_NOT_FOUND

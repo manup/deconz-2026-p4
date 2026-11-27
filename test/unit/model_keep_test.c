@@ -502,8 +502,8 @@ static void testSensors(SqlDb *db)
     (void)DC_TEXT_SET(device.restIds[1].type, DC_STR("ZHAHumidity"));
     CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
     CHECK(testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid = '00:15:8d:00:01:0f:fd:66-01-0402'") == 1 &&
-              testCount(db, "SELECT count(*) FROM sensors WHERE sid = '2' AND name = 'Hall'") == 1,
-          "a row there is not replaced");
+              testCount(db, "SELECT count(*) FROM sensors WHERE sid = '2' AND name = 'Renamed'") == 1,
+          "a row there is not replaced, but its name is the sensor's, as a rename leaves it");
     CHECK(testCount(db, "SELECT count(*) FROM sensors WHERE sid = '7' AND name = 'Humidity 7' AND type = "
                         "'ZHAHumidity' AND modelid = 'lumi.sensor_ht' AND manufacturername = 'LUMI' AND uniqueid = "
                         "'00:15:8d:00:01:0f:fd:66-01-0405' AND deletedState = 'normal' AND mode = '1' AND state = "
