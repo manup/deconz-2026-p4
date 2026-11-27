@@ -23,9 +23,9 @@
 #include "timer.h"
 #include "zcl_server.h"
 
-#define MODEL_ACTOR_TAG_LOAD 1
-#define MODEL_ACTOR_TAG_SAVE 2
-#define MODEL_ACTOR_TAG_DELETE 3
+#define CORE_ACTOR_TAG_LOAD 1
+#define CORE_ACTOR_TAG_SAVE 2
+#define CORE_ACTOR_TAG_DELETE 3
 #define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn */
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
@@ -336,7 +336,7 @@ static void coreActorDeleteNext(void)
 
     s_coreActor.deleteJob.context = &s_coreActor.deletes[0];
 
-    if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_DELETE, &s_coreActor.deleteJob) == DC_OK)
+    if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_DELETE, &s_coreActor.deleteJob) == DC_OK)
         s_coreActor.isDeleting = 1;
 }
 
@@ -382,7 +382,7 @@ static void coreActorSaveNext(void)
         if (!save->hasDevice && save->items.count == 0 && save->items.ownCount == 0)
             continue;
 
-        if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_SAVE, &s_coreActor.saveJob) != DC_OK)
+        if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) != DC_OK)
         {
             s_coreActor.isSaveDue[i] = save->hasDevice;
             s_coreActor.isItemsDue[i] = 1;
@@ -412,7 +412,7 @@ static void coreActorFlushed(void)
 /* The store's answer: the load that the start waits for, or a save. */
 static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
 {
-    if (tag == MODEL_ACTOR_TAG_LOAD && s_coreActor.isLoading)
+    if (tag == CORE_ACTOR_TAG_LOAD && s_coreActor.isLoading)
     {
         s_coreActor.isLoading = 0;
 
@@ -434,7 +434,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         return;
     }
 
-    if (tag == MODEL_ACTOR_TAG_DELETE)
+    if (tag == CORE_ACTOR_TAG_DELETE)
     {
         if (status != DC_OK)
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's rows could not be deleted from zll.db");
@@ -446,7 +446,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         return;
     }
 
-    if (tag != MODEL_ACTOR_TAG_SAVE)
+    if (tag != CORE_ACTOR_TAG_SAVE)
         return;
 
     s_coreActor.isSaving = 0;
@@ -478,7 +478,7 @@ static int coreActorOnLifecycle(struct am_message *msg)
     if (msg->id == LIFECYCLE_M_START)
     {
         s_coreActor.startTag = tag;
-        s_coreActor.isKeeping = Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_LOAD, &s_coreActor.loadJob) == DC_OK;
+        s_coreActor.isKeeping = Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_LOAD, &s_coreActor.loadJob) == DC_OK;
         s_coreActor.isLoading = s_coreActor.isKeeping;
 
         if (!s_coreActor.isKeeping)

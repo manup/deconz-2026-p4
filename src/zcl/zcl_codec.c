@@ -17,7 +17,7 @@
 #define ZCL_CODEC_STRING_INVALID 0xff       /* a string's length octet for "no value" (2.6.2.10) */
 
 /* The length a request took, 0 when it did not fit. */
-static uint32_t modelZclLength(U_BStream *bs)
+static uint32_t zclCodecLength(U_BStream *bs)
 {
     if (bs->status != U_BSTREAM_OK)
         return 0;
@@ -61,11 +61,11 @@ uint32_t ZclCodec_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t
     for (i = 0; i < count; i++)
         U_bstream_put_u16_le(&bs, ids[i]);
 
-    return modelZclLength(&bs);
+    return zclCodecLength(&bs);
 }
 
 /* a frame's header, client to server, profile-wide, with no default response */
-static void modelZclRequestHeader(U_BStream *bs, uint8_t sequence, uint16_t mf, uint8_t command)
+static void zclCodecRequestHeader(U_BStream *bs, uint8_t sequence, uint16_t mf, uint8_t command)
 {
     if (mf == 0)
     {
@@ -88,12 +88,12 @@ uint32_t ZclCodec_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, u
     uint32_t i;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_READ_ATTRIBUTES);
+    zclCodecRequestHeader(&bs, sequence, mf, ZCL_CMD_READ_ATTRIBUTES);
 
     for (i = 0; i < count; i++)
         U_bstream_put_u16_le(&bs, ids[i]);
 
-    return modelZclLength(&bs);
+    return zclCodecLength(&bs);
 }
 
 uint32_t ZclCodec_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uint8_t type, const uint8_t *value,
@@ -103,14 +103,14 @@ uint32_t ZclCodec_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uin
     uint32_t i;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_WRITE_ATTRIBUTES);
+    zclCodecRequestHeader(&bs, sequence, mf, ZCL_CMD_WRITE_ATTRIBUTES);
     U_bstream_put_u16_le(&bs, id);
     U_bstream_put_u8(&bs, type);
 
     for (i = 0; i < length; i++)
         U_bstream_put_u8(&bs, value[i]);
 
-    return modelZclLength(&bs);
+    return zclCodecLength(&bs);
 }
 
 uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command,
@@ -131,7 +131,7 @@ uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, u
     for (i = 0; i < length; i++)
         U_bstream_put_u8(&bs, payload[i]);
 
-    return modelZclLength(&bs);
+    return zclCodecLength(&bs);
 }
 
 int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, int isServed, int isAnyEndpoint,
@@ -300,7 +300,7 @@ uint32_t ZclCodec_ReadReportingConfig(uint8_t sequence, uint16_t mf, const uint1
         return 0;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_READ_REPORTING_CONFIGURATION);
+    zclCodecRequestHeader(&bs, sequence, mf, ZCL_CMD_READ_REPORTING_CONFIGURATION);
 
     for (i = 0; i < count; i++)
     {
@@ -308,7 +308,7 @@ uint32_t ZclCodec_ReadReportingConfig(uint8_t sequence, uint16_t mf, const uint1
         U_bstream_put_u16_le(&bs, ids[i]);
     }
 
-    return modelZclLength(&bs);
+    return zclCodecLength(&bs);
 }
 
 uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCodecReporting *records,
@@ -323,7 +323,7 @@ uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCod
         return 0;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_CONFIGURE_REPORTING);
+    zclCodecRequestHeader(&bs, sequence, mf, ZCL_CMD_CONFIGURE_REPORTING);
 
     for (i = 0; i < count; i++)
     {
@@ -338,7 +338,7 @@ uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCod
             U_bstream_put_u8(&bs, (uint8_t)(records[i].change >> (8 * j)));
     }
 
-    return modelZclLength(&bs);
+    return zclCodecLength(&bs);
 }
 
 uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, ZclCodecReporting *out,
@@ -388,7 +388,7 @@ uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, 
 }
 
 /* Table 2-18's fixed lengths; 0 for a type of no fixed length or none known. */
-static uint32_t modelZclFixedLength(uint8_t type)
+static uint32_t zclCodecFixedLength(uint8_t type)
 {
     if (type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64)
         return (uint32_t)(type - 0x07);         /* data8 to data64 */
@@ -427,7 +427,7 @@ static uint32_t modelZclFixedLength(uint8_t type)
 uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail)
 {
     U_BStream bs;
-    uint32_t length = modelZclFixedLength(type);
+    uint32_t length = zclCodecFixedLength(type);
     uint32_t n;
 
     U_bstream_init_read(&bs, value, avail);
@@ -456,10 +456,10 @@ uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
 }
 
 /* A type general.xml lists, which legacy's dataType() finds valid. */
-static int modelZclIsListed(uint8_t type)
+static int zclCodecIsListed(uint8_t type)
 {
     return type != ZCL_TYPE_NO_DATA &&
-           (modelZclFixedLength(type) != 0 ||
+           (zclCodecFixedLength(type) != 0 ||
             (type >= ZCL_TYPE_OCTET_STRING && type <= ZCL_TYPE_LONG_CHARACTER_STRING) || type == ZCL_TYPE_ARRAY ||
             type == ZCL_TYPE_STRUCTURE || type == ZCL_TYPE_SET || type == ZCL_TYPE_BAG);
 }
@@ -468,9 +468,9 @@ static int modelZclIsListed(uint8_t type)
    avail are there: the types of its knownDataType at general.xml's lengths, which are
    Table 2-18's; an array the rest of the frame, up to 253 octets after its count, or
    its header alone when it counts none, 0xffff or more than 32. 0 for one it refuses. */
-static uint32_t modelZclLegacyLength(uint8_t type, const uint8_t *value, uint32_t avail)
+static uint32_t zclCodecLegacyLength(uint8_t type, const uint8_t *value, uint32_t avail)
 {
-    uint32_t length = modelZclFixedLength(type);
+    uint32_t length = zclCodecFixedLength(type);
     uint32_t count;
 
     if (avail == 0)
@@ -485,7 +485,7 @@ static uint32_t modelZclLegacyLength(uint8_t type, const uint8_t *value, uint32_
     }
     else if (type == ZCL_TYPE_ARRAY)
     {
-        if (avail < 3 || !modelZclIsListed(value[0]))
+        if (avail < 3 || !zclCodecIsListed(value[0]))
             return 0;
 
         count = (uint32_t)value[1] | ((uint32_t)value[2] << 8);
@@ -569,7 +569,7 @@ DcStatus ZclCodec_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag
         if (bs.status != U_BSTREAM_OK)
             return DC_ERR_NOT_FOUND;
 
-        valueLength = modelZclLegacyLength(type, payload + U_bstream_pos(&bs), (uint32_t)U_bstream_remaining(&bs));
+        valueLength = zclCodecLegacyLength(type, payload + U_bstream_pos(&bs), (uint32_t)U_bstream_remaining(&bs));
 
         if (valueLength == 0)
             return DC_ERR_NOT_FOUND;
@@ -684,7 +684,7 @@ DcStatus ZclCodec_NextAttribute(const uint8_t *payload, uint32_t length, int isR
 /* legacy's U_utf8_codepoint over the octets: 1 when it takes them all, a lead's following
    octets needing only not to be 0, nothing but 0 past the end; *firstNul is the offset
    of the first 0 octet, length when there is none. */
-static int modelZclLegacyUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
+static int zclCodecLegacyUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
 {
     uint32_t at = 0;
     uint32_t n;
@@ -724,7 +724,7 @@ static int modelZclLegacyUtf8(const uint8_t *octets, uint32_t length, uint32_t *
 }
 
 /* isLikelyLatin1String: tab, newline and return, else no control octet of ASCII or Latin-1. */
-static int modelZclIsLatin1(const uint8_t *octets, uint32_t length)
+static int zclCodecIsLatin1(const uint8_t *octets, uint32_t length)
 {
     uint32_t i;
     uint8_t c;
@@ -745,7 +745,7 @@ static int modelZclIsLatin1(const uint8_t *octets, uint32_t length)
 
 /* Qt's QString::fromUtf8 and back, measured (test/fixtures/zcl): the well formed sequences
    as they are; of an ill-formed one its first octet a U+FFFD, the next read again. */
-static void modelZclPutUtf8(U_SStream *ss, const uint8_t *octets, uint32_t length)
+static void zclCodecPutUtf8(U_SStream *ss, const uint8_t *octets, uint32_t length)
 {
     DcStr text = DcStr_Make((const char *)octets, length);
     uint32_t at = 0;
@@ -787,11 +787,11 @@ DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, 
     if (cap > 0)
         out[0] = '\0';
 
-    if (modelZclLegacyUtf8(octets, length, &firstNul))
+    if (zclCodecLegacyUtf8(octets, length, &firstNul))
     {
-        modelZclPutUtf8(&ss, octets, firstNul);
+        zclCodecPutUtf8(&ss, octets, firstNul);
     }
-    else if (modelZclIsLatin1(octets, length))
+    else if (zclCodecIsLatin1(octets, length))
     {
         /* latin1ToUtf8Opinionated */
         for (i = 0; i < length; i++)
@@ -831,7 +831,7 @@ DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, 
    code point that comes to 0, a NUL or a sequence of no bits (C0 80) alike, where it
    stops; *firstNul the first NUL octet of all, where qPrintable cuts the text, or length.
    Nothing is valid. */
-static int modelZclOctetUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
+static int zclCodecOctetUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
 {
     uint32_t at = 0;
     uint32_t codepoint;
@@ -907,9 +907,9 @@ DcStatus ZclCodec_OctetText(const uint8_t *octets, uint32_t length, char *out, u
     if (cap > 0)
         out[0] = '\0';
 
-    if (modelZclOctetUtf8(octets, length, &firstNul))
+    if (zclCodecOctetUtf8(octets, length, &firstNul))
     {
-        modelZclPutUtf8(&ss, octets, firstNul);
+        zclCodecPutUtf8(&ss, octets, firstNul);
     }
     else if (length > 0)
     {

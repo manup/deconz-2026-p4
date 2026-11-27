@@ -20,7 +20,7 @@
 #define ZDP_CODEC_MANUFACTURER_OFFSET 3     /* in a node descriptor (Figure 2-34) */
 
 /* The length a request took, 0 when it did not fit. */
-static uint32_t modelZdpLength(U_BStream *bs)
+static uint32_t zdpCodecLength(U_BStream *bs)
 {
     if (bs->status != U_BSTREAM_OK)
         return 0;
@@ -29,7 +29,7 @@ static uint32_t modelZdpLength(U_BStream *bs)
 }
 
 /* sequence, then a NWK address: the start of all three requests */
-static void modelZdpAddressReq(U_BStream *bs, uint8_t sequence, uint16_t networkAddress)
+static void zdpCodecAddressReq(U_BStream *bs, uint8_t sequence, uint16_t networkAddress)
 {
     U_bstream_put_u8(bs, sequence);
     U_bstream_put_u16_le(bs, networkAddress);
@@ -40,8 +40,8 @@ uint32_t ZdpCodec_NodeDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t
     U_BStream bs;
 
     U_bstream_init(&bs, out, cap);
-    modelZdpAddressReq(&bs, sequence, networkAddress);
-    return modelZdpLength(&bs);
+    zdpCodecAddressReq(&bs, sequence, networkAddress);
+    return zdpCodecLength(&bs);
 }
 
 uint32_t ZdpCodec_ActiveEpReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap)
@@ -55,13 +55,13 @@ uint32_t ZdpCodec_SimpleDescReq(uint8_t sequence, uint16_t networkAddress, uint8
     U_BStream bs;
 
     U_bstream_init(&bs, out, cap);
-    modelZdpAddressReq(&bs, sequence, networkAddress);
+    zdpCodecAddressReq(&bs, sequence, networkAddress);
     U_bstream_put_u8(&bs, endpoint);
-    return modelZdpLength(&bs);
+    return zdpCodecLength(&bs);
 }
 
 /* sequence, then Figure 2-28's source: the start of a Bind_req and an Unbind_req */
-static void modelZdpBindSource(U_BStream *bs, uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint,
+static void zdpCodecBindSource(U_BStream *bs, uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint,
                                uint16_t clusterId, uint8_t dstMode)
 {
     U_bstream_put_u8(bs, sequence);
@@ -77,10 +77,10 @@ uint32_t ZdpCodec_BindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoin
     U_BStream bs;
 
     U_bstream_init(&bs, out, cap);
-    modelZdpBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_CODEC_BIND_IEEE);
+    zdpCodecBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_CODEC_BIND_IEEE);
     U_bstream_put_u64_le(&bs, dstIeee);
     U_bstream_put_u8(&bs, dstEndpoint);
-    return modelZdpLength(&bs);
+    return zdpCodecLength(&bs);
 }
 
 uint32_t ZdpCodec_UnbindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
@@ -95,9 +95,9 @@ uint32_t ZdpCodec_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEn
     U_BStream bs;
 
     U_bstream_init(&bs, out, cap);
-    modelZdpBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_CODEC_BIND_GROUP);
+    zdpCodecBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_CODEC_BIND_GROUP);
     U_bstream_put_u16_le(&bs, group);
-    return modelZdpLength(&bs);
+    return zdpCodecLength(&bs);
 }
 
 uint32_t ZdpCodec_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap)
@@ -107,7 +107,7 @@ uint32_t ZdpCodec_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out
     U_bstream_init(&bs, out, cap);
     U_bstream_put_u8(&bs, sequence);
     U_bstream_put_u8(&bs, startIndex);
-    return modelZdpLength(&bs);
+    return zdpCodecLength(&bs);
 }
 
 uint32_t ZdpCodec_MgmtLqiReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap)
@@ -123,7 +123,7 @@ uint32_t ZdpCodec_MgmtLeaveReq(uint8_t sequence, uint64_t ieee, uint8_t *out, ui
     U_bstream_put_u8(&bs, sequence);
     U_bstream_put_u64_le(&bs, ieee);
     U_bstream_put_u8(&bs, 0x00);           /* remove children 0, rejoin 0 */
-    return modelZdpLength(&bs);
+    return zdpCodecLength(&bs);
 }
 
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header)
@@ -181,7 +181,7 @@ DcStatus ZdpCodec_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t ou
 
 /* A cluster list of a simple descriptor: its count, then the clusters; 0 when it is cut
    short, or longer than the list holds, which status then says. */
-static int modelZdpClusters(U_BStream *bs, uint8_t *count, uint16_t *clusters, DcStatus *status)
+static int zdpCodecClusters(U_BStream *bs, uint8_t *count, uint16_t *clusters, DcStatus *status)
 {
     uint32_t n;
     uint32_t i;
@@ -236,8 +236,8 @@ DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpSimpleDe
     desc.deviceId = U_bstream_get_u16_le(&bs);
     desc.deviceVersion = (uint8_t)(U_bstream_get_u8(&bs) & 0x0f);
 
-    if (!modelZdpClusters(&bs, &desc.inputCount, desc.inputClusters, &status) ||
-        !modelZdpClusters(&bs, &desc.outputCount, desc.outputClusters, &status))
+    if (!zdpCodecClusters(&bs, &desc.inputCount, desc.inputClusters, &status) ||
+        !zdpCodecClusters(&bs, &desc.outputCount, desc.outputClusters, &status))
         return status;
 
     /* the descriptor's own length must be exactly its fields */
@@ -271,7 +271,7 @@ uint32_t ZdpCodec_PutSimpleBody(const ZdpSimpleDesc *desc, uint8_t *out, uint32_
     for (i = 0; i < desc->outputCount; i++)
         U_bstream_put_u16_le(&bs, desc->outputClusters[i]);
 
-    return modelZdpLength(&bs);
+    return zdpCodecLength(&bs);
 }
 
 DcStatus ZdpCodec_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status)
@@ -294,7 +294,7 @@ DcStatus ZdpCodec_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *seq
 
 /* One record of a binding table list; 0 when it is cut short or of a destination mode
    whose length is not known. */
-static int modelZdpBindRecord(U_BStream *bs, ZdpCodecBindRecord *out)
+static int zdpCodecBindRecord(U_BStream *bs, ZdpCodecBindRecord *out)
 {
     if (!U_bstream_fits(bs, ZDP_CODEC_BIND_RECORD_FIXED_LEN))
         return 0;
@@ -340,7 +340,7 @@ DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecB
 
     while (out->recordCount < out->count && out->recordCount < ZDP_CODEC_BIND_RECORD_MAX)
     {
-        if (!modelZdpBindRecord(&bs, &out->records[out->recordCount]))
+        if (!zdpCodecBindRecord(&bs, &out->records[out->recordCount]))
         {
             out->isMalformed = 1;
             break;
