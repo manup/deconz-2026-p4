@@ -177,6 +177,9 @@ The rules (`rule.h`, legacy's `rules` table), as `rules-plan.md` maps them. 2026
 | Triggers (`indexRuleTriggers`): a dx's item alone, a ddx's the localtime tick, else each condition's item but stable's; `periodic` a least interval | the same | `unit.rule` |
 | `gt` and `lt` of `state/localtime` against a localtime | **open**: refused (607) until what Phoscon's app writes is known (`rules-plan.md` §3) | |
 | Actions (`triggerRule`): in order, a REST call with the owner's key; a GET or DELETE, or an answer other than 200, ends the rest; `lasttriggered`, `timestriggered` | the same, through the REST actor's routes after the event, never within it | `unit.rule`, `integration.rest_actor` |
+| A condition's sensor or light by its id or its uniqueid; a resource missing disables the rule, an item missing holds no condition | the same | `unit.rule` |
+| A kept rule's condition legacy's load cannot read: dropped, the rule run on the rest | **deviation:** the rule kept and never fired, as it would fire on fewer conditions than its maker wrote | `unit.rule` |
+| A sensor's `state/lastupdated`, stamped at each state set, its own event a `dx` trigger | the same: told the rules at each state set | `integration.rest_actor` a switch's rule pressed twice |
 | A 1 s tick of `config/localtime` always | **deviation:** a tick only while a rule waits on time (ddx, in, not in) | `unit.rule` |
 | `PUT /rules/<id>` (`updateRule`): `name`, `status`, `periodic`, `actions`, `conditions`; one success holding each key's, `periodic` none; a key legacy has not 6; a PUT without `status` enables the rule | the same, the first error alone | `unit.rule` |
 | `DELETE /rules/<id>`: `[{"success": {"id"}}]` | the same | `integration.rest_actor` |
