@@ -1527,6 +1527,67 @@ dd {
     display: none;
 }
 
+/* a device's Delete: a quiet word, a question in place before it acts */
+.device-delete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.25rem;
+    font-size: 13px;
+}
+
+.device-delete[hidden],
+.device-delete-ask[hidden],
+.device-delete-open[hidden] {
+    display: none;
+}
+
+.link-button {
+    font: inherit;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-underline-offset: 2px;
+}
+
+.link-button:hover {
+    color: var(--ink);
+}
+
+.device-delete-ask {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.device-delete-question {
+    color: var(--ink);
+}
+
+.device-delete-yes {
+    color: var(--err);
+}
+
+.device-delete-note:empty {
+    display: none;
+}
+
+.device-delete-note {
+    color: var(--muted);
+}
+
+.net-delete {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--hair);
+}
+
 .net-seen,
 .net-interview {
     margin-top: 0.25rem;

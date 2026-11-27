@@ -23,7 +23,7 @@ group's, and the coordinator's own loopback, which the page skips.
 A REST API of the controls' and the map's few calls, with the key PREVIEWKEY01 alone: a
 device with its name and its sub-devices' commands, GET /config's bridgeid, each router's
 neighbours (none read for the first 20 s, a router's for 40, as after p4's start), each
-device's place on the map, kept while the preview runs, PUT /config's permitjoin, a command POSTed, which the sample's
+device's place on the map, kept while the preview runs, a device deleted, PUT /config's permitjoin, a command POSTed, which the sample's
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
 """
@@ -75,6 +75,7 @@ LIGHTS = {1: {"state/on": True}, 2: {"state/on": True, "state/bri": 203, "state/
           3: {"state/on": False, "state/bri": 1}, 4: {"state/on": True}}
 PERMIT = {"until": 0.0}
 PINS = {}                               # a device's place on the map, by its index: GET and PUT …/position
+DELETED = set()                         # devices deleted by DELETE /devices/<uniqueid>, by their index, while the preview runs
 COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
 LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
                             "transitiontime": {"datatype": "UInt16", "default": 4}},
@@ -185,7 +186,7 @@ def snapshot():
     devices = [{"ieee": i, "items": n, "lastheard": t - 1000 * (k * 37 % 300), "manufacturer": m, "model": mo,
                 "nwk": a, "rx": 40 * (k + 1) + t // (4000 * (k + 1)), "state": s, "tx": 12 * (k + 1),
                 "txFailed": int(k == 4) * 3, "values": values(k, t, wave)}
-               for k, (i, a, m, mo, s, n) in enumerate(DEVICES)]
+               for k, (i, a, m, mo, s, n) in enumerate(DEVICES) if k not in DELETED]
     left = max(int(math.ceil(PERMIT["until"] - time.monotonic())), 0)
     status = {"network": {"channel": 12, "extpan": "0x00212effff0a0b0c", "pan": "0x4237", "permitjoin": left, "state": "up"},
               "process": {"resident": int(41_000_000 + 600_000 * wave), "residentPeak": 43_118_592},
@@ -224,8 +225,11 @@ def rest(method, parts, body):
         PERMIT["until"] = time.monotonic() + seconds
         return 200, [{"success": {"/config/permitjoin": seconds}}]
 
-    if len(path) >= 2 and path[0] == "devices" and path[1] in macs:
+    if len(path) >= 2 and path[0] == "devices" and path[1] in macs and macs[path[1]] not in DELETED:
         k = macs[path[1]]
+        if method == "DELETE" and len(path) == 2:
+            DELETED.add(k)
+            return 200, [{"success": {"id": path[1]}}]
         subs = [{"type": t, "uniqueid": f"{path[1]}-0{i + 1}"} for i, t in enumerate(SUBDEVICES[k])]
         if method == "GET" and len(path) == 2:
             return 200, {"name": NAMES[k], "subdevices": subs, "uniqueid": path[1]}
@@ -388,6 +392,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.api("POST")
+
+    def do_DELETE(self):
+        self.api("DELETE")
 
     def answer(self, status, body, kind):
         self.send_response(status)

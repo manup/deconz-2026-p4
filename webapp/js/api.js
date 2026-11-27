@@ -98,6 +98,7 @@ export function createApi({fetch, storage, onKey}) {
         permitJoin: (seconds) => call('PUT', '/config', {permitjoin: seconds}),
         unlock: (seconds) => call('PUT', '/config', {unlock: seconds}),
         device: (ieee) => call('GET', '/devices/' + macOf(ieee)),
+        deleteDevice: (ieee) => call('DELETE', '/devices/' + macOf(ieee)),
         config: () => call('GET', '/config'),
         neighbors: (ieee) => call('GET', '/devices/' + macOf(ieee) + '/neighbors'),
         position: (ieee) => call('GET', '/devices/' + macOf(ieee) + '/position'),

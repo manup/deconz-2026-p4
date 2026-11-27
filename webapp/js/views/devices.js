@@ -13,19 +13,21 @@
 
    A device's controls (device-controls.js) take the place of the values they show; the
    rest stay text beside them. A device
-   whose interview is not done says where it is under its name. */
+   whose interview is not done says where it is under its name; each has its Delete under
+   it (device-delete.js). */
 
 import {h, keyed, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {deviceRows} from '../state.js';
 import {createLoader, drawControls} from './device-controls.js';
+import {createDelete} from './device-delete.js';
 
 const COLUMNS = ['ieee', 'device', 'state', 'heard', 'frames'];
 const HEADS = {ieee: 'Address', device: 'Device', state: 'State', heard: 'Heard', frames: 'RX · TX'};
 const NUMERIC = new Set(['heard', 'frames']);
 const MONO = new Set(['ieee', 'heard', 'frames']);
 
-function createRow() {
+function createRow(api) {
     const cells = {};
 
     for (const column of COLUMNS) {
@@ -42,6 +44,11 @@ function createRow() {
     cells.maker = h('span', {class: 'device-maker'});
     cells.interview = h('span', {class: 'device-interview'});
     cells.device.append(cells.model, cells.maker, cells.interview);
+
+    if (api) {
+        cells.delete = createDelete(api);
+        cells.device.append(cells.delete.element);
+    }
     cells.controls = h('div', {class: 'device-controls'});
     cells.values = h('div', {class: 'device-values'});
     cells.state.append(cells.controls, cells.values);
@@ -86,6 +93,9 @@ function updateRow(element, row, covered) {
     setText(c.failed, row.txFailed > 0 ? count(row.txFailed) + ' failed' : '');
     c.failed.hidden = !(row.txFailed > 0);
     setClass(element, 'is-pending', !isDone);
+
+    if (c.delete)
+        c.delete.set(row.ieee);
 }
 
 export function create(root, api) {
@@ -105,7 +115,7 @@ export function create(root, api) {
             if (rows === null)
                 return;
 
-            keyed(body, rows, createRow, (element, row) => {
+            keyed(body, rows, () => createRow(api), (element, row) => {
                 const covered = loader ? drawControls(element.cells_.controls, api, row, loader.of(row), now) : new Set();
 
                 updateRow(element, row, covered);

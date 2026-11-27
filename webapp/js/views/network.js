@@ -23,7 +23,7 @@
 
    A node is a button: chosen, the map dims the rest, and the panel shows the device as
    its user sees it, its values and its controls, and folded below them its addresses,
-   its neighbours, each side's LQI and the table's age. Escape, or a press on the map
+   its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
    beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
    (onPin), marked so, the others laid out around it; the panel's Place automatically
    lets it go again (onUnpin). The coordinator stays at the centre. */
@@ -34,6 +34,7 @@ import {Playback} from '../aps.js';
 import {keyOf, linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../network.js';
 import {deviceReadings} from '../values.js';
 import {createLoader, drawControls} from './device-controls.js';
+import {createDelete} from './device-delete.js';
 
 const TRAVEL_MS = 700;                  /* a dot along its way */
 const RING_MS = 700;                    /* a landing's ring */
@@ -559,9 +560,14 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         });
         parts.pin.append(h('span', {}, 'Pinned on the map'), release);
         parts.pin.hidden = true;
+        parts.delete = node.device && api ? createDelete(api) : null;
+
+        if (parts.delete)
+            parts.delete.set(node.device.ieee);
         return [h('div', {class: 'net-panel-head'}, h('h3', {class: 'net-panel-title'}, node.name), close),
                 sub ? h('p', {class: 'net-sub'}, sub) : null, parts.seen, parts.interview, parts.controls,
-                parts.readings, parts.pin, details];
+                parts.readings, parts.pin, details,
+                parts.delete ? h('p', {class: 'net-delete'}, parts.delete.element) : null];
     }
 
     /* The folded part, from the network as last built: its facts and its neighbours. */
