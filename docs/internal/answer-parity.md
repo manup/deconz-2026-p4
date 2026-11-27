@@ -56,6 +56,21 @@ here. 2026-11-27.
 | A zone without transitions: StandardTime and LocalTime the UTC time, no offset added | **Deviation:** the zone's offset added, so a zone without DST has its local time | `unit.zcl_server` Time |
 | A clock not set: answered all the same | **Deviation:** no wall clock, or one before 2000: every time 0xFFFFFFFF, TimeStatus 0, not the master; a platform that tells no zone (Windows for now) answers as UTC | `unit.zcl_server` Time |
 
+## IAS ACE, server
+
+legacy's `ias_ace.cpp`, `IAS_IasAceClusterIndication`, without an alarm system: the owner,
+2026-11-27, "Not ready now, alarms later" (`zcl-server-plan.md` §4). 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| Frames server to client and Default Responses dropped; a frame from a device with no ZHAAncillaryControl of its source endpoint dropped (a keyfob's go through its buttons) | The same frames taken by no server: a keyfob's, its items' to take; one nothing took draws its Default Response's error | `unit.zcl_server` ACE |
+| Arm: its mode, code length, code, zone; answered with the Arm Response, server to client, default response disabled, its sequence number: 0x05 not ready without an alarm system, 0x04 for a code longer than the frame | The same | `unit.zcl_server` ACE |
+| An Arm shorter than two octets, or of a mode past 3, logged and not answered | **Deviation:** MALFORMED_COMMAND | `unit.zcl_server` ACE |
+| Get Panel Status: its response (0x05), `06 00 01 00` without an alarm system, its default response not disabled | **Deviation:** the same octets, its default response disabled, as R8 2.4.1.1.4 asks of a response | `unit.zcl_server` ACE |
+| Emergency, Fire and Panic: `state/action` set, not answered | Taken, a SUCCESS when asked for one. **Open:** `state/action`, with the alarm systems | `unit.zcl_server` ACE |
+| Bypass and the zone lists: logged, a Default Response SUCCESS | **Deviation:** UNSUP_COMMAND, as they are not done | `unit.zcl_server` ACE |
+| With an alarm system: its codes, arm modes, delays and panel states | **Open:** `layers-plan.md`'s `alarm` behaviour | |
+
 ## Where the reading is p4's
 
 - The coordinator's endpoint is legacy's (`zcl-server-plan.md` §1): the server of Basic,
@@ -64,7 +79,5 @@ here. 2026-11-27.
   taken as to the coordinator as the client of every cluster, so it never draws
   UNSUPPORTED_CLUSTER, as devices bind clusters to the coordinator that no endpoint lists;
   read strictly, R8 would have nearly every report answered so.
-- A server declared whose requests are not answered yet (IAS ACE's commands,
-  `zcl-server-plan.md` §3) draws UNSUP_COMMAND until its step is built.
 - A command known whose fields are wrong draws MALFORMED_COMMAND only where p4 checks
   them, the Query Next Image Request; a report whose records end early is SUCCESS.

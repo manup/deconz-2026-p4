@@ -107,7 +107,9 @@ int ZclServer_IsServer(uint16_t cluster);
    a server the coordinator plays is answered, then the Default Response it is due:
    - OTA Upgrade: a Query Next Image Request, no image available;
    - Basic: a Read Attributes, client to server, as legacy's basic.cpp answers it;
-   - Time: a Read Attributes, client to server, as legacy's time.cpp answers it. */
+   - Time: a Read Attributes, client to server, as legacy's time.cpp answers it;
+   - IAS ACE: a keypad's Arm and Get Panel Status, client to server, as legacy's
+     ias_ace.cpp answers them without an alarm system: not ready. */
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
 

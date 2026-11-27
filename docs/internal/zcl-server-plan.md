@@ -88,7 +88,7 @@ states) are `layers-plan.md`'s later `alarm` behaviour.
 4. **IAS Zone client**: the Enroll Request answered; the enrolment, its state
    `zcl_server`'s; and the `ias:zonestatus` parse function in `device`, which 26 DDFs
    use and p4 compiles but does not run (`status.md`).
-5. **IAS ACE server**: Arm and Get Panel Status answered.
+5. **IAS ACE server**: Arm and Get Panel Status answered. Built 2026-11-27, before step 4 (`answer-parity.md`).
 
 Each against legacy in `answer-parity.md`, a row each, with its suites: `unit` for the
 answers' octets, `sim.model` for a device's frames end to end.

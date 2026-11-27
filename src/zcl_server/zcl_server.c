@@ -42,6 +42,18 @@
 #define ZCL_SERVER_DAY 86400
 #define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* legacy's ValidUntilTime: 360 days on */
 
+#define ZCL_SERVER_CLUSTER_IAS_ACE 0x0501   /* ZCL 8.3 */
+#define ZCL_SERVER_ACE_ARM 0x00
+#define ZCL_SERVER_ACE_EMERGENCY 0x02
+#define ZCL_SERVER_ACE_PANIC 0x04
+#define ZCL_SERVER_ACE_GET_PANEL_STATUS 0x07
+#define ZCL_SERVER_ACE_ARM_RESPONSE 0x00
+#define ZCL_SERVER_ACE_PANEL_STATUS_RESPONSE 0x05
+#define ZCL_SERVER_ACE_INVALID_CODE 0x04
+#define ZCL_SERVER_ACE_NOT_READY 0x05
+#define ZCL_SERVER_ACE_PANEL_NOT_READY 0x06  /* the panel's status: not ready to arm */
+#define ZCL_SERVER_ACE_AUDIBLE_DEFAULT 0x01
+
 /* legacy's endpoint, as its firmware had it (p3's aps_adapter.cpp, defaultEndpoints) */
 static const uint16_t s_servers[] = { 0x0000, 0x0006, 0x000a, 0x0019, 0x0501 };
 static const uint16_t s_clients[] = { 0x0001, 0x0020, 0x0500, 0x0502 };
@@ -480,6 +492,86 @@ static ZclCodecTaken zclServerTime(ZclServer *server, const ModelDevice *device,
     return zclServerRead(server, device, indication, header, zclServerTimeAttribute, &time);
 }
 
+/* A keypad: the device's sub-device of the endpoint the frame came from is legacy's
+   ZHAAncillaryControl, whose frames alone legacy's ias_ace.cpp answers. */
+static int zclServerIsKeypad(const ZclServer *server, const ModelDevice *device, uint8_t endpoint)
+{
+    const Model *model = server->model;
+    const ModelResource *resource;
+    uint32_t i;
+
+    for (i = 0; i < device->resourceCount && device->firstResource + i < MODEL_RESOURCE_MAX; i++)
+    {
+        resource = &model->resources[device->firstResource + i];
+
+        if (resource->endpoint == endpoint &&
+            DcStr_Equal(DcAtoms_Text(model->atoms, resource->type), DC_STR("ZHAAncillaryControl")))
+            return 1;
+    }
+
+    return 0;
+}
+
+/* IAS ACE, client to server, as legacy's ias_ace.cpp answers a keypad without an alarm
+   system, as p4 has none yet (zcl-server-plan.md §4): an Arm "not ready", or "invalid
+   code" for a code longer than the frame; Get Panel Status "not ready", no seconds left,
+   the default sound, no alarm. Each response server to client, default response disabled,
+   with the request's sequence number. Emergency, Fire and Panic are taken, as legacy takes
+   them unanswered; the rest are not supported. */
+static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
+                                  const ZclCodecHeader *header)
+{
+    const uint8_t *payload = indication->asdu + header->payloadOffset;
+    uint32_t length = indication->asduLength - header->payloadOffset;
+    uint8_t answer[4];
+    uint32_t answerLength = 0;
+    uint8_t command = 0;
+    NetDataRequest request;
+
+    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) != ZCL_CODEC_FC_CLUSTER ||
+        !zclServerIsKeypad(server, device, indication->srcEndpoint))
+        return ZCL_CODEC_NOT_TAKEN;
+
+    if (header->command >= ZCL_SERVER_ACE_EMERGENCY && header->command <= ZCL_SERVER_ACE_PANIC)
+        return ZCL_CODEC_TAKEN;
+
+    if (header->command == ZCL_SERVER_ACE_ARM)
+    {
+        /* its arm mode, the code's length, the code, the zone's id */
+        if (length < 2 || payload[0] > 3)
+            return ZCL_CODEC_MALFORMED;
+
+        command = ZCL_SERVER_ACE_ARM_RESPONSE;
+        answer[0] = ZCL_SERVER_ACE_NOT_READY;
+
+        if (payload[1] > length - 2)
+            answer[0] = ZCL_SERVER_ACE_INVALID_CODE;
+
+        answerLength = 1;
+    }
+    else if (header->command == ZCL_SERVER_ACE_GET_PANEL_STATUS)
+    {
+        command = ZCL_SERVER_ACE_PANEL_STATUS_RESPONSE;
+        answer[0] = ZCL_SERVER_ACE_PANEL_NOT_READY;
+        answer[1] = 0;                      /* seconds left */
+        answer[2] = ZCL_SERVER_ACE_AUDIBLE_DEFAULT;
+        answer[3] = 0;                      /* no alarm */
+        answerLength = 4;
+    }
+    else
+    {
+        return ZCL_CODEC_NOT_TAKEN;
+    }
+
+    zclServerAnswerTo(device, indication, &request);
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT |
+                                                        ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
+                                                    0, header->sequence, command, answer, answerLength, request.asdu,
+                                                    NET_ASDU_MAX);
+    (void)zclServerSend(server, device, &request);
+    return ZCL_CODEC_ANSWERED;
+}
+
 /* The Default Response, its count, and the device's first of the status told. */
 static void zclServerDefault(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                              const ZclCodecHeader *header, uint8_t status)
@@ -559,6 +651,8 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
         taken = zclServerRead(server, device, indication, &header, zclServerBasicAttribute, 0);
     else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_TIME)
         taken = zclServerTime(server, device, indication, &header);
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ACE)
+        taken = zclServerAce(server, device, indication, &header);
 
     if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
                                 indication->dstEndpoint == ZCL_SERVER_ENDPOINT_BROADCAST, &status))

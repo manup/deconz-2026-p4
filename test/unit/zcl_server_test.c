@@ -11,7 +11,8 @@
 /* src/zcl_server: the coordinator's endpoint as legacy's firmware declared it, server and
    client; the OTA query answered as legacy's OTA plugin answers it without an image; Basic's
    attributes read, as legacy's basic.cpp answers them; Time's, as its time.cpp does, the
-   year's DST found in either hemisphere; the
+   year's DST found in either hemisphere; a keypad's IAS ACE commands, as its ias_ace.cpp
+   answers them without an alarm system; the
    Default Response sent to a device the model knows, counted by its status, its first
    told, and none to a sender it does not know. */
 
@@ -348,6 +349,58 @@ static void testTime(void)
           "unsupported; no Default Response beside it");
 }
 
+/* legacy's ias_ace.cpp without an alarm system, to a keypad alone */
+static void testAce(void)
+{
+    static const uint8_t arm[] = { 0x01, 0x80, 0x00, 0x03, 0x04, '1', '2', '3', '4', 0x00 };
+    static const uint8_t notReady[] = { 0x19, 0x80, 0x00, 0x05 };
+    static const uint8_t armLong[] = { 0x01, 0x81, 0x00, 0x01, 0x09, '1', '2' };
+    static const uint8_t invalidCode[] = { 0x19, 0x81, 0x00, 0x04 };
+    static const uint8_t armMode[] = { 0x01, 0x82, 0x00, 0x07, 0x00 };
+    static const uint8_t panel[] = { 0x01, 0x83, 0x07 };
+    static const uint8_t panelStatus[] = { 0x19, 0x83, 0x05, 0x06, 0x00, 0x01, 0x00 };
+    static const uint8_t panic[] = { 0x01, 0x84, 0x04 };
+    static const uint8_t panicSuccess[] = { 0x18, 0x84, 0x0b, 0x04, 0x00 };
+    static const uint8_t bypass[] = { 0x11, 0x85, 0x01, 0x00, 0x00 };
+    static const uint8_t bypassUnsupported[] = { 0x18, 0x85, 0x0b, 0x01, 0x81 };
+    const NetDataRequest *sent;
+    ModelDevice *device;
+
+    testInit();
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) && sent->asdu[2] == 0x0b &&
+              sent->asdu[4] == 0x81,
+          "from a device that is no keypad: not answered, UNSUP_COMMAND, where legacy drops it");
+    device = Model_ByAddress(&s_model, TEST_ADDRESS);
+
+    if (device)
+    {
+        s_model.resources[0].type = Model_Name(&s_model, DC_STR("ZHAAncillaryControl"));
+        s_model.resources[0].endpoint = 0x01;
+        device->firstResource = 0;
+        device->resourceCount = 1;
+    }
+
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 2 &&
+              testSentIs(sent, 0x0501, notReady, sizeof(notReady)),
+          "a keypad's Arm: not ready, as without an alarm system; server to client, its sequence number");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, armLong, sizeof(armLong), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, invalidCode, sizeof(invalidCode)),
+          "a code longer than the frame: invalid code");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, armMode, sizeof(armMode), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              sent->asdu[2] == 0x0b && sent->asdu[4] == 0x80,
+          "an arm mode that is none: MALFORMED_COMMAND, where legacy answers nothing");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, panelStatus, sizeof(panelStatus)),
+          "Get Panel Status: not ready, no seconds, the default sound, no alarm; its default response disabled, "
+          "where legacy's asks for one");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panic, sizeof(panic), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, panicSuccess, sizeof(panicSuccess)),
+          "Panic, asking for one: taken, SUCCESS");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, bypass, sizeof(bypass), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, bypassUnsupported, sizeof(bypassUnsupported)),
+          "Bypass, though it asks for none: UNSUP_COMMAND, as legacy handles it not");
+}
+
 int main(void)
 {
     testEndpoint();
@@ -356,5 +409,6 @@ int main(void)
     testBasic();
     testTimeOf();
     testTime();
+    testAce();
     return Harness_Finish("unit.zcl_server");
 }
