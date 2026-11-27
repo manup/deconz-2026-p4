@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include "http_parse.h"
 #include "json_write.h"
+#include "device.h"
 #include "model.h"
 #include "rest_api.h"
 #include "rest_route.h"
@@ -27,7 +28,8 @@ typedef enum RestGroupsKind
 {
     REST_GROUPS_NONE = 0,           /* no path of /groups served */
     REST_GROUPS_LIST = 1,           /* GET and POST /groups */
-    REST_GROUPS_GROUP = 2           /* GET, PUT and DELETE /groups/<id> */
+    REST_GROUPS_GROUP = 2,          /* GET, PUT and DELETE /groups/<id> */
+    REST_GROUPS_ACTION = 3          /* PUT /groups/<id>/action */
 } RestGroupsKind;
 
 typedef struct RestGroupsRoute
@@ -63,8 +65,29 @@ typedef struct RestGroupsWriter
     int (*addLight)(void *context, uint16_t lightId, uint16_t address);
     int (*removeLight)(void *context, uint16_t lightId, uint16_t address);
     DcStatus (*remove)(void *context, uint16_t address);
+    /* the commands groupcast through a member, its lights read back after transitionMs, the
+       group's action set to *action; DEVICE_REFUSED_NONE when sent */
+    DeviceRefusal (*act)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+                         uint32_t transitionMs, const ModelGroupAction *action);
     void *context;
 } RestGroupsWriter;
+
+/* any_on and all_on of the group of address: of its reachable lights, as legacy's
+   handleGroupEvent counts them. */
+void RestGroups_State(const Model *model, uint16_t address, int *anyOn, int *allOn);
+
+/* A group's changed event as legacy's handleGroupEvent tells it: {"e": "changed", "id" (its
+   address, the All group's too),
+   "r": "groups", "state": {"all_on", "any_on"}, "t": "event"}; 0 for no such group. */
+int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out);
+
+/* PUT /groups/<id>/action as legacy's setGroupState, for the keys /lights serves (on, bri,
+   ct, transitiontime) and toggle: one groupcast of each command, each key's success at
+   /groups/<id>/action/<key>; a key not served "not available" (6), a bad value its error;
+   every key checked first, as /lights (groups-plan.md §3). 0 for no such group, legacy's All
+   group among them until it is built. */
+int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
+                   RestAnswer *answer);
 
 /* POST /groups as legacy's createGroup: a group named name (required, 5; a string of 1 to 32
    characters, else 7), of type LightGroup, Luminaire, Lightsource or Room (7 for another), a

@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Seven amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed and deleted; and the event stream, which tells lights' and sensors' changes. Under them, eleven dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Seven amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; and the event stream, which tells lights', sensors' and groups' changes. Under them, eleven dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change and delete groups, and follow lights' and sensors' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, and follow lights', sensors' and groups' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -54,7 +54,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `GET /groups`, `GET /groups/<id>` | Read groups | served; scenes not listed yet, `etag` p4's own |
 | `POST /groups`, `PUT /groups/<id>`, `DELETE /groups/<id>` | Make, change, delete a group | served |
-| `PUT /groups/<id>/action` | Switch a group | not served |
+| `PUT /groups/<id>/action` | Switch a group | served: `on`, `bri`, `ct`, `transitiontime`, `toggle`, as one groupcast; not yet `/groups/0` |
 | `GET` and `POST /groups/<id>/scenes`, `GET`, `PUT` and `DELETE /groups/<id>/scenes/<sid>` | Read, make, change, delete scenes | not served |
 | `PUT /groups/<id>/scenes/<sid>/store`, `/recall` | Store or recall a scene | not served |
 | `PUT /groups/<id>/scenes/<sid>/lights/<lid>/state` | Change a light's state in a scene | not served |
@@ -133,7 +133,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights' and sensors' `changed` events, on any path but `/api/<apikey>/devices/requests`, no key needed |
+| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights', sensors' and groups' `changed` events, on any path but `/api/<apikey>/devices/requests`, no key needed |
 
 ## New calls
 

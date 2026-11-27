@@ -70,7 +70,8 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
     DEVICE_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
     DEVICE_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided (ddf-commands.md §9) */
-    DEVICE_REFUSED_NO_SEND = 12      /* its send is no zcl:cmd with a cluster and a command */
+    DEVICE_REFUSED_NO_SEND = 12,     /* its send is no zcl:cmd with a cluster and a command */
+    DEVICE_REFUSED_NOT_SENT = 13     /* a group's command the network did not take */
 } DeviceRefusal;
 
 /* A command, by its name, with the parameters a request gives it. */
@@ -367,6 +368,19 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
    taking an earlier one's place; their sends go in order. As Device_Request otherwise. */
 uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
+
+/* A group's commands, as legacy's setGroupState sends them: each a groupcast to address,
+   endpoint 0xff, the generic command's frame (devices/generic/commands), its parameters
+   checked and its payload made with the device's sub-device of index resource, a member
+   the command is offered to. Nothing is set of any light's items: what each member did is
+   read back (Device_ReadNow). Every command checked before any is sent; the refusal and
+   the index of the command refused, else DEVICE_REFUSED_NONE once each was sent. */
+DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t ieee, uint32_t resource,
+                                  const DeviceCommandIn *commands, uint32_t count, uint32_t *refused);
+
+/* The device's sub-device's item of name read at the device's next visit, though its
+   interval has not passed: 0 when it has none, or none with a read function. */
+int Device_ReadNow(Devices *devices, uint64_t ieee, uint32_t resource, const char *name);
 
 /* The commands the device's sub-device of index resource is offered: the generic ones
    whose required items it has, as its DDF changes them, and its DDF's own; *out the

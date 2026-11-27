@@ -24,6 +24,7 @@
 #include "rest_devices.h"
 #include "rest_config_api.h"
 #include "rest_devices_api.h"
+#include "rest_groups.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
 #include "rest_resource_json.h"
@@ -52,6 +53,7 @@
 #define REST_PART_STATE 0x01
 #define REST_PART_CONFIG 0x02
 #define REST_PART_ATTR 0x04
+#define REST_TOLD_GROUP 2               /* RestTold of a group's state */
 #define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
 #define REST_APS_OBJECTS_MAX (HTTP_STORE_OBJECTS_MAX / 2)  /* the store's objects an APS event may be made beside */
 #define REST_APS_ROOM_MIN (HTTP_ACTOR_STORE_BYTES / 4)     /* the room it leaves the answers and the other events */
@@ -93,10 +95,10 @@ typedef struct RestChange
     uint16_t id;
 } RestChange;
 
-/* The last event told of a light's or a sensor's part, as a hash of its text. */
+/* The last event told of a light's, a sensor's or a group's part, as a hash of its text. */
 typedef struct RestTold
 {
-    uint8_t isLight;
+    uint8_t isLight;                /* REST_TOLD_GROUP of a group's, its id its address */
     uint8_t part;                   /* REST_PART_* */
     uint16_t id;
     uint64_t hash;
@@ -626,7 +628,7 @@ static int restIsLastTold(int isLight, uint16_t id, uint8_t part, uint64_t hash)
     {
         told = &s_told[i];
 
-        if (told->isLight == (uint8_t)(isLight != 0) && told->id == id && told->part == part)
+        if (told->isLight == (uint8_t)isLight && told->id == id && told->part == part)
         {
             if (told->hash == hash)
                 return 1;
@@ -647,7 +649,7 @@ static int restIsLastTold(int isLight, uint16_t id, uint8_t part, uint64_t hash)
         s_toldNext = (s_toldNext + 1) % REST_TOLD_MAX;
     }
 
-    told->isLight = (uint8_t)(isLight != 0);
+    told->isLight = (uint8_t)isLight;
     told->id = id;
     told->part = part;
     told->hash = hash;
@@ -683,8 +685,37 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
         return;
     }
 
-    if (!restIsLastTold(isLight, id, part, DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length)))
+    if (!restIsLastTold(isLight != 0, id, part, DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length)))
         restQueueText(entry, text);
+}
+
+/* The groups of the light of id told their state, any_on and all_on, but one the same as its
+   last, as legacy's handleGroupEvent tells a group's at each of its lights' changes. */
+static void restTellGroups(uint16_t id)
+{
+    const Model *model = CoreActor_Model();
+    const ModelRestId *light = ModelRestIds_ById(&model->lights, id);
+    RestEvent *entry;
+    DcStr text;
+    uint32_t i;
+
+    for (i = 0; light && i < light->groupCount; i++)
+    {
+        entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+
+        if (!RestGroups_Event(model, light->groups[i], &s_eventOut))
+            continue;
+
+        if (JsonWrite_Finish(&s_eventOut, &text) != DC_OK)
+        {
+            s_rest.eventsDropped++;
+            continue;
+        }
+
+        if (!restIsLastTold(REST_TOLD_GROUP, light->groups[i], REST_PART_STATE,
+                            DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length)))
+            restQueueText(entry, text);
+    }
 }
 
 /* Every change marked told, a part an event, and forgotten. */
@@ -701,6 +732,9 @@ static void restTellChanges(void)
 
         if ((change->parts & REST_PART_STATE) != 0)
             restTellPart(change->isLight, change->id, REST_PART_STATE);
+
+        if ((change->parts & REST_PART_STATE) != 0 && change->isLight)
+            restTellGroups(change->id);
 
         if ((change->parts & REST_PART_CONFIG) != 0)
             restTellPart(change->isLight, change->id, REST_PART_CONFIG);

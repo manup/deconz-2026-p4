@@ -28,6 +28,7 @@
 #define CORE_ACTOR_TAG_LOAD 1
 #define CORE_ACTOR_TAG_SAVE 2
 #define CORE_ACTOR_TAG_DELETE 3
+#define CORE_ACTOR_READ_BACK_MS 1000u      /* a group's lights read back this long after its transition */
 #define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn */
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
@@ -142,6 +143,47 @@ static void coreActorLightGroupsChanged(void *context, uint16_t lightId)
 
     if (device)
         s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
+}
+
+/* the device and sub-device of the light of lightId, 0 for none */
+static const ModelDevice *coreActorLight(uint16_t lightId, uint32_t *resource)
+{
+    const ModelDevice *device;
+    uint32_t i;
+    uint32_t r;
+
+    for (i = 0; lightId != 0 && i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &s_coreActor.model.devices[i];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            if (s_coreActor.model.resources[device->firstResource + r].isLight &&
+                s_coreActor.model.resources[device->firstResource + r].restId == lightId)
+            {
+                *resource = r;
+                return device;
+            }
+        }
+    }
+
+    return 0;
+}
+
+/* the group behaviour's: a light read back after its group's action, its state items each read at
+   its next visit */
+static void coreActorReadBack(void *context, uint16_t lightId)
+{
+    static const char *const names[] = { "state/on", "state/bri", "state/ct", "state/x", "state/y", "state/hue",
+                                         "state/sat" };
+    uint32_t resource = 0;
+    const ModelDevice *device = coreActorLight(lightId, &resource);
+    uint32_t i;
+
+    (void)context;
+
+    for (i = 0; device && i < sizeof(names) / sizeof(names[0]); i++)
+        (void)Device_ReadNow(&s_coreActor.devices, device->ieee, resource, names[i]);
 }
 
 /* a group's row to write: one a light had and no row held, or one a client made or changed */
@@ -752,6 +794,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     groupSink.nextSequence = coreActorNextSequence;
     groupSink.lightChanged = coreActorLightGroupsChanged;
     groupSink.groupMade = coreActorGroupChanged;
+    groupSink.readBack = coreActorReadBack;
     groupSink.context = 0;
     Group_Init(&s_coreActor.group, &s_coreActor.model, &groupSink);
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
@@ -975,6 +1018,52 @@ int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address)
 
     coreActorArm(coreActorNowMs());
     return isRemoved;
+}
+
+DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+                                    uint32_t transitionMs, const ModelGroupAction *action)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+    const ModelRestId *light;
+    const ModelDevice *device;
+    DeviceRefusal refusal = DEVICE_REFUSED_NO_DEVICE;
+    uint32_t nowMs = coreActorNowMs();
+    uint32_t resource = 0;
+    uint32_t refused;
+    uint32_t i;
+    uint32_t j;
+
+    if (!group || group->isDeleted)
+        return DEVICE_REFUSED_NO_DEVICE;
+
+    /* the frames made with a light of the group the commands are offered to; any member takes them */
+    for (i = 0; i < s_coreActor.model.lights.count; i++)
+    {
+        light = &s_coreActor.model.lights.entries[i];
+
+        for (j = 0; j < light->groupCount && light->groups[j] != address; j++)
+        {
+        }
+
+        device = coreActorLight(light->id, &resource);
+
+        if (j == light->groupCount || !device)
+            continue;
+
+        refusal = Device_RequestGroup(&s_coreActor.devices, address, device->ieee, resource, commands, count, &refused);
+
+        if (refusal != DEVICE_REFUSED_NO_COMMAND && refusal != DEVICE_REFUSED_NO_DEVICE)
+            break;
+    }
+
+    if (refusal == DEVICE_REFUSED_NONE)
+    {
+        group->action = *action;
+        Group_ReadBack(&s_coreActor.group, address, transitionMs + CORE_ACTOR_READ_BACK_MS, nowMs);
+    }
+
+    coreActorArm(nowMs);
+    return refusal;
 }
 
 DcStatus CoreActor_DeleteGroup(uint16_t address)

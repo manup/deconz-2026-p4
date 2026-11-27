@@ -1233,3 +1233,116 @@ DcStatus Device_Cancel(Devices *devices, uint32_t id, uint32_t nowMs)
 
     return DC_ERR_NOT_FOUND;
 }
+
+DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t ieee, uint32_t resource,
+                                  const DeviceCommandIn *commands, uint32_t count, uint32_t *refused)
+{
+    Model *model = devices->model;
+    ModelDevice *device = Model_ByIeee(model, ieee);
+    DeviceCommandFrame sends[STATE_CHANGE_SEND_MAX];
+    JsValue params[DDF_COMMAND_PARAM_MAX];
+    DeviceCommandScope scope;
+    const DdfCommand *generic;
+    ModelResource *sub;
+    DdfCommand offered;
+    NetDataRequest net;
+    DeviceRefusal refusal;
+    DcAtom atom;
+    uint32_t index;
+    uint32_t i;
+
+    *refused = 0;
+
+    if (!device || resource >= device->resourceCount)
+        return DEVICE_REFUSED_NO_DEVICE;
+
+    if (count > STATE_CHANGE_SEND_MAX)
+        return DEVICE_REFUSED_COUNT;
+
+    sub = &model->resources[device->firstResource + resource];
+
+    for (i = 0; i < count; i++)
+    {
+        *refused = i;
+
+        /* the generic command's frame, as every member takes it: a device's own entry may be
+           its quirk, no other member's */
+        if (!Device_CommandOf(devices, device, resource, commands[i].name, &offered) || !devices->generic ||
+            DcAtoms_Find(model->atoms, DcStr_Bounded(commands[i].name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK)
+            return DEVICE_REFUSED_NO_COMMAND;
+
+        generic = DdfGeneric_Command(devices->generic, atom);
+
+        if (!generic || !generic->hasSend)
+            return DEVICE_REFUSED_NO_SEND;
+
+        refusal = deviceCommandParams(devices, generic, &commands[i], params);
+
+        if (refusal != DEVICE_REFUSED_NONE)
+            return refusal;
+
+        Dc_memset(&scope, 0, sizeof(scope));
+        scope.command = generic;
+        scope.params = params;
+
+        if (generic->targetCount > 0 &&
+            deviceItemIndexNamed(devices, sub, DcAtoms_Text(model->atoms, generic->targets[0].item).text, &index))
+            scope.sendItem = index;
+
+        refusal = deviceCommandSend(devices, device, sub, generic, &scope, &sends[i]);
+
+        if (refusal != DEVICE_REFUSED_NONE)
+            return refusal;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        *refused = i;
+        Dc_memset(&net, 0, sizeof(net));
+        net.tag = DeviceTag_Answer(Model_IndexOf(model, device));   /* no machine waits for its confirm */
+        net.dstAddrMode = NET_ADDR_MODE_GROUP;
+        net.dstAddress = address;
+        net.dstEndpoint = 0xff;
+        net.srcEndpoint = MODEL_ENDPOINT;
+        net.profileId = ZCL_PROFILE_HA;
+        net.clusterId = sends[i].cluster;
+        net.asduLength = (uint16_t)ZclCodec_Command(sends[i].frameControl, sends[i].mf, Device_NextSequence(devices),
+                                                    sends[i].command, sends[i].payload, sends[i].length, net.asdu,
+                                                    NET_ASDU_MAX);
+
+        if (net.asduLength == 0 || Device_Send(devices, &net) != DC_OK)
+        {
+            model->stats.requestsRefused++;
+            return DEVICE_REFUSED_NOT_SENT;
+        }
+
+        model->stats.commandsSent++;
+    }
+
+    return DEVICE_REFUSED_NONE;
+}
+
+int Device_ReadNow(Devices *devices, uint64_t ieee, uint32_t resource, const char *name)
+{
+    Model *model = devices->model;
+    ModelDevice *device = Model_ByIeee(model, ieee);
+    const ModelResource *sub;
+    DeviceItem *beside;
+    uint32_t index;
+
+    if (!device || resource >= device->resourceCount)
+        return 0;
+
+    sub = &model->resources[device->firstResource + resource];
+
+    if (!deviceItemIndexNamed(devices, sub, name, &index))
+        return 0;
+
+    beside = &devices->items[sub->firstItem + index];
+
+    if (!beside->ddf || !Device_FrameFunction(devices, &beside->ddf->read, 0))
+        return 0;
+
+    beside->isReadForced = 1;
+    return 1;
+}

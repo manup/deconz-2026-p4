@@ -27,6 +27,10 @@
      while the light still holds it, until a read shows it gone, where legacy gives up a lost
      Remove Group; a deleted group it holds is removed, not learnt. Nothing else is removed for
      what the light holds: only a client removes a light from a group.
+   - after a group's action (Device_RequestGroup) each member is read back, its state items
+     read at its next visit, one member each GROUP_PACE_MS once the action's transition has
+     passed, a member not reachable left until it is: its items are what it says, nothing set
+     at once (groups-plan.md §4, pending the owner's word).
    Its frames go out through the sink, on the device layer's budget; its answers are taken, so
    zcl_server answers no Default Response of them as unsupported. */
 
@@ -47,7 +51,8 @@ typedef enum GroupOpKind
 {
     GROUP_OP_ADD = 1,
     GROUP_OP_REMOVE = 2,
-    GROUP_OP_READ = 3                       /* Get Group Membership */
+    GROUP_OP_READ = 3,                      /* Get Group Membership */
+    GROUP_OP_READ_BACK = 4                  /* a member's state read after its group's action */
 } GroupOpKind;
 
 /* A light a client removed from a group, until it is seen not to hold it. */
@@ -64,7 +69,7 @@ typedef struct GroupOp
     uint8_t isSent;
     uint16_t lightId;
     uint16_t address;                       /* the group's; 0 of a read */
-    uint32_t sentAtMs;
+    uint32_t sentAtMs;                      /* a read back's: when it is due */
 } GroupOp;
 
 /* How the behaviour reaches the rest of the core. */
@@ -75,6 +80,7 @@ typedef struct GroupSink
     uint8_t (*nextSequence)(void *context);
     void (*lightChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*groupMade)(void *context, uint16_t address);     /* a group learnt from a light: its row to be written */
+    void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
     void *context;
 } GroupSink;
 
@@ -112,6 +118,9 @@ int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address);
 
 /* Every light removed from the group of address, as a group deleted is. */
 void Group_RemoveGroup(Group *group, uint16_t address);
+
+/* Each light listing the group of address read back once delayMs have passed. */
+void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs);
 
 /* A frame from a device: a Groups cluster's answer taken, what it says applied; else taken as
    the core had it. */

@@ -59,6 +59,17 @@ static void testChanged(void *context, uint16_t lightId)
     s_changed++;
 }
 
+static uint16_t s_readBack[4];
+static uint32_t s_readBackCount;
+
+static void testReadBack(void *context, uint16_t lightId)
+{
+    (void)context;
+
+    if (s_readBackCount < 4)
+        s_readBack[s_readBackCount++] = lightId;
+}
+
 static void testMade(void *context, uint16_t address)
 {
     (void)context;
@@ -94,6 +105,8 @@ static void testInit(int isHeard, const char *groups)
     sink.nextSequence = testSequence;
     sink.lightChanged = testChanged;
     sink.groupMade = testMade;
+    sink.readBack = testReadBack;
+    s_readBackCount = 0;
     sink.context = 0;
     Group_Init(&s_group, &s_model, &sink);
     s_sentCount = 0;
@@ -270,6 +283,23 @@ static void testLostRemove(void)
     CHECK(s_group.removed[0].lightId == 0, "a read shows it gone: the removal forgotten");
 }
 
+/* after a group's action its members read back once its transition has passed */
+static void testReadBackAfterAction(void)
+{
+    uint32_t atMs = 0;
+
+    testInit(0, "5");
+    Group_ReadBack(&s_group, 5, 1400, 1000);
+    Group_ReadBack(&s_group, 6, 1400, 1000);
+    Group_Turn(&s_group, 1500);
+    CHECK(s_readBackCount == 0 && Group_NextDeadline(&s_group, 1500, &atMs) && atMs == 2401,
+          "its transition not passed: none read, the deadline its end");
+    Group_Turn(&s_group, 2401);
+    CHECK(s_readBackCount == 1 && s_readBack[0] == 3, "then the member read back, a light of another group not");
+    Group_Turn(&s_group, 5000);
+    CHECK(s_readBackCount == 1 && !Group_NextDeadline(&s_group, 5000, &atMs), "once");
+}
+
 /* the All group and a group deleted: neither learnt nor added again */
 static void testAllGroup(void)
 {
@@ -300,5 +330,6 @@ int main(void)
     testAllGroup();
     testDefaultResponse();
     testLostRemove();
+    testReadBackAfterAction();
     return Harness_Finish("unit.group");
 }

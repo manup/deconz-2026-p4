@@ -40,6 +40,9 @@ int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t now
     if (beside->ddf->refreshInterval > 0)
         intervalMs = (uint32_t)beside->ddf->refreshInterval * 1000u;
 
+    if (beside->isReadForced)
+        return 1;
+
     if (beside->isAnswered && nowMs - beside->answeredAtMs < intervalMs)
         return 0;
 

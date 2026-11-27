@@ -19,10 +19,10 @@
 <text class="f-asub" x="344" y="200">read, set, make, delete</text>
 <rect class="f-amb" x="640" y="162" width="296" height="50" rx="2"/>
 <text class="f-aid" x="652" y="184">/groups</text>
-<text class="f-asub" x="652" y="200">read, make, change, delete</text>
+<text class="f-asub" x="652" y="200">read, make, change, delete, switch</text>
 <rect class="f-amb" x="24" y="224" width="296" height="50" rx="2"/>
 <text class="f-aid" x="36" y="246">event stream</text>
-<text class="f-asub" x="36" y="262">lights, sensors changed</text>
+<text class="f-asub" x="36" y="262">lights, sensors, groups changed</text>
 <text class="f-cap" x="24" y="310">NOT SERVED</text>
 <rect class="f-owe" x="24.75" y="320.75" width="171.3" height="40.5" rx="2"/>
 <text class="f-id" x="36" y="345.5">/scenes</text>

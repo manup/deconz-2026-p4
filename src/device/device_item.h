@@ -25,6 +25,7 @@ typedef struct DeviceItem
     uint8_t isScriptErrorTold;      /* a run of its script failed, told once in the run */
     uint8_t isUnsupported;          /* its read answered UNSUPPORTED_ATTRIBUTE: not read again in the run */
     uint8_t isAnswered;             /* its read was answered in this run, its value set or not */
+    uint8_t isReadForced;           /* read at the next visit, its interval passed or not (Device_ReadNow) */
     uint32_t answeredAtMs;          /* when, while isAnswered */
 } DeviceItem;
 

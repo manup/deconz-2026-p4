@@ -214,6 +214,28 @@ int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
     return 1;
 }
 
+void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs)
+{
+    GroupOp *op;
+    uint32_t i;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        if (!groupHas(&group->model->lights.entries[i], address))
+            continue;
+
+        groupQueue(group, GROUP_OP_READ_BACK, group->model->lights.entries[i].id, 0);
+        op = groupFind(group, GROUP_OP_READ_BACK, group->model->lights.entries[i].id, 0);
+
+        /* a later action's read back is due after its own transition */
+        if (op)
+        {
+            op->isSent = 1;
+            op->sentAtMs = (nowMs + delayMs) | 1u;
+        }
+    }
+}
+
 void Group_RemoveGroup(Group *group, uint16_t address)
 {
     uint32_t i;
@@ -545,6 +567,33 @@ void Group_Turn(Group *group, uint32_t nowMs)
     {
         op = &group->ops[i];
 
+        if (op->kind == GROUP_OP_READ_BACK)
+        {
+            if ((int32_t)(nowMs - op->sentAtMs) < 0)
+                continue;
+
+            light = groupLight(group, op->lightId);
+            device = 0;
+
+            if (light)
+                device = Model_ByIeee(group->model, light->ieee);
+
+            if (device && device->isUnreachable)
+                continue;
+
+            if (device && group->sink.readBack)
+                group->sink.readBack(group->sink.context, op->lightId);
+
+            Dc_memset(op, 0, sizeof(*op));
+
+            if (!device)
+                continue;
+
+            group->lastSentMs = nowMs;
+            group->hasSent = 1;
+            return;
+        }
+
         if (op->kind == 0 || (op->isSent && nowMs - op->sentAtMs < GROUP_RETRY_MS))
             continue;
 
@@ -620,7 +669,10 @@ int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
 
         at = pace;
 
-        if (group->ops[i].isSent && (int32_t)(group->ops[i].sentAtMs + GROUP_RETRY_MS - pace) > 0)
+        if (group->ops[i].kind == GROUP_OP_READ_BACK && (int32_t)(group->ops[i].sentAtMs - pace) > 0)
+            at = group->ops[i].sentAtMs;
+        else if (group->ops[i].kind != GROUP_OP_READ_BACK && group->ops[i].isSent &&
+                 (int32_t)(group->ops[i].sentAtMs + GROUP_RETRY_MS - pace) > 0)
             at = group->ops[i].sentAtMs + GROUP_RETRY_MS;
 
         if (!has || (int32_t)(at - *atMs) < 0)

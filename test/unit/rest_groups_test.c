@@ -18,6 +18,7 @@
 #include "harness_atoms.h"
 #include "rest_groups.h"
 #include "dc_mem.h"
+#include "u_sstream_ex.h"
 
 static Model s_model;
 static char s_json[8192];
@@ -84,8 +85,11 @@ static int testWrite(int which, uint16_t id)
     return isFound && JsonWrite_Finish(&out, &text) == DC_OK;
 }
 
+static RestAnswer s_answer;
+
 static void testGroups(void)
 {
+    DcStr text;
     static const char before[] =
         "{\"action\":{\"alert\":\"none\",\"bri\":127,\"colormode\":\"hs\",\"ct\":0,\"effect\":\"none\",\"hue\":0,"
         "\"on\":false,\"sat\":127,\"scene\":\"\",\"xy\":[0,0]},\"class\":\"Kitchen\",\"devicemembership\":[\"12\","
@@ -105,6 +109,14 @@ static void testGroups(void)
               !strstr(s_json, "Gone"),
           "GET /groups: every group by its id but the All group and the deleted");
     CHECK(testWrite(2, 3) && strcmp(s_json, "[\"5\",\"0\"]") == 0, "a light's config.groups, the All group as 0");
+
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    CHECK(RestGroups_Event(&s_model, 5, &s_answer.json) && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
+              strcmp(s_json, "{\"e\":\"changed\",\"id\":\"5\",\"r\":\"groups\",\"state\":{\"all_on\":false,"
+                             "\"any_on\":false},\"t\":\"event\"}") == 0,
+          "a group's changed event: its state, any_on and all_on");
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    CHECK(!RestGroups_Event(&s_model, 7, &s_answer.json), "none of a deleted group");
 }
 
 /* the writer: the model's groups set directly, a light's groups its entry's */
@@ -192,9 +204,40 @@ static DcStatus testRemove(void *context, uint16_t address)
     return DC_OK;
 }
 
+/* the commands the action groupcast, as names and their first parameter */
+static char s_acted[64];
+static uint32_t s_actedMs;
+
+static DeviceRefusal testAct(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+                             uint32_t transitionMs, const ModelGroupAction *action)
+{
+    U_SStream ss;
+    uint32_t i;
+
+    (void)context;
+    U_sstream_init(&ss, s_acted, sizeof(s_acted));
+
+    for (i = 0; i < count; i++)
+    {
+        if (i > 0)
+            U_sstream_put_char(&ss, ' ');
+
+        U_sstream_put_str(&ss, commands[i].name);
+
+        if (commands[i].paramCount > 0)
+        {
+            U_sstream_put_char(&ss, '=');
+            U_sstream_put_longlong(&ss, (long long)commands[i].params[0].value.number);
+        }
+    }
+
+    s_actedMs = transitionMs;
+    ModelGroups_ByAddress(&s_model.groups, address)->action = *action;
+    return DEVICE_REFUSED_NONE;
+}
+
 static const RestGroupsWriter s_writer = { testMake, testSetText, testSetHidden, testAddLight, testRemoveLight,
-                                           testRemove, 0 };
-static RestAnswer s_answer;
+                                           testRemove, testAct, 0 };
 
 static int testCall(int which, uint16_t id, const char *body, uint16_t status, const char *expected)
 {
@@ -208,8 +251,10 @@ static int testCall(int which, uint16_t id, const char *body, uint16_t status, c
         RestGroups_Create(&s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else if (which == 1)
         isFound = RestGroups_Set(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
-    else
+    else if (which == 2)
         isFound = RestGroups_Delete(&s_model, id, &s_writer, &s_answer);
+    else
+        isFound = RestGroups_Act(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
 
     return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            (!expected || strcmp(s_json, expected) == 0);
@@ -250,6 +295,26 @@ static void testWrites(void)
           "a name of no text: invalid value, alone");
     CHECK(testCall(1, 5, "{\"hidden\": 1}", 400, 0) && strstr(s_json, "invalid value for parameter, /groups/5/hidden"),
           "hidden not a bool: invalid value");
+    CHECK(testCall(3, 1, "{\"on\": true, \"bri\": 255, \"transitiontime\": 10}", 200,
+                   "[{\"success\":{\"/groups/1/action/on\":true}},{\"success\":{\"/groups/1/action/bri\":254}},"
+                   "{\"success\":{\"/groups/1/action/transitiontime\":10}}]") &&
+              strcmp(s_acted, "bri=254") == 0 && s_actedMs == 1400 &&
+              ModelGroups_ByAddress(&s_model.groups, 1)->action.bri == 254 &&
+              ModelGroups_ByAddress(&s_model.groups, 1)->action.on == 1,
+          "PUT …/action: bri with on one Move to Level with On/Off, legacy's 255 as 254; its action kept");
+    CHECK(testCall(3, 1, "{\"on\": false, \"ct\": 300}", 200, 0) && strcmp(s_acted, "ct=300 off") == 0 &&
+              Dc_streq(ModelGroups_ByAddress(&s_model.groups, 1)->action.colormode, "ct"),
+          "ct then off, in /lights' order");
+    CHECK(testCall(3, 1, "{\"toggle\": true}", 200, "[{\"success\":{\"/groups/1/action/on\":true}}]") &&
+              strcmp(s_acted, "on") == 0,
+          "toggle: on, none of its lights on");
+    CHECK(testCall(3, 1, "{\"hue\": 300}", 400, 0) && strstr(s_json, "parameter, hue, not available") &&
+              strstr(s_json, "\"type\":6"),
+          "a key not served: not available, nothing sent");
+    CHECK(testCall(3, 1, "{\"bri\": 256}", 400, 0) && strstr(s_json, "invalid value, 256, for parameter, bri"),
+          "bri past 255: invalid value");
+    CHECK(!RestGroups_Act(&s_model, 0, "{\"on\": true}", 12, &s_writer, &s_answer),
+          "legacy's All group: not served until it is built");
     CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !RestGroups_Find(&s_model, 1),
           "DELETE /groups/<id>: gone");
     CHECK(!RestGroups_Delete(&s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");
@@ -275,6 +340,8 @@ static void testRoutes(void)
     testRoute("/api/KEY/groups/05", HTTP_METHOD_GET, REST_GROUPS_GROUP, 0, 0, 1);
     testRoute("/api/KEY/groups", HTTP_METHOD_POST, REST_GROUPS_LIST, 0, 0, 1);
     testRoute("/api/KEY/groups/5", HTTP_METHOD_DELETE, REST_GROUPS_GROUP, 1, 5, 1);
+    testRoute("/api/KEY/groups/5/action", HTTP_METHOD_PUT, REST_GROUPS_ACTION, 1, 5, 1);
+    testRoute("/api/KEY/groups/5/action", HTTP_METHOD_GET, REST_GROUPS_ACTION, 1, 5, 0);
 }
 
 int main(void)

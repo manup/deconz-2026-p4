@@ -1445,6 +1445,53 @@ static void testLightState(void)
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 0;
 }
 
+/* a group's commands: each a groupcast of the generic command's frame, made with a member; a
+   member's item read at its next visit when asked */
+static void testGroupCommands(void)
+{
+    DeviceCommandIn commands[2];
+    DeviceTarget params[2];
+    const NetDataRequest *sent;
+    uint32_t before = s_test.requestCount;
+    uint32_t bad = 9;
+
+    Dc_memset(commands, 0, sizeof(commands));
+    params[0].name = "bri";
+    params[0].value = Js_Number(100);
+    params[1].name = "transitiontime";
+    params[1].value = Js_Number(10);
+    commands[0].name = "on";
+    commands[1].name = "bri";
+    commands[1].params = params;
+    commands[1].paramCount = 2;
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
+              s_test.requestCount == before + 2,
+          "on and bri to group 5: two requests");
+    sent = &s_test.requests[before + 1];
+    CHECK(sent->dstAddrMode == NET_ADDR_MODE_GROUP && sent->dstAddress == 0x0005 && sent->dstEndpoint == 0xff &&
+              sent->clusterId == 0x0008 && sent->asdu[2] == 0x04 && sent->asdu[3] == 100 && sent->asdu[4] == 10 &&
+              sent->asdu[5] == 0,
+          "a groupcast of Move to Level with On/Off, its payload from the parameters");
+    CHECK(s_test.requests[before].dstAddrMode == NET_ADDR_MODE_GROUP && s_test.requests[before].clusterId == 0x0006 &&
+              s_test.requests[before].asdu[2] == 0x01,
+          "On first, in the order asked");
+
+    params[0].value = Js_Number(300);
+    commands[1].paramCount = 1;
+    before = s_test.requestCount;
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NO_PARAM &&
+              bad == 1 && s_test.requestCount == before,
+          "a parameter out of range: refused, the index told, nothing sent");
+    commands[0].name = "nothing";
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 1, &bad) == DEVICE_REFUSED_NO_COMMAND,
+          "a command the member is not offered: refused");
+
+    CHECK(Device_ReadNow(&s_test.devices, testIeee(0), 0, "state/bri") &&
+              Device_ItemOfConst(&s_test.devices, Model_ItemOf(&s_test.model, testDevice(0), 0, "state/bri"))->isReadForced,
+          "state/bri read at the next visit");
+    CHECK(!Device_ReadNow(&s_test.devices, testIeee(0), 0, "state/none"), "an item the light has not: none");
+}
+
 static void testLevelCommands(void)
 {
     const DeviceRequest *request;
@@ -1505,6 +1552,7 @@ static void testLevelCommands(void)
               refused == DEVICE_REFUSED_NO_PARAM,
           "a brightness past 254 refused, its parameter's range");
 
+    testGroupCommands();
     testLightState();
 }
 

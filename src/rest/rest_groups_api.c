@@ -49,8 +49,15 @@ static DcStatus restRemove(void *context, uint16_t address)
     return CoreActor_DeleteGroup(address);
 }
 
+static DeviceRefusal restAct(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+                             uint32_t transitionMs, const ModelGroupAction *action)
+{
+    (void)context;
+    return CoreActor_GroupAction(address, commands, count, transitionMs, action);
+}
+
 static const RestGroupsWriter s_writer = { restMake, restSetText, restSetHidden, restAddLight, restRemoveLight,
-                                           restRemove, 0 };
+                                           restRemove, restAct, 0 };
 
 RestCallResult RestGroupsApi_Call(const RestCall *call)
 {
@@ -64,6 +71,15 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
 
     if (!path.isMethodKnown)
         return REST_CALL_NO_METHOD;
+
+    if (path.kind == REST_GROUPS_ACTION)
+    {
+        if (!path.hasId ||
+            !RestGroups_Act(CoreActor_Model(), path.id, call->body, call->bodyLength, &s_writer, answer))
+            RestApi_NotAvailableResource(answer, call->route);
+
+        return REST_CALL_ANSWERED;
+    }
 
     if (path.kind == REST_GROUPS_LIST && call->method == HTTP_METHOD_POST)
     {

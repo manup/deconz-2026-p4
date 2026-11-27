@@ -23,6 +23,17 @@
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
 static RestBody s_body;
 
+static int64_t restGroupsClamp(int64_t value, int64_t min, int64_t max)
+{
+    if (value < min)
+        return min;
+
+    if (value > max)
+        return max;
+
+    return value;
+}
+
 /* legacy's group types */
 static const char *const s_types[] = { "LightGroup", "Luminaire", "Lightsource", "Room" };
 
@@ -36,6 +47,13 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
     {
         out->kind = REST_GROUPS_LIST;
         out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
+    }
+    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "action"))
+    {
+        out->kind = REST_GROUPS_ACTION;
+        out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
+        out->id = RestResource_Id(route->parts[3]);
+        out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
     }
     else if (route->partCount == 4)
     {
@@ -126,22 +144,47 @@ static void restGroupsIdList(DcStr text, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
+void RestGroups_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
+{
+    const ModelItem *on;
+    const ModelItem *reachable;
+    uint32_t onCount = 0;
+    uint32_t reachableCount = 0;
+    uint32_t i;
+
+    for (i = 0; i < model->lights.count; i++)
+    {
+        if (!restGroupsHasLight(&model->lights.entries[i], address))
+            continue;
+
+        on = restGroupsLightItem(model, model->lights.entries[i].id, "state/on");
+        reachable = restGroupsLightItem(model, model->lights.entries[i].id, "state/reachable");
+
+        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
+        {
+            reachableCount++;
+            onCount += on->number != 0;
+        }
+    }
+
+    *anyOn = onCount > 0;
+    *allOn = reachableCount > 0 && onCount == reachableCount;
+}
+
 /* The group's object, its etag included when etag is given. */
 static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_t id, const char *etag, JsonWrite *out)
 {
     char text[REST_RESOURCE_ID_TEXT_MAX];
     const ModelGroupAction *action = &group->action;
     const ModelRestId *light;
-    const ModelItem *on;
-    const ModelItem *reachable;
     U_SStream ss;
     DcStr type = DC_TEXT_GET(group->type);
     DcStr colormode = DC_STR("hs");
     int64_t bri = 127;
     int64_t sat = 127;
-    uint32_t onCount = 0;
-    uint32_t reachableCount = 0;
     uint32_t i;
+    int anyOn;
+    int allOn;
 
     if (type.length == 0)
         type = DC_STR("LightGroup");
@@ -218,15 +261,6 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
         U_sstream_put_ulonglong(&ss, light->id);
         JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 
-        /* any_on and all_on of its reachable lights, as legacy's handleGroupEvent counts them */
-        on = restGroupsLightItem(model, light->id, "state/on");
-        reachable = restGroupsLightItem(model, light->id, "state/reachable");
-
-        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
-        {
-            reachableCount++;
-            onCount += on->number != 0;
-        }
     }
 
     JsonWrite_ArrayEnd(out);
@@ -237,10 +271,11 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     JsonWrite_ArrayEnd(out);
     JsonWrite_Key(out, DC_STR("state"));
     JsonWrite_ObjectBegin(out);
+    RestGroups_State(model, group->address, &anyOn, &allOn);
     JsonWrite_Key(out, DC_STR("all_on"));
-    JsonWrite_Bool(out, reachableCount > 0 && onCount == reachableCount);
+    JsonWrite_Bool(out, allOn);
     JsonWrite_Key(out, DC_STR("any_on"));
-    JsonWrite_Bool(out, onCount > 0);
+    JsonWrite_Bool(out, anyOn);
     JsonWrite_ObjectEnd(out);
     JsonWrite_Key(out, DC_STR("type"));
     JsonWrite_String(out, type);
@@ -811,5 +846,277 @@ int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *w
     JsonWrite_ObjectEnd(&answer->json);
     JsonWrite_ObjectEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
+    return 1;
+}
+
+#define REST_GROUPS_ACTION_MAX 4            /* on, bri, ct, off */
+
+/* What one PUT …/action takes and answers; the core thread's alone. */
+typedef struct RestGroupsActionCall
+{
+    DeviceCommandIn commands[REST_GROUPS_ACTION_MAX];
+    DeviceTarget params[REST_GROUPS_ACTION_MAX * 2];
+    uint32_t commandCount;
+    uint32_t paramCount;
+} RestGroupsActionCall;
+
+static RestGroupsActionCall s_action;
+
+static void restGroupsCommand(RestGroupsActionCall *call, const char *name, const char *param, int64_t value,
+                              int hasTt, int64_t tt)
+{
+    DeviceCommandIn *command = &call->commands[call->commandCount++];
+
+    command->name = name;
+    command->params = &call->params[call->paramCount];
+    command->paramCount = 0;
+
+    if (param)
+    {
+        call->params[call->paramCount].name = param;
+        call->params[call->paramCount++].value = Js_Number((double)value);
+        command->paramCount++;
+    }
+
+    if (param && hasTt)
+    {
+        call->params[call->paramCount].name = "transitiontime";
+        call->params[call->paramCount++].value = Js_Number((double)tt);
+        command->paramCount++;
+    }
+}
+
+/* a key's success at /groups/<id>/action/<key> */
+static void restGroupsActionSuccess(JsonWrite *out, uint16_t id, const char *key, int isBool, int64_t value)
+{
+    char address[64];
+    char rest[32];
+    U_SStream ss;
+
+    U_sstream_init(&ss, rest, sizeof(rest));
+    U_sstream_put_str(&ss, "/action/");
+    U_sstream_put_str(&ss, key);
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("success"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, restGroupsAddress(id, rest, address, sizeof(address)));
+
+    if (isBool)
+        JsonWrite_Bool(out, value != 0);
+    else
+        JsonWrite_Int(out, value);
+
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
+}
+
+int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
+                   RestAnswer *answer)
+{
+    const ModelGroup *group = RestGroups_Find(model, id);
+    RestGroupsActionCall *call = &s_action;
+    ModelGroupAction action;
+    const RestBodyKey *key;
+    char address[64];
+    char parameter[64];
+    char rest[32];
+    U_SStream ss;
+    int64_t bri = 0;
+    int64_t ct = 0;
+    int64_t tt = 0;
+    uint32_t i;
+    int hasOn = 0;
+    int isOn = 0;
+    int hasBri = 0;
+    int hasCt = 0;
+    int hasTt = 0;
+    int anyOn;
+    int allOn;
+
+    /* legacy's All group waits for its step (groups-plan.md) */
+    if (!group || id == 0)
+        return 0;
+
+    Dc_memset(call, 0, sizeof(*call));
+    (void)restGroupsAddress(id, "/action", address, sizeof(address));
+
+    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    {
+        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
+                      DC_STR("body contains invalid JSON"));
+        return 1;
+    }
+
+    /* every key checked first, the first fault alone, as /lights */
+    for (i = 0; i < s_body.count; i++)
+    {
+        key = &s_body.keys[i];
+        U_sstream_init(&ss, rest, sizeof(rest));
+        U_sstream_put_str(&ss, "/action/");
+        U_sstream_put_str(&ss, key->name);
+        (void)restGroupsAddress(id, rest, parameter, sizeof(parameter));
+
+        if (Dc_streq(key->name, "on") || Dc_streq(key->name, "toggle"))
+        {
+            if (key->value != REST_BODY_BOOL)
+            {
+                restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                                "invalid value, ", key->text, ", for parameter, ", key->name);
+                return 1;
+            }
+
+            /* toggle: on when none of its lights is, as legacy's any_on decides */
+            if (Dc_streq(key->name, "toggle") && key->number == 0)
+                continue;
+
+            hasOn = 1;
+            isOn = key->number != 0;
+
+            if (Dc_streq(key->name, "toggle"))
+            {
+                RestGroups_State(model, group->address, &anyOn, &allOn);
+                isOn = !anyOn;
+            }
+        }
+        else if (Dc_streq(key->name, "bri") || Dc_streq(key->name, "ct") || Dc_streq(key->name, "transitiontime"))
+        {
+            /* legacy's bounds: bri below 256, a colour temperature and a transition time 65535 */
+            double max = 65535.0;
+
+            if (Dc_streq(key->name, "bri"))
+                max = 255.0;
+
+            if (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
+            {
+                restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                                "invalid value, ", key->text, ", for parameter, ", key->name);
+                return 1;
+            }
+
+            if (Dc_streq(key->name, "bri"))
+            {
+                hasBri = 1;
+                bri = restGroupsClamp((int64_t)key->number, 1, 254);
+            }
+            else if (Dc_streq(key->name, "ct"))
+            {
+                hasCt = 1;
+                ct = (int64_t)key->number;
+            }
+            else
+            {
+                hasTt = 1;
+                tt = restGroupsClamp((int64_t)key->number, 0, 0xfffe);
+            }
+        }
+        else
+        {
+            restGroupsFault(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, DcStr_Bounded(parameter, sizeof(parameter)),
+                            "parameter, ", key->name, ", not available", "");
+            return 1;
+        }
+    }
+
+    if (!hasOn && !hasBri && !hasCt)
+    {
+        RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, DcStr_Bounded(address, sizeof(address)),
+                      DC_STR("missing parameter to set group action"));
+        return 1;
+    }
+
+    /* the commands in /lights' order: on, bri, ct, off */
+    if (hasOn && isOn && !hasBri)
+        restGroupsCommand(call, "on", 0, 0, 0, 0);
+
+    if (hasBri && !(hasOn && !isOn))
+        restGroupsCommand(call, "bri", "bri", bri, hasTt, tt);
+
+    if (hasCt)
+        restGroupsCommand(call, "ct", "ct", ct, hasTt, tt);
+
+    if (hasOn && !isOn)
+        restGroupsCommand(call, "off", 0, 0, 0, 0);
+
+    action = group->action;
+    action.isSet = 1;
+
+    if (hasOn)
+        action.on = (uint8_t)isOn;
+
+    if (hasBri && !(hasOn && !isOn))
+    {
+        action.on = 1;
+        action.bri = (uint8_t)bri;
+    }
+
+    if (hasCt)
+    {
+        action.ct = (uint16_t)ct;
+        Dc_memcpy(action.colormode, "ct", 3);
+    }
+
+    if (writer->act(writer->context, group->address, call->commands, call->commandCount, (uint32_t)tt * 100u + 4u * 100u,
+                    &action) != DEVICE_REFUSED_NONE)
+    {
+        RestApi_Error(answer, 503, REST_ERR_INTERNAL, DcStr_Bounded(address, sizeof(address)),
+                      DC_STR("Internal error, 951"));
+        return 1;
+    }
+
+    answer->status = 200;
+    JsonWrite_ArrayBegin(&answer->json);
+
+    if (hasOn)
+        restGroupsActionSuccess(&answer->json, id, "on", 1, isOn);
+
+    if (hasBri && !(hasOn && !isOn))
+        restGroupsActionSuccess(&answer->json, id, "bri", 0, bri);
+
+    if (hasCt)
+        restGroupsActionSuccess(&answer->json, id, "ct", 0, ct);
+
+    if (hasTt)
+        restGroupsActionSuccess(&answer->json, id, "transitiontime", 0, tt);
+
+    JsonWrite_ArrayEnd(&answer->json);
+    return 1;
+}
+
+int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
+{
+    char text[REST_RESOURCE_ID_TEXT_MAX];
+    U_SStream ss;
+    uint16_t id = address;
+    int anyOn;
+    int allOn;
+
+    /* legacy's All group is /groups/0, its id its address as groupToMap's */
+    if (address == model->groups.allAddress)
+        id = 0;
+
+    if (!RestGroups_Find(model, id))
+        return 0;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_ulonglong(&ss, address);
+
+    RestGroups_State(model, address, &anyOn, &allOn);
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("e"));
+    JsonWrite_String(out, DC_STR("changed"));
+    JsonWrite_Key(out, DC_STR("id"));
+    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+    JsonWrite_Key(out, DC_STR("r"));
+    JsonWrite_String(out, DC_STR("groups"));
+    JsonWrite_Key(out, DC_STR("state"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("all_on"));
+    JsonWrite_Bool(out, allOn);
+    JsonWrite_Key(out, DC_STR("any_on"));
+    JsonWrite_Bool(out, anyOn);
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_Key(out, DC_STR("t"));
+    JsonWrite_String(out, DC_STR("event"));
+    JsonWrite_ObjectEnd(out);
     return 1;
 }

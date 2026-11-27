@@ -122,6 +122,7 @@ static void deviceReadAct(Devices *devices, ModelDevice *device, const ItemReadA
     {
         model->stats.readsAnswered++;
         devices->items[action->notes.item].isAnswered = 1;
+        devices->items[action->notes.item].isReadForced = 0;
         devices->items[action->notes.item].answeredAtMs = nowMs;
     }
 
@@ -131,8 +132,12 @@ static void deviceReadAct(Devices *devices, ModelDevice *device, const ItemReadA
         model->stats.attributesUnsupported++;
     }
 
+    /* a read asked now, given up, waits for its interval as any other */
     if (action->notes.isGivenUp)
+    {
         model->stats.readsGivenUp++;
+        devices->items[action->notes.item].isReadForced = 0;
+    }
 
     if (action->notes.isVisitDone && devices->visiting == Model_IndexOf(model, device) + 1)
         devices->visiting = 0;
