@@ -31,6 +31,11 @@
 #define ZCL_SERVER_DAY 86400
 #define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* legacy's ValidUntilTime: 360 days on */
 
+#define ZCL_SERVER_TOLD_SUCCESS 0x01       /* defaultsTold's bits, a status each */
+#define ZCL_SERVER_TOLD_UNSUP_COMMAND 0x02
+#define ZCL_SERVER_TOLD_UNSUPPORTED_CLUSTER 0x04
+#define ZCL_SERVER_TOLD_MALFORMED_COMMAND 0x08
+
 #define ZCL_SERVER_ZONE_ID 100              /* legacy's IAS_DEFAULT_ZONE, the same for every zone */
 #define ZCL_SERVER_ZONE_WAIT_MS 8000        /* a read or write unanswered: start again */
 #define ZCL_SERVER_ZONE_DELAY_MS 5000       /* before the Enroll Response unasked */
@@ -871,7 +876,7 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
     uint32_t index = Model_IndexOf(model, device);
     NetDataRequest request;
     ZclServerEvent event;
-    uint8_t bit = 0x08;
+    uint8_t bit = ZCL_SERVER_TOLD_MALFORMED_COMMAND;
 
     zclServerAnswerTo(device, indication, &request);
     request.asduLength = (uint16_t)ZclCodec_DefaultResponse(header, status, request.asdu, NET_ASDU_MAX);
@@ -882,17 +887,17 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
     if (status == ZCL_STATUS_SUCCESS)
     {
         model->stats.defaultSuccess++;
-        bit = 0x01;
+        bit = ZCL_SERVER_TOLD_SUCCESS;
     }
     else if (status == ZCL_STATUS_UNSUP_COMMAND)
     {
         model->stats.defaultUnsupported++;
-        bit = 0x02;
+        bit = ZCL_SERVER_TOLD_UNSUP_COMMAND;
     }
     else if (status == ZCL_STATUS_UNSUPPORTED_CLUSTER)
     {
         model->stats.defaultNoCluster++;
-        bit = 0x04;
+        bit = ZCL_SERVER_TOLD_UNSUPPORTED_CLUSTER;
     }
     else
     {
