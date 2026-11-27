@@ -295,6 +295,25 @@ void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
+    char text[MODEL_ITEM_TEXT_MAX];
+
+    /* a virtual sensor's, of no device: its id and item */
+    if (event->virtualId != 0)
+    {
+        if (!event->item || event->type == MODEL_EVENT_ITEM_SET)
+            return;
+
+        (void)ModelItem_Text(event->item, text, sizeof(text));
+        DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
+        U_sstream_put_str(&line.ss, "virtual sensor ");
+        U_sstream_put_ulonglong(&line.ss, event->virtualId);
+        U_sstream_put_str(&line.ss, " ");
+        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->item->def->name).text);
+        U_sstream_put_str(&line.ss, " = ");
+        U_sstream_put_str(&line.ss, text);
+        DcLog_LineEnd(&line);
+        return;
+    }
 
     if (event->type == MODEL_EVENT_RESTORED && Device_StateOfConst(devices, event->device)->interview.state == INTERVIEW_DONE)
     {

@@ -72,6 +72,8 @@
 #define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON: 8 of them, legacy's limit */
 #define MODEL_KEEP_RULE_ADDRESS_MAX 128     /* a condition's address: a longer one names no sensor by its id */
 #define MODEL_KEEP_RULE_TOKENS 128          /* their JSON's tokens: 8 conditions of 3 members */
+#define MODEL_KEEP_VIRTUAL_KEY_MAX 32       /* a virtual sensor's item's key, its name without its prefix */
+#define MODEL_KEEP_VIRTUAL_VALUE_MAX 80     /* its value as JSON */
 #define MODEL_KEEP_VIRTUAL_JSON_MAX 512    /* a virtual sensor's state or config as JSON */
 #define MODEL_KEEP_TYPE_MAX 32              /* a sub-device's type, which a sensors row holds */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
@@ -132,6 +134,28 @@ typedef struct ModelKeptVirtual
     char state[MODEL_KEEP_VIRTUAL_JSON_MAX];
     char config[MODEL_KEEP_VIRTUAL_JSON_MAX];
 } ModelKeptVirtual;
+
+/* A virtual sensor to be written: its names, and each of its items as a key of state or config
+   and its value as JSON. */
+typedef struct ModelKeptVirtualItem
+{
+    uint8_t isConfig;               /* a key of config; else of state */
+    char key[MODEL_KEEP_VIRTUAL_KEY_MAX];
+    char json[MODEL_KEEP_VIRTUAL_VALUE_MAX];
+} ModelKeptVirtualItem;
+
+typedef struct ModelKeptVirtualWrite
+{
+    uint16_t id;
+    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];   /* DcText fields */
+    uint8_t name[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t modelId[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t manufacturer[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t swVersion[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_VIRTUAL_UNIQUEID_MAX)];
+    uint32_t count;
+    ModelKeptVirtualItem items[MODEL_VIRTUAL_ITEM_MAX];
+} ModelKeptVirtualWrite;
 
 /* A light or a sensor of a device, its id and name, and a sensor's type, which its row holds. */
 typedef struct ModelKeptRestId
@@ -208,6 +232,14 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
    deleteLight marks them, so their ids are not given again; its sensors rows deleted, as
    deleteDeviceDb deletes them. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
+
+/* A virtual sensor's row of sensors, as legacy's saveDb writes one: its name and its items
+   merged into the row's state and config, each key of an item its value, every other key as
+   the row has it; a row inserted where none is, with legacy's columns. */
+DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual);
+
+/* A virtual sensor's row deleted, as legacy's saveDb deletes a sensor deleted. */
+DcStatus ModelKeep_DeleteVirtual(SqlDb *db, uint16_t id);
 
 /* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem
    writes one: its value, source "dev", its time; of a sub-device kept already. */

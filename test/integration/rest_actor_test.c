@@ -35,7 +35,9 @@
 #include "supervisor.h"
 #include "sql.h"
 #include "store.h"
+#include "arena.h"
 #include "core_actor.h"
+#include "ddf_items.h"
 #include "http_actor.h"
 #include "rest_actor.h"
 #include "harness_atoms.h"
@@ -190,8 +192,17 @@ static uint32_t testKeysKept(const char *path)
     return count;
 }
 
+/* the built-in items and virtual sensors' types, as the program loads them */
+#define TEST_GENERIC_ARENA_BYTES (2u * 1024u * 1024u)
+static DdfGeneric s_generic;
+ARENA_STORAGE(s_genericStorage, TEST_GENERIC_ARENA_BYTES);
+static Arena s_genericArena;
+static cj_token s_genericTokens[DDF_TOKEN_MAX];
+
 static int testStart(const char *path)
 {
+    const char *refusal = 0;
+
     struct am_message_queue *core;
     struct am_message_queue *queue;
     HttpActorConfig config;
@@ -212,11 +223,14 @@ static int testStart(const char *path)
     if (Rt_Init() != DC_OK)
         return 0;
 
+    DdfGeneric_Init(&s_generic, Harness_Atoms());
+    Arena_Init(&s_genericArena, s_genericStorage, TEST_GENERIC_ARENA_BYTES);
     core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
     queue = Rt_CreateQueue(TEST_QUEUE, 32);
 
     if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
-        CoreActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK || RestActor_Init(8080, DC_STR("0.1.0")) != DC_OK ||
+        DdfItems_Load(&s_generic, &s_genericArena, s_genericTokens, DDF_TOKEN_MAX, &refusal) == 0 ||
+        CoreActor_Init(0, 0, &s_generic, Harness_Atoms()) != DC_OK || RestActor_Init(8080, DC_STR("0.1.0")) != DC_OK ||
         HttpActor_Init(&config) != DC_OK)
         return 0;
 
@@ -577,6 +591,151 @@ static void testMerged(uint16_t port)
           "its path as a GET: resource not available, as no list of the open requests is built");
 }
 
+/* the legacy stream's socket: its frames' text payloads read for ms, each counted by what it
+   has, up to sizeof(text) octets kept */
+static uint32_t testStream(PlSocket *socket, uint32_t ms, char *text, uint32_t cap)
+{
+    uint8_t buffer[4096];
+    uint32_t have = 0;
+    uint32_t used = 0;
+    uint32_t frames = 0;
+    uint32_t got;
+    uint32_t length;
+    uint32_t head;
+    uint64_t untilMs = Pl_MonotonicMs() + ms;
+    PlPoll entry;
+    uint32_t ready;
+
+    text[0] = '\0';
+
+    while (Pl_MonotonicMs() < untilMs)
+    {
+        entry.socket = socket;
+        entry.wants = PL_POLL_READ;
+        entry.ready = 0;
+
+        if (Pl_Poll(&entry, 1, 50, &ready) != DC_OK || ready == 0)
+            continue;
+
+        if (Pl_TcpRead(socket, buffer + have, sizeof(buffer) - have, &got) != DC_OK || got == 0)
+            break;
+
+        have += got;
+
+        /* a server's frames: unmasked, a length of 7 bits or 16 */
+        while (have >= 2)
+        {
+            length = buffer[1] & 0x7fu;
+            head = 2;
+
+            if (length == 126)
+            {
+                if (have < 4)
+                    break;
+
+                length = (uint32_t)buffer[2] << 8 | buffer[3];
+                head = 4;
+            }
+
+            if (have < head + length)
+                break;
+
+            if ((buffer[0] & 0x0fu) == 1 && used + length + 2 < cap)
+            {
+                memcpy(text + used, buffer + head, length);
+                used += length;
+                text[used++] = '\n';
+                text[used] = '\0';
+                frames++;
+            }
+
+            memmove(buffer, buffer + head + length, have - head - length);
+            have -= head + length;
+        }
+    }
+
+    return frames;
+}
+
+static uint32_t testCount(const char *text, const char *needle)
+{
+    uint32_t count = 0;
+
+    while ((text = strstr(text, needle)) != 0)
+    {
+        count++;
+        text++;
+    }
+
+    return count;
+}
+
+/* A virtual sensor made, written and deleted with a socket on legacy's stream: an event a
+   state set, a config one only for a change, none for a repeat, its deletion told; the
+   events' own message never refused (sendsFailed). */
+static void testVirtualEvents(uint16_t port)
+{
+    static char events[4096];
+    char request[512];
+    char reply[256];
+    const char *body;
+    uint32_t have = 0;
+    uint32_t got;
+    uint32_t sent;
+    PlAddress address;
+    PlSocket socket;
+    RtStats stats;
+
+    body = testAsk("127.0.0.1", port,
+                   "POST /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\nContent-Length: 138\r\n\r\n"
+                   "{\"name\": \"Away\", \"modelid\": \"flag\", \"swversion\": \"1.0\", \"type\": \"CLIPGenericFlag\", "
+                   "\"uniqueid\": \"clip-away\", \"manufacturername\": \"Phoscon\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "a CLIPGenericFlag made, its id 1");
+
+    snprintf(request, sizeof(request),
+             "GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+             "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
+    reply[0] = '\0';
+
+    if (Pl_AddressParse("127.0.0.1", 9, port, &address) != DC_OK || Pl_TcpConnect(&socket, &address) != DC_OK ||
+        !testWait(&socket, PL_POLL_WRITE) || Pl_TcpConnected(&socket) != DC_OK ||
+        Pl_TcpWrite(&socket, (const uint8_t *)request, (uint32_t)strlen(request), &sent) != DC_OK)
+    {
+        CHECK(0, "a socket on legacy's stream");
+        return;
+    }
+
+    while (!strstr(reply, "\r\n\r\n") && have < sizeof(reply) - 1 && testWait(&socket, PL_POLL_READ) &&
+           Pl_TcpRead(&socket, (uint8_t *)reply + have, 1, &got) == DC_OK && got == 1)
+    {
+        have++;
+        reply[have] = '\0';
+    }
+
+    CHECK(strncmp(reply, "HTTP/1.1 101", 12) == 0, "a socket on legacy's stream");
+    (void)testStream(&socket, 300, events, sizeof(events));
+
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/sensors/1/state HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 14\r\n\r\n{\"flag\": true}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/sensors/1/state/flag\":true}}]"), "its state set");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/sensors/1/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 13\r\n\r\n{\"on\": false}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/sensors/1/config/on\":false}}]"), "its config set");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/sensors/1/config HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 13\r\n\r\n{\"on\": false}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/sensors/1/config/on\":false}}]"), "and again, the same");
+    body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/sensors/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "and deleted");
+
+    (void)testStream(&socket, 600, events, sizeof(events));
+    Pl_SocketClose(&socket);
+    CHECK(testCount(events, "\"r\":\"sensors\"") == 3 && testCount(events, "\"flag\":true") == 1 &&
+              testCount(events, "\"config\":{\"on\":false") == 1 && testCount(events, "\"e\":\"deleted\"") == 1,
+          "on the stream: its state event, one config event of the change and none of the repeat, its deletion");
+    Rt_GetStats(&stats);
+    CHECK(stats.sendsFailed == 0, "no message refused: the changes' own told after each call");
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -599,6 +758,7 @@ int main(int argc, char **argv)
     testConfig(port);
     testStoreFull(port);
     testMerged(port);
+    testVirtualEvents(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

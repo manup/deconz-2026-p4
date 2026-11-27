@@ -47,6 +47,21 @@ DcStatus CoreActor_Cancel(uint32_t id);
 uint32_t CoreActor_Request(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
                            DeviceRefusal *refusal, uint32_t *refused);
 
+/* A virtual sensor of type made by a client (Model_AddVirtual), its row written; its id, or 0
+   when its type is not known or none fits. */
+uint16_t CoreActor_AddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                              DcStr swVersion);
+
+/* The virtual sensor of id's item of name set to value by a client (Model_SetVirtualItem). */
+ModelItemResult CoreActor_SetVirtualItem(uint16_t id, const char *name, const ModelValue *value);
+
+/* The virtual sensor of id's name set by a client, its row written. */
+ModelItemResult CoreActor_SetVirtualName(uint16_t id, DcStr name);
+
+/* The virtual sensor of id deleted (Model_DeleteVirtual), its row deleted; DC_ERR_NOT_FOUND
+   for none, DC_ERR_NO_SPACE when too many rows wait to be deleted. */
+DcStatus CoreActor_DeleteVirtual(uint16_t id);
+
 /* The device's sub-device's item of name set to value by a client (Device_SetItem); its
    result, MODEL_ITEM_REFUSED for no such item too. */
 ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);

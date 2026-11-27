@@ -497,18 +497,29 @@ void RestResource_Added(const RestResource *resource, const char *r, const char 
 
 int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out)
 {
-    char uniqueId[MODEL_UID_MAX];
+    char uniqueId[REST_RESOURCE_UNIQUEID_MAX];
+    DcStr text;
     const ModelResource *sub;
     const ModelDevice *device;
     uint32_t index;
 
     device = RestResource_Find(model, isLight, id, &index);
 
-    if (!device)
+    if (device)
+    {
+        sub = &model->resources[device->firstResource + index];
+        ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
+    }
+    else if (!isLight && ModelVirtuals_ByIdConst(&model->virtuals, id))
+    {
+        text = DC_TEXT_GET(ModelVirtuals_ByIdConst(&model->virtuals, id)->uniqueId);
+        Dc_memcpy(uniqueId, text.text, text.length);
+        uniqueId[text.length] = '\0';
+    }
+    else
+    {
         return 0;
-
-    sub = &model->resources[device->firstResource + index];
-    ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
+    }
 
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("e"));

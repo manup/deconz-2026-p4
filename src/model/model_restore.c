@@ -12,6 +12,7 @@
 #include "dc_mem.h"
 #include "model_inner.h"
 #include "json_parse.h"
+#include "json_write.h"
 
 #define MODEL_RESTORE_VIRTUAL_TOKENS 96  /* a virtual sensor's state or config: 16 members and their values */
 
@@ -227,6 +228,71 @@ void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t 
         modelRestoreVirtualItems(model, virtual, kept[i].state, "state/");
         modelRestoreVirtualItems(model, virtual, kept[i].config, "config/");
         ModelRestIds_Use(&model->sensors, kept[i].id);
+    }
+}
+
+void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out)
+{
+    char text[MODEL_ITEM_TEXT_MAX];
+    const ModelItem *item;
+    ModelKeptVirtualItem *kept;
+    JsonWrite write;
+    DcStr name;
+    DcStr done;
+    uint32_t length;
+    uint32_t skip;
+    uint32_t i;
+
+    Dc_memset(out, 0, sizeof(*out));
+    out->id = virtual->id;
+    (void)DC_TEXT_SET(out->type, DcAtoms_Text(model->atoms, virtual->type));
+    (void)DC_TEXT_SET(out->name, DC_TEXT_GET(virtual->name));
+    (void)DC_TEXT_SET(out->modelId, DC_TEXT_GET(virtual->modelId));
+    (void)DC_TEXT_SET(out->manufacturer, DC_TEXT_GET(virtual->manufacturer));
+    (void)DC_TEXT_SET(out->swVersion, DC_TEXT_GET(virtual->swVersion));
+    (void)DC_TEXT_SET(out->uniqueId, DC_TEXT_GET(virtual->uniqueId));
+
+    for (i = 0; i < virtual->itemCount; i++)
+    {
+        item = &virtual->items[i];
+        name = DcAtoms_Text(model->atoms, item->def->name);
+        skip = 0;
+
+        if (DcStr_StartsWith(name, DC_STR("state/")))
+            skip = 6;
+        else if (DcStr_StartsWith(name, DC_STR("config/")))
+            skip = 7;
+
+        if (skip == 0 || name.length - skip >= MODEL_KEEP_VIRTUAL_KEY_MAX)
+            continue;
+
+        kept = &out->items[out->count];
+        kept->isConfig = (uint8_t)(skip == 7);
+        Dc_memcpy(kept->key, name.text + skip, name.length - skip);
+        kept->key[name.length - skip] = '\0';
+        JsonWrite_Init(&write, kept->json, sizeof(kept->json));
+
+        if (!item->isSet)
+            JsonWrite_Null(&write);
+        else if (item->type == MODEL_ITEM_BOOL)
+            JsonWrite_Bool(&write, item->number != 0);
+        else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
+            JsonWrite_Int(&write, item->number);
+        else if (item->type == MODEL_ITEM_REAL)
+            JsonWrite_Double(&write, item->real);
+        else
+        {
+            /* a text, or a time as legacy writes it, without its zone's Z */
+            length = ModelItem_Text(item, text, sizeof(text));
+
+            if (item->type == MODEL_ITEM_TIME && length > 0 && text[length - 1] == 'Z')
+                length--;
+
+            JsonWrite_String(&write, DcStr_Make(text, length));
+        }
+
+        if (JsonWrite_Finish(&write, &done) == DC_OK)
+            out->count++;
     }
 }
 

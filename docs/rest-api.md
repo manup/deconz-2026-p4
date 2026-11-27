@@ -71,10 +71,10 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `GET /sensors`, `GET /sensors/<id>` | Read sensors | served; `etag` is p4's own |
 | `POST /sensors` with an empty body, `GET /sensors/new` | Search for new sensors | served: joining opens for 60 s |
-| `POST /sensors` with a body | Make a virtual sensor | not served |
+| `POST /sensors` with a body | Make a virtual sensor | served: the 18 CLIP types |
 | `PUT /sensors/<id>`, `/config` | Rename, configure | served: `name` and `config`; a key its DDF writes goes to the device, one the device reports is not modifiable |
-| `PUT /sensors/<id>/state` | Set state | partly: a switch's `buttonevent`; a virtual sensor's state not yet |
-| `DELETE /sensors/<id>` | Delete a sensor | not served |
+| `PUT /sensors/<id>/state` | Set state | served: a switch's `buttonevent`, a virtual sensor's state |
+| `DELETE /sensors/<id>` | Delete a sensor | partly: a virtual sensor |
 | `POST` and `DELETE /sensors/<id>/config/schedule/<Wbbb>` | Change a thermostat's schedule | not served |
 | `GET /sensors/<id>/data` | Read stored values | not served |
 

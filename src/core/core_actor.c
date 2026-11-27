@@ -34,6 +34,9 @@ typedef struct CoreActorSave
     int hasDevice;
     ModelKeptDevice device;
     ModelKeptItems items;
+    int hasVirtual;                 /* a virtual sensor's row to write */
+    ModelKeptVirtualWrite virtual;
+    uint16_t deleteVirtual;         /* a virtual sensor's row to delete; 0: none */
 } CoreActorSave;
 
 typedef struct CoreActor
@@ -60,6 +63,8 @@ typedef struct CoreActor
     int isSaving;
     uint8_t isSaveDue[MODEL_DEVICE_MAX];
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
+    uint32_t virtualDeleteCount;    /* virtual sensors deleted whose rows wait for the store */
+    uint16_t virtualDeletes[CORE_ACTOR_DELETES_MAX];
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
     uint16_t stopTag;
     uint32_t saves;
@@ -355,7 +360,63 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && (save->items.count > 0 || save->items.ownCount > 0))
         status = ModelKeep_WriteItems(db, &save->items);
 
+    if (status == DC_OK && save->hasVirtual)
+        status = ModelKeep_WriteVirtual(db, &save->virtual);
+
+    if (status == DC_OK && save->deleteVirtual != 0)
+        status = ModelKeep_DeleteVirtual(db, save->deleteVirtual);
+
     return status;
+}
+
+/* The next virtual sensor deleted or due, its row deleted or written, lent to the store, once
+   no device is due. */
+static void coreActorSaveVirtual(void)
+{
+    CoreActorSave *save = &s_coreActor.lent;
+    ModelVirtual *virtual;
+    uint32_t i;
+
+    save->hasDevice = 0;
+    save->items.count = 0;
+    save->items.ownCount = 0;
+    save->hasVirtual = 0;
+    save->deleteVirtual = 0;
+
+    if (s_coreActor.virtualDeleteCount > 0)
+    {
+        save->deleteVirtual = s_coreActor.virtualDeletes[0];
+        s_coreActor.virtualDeleteCount--;
+        Dc_memmove(&s_coreActor.virtualDeletes[0], &s_coreActor.virtualDeletes[1],
+                   s_coreActor.virtualDeleteCount * sizeof(uint16_t));
+    }
+
+    for (i = 0; save->deleteVirtual == 0 && i < MODEL_VIRTUAL_MAX && !save->hasVirtual; i++)
+    {
+        virtual = &s_coreActor.model.virtuals.entries[i];
+
+        if (!virtual->isUsed || !virtual->isSaveDue)
+            continue;
+
+        Model_KeepVirtual(&s_coreActor.model, virtual, &save->virtual);
+        save->hasVirtual = 1;
+        virtual->isSaveDue = 0;
+    }
+
+    if (save->deleteVirtual == 0 && !save->hasVirtual)
+        return;
+
+    if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+    {
+        s_coreActor.isSaving = 1;
+        return;
+    }
+
+    /* tried again at the next turn */
+    if (save->hasVirtual)
+        ModelVirtuals_ById(&s_coreActor.model.virtuals, save->virtual.id)->isSaveDue = 1;
+    else if (s_coreActor.virtualDeleteCount < CORE_ACTOR_DELETES_MAX)
+        s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = save->deleteVirtual;
 }
 
 /* The next device due, its rows or its items, lent to the store; one at a time. */
@@ -376,6 +437,8 @@ static void coreActorSaveNext(void)
         device = &s_coreActor.model.devices[i];
         save->hasDevice = s_coreActor.isSaveDue[i] && Device_Keep(&s_coreActor.devices, device, &save->device);
         save->items.count = 0;
+        save->hasVirtual = 0;
+        save->deleteVirtual = 0;
 
         if (s_coreActor.isItemsDue[i])
             (void)Model_StoreItems(&s_coreActor.model, device, s_coreActor.isFlushing, &save->items);
@@ -400,6 +463,8 @@ static void coreActorSaveNext(void)
         s_coreActor.isSaving = 1;
         return;
     }
+
+    coreActorSaveVirtual();
 }
 
 /* Stopping: the stop is reported once nothing is left to keep. */
@@ -674,6 +739,51 @@ ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *
     }
 
     return MODEL_ITEM_REFUSED;
+}
+
+uint16_t CoreActor_AddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                              DcStr swVersion)
+{
+    DcAtom atom = 0;
+
+    if (DcAtoms_Find(s_coreActor.model.atoms, type, &atom) != DC_OK)
+        return 0;
+
+    return Model_AddVirtual(&s_coreActor.model, atom, uniqueId, name, modelId, manufacturer, swVersion);
+}
+
+ModelItemResult CoreActor_SetVirtualItem(uint16_t id, const char *name, const ModelValue *value)
+{
+    DcAtom atom = 0;
+
+    if (DcAtoms_Find(s_coreActor.model.atoms, DcStr_Bounded(name, MODEL_ITEM_TEXT_MAX), &atom) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    return Model_SetVirtualItem(&s_coreActor.model, id, atom, value);
+}
+
+ModelItemResult CoreActor_SetVirtualName(uint16_t id, DcStr name)
+{
+    ModelVirtual *virtual = ModelVirtuals_ById(&s_coreActor.model.virtuals, id);
+
+    if (!virtual || name.length == 0 || DC_TEXT_SET(virtual->name, name) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    virtual->isSaveDue = 1;
+    return MODEL_ITEM_CHANGED;
+}
+
+DcStatus CoreActor_DeleteVirtual(uint16_t id)
+{
+    if (!ModelVirtuals_ById(&s_coreActor.model.virtuals, id))
+        return DC_ERR_NOT_FOUND;
+
+    if (s_coreActor.virtualDeleteCount >= CORE_ACTOR_DELETES_MAX)
+        return DC_ERR_NO_SPACE;
+
+    Model_DeleteVirtual(&s_coreActor.model, id);
+    s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = id;
+    return DC_OK;
 }
 
 DcStatus CoreActor_Delete(uint64_t ieee)

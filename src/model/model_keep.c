@@ -11,12 +11,15 @@
 #include "model_keep.h"
 #include "dc_mem.h"
 #include "json_parse.h"
+#include "json_write.h"
 #include "zcl_spec.h"
 #include "u_sstream_ex.h"
 
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 #define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
 #define MODEL_KEEP_TEXT_MAX 64
+#define MODEL_KEEP_MERGE_MAX 32             /* a virtual sensor's row's state or config keys */
+#define MODEL_KEEP_MERGE_TOKENS 160         /* their JSON: 32 members and their values */
 
 /* legacy's database.cpp, as it creates them; the stored schema of a zll.db it made */
 static const char s_schema[] =
@@ -1546,4 +1549,172 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
                                         ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);
 
     return status;
+}
+
+/* A row's JSON object, merged: each member it has kept as written but where an item of the
+   write takes its key, the write's items of isConfig added, all in a QMap's order of their
+   keys, as legacy's Json::serialize writes a QVariantMap. 0 when it does not fit out. */
+static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *virtual, int isConfig, char *out,
+                              uint32_t cap)
+{
+    JsonParseToken tokens[MODEL_KEEP_MERGE_TOKENS];
+    DcStr keys[MODEL_KEEP_MERGE_MAX];
+    DcStr values[MODEL_KEEP_MERGE_MAX];
+    JsonParseRef key = JSON_PARSE_NONE;
+    JsonParseRef value;
+    JsonParse parse;
+    JsonWrite write;
+    DcStr text;
+    DcStr swap;
+    uint32_t count = 0;
+    uint32_t i;
+    uint32_t j;
+
+    if (json[0] != '\0' && JsonParse_Document(&parse, json, Dc_strnlen(json, MODEL_KEEP_VIRTUAL_JSON_MAX), tokens,
+                                              MODEL_KEEP_MERGE_TOKENS) == DC_OK &&
+        JsonParse_IsObject(&parse, 0))
+    {
+        while ((key = JsonParse_NextMember(&parse, 0, key, &value)) != JSON_PARSE_NONE && count < MODEL_KEEP_MERGE_MAX)
+        {
+            keys[count] = JsonParse_Raw(&parse, key);
+            values[count] = JsonParse_Extent(&parse, value);
+            count++;
+        }
+    }
+
+    for (i = 0; i < virtual->count; i++)
+    {
+        if (virtual->items[i].isConfig != (uint8_t)(isConfig != 0))
+            continue;
+
+        text = DcStr_Bounded(virtual->items[i].key, MODEL_KEEP_VIRTUAL_KEY_MAX);
+
+        for (j = 0; j < count && !DcStr_Equal(keys[j], text); j++)
+        {
+        }
+
+        if (j == MODEL_KEEP_MERGE_MAX)
+            return 0;
+
+        keys[j] = text;
+        values[j] = DcStr_Bounded(virtual->items[i].json, MODEL_KEEP_VIRTUAL_VALUE_MAX);
+
+        if (j == count)
+            count++;
+    }
+
+    for (i = 1; i < count; i++)
+    {
+        for (j = i; j > 0 && JsonWrite_KeyCompare(keys[j - 1], keys[j]) > 0; j--)
+        {
+            swap = keys[j];
+            keys[j] = keys[j - 1];
+            keys[j - 1] = swap;
+            swap = values[j];
+            values[j] = values[j - 1];
+            values[j - 1] = swap;
+        }
+    }
+
+    JsonWrite_Init(&write, out, cap);
+    JsonWrite_ObjectBegin(&write);
+
+    for (i = 0; i < count; i++)
+    {
+        JsonWrite_Key(&write, keys[i]);
+        JsonWrite_Raw(&write, values[i]);
+    }
+
+    JsonWrite_ObjectEnd(&write);
+    return JsonWrite_Finish(&write, &text) == DC_OK;
+}
+
+DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual)
+{
+    char before[2][MODEL_KEEP_VIRTUAL_JSON_MAX];
+    char after[2][MODEL_KEEP_VIRTUAL_JSON_MAX];
+    char id[8];
+    SqlStatement *statement;
+    U_SStream ss;
+    SqlStep step;
+    int isRow;
+
+    if (!modelKeepHasSensorColumns(db, 1))
+        return DC_OK;
+
+    U_sstream_init(&ss, id, sizeof(id));
+    U_sstream_put_ulonglong(&ss, virtual->id);
+    before[0][0] = '\0';
+    before[1][0] = '\0';
+
+    if (Sql_Prepare(db, "SELECT state, config FROM sensors WHERE sid = ?1", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, id);
+    step = Sql_Step(statement);
+    isRow = step == SQL_STEP_ROW;
+
+    /* JSON longer than a row's room: left as it is rather than cut */
+    if (isRow && (Sql_ColumnText(statement, 0, before[0], sizeof(before[0])) >= sizeof(before[0]) ||
+                  Sql_ColumnText(statement, 1, before[1], sizeof(before[1])) >= sizeof(before[1])))
+    {
+        Sql_Finalize(statement);
+        return DC_ERR_NO_SPACE;
+    }
+
+    Sql_Finalize(statement);
+
+    if (!modelKeepMergeJson(before[0], virtual, 0, after[0], sizeof(after[0])) ||
+        !modelKeepMergeJson(before[1], virtual, 1, after[1], sizeof(after[1])))
+        return DC_ERR_NO_SPACE;
+
+    if (isRow)
+    {
+        if (Sql_Prepare(db, "UPDATE sensors SET name = ?2, state = ?3, config = ?4 WHERE sid = ?1", &statement) !=
+            DC_OK)
+            return DC_ERR_IO;
+    }
+    else if (Sql_Prepare(db,
+                         "INSERT INTO sensors (sid, name, state, config, type, modelid, manufacturername, uniqueid, "
+                         "swversion, fingerprint, deletedState, mode, lastseen, lastannounced) VALUES (?1, ?2, ?3, ?4, "
+                         "?5, ?6, ?7, ?8, ?9, '', 'normal', '1', '', '')",
+                         &statement) != DC_OK)
+    {
+        return DC_ERR_IO;
+    }
+
+    Sql_BindText(statement, 1, id);
+    Sql_BindText(statement, 2, DC_TEXT_GET(virtual->name).text);
+    Sql_BindText(statement, 3, after[0]);
+    Sql_BindText(statement, 4, after[1]);
+
+    if (!isRow)
+    {
+        Sql_BindText(statement, 5, DC_TEXT_GET(virtual->type).text);
+        Sql_BindText(statement, 6, DC_TEXT_GET(virtual->modelId).text);
+        Sql_BindText(statement, 7, DC_TEXT_GET(virtual->manufacturer).text);
+        Sql_BindText(statement, 8, DC_TEXT_GET(virtual->uniqueId).text);
+        Sql_BindText(statement, 9, DC_TEXT_GET(virtual->swVersion).text);
+    }
+
+    return modelKeepStepDone(statement);
+}
+
+DcStatus ModelKeep_DeleteVirtual(SqlDb *db, uint16_t id)
+{
+    char text[8];
+    SqlStatement *statement;
+    U_SStream ss;
+
+    if (!modelKeepHasSensorColumns(db, 0))
+        return DC_OK;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_ulonglong(&ss, id);
+
+    if (Sql_Prepare(db, "DELETE FROM sensors WHERE sid = ?1", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, text);
+    return modelKeepStepDone(statement);
 }

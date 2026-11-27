@@ -44,7 +44,34 @@ static int restIsFromDevice(void *context, const ModelItem *item)
     return Device_IsItemFromDevice(CoreActor_Devices(), item);
 }
 
-static const RestSensorsWriter s_writer = { restIsWritten, restIsFromDevice, restRequest, restSet, 0 };
+/* the core actor's calls of a virtual sensor */
+static ModelItemResult restSetVirtual(void *context, uint16_t id, const char *name, const ModelValue *value)
+{
+    (void)context;
+    return CoreActor_SetVirtualItem(id, name, value);
+}
+
+static ModelItemResult restNameVirtual(void *context, uint16_t id, DcStr name)
+{
+    (void)context;
+    return CoreActor_SetVirtualName(id, name);
+}
+
+static uint16_t restAddVirtual(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId,
+                               DcStr manufacturer, DcStr swVersion)
+{
+    (void)context;
+    return CoreActor_AddVirtual(type, uniqueId, name, modelId, manufacturer, swVersion);
+}
+
+static DcStatus restDeleteVirtual(void *context, uint16_t id)
+{
+    (void)context;
+    return CoreActor_DeleteVirtual(id);
+}
+
+static const RestSensorsWriter s_writer = { restIsWritten, restIsFromDevice, restRequest, restSet, restSetVirtual,
+                                            restNameVirtual, restAddVirtual, restDeleteVirtual, 0 };
 
 /* 1 when body is none, or an empty object: legacy's search, not a virtual sensor */
 static int restIsEmptyBody(const char *body, uint32_t length)
@@ -69,10 +96,10 @@ static void restSearch(const RestCall *call)
     RestAnswer *answer = call->answer;
     int isOpen = CoreActor_PermitLeft() > 0;
 
+    /* a body makes a virtual sensor, legacy's createSensor */
     if (!restIsEmptyBody(call->body, call->bodyLength))
     {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"),
-                      DC_STR("virtual sensors are not made yet"));
+        RestSensors_Create(CoreActor_Model(), call->body, call->bodyLength, &s_writer, answer);
         return;
     }
 
@@ -145,6 +172,15 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
     {
         if (!RestSensors_SetConfig(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id),
                                    call->body, call->bodyLength, &s_writer, answer))
+            RestApi_NotAvailableResource(answer, call->route);
+
+        return REST_CALL_ANSWERED;
+    }
+
+    if (call->method == HTTP_METHOD_DELETE)
+    {
+        /* a device's sensor alone: sensors-plan.md step 7 */
+        if (!RestSensors_DeleteVirtual(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), &s_writer, answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;

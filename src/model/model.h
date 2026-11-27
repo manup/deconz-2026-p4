@@ -149,6 +149,7 @@ typedef struct ModelEvent
     uint64_t ieee;
     const ModelResource *resource;
     const ModelItem *item;
+    uint16_t virtualId;             /* a virtual sensor's item, of no device and resource: its id */
 } ModelEvent;
 
 typedef struct ModelSink
@@ -277,6 +278,22 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
    each of a type the model knows made at its id, its items from its row's JSON; one of a type
    not known counted. */
 void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count);
+/* What of a virtual sensor is to be written to its row: its names, and each of its items as
+   a key of state or config and its value as JSON, legacy's toVariant serialized; null for one
+   never set. */
+/* The virtual sensor of id's item of name set to value by a client, an optional item of its
+   type made; a state item stamping each item stamped "state" (state/lastupdated) at the wall
+   clock; told as an item event of virtualId, the sensor to be kept. MODEL_ITEM_REFUSED for no
+   such sensor or item, or a value it does not take. */
+ModelItemResult Model_SetVirtualItem(Model *model, uint16_t id, DcAtom name, const ModelValue *value);
+/* A virtual sensor of type made at a new id, its names a client's; its id, or 0 when the type
+   is not known or none fits. To be kept. */
+uint16_t Model_AddVirtual(Model *model, DcAtom type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                          DcStr swVersion);
+/* The virtual sensor of id deleted, told as MODEL_EVENT_DELETED of virtualId while it is still
+   there; its id kept, never drawn again in this run. */
+void Model_DeleteVirtual(Model *model, uint16_t id);
+void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out);
 /* The lights and sensors an earlier run or legacy kept, and every id their rows hold, before the devices are
    restored; each table drawn as legacy draws its kind. */
 void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors);

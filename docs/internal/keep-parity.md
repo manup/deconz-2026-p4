@@ -74,7 +74,8 @@ as JSON (`Sensor::stateToString`, `configToString`, `jsonToState`). 2026-11-27.
 | Legacy | p4 | Held by |
 | --- | --- | --- |
 | A row of type `CLIP…` or `Daylight` loaded as a sensor of its own, its `state` and `config` JSON set into the items its type has, a key of no item left | The same: a row of deletedState `normal` and of a virtual type, by its type and never its uniqueid (the Daylight's is the gateway's mac and `-01`), restored into a virtual sensor of its type's resource file (`devices/generic/resources/`); `null` leaves an item at its default; a row longer than 512 octets of JSON, or of a type no file has, counted and left out | `unit.model_keep` sensors; `unit.rest_sensors` virtual |
-| Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **open**: 6b; a write is to merge into the row's JSON, keeping keys p4 has no item of, never to replace it with p4's | |
+| Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **Deviation:** its name, `state` and `config` updated, each item's key its value (legacy's `toVariant` serialized, `null` for one unset), every other key of the row's JSON kept as written, in a QMap's order of the keys; a new one's row inserted with legacy's columns; never a row replaced, as zll.db is extended and not migrated | `unit.model_keep` sensors |
+| A virtual sensor deleted has its row deleted | The same | `unit.model_keep` sensors |
 
 ## A device's cascaded items
 

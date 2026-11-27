@@ -450,6 +450,55 @@ static void testLights(SqlDb *db)
           "a deleted row taken back by the light that came again, at its new id");
 }
 
+static void testVirtualItem(ModelKeptVirtualWrite *write, int isConfig, const char *key, const char *json)
+{
+    ModelKeptVirtualItem *item = &write->items[write->count++];
+
+    item->isConfig = (uint8_t)isConfig;
+    Dc_memcpy(item->key, key, Dc_strnlen(key, sizeof(item->key) - 1));
+    Dc_memcpy(item->json, json, Dc_strnlen(json, sizeof(item->json) - 1));
+}
+
+/* a virtual sensor's row written as legacy's saveDb writes it: its items merged into the row's
+   JSON, every key it does not model kept as written; a new one's row inserted, then deleted */
+static void testVirtualWrite(SqlDb *db)
+{
+    ModelKeptVirtualWrite write;
+
+    CHECK(Sql_Exec(db, "UPDATE sensors SET config = '{\"lat\":\"51.0\",\"on\":true,\"sunriseoffset\":30}', "
+                       "state = '{\"dark\":null}' WHERE sid = '1000'") == DC_OK,
+          "the Daylight row's JSON, a key the model has not among it");
+    Dc_memset(&write, 0, sizeof(write));
+    write.id = 1000;
+    (void)DC_TEXT_SET(write.name, DC_STR("Daylight"));
+    testVirtualItem(&write, 1, "on", "false");
+    testVirtualItem(&write, 0, "dark", "true");
+    testVirtualItem(&write, 0, "daylight", "null");
+    CHECK(ModelKeep_WriteVirtual(db, &write) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM sensors WHERE sid = '1000' AND config = "
+                            "'{\"lat\":\"51.0\",\"on\":false,\"sunriseoffset\":30}' AND state = "
+                            "'{\"dark\":true,\"daylight\":null}' AND type = 'Daylight'") == 1,
+          "merged: its items' values, the others kept, in a QMap's order");
+
+    Dc_memset(&write, 0, sizeof(write));
+    write.id = 50;
+    (void)DC_TEXT_SET(write.type, DC_STR("CLIPGenericFlag"));
+    (void)DC_TEXT_SET(write.name, DC_STR("Away"));
+    (void)DC_TEXT_SET(write.modelId, DC_STR("flag"));
+    (void)DC_TEXT_SET(write.manufacturer, DC_STR("Phoscon"));
+    (void)DC_TEXT_SET(write.swVersion, DC_STR("1.0"));
+    (void)DC_TEXT_SET(write.uniqueId, DC_STR("clip-away"));
+    testVirtualItem(&write, 0, "flag", "true");
+    testVirtualItem(&write, 1, "on", "true");
+    CHECK(ModelKeep_WriteVirtual(db, &write) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50' AND type = 'CLIPGenericFlag' AND name = "
+                            "'Away' AND uniqueid = 'clip-away' AND state = '{\"flag\":true}' AND config = '{\"on\":true}' "
+                            "AND deletedState = 'normal' AND mode = '1'") == 1,
+          "a new virtual sensor's row inserted with legacy's columns");
+    CHECK(ModelKeep_DeleteVirtual(db, 50) == DC_OK && testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50'") == 0,
+          "and deleted");
+}
+
 /* legacy's sensors (model_rest_id.h): every row's sid counted, a deleted one's too; a row of
    deletedState "normal" kept by its uniqueid with its name; a new sensor's row written as
    legacy's saveDb writes one, never one there replaced; a deleted device's rows deleted. */
@@ -489,6 +538,8 @@ static void testSensors(SqlDb *db)
               Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].name).text, "Daylight") &&
               !ModelRestIds_ById(&s_kept.sensors, 1000),
           "the Daylight row a virtual sensor by its type, no sub-device of the gateway's mac");
+
+    testVirtualWrite(db);
 
     Dc_memset(&device, 0, sizeof(device));
     device.ieee = 0x00158D00010FFD66u;

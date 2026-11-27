@@ -600,6 +600,19 @@ void JsonWrite_Null(JsonWrite *out)
     jsonFailed(out);
 }
 
+void JsonWrite_Raw(JsonWrite *out, DcStr json)
+{
+    uint32_t i;
+
+    if (!jsonValueDue(out))
+        return;
+
+    for (i = 0; i < json.length; i++)
+        U_sstream_put_char(&out->ss, json.text[i]);
+
+    jsonFailed(out);
+}
+
 DcStatus JsonWrite_Finish(JsonWrite *out, DcStr *text)
 {
     if (jsonFailed(out))

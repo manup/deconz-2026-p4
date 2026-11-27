@@ -71,6 +71,8 @@ void JsonWrite_Int(JsonWrite *out, int64_t value);
 void JsonWrite_UInt(JsonWrite *out, uint64_t value);
 void JsonWrite_Bool(JsonWrite *out, int value);
 void JsonWrite_Null(JsonWrite *out);
+/* A value the caller gives as JSON text, written as it is: a value read from a document, kept. */
+void JsonWrite_Raw(JsonWrite *out, DcStr json);
 
 /* The text, terminated in the buffer, once one value is whole: DC_OK. Else the first
    refusal: DC_ERR_NO_SPACE when the buffer was too small, DC_ERR_INVALID for a value or

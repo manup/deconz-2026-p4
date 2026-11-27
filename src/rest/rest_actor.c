@@ -804,9 +804,37 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 {
     const ModelDevice *device = event->device;
     const ModelResource *resource;
+    RestEvent *entry;
+    DcStr name;
     uint32_t r;
 
     (void)context;
+
+    /* a virtual sensor's, of no device: its item set, as a sensor's; its deletion at once */
+    if (event->virtualId != 0 && event->item)
+    {
+        name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
+
+        if (DcStr_StartsWith(name, DC_STR("state/")))
+            restMarkChange(0, event->virtualId, REST_PART_STATE);
+        else if (event->type == MODEL_EVENT_ITEM_CHANGED && DcStr_StartsWith(name, DC_STR("config/")))
+            restMarkChange(0, event->virtualId, REST_PART_CONFIG);
+
+        return;
+    }
+
+    if (event->virtualId != 0 && event->type == MODEL_EVENT_DELETED)
+    {
+        entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+
+        if (RestResource_Deleted(CoreActor_Model(), 0, event->virtualId, "sensors", &s_eventOut))
+            restQueueEvent(entry, &s_eventOut);
+
+        return;
+    }
+
+    if (event->virtualId != 0)
+        return;
 
     if ((event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED) && event->resource &&
         event->item && event->resource->restId != 0)

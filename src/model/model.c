@@ -482,3 +482,94 @@ const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uin
 
     return 0;
 }
+
+ModelItemResult Model_SetVirtualItem(Model *model, uint16_t id, DcAtom name, const ModelValue *value)
+{
+    ModelVirtual *virtual = ModelVirtuals_ById(&model->virtuals, id);
+    ModelItem *item = 0;
+    ModelItemResult result;
+    ModelEvent event;
+    uint32_t i;
+
+    if (virtual)
+        item = ModelVirtuals_Item(&model->virtuals, virtual, name, 1);
+
+    if (!item)
+        return MODEL_ITEM_REFUSED;
+
+    result = ModelItem_Set(item, value);
+
+    if (result == MODEL_ITEM_REFUSED)
+        return result;
+
+    item->changedAtS = (int64_t)(model->wallMs / 1000u);
+    virtual->isSaveDue = 1;
+
+    /* a state item set stamps its sensor's state stamp, as legacy's updateStateTimestamp */
+    for (i = 0; DcStr_StartsWith(DcAtoms_Text(model->atoms, name), DC_STR("state/")) && i < virtual->itemCount; i++)
+    {
+        if (virtual->items[i].def->stamp == MODEL_STAMP_STATE && model->wallMs > 0)
+        {
+            virtual->items[i].number = (int64_t)model->wallMs;
+            virtual->items[i].isSet = 1;
+        }
+    }
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_EVENT_ITEM_SET;
+    event.item = item;
+    event.virtualId = id;
+
+    if (result == MODEL_ITEM_CHANGED)
+        event.type = MODEL_EVENT_ITEM_CHANGED;
+
+    if (model->sink.event)
+        model->sink.event(model->sink.context, &event);
+
+    return result;
+}
+
+uint16_t Model_AddVirtual(Model *model, DcAtom type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                          DcStr swVersion)
+{
+    uint16_t id;
+    ModelVirtual *virtual;
+
+    if (!ModelVirtuals_Spec(&model->virtuals, type))
+        return 0;
+
+    id = ModelRestIds_Draw(&model->sensors);
+
+    if (id == 0)
+        return 0;
+
+    virtual = ModelVirtuals_Add(&model->virtuals, type, id);
+
+    if (!virtual)
+        return 0;
+
+    (void)DC_TEXT_SET(virtual->uniqueId, uniqueId);
+    (void)DC_TEXT_SET(virtual->name, name);
+    (void)DC_TEXT_SET(virtual->modelId, modelId);
+    (void)DC_TEXT_SET(virtual->manufacturer, manufacturer);
+    (void)DC_TEXT_SET(virtual->swVersion, swVersion);
+    virtual->isSaveDue = 1;
+    return id;
+}
+
+void Model_DeleteVirtual(Model *model, uint16_t id)
+{
+    ModelEvent event;
+
+    if (!ModelVirtuals_ById(&model->virtuals, id))
+        return;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_EVENT_DELETED;
+    event.virtualId = id;
+
+    if (model->sink.event)
+        model->sink.event(model->sink.context, &event);
+
+    ModelVirtuals_Remove(&model->virtuals, id);
+}

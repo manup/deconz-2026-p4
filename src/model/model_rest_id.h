@@ -70,6 +70,10 @@ int ModelRestIds_Keep(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int ha
 ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
                                  uint16_t cluster);
 
+/* An id drawn as the table draws its kind and held, for one of no sub-device (a virtual
+   sensor); 0 when none is left. */
+uint16_t ModelRestIds_Draw(ModelRestIds *ids);
+
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
 

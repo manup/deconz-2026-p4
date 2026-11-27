@@ -362,7 +362,49 @@ static ModelItemResult testWriterSet(void *context, uint64_t ieee, uint32_t reso
     return ModelItem_Set(item, value);
 }
 
-static const RestSensorsWriter s_writer = { testIsWritten, testIsFromDevice, testRequest, testWriterSet, 0 };
+static ModelItemResult testSetVirtual(void *context, uint16_t id, const char *name, const ModelValue *value)
+{
+    DcAtom atom = 0;
+
+    (void)context;
+
+    if (DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(name, 40), &atom) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    return Model_SetVirtualItem(&s_model, id, atom, value);
+}
+
+static ModelItemResult testNameVirtual(void *context, uint16_t id, DcStr name)
+{
+    ModelVirtual *virtual = ModelVirtuals_ById(&s_model.virtuals, id);
+
+    (void)context;
+
+    if (!virtual || DC_TEXT_SET(virtual->name, name) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    return MODEL_ITEM_CHANGED;
+}
+
+static uint16_t testAddVirtual(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                               DcStr swVersion)
+{
+    DcAtom atom = 0;
+
+    (void)context;
+    (void)DcAtoms_Find(Harness_Atoms(), type, &atom);
+    return Model_AddVirtual(&s_model, atom, uniqueId, name, modelId, manufacturer, swVersion);
+}
+
+static DcStatus testDeleteVirtual(void *context, uint16_t id)
+{
+    (void)context;
+    Model_DeleteVirtual(&s_model, id);
+    return DC_OK;
+}
+
+static const RestSensorsWriter s_writer = { testIsWritten, testIsFromDevice, testRequest, testWriterSet,
+                                            testSetVirtual, testNameVirtual, testAddVirtual, testDeleteVirtual, 0 };
 
 static RestAnswer s_answer;
 
@@ -374,7 +416,12 @@ static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t statu
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
 
-    if (isConfig == 2)
+    if (isConfig == 3)
+    {
+        RestSensors_Create(&s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = 1;
+    }
+    else if (isConfig == 2)
         isFound = RestSensors_SetState(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else if (isConfig)
         isFound = RestSensors_SetConfig(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
@@ -477,6 +524,58 @@ static void testStateAndSearch(void)
           "a new search forgets what the last found");
 }
 
+/* a virtual sensor written, made and deleted, as legacy's CLIP sensors are */
+static void testVirtualWrites(void)
+{
+    static const char guest[] = "{\"name\": \"Guest\", \"modelid\": \"guest\", \"swversion\": \"1\", "
+                                "\"type\": \"CLIPGenericFlag\", \"uniqueid\": \"clip-guest\", "
+                                "\"manufacturername\": \"Phoscon\", \"state\": {\"flag\": true}}";
+
+    CHECK(testWrite(2, 20, "{\"flag\": false}", 200, "[{\"success\":{\"/sensors/20/state/flag\":false}}]"),
+          "a virtual sensor's state set by the client");
+    CHECK(testWrite(2, 20, "{\"lux\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/20/state/lux\",\"description\":"
+                                              "\"parameter, lux, not available\",\"type\":6}}]"),
+          "a state key its type has not: not available");
+    CHECK(testWrite(1, 20, "{\"on\": true}", 200, "[{\"success\":{\"/sensors/20/config/on\":true}}]"),
+          "its config set by the client");
+    CHECK(testWrite(0, 20, "{\"name\": \"Home\"}", 200, "[{\"success\":{\"/sensors/20/name\":\"Home\"}}]") &&
+              Dc_streq(DC_TEXT_GET(ModelVirtuals_ByIdConst(&s_model.virtuals, 20)->name).text, "Home"),
+          "and its name");
+    CHECK(testWrite(3, 0, guest, 200, "[{\"success\":{\"id\":\"21\"}}]"),
+          "POST /sensors with a body: a CLIP sensor made at the next id after the largest");
+    CHECK(testSensor(21) && strstr(s_json, "\"state\":{\"flag\":true") && strstr(s_json, "\"name\":\"Guest\""),
+          "its state and names as made");
+    CHECK(testWrite(3, 0, guest, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"sensor with uniqueid, "
+                                      "clip-guest, already exists\",\"type\":100}}]"),
+          "a uniqueid a sensor has: duplicate");
+    CHECK(testWrite(3, 0, "{\"name\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":"
+                                                    "\"invalid/missing parameters in body\",\"type\":5}}]"),
+          "a required key missing");
+    CHECK(testWrite(3, 0, "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"ZHASwitch\", "
+                          "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\"}", 501,
+                    "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Not allowed to create sensor type\","
+                    "\"type\":501}}]"),
+          "a type not CLIP: not allowed");
+    CHECK(testWrite(3, 0, "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPFoo\", "
+                          "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\"}", 400,
+                    "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value, CLIPFoo, for parameter, "
+                    "type\",\"type\":7}}]"),
+          "a CLIP type no file has: invalid value");
+    CHECK(testWrite(3, 0, "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPGenericFlag\", "
+                          "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\", \"state\": {\"bogus\": 1}}", 400,
+                    "[{\"error\":{\"address\":\"/sensors/bogus\",\"description\":\"parameter, bogus, not available\","
+                    "\"type\":6}}]") &&
+              !testSensor(22),
+          "a state key legacy does not take: not available, nothing made");
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    CHECK(RestSensors_DeleteVirtual(&s_model, 21, &s_writer, &s_answer) && s_answer.status == 200 && !testSensor(21),
+          "DELETE /sensors/<id> of a virtual sensor: gone");
+    (void)testWrite(0, 20, "{\"name\": \"Away\"}", 200, "");
+    (void)testWrite(1, 20, "{\"on\": false}", 200, "");
+    (void)testWrite(2, 20, "{\"flag\": true}", 200, "");
+}
+
 static void testIds(void)
 {
     CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
@@ -523,7 +622,8 @@ static void testRoutes(void)
     testRoute("/api/KEY/sensors", HTTP_METHOD_PUT, REST_SENSORS_LIST, "", 0);
     testRoute("/api/KEY/sensors/12", HTTP_METHOD_GET, REST_SENSORS_SENSOR, "12", 1);
     testRoute("/api/KEY/sensors/12", HTTP_METHOD_PUT, REST_SENSORS_SENSOR, "12", 1);
-    testRoute("/api/KEY/sensors/12", HTTP_METHOD_DELETE, REST_SENSORS_SENSOR, "12", 0);
+    testRoute("/api/KEY/sensors/12", HTTP_METHOD_DELETE, REST_SENSORS_SENSOR, "12", 1);
+    testRoute("/api/KEY/sensors/12", HTTP_METHOD_POST, REST_SENSORS_SENSOR, "12", 0);
     testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_PUT, REST_SENSORS_CONFIG, "12", 1);
     testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_GET, REST_SENSORS_CONFIG, "12", 0);
     testRoute("/api/KEY/sensors/new", HTTP_METHOD_GET, REST_SENSORS_NEW, "", 1);
@@ -538,6 +638,8 @@ int main(void)
 
     if (s_device)
     {
+        testVirtualSensor();
+        testVirtualWrites();
         testVirtualSensor();
         testOneSensor();
         testLastUpdated();

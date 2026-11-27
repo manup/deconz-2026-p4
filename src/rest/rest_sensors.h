@@ -82,6 +82,12 @@ typedef struct RestSensorsWriter
     uint32_t (*request)(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
                         DeviceRefusal *refusal);
     ModelItemResult (*set)(void *context, uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);
+    /* a virtual sensor's (model_virtual.h) */
+    ModelItemResult (*setVirtual)(void *context, uint16_t id, const char *name, const ModelValue *value);
+    ModelItemResult (*nameVirtual)(void *context, uint16_t id, DcStr name);
+    uint16_t (*addVirtual)(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                           DcStr swVersion);
+    DcStatus (*deleteVirtual)(void *context, uint16_t id);
     void *context;
 } RestSensorsWriter;
 
@@ -106,6 +112,18 @@ int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uin
    one, [{}] for none. 0 for no such sensor. */
 int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,
                          const RestSensorsWriter *writer, RestAnswer *answer);
+
+/* POST /sensors with a body as legacy's createSensor, into answer: a virtual (CLIP) sensor made
+   of name, modelid, swversion, type, uniqueid and manufacturername, all required (5), state and
+   config optional; any other key not available (6); a type not CLIP not allowed (501), one no
+   resource file has invalid (7); a uniqueid a sensor has already a duplicate (100); a state or
+   config key legacy does not take, or a value not taken, refused; [{"success": {"id"}}]. */
+void RestSensors_Create(const Model *model, const char *body, uint32_t length, const RestSensorsWriter *writer,
+                        RestAnswer *answer);
+
+/* DELETE /sensors/<id> of a virtual sensor, as legacy's deleteSensor: deleted, its row too;
+   [{"success": {"id"}}]. 0 for no virtual sensor of id. */
+int RestSensors_DeleteVirtual(const Model *model, uint16_t id, const RestSensorsWriter *writer, RestAnswer *answer);
 
 /* A search begun, as legacy's startSearchSensors: what an earlier one found forgotten, its
    time kept, unless one is still open (isOpen). */

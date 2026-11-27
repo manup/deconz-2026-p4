@@ -115,6 +115,34 @@ int ModelRestIds_Keep(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int ha
     return 1;
 }
 
+/* The id the table's draw gives next; MODEL_REST_ID_LIMIT when none is left. */
+static uint32_t modelRestIdNext(const ModelRestIds *ids)
+{
+    uint32_t id;
+
+    for (id = modelRestIdFirst(ids); id < MODEL_REST_ID_LIMIT; id++)
+    {
+        if (!modelRestIdIsUsed(ids, id))
+            break;
+    }
+
+    return id;
+}
+
+uint16_t ModelRestIds_Draw(ModelRestIds *ids)
+{
+    uint32_t id = modelRestIdNext(ids);
+
+    if (id == MODEL_REST_ID_LIMIT)
+    {
+        ids->dropped++;
+        return 0;
+    }
+
+    ModelRestIds_Use(ids, id);
+    return (uint16_t)id;
+}
+
 ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
                                  uint16_t cluster)
 {
@@ -124,11 +152,7 @@ ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpo
     if (entry)
         return entry;
 
-    for (id = modelRestIdFirst(ids); id < MODEL_REST_ID_LIMIT; id++)
-    {
-        if (!modelRestIdIsUsed(ids, id))
-            break;
-    }
+    id = modelRestIdNext(ids);
 
     if (id == MODEL_REST_ID_LIMIT)
     {
