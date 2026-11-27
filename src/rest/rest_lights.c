@@ -364,8 +364,8 @@ static int restBuild(RestLight *light, const Model *model, uint16_t id)
     if (!RestResource_Begin(&light->base, model, 1, id, restMember, light))
         return 0;
 
-    for (i = 0; i < light->base.resource->itemCount; i++)
-        restAddItem(light, &model->items[light->base.resource->firstItem + i], 0);
+    for (i = 0; i < light->base.itemCount; i++)
+        restAddItem(light, &light->base.items[i], 0);
 
     index = Model_IndexOf(model, light->base.device);
     items = &model->deviceItems[index * MODEL_DEVICE_ITEM_MAX];

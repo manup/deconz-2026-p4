@@ -142,9 +142,9 @@ static void restSensorLastUpdated(const RestSensor *sensor, JsonWrite *out)
     uint32_t ms;
     uint32_t i;
 
-    for (i = 0; i < base->resource->itemCount; i++)
+    for (i = 0; i < base->itemCount; i++)
     {
-        item = &base->model->items[base->resource->firstItem + i];
+        item = &base->items[i];
 
         if (item->isReference ||
             !DcStr_StartsWith(DcAtoms_Text(base->model->atoms, item->def->name), DC_STR("state/")))
@@ -291,11 +291,11 @@ static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, 
     if (!RestResource_Begin(&sensor->base, model, 0, id, restSensorMember, sensor))
         return 0;
 
-    type = DcAtoms_Text(model->atoms, sensor->base.resource->type);
+    type = DcAtoms_Text(model->atoms, sensor->base.type);
     sensor->isSwitch = DcStr_EndsWith(type, DC_STR("Switch"));
 
-    for (i = 0; i < sensor->base.resource->itemCount; i++)
-        restSensorAddItem(sensor, &model->items[sensor->base.resource->firstItem + i], 0);
+    for (i = 0; i < sensor->base.itemCount; i++)
+        restSensorAddItem(sensor, &sensor->base.items[i], 0);
 
     items = &model->deviceItems[Model_IndexOf(model, sensor->base.device) * MODEL_DEVICE_ITEM_MAX];
 

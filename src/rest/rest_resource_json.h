@@ -24,6 +24,7 @@
 
 #define REST_RESOURCE_DEPTH_MAX 5       /* a key's parts: cap/color/xy/blue_x is four */
 #define REST_RESOURCE_ENTRY_MAX 160     /* a resource's members: its items, the device's, legacy's own */
+#define REST_RESOURCE_UNIQUEID_MAX 64   /* a uniqueid's text: a sub-device's, or a client's of a virtual sensor */
 #define REST_RESOURCE_ID_TEXT_MAX 6     /* an id's decimal text, 65535 at most */
 #define REST_RESOURCE_ETAG_LENGTH 32    /* two FNV-1a hashes in hex */
 #define REST_RESOURCE_SCRATCH_MAX 8192  /* a resource's JSON, its etag hashed from it */
@@ -57,8 +58,12 @@ typedef void (*RestResourceMember)(const RestResource *resource, const RestResou
 struct RestResource
 {
     const Model *model;
-    const ModelDevice *device;
-    const ModelResource *resource;
+    const ModelDevice *device;      /* 0 for one of no device: a virtual sensor */
+    const ModelResource *resource;  /* its sub-device, 0 for one of no device */
+    const ModelItem *items;         /* its own items */
+    uint32_t itemCount;
+    DcAtom type;
+    char uniqueId[REST_RESOURCE_UNIQUEID_MAX];
     uint16_t id;
     uint32_t count;
     RestResourceEntry entries[REST_RESOURCE_ENTRY_MAX];

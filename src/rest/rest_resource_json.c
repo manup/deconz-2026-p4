@@ -78,6 +78,11 @@ int RestResource_Begin(RestResource *resource, const Model *model, int isLight, 
         return 0;
 
     resource->resource = &model->resources[resource->device->firstResource + index];
+    resource->items = &model->items[resource->resource->firstItem];
+    resource->itemCount = resource->resource->itemCount;
+    resource->type = resource->resource->type;
+    ModelUid_SubDevice(resource->device->ieee, resource->resource->endpoint, resource->resource->hasCluster,
+                       resource->resource->cluster, resource->uniqueId);
     return 1;
 }
 
@@ -205,9 +210,9 @@ int RestResource_HasItem(const RestResource *resource, const char *name)
     const ModelItem *item;
     uint32_t i;
 
-    for (i = 0; i < resource->resource->itemCount; i++)
+    for (i = 0; i < resource->itemCount; i++)
     {
-        item = &resource->model->items[resource->resource->firstItem + i];
+        item = &resource->items[i];
 
         if (DcStr_EqualText(DcAtoms_Text(resource->model->atoms, item->def->name), name))
             return 1;
@@ -284,17 +289,13 @@ static void restResourceEtagText(RestResource *resource, DcStr json)
 
 static void restResourceMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
 {
-    char uniqueId[MODEL_UID_MAX];
-    const ModelResource *sub = resource->resource;
-
     if (entry->kind == REST_RESOURCE_UNIQUEID)
     {
-        ModelUid_SubDevice(resource->device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
-        JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+        JsonWrite_String(out, DcStr_Bounded(resource->uniqueId, sizeof(resource->uniqueId)));
     }
     else if (entry->kind == REST_RESOURCE_TYPE)
     {
-        JsonWrite_String(out, DcAtoms_Text(resource->model->atoms, sub->type));
+        JsonWrite_String(out, DcAtoms_Text(resource->model->atoms, resource->type));
     }
     else if (entry->kind == REST_RESOURCE_ETAG)
     {
@@ -386,13 +387,10 @@ void RestResource_Finish(RestResource *resource)
 
 void RestResource_Event(const RestResource *resource, const char *r, const char *part, JsonWrite *out)
 {
-    char uniqueId[MODEL_UID_MAX];
     char text[REST_RESOURCE_ID_TEXT_MAX];
-    const ModelResource *sub = resource->resource;
     U_SStream ss;
     int isAttr = Dc_streq(part, "attr");
 
-    ModelUid_SubDevice(resource->device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_ulonglong(&ss, resource->id);
 
@@ -421,7 +419,7 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
     JsonWrite_Key(out, DC_STR("t"));
     JsonWrite_String(out, DC_STR("event"));
     JsonWrite_Key(out, DC_STR("uniqueid"));
-    JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+    JsonWrite_String(out, DcStr_Bounded(resource->uniqueId, sizeof(resource->uniqueId)));
     JsonWrite_ObjectEnd(out);
 }
 
@@ -437,16 +435,13 @@ static void restResourceIdKey(uint16_t id, JsonWrite *out)
     JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-/* "t" and "uniqueid", the sub-device's, ending an event */
-static void restResourceEventEnd(const ModelDevice *device, const ModelResource *sub, JsonWrite *out)
+/* "t" and "uniqueid" ending an event */
+static void restResourceEventEnd(DcStr uniqueId, JsonWrite *out)
 {
-    char uniqueId[MODEL_UID_MAX];
-
-    ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
     JsonWrite_Key(out, DC_STR("t"));
     JsonWrite_String(out, DC_STR("event"));
     JsonWrite_Key(out, DC_STR("uniqueid"));
-    JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+    JsonWrite_String(out, uniqueId);
     JsonWrite_ObjectEnd(out);
 }
 
@@ -475,11 +470,13 @@ void RestResource_Added(const RestResource *resource, const char *r, const char 
         RestResource_Write(resource, 0, 0, out);
     }
 
-    restResourceEventEnd(resource->device, resource->resource, out);
+    restResourceEventEnd(DcStr_Bounded(resource->uniqueId, sizeof(resource->uniqueId)), out);
 }
 
 int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out)
 {
+    char uniqueId[MODEL_UID_MAX];
+    const ModelResource *sub;
     const ModelDevice *device;
     uint32_t index;
 
@@ -488,13 +485,16 @@ int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const cha
     if (!device)
         return 0;
 
+    sub = &model->resources[device->firstResource + index];
+    ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
+
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("e"));
     JsonWrite_String(out, DC_STR("deleted"));
     restResourceIdKey(id, out);
     JsonWrite_Key(out, DC_STR("r"));
     JsonWrite_String(out, DcStr_Bounded(r, 16));
-    restResourceEventEnd(device, &model->resources[device->firstResource + index], out);
+    restResourceEventEnd(DcStr_Bounded(uniqueId, sizeof(uniqueId)), out);
     return 1;
 }
 
