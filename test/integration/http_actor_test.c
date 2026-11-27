@@ -1044,6 +1044,10 @@ int main(void)
     /* the burst's sends may spread past HTTP_ACTOR_TEXT_MS on a loaded machine, a text of its
        middle then passed too, and one still waiting as its socket closes is neither: the first
        and the last passed (the last's kind told, above), none counted twice */
+    /* its counts told when it fails: its cause on a loaded machine is not yet known */
+    if (!(stats.textsPassed >= 2 && stats.textsPassed + stats.textsReplaced <= 21))
+        fprintf(stderr, "burst: textsPassed %u, textsReplaced %u\n", stats.textsPassed, stats.textsReplaced);
+
     CHECK(stats.textsPassed >= 2 && stats.textsPassed + stats.textsReplaced <= 21,
           "of the burst, the first text passed and the last, the rest replaced or, past the pace, passed");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");

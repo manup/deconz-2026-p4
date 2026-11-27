@@ -571,6 +571,12 @@ static void testVirtualWrites(void)
     CHECK(testWrite(3, 0, guest, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"sensor with uniqueid, "
                                       "clip-guest, already exists\",\"type\":100}}]"),
           "a uniqueid a sensor has: duplicate");
+    CHECK(testWrite(3, 0, "{\"name\": \"Five\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPGenericFlag\", "
+                          "\"uniqueid\": \"5\", \"manufacturername\": \"x\"}", 200, "[{\"success\":{\"id\":\"22\"}}]"),
+          "a uniqueid that reads as a sensor's id is no duplicate: uniqueids alone compared");
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    (void)RestSensors_Delete(&s_model, 22, "", 0, &s_writer, &s_answer);
     CHECK(testWrite(3, 0, "{\"name\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":"
                                                     "\"invalid/missing parameters in body\",\"type\":5}}]"),
           "a required key missing");
@@ -650,8 +656,8 @@ static void testDeviceSensorDelete(void)
     CHECK(RestSensors_Delete(&s_model, 5, "", 0, &s_writer, &s_answer) && s_answer.status == 200 && s_hidden == 1 &&
               !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");
-    CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 22 &&
-              testSensor(22) && strstr(s_json, "\"type\":\"ZHASwitch\""),
+    CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&
+              testSensor(23) && strstr(s_json, "\"type\":\"ZHASwitch\""),
           "its device announced again: back at a new id, its old one never given again");
 }
 

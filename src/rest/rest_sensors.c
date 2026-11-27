@@ -998,6 +998,35 @@ static int restSensorSetKeys(uint16_t id, const RestBody *body, const char *pref
     return 1;
 }
 
+/* 1 when a sensor, a device's or a virtual one, has uniqueId, in either case */
+static int restSensorHasUniqueId(const Model *model, DcStr uniqueId)
+{
+    char text[MODEL_UID_MAX];
+    const ModelResource *sub;
+    const ModelDevice *device;
+    uint32_t i;
+    uint32_t r;
+
+    if (ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
+        return 1;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &model->devices[i];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            sub = &model->resources[device->firstResource + r];
+            ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, text);
+
+            if (!sub->isLight && DcStr_EqualCaseless(uniqueId, DcStr_Bounded(text, sizeof(text))))
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
 void RestSensors_Create(const Model *model, const char *body, uint32_t length, const RestSensorsWriter *writer,
                         RestAnswer *answer)
 {
@@ -1058,8 +1087,8 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
 
     key = restSensorKey(&s_body, "uniqueid");
 
-    if (RestSensors_Id(model, DcStr_Bounded(key->text, sizeof(key->text))) != 0 ||
-        ModelVirtuals_ByUniqueId(&model->virtuals, DcStr_Bounded(key->text, sizeof(key->text))))
+    /* by uniqueid alone: a short one is no id */
+    if (restSensorHasUniqueId(model, DcStr_Bounded(key->text, sizeof(key->text))))
     {
         restSensorFault(answer, 400, REST_ERR_DUPLICATE, "/sensors", "sensor with uniqueid, ", key->text,
                         ", already exists");
