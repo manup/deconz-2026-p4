@@ -15,9 +15,9 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-static void modelBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event);
+static void deviceBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event);
 
-static uint32_t modelBindRunning(const Devices *devices)
+static uint32_t deviceBindRunning(const Devices *devices)
 {
     const Model *model = devices->model;
     uint32_t running = 0;
@@ -33,7 +33,7 @@ static uint32_t modelBindRunning(const Devices *devices)
 }
 
 /* What the round's action notes, counted and told. */
-static void modelBindNotes(Devices *devices, ModelDevice *device, const BindRoundNotes *notes)
+static void deviceBindNotes(Devices *devices, ModelDevice *device, const BindRoundNotes *notes)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -110,7 +110,7 @@ static void modelBindNotes(Devices *devices, ModelDevice *device, const BindRoun
 }
 
 /* The request a round's action names, on its way to the network. */
-static void modelBindSend(Devices *devices, ModelDevice *device, const BindRoundAction *action, uint32_t nowMs)
+static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoundAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -192,19 +192,19 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const BindRound
     busy.type = BIND_ROUND_EV_BUSY;
     busy.nowMs = nowMs;
     busy.step = action->step;
-    modelBindHandle(devices, device, &busy);
+    deviceBindHandle(devices, device, &busy);
 }
 
-static void modelBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event)
+static void deviceBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event)
 {
     DeviceState *state = Device_StateOf(devices, device);
     BindRoundAction action;
 
     BindRound_Handle(&state->bind, event, &action);
-    modelBindNotes(devices, device, &action.notes);
+    deviceBindNotes(devices, device, &action.notes);
 
     if (action.type == BIND_ROUND_ACT_SEND)
-        modelBindSend(devices, device, &action, event->nowMs);
+        deviceBindSend(devices, device, &action, event->nowMs);
 }
 
 /* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
@@ -217,8 +217,8 @@ void DeviceBind_Tell(Devices *devices, ModelDevice *device, BindRoundEventType t
     event.type = type;
     event.nowMs = nowMs;
     event.step = state->bind.step;
-    event.isAtCapacity = modelBindRunning(devices) >= DEVICE_BINDINGS_AT_ONCE;
-    modelBindHandle(devices, device, &event);
+    event.isAtCapacity = deviceBindRunning(devices) >= DEVICE_BINDINGS_AT_ONCE;
+    deviceBindHandle(devices, device, &event);
 }
 
 /* A first round for a device with resources, once the coordinator is known. */
@@ -284,7 +284,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
             return 0;
         }
 
-        modelBindHandle(devices, device, &event);
+        deviceBindHandle(devices, device, &event);
         return 1;
     }
 
@@ -337,7 +337,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
         return 0;
     }
 
-    modelBindHandle(devices, device, &event);
+    deviceBindHandle(devices, device, &event);
     return 1;
 }
 
@@ -361,5 +361,5 @@ void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
     else if (confirm->status == NET_CONFIRM_NO_SPACE)
         event.type = BIND_ROUND_EV_BUSY;
 
-    modelBindHandle(devices, device, &event);
+    deviceBindHandle(devices, device, &event);
 }

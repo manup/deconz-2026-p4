@@ -75,7 +75,7 @@ DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelReso
    target, the state change's copy at its value. A run that reads an item
    neither heard in this run, nor static, nor the target of an open request is refused:
    its value is not known. */
-typedef struct ModelCommandScope
+typedef struct DeviceCommandScope
 {
     const DdfCommand *command;
     const JsValue *params;          /* each of command->params' values, in its order */
@@ -83,19 +83,19 @@ typedef struct ModelCommandScope
     uint32_t expectedCount;
     uint32_t sendItem;              /* the send's Item: its first target, by its index in the sub-device */
     int isUnknownRead;              /* set by a run that read an item whose value is not known */
-} ModelCommandScope;
+} DeviceCommandScope;
 
 /* A target's value: its expression run, Item the target's item as it is to be, and the
    result set on out, a copy of the item. DC_ERR_NOT_FOUND when it read a value not known
    (scope->isUnknownRead), DC_ERR_INVALID when the item does not take the result, the
    script's own failure else. */
 DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
-                                  const DdfTarget *target, ModelCommandScope *scope, ModelItem *out);
+                                  const DdfTarget *target, DeviceCommandScope *scope, ModelItem *out);
 
 /* The command's send's payload into out: its eval's result, else its static payload, as
    legacy's QByteArray::fromHex reads hex, other characters skipped; none, length 0.
    DC_ERR_NO_SPACE for more than cap octets; errors as DeviceParse_CommandTarget's. */
 DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                   ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length);
+                                   DeviceCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length);
 
 #endif /* DEVICE_PARSE_H */

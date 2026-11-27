@@ -16,7 +16,7 @@
 #include "device_tag.h"
 
 /* The sub-device whose items hold the model's item at index. */
-static const ModelResource *modelResourceOfItem(const Devices *devices, const ModelDevice *device, uint32_t index)
+static const ModelResource *deviceResourceOfItem(const Devices *devices, const ModelDevice *device, uint32_t index)
 {
     const Model *model = devices->model;
     const ModelResource *resource;
@@ -35,11 +35,11 @@ static const ModelResource *modelResourceOfItem(const Devices *devices, const Mo
 
 /* An item's Read Attributes, as legacy's readZclAttribute sends it: to its function's
    endpoint, the sub-device's when it names none, without an APS acknowledgement. */
-static void modelReadSend(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
+static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    const ModelResource *resource = modelResourceOfItem(devices, device, action->item);
+    const ModelResource *resource = deviceResourceOfItem(devices, device, action->item);
     const DdfFunction *fn = &devices->items[action->item].ddf->read;
     NetDataRequest request;
     ItemReadEvent busy;
@@ -83,7 +83,7 @@ static void modelReadSend(Devices *devices, ModelDevice *device, const ItemReadA
     DeviceRead_Handle(devices, device, &busy);
 }
 
-static void modelReadAct(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
+static void deviceReadAct(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
 
@@ -107,7 +107,7 @@ static void modelReadAct(Devices *devices, ModelDevice *device, const ItemReadAc
         devices->visiting = 0;
 
     if (action->type == ITEM_READ_ACT_SEND)
-        modelReadSend(devices, device, action, nowMs);
+        deviceReadSend(devices, device, action, nowMs);
 }
 
 void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEvent *event)
@@ -116,12 +116,12 @@ void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEven
     ItemReadAction action;
 
     ItemRead_Handle(&state->read, event, &action);
-    modelReadAct(devices, device, &action, event->nowMs);
+    deviceReadAct(devices, device, &action, event->nowMs);
 }
 
 /* A visit of the device's items due, while fewer requests wait than legacy allows and
    none of its own runs; 1 when one started. */
-static int modelReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
+static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -148,7 +148,7 @@ static int modelReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
 
     state->read.isRxOn = (device->capability & MODEL_CAPABILITY_RX_ON) != 0;
     ItemRead_Visit(&state->read, items, count, nowMs, &action);
-    modelReadAct(devices, device, &action, nowMs);
+    deviceReadAct(devices, device, &action, nowMs);
     return ItemRead_IsRunning(&state->read);
 }
 
@@ -239,7 +239,7 @@ void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32
     }
 
     if (isAwake && devices->hasReadTick)
-        (void)modelReadVisit(devices, device, nowMs);
+        (void)deviceReadVisit(devices, device, nowMs);
 }
 
 /* The device tick: a device each DEVICE_READ_TICK_MS, round robin, one whose receiver is
@@ -271,7 +271,7 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
             continue;
 
         if ((device->capability & MODEL_CAPABILITY_RX_ON) != 0 && !device->isUnreachable &&
-            modelReadVisit(devices, device, nowMs))
+            deviceReadVisit(devices, device, nowMs))
         {
             devices->visiting = Model_IndexOf(model, device) + 1;
             devices->visitStartMs = nowMs;

@@ -18,7 +18,7 @@
 static const uint16_t s_basicAttributes[] = { ZCL_ATTR_BASIC_MANUFACTURER_NAME, ZCL_ATTR_BASIC_MODEL_IDENTIFIER };
 
 /* The request an action names, on its way to the network. */
-static void modelSend(Devices *devices, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
+static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -92,7 +92,7 @@ static void modelSend(Devices *devices, ModelDevice *device, const InterviewActi
     DeviceInterview_Handle(devices, device, &busy);
 }
 
-static void modelFinish(Devices *devices, ModelDevice *device, DeviceEventType type, uint32_t nowMs)
+static void deviceFinish(Devices *devices, ModelDevice *device, DeviceEventType type, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
 
@@ -125,15 +125,15 @@ void DeviceInterview_Handle(Devices *devices, ModelDevice *device, const Intervi
     switch (action.type)
     {
     case INTERVIEW_ACT_SEND:
-        modelSend(devices, device, &action, event->nowMs);
+        deviceSend(devices, device, &action, event->nowMs);
         break;
 
     case INTERVIEW_ACT_DONE:
-        modelFinish(devices, device, DEVICE_EVENT_INTERVIEWED, event->nowMs);
+        deviceFinish(devices, device, DEVICE_EVENT_INTERVIEWED, event->nowMs);
         break;
 
     case INTERVIEW_ACT_FAILED:
-        modelFinish(devices, device, DEVICE_EVENT_INTERVIEW_FAILED, event->nowMs);
+        deviceFinish(devices, device, DEVICE_EVENT_INTERVIEW_FAILED, event->nowMs);
         break;
 
     default:
@@ -254,7 +254,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetData
 }
 
 /* A Basic string as legacy's attr/ item takes it: Item.val = Attr.val, which trims it. */
-static DcAtom modelKeepString(Devices *devices, const ZclCodecRecord *record)
+static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
 {
     Model *model = devices->model;
     char text[ZCL_CODEC_TEXT_MAX];
@@ -294,9 +294,9 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
     for (i = 0; i < count; i++)
     {
         if (records[i].attributeId == ZCL_ATTR_BASIC_MANUFACTURER_NAME)
-            device->manufacturer = modelKeepString(devices, &records[i]);
+            device->manufacturer = deviceKeepString(devices, &records[i]);
         else if (records[i].attributeId == ZCL_ATTR_BASIC_MODEL_IDENTIFIER)
-            device->model = modelKeepString(devices, &records[i]);
+            device->model = deviceKeepString(devices, &records[i]);
     }
 
     /* an attribute it does not have is an answer too: Basic's step is over */
@@ -308,7 +308,7 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 
 /* A kept device's descriptors and names, as its interview would have left them. */
 
-static void modelTakeKept(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept)
+static void deviceTakeKept(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept)
 {
     Model *model = devices->model;
     uint32_t i;
@@ -370,7 +370,7 @@ static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_
             continue;
         }
 
-        modelTakeKept(devices, device, &kept[i]);
+        deviceTakeKept(devices, device, &kept[i]);
         Model_RestoreOwn(model, device, &kept[i]);
         model->stats.devicesRestored++;
 

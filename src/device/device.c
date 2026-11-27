@@ -308,7 +308,7 @@ DcStatus Device_Send(Devices *devices, const NetDataRequest *request)
     return DC_OK;
 }
 
-static int modelIsRunning(const Devices *devices, const ModelDevice *device)
+static int deviceIsRunning(const Devices *devices, const ModelDevice *device)
 {
     const DeviceState *state = Device_StateOfConst(devices, device);
     uint32_t atMs;
@@ -316,7 +316,7 @@ static int modelIsRunning(const Devices *devices, const ModelDevice *device)
     return Interview_Deadline(&state->interview, &atMs);
 }
 
-static int modelIsLearned(const Devices *devices, uint64_t ieee)
+static int deviceIsLearned(const Devices *devices, uint64_t ieee)
 {
     uint32_t i;
 
@@ -332,7 +332,7 @@ static int modelIsLearned(const Devices *devices, uint64_t ieee)
 /* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
 void Device_Learn(Devices *devices, uint64_t ieee)
 {
-    if (ieee == 0 || modelIsLearned(devices, ieee))
+    if (ieee == 0 || deviceIsLearned(devices, ieee))
         return;
 
     if (devices->learnedCount >= DEVICE_LEARNED_MAX)
@@ -361,7 +361,7 @@ uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
         record = &table->records[i];
 
         if (record->dstMode == ZDP_CODEC_BIND_IEEE && record->dstIeee != model->coordinator &&
-            !Model_ByIeee(model, record->dstIeee) && !modelIsLearned(devices, record->dstIeee))
+            !Model_ByIeee(model, record->dstIeee) && !deviceIsLearned(devices, record->dstIeee))
             mask = (uint8_t)(mask | (1u << i));
     }
 
@@ -596,7 +596,7 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
    IEEE address, ieee: a device it holds at another address, or one it does not hold yet, which enters
    it, as a node legacy's core adds becomes a device (docs/internal/interview-parity.md). 0 for one the
    network does not know either, ieee 0. */
-static ModelDevice *modelHeard(Devices *devices, uint16_t address, uint64_t ieee)
+static ModelDevice *deviceHeard(Devices *devices, uint16_t address, uint64_t ieee)
 {
     Model *model = devices->model;
     ModelDevice *device;
@@ -630,7 +630,7 @@ static ModelDevice *modelHeard(Devices *devices, uint16_t address, uint64_t ieee
 
 /* Heard, so awake: one not interviewed yet, or whose interview failed, is asked now, as legacy's init
    state asks on an awake event. */
-static void modelAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
+static void deviceAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     device->isHeard = 1;
     device->heardMs = nowMs;
@@ -656,7 +656,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     DeviceState *state;
 
     if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
-        device = modelHeard(devices, indication->srcAddress, indication->srcExtAddress);
+        device = deviceHeard(devices, indication->srcAddress, indication->srcExtAddress);
 
     *deviceOut = device;
 
@@ -671,7 +671,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     }
 
     device->framesIn++;
-    modelAwake(devices, device, nowMs);
+    deviceAwake(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 0, nowMs);
 
     /* legacy's rx() of a frame through the DDFs: a device profile frame is none */
@@ -684,7 +684,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     event.step = state->interview.step;
 
     /* a device profile answer is a response cluster (0x8000 set); Basic's is no device profile frame */
-    if (modelIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
+    if (deviceIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
     {
         if (indication->profileId == ZDP_CODEC_PROFILE && (state->awaitedCluster & DEVICE_ZDP_RESPONSE) != 0)
             isAnswer = DeviceInterview_ReadZdp(devices, device, indication, &event);
@@ -758,7 +758,7 @@ static void deviceOnPolled(Devices *devices, const NetPolled *polled, uint32_t n
     DeviceState *state;
 
     if (!device)
-        device = modelHeard(devices, polled->networkAddress, polled->ieee);
+        device = deviceHeard(devices, polled->networkAddress, polled->ieee);
 
     if (!device)
     {
@@ -778,7 +778,7 @@ static void deviceOnPolled(Devices *devices, const NetPolled *polled, uint32_t n
         Device_Tell(devices, DEVICE_EVENT_POLLED, device, device->ieee);
     }
 
-    modelAwake(devices, device, nowMs);
+    deviceAwake(devices, device, nowMs);
     DeviceBind_Tell(devices, device, BIND_ROUND_EV_AWAKE, nowMs);
     DeviceRequest_Turn(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 1, nowMs);
@@ -896,7 +896,7 @@ static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
     if (!device || left->rejoin || left->reported)
         return;
 
-    if (modelIsRunning(devices, device))
+    if (deviceIsRunning(devices, device))
         devices->running--;
 
     /* still known for the rest of the run, as legacy's core keeps the node: a binding to a
@@ -936,7 +936,7 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
     if (Device_Send(devices, &request) != DC_OK)
         model->stats.requestsRefused++;
 
-    if (modelIsRunning(devices, device))
+    if (deviceIsRunning(devices, device))
         devices->running--;
 
     /* released as one that leaves, but not kept as known: it is to join anew */
@@ -1093,7 +1093,7 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
 
 int Device_IsLearned(const Devices *devices, uint64_t ieee)
 {
-    return modelIsLearned(devices, ieee);
+    return deviceIsLearned(devices, ieee);
 }
 
 void Device_Unlearn(Devices *devices, uint64_t ieee)

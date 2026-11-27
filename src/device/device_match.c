@@ -16,15 +16,15 @@
 #include "device_tag.h"
 
 
-typedef struct ModelMatchRun
+typedef struct DeviceMatchRun
 {
     Devices *devices;
     ModelDevice *device;
-} ModelMatchRun;
+} DeviceMatchRun;
 
-static int modelMatchTest(void *context, uint32_t entry)
+static int deviceMatchTest(void *context, uint32_t entry)
 {
-    ModelMatchRun *run = (ModelMatchRun *)context;
+    DeviceMatchRun *run = (DeviceMatchRun *)context;
     const DdfDevice *ddf = run->devices->ddf->entries[entry].device;
     const JsProgram *program = 0;
 
@@ -39,21 +39,21 @@ static int modelMatchTest(void *context, uint32_t entry)
 void DeviceMatch_Match(Devices *devices, ModelDevice *device)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    ModelMatchRun run;
+    DeviceMatchRun run;
 
     if (!devices->ddf || device->manufacturer == 0 || device->model == 0)
         return;
 
     run.devices = devices;
     run.device = device;
-    DdfIndex_MatchAtoms(devices->ddf, device->manufacturer, device->model, devices->ddfStatusMask, modelMatchTest, &run,
+    DdfIndex_MatchAtoms(devices->ddf, device->manufacturer, device->model, devices->ddfStatusMask, deviceMatchTest, &run,
                         &state->ddf);
     state->isMatched = 1;
 }
 
 /* The first endpoint serving the cluster as a server, the hint's when it does, as legacy's
    DEV_ResolveDestinationEndpoint resolves endpoint 0 without a frame control; 0: none. */
-static uint8_t modelServerEndpoint(const ModelDevice *device, uint8_t hint, uint16_t cluster)
+static uint8_t deviceServerEndpoint(const ModelDevice *device, uint8_t hint, uint16_t cluster)
 {
     uint8_t endpoint = 0;
     uint32_t i;
@@ -78,7 +78,7 @@ static uint8_t modelServerEndpoint(const ModelDevice *device, uint8_t hint, uint
 }
 
 /* One item a matchexpr reads, by its generic item's read function, once. */
-static void modelAddMatchRead(Devices *devices, ModelDevice *device, DcAtom name)
+static void deviceAddMatchRead(Devices *devices, ModelDevice *device, DcAtom name)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -105,7 +105,7 @@ static void modelAddMatchRead(Devices *devices, ModelDevice *device, DcAtom name
     if (fn->hasEp && fn->ep != DDF_EP_AUTO && fn->ep != DDF_EP_ANY)
         hint = fn->ep;
 
-    if (modelServerEndpoint(device, hint, fn->cluster) == 0)
+    if (deviceServerEndpoint(device, hint, fn->cluster) == 0)
         return;
 
     if (state->matchReadCount >= DEVICE_MATCH_READ_MAX)
@@ -117,7 +117,7 @@ static void modelAddMatchRead(Devices *devices, ModelDevice *device, DcAtom name
     read = &state->matchReads[state->matchReadCount];
     state->matchReadCount++;
     read->name = name;
-    read->endpoint = modelServerEndpoint(device, hint, fn->cluster);
+    read->endpoint = deviceServerEndpoint(device, hint, fn->cluster);
     read->cluster = fn->cluster;
     read->attribute = fn->at[0];
     read->mf = 0;
@@ -153,13 +153,13 @@ void DeviceMatch_Reads(Devices *devices, ModelDevice *device)
         for (j = 0; ddf && j < ddf->matchItemCount; j++)
         {
             if (ddf->matchItems[j] == model->names.zoneType)
-                modelAddMatchRead(devices, device, ddf->matchItems[j]);
+                deviceAddMatchRead(devices, device, ddf->matchItems[j]);
         }
     }
 }
 
 /* A zone type read before the match, set on the device's own item and kept with its endpoint. */
-static void modelTakeMatchValue(Devices *devices, ModelDevice *device, const DeviceMatchRead *read, uint64_t value)
+static void deviceTakeMatchValue(Devices *devices, ModelDevice *device, const DeviceMatchRead *read, uint64_t value)
 {
     Model *model = devices->model;
 
@@ -209,7 +209,7 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
     for (i = 0; i < count; i++)
     {
         if (records[i].attributeId == read->attribute && records[i].status == 0 && records[i].length <= 8)
-            modelTakeMatchValue(devices, device, read, Device_LittleEndian(records[i].value, records[i].length));
+            deviceTakeMatchValue(devices, device, read, Device_LittleEndian(records[i].value, records[i].length));
     }
 
     return 1;
@@ -217,7 +217,7 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
 
 /* The values of the device's items heard, to be given to the same items of the same
    sub-devices of its new resources, as legacy's reload reads them back from zll.db. */
-static void modelCarryItems(Devices *devices, const ModelDevice *device, ModelKeptDevice *remade)
+static void deviceCarryItems(Devices *devices, const ModelDevice *device, ModelKeptDevice *remade)
 {
     Model *model = devices->model;
     const ModelResource *resource;
@@ -258,7 +258,7 @@ static void modelCarryItems(Devices *devices, const ModelDevice *device, ModelKe
 
 /* The DDF asked again, as legacy's REventDDFReload asks it when the OTA version of a device
    with a DDF changed: another chosen, its resources are made again from it, its groups kept. */
-static void modelRematch(Devices *devices, ModelDevice *device, uint32_t nowMs)
+static void deviceRematch(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -277,7 +277,7 @@ static void modelRematch(Devices *devices, ModelDevice *device, uint32_t nowMs)
     isKept = Device_Keep(devices, device, &devices->remade);
 
     if (isKept)
-        modelCarryItems(devices, device, &devices->remade);
+        deviceCarryItems(devices, device, &devices->remade);
 
     Device_ReleaseResources(devices, device);
     model->stats.ddfsRematched++;
@@ -292,8 +292,8 @@ static void modelRematch(Devices *devices, ModelDevice *device, uint32_t nowMs)
 
 /* An OTA version from the device: told and kept once in a run, and when it changed the DDF
    asked again. */
-static void modelTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t endpoint, uint32_t version,
-                                uint32_t nowMs)
+static void deviceTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t endpoint, uint32_t version,
+                                 uint32_t nowMs)
 {
     Model *model = devices->model;
     int isChanged = device->otaVersion != version;
@@ -306,7 +306,7 @@ static void modelTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t e
     Model_Tell(model, MODEL_EVENT_OTA_VERSION, device, device->ieee);
 
     if (isChanged)
-        modelRematch(devices, device, nowMs);
+        deviceRematch(devices, device, nowMs);
 }
 
 /* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
@@ -352,7 +352,7 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
     }
 
     if (version != 0)
-        modelTakeOtaVersion(devices, device, indication->srcEndpoint, version, nowMs);
+        deviceTakeOtaVersion(devices, device, indication->srcEndpoint, version, nowMs);
 
     return 1;
 }

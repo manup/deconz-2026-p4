@@ -22,7 +22,7 @@
 #define ZCL_FC_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
-typedef struct ModelRun
+typedef struct DeviceRun
 {
     Devices *devices;
     Model *model;
@@ -39,10 +39,10 @@ typedef struct ModelRun
     int isAwake;                    /* an item marked awake was set */
     int isTaken;                    /* an item's parse ran on the frame */
     int isStateSet;                 /* a state/ item of the resource was set */
-    ModelCommandScope *scope;       /* a command's run; 0 else */
-} ModelRun;
+    DeviceCommandScope *scope;       /* a command's run; 0 else */
+} DeviceRun;
 
-static uint64_t modelLe(const uint8_t *value, uint32_t length)
+static uint64_t deviceLe(const uint8_t *value, uint32_t length)
 {
     uint64_t n = 0;
     uint32_t i;
@@ -53,9 +53,9 @@ static uint64_t modelLe(const uint8_t *value, uint32_t length)
     return n;
 }
 
-static int64_t modelSigned(const uint8_t *value, uint32_t length)
+static int64_t deviceSigned(const uint8_t *value, uint32_t length)
 {
-    uint64_t n = modelLe(value, length);
+    uint64_t n = deviceLe(value, length);
     uint64_t sign = (uint64_t)1 << (8 * length - 1);
 
     if (length < 8 && (n & sign) != 0)
@@ -64,7 +64,7 @@ static int64_t modelSigned(const uint8_t *value, uint32_t length)
     return (int64_t)n;
 }
 
-static DcStatus modelDecimal(Arena *arena, int64_t n, JsValue *out)
+static DcStatus deviceDecimal(Arena *arena, int64_t n, JsValue *out)
 {
     char text[24];
     U_SStream ss;
@@ -93,7 +93,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
     if ((type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64) || (type >= ZCL_TYPE_BITMAP8 && type <= ZCL_TYPE_UINT64) ||
         type == ZCL_TYPE_ENUM8 || type == ZCL_TYPE_ENUM16 || type == ZCL_TYPE_IEEE_ADDRESS)
     {
-        *out = Js_Number((double)modelLe(value, length));
+        *out = Js_Number((double)deviceLe(value, length));
         return DC_OK;
     }
 
@@ -101,16 +101,16 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
     if (type == ZCL_TYPE_INT8 || type == ZCL_TYPE_INT16 || type == ZCL_TYPE_INT24 || type == ZCL_TYPE_INT32 ||
         type == ZCL_TYPE_INT48)
     {
-        *out = Js_Number((double)modelSigned(value, length));
+        *out = Js_Number((double)deviceSigned(value, length));
         return DC_OK;
     }
 
     if (type == ZCL_TYPE_INT56 || type == ZCL_TYPE_INT64)
-        return modelDecimal(arena, modelSigned(value, length), out);
+        return deviceDecimal(arena, deviceSigned(value, length), out);
 
     if (type == ZCL_TYPE_SINGLE_PRECISION && length == 4)
     {
-        bits = (uint32_t)modelLe(value, 4);
+        bits = (uint32_t)deviceLe(value, 4);
         Dc_memcpy(&single, &bits, sizeof(single));
         *out = Js_Number((double)single);
         return DC_OK;
@@ -129,7 +129,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
 
 
 /* The item R.item(name) is: the sub-device's of that name, or else the item itself (DJS_GetItemIndexHelper). */
-static ModelItem *modelRunItem(const ModelRun *run, const char *name)
+static ModelItem *deviceRunItem(const DeviceRun *run, const char *name)
 {
     ModelItem *item;
     DcAtom atom;
@@ -216,18 +216,18 @@ DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out)
     }
 }
 
-static DcStatus modelItemGet(void *context, Arena *arena, const char *name, JsValue *out)
+static DcStatus deviceItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
 
     /* a reference's value its device's (item-definitions.md §7) */
-    return DeviceParse_Get(Model_Value(run->model, modelRunItem(run, name)), arena, out);
+    return DeviceParse_Get(Model_Value(run->model, deviceRunItem(run, name)), arena, out);
 }
 
-static DcStatus modelItemSet(void *context, const char *name, const JsValue *value)
+static DcStatus deviceItemSet(void *context, const char *name, const JsValue *value)
 {
-    ModelRun *run = (ModelRun *)context;
-    ModelItem *item = modelRunItem(run, name);
+    DeviceRun *run = (DeviceRun *)context;
+    ModelItem *item = deviceRunItem(run, name);
     ModelItemResult result;
     ModelEvent event;
 
@@ -276,9 +276,9 @@ static DcStatus modelItemSet(void *context, const char *name, const JsValue *val
     return DC_OK;
 }
 
-static DcStatus modelAttrGet(void *context, Arena *arena, const char *member, JsValue *out)
+static DcStatus deviceAttrGet(void *context, Arena *arena, const char *member, JsValue *out)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
     const ZclCodecAttribute *attribute = run->attribute;
 
     if (Dc_streq(member, "val"))
@@ -296,9 +296,9 @@ static DcStatus modelAttrGet(void *context, Arena *arena, const char *member, Js
     return DC_OK;
 }
 
-static DcStatus modelFrameAt(void *context, uint32_t index, uint8_t *out)
+static DcStatus deviceFrameAt(void *context, uint32_t index, uint8_t *out)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
 
     if (index >= run->payloadLength)
         return DC_ERR_INVALID;
@@ -307,9 +307,9 @@ static DcStatus modelFrameAt(void *context, uint32_t index, uint8_t *out)
     return DC_OK;
 }
 
-static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
+static DcStatus deviceFrameGet(void *context, const char *member, JsValue *out)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
 
     if (Dc_streq(member, "cmd"))
         *out = Js_Number(run->header->command);
@@ -324,9 +324,9 @@ static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
 }
 
 /* legacy's R.hasCluster(ep, cluster), the server side, which is all a DDF asks of it */
-static int modelHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
+static int deviceHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
     const ZdpSimpleDesc *simple;
     uint32_t i;
     uint32_t j;
@@ -348,9 +348,9 @@ static int modelHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
 /* R.item(name).val of a matchexpr: an item of the device's own resource, as legacy's
    Device itself holds them; one whose source gives none (attr/zonetype of a device with no
    zone type) is none, a ReferenceError, as legacy's Device lacks it. */
-static DcStatus modelDeviceItemGet(void *context, Arena *arena, const char *name, JsValue *out)
+static DcStatus deviceDeviceItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
     const ModelItem *item;
     uint8_t source = MODEL_SOURCE_NONE;
     DcAtom atom;
@@ -370,7 +370,7 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
 {
     Model *model = devices->model;
     ArenaMark mark = Arena_Mark(&devices->scratch);
-    ModelRun run;
+    DeviceRun run;
     JsHost host;
     JsValue result;
     JsError error;
@@ -391,9 +391,9 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
         host.endpoints[i] = device->endpoints[i];
 
     host.endpointCount = i;
-    host.itemGet = modelDeviceItemGet;
+    host.itemGet = deviceDeviceItemGet;
     Model_SyncDevice(model, device);
-    host.hasCluster = modelHasCluster;
+    host.hasCluster = deviceHasCluster;
     model->stats.matchExprRuns++;
 
     if (program)
@@ -410,7 +410,7 @@ int DeviceParse_MatchExpr(Devices *devices, ModelDevice *device, const JsProgram
     return isTrue;
 }
 
-static void modelRunScript(ModelRun *run, const DdfFunction *fn)
+static void deviceRunScript(DeviceRun *run, const DdfFunction *fn)
 {
     Devices *devices = run->devices;
     Model *model = run->model;
@@ -435,12 +435,12 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
         host.endpoints[i] = run->device->endpoints[i];
 
     host.endpointCount = i;
-    host.itemGet = modelItemGet;
-    host.itemSet = modelItemSet;
-    host.attrGet = modelAttrGet;
-    host.frameAt = modelFrameAt;
-    host.frameGet = modelFrameGet;
-    host.hasCluster = modelHasCluster;
+    host.itemGet = deviceItemGet;
+    host.itemSet = deviceItemSet;
+    host.attrGet = deviceAttrGet;
+    host.frameAt = deviceFrameAt;
+    host.frameGet = deviceFrameGet;
+    host.hasCluster = deviceHasCluster;
 
     model->stats.scriptRuns++;
     status = Js_Run(fn->program, &host, &devices->scratch, &result, &error);
@@ -470,7 +470,7 @@ static void modelRunScript(ModelRun *run, const DdfFunction *fn)
 }
 
 /* The function's endpoint: its own, or the sub-device's for 0 (legacy's resolveAutoEndpoint); 0 when none. */
-static uint8_t modelEndpointOf(const ModelResource *resource, const DdfFunction *fn)
+static uint8_t deviceEndpointOf(const ModelResource *resource, const DdfFunction *fn)
 {
     uint8_t endpoint = DDF_EP_AUTO;
 
@@ -486,7 +486,7 @@ static uint8_t modelEndpointOf(const ModelResource *resource, const DdfFunction 
     return resource->endpoint;
 }
 
-static int modelIsAttribute(const DdfFunction *fn, uint16_t attributeId)
+static int deviceIsAttribute(const DdfFunction *fn, uint16_t attributeId)
 {
     uint32_t i;
 
@@ -500,7 +500,7 @@ static int modelIsAttribute(const DdfFunction *fn, uint16_t attributeId)
 }
 
 /* The first frame's gate, before legacy's setParseFunction latches the item's function. */
-static int modelPassesGate(const ModelRun *run, const DdfFunction *fn, uint16_t manufacturer)
+static int devicePassesGate(const DeviceRun *run, const DdfFunction *fn, uint16_t manufacturer)
 {
     uint8_t command = run->header->command;
     uint16_t mf = 0;
@@ -518,10 +518,10 @@ static int modelPassesGate(const ModelRun *run, const DdfFunction *fn, uint16_t 
         return 0;
     }
 
-    return mf == manufacturer && modelEndpointOf(run->resource, fn) != DDF_EP_AUTO;
+    return mf == manufacturer && deviceEndpointOf(run->resource, fn) != DDF_EP_AUTO;
 }
 
-static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufacturer)
+static void deviceParseItem(DeviceRun *run, const DdfFunction *fn, uint16_t manufacturer)
 {
     const ZclCodecHeader *header = run->header;
     ZclCodecAttribute attribute;
@@ -536,13 +536,13 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
 
     if (!Device_ItemOf(run->devices, run->item)->isParseReady)
     {
-        if (!modelPassesGate(run, fn, manufacturer))
+        if (!devicePassesGate(run, fn, manufacturer))
             return;
 
         Device_ItemOf(run->devices, run->item)->isParseReady = 1;
     }
 
-    endpoint = modelEndpointOf(run->resource, fn);
+    endpoint = deviceEndpointOf(run->resource, fn);
 
     if (run->indication->clusterId != fn->cluster || mf != manufacturer)
         return;
@@ -559,7 +559,7 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
         if (fn->hasCmd && fn->cmd != DDF_CMD_ANY && fn->cmd != header->command)
             return;
 
-        modelRunScript(run, fn);
+        deviceRunScript(run, fn);
         return;
     }
 
@@ -578,18 +578,18 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
             return;
         }
 
-        if (attribute.status != ZCL_STATUS_SUCCESS || !modelIsAttribute(fn, attribute.attributeId))
+        if (attribute.status != ZCL_STATUS_SUCCESS || !deviceIsAttribute(fn, attribute.attributeId))
             continue;
 
         run->attribute = &attribute;
-        modelRunScript(run, fn);
+        deviceRunScript(run, fn);
         run->attribute = 0;
     }
 }
 
 /* The zone status bits a mask names, its words comma separated: alarm1, alarm2, tamper,
    battery, test. */
-static uint16_t modelZoneMask(const char *mask)
+static uint16_t deviceZoneMask(const char *mask)
 {
     static const char *const words[] = { "alarm1", "alarm2", "tamper", "battery", "test" };
     static const uint16_t bits[] = { ZCL_IAS_ZONE_STATUS_ALARM1, ZCL_IAS_ZONE_STATUS_ALARM2, ZCL_IAS_ZONE_STATUS_TAMPER,
@@ -620,7 +620,7 @@ static uint16_t modelZoneMask(const char *mask)
 /* legacy's parseIasZoneNotificationAndStatus: IAS Zone's status from the function's
    endpoint, a Zone Status Change Notification's or ZoneStatus (0x0002) read or reported;
    the item true when a bit its mask names is set. */
-static void modelParseZoneStatus(ModelRun *run, const DdfFunction *fn)
+static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
 {
     const ZclCodecHeader *header = run->header;
     ZclCodecAttribute attribute;
@@ -629,7 +629,7 @@ static void modelParseZoneStatus(ModelRun *run, const DdfFunction *fn)
     JsValue value;
 
     if (run->indication->clusterId != ZCL_CLUSTER_IAS_ZONE ||
-        modelEndpointOf(run->resource, fn) != run->indication->srcEndpoint)
+        deviceEndpointOf(run->resource, fn) != run->indication->srcEndpoint)
         return;
 
     if ((header->frameControl & ZCL_FC_FRAME_TYPE_MASK) == ZCL_FC_CLUSTER_SPECIFIC)
@@ -657,15 +657,15 @@ static void modelParseZoneStatus(ModelRun *run, const DdfFunction *fn)
         return;
 
     run->isTaken = 1;
-    value = Js_Bool((status & modelZoneMask(fn->mask)) != 0);
-    (void)modelItemSet(run, 0, &value);     /* no name: the run's own item */
+    value = Js_Bool((status & deviceZoneMask(fn->mask)) != 0);
+    (void)deviceItemSet(run, 0, &value);     /* no name: the run's own item */
 }
 
 /* legacy's parseXiaomiSpecial: a report of Basic or of Lumi's own cluster, whatever its frame type and
    manufacturer code, from the function's endpoint, any by default; its attribute the element idx tags in
    the frame's first special attribute, which at does not choose. No latch: nothing is checked differently
    once one has been taken. */
-static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
+static void deviceParseXiaomi(DeviceRun *run, const DdfFunction *fn)
 {
     ZclCodecAttribute attribute;
     uint8_t endpoint = DDF_EP_ANY;
@@ -676,7 +676,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
         return;
 
     if (fn->hasEp)
-        endpoint = modelEndpointOf(run->resource, fn);
+        endpoint = deviceEndpointOf(run->resource, fn);
 
     if (endpoint == DDF_EP_AUTO || (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint))
         return;
@@ -686,7 +686,7 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
 
     run->attribute = &attribute;
     run->attributeIndex = 0;
-    modelRunScript(run, fn);
+    deviceRunScript(run, fn);
     run->attribute = 0;
 }
 
@@ -696,7 +696,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
     Model *model = devices->model;
     const DdfFunction *fn;
     ZclCodecHeader header;
-    ModelRun run;
+    DeviceRun run;
     uint16_t manufacturer = 0;
     uint32_t r;
     uint32_t i;
@@ -738,7 +738,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
 
             if (fn->fn == DDF_FN_IAS_ZONESTATUS)
             {
-                modelParseZoneStatus(&run, fn);
+                deviceParseZoneStatus(&run, fn);
                 continue;
             }
 
@@ -756,7 +756,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
 
             if (fn->fn == DDF_FN_XIAOMI_SPECIAL)
             {
-                modelParseXiaomi(&run, fn);
+                deviceParseXiaomi(&run, fn);
                 continue;
             }
 
@@ -765,7 +765,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
                 DcStr_Contains(DcStr_Make(fn->program->source, fn->program->sourceLength), DC_STR("Attr")))
                 continue;
 
-            modelParseItem(&run, fn, manufacturer);
+            deviceParseItem(&run, fn, manufacturer);
         }
 
         if (run.isStateSet && r < 32)
@@ -777,10 +777,10 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
 }
 
 /* A write's run may set Item.val, the copy of the target, and nothing of the device's. */
-static DcStatus modelWriteItemSet(void *context, const char *name, const JsValue *value)
+static DcStatus deviceWriteItemSet(void *context, const char *name, const JsValue *value)
 {
-    ModelRun *run = (ModelRun *)context;
-    ModelItem *item = modelRunItem(run, name);
+    DeviceRun *run = (DeviceRun *)context;
+    ModelItem *item = deviceRunItem(run, name);
 
     if (item != run->item || DeviceParse_Set(item, value) == MODEL_ITEM_REFUSED)
         return DC_ERR_INVALID;
@@ -791,8 +791,8 @@ static DcStatus modelWriteItemSet(void *context, const char *name, const JsValue
 /* The script's result as a value of type dt, as legacy's ZclAttribute::setValue takes the
    QVariant: a number, or a bool as 0 or 1, for the integer types, a string for a
    character string. */
-static DcStatus modelWriteEncode(Devices *devices, uint8_t dt, const JsValue *result, uint8_t *out, uint32_t cap,
-                                 uint32_t *length)
+static DcStatus deviceWriteEncode(Devices *devices, uint8_t dt, const JsValue *result, uint8_t *out, uint32_t cap,
+                                  uint32_t *length)
 {
     JsValue text;
     double number;
@@ -828,7 +828,7 @@ DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelReso
 {
     Model *model = devices->model;
     ArenaMark mark = Arena_Mark(&devices->scratch);
-    ModelRun run;
+    DeviceRun run;
     JsHost host;
     JsValue result;
     JsError error;
@@ -854,15 +854,15 @@ DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelReso
         host.endpoints[i] = device->endpoints[i];
 
     host.endpointCount = i;
-    host.itemGet = modelItemGet;
-    host.itemSet = modelWriteItemSet;
-    host.hasCluster = modelHasCluster;
+    host.itemGet = deviceItemGet;
+    host.itemSet = deviceWriteItemSet;
+    host.hasCluster = deviceHasCluster;
 
     model->stats.scriptRuns++;
     status = Js_Run(fn->program, &host, &devices->scratch, &result, &error);
 
     if (status == DC_OK)
-        status = modelWriteEncode(devices, fn->dt, &result, out, cap, length);
+        status = deviceWriteEncode(devices, fn->dt, &result, out, cap, length);
     else if (status == DC_ERR_NO_SPACE)
         model->stats.scriptsOutOfSpace++;
     else
@@ -873,11 +873,11 @@ DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelReso
 }
 
 /* A command's run: an item as it is to be, known only when heard or the target of an open request. */
-static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *name, JsValue *out)
+static DcStatus deviceCommandItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
-    ModelRun *run = (ModelRun *)context;
-    ModelCommandScope *scope = run->scope;
-    const ModelItem *item = modelRunItem(run, name);
+    DeviceRun *run = (DeviceRun *)context;
+    DeviceCommandScope *scope = run->scope;
+    const ModelItem *item = deviceRunItem(run, name);
     uint32_t index = (uint32_t)(item - &run->model->items[run->resource->firstItem]);
 
     if (index < scope->expectedCount && scope->expected[index])
@@ -893,7 +893,7 @@ static DcStatus modelCommandItemGet(void *context, Arena *arena, const char *nam
     return DeviceParse_Get(item, arena, out);
 }
 
-static DcStatus modelCommandItemSet(void *context, const char *name, const JsValue *value)
+static DcStatus deviceCommandItemSet(void *context, const char *name, const JsValue *value)
 {
     (void)context;
     (void)name;
@@ -903,9 +903,9 @@ static DcStatus modelCommandItemSet(void *context, const char *name, const JsVal
     return DC_ERR_INVALID;
 }
 
-static DcStatus modelCommandParamGet(void *context, Arena *arena, const char *name, JsValue *out)
+static DcStatus deviceCommandParamGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
-    const ModelRun *run = (const ModelRun *)context;
+    const DeviceRun *run = (const DeviceRun *)context;
     const DdfCommand *command = run->scope->command;
     uint32_t i;
 
@@ -923,7 +923,7 @@ static DcStatus modelCommandParamGet(void *context, Arena *arena, const char *na
     return DC_ERR_NOT_FOUND;
 }
 
-static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue *result)
+static DcStatus deviceCommandRun(DeviceRun *run, const JsProgram *program, JsValue *result)
 {
     JsHost host;
     JsError error;
@@ -941,10 +941,10 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue
         host.endpoints[i] = run->device->endpoints[i];
 
     host.endpointCount = i;
-    host.itemGet = modelCommandItemGet;
-    host.itemSet = modelCommandItemSet;
-    host.paramGet = modelCommandParamGet;
-    host.hasCluster = modelHasCluster;
+    host.itemGet = deviceCommandItemGet;
+    host.itemSet = deviceCommandItemSet;
+    host.paramGet = deviceCommandParamGet;
+    host.hasCluster = deviceHasCluster;
     run->model->stats.scriptRuns++;
     status = Js_Run(program, &host, &run->devices->scratch, result, &error);
 
@@ -960,11 +960,11 @@ static DcStatus modelCommandRun(ModelRun *run, const JsProgram *program, JsValue
 }
 
 DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelResource *resource, uint32_t itemIndex,
-                                  const DdfTarget *target, ModelCommandScope *scope, ModelItem *out)
+                                  const DdfTarget *target, DeviceCommandScope *scope, ModelItem *out)
 {
     Model *model = devices->model;
     ArenaMark mark = Arena_Mark(&devices->scratch);
-    ModelRun run;
+    DeviceRun run;
     JsValue result;
     DcStatus status;
 
@@ -978,7 +978,7 @@ DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelR
     run.resource = resource;
     run.item = &model->items[resource->firstItem + itemIndex];
     run.scope = scope;
-    status = modelCommandRun(&run, target->program, &result);
+    status = deviceCommandRun(&run, target->program, &result);
 
     if (status == DC_OK && DeviceParse_Set(out, &result) == MODEL_ITEM_REFUSED)
         status = DC_ERR_INVALID;
@@ -987,7 +987,7 @@ DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelR
     return status;
 }
 
-static int modelHexDigit(char c, uint8_t *out)
+static int deviceHexDigit(char c, uint8_t *out)
 {
     if (c >= '0' && c <= '9')
         *out = (uint8_t)(c - '0');
@@ -1003,7 +1003,7 @@ static int modelHexDigit(char c, uint8_t *out)
 
 /* QByteArray::fromHex: read from the end, two digits an octet, a lone first digit an
    octet of its own; other characters skipped. */
-static DcStatus modelFromHex(const char *text, uint32_t length, uint8_t *out, uint32_t cap, uint32_t *written)
+static DcStatus deviceFromHex(const char *text, uint32_t length, uint8_t *out, uint32_t cap, uint32_t *written)
 {
     uint8_t octets[NET_ASDU_MAX];
     uint32_t count = 0;
@@ -1014,7 +1014,7 @@ static DcStatus modelFromHex(const char *text, uint32_t length, uint8_t *out, ui
 
     for (i = length; i > 0; i--)
     {
-        if (!modelHexDigit(text[i - 1], &digit))
+        if (!deviceHexDigit(text[i - 1], &digit))
             continue;
 
         if (digits % 2 == 0)
@@ -1052,12 +1052,12 @@ static DcStatus modelFromHex(const char *text, uint32_t length, uint8_t *out, ui
 }
 
 DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                   ModelCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length)
+                                   DeviceCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length)
 {
     Model *model = devices->model;
     const DdfCommand *command = scope->command;
     ArenaMark mark;
-    ModelRun run;
+    DeviceRun run;
     JsValue result;
     JsValue text;
     DcStatus status;
@@ -1069,7 +1069,7 @@ DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, Model
         if (!command->payload)
             return DC_OK;
 
-        return modelFromHex(command->payload, Dc_strnlen(command->payload, 2 * NET_ASDU_MAX + 2), out, cap, length);
+        return deviceFromHex(command->payload, Dc_strnlen(command->payload, 2 * NET_ASDU_MAX + 2), out, cap, length);
     }
 
     if (!command->send.program)
@@ -1084,13 +1084,13 @@ DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, Model
     /* its Item the first target, as legacy's write function sees the item at its target */
     run.item = &model->items[resource->firstItem + scope->sendItem];
     run.scope = scope;
-    status = modelCommandRun(&run, command->send.program, &result);
+    status = deviceCommandRun(&run, command->send.program, &result);
 
     if (status == DC_OK && Js_ToString(&devices->scratch, &result, &text) != DC_OK)
         status = DC_ERR_NO_SPACE;
 
     if (status == DC_OK)
-        status = modelFromHex(text.text, text.length, out, cap, length);
+        status = deviceFromHex(text.text, text.length, out, cap, length);
 
     Arena_Rewind(&devices->scratch, mark);
     return status;
