@@ -63,7 +63,7 @@ typedef enum DdfFn
     DDF_FN_SCRIPTED = 7             /* any other name: a function file's (docs/internal/ddf-function-scripts.md) */
 } DdfFn;
 
-/* A member of a scripted function as its DDF writes it, for the script's Param: a JSON
+/* A member of a scripted function as its DDF writes it, but its fn, for the script's Param: a JSON
    number, or a string a DDF writes a number as ("0x01"), a number; another string a
    string; a bool a bool. An array or an object is not kept. */
 typedef struct DdfField

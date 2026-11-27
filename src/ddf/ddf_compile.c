@@ -388,7 +388,8 @@ static int ddfTextMember(DdfCompiler *c, cj_token_ref ref, const char **out)
     return *out != 0 || ddfRefuse(c, "no string where one is due, or no room for it");
 }
 
-/* A scripted function's members but its fn, eval and script, as Param gives them. */
+/* A scripted function's members but its fn, as Param gives them: its eval and script among them, which
+   legacy's own functions ask for by name (parseTuyaData takes no item without an eval). */
 static int ddfFields(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
     DdfField fields[DDF_FIELD_MAX];
@@ -405,8 +406,7 @@ static int ddfFields(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
     {
         value = name + 2;
 
-        if (ddfKeyIs(c, name, "fn") || ddfKeyIs(c, name, "eval") || ddfKeyIs(c, name, "script") ||
-            JsonParse_IsArray(&c->json, value) || JsonParse_IsObject(&c->json, value))
+        if (ddfKeyIs(c, name, "fn") || JsonParse_IsArray(&c->json, value) || JsonParse_IsObject(&c->json, value))
             continue;
 
         if (count == DDF_FIELD_MAX)

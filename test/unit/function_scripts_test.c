@@ -35,17 +35,32 @@ static Arena s_scratch;
 static DdfGeneric s_generic;
 static cj_token s_tokens[TEST_TOKENS];
 
-/* The frame a script is run on, and what it set. */
+#define TEST_PARAMS_MAX 6
+
+/* The frame a script is run on, its Param, and what it set. */
 typedef struct TestFrame
 {
     const uint8_t *payload;
     uint32_t length;
     uint8_t command;
-    double idx;
+    uint16_t cluster;
+    uint32_t paramCount;
+    const char *paramNames[TEST_PARAMS_MAX];
+    JsValue params[TEST_PARAMS_MAX];
     int hasVal;
     JsValue id;
     JsValue val;
 } TestFrame;
+
+static void testParam(TestFrame *frame, const char *name, JsValue value)
+{
+    if (frame->paramCount < TEST_PARAMS_MAX)
+    {
+        frame->paramNames[frame->paramCount] = name;
+        frame->params[frame->paramCount] = value;
+        frame->paramCount++;
+    }
+}
 
 static DcStatus testFrameAt(void *context, uint32_t index, uint8_t *out)
 {
@@ -96,14 +111,20 @@ static DcStatus testFrameValue(void *context, Arena *arena, uint32_t offset, uin
 static DcStatus testParamGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
     const TestFrame *frame = (const TestFrame *)context;
+    uint32_t i;
 
     (void)arena;
 
-    if (!Dc_streq(name, "idx"))
-        return DC_ERR_NOT_FOUND;
+    for (i = 0; i < frame->paramCount; i++)
+    {
+        if (Dc_streq(name, frame->paramNames[i]))
+        {
+            *out = frame->params[i];
+            return DC_OK;
+        }
+    }
 
-    *out = Js_Number(frame->idx);
-    return DC_OK;
+    return DC_ERR_NOT_FOUND;
 }
 
 static DcStatus testAttrGet(void *context, Arena *arena, const char *member, JsValue *out)
@@ -141,11 +162,10 @@ static DcStatus testAttrSet(void *context, Arena *arena, const char *member, con
     return DC_OK;
 }
 
-/* 1 when the script found something in frame, a report of Basic from endpoint 1. */
-static int testRun(const JsProgram *program, TestFrame *frame)
+/* The script's result on frame, from endpoint 1; -1 when it failed. */
+static int testRunFor(const JsProgram *program, TestFrame *frame, JsValue *result)
 {
     JsHost host;
-    JsValue result;
     JsError error;
 
     Dc_memset(&host, 0, sizeof(host));
@@ -154,7 +174,7 @@ static int testRun(const JsProgram *program, TestFrame *frame)
     host.hasFrame = 1;
     host.hasParam = 1;
     host.srcEp = 1;
-    host.clusterId = 0x0000;
+    host.clusterId = frame->cluster;
     host.attrGet = testAttrGet;
     host.attrSet = testAttrSet;
     host.frameAt = testFrameAt;
@@ -166,13 +186,32 @@ static int testRun(const JsProgram *program, TestFrame *frame)
     frame->id = Js_Undefined();
     frame->val = Js_Undefined();
 
-    if (Js_Run(program, &host, &s_scratch, &result, &error) != DC_OK)
+    if (Js_Run(program, &host, &s_scratch, result, &error) != DC_OK)
     {
         printf("  the script failed: %s\n", error.message);
         return -1;
     }
 
+    return 0;
+}
+
+/* 1 when a parse script found the item's value in frame. */
+static int testRun(const JsProgram *program, TestFrame *frame)
+{
+    JsValue result;
+
+    if (testRunFor(program, frame, &result) != 0)
+        return -1;
+
     return Js_ToBoolean(&result) && frame->hasVal;
+}
+
+static const DdfFunctionFile *testFile(const char *name)
+{
+    DcAtom atom = 0;
+
+    (void)DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(name, 32), &atom);
+    return DdfGeneric_Function(&s_generic, atom);
 }
 
 static uint32_t testHex(const char *hex, uint8_t *out, uint32_t max)
@@ -248,7 +287,7 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
         if (line[0] != '-')
             frame.length = testHex(line, octets, sizeof(octets));
 
-        frame.idx = (double)strtoul(strchr(line, '\t') + 1, 0, 16);
+        testParam(&frame, "idx", Js_Number((double)strtoul(strchr(line, '\t') + 1, 0, 16)));
         found = testRun(file->parse.program, &frame);
         total++;
 
@@ -285,6 +324,103 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
                                           "none where it does");
 }
 
+/* Tuya's datapoint in the frame of payload, asked for dpid: 1 found, Attr in frame. */
+static int testTuyaParse(const char *payload, uint8_t command, double dpid, int hasEval, TestFrame *frame)
+{
+    static uint8_t octets[64];
+    const DdfFunctionFile *file = testFile("tuya");
+
+    Dc_memset(frame, 0, sizeof(*frame));
+    frame->payload = octets;
+    frame->length = testHex(payload, octets, sizeof(octets));
+    frame->command = command;
+    frame->cluster = 0xef00;
+    testParam(frame, "dpid", Js_Number(dpid));
+
+    if (hasEval)
+        testParam(frame, "eval", Js_Number(1));
+
+    if (!file || !file->parse.program)
+        return -1;
+
+    return testRun(file->parse.program, frame);
+}
+
+/* legacy's parseTuyaData, quirks and all */
+static void testTuyaReports(void)
+{
+    TestFrame frame;
+
+    CHECK(testTuyaParse("00010101000101020400010204020004ffffff9c", 0x02, 1, 1, &frame) == 1 &&
+              frame.id.number == 1 && frame.val.type == JS_BOOL && frame.val.number == 1,
+          "a report's bool datapoint: true");
+    CHECK(testTuyaParse("00010101000101020400010204020004ffffff9c", 0x01, 4, 1, &frame) == 1 &&
+              frame.val.type == JS_NUMBER && frame.val.number == -100,
+          "a response's signed value, big-endian: -100");
+    CHECK(testTuyaParse("00010101000101020400010204020004ffffff9c", 0x06, 2, 1, &frame) == 1 &&
+              frame.val.number == 2,
+          "a status search's enum");
+    CHECK(testTuyaParse("000107050002010203", 0x02, 7, 1, &frame) == 1 && frame.val.number == 258,
+          "a bitmap of 2 octets");
+    CHECK(testTuyaParse("0001050000040604000103", 0x02, 6, 1, &frame) == 1 && frame.val.number == 3,
+          "a raw datapoint's value not skipped: the next datapoint read from inside it");
+    CHECK(testTuyaParse("0001010300026162020400010005", 0x02, 2, 1, &frame) == 0,
+          "a string ends the frame: what follows it is not read");
+    CHECK(testTuyaParse("0001010100010102050003aabbcc", 0x02, 2, 1, &frame) == 1 && frame.val.type == JS_BOOL &&
+              frame.val.number == 0,
+          "a bitmap of 3 octets read as nothing, keeping the bool the datapoint before it had");
+    CHECK(testTuyaParse("00010102000400", 0x02, 1, 1, &frame) == 1 && frame.val.number == 0,
+          "a value cut short reads as 0");
+    CHECK(testTuyaParse("00010101000101", 0x02, 1, 0, &frame) == 0, "an item without an eval: never, as legacy's");
+    CHECK(testTuyaParse("00010101000101", 0x00, 1, 1, &frame) == 0, "a request, not a report: none");
+}
+
+/* The payload Tuya's write script makes of value as dt for dpid, into text; 0 when it makes none. */
+static int testTuyaWrite(JsValue value, double dt, int hasEval, char *text, uint32_t cap)
+{
+    const DdfFunctionFile *file = testFile("tuya");
+    JsValue result;
+    TestFrame frame;
+
+    Dc_memset(&frame, 0, sizeof(frame));
+    testParam(&frame, "dpid", Js_Number(2));
+    testParam(&frame, "dt", Js_Number(dt));
+    testParam(&frame, "value", value);
+    testParam(&frame, "sequence", Js_Number(0x1234));
+
+    if (hasEval)
+        testParam(&frame, "eval", Js_Number(1));
+
+    if (!file || !file->write.program || testRunFor(file->write.program, &frame, &result) != 0 ||
+        result.type != JS_STRING || result.length + 1 > cap)
+        return 0;
+
+    Dc_memcpy(text, result.text, result.length);
+    text[result.length] = '\0';
+    return 1;
+}
+
+/* legacy's writeTuyaData: its types, its rounding, its octets */
+static void testTuyaRequests(void)
+{
+    char text[64];
+
+    CHECK(testTuyaWrite(Js_Bool(1), 0x10, 1, text, sizeof(text)) && Dc_streq(text, "1234020100010" "1"),
+          "a bool: its sequence number, the datapoint, Tuya's bool, length 1, 1");
+    CHECK(testTuyaWrite(Js_Number(-100), 0x2b, 1, text, sizeof(text)) && Dc_streq(text, "12340202" "0004ffffff9c"),
+          "a signed value, big-endian, two's complement");
+    CHECK(testTuyaWrite(Js_Number(2.5), 0x30, 1, text, sizeof(text)) && Dc_streq(text, "123402040001" "03"),
+          "an enum, a half rounded up as Qt's QVariant rounds one");
+    CHECK(testTuyaWrite(Js_Number(0x1ff), 0x18, 1, text, sizeof(text)) && Dc_streq(text, "123402050001" "ff"),
+          "a bitmap of 8 bits: the value cut to its octet");
+    CHECK(testTuyaWrite(Js_Number(0x10203), 0x1b, 1, text, sizeof(text)) && Dc_streq(text, "123402050004" "00010203"),
+          "a bitmap of 32 bits");
+    CHECK(!testTuyaWrite(Js_Number(1), 0x20, 1, text, sizeof(text)) && !testTuyaWrite(Js_Number(1), 0x10, 0, text,
+                                                                                         sizeof(text)) &&
+              !testTuyaWrite(Js_Undefined(), 0x10, 1, text, sizeof(text)),
+          "none of another type, of an item without an eval, or of no value");
+}
+
 int main(int argc, char **argv)
 {
     Arena_Init(&s_arena, s_arenaStorage, sizeof(s_arenaStorage));
@@ -294,6 +430,9 @@ int main(int argc, char **argv)
 
     if (argc >= 3)
         testXiaomiSpecial(argv[1], argv[2]);
+
+    testTuyaReports();
+    testTuyaRequests();
 
     return Harness_Finish("unit.function_scripts");
 }

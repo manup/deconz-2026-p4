@@ -1,0 +1,6 @@
+{
+  "fn": "tuya",
+  "parse": { "script": "tuya_datapoint_from_report.js" },
+  "read": { "cl": "0xef00", "cmd": "0x03", "fc": "0x11", "ep": 1 },
+  "write": { "cl": "0xef00", "cmd": "0x00", "fc": "0x11", "ep": 1, "script": "tuya_datapoint_to_request.js" }
+}

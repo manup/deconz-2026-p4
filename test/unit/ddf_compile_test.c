@@ -207,7 +207,7 @@ static void testCommands(void)
     CHECK(sub->commandCount == 3 && sub->commands[0].name == testAtom("toggle") && sub->commands[0].hasSend &&
           !sub->commands[0].hasTargets && sub->commands[0].send.fn == DDF_FN_SCRIPTED &&
               sub->commands[0].send.name == testAtom("tuya") &&
-              sub->commands[0].send.fieldCount == 2 && sub->commands[0].send.fields[0].name == testAtom("dpid") &&
+              sub->commands[0].send.fieldCount == 3 && sub->commands[0].send.fields[0].name == testAtom("dpid") &&
               sub->commands[0].send.fields[0].number == 1 && sub->commands[0].send.fields[1].number == 1 &&
           sub->commands[0].send.program, "an entry that changes a generic command gives only what it changes");
     CHECK(sub->commands[1].isDisabled && sub->commands[2].hasTargets && sub->commands[2].targetCount == 0 &&
