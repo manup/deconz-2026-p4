@@ -2,7 +2,7 @@
   "schema": "p4-resource1",
   "type": "Daylight",
   "virtual": true,
-  "description": "The gateway's Daylight sensor, as legacy's rest_configuration.cpp makes it: the sun's phase at config/lat and config/long, which are not public, its daylight from sunrise less its offset to sunset plus its offset.",
+  "description": "The gateway's Daylight sensor, as legacy's rest_configuration.cpp makes it: the sun's phase at config/lat and config/long, which are not public, its daylight from sunrise less its offset to sunset plus its offset. Its state has no value until its sun is reckoned, as legacy's.",
   "items": [
     {
       "name": "config/on",
@@ -29,13 +29,16 @@
       "public": false
     },
     {
-      "name": "state/daylight"
+      "name": "state/daylight",
+      "default": null
     },
     {
-      "name": "state/dark"
+      "name": "state/dark",
+      "default": null
     },
     {
-      "name": "state/status"
+      "name": "state/status",
+      "default": null
     },
     {
       "name": "state/sunrise"
