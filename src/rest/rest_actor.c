@@ -44,6 +44,10 @@
 #define REST_EVENTS_MAX 32              /* events waiting for the slot lent for the next */
 #define REST_STREAM_LEGACY 2            /* legacy's event stream, a WebSocket on any other path (http_msg.h) */
 #define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
+#define REST_CHANGES_MAX 64             /* lights' and sensors' parts changed, told once the frame is done */
+#define REST_PART_STATE 0x01
+#define REST_PART_CONFIG 0x02
+#define REST_PART_ATTR 0x04
 #define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
 #define REST_APS_OBJECTS_MAX (HTTP_STORE_OBJECTS_MAX / 2)  /* the store's objects an APS event may be made beside */
 #define REST_APS_ROOM_MIN (HTTP_ACTOR_STORE_BYTES / 4)     /* the room it leaves the answers and the other events */
@@ -72,7 +76,18 @@ typedef struct RestActor
     RestAps aps;                    /* the APS events waiting, while a socket asks for them */
     uint32_t startMs;               /* an APS event's at counts from it */
     uint32_t apsSent;
+    int isChangePosted;             /* the message that tells the changes is on the queue */
 } RestActor;
+
+/* A light's or a sensor's parts changed while the core's message runs: their events
+   written once it is done, from the values it left, one a part, as legacy's event queue
+   tells them after the frame. */
+typedef struct RestChange
+{
+    uint8_t isLight;
+    uint8_t parts;                  /* REST_PART_* */
+    uint16_t id;
+} RestChange;
 
 /* A request's handled event, written when the model tells it, sent once a slot is held. */
 typedef struct RestEvent
@@ -83,8 +98,13 @@ typedef struct RestEvent
     char text[REST_EVENT_BYTES];
 } RestEvent;
 
+/* the rest actor's own message: the changes marked are told */
+#define REST_M_CHANGES AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
+
 static RestActor s_rest;
 static RestEvent s_events[REST_EVENTS_MAX];
+static uint32_t s_changeCount;
+static RestChange s_changes[REST_CHANGES_MAX];
 static char s_apsText[REST_APS_TEXT_MAX];
 static JsonWrite s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
@@ -593,56 +613,112 @@ static void restSensorEvent(uint16_t id, const char *part)
     restQueueEvent(entry, &s_eventOut);
 }
 
-/* A sensor's item set, as legacy's stream tells it: a state item on every set, since each
-   stamps its state.lastupdated, as legacy's DDF devices do; a config or attr item when it
-   changed. */
-static void restSensorItem(const ModelEvent *event)
+/* Every change marked told, a part an event, and forgotten. */
+static void restTellChanges(void)
 {
-    DcStr name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
-    uint16_t id = event->resource->restId;
+    const RestChange *change;
+    uint32_t i;
 
-    if (DcStr_StartsWith(name, DC_STR("state/")))
-        restSensorEvent(id, "state");
-    else if (event->type != MODEL_EVENT_ITEM_CHANGED)
-        return;
-    else if (DcStr_StartsWith(name, DC_STR("config/")))
-        restSensorEvent(id, "config");
-    else if (DcStr_StartsWith(name, DC_STR("attr/")))
-        restSensorEvent(id, "attr");
+    s_rest.isChangePosted = 0;
+
+    for (i = 0; i < s_changeCount; i++)
+    {
+        change = &s_changes[i];
+
+        if (change->isLight && (change->parts & REST_PART_STATE) != 0)
+            restLightEvent(change->id, "state");
+
+        if (change->isLight && (change->parts & REST_PART_CONFIG) != 0)
+            restLightEvent(change->id, "config");
+
+        if (change->isLight && (change->parts & REST_PART_ATTR) != 0)
+            restLightEvent(change->id, "attr");
+
+        if (!change->isLight && (change->parts & REST_PART_STATE) != 0)
+            restSensorEvent(change->id, "state");
+
+        if (!change->isLight && (change->parts & REST_PART_CONFIG) != 0)
+            restSensorEvent(change->id, "config");
+
+        if (!change->isLight && (change->parts & REST_PART_ATTR) != 0)
+            restSensorEvent(change->id, "attr");
+    }
+
+    s_changeCount = 0;
 }
 
-/* The model's events as legacy's stream tells them: a light's item changed, its object of
-   that prefix (state, config or attr); a sensor's item set (restSensorItem); a device
-   unreachable or heard again, its lights' state and its sensors' config, whose reachable is
-   the device's (item-definitions.md §7). */
+/* A light's or a sensor's part changed, told once the core's message is done: the rest
+   actor's own message, behind it on the core queue. Told at once when none is left. */
+static void restMarkChange(int isLight, uint16_t id, uint8_t part)
+{
+    struct am_message *msg;
+    RestChange *change = 0;
+    uint32_t i;
+
+    for (i = 0; i < s_changeCount && !change; i++)
+    {
+        if (s_changes[i].isLight == (uint8_t)(isLight != 0) && s_changes[i].id == id)
+            change = &s_changes[i];
+    }
+
+    if (!change && s_changeCount == REST_CHANGES_MAX)
+        restTellChanges();
+
+    if (!change)
+    {
+        change = &s_changes[s_changeCount];
+        s_changeCount++;
+        change->isLight = (uint8_t)(isLight != 0);
+        change->id = id;
+        change->parts = 0;
+    }
+
+    change->parts |= part;
+
+    if (s_rest.isChangePosted)
+        return;
+
+    msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_REST, REST_M_CHANGES);
+
+    if (msg && Rt_Send(msg) == DC_OK)
+        s_rest.isChangePosted = 1;
+    else
+        restTellChanges();
+}
+
+/* A light's or a sensor's item set, as legacy's stream tells it: a sensor's state item on
+   every set, since each stamps its state.lastupdated, as legacy's DDF devices do; any other
+   when it changed. */
+static void restItemSet(const ModelEvent *event)
+{
+    DcStr name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
+    const ModelResource *resource = event->resource;
+    int isChanged = event->type == MODEL_EVENT_ITEM_CHANGED;
+
+    if (DcStr_StartsWith(name, DC_STR("state/")) && (isChanged || !resource->isLight))
+        restMarkChange(resource->isLight, resource->restId, REST_PART_STATE);
+    else if (isChanged && DcStr_StartsWith(name, DC_STR("config/")))
+        restMarkChange(resource->isLight, resource->restId, REST_PART_CONFIG);
+    else if (isChanged && DcStr_StartsWith(name, DC_STR("attr/")))
+        restMarkChange(resource->isLight, resource->restId, REST_PART_ATTR);
+}
+
+/* The model's events as legacy's stream tells them, once the core's message is done
+   (restMarkChange): a light's or a sensor's item set (restItemSet), its object of that
+   prefix (state, config or attr); a device unreachable or heard again, its lights' state and
+   its sensors' config, whose reachable is the device's (item-definitions.md §7). */
 static void restOnModelEvent(void *context, const ModelEvent *event)
 {
     const ModelDevice *device = event->device;
     const ModelResource *resource;
-    DcStr name;
     uint32_t r;
 
     (void)context;
 
-    if (event->type == MODEL_EVENT_ITEM_CHANGED && event->resource && event->item && event->resource->isLight &&
-        event->resource->restId != 0)
-    {
-        name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
-
-        if (DcStr_StartsWith(name, DC_STR("state/")))
-            restLightEvent(event->resource->restId, "state");
-        else if (DcStr_StartsWith(name, DC_STR("config/")))
-            restLightEvent(event->resource->restId, "config");
-        else if (DcStr_StartsWith(name, DC_STR("attr/")))
-            restLightEvent(event->resource->restId, "attr");
-
-        return;
-    }
-
     if ((event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED) && event->resource &&
-        event->item && !event->resource->isLight && event->resource->restId != 0)
+        event->item && event->resource->restId != 0)
     {
-        restSensorItem(event);
+        restItemSet(event);
         return;
     }
 
@@ -654,9 +730,9 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
         resource = &CoreActor_Model()->resources[device->firstResource + r];
 
         if (resource->isLight && resource->restId != 0)
-            restLightEvent(resource->restId, "state");
+            restMarkChange(1, resource->restId, REST_PART_STATE);
         else if (resource->restId != 0)
-            restSensorEvent(resource->restId, "config");
+            restMarkChange(0, resource->restId, REST_PART_CONFIG);
     }
 }
 
@@ -817,6 +893,12 @@ static int restOnMessage(struct am_message *msg)
     if (msg->id == HTTP_M_KINDS_WANTED && msg->src == RT_ACTOR_HTTP)
     {
         restOnKindsWanted(msg);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->id == REST_M_CHANGES && msg->src == RT_ACTOR_REST)
+    {
+        restTellChanges();
         return AM_CB_STATUS_OK;
     }
 
