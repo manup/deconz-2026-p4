@@ -2,9 +2,9 @@
 
 ## Overview
 
-`/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor and change its settings. Every path starts with `/api/<apikey>`.
+`/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event and search for new sensors. Every path starts with `/api/<apikey>`.
 
-![A tree of three paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, and PUT on it renames it. PUT on /sensors/<id>/config changes its settings. All paths are legacy deCONZ's.](../images/api-sensors-paths.png)
+![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches for new sensors. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, and PUT on it renames it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets a switch's button event. GET on /sensors/new returns the sensors the search found. All paths are legacy deCONZ's.](../images/api-sensors-paths.png)
 
 The calls answer as legacy deCONZ does. Its other `/sensors` calls, such as deleting a sensor or setting a virtual sensor's state, aren't served yet ([coverage](../rest-api.md)).
 
@@ -226,6 +226,86 @@ Host: localhost:8080
 | 8, `parameter, <key>, not modifiable` | Its value comes from the device, such as `battery` or `reachable`. |
 | 608, `Could not set attribute` | The device can't be written this field. |
 | 901, `Internal error, 951` | The gateway has no room for one more request; try again. |
+
+### Set a sensor's state
+
+`PUT /api/<apikey>/sensors/<id>/state`
+
+Sets a switch's `buttonevent`, as if the button had been pressed: rules and clients that follow the switch see it. Another state field of a device's sensor is left alone.
+
+**Origin**: legacy
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | The sensor's id or its `uniqueid`. |
+| `buttonevent` | number | The button event, a whole number. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/sensors/5/state HTTP/1.1
+Host: localhost:8080
+
+{"buttonevent": 1002}
+```
+
+```json
+[{"success": {"/sensors/5/state/buttonevent": 1002}}]
+```
+
+With nothing set, the answer is `[{}]`.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object. |
+| 400 | 6, `parameter, <key>, not available` | No state field has that name, or the sensor has no `buttonevent`. |
+| 400 | 7, `invalid value, <value>, for parameter, buttonevent` | Not a whole number. |
+
+### Search for new sensors
+
+`POST /api/<apikey>/sensors`
+
+With no body, or an empty object, opens the network for 60 seconds so that new sensors can join.
+
+**Origin**: legacy
+
+**Example**
+
+```http
+POST /api/<apikey>/sensors HTTP/1.1
+Host: localhost:8080
+```
+
+```json
+[{"success": {"/sensors": "Searching for new devices", "/sensors/duration": 60}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 503 | 950, `Not connected` | The network isn't up. |
+
+### List new sensors
+
+`GET /api/<apikey>/sensors/new`
+
+Returns the sensors that joined since the last search began, by their ids, and when that search was.
+
+**Origin**: legacy
+
+```json
+{"7": {"name": "Switch 7"}, "lastscan": "active"}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| each id | object | A sensor that joined, with its `name`. |
+| `lastscan` | string | `"active"` while the search is open, the time it began in UTC once it closed, or `"none"` before any search. |
 
 ## Errors
 
