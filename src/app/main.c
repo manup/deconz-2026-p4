@@ -287,6 +287,15 @@ static void mainLoadDdf(void)
     mainLoadQuirks();
     mainLogAtoms();
 
+    if (s_ddfScan.stats.functionsUnknown != 0)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP);
+        U_sstream_put_str(&line.ss, "DDF functions neither native nor of a function file: ");
+        U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.functionsUnknown);
+        U_sstream_put_str(&line.ss, ", their items not parsed, read or written");
+        DcLog_LineEnd(&line);
+    }
+
     if (s_ddf.stats.refused == 0 && s_ddf.stats.full == 0 && s_ddfScan.stats.unreadable == 0 &&
         s_ddfScan.stats.compileRefused == 0)
         return;

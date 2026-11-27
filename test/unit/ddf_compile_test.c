@@ -134,6 +134,11 @@ static const char s_vendorFunction[] =
     "\"eval\": \"'00' + Param.value\"}}";
 
 static const char s_nativeFunction[] = "{\"fn\": \"zcl:attr\", \"parse\": {}}";
+static const char s_deprecatedZcl[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"old\", "
+    "\"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\", \"parse\": {\"fn\": \"zcl\", \"cl\": \"0x0006\", \"at\": \"0x0000\", "
+    "\"eval\": \"Item.val = Attr.val\"}}]}]}";
 
 static DcStatus testScript(void *context, const char *path, const char *script, const char **text, uint32_t *length)
 {
@@ -153,6 +158,7 @@ static void testFunctionFiles(void)
 {
     DdfScriptReader reader = { testScript, 0 };
     const DdfFunctionFile *file;
+    const DdfDevice *device = 0;
     DdfCompileReport report;
 
     testInit();
@@ -165,6 +171,9 @@ static void testFunctionFiles(void)
               file->read.cluster == 0xef00 && file->read.cmd == 0x03 && file->read.fc == 0x11 && file->read.ep == 1 &&
               !file->read.program && file->write.fn == DDF_FN_ZCL_CMD && file->write.cmd == 0x00 && file->write.program,
           "its parse a script read beside it, its read a frame, its write a frame with an eval");
+    CHECK(testCompile(s_deprecatedZcl, &device, &report) == DC_OK && device &&
+              device->subDevices[0].items[0].parse.fn == DDF_FN_ZCL_ATTR && report.functionsUnknown == 0,
+          "legacy's deprecated zcl is zcl:attr");
     CHECK(DdfGeneric_AddFunctionFile(&s_generic, s_nativeFunction, sizeof(s_nativeFunction) - 1,
                                      "generic/functions/x.json", 0, &s_arena, s_tokens, TEST_TOKENS, &report) ==
               DC_ERR_INVALID && s_generic.functionCount == 1,
@@ -210,6 +219,7 @@ static void testCommands(void)
               sub->commands[0].send.fieldCount == 3 && sub->commands[0].send.fields[0].name == testAtom("dpid") &&
               sub->commands[0].send.fields[0].number == 1 && sub->commands[0].send.fields[1].number == 1 &&
           sub->commands[0].send.program, "an entry that changes a generic command gives only what it changes");
+    CHECK(report.functionsUnknown == 1, "its tuya, no function file of this generic set's, counted");
     CHECK(sub->commands[1].isDisabled && sub->commands[2].hasTargets && sub->commands[2].targetCount == 0 &&
           sub->commands[2].send.hasMf && sub->commands[2].send.mf == 0x1234 && report.unknownKeys == 0,
           "one taken away, and one of the DDF's own");

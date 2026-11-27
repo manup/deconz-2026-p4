@@ -293,6 +293,13 @@ static int ddfFnOf(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
     if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a function named by no string");
 
+    /* legacy's deprecated name of zcl:attr, which it still takes */
+    if (Dc_streq(text, "zcl"))
+    {
+        f->fn = DDF_FN_ZCL_ATTR;
+        return 1;
+    }
+
     for (i = DDF_FN_NONE; i < sizeof(s_fnNames) / sizeof(s_fnNames[0]); i++)
     {
         if (Dc_streq(text, s_fnNames[i]))
@@ -388,8 +395,8 @@ static int ddfTextMember(DdfCompiler *c, cj_token_ref ref, const char **out)
     return *out != 0 || ddfRefuse(c, "no string where one is due, or no room for it");
 }
 
-/* A scripted function's members but its fn, as Param gives them: its eval and script among them, which
-   legacy's own functions ask for by name (parseTuyaData takes no item without an eval). */
+/* A scripted function's members but its fn, as Param gives them: its eval and script among them, which a
+   legacy function may ask for by name, one taking no item without an eval. */
 static int ddfFields(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
     DdfField fields[DDF_FIELD_MAX];
@@ -628,6 +635,10 @@ static int ddfFunctionEnd(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 
     if (f->fn == DDF_FN_SCRIPTED && !ddfFields(c, ref, f))
         return 0;
+
+    /* a name no file has: its item is not parsed, read or written, and the count says so */
+    if (f->fn == DDF_FN_SCRIPTED && c->generic && !DdfGeneric_Function(c->generic, f->name))
+        c->report->functionsUnknown++;
 
     return ddfFunctionProgram(c, f);
 }

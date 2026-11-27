@@ -44,6 +44,7 @@ typedef struct DdfScanStats
     uint32_t compileRefused;        /* DDFs whose identity was read and whose compile was refused */
     uint32_t compileSkipped;        /* parts of them known and not used yet */
     uint32_t unknownKeys;
+    uint32_t functionsUnknown;      /* items' functions neither native nor of a function file */
     uint32_t droppedReports;
     uint32_t scripts;               /* evals, scripts and matchexprs compiled */
     uint32_t scriptsRefused;

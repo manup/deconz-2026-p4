@@ -74,11 +74,13 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
 
     state->readSequence = Device_NextSequence(devices);
 
-    if (fn->fn == DDF_FN_ZCL_CMD && resource)
+    if (fn->fn == DDF_FN_ZCL_CMD)
     {
         /* legacy's sendZclCommand: the function's frame, its payload the eval's hex text; a scripted
-           function's its file's frame and read script */
-        if (itemFn->fn == DDF_FN_SCRIPTED)
+           function's its file's frame and read script; none without the item's sub-device */
+        if (!resource)
+            status = DC_ERR_NOT_FOUND;
+        else if (itemFn->fn == DDF_FN_SCRIPTED)
             status = DeviceParse_ScriptedRead(devices, device, (ModelResource *)resource, &model->items[action->item],
                                               itemFn, fn, state->readSequence, payload, sizeof(payload), &length);
         else

@@ -66,8 +66,9 @@ hosts, those of `unit.js_corpus`; `test/fixtures/items/` the values a script set
 an item with what p4's rules make of them (`item-definitions.md` §4), written by
 `test/tools/item_rules.py`, the rules stated apart from the C, those of
 `unit.model_item`; `test/fixtures/zcl/` ZCL character and octet strings with the text a
-script's `Attr.val` holds of them in legacy under Qt, and Xiaomi special reports with
-the element legacy's walk finds in each, those of `unit.zcl_codec`; `test/fixtures/json/` values,
+script's `Attr.val` holds of them in legacy under Qt, those of `unit.zcl_codec`, and
+Xiaomi special reports with the element legacy's walk finds in each, those of
+`unit.function_scripts`; `test/fixtures/json/` values,
 texts and keys with the octets legacy's `Json::serialize` writes for them under Qt, those
 of `unit.json_write`; all made by throwaway programs outside the tree. `test/fixtures/webapp/`
 holds the snapshot p4 writes for `GET /stats` from fixed inputs, which `unit.stats_json`
@@ -129,7 +130,7 @@ header comment. The targets today:
 | `fuzz_args` | the option parser over any argument list: a refusal names an argument there is; what it accepts lies inside argv, a channel is 0 or 11 to 26, and a permit at most 254 s |
 | `fuzz_net_channel` | the channel choice over any scan report: a primary channel, measured unless none was, and none measured more than 3 dB quieter |
 | `fuzz_zdp_codec` | the device profile responses: a refusal leaves the output as it was; accepted endpoints and clusters are within the model's limits and inside the input, a simple descriptor's own length exactly its fields, and one alone, as zll.db keeps it, written back octet for octet; a binding table's records within its count and the model's room, inside the input, short of either only when one was malformed |
-| `fuzz_zcl_codec` | a Read Attributes Response: accepted records fit their room, each value of its type's length, together exactly the payload; a string's text is terminated; the same octets read as a report's or a response's attributes one by one, each record moving on within the frame; read as a Read Reporting Configuration Response, no more records than asked, inside the payload; read as a Xiaomi special report, the element found is the tag asked, its value inside the payload |
+| `fuzz_zcl_codec` | a Read Attributes Response: accepted records fit their room, each value of its type's length, together exactly the payload; a string's text is terminated; the same octets read as a report's or a response's attributes one by one, each record moving on within the frame; read as a Read Reporting Configuration Response, no more records than asked, inside the payload |
 | `fuzz_interview` | any event sequence, of the current step or older ones, Basic's answer naming up to 4 reads before the match: one request out at a time, no state over its attempts, a read sent is one Basic's answer named, a stale event changes nothing but its count, and deadlines alone end any interview |
 | `fuzz_bind_round` | the binding rounds over any events and answers, of the current step or older ones, a groupcast binding with a group or none, records marked to unknown devices or not: one request out at a time, a stale event changes nothing but its count, the iterators within the bindings and reports, a frame of at most six records of the binding at hand and one manufacturer code, a deadline while a round runs, and deadlines alone end a round |
 | `fuzz_item_read` | a device's reads over any visits and events, of the current step or older ones, at any time: a send comes with a new step and names an item of the visit, a running visit has a deadline, a stale event changes nothing but its count, and deadlines alone end a visit |

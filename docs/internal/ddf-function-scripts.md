@@ -33,8 +33,12 @@ native one is looked up among the files.
 }
 ```
 
-A script's name says what it turns into what: `xiaomi_special_report_tag.js`,
-`tuya_datapoint_from_report.js`, `tuya_datapoint_to_request.js`.
+A file is named for its function, `<name>_function.json` as the tree names its command
+and item files (`tuya_function.json`, `xiaomi_special_function.json`); a script's name says
+what it turns into what: `xiaomi_special_report_tag.js`, `tuya_datapoint_from_report.js`,
+`tuya_datapoint_to_request.js`. A function no file has, neither native, leaves its item
+unparsed, unread and unwritten, as legacy leaves an item whose function it does not know;
+the start's log counts them. Legacy's deprecated `zcl` is `zcl:attr`, as it is there.
 
 ## 2. What a script is given, and gives
 
@@ -64,7 +68,7 @@ once for the item, as a script's is.
    `ZclFrame`'s `mf`, `length` and `value`; a scripted function's read and write through
    step 1's sends.
 3. **`xiaomi:special`** as `xiaomi_special_report_tag.js`, held by the golden cases of
-   `ZclCodec_XiaomiTag`, which then goes.
+   `ZclCodec_XiaomiTag`, which then goes (done: the walk is the script's alone).
 4. **`tuya`** as `tuya_datapoint_from_report.js` and `tuya_datapoint_to_request.js`, with
    legacy's walk as it is: a raw datapoint's value not skipped, a bitmap of another length
    keeping the type before it, a string ending the frame.
@@ -74,7 +78,7 @@ read and write); the function files, `DdfFunctions_Load`, `DdfScan_Functions`,
 `DdfGeneric_AddFunctionFile`, a scripted function's fields (`unit.ddf_compile`); its parse
 in the device layer (`sim.model`'s Xiaomi sensors); `xiaomi:special` as
 `xiaomi_special_report_tag.js`, its golden cases (`unit.function_scripts`). Step 4 the
-same day: `tuya.json`, its parse and request scripts held to legacy's walk and encoding
+same day: `tuya_function.json`, its parse and request scripts held to legacy's walk and encoding
 case by case (`unit.function_scripts`); a scripted function's read and write in the device
 layer, its file's frames, a write acknowledged as legacy's writes but `zcl:cmd`'s are, its
 payload the write script's of the item's `eval` with `Param.value` and `Param.sequence`

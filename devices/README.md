@@ -5,6 +5,10 @@ What this tree adds to legacy deCONZ's DDFs, which it never edits
 (`cmake/embed_files.cmake`):
 - the generic commands, `generic/commands/`, one file each. A user's file of the same id
   in `<appdata>/devices/generic/commands/` takes its place.
+- the function files, `generic/functions/`: each a DDF function done by a script rather
+  than by C, `xiaomi:special` and `tuya` among them, with its scripts
+  (`docs/internal/ddf-function-scripts.md`). A user's file of the same function in
+  `<appdata>/devices/generic/functions/` takes its place.
 - the vendor quirks, `quirks/`, one file each: what the coordinator answers a device
   unlike every other, so that the C code names no vendor (`docs/internal/ddf-quirks.md`).
 - the generic items, `generic/items/`: p4's own copy of legacy's, taken from deCONZ commit

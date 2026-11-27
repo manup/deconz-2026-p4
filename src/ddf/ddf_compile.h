@@ -310,6 +310,7 @@ typedef struct DdfCompileReport
     const char *scriptRefusal;      /* why the first did not, when one did not */
     uint32_t scriptPosition;
     uint32_t unknownKeys;
+    uint32_t functionsUnknown;      /* scripted functions no function file of the generic set's has */
 } DdfCompileReport;
 
 /* Reads a function's script, named relative to the directory of the file at path: DC_OK,

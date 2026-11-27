@@ -87,6 +87,7 @@ static void ddfScanTally(DdfScan *scan, const DdfCompileReport *report, const ch
 {
     scan->stats.compileSkipped += report->skipped;
     scan->stats.unknownKeys += report->unknownKeys;
+    scan->stats.functionsUnknown += report->functionsUnknown;
     scan->stats.droppedReports += report->droppedReports;
     scan->stats.scripts += report->scripts;
     scan->stats.scriptsRefused += report->scriptsRefused;
