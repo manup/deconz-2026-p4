@@ -182,6 +182,21 @@ void Group_RemoveGroup(Group *group, uint16_t address)
     }
 }
 
+/* A group the behaviour keeps on lights: not the All group, kept off until it is built
+   (docs/internal/groups-plan.md). */
+static int groupIsKept(const Group *group, uint16_t address)
+{
+    return address != 0 && address != group->model->groups.allAddress;
+}
+
+/* A group to add again to a light that lost it: one there is, not deleted. */
+static int groupIsLive(Group *group, uint16_t address)
+{
+    const ModelGroup *found = ModelGroups_ByAddress(&group->model->groups, address);
+
+    return groupIsKept(group, address) && found && !found->isDeleted;
+}
+
 /* A group a light has, which no row holds, made as legacy's foundGroup makes it. */
 static void groupFound(Group *group, uint16_t address)
 {
@@ -227,7 +242,7 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
     {
         held[heldCount] = (uint16_t)(payload[2 + 2 * i] | payload[3 + 2 * i] << 8);
 
-        if (held[heldCount] == 0)
+        if (!groupIsKept(group, held[heldCount]))
             continue;
 
         if (!groupHas(light, held[heldCount]))
@@ -250,7 +265,8 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
         for (j = 0; j < heldCount; j++)
             isHeld = isHeld || held[j] == light->groups[i];
 
-        if (!isHeld && !groupFind(group, GROUP_OP_ADD, light->id, light->groups[i]))
+        if (!isHeld && groupIsLive(group, light->groups[i]) &&
+            !groupFind(group, GROUP_OP_ADD, light->id, light->groups[i]))
             groupQueue(group, GROUP_OP_ADD, light->id, light->groups[i]);
     }
 }
@@ -457,6 +473,24 @@ void Group_Turn(Group *group, uint32_t nowMs)
     }
 }
 
+/* an op Group_Turn would send: its light known and reachable */
+static int groupIsSendable(const Group *group, const GroupOp *op)
+{
+    const ModelDevice *device;
+    uint32_t i;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        if (group->model->lights.entries[i].id != op->lightId)
+            continue;
+
+        device = Model_DeviceOf(group->model, group->model->lights.entries[i].ieee);
+        return !device || !device->isUnreachable;
+    }
+
+    return 1;                               /* a light gone: Group_Turn gives it up */
+}
+
 int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
 {
     uint32_t pace = nowMs;
@@ -469,7 +503,8 @@ int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
-        if (group->ops[i].kind == 0)
+        /* a light not reachable is left out: its frames wake the core when it is heard again */
+        if (group->ops[i].kind == 0 || !groupIsSendable(group, &group->ops[i]))
             continue;
 
         at = pace;

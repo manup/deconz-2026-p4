@@ -222,7 +222,7 @@ static void testWrites(void)
                    "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for parameter, "
                    "type\",\"type\":7}}]"),
           "a type legacy has not: invalid value");
-    CHECK(testCall(1, 1, "{\"name\": \"Lounge\", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 400, 0) &&
+    CHECK(testCall(1, 1, "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 400, 0) &&
               strstr(s_json, "{\"success\":{\"/groups/1/name\":\"Lounge\"}}") &&
               strstr(s_json, "{\"success\":{\"/groups/1/hidden\":true}}") &&
               strstr(s_json, "device, 9, could not be added to group. Device does not exist.") &&
@@ -232,8 +232,10 @@ static void testWrites(void)
     CHECK(testCall(1, 1, "{\"lights\": []}", 200, "[{\"success\":{\"/groups/1/lights\":[]}}]") &&
               testLight(3)->groupCount == 2,
           "its lights none: the light it had removed");
-    CHECK(testCall(1, 5, "{\"name\": 5}", 400, 0) && strstr(s_json, "invalid value, 5, for parameter, name"),
+    CHECK(testCall(1, 5, "{\"name\": 5}", 400, 0) && strstr(s_json, "invalid value, 5, for parameter, /groups/5/name"),
           "a name of no text: invalid value, alone");
+    CHECK(testCall(1, 5, "{\"hidden\": 1}", 400, 0) && strstr(s_json, "invalid value for parameter, /groups/5/hidden"),
+          "hidden not a bool: invalid value");
     CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !RestGroups_Find(&s_model, 1),
           "DELETE /groups/<id>: gone");
     CHECK(!RestGroups_Delete(&s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");

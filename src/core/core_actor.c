@@ -448,21 +448,20 @@ static void coreActorSaveVirtual(void)
     save->hasGroup = 0;
     save->deleteVirtual = 0;
 
-    /* a group's row first */
-    for (i = 0; i < s_coreActor.model.groups.count && !save->hasGroup; i++)
+    /* a group's row first; tried again at the next turn when the store takes none */
+    for (i = 0; i < s_coreActor.model.groups.count; i++)
     {
         if (!s_coreActor.isGroupSaveDue[i])
             continue;
 
         save->group = s_coreActor.model.groups.groups[i];
         save->hasGroup = 1;
-        s_coreActor.isGroupSaveDue[i] = 0;
-    }
 
-    if (save->hasGroup)
-    {
         if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+        {
+            s_coreActor.isGroupSaveDue[i] = 0;
             s_coreActor.isSaving = 1;
+        }
 
         return;
     }

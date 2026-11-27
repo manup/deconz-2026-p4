@@ -108,7 +108,8 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 /* The next command sent, when its pace allows; a membership read asked of a light due. */
 void Group_Turn(Group *group, uint32_t nowMs);
 
-/* 1 and *atMs when the behaviour has a deadline: its next command's pace or retry. */
+/* 1 and *atMs when the behaviour has a deadline: its next command's pace or retry; a command
+   to a light not reachable has none, its frames waking the core when it is heard again. */
 int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs);
 
 #endif /* GROUP_H */

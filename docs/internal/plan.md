@@ -576,3 +576,11 @@ updated with what it taught.
 - A fuzz target's replay of random octets almost never forms a whole HTTP head: half
   its inputs are made of real pieces, and counting the outcomes showed 0.7 %, then 6 %
   whole, once the made heads carried Host and left damage to a bit of the input.
+
+### 5.8 Lessons from the REST resources (2026-11-27)
+
+- A suite that fails now and then on a loaded machine is told its counts when it fails,
+  before its check is loosened: `integration.http_actor`'s burst failed three times under
+  two loosened checks, and its counts on the fourth (one text passed, twenty replaced)
+  showed the check was wrong, not the actor. The whole burst came in one read, so its
+  first text was replaced as well.

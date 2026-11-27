@@ -170,13 +170,14 @@ static void testRetries(void)
 static void testMembership(void)
 {
     static const uint8_t membership[] = { 0x10, 0x02, 0x05, 0x00, 0x09, 0x00 };
-    ModelGroup group;
+    ModelGroup groups[2];
 
     testInit(1, "12");
-    Dc_memset(&group, 0, sizeof(group));
-    group.address = 5;
-    (void)DC_TEXT_SET(group.name, DC_STR("Kitchen"));
-    Model_RestoreGroups(&s_model, &group, 1);
+    Dc_memset(groups, 0, sizeof(groups));
+    groups[0].address = 5;
+    (void)DC_TEXT_SET(groups[0].name, DC_STR("Kitchen"));
+    groups[1].address = 12;
+    Model_RestoreGroups(&s_model, groups, 2);
     Group_Turn(&s_group, 2000);
     CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x02 && s_sent[0].asdu[3] == 0x00,
           "a light heard lately: asked its membership first, of every group");
@@ -189,10 +190,53 @@ static void testMembership(void)
           "the group it lists and does not hold: added again");
 }
 
+/* a light not reachable: its command waits with no deadline, sent when it is heard again */
+static void testUnreachable(void)
+{
+    ModelDevice *device;
+    uint32_t atMs = 0;
+
+    testInit(0, "");
+    device = Model_ByIeee(&s_model, TEST_BULB);
+    device->isUnreachable = 1;
+    (void)Group_AddLight(&s_group, 3, 7);
+    Group_Turn(&s_group, 900);
+    CHECK(s_sentCount == 0 && !Group_NextDeadline(&s_group, 900, &atMs) &&
+              !Group_NextDeadline(&s_group, 900 + GROUP_RETRY_MS, &atMs),
+          "a light not reachable: nothing sent, no deadline to wake the core for");
+    device->isUnreachable = 0;
+    CHECK(Group_NextDeadline(&s_group, 1000, &atMs) && atMs == 1000, "reachable again: its command due");
+    Group_Turn(&s_group, 1000);
+    CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x00, "and sent");
+}
+
+/* the All group and a group deleted: neither learnt nor added again */
+static void testAllGroup(void)
+{
+    static const uint8_t membership[] = { 0x10, 0x01, 0xf0, 0xff };
+    ModelGroup groups[2];
+
+    testInit(1, "65520,8");
+    Dc_memset(groups, 0, sizeof(groups));
+    groups[0].address = 8;
+    groups[0].isDeleted = 1;
+    groups[1].address = 9;
+    Model_RestoreGroups(&s_model, groups, 2);
+    s_model.groups.allAddress = 0xfff0;
+    Group_Turn(&s_group, 2000);
+    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && s_group.stats.learnt == 0 &&
+              s_made == 0 && !ModelGroups_ByAddress(&s_model.groups, 0xfff0),
+          "the All group held: not learnt, no row made");
+    Group_Turn(&s_group, 2000 + GROUP_PACE_MS);
+    CHECK(s_sentCount == 1, "the All group and a deleted group listed, not held: neither added again");
+}
+
 int main(void)
 {
     testAddRemove();
     testRetries();
     testMembership();
+    testUnreachable();
+    testAllGroup();
     return Harness_Finish("unit.group");
 }

@@ -365,9 +365,26 @@ static const RestBodyKey *restGroupsKey(const RestBody *body, const char *name)
     return 0;
 }
 
-/* One error alone, at address, its description of a, b and c. */
+/* a key's text without the white space around it, as legacy's trimmed() */
+static DcStr restGroupsTrimmed(const RestBodyKey *key)
+{
+    uint32_t length = Dc_strnlen(key->text, sizeof(key->text));
+    uint32_t start = 0;
+
+    while (start < length && (key->text[start] == ' ' || key->text[start] == '\t' || key->text[start] == '\n' ||
+                              key->text[start] == '\r'))
+        start++;
+
+    while (length > start && (key->text[length - 1] == ' ' || key->text[length - 1] == '\t' ||
+                              key->text[length - 1] == '\n' || key->text[length - 1] == '\r'))
+        length--;
+
+    return DcStr_Make(key->text + start, length - start);
+}
+
+/* One error alone, at address, its description of a, b, c and d. */
 static void restGroupsFault(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, const char *a,
-                            const char *b, const char *c)
+                            const char *b, const char *c, const char *d)
 {
     char text[160];
     U_SStream ss;
@@ -376,6 +393,7 @@ static void restGroupsFault(RestAnswer *answer, uint16_t status, uint32_t type, 
     U_sstream_put_str(&ss, a);
     U_sstream_put_str(&ss, b);
     U_sstream_put_str(&ss, c);
+    U_sstream_put_str(&ss, d);
     RestApi_Error(answer, status, type, address, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
@@ -436,7 +454,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
         if (!isType)
         {
             restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", type->text,
-                            ", for parameter, type");
+                            ", for parameter, type", "");
             return;
         }
 
@@ -451,7 +469,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
             Dc_strnlen(className->text, sizeof(className->text)) > MODEL_GROUP_TYPE_MAX)
         {
             restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", className->text,
-                            ", for parameter, class");
+                            ", for parameter, class", "");
             return;
         }
 
@@ -467,7 +485,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
         if (uniqueId->value != REST_BODY_STRING || (i != 11 && i != 14))
         {
             restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", uniqueId->text,
-                            ", for parameter, uniqueid");
+                            ", for parameter, uniqueid", "");
             return;
         }
 
@@ -482,15 +500,15 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
         return;
     }
 
-    if (name->value != REST_BODY_STRING || name->text[0] == '\0' ||
-        Dc_strnlen(name->text, sizeof(name->text)) > REST_GROUPS_NAME_MAX)
+    if (name->value != REST_BODY_STRING || restGroupsTrimmed(name).length == 0 ||
+        restGroupsTrimmed(name).length > REST_GROUPS_NAME_MAX)
     {
         restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", name->text,
-                        ", for parameter, name");
+                        ", for parameter, name", "");
         return;
     }
 
-    made = writer->make(writer->context, DcStr_Bounded(name->text, sizeof(name->text)), typeText, classText,
+    made = writer->make(writer->context, restGroupsTrimmed(name), typeText, classText,
                         uniqueText);
 
     if (made == 0)
@@ -643,16 +661,19 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
                 key->text[0] == '\0'))
     {
         restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
-                        ", for parameter, class");
+                        ", for parameter, class", "");
         return 1;
     }
 
     key = restGroupsKey(&s_body, "name");
 
-    if (key && (key->value != REST_BODY_STRING || Dc_strnlen(key->text, sizeof(key->text)) > REST_GROUPS_NAME_MAX))
+    if (key && (key->value != REST_BODY_STRING || restGroupsTrimmed(key).length > REST_GROUPS_NAME_MAX))
     {
+        char parameter[64];
+
+        (void)restGroupsAddress(id, "/name", parameter, sizeof(parameter));
         restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
-                        "invalid value, ", key->text, ", for parameter, name");
+                        "invalid value, ", key->text, ", for parameter, ", parameter);
         return 1;
     }
 
@@ -660,8 +681,11 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 
     if (key && key->value != REST_BODY_BOOL)
     {
+        char parameter[64];
+
+        (void)restGroupsAddress(id, "/hidden", parameter, sizeof(parameter));
         restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
-                        "invalid value for parameter, ", "hidden", "");
+                        "invalid value for parameter, ", parameter, "", "");
         return 1;
     }
 
@@ -676,9 +700,17 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 
     key = restGroupsKey(&s_body, "name");
 
-    if (key && writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_NAME,
-                               DcStr_Bounded(key->text, sizeof(key->text))))
-        restGroupsSuccess(&answer->json, restGroupsAddress(id, "/name", address, sizeof(address)), key->raw);
+    /* legacy's success tells the name trimmed, as it is set */
+    if (key && writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_NAME, restGroupsTrimmed(key)))
+    {
+        JsonWrite_ObjectBegin(&answer->json);
+        JsonWrite_Key(&answer->json, DC_STR("success"));
+        JsonWrite_ObjectBegin(&answer->json);
+        JsonWrite_Key(&answer->json, restGroupsAddress(id, "/name", address, sizeof(address)));
+        JsonWrite_String(&answer->json, restGroupsTrimmed(key));
+        JsonWrite_ObjectEnd(&answer->json);
+        JsonWrite_ObjectEnd(&answer->json);
+    }
 
     key = restGroupsKey(&s_body, "hidden");
 
