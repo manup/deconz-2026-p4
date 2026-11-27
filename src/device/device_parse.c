@@ -42,20 +42,9 @@ typedef struct DeviceRun
     DeviceCommandScope *scope;       /* a command's run; 0 else */
 } DeviceRun;
 
-static uint64_t deviceLe(const uint8_t *value, uint32_t length)
-{
-    uint64_t n = 0;
-    uint32_t i;
-
-    for (i = length; i > 0; i--)
-        n = (n << 8) | value[i - 1];
-
-    return n;
-}
-
 static int64_t deviceSigned(const uint8_t *value, uint32_t length)
 {
-    uint64_t n = deviceLe(value, length);
+    uint64_t n = ZclCodec_Unsigned(value, length);
     uint64_t sign = (uint64_t)1 << (8 * length - 1);
 
     if (length < 8 && (n & sign) != 0)
@@ -93,7 +82,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
     if ((type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64) || (type >= ZCL_TYPE_BITMAP8 && type <= ZCL_TYPE_UINT64) ||
         type == ZCL_TYPE_ENUM8 || type == ZCL_TYPE_ENUM16 || type == ZCL_TYPE_IEEE_ADDRESS)
     {
-        *out = Js_Number((double)deviceLe(value, length));
+        *out = Js_Number((double)ZclCodec_Unsigned(value, length));
         return DC_OK;
     }
 
@@ -110,7 +99,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
 
     if (type == ZCL_TYPE_SINGLE_PRECISION && length == 4)
     {
-        bits = (uint32_t)deviceLe(value, 4);
+        bits = (uint32_t)ZclCodec_Unsigned(value, 4);
         Dc_memcpy(&single, &bits, sizeof(single));
         *out = Js_Number((double)single);
         return DC_OK;
@@ -638,7 +627,7 @@ static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
         if (header->command != ZCL_CMD_IAS_ZONE_ZONE_STATUS_CHANGE_NOTIFICATION || run->payloadLength < 2)
             return;
 
-        status = (uint32_t)(run->payload[0] | (run->payload[1] << 8));
+        status = (uint32_t)ZclCodec_Unsigned(run->payload, 2);
     }
     else if (header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CMD_REPORT_ATTRIBUTES)
     {
@@ -649,7 +638,7 @@ static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
         {
             if (attribute.attributeId == ZCL_ATTR_IAS_ZONE_ZONE_STATUS && attribute.status == ZCL_STATUS_SUCCESS &&
                 attribute.length == 2)
-                status = (uint32_t)(attribute.value[0] | (attribute.value[1] << 8));
+                status = (uint32_t)ZclCodec_Unsigned(attribute.value, 2);
         }
     }
 

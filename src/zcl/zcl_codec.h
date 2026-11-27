@@ -20,6 +20,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "u_bstream_ex.h"
 #include "zcl_spec.h"
 
 #define ZCL_CODEC_VALUE_MAX 64          /* the longest value kept; Basic's strings are at most 32 */
@@ -96,6 +97,13 @@ int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, in
    specific with the frame's code when the frame was, the frame's sequence number, its
    command and status; its length, 0 when cap is too small. */
 uint32_t ZclCodec_DefaultResponse(const ZclCodecHeader *header, uint8_t status, uint8_t *out, uint32_t cap);
+
+/* A Read Attributes Response's read attribute status record (2.5.2.1): the attribute,
+   SUCCESS, its type and value; or UNSUPPORTED_ATTRIBUTE alone when type is 0. */
+void ZclCodec_ReadStatusRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length);
+
+/* An unsigned integer of 1 to 8 octets, low octet first as the Cluster Library writes it. */
+uint64_t ZclCodec_Unsigned(const uint8_t *octets, uint32_t length);
 
 /* The record at *offset of a report's payload or, isReadResponse, a response's, and
    *offset past it: DC_ERR_NOT_FOUND at the end; DC_ERR_INVALID for one cut short or of a

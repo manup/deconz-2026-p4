@@ -209,7 +209,7 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
     for (i = 0; i < count; i++)
     {
         if (records[i].attributeId == read->attribute && records[i].status == 0 && records[i].length <= 8)
-            deviceTakeMatchValue(devices, device, read, Device_LittleEndian(records[i].value, records[i].length));
+            deviceTakeMatchValue(devices, device, read, ZclCodec_Unsigned(records[i].value, records[i].length));
     }
 
     return 1;
@@ -334,7 +334,7 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
         if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
-            version = (uint32_t)Device_LittleEndian(payload + 5, 4);
+            version = (uint32_t)ZclCodec_Unsigned(payload + 5, 4);
     }
     else if ((header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) == 0 && header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE &&
              ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) == DC_OK)
@@ -343,7 +343,7 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
         {
             if (records[i].attributeId == ZCL_ATTR_OTA_CURRENT_FILE_VERSION && records[i].status == 0 &&
                 records[i].type == ZCL_TYPE_UINT32 && records[i].length == 4)
-                version = (uint32_t)Device_LittleEndian(records[i].value, 4);
+                version = (uint32_t)ZclCodec_Unsigned(records[i].value, 4);
         }
     }
     else

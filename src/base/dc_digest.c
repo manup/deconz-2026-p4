@@ -11,6 +11,9 @@
 #include "dc_digest.h"
 #include "dc_mem.h"
 
+#define DC_FNV1A_32_PRIME 16777619u
+#define DC_FNV1A_64_PRIME 0x100000001b3u
+
 static uint32_t digestRotate(uint32_t value, uint32_t bits)
 {
     return (value << bits) | (value >> (32u - bits));
@@ -134,4 +137,32 @@ void DcSha1_Final(DcSha1 *sha, uint8_t digest[DC_SHA1_SIZE])
 
     for (i = 0; i < DC_SHA1_SIZE; i++)
         digest[i] = (uint8_t)(sha->state[i / 4] >> (24 - (i % 4) * 8));
+}
+
+uint32_t DcFnv1a_32(uint32_t hash, const void *data, uint32_t length)
+{
+    const uint8_t *octets = (const uint8_t *)data;
+    uint32_t i;
+
+    for (i = 0; i < length; i++)
+    {
+        hash ^= octets[i];
+        hash *= DC_FNV1A_32_PRIME;
+    }
+
+    return hash;
+}
+
+uint64_t DcFnv1a_64(uint64_t hash, const void *data, uint32_t length)
+{
+    const uint8_t *octets = (const uint8_t *)data;
+    uint32_t i;
+
+    for (i = 0; i < length; i++)
+    {
+        hash ^= octets[i];
+        hash *= DC_FNV1A_64_PRIME;
+    }
+
+    return hash;
 }

@@ -34,4 +34,13 @@ DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *
 /* The start of epochMs's year, January 1 00:00 UTC, in milliseconds since 1970. */
 uint64_t DcTime_YearStartMs(uint64_t epochMs);
 
+/* A time zone: how far local time is ahead of UTC at utcS, in seconds, DST included. */
+typedef DcStatus (*DcTimeUtcOffset)(void *context, int64_t utcS, int32_t *offsetS);
+
+/* The zone's offset at utcS, 0 when there is no zone or it tells none. */
+int32_t DcTime_OffsetAt(DcTimeUtcOffset offset, void *context, int64_t utcS);
+/* The zone's first change of offset after fromS and up to a year on, to the second: day
+   by day, then halved; 0 for none. */
+int64_t DcTime_NextOffsetChange(DcTimeUtcOffset offset, void *context, int64_t fromS);
+
 #endif /* DC_TIME_H */

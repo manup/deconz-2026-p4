@@ -153,7 +153,7 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
     if (length != 9 && length != 11)
         return ZCL_CODEC_MALFORMED;
 
-    if ((uint16_t)(payload[1] | (payload[2] << 8)) == ZCL_SERVER_VENDOR_BUSCH_JAEGER)
+    if (ZclCodec_Unsigned(payload + 1, 2) == ZCL_SERVER_VENDOR_BUSCH_JAEGER)
         status = ZCL_STATUS_ABORT;
 
     zclServerAnswerTo(device, indication, &request);
@@ -166,27 +166,6 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
     return ZCL_CODEC_ANSWERED;
 }
 
-/* A Read Attributes Response's record: the attribute, SUCCESS, its type and value; or
-   UNSUPPORTED_ATTRIBUTE alone when type is 0. */
-static void zclServerRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length)
-{
-    uint32_t i;
-
-    U_bstream_put_u16_le(bs, attribute);
-
-    if (type == 0)
-    {
-        U_bstream_put_u8(bs, ZCL_STATUS_UNSUPPORTED_ATTRIBUTE);
-        return;
-    }
-
-    U_bstream_put_u8(bs, ZCL_STATUS_SUCCESS);
-    U_bstream_put_u8(bs, type);
-
-    for (i = 0; i < length; i++)
-        U_bstream_put_u8(bs, value[i]);
-}
-
 static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
 {
     uint8_t value[ZCL_SERVER_NAME_MAX + 1];
@@ -194,7 +173,7 @@ static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
 
     value[0] = (uint8_t)length;
     Dc_memcpy(value + 1, text, length);
-    zclServerRecord(bs, attribute, ZCL_TYPE_CHARACTER_STRING, value, length + 1);
+    ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_CHARACTER_STRING, value, length + 1);
 }
 
 /* A TRADFRI remote control reads Basic's application version when its middle button is
@@ -210,53 +189,7 @@ static uint8_t zclServerApplicationVersion(const ZclServer *server, const ModelD
     return 0;
 }
 
-/* The zone's offset at utcS, 0 when it tells none. */
-static int32_t zclServerOffset(ZclServerUtcOffset offset, void *context, int64_t utcS)
-{
-    int32_t out = 0;
-
-    if (!offset || offset(context, utcS, &out) != DC_OK)
-        return 0;
-
-    return out;
-}
-
-/* The zone's first change of offset after fromS and up to a year on: day by day, then
-   halved to the second; 0 for none. */
-static int64_t zclServerTransition(ZclServerUtcOffset offset, void *context, int64_t fromS)
-{
-    int32_t before = zclServerOffset(offset, context, fromS);
-    int64_t low = fromS;
-    int64_t high = 0;
-    int64_t mid;
-    int day;
-
-    for (day = 1; day <= 367 && high == 0; day++)
-    {
-        if (zclServerOffset(offset, context, fromS + (int64_t)day * ZCL_SERVER_DAY) != before)
-            high = fromS + (int64_t)day * ZCL_SERVER_DAY;
-        else
-            low = fromS + (int64_t)day * ZCL_SERVER_DAY;
-    }
-
-    if (high == 0)
-        return 0;
-
-    /* the offset is low's until high's: the change is the first second of high's */
-    while (high - low > 1)
-    {
-        mid = low + (high - low) / 2;
-
-        if (zclServerOffset(offset, context, mid) == before)
-            low = mid;
-        else
-            high = mid;
-    }
-
-    return high;
-}
-
-void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, ZclServerTime *out)
+void ZclServer_TimeOf(int64_t utcS, DcTimeUtcOffset offset, void *context, ZclServerTime *out)
 {
     int64_t yearStart;
     int64_t first;
@@ -282,22 +215,22 @@ void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, Zc
     yearStart = (int64_t)(DcTime_YearStartMs((uint64_t)utcS * 1000u) / 1000u);
     out->time = (uint32_t)(utcS - ZCL_SERVER_J2000);
     out->status = ZCL_TIME_STATUS_MASTER | ZCL_TIME_STATUS_MASTER_ZONE_DST | ZCL_TIME_STATUS_SUPERSEDING;
-    out->timeZone = zclServerOffset(offset, context, yearStart);
+    out->timeZone = DcTime_OffsetAt(offset, context, yearStart);
     out->standardTime = out->time + (uint32_t)out->timeZone;
     out->localTime = out->standardTime;
     out->validUntil = out->time + ZCL_SERVER_VALID_S;
-    first = zclServerTransition(offset, context, yearStart);
+    first = DcTime_NextOffsetChange(offset, context, yearStart);
     second = 0;
 
     if (first != 0)
-        second = zclServerTransition(offset, context, first);
+        second = DcTime_NextOffsetChange(offset, context, first);
 
     if (first == 0 || second == 0)
         return;
 
     /* the change that puts the clock forward is DST's start, in either hemisphere; in the
        south the year starts in DST, and its standard offset is the one after the first */
-    if (zclServerOffset(offset, context, first) > out->timeZone)
+    if (DcTime_OffsetAt(offset, context, first) > out->timeZone)
     {
         start = first;
         end = second;
@@ -308,10 +241,10 @@ void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, Zc
         start = second;
         end = first;
         isDst = utcS < end || utcS >= start;
-        out->timeZone = zclServerOffset(offset, context, first);
+        out->timeZone = DcTime_OffsetAt(offset, context, first);
     }
 
-    shift = zclServerOffset(offset, context, start) - out->timeZone;
+    shift = DcTime_OffsetAt(offset, context, start) - out->timeZone;
     out->dstStart = (uint32_t)(start - ZCL_SERVER_J2000);
     out->dstEnd = (uint32_t)(end - ZCL_SERVER_J2000);
     out->dstShift = shift;
@@ -330,7 +263,7 @@ static void zclServerU32(U_BStream *bs, uint16_t attribute, uint8_t type, uint32
     value[1] = (uint8_t)(n >> 8);
     value[2] = (uint8_t)(n >> 16);
     value[3] = (uint8_t)(n >> 24);
-    zclServerRecord(bs, attribute, type, value, 4);
+    ZclCodec_ReadStatusRecord(bs, attribute, type, value, 4);
 }
 
 /* The attributes a Read Attributes asks, each answered by answer into its records; the
@@ -369,7 +302,7 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
     U_bstream_init(&bs, records, sizeof(records));
 
     for (i = 0; i + 1 < length; i += 2)
-        answer(server, device, data, mf, (uint16_t)(payload[i] | (payload[i + 1] << 8)), &bs);
+        answer(server, device, data, mf, (uint16_t)ZclCodec_Unsigned(payload + i, 2), &bs);
 
     if (bs.status != U_BSTREAM_OK)
         return ZCL_CODEC_MALFORMED;
@@ -395,7 +328,7 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
     if (attribute == ZCL_ATTR_TIME_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->time);
     else if (attribute == ZCL_ATTR_TIME_TIME_STATUS)
-        zclServerRecord(bs, attribute, ZCL_TYPE_BITMAP8, &time->status, 1);
+        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_BITMAP8, &time->status, 1);
     else if (attribute == ZCL_ATTR_TIME_TIME_ZONE)
         zclServerU32(bs, attribute, ZCL_TYPE_INT32, (uint32_t)time->timeZone);
     else if (attribute == ZCL_ATTR_TIME_DST_START)
@@ -413,7 +346,7 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
     else if (attribute == ZCL_ATTR_TIME_VALID_UNTIL_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->validUntil);
     else
-        zclServerRecord(bs, attribute, 0, 0, 0);
+        ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
 /* A server's attribute it does not give: every one of a server without attributes of its own here. */
@@ -424,7 +357,7 @@ static void zclServerNoAttribute(ZclServer *server, const ModelDevice *device, c
     (void)device;
     (void)data;
     (void)mf;
-    zclServerRecord(bs, attribute, 0, 0, 0);
+    ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
 /* Basic's attribute, as legacy's basic.cpp gives each; any other UNSUPPORTED_ATTRIBUTE. */
@@ -438,17 +371,17 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
     if (attribute == ZCL_ATTR_BASIC_ZCL_VERSION)
     {
         value[0] = ZCL_SERVER_ZCL_VERSION;
-        zclServerRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
+        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_APPLICATION_VERSION)
     {
         value[0] = zclServerApplicationVersion(server, device);
-        zclServerRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
+        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_STACK_VERSION || attribute == ZCL_ATTR_BASIC_HW_VERSION)
     {
         value[0] = 0;
-        zclServerRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
+        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_MANUFACTURER_NAME)
         zclServerString(bs, attribute, "dresden elektronik");
@@ -457,14 +390,14 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
     else if (attribute == ZCL_ATTR_BASIC_POWER_SOURCE)
     {
         value[0] = ZCL_BASIC_POWER_SOURCE_DC;
-        zclServerRecord(bs, attribute, ZCL_TYPE_ENUM8, value, 1);
+        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_ENUM8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_SW_BUILD_ID)
         zclServerString(bs, attribute, server->swBuild);
     else if (attribute == ZCL_SERVER_LEGRAND_PAIRING && mf == ZCL_SERVER_VENDOR_LEGRAND)
         zclServerU32(bs, attribute, ZCL_TYPE_UINT32, ZCL_SERVER_LEGRAND_PAIRING_VALUE);
     else
-        zclServerRecord(bs, attribute, 0, 0, 0);
+        ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
 /* Time's attributes now: the zone's transitions searched once a UTC day, as they are the

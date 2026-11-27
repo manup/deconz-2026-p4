@@ -47,7 +47,6 @@ void Device_Learn(Devices *devices, uint64_t ieee);
 uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table);
 /* A device's resources and items out of the pools, the later ones moved down. */
 void Device_ReleaseResources(Devices *devices, ModelDevice *device);
-uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length);
 
 /* device_interview.c */
 

@@ -40,6 +40,28 @@ static int testRefused(const char *text)
     return DcTime_Parse(text, (uint32_t)strlen(text), &ms, &zone) == DC_ERR_INVALID;
 }
 
+/* a zone an hour ahead, two from s_changeS on */
+static const int64_t s_changeS = 1774746000;
+
+static DcStatus testZone(void *context, int64_t utcS, int32_t *offsetS)
+{
+    (void)context;
+    *offsetS = 3600;
+
+    if (utcS >= s_changeS)
+        *offsetS = 7200;
+
+    return DC_OK;
+}
+
+static DcStatus testNoZone(void *context, int64_t utcS, int32_t *offsetS)
+{
+    (void)context;
+    (void)utcS;
+    (void)offsetS;
+    return DC_ERR_NOT_FOUND;
+}
+
 int main(void)
 {
     CHECK(testIs(0, "1970-01-01T00:00:00"), "the epoch");
@@ -72,5 +94,12 @@ int main(void)
           testRefused("2026-11-24T12:28:37Zx") && testRefused("2026-11-24T12:28+01:") &&
           testRefused("2026-11-24T12:28+24") && testRefused("26-11-24") && testRefused("2026-13-01"),
           "anything else refused");
+
+    CHECK(DcTime_OffsetAt(testZone, 0, s_changeS - 1) == 3600 && DcTime_OffsetAt(testZone, 0, s_changeS) == 7200 &&
+              DcTime_OffsetAt(testNoZone, 0, s_changeS) == 0 && DcTime_OffsetAt(0, 0, s_changeS) == 0,
+          "a zone's offset, 0 where it tells none");
+    CHECK(DcTime_NextOffsetChange(testZone, 0, 1767225600) == s_changeS &&
+              DcTime_NextOffsetChange(testZone, 0, s_changeS) == 0 && DcTime_NextOffsetChange(testNoZone, 0, 1767225600) == 0,
+          "its next change to the second, none within a year after it, none without a zone");
     return Harness_Finish("unit.dc_time");
 }

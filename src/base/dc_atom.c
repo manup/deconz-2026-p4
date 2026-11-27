@@ -9,25 +9,15 @@
  */
 
 #include "dc_atom.h"
+#include "dc_digest.h"
 #include "dc_mem.h"
 #include "u_bstream_ex.h"
 
-#define DC_ATOM_FNV_OFFSET 2166136261u
-#define DC_ATOM_FNV_PRIME 16777619u
 #define DC_ATOM_EMPTY_SIZE 2            /* the empty text at offset 0: its length and terminator */
 
 static uint32_t dcAtomHash(DcStr text)
 {
-    uint32_t hash = DC_ATOM_FNV_OFFSET;
-    uint32_t i;
-
-    for (i = 0; i < text.length; i++)
-    {
-        hash ^= (uint8_t)text.text[i];
-        hash *= DC_ATOM_FNV_PRIME;
-    }
-
-    return hash;
+    return DcFnv1a_32(DC_FNV1A_32_OFFSET, text.text, text.length);
 }
 
 static void dcAtomLock(DcAtoms *atoms)

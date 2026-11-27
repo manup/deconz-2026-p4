@@ -15,9 +15,7 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-/* a device's slot fits a request's tag */
-typedef char deviceTagFits[1 - 2 * (MODEL_DEVICE_MAX > DEVICE_TAG_DEVICE_MAX)];
-
+DC_STATIC_ASSERT(deviceSlotFitsTag, MODEL_DEVICE_MAX <= DEVICE_TAG_DEVICE_MAX);
 
 void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
 {
@@ -418,17 +416,6 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
 
     if (devices->visiting == Model_IndexOf(model, device) + 1)
         devices->visiting = 0;
-}
-
-uint64_t Device_LittleEndian(const uint8_t *value, uint32_t length)
-{
-    uint64_t n = 0;
-    uint32_t i;
-
-    for (i = length; i > 0; i--)
-        n = (n << 8) | value[i - 1];
-
-    return n;
 }
 
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic)

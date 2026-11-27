@@ -45,6 +45,30 @@ static void testReadAttributes(void)
     CHECK(ZclCodec_ReadAttributes(0x21, ids, 2, out, 6) == 0, "and is not written into too little room");
 }
 
+static void testReadStatusRecord(void)
+{
+    static const uint8_t value[] = { 0x02 };
+    static const uint8_t expected[] = { 0x00, 0x00, ZCL_STATUS_SUCCESS, ZCL_TYPE_UINT8, 0x02,
+                                        0x00, 0xf0, ZCL_STATUS_UNSUPPORTED_ATTRIBUTE };
+    uint8_t out[16];
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, sizeof(out));
+    ZclCodec_ReadStatusRecord(&bs, ZCL_ATTR_BASIC_ZCL_VERSION, ZCL_TYPE_UINT8, value, 1);
+    ZclCodec_ReadStatusRecord(&bs, 0xf000, 0, 0, 0);
+    CHECK(bs.status == U_BSTREAM_OK && bs.pos == sizeof(expected) && Dc_memcmp(out, expected, sizeof(expected)) == 0,
+          "a record of its attribute, SUCCESS, type and value; an attribute not served, its status alone");
+}
+
+static void testUnsigned(void)
+{
+    static const uint8_t octets[] = { 0x2e, 0x11, 0x00, 0x01, 0xef, 0xcd, 0xab, 0x89 };
+
+    CHECK(ZclCodec_Unsigned(octets, 2) == 0x112e && ZclCodec_Unsigned(octets, 4) == 0x0100112e &&
+              ZclCodec_Unsigned(octets, 8) == 0x89abcdef0100112eull && ZclCodec_Unsigned(octets, 0) == 0,
+          "an unsigned integer, low octet first, of every length");
+}
+
 static void testWrite(void)
 {
     static const uint8_t startup[] = { 0x10, 0x07, 0x02, 0x03, 0x40, 0x30, 0x00 };
@@ -435,6 +459,8 @@ int main(int argc, char **argv)
 {
     testHeader();
     testReadAttributes();
+    testUnsigned();
+    testReadStatusRecord();
     testWrite();
     testReadResponse();
     testValueLengths();

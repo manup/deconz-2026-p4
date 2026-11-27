@@ -10,6 +10,7 @@
 
 #include "dc_mem.h"
 #include "rest_keys.h"
+#include "u_sstream_ex.h"
 
 int RestKeys_Has(const RestKeys *keys, DcStr key)
 {
@@ -26,16 +27,10 @@ int RestKeys_Has(const RestKeys *keys, DcStr key)
 
 void RestKeys_Make(const uint8_t random[5], char *out)
 {
-    static const char hex[] = "0123456789ABCDEF";
-    uint32_t i;
+    U_SStream ss;
 
-    for (i = 0; i < 5; i++)
-    {
-        out[2 * i] = hex[random[i] >> 4];
-        out[2 * i + 1] = hex[random[i] & 0x0f];
-    }
-
-    out[REST_KEY_MADE_LENGTH] = '\0';
+    U_sstream_init(&ss, out, REST_KEY_MADE_LENGTH + 1);
+    U_sstream_put_hex(&ss, random, 5);
 }
 
 static int restKeysCopy(char *out, uint32_t cap, DcStr text)

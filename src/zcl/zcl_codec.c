@@ -260,7 +260,7 @@ DcStatus ZclCodec_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t 
 
     for (offset = 0; offset + 3 <= length; offset += 3)
     {
-        if ((uint16_t)(payload[offset + 1] | (payload[offset + 2] << 8)) == id)
+        if (ZclCodec_Unsigned(payload + offset + 1, 2) == id)
         {
             *status = payload[offset];
             return DC_OK;
@@ -488,7 +488,7 @@ static uint32_t zclCodecLegacyLength(uint8_t type, const uint8_t *value, uint32_
         if (avail < 3 || !zclCodecIsListed(value[0]))
             return 0;
 
-        count = (uint32_t)value[1] | ((uint32_t)value[2] << 8);
+        count = (uint32_t)ZclCodec_Unsigned(value + 1, 2);
         length = 3;
 
         if (count != 0 && count != 0xffff && count <= 32 && avail - 3 < 253)
@@ -639,6 +639,36 @@ DcStatus ZclCodec_ParseReadResponse(const uint8_t *payload, uint32_t length, Zcl
 
     *count = records;
     return DC_OK;
+}
+
+void ZclCodec_ReadStatusRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length)
+{
+    uint32_t i;
+
+    U_bstream_put_u16_le(bs, attribute);
+
+    if (type == 0)
+    {
+        U_bstream_put_u8(bs, ZCL_STATUS_UNSUPPORTED_ATTRIBUTE);
+        return;
+    }
+
+    U_bstream_put_u8(bs, ZCL_STATUS_SUCCESS);
+    U_bstream_put_u8(bs, type);
+
+    for (i = 0; i < length; i++)
+        U_bstream_put_u8(bs, value[i]);
+}
+
+uint64_t ZclCodec_Unsigned(const uint8_t *octets, uint32_t length)
+{
+    uint64_t n = 0;
+    uint32_t i;
+
+    for (i = length; i > 0; i--)
+        n = (n << 8) | octets[i - 1];
+
+    return n;
 }
 
 DcStatus ZclCodec_NextAttribute(const uint8_t *payload, uint32_t length, int isReadResponse, uint32_t *offset,

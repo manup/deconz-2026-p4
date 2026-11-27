@@ -404,6 +404,18 @@ static int testSha1Is(const void *data, uint32_t length, const char *hex)
     return ss.status == U_SSTREAM_OK && Dc_streq(hex, text);
 }
 
+/* draft-eastlake-fnv's offset bases and values of "a" and "foobar" */
+static void testFnv1a(void)
+{
+    CHECK(DcFnv1a_32(DC_FNV1A_32_OFFSET, "", 0) == 0x811c9dc5u && DcFnv1a_32(DC_FNV1A_32_OFFSET, "a", 1) == 0xe40c292cu &&
+              DcFnv1a_32(DC_FNV1A_32_OFFSET, "foobar", 6) == 0xbf9cf968u,
+          "FNV-1a of 32 bits");
+    CHECK(DcFnv1a_64(DC_FNV1A_64_OFFSET, "a", 1) == 0xaf63dc4c8601ec8cull &&
+              DcFnv1a_64(DC_FNV1A_64_OFFSET, "foobar", 6) == 0x85944171f73967e8ull &&
+              DcFnv1a_64(DcFnv1a_64(DC_FNV1A_64_OFFSET, "foo", 3), "bar", 3) == 0x85944171f73967e8ull,
+          "FNV-1a of 64 bits, in parts as at once");
+}
+
 /* FIPS 180's examples, a block boundary, and RFC 6455 §1.3's handshake. */
 static void testSha1(void)
 {
@@ -462,5 +474,6 @@ int main(void)
     testAtoms();
     testBase64();
     testSha1();
+    testFnv1a();
     return Harness_Finish("base");
 }

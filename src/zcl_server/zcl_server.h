@@ -22,6 +22,7 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "model.h"
+#include "dc_time.h"
 #include "net_types.h"
 #include "zcl_codec.h"
 
@@ -44,9 +45,6 @@ typedef struct ZclServerEvent
     uint8_t isClusterCommand;
 } ZclServerEvent;
 
-/* A time zone: how far local time is ahead of UTC at utcS, in seconds, DST included. */
-typedef DcStatus (*ZclServerUtcOffset)(void *context, int64_t utcS, int32_t *offsetS);
-
 /* Time's attributes (ZCL 3.12.2), as legacy's time.cpp gives them: seconds since
    2000-01-01T00:00:00Z, 0xFFFFFFFF for one not known. */
 typedef struct ZclServerTime
@@ -65,7 +63,7 @@ typedef struct ZclServerTime
 /* Time's attributes at utcS (seconds since 1970), the zone's DST transitions of that
    year found by a search, offset the zone; a time zone not known as UTC, a time before
    2000 or unknown (0) as none known. */
-void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, ZclServerTime *out);
+void ZclServer_TimeOf(int64_t utcS, DcTimeUtcOffset offset, void *context, ZclServerTime *out);
 
 typedef struct ZclServerSink
 {
@@ -75,7 +73,7 @@ typedef struct ZclServerSink
     uint8_t (*nextSequence)(void *context);  /* a frame of zcl_server's own: the device layer's counter */
     void (*event)(void *context, const ZclServerEvent *event);
     uint64_t (*wallMs)(void *context);      /* the wall clock, 0 when none: Pl_WallClockMs */
-    ZclServerUtcOffset utcOffset;           /* the system's time zone: Pl_UtcOffset */
+    DcTimeUtcOffset utcOffset;           /* the system's time zone: Pl_UtcOffset */
     void *context;
 } ZclServerSink;
 

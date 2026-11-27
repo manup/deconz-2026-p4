@@ -15,7 +15,9 @@
    handshake (RFC 6455 §4.2.2), which HTTP needs when no OpenSSL is found. The digests
    legacy's authorisation uses join it here as the REST API needs them. A digest is
    the caller's struct: Init, then Update with the octets in as many parts as they
-   come, then Final, which writes the digest and leaves the struct to be made anew. */
+   come, then Final, which writes the digest and leaves the struct to be made anew.
+   FNV-1a (draft-eastlake-fnv) is a hash for tables and tags, never for security: it
+   takes the hash so far, its offset basis to begin, and gives it back. */
 
 #include <stdint.h>
 
@@ -32,5 +34,11 @@ typedef struct DcSha1
 void DcSha1_Init(DcSha1 *sha);
 void DcSha1_Update(DcSha1 *sha, const void *data, uint32_t length);
 void DcSha1_Final(DcSha1 *sha, uint8_t digest[DC_SHA1_SIZE]);
+
+#define DC_FNV1A_32_OFFSET 0x811c9dc5u
+#define DC_FNV1A_64_OFFSET 0xcbf29ce484222325u
+
+uint32_t DcFnv1a_32(uint32_t hash, const void *data, uint32_t length);
+uint64_t DcFnv1a_64(uint64_t hash, const void *data, uint32_t length);
 
 #endif /* DC_DIGEST_H */

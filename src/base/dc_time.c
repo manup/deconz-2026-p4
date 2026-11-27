@@ -11,6 +11,7 @@
 #include "dc_time.h"
 
 #define DC_TIME_DAYS_MAX 2932896u       /* 9999-12-31 */
+#define DC_TIME_DAY_S 86400
 
 static void dcTimeDigits(char *out, uint32_t value, uint32_t count)
 {
@@ -25,8 +26,8 @@ static void dcTimeDigits(char *out, uint32_t value, uint32_t count)
 void DcTime_UtcText(uint64_t epochMs, char *out)
 {
     uint64_t seconds = epochMs / 1000;
-    uint32_t days = (uint32_t)(seconds / 86400);
-    uint32_t rest = (uint32_t)(seconds % 86400);
+    uint32_t days = (uint32_t)(seconds / DC_TIME_DAY_S);
+    uint32_t rest = (uint32_t)(seconds % DC_TIME_DAY_S);
     uint32_t era;
     uint32_t dayOfEra;
     uint32_t yearOfEra;
@@ -36,7 +37,7 @@ void DcTime_UtcText(uint64_t epochMs, char *out)
     uint32_t month;
     uint32_t day;
 
-    if (seconds / 86400 > DC_TIME_DAYS_MAX)
+    if (seconds / DC_TIME_DAY_S > DC_TIME_DAYS_MAX)
     {
         days = DC_TIME_DAYS_MAX;
         rest = 86399;
@@ -239,7 +240,7 @@ DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *
     if (at != length)
         return DC_ERR_INVALID;
 
-    *epochMs = ((dcTimeDays(year, month, day) * 86400 + (int64_t)hour * 3600 + (int64_t)minute * 60 + second) * 1000) +
+    *epochMs = ((dcTimeDays(year, month, day) * DC_TIME_DAY_S + (int64_t)hour * 3600 + (int64_t)minute * 60 + second) * 1000) +
                ms - offsetMs;
     return DC_OK;
 }
@@ -256,4 +257,47 @@ uint64_t DcTime_YearStartMs(uint64_t epochMs)
         year = year * 10 + (uint32_t)(text[i] - '0');
 
     return (uint64_t)dcTimeDays(year, 1, 1) * 86400000u;
+}
+
+int32_t DcTime_OffsetAt(DcTimeUtcOffset offset, void *context, int64_t utcS)
+{
+    int32_t out = 0;
+
+    if (!offset || offset(context, utcS, &out) != DC_OK)
+        return 0;
+
+    return out;
+}
+
+int64_t DcTime_NextOffsetChange(DcTimeUtcOffset offset, void *context, int64_t fromS)
+{
+    int32_t before = DcTime_OffsetAt(offset, context, fromS);
+    int64_t low = fromS;
+    int64_t high = 0;
+    int64_t mid;
+    int day;
+
+    for (day = 1; day <= 367 && high == 0; day++)
+    {
+        if (DcTime_OffsetAt(offset, context, fromS + (int64_t)day * DC_TIME_DAY_S) != before)
+            high = fromS + (int64_t)day * DC_TIME_DAY_S;
+        else
+            low = fromS + (int64_t)day * DC_TIME_DAY_S;
+    }
+
+    if (high == 0)
+        return 0;
+
+    /* the offset is low's until high's: the change is the first second of high's */
+    while (high - low > 1)
+    {
+        mid = low + (high - low) / 2;
+
+        if (DcTime_OffsetAt(offset, context, mid) == before)
+            low = mid;
+        else
+            high = mid;
+    }
+
+    return high;
 }

@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_digest.h"
 #include "dc_mem.h"
 #include "json_parse.h"
 #include "pl.h"
@@ -18,6 +19,7 @@
 #define REST_LIGHTS_DEPTH_MAX 5         /* a key's parts: cap/color/xy/blue_x is four */
 #define REST_LIGHTS_ENTRY_MAX 160       /* a light's members: its items, the device's, legacy's own */
 #define REST_LIGHTS_ID_TEXT_MAX 6       /* an id's decimal text, 65535 at most */
+#define REST_LIGHTS_ETAG_LENGTH 32        /* two FNV-1a hashes in hex */
 #define REST_LIGHTS_SCRATCH_MAX 8192    /* a light's JSON, its etag hashed from it */
 
 /* legacy's cap/color/capabilities bits (rest_lights.cpp) */
@@ -71,7 +73,7 @@ typedef struct RestLight
     int hasGroups;
     int hasAlert;
     int isEtagLeftOut;              /* the pass the etag is hashed from */
-    char etag[32];
+    char etag[REST_LIGHTS_ETAG_LENGTH + 1];
     char scratch[REST_LIGHTS_SCRATCH_MAX];
 } RestLight;
 
@@ -483,35 +485,13 @@ static void restSortPaths(RestLight *light)
 
 /* FNV-1a over the light's JSON but its etag, so that the etag changes whenever anything the
    light shows does; legacy's is an MD5 of the time of its last change. */
-static uint64_t restHash(uint64_t hash, const char *text, uint32_t length)
-{
-    uint32_t i;
-
-    for (i = 0; i < length; i++)
-    {
-        hash ^= (uint8_t)text[i];
-        hash *= 0x100000001b3u;
-    }
-
-    return hash;
-}
-
 static void restEtagText(RestLight *light, DcStr json)
 {
-    static const char hex[] = "0123456789abcdef";
-    uint64_t hashes[2];
-    uint32_t h;
-    uint32_t i;
-    uint32_t k = 0;
+    U_SStream ss;
 
-    hashes[0] = restHash(0xcbf29ce484222325u, json.text, json.length);
-    hashes[1] = restHash(0x84222325cbf29ce4u, json.text, json.length);
-
-    for (h = 0; h < 2; h++)
-    {
-        for (i = 0; i < 16; i++, k++)
-            light->etag[k] = hex[(hashes[h] >> (60 - 4 * i)) & 0x0f];
-    }
+    U_sstream_init(&ss, light->etag, sizeof(light->etag));
+    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, json.text, json.length), 16, 0);
+    U_sstream_put_hex_u64(&ss, DcFnv1a_64(0x84222325cbf29ce4u, json.text, json.length), 16, 0);
 }
 
 static void restStrings(const char *const *values, uint32_t count, JsonWrite *out)
@@ -636,7 +616,7 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
     }
     else
     {
-        JsonWrite_String(out, DcStr_Make(light->etag, sizeof(light->etag)));
+        JsonWrite_String(out, DcStr_Make(light->etag, REST_LIGHTS_ETAG_LENGTH));
     }
 }
 
