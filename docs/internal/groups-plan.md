@@ -85,7 +85,8 @@ light's `config.groups`, from the groups' rows and the lights' `nodes.groups`
    same to one bulb, so it is not the groupcast's. Legacy spaces a group's frames 50 ms apart
    (`groupdelay`) and a light's by its task queue, neither waiting for a transition.
    Proposed: a light's or a group's next command sent once the last one's transition has
-   passed, for every light; until the owner says, p4 sends them as legacy does.
+   passed, for every light; until the owner says, p4 sends a group's frames one after the
+   other as the network takes them, without legacy's 50 ms between them.
 
 The owner, 2026-11-27, of the plans as a whole: "ok proceed till finished". The
 first three questions above are built as proposed, pending the owner's confirmation, not as
