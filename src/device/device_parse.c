@@ -18,12 +18,8 @@
 #include "zcl_codec.h"
 #include "u_sstream.h"
 
-#define DEVICE_PROFILE_ZDP 0x0000
-#define DEVICE_CLUSTER_BASIC 0x0000
 #define DEVICE_CLUSTER_LUMI 0xfcc0
-#define DEVICE_CLUSTER_IAS_ZONE 0x0500
-#define DEVICE_IAS_STATUS_CHANGE 0x00     /* Zone Status Change Notification, server to client (ZCL 8.2.2.4.1) */
-#define DEVICE_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
+#define ZCL_FC_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
 typedef struct ModelRun
@@ -87,31 +83,32 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
 
     *out = Js_Undefined();
 
-    if (type == 0x10 && length == 1)
+    if (type == ZCL_TYPE_BOOLEAN && length == 1)
     {
         *out = Js_Bool(value[0] > 0);
         return DC_OK;
     }
 
     /* data, bitmaps and unsigned integers of every width, the enums and the IEEE address: a number */
-    if ((type >= 0x08 && type <= 0x0f) || (type >= 0x18 && type <= 0x27) || type == 0x30 || type == 0x31 ||
-        type == 0xf0)
+    if ((type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64) || (type >= ZCL_TYPE_BITMAP8 && type <= ZCL_TYPE_UINT64) ||
+        type == ZCL_TYPE_ENUM8 || type == ZCL_TYPE_ENUM16 || type == ZCL_TYPE_IEEE_ADDRESS)
     {
         *out = Js_Number((double)modelLe(value, length));
         return DC_OK;
     }
 
     /* the signed of 8, 16, 24, 32 and 48 bits a number; 56 and 64 a decimal string; 40 is not listed */
-    if (type == 0x28 || type == 0x29 || type == 0x2a || type == 0x2b || type == 0x2d)
+    if (type == ZCL_TYPE_INT8 || type == ZCL_TYPE_INT16 || type == ZCL_TYPE_INT24 || type == ZCL_TYPE_INT32 ||
+        type == ZCL_TYPE_INT48)
     {
         *out = Js_Number((double)modelSigned(value, length));
         return DC_OK;
     }
 
-    if (type == 0x2e || type == 0x2f)
+    if (type == ZCL_TYPE_INT56 || type == ZCL_TYPE_INT64)
         return modelDecimal(arena, modelSigned(value, length), out);
 
-    if (type == 0x39 && length == 4)
+    if (type == ZCL_TYPE_SINGLE_PRECISION && length == 4)
     {
         bits = (uint32_t)modelLe(value, 4);
         Dc_memcpy(&single, &bits, sizeof(single));
@@ -119,11 +116,11 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
         return DC_OK;
     }
 
-    if (type == ZCL_CODEC_TYPE_STRING && length >= 1 &&
+    if (type == ZCL_TYPE_CHARACTER_STRING && length >= 1 &&
         ZclCodec_StringText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
         return Js_NewString(arena, text, textLength, out);
 
-    if (type == ZCL_CODEC_TYPE_OCTET_STRING && length >= 1 &&
+    if (type == ZCL_TYPE_OCTET_STRING && length >= 1 &&
         ZclCodec_OctetText(value + 1, length - 1, text, sizeof(text), &textLength) == DC_OK)
         return Js_NewString(arena, text, textLength, out);
 
@@ -319,7 +316,7 @@ static DcStatus modelFrameGet(void *context, const char *member, JsValue *out)
     else if (Dc_streq(member, "payloadSize"))
         *out = Js_Number(run->payloadLength);
     else if (Dc_streq(member, "isClCmd"))
-        *out = Js_Bool((run->header->frameControl & DEVICE_ZCL_FRAME_TYPE_MASK) == ZCL_CODEC_FC_CLUSTER);
+        *out = Js_Bool((run->header->frameControl & ZCL_FC_FRAME_TYPE_MASK) == ZCL_FC_CLUSTER_SPECIFIC);
     else
         return DC_ERR_NOT_FOUND;
 
@@ -516,7 +513,7 @@ static int modelPassesGate(const ModelRun *run, const DdfFunction *fn, uint16_t 
         if (fn->cmd != DDF_CMD_ANY && fn->cmd != command)
             return 0;
     }
-    else if (fn->atCount > 0 && command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE && command != ZCL_CODEC_REPORT_ATTRIBUTES)
+    else if (fn->atCount > 0 && command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE && command != ZCL_CMD_REPORT_ATTRIBUTES)
     {
         return 0;
     }
@@ -531,7 +528,7 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     uint8_t endpoint;
     uint16_t mf = 0;
     uint32_t offset = 0;
-    int isProfileWide = (header->frameControl & DEVICE_ZCL_FRAME_TYPE_MASK) == 0;
+    int isProfileWide = (header->frameControl & ZCL_FC_FRAME_TYPE_MASK) == 0;
     DcStatus status;
 
     if (fn->hasMf)
@@ -550,8 +547,8 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     if (run->indication->clusterId != fn->cluster || mf != manufacturer)
         return;
 
-    if (!fn->hasCmd && isProfileWide && header->command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE &&
-        header->command != ZCL_CODEC_REPORT_ATTRIBUTES)
+    if (!fn->hasCmd && isProfileWide && header->command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE &&
+        header->command != ZCL_CMD_REPORT_ATTRIBUTES)
         return;
 
     if (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint)
@@ -570,7 +567,7 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     for (run->attributeIndex = 0;; run->attributeIndex++)
     {
         status = ZclCodec_NextAttribute(run->payload, run->payloadLength,
-                                        header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE, &offset, &attribute);
+                                        header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE, &offset, &attribute);
 
         if (status == DC_ERR_NOT_FOUND)
             return;
@@ -581,7 +578,7 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
             return;
         }
 
-        if (attribute.status != ZCL_CODEC_SUCCESS || !modelIsAttribute(fn, attribute.attributeId))
+        if (attribute.status != ZCL_STATUS_SUCCESS || !modelIsAttribute(fn, attribute.attributeId))
             continue;
 
         run->attribute = &attribute;
@@ -590,12 +587,13 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     }
 }
 
-/* The zone status bits a mask names (ZCL 8.2.2.2.1.3), its words comma separated: alarm1,
-   alarm2, tamper, battery, test. */
+/* The zone status bits a mask names, its words comma separated: alarm1, alarm2, tamper,
+   battery, test. */
 static uint16_t modelZoneMask(const char *mask)
 {
     static const char *const words[] = { "alarm1", "alarm2", "tamper", "battery", "test" };
-    static const uint16_t bits[] = { 0x0001, 0x0002, 0x0004, 0x0008, 0x0100 };
+    static const uint16_t bits[] = { ZCL_IAS_ZONE_STATUS_ALARM1, ZCL_IAS_ZONE_STATUS_ALARM2, ZCL_IAS_ZONE_STATUS_TAMPER,
+                                     ZCL_IAS_ZONE_STATUS_BATTERY, ZCL_IAS_ZONE_STATUS_TEST };
     DcStr text = DcStr_Bounded(mask, 64);
     uint16_t out = 0;
     uint32_t start = 0;
@@ -630,25 +628,27 @@ static void modelParseZoneStatus(ModelRun *run, const DdfFunction *fn)
     uint32_t status = 0x10000;              /* none found */
     JsValue value;
 
-    if (run->indication->clusterId != DEVICE_CLUSTER_IAS_ZONE ||
+    if (run->indication->clusterId != ZCL_CLUSTER_IAS_ZONE ||
         modelEndpointOf(run->resource, fn) != run->indication->srcEndpoint)
         return;
 
-    if ((header->frameControl & DEVICE_ZCL_FRAME_TYPE_MASK) == ZCL_CODEC_FC_CLUSTER)
+    if ((header->frameControl & ZCL_FC_FRAME_TYPE_MASK) == ZCL_FC_CLUSTER_SPECIFIC)
     {
         /* zone status, extended status, zone id, delay */
-        if (header->command != DEVICE_IAS_STATUS_CHANGE || run->payloadLength < 2)
+        if (header->command != ZCL_CMD_IAS_ZONE_ZONE_STATUS_CHANGE_NOTIFICATION || run->payloadLength < 2)
             return;
 
         status = (uint32_t)(run->payload[0] | (run->payload[1] << 8));
     }
-    else if (header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CODEC_REPORT_ATTRIBUTES)
+    else if (header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CMD_REPORT_ATTRIBUTES)
     {
         while (status > 0xffff &&
                ZclCodec_NextAttribute(run->payload, run->payloadLength,
-                                      header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE, &offset, &attribute) == DC_OK)
+                                      header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE, &offset,
+                                      &attribute) == DC_OK)
         {
-            if (attribute.attributeId == 0x0002 && attribute.status == ZCL_CODEC_SUCCESS && attribute.length == 2)
+            if (attribute.attributeId == ZCL_ATTR_IAS_ZONE_ZONE_STATUS && attribute.status == ZCL_STATUS_SUCCESS &&
+                attribute.length == 2)
                 status = (uint32_t)(attribute.value[0] | (attribute.value[1] << 8));
         }
     }
@@ -671,8 +671,8 @@ static void modelParseXiaomi(ModelRun *run, const DdfFunction *fn)
     uint8_t endpoint = DDF_EP_ANY;
     uint16_t cluster = run->indication->clusterId;
 
-    if (run->header->command != ZCL_CODEC_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
-        (cluster != DEVICE_CLUSTER_BASIC && cluster != DEVICE_CLUSTER_LUMI))
+    if (run->header->command != ZCL_CMD_REPORT_ATTRIBUTES || run->payloadLength == 0 ||
+        (cluster != ZCL_CLUSTER_BASIC && cluster != DEVICE_CLUSTER_LUMI))
         return;
 
     if (fn->hasEp)
@@ -704,7 +704,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
     *stateSet = 0;
     *isTaken = 0;
 
-    if (indication->profileId == DEVICE_PROFILE_ZDP || device->resourceCount == 0)
+    if (indication->profileId == ZDP_CODEC_PROFILE || device->resourceCount == 0)
         return 0;
 
     if (ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
@@ -713,7 +713,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
         return 0;
     }
 
-    if (header.frameControl & ZCL_CODEC_FC_MANUFACTURER)
+    if (header.frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
         manufacturer = header.manufacturerCode;
 
     Dc_memset(&run, 0, sizeof(run));
@@ -797,7 +797,7 @@ static DcStatus modelWriteEncode(Devices *devices, uint8_t dt, const JsValue *re
     JsValue text;
     double number;
 
-    if (dt == ZCL_CODEC_TYPE_STRING)
+    if (dt == ZCL_TYPE_CHARACTER_STRING)
     {
         if (Js_ToString(&devices->scratch, result, &text) != DC_OK)
             return DC_ERR_INVALID;

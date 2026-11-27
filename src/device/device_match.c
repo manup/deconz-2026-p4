@@ -15,9 +15,6 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-#define DEVICE_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
-#define DEVICE_OTA_ATTR_FILE_VERSION 0x0002  /* its type the 32-bit unsigned, DEVICE_ZCL_TYPE_UINT32 */
-#define DEVICE_ZCL_TYPE_UINT32 0x23
 
 typedef struct ModelMatchRun
 {
@@ -189,17 +186,17 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
 
     if (indication->srcEndpoint != read->endpoint ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)state->interview.step || (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
+        header.sequence != (uint8_t)state->interview.step || (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
     event->isSuccess = 1;
 
-    if (header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CODEC_READ_ATTRIBUTES)
+    if (header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CMD_READ_ATTRIBUTES)
         return 1;
 
-    if (header.command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE)
+    if (header.command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
         return 0;
 
     if (ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) != DC_OK)
@@ -325,27 +322,27 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
     uint32_t version = 0;
     uint32_t i;
 
-    if (indication->profileId == DEVICE_PROFILE_ZDP || indication->clusterId != DEVICE_CLUSTER_OTA ||
+    if (indication->profileId == ZDP_CODEC_PROFILE || indication->clusterId != ZCL_CLUSTER_OTA_UPGRADE ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
 
-    if ((header.frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) == ZCL_CODEC_FC_CLUSTER &&
-        header.command == DEVICE_OTA_QUERY_NEXT_IMAGE)
+    if ((header.frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) == ZCL_FC_CLUSTER_SPECIFIC &&
+        header.command == ZCL_CMD_OTA_QUERY_NEXT_IMAGE_REQUEST)
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
         if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
             version = (uint32_t)Device_LittleEndian(payload + 5, 4);
     }
-    else if ((header.frameControl & ZCL_CODEC_FC_CLUSTER) == 0 && header.command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE &&
+    else if ((header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) == 0 && header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE &&
              ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) == DC_OK)
     {
         for (i = 0; i < count; i++)
         {
-            if (records[i].attributeId == DEVICE_OTA_ATTR_FILE_VERSION && records[i].status == 0 &&
-                records[i].type == DEVICE_ZCL_TYPE_UINT32 && records[i].length == 4)
+            if (records[i].attributeId == ZCL_ATTR_OTA_CURRENT_FILE_VERSION && records[i].status == 0 &&
+                records[i].type == ZCL_TYPE_UINT32 && records[i].length == 4)
                 version = (uint32_t)Device_LittleEndian(records[i].value, 4);
         }
     }

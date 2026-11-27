@@ -243,11 +243,11 @@ static void coreActorOnZclServerEvent(void *context, const ZclServerEvent *event
     DcLogLine line;
     const char *word = "MALFORMED_COMMAND";
 
-    if (event->status == ZCL_CODEC_SUCCESS)
+    if (event->status == ZCL_STATUS_SUCCESS)
         word = "SUCCESS";
-    else if (event->status == ZCL_CODEC_UNSUP_COMMAND)
+    else if (event->status == ZCL_STATUS_UNSUP_COMMAND)
         word = "UNSUP_COMMAND";
-    else if (event->status == ZCL_CODEC_UNSUPPORTED_CLUSTER)
+    else if (event->status == ZCL_STATUS_UNSUPPORTED_CLUSTER)
         word = "UNSUPPORTED_CLUSTER";
 
     (void)context;

@@ -31,10 +31,6 @@
 #include "device.h"
 
 #define DEVICE_TX_ACK 0x04               /* APS acknowledged (Table 2-2's TxOptions) */
-#define DEVICE_PROFILE_HA 0x0104
-#define DEVICE_PROFILE_ZDP 0x0000
-#define DEVICE_CLUSTER_BASIC 0x0000
-#define DEVICE_CLUSTER_OTA 0x0019
 #define DEVICE_ZDP_RESPONSE 0x8000
 
 /* device.c */

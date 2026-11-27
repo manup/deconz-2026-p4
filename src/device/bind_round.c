@@ -574,7 +574,7 @@ static int bindRoundConfigIsValid(const BindRound *bind, const BindRoundEvent *e
                     isAsked = 1;
             }
 
-            if (!isAsked || record->status != ZCL_CODEC_SUCCESS || bindRoundMf(ddf) != event->manufacturerCode ||
+            if (!isAsked || record->status != ZCL_STATUS_SUCCESS || bindRoundMf(ddf) != event->manufacturerCode ||
                 ddf->at != record->attributeId || ddf->min != record->minInterval ||
                 ddf->max != record->maxInterval || (uint64_t)ddf->change != record->change)
                 continue;
@@ -619,7 +619,7 @@ static void bindRoundConfigured(BindRound *bind, const BindRoundEvent *event, Bi
 {
     const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
 
-    if (event->status != ZCL_CODEC_SUCCESS)
+    if (event->status != ZCL_STATUS_SUCCESS)
     {
         bindRoundFailed(bind, event->nowMs, action);
         return;

@@ -13,8 +13,8 @@
 #include "dc_str.h"
 #include "model_inner.h"
 #include "model_uid.h"
+#include "zcl_spec.h"
 
-#define MODEL_CLUSTER_IAS_ZONE 0x0500
 
 /* The sources a device's resource file may name, by ModelDeviceSource. */
 static const char *const s_sources[] = {
@@ -257,7 +257,7 @@ void Model_SyncDevice(Model *model, ModelDevice *device)
         case MODEL_SOURCE_ZONE_TYPE:
             item->isSet = 0;
 
-            if (device->hasZoneType || modelServes(device, MODEL_CLUSTER_IAS_ZONE))
+            if (device->hasZoneType || modelServes(device, ZCL_CLUSTER_IAS_ZONE))
                 modelSetNumber(item, device->zoneType);
 
             break;

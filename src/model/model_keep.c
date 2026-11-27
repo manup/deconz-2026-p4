@@ -10,15 +10,12 @@
 
 #include "model_keep.h"
 #include "dc_mem.h"
+#include "zcl_spec.h"
 #include "u_sstream_ex.h"
 
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 #define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
 #define MODEL_KEEP_TEXT_MAX 64
-#define MODEL_KEEP_CLUSTER_OTA 0x0019
-#define MODEL_KEEP_ATTR_OTA_VERSION 0x0002  /* the current file version */
-#define MODEL_KEEP_CLUSTER_IAS_ZONE 0x0500
-#define MODEL_KEEP_ATTR_ZONE_TYPE 0x0001
 
 /* legacy's database.cpp, as it creates them; the stored schema of a zll.db it made */
 static const char s_schema[] =
@@ -1205,16 +1202,16 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
 
     /* in zcl_values too, legacy's only place for them, while a switch back to it is kept */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
-        status = modelKeepWriteZclValue(db, mac, device->zoneTypeEndpoint, MODEL_KEEP_CLUSTER_IAS_ZONE,
-                                        MODEL_KEEP_ATTR_ZONE_TYPE, device->zoneType);
+        status = modelKeepWriteZclValue(db, mac, device->zoneTypeEndpoint, ZCL_CLUSTER_IAS_ZONE,
+                                        ZCL_ATTR_IAS_ZONE_ZONE_TYPE, device->zoneType);
 
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
         status = modelKeepWriteDeviceItem(db, mac, "attr/otaversion", device->otaVersion);
 
     /* in zcl_values too, legacy's only place for them, while a switch back to it is kept */
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
-        status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, MODEL_KEEP_CLUSTER_OTA,
-                                        MODEL_KEEP_ATTR_OTA_VERSION, device->otaVersion);
+        status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, ZCL_CLUSTER_OTA_UPGRADE,
+                                        ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);
 
     return status;
 }

@@ -125,7 +125,7 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const BindRound
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
-    request.profileId = DEVICE_PROFILE_ZDP;
+    request.profileId = ZDP_CODEC_PROFILE;
     request.txOptions = DEVICE_TX_ACK;
 
     switch (action->request)
@@ -166,7 +166,7 @@ static void modelBindSend(Devices *devices, ModelDevice *device, const BindRound
     default:
         request.dstEndpoint = entry->ddf->srcEp;
         request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = DEVICE_PROFILE_HA;
+        request.profileId = ZCL_PROFILE_HA;
         request.clusterId = entry->ddf->cluster;
 
         for (i = 0; i < action->recordCount; i++)
@@ -253,7 +253,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     event.nowMs = nowMs;
     event.step = bind->step;
 
-    if (indication->profileId == DEVICE_PROFILE_ZDP)
+    if (indication->profileId == ZDP_CODEC_PROFILE)
     {
         if (bind->state == BIND_ROUND_READ_TABLE && indication->clusterId == ZDP_CODEC_MGMT_BIND_RSP &&
             ZdpCodec_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
@@ -290,7 +290,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
 
     if ((bind->state != BIND_ROUND_READ_CONFIG && bind->state != BIND_ROUND_CONFIGURE) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
+        (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;
@@ -300,7 +300,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
        endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
        the first for its cluster as well, or an On/Off record could pass for a Metering
        one of the same attribute (docs/internal/binding-parity.md). */
-    if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE &&
+    if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE &&
         indication->clusterId == entry->ddf->cluster)
     {
         event.type = BIND_ROUND_EV_CONFIG;
@@ -312,22 +312,22 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     {
         return 0;
     }
-    else if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
-             payload[0] == ZCL_CODEC_READ_REPORTING_CONFIG && payload[1] != ZCL_CODEC_SUCCESS)
+    else if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 &&
+             payload[0] == ZCL_CMD_READ_REPORTING_CONFIGURATION && payload[1] != ZCL_STATUS_SUCCESS)
     {
         /* a device that cannot read its configuration back: no record is as the DDF has it,
            so the reports are configured; legacy waits this out and fails every round */
         event.type = BIND_ROUND_EV_CONFIG;
         event.manufacturerCode = bind->manufacturerCode;
     }
-    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE &&
+    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CMD_CONFIGURE_REPORTING_RESPONSE &&
              length >= 1)
     {
         event.type = BIND_ROUND_EV_CONFIGURED;
         event.status = payload[0];
     }
-    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 &&
-             payload[0] == ZCL_CODEC_CONFIGURE_REPORTING)
+    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 &&
+             payload[0] == ZCL_CMD_CONFIGURE_REPORTING)
     {
         event.type = BIND_ROUND_EV_CONFIGURED;
         event.status = payload[1];

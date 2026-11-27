@@ -20,28 +20,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
-
-#define ZCL_CODEC_FC_CLUSTER 0x01
-#define ZCL_CODEC_FC_MANUFACTURER 0x04
-#define ZCL_CODEC_FC_SERVER_TO_CLIENT 0x08
-#define ZCL_CODEC_FC_NO_DEFAULT_RESPONSE 0x10
-#define ZCL_CODEC_READ_ATTRIBUTES 0x00
-#define ZCL_CODEC_READ_ATTRIBUTES_RESPONSE 0x01
-#define ZCL_CODEC_WRITE_ATTRIBUTES 0x02
-#define ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE 0x04
-#define ZCL_CODEC_CONFIGURE_REPORTING 0x06
-#define ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE 0x07
-#define ZCL_CODEC_READ_REPORTING_CONFIG 0x08
-#define ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE 0x09
-#define ZCL_CODEC_REPORT_ATTRIBUTES 0x0a
-#define ZCL_CODEC_DEFAULT_RESPONSE 0x0b
-#define ZCL_CODEC_SUCCESS 0x00
-#define ZCL_CODEC_MALFORMED_COMMAND 0x80
-#define ZCL_CODEC_UNSUP_COMMAND 0x81    /* R8's name; UNSUP_GENERAL_COMMAND and the manufacturer's two are deprecated for it */
-#define ZCL_CODEC_UNSUPPORTED_ATTRIBUTE 0x86
-#define ZCL_CODEC_UNSUPPORTED_CLUSTER 0xc3
-#define ZCL_CODEC_TYPE_OCTET_STRING 0x41
-#define ZCL_CODEC_TYPE_STRING 0x42
+#include "zcl_spec.h"
 
 #define ZCL_CODEC_VALUE_MAX 64          /* the longest value kept; Basic's strings are at most 32 */
 #define ZCL_CODEC_RECORD_MAX 8
@@ -151,7 +130,7 @@ uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, u
    legacy's library would cut it to the type's width. */
 uint32_t ZclCodec_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t cap);
 
-/* text as a character string (ZCL_CODEC_TYPE_STRING): its length octet and its octets;
+/* text as a character string (ZCL_TYPE_CHARACTER_STRING): its length octet and its octets;
    0 when longer than 254 octets or cap is too small. */
 uint32_t ZclCodec_EncodeString(const char *text, uint32_t length, uint8_t *out, uint32_t cap);
 

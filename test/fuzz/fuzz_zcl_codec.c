@@ -45,7 +45,7 @@ static void fuzzReporting(const uint8_t *payload, uint32_t length)
     {
         consumed += 4;
 
-        if (records[i].status == ZCL_CODEC_SUCCESS)
+        if (records[i].status == ZCL_STATUS_SUCCESS)
             consumed += 5 + ZclCodec_ChangeLength(records[i].type);
         else
             FUZZ_REQUIRE(records[i].type == 0 && records[i].change == 0);
@@ -77,7 +77,7 @@ static void fuzzAttributes(const uint8_t *payload, uint32_t length, int isReadRe
 
         FUZZ_REQUIRE(offset > before && offset <= length);
 
-        if (attribute.status == ZCL_CODEC_SUCCESS)
+        if (attribute.status == ZCL_STATUS_SUCCESS)
             FUZZ_REQUIRE(attribute.value == payload + offset - attribute.length &&
                          attribute.length == ZclCodec_ValueLength(attribute.type, attribute.value, attribute.length));
     }
@@ -182,7 +182,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     {
         consumed += 3;
 
-        if (records[i].status == ZCL_CODEC_SUCCESS)
+        if (records[i].status == ZCL_STATUS_SUCCESS)
         {
             FUZZ_REQUIRE(records[i].length >= 1 && records[i].length <= ZCL_CODEC_VALUE_MAX);
             FUZZ_REQUIRE(records[i].length ==

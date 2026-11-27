@@ -14,10 +14,6 @@
 #include "u_bstream_ex.h"
 #include "u_sstream_ex.h"
 
-#define ZCL_CODEC_TYPE_LONG_OCTET_STRING 0x43
-#define ZCL_CODEC_TYPE_LONG_STRING 0x44
-#define ZCL_CODEC_TYPE_ARRAY 0x48
-#define ZCL_CODEC_TYPE_STRUCT 0x4c
 #define ZCL_CODEC_STRING_INVALID 0xff       /* a string's length octet for "no value" (2.6.2.10) */
 
 /* The length a request took, 0 when it did not fit. */
@@ -38,7 +34,7 @@ DcStatus ZclCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZclCodecHead
     read.frameControl = U_bstream_get_u8(&bs);
     read.manufacturerCode = 0;
 
-    if (read.frameControl & ZCL_CODEC_FC_MANUFACTURER)
+    if (read.frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
         read.manufacturerCode = U_bstream_get_u16_le(&bs);
 
     read.sequence = U_bstream_get_u8(&bs);
@@ -60,7 +56,7 @@ uint32_t ZclCodec_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t
     U_bstream_init(&bs, out, cap);
     U_bstream_put_u8(&bs, 0x00);
     U_bstream_put_u8(&bs, sequence);
-    U_bstream_put_u8(&bs, ZCL_CODEC_READ_ATTRIBUTES);
+    U_bstream_put_u8(&bs, ZCL_CMD_READ_ATTRIBUTES);
 
     for (i = 0; i < count; i++)
         U_bstream_put_u16_le(&bs, ids[i]);
@@ -73,11 +69,11 @@ static void modelZclRequestHeader(U_BStream *bs, uint8_t sequence, uint16_t mf, 
 {
     if (mf == 0)
     {
-        U_bstream_put_u8(bs, ZCL_CODEC_FC_NO_DEFAULT_RESPONSE);
+        U_bstream_put_u8(bs, ZCL_FC_DISABLE_DEFAULT_RESPONSE);
     }
     else
     {
-        U_bstream_put_u8(bs, ZCL_CODEC_FC_NO_DEFAULT_RESPONSE | ZCL_CODEC_FC_MANUFACTURER);
+        U_bstream_put_u8(bs, ZCL_FC_DISABLE_DEFAULT_RESPONSE | ZCL_FC_MANUFACTURER_SPECIFIC);
         U_bstream_put_u16_le(bs, mf);
     }
 
@@ -92,7 +88,7 @@ uint32_t ZclCodec_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, u
     uint32_t i;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CODEC_READ_ATTRIBUTES);
+    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_READ_ATTRIBUTES);
 
     for (i = 0; i < count; i++)
         U_bstream_put_u16_le(&bs, ids[i]);
@@ -107,7 +103,7 @@ uint32_t ZclCodec_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uin
     uint32_t i;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CODEC_WRITE_ATTRIBUTES);
+    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_WRITE_ATTRIBUTES);
     U_bstream_put_u16_le(&bs, id);
     U_bstream_put_u8(&bs, type);
 
@@ -126,7 +122,7 @@ uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, u
     U_bstream_init(&bs, out, cap);
     U_bstream_put_u8(&bs, frameControl);
 
-    if (frameControl & ZCL_CODEC_FC_MANUFACTURER)
+    if (frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
         U_bstream_put_u16_le(&bs, mf);
 
     U_bstream_put_u8(&bs, sequence);
@@ -141,51 +137,51 @@ uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, u
 int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, int isServed, int isAnyEndpoint,
                            uint8_t *status)
 {
-    int isGeneral = (header->frameControl & ZCL_CODEC_FC_CLUSTER) == 0;
+    int isGeneral = (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) == 0;
     uint8_t command = header->command;
 
-    if ((isGeneral && command == ZCL_CODEC_DEFAULT_RESPONSE) || taken == ZCL_CODEC_ANSWERED)
+    if ((isGeneral && command == ZCL_CMD_DEFAULT_RESPONSE) || taken == ZCL_CODEC_ANSWERED)
         return 0;
 
-    if (isGeneral && (command == ZCL_CODEC_REPORT_ATTRIBUTES || command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE ||
-                      command == ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE ||
-                      command == ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE ||
-                      command == ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE))
+    if (isGeneral && (command == ZCL_CMD_REPORT_ATTRIBUTES || command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
+                      command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE ||
+                      command == ZCL_CMD_CONFIGURE_REPORTING_RESPONSE ||
+                      command == ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE))
         taken = ZCL_CODEC_TAKEN;
 
     if (taken == ZCL_CODEC_TAKEN)
     {
-        *status = ZCL_CODEC_SUCCESS;
-        return (header->frameControl & ZCL_CODEC_FC_NO_DEFAULT_RESPONSE) == 0;
+        *status = ZCL_STATUS_SUCCESS;
+        return (header->frameControl & ZCL_FC_DISABLE_DEFAULT_RESPONSE) == 0;
     }
 
     if (isAnyEndpoint)
         return 0;
 
-    *status = ZCL_CODEC_UNSUP_COMMAND;
+    *status = ZCL_STATUS_UNSUP_COMMAND;
 
     if (taken == ZCL_CODEC_MALFORMED)
-        *status = ZCL_CODEC_MALFORMED_COMMAND;
-    else if ((header->frameControl & ZCL_CODEC_FC_SERVER_TO_CLIENT) == 0 && !isServed)
-        *status = ZCL_CODEC_UNSUPPORTED_CLUSTER;
+        *status = ZCL_STATUS_MALFORMED_COMMAND;
+    else if ((header->frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0 && !isServed)
+        *status = ZCL_STATUS_UNSUPPORTED_CLUSTER;
 
     return 1;
 }
 
 uint32_t ZclCodec_DefaultResponse(const ZclCodecHeader *header, uint8_t status, uint8_t *out, uint32_t cap)
 {
-    uint8_t frameControl = ZCL_CODEC_FC_NO_DEFAULT_RESPONSE;
+    uint8_t frameControl = ZCL_FC_DISABLE_DEFAULT_RESPONSE;
     uint8_t payload[2];
 
-    if ((header->frameControl & ZCL_CODEC_FC_SERVER_TO_CLIENT) == 0)
-        frameControl |= ZCL_CODEC_FC_SERVER_TO_CLIENT;
+    if ((header->frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
+        frameControl |= ZCL_FC_SERVER_TO_CLIENT;
 
-    if (header->frameControl & ZCL_CODEC_FC_MANUFACTURER)
-        frameControl |= ZCL_CODEC_FC_MANUFACTURER;
+    if (header->frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
+        frameControl |= ZCL_FC_MANUFACTURER_SPECIFIC;
 
     payload[0] = header->command;
     payload[1] = status;
-    return ZclCodec_Command(frameControl, header->manufacturerCode, header->sequence, ZCL_CODEC_DEFAULT_RESPONSE,
+    return ZclCodec_Command(frameControl, header->manufacturerCode, header->sequence, ZCL_CMD_DEFAULT_RESPONSE,
                             payload, 2, out, cap);
 }
 
@@ -195,23 +191,25 @@ uint32_t ZclCodec_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t 
     int isSigned = 0;
     uint32_t i;
 
-    if (type == 0x10)
+    if (type == ZCL_TYPE_BOOLEAN)
     {
         width = 1;
 
         if (n != 0 && n != 1)
             return 0;
     }
-    else if ((type >= 0x08 && type <= 0x0f) || (type >= 0x18 && type <= 0x1f) || (type >= 0x20 && type <= 0x27))
+    else if ((type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64) ||
+             (type >= ZCL_TYPE_BITMAP8 && type <= ZCL_TYPE_BITMAP64) ||
+             (type >= ZCL_TYPE_UINT8 && type <= ZCL_TYPE_UINT64))
     {
         width = (uint32_t)(type & 0x07) + 1;
     }
-    else if (type >= 0x28 && type <= 0x2f)
+    else if (type >= ZCL_TYPE_INT8 && type <= ZCL_TYPE_INT64)
     {
         width = (uint32_t)(type & 0x07) + 1;
         isSigned = 1;
     }
-    else if (type == 0x30 || type == 0x31)
+    else if (type == ZCL_TYPE_ENUM8 || type == ZCL_TYPE_ENUM16)
     {
         width = (uint32_t)(type & 0x01) + 1;
     }
@@ -277,16 +275,16 @@ DcStatus ZclCodec_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t 
 
 uint32_t ZclCodec_ChangeLength(uint8_t type)
 {
-    if (type >= 0x20 && type <= 0x2f)
+    if (type >= ZCL_TYPE_UINT8 && type <= ZCL_TYPE_INT64)
         return (uint32_t)(type & 0x07) + 1;
 
-    if (type == 0x38)
+    if (type == ZCL_TYPE_SEMI_PRECISION)
         return 2;
 
-    if (type == 0x39 || (type >= 0xe0 && type <= 0xe2))
+    if (type == ZCL_TYPE_SINGLE_PRECISION || (type >= ZCL_TYPE_TIME_OF_DAY && type <= ZCL_TYPE_UTC_TIME))
         return 4;
 
-    if (type == 0x3a)
+    if (type == ZCL_TYPE_DOUBLE_PRECISION)
         return 8;
 
     return 0;
@@ -302,7 +300,7 @@ uint32_t ZclCodec_ReadReportingConfig(uint8_t sequence, uint16_t mf, const uint1
         return 0;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CODEC_READ_REPORTING_CONFIG);
+    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_READ_REPORTING_CONFIGURATION);
 
     for (i = 0; i < count; i++)
     {
@@ -325,7 +323,7 @@ uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCod
         return 0;
 
     U_bstream_init(&bs, out, cap);
-    modelZclRequestHeader(&bs, sequence, mf, ZCL_CODEC_CONFIGURE_REPORTING);
+    modelZclRequestHeader(&bs, sequence, mf, ZCL_CMD_CONFIGURE_REPORTING);
 
     for (i = 0; i < count; i++)
     {
@@ -363,7 +361,7 @@ uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, 
         record->attributeId = U_bstream_get_u16_le(&bs);
 
         /* a failed record is its status, direction and identifier only */
-        if (record->status != ZCL_CODEC_SUCCESS)
+        if (record->status != ZCL_STATUS_SUCCESS)
         {
             count++;
             continue;
@@ -392,34 +390,35 @@ uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, 
 /* Table 2-18's fixed lengths; 0 for a type of no fixed length or none known. */
 static uint32_t modelZclFixedLength(uint8_t type)
 {
-    if (type >= 0x08 && type <= 0x0f)
+    if (type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64)
         return (uint32_t)(type - 0x07);         /* data8 to data64 */
 
-    if (type == 0x10)
+    if (type == ZCL_TYPE_BOOLEAN)
         return 1;                               /* boolean */
 
-    if ((type >= 0x18 && type <= 0x1f) || (type >= 0x20 && type <= 0x27) || (type >= 0x28 && type <= 0x2f))
+    if ((type >= ZCL_TYPE_BITMAP8 && type <= ZCL_TYPE_BITMAP64) ||
+        (type >= ZCL_TYPE_UINT8 && type <= ZCL_TYPE_UINT64) || (type >= ZCL_TYPE_INT8 && type <= ZCL_TYPE_INT64))
         return (uint32_t)(type & 0x07) + 1;     /* bitmaps, unsigned and signed integers */
 
-    if (type == 0x30 || type == 0x31)
+    if (type == ZCL_TYPE_ENUM8 || type == ZCL_TYPE_ENUM16)
         return (uint32_t)(type - 0x2f);         /* enum8, enum16 */
 
-    if (type == 0x38)
+    if (type == ZCL_TYPE_SEMI_PRECISION)
         return 2;
 
-    if (type == 0x39 || (type >= 0xe0 && type <= 0xe2))
+    if (type == ZCL_TYPE_SINGLE_PRECISION || (type >= ZCL_TYPE_TIME_OF_DAY && type <= ZCL_TYPE_UTC_TIME))
         return 4;                               /* single, time of day, date, UTC */
 
-    if (type == 0x3a || type == 0xf0)
+    if (type == ZCL_TYPE_DOUBLE_PRECISION || type == ZCL_TYPE_IEEE_ADDRESS)
         return 8;                               /* double, IEEE address */
 
-    if (type == 0xe8 || type == 0xe9)
+    if (type == ZCL_TYPE_CLUSTER_ID || type == ZCL_TYPE_ATTRIBUTE_ID)
         return 2;                               /* cluster and attribute identifiers */
 
-    if (type == 0xea)
+    if (type == ZCL_TYPE_BACNET_OID)
         return 4;                               /* BACnet OID */
 
-    if (type == 0xf1)
+    if (type == ZCL_TYPE_SECURITY_KEY)
         return 16;                              /* 128-bit security key */
 
     return 0;
@@ -433,7 +432,7 @@ uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
 
     U_bstream_init_read(&bs, value, avail);
 
-    if (type == ZCL_CODEC_TYPE_OCTET_STRING || type == ZCL_CODEC_TYPE_STRING)
+    if (type == ZCL_TYPE_OCTET_STRING || type == ZCL_TYPE_CHARACTER_STRING)
     {
         n = U_bstream_get_u8(&bs);
         length = 1;
@@ -441,7 +440,7 @@ uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
         if (n != ZCL_CODEC_STRING_INVALID)
             length += n;
     }
-    else if (type == ZCL_CODEC_TYPE_LONG_OCTET_STRING || type == ZCL_CODEC_TYPE_LONG_STRING)
+    else if (type == ZCL_TYPE_LONG_OCTET_STRING || type == ZCL_TYPE_LONG_CHARACTER_STRING)
     {
         n = U_bstream_get_u16_le(&bs);
         length = 2;
@@ -459,8 +458,10 @@ uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
 /* A type general.xml lists, which legacy's dataType() finds valid. */
 static int modelZclIsListed(uint8_t type)
 {
-    return type != 0x00 && (modelZclFixedLength(type) != 0 || (type >= 0x41 && type <= 0x44) || type == 0x48 ||
-                            type == 0x4c || type == 0x50 || type == 0x51);
+    return type != ZCL_TYPE_NO_DATA &&
+           (modelZclFixedLength(type) != 0 ||
+            (type >= ZCL_TYPE_OCTET_STRING && type <= ZCL_TYPE_LONG_CHARACTER_STRING) || type == ZCL_TYPE_ARRAY ||
+            type == ZCL_TYPE_STRUCTURE || type == ZCL_TYPE_SET || type == ZCL_TYPE_BAG);
 }
 
 /* The octets legacy's ZclAttribute::readFromStream takes of a value of type, of which
@@ -475,14 +476,14 @@ static uint32_t modelZclLegacyLength(uint8_t type, const uint8_t *value, uint32_
     if (avail == 0)
         return 0;
 
-    if (type == ZCL_CODEC_TYPE_OCTET_STRING || type == ZCL_CODEC_TYPE_STRING)
+    if (type == ZCL_TYPE_OCTET_STRING || type == ZCL_TYPE_CHARACTER_STRING)
     {
-        if (type == ZCL_CODEC_TYPE_STRING && value[0] > ZCL_CODEC_STRING_READ_MAX)
+        if (type == ZCL_TYPE_CHARACTER_STRING && value[0] > ZCL_CODEC_STRING_READ_MAX)
             return 0;
 
         length = 1 + (uint32_t)value[0];
     }
-    else if (type == ZCL_CODEC_TYPE_ARRAY)
+    else if (type == ZCL_TYPE_ARRAY)
     {
         if (avail < 3 || !modelZclIsListed(value[0]))
             return 0;
@@ -495,7 +496,8 @@ static uint32_t modelZclLegacyLength(uint8_t type, const uint8_t *value, uint32_
         else if (count != 0 && count != 0xffff && count <= 32)
             length += 253;
     }
-    else if (type == 0x38 || type == 0x3a || type == 0xe0 || type == 0xe1 || type == 0xea)
+    else if (type == ZCL_TYPE_SEMI_PRECISION || type == ZCL_TYPE_DOUBLE_PRECISION || type == ZCL_TYPE_TIME_OF_DAY ||
+             type == ZCL_TYPE_DATE || type == ZCL_TYPE_BACNET_OID)
     {
         return 0;                               /* semi and double precision, time of day, date, BACnet OID */
     }
@@ -526,19 +528,19 @@ DcStatus ZclCodec_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag
         type = U_bstream_get_u8(&bs);
         skip = 0;
 
-        if (type == ZCL_CODEC_TYPE_STRING || type == ZCL_CODEC_TYPE_OCTET_STRING)
+        if (type == ZCL_TYPE_CHARACTER_STRING || type == ZCL_TYPE_OCTET_STRING)
             skip = U_bstream_get_u8(&bs);
 
-        if (id == 0xff01 && type == ZCL_CODEC_TYPE_STRING)
+        if (id == 0xff01 && type == ZCL_TYPE_CHARACTER_STRING)
         {
             special = id;
         }
-        else if (id == 0xff02 && type == ZCL_CODEC_TYPE_STRUCT)
+        else if (id == 0xff02 && type == ZCL_TYPE_STRUCTURE)
         {
             special = id;
             isIndexed = U_bstream_get_u16_le(&bs) != 0;
         }
-        else if (id == 0x00f7 && type == ZCL_CODEC_TYPE_OCTET_STRING)
+        else if (id == 0x00f7 && type == ZCL_TYPE_OCTET_STRING)
         {
             special = id;
         }
@@ -548,9 +550,9 @@ DcStatus ZclCodec_XiaomiTag(const uint8_t *payload, uint32_t length, uint8_t tag
             return DC_ERR_NOT_FOUND;
 
         /* an octet string, or any other type, is not skipped; a string's skip stops at the end */
-        if (type == ZCL_CODEC_TYPE_STRING && special != 0xff01 && skip < U_bstream_remaining(&bs))
+        if (type == ZCL_TYPE_CHARACTER_STRING && special != 0xff01 && skip < U_bstream_remaining(&bs))
             U_bstream_seek(&bs, U_bstream_pos(&bs) + skip);
-        else if (type == ZCL_CODEC_TYPE_STRING && special != 0xff01)
+        else if (type == ZCL_TYPE_CHARACTER_STRING && special != 0xff01)
             U_bstream_seek(&bs, length);
     }
 
@@ -607,13 +609,13 @@ DcStatus ZclCodec_ParseReadResponse(const uint8_t *payload, uint32_t length, Zcl
         record.attributeId = U_bstream_get_u16_le(&bs);
         record.status = U_bstream_get_u8(&bs);
 
-        if (record.status == ZCL_CODEC_SUCCESS)
+        if (record.status == ZCL_STATUS_SUCCESS)
             record.type = U_bstream_get_u8(&bs);
 
         if (bs.status != U_BSTREAM_OK)
             return DC_ERR_INVALID;
 
-        if (record.status == ZCL_CODEC_SUCCESS)
+        if (record.status == ZCL_STATUS_SUCCESS)
         {
             valueLength = ZclCodec_ValueLength(record.type, payload + U_bstream_pos(&bs),
                                                (uint32_t)U_bstream_remaining(&bs));
@@ -656,13 +658,13 @@ DcStatus ZclCodec_NextAttribute(const uint8_t *payload, uint32_t length, int isR
     if (isReadResponse)
         out->status = U_bstream_get_u8(&bs);
 
-    if (out->status == ZCL_CODEC_SUCCESS)
+    if (out->status == ZCL_STATUS_SUCCESS)
         out->type = U_bstream_get_u8(&bs);
 
     if (bs.status != U_BSTREAM_OK)
         return DC_ERR_INVALID;
 
-    if (out->status != ZCL_CODEC_SUCCESS)
+    if (out->status != ZCL_STATUS_SUCCESS)
     {
         *offset = (uint32_t)U_bstream_pos(&bs);
         return DC_OK;
@@ -933,7 +935,7 @@ int ZclCodec_StringOf(const ZclCodecRecord *record, char *out, uint32_t cap)
 {
     uint32_t written;
 
-    if (record->status != ZCL_CODEC_SUCCESS || record->type != ZCL_CODEC_TYPE_STRING || record->length < 1)
+    if (record->status != ZCL_STATUS_SUCCESS || record->type != ZCL_TYPE_CHARACTER_STRING || record->length < 1)
         return 0;
 
     return ZclCodec_StringText(record->value + 1, (uint32_t)record->length - 1, out, cap, &written) == DC_OK;

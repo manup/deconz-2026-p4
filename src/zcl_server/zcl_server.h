@@ -26,7 +26,6 @@
 #include "zcl_codec.h"
 
 #define ZCL_SERVER_ENDPOINT MODEL_ENDPOINT
-#define ZCL_SERVER_PROFILE_HA 0x0104
 #define ZCL_SERVER_NAME_MAX 32              /* a character string of Basic's, at most */
 
 /* What happened, for the core's log. */

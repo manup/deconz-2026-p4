@@ -51,7 +51,7 @@ static void modelReadSend(Devices *devices, ModelDevice *device, const ItemReadA
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = DDF_EP_AUTO;
     request.srcEndpoint = MODEL_ENDPOINT;
-    request.profileId = DEVICE_PROFILE_HA;
+    request.profileId = ZCL_PROFILE_HA;
     request.clusterId = fn->cluster;
 
     if (fn->hasEp)
@@ -166,10 +166,10 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     uint32_t length;
     uint32_t offset = 0;
 
-    if (!ItemRead_IsWaiting(&state->read) || indication->profileId != DEVICE_PROFILE_HA ||
+    if (!ItemRead_IsWaiting(&state->read) || indication->profileId != ZCL_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != state->readSequence || (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
+        header.sequence != state->readSequence || (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return;
 
     payload = indication->asdu + header.payloadOffset;
@@ -179,18 +179,18 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     event.nowMs = nowMs;
     event.step = state->read.step;
 
-    if (header.command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE)
+    if (header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
     {
         while (ZclCodec_NextAttribute(payload, length, 1, &offset, &attribute) == DC_OK)
         {
-            if (attribute.attributeId == fn->at[0] && attribute.status == ZCL_CODEC_UNSUPPORTED_ATTRIBUTE)
+            if (attribute.attributeId == fn->at[0] && attribute.status == ZCL_STATUS_UNSUPPORTED_ATTRIBUTE)
                 event.isUnsupported = 1;
         }
     }
-    else if (header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CODEC_READ_ATTRIBUTES)
+    else if (header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CMD_READ_ATTRIBUTES)
     {
         /* a Default Response to another command, a request's write, is no answer to the read */
-        event.isUnsupported = payload[1] == ZCL_CODEC_UNSUPPORTED_ATTRIBUTE;
+        event.isUnsupported = payload[1] == ZCL_STATUS_UNSUPPORTED_ATTRIBUTE;
     }
     else
     {

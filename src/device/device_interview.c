@@ -15,9 +15,7 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-#define DEVICE_ATTR_MANUFACTURER 0x0004
-#define DEVICE_ATTR_MODEL 0x0005
-static const uint16_t s_basicAttributes[] = { DEVICE_ATTR_MANUFACTURER, DEVICE_ATTR_MODEL };
+static const uint16_t s_basicAttributes[] = { ZCL_ATTR_BASIC_MANUFACTURER_NAME, ZCL_ATTR_BASIC_MODEL_IDENTIFIER };
 
 /* The request an action names, on its way to the network. */
 static void modelSend(Devices *devices, ModelDevice *device, const InterviewAction *action, uint32_t nowMs)
@@ -33,7 +31,7 @@ static void modelSend(Devices *devices, ModelDevice *device, const InterviewActi
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_INTERVIEW, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
-    request.profileId = DEVICE_PROFILE_ZDP;
+    request.profileId = ZDP_CODEC_PROFILE;
     request.txOptions = DEVICE_TX_ACK;
 
     switch (action->request)
@@ -64,7 +62,7 @@ static void modelSend(Devices *devices, ModelDevice *device, const InterviewActi
         read = &state->matchReads[action->readIndex];
         request.dstEndpoint = read->endpoint;
         request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = DEVICE_PROFILE_HA;
+        request.profileId = ZCL_PROFILE_HA;
         request.clusterId = read->cluster;
         request.asduLength = (uint16_t)ZclCodec_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
                                                          NET_ASDU_MAX);
@@ -74,11 +72,11 @@ static void modelSend(Devices *devices, ModelDevice *device, const InterviewActi
     default:
         request.dstEndpoint = device->basicEndpoint;
         request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = DEVICE_PROFILE_HA;
-        request.clusterId = DEVICE_CLUSTER_BASIC;
+        request.profileId = ZCL_PROFILE_HA;
+        request.clusterId = ZCL_CLUSTER_BASIC;
         request.asduLength = (uint16_t)ZclCodec_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
                                                                NET_ASDU_MAX);
-        state->awaitedCluster = DEVICE_CLUSTER_BASIC;
+        state->awaitedCluster = ZCL_CLUSTER_BASIC;
         break;
     }
 
@@ -188,7 +186,7 @@ int Model_ServesBasic(const ZdpSimpleDesc *desc)
 
     for (i = 0; i < desc->inputCount; i++)
     {
-        if (desc->inputClusters[i] == DEVICE_CLUSTER_BASIC)
+        if (desc->inputClusters[i] == ZCL_CLUSTER_BASIC)
             return 1;
     }
 
@@ -281,8 +279,8 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 
     if (indication->srcEndpoint != device->basicEndpoint ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)state->interview.step || header.command != ZCL_CODEC_READ_ATTRIBUTES_RESPONSE ||
-        (header.frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_MANUFACTURER)) != 0)
+        header.sequence != (uint8_t)state->interview.step || header.command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
+        (header.frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_MANUFACTURER_SPECIFIC)) != 0)
         return 0;
 
     if (ZclCodec_ParseReadResponse(indication->asdu + header.payloadOffset,
@@ -295,9 +293,9 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 
     for (i = 0; i < count; i++)
     {
-        if (records[i].attributeId == DEVICE_ATTR_MANUFACTURER)
+        if (records[i].attributeId == ZCL_ATTR_BASIC_MANUFACTURER_NAME)
             device->manufacturer = modelKeepString(devices, &records[i]);
-        else if (records[i].attributeId == DEVICE_ATTR_MODEL)
+        else if (records[i].attributeId == ZCL_ATTR_BASIC_MODEL_IDENTIFIER)
             device->model = modelKeepString(devices, &records[i]);
     }
 

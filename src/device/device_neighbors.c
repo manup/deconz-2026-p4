@@ -62,7 +62,7 @@ static void deviceAsk(Devices *devices, uint32_t nowMs)
     request.tag = DeviceTag_Make(index, DEVICE_TAG_NEIGHBORS, round->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = round->address;
-    request.profileId = DEVICE_PROFILE_ZDP;
+    request.profileId = ZDP_CODEC_PROFILE;
     request.clusterId = ZDP_CODEC_MGMT_LQI_REQ;
     request.txOptions = DEVICE_TX_ACK;
     request.asduLength = (uint16_t)ZdpCodec_MgmtLqiReq(round->step, round->startIndex, request.asdu, NET_ASDU_MAX);
@@ -180,7 +180,7 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     ZdpCodecLqiTable table;
     uint32_t i;
 
-    if (indication->profileId != DEVICE_PROFILE_ZDP || indication->clusterId != ZDP_CODEC_MGMT_LQI_RSP)
+    if (indication->profileId != ZDP_CODEC_PROFILE || indication->clusterId != ZDP_CODEC_MGMT_LQI_RSP)
         return 0;
 
     /* none but the round asks for one: a stale or a stray one is dropped */

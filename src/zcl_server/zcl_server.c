@@ -13,68 +13,34 @@
 #include "u_bstream.h"
 #include "zcl_server.h"
 
-#define ZCL_SERVER_PROFILE_ZDP 0x0000
 #define ZCL_SERVER_PROFILE_GP 0xa1e0        /* Green Power's, whose frames get no Default Response here */
 #define ZCL_SERVER_ENDPOINT_BROADCAST 0xff
 #define ZCL_SERVER_BROADCAST_MIN 0xfff8     /* network addresses from here on are reserved or broadcasts */
 #define ZCL_SERVER_TX_ACK 0x04              /* APS acknowledged (Table 2-2's TxOptions) */
 
-#define ZCL_SERVER_CLUSTER_OTA 0x0019
-#define ZCL_SERVER_OTA_QUERY_NEXT_IMAGE 0x01 /* the request, client to server (ZCL 11.13.4) */
-#define ZCL_SERVER_OTA_QUERY_NEXT_IMAGE_RESPONSE 0x02
-#define ZCL_SERVER_OTA_NO_IMAGE_AVAILABLE 0x98
-#define ZCL_SERVER_OTA_ABORT 0x95
 #define ZCL_SERVER_VENDOR_BUSCH_JAEGER 0x112e /* answered ABORT, as legacy's OTA plugin answers it */
-
-#define ZCL_SERVER_CLUSTER_BASIC 0x0000
 #define ZCL_SERVER_VENDOR_LEGRAND 0x1021    /* reads Basic's 0xF000 to pair */
-#define ZCL_SERVER_TYPE_UINT8 0x20
-#define ZCL_SERVER_TYPE_UINT32 0x23
-#define ZCL_SERVER_TYPE_ENUM8 0x30
-#define ZCL_SERVER_TYPE_STRING 0x42
+#define ZCL_SERVER_LEGRAND_PAIRING 0xf000   /* Legrand's own attribute of Basic, and its value legacy gives */
+#define ZCL_SERVER_LEGRAND_PAIRING_VALUE 0x000000d5u
+#define ZCL_SERVER_ZCL_VERSION 0x02         /* legacy's, though p4 follows R8 */
+#define ZCL_SERVER_DEVICE_CONFIGURATION_TOOL 0x0005 /* the endpoint's device id (HA) */
 #define ZCL_SERVER_ATTRIBUTES_MAX 16        /* a Read Attributes answered, at most; more are not asked in one frame */
 
-#define ZCL_SERVER_CLUSTER_TIME 0x000a
-#define ZCL_SERVER_TYPE_BITMAP8 0x18
-#define ZCL_SERVER_TYPE_INT32 0x2b
-#define ZCL_SERVER_TYPE_UTC 0xe2
 #define ZCL_SERVER_J2000 946684800          /* 2000-01-01T00:00:00Z in seconds since 1970 */
 #define ZCL_SERVER_TIME_NONE 0xffffffffu
 #define ZCL_SERVER_DAY 86400
 #define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* legacy's ValidUntilTime: 360 days on */
 
-#define ZCL_SERVER_CLUSTER_IAS_ACE 0x0501   /* ZCL 8.3 */
-#define ZCL_SERVER_ACE_ARM 0x00
-#define ZCL_SERVER_ACE_EMERGENCY 0x02
-#define ZCL_SERVER_ACE_PANIC 0x04
-#define ZCL_SERVER_ACE_GET_PANEL_STATUS 0x07
-#define ZCL_SERVER_ACE_ARM_RESPONSE 0x00
-#define ZCL_SERVER_ACE_PANEL_STATUS_RESPONSE 0x05
-#define ZCL_SERVER_ACE_INVALID_CODE 0x04
-#define ZCL_SERVER_ACE_NOT_READY 0x05
-#define ZCL_SERVER_ACE_PANEL_NOT_READY 0x06  /* the panel's status: not ready to arm */
-#define ZCL_SERVER_ACE_AUDIBLE_DEFAULT 0x01
-
-#define ZCL_SERVER_CLUSTER_POLL_CONTROL 0x0020 /* ZCL 3.16 */
-#define ZCL_SERVER_POLL_CHECK_IN 0x00       /* server to client */
-#define ZCL_SERVER_POLL_CHECK_IN_RESPONSE 0x00 /* client to server */
-
-#define ZCL_SERVER_CLUSTER_IAS_ZONE 0x0500  /* ZCL 8.2 */
-#define ZCL_SERVER_ZONE_STATUS_CHANGE 0x00  /* server to client */
-#define ZCL_SERVER_ZONE_ENROLL_REQUEST 0x01
-#define ZCL_SERVER_ZONE_ENROLL_RESPONSE 0x00 /* client to server */
 #define ZCL_SERVER_ZONE_ID 100              /* legacy's IAS_DEFAULT_ZONE, the same for every zone */
-#define ZCL_SERVER_ATTR_ZONE_STATE 0x0000   /* 1: enrolled */
-#define ZCL_SERVER_ATTR_ZONE_TYPE 0x0001
-#define ZCL_SERVER_ATTR_CIE_ADDRESS 0x0010
-#define ZCL_SERVER_TYPE_IEEE 0xf0
 #define ZCL_SERVER_ZONE_WAIT_MS 8000        /* a read or write unanswered: start again */
 #define ZCL_SERVER_ZONE_DELAY_MS 5000       /* before the Enroll Response unasked */
 #define ZCL_SERVER_ZONE_AGAIN_MS 2000       /* after it, before reading again */
 
 /* legacy's endpoint, as its firmware had it (p3's aps_adapter.cpp, defaultEndpoints) */
-static const uint16_t s_servers[] = { 0x0000, 0x0006, 0x000a, 0x0019, 0x0501 };
-static const uint16_t s_clients[] = { 0x0001, 0x0020, 0x0500, 0x0502 };
+static const uint16_t s_servers[] = { ZCL_CLUSTER_BASIC, ZCL_CLUSTER_ON_OFF, ZCL_CLUSTER_TIME, ZCL_CLUSTER_OTA_UPGRADE,
+                                      ZCL_CLUSTER_IAS_ACE };
+static const uint16_t s_clients[] = { ZCL_CLUSTER_POWER_CONFIGURATION, ZCL_CLUSTER_POLL_CONTROL, ZCL_CLUSTER_IAS_ZONE,
+                                      ZCL_CLUSTER_IAS_WD };
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink)
 {
@@ -115,8 +81,8 @@ void ZclServer_Endpoint(NetEndpoint *out)
 
     Dc_memset(out, 0, sizeof(*out));
     out->endpoint = ZCL_SERVER_ENDPOINT;
-    out->profileId = ZCL_SERVER_PROFILE_HA;
-    out->deviceId = 0x0005;                 /* a configuration tool */
+    out->profileId = ZCL_PROFILE_HA;
+    out->deviceId = ZCL_SERVER_DEVICE_CONFIGURATION_TOOL;
     out->deviceVersion = 1;
 
     for (i = 0; i < sizeof(s_servers) / sizeof(s_servers[0]); i++)
@@ -173,23 +139,23 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
 {
     const uint8_t *payload = indication->asdu + header->payloadOffset;
     uint32_t length = indication->asduLength - header->payloadOffset;
-    uint8_t status = ZCL_SERVER_OTA_NO_IMAGE_AVAILABLE;
+    uint8_t status = ZCL_STATUS_NO_IMAGE_AVAILABLE;
     NetDataRequest request;
 
-    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) != ZCL_CODEC_FC_CLUSTER ||
-        header->command != ZCL_SERVER_OTA_QUERY_NEXT_IMAGE)
+    if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != ZCL_FC_CLUSTER_SPECIFIC ||
+        header->command != ZCL_CMD_OTA_QUERY_NEXT_IMAGE_REQUEST)
         return ZCL_CODEC_NOT_TAKEN;
 
     if (length != 9 && length != 11)
         return ZCL_CODEC_MALFORMED;
 
     if ((uint16_t)(payload[1] | (payload[2] << 8)) == ZCL_SERVER_VENDOR_BUSCH_JAEGER)
-        status = ZCL_SERVER_OTA_ABORT;
+        status = ZCL_STATUS_ABORT;
 
     zclServerAnswerTo(device, indication, &request);
-    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT |
-                                                        ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
-                                                    0, header->sequence, ZCL_SERVER_OTA_QUERY_NEXT_IMAGE_RESPONSE,
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT |
+                                                        ZCL_FC_DISABLE_DEFAULT_RESPONSE,
+                                                    0, header->sequence, ZCL_CMD_OTA_QUERY_NEXT_IMAGE_RESPONSE,
                                                     &status, 1, request.asdu, NET_ASDU_MAX);
     server->model->stats.otaQueries++;
     (void)zclServerSend(server, device, &request);
@@ -206,11 +172,11 @@ static void zclServerRecord(U_BStream *bs, uint16_t attribute, uint8_t type, con
 
     if (type == 0)
     {
-        U_bstream_put_u8(bs, ZCL_CODEC_UNSUPPORTED_ATTRIBUTE);
+        U_bstream_put_u8(bs, ZCL_STATUS_UNSUPPORTED_ATTRIBUTE);
         return;
     }
 
-    U_bstream_put_u8(bs, ZCL_CODEC_SUCCESS);
+    U_bstream_put_u8(bs, ZCL_STATUS_SUCCESS);
     U_bstream_put_u8(bs, type);
 
     for (i = 0; i < length; i++)
@@ -224,7 +190,7 @@ static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
 
     value[0] = (uint8_t)length;
     Dc_memcpy(value + 1, text, length);
-    zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_STRING, value, length + 1);
+    zclServerRecord(bs, attribute, ZCL_TYPE_CHARACTER_STRING, value, length + 1);
 }
 
 /* A TRADFRI remote control reads Basic's application version when its middle button is
@@ -311,7 +277,7 @@ void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, Zc
 
     yearStart = (int64_t)(DcTime_YearStartMs((uint64_t)utcS * 1000u) / 1000u);
     out->time = (uint32_t)(utcS - ZCL_SERVER_J2000);
-    out->status = 0x0d;
+    out->status = ZCL_TIME_STATUS_MASTER | ZCL_TIME_STATUS_MASTER_ZONE_DST | ZCL_TIME_STATUS_SUPERSEDING;
     out->timeZone = zclServerOffset(offset, context, yearStart);
     out->standardTime = out->time + (uint32_t)out->timeZone;
     out->localTime = out->standardTime;
@@ -376,23 +342,23 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
 {
     const uint8_t *payload = indication->asdu + header->payloadOffset;
     uint32_t length = indication->asduLength - header->payloadOffset;
-    uint8_t frameControl = ZCL_CODEC_FC_SERVER_TO_CLIENT | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE;
+    uint8_t frameControl = ZCL_FC_SERVER_TO_CLIENT | ZCL_FC_DISABLE_DEFAULT_RESPONSE;
     uint16_t mf = 0;
     uint8_t records[NET_ASDU_MAX - 5];      /* room for the header, a manufacturer's code in it */
     NetDataRequest request;
     U_BStream bs;
     uint32_t i;
 
-    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) != 0 ||
-        header->command != ZCL_CODEC_READ_ATTRIBUTES)
+    if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != 0 ||
+        header->command != ZCL_CMD_READ_ATTRIBUTES)
         return ZCL_CODEC_NOT_TAKEN;
 
     if (length == 0 || (length % 2) != 0 || length / 2 > ZCL_SERVER_ATTRIBUTES_MAX)
         return ZCL_CODEC_MALFORMED;
 
-    if (header->frameControl & ZCL_CODEC_FC_MANUFACTURER)
+    if (header->frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
     {
-        frameControl |= ZCL_CODEC_FC_MANUFACTURER;
+        frameControl |= ZCL_FC_MANUFACTURER_SPECIFIC;
         mf = header->manufacturerCode;
     }
 
@@ -406,7 +372,7 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
 
     zclServerAnswerTo(device, indication, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(frameControl, mf, header->sequence,
-                                                    ZCL_CODEC_READ_ATTRIBUTES_RESPONSE, records,
+                                                    ZCL_CMD_READ_ATTRIBUTES_RESPONSE, records,
                                                     (uint32_t)U_bstream_pos(&bs), request.asdu, NET_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
     return ZCL_CODEC_ANSWERED;
@@ -422,26 +388,26 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
     (void)device;
     (void)mf;
 
-    if (attribute == 0x0000)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UTC, time->time);
-    else if (attribute == 0x0001)
-        zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_BITMAP8, &time->status, 1);
-    else if (attribute == 0x0002)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_INT32, (uint32_t)time->timeZone);
-    else if (attribute == 0x0003)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UINT32, time->dstStart);
-    else if (attribute == 0x0004)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UINT32, time->dstEnd);
-    else if (attribute == 0x0005)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_INT32, (uint32_t)time->dstShift);
-    else if (attribute == 0x0006)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UINT32, time->standardTime);
-    else if (attribute == 0x0007)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UINT32, time->localTime);
-    else if (attribute == 0x0008)           /* LastSetTime: now, as legacy's */
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UTC, time->time);
-    else if (attribute == 0x0009)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UTC, time->validUntil);
+    if (attribute == ZCL_ATTR_TIME_TIME)
+        zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->time);
+    else if (attribute == ZCL_ATTR_TIME_TIME_STATUS)
+        zclServerRecord(bs, attribute, ZCL_TYPE_BITMAP8, &time->status, 1);
+    else if (attribute == ZCL_ATTR_TIME_TIME_ZONE)
+        zclServerU32(bs, attribute, ZCL_TYPE_INT32, (uint32_t)time->timeZone);
+    else if (attribute == ZCL_ATTR_TIME_DST_START)
+        zclServerU32(bs, attribute, ZCL_TYPE_UINT32, time->dstStart);
+    else if (attribute == ZCL_ATTR_TIME_DST_END)
+        zclServerU32(bs, attribute, ZCL_TYPE_UINT32, time->dstEnd);
+    else if (attribute == ZCL_ATTR_TIME_DST_SHIFT)
+        zclServerU32(bs, attribute, ZCL_TYPE_INT32, (uint32_t)time->dstShift);
+    else if (attribute == ZCL_ATTR_TIME_STANDARD_TIME)
+        zclServerU32(bs, attribute, ZCL_TYPE_UINT32, time->standardTime);
+    else if (attribute == ZCL_ATTR_TIME_LOCAL_TIME)
+        zclServerU32(bs, attribute, ZCL_TYPE_UINT32, time->localTime);
+    else if (attribute == ZCL_ATTR_TIME_LAST_SET_TIME)    /* now, as legacy's */
+        zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->time);
+    else if (attribute == ZCL_ATTR_TIME_VALID_UNTIL_TIME)
+        zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->validUntil);
     else
         zclServerRecord(bs, attribute, 0, 0, 0);
 }
@@ -465,34 +431,34 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
 
     (void)data;
 
-    if (attribute == 0x0000)                /* ZCL version, legacy's */
+    if (attribute == ZCL_ATTR_BASIC_ZCL_VERSION)
     {
-        value[0] = 0x02;
-        zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_UINT8, value, 1);
+        value[0] = ZCL_SERVER_ZCL_VERSION;
+        zclServerRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
-    else if (attribute == 0x0001)           /* application version */
+    else if (attribute == ZCL_ATTR_BASIC_APPLICATION_VERSION)
     {
         value[0] = zclServerApplicationVersion(server, device);
-        zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_UINT8, value, 1);
+        zclServerRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
-    else if (attribute == 0x0002 || attribute == 0x0003) /* stack, hardware version */
+    else if (attribute == ZCL_ATTR_BASIC_STACK_VERSION || attribute == ZCL_ATTR_BASIC_HW_VERSION)
     {
-        value[0] = 0x00;
-        zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_UINT8, value, 1);
+        value[0] = 0;
+        zclServerRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
-    else if (attribute == 0x0004)
+    else if (attribute == ZCL_ATTR_BASIC_MANUFACTURER_NAME)
         zclServerString(bs, attribute, "dresden elektronik");
-    else if (attribute == 0x0005)
+    else if (attribute == ZCL_ATTR_BASIC_MODEL_IDENTIFIER)
         zclServerString(bs, attribute, server->modelId);
-    else if (attribute == 0x0007)           /* power source: DC */
+    else if (attribute == ZCL_ATTR_BASIC_POWER_SOURCE)
     {
-        value[0] = 0x04;
-        zclServerRecord(bs, attribute, ZCL_SERVER_TYPE_ENUM8, value, 1);
+        value[0] = ZCL_BASIC_POWER_SOURCE_DC;
+        zclServerRecord(bs, attribute, ZCL_TYPE_ENUM8, value, 1);
     }
-    else if (attribute == 0x4000)
+    else if (attribute == ZCL_ATTR_BASIC_SW_BUILD_ID)
         zclServerString(bs, attribute, server->swBuild);
-    else if (attribute == 0xf000 && mf == ZCL_SERVER_VENDOR_LEGRAND)
-        zclServerU32(bs, attribute, ZCL_SERVER_TYPE_UINT32, 0x000000d5);
+    else if (attribute == ZCL_SERVER_LEGRAND_PAIRING && mf == ZCL_SERVER_VENDOR_LEGRAND)
+        zclServerU32(bs, attribute, ZCL_TYPE_UINT32, ZCL_SERVER_LEGRAND_PAIRING_VALUE);
     else
         zclServerRecord(bs, attribute, 0, 0, 0);
 }
@@ -584,33 +550,33 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
     uint8_t command = 0;
     NetDataRequest request;
 
-    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) != ZCL_CODEC_FC_CLUSTER ||
+    if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != ZCL_FC_CLUSTER_SPECIFIC ||
         !zclServerIsKeypad(server, device, indication->srcEndpoint))
         return ZCL_CODEC_NOT_TAKEN;
 
-    if (header->command >= ZCL_SERVER_ACE_EMERGENCY && header->command <= ZCL_SERVER_ACE_PANIC)
+    if (header->command >= ZCL_CMD_IAS_ACE_EMERGENCY && header->command <= ZCL_CMD_IAS_ACE_PANIC)
         return ZCL_CODEC_TAKEN;
 
-    if (header->command == ZCL_SERVER_ACE_ARM)
+    if (header->command == ZCL_CMD_IAS_ACE_ARM)
     {
         /* its arm mode, the code's length, the code, the zone's id */
-        if (length < 2 || payload[0] > 3)
+        if (length < 2 || payload[0] > ZCL_IAS_ACE_ARM_MODE_MAX)
             return ZCL_CODEC_MALFORMED;
 
-        command = ZCL_SERVER_ACE_ARM_RESPONSE;
-        answer[0] = ZCL_SERVER_ACE_NOT_READY;
+        command = ZCL_CMD_IAS_ACE_ARM_RESPONSE;
+        answer[0] = ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM;
 
         if (payload[1] > length - 2)
-            answer[0] = ZCL_SERVER_ACE_INVALID_CODE;
+            answer[0] = ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
 
         answerLength = 1;
     }
-    else if (header->command == ZCL_SERVER_ACE_GET_PANEL_STATUS)
+    else if (header->command == ZCL_CMD_IAS_ACE_GET_PANEL_STATUS)
     {
-        command = ZCL_SERVER_ACE_PANEL_STATUS_RESPONSE;
-        answer[0] = ZCL_SERVER_ACE_PANEL_NOT_READY;
+        command = ZCL_CMD_IAS_ACE_GET_PANEL_STATUS_RESPONSE;
+        answer[0] = ZCL_IAS_ACE_PANEL_STATUS_NOT_READY_TO_ARM;
         answer[1] = 0;                      /* seconds left */
-        answer[2] = ZCL_SERVER_ACE_AUDIBLE_DEFAULT;
+        answer[2] = ZCL_IAS_ACE_AUDIBLE_NOTIFICATION_DEFAULT_SOUND;
         answer[3] = 0;                      /* no alarm */
         answerLength = 4;
     }
@@ -620,8 +586,8 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
     }
 
     zclServerAnswerTo(device, indication, &request);
-    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT |
-                                                        ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT |
+                                                        ZCL_FC_DISABLE_DEFAULT_RESPONSE,
                                                     0, header->sequence, command, answer, answerLength, request.asdu,
                                                     NET_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
@@ -638,7 +604,7 @@ static uint8_t zclServerZoneEndpoint(const ModelDevice *device)
     {
         for (c = 0; c < device->simple[i].inputCount; c++)
         {
-            if (device->simple[i].inputClusters[c] == ZCL_SERVER_CLUSTER_IAS_ZONE)
+            if (device->simple[i].inputClusters[c] == ZCL_CLUSTER_IAS_ZONE)
                 return device->simple[i].endpoint;
         }
     }
@@ -662,8 +628,8 @@ static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = zclServerZoneEndpoint(device);
     request.srcEndpoint = ZCL_SERVER_ENDPOINT;
-    request.profileId = ZCL_SERVER_PROFILE_HA;
-    request.clusterId = ZCL_SERVER_CLUSTER_IAS_ZONE;
+    request.profileId = ZCL_PROFILE_HA;
+    request.clusterId = ZCL_CLUSTER_IAS_ZONE;
     request.txOptions = ZCL_SERVER_TX_ACK;
     request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, sequence, command, payload, length, request.asdu,
                                                     NET_ASDU_MAX);
@@ -683,8 +649,10 @@ static int zclServerZoneWaited(const ZclServerZone *zone, uint32_t nowMs, uint32
 
 void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t nowMs)
 {
-    static const uint8_t read[] = { 0x00, 0x00, 0x01, 0x00, 0x10, 0x00 };
-    static const uint8_t enroll[] = { 0x00, ZCL_SERVER_ZONE_ID };
+    static const uint8_t read[] = { ZCL_ATTR_IAS_ZONE_ZONE_STATE & 0xff, ZCL_ATTR_IAS_ZONE_ZONE_STATE >> 8,
+                                    ZCL_ATTR_IAS_ZONE_ZONE_TYPE & 0xff, ZCL_ATTR_IAS_ZONE_ZONE_TYPE >> 8,
+                                    ZCL_ATTR_IAS_ZONE_IAS_CIE_ADDRESS & 0xff, ZCL_ATTR_IAS_ZONE_IAS_CIE_ADDRESS >> 8 };
+    static const uint8_t enroll[] = { ZCL_IAS_ZONE_ENROLL_RESPONSE_SUCCESS, ZCL_SERVER_ZONE_ID };
     uint64_t coordinator = server->model->coordinator;
     uint32_t index = MODEL_DEVICE_MAX;
     ZclServerZone *zone;
@@ -711,7 +679,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
     switch (zone->state)
     {
     case ZCL_SERVER_ZONE_READ:
-        if (zclServerZoneSend(server, device, ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, ZCL_CODEC_READ_ATTRIBUTES, read,
+        if (zclServerZoneSend(server, device, ZCL_FC_DISABLE_DEFAULT_RESPONSE, ZCL_CMD_READ_ATTRIBUTES, read,
                               sizeof(read)))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_READ, nowMs);
         break;
@@ -727,14 +695,14 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
         if (coordinator == 0)
             break;
 
-        write[0] = (uint8_t)ZCL_SERVER_ATTR_CIE_ADDRESS;
-        write[1] = (uint8_t)(ZCL_SERVER_ATTR_CIE_ADDRESS >> 8);
-        write[2] = ZCL_SERVER_TYPE_IEEE;
+        write[0] = (uint8_t)ZCL_ATTR_IAS_ZONE_IAS_CIE_ADDRESS;
+        write[1] = (uint8_t)(ZCL_ATTR_IAS_ZONE_IAS_CIE_ADDRESS >> 8);
+        write[2] = ZCL_TYPE_IEEE_ADDRESS;
 
         for (i = 0; i < 8; i++)
             write[3 + i] = (uint8_t)(coordinator >> (8 * i));
 
-        if (zclServerZoneSend(server, device, ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, ZCL_CODEC_WRITE_ATTRIBUTES, write,
+        if (zclServerZoneSend(server, device, ZCL_FC_DISABLE_DEFAULT_RESPONSE, ZCL_CMD_WRITE_ATTRIBUTES, write,
                               sizeof(write)))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_WRITE, nowMs);
         break;
@@ -748,8 +716,8 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
 
         /* fall through: the Enroll Response is due now */
     case ZCL_SERVER_ZONE_ENROLL:
-        if (zclServerZoneSend(server, device, ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
-                              ZCL_SERVER_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll)))
+        if (zclServerZoneSend(server, device, ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE,
+                              ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll)))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_ENROLL, nowMs);
         break;
 
@@ -772,7 +740,7 @@ static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const NetD
 {
     const uint8_t *payload = indication->asdu + header->payloadOffset;
     uint32_t length = indication->asduLength - header->payloadOffset;
-    int isRead = header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE;
+    int isRead = header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE;
     ZclCodecAttribute attribute;
     uint32_t offset = 0;
     int isAllOnes;
@@ -783,17 +751,17 @@ static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const NetD
 
     while (ZclCodec_NextAttribute(payload, length, isRead, &offset, &attribute) == DC_OK)
     {
-        if (attribute.status != ZCL_CODEC_SUCCESS)
+        if (attribute.status != ZCL_STATUS_SUCCESS)
             continue;
 
-        if (attribute.attributeId == ZCL_SERVER_ATTR_ZONE_STATE && attribute.length == 1)
+        if (attribute.attributeId == ZCL_ATTR_IAS_ZONE_ZONE_STATE && attribute.length == 1)
         {
-            if (attribute.value[0] == 1)
+            if (attribute.value[0] == ZCL_IAS_ZONE_STATE_ENROLLED)
                 zone->pending &= (uint8_t)~ZCL_SERVER_ZONE_PENDING_ENROLL;
             else
                 zone->pending |= ZCL_SERVER_ZONE_PENDING_ENROLL;
         }
-        else if (attribute.attributeId == ZCL_SERVER_ATTR_CIE_ADDRESS && attribute.length == 8)
+        else if (attribute.attributeId == ZCL_ATTR_IAS_ZONE_IAS_CIE_ADDRESS && attribute.length == 8)
         {
             isZero = 1;
             isAllOnes = 1;
@@ -828,23 +796,23 @@ static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const NetD
 static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                    const ZclCodecHeader *header, ZclCodecTaken taken, uint32_t nowMs)
 {
-    static const uint8_t enroll[] = { 0x00, ZCL_SERVER_ZONE_ID };
+    static const uint8_t enroll[] = { ZCL_IAS_ZONE_ENROLL_RESPONSE_SUCCESS, ZCL_SERVER_ZONE_ID };
     uint32_t index = Model_IndexOf(server->model, device);
-    int isCluster = (header->frameControl & ZCL_CODEC_FC_CLUSTER) != 0;
+    int isCluster = (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0;
     ZclServerZone *zone = 0;
     NetDataRequest request;
 
-    if ((header->frameControl & ZCL_CODEC_FC_SERVER_TO_CLIENT) == 0)
+    if ((header->frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
         return taken;
 
     if (index < MODEL_DEVICE_MAX && zclServerZoneEndpoint(device) != 0)
         zone = &server->zones[index];
 
-    if (isCluster && header->command == ZCL_SERVER_ZONE_ENROLL_REQUEST)
+    if (isCluster && header->command == ZCL_CMD_IAS_ZONE_ZONE_ENROLL_REQUEST)
     {
         zclServerAnswerTo(device, indication, &request);
-        request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, 0,
-                                                        header->sequence, ZCL_SERVER_ZONE_ENROLL_RESPONSE, enroll,
+        request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0,
+                                                        header->sequence, ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll,
                                                         sizeof(enroll), request.asdu, NET_ASDU_MAX);
 
         /* answered, the enrolment's own Enroll Response is no longer due */
@@ -854,16 +822,16 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
 
         taken = ZCL_CODEC_ANSWERED;
     }
-    else if (isCluster && header->command == ZCL_SERVER_ZONE_STATUS_CHANGE && taken == ZCL_CODEC_NOT_TAKEN)
+    else if (isCluster && header->command == ZCL_CMD_IAS_ZONE_ZONE_STATUS_CHANGE_NOTIFICATION && taken == ZCL_CODEC_NOT_TAKEN)
     {
         taken = ZCL_CODEC_TAKEN;
     }
     else if (!isCluster && zone &&
-             (header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CODEC_REPORT_ATTRIBUTES))
+             (header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CMD_REPORT_ATTRIBUTES))
     {
         zclServerZoneRead(server, zone, indication, header, nowMs);
     }
-    else if (!isCluster && zone && header->command == ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE &&
+    else if (!isCluster && zone && header->command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
              zone->state == ZCL_SERVER_ZONE_WAIT_WRITE)
     {
         zclServerZoneEnter(zone, ZCL_SERVER_ZONE_READ, nowMs);
@@ -882,14 +850,14 @@ static ZclCodecTaken zclServerPollControl(ZclServer *server, const ModelDevice *
     static const uint8_t noFastPoll[] = { 0x00, 0x00, 0x00 }; /* start fast polling: no; its timeout */
     NetDataRequest request;
 
-    if ((header->frameControl & (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT)) !=
-            (ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_SERVER_TO_CLIENT) ||
-        header->command != ZCL_SERVER_POLL_CHECK_IN)
+    if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) !=
+            (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT) ||
+        header->command != ZCL_CMD_POLL_CONTROL_CHECK_IN)
         return ZCL_CODEC_NOT_TAKEN;
 
     zclServerAnswerTo(device, indication, &request);
-    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, 0,
-                                                    header->sequence, ZCL_SERVER_POLL_CHECK_IN_RESPONSE, noFastPoll,
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0,
+                                                    header->sequence, ZCL_CMD_POLL_CONTROL_CHECK_IN_RESPONSE, noFastPoll,
                                                     sizeof(noFastPoll), request.asdu, NET_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
     return ZCL_CODEC_ANSWERED;
@@ -911,17 +879,17 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
     if (!zclServerSend(server, device, &request))
         return;
 
-    if (status == ZCL_CODEC_SUCCESS)
+    if (status == ZCL_STATUS_SUCCESS)
     {
         model->stats.defaultSuccess++;
         bit = 0x01;
     }
-    else if (status == ZCL_CODEC_UNSUP_COMMAND)
+    else if (status == ZCL_STATUS_UNSUP_COMMAND)
     {
         model->stats.defaultUnsupported++;
         bit = 0x02;
     }
-    else if (status == ZCL_CODEC_UNSUPPORTED_CLUSTER)
+    else if (status == ZCL_STATUS_UNSUPPORTED_CLUSTER)
     {
         model->stats.defaultNoCluster++;
         bit = 0x04;
@@ -941,7 +909,7 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
     event.status = status;
     event.cluster = indication->clusterId;
     event.command = header->command;
-    event.isClusterCommand = (header->frameControl & ZCL_CODEC_FC_CLUSTER) != 0;
+    event.isClusterCommand = (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0;
 
     if (server->sink.event)
         server->sink.event(server->sink.context, &event);
@@ -961,22 +929,22 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
     int isUnicast = indication->dstAddrMode == NET_ADDR_MODE_IEEE ||
                     (indication->dstAddrMode == NET_ADDR_MODE_NWK && indication->dstAddress < ZCL_SERVER_BROADCAST_MIN);
 
-    if (!isUnicast || indication->profileId == ZCL_SERVER_PROFILE_ZDP || indication->profileId == ZCL_SERVER_PROFILE_GP ||
+    if (!isUnicast || indication->profileId == ZDP_CODEC_PROFILE || indication->profileId == ZCL_SERVER_PROFILE_GP ||
         (indication->dstEndpoint != ZCL_SERVER_ENDPOINT && indication->dstEndpoint != ZCL_SERVER_ENDPOINT_BROADCAST) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return;
 
-    if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_OTA)
+    if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_OTA_UPGRADE)
         taken = zclServerOta(server, device, indication, &header);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_BASIC)
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_BASIC)
         taken = zclServerAnswerRead(server, device, indication, &header, zclServerBasicAttribute, 0);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_TIME)
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_TIME)
         taken = zclServerTime(server, device, indication, &header);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ACE)
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_IAS_ACE)
         taken = zclServerAce(server, device, indication, &header);
-    else if (device && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ZONE)
+    else if (device && indication->clusterId == ZCL_CLUSTER_IAS_ZONE)
         taken = zclServerZone(server, device, indication, &header, taken, nowMs);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_POLL_CONTROL)
+    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_POLL_CONTROL)
         taken = zclServerPollControl(server, device, indication, &header);
 
     /* every cluster has Read Attributes: one of a server the coordinator declares, On/Off's,

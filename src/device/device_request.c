@@ -125,7 +125,7 @@ static void modelChangeSendFrame(Devices *devices, DeviceRequest *request, uint3
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = send->endpoint;
     net.srcEndpoint = MODEL_ENDPOINT;
-    net.profileId = DEVICE_PROFILE_HA;
+    net.profileId = ZCL_PROFILE_HA;
     net.clusterId = send->cluster;
     send->sequence = Device_NextSequence(devices);
     net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
@@ -169,7 +169,7 @@ static void modelChangeSend(Devices *devices, DeviceRequest *request, const Stat
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = DDF_EP_AUTO;
     net.srcEndpoint = MODEL_ENDPOINT;
-    net.profileId = DEVICE_PROFILE_HA;
+    net.profileId = ZCL_PROFILE_HA;
     net.clusterId = fn->cluster;
 
     if (fn->hasEp)
@@ -367,16 +367,16 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
     uint32_t i;
     uint32_t t;
 
-    if (indication->profileId != DEVICE_PROFILE_HA ||
+    if (indication->profileId != ZCL_PROFILE_HA ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & ZCL_CODEC_FC_CLUSTER) != 0)
+        (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return;
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
 
     /* a command's: of its frame's cluster, sequence number and command */
-    for (i = 0; header.command == ZCL_CODEC_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_REQUEST_MAX; i++)
     {
         request = &devices->requests[i];
 
@@ -396,8 +396,8 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
         }
     }
 
-    if (header.command != ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE &&
-        (header.command != ZCL_CODEC_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CODEC_WRITE_ATTRIBUTES))
+    if (header.command != ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
+        (header.command != ZCL_CMD_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CMD_WRITE_ATTRIBUTES))
         return;
 
     for (i = 0; i < DEVICE_REQUEST_MAX; i++)
@@ -415,7 +415,7 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
 
             status = payload[1];
 
-            if (header.command == ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE &&
+            if (header.command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
                 ZclCodec_WriteStatus(payload, length, fn->at[0], &status) != DC_OK)
                 continue;
 
@@ -870,10 +870,10 @@ static DeviceRefusal modelCommandSend(Devices *devices, ModelDevice *device, Mod
         send->mf = fn->mf;
 
     /* as legacy's ZCL_SendCommand: the cluster's own, no default response asked for, or the DDF's own */
-    send->frameControl = ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE;
+    send->frameControl = ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE;
 
     if (fn->hasMf && fn->mf != 0)
-        send->frameControl |= ZCL_CODEC_FC_MANUFACTURER;
+        send->frameControl |= ZCL_FC_MANUFACTURER_SPECIFIC;
 
     if (fn->hasFc)
         send->frameControl = fn->fc;

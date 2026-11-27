@@ -10,6 +10,8 @@ The zcl module turns Zigbee frames into fields, and fields back into frames. It 
 
 **zcl_codec** handles Cluster Library frames, the ones that read, write and report a device's attributes and carry its commands. It also converts values between their octets and what a DDF script sees: a script's number or text becomes the octets of the attribute's type, and a string attribute becomes text. Xiaomi devices pack many tagged values into one attribute, their special report, and zcl_codec finds the one a DDF item asks for.
 
+**zcl_spec** names the Cluster Library's identifiers as the specification names them: clusters, their attributes and commands, data types, status codes and the frame's fields. Every module takes them from here.
+
 **zdp_codec** handles Device Profile frames: the descriptors an interview asks a device for, and its bindings. The model also uses it to read and store a simple descriptor in zll.db the way legacy deCONZ keeps it.
 
 ## Interface

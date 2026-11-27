@@ -70,6 +70,13 @@ review.
   library's names (`Dc_memcpy`) and `DcStatus`, its log `DcLog_`, the platform
   layer `Pl_`, every other module its own name. The source audit fails on a header
   or a function of `src/` named like one in `vendor/`.
+- **A specification's identifiers have one home and its names.** The Cluster Library's
+  are in `zcl/zcl_spec.h`, named as R8 names them: `ZCL_CLUSTER_<cluster>`,
+  `ZCL_ATTR_<cluster>_<attribute>`, `ZCL_CMD_<command>` (a cluster's
+  `ZCL_CMD_<cluster>_<command>`), `ZCL_TYPE_`, `ZCL_STATUS_`, `ZCL_FC_`; the device
+  profile's in `zcl/zdp_codec.h`. A module defines no copy of its own and writes none as
+  a raw number; what is a module's own choice (legacy's zone id, a vendor's code) stays
+  its own. From the review of 2026-11-27, the owner: "lets do 1 2 3 4 in sequence".
 - A state machine's core (pure) and its actor (messages) are two modules: `sup.c`
   and `supervisor.c`.
 - **A module of several files** has one header for its users and one,

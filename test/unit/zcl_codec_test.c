@@ -261,16 +261,16 @@ static void testDefaultStatus(void)
     const uint8_t toServer = 0x00;          /* general, client to server, asked for */
     const uint8_t clusterToServer = 0x11;   /* the cluster's, client to server, disabled */
 
-    CHECK(testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_REPORT_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00),
+    CHECK(testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_REPORT_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00),
           "a report asking for one: SUCCESS, as every client takes reports");
-    CHECK(testDue(testReceived(report, 0, 1, ZCL_CODEC_REPORT_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 0, -1),
+    CHECK(testDue(testReceived(report, 0, 1, ZCL_CMD_REPORT_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 0, -1),
           "a report with it disabled: none");
-    CHECK(testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_READ_ATTRIBUTES_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00) &&
-              testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00) &&
-              testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_CONFIGURE_REPORTING_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00) &&
-              testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_READ_REPORTING_CONFIG_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00),
+    CHECK(testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_READ_ATTRIBUTES_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00) &&
+              testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00) &&
+              testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_CONFIGURE_REPORTING_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00) &&
+              testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x00),
           "the responses a client receives, asking for one: SUCCESS, responses included as 2.5.12.2 says");
-    CHECK(testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_DEFAULT_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, -1),
+    CHECK(testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_DEFAULT_RESPONSE), ZCL_CODEC_NOT_TAKEN, 0, 0, -1),
           "never to a Default Response");
     CHECK(testDue(testReceived(command, 0, 1, 0x00), ZCL_CODEC_TAKEN, 0, 0, 0x00),
           "a cluster command an item took, asking: SUCCESS");
@@ -282,16 +282,16 @@ static void testDefaultStatus(void)
           "one answered by another command of its sequence number: none");
     CHECK(testDue(testReceived(clusterToServer, 0, 1, 0x01), ZCL_CODEC_MALFORMED, 1, 0, 0x80),
           "one of fields wrong: MALFORMED_COMMAND");
-    CHECK(testDue(testReceived(toServer, 0, 1, ZCL_CODEC_READ_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 0, 0xc3),
+    CHECK(testDue(testReceived(toServer, 0, 1, ZCL_CMD_READ_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 0, 0xc3),
           "a Read Attributes to a cluster the endpoint does not serve (Time, say): UNSUPPORTED_CLUSTER");
-    CHECK(testDue(testReceived(toServer, 0, 1, ZCL_CODEC_READ_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 1, 0, 0x81),
+    CHECK(testDue(testReceived(toServer, 0, 1, ZCL_CMD_READ_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 1, 0, 0x81),
           "to one it serves but not that command (Basic's read): UNSUP_COMMAND");
     CHECK(testDue(testReceived(command, 0, 1, 0x00), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x81),
           "a server's frame never draws UNSUPPORTED_CLUSTER: the coordinator is the client of every cluster");
     CHECK(testDue(testReceived(command | 0x04, 0x115f, 1, 0x00), ZCL_CODEC_NOT_TAKEN, 0, 0, 0x81),
           "a manufacturer's command nothing took: UNSUP_COMMAND, R8's for the deprecated manufacturer statuses");
     CHECK(testDue(testReceived(command, 0, 1, 0x00), ZCL_CODEC_NOT_TAKEN, 0, 1, -1) &&
-              testDue(testReceived(reportAsking, 0, 1, ZCL_CODEC_REPORT_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 1, 0x00),
+              testDue(testReceived(reportAsking, 0, 1, ZCL_CMD_REPORT_ATTRIBUTES), ZCL_CODEC_NOT_TAKEN, 0, 1, 0x00),
           "to the broadcast endpoint: no error, a SUCCESS still");
 }
 
@@ -304,15 +304,15 @@ static void testDefaultResponse(void)
     uint8_t out[16];
     uint32_t length;
 
-    header = testReceived(0x08, 0, 0x42, ZCL_CODEC_REPORT_ATTRIBUTES);
-    length = ZclCodec_DefaultResponse(&header, ZCL_CODEC_SUCCESS, out, sizeof(out));
+    header = testReceived(0x08, 0, 0x42, ZCL_CMD_REPORT_ATTRIBUTES);
+    length = ZclCodec_DefaultResponse(&header, ZCL_STATUS_SUCCESS, out, sizeof(out));
     CHECK(length == sizeof(toServer) && memcmp(out, toServer, length) == 0,
           "to a server's report: client to server, disabled, its sequence, the command and SUCCESS");
     header = testReceived(0x05, 0x115f, 0x07, 0x02);
-    length = ZclCodec_DefaultResponse(&header, ZCL_CODEC_UNSUP_COMMAND, out, sizeof(out));
+    length = ZclCodec_DefaultResponse(&header, ZCL_STATUS_UNSUP_COMMAND, out, sizeof(out));
     CHECK(length == sizeof(toClient) && memcmp(out, toClient, length) == 0,
           "to a client's manufacturer command: server to client, its code, UNSUP_COMMAND");
-    CHECK(ZclCodec_DefaultResponse(&header, ZCL_CODEC_SUCCESS, out, 6) == 0, "too little room: none");
+    CHECK(ZclCodec_DefaultResponse(&header, ZCL_STATUS_SUCCESS, out, 6) == 0, "too little room: none");
 }
 
 static void testStringTexts(const char *casesPath, const char *expectedPath, int isOctets)
