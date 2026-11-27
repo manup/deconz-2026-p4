@@ -13,6 +13,7 @@
 #include "device.h"
 #include "pl.h"
 #include "rest_groups.h"
+#include "rest_schedules.h"
 #include "rest_lights.h"
 #include "rest_sensors.h"
 #include "pl.h"
@@ -225,6 +226,13 @@ void RestConfigApi_FullState(JsonWrite *out)
         {
             JsonWrite_Key(out, DC_STR("lights"));
             RestLights_List(CoreActor_Model(), out);
+            continue;
+        }
+
+        if (i == 4)
+        {
+            JsonWrite_Key(out, DC_STR("schedules"));
+            RestSchedules_List(CoreActor_Schedules(), out);
             continue;
         }
 

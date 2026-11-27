@@ -31,6 +31,7 @@
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 #include "rest_groups_api.h"
+#include "rest_schedules_api.h"
 #include "rest_aps.h"
 #include "rest_keys.h"
 #include "rest_route.h"
@@ -279,6 +280,7 @@ static const RestRouteRow s_resources[] = {
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
     { "groups", RestGroupsApi_Call, 0 },
     { "lights", RestLightsApi_Call, 0 },
+    { "schedules", RestSchedulesApi_Call, 0 },
     { "sensors", RestSensorsApi_Call, 0 },
 };
 
@@ -293,6 +295,52 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
     }
 
     return 0;
+}
+
+/* A schedule's or a rule's command run as legacy runs it: its address routed as a client's
+   request is, without its key checked, to the lights', groups' and sensors' calls; 1 when it
+   was answered 200. */
+static int restRun(void *context, DcStr address, DcStr method, DcStr body)
+{
+    static char runBody[1024];
+    static char runAnswer[4096];
+    static const char *const methods[] = { "", "GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH" };
+    const RestRouteRow *resource;
+    HttpMsgRequest request;
+    RestAnswer answer;
+    RestRoute route;
+    RestCall call;
+    uint32_t i;
+
+    (void)context;
+    Dc_memset(&request, 0, sizeof(request));
+
+    for (i = 1; i < sizeof(methods) / sizeof(methods[0]); i++)
+    {
+        if (DcStr_EqualText(method, methods[i]))
+            request.method = (uint8_t)i;
+    }
+
+    request.path = address;
+    RestRoute_Parse(address, (HttpMethod)request.method, &route);
+    resource = restResourceOf(&route);
+
+    if (request.method == HTTP_METHOD_OTHER || !resource || body.length >= sizeof(runBody) ||
+        (!DcStr_EqualText(route.name, "lights") && !DcStr_EqualText(route.name, "groups") &&
+         !DcStr_EqualText(route.name, "sensors")))
+        return 0;
+
+    Dc_memcpy(runBody, body.text, body.length);
+    runBody[body.length] = '\0';
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonWrite_Init(&answer.json, runAnswer, sizeof(runAnswer));
+    call.request = &request;
+    call.route = &route;
+    call.method = (HttpMethod)request.method;
+    call.body = runBody;
+    call.bodyLength = body.length;
+    call.answer = &answer;
+    return resource->call(&call) == REST_CALL_ANSWERED && answer.status == 200;
 }
 
 static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
@@ -1157,6 +1205,7 @@ DcStatus RestActor_Init(uint16_t httpPort, DcStr version)
     s_rest.writeJob.context = &s_rest.writing;
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
     CoreActor_Watch(restOnDeviceEvent, 0);
+    CoreActor_SetRunner(restRun, 0);
     CoreActor_WatchModel(restOnModelEvent, 0);
     CoreActor_WatchAps(restOnAps, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);

@@ -36,6 +36,7 @@ static const char s_schema[] =
     "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);"
     "CREATE TABLE IF NOT EXISTS scenes (gsid TEXT PRIMARY KEY, gid TEXT, sid TEXT, name TEXT, transitiontime TEXT, "
     "lights TEXT);"
+    "CREATE TABLE IF NOT EXISTS schedules (id TEXT PRIMARY KEY, json TEXT);"
     "CREATE TABLE IF NOT EXISTS dev_resource_items ( device_id TEXT REFERENCES devices(id) ON DELETE CASCADE, item "
     "STRING NOT NULL, value NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (device_id, item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS device_gui ( id INTEGER PRIMARY KEY, device_id INTEGER UNIQUE, flags INTEGER NOT NULL "
@@ -816,6 +817,91 @@ static DcStatus modelKeepReadScenes(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
+/* legacy's schedules: each row's id and JSON, into the pool */
+static DcStatus modelKeepReadSchedules(SqlDb *db, ModelKept *kept)
+{
+    ModelKeptSchedules *schedules = &kept->schedules;
+    char text[MODEL_KEEP_TEXT_MAX];
+    SqlStatement *statement;
+    unsigned long long id;
+    const char *end;
+    uint32_t length;
+    uint32_t room;
+    SqlStep step;
+    int err;
+
+    if (!modelKeepHasTable(db, "schedules"))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT id, json FROM schedules", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    for (step = Sql_Step(statement); step == SQL_STEP_ROW; step = Sql_Step(statement))
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        id = U_strtou64(text, length, 10, &end, &err);
+        room = MODEL_KEEP_SCHEDULES_POOL - schedules->poolUsed;
+
+        if (length == 0 || length >= sizeof(text) || err != 0 || end != text + length || id == 0 || id > 0xffff ||
+            schedules->count == MODEL_KEEP_SCHEDULES_MAX)
+        {
+            schedules->dropped++;
+            continue;
+        }
+
+        length = Sql_ColumnText(statement, 1, schedules->pool + schedules->poolUsed, room);
+
+        if (length == 0 || length >= room)
+        {
+            schedules->dropped++;
+            continue;
+        }
+
+        schedules->ids[schedules->count] = (uint16_t)id;
+        schedules->at[schedules->count] = schedules->poolUsed;
+        schedules->length[schedules->count] = length;
+        schedules->count++;
+        schedules->poolUsed += length;
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted)
+{
+    static char text[2049];
+    SqlStatement *statement;
+    char key[8];
+    U_SStream ss;
+
+    U_sstream_init(&ss, key, sizeof(key));
+    U_sstream_put_ulonglong(&ss, id);
+
+    if (isDeleted)
+    {
+        if (Sql_Prepare(db, "DELETE FROM schedules WHERE id = ?1", &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, key);
+        return modelKeepStepDone(statement);
+    }
+
+    if (length >= sizeof(text) ||
+        Sql_Prepare(db, "REPLACE INTO schedules (id, json) VALUES (?1, ?2)", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Dc_memcpy(text, json, length);
+    text[length] = '\0';
+    Sql_BindText(statement, 1, key);
+    Sql_BindText(statement, 2, text);
+    return modelKeepStepDone(statement);
+}
+
 uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
 {
     const ModelSceneLight *light;
@@ -1403,6 +1489,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = modelKeepReadScenes(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadSchedules(db, out);
 
     if (status == DC_OK)
         status = modelKeepReadNodes(db, out);

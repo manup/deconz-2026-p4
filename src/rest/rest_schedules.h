@@ -1,0 +1,29 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef REST_SCHEDULES_H
+#define REST_SCHEDULES_H
+
+/* /schedules' objects as legacy's rest_schedules.cpp writes them, from the schedules
+   (schedule.h); each row against legacy's in docs/internal/http-parity.md. Pure. */
+
+#include <stdint.h>
+#include "json_write.h"
+#include "schedule.h"
+
+/* GET /schedules/<id> as legacy's getScheduleAttributes: activation, autodelete, command,
+   created when it has one, description, etag, localtime when it has one, name, starttime of a
+   timer, status, time. 0 for no such schedule. */
+int RestSchedules_Schedule(const Schedules *schedules, uint16_t id, JsonWrite *out);
+
+/* GET /schedules: each schedule by its id, a QMap's order of the ids' text; {} for none. */
+void RestSchedules_List(const Schedules *schedules, JsonWrite *out);
+
+#endif /* REST_SCHEDULES_H */

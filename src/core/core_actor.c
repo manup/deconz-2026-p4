@@ -41,6 +41,11 @@ typedef struct CoreActorSave
     ModelGroup group;
     int hasScene;                   /* a scene's row to write, or to delete */
     ModelScene scene;
+    int hasSchedule;                /* a schedule's row to write, or to delete */
+    uint16_t scheduleId;
+    uint8_t isScheduleDeleted;
+    uint32_t scheduleLength;
+    char scheduleText[SCHEDULE_TEXT_MAX];
     int hasVirtual;                 /* a virtual sensor's row to write */
     ModelKeptVirtualWrite virtual;
     uint16_t deleteVirtual;         /* a virtual sensor's row to delete; 0: none */
@@ -53,6 +58,9 @@ typedef struct CoreActor
     Devices devices;
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     Group group;                    /* lights' groups kept on the lights, beside the device layer */
+    Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
+    CoreActorRunner runner;         /* a schedule's command run by the REST API's routes */
+    void *runnerContext;
     uint8_t isAllGroup;             /* --all-group, set again on the groups when they are restored */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];   /* a group's row to write */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
@@ -146,6 +154,74 @@ static void coreActorLightGroupsChanged(void *context, uint16_t lightId)
 
     if (device)
         s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
+}
+
+static void coreActorArm(uint32_t nowMs);
+
+static uint32_t coreActorRandom(void *context)
+{
+    uint32_t value = 0;
+
+    (void)context;
+    (void)Pl_Entropy((uint8_t *)&value, sizeof(value));
+    return value;
+}
+
+/* a schedule's command, run by the REST actor's routes */
+static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
+{
+    (void)context;
+
+    if (!s_coreActor.runner)
+        return 0;
+
+    return s_coreActor.runner(s_coreActor.runnerContext, address, method, body);
+}
+
+/* legacy's schedules rows taken back, their times from now */
+static void coreActorRestoreSchedules(void)
+{
+    const ModelKeptSchedules *kept = &s_coreActor.kept.schedules;
+    int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
+    uint32_t i;
+
+    for (i = 0; i < kept->count; i++)
+        (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], kept->pool + kept->at[i], kept->length[i], nowS);
+}
+
+void CoreActor_SetRunner(CoreActorRunner runner, void *context)
+{
+    s_coreActor.runner = runner;
+    s_coreActor.runnerContext = context;
+}
+
+const Schedules *CoreActor_Schedules(void)
+{
+    return &s_coreActor.schedules;
+}
+
+uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault)
+{
+    uint16_t id = Schedules_Make(&s_coreActor.schedules, body, length, (int64_t)(Pl_WallClockMs() / 1000u), fault);
+
+    coreActorArm(coreActorNowMs());
+    return id;
+}
+
+uint16_t CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out)
+{
+    uint16_t status = Schedules_Set(&s_coreActor.schedules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
+
+    coreActorArm(coreActorNowMs());
+    return status;
+}
+
+int CoreActor_ScheduleDelete(uint16_t id)
+{
+    int isDeleted = Schedules_Delete(&s_coreActor.schedules, id);
+
+    coreActorArm(coreActorNowMs());
+    return isDeleted;
 }
 
 /* the device and sub-device of the light of lightId, 0 for none */
@@ -291,6 +367,7 @@ static void coreActorArm(uint32_t nowMs)
     uint32_t atMs;
     uint32_t inMs = 0;
     uint32_t groupAtMs;
+    int64_t scheduleAtS;
     int hasDeadline = Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs);
 
     /* the group behaviour's next command among the deadlines */
@@ -299,6 +376,25 @@ static void coreActorArm(uint32_t nowMs)
     {
         atMs = groupAtMs;
         hasDeadline = 1;
+    }
+
+    /* the next schedule due among the deadlines, its wall time as the monotonic one */
+    if (s_coreActor.isRestored && Schedules_NextDeadline(&s_coreActor.schedules, &scheduleAtS))
+    {
+        int64_t inS = scheduleAtS - (int64_t)(Pl_WallClockMs() / 1000u);
+        uint32_t scheduleAtMs = nowMs;
+
+        if (inS > 0)
+            scheduleAtMs = nowMs + (uint32_t)(inS * 1000);
+
+        if (inS > 86400)
+            scheduleAtMs = nowMs + 86400000u;
+
+        if (!hasDeadline || (int32_t)(scheduleAtMs - atMs) < 0)
+        {
+            atMs = scheduleAtMs;
+            hasDeadline = 1;
+        }
     }
 
     /* the Daylight sensor's reckoning among the deadlines */
@@ -472,6 +568,10 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && save->hasScene)
         status = ModelKeep_WriteScene(db, &save->scene);
 
+    if (status == DC_OK && save->hasSchedule)
+        status = ModelKeep_WriteSchedule(db, save->scheduleId, save->scheduleText, save->scheduleLength,
+                                         save->isScheduleDeleted);
+
     if (status == DC_OK && save->hasVirtual)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
@@ -495,7 +595,36 @@ static void coreActorSaveVirtual(void)
     save->hasVirtual = 0;
     save->hasGroup = 0;
     save->hasScene = 0;
+    save->hasSchedule = 0;
     save->deleteVirtual = 0;
+
+    /* a schedule's row; a deleted one's entry freed once its delete is with the store */
+    for (i = 0; i < SCHEDULE_MAX; i++)
+    {
+        Schedule *schedule = &s_coreActor.schedules.entries[i];
+        DcStr text;
+
+        if (schedule->id == 0 || !schedule->isSaveDue)
+            continue;
+
+        text = Schedules_Text(&s_coreActor.schedules, schedule);
+        save->scheduleId = schedule->id;
+        save->isScheduleDeleted = schedule->isDeleted;
+        save->scheduleLength = text.length;
+        Dc_memcpy(save->scheduleText, text.text, text.length);
+        save->hasSchedule = 1;
+
+        if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+        {
+            schedule->isSaveDue = 0;
+            s_coreActor.isSaving = 1;
+
+            if (schedule->isDeleted)
+                Dc_memset(schedule, 0, sizeof(*schedule));
+        }
+
+        return;
+    }
 
     /* a scene's row; a deleted one's entry freed once its delete is with the store */
     for (i = 0; i < MODEL_SCENE_MAX; i++)
@@ -595,6 +724,7 @@ static void coreActorSaveNext(void)
         save->hasVirtual = 0;
         save->hasGroup = 0;
         save->hasScene = 0;
+        save->hasSchedule = 0;
         save->deleteVirtual = 0;
 
         if (s_coreActor.isItemsDue[i])
@@ -646,6 +776,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         {
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
             s_coreActor.model.scenes = s_coreActor.kept.scenes;
+            coreActorRestoreSchedules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
@@ -788,6 +919,9 @@ static int coreActorOnMessage(struct am_message *msg)
     if (s_coreActor.isRestored)
         Group_Turn(&s_coreActor.group, nowMs);
 
+    if (s_coreActor.isRestored)
+        Schedules_Turn(&s_coreActor.schedules, (int64_t)(Pl_WallClockMs() / 1000u));
+
     /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */
     if (s_coreActor.isRestored && (int32_t)(nowMs - s_coreActor.daylightAtMs) >= 0)
     {
@@ -807,6 +941,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     DeviceSink deviceSink;
     ZclServerSink serverSink;
     GroupSink groupSink;
+    ScheduleSink scheduleSink;
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     deviceSink.request = coreActorRequest;
@@ -830,6 +965,12 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     groupSink.readBack = coreActorReadBack;
     groupSink.context = 0;
     Group_Init(&s_coreActor.group, &s_coreActor.model, &groupSink);
+    scheduleSink.act = coreActorRun;
+    scheduleSink.offset = coreActorUtcOffset;
+    scheduleSink.offsetContext = 0;
+    scheduleSink.random = coreActorRandom;
+    scheduleSink.context = 0;
+    Schedules_Init(&s_coreActor.schedules, &scheduleSink);
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;

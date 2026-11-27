@@ -27,11 +27,12 @@ PARTLY = [
     ('/lights', 'read, switch, dim, colour'),
     ('/sensors', 'read, set, make, delete'),
     ('/groups', 'read, make, change, delete, switch'),
+    ('/schedules', 'read, make, change, delete, run'),
     ('event stream', 'lights, sensors, groups changed'),
 ]
 
 NOT_SERVED = [
-    '/scenes', '/schedules',
+    '/scenes',
     '/rules', '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
     '/info', '/gateways', '/userparameter', '/ddf',
 ]
@@ -44,7 +45,7 @@ SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestGroupsApi_Call', 'R
 
 def build():
     f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
-                   'six resources and the event stream are partly served; the others are not yet')
+                   'seven resources and the event stream are partly served; the others are not yet')
 
     y = f.top + 22
     f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')

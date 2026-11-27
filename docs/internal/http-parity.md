@@ -148,6 +148,22 @@ found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
 | `DELETE /sensors/<id>` of a CLIP sensor: deleted, its `deleted` event, its row deleted | the same | `unit.rest_sensors` virtual; `integration.rest_actor` |
 | `DELETE /sensors/<id>` of a device's sensor (`deleteSensor`): the sensor marked deleted, its `deleted` event, its row deleted, then `reset` read, a reset asking the device to leave ten times; `{"id"}` or `{"/sensors/<id>/reset": bool}`; the sensor back with a new id when its device joins again | the same without a reset: the sensor hidden, its row deleted, its id never given again in this run, back with a new id when its device announces again; **deviation** with `reset: true`: the whole device deleted, as `DELETE /devices` (`delete-plan.md`; the owner, 2026-11-27, `sensors-plan.md` §4.3); `reset` checked before anything is deleted, where legacy deletes first | `unit.rest_sensors` delete; `unit.model` hidden |
 
+## /schedules
+
+The schedules (`schedule.h`, legacy's `schedules` table), as `rules-plan.md` maps them.
+2026-11-27.
+
+| Legacy | p4 | Suite |
+| --- | --- | --- |
+| `GET /schedules`: each schedule by its id, a QMap's order of the ids' text; `{}` for none | the same | `integration.rest_actor` |
+| The object: `activation`, `autodelete`, `command` as given, `created`, `description`, `etag`, `localtime` when it has one, `name`, `starttime` of a timer, `status`, `time` (a time once's in UTC when only `localtime` was given) | the same | `integration.rest_actor`, `unit.schedule` |
+| `POST /schedules` (`createSchedule`, `jsonToSchedule`): `command` with `address`, `method`, `body` and `time` or `localtime` required (5); a bad command or time 7; `name` at most 32, `description` at most 64, else ignored; `status`, `activation`, `autodelete`; id the lowest from 1 none holds; `[{"success": {"id"}}]` | the same; **deviations** (`rules-plan.md` §3): a duplicate name's suffix written; a body past 512 octets 7; 500 schedules, then 502 | `unit.schedule`, `integration.rest_actor` |
+| Times: `YYYY-MM-DDThh:mm:ss`, `W<bbb>/Thh:mm:ss`, `PThh:mm:ss`, `R<nn>/PThh:mm:ss`, `A hh:mm:ss` a random delay; `time` UTC, `localtime` local | the same, local time at each time's offset | `unit.schedule` |
+| `PUT /schedules/<id>` (`setScheduleAttributes`): `name`, `description`, `status`, `activation`, `command`, `autodelete`, `time` or `localtime`, each key's success; a bad value its error, 400; a time refused ends the call | the same; **deviations:** enabled again without a time its next firing from then, where legacy's fires at once; `PT…` keeps its seconds | `unit.schedule` |
+| `DELETE /schedules/<id>`: `[{"success": "/schedules/<id> deleted."}]`; an unknown one two errors | the same; **deviation:** an unknown one resource not available alone | `integration.rest_actor` |
+| Firing: a tick each second; a schedule due fires its command as a REST call to the lights', groups' and sensors' handlers, without a key check; a time once then deleted (`autodelete`) or disabled; a timer's repeats counted, its next run from now; late by 5 s or more not fired, a time once or a timer disabled; one schedule a tick | the same through the REST actor's routes; **deviations:** fired at its time on the core's deadline, no tick; every schedule due fires; a timer's next run from its last | `unit.schedule`, `integration.rest_actor` |
+| `schedules` in `GET /api/<key>` | the same | `integration.rest_actor` |
+
 ## /groups
 
 The model's groups (`model_group.h`, legacy's `groups` table) and the groups its lights list

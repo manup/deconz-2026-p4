@@ -436,9 +436,24 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/devices/requests/7 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "nor to be cancelled");
 
-    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/schedules\",\"description\":\"resource, /schedules, not available\",\"type\":3}}]"),
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/rules HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/rules\",\"description\":\"resource, /rules, not available\",\"type\":3}}]"),
           "a resource this tree has not yet: legacy's resource not available");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no schedules: an empty object, as legacy's");
+    body = testAsk("127.0.0.1", port,
+                   "POST /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\nContent-Length: 117\r\n\r\n"
+                   "{\"name\": \"Later\", \"command\": {\"address\": \"/api/x/lights/1/state\", \"method\": \"PUT\", "
+                   "\"body\": {}}, \"time\": \"PT01:00:00\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "POST /schedules: a timer made, its id");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 &&
+              strstr(body, "\"command\":{\"address\":\"/api/x/lights/1/state\",\"body\":{},\"method\":\"PUT\"}") &&
+              strstr(body, "\"name\":\"Later\"") && strstr(body, "\"status\":\"enabled\"") &&
+              strstr(body, "\"time\":\"PT01:00:00\""),
+          "GET /schedules/<id>: its command, name, status and time");
+    body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/schedules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/schedules/1 deleted.\"}]"), "DELETE: legacy's answer");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no sensors: an empty object, as legacy's");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
@@ -736,6 +751,52 @@ static void testVirtualEvents(uint16_t port)
     CHECK(stats.sendsFailed == 0, "no message refused: the changes' own told after each call");
 }
 
+/* A schedule's command run as legacy runs it, through the REST API's routes: a timer of a
+   second that sets a CLIP flag; then deleted, as it deletes itself. */
+static void testScheduleFires(uint16_t port)
+{
+    char request[512];
+    const char *body;
+    const char *at;
+    uint32_t i;
+    int isSet = 0;
+    unsigned id = 0;
+
+    body = testAsk("127.0.0.1", port,
+                   "POST /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\nContent-Length: 140\r\n\r\n"
+                   "{\"name\": \"Timer\", \"modelid\": \"flag\", \"swversion\": \"1.0\", \"type\": \"CLIPGenericFlag\", "
+                   "\"uniqueid\": \"clip-timer\", \"manufacturername\": \"Phoscon\"}");
+    at = 0;
+
+    if (body)
+        at = strstr(body, "\"id\":\"");
+
+    if (at)
+        id = (unsigned)strtoul(at + 6, 0, 10);
+
+    CHECK(id != 0, "a CLIP flag made");
+    snprintf(request, sizeof(request),
+             "POST /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n"
+             "{\"command\": {\"address\": \"/api/any/sensors/%u/state\", \"method\": \"PUT\", "
+             "\"body\": {\"flag\": true}}, \"time\": \"PT00:00:01\"}",
+             (unsigned)(115 + (id > 9)), id);
+    body = testAsk("127.0.0.1", port, request);
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0, "a schedule of it in a second");
+
+    for (i = 0; i < 40 && !isSet; i++)
+    {
+        U_thread_msleep(100);
+        snprintf(request, sizeof(request), "GET /api/" TEST_KEY "/sensors/%u HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                 id);
+        body = testAsk("127.0.0.1", port, request);
+        isSet = body && strstr(body, "\"flag\":true") != 0;
+    }
+
+    CHECK(isSet, "its command run at its time: the flag set");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "then deleted, as it deletes itself");
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -759,6 +820,7 @@ int main(int argc, char **argv)
     testStoreFull(port);
     testMerged(port);
     testVirtualEvents(port);
+    testScheduleFires(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

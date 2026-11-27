@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Seven amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; and the event stream, which tells lights', sensors' and groups' changes. Under them, eleven dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Eight amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; and the event stream, which tells lights', sensors' and groups' changes. Under them, ten dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, and follow lights', sensors' and groups' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, and follow lights', sensors' and groups' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -18,7 +18,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `POST /api` | Make a key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
 | `GET /api/challenge` | Get a challenge to make a key with | not served: 403, error 1 |
-| `GET /api/<apikey>` | Read everything at once | served: `config`, `groups`, `lights` and `sensors`; rules, schedules and resourcelinks empty |
+| `GET /api/<apikey>` | Read everything at once | served: `config`, `groups`, `lights`, `schedules` and `sensors`; rules and resourcelinks empty |
 
 ## /config
 
@@ -82,7 +82,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET` and `POST /schedules`, `GET`, `PUT` and `DELETE /schedules/<id>` | Read, make, change, delete schedules | not served |
+| `GET` and `POST /schedules`, `GET`, `PUT` and `DELETE /schedules/<id>` | Read, make, change, delete schedules | served; a schedule's command to `/lights`, `/groups` or `/sensors` |
 | `GET` and `POST /rules`, `GET`, `PUT` and `DELETE /rules/<id>` | Read, make, change, delete rules | not served |
 | `GET` and `POST /resourcelinks`, `GET`, `PUT` and `DELETE /resourcelinks/<id>` | Read, make, change, delete resource links | not served |
 

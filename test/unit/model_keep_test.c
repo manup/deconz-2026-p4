@@ -516,6 +516,24 @@ static void testSceneRows(SqlDb *db)
           "a deleted scene's row deleted, as legacy deletes it");
 }
 
+/* a schedule's row: its id and its JSON as they were written; replaced, deleted */
+static void testScheduleRows(SqlDb *db)
+{
+    static const char json[] = "{\"command\":{\"address\":\"/a\",\"body\":{},\"method\":\"PUT\"},\"name\":\"O'Neil\","
+                               "\"time\":\"PT00:00:30\"}";
+
+    CHECK(ModelKeep_WriteSchedule(db, 3, json, (uint32_t)(sizeof(json) - 1), 0) == DC_OK &&
+              ModelKeep_WriteSchedule(db, 3, json, (uint32_t)(sizeof(json) - 1), 0) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM schedules WHERE id = '3'") == 1,
+          "written, a quote in its name bound, its row replaced");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.schedules.count == 1 && s_kept.schedules.ids[0] == 3 &&
+              s_kept.schedules.length[0] == sizeof(json) - 1 &&
+              Dc_memcmp(s_kept.schedules.pool + s_kept.schedules.at[0], json, sizeof(json) - 1) == 0,
+          "read back: its id and its JSON as written");
+    CHECK(ModelKeep_WriteSchedule(db, 3, 0, 0, 1) == DC_OK && testCount(db, "SELECT count(*) FROM schedules") == 0,
+          "deleted: its row deleted");
+}
+
 /* a group's row written as legacy's saveDb writes one, deleted by its state */
 static void testGroupRow(SqlDb *db)
 {
@@ -762,6 +780,7 @@ int main(void)
         testZclValues(db);
         testLights(db);
         testSceneRows(db);
+        testScheduleRows(db);
         testGroupRow(db);
         testSensors(db);
         testPins(db);

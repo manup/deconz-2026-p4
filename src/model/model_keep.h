@@ -197,6 +197,21 @@ typedef struct ModelKeptDevice
     int32_t pinY;
 } ModelKeptDevice;
 
+#define MODEL_KEEP_SCHEDULES_MAX 500         /* legacy's schedules rows */
+#define MODEL_KEEP_SCHEDULES_POOL (128u * 1024u)    /* their JSON */
+
+/* legacy's schedules rows, each its id and its JSON, as they were written */
+typedef struct ModelKeptSchedules
+{
+    uint32_t count;
+    uint16_t ids[MODEL_KEEP_SCHEDULES_MAX];
+    uint32_t at[MODEL_KEEP_SCHEDULES_MAX];
+    uint32_t length[MODEL_KEEP_SCHEDULES_MAX];
+    char pool[MODEL_KEEP_SCHEDULES_POOL];
+    uint32_t poolUsed;
+    uint32_t dropped;                   /* beyond the rows or the pool, or an id not a number */
+} ModelKeptSchedules;
+
 typedef struct ModelKept
 {
     uint32_t count;
@@ -209,6 +224,7 @@ typedef struct ModelKept
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
     ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */
+    ModelKeptSchedules schedules;
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */
     ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
     uint32_t virtualCount;              /* sensors' virtual sensors, by their type: CLIP…, Daylight */
@@ -235,6 +251,10 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
    deleteLight marks them, so their ids are not given again; its sensors rows deleted, as
    deleteDeviceDb deletes them. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
+
+/* A schedule's row of schedules, as legacy's saveDb writes one: its id and its JSON, the
+   row replaced; a deleted one's row deleted. */
+DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted);
 
 /* A scene's row of scenes, as legacy's saveDb writes one: gsid "0x" and its group's address
    and its id in hex, gid and sid, its name, its transition time and its lights as legacy's

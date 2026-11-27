@@ -24,6 +24,7 @@
 #include "core_aps.h"
 #include "ddf_quirks.h"
 #include "group.h"
+#include "schedule.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
@@ -89,6 +90,17 @@ int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt);
 int CoreActor_SceneRecall(uint16_t address, uint8_t id);
 int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name);
 int CoreActor_SceneDelete(uint16_t address, uint8_t id);
+
+/* How a schedule's or a rule's command is run: by the REST API's routes, as legacy's actions
+   call its handlers; 1 when it was answered 200. The REST actor's, set at its start. */
+typedef int (*CoreActorRunner)(void *context, DcStr address, DcStr method, DcStr body);
+void CoreActor_SetRunner(CoreActorRunner runner, void *context);
+
+/* The schedules (schedule.h), and a client's calls of them, each its row written. */
+const Schedules *CoreActor_Schedules(void);
+uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault);
+uint16_t CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out);
+int CoreActor_ScheduleDelete(uint16_t id);
 
 /* A group deleted by a client: its lights removed from it, its row marked deleted. */
 DcStatus CoreActor_DeleteGroup(uint16_t address);

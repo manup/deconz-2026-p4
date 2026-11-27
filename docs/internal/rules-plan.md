@@ -116,7 +116,13 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    through it, unchanged on the wire (`unit.rule_action`, `unit.rest_lights`).
 3. **Schedules**: `schedules` kept; the calls; the times and their next firing, local and
    UTC, across a change of offset; firing through `rule_action` (`unit.schedule`,
-   `unit.rest_schedules`, `sim.model` a timer that switches a plug).
+   `unit.rest_schedules`, `sim.model` a timer that switches a plug). *Built 2026-11-27*,
+   before step 1 and step 2, which schedules do not need, with one departure: a schedule's
+   command runs through the REST API's routes, as legacy's runs through its handlers, the
+   REST actor its runner (`CoreActor_SetRunner`), not through a typed `rule_action`; that is
+   the owner's to choose for rules. The `schedule` module (`src/schedule/schedule.h`) beside
+   `group`; `unit.schedule`, `unit.model_keep`, `integration.rest_actor` a timer that sets a
+   CLIP flag.
 4. **Rules**: `rules` kept; the calls and their validation; the conditions and triggers,
    every operator; the actions through `rule_action` (`unit.rule`, `unit.rest_rules`,
    `sim.model` a RODRET's `buttonevent` switching a light).

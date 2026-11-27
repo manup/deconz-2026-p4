@@ -77,6 +77,15 @@ as JSON (`Sensor::stateToString`, `configToString`, `jsonToState`). 2026-11-27.
 | Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **Deviation:** its name, `state` and `config` updated, each item's key its value (legacy's `toVariant` serialized, `null` for one unset), every other key of the row's JSON kept as written, in a QMap's order of the keys; a new one's row inserted with legacy's columns; never a row replaced, as zll.db is extended and not migrated | `unit.model_keep` sensors |
 | A virtual sensor deleted has its row deleted | The same | `unit.model_keep` sensors |
 
+## A schedule's row
+
+The schedules (`schedule.h`) from legacy's `schedules` table. 2026-11-27.
+
+| Legacy | p4 | Suite |
+| --- | --- | --- |
+| A row read: `id`, `json` read by `jsonToSchedule`, its times from the start | the same | `unit.model_keep` schedules, `unit.schedule` |
+| A row written: `REPLACE INTO schedules (id, json)`, the JSON its map serialised, a deleted one's row deleted; its values spliced into the SQL | the same, the JSON in legacy's order (`json_canon.h`); **deviation:** values bound, so a `'` in a name is kept | `unit.model_keep` schedules |
+
 ## A scene's row
 
 The groups' scenes (`model_scene.h`) from legacy's `scenes` table. 2026-11-27.
