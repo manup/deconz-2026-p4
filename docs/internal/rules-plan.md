@@ -102,6 +102,9 @@ Each a proposed row of `http-parity.md`; the owner's to settle in the golden rul
 3. **Webhooks** (an action of `http…`) need `http_client`, which is not built. Proposed:
    refused with 608 until it is.
 
+The owner's answers, 2026-11-27: of 1, "groups rest api should also be a part of the plan
+yes" (`groups-plan.md`); of 2 and 3, "yes lets start with that".
+
 ## 5. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md` and

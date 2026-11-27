@@ -80,6 +80,10 @@ public source.
 4. **A switch on the bench.** None of the bench's devices sends `buttonevent`; the sim's
    RODRET does. A switch paired on network 12 would hold step 3 on air.
 
+The owner's answers, 2026-11-27: of 1, "yes"; of 2, "for now yes"; of 3, "ok"; of 4,
+"I'll join some switches but later in 2 days or so". So p4 makes `sensors` with legacy's
+columns where it is not, keeps virtual sensors there, and deletes a sensor as proposed.
+
 ## 5. Later, per device
 
 Legacy's C for single products in `rest_sensors.cpp`: Tuya thermostats (`HY369`, `GS361A`,
