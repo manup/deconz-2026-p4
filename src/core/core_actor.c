@@ -292,10 +292,13 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
         if (ref->id == 0)
             address = s_coreActor.model.groups.allAddress;
 
-        if (!coreActorGroupOn(address, &anyOn, &allOn) ||
-            (!Dc_streq(ref->name, "state/any_on") && !Dc_streq(ref->name, "state/all_on")))
+        if (!coreActorGroupOn(address, &anyOn, &allOn))
             return 0;
 
+        if (!Dc_streq(ref->name, "state/any_on") && !Dc_streq(ref->name, "state/all_on"))
+            return 1;
+
+        out->hasItem = 1;
         out->isSet = 1;
         out->number = anyOn;
 
@@ -306,6 +309,8 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
     }
 
     device = coreActorResource(ref->resource == RULE_RESOURCE_LIGHT, ref->id, &resource);
+
+    virtual = 0;
 
     if (device)
     {
@@ -328,9 +333,14 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
         }
     }
 
-    if (!item)
+    /* the resource there, its item not: the condition does not hold, the rule left as it is */
+    if (!device && !virtual)
         return 0;
 
+    if (!item)
+        return 1;
+
+    out->hasItem = 1;
     coreActorRuleValue(item, out);
 
     /* legacy's: a sensor switched off holds no condition but of its config/on */
@@ -338,6 +348,37 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
         out->isSensorOff = 1;
 
     return 1;
+}
+
+/* the rules' uniqueid reader: the REST id of the sensor or light that has it */
+static uint16_t coreActorRuleIdOf(void *context, uint8_t resource, const char *uniqueId)
+{
+    const ModelRestIds *ids = &s_coreActor.model.sensors;
+    const ModelRestId *entry;
+    uint64_t ieee;
+    uint8_t endpoint;
+    uint16_t cluster;
+    int hasCluster;
+    uint32_t i;
+
+    (void)context;
+
+    if (resource == RULE_RESOURCE_LIGHT)
+        ids = &s_coreActor.model.lights;
+
+    if (ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) != DC_OK)
+        return 0;
+
+    for (i = 0; i < ids->count; i++)
+    {
+        entry = &ids->entries[i];
+
+        if (entry->ieee == ieee && entry->endpoint == endpoint && entry->hasCluster == (uint8_t)(hasCluster != 0) &&
+            (!hasCluster || entry->cluster == cluster))
+            return entry->id;
+    }
+
+    return 0;
 }
 
 /* An item set told the rules it triggers; a light's, its groups' any_on and all_on when they
@@ -375,6 +416,18 @@ static void coreActorRuleEvent(const ModelEvent *event)
         return;
 
     Rules_OnItem(&s_coreActor.rules, &ref, event->item->number, event->previous, nowS);
+
+    /* a sensor's state set stamps its lastupdated, which tells no event of its own: told the
+       rules here, Phoscon's switch rules naming it with dx */
+    if (ref.resource == RULE_RESOURCE_SENSOR && DcStr_StartsWith(name, DC_STR("state/")) &&
+        !DcStr_EqualText(name, "state/lastupdated"))
+    {
+        Dc_memset(ref.name, 0, sizeof(ref.name));
+        Dc_memcpy(ref.name, "state/lastupdated", 17);
+        Rules_OnItem(&s_coreActor.rules, &ref, (int64_t)Pl_WallClockMs(), 0, nowS);
+        Dc_memset(ref.name, 0, sizeof(ref.name));
+        Dc_memcpy(ref.name, name.text, name.length);
+    }
 
     /* a light's on or reachable: each group it is in, its state told when it changed */
     light = 0;
@@ -1355,6 +1408,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     scheduleSink.context = 0;
     Schedules_Init(&s_coreActor.schedules, &scheduleSink);
     ruleSink.item = coreActorRuleItem;
+    ruleSink.idOf = coreActorRuleIdOf;
     ruleSink.act = coreActorRun;
     ruleSink.offset = coreActorUtcOffset;
     ruleSink.offsetContext = 0;

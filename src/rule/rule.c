@@ -194,11 +194,29 @@ static int ruleAddress(const char *address, uint32_t length, RuleItemRef *ref)
         for (at = p; at < length && address[at] >= '0' && address[at] <= '9'; at++)
             id = id * 10 + (uint32_t)(address[at] - '0');
 
+        /* a uniqueid in place of the id, as legacy's getSensorNodeForId takes one */
+        if ((at == p || at >= length || address[at] != '/') && i < 2)
+        {
+            for (at = p; at < length && address[at] != '/'; at++)
+            {
+            }
+
+            if (at == p || at - p >= sizeof(ref->uniqueId))
+                return 0;
+
+            Dc_memcpy(ref->uniqueId, address + p, at - p);
+            id = 0xffffffffu;
+        }
+
         n = length - at - 1;
 
-        if (at == p || id == 0 || id > 0xffff || at >= length || address[at] != '/' || n == 0 ||
-            n >= sizeof(ref->name))
+        if (at == p || id == 0 || (id > 0xffff && ref->uniqueId[0] == '\0') || at >= length || address[at] != '/' ||
+            n == 0 || n >= sizeof(ref->name))
             return 0;
+
+        if (ref->uniqueId[0] != '\0')
+            id = 0;
+
 
         ref->resource = (uint8_t)(i + 1);
         ref->id = (uint16_t)id;
@@ -344,6 +362,18 @@ static int ruleCondition(JsonParse *json, JsonParseRef object, RuleCondition *ou
     return out->op <= RULE_OP_LT;
 }
 
+/* a condition named by a uniqueid given its REST id; 0 when no sensor or light has it */
+static int ruleResolve(Rules *rules, RuleItemRef *ref)
+{
+    if (ref->uniqueId[0] == '\0')
+        return 1;
+
+    if (rules->sink.idOf)
+        ref->id = rules->sink.idOf(rules->sink.context, ref->resource, ref->uniqueId);
+
+    return ref->id != 0;
+}
+
 /* conditions and actions checked as legacy's createRule checks them, into out; the canonical
    JSON of each kept by the caller. 1 when good, else 0 and *fault */
 static int ruleConditions(Rules *rules, JsonParse *json, JsonParseRef list, RuleCondition *out, uint8_t *count,
@@ -366,9 +396,9 @@ static int ruleConditions(Rules *rules, JsonParse *json, JsonParseRef list, Rule
             (void)JsonParse_String(json, ref, address, sizeof(address));
 
         /* a resource there is, of its item: legacy's checkConditions */
-        if (!ruleCondition(json, object, &out[i]) ||
+        if (!ruleCondition(json, object, &out[i]) || !ruleResolve(rules, &out[i].ref) ||
             (out[i].ref.resource != RULE_RESOURCE_CONFIG &&
-             (!rules->sink.item || !rules->sink.item(rules->sink.context, &out[i].ref, &item))))
+             (!rules->sink.item || !rules->sink.item(rules->sink.context, &out[i].ref, &item) || !item.hasItem)))
         {
             ruleFault(fault, 400, 607, address, "Condition error", "", "");
             return 0;
@@ -639,9 +669,18 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
     {
         for (i = 0; i < JsonParse_Count(&json, 0) && rule->conditionCount < RULE_CONDITIONS_MAX; i++)
         {
-            if (ruleCondition(&json, JsonParse_Element(&json, 0, i), &rule->conditions[rule->conditionCount]))
+            if (ruleCondition(&json, JsonParse_Element(&json, 0, i), &rule->conditions[rule->conditionCount]) &&
+                ruleResolve(rules, &rule->conditions[rule->conditionCount].ref))
                 rule->conditionCount++;
+            else
+                rule->isUnreadable = 1;
         }
+
+        rule->isUnreadable = rule->isUnreadable || i < JsonParse_Count(&json, 0);
+    }
+    else
+    {
+        rule->isUnreadable = 1;
     }
 
     if (!ruleKeepText(rules, conditions, &rule->conditionsAt, &rule->conditionsLength) ||
@@ -933,7 +972,7 @@ static int ruleHolds(Rules *rules, Rule *rule, const RuleItemRef *ref, int64_t n
     uint32_t i;
     int isEvent;
 
-    if (rule->periodicMs < 0)
+    if (rule->periodicMs < 0 || rule->isUnreadable)
         return 0;
 
     if (rule->periodicMs > 0 && rule->lastTriggeredS != 0 &&
@@ -948,6 +987,7 @@ static int ruleHolds(Rules *rules, Rule *rule, const RuleItemRef *ref, int64_t n
 
         if (c->ref.resource == RULE_RESOURCE_CONFIG)
         {
+            item.hasItem = 1;
             item.isSet = 1;
             item.setAtS = nowS;
             item.changedAtS = nowS;
@@ -960,7 +1000,8 @@ static int ruleHolds(Rules *rules, Rule *rule, const RuleItemRef *ref, int64_t n
             return 0;
         }
 
-        if (!item.isSet || item.isSensorOff)
+        /* an item the resource has not: the condition does not hold, the rule left as it is */
+        if (!item.hasItem || !item.isSet || item.isSensorOff)
             return 0;
 
         ruleLocal(rules, previousS, &pt, &weekday);

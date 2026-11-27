@@ -800,7 +800,15 @@ static void testScheduleFires(uint16_t port)
 }
 
 /* a CLIP flag made, its id */
+static unsigned testVirtual(uint16_t port, const char *name, const char *type);
+
 static unsigned testFlag(uint16_t port, const char *name)
+{
+    return testVirtual(port, name, "CLIPGenericFlag");
+}
+
+/* a virtual sensor of type made, its id */
+static unsigned testVirtual(uint16_t port, const char *name, const char *type)
 {
     char request[512];
     char json[256];
@@ -808,9 +816,9 @@ static unsigned testFlag(uint16_t port, const char *name)
     const char *at;
 
     snprintf(json, sizeof(json),
-             "{\"name\": \"%s\", \"modelid\": \"flag\", \"swversion\": \"1.0\", \"type\": \"CLIPGenericFlag\", "
+             "{\"name\": \"%s\", \"modelid\": \"clip\", \"swversion\": \"1.0\", \"type\": \"%s\", "
              "\"uniqueid\": \"clip-%s\", \"manufacturername\": \"Phoscon\"}",
-             name, name);
+             name, type, name);
     snprintf(request, sizeof(request),
              "POST /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n%s",
              (unsigned)strlen(json), json);
@@ -876,6 +884,51 @@ static void testRuleFires(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "DELETE /rules/<id>: legacy's answer");
 }
 
+/* Phoscon's rule of a switch: buttonevent eq and lastupdated dx, so each press triggers, the
+   same button twice too */
+static void testSwitchRule(uint16_t port)
+{
+    char request[640];
+    char json[460];
+    const char *body;
+    unsigned button = testVirtual(port, "button", "CLIPSwitch");
+    unsigned flag = testFlag(port, "pressed");
+    uint32_t i;
+    uint32_t press;
+    int isCounted = 0;
+
+    CHECK(button != 0 && flag != 0, "a CLIPSwitch and a CLIP flag made");
+    snprintf(json, sizeof(json),
+             "{\"name\": \"Press\", \"conditions\": [{\"address\": \"/sensors/%u/state/buttonevent\", \"operator\": "
+             "\"eq\", \"value\": \"1002\"}, {\"address\": \"/sensors/%u/state/lastupdated\", \"operator\": \"dx\"}], "
+             "\"actions\": [{\"address\": \"/sensors/%u/state\", \"method\": \"PUT\", \"body\": {\"flag\": true}}]}",
+             button, button, flag);
+    snprintf(request, sizeof(request),
+             "POST /api/" TEST_KEY "/rules HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n%s",
+             (unsigned)strlen(json), json);
+    body = testAsk("127.0.0.1", port, request);
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0, "Phoscon's switch rule made");
+
+    for (press = 0; press < 2; press++)
+    {
+        snprintf(request, sizeof(request),
+                 "PUT /api/" TEST_KEY "/sensors/%u/state HTTP/1.1\r\nHost: localhost\r\nContent-Length: 21\r\n\r\n"
+                 "{\"buttonevent\": 1002}",
+                 button);
+        body = testAsk("127.0.0.1", port, request);
+        U_thread_msleep(300);
+    }
+
+    for (i = 0; i < 20 && !isCounted; i++)
+    {
+        U_thread_msleep(50);
+        body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/rules HTTP/1.1\r\nHost: localhost\r\n\r\n");
+        isCounted = body && strstr(body, "\"name\":\"Press\"") && strstr(body, "\"timestriggered\":2");
+    }
+
+    CHECK(isCounted, "the same button pressed twice: fired twice, by lastupdated");
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -901,6 +954,7 @@ int main(int argc, char **argv)
     testVirtualEvents(port);
     testScheduleFires(port);
     testRuleFires(port);
+    testSwitchRule(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

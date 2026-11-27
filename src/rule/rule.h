@@ -46,6 +46,7 @@
 #define RULE_NAME_MAX 64                    /* legacy's MAX_RULE_NAME_LENGTH */
 #define RULE_OWNER_MAX 40                   /* the key that made it */
 #define RULE_ITEM_NAME_MAX 40               /* "state/buttonevent" and its like */
+#define RULE_UNIQUEID_MAX 40                /* "00:15:8d:00:01:0f:fd:66-01-0402" */
 
 typedef enum RuleOp
 {
@@ -73,13 +74,15 @@ typedef enum RuleResource
 typedef struct RuleItemRef
 {
     uint8_t resource;                       /* RuleResource */
-    uint16_t id;                            /* the sensor's, light's or group's REST id */
+    uint16_t id;                            /* the sensor's, light's or group's REST id; 0: by uniqueId */
     char name[RULE_ITEM_NAME_MAX];          /* "state/buttonevent" */
+    char uniqueId[RULE_UNIQUEID_MAX];       /* a sensor or light named by its uniqueid, as legacy takes one */
 } RuleItemRef;
 
 /* What the sink tells of an item. */
 typedef struct RuleItem
 {
+    uint8_t hasItem;                        /* the resource has the item: else its condition does not hold */
     uint8_t isSet;
     int64_t number;                         /* a bool 0 or 1 */
     int64_t setAtS;                         /* its last set, legacy's lastSet */
@@ -106,6 +109,8 @@ typedef struct Rule
     uint8_t isSaveDue;
     uint8_t isNew;                          /* its row not written yet: its owner with it */
     uint8_t isPending;                      /* to fire at the next turn */
+    uint8_t isUnreadable;                   /* a kept condition p4 cannot read: never fired, as it would
+                                               fire on fewer conditions than its maker wrote */
     uint8_t conditionCount;
     RuleCondition conditions[RULE_CONDITIONS_MAX];
     int32_t periodicMs;
@@ -132,8 +137,11 @@ typedef struct RuleFault
 
 typedef struct RuleSink
 {
-    /* the item ref names: 0 when its resource is not there, else 1 and *out */
+    /* the item ref names: 0 when its resource is not there, else 1 and *out, its hasItem 0 for an
+       item the resource has not */
     int (*item)(void *context, const RuleItemRef *ref, RuleItem *out);
+    /* the REST id of the sensor or light of a uniqueid; 0 for none */
+    uint16_t (*idOf)(void *context, uint8_t resource, const char *uniqueId);
     /* an action run: its whole address with the owner's key, its method and body; 1 when it
        was answered 200 */
     int (*act)(void *context, DcStr address, DcStr method, DcStr body);

@@ -56,6 +56,17 @@ static int testItemOf(void *context, const RuleItemRef *ref, RuleItem *out)
     return 0;
 }
 
+/* a sensor's uniqueid: sensor 7's */
+static uint16_t testIdOf(void *context, uint8_t resource, const char *uniqueId)
+{
+    (void)context;
+
+    if (resource == RULE_RESOURCE_SENSOR && strcmp(uniqueId, "00:15:8d:00:01:0f:fd:66-01-0402") == 0)
+        return 7;
+
+    return 0;
+}
+
 static int testAct(void *context, DcStr address, DcStr method, DcStr body)
 {
     (void)context;
@@ -85,6 +96,7 @@ static TestItem *testItem(uint8_t resource, uint16_t id, const char *name, int64
     item->ref.resource = resource;
     item->ref.id = id;
     Dc_memcpy(item->ref.name, name, strlen(name));
+    item->item.hasItem = 1;
     item->item.isSet = 1;
     item->item.number = number;
     item->item.setAtS = TEST_NOW - 100;
@@ -97,6 +109,7 @@ static void testInit(void)
     RuleSink sink;
 
     sink.item = testItemOf;
+    sink.idOf = testIdOf;
     sink.act = testAct;
     sink.offset = testOffset;
     sink.offsetContext = 0;
@@ -282,6 +295,54 @@ static void testActionsEnd(void)
     CHECK(Rules_Delete(&s_rules, id) && !Rules_Find(&s_rules, id), "DELETE: gone");
 }
 
+/* a kept rule: a condition by a uniqueid read through the sink; one p4 cannot read never fires
+   the rule; an item its resource has not holds no condition and leaves the rule enabled */
+static void testKept(void)
+{
+    static const char actions[] = "[{\"address\":\"/lights/1/state\",\"body\":{\"on\":true},\"method\":\"PUT\"}]";
+    static const char byUid[] = "[{\"address\":\"/sensors/00:15:8d:00:01:0f:fd:66-01-0402/state/temperature\","
+                                "\"operator\":\"gt\",\"value\":\"2500\"}]";
+    static const char unread[] = "[{\"address\":\"/sensors/7/state/temperature\",\"operator\":\"gt\",\"value\":"
+                                 "\"2500\"},{\"address\":\"/alarmsystems/1/state/armstate\",\"operator\":\"eq\","
+                                 "\"value\":\"armed_away\"}]";
+    static const char noItem[] = "[{\"address\":\"/sensors/7/state/temperature\",\"operator\":\"gt\",\"value\":"
+                                 "\"2500\"},{\"address\":\"/sensors/7/state/humidity\",\"operator\":\"gt\","
+                                 "\"value\":\"10\"}]";
+
+    testInit();
+    CHECK(Rules_Restore(&s_rules, 3, DC_STR("Uid"), DC_STR("2026-01-01T00:00:00"), DC_STR("enabled"), 0, 4,
+                        DcStr_Bounded(byUid, sizeof(byUid)), DcStr_Bounded(actions, sizeof(actions))) &&
+              Rules_Find(&s_rules, 3)->conditions[0].ref.id == 7 && Rules_Find(&s_rules, 3)->timesTriggered == 4,
+          "a condition by a uniqueid: its sensor's id");
+    s_items[2].item.number = 2600;
+    testEvent(7, "state/temperature", 2600, 2400, TEST_NOW);
+    Rules_Turn(&s_rules, TEST_NOW);
+    CHECK(s_actCount == 1, "and fired by its sensor");
+
+    testInit();
+    CHECK(Rules_Restore(&s_rules, 4, DC_STR("Alarm"), DC_STR(""), DC_STR("enabled"), 0, 0,
+                        DcStr_Bounded(unread, sizeof(unread)), DcStr_Bounded(actions, sizeof(actions))) &&
+              Rules_Find(&s_rules, 4)->isUnreadable,
+          "a kept rule of a condition p4 cannot read: marked");
+    s_items[2].item.number = 2600;
+    testEvent(7, "state/temperature", 2600, 2400, TEST_NOW);
+    Rules_Turn(&s_rules, TEST_NOW);
+    CHECK(s_actCount == 0, "never fired on its other conditions alone");
+
+    testInit();
+    (void)Rules_Restore(&s_rules, 5, DC_STR("Humid"), DC_STR(""), DC_STR("enabled"), 0, 0,
+                        DcStr_Bounded(noItem, sizeof(noItem)), DcStr_Bounded(actions, sizeof(actions)));
+    s_items[2].item.number = 2600;
+    s_items[s_itemCount] = s_items[2];
+    Dc_memcpy(s_items[s_itemCount].ref.name, "state/humidity", 15);
+    s_items[s_itemCount].item.hasItem = 0;
+    s_itemCount++;
+    testEvent(7, "state/temperature", 2600, 2400, TEST_NOW);
+    Rules_Turn(&s_rules, TEST_NOW);
+    CHECK(s_actCount == 0 && Rules_Find(&s_rules, 5)->isEnabled && !Rules_Find(&s_rules, 5)->isSaveDue,
+          "an item its sensor has not: no firing, the rule left enabled, its row not written");
+}
+
 int main(void)
 {
     testRefused();
@@ -289,5 +350,6 @@ int main(void)
     testOperators();
     testTime();
     testActionsEnd();
+    testKept();
     return Harness_Finish("unit.rule");
 }
