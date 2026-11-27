@@ -17,37 +17,41 @@ CW = W - 2 * MX
 BH = 50
 COLS = 5
 
+PCOLS = 3                # the partly served, three to a row
+
 # (resource, what of it works)
 PARTLY = [
     ('/api', 'make a key, on the gateway'),
     ('/config', 'open and close joining'),
     ('/devices', 'list, read, delete one'),
     ('/lights', 'read, switch, dim, colour'),
+    ('/sensors', 'read'),
     ('event stream', 'lights changed'),
 ]
 
 NOT_SERVED = [
-    '/groups', '/scenes', '/sensors', '/schedules',
+    '/groups', '/scenes', '/schedules',
     '/rules', '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
     '/info', '/gateways', '/userparameter', '/ddf',
 ]
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c',
-         'src/rest/rest_lights_api.c']
-SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestLightsApi_Call', 'restCreateUser']
+         'src/rest/rest_lights_api.c', 'src/rest/rest_sensors_api.c']
+SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestLightsApi_Call', 'RestSensorsApi_Call', 'restCreateUser']
 
 
 def build():
     f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
-                   'four resources and the event stream are partly served; the others are not yet')
+                   'five resources and the event stream are partly served; the others are not yet')
 
     y = f.top + 22
     f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')
-    pw = (CW - (len(PARTLY) - 1) * S3) / float(len(PARTLY))
+    pw = (CW - (PCOLS - 1) * S3) / float(PCOLS)
     for i, (name, sub) in enumerate(PARTLY):
-        f.block(MX + i * (pw + S3), y, pw, BH, name, sub, 'amb')
+        r, c = divmod(i, PCOLS)
+        f.block(MX + c * (pw + S3), y + r * (BH + S3), pw, BH, name, sub, 'amb')
 
-    y += BH + S5 + 22
+    y += ((len(PARTLY) + PCOLS - 1) // PCOLS) * (BH + S3) - S3 + S5 + 22
     f.text(MX, y - 10, 'NOT SERVED', 'f-cap')
     uw = (CW - (COLS - 1) * S3) / float(COLS)
     for i, name in enumerate(NOT_SERVED):

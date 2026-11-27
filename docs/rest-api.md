@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Five amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; and the event stream, which tells lights' changes. Under them, thirteen dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Six amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read; and the event stream, which tells lights' changes. Under them, twelve dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, and follow lights' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read sensors, and follow lights' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -18,7 +18,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `POST /api` | Make a key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
 | `GET /api/challenge` | Get a challenge to make a key with | not served: 403, error 1 |
-| `GET /api/<apikey>` | Read everything at once | served: `config` and `lights`; groups, sensors, rules, schedules and resourcelinks empty |
+| `GET /api/<apikey>` | Read everything at once | served: `config`, `lights` and `sensors`; groups, rules, schedules and resourcelinks empty |
 
 ## /config
 
@@ -69,7 +69,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /sensors`, `GET /sensors/<id>` | Read sensors | not served |
+| `GET /sensors`, `GET /sensors/<id>` | Read sensors | served; `etag` is p4's own |
 | `POST /sensors` with an empty body, `GET /sensors/new` | Search for new sensors | not served |
 | `POST /sensors` with a body | Make a virtual sensor | not served |
 | `PUT /sensors/<id>`, `/config`, `/state` | Rename, configure, set state | not served |
@@ -153,3 +153,4 @@ These calls are new: legacy deCONZ has none of them. They are a draft, open for 
 
 - [/devices](api/devices.md): the device calls, the new ones and their event.
 - [/config](api/config.md): opening and closing joining.
+- [/sensors](api/sensors.md): reading sensors.

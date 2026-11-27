@@ -1,0 +1,19 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="246" viewBox="-170 0 1120 246"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE PATHS OF /sensors</text>
+<text class="f-lead" x="24" y="54">every path is legacy deCONZ's</text>
+<rect class="f-blk" x="24" y="86" width="380" height="46" rx="2"/>
+<text class="f-id" x="36" y="113.5">/api/&lt;apikey&gt;/sensors</text>
+<rect class="f-tag" x="420" y="99" width="39.478" height="20" rx="1"/>
+<text class="f-id" x="428" y="113.5">GET</text>
+<text class="f-sub" x="480" y="113">every sensor, by its id</text>
+<rect class="f-blk" x="64" y="150" width="340" height="46" rx="2"/>
+<text class="f-id" x="76" y="177.5">/&lt;id&gt;</text>
+<path class="f-rule" d="M42 132 L42 173 L63 173"/>
+<rect class="f-tag" x="420" y="163" width="39.478" height="20" rx="1"/>
+<text class="f-id" x="428" y="177.5">GET</text>
+<text class="f-sub" x="480" y="177">one sensor, by its id or uniqueid</text>
+<rect class="f-blk" x="24" y="221" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="230">a path</text>
+<rect class="f-tag" x="105.68" y="221" width="18" height="12" rx="1"/>
+<text class="f-sub" x="131.68" y="230">its method</text>
+</svg>
