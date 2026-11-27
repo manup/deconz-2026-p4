@@ -119,6 +119,7 @@ typedef struct ModelItem
     uint8_t isChangedSinceKept;     /* to another value: its row holds another */
     uint8_t hasStored;              /* storedAtS is its row's time */
     int64_t changedAtS;             /* the wall clock's seconds at its last change */
+    int64_t setAtS;                 /* at its last set, a change or not: legacy's lastSet */
     int64_t storedAtS;
     int64_t number;                 /* a bool as 0 or 1, an integer, a time's milliseconds since 1970 */
     double real;

@@ -324,8 +324,8 @@ static int testIs(const char *body, const char *status, const char *expected)
     return body && strncmp(s_reply, status, strlen(status)) == 0 && strcmp(body, expected) == 0;
 }
 
-static const char s_configFirst[] = "{\"apiversion\":\"0.1.0\",\"bridgeid\":\"\",\"datastoreversion\":\"93\"";
-static const char s_stateFirst[] = "{\"config\":{\"apiversion\"";
+static const char s_configFirst[] = "{\"UTC\":\"";
+static const char s_stateFirst[] = "{\"config\":{\"UTC\":\"";
 
 static void testKeys(uint16_t port, uint16_t port6)
 {
@@ -369,7 +369,9 @@ static void testKeys(uint16_t port, uint16_t port6)
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 &&
               strncmp(body, s_configFirst, sizeof(s_configFirst) - 1) == 0 &&
-              strstr(body, "\"linkbutton\":false,\"modelid\":\"deCONZ\",\"name\":\"Phoscon-GW\"") &&
+              strstr(body, "\",\"apiversion\":\"0.1.0\",\"bridgeid\":\"\",\"datastoreversion\":\"93\"") &&
+              strstr(body, "\"linkbutton\":false,\"localtime\":\"") && strstr(body, "\"timezone\":\"") &&
+              strstr(body, "\",\"modelid\":\"deCONZ\",\"name\":\"Phoscon-GW\"") &&
               strstr(body, "\"websocketnotifyall\":true,\"websocketport\":8080,\"whitelist\":{},\"zigbeechannel\":0}"),
           "GET /config: legacy's keys a client needs, in a QMap's order; no network yet, so no bridge id");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY " HTTP/1.1\r\nHost: localhost\r\n\r\n");

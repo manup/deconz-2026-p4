@@ -40,6 +40,10 @@ uint64_t Pl_WallClockMs(void);
    where the platform tells none. */
 DcStatus Pl_UtcOffset(int64_t utcS, int32_t *offsetS);
 
+/* The system's time zone's name, as "Europe/Berlin", terminated into out: TZ's, else the
+   zone /etc/localtime links to; "Etc/UTC" where it tells none. */
+void Pl_TimeZoneName(char *out, uint32_t cap);
+
 /* The process's resident memory now and at its most, in bytes, as the system counts
    them: its pages in RAM, the program's own static storage among them as it is used. */
 DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak);

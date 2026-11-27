@@ -231,6 +231,7 @@ static DcStatus deviceItemSet(void *context, const char *name, const JsValue *va
     ModelItem *item = deviceRunItem(run, name);
     ModelItemResult result;
     ModelEvent event;
+    int64_t previous = item->number;
 
     /* a reference has no value of its own to set */
     if (item->isReference)
@@ -252,6 +253,8 @@ static DcStatus deviceItemSet(void *context, const char *name, const JsValue *va
     if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
         item->changedAtS = (int64_t)(run->model->wallMs / 1000u);
 
+    item->setAtS = (int64_t)(run->model->wallMs / 1000u);
+
     if (result == MODEL_ITEM_CHANGED)
         item->isChangedSinceKept = 1;
 
@@ -267,6 +270,7 @@ static DcStatus deviceItemSet(void *context, const char *name, const JsValue *va
     event.ieee = run->device->ieee;
     event.resource = run->resource;
     event.item = item;
+    event.previous = previous;
 
     if (result == MODEL_ITEM_CHANGED)
         event.type = MODEL_EVENT_ITEM_CHANGED;

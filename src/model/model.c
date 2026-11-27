@@ -492,6 +492,7 @@ ModelItemResult Model_SetVirtualItem(Model *model, uint16_t id, DcAtom name, con
     ModelItem *item = 0;
     ModelItemResult result;
     ModelEvent event;
+    int64_t previous;
     uint32_t i;
 
     if (virtual)
@@ -500,12 +501,16 @@ ModelItemResult Model_SetVirtualItem(Model *model, uint16_t id, DcAtom name, con
     if (!item)
         return MODEL_ITEM_REFUSED;
 
+    previous = item->number;
     result = ModelItem_Set(item, value);
 
     if (result == MODEL_ITEM_REFUSED)
         return result;
 
-    item->changedAtS = (int64_t)(model->wallMs / 1000u);
+    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
+        item->changedAtS = (int64_t)(model->wallMs / 1000u);
+
+    item->setAtS = (int64_t)(model->wallMs / 1000u);
     virtual->isSaveDue = 1;
 
     /* a state item set stamps its sensor's state stamp, as legacy's updateStateTimestamp */
@@ -522,6 +527,7 @@ ModelItemResult Model_SetVirtualItem(Model *model, uint16_t id, DcAtom name, con
     event.type = MODEL_EVENT_ITEM_SET;
     event.item = item;
     event.virtualId = id;
+    event.previous = previous;
 
     if (result == MODEL_ITEM_CHANGED)
         event.type = MODEL_EVENT_ITEM_CHANGED;

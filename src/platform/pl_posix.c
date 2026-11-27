@@ -80,6 +80,41 @@ DcStatus Pl_UtcOffset(int64_t utcS, int32_t *offsetS)
     return DC_OK;
 }
 
+void Pl_TimeZoneName(char *out, uint32_t cap)
+{
+    char link[256];
+    const char *zone = getenv("TZ");
+    const char *at;
+    ssize_t length;
+
+    if (cap == 0)
+        return;
+
+    out[0] = '\0';
+
+    /* TZ as ":Europe/Berlin" or "Europe/Berlin", a name of the database */
+    if (zone && zone[0] == ':')
+        zone++;
+
+    if (!zone || zone[0] == '\0' || !strchr(zone, '/'))
+    {
+        zone = "Etc/UTC";
+        length = readlink("/etc/localtime", link, sizeof(link) - 1);
+
+        if (length > 0)
+        {
+            link[length] = '\0';
+            at = strstr(link, "zoneinfo/");
+
+            if (at)
+                zone = at + 9;
+        }
+    }
+
+    strncpy(out, zone, cap - 1);
+    out[cap - 1] = '\0';
+}
+
 /* /dev/urandom, which every POSIX target has: getentropy() is not declared under _POSIX_C_SOURCE everywhere */
 DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
 {

@@ -79,6 +79,7 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     Model *model = devices->model;
     ModelItemResult result;
     ModelEvent event;
+    int64_t previous = item->number;
 
     if (item->isReference)
         return MODEL_ITEM_REFUSED;
@@ -94,6 +95,8 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
         item->changedAtS = (int64_t)(model->wallMs / 1000u);
 
+    item->setAtS = (int64_t)(model->wallMs / 1000u);
+
     if (result == MODEL_ITEM_CHANGED)
         item->isChangedSinceKept = 1;
 
@@ -103,6 +106,7 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     event.ieee = device->ieee;
     event.resource = resource;
     event.item = item;
+    event.previous = previous;
 
     if (result == MODEL_ITEM_CHANGED)
         event.type = MODEL_EVENT_ITEM_CHANGED;

@@ -111,7 +111,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 `keep-parity.md`.
 
 1. **The model's part**: an item's previous value with its set event, the time of its last
-   set; legacy's `config/localtime` and `config/timezone` (`unit.model`).
+   set; legacy's `config/localtime` and `config/timezone` (`unit.model`). *Built 2026-11-27*:
+   `ModelEvent.previous`, `ModelItem.setAtS`; `/config`'s `UTC`, `localtime` and `timezone`
+   from the system's zone.
 2. **`rule_action`**: an address, a method and a body a typed action; `PUT /lights/<id>/state`
    through it, unchanged on the wire (`unit.rule_action`, `unit.rest_lights`).
 3. **Schedules**: `schedules` kept; the calls; the times and their next firing, local and

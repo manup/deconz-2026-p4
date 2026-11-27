@@ -153,6 +153,7 @@ typedef struct ModelEvent
     const ModelResource *resource;
     const ModelItem *item;
     uint16_t virtualId;             /* a virtual sensor's item, of no device and resource: its id */
+    int64_t previous;               /* an item's set: its number before it, legacy's numPrevious */
 } ModelEvent;
 
 typedef struct ModelSink

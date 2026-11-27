@@ -19,6 +19,7 @@
 #include "pl.h"
 #include "json_parse.h"
 #include "u_sstream_ex.h"
+#include "dc_time.h"
 #include "rest_config_api.h"
 
 #define REST_CONFIG_TOKENS_MAX 128
@@ -158,8 +159,19 @@ static void restConfig(JsonWrite *out)
     const Model *model = CoreActor_Model();
     const NetInfo *network = &CoreActor_Devices()->network;
     char bridgeId[17];
+    char utc[DC_TIME_TEXT_LENGTH + 1];
+    char local[DC_TIME_TEXT_LENGTH + 1];
+    char zone[64];
+    int32_t offsetS = 0;
+    uint64_t wallMs = Pl_WallClockMs();
     U_SStream ss;
     DcStr version = DcStr_Bounded(s_version, sizeof(s_version));
+
+    /* legacy's UTC, localtime and timezone, the wall clock in UTC and in the zone's time */
+    (void)Pl_UtcOffset((int64_t)(wallMs / 1000u), &offsetS);
+    DcTime_UtcText(wallMs, utc);
+    DcTime_UtcText((uint64_t)((int64_t)wallMs + (int64_t)offsetS * 1000), local);
+    Pl_TimeZoneName(zone, sizeof(zone));
 
     U_sstream_init(&ss, bridgeId, sizeof(bridgeId));
 
@@ -167,6 +179,8 @@ static void restConfig(JsonWrite *out)
         U_sstream_put_hex_u64(&ss, model->coordinator, 16, 1);
 
     JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("UTC"));
+    JsonWrite_String(out, DcStr_Bounded(utc, sizeof(utc)));
     JsonWrite_Key(out, DC_STR("apiversion"));
     JsonWrite_String(out, version);
     JsonWrite_Key(out, DC_STR("bridgeid"));
@@ -177,6 +191,8 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Bool(out, 0);
     JsonWrite_Key(out, DC_STR("linkbutton"));
     JsonWrite_Bool(out, RestConfigApi_IsUnlocked((uint32_t)Pl_MonotonicMs()));
+    JsonWrite_Key(out, DC_STR("localtime"));
+    JsonWrite_String(out, DcStr_Bounded(local, sizeof(local)));
     JsonWrite_Key(out, DC_STR("modelid"));
     JsonWrite_String(out, DC_STR("deCONZ"));
     JsonWrite_Key(out, DC_STR("name"));
@@ -191,6 +207,8 @@ static void restConfig(JsonWrite *out)
     JsonWrite_String(out, DC_STR(""));
     JsonWrite_Key(out, DC_STR("swversion"));
     JsonWrite_String(out, version);
+    JsonWrite_Key(out, DC_STR("timezone"));
+    JsonWrite_String(out, DcStr_Bounded(zone, sizeof(zone)));
     JsonWrite_Key(out, DC_STR("websocketnotifyall"));
     JsonWrite_Bool(out, 1);
     JsonWrite_Key(out, DC_STR("websocketport"));
