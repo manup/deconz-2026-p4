@@ -32,6 +32,7 @@
 #include "ddf_index.h"
 #include "js_parse.h"
 #include "dc_atom.h"
+#include "json_parse.h"
 
 #define DDF_AT_MAX 8                    /* attributes one function names: the corpus's most is 7 */
 #define DDF_NUMTOSTR_MAX 16
@@ -327,5 +328,8 @@ DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_
 DcStatus Ddf_Compile(const char *text, uint32_t length, const char *path, const DdfIndex *constants,
                      const DdfGeneric *generic, const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
                      uint32_t tokenMax, const DdfDevice **out, DdfCompileReport *report);
+
+/* A number of a DDF, written as a JSON integer or as a hex string ("0x0006"), within max. */
+int DdfCompile_Number(JsonParse *json, cj_token_ref ref, uint64_t max, uint64_t *out);
 
 #endif /* DDF_COMPILE_H */

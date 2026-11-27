@@ -1,0 +1,8 @@
+{
+  "manufacturername": "Legrand",
+  "coordinator": {
+    "answers": [
+      { "cluster": "0x0000", "attribute": "0xf000", "mf": "0x1021", "type": "0x23", "value": "0x000000d5" }
+    ]
+  }
+}

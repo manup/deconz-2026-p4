@@ -22,6 +22,7 @@
 #include "dc_status.h"
 #include "device.h"
 #include "core_aps.h"
+#include "ddf_quirks.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
@@ -56,6 +57,9 @@ DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y);
 /* What Basic tells devices of the coordinator (ZclServer_SetIdentity): its model
    identifier, the radio's name, and its SW build id; set before the runtime runs. */
 void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild);
+/* The vendor quirks zcl_server answers devices by (ZclServer_SetQuirks), read-only and
+   outliving the actor; set before the runtime runs. */
+void CoreActor_SetQuirks(const DdfQuirks *quirks);
 
 /* Joining as --permit-join opens it once the network is up, for the seconds left it tells;
    set before the runtime runs. */

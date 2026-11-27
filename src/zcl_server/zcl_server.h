@@ -23,6 +23,7 @@
 #include "dc_status.h"
 #include "model.h"
 #include "dc_time.h"
+#include "ddf_quirks.h"
 #include "net_types.h"
 #include "zcl_codec.h"
 
@@ -112,9 +113,13 @@ typedef struct ZclServer
     ZclServerZone zones[MODEL_DEVICE_MAX];  /* each device's enrolment, by its index; in memory, so each run starts again */
     int64_t timeDay;                        /* the UTC day timeZone holds the zone of, its transitions searched once */
     ZclServerTime timeZone;                 /* while timeDay is not 0 */
+    const DdfQuirks *quirks;                /* what a device is answered unlike every other; 0: none */
 } ZclServer;
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);
+
+/* The vendor quirks, read-only, which outlive the server (ddf_quirks.h). */
+void ZclServer_SetQuirks(ZclServer *server, const DdfQuirks *quirks);
 
 /* What Basic tells of the coordinator: its model identifier, legacy's the radio's name
    ("ConBee II"), and its SW build id; each cut to ZCL_SERVER_NAME_MAX octets. */

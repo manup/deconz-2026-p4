@@ -145,9 +145,9 @@ target_include_directories(deconz_js PUBLIC src/js)
 target_link_libraries(deconz_js PUBLIC deconz_platform)
 deconz_target_rules(deconz_js)
 
-add_library(deconz_ddf STATIC src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_scan.c)
+add_library(deconz_ddf STATIC src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_scan.c src/ddf/ddf_quirks.c)
 target_include_directories(deconz_ddf PUBLIC src/ddf)
-target_link_libraries(deconz_ddf PUBLIC deconz_js deconz_json)
+target_link_libraries(deconz_ddf PUBLIC deconz_js deconz_json deconz_zcl deconz_http)
 deconz_target_rules(deconz_ddf)
 
 add_library(deconz_zcl STATIC src/zcl/zcl_codec.c src/zcl/zdp_codec.c)
@@ -167,7 +167,7 @@ deconz_target_rules(deconz_device)
 
 add_library(deconz_zcl_server STATIC src/zcl_server/zcl_server.c)
 target_include_directories(deconz_zcl_server PUBLIC src/zcl_server)
-target_link_libraries(deconz_zcl_server PUBLIC deconz_model deconz_net)
+target_link_libraries(deconz_zcl_server PUBLIC deconz_model deconz_net deconz_ddf)
 deconz_target_rules(deconz_zcl_server)
 
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core_aps.c src/core/core_log.c)
@@ -200,6 +200,16 @@ add_custom_command(
     DEPENDS ${DECONZ_COMMAND_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
     COMMENT "the generic commands")
 
+# this tree's vendor quirks, what the coordinator answers a device unlike every other
+file(GLOB DECONZ_QUIRK_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/quirks/*)
+add_custom_command(
+    OUTPUT ${PROJECT_BINARY_DIR}/ddf_quirks_files.c
+    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/devices/quirks
+            -DOUT=${PROJECT_BINARY_DIR}/ddf_quirks_files.c -DHEADER=ddf_quirks.h -DFUNCTION=DdfQuirkFiles
+            -P ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    DEPENDS ${DECONZ_QUIRK_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
+    COMMENT "the vendor quirks")
+
 file(GLOB DECONZ_ITEM_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/items/*)
 add_custom_command(
     OUTPUT ${PROJECT_BINARY_DIR}/ddf_items_files.c
@@ -219,7 +229,8 @@ add_custom_command(
     COMMENT "the generic resources")
 
 add_library(deconz_ddf_builtin STATIC ${PROJECT_BINARY_DIR}/ddf_commands_files.c src/ddf/ddf_commands.c
-            ${PROJECT_BINARY_DIR}/ddf_items_files.c ${PROJECT_BINARY_DIR}/ddf_resources_files.c src/ddf/ddf_items.c)
+            ${PROJECT_BINARY_DIR}/ddf_items_files.c ${PROJECT_BINARY_DIR}/ddf_resources_files.c src/ddf/ddf_items.c
+            ${PROJECT_BINARY_DIR}/ddf_quirks_files.c src/ddf/ddf_quirk_files.c)
 target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_builtin)

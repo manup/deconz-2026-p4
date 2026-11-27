@@ -1,0 +1,6 @@
+{
+  "manufacturercode": "0x112e",
+  "coordinator": {
+    "ota": { "status": "ABORT" }
+  }
+}

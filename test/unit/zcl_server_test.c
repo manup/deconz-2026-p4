@@ -108,6 +108,40 @@ static DcStatus testTokyo(void *context, int64_t utcS, int32_t *offsetS)
     return DC_OK;
 }
 
+/* a quirk naming only what a check needs: by its manufacturer code, by its manufacturer and model */
+static DdfQuirks s_quirks;
+
+static void testQuirks(void)
+{
+    DdfQuirk *ota = &s_quirks.quirks[0];
+    DdfQuirk *remote = &s_quirks.quirks[1];
+    DdfQuirk *vendor = &s_quirks.quirks[2];
+
+    Dc_memset(&s_quirks, 0, sizeof(s_quirks));
+    s_quirks.count = 3;
+    ota->hasManufacturerCode = 1;
+    ota->manufacturerCode = 0x112e;
+    ota->hasOtaStatus = 1;
+    ota->otaStatus = ZCL_STATUS_ABORT;
+    remote->manufacturer = Model_Name(&s_model, DC_STR("IKEA of Sweden"));
+    remote->model = Model_Name(&s_model, DC_STR("TRADFRI remote control"));
+    remote->answerCount = 1;
+    remote->answers[0].cluster = ZCL_CLUSTER_BASIC;
+    remote->answers[0].attribute = ZCL_ATTR_BASIC_APPLICATION_VERSION;
+    remote->answers[0].type = ZCL_TYPE_UINT8;
+    remote->answers[0].length = 1;
+    remote->answers[0].value[0] = 17;
+    vendor->manufacturer = Model_Name(&s_model, DC_STR("Legrand"));
+    vendor->answerCount = 1;
+    vendor->answers[0].cluster = ZCL_CLUSTER_BASIC;
+    vendor->answers[0].attribute = 0xf000;
+    vendor->answers[0].manufacturerCode = 0x1021;
+    vendor->answers[0].type = ZCL_TYPE_UINT32;
+    vendor->answers[0].length = 4;
+    vendor->answers[0].value[0] = 0xd5;
+    ZclServer_SetQuirks(&s_server, &s_quirks);
+}
+
 static void testInit(void)
 {
     ModelSink modelSink;
@@ -184,7 +218,7 @@ static void testEndpoint(void)
           "a server of Time and IAS ACE, of IAS Zone only the client, of Thermostat neither");
 }
 
-/* legacy's OTA plugin without an image: no image available, abort to Busch-Jaeger's */
+/* legacy's OTA plugin without an image: no image available, or the status a device's quirk names */
 static void testOta(void)
 {
     static const uint8_t query[] = { 0x01, 0x42, 0x01, 0x00, 0x7c, 0x11, 0x01, 0x00, 0x30, 0x96, 0x07, 0x23 };
@@ -195,6 +229,9 @@ static void testOta(void)
     static const uint8_t noImage[] = { 0x19, 0x42, 0x02, 0x98 };
     static const uint8_t noImageAgain[] = { 0x19, 0x43, 0x02, 0x98 };
     static const uint8_t abort[] = { 0x19, 0x44, 0x02, 0x95 };
+    static const uint8_t queryAbort[] = { 0x01, 0x46, 0x01, 0x00, 0x2e, 0x11, 0x01, 0x00, 0x30, 0x96, 0x07, 0x23 };
+    static const uint8_t noImageQuirk[] = { 0x19, 0x46, 0x02, 0x98 };
+    ModelDevice *device;
     static const uint8_t malformed[] = { 0x18, 0x45, 0x0b, 0x01, 0x80 };
     const NetDataRequest *sent;
 
@@ -205,9 +242,26 @@ static void testOta(void)
     CHECK(testFrame(TEST_ADDRESS, 0x0019, queryWithHardware, sizeof(queryWithHardware), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0019, noImageAgain, sizeof(noImageAgain)),
           "with a hardware version, the same");
+    device = Model_ByAddress(&s_model, TEST_ADDRESS);
+    testQuirks();
+    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryAbort, sizeof(queryAbort), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0019, noImageQuirk, sizeof(noImageQuirk)),
+          "a device another quirk is of, or none: no image available");
+
+    if (device)
+    {
+        device->hasNodeDesc = 1;
+        device->nodeDesc[3] = 0x2e;
+        device->nodeDesc[4] = 0x11;
+    }
+
     CHECK(testFrame(TEST_ADDRESS, 0x0019, queryBuschJaeger, sizeof(queryBuschJaeger), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0019, abort, sizeof(abort)),
-          "Busch-Jaeger's: abort");
+          "one whose quirk, by its node descriptor's manufacturer code, names ABORT: abort");
+
+    if (device)
+        device->hasNodeDesc = 0;
+
     CHECK(testFrame(TEST_ADDRESS, 0x0019, queryShort, sizeof(queryShort), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0019, malformed, sizeof(malformed)) && s_model.stats.defaultMalformed == 1,
           "one cut short: MALFORMED_COMMAND");
@@ -239,8 +293,8 @@ static void testDefaults(void)
           "to a sender the model does not know: none, counted");
 }
 
-/* legacy's basic.cpp: each attribute asked, in its order; the TRADFRI remote's application
-   version, Legrand's 0xF000; only client to server */
+/* legacy's basic.cpp: each attribute asked, in its order; an attribute a device's quirk
+   answers; only client to server */
 static void testBasic(void)
 {
     static const uint8_t read[] = { 0x00, 0x60, 0x00, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00, 0x07, 0x00, 0x00, 0x40,
@@ -274,19 +328,30 @@ static void testBasic(void)
               sent->asduLength == 8 && sent->asdu[7] == 0x00,
           "the application version: 0");
     device = Model_ByAddress(&s_model, TEST_ADDRESS);
+    testQuirks();
 
     if (device)
+    {
+        device->manufacturer = Model_Name(&s_model, DC_STR("IKEA of Sweden"));
         device->model = Model_Name(&s_model, DC_STR("TRADFRI remote control"));
+    }
 
     CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0000, version17, sizeof(version17)),
-          "to a TRADFRI remote control 17, without which its buttons send no hold");
+          "the application version a device's quirk answers, by its manufacturer and model: 17");
+
+    if (device)
+    {
+        device->manufacturer = Model_Name(&s_model, DC_STR("legrand"));
+        device->model = Model_Name(&s_model, DC_STR("Contactor"));
+    }
+
     CHECK(testFrame(TEST_ADDRESS, 0x0000, legrand, sizeof(legrand), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0000, legrandAnswer, sizeof(legrandAnswer)),
-          "Legrand's 0xF000, to its manufacturer code: 0x000000D5, its code in the answer");
+          "a manufacturer's attribute its quirk answers, to the read of its code: 0x000000D5, the code in the answer");
     CHECK(testFrame(TEST_ADDRESS, 0x0000, notLegrand, sizeof(notLegrand), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0000, unsupported, sizeof(unsupported)),
-          "to anyone else unsupported");
+          "the same attribute read without the manufacturer's code: unsupported");
     CHECK(testFrame(TEST_ADDRESS, 0x0000, fromServer, sizeof(fromServer), ZCL_CODEC_NOT_TAKEN, &sent) &&
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0x81,
           "a Read Attributes server to client, of a Basic client the coordinator does not have attributes of: "

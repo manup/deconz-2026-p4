@@ -1,0 +1,9 @@
+{
+  "manufacturername": "$MF_IKEA",
+  "modelid": "TRADFRI remote control",
+  "coordinator": {
+    "answers": [
+      { "cluster": "0x0000", "attribute": "0x0001", "type": "0x20", "value": 17 }
+    ]
+  }
+}

@@ -144,19 +144,18 @@ static int ddfHexText(const char *text, uint64_t *out)
     return 1;
 }
 
-/* A number, written as a JSON integer or as a hex string, within max. */
-static int ddfNumber(DdfCompiler *c, cj_token_ref ref, uint64_t max, uint64_t *out)
+int DdfCompile_Number(JsonParse *json, cj_token_ref ref, uint64_t max, uint64_t *out)
 {
     char text[DDF_HEX_DIGITS_MAX * 2 + 4];
     long number;
 
-    if (JsonParse_IsString(&c->json, ref))
+    if (JsonParse_IsString(json, ref))
     {
-        if (!JsonParse_String(&c->json, ref, text, sizeof(text)) || !ddfHexText(text, out))
+        if (!JsonParse_String(json, ref, text, sizeof(text)) || !ddfHexText(text, out))
             return 0;
     }
-    else if (ref < c->json.ctx.tokens_pos && c->json.ctx.tokens[ref].type == CJ_TOKEN_PRIMITIVE &&
-             cj_ref_to_long(&c->json.ctx, &number, ref) == 1 && number >= 0)
+    else if (ref < json->ctx.tokens_pos && json->ctx.tokens[ref].type == CJ_TOKEN_PRIMITIVE &&
+             cj_ref_to_long(&json->ctx, &number, ref) == 1 && number >= 0)
     {
         *out = (uint64_t)number;
     }
@@ -172,7 +171,7 @@ static int ddfU8(DdfCompiler *c, cj_token_ref ref, uint8_t *out)
 {
     uint64_t value;
 
-    if (!ddfNumber(c, ref, 0xff, &value))
+    if (!DdfCompile_Number(&c->json, ref, 0xff, &value))
         return ddfRefuse(c, "a number out of an octet's range");
 
     *out = (uint8_t)value;
@@ -183,7 +182,7 @@ static int ddfU16(DdfCompiler *c, cj_token_ref ref, uint16_t *out)
 {
     uint64_t value;
 
-    if (!ddfNumber(c, ref, 0xffff, &value))
+    if (!DdfCompile_Number(&c->json, ref, 0xffff, &value))
         return ddfRefuse(c, "a number out of 16 bits' range");
 
     *out = (uint16_t)value;
@@ -195,7 +194,7 @@ static int ddfU32Text(DdfCompiler *c, cj_token_ref ref, uint32_t *out)
 {
     uint64_t value;
 
-    if (!ddfNumber(c, ref, 0xffffffffu, &value))
+    if (!DdfCompile_Number(&c->json, ref, 0xffffffffu, &value))
         return 0;
 
     *out = (uint32_t)value;
@@ -206,7 +205,7 @@ static int ddfU32(DdfCompiler *c, cj_token_ref ref, uint32_t *out)
 {
     uint64_t value;
 
-    if (!ddfNumber(c, ref, 0xffffffffu, &value))
+    if (!DdfCompile_Number(&c->json, ref, 0xffffffffu, &value))
         return ddfRefuse(c, "a number out of 32 bits' range");
 
     *out = (uint32_t)value;

@@ -38,7 +38,8 @@ response disabled; each attribute asked in turn: ZCL version 2, application vers
 hardware version 0, manufacturer "dresden elektronik", model the RCP's name, power
 source 0x04 (DC), SW build id the firmware's version; 0xF000 as 0x000000D5 to Legrand's
 manufacturer code, which its devices read to pair; any other UNSUPPORTED_ATTRIBUTE.
-Legacy answers whatever the direction.
+Legacy answers whatever the direction. p4 gives the TRADFRI remote's and Legrand's
+answers, and Busch-Jaeger's OTA abort, from `devices/quirks/` (`ddf-quirks.md`).
 
 **Time, server** (`time.cpp`). A Read Attributes answered the same way: Time (UTC
 seconds since 2000-01-01), TimeStatus 0x0D (master, master zone DST, superseding),

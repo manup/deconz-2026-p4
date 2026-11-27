@@ -691,6 +691,11 @@ void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)
     ZclServer_SetIdentity(&s_coreActor.zclServer, modelId, swBuild);
 }
 
+void CoreActor_SetQuirks(const DdfQuirks *quirks)
+{
+    ZclServer_SetQuirks(&s_coreActor.zclServer, quirks);
+}
+
 void CoreActor_SetPermitOnUp(uint8_t seconds)
 {
     s_coreActor.permitOnUp = seconds;

@@ -112,5 +112,5 @@ alarm system writing onto keypads; vendor hacks as a table keyed by DDF, not inl
 The C code knows no vendor: a vendor's quirk is data in its DDF, never a name or code in
 `src/` (the owner, 2026-11-27: "the c code shouldn't know about Busch Jaeger or vendors
 (at least as general rule) so ideally vendor specific quirks are part of the DDFs"). The
-three zcl_server still holds (TRADFRI's application version, Legrand's 0xF000,
-Busch-Jaeger's OTA ABORT) move there once the format is decided.
+three zcl_server held (TRADFRI's application version, Legrand's 0xF000, Busch-Jaeger's OTA
+ABORT) are `devices/quirks/`'s (`ddf-quirks.md`).

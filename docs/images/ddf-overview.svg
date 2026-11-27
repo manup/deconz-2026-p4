@@ -8,8 +8,8 @@
 <text class="f-id" x="316" y="109">the user's DDFs</text>
 <text class="f-sub" x="316" y="125">&lt;appdata&gt;/devices/</text>
 <rect class="f-tag" x="560" y="86" width="228" height="52" rx="2"/>
-<text class="f-id" x="572" y="109">devices/generic/</text>
-<text class="f-sub" x="572" y="125">this tree's, built into the program</text>
+<text class="f-id" x="572" y="109">devices/</text>
+<text class="f-sub" x="572" y="125">generic/, quirks/: this tree's, built in</text>
 <rect class="f-band" x="24" y="178" width="1024" height="236" rx="3"/>
 <text class="f-cap" x="1040" y="192" text-anchor="end">AT START, BEFORE ANY ACTOR RUNS</text>
 <text class="f-lab" x="48" y="204">src/ddf/</text>
@@ -18,8 +18,8 @@
 <text class="f-id" x="60" y="253">ddf_scan</text>
 <text class="f-sub" x="60" y="269">walks a directory in name order, one file at a time</text>
 <rect class="f-blk" x="560" y="230" width="228" height="52" rx="2"/>
-<text class="f-id" x="572" y="253">ddf_items · ddf_commands</text>
-<text class="f-sub" x="572" y="269">load the built-in files</text>
+<text class="f-id" x="572" y="253">items · commands · quirks</text>
+<text class="f-sub" x="572" y="269">ddf_*: load the built-in files</text>
 <path class="f-out" d="M164 140 L164 228" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M420 140 L420 228" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M674 140 L674 228" marker-end="url(#a-ink)"/>
@@ -43,7 +43,7 @@
 <text class="f-sub" x="831" y="383" text-anchor="middle">programs</text>
 <rect class="f-amb" x="48" y="454" width="740" height="56" rx="2"/>
 <text class="f-aid" x="60" y="479">the loaded DDFs</text>
-<text class="f-asub" x="60" y="495">the index · generic items and commands · compiled DDFs, in one arena</text>
+<text class="f-asub" x="60" y="495">the index · generic items and commands · compiled DDFs · quirks</text>
 <path class="f-out" d="M148 396 L148 452" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M530 396 L530 452" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="804" y="478">never written again</text>
@@ -51,8 +51,8 @@
 <rect class="f-band" x="24" y="550" width="1024" height="106" rx="3"/>
 <text class="f-cap" x="1040" y="564" text-anchor="end">CORE THREAD</text>
 <rect class="f-tag" x="48" y="584" width="232" height="52" rx="2"/>
-<text class="f-id" x="60" y="607">device layer</text>
-<text class="f-sub" x="60" y="623">matches a device, then follows its DDF</text>
+<text class="f-id" x="60" y="607">device layer · zcl_server</text>
+<text class="f-sub" x="60" y="623">follow its DDF; answer by its quirk</text>
 <rect class="f-tag" x="304" y="584" width="232" height="52" rx="2"/>
 <text class="f-id" x="316" y="607">REST API</text>
 <text class="f-sub" x="316" y="623">lists a resource's commands</text>

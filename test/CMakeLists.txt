@@ -106,6 +106,7 @@ deconz_unit_test(rest deconz_rest)
 deconz_unit_test(rest_lights deconz_rest)
 deconz_unit_test(rest_aps deconz_rest)
 deconz_unit_test(ddf_index deconz_ddf)
+deconz_unit_test(ddf_quirks deconz_ddf_builtin)
 
 add_executable(unit_ddf_compile unit/ddf_compile_test.c)
 target_link_libraries(unit_ddf_compile PRIVATE deconz_harness deconz_ddf)

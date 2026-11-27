@@ -17,8 +17,9 @@ BH = 52
 X0, X1 = 48, 788            # the module's column
 JX, JW = 874, 150           # js, beside the compile
 PATHS = ['src/ddf/ddf_scan.c', 'src/ddf/ddf_index.c', 'src/ddf/ddf_compile.c', 'src/ddf/ddf_items.c',
-         'src/ddf/ddf_commands.c', 'src/js', 'devices/generic/items', 'devices/generic/commands',
-         'src/device/device_match.c', 'src/rest/rest_devices.c', 'src/webapp/stats_actor.c']
+         'src/ddf/ddf_commands.c', 'src/ddf/ddf_quirks.c', 'src/js', 'devices/generic/items',
+         'devices/generic/commands', 'devices/quirks', 'src/device/device_match.c', 'src/zcl_server/zcl_server.c',
+         'src/rest/rest_devices.c', 'src/webapp/stats_actor.c']
 
 
 def down(f, x, y0, y1, label=None, sub=None):
@@ -43,7 +44,7 @@ def build():
     ys = f.top + 8
     f.block(48, ys, 232, BH, "legacy deCONZ's DDFs", 'its devices/ directory, or --ddf-root', 'keep')
     f.block(304, ys, 232, BH, "the user's DDFs", '<appdata>/devices/', 'tag')
-    f.block(560, ys, 228, BH, 'devices/generic/', "this tree's, built into the program", 'tag')
+    f.block(560, ys, 228, BH, 'devices/', "generic/, quirks/: this tree's, built in", 'tag')
 
     # ---- at start
     bt = ys + BH + 40
@@ -54,7 +55,7 @@ def build():
     f.group(X0, bt + 26, X1 - X0, 'src/ddf/')
 
     f.block(48, ya, 488, BH, 'ddf_scan', 'walks a directory in name order, one file at a time')
-    f.block(560, ya, 228, BH, 'ddf_items ' + D + ' ddf_commands', 'load the built-in files')
+    f.block(560, ya, 228, BH, 'items ' + D + ' commands ' + D + ' quirks', 'ddf_*: load the built-in files')
     down(f, 164, ys + BH, ya)
     down(f, 420, ys + BH, ya)
     down(f, 674, ys + BH, ya)
@@ -74,7 +75,7 @@ def build():
     # ---- the result
     yr = bb + 40
     f.block(48, yr, X1 - 48, BH + 4, 'the loaded DDFs',
-            'the index ' + D + ' generic items and commands ' + D + ' compiled DDFs, in one arena', 'amb')
+            'the index ' + D + ' generic items and commands ' + D + ' compiled DDFs ' + D + ' quirks', 'amb')
     down(f, 148, yb + BH, yr)
     down(f, 530, yb + BH, yr)
     f.text(X1 + S4, yr + 24, 'never written again', 'f-sub')
@@ -85,7 +86,7 @@ def build():
     yu = ct + 34
     cb = yu + BH + 20
     band(f, ct, cb, 'CORE THREAD')
-    f.block(48, yu, 232, BH, 'device layer', 'matches a device, then follows its DDF', 'tag')
+    f.block(48, yu, 232, BH, 'device layer ' + D + ' zcl_server', 'follow its DDF; answer by its quirk', 'tag')
     f.block(304, yu, 232, BH, 'REST API', "lists a resource's commands", 'tag')
     f.block(560, yu, 228, BH, 'stats page', 'shows what was loaded', 'tag')
     for x in (164, 420, 674):

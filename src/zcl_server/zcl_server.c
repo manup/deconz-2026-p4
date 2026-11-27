@@ -17,10 +17,6 @@
 #define ZCL_SERVER_ENDPOINT_BROADCAST 0xff
 #define ZCL_SERVER_BROADCAST_MIN 0xfff8     /* network addresses from here on are reserved or broadcasts */
 
-#define ZCL_SERVER_VENDOR_BUSCH_JAEGER 0x112e /* answered ABORT, as legacy's OTA plugin answers it */
-#define ZCL_SERVER_VENDOR_LEGRAND 0x1021    /* reads Basic's 0xF000 to pair */
-#define ZCL_SERVER_LEGRAND_PAIRING 0xf000   /* Legrand's own attribute of Basic, and its value legacy gives */
-#define ZCL_SERVER_LEGRAND_PAIRING_VALUE 0x000000d5u
 #define ZCL_SERVER_ZCL_VERSION 0x02         /* legacy's, though p4 follows R8 */
 #define ZCL_SERVER_DEVICE_CONFIGURATION_TOOL 0x0005 /* the endpoint's device id (HA) */
 #define ZCL_SERVER_ATTRIBUTES_MAX 16        /* a Read Attributes answered, at most; more are not asked in one frame */
@@ -71,6 +67,21 @@ void ZclServer_Forget(ZclServer *server, uint32_t index)
 
     server->defaultsTold[index] = 0;
     Dc_memset(&server->zones[index], 0, sizeof(server->zones[index]));
+}
+
+void ZclServer_SetQuirks(ZclServer *server, const DdfQuirks *quirks)
+{
+    server->quirks = quirks;
+}
+
+/* The device's quirk, as this tree's files give it; 0 for none. */
+static const DdfQuirk *zclServerQuirk(const ZclServer *server, const ModelDevice *device)
+{
+    if (!server->quirks || !device)
+        return 0;
+
+    return DdfQuirks_Find(server->quirks, server->model->atoms, device->manufacturer, device->model,
+                          device->hasNodeDesc, ZdpCodec_ManufacturerCode(device->nodeDesc));
 }
 
 void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild)
@@ -135,14 +146,15 @@ static int zclServerSend(ZclServer *server, const ModelDevice *device, NetDataRe
 }
 
 /* The answer to a Query Next Image Request, as legacy's OTA plugin gives it when it has no
-   image, as p4 never has: no image, or abort to Busch-Jaeger's; with its sequence number.
+   image, as p4 never has: no image, or the status the device's quirk names; with its
+   sequence number.
    The request's field control, manufacturer, image type and file version, and a hardware
    version when the field says so: 9 or 11 octets, else it is malformed. */
 static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                   const ZclCodecHeader *header)
 {
-    const uint8_t *payload = indication->asdu + header->payloadOffset;
     uint32_t length = indication->asduLength - header->payloadOffset;
+    const DdfQuirk *quirk = zclServerQuirk(server, device);
     uint8_t status = ZCL_STATUS_NO_IMAGE_AVAILABLE;
     NetDataRequest request;
 
@@ -153,8 +165,8 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
     if (length != 9 && length != 11)
         return ZCL_CODEC_MALFORMED;
 
-    if (ZclCodec_Unsigned(payload + 1, 2) == ZCL_SERVER_VENDOR_BUSCH_JAEGER)
-        status = ZCL_STATUS_ABORT;
+    if (quirk && quirk->hasOtaStatus)
+        status = quirk->otaStatus;
 
     zclServerAnswerTo(device, indication, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT |
@@ -174,19 +186,6 @@ static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
     value[0] = (uint8_t)length;
     Dc_memcpy(value + 1, text, length);
     ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_CHARACTER_STRING, value, length + 1);
-}
-
-/* A TRADFRI remote control reads Basic's application version when its middle button is
-   pressed (firmware 2.3.014 and later); its left and right buttons send no hold or long
-   press unless it is 17, as its older firmware reported. legacy's basic.cpp. */
-static uint8_t zclServerApplicationVersion(const ZclServer *server, const ModelDevice *device)
-{
-    DcStr model = DcAtoms_Text(server->model->atoms, device->model);
-
-    if (DcStr_Equal(model, DC_STR("TRADFRI remote control")))
-        return 17;
-
-    return 0;
 }
 
 void ZclServer_TimeOf(int64_t utcS, DcTimeUtcOffset offset, void *context, ZclServerTime *out)
@@ -273,6 +272,22 @@ static void zclServerU32(U_BStream *bs, uint16_t attribute, uint8_t type, uint32
 typedef void (*ZclServerAttribute)(ZclServer *server, const ModelDevice *device, const void *data, uint16_t mf,
                                    uint16_t attribute, U_BStream *bs);
 
+/* The quirk's answer to a read of the cluster's attribute, of mf's code or of none; 0 for none. */
+static const DdfQuirkAnswer *zclServerQuirkAnswer(const DdfQuirk *quirk, uint16_t cluster, uint16_t attribute,
+                                                  uint16_t mf)
+{
+    uint32_t i;
+
+    for (i = 0; quirk && i < quirk->answerCount; i++)
+    {
+        if (quirk->answers[i].cluster == cluster && quirk->answers[i].attribute == attribute &&
+            quirk->answers[i].manufacturerCode == mf)
+            return &quirk->answers[i];
+    }
+
+    return 0;
+}
+
 static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *device,
                                          const NetDataIndication *indication, const ZclCodecHeader *header,
                                          ZclServerAttribute answer, const void *data)
@@ -282,7 +297,10 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
     uint8_t frameControl = ZCL_FC_SERVER_TO_CLIENT | ZCL_FC_DISABLE_DEFAULT_RESPONSE;
     uint16_t mf = 0;
     uint8_t records[NET_ASDU_MAX - 5];      /* room for the header, a manufacturer's code in it */
+    const DdfQuirk *quirk = zclServerQuirk(server, device);
+    const DdfQuirkAnswer *quirked;
     NetDataRequest request;
+    uint16_t attribute;
     U_BStream bs;
     uint32_t i;
 
@@ -302,7 +320,15 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
     U_bstream_init(&bs, records, sizeof(records));
 
     for (i = 0; i + 1 < length; i += 2)
-        answer(server, device, data, mf, (uint16_t)ZclCodec_Unsigned(payload + i, 2), &bs);
+    {
+        attribute = (uint16_t)ZclCodec_Unsigned(payload + i, 2);
+        quirked = zclServerQuirkAnswer(quirk, indication->clusterId, attribute, mf);
+
+        if (quirked)
+            ZclCodec_ReadStatusRecord(&bs, attribute, quirked->type, quirked->value, quirked->length);
+        else
+            answer(server, device, data, mf, attribute, &bs);
+    }
 
     if (bs.status != U_BSTREAM_OK)
         return ZCL_CODEC_MALFORMED;
@@ -366,7 +392,9 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
 {
     uint8_t value[4];
 
+    (void)device;
     (void)data;
+    (void)mf;
 
     if (attribute == ZCL_ATTR_BASIC_ZCL_VERSION)
     {
@@ -375,7 +403,7 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
     }
     else if (attribute == ZCL_ATTR_BASIC_APPLICATION_VERSION)
     {
-        value[0] = zclServerApplicationVersion(server, device);
+        value[0] = 0;
         ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_STACK_VERSION || attribute == ZCL_ATTR_BASIC_HW_VERSION)
@@ -394,8 +422,6 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
     }
     else if (attribute == ZCL_ATTR_BASIC_SW_BUILD_ID)
         zclServerString(bs, attribute, server->swBuild);
-    else if (attribute == ZCL_SERVER_LEGRAND_PAIRING && mf == ZCL_SERVER_VENDOR_LEGRAND)
-        zclServerU32(bs, attribute, ZCL_TYPE_UINT32, ZCL_SERVER_LEGRAND_PAIRING_VALUE);
     else
         ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
 }

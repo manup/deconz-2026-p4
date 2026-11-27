@@ -30,6 +30,7 @@
 #include "ddf_scan.h"
 #include "ddf_commands.h"
 #include "ddf_items.h"
+#include "ddf_quirks.h"
 #include "rest_actor.h"
 #include "supervisor.h"
 #include "args.h"
@@ -65,6 +66,7 @@ static U_Mutex s_atomMutex;
 static DcAtoms s_atoms;                         /* the process's, for every thread, never frozen */
 static DdfScan s_ddfScan;
 static DdfGeneric s_ddfGeneric;
+static DdfQuirks s_ddfQuirks;
 static Arena s_ddfArena;
 ARENA_STORAGE(s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
 
@@ -218,6 +220,27 @@ static void mainLoadCommands(void)
     DcLog_LineEnd(&line);
 }
 
+/* The vendor quirks, this tree's, built in; once the DDF directory's constants are known. */
+static void mainLoadQuirks(void)
+{
+    const char *refused = 0;
+    DcLogLine line;
+    uint32_t taken = DdfQuirks_Load(&s_ddfQuirks, &s_atoms, &s_ddf, s_ddf.tokens, DDF_TOKEN_MAX, &refused);
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "quirks: ");
+    U_sstream_put_ulonglong(&line.ss, taken);
+    U_sstream_put_str(&line.ss, " built in");
+
+    if (refused)
+    {
+        U_sstream_put_str(&line.ss, "; one refused: ");
+        U_sstream_put_str(&line.ss, refused);
+    }
+
+    DcLog_LineEnd(&line);
+}
+
 /* The DDFs, read before any actor runs and read-only after: the program's, then the user's. */
 static void mainLoadDdf(void)
 {
@@ -243,6 +266,7 @@ static void mainLoadDdf(void)
     if (DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser, DDF_LOCATION_USER) == DC_OK)
         mainLogDdf(s_setup.ddfUser, before);
 
+    mainLoadQuirks();
     mainLogAtoms();
 
     if (s_ddf.stats.refused == 0 && s_ddf.stats.full == 0 && s_ddfScan.stats.unreadable == 0 &&
@@ -315,6 +339,7 @@ static DcStatus mainStartRuntime(void)
     {
         CoreActor_SetPermitOnUp(s_setup.net.net.permitSeconds);
         CoreActor_SetIdentity(DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)), DC_STR(DECONZ_VERSION));
+        CoreActor_SetQuirks(&s_ddfQuirks);
     }
 
     if (status == DC_OK && s_setup.hasNetwork)
