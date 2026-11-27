@@ -113,6 +113,8 @@ typedef struct ZclServer
     char swBuild[ZCL_SERVER_NAME_MAX + 1];  /* Basic's SW build id: the program's version */
     uint8_t defaultsTold[MODEL_DEVICE_MAX]; /* the statuses of Default Responses told in this run, a bit each */
     ZclServerZone zones[MODEL_DEVICE_MAX];  /* each device's enrolment, by its index; in memory, so each run starts again */
+    int64_t timeDay;                        /* the UTC day timeZone holds the zone of, its transitions searched once */
+    ZclServerTime timeZone;                 /* while timeDay is not 0 */
 } ZclServer;
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);

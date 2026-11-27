@@ -296,6 +296,23 @@ static void testBasic(void)
           "one of an odd length: MALFORMED_COMMAND");
 }
 
+/* every cluster has Read Attributes: a server declared that gives none answers each unsupported */
+static void testServerWithoutAttributes(void)
+{
+    static const uint8_t readOnOff[] = { 0x00, 0x66, 0x00, 0x00, 0x00, 0x00, 0x40 };
+    static const uint8_t unsupported[] = { 0x18, 0x66, 0x01, 0x00, 0x00, 0x86, 0x00, 0x40, 0x86 };
+    static const uint8_t readThermostat[] = { 0x00, 0x67, 0x00, 0x00, 0x00 };
+    const NetDataRequest *sent;
+
+    testInit();
+    CHECK(testFrame(TEST_ADDRESS, 0x0006, readOnOff, sizeof(readOnOff), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+              testSentIs(sent, 0x0006, unsupported, sizeof(unsupported)),
+          "a read of the coordinator's On/Off: its Read Attributes Response, each attribute unsupported");
+    CHECK(testFrame(TEST_ADDRESS, 0x0201, readThermostat, sizeof(readThermostat), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              sent->asdu[2] == 0x0b && sent->asdu[4] == 0xc3,
+          "of a cluster it does not serve: UNSUPPORTED_CLUSTER");
+}
+
 /* Time's attributes: the year's DST found by search, in either hemisphere, none where the
    zone has none; nothing known before 2000 or without a clock */
 static void testTimeOf(void)
@@ -357,6 +374,23 @@ static void testTime(void)
               testSentIs(sent, 0x000a, answer, sizeof(answer)),
           "a Read Attributes of Time: the time UTC, master, the zone, local time, an attribute it has not "
           "unsupported; no Default Response beside it");
+
+    /* later the same day, the zone's transitions not searched again: the same answer, the time on */
+    s_wallS = TEST_JULY + 3600;
+    t += 3600;
+    local += 3600;
+    answer[7] = (uint8_t)t;
+    answer[8] = (uint8_t)(t >> 8);
+    answer[9] = (uint8_t)(t >> 16);
+    answer[10] = (uint8_t)(t >> 24);
+    answer[28] = (uint8_t)local;
+    answer[29] = (uint8_t)(local >> 8);
+    answer[30] = (uint8_t)(local >> 16);
+    answer[31] = (uint8_t)(local >> 24);
+    CHECK(testFrame(TEST_ADDRESS, 0x000a, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x000a, answer, sizeof(answer)) && s_server.timeDay == (TEST_JULY / 86400),
+          "an hour on, from the day's zone: the time and local time an hour on");
+    s_wallS = TEST_JULY;
 }
 
 /* legacy's ias_ace.cpp without an alarm system, to a keypad alone */
@@ -555,6 +589,7 @@ int main(void)
     testOta();
     testDefaults();
     testBasic();
+    testServerWithoutAttributes();
     testTimeOf();
     testTime();
     testAce();

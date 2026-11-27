@@ -452,6 +452,17 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
         zclServerRecord(bs, attribute, 0, 0, 0);
 }
 
+/* A server's attribute it does not give: every one of a server without attributes of its own here. */
+static void zclServerNoAttribute(ZclServer *server, const ModelDevice *device, const void *data, uint16_t mf,
+                                 uint16_t attribute, U_BStream *bs)
+{
+    (void)server;
+    (void)device;
+    (void)data;
+    (void)mf;
+    zclServerRecord(bs, attribute, 0, 0, 0);
+}
+
 /* Basic's attribute, as legacy's basic.cpp gives each; any other UNSUPPORTED_ATTRIBUTE. */
 static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device, const void *data, uint16_t mf,
                                     uint16_t attribute, U_BStream *bs)
@@ -492,16 +503,54 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
         zclServerRecord(bs, attribute, 0, 0, 0);
 }
 
+/* Time's attributes now: the zone's transitions searched once a UTC day, as they are the
+   year's; within the day only the time moves, and whether DST holds. */
 static ZclCodecTaken zclServerTime(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                    const ZclCodecHeader *header)
 {
+    const ZclServerTime *zone = &server->timeZone;
     ZclServerTime time;
     uint64_t wallMs = 0;
+    int64_t utcS;
+    int64_t t;
+    int isDst;
 
     if (server->sink.wallMs)
         wallMs = server->sink.wallMs(server->sink.context);
 
-    ZclServer_TimeOf((int64_t)(wallMs / 1000), server->sink.utcOffset, server->sink.context, &time);
+    utcS = (int64_t)(wallMs / 1000);
+
+    if (server->timeDay == 0 || utcS / ZCL_SERVER_DAY != server->timeDay)
+    {
+        ZclServer_TimeOf(utcS, server->sink.utcOffset, server->sink.context, &time);
+        server->timeDay = 0;
+
+        if (time.status != 0)
+        {
+            server->timeDay = utcS / ZCL_SERVER_DAY;
+            server->timeZone = time;
+        }
+
+        return zclServerRead(server, device, indication, header, zclServerTimeAttribute, &time);
+    }
+
+    time = *zone;
+    t = utcS - ZCL_SERVER_J2000;
+    time.time = (uint32_t)t;
+    time.standardTime = time.time + (uint32_t)time.timeZone;
+    time.localTime = time.standardTime;
+    time.validUntil = time.time + ZCL_SERVER_VALID_S;
+    isDst = 0;
+
+    /* DST from its start to its end in the north; in the south it spans the year's end */
+    if (zone->dstStart != ZCL_SERVER_TIME_NONE && zone->dstStart < zone->dstEnd)
+        isDst = t >= zone->dstStart && t < zone->dstEnd;
+    else if (zone->dstStart != ZCL_SERVER_TIME_NONE)
+        isDst = t < zone->dstEnd || t >= zone->dstStart;
+
+    if (isDst)
+        time.localTime = time.standardTime + (uint32_t)time.dstShift;
+
     return zclServerRead(server, device, indication, header, zclServerTimeAttribute, &time);
 }
 
@@ -911,6 +960,11 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
         taken = zclServerAce(server, device, indication, &header);
     else if (device && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ZONE)
         taken = zclServerZone(server, device, indication, &header, taken, nowMs);
+
+    /* every cluster has Read Attributes: one of a server the coordinator declares, On/Off's,
+       OTA's or IAS ACE's, answered though it gives none of them */
+    if (device && taken == ZCL_CODEC_NOT_TAKEN && ZclServer_IsServer(indication->clusterId))
+        taken = zclServerRead(server, device, indication, &header, zclServerNoAttribute, 0);
 
     if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
                                 indication->dstEndpoint == ZCL_SERVER_ENDPOINT_BROADCAST, &status))

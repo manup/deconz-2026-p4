@@ -1,9 +1,9 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="494" viewBox="-80 0 1120 494"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">THE ZCL MODULE</text>
-<text class="f-lead" x="24" y="54">two codecs between the device module and its frames; they keep nothing and send nothing</text>
+<text class="f-lead" x="24" y="54">two codecs between device, zcl_server and their frames; they keep nothing and send nothing</text>
 <rect class="f-blk" x="24" y="86" width="612" height="56" rx="2"/>
-<text class="f-id" x="36" y="111">device</text>
-<text class="f-sub" x="36" y="127">the interview · binding rounds · item reads and writes · reports into items</text>
+<text class="f-id" x="36" y="111">device, zcl_server</text>
+<text class="f-sub" x="36" y="127">the interview · bindings · item reads and writes · reports into items · the coordinator's answers</text>
 <rect class="f-blk" x="716" y="86" width="220" height="56" rx="2"/>
 <text class="f-id" x="728" y="111">net</text>
 <text class="f-sub" x="728" y="127">to and from the radio</text>

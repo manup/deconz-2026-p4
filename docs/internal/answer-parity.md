@@ -28,6 +28,14 @@ disabled or an error results, and not to a frame in error sent by broadcast or g
 | Its frame: general, the direction turned, default response disabled, the frame's manufacturer code when it had one, its sequence number; the frame's command and the status; to the sender's endpoint from the one it came to, radius 0 | The same, from the coordinator's endpoint, APS acknowledged as p4's answers are | `unit.zcl_codec` Default Response; `sim.model` Default Responses |
 | No count, no log | Counted by status, and the frames to senders the model does not know, which are not answered; each device's first of a status in a run logged with the cluster and command it answered, the counts logged at the stop | `sim.model` Default Responses |
 
+## A server's Read Attributes
+
+Read Attributes is every cluster's (R8 2.5.1): a Read Attributes of a server the
+coordinator declares and gives no attributes of here, On/Off's, OTA's and IAS ACE's, is
+answered with its Read Attributes Response, each attribute UNSUPPORTED_ATTRIBUTE, as
+Basic's and Time's answer one they do not give; legacy answers none of them, so a
+Default Response SUCCESS. **Deviation**, held by `unit.zcl_server`. 2026-11-27.
+
 ## Basic, server
 
 legacy's `basic.cpp`, `handleBasicClusterIndication`, `sendBasicClusterResponse`. 2026-11-27.
@@ -51,7 +59,7 @@ here. 2026-11-27.
 | --- | --- | --- |
 | A Read Attributes of Time answered whatever its direction | **Deviation:** only client to server, as Basic's | `unit.zcl_server` Time |
 | A Read Attributes Response as Basic's; each attribute asked: Time (UTC, 0xE2) and LastSetTime the seconds since 2000-01-01, TimeStatus 0x0D (bitmap8), TimeZone (int32), DstStart and DstEnd (uint32), DstShift (int32), StandardTime and LocalTime (uint32), ValidUntilTime 360 days on (UTC); any other UNSUPPORTED_ATTRIBUTE | The same | `unit.zcl_server` Time |
-| The zone the system's (`QTimeZone::systemTimeZoneId`); DstStart the first transition after the year's start, DstEnd the next, DstShift the first's daylight offset | The zone the system's (`Pl_UtcOffset`, local time against UTC); the year's two transitions found by a search, day by day and then to the second; the one that puts the clock forward is DstStart, in either hemisphere | `unit.zcl_server` Time; `unit.pl_time` |
+| The zone the system's (`QTimeZone::systemTimeZoneId`); DstStart the first transition after the year's start, DstEnd the next, DstShift the first's daylight offset | The zone the system's (`Pl_UtcOffset`, local time against UTC); the year's two transitions found by a search, day by day and then to the second, once a UTC day; the one that puts the clock forward is DstStart, in either hemisphere | `unit.zcl_server` Time; `unit.pl_time` |
 | TimeZone the offset at the year's start, which in the southern hemisphere has DST in it | **Deviation:** the standard offset, outside DST, in either hemisphere; StandardTime from it, LocalTime with DstShift while DST holds | `unit.zcl_server` Time |
 | A zone without transitions: StandardTime and LocalTime the UTC time, no offset added | **Deviation:** the zone's offset added, so a zone without DST has its local time | `unit.zcl_server` Time |
 | A clock not set: answered all the same | **Deviation:** no wall clock, or one before 2000: every time 0xFFFFFFFF, TimeStatus 0, not the master; a platform that tells no zone (Windows for now) answers as UTC | `unit.zcl_server` Time |

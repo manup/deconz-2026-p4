@@ -18,13 +18,13 @@ from figure import MX, S2, S3, S4, D  # noqa: E402
 
 W = 960
 BH = 56
-PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zdp_codec.c', 'src/device', 'src/net', 'src/model/model_keep.c',
+PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zdp_codec.c', 'src/device', 'src/zcl_server', 'src/net', 'src/model/model_keep.c',
          'src/base/u_bstream_ex.h', 'src/base/u_sstream_ex.h']
 
 
 def build():
     f = figure.Fig(W, 600, 'THE ZCL MODULE',
-                   'two codecs between the device module and its frames; they keep nothing and '
+                   'two codecs between device, zcl_server and their frames; they keep nothing and '
                    'send nothing')
 
     # the columns: the band and the codecs on the left, net and model on the right
@@ -34,9 +34,9 @@ def build():
 
     # ---- device, and net beside it
     y1 = f.top + 8
-    f.block(bandX0, y1, bandX1 - bandX0, BH, 'device',
-            'the interview ' + D + ' binding rounds ' + D + ' item reads and writes '
-            + D + ' reports into items')
+    f.block(bandX0, y1, bandX1 - bandX0, BH, 'device, zcl_server',
+            'the interview ' + D + ' bindings ' + D + ' item reads and writes ' + D + ' reports into items '
+            + D + ' the coordinator\'s answers')
     f.block(sideX, y1, sideW, BH, 'net', 'to and from the radio')
     ym = y1 + BH / 2.0
     f.line([(bandX1 + 2, ym), (sideX - 2, ym)], 'f-out', 'ink', tail=True)
