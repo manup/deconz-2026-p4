@@ -1,0 +1,40 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef CORE_LOG_H
+#define CORE_LOG_H
+
+/* The core actor's log lines, one for each thing the layers report: a device found,
+   interviewed, bound, an item changed, a request ended, what was kept. They hold no key. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "device.h"
+#include "zcl_server.h"
+
+/* The model's refusals of text logged so far, so that each new count is logged once. */
+typedef struct CoreLogRefusals
+{
+    uint32_t names;
+    uint32_t groupsOverlong;
+    uint32_t groupsRefused;
+} CoreLogRefusals;
+
+void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event);
+void CoreLog_DeviceEvent(const Devices *devices, const DeviceEvent *event);
+void CoreLog_DefaultResponse(const ZclServerEvent *event);   /* a device's first of a status in the run */
+void CoreLog_Coordinator(const Model *model);                /* binding rounds start once it is known */
+void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status);
+void CoreLog_Refusals(const Model *model, CoreLogRefusals *logged);
+void CoreLog_Deleted(const ModelDevice *device, uint64_t ieee); /* device 0: known to the network alone */
+void CoreLog_PermitJoin(uint8_t seconds);
+void CoreLog_Stopped(const Model *model);                    /* the run's items kept, polls and Default Responses */
+
+#endif /* CORE_LOG_H */

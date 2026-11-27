@@ -9,6 +9,7 @@
  */
 
 #include "core_actor.h"
+#include "core_log.h"
 #include "device.h"
 #include "dc_log.h"
 #include "dc_mem.h"
@@ -20,21 +21,12 @@
 #include "rt_ids.h"
 #include "store.h"
 #include "timer.h"
-#include "u_sstream_ex.h"
 #include "zcl_server.h"
 
 #define MODEL_ACTOR_TAG_LOAD 1
 #define MODEL_ACTOR_TAG_SAVE 2
 #define MODEL_ACTOR_TAG_DELETE 3
 #define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn */
-
-/* The model's refusals of text, logged once each time one is counted (coding rules §7). */
-typedef struct CoreActorRefusals
-{
-    uint32_t names;
-    uint32_t groupsOverlong;
-    uint32_t groupsRefused;
-} CoreActorRefusals;
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
 typedef struct CoreActorSave
@@ -72,7 +64,7 @@ typedef struct CoreActor
     uint16_t stopTag;
     uint32_t saves;
     uint32_t savesFailed;
-    CoreActorRefusals logged;      /* the refusals logged so far */
+    CoreLogRefusals logged;
     CoreActorWatch watch;          /* 0: none */
     void *watchContext;
     CoreActorModelWatch modelWatch; /* 0: none */
@@ -93,179 +85,10 @@ static uint32_t coreActorNowMs(void)
     return (uint32_t)Pl_MonotonicMs();
 }
 
-static void coreActorPutIeee(DcLogLine *line, uint64_t ieee)
-{
-    U_sstream_put_str(&line->ss, "0x");
-    U_sstream_put_hex_u64(&line->ss, ieee, 16, 1);
-}
-
-static void coreActorPutDevice(DcLogLine *line, const ModelDevice *device)
-{
-    U_sstream_put_str(&line->ss, "device ");
-    coreActorPutIeee(line, device->ieee);
-    U_sstream_put_str(&line->ss, " at 0x");
-    U_sstream_put_hex_u64(&line->ss, device->networkAddress, 4, 1);
-}
-
-/* What the chosen DDF makes of the device: its sub-devices, by type. */
-static void coreActorPutCompiled(DcLogLine *line, const DdfDevice *ddf)
-{
-    uint32_t i;
-
-    if (!ddf)
-        return;
-
-    U_sstream_put_str(&line->ss, ":");
-
-    for (i = 0; i < ddf->subDeviceCount; i++)
-    {
-        U_sstream_put_str(&line->ss, " ");
-        U_sstream_put_str(&line->ss, DcAtoms_Text(s_coreActor.model.atoms, ddf->subDevices[i].type).text);
-    }
-}
-
-static void coreActorPutDdf(DcLogLine *line, const ModelDevice *device)
-{
-    if (!Device_StateOf(&s_coreActor.devices, device)->isMatched)
-        return;
-
-    if (Device_StateOf(&s_coreActor.devices, device)->ddf.hasChoice)
-    {
-        U_sstream_put_str(&line->ss, ", DDF ");
-        U_sstream_put_str(&line->ss, DdfIndex_Path(s_coreActor.devices.ddf, Device_StateOf(&s_coreActor.devices, device)->ddf.chosen));
-
-        if (!s_coreActor.devices.ddf->entries[Device_StateOf(&s_coreActor.devices, device)->ddf.chosen].device)
-            U_sstream_put_str(&line->ss, " (not compiled)");
-
-        if (DdfIndex_MatchExpr(s_coreActor.devices.ddf, Device_StateOf(&s_coreActor.devices, device)->ddf.chosen))
-            U_sstream_put_str(&line->ss, " (its matchexpr true)");
-    }
-    else
-    {
-        U_sstream_put_str(&line->ss, ", no DDF");
-    }
-
-    if (Device_StateOf(&s_coreActor.devices, device)->ddf.scriptsFalse != 0)
-    {
-        U_sstream_put_str(&line->ss, ", ");
-        U_sstream_put_ulonglong(&line->ss, Device_StateOf(&s_coreActor.devices, device)->ddf.scriptsFalse);
-        U_sstream_put_str(&line->ss, " left out by their matchexpr");
-    }
-}
-
-static void coreActorPutResources(DcLogLine *line, const ModelDevice *device)
-{
-    const Model *model = &s_coreActor.model;
-    uint32_t items = 0;
-    uint32_t i;
-
-    for (i = 0; i < device->resourceCount; i++)
-        items += model->resources[device->firstResource + i].itemCount;
-
-    U_sstream_put_str(&line->ss, " has its resources: ");
-    U_sstream_put_ulonglong(&line->ss, device->resourceCount);
-    U_sstream_put_str(&line->ss, " sub-devices, ");
-    U_sstream_put_ulonglong(&line->ss, items);
-    U_sstream_put_str(&line->ss, " items");
-    coreActorPutCompiled(line, Device_StateOf(&s_coreActor.devices, device)->ddfDevice);
-}
-
-/* What its interview, or the earlier run that kept it, holds of the device. */
-static void coreActorLogInterviewed(const ModelDevice *device, const char *how)
-{
-    DcLogLine line;
-    uint32_t i;
-
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, device);
-    U_sstream_put_str(&line.ss, how);
-    U_sstream_put_str(&line.ss, ": endpoints");
-
-    for (i = 0; i < device->endpointCount; i++)
-    {
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_hex_u64(&line.ss, device->endpoints[i], 2, 1);
-    }
-
-    if (device->endpointCount == 0)
-        U_sstream_put_str(&line.ss, " none");
-
-    if (device->basicEndpoint == 0)
-    {
-        U_sstream_put_str(&line.ss, ", no Basic");
-    }
-    else
-    {
-        U_sstream_put_str(&line.ss, ", \"");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, device->manufacturer).text);
-        U_sstream_put_str(&line.ss, "\" \"");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, device->model).text);
-        U_sstream_put_str(&line.ss, "\"");
-    }
-
-    coreActorPutDdf(&line, device);
-    DcLog_LineEnd(&line);
-}
-
-/* An item a DDF script set: changed at info, the same value again at debug. Items hold no key. */
-static void coreActorLogItem(const ModelEvent *event)
-{
-    char text[MODEL_ITEM_TEXT_MAX];
-    DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
-
-    if (event->type == MODEL_EVENT_ITEM_SET)
-        level = DC_LOG_LEVEL_DEBUG;
-
-    (void)ModelItem_Text(event->item, text, sizeof(text));
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, event->device);
-    U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->type).text);
-    U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name).text);
-    U_sstream_put_str(&line.ss, " = ");
-    U_sstream_put_str(&line.ss, text);
-
-    if (event->type == MODEL_EVENT_ITEM_SET)
-        U_sstream_put_str(&line.ss, " (unchanged)");
-
-    DcLog_LineEnd(&line);
-}
-
-/* a request's results in words, by StateChange's codes */
-static const char *const s_changeResults[] = { "open", "finished", "failed", "refused", "cancelled", "replaced",
-                                                 "gone" };
-
-/* A device's first Default Response of a status in the run: the frame it answered; its others counted. */
 static void coreActorOnZclServerEvent(void *context, const ZclServerEvent *event)
 {
-    DcLogLine line;
-    const char *word = "MALFORMED_COMMAND";
-
-    if (event->status == ZCL_STATUS_SUCCESS)
-        word = "SUCCESS";
-    else if (event->status == ZCL_STATUS_UNSUP_COMMAND)
-        word = "UNSUP_COMMAND";
-    else if (event->status == ZCL_STATUS_UNSUPPORTED_CLUSTER)
-        word = "UNSUPPORTED_CLUSTER";
-
     (void)context;
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_ZCL_SERVER);
-    coreActorPutDevice(&line, event->device);
-    U_sstream_put_str(&line.ss, " answered with a Default Response ");
-    U_sstream_put_str(&line.ss, word);
-    U_sstream_put_str(&line.ss, ": cluster 0x");
-    U_sstream_put_hex_u64(&line.ss, event->cluster, 4, 1);
-
-    if (event->isClusterCommand)
-        U_sstream_put_str(&line.ss, ", its command 0x");
-    else
-        U_sstream_put_str(&line.ss, ", general command 0x");
-
-    U_sstream_put_hex_u64(&line.ss, event->command, 2, 1);
-    U_sstream_put_str(&line.ss, "; its others of this status in this run counted");
-    DcLog_LineEnd(&line);
+    CoreLog_DefaultResponse(event);
 }
 
 static uint64_t coreActorWallMs(void *context)
@@ -293,128 +116,6 @@ static DcStatus coreActorSendAnswer(void *context, const ModelDevice *device, Ne
     return Device_SendAnswer(&s_coreActor.devices, device, request);
 }
 
-/* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
-static void coreActorLogRequest(const DeviceEvent *event)
-{
-    const StateChange *change = &event->request->change;
-    DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
-    uint32_t t;
-
-    if (change->result == STATE_CHANGE_FAILED || change->result == STATE_CHANGE_REFUSED)
-        level = DC_LOG_LEVEL_WARN;
-
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, event->device);
-    U_sstream_put_str(&line.ss, " request ");
-    U_sstream_put_ulonglong(&line.ss, event->request->id);
-    U_sstream_put_str(&line.ss, " ");
-
-    if ((uint32_t)change->result < sizeof(s_changeResults) / sizeof(s_changeResults[0]))
-        U_sstream_put_str(&line.ss, s_changeResults[change->result]);
-
-    for (t = 0; change->result == STATE_CHANGE_REFUSED && t < change->targetCount; t++)
-    {
-        if (change->targets[t].status != 0)
-        {
-            U_sstream_put_str(&line.ss, " status ");
-            U_sstream_put_hex_u64(&line.ss, change->targets[t].status, 2, 1);
-        }
-    }
-
-    U_sstream_put_str(&line.ss, ", sends ");
-    U_sstream_put_ulonglong(&line.ss, change->sent);
-    U_sstream_put_str(&line.ss, ", writes ");
-    U_sstream_put_ulonglong(&line.ss, change->writes);
-    U_sstream_put_str(&line.ss, ", reads ");
-    U_sstream_put_ulonglong(&line.ss, change->reads);
-    DcLog_LineEnd(&line);
-}
-
-/* A binding made, its reports configured, or a round's end. */
-static void coreActorLogBinding(const DeviceEvent *event)
-{
-    DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
-
-    if (event->type == DEVICE_EVENT_BINDINGS_FAILED || event->type == DEVICE_EVENT_UNBIND_REFUSED)
-        level = DC_LOG_LEVEL_WARN;
-
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, event->device);
-
-    if (event->type == DEVICE_EVENT_UNBOUND || event->type == DEVICE_EVENT_UNBIND_REFUSED)
-    {
-        U_sstream_put_str(&line.ss, " cluster 0x");
-        U_sstream_put_hex_u64(&line.ss, event->stray.clusterId, 4, 1);
-        U_sstream_put_str(&line.ss, " of endpoint 0x");
-        U_sstream_put_hex_u64(&line.ss, event->stray.srcEndpoint, 2, 1);
-
-        if (event->stray.dstMode == ZDP_CODEC_BIND_GROUP)
-        {
-            U_sstream_put_str(&line.ss, " to group ");
-            U_sstream_put_ulonglong(&line.ss, event->stray.group);
-        }
-        else if (event->stray.dstIeee != s_coreActor.model.coordinator)
-        {
-            U_sstream_put_str(&line.ss, " to ");
-            coreActorPutIeee(&line, event->stray.dstIeee);
-            U_sstream_put_str(&line.ss, " 0x");
-            U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
-            U_sstream_put_str(&line.ss, ", unknown,");
-        }
-        else
-        {
-            U_sstream_put_str(&line.ss, " to the coordinator's 0x");
-            U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
-        }
-    }
-
-    if (event->binding)
-    {
-        U_sstream_put_str(&line.ss, " cluster 0x");
-        U_sstream_put_hex_u64(&line.ss, event->binding->ddf->cluster, 4, 1);
-        U_sstream_put_str(&line.ss, " of endpoint 0x");
-        U_sstream_put_hex_u64(&line.ss, event->binding->ddf->srcEp, 2, 1);
-    }
-
-    if (event->type == DEVICE_EVENT_BOUND && event->binding->isGroupcast)
-    {
-        U_sstream_put_str(&line.ss, " bound to group ");
-        U_sstream_put_ulonglong(&line.ss, event->binding->group);
-    }
-    else if (event->type == DEVICE_EVENT_BOUND)
-    {
-        U_sstream_put_str(&line.ss, " bound to the coordinator");
-    }
-    else if (event->type == DEVICE_EVENT_REPORTING)
-    {
-        U_sstream_put_str(&line.ss, " reports configured: ");
-        U_sstream_put_ulonglong(&line.ss, event->count);
-    }
-    else if (event->type == DEVICE_EVENT_UNBOUND)
-    {
-        U_sstream_put_str(&line.ss, " unbound: its DDF, config/group or the network no longer names it");
-    }
-    else if (event->type == DEVICE_EVENT_UNBIND_REFUSED)
-    {
-        U_sstream_put_str(&line.ss, " not unbound: the device refused, asked again next round");
-    }
-    else if (event->type == DEVICE_EVENT_BINDINGS_CHECKED)
-    {
-        U_sstream_put_str(&line.ss, " bindings checked, round ");
-        U_sstream_put_ulonglong(&line.ss, Device_StateOf(&s_coreActor.devices, event->device)->bind.round);
-        U_sstream_put_str(&line.ss, ": reports checked ");
-        U_sstream_put_ulonglong(&line.ss, event->count);
-    }
-    else
-    {
-        U_sstream_put_str(&line.ss, " binding round failed: tried again, told once until one is done");
-    }
-
-    DcLog_LineEnd(&line);
-}
-
 /* What the store is to keep of a device, written once no other save is with the store. */
 static void coreActorSaveDue(const ModelDevice *device, int isItems, int isDevice)
 {
@@ -425,21 +126,8 @@ static void coreActorSaveDue(const ModelDevice *device, int isItems, int isDevic
         s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
 }
 
-/* A line of what happened to the device, at level. */
-static void coreActorLogDevice(const ModelDevice *device, DcLogLevel level, const char *what)
-{
-    DcLogLine line;
-
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, device);
-    U_sstream_put_str(&line.ss, what);
-    DcLog_LineEnd(&line);
-}
-
 static void coreActorOnEvent(void *context, const ModelEvent *event)
 {
-    DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
     int isItem = event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED;
 
     (void)context;
@@ -452,58 +140,11 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
                          event->type == MODEL_EVENT_RESOURCES || event->type == MODEL_EVENT_ADDRESS ||
                              event->type == MODEL_EVENT_OTA_VERSION);
 
-    if (event->type == MODEL_EVENT_RESTORED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
-    {
-        coreActorLogInterviewed(event->device, " kept");
-        return;
-    }
-
-    if (event->type == MODEL_EVENT_TABLE_FULL)
-    {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        U_sstream_put_str(&line.ss, "no room for device ");
-        coreActorPutIeee(&line, event->ieee);
-        DcLog_LineEnd(&line);
-        return;
-    }
-
-    if (isItem)
-    {
-        coreActorLogItem(event);
-        return;
-    }
-
-    if (event->type == MODEL_EVENT_UNREACHABLE)
-        level = DC_LOG_LEVEL_WARN;
-
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreActorPutDevice(&line, event->device);
-
-    if (event->type == MODEL_EVENT_ADDED)
-        U_sstream_put_str(&line.ss, " announced: interviewing");
-    else if (event->type == MODEL_EVENT_RESOURCES)
-        coreActorPutResources(&line, event->device);
-    else if (event->type == MODEL_EVENT_RESTORED)
-        U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed, a sleeper when heard");
-    else if (event->type == MODEL_EVENT_ADDRESS)
-        U_sstream_put_str(&line.ss, " has a new network address");
-    else if (event->type == MODEL_EVENT_UNREACHABLE)
-        U_sstream_put_str(&line.ss, " not reachable: 17 requests failed in a row; not read until heard");
-    else if (event->type == MODEL_EVENT_REACHABLE)
-        U_sstream_put_str(&line.ss, " heard: reachable again");
-    else if (event->type == MODEL_EVENT_OTA_VERSION)
-    {
-        U_sstream_put_str(&line.ss, " OTA version 0x");
-        U_sstream_put_hex_u64(&line.ss, event->device->otaVersion, 8, 1);
-    }
-
-    DcLog_LineEnd(&line);
+    CoreLog_ModelEvent(&s_coreActor.devices, event);
 }
 
 static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
 {
-    DcLogLine line;
-
     (void)context;
 
     if (event->device)
@@ -517,56 +158,7 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
     if (s_coreActor.watch)
         s_coreActor.watch(s_coreActor.watchContext, event);
 
-    if (event->type == DEVICE_EVENT_INTERVIEWED)
-    {
-        coreActorLogInterviewed(event->device, " interviewed");
-        return;
-    }
-
-    if (event->type == DEVICE_EVENT_SCRIPT_ERROR)
-    {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        coreActorPutDevice(&line, event->device);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->resource->type).text);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name).text);
-        U_sstream_put_str(&line.ss, " script failed: ");
-        U_sstream_put_str(&line.ss, Js_ErrorName(event->error->kind));
-
-        if (event->error->message)
-        {
-            U_sstream_put_str(&line.ss, ": ");
-            U_sstream_put_str(&line.ss, event->error->message);
-        }
-
-        U_sstream_put_str(&line.ss, " (told once an item in the run)");
-        DcLog_LineEnd(&line);
-        return;
-    }
-
-    if (event->type >= DEVICE_EVENT_BOUND && event->type <= DEVICE_EVENT_UNBIND_REFUSED)
-    {
-        coreActorLogBinding(event);
-        return;
-    }
-
-    if (event->type == DEVICE_EVENT_REQUEST_HANDLED)
-    {
-        coreActorLogRequest(event);
-        return;
-    }
-
-    if (event->type == DEVICE_EVENT_ANNOUNCED && Device_StateOf(&s_coreActor.devices, event->device)->interview.state == INTERVIEW_DONE)
-        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again: already interviewed");
-    else if (event->type == DEVICE_EVENT_ANNOUNCED)
-        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again");
-    else if (event->type == DEVICE_EVENT_HEARD)
-        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " heard without an announcement: interviewing");
-    else if (event->type == DEVICE_EVENT_POLLED)
-        coreActorLogDevice(event->device, DC_LOG_LEVEL_INFO, " polled: awake, its other polls in this run counted");
-    else if (event->type == DEVICE_EVENT_INTERVIEW_FAILED)
-        coreActorLogDevice(event->device, DC_LOG_LEVEL_WARN, " did not answer its interview");
+    CoreLog_DeviceEvent(&s_coreActor.devices, event);
 }
 
 static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
@@ -621,18 +213,6 @@ static void coreActorArm(uint32_t nowMs)
     s_coreActor.timerId++;
     s_coreActor.armedAtMs = atMs;
     s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.timerId, inMs) == DC_OK;
-}
-
-/* Binding rounds start only once the model knows the coordinator: the log says when. */
-static void coreActorLogCoordinator(void)
-{
-    DcLogLine line;
-
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, "coordinator ");
-    coreActorPutIeee(&line, s_coreActor.model.coordinator);
-    U_sstream_put_str(&line.ss, " known: devices with resources are bound to it");
-    DcLog_LineEnd(&line);
 }
 
 static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
@@ -717,7 +297,7 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
             Device_OnState(&s_coreActor.devices, &info, nowMs);
 
         if (status == DC_OK && s_coreActor.model.coordinator != coordinator)
-            coreActorLogCoordinator();
+            CoreLog_Coordinator(&s_coreActor.model);
 
         /* the network opens joining for --permit-join's seconds as it comes up */
         if (status == DC_OK && info.state == NET_STATE_UP && s_coreActor.permitOnUp != 0)
@@ -818,126 +398,15 @@ static void coreActorSaveNext(void)
     }
 }
 
-static void coreActorLogPolls(void);
-
 /* Stopping: the stop is reported once nothing is left to keep. */
 static void coreActorFlushed(void)
 {
-    DcLogLine line;
-
     if (!s_coreActor.isFlushing || s_coreActor.isSaving)
         return;
 
     s_coreActor.isFlushing = 0;
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, "items kept: ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.itemsStored);
-    U_sstream_put_str(&line.ss, " in the run, the last at the stop; restored at the start ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.itemsRestored);
-    DcLog_LineEnd(&line);
-    coreActorLogPolls();
+    CoreLog_Stopped(&s_coreActor.model);
     Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.stopTag, LIFECYCLE_STOPPED);
-}
-
-static void coreActorLogKept(DcStatus status)
-{
-    const ModelKept *kept = &s_coreActor.kept;
-    DcLogLine line;
-
-    if (status != DC_OK)
-    {
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the kept devices could not be read: none is known yet");
-        return;
-    }
-
-    /* within a log line's 160 characters */
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, "kept: ");
-    U_sstream_put_ulonglong(&line.ss, kept->count);
-    U_sstream_put_str(&line.ss, " devices (");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.devicesRestoredPart);
-    U_sstream_put_str(&line.ss, " to interview), ");
-    U_sstream_put_ulonglong(&line.ss, kept->groupCount);
-    U_sstream_put_str(&line.ss, " groups, ");
-    U_sstream_put_ulonglong(&line.ss, kept->nodeCount);
-    U_sstream_put_str(&line.ss, " network nodes; unreadable ");
-    U_sstream_put_ulonglong(&line.ss, kept->unreadable);
-    U_sstream_put_str(&line.ss, ", no room ");
-    U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped);
-
-    if (s_coreActor.devices.isNodesListed && !s_coreActor.devices.isNodeMissed)
-        U_sstream_put_str(&line.ss, "; every node known");
-
-    DcLog_LineEnd(&line);
-}
-
-static void coreActorLogRefusal(const char *what, uint32_t count)
-{
-    DcAtomStats atoms;
-    DcLogLine line;
-
-    DcAtoms_Stats(s_coreActor.model.atoms, &atoms);
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, what);
-    U_sstream_put_str(&line.ss, " (");
-    U_sstream_put_ulonglong(&line.ss, count);
-    U_sstream_put_str(&line.ss, " so far; atoms ");
-    U_sstream_put_ulonglong(&line.ss, atoms.count);
-    U_sstream_put_str(&line.ss, ", ");
-    U_sstream_put_ulonglong(&line.ss, atoms.poolUsed);
-    U_sstream_put_str(&line.ss, " bytes)");
-    DcLog_LineEnd(&line);
-}
-
-/* Each refusal of text the model counted since the last turn, once. */
-static void coreActorLogRefusals(void)
-{
-    const Model *model = &s_coreActor.model;
-    CoreActorRefusals *logged = &s_coreActor.logged;
-
-    if (model->stats.stringsRefused != logged->names)
-    {
-        logged->names = model->stats.stringsRefused;
-        coreActorLogRefusal("a device's manufacturer or model the atom table refused: it matches no DDF", logged->names);
-    }
-
-    if (model->groups.overlong != logged->groupsOverlong)
-    {
-        logged->groupsOverlong = model->groups.overlong;
-        coreActorLogRefusal("a config/group too long for its 64 octets, left as it is", logged->groupsOverlong);
-    }
-
-    if (model->groups.refused != logged->groupsRefused)
-    {
-        logged->groupsRefused = model->groups.refused;
-        coreActorLogRefusal("a group config/group names had no room", logged->groupsRefused);
-    }
-}
-
-/* The children's polls and the Default Responses of the run, at its end: each device's first is logged as it comes. */
-static void coreActorLogPolls(void)
-{
-    DcLogLine line;
-
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, "children's polls in this run: ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.polls);
-    U_sstream_put_str(&line.ss, ", of children not known ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.pollsUnknown);
-    DcLog_LineEnd(&line);
-
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_ZCL_SERVER);
-    U_sstream_put_str(&line.ss, "Default Responses in this run: SUCCESS ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultSuccess);
-    U_sstream_put_str(&line.ss, ", UNSUP_COMMAND ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultUnsupported);
-    U_sstream_put_str(&line.ss, ", UNSUPPORTED_CLUSTER ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultNoCluster);
-    U_sstream_put_str(&line.ss, ", MALFORMED_COMMAND ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultMalformed);
-    U_sstream_put_str(&line.ss, ", to senders not known ");
-    U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultNotSent);
-    DcLog_LineEnd(&line);
 }
 
 /* The store's answer: the load that the start waits for, or a save. */
@@ -960,7 +429,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
                 Device_KnowAllNodes(&s_coreActor.devices);
         }
 
-        coreActorLogKept(status);
+        CoreLog_Kept(&s_coreActor.devices, &s_coreActor.kept, status);
         Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
         return;
     }
@@ -1084,7 +553,7 @@ static int coreActorOnMessage(struct am_message *msg)
     }
 
     Device_Turn(&s_coreActor.devices, nowMs);
-    coreActorLogRefusals();
+    CoreLog_Refusals(&s_coreActor.model, &s_coreActor.logged);
     coreActorArm(nowMs);
     coreActorSaveNext();
     return status;
@@ -1176,7 +645,6 @@ DcStatus CoreActor_Delete(uint64_t ieee)
     struct am_message *msg;
     NetForget forget;
     uint32_t index;
-    DcLogLine line;
 
     if (!device && !Device_IsLearned(&s_coreActor.devices, ieee))
         return DC_ERR_NOT_FOUND;
@@ -1184,13 +652,11 @@ DcStatus CoreActor_Delete(uint64_t ieee)
     if (device && s_coreActor.deleteCount >= CORE_ACTOR_DELETES_MAX)
         return DC_ERR_NO_SPACE;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    CoreLog_Deleted(device, ieee);
 
     if (device)
     {
         index = Model_IndexOf(&s_coreActor.model, device);
-        coreActorPutDevice(&line, device);
-        U_sstream_put_str(&line.ss, " deleted: asked to leave, its rows deleted, its link key forgotten");
         (void)Device_Delete(&s_coreActor.devices, ieee, nowMs);
         ZclServer_Forget(&s_coreActor.zclServer, index);
         s_coreActor.isSaveDue[index] = 0;
@@ -1200,13 +666,8 @@ DcStatus CoreActor_Delete(uint64_t ieee)
     }
     else
     {
-        U_sstream_put_str(&line.ss, "device 0x");
-        U_sstream_put_hex_u64(&line.ss, ieee, 16, 1);
-        U_sstream_put_str(&line.ss, " deleted, known to the network alone: its link key forgotten");
         Device_Unlearn(&s_coreActor.devices, ieee);
     }
-
-    DcLog_LineEnd(&line);
 
     /* the network's link key of it, so that it joins again with the global key once reset */
     msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
@@ -1240,7 +701,6 @@ DcStatus CoreActor_PermitJoin(uint8_t seconds)
     uint32_t nowMs = coreActorNowMs();
     struct am_message *msg;
     NetPermitJoin permit;
-    DcLogLine line;
 
     if (s_coreActor.devices.network.state != NET_STATE_UP)
         return DC_ERR_STATE;
@@ -1259,20 +719,7 @@ DcStatus CoreActor_PermitJoin(uint8_t seconds)
 
     s_coreActor.isPermitting = seconds != 0;
     s_coreActor.permitUntilMs = nowMs + (uint32_t)seconds * 1000u;
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-
-    if (seconds == 0)
-    {
-        U_sstream_put_str(&line.ss, "joining closed");
-    }
-    else
-    {
-        U_sstream_put_str(&line.ss, "joining open for ");
-        U_sstream_put_ulonglong(&line.ss, seconds);
-        U_sstream_put_str(&line.ss, " s");
-    }
-
-    DcLog_LineEnd(&line);
+    CoreLog_PermitJoin(seconds);
     return DC_OK;
 }
 

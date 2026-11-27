@@ -170,7 +170,7 @@ target_include_directories(deconz_zcl_server PUBLIC src/zcl_server)
 target_link_libraries(deconz_zcl_server PUBLIC deconz_model deconz_net)
 deconz_target_rules(deconz_zcl_server)
 
-add_library(deconz_core STATIC src/core/core_actor.c src/core/core_aps.c)
+add_library(deconz_core STATIC src/core/core_actor.c src/core/core_aps.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
 target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server)
 deconz_target_rules(deconz_core)
