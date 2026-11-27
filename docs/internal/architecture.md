@@ -202,4 +202,5 @@ one without it; a kept network keeps its own (the owner, 2026-11-25, for the Ras
 skynet11, so a new network forms on channel 11 / PAN 0x4b1d as the bench allows). `--baudrate=<n>`, legacy's, sets the RCP's serial rate, one the stack's link takes (9600 to
 921600); without it a ConBee I runs at 57600 and every other RCP at 115200, so a RaspBee I on
 its UART needs `--baudrate=57600` (the owner, 2026-11-25: "note the baudrate is 57600"). A port that cannot be bound is logged and
-left out, the rest runs.
+left out, the rest runs. `--all-group`, off by default, keeps every light in legacy's All group,
+as legacy does, and serves `/groups/0/action` (`groups-plan.md` §4.2).

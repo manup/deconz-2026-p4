@@ -122,7 +122,10 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    (0b16575): a group of bulbs 5 and 6 switched on at bri 100 and off, each bulb's reports
    and the group's `any_on` and `all_on` events as they changed; then bri 120 with ct 400 left
    the bulbs at bri 100 and 3, ct 400 (§4.4).
-4. **"All"**, after §4.2.
+4. **"All"**, after §4.2. *Built 2026-11-27*, behind `--all-group`, off by default: with it
+   every light is added to the All group as legacy adds each, the group is kept as any other,
+   and `/groups/0/action` is served; without it the group is read and left alone, as the
+   bench runs (`unit.group`, `unit.rest_groups`, `unit.args`).
 5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`
    for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`).
 6. **Later**: `DELETE /lights/<id>/groups` and `…/scenes`, a window covering's `open`, cascade

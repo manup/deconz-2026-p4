@@ -251,7 +251,23 @@ void Group_RemoveGroup(Group *group, uint16_t address)
    (docs/internal/groups-plan.md). */
 static int groupIsKept(const Group *group, uint16_t address)
 {
-    return address != 0 && address != group->model->groups.allAddress;
+    return address != 0 && (address != group->model->groups.allAddress || group->model->groups.isAllKept);
+}
+
+/* With the All group kept, a light that does not list it added, as legacy adds each light. */
+static void groupKeepAll(Group *group)
+{
+    uint16_t all = group->model->groups.allAddress;
+    uint32_t i;
+
+    if (!group->model->groups.isAllKept || all == 0 || !ModelGroups_ByAddress(&group->model->groups, all))
+        return;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        if (!groupHas(&group->model->lights.entries[i], all))
+            (void)Group_AddLight(group, group->model->lights.entries[i].id, all);
+    }
 }
 
 /* A group to add again to a light that lost it: one there is, not deleted. */
@@ -561,6 +577,7 @@ void Group_Turn(Group *group, uint32_t nowMs)
     if (group->hasSent && nowMs - group->lastSentMs < GROUP_PACE_MS)
         return;
 
+    groupKeepAll(group);
     groupReadDue(group, nowMs);
 
     for (i = 0; i < GROUP_OPS_MAX; i++)

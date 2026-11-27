@@ -111,6 +111,9 @@ void CoreActor_SetQuirks(const DdfQuirks *quirks);
 /* Joining as --permit-join opens it once the network is up, for the seconds left it tells;
    set before the runtime runs. */
 void CoreActor_SetPermitOnUp(uint8_t seconds);
+
+/* Every light kept in legacy's All group, and /groups/0 switched, when isOn (--all-group). */
+void CoreActor_SetAllGroup(int isOn);
 /* On the core queue, for the REST API's actor: joining opened for seconds (Mgmt_Permit_Joining_req's,
    254 at most), or closed by 0, by network 0, logged; DC_ERR_STATE while the network is not up. */
 DcStatus CoreActor_PermitJoin(uint8_t seconds);

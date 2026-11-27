@@ -85,6 +85,7 @@ static const char s_usage[] =
     "                    115200 for the others\n"
     "  --http-port=<n>   the REST API's port, the web app's page on it too; 8080 by default, 0 for none\n"
     "  --http-listen=<address>  the address it listens on, numeric; every IPv4 and IPv6 one by default\n"
+    "  --all-group       every light kept in legacy's All group, /groups/0 switched; off by default\n"
     "  --help, --version\n"
     "legacy deCONZ's other options (-platform, --ws-port, --dbg-*, ...) are accepted and not used yet\n";
 
@@ -366,6 +367,7 @@ static DcStatus mainStartRuntime(void)
     if (status == DC_OK)
     {
         CoreActor_SetPermitOnUp(s_setup.net.net.permitSeconds);
+        CoreActor_SetAllGroup(s_setup.isAllGroup);
         CoreActor_SetIdentity(DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)), DC_STR(DECONZ_VERSION));
         CoreActor_SetQuirks(&s_ddfQuirks);
     }

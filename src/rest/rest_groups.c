@@ -933,8 +933,8 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
     int anyOn;
     int allOn;
 
-    /* legacy's All group waits for its step (groups-plan.md) */
-    if (!group || id == 0)
+    /* legacy's All group switched only when it is kept (--all-group) */
+    if (!group || (id == 0 && !model->groups.isAllKept))
         return 0;
 
     Dc_memset(call, 0, sizeof(*call));

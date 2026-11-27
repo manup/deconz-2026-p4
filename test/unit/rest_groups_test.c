@@ -314,7 +314,11 @@ static void testWrites(void)
     CHECK(testCall(3, 1, "{\"bri\": 256}", 400, 0) && strstr(s_json, "invalid value, 256, for parameter, bri"),
           "bri past 255: invalid value");
     CHECK(!RestGroups_Act(&s_model, 0, "{\"on\": true}", 12, &s_writer, &s_answer),
-          "legacy's All group: not served until it is built");
+          "legacy's All group: not switched unless it is kept");
+    s_model.groups.isAllKept = 1;
+    CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),
+          "kept (--all-group): /groups/0 switched");
+    s_model.groups.isAllKept = 0;
     CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !RestGroups_Find(&s_model, 1),
           "DELETE /groups/<id>: gone");
     CHECK(!RestGroups_Delete(&s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");

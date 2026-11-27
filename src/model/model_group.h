@@ -84,6 +84,7 @@ typedef struct ModelGroups
     uint32_t count;
     ModelGroup groups[MODEL_GROUP_MAX];
     uint16_t allAddress;                    /* legacy's "All" group's, its config group0; 0: none */
+    uint8_t isAllKept;                      /* every light kept in it and /groups/0 switched (--all-group) */
     uint32_t refused;                       /* a group to make, and no room */
     uint32_t overlong;                      /* a list longer than its text, or that might not fit it rewritten: left as it was */
 } ModelGroups;

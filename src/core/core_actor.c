@@ -51,6 +51,7 @@ typedef struct CoreActor
     Devices devices;
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     Group group;                    /* lights' groups kept on the lights, beside the device layer */
+    uint8_t isAllGroup;             /* --all-group, set again on the groups when they are restored */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];   /* a group's row to write */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
@@ -615,6 +616,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         {
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
+            s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
             s_coreActor.isRestored = 1;
@@ -1141,6 +1143,12 @@ void CoreActor_SetQuirks(const DdfQuirks *quirks)
 void CoreActor_SetPermitOnUp(uint8_t seconds)
 {
     s_coreActor.permitOnUp = seconds;
+}
+
+void CoreActor_SetAllGroup(int isOn)
+{
+    s_coreActor.isAllGroup = (uint8_t)(isOn != 0);
+    s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
 }
 
 DcStatus CoreActor_PermitJoin(uint8_t seconds)

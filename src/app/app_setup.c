@@ -248,6 +248,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
         return status;
 
     appDdf(args, setup);
+    setup->isAllGroup = args->isAllGroup;
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
     appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_STOP_DEADLINE_MS);
     appHttp(args, setup);

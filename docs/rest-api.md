@@ -54,7 +54,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `GET /groups`, `GET /groups/<id>` | Read groups | served; scenes not listed yet, `etag` p4's own |
 | `POST /groups`, `PUT /groups/<id>`, `DELETE /groups/<id>` | Make, change, delete a group | served |
-| `PUT /groups/<id>/action` | Switch a group | served: `on`, `bri`, `ct`, `transitiontime`, `toggle`, as one groupcast; not yet `/groups/0` |
+| `PUT /groups/<id>/action` | Switch a group | served: `on`, `bri`, `ct`, `transitiontime`, `toggle`, as one groupcast; `/groups/0` only with `--all-group` |
 | `GET` and `POST /groups/<id>/scenes`, `GET`, `PUT` and `DELETE /groups/<id>/scenes/<sid>` | Read, make, change, delete scenes | not served |
 | `PUT /groups/<id>/scenes/<sid>/store`, `/recall` | Store or recall a scene | not served |
 | `PUT /groups/<id>/scenes/<sid>/lights/<lid>/state` | Change a light's state in a scene | not served |

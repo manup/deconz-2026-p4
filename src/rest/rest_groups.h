@@ -85,7 +85,7 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out);
    ct, transitiontime) and toggle: one groupcast of each command, each key's success at
    /groups/<id>/action/<key>; a key not served "not available" (6), a bad value its error;
    every key checked first, as /lights (groups-plan.md §3). 0 for no such group, legacy's All
-   group among them until it is built. */
+   group among them unless it is kept (--all-group). */
 int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
                    RestAnswer *answer);
 

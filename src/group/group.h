@@ -27,6 +27,8 @@
      while the light still holds it, until a read shows it gone, where legacy gives up a lost
      Remove Group; a deleted group it holds is removed, not learnt. Nothing else is removed for
      what the light holds: only a client removes a light from a group.
+   - legacy's All group is left alone, unless kept (--all-group): then each light is added to
+     it as legacy adds each, and it is kept as any other.
    - after a group's action (Device_RequestGroup) each member is read back, its state items
      read at its next visit, one member each GROUP_PACE_MS once the action's transition has
      passed, a member not reachable left until it is: its items are what it says, nothing set
