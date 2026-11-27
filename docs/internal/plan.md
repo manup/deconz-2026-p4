@@ -584,3 +584,8 @@ updated with what it taught.
   two loosened checks, and its counts on the fourth (one text passed, twenty replaced)
   showed the check was wrong, not the actor. The whole burst came in one read, so its
   first text was replaced as well.
+- A suite's frames are made as the stack makes them. `unit.group` gave its answers in NWK
+  address mode while the stack gives an indication its IEEE address beside the network
+  address; the group behaviour took none of a bulb's answers on the bench, and zcl_server
+  answered each with a Default Response. The APS events of the web app's stream showed it:
+  a request, its answer, and a request back at the answer's time.
