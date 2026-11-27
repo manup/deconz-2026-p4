@@ -6,7 +6,8 @@
   "public": true,
   "description": "True when a test is detected.",
   "parse": {
-    "fn": "ias:zonestatus"
+    "fn": "ias:zonestatus",
+    "mask": "test"
   },
   "default": false
 }

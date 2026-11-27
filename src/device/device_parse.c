@@ -21,6 +21,8 @@
 #define DEVICE_PROFILE_ZDP 0x0000
 #define DEVICE_CLUSTER_BASIC 0x0000
 #define DEVICE_CLUSTER_LUMI 0xfcc0
+#define DEVICE_CLUSTER_IAS_ZONE 0x0500
+#define DEVICE_IAS_STATUS_CHANGE 0x00     /* Zone Status Change Notification, server to client (ZCL 8.2.2.4.1) */
 #define DEVICE_ZCL_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
@@ -588,6 +590,77 @@ static void modelParseItem(ModelRun *run, const DdfFunction *fn, uint16_t manufa
     }
 }
 
+/* The zone status bits a mask names (ZCL 8.2.2.2.1.3), its words comma separated: alarm1,
+   alarm2, tamper, battery, test. */
+static uint16_t modelZoneMask(const char *mask)
+{
+    static const char *const words[] = { "alarm1", "alarm2", "tamper", "battery", "test" };
+    static const uint16_t bits[] = { 0x0001, 0x0002, 0x0004, 0x0008, 0x0100 };
+    DcStr text = DcStr_Bounded(mask, 64);
+    uint16_t out = 0;
+    uint32_t start = 0;
+    uint32_t i;
+    uint32_t w;
+
+    for (i = 0; mask && i <= text.length; i++)
+    {
+        if (i < text.length && text.text[i] != ',')
+            continue;
+
+        for (w = 0; w < sizeof(words) / sizeof(words[0]); w++)
+        {
+            if (DcStr_Equal(DcStr_Make(text.text + start, i - start), DcStr_Bounded(words[w], 16)))
+                out |= bits[w];
+        }
+
+        start = i + 1;
+    }
+
+    return out;
+}
+
+/* legacy's parseIasZoneNotificationAndStatus: IAS Zone's status from the function's
+   endpoint, a Zone Status Change Notification's or ZoneStatus (0x0002) read or reported;
+   the item true when a bit its mask names is set. */
+static void modelParseZoneStatus(ModelRun *run, const DdfFunction *fn)
+{
+    const ZclCodecHeader *header = run->header;
+    ZclCodecAttribute attribute;
+    uint32_t offset = 0;
+    uint32_t status = 0x10000;              /* none found */
+    JsValue value;
+
+    if (run->indication->clusterId != DEVICE_CLUSTER_IAS_ZONE ||
+        modelEndpointOf(run->resource, fn) != run->indication->srcEndpoint)
+        return;
+
+    if ((header->frameControl & DEVICE_ZCL_FRAME_TYPE_MASK) == ZCL_CODEC_FC_CLUSTER)
+    {
+        /* zone status, extended status, zone id, delay */
+        if (header->command != DEVICE_IAS_STATUS_CHANGE || run->payloadLength < 2)
+            return;
+
+        status = (uint32_t)(run->payload[0] | (run->payload[1] << 8));
+    }
+    else if (header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CODEC_REPORT_ATTRIBUTES)
+    {
+        while (status > 0xffff &&
+               ZclCodec_NextAttribute(run->payload, run->payloadLength,
+                                      header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE, &offset, &attribute) == DC_OK)
+        {
+            if (attribute.attributeId == 0x0002 && attribute.status == ZCL_CODEC_SUCCESS && attribute.length == 2)
+                status = (uint32_t)(attribute.value[0] | (attribute.value[1] << 8));
+        }
+    }
+
+    if (status > 0xffff)
+        return;
+
+    run->isTaken = 1;
+    value = Js_Bool((status & modelZoneMask(fn->mask)) != 0);
+    (void)modelItemSet(run, 0, &value);     /* no name: the run's own item */
+}
+
 /* legacy's parseXiaomiSpecial: a report of Basic or of Lumi's own cluster, whatever its frame type and
    manufacturer code, from the function's endpoint, any by default; its attribute the element idx tags in
    the frame's first special attribute, which at does not choose. No latch: nothing is checked differently
@@ -662,6 +735,12 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
         {
             run.item = &model->items[run.resource->firstItem + i];
             fn = &devices->items[run.resource->firstItem + i].ddf->parse;
+
+            if (fn->fn == DDF_FN_IAS_ZONESTATUS)
+            {
+                modelParseZoneStatus(&run, fn);
+                continue;
+            }
 
             /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function */
             if ((fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster) && fn->fn != DDF_FN_XIAOMI_SPECIAL)

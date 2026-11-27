@@ -894,6 +894,91 @@ static int testBuiltInItem(const char *path)
                                       s_tokens, 512, &report) == DC_OK;
 }
 
+/* A door sensor of IAS Zone: its open alarm by alarm1, its tampered with the function and
+   no mask, its low battery with no parse of its own; endpoint 1 serving Basic and IAS Zone. */
+static const char s_ddfZone[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X9\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHAOpenClose\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0500\"], "
+    "\"items\": [{\"name\": \"state/open\", \"parse\": {\"fn\": \"ias:zonestatus\", \"mask\": \"alarm1\"}}, "
+    "{\"name\": \"state/tampered\", \"parse\": {\"fn\": \"ias:zonestatus\"}}, {\"name\": \"state/lowbattery\"}]}]}";
+static const uint8_t s_doorSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x02, 0x04, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00 };
+
+/* An IAS Zone frame from device i: a Zone Status Change Notification of status, or
+   ZoneStatus reported when isReport. */
+static void testZoneStatus(uint32_t i, int isReport, uint16_t status)
+{
+    uint8_t notification[] = { 0x19, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    uint8_t report[] = { 0x18, 0x21, 0x0a, 0x02, 0x00, 0x19, 0x00, 0x00 };
+    NetDataIndication indication;
+
+    notification[3] = (uint8_t)status;
+    notification[4] = (uint8_t)(status >> 8);
+    report[6] = (uint8_t)status;
+    report[7] = (uint8_t)(status >> 8);
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0500;
+    Dc_memcpy(indication.asdu, notification, sizeof(notification));
+    indication.asduLength = sizeof(notification);
+
+    if (isReport)
+    {
+        Dc_memcpy(indication.asdu, report, sizeof(report));
+        indication.asduLength = sizeof(report);
+    }
+
+    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+static int testZoneItem(uint32_t i, const char *name)
+{
+    const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(i), 0, name);
+
+    return item && item->isHeard && item->number != 0;
+}
+
+/* legacy's ias:zonestatus: each item true when a bit its mask names is set; the mask the
+   DDF's, else its generic item's, where legacy chooses by the item's name */
+static void testZoneStatusParse(void)
+{
+    DdfCompileReport report;
+    const DdfDevice *ddf = 0;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/state_open_item.json") && testBuiltInItem("/state_tampered_item.json") &&
+               testBuiltInItem("/state_lowbattery_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfZone, sizeof(s_ddfZone) - 1, "m/x9.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               Ddf_Compile(s_ddfZone, sizeof(s_ddfZone) - 1, "m/x9.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
+                           512, &ddf, &report) == DC_OK;
+    s_ddf.entries[first].device = ddf;
+    CHECK(isLoaded && ddf && ddf->subDevices[0].itemCount == 3 &&
+              Dc_streq(ddf->subDevices[0].items[1].parse.mask, "tamper") &&
+              Dc_streq(ddf->subDevices[0].items[2].parse.mask, "battery"),
+          "compiled: tampered without a mask takes its generic item's, low battery its generic parse");
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "X9", s_doorSimple, sizeof(s_doorSimple));
+    CHECK(testDevice(1) && testDevice(1)->resourceCount == 1, "the door sensor matched, one sub-device");
+
+    testZoneStatus(1, 0, 0x0001);
+    CHECK(testZoneItem(1, "state/open") && !testZoneItem(1, "state/tampered") && !testZoneItem(1, "state/lowbattery"),
+          "a notification of alarm1: open, not tampered, the battery not low");
+    testZoneStatus(1, 0, 0x000c);
+    CHECK(!testZoneItem(1, "state/open") && testZoneItem(1, "state/tampered") && testZoneItem(1, "state/lowbattery"),
+          "of tamper and battery: closed, tampered, low");
+    testZoneStatus(1, 1, 0x0003);
+    CHECK(testZoneItem(1, "state/open") && !testZoneItem(1, "state/tampered"),
+          "ZoneStatus reported: alarm2 is not this item's, alarm1 is");
+}
+
 /* The built-in bri and ct (devices/generic/commands/): Move to Level with On/Off and Move to
    Color Temperature, their parameters little-endian after the level or the mired, the
    transition time legacy's 4 when none is given. */
@@ -1838,6 +1923,7 @@ int main(void)
     testMatchExpr();
     testReadBeforeMatch();
     testOtaVersion();
+    testZoneStatusParse();
     testItemsKept();
     testSpecDefaults();
     testKeepRules();

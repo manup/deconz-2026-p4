@@ -736,6 +736,11 @@ static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
             taken |= 1;
         }
 
+        /* an ias:zonestatus without a mask takes its generic item's: the zone status bits the
+           item stands for, where legacy chooses them by the item's name */
+        if (item->parse.fn == DDF_FN_IAS_ZONESTATUS && !item->parse.mask && generic->parse.fn == DDF_FN_IAS_ZONESTATUS)
+            item->parse.mask = generic->parse.mask;
+
         if (item->refreshInterval < 0)
             item->refreshInterval = generic->refreshInterval;
     }

@@ -8,6 +8,7 @@
   "default": false,
   "description": "True when the device battery runs low.",
   "parse": {
-    "fn": "ias:zonestatus"
+    "fn": "ias:zonestatus",
+    "mask": "battery"
   }
 }

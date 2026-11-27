@@ -138,8 +138,13 @@ Measured on macOS 27 (arm64):
   in the model; Latin-1 is still open. Which branches the 18 hosts reach is not measured: all but 5 scripts give
   more than one outcome across them, which says little of, say, `fc03_state.js`'s two
   `switch`es.
-- **The parse is `zcl:attr` and `xiaomi:special` only.** `zcl:cmd`, `ias:zonestatus`,
+- **The parse is `zcl:attr`, `xiaomi:special` and `ias:zonestatus` only.** `zcl:cmd`,
   `numtostr`, `tuya` and `time` items are skipped, as are read and write functions.
+  `ias:zonestatus` (2026-11-27, `zcl-server-plan.md` step 4) takes a Zone Status Change
+  Notification or ZoneStatus read or reported from its endpoint, as legacy's
+  `parseIasZoneNotificationAndStatus`; its bits the item's mask, alarm1, alarm2, tamper,
+  battery or test, else its generic item's, where legacy chooses tamper, battery and test
+  by the item's name and gives an alarm item without a mask none.
   A group p4 makes has no device membership and the device's model for a name, until
   the REST API gives sub-devices ids and names (M5). Legacy does not add the membership
   when it reads such a group back by its id either; it adds one only when it makes the

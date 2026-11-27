@@ -87,7 +87,11 @@ states) are `layers-plan.md`'s later `alarm` behaviour.
    client to server. Built 2026-11-27 (`answer-parity.md`).
 4. **IAS Zone client**: the Enroll Request answered; the enrolment, its state
    `zcl_server`'s; and the `ias:zonestatus` parse function in `device`, which 26 DDFs
-   use and p4 compiles but does not run (`status.md`).
+   use and p4 compiles but does not run (`status.md`). The parse built 2026-11-27, its
+   bits by p4's own key: the generic items of tampered, low battery and test carry their
+   `mask` (`tamper`, `battery`, `test`), as the item files are the items' definition
+   (`layers-plan.md` §2), and a DDF's `ias:zonestatus` without one takes its generic
+   item's.
 5. **IAS ACE server**: Arm and Get Panel Status answered. Built 2026-11-27, before step 4 (`answer-parity.md`).
 
 Each against legacy in `answer-parity.md`, a row each, with its suites: `unit` for the
