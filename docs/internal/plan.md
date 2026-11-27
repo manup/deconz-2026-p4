@@ -144,6 +144,8 @@ document it concerns, not into a list here (the owner, 2026-11-18). Where to loo
 | the REST API and WebSocket | `docs/internal/http-plan.md` §8 |
 | writes, state changes, the legacy resources on `/devices`, the tree | `docs/internal/state-change-parity.md` |
 | commands in DDFs, their format | `docs/internal/ddf-commands.md` |
+| a DDF's vendor functions as JavaScript, `zcl:cmd` for items | `docs/internal/ddf-function-scripts.md` |
+| vendor quirks, what the coordinator answers a device unlike every other | `docs/internal/ddf-quirks.md` |
 | the web app | `docs/internal/webapp-plan.md` |
 | the documentation, its site | `docs/internal/docs-plan.md` |
 | `/lights` on top of `/devices` | `docs/internal/lights-plan.md` |

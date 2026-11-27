@@ -29,6 +29,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | build the web app | `docs/internal/webapp-plan.md` |
 | write or change the documentation | `docs/internal/docs-plan.md` |
 | touch the DDF interpreter | `docs/internal/ddf-js-survey.md`, `docs/internal/ddf-fixes.md` |
+| add or change a DDF function, or move one into JavaScript | `docs/internal/ddf-function-scripts.md` |
 | touch `vendor/` | `vendor/MANIFEST`: nothing there is edited |
 
 ## How work is done here
