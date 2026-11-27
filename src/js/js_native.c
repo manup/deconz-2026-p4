@@ -75,13 +75,6 @@ DcStatus JsRun_NoSpace(JsRun *run)
     return DC_ERR_NO_SPACE;
 }
 
-static double jsNaN(void)
-{
-    double zero = 0;
-
-    return zero / zero;
-}
-
 static int jsIs(const char *text, uint32_t length, const char *name)
 {
     uint32_t nameLength = Dc_strnlen(name, JS_KEY_MAX);
@@ -144,7 +137,7 @@ DcStatus JsNative_Global(JsRun *run, const char *name, uint32_t length, JsValue 
     else if (jsIs(name, length, "undefined"))
         *out = Js_Undefined();
     else if (jsIs(name, length, "NaN"))
-        *out = Js_Number(jsNaN());
+        *out = Js_Number(Js_NaN());
     else if (jsIs(name, length, "Infinity"))
         *out = Js_Number(Pl_Infinity());
     else if (jsIs(name, length, "SrcEp"))
@@ -528,7 +521,7 @@ static double jsRound(double x)
 static double jsArgNumber(const JsValue *args, uint32_t count, uint32_t i)
 {
     if (i >= count)
-        return jsNaN();
+        return Js_NaN();
 
     return Js_ToNumber(&args[i]);
 }
@@ -627,7 +620,7 @@ static DcStatus jsParseInt(JsRun *run, const JsValue *args, uint32_t count, JsVa
 
     if (radix < 2 || radix > 36)
     {
-        *out = Js_Number(jsNaN());
+        *out = Js_Number(Js_NaN());
         return DC_OK;
     }
 
@@ -643,7 +636,7 @@ static DcStatus jsParseInt(JsRun *run, const JsValue *args, uint32_t count, JsVa
     }
 
     if (digits == 0)
-        *out = Js_Number(jsNaN());
+        *out = Js_Number(Js_NaN());
     else
         *out = Js_Number(sign * value);
 
@@ -1260,19 +1253,19 @@ static double jsParseDate(const JsValue *text)
 
     if (n < 10 || s[4] != '-' || s[7] != '-' || !jsDigits(s, 4, &year) || !jsDigits(s + 5, 2, &month) ||
         !jsDigits(s + 8, 2, &day) || month < 1 || month > 12 || day < 1 || day > 31)
-        return jsNaN();
+        return Js_NaN();
 
     if (at < n && s[at] == 'T')
     {
         if (n < at + 6 || s[at + 3] != ':' || !jsDigits(s + at + 1, 2, &hour) || !jsDigits(s + at + 4, 2, &minute))
-            return jsNaN();
+            return Js_NaN();
 
         at += 6;
 
         if (at < n && s[at] == ':')
         {
             if (n < at + 3 || !jsDigits(s + at + 1, 2, &second))
-                return jsNaN();
+                return Js_NaN();
 
             at += 3;
         }
@@ -1280,7 +1273,7 @@ static double jsParseDate(const JsValue *text)
         if (at < n && s[at] == '.')
         {
             if (n < at + 4 || !jsDigits(s + at + 1, 3, &ms))
-                return jsNaN();
+                return Js_NaN();
 
             at += 4;
         }
@@ -1293,7 +1286,7 @@ static double jsParseDate(const JsValue *text)
         {
             if (n < at + 6 || s[at + 3] != ':' || !jsDigits(s + at + 1, 2, &zoneHour) ||
                 !jsDigits(s + at + 4, 2, &zoneMinute))
-                return jsNaN();
+                return Js_NaN();
 
             offset = (zoneHour * 60.0 + zoneMinute) * 60000.0;
 
@@ -1305,7 +1298,7 @@ static double jsParseDate(const JsValue *text)
     }
 
     if (at != n || hour > 24 || minute > 59 || second > 59)
-        return jsNaN();
+        return Js_NaN();
 
     return jsDays(year, month, day) * JS_MS_PER_DAY + ((hour * 60.0 + minute) * 60.0 + second) * 1000.0 + ms + offset;
 }

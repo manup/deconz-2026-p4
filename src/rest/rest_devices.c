@@ -44,11 +44,6 @@ static int restIsTop(DcStr name)
     return 0;
 }
 
-static int restIs(DcStr part, const char *name)
-{
-    return DcStr_Equal(part, DcStr_Bounded(name, 32));
-}
-
 void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRoute *out)
 {
     const DcStr *parts = route->parts;
@@ -61,13 +56,13 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
         out->kind = REST_DEVICES_LIST;
         out->isMethodKnown = isGet;
     }
-    else if (route->partCount == 5 && restIs(parts[3], "requests"))
+    else if (route->partCount == 5 && DcStr_EqualText(parts[3], "requests"))
     {
         out->kind = REST_DEVICES_REQUEST;
         out->requestId = parts[4];
         out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
     }
-    else if (route->partCount == 4 && restIs(parts[3], "requests"))
+    else if (route->partCount == 4 && DcStr_EqualText(parts[3], "requests"))
     {
         out->kind = REST_DEVICES_REQUESTS;
         out->isMethodKnown = method == HTTP_METHOD_GET;
@@ -78,19 +73,19 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
         out->device = parts[3];
         out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
     }
-    else if (route->partCount == 5 && restIs(parts[4], "neighbors"))
+    else if (route->partCount == 5 && DcStr_EqualText(parts[4], "neighbors"))
     {
         out->kind = REST_DEVICES_NEIGHBORS;
         out->device = parts[3];
         out->isMethodKnown = isGet;
     }
-    else if (route->partCount == 5 && restIs(parts[4], "position"))
+    else if (route->partCount == 5 && DcStr_EqualText(parts[4], "position"))
     {
         out->kind = REST_DEVICES_POSITION;
         out->device = parts[3];
         out->isMethodKnown = isGet || method == HTTP_METHOD_PUT;
     }
-    else if (route->partCount == 7 && restIs(parts[4], "subdevices") && restIs(parts[6], "commands"))
+    else if (route->partCount == 7 && DcStr_EqualText(parts[4], "subdevices") && DcStr_EqualText(parts[6], "commands"))
     {
         out->kind = REST_DEVICES_COMMANDS;
         out->device = parts[3];
@@ -164,7 +159,7 @@ static int restCoordinate(JsonParse *json, JsonParseRef ref, int32_t *value)
     return 1;
 }
 
-int RestDevices_ParsePosition(const char *body, uint32_t length, RestPosition *out, const char **fault)
+int RestDevices_ParsePosition(const char *body, uint32_t length, RestDevicesPosition *out, const char **fault)
 {
     JsonParseToken tokens[16];
     JsonParseRef pinned;
@@ -333,7 +328,7 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
 }
 
 /* An item's value as its QVariant is written: null while it was never set. */
-static void restValue(const ModelItem *item, JsonWrite *out)
+static void restItemValue(const ModelItem *item, JsonWrite *out)
 {
     char time[32];
 
@@ -375,7 +370,7 @@ static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wall
     JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
 }
 
-static void restSort(RestEntry *entries, uint32_t count, int byName)
+static void restSortEntries(RestEntry *entries, uint32_t count, int byName)
 {
     RestEntry entry;
     uint32_t i;
@@ -457,7 +452,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
         count++;
     }
 
-    restSort(entries, count, 0);
+    restSortEntries(entries, count, 0);
     ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
     JsonWrite_ObjectBegin(out);
 
@@ -472,7 +467,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
             else if (DcStr_Equal(entries[i].name, DC_STR("type")))
                 JsonWrite_String(out, DcAtoms_Text(model->atoms, resource->type));
             else
-                restValue(entries[i].item, out);
+                restItemValue(entries[i].item, out);
 
             j = i + 1;
             continue;
@@ -482,7 +477,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
         for (j = i, groupCount = 0; j < count && !entries[j].isAttr && DcStr_Equal(entries[j].key, entries[i].key); j++)
             group[groupCount++] = entries[j];
 
-        restSort(group, groupCount, 1);
+        restSortEntries(group, groupCount, 1);
         JsonWrite_ObjectBegin(out);
 
         for (slash = 0; slash < groupCount; slash++)
@@ -492,7 +487,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
             JsonWrite_Key(out, DC_STR("lastupdated"));
             restLastUpdated(group[slash].item, nowMs, wallMs, out);
             JsonWrite_Key(out, DC_STR("value"));
-            restValue(group[slash].item, out);
+            restItemValue(group[slash].item, out);
             JsonWrite_ObjectEnd(out);
         }
 
@@ -591,7 +586,7 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 
         if (item->isSet && (item->type == MODEL_ITEM_STRING ||
                             (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)))
-            restValue(item, out);
+            restItemValue(item, out);
         else
             JsonWrite_String(out, DC_STR(""));
     }
@@ -635,7 +630,7 @@ static void restDdfValue(const DdfValue *value, JsonWrite *out)
         JsonWrite_Null(out);
 }
 
-static void restCommand(const Devices *devices, const DdfSubDevice *sub, const DdfCommand *command, JsonWrite *out)
+static void restWriteCommand(const Devices *devices, const DdfSubDevice *sub, const DdfCommand *command, JsonWrite *out)
 {
     const Model *model = devices->model;
     const DdfCommand *entry = 0;
@@ -750,7 +745,7 @@ void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uin
             continue;
 
         JsonWrite_Key(out, DcAtoms_Text(model->atoms, command.name));
-        restCommand(devices, sub, &command, out);
+        restWriteCommand(devices, sub, &command, out);
     }
 
     JsonWrite_ObjectEnd(out);
@@ -785,7 +780,7 @@ static void restTargets(const Model *model, const DeviceRequest *request, JsonWr
         JsonWrite_Key(out, DC_STR("item"));
         JsonWrite_String(out, DcAtoms_Text(model->atoms, request->targets[t].def->name));
         JsonWrite_Key(out, DC_STR("value"));
-        restValue(&request->targets[t], out);
+        restItemValue(&request->targets[t], out);
         JsonWrite_Key(out, DC_STR("verified"));
 
         if (target->verified == STATE_CHANGE_SYNCED)
@@ -854,7 +849,7 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
 }
 
 /* A JSON value as a parameter's: a string into the struct's text, a bool, a number. */
-static int restJsonValue(JsonParse *json, JsonParseRef ref, RestCommands *out, JsValue *value)
+static int restJsonValue(JsonParse *json, JsonParseRef ref, RestDevicesCommands *out, JsValue *value)
 {
     DcStr written = JsonParse_Raw(json, ref);
     char number[48];
@@ -892,7 +887,7 @@ static int restJsonValue(JsonParse *json, JsonParseRef ref, RestCommands *out, J
     return 1;
 }
 
-DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestCommands *out, uint32_t *bad)
+DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestDevicesCommands *out, uint32_t *bad)
 {
     DeviceCommandIn *command;
     JsonParseRef element;

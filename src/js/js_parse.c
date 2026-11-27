@@ -581,7 +581,7 @@ static JsNode *jsPostfix(JsParser *p)
     return update;
 }
 
-static JsNode *jsUnary(JsParser *p)
+static JsNode *jsParseUnary(JsParser *p)
 {
     JsNode *node;
     JsPunct op = p->token.punct;
@@ -598,7 +598,7 @@ static JsNode *jsUnary(JsParser *p)
 
     jsAdvance(p);
     node->op = (uint8_t)op;
-    node->a = jsUnary(p);
+    node->a = jsParseUnary(p);
     jsLeave(p);
 
     if (!node->a)
@@ -651,7 +651,7 @@ static JsNode *jsBinary(JsParser *p, uint32_t minimum)
     if (!jsEnter(p))
         return 0;
 
-    left = jsUnary(p);
+    left = jsParseUnary(p);
 
     while (left && !p->hasFailed)
     {

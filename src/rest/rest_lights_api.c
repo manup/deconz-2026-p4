@@ -14,8 +14,8 @@
 #include "rest_lights_api.h"
 
 /* the core actor's request of the light's commands */
-static void restRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                        uint32_t count, uint32_t *id)
+static void restRequestCommands(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                                uint32_t count, uint32_t *id)
 {
     DeviceRefusal refusal;
     uint32_t refused;
@@ -47,7 +47,7 @@ RestCallResult RestLightsApi_Call(const RestCall *call)
     if (path.kind == REST_LIGHTS_STATE)
     {
         RestLights_SetState(CoreActor_Model(), CoreActor_Devices(), path.id, call->route, call->body,
-                            call->bodyLength, restRequest, 0, answer);
+                            call->bodyLength, restRequestCommands, 0, answer);
         return REST_CALL_ANSWERED;
     }
 

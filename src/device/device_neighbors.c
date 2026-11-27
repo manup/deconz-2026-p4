@@ -28,7 +28,7 @@ static int deviceIsRouter(const ModelDevice *device)
            (device->nodeDesc[0] & DEVICE_NODE_DESC_TYPE_MASK) == DEVICE_NODE_DESC_ROUTER;
 }
 
-static void deviceFinish(Devices *devices, int isRead, uint32_t nowMs)
+static void deviceFinishRound(Devices *devices, int isRead, uint32_t nowMs)
 {
     DeviceNeighborRound *round = &devices->neighbors;
 
@@ -69,7 +69,7 @@ static void deviceAsk(Devices *devices, uint32_t nowMs)
     round->deadlineMs = nowMs + DEVICE_NEIGHBORS_ANSWER_MS;
 
     if (Device_Send(devices, &request) != DC_OK)
-        deviceFinish(devices, 0, nowMs);
+        deviceFinishRound(devices, 0, nowMs);
 }
 
 /* The next to read after the cursor: the coordinator, then each router in turn. 0 when
@@ -146,7 +146,7 @@ void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs)
     if (round->isReading)
     {
         if (Device_IsDue(round->deadlineMs, nowMs))
-            deviceFinish(devices, 0, nowMs);
+            deviceFinishRound(devices, 0, nowMs);
 
         return;
     }
@@ -194,7 +194,7 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
 
     if (table.status != ZDP_CODEC_SUCCESS || (table.isMalformed && table.recordCount == 0))
     {
-        deviceFinish(devices, 0, nowMs);
+        deviceFinishRound(devices, 0, nowMs);
         return 1;
     }
 
@@ -207,7 +207,7 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     if (table.recordCount == 0 || round->startIndex >= table.entries || round->count >= DEVICE_NEIGHBORS_RECORD_MAX ||
         round->pages >= DEVICE_NEIGHBORS_PAGES_MAX)
     {
-        deviceFinish(devices, 1, nowMs);
+        deviceFinishRound(devices, 1, nowMs);
         return 1;
     }
 
@@ -222,5 +222,5 @@ void DeviceNeighbors_Confirm(Devices *devices, const NetDataConfirm *confirm, ui
 
     /* a page not sent ends the read; one sent waits for its answer */
     if (round->isReading && step == round->step && confirm->status != NET_CONFIRM_SUCCESS)
-        deviceFinish(devices, 0, nowMs);
+        deviceFinishRound(devices, 0, nowMs);
 }

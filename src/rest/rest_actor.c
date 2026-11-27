@@ -147,7 +147,7 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     DcStr key;
 
     /* this host, or any while the gateway is unlocked, as legacy's link button */
-    if ((!request->isLocal || !restIsLocalHost(request->host)) && !RestConfig_IsUnlocked((uint32_t)Pl_MonotonicMs()))
+    if ((!request->isLocal || !restIsLocalHost(request->host)) && !RestConfigApi_IsUnlocked((uint32_t)Pl_MonotonicMs()))
     {
         RestApi_Error(answer, 403, REST_ERR_LINK_BUTTON, DC_STR("/"), DC_STR("link button not pressed"));
         return;
@@ -338,7 +338,7 @@ static void restAnswerOf(const HttpMsgRequest *request, uint16_t status, uint32_
         HttpStore_Release(HttpActor_Store(), object);
 }
 
-static void restAnswer(const HttpMsgRequest *request, uint16_t status, uint32_t object)
+static void restAnswerSite(const HttpMsgRequest *request, uint16_t status, uint32_t object)
 {
     restAnswerOf(request, status, object, HTTP_MSG_STREAM_SITE);
 }
@@ -362,7 +362,7 @@ static void restUpgrade(const HttpMsgRequest *request)
     if (stream == 0)
         restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_LEGACY);
     else if (!RestKeys_Has(&s_rest.keys, route.key))
-        restAnswer(request, 403, HTTP_STORE_NONE);
+        restAnswerSite(request, 403, HTTP_STORE_NONE);
     else
         restAnswerOf(request, 101, HTTP_STORE_NONE, stream);
 }
@@ -694,11 +694,11 @@ static void restOnRequest(struct am_message *msg)
         restSendEvent();
 
         if (status == DC_ERR_NO_SPACE)
-            restAnswer(&request, 503, HTTP_STORE_NONE);
+            restAnswerSite(&request, 503, HTTP_STORE_NONE);
         else if (status != DC_OK)
-            restAnswer(&request, 500, HTTP_STORE_NONE);
+            restAnswerSite(&request, 500, HTTP_STORE_NONE);
         else
-            restAnswer(&request, answer.status, HTTP_STORE_NONE);
+            restAnswerSite(&request, answer.status, HTTP_STORE_NONE);
 
         return;
     }
@@ -708,9 +708,9 @@ static void restOnRequest(struct am_message *msg)
     restSendEvent();
 
     if (object == HTTP_STORE_NONE)
-        restAnswer(&request, 503, HTTP_STORE_NONE);
+        restAnswerSite(&request, 503, HTTP_STORE_NONE);
     else
-        restAnswer(&request, answer.status, object);
+        restAnswerSite(&request, answer.status, object);
 }
 
 static void restLogKeys(void)

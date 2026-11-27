@@ -246,6 +246,9 @@ static void testStr(void)
     CHECK(!DcStr_Equal(mixed, DC_STR("dresden elektronik")) &&
           DcStr_EqualCaseless(mixed, DC_STR("DRESDEN elektronik")) &&
           !DcStr_EqualCaseless(mixed, DC_STR("dresden elektroni")), "equal, and equal but for ASCII case");
+    CHECK(DcStr_EqualText(mixed, "dresden Elektronik") && !DcStr_EqualText(mixed, "dresden") &&
+              !DcStr_EqualText(mixed, "dresden Elektronik GmbH") && DcStr_EqualText(DC_STR(""), ""),
+          "equal to a terminated string, neither shorter nor longer");
     CHECK(DcStr_StartsWith(DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"), DC_STR("00:0b:57:ff:fe:2a:1b:3c")) &&
           !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),
           "starts with a prefix, never one longer than itself");

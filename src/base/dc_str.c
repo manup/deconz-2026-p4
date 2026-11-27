@@ -39,6 +39,19 @@ int DcStr_Equal(DcStr a, DcStr b)
     return a.length == b.length && Dc_memcmp(a.text, b.text, a.length) == 0;
 }
 
+int DcStr_EqualText(DcStr text, const char *other)
+{
+    uint32_t i;
+
+    for (i = 0; i < text.length; i++)
+    {
+        if (other[i] == '\0' || other[i] != text.text[i])
+            return 0;
+    }
+
+    return other[i] == '\0';
+}
+
 int DcStr_EqualCaseless(DcStr a, DcStr b)
 {
     uint32_t i;

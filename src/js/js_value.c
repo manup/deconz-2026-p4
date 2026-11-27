@@ -78,7 +78,7 @@ int Js_IsNaN(double number)
     return number != number;
 }
 
-static double jsNaN(void)
+double Js_NaN(void)
 {
     double zero = 0;
 
@@ -140,14 +140,14 @@ static double jsHexText(const char *text, uint32_t length)
     int digit;
 
     if (length == 0)
-        return jsNaN();
+        return Js_NaN();
 
     for (i = 0; i < length; i++)
     {
         digit = U_digit_value(text[i], 16);
 
         if (digit < 0)
-            return jsNaN();
+            return Js_NaN();
 
         value = value * 16 + digit;
     }
@@ -193,7 +193,7 @@ static double jsStringToNumber(const char *text, uint32_t length)
         return -Pl_Infinity();
 
     if (Pl_ParseDecimal(text + start, end - start, &value, &used) != DC_OK || used != end - start)
-        return jsNaN();
+        return Js_NaN();
 
     return value;
 }
@@ -207,7 +207,7 @@ static double jsArrayToNumber(const JsObject *array)
         return 0;
 
     if (array->count > 1)
-        return jsNaN();
+        return Js_NaN();
 
     only = &array->elements[0];
 
@@ -215,7 +215,7 @@ static double jsArrayToNumber(const JsObject *array)
         return 0;
 
     if (only->type == JS_BOOL)
-        return jsNaN();
+        return Js_NaN();
 
     return Js_ToNumber(only);
 }
@@ -239,7 +239,7 @@ double Js_ToNumber(const JsValue *value)
         return jsArrayToNumber(value->object);
 
     default:
-        return jsNaN();
+        return Js_NaN();
     }
 }
 

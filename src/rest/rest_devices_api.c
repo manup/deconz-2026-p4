@@ -17,7 +17,7 @@
 #include "u_sstream_ex.h"
 #include "rest_devices_api.h"
 
-static RestCommands s_commands;         /* a POST's, read */
+static RestDevicesCommands s_commands;         /* a POST's, read */
 
 /* A request refused whole (DeviceRefusal), as legacy's errors: the command refused and why. */
 static void restRefused(RestAnswer *answer, const RestRoute *route, DeviceRefusal refusal, uint32_t refused)
@@ -102,7 +102,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     const ModelDevice *device = RestDevices_Find(CoreActor_Model(), path->device);
     RestAnswer *answer = call->answer;
     const char *fault;
-    RestPosition position;
+    RestDevicesPosition position;
     char address[96];
     char text[64];
     U_SStream ss;
@@ -206,7 +206,7 @@ static void restDelete(const RestCall *call, const RestDevicesRoute *path)
 }
 
 /* /devices/requests/<id>: an open request's state, or cancelled */
-static void restRequest(const RestCall *call, const RestDevicesRoute *path)
+static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
 {
     const DeviceRequest *request = 0;
     RestAnswer *answer = call->answer;
@@ -285,7 +285,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     else if (path.kind == REST_DEVICES_COMMANDS)
         restCommands(call, &path);
     else if (path.kind == REST_DEVICES_REQUEST)
-        restRequest(call, &path);
+        restGetRequest(call, &path);
     else
     {
         /* /devices/requests, its WebSocket's path: a list of the open requests is not built */

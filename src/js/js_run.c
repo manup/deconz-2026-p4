@@ -424,7 +424,7 @@ static DcStatus jsLiteralObject(JsRun *run, const JsNode *node, JsValue *out)
     return DC_OK;
 }
 
-static DcStatus jsUnary(JsRun *run, const JsNode *node, JsValue *out)
+static DcStatus jsEvalUnary(JsRun *run, const JsNode *node, JsValue *out)
 {
     JsValue value;
     DcStatus status = jsEval(run, node->a, &value);
@@ -557,7 +557,7 @@ static DcStatus jsEvalNode(JsRun *run, const JsNode *node, JsValue *out)
         return jsCall(run, node, out);
 
     case JS_NODE_UNARY:
-        return jsUnary(run, node, out);
+        return jsEvalUnary(run, node, out);
 
     case JS_NODE_UPDATE:
         return jsUpdate(run, node, out);

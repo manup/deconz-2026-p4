@@ -86,11 +86,6 @@ static const char *const s_primaries[] = {
     "cap/color/xy/green_y", "cap/color/xy/red_x", "cap/color/xy/red_y"
 };
 
-static int restIs(DcStr text, const char *name)
-{
-    return DcStr_Equal(text, DcStr_Bounded(name, 40));
-}
-
 /* The decimal text of an id, 1 to 65535, with no leading zero, as legacy's ids are compared
    as text; 0 for any other. */
 static uint16_t restLightId(DcStr text)
@@ -126,13 +121,13 @@ void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute
         out->kind = REST_LIGHTS_LIST;
         out->isMethodKnown = isGet;
     }
-    else if (route->partCount == 4 && !restIs(route->parts[3], "new"))
+    else if (route->partCount == 4 && !DcStr_EqualText(route->parts[3], "new"))
     {
         out->kind = REST_LIGHTS_LIGHT;
         out->id = restLightId(route->parts[3]);
         out->isMethodKnown = isGet;
     }
-    else if (route->partCount == 5 && restIs(route->parts[4], "state"))
+    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "state"))
     {
         out->kind = REST_LIGHTS_STATE;
         out->id = restLightId(route->parts[3]);
@@ -189,7 +184,7 @@ static void restXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
 
 /* An item's value as legacy's toVariant writes it, "" for a string never set, and its own
    forms of a few: the dim level in a hundredth, a startup value of all ones "previous". */
-static void restValue(const ModelItem *item, DcStr name, JsonWrite *out)
+static void restLightValue(const ModelItem *item, DcStr name, JsonWrite *out)
 {
     char time[32];
     int64_t n = item->number;
@@ -198,15 +193,15 @@ static void restValue(const ModelItem *item, DcStr name, JsonWrite *out)
         JsonWrite_String(out, DC_STR(""));
     else if (!item->isSet)
         JsonWrite_Null(out);
-    else if (restIs(name, "cap/bri/min_dim_level"))
+    else if (DcStr_EqualText(name, "cap/bri/min_dim_level"))
         JsonWrite_Double(out, restRound((double)n / 10.0) / 100.0);
-    else if ((restIs(name, "config/bri/onlevel") || restIs(name, "config/bri/startup")) && n == 0xff)
+    else if ((DcStr_EqualText(name, "config/bri/onlevel") || DcStr_EqualText(name, "config/bri/startup")) && n == 0xff)
         JsonWrite_String(out, DC_STR("previous"));
-    else if (restIs(name, "config/color/ct/startup") && n == 0xffff)
+    else if (DcStr_EqualText(name, "config/color/ct/startup") && n == 0xffff)
         JsonWrite_String(out, DC_STR("previous"));
-    else if (restIs(name, "config/on/startup") && n == 0xff)
+    else if (DcStr_EqualText(name, "config/on/startup") && n == 0xff)
         JsonWrite_String(out, DC_STR("previous"));
-    else if (restIs(name, "config/on/startup"))
+    else if (DcStr_EqualText(name, "config/on/startup"))
         JsonWrite_Bool(out, n != 0);
     else if (item->type == MODEL_ITEM_BOOL)
         JsonWrite_Bool(out, n != 0);
@@ -282,14 +277,14 @@ static int restPath(DcStr name, RestLightEntry *entry)
     if (entry->depth < 2)
         return 0;
 
-    if (restIs(entry->parts[0], "attr"))
+    if (DcStr_EqualText(entry->parts[0], "attr"))
     {
         for (i = 1; i < entry->depth; i++)
             entry->parts[i - 1] = entry->parts[i];
 
         entry->depth--;
     }
-    else if (restIs(entry->parts[0], "cap"))
+    else if (DcStr_EqualText(entry->parts[0], "cap"))
     {
         entry->parts[0] = DC_STR("capabilities");
     }
@@ -334,9 +329,9 @@ static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
     RestLightEntry *entry;
     uint32_t i;
 
-    if (!slot->isPublic || restIs(name, "attr/id") || restIs(name, "attr/uniqueid") || restIs(name, "attr/type") ||
-        restIs(name, "attr/ddf_hash") || restIs(name, "attr/ddf_policy") || restIs(name, "state/gradient") ||
-        restIs(name, "cap/color/effects"))
+    if (!slot->isPublic || DcStr_EqualText(name, "attr/id") || DcStr_EqualText(name, "attr/uniqueid") || DcStr_EqualText(name, "attr/type") ||
+        DcStr_EqualText(name, "attr/ddf_hash") || DcStr_EqualText(name, "attr/ddf_policy") || DcStr_EqualText(name, "state/gradient") ||
+        DcStr_EqualText(name, "cap/color/effects"))
         return;
 
     /* the device's own: only one set, and only where the light has none */
@@ -345,34 +340,34 @@ static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
 
     for (i = 0; i < 6; i++)
     {
-        if (restIs(name, s_primaries[i]))
+        if (DcStr_EqualText(name, s_primaries[i]))
         {
             light->primaries[i] = item;
             return;
         }
     }
 
-    if (restIs(name, "cap/alert/trigger_effect"))
+    if (DcStr_EqualText(name, "cap/alert/trigger_effect"))
         light->hasTriggerEffect = 1;
-    else if (restIs(name, "cap/groups/not_supported"))
+    else if (DcStr_EqualText(name, "cap/groups/not_supported"))
         light->hasGroups = 0;
-    else if (restIs(name, "config/color/xy/startup_x"))
+    else if (DcStr_EqualText(name, "config/color/xy/startup_x"))
         light->startup[0] = item;
-    else if (restIs(name, "config/color/xy/startup_y"))
+    else if (DcStr_EqualText(name, "config/color/xy/startup_y"))
         light->startup[1] = item;
-    else if (restIs(name, "state/x"))
+    else if (DcStr_EqualText(name, "state/x"))
         light->xy[0] = item;
-    else if (restIs(name, "state/y"))
+    else if (DcStr_EqualText(name, "state/y"))
         light->xy[1] = item;
-    else if (restIs(name, "state/alert"))
+    else if (DcStr_EqualText(name, "state/alert"))
         light->hasAlert = 1;
-    else if (restIs(name, "cap/color/capabilities"))
+    else if (DcStr_EqualText(name, "cap/color/capabilities"))
         light->colorCaps = item;
 
-    if (restIs(name, "cap/alert/trigger_effect") || restIs(name, "cap/groups/not_supported") ||
-        restIs(name, "config/color/xy/startup_x") || restIs(name, "config/color/xy/startup_y") ||
-        restIs(name, "state/x") || restIs(name, "state/y") || restIs(name, "state/alert") ||
-        restIs(name, "cap/color/capabilities"))
+    if (DcStr_EqualText(name, "cap/alert/trigger_effect") || DcStr_EqualText(name, "cap/groups/not_supported") ||
+        DcStr_EqualText(name, "config/color/xy/startup_x") || DcStr_EqualText(name, "config/color/xy/startup_y") ||
+        DcStr_EqualText(name, "state/x") || DcStr_EqualText(name, "state/y") || DcStr_EqualText(name, "state/alert") ||
+        DcStr_EqualText(name, "cap/color/capabilities"))
         return;
 
     entry = restAdd(light, REST_LIGHT_ITEM, item);
@@ -387,9 +382,9 @@ static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
     }
 
     /* legacy's ctmin and ctmax beside capabilities.color.ct */
-    if (restIs(name, "cap/color/ct/min"))
+    if (DcStr_EqualText(name, "cap/color/ct/min"))
         restAddAt(light, REST_LIGHT_ITEM, item, 1, "ctmin", 0, 0, 0);
-    else if (restIs(name, "cap/color/ct/max"))
+    else if (DcStr_EqualText(name, "cap/color/ct/max"))
         restAddAt(light, REST_LIGHT_ITEM, item, 1, "ctmax", 0, 0, 0);
 }
 
@@ -469,7 +464,7 @@ static int restComparePaths(const RestLightEntry *a, const RestLightEntry *b)
     return (int)a->depth - (int)b->depth;
 }
 
-static void restSort(RestLight *light)
+static void restSortPaths(RestLight *light)
 {
     RestLightEntry entry;
     uint32_t i;
@@ -561,7 +556,7 @@ static int restHasItem(const RestLight *light, const char *name)
     {
         item = &light->model->items[light->resource->firstItem + i];
 
-        if (restIs(DcAtoms_Text(light->model->atoms, item->def->name), name))
+        if (DcStr_EqualText(DcAtoms_Text(light->model->atoms, item->def->name), name))
             return 1;
     }
 
@@ -575,7 +570,7 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
 
     if (entry->kind == REST_LIGHT_ITEM)
     {
-        restValue(entry->item, DcAtoms_Text(light->model->atoms, entry->item->def->name), out);
+        restLightValue(entry->item, DcAtoms_Text(light->model->atoms, entry->item->def->name), out);
     }
     else if (entry->kind == REST_LIGHT_UNIQUEID)
     {
@@ -659,9 +654,9 @@ static int restIsOf(const RestLight *light, const RestLightEntry *entry, const c
     if (Dc_streq(part, "attr"))
         return entry->depth == 1 && (entry->kind == REST_LIGHT_ITEM || entry->kind == REST_LIGHT_TYPE ||
                                      entry->kind == REST_LIGHT_UNIQUEID) &&
-               !restIs(entry->parts[0], "ctmin") && !restIs(entry->parts[0], "ctmax");
+               !DcStr_EqualText(entry->parts[0], "ctmin") && !DcStr_EqualText(entry->parts[0], "ctmax");
 
-    return entry->depth >= 2 && restIs(entry->parts[0], part);
+    return entry->depth >= 2 && DcStr_EqualText(entry->parts[0], part);
 }
 
 /* The members of part, sorted, as nested objects: each path's parts below its last an
@@ -744,7 +739,7 @@ static int restBuild(RestLight *light, const Model *model, uint16_t id)
         restAddItem(light, &items[i], 1);
 
     restAddOwn(light);
-    restSort(light);
+    restSortPaths(light);
 
     /* the etag first, from what the light shows but it */
     JsonWrite_Init(&scratch, light->scratch, sizeof(light->scratch));
@@ -1018,7 +1013,7 @@ static RestLightCall s_call;
 static const Model *s_stateModel;       /* the call's, while it runs */
 static const Devices *s_stateDevices;
 
-static RestLightAnswer *restAnswer(RestLightCall *call, int isError, const char *key)
+static RestLightAnswer *restAddAnswer(RestLightCall *call, int isError, const char *key)
 {
     RestLightAnswer *answer;
 
@@ -1037,7 +1032,7 @@ static RestLightAnswer *restAnswer(RestLightCall *call, int isError, const char 
 static void restError(RestLightCall *call, uint32_t type, const char *key, const char *a, const char *b, const char *c,
                       const char *d)
 {
-    RestLightAnswer *answer = restAnswer(call, 1, key);
+    RestLightAnswer *answer = restAddAnswer(call, 1, key);
     U_SStream ss;
 
     if (!answer)
@@ -1123,11 +1118,11 @@ static int64_t restClamp(int64_t value, int64_t min, int64_t max)
 }
 
 /* A command of the request, with its parameter when it has one, and its key's success. */
-static void restCommand(RestLightCall *call, const char *name, const char *key, int64_t value, int isBool,
-                        const char *param, int64_t paramValue)
+static void restAddCommand(RestLightCall *call, const char *name, const char *key, int64_t value, int isBool,
+                           const char *param, int64_t paramValue)
 {
     DeviceCommandIn *command = &call->commands[call->commandCount];
-    RestLightAnswer *answer = restAnswer(call, 0, key);
+    RestLightAnswer *answer = restAddAnswer(call, 0, key);
 
     if (!answer || call->commandCount == REST_LIGHTS_COMMANDS_MAX)
         return;
@@ -1350,7 +1345,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
 
     if (hasOn && isTargetOn)
     {
-        restCommand(light, "on", "on", 1, 1, 0, 0);
+        restAddCommand(light, "on", "on", 1, 1, 0, 0);
         isOn = 1;
     }
 
@@ -1368,7 +1363,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
         if (restParamRange(&command, "bri", &min, &max))
             value = restClamp(value, min, max);
 
-        restCommand(light, "bri", "bri", value, 0, "bri", value);
+        restAddCommand(light, "bri", "bri", value, 0, "bri", value);
         restTransition(light, &command, hasTt, tt);
     }
 
@@ -1387,12 +1382,12 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
         if (restParamRange(&command, "ct", &min, &max))
             value = restClamp(value, min, max);
 
-        restCommand(light, "ct", "ct", value, 0, "ct", value);
+        restAddCommand(light, "ct", "ct", value, 0, "ct", value);
         restTransition(light, &command, hasTt, tt);
     }
 
     if (hasOn && !isTargetOn)
-        restCommand(light, "off", "on", 0, 1, 0, 0);
+        restAddCommand(light, "off", "on", 0, 1, 0, 0);
 
     /* every good key's command in one request; refused, each is legacy's bridge busy */
     if (light->commandCount > 0)

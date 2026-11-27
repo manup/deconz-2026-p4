@@ -112,6 +112,7 @@ JsValue Js_Null(void);
 JsValue Js_StaticString(const char *text, uint32_t length);
 
 int Js_IsNaN(double number);
+double Js_NaN(void);
 
 /* 9.2, 9.3 (with 9.3.1 for strings), 9.5, 9.6. */
 int Js_ToBoolean(const JsValue *value);

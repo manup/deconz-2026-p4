@@ -26,7 +26,7 @@
 
 /* A POST of commands read (ddf-commands.md §7): each its name and its parameters, views
    and values into this struct's own text. */
-typedef struct RestCommands
+typedef struct RestDevicesCommands
 {
     uint32_t count;
     DeviceCommandIn commands[DEVICE_REQUEST_COMMAND_MAX];
@@ -35,7 +35,7 @@ typedef struct RestCommands
     char text[REST_COMMANDS_TEXT_MAX];
     uint32_t textUsed;
     JsonParseToken tokens[REST_COMMANDS_TOKENS_MAX];
-} RestCommands;
+} RestDevicesCommands;
 
 typedef enum RestDevicesKind
 {
@@ -92,14 +92,14 @@ void RestDevices_Position(const ModelDevice *device, JsonWrite *out);
    it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,
    else 0 and *fault: the member at fault, "pinned", "x" or "y"; "" for an object that
    holds none of them; 0 for a body that is no JSON object. */
-typedef struct RestPosition
+typedef struct RestDevicesPosition
 {
     int isPinned;
     int32_t x;
     int32_t y;
-} RestPosition;
+} RestDevicesPosition;
 
-int RestDevices_ParsePosition(const char *body, uint32_t length, RestPosition *out, const char **fault);
+int RestDevices_ParsePosition(const char *body, uint32_t length, RestDevicesPosition *out, const char **fault);
 
 /* The index of device's sub-device whose uniqueid is subDevice; 1 and *index, or 0. */
 int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index);
@@ -122,6 +122,6 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
 /* A POST's body, a list of {"command": name, "params": {name: value}}, into out:
    DC_ERR_INVALID with *bad the index of the first element that is no such object, or
    ~0 when the body is no list; DC_ERR_NO_SPACE for more than out holds. */
-DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestCommands *out, uint32_t *bad);
+DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestDevicesCommands *out, uint32_t *bad);
 
 #endif /* REST_DEVICES_H */

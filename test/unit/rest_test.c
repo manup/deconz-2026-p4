@@ -24,7 +24,7 @@
 
 static RestRoute s_route;
 static RestDevicesRoute s_devices;
-static RestCommands s_commands;
+static RestDevicesCommands s_commands;
 static Model s_model;
 static char s_json[2048];
 
@@ -224,7 +224,7 @@ static void testNeighborTables(void)
           "a device not known: none");
 }
 
-static int testPosition(const char *body, RestPosition *position, const char **fault)
+static int testPosition(const char *body, RestDevicesPosition *position, const char **fault)
 {
     return RestDevices_ParsePosition(body, (uint32_t)strlen(body), position, fault);
 }
@@ -233,7 +233,7 @@ static int testPosition(const char *body, RestPosition *position, const char **f
    or not; a PUT's body read: a place, a place let go, each fault by its member. */
 static void testPositions(void)
 {
-    RestPosition position;
+    RestDevicesPosition position;
     ModelDevice device;
     const char *fault;
     JsonWrite out;

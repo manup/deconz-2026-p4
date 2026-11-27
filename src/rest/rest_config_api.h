@@ -26,7 +26,7 @@
 RestCallResult RestConfigApi_Call(const RestCall *call);
 
 /* 1 while PUT /config's unlock holds: POST /api makes a key for a request from any host. */
-int RestConfig_IsUnlocked(uint32_t nowMs);
+int RestConfigApi_IsUnlocked(uint32_t nowMs);
 
 /* What GET /config tells of the process: the port its WebSocket is on, its version. */
 void RestConfigApi_Init(uint16_t httpPort, DcStr version);

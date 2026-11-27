@@ -92,7 +92,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
     DeviceInterview_Handle(devices, device, &busy);
 }
 
-static void deviceFinish(Devices *devices, ModelDevice *device, DeviceEventType type, uint32_t nowMs)
+static void deviceFinishInterview(Devices *devices, ModelDevice *device, DeviceEventType type, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
 
@@ -129,11 +129,11 @@ void DeviceInterview_Handle(Devices *devices, ModelDevice *device, const Intervi
         break;
 
     case INTERVIEW_ACT_DONE:
-        deviceFinish(devices, device, DEVICE_EVENT_INTERVIEWED, event->nowMs);
+        deviceFinishInterview(devices, device, DEVICE_EVENT_INTERVIEWED, event->nowMs);
         break;
 
     case INTERVIEW_ACT_FAILED:
-        deviceFinish(devices, device, DEVICE_EVENT_INTERVIEW_FAILED, event->nowMs);
+        deviceFinishInterview(devices, device, DEVICE_EVENT_INTERVIEW_FAILED, event->nowMs);
         break;
 
     default:

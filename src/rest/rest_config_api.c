@@ -73,7 +73,7 @@ static int restSeconds(RestAnswer *answer, JsonParse *json, JsonParseRef ref, co
     return 0;
 }
 
-int RestConfig_IsUnlocked(uint32_t nowMs)
+int RestConfigApi_IsUnlocked(uint32_t nowMs)
 {
     return s_isUnlocked && (int32_t)(s_unlockedUntilMs - nowMs) > 0;
 }
@@ -172,7 +172,7 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Key(out, DC_STR("factorynew"));
     JsonWrite_Bool(out, 0);
     JsonWrite_Key(out, DC_STR("linkbutton"));
-    JsonWrite_Bool(out, RestConfig_IsUnlocked((uint32_t)Pl_MonotonicMs()));
+    JsonWrite_Bool(out, RestConfigApi_IsUnlocked((uint32_t)Pl_MonotonicMs()));
     JsonWrite_Key(out, DC_STR("modelid"));
     JsonWrite_String(out, DC_STR("deCONZ"));
     JsonWrite_Key(out, DC_STR("name"));
