@@ -180,10 +180,16 @@ static void testLqi(void)
     static const uint8_t tooMany[] = { 0x18, 0x00, 0x09, 0x00, 0x04 };
     static const uint8_t refused[] = { 0x19, 0x84 };
     uint8_t out[8];
+    uint8_t leave[10];
     ZdpCodecLqiTable table;
 
     CHECK(ZdpCodec_MgmtLqiReq(0x17, 3, out, sizeof(out)) == 2 && out[0] == 0x17 && out[1] == 3,
           "Mgmt_Lqi_req: its sequence number and StartIndex");
+    CHECK(ZdpCodec_MgmtLeaveReq(0x18, 0x04CF8CDF3C7F1F80u, out, sizeof(out)) == 0 &&
+              ZdpCodec_MgmtLeaveReq(0x18, 0x04CF8CDF3C7F1F80u, leave, sizeof(leave)) == 10 && leave[0] == 0x18 &&
+              leave[1] == 0x80 && leave[8] == 0x04 && leave[9] == 0x00,
+          "Mgmt_Leave_req: its sequence number, the device's IEEE address little-endian, no rejoin, children kept; "
+          "none where it does not fit");
     CHECK(ZdpCodec_ParseLqiTable(page, sizeof(page), &table) == DC_OK && table.sequence == 0x17 && table.entries == 5 &&
               table.startIndex == 3 && table.count == 2 && table.recordCount == 2 && !table.isMalformed,
           "a page: five in the table, two from the fourth");

@@ -20,6 +20,8 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **joining**: the REST API opens and closes joining through the core actor. It passes the request to network 0 and remembers when the window ends, so the web app can show the seconds left.
 
+**deleting**: the REST API deletes a device through the core actor. The device layer asks it to leave and lets it go, the store deletes its rows, and network 0 forgets its own link key.
+
 **log**: the core actor writes what the layers report to the log, one line each: a device found, interviewed, bound, an item changed, a request ended.
 
 **core_aps**: while the REST API wants them, the core actor tells it each APS indication the model receives and each APS request it sends. A request is held until its confirm comes, so it can be told as delivered or not.

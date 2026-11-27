@@ -144,6 +144,9 @@ int ZclServer_IsServer(uint16_t cluster);
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
 
+/* What zcl_server holds of the device of index forgotten: one deleted. */
+void ZclServer_Forget(ZclServer *server, uint32_t index);
+
 /* A zone's enrolment moved on, as legacy's checkIasEnrollmentStatus is called: on the
    zone's frames (ZclServer_OnIndication does that), on its polls while joining is open,
    when its interview is done and when its binding round is: no timer of its own, so a

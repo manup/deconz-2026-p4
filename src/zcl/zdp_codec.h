@@ -29,6 +29,7 @@
 #define ZDP_CODEC_UNBIND_REQ 0x0022
 #define ZDP_CODEC_MGMT_LQI_REQ 0x0031
 #define ZDP_CODEC_MGMT_BIND_REQ 0x0033
+#define ZDP_CODEC_MGMT_LEAVE_REQ 0x0034
 #define ZDP_CODEC_BIND_RSP 0x8021
 #define ZDP_CODEC_UNBIND_RSP 0x8022
 #define ZDP_CODEC_MGMT_LQI_RSP 0x8031
@@ -142,6 +143,9 @@ uint32_t ZdpCodec_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEn
 /* Figure 2-34's Mgmt_Bind_req: the index the table is read from. */
 uint32_t ZdpCodec_MgmtBindReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap);
 uint32_t ZdpCodec_MgmtLqiReq(uint8_t sequence, uint8_t startIndex, uint8_t *out, uint32_t cap);
+/* Mgmt_Leave_req (R23 2.4.3.3.5): the device that is to leave, its IEEE address; no rejoin,
+   its children not asked to leave. */
+uint32_t ZdpCodec_MgmtLeaveReq(uint8_t sequence, uint64_t ieee, uint8_t *out, uint32_t cap);
 
 /* DC_ERR_INVALID when a response is shorter than its header. */
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header);

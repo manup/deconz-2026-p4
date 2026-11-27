@@ -91,6 +91,19 @@ DcStatus NetMsg_GetPermitJoin(struct am_message *msg, NetPermitJoin *permit)
     return netMsgEnd(msg);
 }
 
+void NetMsg_PutForget(struct am_message *msg, const NetForget *forget)
+{
+    AM_MessagePutU16(msg, forget->tag);
+    AM_MessagePutU64(msg, forget->ieee);
+}
+
+DcStatus NetMsg_GetForget(struct am_message *msg, NetForget *forget)
+{
+    forget->tag = AM_MessageGetU16(msg);
+    forget->ieee = AM_MessageGetU64(msg);
+    return netMsgEnd(msg);
+}
+
 void NetMsg_PutState(struct am_message *msg, const NetInfo *info)
 {
     AM_MessagePutU8(msg, (unsigned char)info->state);

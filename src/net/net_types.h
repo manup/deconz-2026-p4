@@ -113,6 +113,14 @@ typedef struct NetPermitJoin
     uint8_t seconds;            /* 0 closes */
 } NetPermitJoin;
 
+/* A device the trust centre is to forget: its own link key, so that it joins again with
+   the global key once it is reset (Zb_CoreForgetLinkKey). */
+typedef struct NetForget
+{
+    uint16_t tag;               /* the client's, for its own log: no answer follows */
+    uint64_t ieee;
+} NetForget;
+
 typedef struct NetJoined
 {
     uint16_t networkAddress;

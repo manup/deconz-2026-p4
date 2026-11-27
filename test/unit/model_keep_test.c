@@ -498,6 +498,33 @@ static void testPins(SqlDb *db)
           "a place beyond MODEL_KEEP_PIN_MAX is none");
 }
 
+/* A device deleted as legacy's deleteDeviceDb deletes it: its devices row and all that
+   hangs from it, its lights' nodes rows marked deleted; another device's rows untouched. */
+static void testDelete(SqlDb *db)
+{
+    int64_t others = testCount(db, "SELECT count(*) FROM devices WHERE mac != 'f0:d1:b8:be:24:0a:d5:6a'");
+
+    CHECK(Sql_Exec(db, "INSERT INTO nodes (mac, id, state, name, endpoint) VALUES "
+                       "('f0:d1:b8:be:24:0a:d5:6a-01', '9', 'normal', 'Plug', '1')") == DC_OK &&
+              testCount(db, "SELECT count(*) FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 1,
+          "the plug kept, with a light's row");
+    CHECK(ModelKeep_Delete(db, TEST_PLUG) == DC_OK, "deleted");
+    CHECK(testCount(db, "SELECT count(*) FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 0 &&
+              testCount(db, "SELECT count(*) FROM device_descriptors WHERE device_id = 5") == 0 &&
+              testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5") == 0 &&
+              testCount(db, "SELECT count(*) FROM sub_devices WHERE uniqueid LIKE 'f0:d1:b8:be:24:0a:d5:6a%'") == 0 &&
+              testCount(db, "SELECT count(*) FROM resource_items WHERE sub_device_id IN (2, 3)") == 0 &&
+              testCount(db, "SELECT count(*) FROM dev_resource_items WHERE device_id = 5") == 0 &&
+              testCount(db, "SELECT count(*) FROM zcl_values WHERE device_id = 5") == 0,
+          "its row and every row that hangs from it gone");
+    CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a-01' AND state = 'deleted' "
+                        "AND id = '9'") == 1,
+          "its light's row marked deleted, its id kept from being given again");
+    CHECK(testCount(db, "SELECT count(*) FROM devices WHERE mac != 'f0:d1:b8:be:24:0a:d5:6a'") == others && others > 0,
+          "the other devices' rows untouched");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && !testKept(TEST_PLUG), "read back: no plug");
+}
+
 int main(void)
 {
     SqlDb *db = 0;
@@ -516,6 +543,7 @@ int main(void)
         testZclValues(db);
         testLights(db);
         testPins(db);
+        testDelete(db);
         Sql_Close(db);
     }
 

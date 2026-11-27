@@ -29,6 +29,8 @@
 #define NET_M_DATA_REQUEST      AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* client to network: u16 tag, u8 seconds, 0 closes */
 #define NET_M_PERMIT_JOIN       AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
+/* client to network: u16 tag, u64 ieee: the device's link key forgotten */
+#define NET_M_FORGET            AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
 
 /* network to client: u8 state, u32 stackStatus, u16 networkAddress, u16 panId, u64 extendedPanId,
    u8 channel, u64 ieee, u16 capacity */
@@ -53,6 +55,8 @@ void NetMsg_PutDataRequest(struct am_message *msg, const NetDataRequest *request
 DcStatus NetMsg_GetDataRequest(struct am_message *msg, NetDataRequest *request);
 void NetMsg_PutPermitJoin(struct am_message *msg, const NetPermitJoin *permit);
 DcStatus NetMsg_GetPermitJoin(struct am_message *msg, NetPermitJoin *permit);
+void NetMsg_PutForget(struct am_message *msg, const NetForget *forget);
+DcStatus NetMsg_GetForget(struct am_message *msg, NetForget *forget);
 void NetMsg_PutState(struct am_message *msg, const NetInfo *info);
 DcStatus NetMsg_GetState(struct am_message *msg, NetInfo *info);
 void NetMsg_PutDataConfirm(struct am_message *msg, const NetDataConfirm *confirm);

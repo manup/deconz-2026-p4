@@ -363,6 +363,38 @@ Host: localhost
 | --- | --- | --- |
 | 404 | none, an empty body | No device and not the coordinator has this uniqueid. |
 
+### Delete a device
+
+`DELETE /api/<apikey>/devices/<uniqueid>`
+
+Deletes a device. The gateway asks it to leave the network, drops its resources and what it keeps of it, and forgets the link key it had of its own, so that the device, once reset, can join again. A device that never finished joining, which only the network knows, has its link key forgotten.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | The device's uniqueid. |
+
+**Example**
+
+```http
+DELETE /api/<apikey>/devices/04:cf:8c:df:3c:7f:1f:80 HTTP/1.1
+Host: localhost
+```
+
+```json
+[{"success": {"id": "04:cf:8c:df:3c:7f:1f:80"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, <path>, not available` | Neither the gateway nor its network knows this uniqueid. |
+| 503 | 951, `too many deletes at once` | Eight deletes still wait to be written; ask again in a moment. |
+
 ## Events
 
 **Origin**: new, a draft like the calls above. These events come only on this socket, never on legacy's event stream.

@@ -167,6 +167,13 @@ DcStatus ModelKeep_Create(SqlDb *db);
 DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out);
 /* The device's row, descriptors, sub-devices and their manufacturer and model, its place. */
 DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
+/* A device deleted, as legacy's deleteDeviceDb deletes it: its devices row and every row
+   that cascades from it there (device_descriptors, device_gui, sub_devices and their
+   resource_items, dev_resource_items, zcl_values), one table after another, as this
+   connection does not cascade; its lights' nodes rows marked deleted, as legacy's
+   deleteLight marks them, so their ids are not given again. */
+DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
+
 /* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem
    writes one: its value, source "dev", its time; of a sub-device kept already. */
 DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items);

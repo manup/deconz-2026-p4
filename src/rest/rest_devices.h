@@ -41,7 +41,7 @@ typedef enum RestDevicesKind
 {
     REST_DEVICES_NONE = 0,          /* no path of /devices */
     REST_DEVICES_LIST = 1,          /* GET /devices */
-    REST_DEVICES_DEVICE = 2,        /* GET /devices/<uniqueid> */
+    REST_DEVICES_DEVICE = 2,        /* GET, DELETE /devices/<uniqueid> */
     REST_DEVICES_COMMANDS = 3,      /* GET, POST /devices/<uniqueid>/subdevices/<uniqueid>/commands */
     REST_DEVICES_REQUEST = 4,       /* GET, DELETE /devices/requests/<id> */
     REST_DEVICES_REQUESTS = 5,      /* GET /devices/requests: the WebSocket of their handled events */

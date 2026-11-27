@@ -93,6 +93,15 @@ static void zclServerCopy(char *out, DcStr text)
     out[length] = '\0';
 }
 
+void ZclServer_Forget(ZclServer *server, uint32_t index)
+{
+    if (index >= MODEL_DEVICE_MAX)
+        return;
+
+    server->defaultsTold[index] = 0;
+    Dc_memset(&server->zones[index], 0, sizeof(server->zones[index]));
+}
+
 void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild)
 {
     zclServerCopy(server->modelId, modelId);

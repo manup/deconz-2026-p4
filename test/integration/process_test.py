@@ -12,9 +12,9 @@ the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
 legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
 holds it, and its stats, by GET and pushed each second over a WebSocket, on the REST
-API's port, which answers in legacy's shape beside them; and a kept device's place on the
+API's port, which answers in legacy's shape beside them; a kept device's place on the
 map, put by PUT …/position, is in zll.db's device_gui after the stop and read back by the
-next run.
+next run; and a kept device deleted by DELETE /devices/<uniqueid> leaves no row behind.
 
 Every run that starts the process names a data directory of the suite's own and
 --dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
@@ -325,6 +325,52 @@ def check_pins(executable, scratch):
     return 0
 
 
+def check_delete(executable, scratch):
+    """The plug deleted by DELETE /devices/<uniqueid>: gone from /devices at once, its rows
+    gone from zll.db after the stop, and not back in the next run; a device no one knows
+    resource not available."""
+    shutil.rmtree(scratch, ignore_errors=True)
+    pathlib.Path(scratch).mkdir(parents=True)
+    db = sqlite3.connect(pathlib.Path(scratch) / "zll.db")
+    db.executescript(PLUG_ROWS)
+    db.commit()
+    db.close()
+    port = free_port()
+    device = "/devices/f0:d1:b8:be:24:0a:d5:6a"
+    key = {}
+
+    def delete(port):
+        _, made = ask(port, "POST", "/api", {"devicetype": "process-test"})
+        key["key"] = made[0]["success"]["username"]
+        k = key["key"]
+        return (ask(port, "GET", f"/api/{k}/devices"), ask(port, "DELETE", f"/api/{k}{device}"),
+                ask(port, "GET", f"/api/{k}/devices"), ask(port, "DELETE", f"/api/{k}/devices/00:21:2e:ff:ff:00:00:99")[0])
+
+    first = run_until_stopped(executable, scratch, port, delete)
+
+    if first != ((200, ["f0:d1:b8:be:24:0a:d5:6a"]), (200, [{"success": {"id": "f0:d1:b8:be:24:0a:d5:6a"}}]),
+                 (200, []), 404):
+        print(f"the first run: {first}")
+        return 1
+
+    db = sqlite3.connect(pathlib.Path(scratch) / "zll.db")
+    rows = [db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+            for table in ("devices", "device_descriptors", "sub_devices", "resource_items")]
+    db.close()
+
+    if rows != [0, 0, 0, 0]:
+        print(f"rows after the stop: {rows}")
+        return 1
+
+    second = run_until_stopped(executable, scratch, port, lambda port: ask(port, "GET", f"/api/{key['key']}/devices"))
+
+    if second != (200, []):
+        print(f"the second run: {second}")
+        return 1
+
+    return 0
+
+
 def check_exit(executable, args, code, starts_with):
     proc = subprocess.run([executable] + args, capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
 
@@ -353,6 +399,9 @@ def main():
 
     if scenario == "pins":
         return check_pins(executable, scratch)
+
+    if scenario == "delete":
+        return check_delete(executable, scratch)
 
     if scenario == "unknown":
         return check_exit(executable, ["unknown-argument"] + safe_args(scratch), 2, "deconz: option not known")

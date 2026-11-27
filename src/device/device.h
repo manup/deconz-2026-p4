@@ -289,6 +289,12 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs);
    item's parse ran on it, else NOT_TAKEN. */
 ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
 
+/* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP Mgmt_Leave_req,
+   then released as one that leaves, its resources and requests ended, but not kept as known
+   for the rest of the run; DC_ERR_NOT_FOUND for one the model does not hold. Its rows and the
+   network's link key of it are the caller's to have deleted and forgotten. */
+DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs);
+
 /* The next ZCL sequence number of a read or a request's frame, zcl_server's own among them. */
 uint8_t Device_NextSequence(Devices *devices);
 
@@ -328,6 +334,10 @@ void Device_KnowAllNodes(Devices *devices);
 /* Nodes the network itself keeps, its children and link-key holders, known as learnt
    addresses are. */
 void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count);
+/* 1 for a node known though the table holds no device of it (Device_Learn). */
+int Device_IsLearned(const Devices *devices, uint64_t ieee);
+/* Such a node no longer known: one deleted. */
+void Device_Unlearn(Devices *devices, uint64_t ieee);
 
 /* A request of the device's sub-device of index resource: count targets set by its
    items' write functions, each checked before any is sent, a later target of the same

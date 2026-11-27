@@ -22,7 +22,7 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 ## Interface
 
-The Overview shows each neighbour and what goes each way. A REST client can get a key, read the devices, send them commands and open joining. A WebSocket on `/api/<key>/devices/requests` tells the client when each request is done.
+The Overview shows each neighbour and what goes each way. A REST client can get a key, read and delete the devices, send them commands and open joining. A WebSocket on `/api/<key>/devices/requests` tells the client when each request is done.
 
 ## How it works
 

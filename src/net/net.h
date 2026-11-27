@@ -182,6 +182,11 @@ int Net_WaitsOnRcp(const Net *net);
    then nothing follows. */
 DcStatus Net_Request(Net *net, const NetDataRequest *request);
 DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
+/* The device's own link key forgotten at the trust centre, so that it joins again with the
+   global key once it is reset (Zb_CoreForgetLinkKey); DC_ERR_NOT_FOUND for a device that
+   holds no key of its own, DC_ERR_STATE while the network is not up. Its frame counter
+   window is the stack's: a new join through the coordinator clears it. */
+DcStatus Net_Forget(Net *net, uint64_t ieee);
 
 NetState Net_State(const Net *net);
 const NetStats *Net_Stats(const Net *net);

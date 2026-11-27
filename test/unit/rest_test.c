@@ -62,6 +62,8 @@ static void testRoutes(void)
     CHECK(s_devices.kind == REST_DEVICES_DEVICE && testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"), "a device");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_PUT);
     CHECK(s_devices.kind == REST_DEVICES_DEVICE && !s_devices.isMethodKnown, "no PUT of a device");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_DELETE);
+    CHECK(s_devices.kind == REST_DEVICES_DEVICE && s_devices.isMethodKnown, "a device deleted, p4's own");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/subdevices/00:21:2e:ff:ff:00:00:01-01/commands",
               HTTP_METHOD_POST);
     CHECK(s_devices.kind == REST_DEVICES_COMMANDS && s_devices.isMethodKnown &&

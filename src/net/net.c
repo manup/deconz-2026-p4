@@ -631,6 +631,24 @@ DcStatus Net_PermitJoin(Net *net, uint8_t seconds)
     return DC_OK;
 }
 
+DcStatus Net_Forget(Net *net, uint64_t ieee)
+{
+    ZbStatus status;
+
+    if (net->state != NET_STATE_UP)
+        return DC_ERR_STATE;
+
+    status = Zb_CoreForgetLinkKey(Zb_StackCore(&net->stack), ieee);
+
+    if (status == ZB_ERR_NOT_FOUND)
+        return DC_ERR_NOT_FOUND;
+
+    if (status != ZB_OK)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 NetState Net_State(const Net *net)
 {
     return net->state;

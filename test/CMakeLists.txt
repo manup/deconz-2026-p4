@@ -258,7 +258,7 @@ set_tests_properties(integration.net_store.first integration.net_store.second in
 # The process itself: its options, its signals, its stop and its exit codes, always on a data
 # directory of its own and without an RCP
 if (NOT WIN32)
-    foreach (scenario sigterm sigint legacy webapp pins unknown channel help version)
+    foreach (scenario sigterm sigint legacy webapp pins delete unknown channel help version)
         add_test(NAME integration.process.${scenario}
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/integration/process_test.py $<TARGET_FILE:deconz>
                 ${CMAKE_CURRENT_BINARY_DIR}/process_${scenario} ${scenario})

@@ -979,6 +979,35 @@ static void testZoneStatusParse(void)
           "ZoneStatus reported: alarm2 is not this item's, alarm1 is");
 }
 
+/* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP
+   Mgmt_Leave_req, then gone from the model, its resources given back; none of an IEEE
+   address the model does not hold. */
+static void testDeviceDeleted(void)
+{
+    const NetDataRequest *leave;
+    uint16_t address;
+    uint32_t resources;
+
+    testInit();
+    testLoadDdf();
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterview(1, '1');
+    address = testAddress(1);
+    resources = s_test.model.resourceCount;
+    CHECK(testDevice(1) && testDevice(1)->resourceCount > 0, "a device with resources");
+    CHECK(Device_Delete(&s_test.devices, testIeee(1), s_test.nowMs) == DC_OK, "deleted");
+    leave = testLastTo(address);
+    CHECK(leave && leave->profileId == 0x0000 && leave->clusterId == 0x0034 && leave->dstEndpoint == 0x00 &&
+              leave->asduLength == 10 && leave->asdu[1] == (uint8_t)testIeee(1) && leave->asdu[9] == 0x00,
+          "asked to leave: Mgmt_Leave_req, its IEEE address, no rejoin");
+    CHECK(!Model_DeviceOf(&s_test.model, testIeee(1)) && s_test.model.resourceCount < resources,
+          "gone from the model, its resources given back");
+    CHECK(!Device_IsLearned(&s_test.devices, testIeee(1)), "and not kept as known: it is to join anew");
+    CHECK(Device_Delete(&s_test.devices, testIeee(1), s_test.nowMs) == DC_ERR_NOT_FOUND,
+          "deleted again: not found");
+}
+
 /* The built-in bri and ct (devices/generic/commands/): Move to Level with On/Off and Move to
    Color Temperature, their parameters little-endian after the level or the mired, the
    transition time legacy's 4 when none is given. */
@@ -1924,6 +1953,7 @@ int main(void)
     testReadBeforeMatch();
     testOtaVersion();
     testZoneStatusParse();
+    testDeviceDeleted();
     testItemsKept();
     testSpecDefaults();
     testKeepRules();

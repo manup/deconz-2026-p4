@@ -446,6 +446,8 @@ static void netActorOnDataRequest(struct am_message *msg)
 static int netActorOnClient(struct am_message *msg)
 {
     NetPermitJoin permit;
+    NetForget forget;
+    DcStatus status;
 
     if (msg->id == NET_M_DATA_REQUEST)
     {
@@ -460,6 +462,29 @@ static int netActorOnClient(struct am_message *msg)
 
         if (Net_PermitJoin(&s_netActor.net, permit.seconds) != DC_OK)
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "network 0 cannot open joining now");
+
+        return AM_CB_STATUS_OK;
+    }
+
+    /* a device deleted: its own link key forgotten, and the state saved soon with it */
+    if (msg->id == NET_M_FORGET)
+    {
+        if (NetMsg_GetForget(msg, &forget) != DC_OK)
+            return AM_CB_STATUS_INVALID;
+
+        status = Net_Forget(&s_netActor.net, forget.ieee);
+
+        if (status == DC_OK)
+        {
+            DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 forgot a device's own link key");
+
+            if (s_netActor.config.hasStore)
+                NetKeeper_SaveSoon(&s_netActor.keeper);
+        }
+        else if (status == DC_ERR_NOT_FOUND)
+            DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 holds no link key of the device's own");
+        else
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "network 0 cannot forget a device now");
 
         return AM_CB_STATUS_OK;
     }

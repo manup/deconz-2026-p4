@@ -1098,6 +1098,55 @@ static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
     return modelKeepStepDone(statement);
 }
 
+DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
+{
+    static const char *const sql[] = {
+        ("DELETE FROM resource_items WHERE sub_device_id IN (SELECT sub_devices.id FROM sub_devices JOIN devices ON "
+         "devices.id = sub_devices.device_id WHERE devices.mac = ?1)"),
+        "DELETE FROM sub_devices WHERE device_id IN (SELECT id FROM devices WHERE mac = ?1)",
+        "DELETE FROM device_descriptors WHERE device_id IN (SELECT id FROM devices WHERE mac = ?1)",
+        "DELETE FROM device_gui WHERE device_id IN (SELECT id FROM devices WHERE mac = ?1)",
+        "DELETE FROM dev_resource_items WHERE device_id IN (SELECT id FROM devices WHERE mac = ?1)",
+        "DELETE FROM zcl_values WHERE device_id IN (SELECT id FROM devices WHERE mac = ?1)",
+        "DELETE FROM devices WHERE mac = ?1",
+    };
+    char mac[MODEL_KEEP_MAC_LEN + 1];
+    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    SqlStatement *statement;
+    DcStatus status;
+    uint32_t i;
+
+    ModelUid_Mac(ieee, mac);
+    status = ModelKeep_Create(db);
+
+    for (i = 0; i < sizeof(sql) / sizeof(sql[0]) && status == DC_OK; i++)
+    {
+        if (Sql_Prepare(db, sql[i], &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, mac);
+        status = modelKeepStepDone(statement);
+    }
+
+    /* its lights' rows, by a uniqueid that starts with the mac, of either case */
+    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
+    pattern[MODEL_KEEP_MAC_LEN] = '-';
+    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
+    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+
+    if (status == DC_OK && modelKeepHasLightColumns(db))
+    {
+        if (Sql_Prepare(db, "UPDATE nodes SET state = 'deleted' WHERE mac LIKE ?1 AND state != 'deleted'", &statement) !=
+            DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, pattern);
+        status = modelKeepStepDone(statement);
+    }
+
+    return status;
+}
+
 DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
 {
     char uniqueId[MODEL_UID_MAX];

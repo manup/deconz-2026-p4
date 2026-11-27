@@ -25,6 +25,8 @@
 
 #define MODEL_ACTOR_TAG_LOAD 1
 #define MODEL_ACTOR_TAG_SAVE 2
+#define MODEL_ACTOR_TAG_DELETE 3
+#define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn */
 
 /* The model's refusals of text, logged once each time one is counted (coding rules §7). */
 typedef struct CoreActorRefusals
@@ -54,6 +56,10 @@ typedef struct CoreActor
     uint32_t sendsFailed;
     StoreJob loadJob;
     StoreJob saveJob;
+    StoreJob deleteJob;             /* one device's rows deleted, deletes[0]'s */
+    uint64_t deletes[CORE_ACTOR_DELETES_MAX];
+    uint32_t deleteCount;
+    int isDeleting;                 /* deleteJob is the store's */
     ModelKept kept;                 /* the load's, the store's until it answers */
     CoreActorSave lent;            /* the save's, likewise */
     int isLoading;                  /* the start is answered once the load is */
@@ -736,6 +742,23 @@ static DcStatus coreActorLoadJob(SqlDb *db, void *context)
     return ModelKeep_Read(db, (ModelKept *)context);
 }
 
+static DcStatus coreActorDeleteJob(SqlDb *db, void *context)
+{
+    return ModelKeep_Delete(db, *(const uint64_t *)context);
+}
+
+/* The next deleted device's rows to the store, one at a time. */
+static void coreActorDeleteNext(void)
+{
+    if (s_coreActor.isDeleting || s_coreActor.deleteCount == 0 || !s_coreActor.isKeeping)
+        return;
+
+    s_coreActor.deleteJob.context = &s_coreActor.deletes[0];
+
+    if (Store_Submit(RT_ACTOR_MODEL, MODEL_ACTOR_TAG_DELETE, &s_coreActor.deleteJob) == DC_OK)
+        s_coreActor.isDeleting = 1;
+}
+
 static DcStatus coreActorSaveJob(SqlDb *db, void *context)
 {
     const CoreActorSave *save = (const CoreActorSave *)context;
@@ -941,6 +964,18 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         return;
     }
 
+    if (tag == MODEL_ACTOR_TAG_DELETE)
+    {
+        if (status != DC_OK)
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's rows could not be deleted from zll.db");
+
+        s_coreActor.isDeleting = 0;
+        s_coreActor.deleteCount--;
+        Dc_memmove(&s_coreActor.deletes[0], &s_coreActor.deletes[1], s_coreActor.deleteCount * sizeof(uint64_t));
+        coreActorDeleteNext();
+        return;
+    }
+
     if (tag != MODEL_ACTOR_TAG_SAVE)
         return;
 
@@ -1080,6 +1115,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     s_coreActor.loadJob.run = coreActorLoadJob;
     s_coreActor.loadJob.context = &s_coreActor.kept;
     s_coreActor.saveJob.run = coreActorSaveJob;
+    s_coreActor.deleteJob.run = coreActorDeleteJob;
     s_coreActor.saveJob.context = &s_coreActor.lent;
     Model_SetWallClock(&s_coreActor.model, Pl_WallClockMs());
     AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
@@ -1130,6 +1166,62 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
 
     coreActorArm(nowMs);
     return id;
+}
+
+DcStatus CoreActor_Delete(uint64_t ieee)
+{
+    uint32_t nowMs = coreActorNowMs();
+    const ModelDevice *device = Model_DeviceOf(&s_coreActor.model, ieee);
+    struct am_message *msg;
+    NetForget forget;
+    uint32_t index;
+    DcLogLine line;
+
+    if (!device && !Device_IsLearned(&s_coreActor.devices, ieee))
+        return DC_ERR_NOT_FOUND;
+
+    if (device && s_coreActor.deleteCount >= CORE_ACTOR_DELETES_MAX)
+        return DC_ERR_NO_SPACE;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+
+    if (device)
+    {
+        index = Model_IndexOf(&s_coreActor.model, device);
+        coreActorPutDevice(&line, device);
+        U_sstream_put_str(&line.ss, " deleted: asked to leave, its rows deleted, its link key forgotten");
+        (void)Device_Delete(&s_coreActor.devices, ieee, nowMs);
+        ZclServer_Forget(&s_coreActor.zclServer, index);
+        s_coreActor.isSaveDue[index] = 0;
+        s_coreActor.isItemsDue[index] = 0;
+        s_coreActor.deletes[s_coreActor.deleteCount++] = ieee;
+        coreActorDeleteNext();
+    }
+    else
+    {
+        U_sstream_put_str(&line.ss, "device 0x");
+        U_sstream_put_hex_u64(&line.ss, ieee, 16, 1);
+        U_sstream_put_str(&line.ss, " deleted, known to the network alone: its link key forgotten");
+        Device_Unlearn(&s_coreActor.devices, ieee);
+    }
+
+    DcLog_LineEnd(&line);
+
+    /* the network's link key of it, so that it joins again with the global key once reset */
+    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
+
+    if (msg)
+    {
+        Dc_memset(&forget, 0, sizeof(forget));
+        forget.ieee = ieee;
+        NetMsg_PutForget(msg, &forget);
+
+        if (Rt_Send(msg) != DC_OK)
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "network 0 not told to forget a deleted device's link key");
+    }
+
+    coreActorArm(nowMs);
+    return DC_OK;
 }
 
 void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)

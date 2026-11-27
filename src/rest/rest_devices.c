@@ -76,7 +76,7 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
     {
         out->kind = REST_DEVICES_DEVICE;
         out->device = parts[3];
-        out->isMethodKnown = isGet;
+        out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
     }
     else if (route->partCount == 5 && restIs(parts[4], "neighbors"))
     {

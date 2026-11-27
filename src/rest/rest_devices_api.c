@@ -10,6 +10,8 @@
 
 #include "device.h"
 #include "core_actor.h"
+#include "dc_mem.h"
+#include "model_uid.h"
 #include "pl.h"
 #include "rest_devices.h"
 #include "u_sstream_ex.h"
@@ -160,6 +162,49 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     JsonOut_ArrayEnd(&answer->json);
 }
 
+/* DELETE /devices/<uniqueid>, p4's own (docs/internal/delete-plan.md): the device asked to
+   leave, deleted and its link key forgotten, or one the network alone knows forgotten
+   there; [{"success": {"id": <uniqueid>}}] as legacy answers its deletes. */
+static void restDelete(const RestCall *call, const RestDevicesRoute *path)
+{
+    RestAnswer *answer = call->answer;
+    char text[MODEL_UID_MAC_MAX];
+    DcStatus status = DC_ERR_NOT_FOUND;
+    uint64_t ieee;
+
+    if (path->device.length < sizeof(text))
+    {
+        Dc_memcpy(text, path->device.text, path->device.length);
+        text[path->device.length] = '\0';
+
+        if (ModelUid_ParseMac(text, &ieee) == DC_OK && ieee != CoreActor_Model()->coordinator)
+            status = CoreActor_Delete(ieee);
+    }
+
+    if (status == DC_ERR_NOT_FOUND)
+    {
+        RestApi_NotAvailableResource(answer, call->route);
+        return;
+    }
+
+    if (status != DC_OK)
+    {
+        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, call->route->resource, DC_STR("too many deletes at once"));
+        return;
+    }
+
+    answer->status = 200;
+    JsonOut_ArrayBegin(&answer->json);
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("success"));
+    JsonOut_ObjectBegin(&answer->json);
+    JsonOut_Key(&answer->json, DC_STR("id"));
+    JsonOut_String(&answer->json, path->device);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ObjectEnd(&answer->json);
+    JsonOut_ArrayEnd(&answer->json);
+}
+
 /* /devices/requests/<id>: an open request's state, or cancelled */
 static void restRequest(const RestCall *call, const RestDevicesRoute *path)
 {
@@ -215,6 +260,8 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
         answer->status = 200;
         RestDevices_List(CoreActor_Model(), &answer->json);
     }
+    else if (path.kind == REST_DEVICES_DEVICE && call->method == HTTP_METHOD_DELETE)
+        restDelete(call, &path);
     else if (path.kind == REST_DEVICES_DEVICE)
     {
         /* legacy's getDevice: a device not known is a 404 of no body */

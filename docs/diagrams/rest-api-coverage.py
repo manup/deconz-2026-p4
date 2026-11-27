@@ -21,7 +21,7 @@ COLS = 5
 PARTLY = [
     ('/api', 'make a key, on the gateway'),
     ('/config', 'open and close joining'),
-    ('/devices', 'list devices, read one'),
+    ('/devices', 'list, read, delete one'),
     ('/lights', 'read, switch, dim, colour'),
     ('event stream', 'lights changed'),
 ]

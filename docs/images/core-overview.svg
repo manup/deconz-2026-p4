@@ -10,7 +10,7 @@
 <path class="f-back" d="M346.667 248 L346.667 134" marker-end="url(#a-line)"/>
 <text class="f-sub" x="318.667" y="195" text-anchor="end">its events</text>
 <text class="f-sub" x="354.667" y="188.5">data requests,</text>
-<text class="f-sub" x="354.667" y="201.5">joining</text>
+<text class="f-sub" x="354.667" y="201.5">joining, forget</text>
 <rect class="f-tag" x="433.333" y="82" width="161.333" height="50" rx="2"/>
 <text class="f-id" x="445.333" y="104">timer</text>
 <text class="f-sub" x="445.333" y="120">its own thread</text>

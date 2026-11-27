@@ -21,12 +21,12 @@ RX0 = RX1 - 148
 CX1 = RX0 - 112
 
 PATHS = ['src/core/core_actor.c', 'src/core/core_actor.h', 'src/model/model.h', 'src/device/device.h',
-         'src/zcl_server/zcl_server.h',
+         'src/zcl_server/zcl_server.h', 'src/net/net_msg.h',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_MODEL', 'RT_ACTOR_NET0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
            'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'CoreActor_RequestCommands',
-           'ZclServer_OnIndication', 'Device_SendAnswer']
+           'ZclServer_OnIndication', 'Device_SendAnswer', 'NET_M_FORGET']
 
 
 def vpair(f, x, y0, y1, down, up):
@@ -49,7 +49,7 @@ def build():
     TH = 50
     n = 3
     tw = (CX1 - CX0 - (n - 1) * S4) / float(n)
-    tops = [('network 0', 'net actor, its own thread', ['its events'], ['data requests,', 'joining']),
+    tops = [('network 0', 'net actor, its own thread', ['its events'], ['data requests,', 'joining, forget']),
             ('timer', 'its own thread', ['expired'], ['arm,', 'stop']),
             ('store', 'zll.db, its own thread', ['job done'], ['load and', 'save jobs'])]
 

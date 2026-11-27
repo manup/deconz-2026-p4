@@ -917,6 +917,40 @@ void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
     Device_SyncAll(devices);
 }
 
+DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
+{
+    Model *model = devices->model;
+    ModelDevice *device = Model_ByIeee(model, ieee);
+    NetDataRequest request;
+
+    if (!device)
+        return DC_ERR_NOT_FOUND;
+
+    /* asked to leave, once: a sleeper's waits at its parent for its next poll */
+    Dc_memset(&request, 0, sizeof(request));
+    request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.profileId = DEVICE_PROFILE_ZDP;
+    request.clusterId = ZDP_CODEC_MGMT_LEAVE_REQ;
+    request.txOptions = DEVICE_TX_ACK;
+    request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Device_NextSequence(devices), ieee, request.asdu, NET_ASDU_MAX);
+
+    if (Device_Send(devices, &request) != DC_OK)
+        model->stats.requestsRefused++;
+
+    if (modelIsRunning(devices, device))
+        devices->running--;
+
+    /* released as one that leaves, but not kept as known: it is to join anew */
+    Device_ReleaseResources(devices, device);
+    ModelNeighbors_Forget(&model->neighbors, (uint8_t)Model_IndexOf(model, device));
+    Dc_memset(device, 0, sizeof(*device));
+    DeviceInterview_StartWaiting(devices, nowMs);
+    Device_SyncAll(devices);
+    return DC_OK;
+}
+
 static void deviceOnAddress(Devices *devices, const NetAddressChange *address)
 {
     Model *model = devices->model;
@@ -1058,6 +1092,26 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
         *atMs = earliest;
 
     return hasOne;
+}
+
+int Device_IsLearned(const Devices *devices, uint64_t ieee)
+{
+    return modelIsLearned(devices, ieee);
+}
+
+void Device_Unlearn(Devices *devices, uint64_t ieee)
+{
+    uint32_t i;
+
+    for (i = 0; i < devices->learnedCount; i++)
+    {
+        if (devices->learned[i] == ieee)
+        {
+            devices->learnedCount--;
+            devices->learned[i] = devices->learned[devices->learnedCount];
+            return;
+        }
+    }
 }
 
 void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count)

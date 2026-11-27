@@ -48,7 +48,7 @@ legacy's `nodes` table (`database.cpp`, `DEV_InitCompatNodeFromDescription` in
 | A light's id and name read from its `nodes` row by its uniqueid (`COLLATE NOCASE`), a deleted row skipped | The same (`model_light.h`), a uniqueid parsed in either case | `unit.model_keep` lights |
 | A light with no row gets the lowest id from 1 that no `nodes` row holds, a deleted one's too, and the name `<type> <id>` | The same, ids below 1024; a row's id beyond is counted and never drawn | `unit.model_light`, `unit.model` light ids |
 | Its row written by `REPLACE INTO nodes` with its id, state `normal`, its uniqueid in lower case, name, groups, endpoint, model, manufacturer, software build and `ritems` | **Deviation:** a row inserted only where none is, or where a deleted one is, which it takes back; a row there is never replaced, as p4 has no `ritems` or groups to write | `unit.model_keep` lights |
-| A light deleted has its row deleted | **Open**: `DELETE /lights/<id>` is not served | |
+| A light deleted has its row marked deleted (`deleteLight`, state "deleted"), its id not given again | The same when its device is deleted (`DELETE /devices/<uniqueid>`, `delete-plan.md`). **Open**: `DELETE /lights/<id>` alone is not served | `unit.model_keep` delete |
 | `nodes` made by legacy, its columns added by its later versions | p4 makes it with them where it is not; a `nodes` without them, an older legacy's, is neither read for ids nor written, its columns legacy's to add | `unit.model_keep` older tables |
 
 ## A device's cascaded items

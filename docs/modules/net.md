@@ -18,7 +18,7 @@ net has no thread or clock of its own, so a simulation can run it on one thread 
 
 ## Interface
 
-The **model** hands in requests and gets exactly one confirm for each. It can also open joining. It hears the network's state, incoming frames, devices that join or leave or change address, and sleeping children that poll.
+The **model** hands in requests and gets exactly one confirm for each. It can also open joining, and have a deleted device's own link key forgotten, so that the device joins again with the global key once it is reset. It hears the network's state, incoming frames, devices that join or leave or change address, and sleeping children that poll.
 
 The overview shows the supervisor, the store and app setup. Besides them:
 

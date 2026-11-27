@@ -10,7 +10,7 @@
 <text class="f-asub" x="220.8" y="138">open and close joining</text>
 <rect class="f-amb" x="393.6" y="100" width="172.8" height="50" rx="2"/>
 <text class="f-aid" x="405.6" y="122">/devices</text>
-<text class="f-asub" x="405.6" y="138">list devices, read one</text>
+<text class="f-asub" x="405.6" y="138">list, read, delete one</text>
 <rect class="f-amb" x="578.4" y="100" width="172.8" height="50" rx="2"/>
 <text class="f-aid" x="590.4" y="122">/lights</text>
 <text class="f-asub" x="590.4" y="138">read, switch, dim, colour</text>

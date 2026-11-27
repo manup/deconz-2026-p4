@@ -115,6 +115,17 @@ uint32_t ZdpCodec_MgmtLqiReq(uint8_t sequence, uint8_t startIndex, uint8_t *out,
     return ZdpCodec_MgmtBindReq(sequence, startIndex, out, cap);
 }
 
+uint32_t ZdpCodec_MgmtLeaveReq(uint8_t sequence, uint64_t ieee, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, sequence);
+    U_bstream_put_u64_le(&bs, ieee);
+    U_bstream_put_u8(&bs, 0x00);           /* remove children 0, rejoin 0 */
+    return modelZdpLength(&bs);
+}
+
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header)
 {
     U_BStream bs;
