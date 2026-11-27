@@ -12,6 +12,7 @@
 #include "dc_mem.h"
 #include "dc_str.h"
 #include "ddf_compile.h"
+#include "js_parse.h"
 #include "zcl_codec.h"
 
 #define DDF_QUIRK_NAME_MAX 64
@@ -106,9 +107,62 @@ static int ddfQuirkOta(JsonParse *json, cj_token_ref coordinator, DdfQuirk *out)
     return 0;
 }
 
-DcStatus DdfQuirks_Add(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, const char *text, uint32_t length,
-                       cj_token *tokens, uint32_t tokenMax)
+/* A reply's script, read beside the file at path, its source copied into arena and compiled there. */
+static int ddfQuirkScript(JsonParse *json, cj_token_ref ref, const char *path, const DdfScriptReader *scripts,
+                          Arena *arena, const JsProgram **out)
 {
+    char name[DDF_QUIRK_NAME_MAX];
+    const char *text = 0;
+    uint32_t length = 0;
+    JsError error;
+    char *copy;
+
+    if (!scripts || !JsonParse_String(json, ref, name, sizeof(name)) ||
+        scripts->read(scripts->context, path, name, &text, &length) != DC_OK)
+        return 0;
+
+    copy = (char *)Arena_Alloc(arena, length + 1, 1);
+
+    if (!copy)
+        return 0;
+
+    Dc_memcpy(copy, text, length);
+    copy[length] = '\0';
+    return Js_Compile(copy, length, arena, out, &error) == DC_OK;
+}
+
+/* "frame": the cluster command a quirk answers; "coordinator"."reply": the command, frame control and script it
+   answers with. */
+static int ddfQuirkFrame(JsonParse *json, cj_token_ref frame, cj_token_ref coordinator, const char *path,
+                         const DdfScriptReader *scripts, Arena *arena, DdfQuirk *out)
+{
+    cj_token_ref reply = JsonParse_Member(json, coordinator, "reply");
+    uint64_t cluster;
+    uint64_t command;
+    uint64_t replyCommand;
+    uint64_t control;
+
+    if (!DdfCompile_Number(json, JsonParse_Member(json, frame, "cl"), 0xffff, &cluster) ||
+        !DdfCompile_Number(json, JsonParse_Member(json, frame, "cmd"), 0xff, &command) ||
+        !DdfCompile_Number(json, JsonParse_Member(json, reply, "cmd"), 0xff, &replyCommand) ||
+        !DdfCompile_Number(json, JsonParse_Member(json, reply, "fc"), 0xff, &control) ||
+        !ddfQuirkScript(json, JsonParse_Member(json, reply, "script"), path, scripts, arena, &out->reply))
+        return 0;
+
+    out->hasFrame = 1;
+    out->frameCluster = (uint16_t)cluster;
+    out->frameCommand = (uint8_t)command;
+    out->replyCommand = (uint8_t)replyCommand;
+    out->replyControl = (uint8_t)control;
+    return 1;
+}
+
+DcStatus DdfQuirks_Add(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, const char *text, uint32_t length,
+                       const char *path, const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                       uint32_t tokenMax)
+{
+    ArenaMark mark = Arena_Mark(arena);
+    cj_token_ref frame;
     DdfQuirk quirk;
     JsonParse json;
     cj_token_ref coordinator;
@@ -135,11 +189,18 @@ DcStatus DdfQuirks_Add(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index,
         quirk.manufacturerCode = (uint16_t)number;
     }
 
-    /* a model alone would match a device of any manufacturer */
-    if ((quirk.manufacturer == 0 && !quirk.hasManufacturerCode) || (quirk.model != 0 && quirk.manufacturer == 0))
+    coordinator = JsonParse_Member(&json, 0, "coordinator");
+    frame = JsonParse_Member(&json, 0, "frame");
+
+    /* a frame's quirk names no device; a device's needs one, and a model alone would match a device of any
+       manufacturer */
+    if (frame != JSON_PARSE_NONE && (quirk.manufacturer != 0 || quirk.model != 0 || quirk.hasManufacturerCode))
         return DC_ERR_INVALID;
 
-    coordinator = JsonParse_Member(&json, 0, "coordinator");
+    if (frame == JSON_PARSE_NONE &&
+        ((quirk.manufacturer == 0 && !quirk.hasManufacturerCode) || (quirk.model != 0 && quirk.manufacturer == 0)))
+        return DC_ERR_INVALID;
+
     answers = JsonParse_Member(&json, coordinator, "answers");
 
     if (!JsonParse_IsObject(&json, coordinator) || !ddfQuirkOta(&json, coordinator, &quirk) ||
@@ -160,6 +221,13 @@ DcStatus DdfQuirks_Add(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index,
     if (quirks->count == DDF_QUIRK_MAX)
         return DC_ERR_NO_SPACE;
 
+    /* the reply's script last: a file refused before it leaves the arena as it was */
+    if (frame != JSON_PARSE_NONE && !ddfQuirkFrame(&json, frame, coordinator, path, scripts, arena, &quirk))
+    {
+        Arena_Rewind(arena, mark);
+        return DC_ERR_INVALID;
+    }
+
     quirks->quirks[quirks->count++] = quirk;
     return DC_OK;
 }
@@ -176,6 +244,9 @@ const DdfQuirk *DdfQuirks_Find(const DdfQuirks *quirks, const DcAtoms *atoms, Dc
     for (i = 0; i < quirks->count; i++)
     {
         quirk = &quirks->quirks[i];
+
+        if (quirk->hasFrame)
+            continue;
 
         if ((quirk->manufacturer != 0 &&
              (manufacturer == 0 ||
@@ -200,4 +271,18 @@ const DdfQuirk *DdfQuirks_Find(const DdfQuirks *quirks, const DcAtoms *atoms, Dc
     }
 
     return best;
+}
+
+const DdfQuirk *DdfQuirks_FrameReply(const DdfQuirks *quirks, uint16_t cluster, uint8_t command)
+{
+    uint32_t i;
+
+    for (i = 0; quirks && i < quirks->count; i++)
+    {
+        if (quirks->quirks[i].hasFrame && quirks->quirks[i].frameCluster == cluster &&
+            quirks->quirks[i].frameCommand == command)
+            return &quirks->quirks[i];
+    }
+
+    return 0;
 }

@@ -243,7 +243,8 @@ static void mainLoadQuirks(void)
 {
     const char *refused = 0;
     DcLogLine line;
-    uint32_t taken = DdfQuirks_Load(&s_ddfQuirks, &s_atoms, &s_ddf, s_ddf.tokens, DDF_TOKEN_MAX, &refused);
+    uint32_t taken = DdfQuirks_Load(&s_ddfQuirks, &s_atoms, &s_ddf, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX,
+                                    &refused);
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_str(&line.ss, "quirks: ");

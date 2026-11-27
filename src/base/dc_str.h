@@ -52,6 +52,10 @@ DcStr DcStr_Bounded(const char *text, uint32_t max);
 int DcStr_Equal(DcStr a, DcStr b);
 /* Equal to a terminated string, read no further than its terminator or text's length. */
 int DcStr_EqualText(DcStr text, const char *other);
+/* Hex text as octets, as Qt's QByteArray::fromHex reads it, which DDF scripts' payloads
+   are written for: every character that is no hex digit skipped, the digits paired from
+   the last, a lone first digit an octet of its own. DC_ERR_NO_SPACE when more than cap. */
+DcStatus DcStr_HexOctets(DcStr text, uint8_t *out, uint32_t cap, uint32_t *written);
 /* Equal but for the case of ASCII letters. Legacy's manufacturer match folds only a
    name that is all ASCII (DDF_AtomLowerCaseStringHash); that rule is the index's. */
 int DcStr_EqualCaseless(DcStr a, DcStr b);

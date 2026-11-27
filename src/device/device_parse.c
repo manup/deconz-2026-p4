@@ -1127,70 +1127,6 @@ DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelR
     return status;
 }
 
-static int deviceHexDigit(char c, uint8_t *out)
-{
-    if (c >= '0' && c <= '9')
-        *out = (uint8_t)(c - '0');
-    else if (c >= 'a' && c <= 'f')
-        *out = (uint8_t)(c - 'a' + 10);
-    else if (c >= 'A' && c <= 'F')
-        *out = (uint8_t)(c - 'A' + 10);
-    else
-        return 0;
-
-    return 1;
-}
-
-/* QByteArray::fromHex: read from the end, two digits an octet, a lone first digit an
-   octet of its own; other characters skipped. */
-static DcStatus deviceFromHex(const char *text, uint32_t length, uint8_t *out, uint32_t cap, uint32_t *written)
-{
-    uint8_t octets[NET_ASDU_MAX];
-    uint32_t count = 0;
-    uint32_t digits = 0;
-    uint8_t digit;
-    uint8_t octet = 0;
-    uint32_t i;
-
-    for (i = length; i > 0; i--)
-    {
-        if (!deviceHexDigit(text[i - 1], &digit))
-            continue;
-
-        if (digits % 2 == 0)
-            octet = digit;
-        else
-            octet = (uint8_t)(octet | (digit << 4));
-
-        digits++;
-
-        if (digits % 2 == 0)
-        {
-            if (count == sizeof(octets))
-                return DC_ERR_NO_SPACE;
-
-            octets[count++] = octet;
-        }
-    }
-
-    if (digits % 2 == 1)
-    {
-        if (count == sizeof(octets))
-            return DC_ERR_NO_SPACE;
-
-        octets[count++] = octet;
-    }
-
-    if (count > cap)
-        return DC_ERR_NO_SPACE;
-
-    for (i = 0; i < count; i++)
-        out[i] = octets[count - 1 - i];
-
-    *written = count;
-    return DC_OK;
-}
-
 /* A scripted function's read or write script, Param the function's fields and what the run holds; its result
    read as hex into out. */
 static DcStatus deviceScriptedText(DeviceRun *run, const JsProgram *program, uint8_t *out, uint32_t cap,
@@ -1224,7 +1160,7 @@ static DcStatus deviceScriptedText(DeviceRun *run, const JsProgram *program, uin
         status = DC_ERR_NO_SPACE;
 
     if (status == DC_OK)
-        status = deviceFromHex(text.text, text.length, out, cap, length);
+        status = DcStr_HexOctets(DcStr_Make(text.text, text.length), out, cap, length);
 
     if (status == DC_ERR_NO_SPACE)
         status = DC_ERR_INVALID;
@@ -1370,7 +1306,7 @@ DcStatus DeviceParse_CommandText(Devices *devices, ModelDevice *device, ModelRes
         status = DC_ERR_NO_SPACE;
 
     if (status == DC_OK)
-        status = deviceFromHex(text.text, text.length, out, cap, length);
+        status = DcStr_HexOctets(DcStr_Make(text.text, text.length), out, cap, length);
 
     if (status == DC_ERR_NO_SPACE)
         status = DC_ERR_INVALID;
@@ -1397,7 +1333,7 @@ DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, Model
         if (!command->payload)
             return DC_OK;
 
-        return deviceFromHex(command->payload, Dc_strnlen(command->payload, 2 * NET_ASDU_MAX + 2), out, cap, length);
+        return DcStr_HexOctets(DcStr_Bounded(command->payload, 2 * NET_ASDU_MAX + 2), out, cap, length);
     }
 
     if (!command->send.program)
@@ -1418,7 +1354,7 @@ DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, Model
         status = DC_ERR_NO_SPACE;
 
     if (status == DC_OK)
-        status = deviceFromHex(text.text, text.length, out, cap, length);
+        status = DcStr_HexOctets(DcStr_Make(text.text, text.length), out, cap, length);
 
     Arena_Rewind(&devices->scratch, mark);
     return status;

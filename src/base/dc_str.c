@@ -52,6 +52,57 @@ int DcStr_EqualText(DcStr text, const char *other)
     return other[i] == '\0';
 }
 
+static int dcStrHexDigit(char c, uint8_t *out)
+{
+    if (c >= '0' && c <= '9')
+        *out = (uint8_t)(c - '0');
+    else if (c >= 'a' && c <= 'f')
+        *out = (uint8_t)(c - 'a' + 10);
+    else if (c >= 'A' && c <= 'F')
+        *out = (uint8_t)(c - 'A' + 10);
+    else
+        return 0;
+
+    return 1;
+}
+
+DcStatus DcStr_HexOctets(DcStr text, uint8_t *out, uint32_t cap, uint32_t *written)
+{
+    uint32_t digits = 0;
+    uint32_t count;
+    uint32_t at;
+    uint8_t digit;
+    uint32_t i;
+
+    for (i = 0; i < text.length; i++)
+        digits += (uint32_t)dcStrHexDigit(text.text[i], &digit);
+
+    count = (digits + 1) / 2;
+
+    if (count > cap)
+        return DC_ERR_NO_SPACE;
+
+    Dc_memset(out, 0, count);
+    at = 0;
+
+    /* from the last digit, the low nibble first */
+    for (i = text.length; i > 0; i--)
+    {
+        if (!dcStrHexDigit(text.text[i - 1], &digit))
+            continue;
+
+        if (at % 2 == 0)
+            out[count - 1 - at / 2] = digit;
+        else
+            out[count - 1 - at / 2] |= (uint8_t)(digit << 4);
+
+        at++;
+    }
+
+    *written = count;
+    return DC_OK;
+}
+
 int DcStr_EqualCaseless(DcStr a, DcStr b)
 {
     uint32_t i;

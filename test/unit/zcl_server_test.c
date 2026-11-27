@@ -23,6 +23,7 @@
 #include "dc_mem.h"
 #include "model.h"
 #include "zcl_server.h"
+#include "js_parse.h"
 
 #define TEST_ADDRESS 0x3b31
 #define TEST_SENT_MAX 8
@@ -142,6 +143,29 @@ static void testQuirks(void)
     ZclServer_SetQuirks(&s_server, &s_quirks);
 }
 
+/* A frame's quirk (docs/internal/ddf-quirks.md): command 0x24 of cluster 0xEF00 answered with the request's
+   second octet, then the zone's offset at now in hours, from Param's local and utc. */
+static uint8_t s_replyStorage[8192];
+static Arena s_replyArena;
+
+static void testFrameQuirk(void)
+{
+    static const char source[] =
+        "ZclFrame.at(1).toString(16).padStart(2, '0') + ((Param.local - Param.utc) / 3600).toString(16).padStart(2, '0')";
+    DdfQuirk *sync = &s_quirks.quirks[s_quirks.count];
+    JsError error;
+
+    Arena_Init(&s_replyArena, s_replyStorage, sizeof(s_replyStorage));
+    Dc_memset(sync, 0, sizeof(*sync));
+    sync->hasFrame = 1;
+    sync->frameCluster = 0xef00;
+    sync->frameCommand = 0x24;
+    sync->replyCommand = 0x24;
+    sync->replyControl = 0x11;
+    (void)Js_Compile(source, sizeof(source) - 1, &s_replyArena, &sync->reply, &error);
+    s_quirks.count++;
+}
+
 static void testInit(void)
 {
     ModelSink modelSink;
@@ -216,6 +240,27 @@ static void testEndpoint(void)
     CHECK(ZclServer_IsServer(0x000a) && ZclServer_IsServer(0x0501) && !ZclServer_IsServer(0x0500) &&
               !ZclServer_IsServer(0x0201),
           "a server of Time and IAS ACE, of IAS Zone only the client, of Thermostat neither");
+}
+
+/* legacy's Tuya time sync, as a quirk of the frame answers it: whatever took it, to its endpoint, no Default
+   Response beside it; another command of the cluster not */
+static void testQuirkReply(void)
+{
+    static const uint8_t request[] = { 0x09, 0x51, 0x24, 0x00, 0x2a };
+    static const uint8_t answer[] = { 0x11, 0x40, 0x24, 0x2a, 0x01 };
+    static const uint8_t other[] = { 0x19, 0x52, 0x25, 0x00, 0x2a };
+    const NetDataRequest *sent;
+
+    testInit();
+    testQuirks();
+    testFrameQuirk();
+    s_wallS = 1767225600 + 10 * 86400;      /* January 2026: CET, an hour ahead */
+    CHECK(testFrame(TEST_ADDRESS, 0xef00, request, sizeof(request), ZCL_CODEC_TAKEN, &sent) && s_sentCount == 1 &&
+              testSentIs(sent, 0xef00, answer, sizeof(answer)) && sent->dstEndpoint == 0x01,
+          "the reply script's payload, the quirk's command and frame control, the zone's offset given, nothing else");
+    CHECK(!testFrame(TEST_ADDRESS, 0xef00, other, sizeof(other), ZCL_CODEC_TAKEN, &sent) && s_sentCount == 1,
+          "another command of the cluster, taken: nothing");
+    s_wallS = TEST_JULY;
 }
 
 /* legacy's OTA plugin without an image: no image available, or the status a device's quirk names */
@@ -665,6 +710,7 @@ int main(void)
 {
     testEndpoint();
     testOta();
+    testQuirkReply();
     testDefaults();
     testBasic();
     testServerWithoutAttributes();

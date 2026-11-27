@@ -249,6 +249,18 @@ static void testStr(void)
     CHECK(DcStr_EqualText(mixed, "dresden Elektronik") && !DcStr_EqualText(mixed, "dresden") &&
               !DcStr_EqualText(mixed, "dresden Elektronik GmbH") && DcStr_EqualText(DC_STR(""), ""),
           "equal to a terminated string, neither shorter nor longer");
+    {
+        uint8_t octets[4];
+        uint32_t count = 0;
+
+        CHECK(DcStr_HexOctets(DC_STR("0a 0B-c"), octets, sizeof(octets), &count) == DC_OK && count == 3 &&
+                  octets[0] == 0x00 && octets[1] == 0xa0 && octets[2] == 0xbc,
+              "hex as QByteArray::fromHex reads it: other characters skipped, digits paired from the last");
+        CHECK(DcStr_HexOctets(DC_STR("0102030405"), octets, sizeof(octets), &count) == DC_ERR_NO_SPACE &&
+                  DcStr_HexOctets(DC_STR("undefined"), octets, sizeof(octets), &count) == DC_OK && count == 3 &&
+                  octets[0] == 0x0d && octets[1] == 0xef && octets[2] == 0xed,
+              "no more than room for; a script's undefined read as its digits d, e, f, e, d, as legacy's");
+    }
     CHECK(DcStr_StartsWith(DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"), DC_STR("00:0b:57:ff:fe:2a:1b:3c")) &&
           !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),
           "starts with a prefix, never one longer than itself");

@@ -1,0 +1,6 @@
+{
+  "frame": { "cl": "0xef00", "cmd": "0x24" },
+  "coordinator": {
+    "reply": { "cmd": "0x24", "fc": "0x11", "script": "tuya_time_sync_reply.js" }
+  }
+}

@@ -90,6 +90,6 @@ datapoint's `Attr.val` is `""`: legacy's is its library's text of a character st
 a number, which is **unverified**. A written value's rounding, a half away from 0, is
 Qt's `QVariant` as far as known, **unverified** for a fraction.
 
-**Open**: legacy throttles Tuya's read, across every device, to one in 15 s; Tuya's time
-sync (command 0x24) is answered outside the DDFs (`tuya.cpp`), which is the coordinator
-answering a device, `ddf-quirks.md`'s kind, and comes after.
+**Open**: legacy throttles Tuya's read, across every device, to one in 15 s. Tuya's time
+sync (command 0x24), which legacy answers outside the DDFs (`tuya.cpp`), is the coordinator
+answering a device: a quirk of the frame since 2026-11-27 (`ddf-quirks.md`).

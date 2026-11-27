@@ -103,6 +103,14 @@ legacy's `ias_ace.cpp`, `IAS_IasAceClusterIndication`, without an alarm system: 
 | Bypass and the zone lists: logged, a Default Response SUCCESS | **Deviation:** UNSUP_COMMAND, as they are not done | `unit.zcl_server` ACE |
 | With an alarm system: its codes, arm modes, delays and panel states | **Open:** `layers-plan.md`'s `alarm` behaviour | |
 
+## Tuya's private cluster
+
+Legacy's `tuya.cpp`, `handleTuyaTimeSyncRequest`. 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A time sync request (cluster 0xEF00, command 0x24, no Default Response) of any device answered: command 0x24, a cluster command client to server without a Default Response, to its endpoint; big-endian, the request's 16-bit sequence number, UTC and local time in seconds since 1970 | The same, by `devices/quirks/tuya_time_sync.json`, its reply a script (`ddf-quirks.md`); answered to a device of p4's table alone, as p4 sends by network address | `unit.zcl_server` the quirk of a frame; `unit.ddf_quirks` |
+
 ## Where the reading is p4's
 
 - The coordinator's endpoint is legacy's (`zcl-server-plan.md` §1): the server of Basic,

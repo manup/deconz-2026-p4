@@ -29,6 +29,7 @@
 
 #define ZCL_SERVER_ENDPOINT MODEL_ENDPOINT
 #define ZCL_SERVER_NAME_MAX 32              /* a character string of Basic's, at most */
+#define ZCL_SERVER_SCRATCH_BYTES 4096       /* a reply script's run: its payload's text and the steps to it */
 
 /* What happened, for the core's log. */
 typedef enum ZclServerEventType
@@ -114,6 +115,8 @@ typedef struct ZclServer
     int64_t timeDay;                        /* the UTC day timeZone holds the zone of, its transitions searched once */
     ZclServerTime timeZone;                 /* while timeDay is not 0 */
     const DdfQuirks *quirks;                /* what a device is answered unlike every other; 0: none */
+    Arena scratch;                          /* a quirk's reply script's run, rewound after it */
+    uint8_t scratchStorage[ZCL_SERVER_SCRATCH_BYTES];
 } ZclServer;
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);

@@ -14,11 +14,15 @@
 /* What the coordinator answers a device differently from every other, as this tree's
    files say (devices/quirks/, docs/internal/ddf-quirks.md), so that no vendor is named
    in the C code. A file matches as a DDF does, by manufacturername and modelid, or by
-   the node descriptor's manufacturercode; the most specific match is a device's. */
+   the node descriptor's manufacturercode, the most specific match a device's; or it
+   matches a frame, a cluster command of any device, and answers it with a script's
+   payload. */
 
 #include <stdint.h>
 #include "dc_atom.h"
 #include "dc_status.h"
+#include "arena.h"
+#include "ddf_compile.h"
 #include "ddf_index.h"
 #include "http_files.h"
 
@@ -47,6 +51,12 @@ typedef struct DdfQuirk
     uint8_t otaStatus;              /* a Query Next Image Request's answer */
     uint32_t answerCount;
     DdfQuirkAnswer answers[DDF_QUIRK_ANSWER_MAX];
+    uint8_t hasFrame;               /* matched by a frame, not a device */
+    uint16_t frameCluster;
+    uint8_t frameCommand;
+    uint8_t replyCommand;           /* the frame's answer: its command and frame control */
+    uint8_t replyControl;
+    const JsProgram *reply;         /* its payload as hex text, ZclFrame the frame, Param utc and local */
 } DdfQuirk;
 
 typedef struct DdfQuirks
@@ -57,13 +67,18 @@ typedef struct DdfQuirks
 
 const HttpFiles *DdfQuirkFiles(void);
 
-/* One file; names are atoms of atoms, a "$MF_" constant of index resolved. DC_ERR_INVALID
-   for a file of another shape, DC_ERR_NO_SPACE when no room is left. */
+/* One file at path; names are atoms of atoms, a "$MF_" constant of index resolved; a reply's
+   script read beside the file by scripts and compiled into arena. DC_ERR_INVALID for a file
+   of another shape or a script that does not compile, DC_ERR_NO_SPACE when no room is left. */
 DcStatus DdfQuirks_Add(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, const char *text, uint32_t length,
-                       cj_token *tokens, uint32_t tokenMax);
-/* Every built-in file (DdfQuirkFiles); how many were taken, a refused one's path in *refused. */
-uint32_t DdfQuirks_Load(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, cj_token *tokens,
+                       const char *path, const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                       uint32_t tokenMax);
+/* Every built-in .json file (DdfQuirkFiles), its scripts beside it; how many were taken, a
+   refused one's path in *refused. */
+uint32_t DdfQuirks_Load(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, Arena *arena, cj_token *tokens,
                         uint32_t tokenMax, const char **refused);
+/* The quirk that answers a cluster command of cluster and command; 0 for none. */
+const DdfQuirk *DdfQuirks_FrameReply(const DdfQuirks *quirks, uint16_t cluster, uint8_t command);
 
 /* The quirk of a device of these atoms and, when it has one, this node descriptor's
    manufacturer code: one naming its model before one naming its manufacturer alone,

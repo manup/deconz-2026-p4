@@ -9,11 +9,40 @@
  */
 
 #include "ddf_quirks.h"
+#include "dc_str.h"
 
-uint32_t DdfQuirks_Load(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, cj_token *tokens,
+#define DDF_QUIRK_SCRIPT_NAME_MAX 64    /* a built-in script's file name, at most */
+
+/* A script beside a built-in quirk file: every file is at the table's top, "/<name>". */
+static DcStatus ddfQuirkScriptFile(void *context, const char *path, const char *script, const char **text,
+                                   uint32_t *length)
+{
+    const HttpFiles *files = DdfQuirkFiles();
+    DcStr name = DcStr_Bounded(script, DDF_QUIRK_SCRIPT_NAME_MAX);
+    uint32_t i;
+
+    (void)context;
+    (void)path;
+
+    for (i = 0; i < files->count; i++)
+    {
+        if (files->files[i].pathLength == name.length + 1 &&
+            DcStr_Equal(DcStr_Make(files->files[i].path + 1, name.length), name))
+        {
+            *text = (const char *)files->files[i].octets;
+            *length = files->files[i].length;
+            return DC_OK;
+        }
+    }
+
+    return DC_ERR_NOT_FOUND;
+}
+
+uint32_t DdfQuirks_Load(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index, Arena *arena, cj_token *tokens,
                         uint32_t tokenMax, const char **refused)
 {
     const HttpFiles *files = DdfQuirkFiles();
+    DdfScriptReader reader = { ddfQuirkScriptFile, 0 };
     uint32_t taken = 0;
     uint32_t i;
 
@@ -21,8 +50,11 @@ uint32_t DdfQuirks_Load(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index
 
     for (i = 0; i < files->count; i++)
     {
-        if (DdfQuirks_Add(quirks, atoms, index, (const char *)files->files[i].octets, files->files[i].length, tokens,
-                          tokenMax) == DC_OK)
+        if (!DcStr_EndsWith(DcStr_Make(files->files[i].path, files->files[i].pathLength), DC_STR(".json")))
+            continue;
+
+        if (DdfQuirks_Add(quirks, atoms, index, (const char *)files->files[i].octets, files->files[i].length,
+                          files->files[i].path, &reader, arena, tokens, tokenMax) == DC_OK)
             taken++;
         else if (!*refused)
             *refused = files->files[i].path;

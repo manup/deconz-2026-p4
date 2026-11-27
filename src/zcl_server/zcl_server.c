@@ -9,7 +9,9 @@
  */
 
 #include "dc_mem.h"
+#include "dc_str.h"
 #include "dc_time.h"
+#include "js_run.h"
 #include "u_bstream.h"
 #include "zcl_server.h"
 
@@ -47,6 +49,7 @@ void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink)
     Dc_memset(server, 0, sizeof(*server));
     server->model = model;
     server->sink = *sink;
+    Arena_Init(&server->scratch, server->scratchStorage, sizeof(server->scratchStorage));
 }
 
 static void zclServerCopy(char *out, DcStr text)
@@ -882,6 +885,120 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
    endpoint or the broadcast endpoint: a request to a server the coordinator plays
    answered, then the Default Response it is due (ZclCodec_DefaultStatus), sent to a
    device the model knows; one due to another is counted. */
+/* A quirk's reply script's run: the request's payload, Param's utc and local. */
+typedef struct ZclServerReply
+{
+    const uint8_t *payload;
+    uint32_t length;
+    uint8_t command;
+    double utc;
+    double local;
+} ZclServerReply;
+
+static DcStatus zclServerReplyAt(void *context, uint32_t index, uint8_t *out)
+{
+    const ZclServerReply *reply = (const ZclServerReply *)context;
+
+    if (index >= reply->length)
+        return DC_ERR_INVALID;
+
+    *out = reply->payload[index];
+    return DC_OK;
+}
+
+static DcStatus zclServerReplyFrame(void *context, const char *member, JsValue *out)
+{
+    const ZclServerReply *reply = (const ZclServerReply *)context;
+
+    if (Dc_streq(member, "payloadSize"))
+        *out = Js_Number(reply->length);
+    else if (Dc_streq(member, "cmd"))
+        *out = Js_Number(reply->command);
+    else
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+static DcStatus zclServerReplyParam(void *context, Arena *arena, const char *name, JsValue *out)
+{
+    const ZclServerReply *reply = (const ZclServerReply *)context;
+
+    (void)arena;
+
+    if (Dc_streq(name, "utc"))
+        *out = Js_Number(reply->utc);
+    else if (Dc_streq(name, "local"))
+        *out = Js_Number(reply->local);
+    else
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+/* A cluster command a quirk answers (docs/internal/ddf-quirks.md), whatever else took it, as legacy answers Tuya's
+   time sync: its reply script's payload, the time now and the zone's offset at it given; 1 when it was answered. */
+static int zclServerQuirkReply(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
+                               const ZclCodecHeader *header)
+{
+    const DdfQuirk *quirk = DdfQuirks_FrameReply(server->quirks, indication->clusterId, header->command);
+    ArenaMark mark = Arena_Mark(&server->scratch);
+    uint8_t payload[NET_ASDU_MAX - 5];
+    NetDataRequest request;
+    ZclServerReply reply;
+    uint32_t length = 0;
+    JsValue result;
+    JsValue text;
+    JsError error;
+    JsHost host;
+    DcStatus status;
+    int64_t utcS = 0;
+
+    if (!quirk || !quirk->reply || (header->frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC)
+        return 0;
+
+    if (server->sink.wallMs)
+        utcS = (int64_t)(server->sink.wallMs(server->sink.context) / 1000u);
+
+    reply.payload = indication->asdu + header->payloadOffset;
+    reply.length = indication->asduLength - header->payloadOffset;
+    reply.command = header->command;
+    reply.utc = (double)utcS;
+    reply.local = (double)(utcS + DcTime_OffsetAt(server->sink.utcOffset, server->sink.context, utcS));
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = &reply;
+    host.hasFrame = 1;
+    host.hasParam = 1;
+    host.srcEp = indication->srcEndpoint;
+    host.clusterId = indication->clusterId;
+    host.frameAt = zclServerReplyAt;
+    host.frameGet = zclServerReplyFrame;
+    host.paramGet = zclServerReplyParam;
+    server->model->stats.functionScriptRuns++;
+    status = Js_Run(quirk->reply, &host, &server->scratch, &result, &error);
+
+    if (status == DC_OK && Js_ToString(&server->scratch, &result, &text) != DC_OK)
+        status = DC_ERR_NO_SPACE;
+
+    if (status == DC_OK)
+        status = DcStr_HexOctets(DcStr_Make(text.text, text.length), payload, sizeof(payload), &length);
+
+    Arena_Rewind(&server->scratch, mark);
+
+    if (status != DC_OK)
+    {
+        server->model->stats.scriptErrors++;
+        return 0;
+    }
+
+    zclServerAnswerTo(device, indication, &request);
+    request.asduLength = (uint16_t)ZclCodec_Command(quirk->replyControl, 0,
+                                                    server->sink.nextSequence(server->sink.context),
+                                                    quirk->replyCommand, payload, length, request.asdu, NET_ASDU_MAX);
+    (void)zclServerSend(server, device, &request);
+    return 1;
+}
+
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs)
 {
@@ -909,6 +1026,9 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
         taken = zclServerZone(server, device, indication, &header, taken, nowMs);
     else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_POLL_CONTROL)
         taken = zclServerPollControl(server, device, indication, &header);
+
+    if (device && zclServerQuirkReply(server, device, indication, &header))
+        taken = ZCL_CODEC_ANSWERED;
 
     /* every cluster has Read Attributes: one of a server the coordinator declares, On/Off's,
        OTA's or IAS ACE's, answered though it gives none of them */
