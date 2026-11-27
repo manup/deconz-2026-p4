@@ -461,7 +461,7 @@ void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status
     U_sstream_put_str(&line.ss, " groups, ");
     U_sstream_put_ulonglong(&line.ss, kept->nodeCount);
     U_sstream_put_str(&line.ss, " network nodes; unreadable ");
-    U_sstream_put_ulonglong(&line.ss, kept->unreadable);
+    U_sstream_put_ulonglong(&line.ss, kept->unreadable + kept->rulesUnreadable);
     U_sstream_put_str(&line.ss, ", no room ");
     U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped);
 

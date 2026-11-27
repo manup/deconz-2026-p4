@@ -68,6 +68,9 @@
 
 #define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
 #define MODEL_KEEP_NAME_MAX DC_ATOM_LENGTH_MAX       /* a manufacturer's or a model's longest: an atom's */
+#define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON: 8 of them, legacy's limit */
+#define MODEL_KEEP_RULE_ADDRESS_MAX 128     /* a condition's address: a longer one names no sensor by its id */
+#define MODEL_KEEP_RULE_TOKENS 128          /* their JSON's tokens: 8 conditions of 3 members */
 #define MODEL_KEEP_TYPE_MAX 32              /* a sub-device's type, which a sensors row holds */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
@@ -158,6 +161,7 @@ typedef struct ModelKept
     ModelKeptDevice devices[MODEL_KEEP_DEVICE_MAX];
     uint32_t dropped;                   /* beyond MODEL_KEEP_DEVICE_MAX */
     uint32_t unreadable;                /* a mac, descriptor or group that could not be read: left out */
+    uint32_t rulesUnreadable;           /* a rule's conditions that could not be read: their sensor ids may be drawn */
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;

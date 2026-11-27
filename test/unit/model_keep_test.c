@@ -464,7 +464,18 @@ static void testSensors(SqlDb *db)
                        "('1000', 'Daylight', 'Daylight', '00:21:2e:ff:ff:00:00:01-01', 'normal'),"
                        "('y', 'No id', 'ZHASwitch', '00:15:8d:00:01:0f:fd:67-01-0006', 'normal');") == DC_OK,
           "legacy's rows: a sensor, a deleted one, the old Daylight's, one of no id");
+    CHECK(Sql_Exec(db, "CREATE TABLE rules (rid TEXT PRIMARY KEY, name TEXT, created TEXT, etag TEXT, lasttriggered "
+                       "TEXT, owner TEXT, status TEXT, timestriggered TEXT, actions TEXT, conditions TEXT, periodic "
+                       "TEXT); INSERT INTO rules (rid, name, conditions) VALUES "
+                       "('1', 'Switch', '[{\"address\":\"/sensors/9/state/buttonevent\",\"operator\":\"eq\","
+                       "\"value\":\"1002\"},{\"address\":\"/sensors/00:15:8d:00:01:0f:fd:66-01-0402/state/"
+                       "temperature\",\"operator\":\"gt\",\"value\":\"2000\"},{\"address\":\"/config/localtime\","
+                       "\"operator\":\"in\",\"value\":\"T08:00:00/T09:00:00\"}]'),"
+                       "('2', 'Broken', 'not json');") == DC_OK,
+          "legacy's rules: one on sensor 9, by a uniqueid and on the time; one that does not parse");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
+    CHECK((s_kept.sensors.used[1] & 0x02) == 0x02, "a sensor id a rule names never drawn, as legacy's getFreeSensorId");
+    CHECK(s_kept.rulesUnreadable == 1, "the broken rule counted, apart from the device rows");
 
     sensor = ModelRestIds_ById(&s_kept.sensors, 2);
     CHECK(sensor && sensor->ieee == 0x00158D00010FFD66u && sensor->endpoint == 0x01 && sensor->hasCluster &&

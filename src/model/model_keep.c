@@ -10,6 +10,7 @@
 
 #include "model_keep.h"
 #include "dc_mem.h"
+#include "json_parse.h"
 #include "zcl_spec.h"
 #include "u_sstream_ex.h"
 
@@ -740,6 +741,91 @@ static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
+/* The sensor id an address names, /sensors/<id>/...; 0 when it names none or a uniqueid. */
+static uint32_t modelKeepRuleSensor(const char *address, uint32_t length)
+{
+    static const char prefix[] = "/sensors/";
+    unsigned long long id;
+    const char *end;
+    uint32_t digits = 0;
+    int err;
+
+    if (length <= sizeof(prefix) - 1 || !DcStr_StartsWith(DcStr_Make(address, length), DC_STR(prefix)))
+        return 0;
+
+    address += sizeof(prefix) - 1;
+    length -= (uint32_t)(sizeof(prefix) - 1);
+
+    while (digits < length && address[digits] != '/')
+        digits++;
+
+    id = U_strtou64(address, digits, 10, &end, &err);
+
+    if (digits == 0 || err != 0 || end != address + digits || id > 0xffff)
+        return 0;
+
+    return (uint32_t)id;
+}
+
+/* Every sensor id a rule's condition names, never drawn again, as legacy's getFreeSensorId
+   counts them: its rule may outlive the sensor, whose row legacy deletes. Only the conditions
+   are read; a rule's owner is a key. A row that does not parse is counted. */
+static DcStatus modelKeepReadRuleSensors(SqlDb *db, ModelKept *kept)
+{
+    char text[MODEL_KEEP_RULE_TEXT_MAX];
+    char address[MODEL_KEEP_RULE_ADDRESS_MAX];
+    cj_token tokens[MODEL_KEEP_RULE_TOKENS];
+    SqlStatement *statement;
+    cj_token_ref conditions;
+    cj_token_ref ref;
+    JsonParse json;
+    uint32_t length;
+    uint32_t id;
+    uint32_t i;
+    SqlStep step;
+
+    if (Sql_Prepare(db, "SELECT conditions FROM rules", &statement) != DC_OK)
+        return DC_OK;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        step = Sql_Step(statement);
+
+        if (length >= sizeof(text) ||
+            JsonParse_Document(&json, text, length, tokens, MODEL_KEEP_RULE_TOKENS) != DC_OK ||
+            !JsonParse_IsArray(&json, 0))
+        {
+            kept->rulesUnreadable++;
+            continue;
+        }
+
+        conditions = 0;
+
+        for (i = 0; i < JsonParse_Count(&json, conditions); i++)
+        {
+            ref = JsonParse_Member(&json, JsonParse_Element(&json, conditions, i), "address");
+
+            if (ref == JSON_PARSE_NONE || !JsonParse_String(&json, ref, address, sizeof(address)))
+                continue;
+
+            id = modelKeepRuleSensor(address, Dc_strnlen(address, sizeof(address)));
+
+            if (id != 0)
+                ModelRestIds_Use(&kept->sensors, id);
+        }
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* The IEEE addresses of the nodes the network's own tables keep, where it has them. */
 static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
 {
@@ -869,6 +955,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = modelKeepReadSensors(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadRuleSensors(db, out);
 
     return status;
 }
