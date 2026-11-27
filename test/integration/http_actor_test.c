@@ -1041,15 +1041,15 @@ int main(void)
     CHECK(s_test.requests == 13 && s_test.secondRequests == 4 && stats.forwarded == 17 && stats.answerTimeouts == 1,
           "seven requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
     CHECK(stats.upgrades == 9 && stats.socketsOpen == 0, "nine sockets, none open");
-    /* the burst's sends may spread past HTTP_ACTOR_TEXT_MS on a loaded machine, a text of its
-       middle then passed too, and one still waiting as its socket closes is neither: the first
-       and the last passed (the last's kind told, above), none counted twice */
-    /* its counts told when it fails: its cause on a loaded machine is not yet known */
-    if (!(stats.textsPassed >= 2 && stats.textsPassed + stats.textsReplaced <= 21))
+    /* of the burst's 21 texts the last is passed (its kind told, above), each other passed or
+       replaced: the first passed alone when the actor read it before the rest came, replaced
+       when the whole burst came in one read; one of its middle passed when its sends spread
+       past HTTP_ACTOR_TEXT_MS */
+    if (!(stats.textsPassed >= 1 && stats.textsPassed + stats.textsReplaced == 21))
         fprintf(stderr, "burst: textsPassed %u, textsReplaced %u\n", stats.textsPassed, stats.textsReplaced);
 
-    CHECK(stats.textsPassed >= 2 && stats.textsPassed + stats.textsReplaced <= 21,
-          "of the burst, the first text passed and the last, the rest replaced or, past the pace, passed");
+    CHECK(stats.textsPassed >= 1 && stats.textsPassed + stats.textsReplaced == 21,
+          "of the burst, the last text passed, each other passed or replaced, none counted twice");
     CHECK(stats.socketsFull == 1 && stats.socketsSlow == 0, "the one that read nothing closed for its queue");
     CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
