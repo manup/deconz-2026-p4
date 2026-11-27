@@ -39,6 +39,15 @@ typedef struct RestSensor
 
 static RestSensor s_sensor;
 
+/* the last search: when it began, and the sensors it found */
+static struct
+{
+    int isStarted;
+    char startText[DC_TIME_TEXT_LENGTH + 1];
+    uint32_t count;
+    uint16_t ids[REST_SENSORS_FOUND_MAX];
+} s_search;
+
 void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRoute *out)
 {
     int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
@@ -48,6 +57,11 @@ void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRou
     if (route->partCount == 3)
     {
         out->kind = REST_SENSORS_LIST;
+        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
+    }
+    else if (route->partCount == 4 && DcStr_EqualText(route->parts[3], "new"))
+    {
+        out->kind = REST_SENSORS_NEW;
         out->isMethodKnown = isGet;
     }
     else if (route->partCount == 4 && !DcStr_EqualText(route->parts[3], "new"))
@@ -55,6 +69,12 @@ void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRou
         out->kind = REST_SENSORS_SENSOR;
         out->id = route->parts[3];
         out->isMethodKnown = isGet || method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
+    }
+    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "state"))
+    {
+        out->kind = REST_SENSORS_STATE;
+        out->id = route->parts[3];
+        out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
     }
     else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "config"))
     {
@@ -648,6 +668,192 @@ int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uin
 
     JsonWrite_ArrayEnd(write.out);
     return 1;
+}
+
+int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,
+                         const RestSensorsWriter *writer, RestAnswer *answer)
+{
+    char name[REST_BODY_KEY_TEXT_MAX + 8];
+    char address[96];
+    const RestBodyKey *key;
+    RestSensorWrite write;
+    ModelValue value;
+    DcAtom atom;
+    U_SStream ss;
+    uint32_t setCount = 0;
+    uint32_t i;
+
+    if (!restSensorWriteBegin(&write, model, id, writer, answer))
+        return 0;
+
+    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    {
+        restSensorInvalidJson(&write, "/state", answer);
+        return 1;
+    }
+
+    /* every key checked first, the first fault answered alone */
+    for (i = 0; i < s_body.count; i++)
+    {
+        key = &s_body.keys[i];
+        U_sstream_init(&ss, name, sizeof(name));
+        U_sstream_put_str(&ss, "state/");
+        U_sstream_put_str(&ss, key->name);
+        atom = 0;
+
+        if ((Dc_streq(key->name, "buttonevent") && !restSensorItem(&write, name)) ||
+            (!Dc_streq(key->name, "buttonevent") &&
+             (DcAtoms_Find(model->atoms, DcStr_Make(name, U_sstream_pos(&ss)), &atom) != DC_OK ||
+              !Model_ItemDef(model, atom))))
+        {
+            answer->status = 400;
+            JsonWrite_ArrayBegin(write.out);
+            restSensorError(&write, REST_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
+            JsonWrite_ArrayEnd(write.out);
+            return 1;
+        }
+
+        if (Dc_streq(key->name, "buttonevent") && (key->value != REST_BODY_NUMBER || !key->isInteger))
+        {
+            answer->status = 400;
+            JsonWrite_ArrayBegin(write.out);
+            restSensorError(&write, REST_ERR_INVALID_VALUE, "state/", key);
+            JsonWrite_ArrayEnd(write.out);
+            return 1;
+        }
+    }
+
+    answer->status = 200;
+    JsonWrite_ArrayBegin(write.out);
+    JsonWrite_ObjectBegin(write.out);
+
+    for (i = 0; i < s_body.count; i++)
+    {
+        key = &s_body.keys[i];
+
+        if (!Dc_streq(key->name, "buttonevent"))
+            continue;
+
+        (void)restSensorValue(key, &value);
+
+        if (writer->set(writer->context, write.device->ieee, write.resource, "state/buttonevent", &value) ==
+            MODEL_ITEM_REFUSED)
+            continue;
+
+        if (setCount == 0)
+        {
+            JsonWrite_Key(write.out, DC_STR("success"));
+            JsonWrite_ObjectBegin(write.out);
+        }
+
+        JsonWrite_Key(write.out, restSensorAddress(&write, "state/", key->name, address, sizeof(address)));
+        JsonWrite_Int(write.out, (int64_t)key->number);
+        setCount++;
+    }
+
+    if (setCount > 0)
+        JsonWrite_ObjectEnd(write.out);
+
+    JsonWrite_ObjectEnd(write.out);
+    JsonWrite_ArrayEnd(write.out);
+    return 1;
+}
+
+void RestSensors_StartSearch(int isOpen, uint64_t wallMs)
+{
+    if (isOpen && s_search.isStarted)
+        return;
+
+    s_search.isStarted = 1;
+    s_search.count = 0;
+    DcTime_UtcText(wallMs, s_search.startText);
+}
+
+void RestSensors_Found(uint16_t id)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_search.count; i++)
+    {
+        if (s_search.ids[i] == id)
+            return;
+    }
+
+    if (s_search.count < REST_SENSORS_FOUND_MAX)
+        s_search.ids[s_search.count++] = id;
+}
+
+void RestSensors_New(const Model *model, int isOpen, JsonWrite *out)
+{
+    char texts[REST_SENSORS_FOUND_MAX][REST_RESOURCE_ID_TEXT_MAX];
+    uint32_t order[REST_SENSORS_FOUND_MAX];
+    const ModelDevice *device;
+    const ModelResource *sub;
+    const ModelItem *item;
+    uint32_t resource;
+    uint32_t swap;
+    U_SStream ss;
+    uint32_t i;
+    uint32_t j;
+    uint32_t k;
+
+    /* by the id's text, as a QMap orders legacy's keys; lastscan after every id */
+    for (i = 0; i < s_search.count; i++)
+    {
+        U_sstream_init(&ss, texts[i], REST_RESOURCE_ID_TEXT_MAX);
+        U_sstream_put_ulonglong(&ss, s_search.ids[i]);
+        order[i] = i;
+    }
+
+    for (i = 1; i < s_search.count; i++)
+    {
+        for (j = i; j > 0 && JsonWrite_KeyCompare(DcStr_Bounded(texts[order[j - 1]], REST_RESOURCE_ID_TEXT_MAX),
+                                                  DcStr_Bounded(texts[order[j]], REST_RESOURCE_ID_TEXT_MAX)) > 0; j--)
+        {
+            swap = order[j];
+            order[j] = order[j - 1];
+            order[j - 1] = swap;
+        }
+    }
+
+    JsonWrite_ObjectBegin(out);
+
+    for (i = 0; i < s_search.count; i++)
+    {
+        device = RestResource_Find(model, 0, s_search.ids[order[i]], &resource);
+
+        if (!device)
+            continue;
+
+        sub = &model->resources[device->firstResource + resource];
+        JsonWrite_Key(out, DcStr_Bounded(texts[order[i]], REST_RESOURCE_ID_TEXT_MAX));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("name"));
+
+        for (k = 0, item = 0; k < sub->itemCount && !item; k++)
+        {
+            if (DcStr_EqualText(DcAtoms_Text(model->atoms, model->items[sub->firstItem + k].def->name), "attr/name"))
+                item = &model->items[sub->firstItem + k];
+        }
+
+        if (item)
+            JsonWrite_String(out, DC_TEXT_GET(item->text));
+        else
+            JsonWrite_String(out, DC_STR(""));
+
+        JsonWrite_ObjectEnd(out);
+    }
+
+    JsonWrite_Key(out, DC_STR("lastscan"));
+
+    if (isOpen)
+        JsonWrite_String(out, DC_STR("active"));
+    else if (s_search.isStarted)
+        JsonWrite_String(out, DcStr_Bounded(s_search.startText, sizeof(s_search.startText)));
+    else
+        JsonWrite_String(out, DC_STR("none"));
+
+    JsonWrite_ObjectEnd(out);
 }
 
 /* the clocks of a list, for each of its sensors */

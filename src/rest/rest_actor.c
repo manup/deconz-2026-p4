@@ -824,6 +824,10 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
             if (resource->restId != 0)
                 restTellPresence(resource, event->type == MODEL_EVENT_RESOURCES);
+
+            /* a sensor a search found, as GET /sensors/new tells it */
+            if (resource->restId != 0 && !resource->isLight && event->type == MODEL_EVENT_RESOURCES)
+                RestSensors_Found(resource->restId);
         }
 
         return;

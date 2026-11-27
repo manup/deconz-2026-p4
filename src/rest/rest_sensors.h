@@ -24,6 +24,8 @@
 #include "rest_api.h"
 #include "rest_route.h"
 
+#define REST_SENSORS_SEARCH_S 60         /* legacy's gwNetworkOpenDuration: a search's joining */
+#define REST_SENSORS_FOUND_MAX 64       /* sensors a search tells as new */
 #define REST_SENSORS_NAME_MAX 32        /* legacy's longest name of a sensor */
 #define REST_SENSORS_UNIQUEID_MIN 26    /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
 
@@ -32,7 +34,9 @@ typedef enum RestSensorsKind
     REST_SENSORS_NONE = 0,          /* no path of /sensors served */
     REST_SENSORS_LIST = 1,          /* GET /sensors */
     REST_SENSORS_SENSOR = 2,        /* GET and PUT /sensors/<id> */
-    REST_SENSORS_CONFIG = 3         /* PUT /sensors/<id>/config */
+    REST_SENSORS_CONFIG = 3,        /* PUT /sensors/<id>/config */
+    REST_SENSORS_STATE = 4,         /* PUT /sensors/<id>/state */
+    REST_SENSORS_NEW = 5            /* GET /sensors/new */
 } RestSensorsKind;
 
 typedef struct RestSensorsRoute
@@ -95,6 +99,25 @@ int RestSensors_SetConfig(const Model *model, uint16_t id, const char *body, uin
    no such sensor. */
 int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uint32_t length,
                           const RestSensorsWriter *writer, RestAnswer *answer);
+
+/* PUT /sensors/<id>/state as legacy's changeSensorState for a sensor of a device: its
+   buttonevent set, a whole number, as legacy lets a client set a switch's; another state key
+   it knows left alone; one it does not know not available (6), alone, 400; the successes in
+   one, [{}] for none. 0 for no such sensor. */
+int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,
+                         const RestSensorsWriter *writer, RestAnswer *answer);
+
+/* A search begun, as legacy's startSearchSensors: what an earlier one found forgotten, its
+   time kept, unless one is still open (isOpen). */
+void RestSensors_StartSearch(int isOpen, uint64_t wallMs);
+
+/* A sensor added while joining is open: told by GET /sensors/new. */
+void RestSensors_Found(uint16_t id);
+
+/* GET /sensors/new as legacy's getNewSensors: each sensor found by its id, its name, and
+   lastscan: "active" while joining is open (isOpen), else the last search's start in UTC, or
+   "none" before any. */
+void RestSensors_New(const Model *model, int isOpen, JsonWrite *out);
 
 /* GET /sensors: every sensor by its id, but one whose device has no model id. */
 void RestSensors_List(const Model *model, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);

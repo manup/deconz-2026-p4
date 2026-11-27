@@ -36,6 +36,7 @@
 #define REST_ERR_INTERNAL 901
 #define REST_ERR_DEVICE_OFF 201
 #define REST_ERR_DEVICE_NOT_REACHABLE 202
+#define REST_ERR_NOT_CONNECTED 950
 #define REST_ERR_BRIDGE_BUSY 951
 
 /* One call's answer: its status and its JSON, written into the room the actor gives. */

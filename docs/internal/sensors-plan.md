@@ -119,6 +119,9 @@ Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
 the seven sensors legacy never had got 6 to 12, after its largest.
 
+Step 5 built 2026-11-27: `PUT /sensors/<id>/state`'s `buttonevent`, `POST /sensors` of no
+body and `GET /sensors/new`.
+
 Step 4 built 2026-11-27: `PUT /sensors/<id>` and `/config` (`http-parity.md` /sensors), a
 config key by its item: written to the device, the device's, or set and kept.
 

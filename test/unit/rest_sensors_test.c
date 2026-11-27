@@ -323,7 +323,9 @@ static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t statu
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
 
-    if (isConfig)
+    if (isConfig == 2)
+        isFound = RestSensors_SetState(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+    else if (isConfig)
         isFound = RestSensors_SetConfig(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else
         isFound = RestSensors_SetSensor(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
@@ -375,6 +377,55 @@ static void testWrites(void)
     (void)testWrite(0, 4, "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
 }
 
+/* PUT /sensors/<id>/state of a device's sensor, and the search, as legacy answers them */
+static void testStateAndSearch(void)
+{
+    JsonWrite out;
+    DcStr text;
+
+    CHECK(testWrite(2, 5, "{\"buttonevent\": 1002}", 200, "[{\"success\":{\"/sensors/5/state/buttonevent\":1002}}]") &&
+              testItem(1, "state/buttonevent")->number == 1002,
+          "a switch's buttonevent set by the client");
+    CHECK(testWrite(2, 4, "{\"temperature\": 1}", 200, "[{}]") && testItem(0, "state/temperature")->number == 2120,
+          "another state key of a device's sensor left alone: nothing set, [{}]");
+    CHECK(testWrite(2, 4, "{\"buttonevent\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/4/state/buttonevent\","
+                                                     "\"description\":\"parameter, buttonevent, not available\","
+                                                     "\"type\":6}}]"),
+          "a buttonevent the sensor has not: not available");
+    CHECK(testWrite(2, 5, "{\"bogus\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/5/state/bogus\","
+                                                "\"description\":\"parameter, bogus, not available\",\"type\":6}}]"),
+          "a key no state item has: not available");
+    CHECK(testWrite(2, 5, "{\"buttonevent\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors/5/state/buttonevent\","
+                                                         "\"description\":\"invalid value, x, for parameter, "
+                                                         "buttonevent\",\"type\":7}}]"),
+          "a buttonevent of no whole number: invalid value");
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestSensors_New(&s_model, 0, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"lastscan\":\"none\"}") == 0,
+          "GET /sensors/new before any search: none");
+    RestSensors_StartSearch(0, TEST_WALL_MS);
+    RestSensors_Found(5);
+    RestSensors_Found(5);
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestSensors_New(&s_model, 1, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
+              strcmp(s_json, "{\"5\":{\"name\":\"Switch 5\"},\"lastscan\":\"active\"}") == 0,
+          "a search open: what it found by id, its name, lastscan active");
+    RestSensors_StartSearch(1, TEST_WALL_MS + 5000);
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestSensors_New(&s_model, 0, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
+              strcmp(s_json, "{\"5\":{\"name\":\"Switch 5\"},\"lastscan\":\"2026-11-24T12:28:37\"}") == 0,
+          "asked again while open, kept; closed, its start in UTC");
+    RestSensors_StartSearch(0, TEST_WALL_MS + 9000);
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestSensors_New(&s_model, 0, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
+              strcmp(s_json, "{\"lastscan\":\"2026-11-24T12:28:46\"}") == 0,
+          "a new search forgets what the last found");
+}
+
 static void testIds(void)
 {
     CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
@@ -417,14 +468,16 @@ static void testRoute(const char *path, HttpMethod method, RestSensorsKind kind,
 static void testRoutes(void)
 {
     testRoute("/api/KEY/sensors", HTTP_METHOD_GET, REST_SENSORS_LIST, "", 1);
-    testRoute("/api/KEY/sensors", HTTP_METHOD_POST, REST_SENSORS_LIST, "", 0);
+    testRoute("/api/KEY/sensors", HTTP_METHOD_POST, REST_SENSORS_LIST, "", 1);
+    testRoute("/api/KEY/sensors", HTTP_METHOD_PUT, REST_SENSORS_LIST, "", 0);
     testRoute("/api/KEY/sensors/12", HTTP_METHOD_GET, REST_SENSORS_SENSOR, "12", 1);
     testRoute("/api/KEY/sensors/12", HTTP_METHOD_PUT, REST_SENSORS_SENSOR, "12", 1);
     testRoute("/api/KEY/sensors/12", HTTP_METHOD_DELETE, REST_SENSORS_SENSOR, "12", 0);
     testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_PUT, REST_SENSORS_CONFIG, "12", 1);
     testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_GET, REST_SENSORS_CONFIG, "12", 0);
-    testRoute("/api/KEY/sensors/new", HTTP_METHOD_GET, REST_SENSORS_NONE, "", 0);
-    testRoute("/api/KEY/sensors/12/state", HTTP_METHOD_PUT, REST_SENSORS_NONE, "", 0);
+    testRoute("/api/KEY/sensors/new", HTTP_METHOD_GET, REST_SENSORS_NEW, "", 1);
+    testRoute("/api/KEY/sensors/12/state", HTTP_METHOD_PUT, REST_SENSORS_STATE, "12", 1);
+    testRoute("/api/KEY/sensors/12/other", HTTP_METHOD_PUT, REST_SENSORS_NONE, "", 0);
 }
 
 int main(void)
@@ -436,6 +489,7 @@ int main(void)
         testOneSensor();
         testLastUpdated();
         testWrites();
+        testStateAndSearch();
         testEvents();
         testPresence();
         testIds();

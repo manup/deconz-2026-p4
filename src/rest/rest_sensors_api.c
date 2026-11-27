@@ -46,6 +46,57 @@ static int restIsFromDevice(void *context, const ModelItem *item)
 
 static const RestSensorsWriter s_writer = { restIsWritten, restIsFromDevice, restRequest, restSet, 0 };
 
+/* 1 when body is none, or an empty object: legacy's search, not a virtual sensor */
+static int restIsEmptyBody(const char *body, uint32_t length)
+{
+    uint32_t i;
+    uint32_t braces = 0;
+
+    for (i = 0; i < length; i++)
+    {
+        if (body[i] == '{' || body[i] == '}')
+            braces++;
+        else if (body[i] != ' ' && body[i] != '\t' && body[i] != '\r' && body[i] != '\n')
+            return 0;
+    }
+
+    return braces == 0 || braces == 2;
+}
+
+/* POST /sensors of no body, as legacy's searchNewSensors: joining opened for a search */
+static void restSearch(const RestCall *call)
+{
+    RestAnswer *answer = call->answer;
+    int isOpen = CoreActor_PermitLeft() > 0;
+
+    if (!restIsEmptyBody(call->body, call->bodyLength))
+    {
+        RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"),
+                      DC_STR("virtual sensors are not made yet"));
+        return;
+    }
+
+    if (CoreActor_PermitJoin(REST_SENSORS_SEARCH_S) != DC_OK)
+    {
+        RestApi_Error(answer, 503, REST_ERR_NOT_CONNECTED, DC_STR("/sensors"), DC_STR("Not connected"));
+        return;
+    }
+
+    RestSensors_StartSearch(isOpen, Pl_WallClockMs());
+    answer->status = 200;
+    JsonWrite_ArrayBegin(&answer->json);
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("success"));
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("/sensors"));
+    JsonWrite_String(&answer->json, DC_STR("Searching for new devices"));
+    JsonWrite_Key(&answer->json, DC_STR("/sensors/duration"));
+    JsonWrite_Int(&answer->json, REST_SENSORS_SEARCH_S);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
+}
+
 RestCallResult RestSensorsApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
@@ -60,6 +111,28 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (!path.isMethodKnown)
         return REST_CALL_NO_METHOD;
+
+    if (path.kind == REST_SENSORS_LIST && call->method == HTTP_METHOD_POST)
+    {
+        restSearch(call);
+        return REST_CALL_ANSWERED;
+    }
+
+    if (path.kind == REST_SENSORS_NEW)
+    {
+        answer->status = 200;
+        RestSensors_New(CoreActor_Model(), CoreActor_PermitLeft() > 0, &answer->json);
+        return REST_CALL_ANSWERED;
+    }
+
+    if (path.kind == REST_SENSORS_STATE)
+    {
+        if (!RestSensors_SetState(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), call->body,
+                                  call->bodyLength, &s_writer, answer))
+            RestApi_NotAvailableResource(answer, call->route);
+
+        return REST_CALL_ANSWERED;
+    }
 
     if (path.kind == REST_SENSORS_LIST)
     {
