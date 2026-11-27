@@ -84,7 +84,9 @@ static int fuzzInArena(const void *p)
 
 static void fuzzCheckFunction(const DdfFunction *f)
 {
-    FUZZ_REQUIRE(f->fn <= DDF_FN_TUYA && f->atCount <= DDF_AT_MAX && f->toCount <= DDF_NUMTOSTR_MAX);
+    FUZZ_REQUIRE(f->fn <= DDF_FN_SCRIPTED && f->atCount <= DDF_AT_MAX && f->toCount <= DDF_NUMTOSTR_MAX);
+    FUZZ_REQUIRE(f->fieldCount <= DDF_FIELD_MAX && (f->fieldCount == 0 || fuzzInArena(f->fields)));
+    FUZZ_REQUIRE((f->fn == DDF_FN_SCRIPTED) == (f->name != 0));
     FUZZ_REQUIRE(!f->eval || fuzzInArena(f->eval));
     FUZZ_REQUIRE(f->toCount == 0 || fuzzInArena(f->to));
 }

@@ -39,6 +39,8 @@
 #define DDF_FINGERPRINT_CLUSTER_MAX 32
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
 #define DDF_GENERIC_COMMAND_MAX 64      /* generic commands: this tree has 3 */
+#define DDF_GENERIC_FUNCTION_MAX 16     /* function files (devices/generic/functions/) */
+#define DDF_FIELD_MAX 16                /* a scripted function's fields */
 #define DDF_DEVICE_ITEM_MAX 16          /* the device's own items: legacy's Device has 11 */
 #define DDF_KEEP_EXCEPT_MAX 4           /* values an item is not kept at: attr/mode has one */
 #define DDF_COMMAND_PARAM_MAX 8
@@ -59,8 +61,20 @@ typedef enum DdfFn
     DDF_FN_NUMTOSTR = 5,
     DDF_FN_TIME = 6,
     DDF_FN_XIAOMI_SPECIAL = 7,
-    DDF_FN_TUYA = 8
+    DDF_FN_SCRIPTED = 8             /* any other name: a function file's (docs/internal/ddf-function-scripts.md) */
 } DdfFn;
+
+/* A member of a scripted function as its DDF writes it, for the script's Param: a JSON
+   number, or a string a DDF writes a number as ("0x01"), a number; another string a
+   string; a bool a bool. An array or an object is not kept. */
+typedef struct DdfField
+{
+    DcAtom name;
+    uint8_t isText;
+    uint8_t isBool;
+    double number;
+    const char *text;
+} DdfField;
 
 typedef enum DdfValueKind
 {
@@ -102,7 +116,9 @@ typedef struct DdfFunction
     uint8_t dt;
     uint8_t isNoSeq;                /* a read's answer of any sequence number */
     uint8_t idx;                    /* xiaomi:special */
-    uint8_t dpid;                   /* tuya */
+    DcAtom name;                    /* a scripted function's, as its DDF writes it */
+    uint8_t fieldCount;
+    const DdfField *fields;         /* a scripted function's members, in the arena */
     uint32_t stateTimeout;          /* write, seconds; 0: none */
     uint32_t changeTimeout;
     const char *eval;               /* 0: none */
@@ -259,6 +275,17 @@ typedef struct DdfDeviceItem
     DcAtom source;                  /* 0: none, its item file's default */
 } DdfDeviceItem;
 
+/* A function file: what a scripted function of name does for each access. parse's
+   program finds the item's value in a frame; read and write are a zcl:cmd's frames,
+   write's program making its payload. An access the file does not name is DDF_FN_ABSENT. */
+typedef struct DdfFunctionFile
+{
+    DcAtom name;
+    DdfFunction parse;
+    DdfFunction read;
+    DdfFunction write;
+} DdfFunctionFile;
+
 typedef struct DdfGeneric
 {
     DcAtoms *atoms;                 /* the names of these items and of every DDF compiled with them */
@@ -268,6 +295,8 @@ typedef struct DdfGeneric
     DdfCommand commands[DDF_GENERIC_COMMAND_MAX];
     uint32_t deviceItemCount;       /* the device's own resource (devices/generic/resources/device.json) */
     DdfDeviceItem deviceItems[DDF_DEVICE_ITEM_MAX];
+    uint32_t functionCount;
+    DdfFunctionFile functions[DDF_GENERIC_FUNCTION_MAX];
 } DdfGeneric;
 
 /* What a compile met besides what it made. */
@@ -313,6 +342,12 @@ DcStatus DdfGeneric_AddCommandFile(DdfGeneric *generic, const char *text, uint32
                                    const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
                                    uint32_t tokenMax, DdfCompileReport *report);
 const DdfCommand *DdfGeneric_Command(const DdfGeneric *generic, DcAtom name);
+/* One function file (docs/internal/ddf-function-scripts.md §1) into generic, its scripts
+   read relative to it by scripts; one of a name generic has takes its place. */
+DcStatus DdfGeneric_AddFunctionFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                    const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                                    uint32_t tokenMax, DdfCompileReport *report);
+const DdfFunctionFile *DdfGeneric_Function(const DdfGeneric *generic, DcAtom name);
 /* The device's own resource file (p4-resource1: "items", each a "name" of an item generic
    has and the "source" it mirrors, docs/internal/item-definitions.md) into generic, in
    the place of one it had; refused for an item no file of generic defines, or more than

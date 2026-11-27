@@ -68,6 +68,17 @@ typedef struct JsHost
        value: an assignment is ignored, as non-strict code ignores one to a property
        without a setter. */
     DcStatus (*paramGet)(void *context, Arena *arena, const char *name, JsValue *out);
+
+    /* A DDF function's own script (docs/internal/ddf-function-scripts.md), which legacy
+       has not: 0 in every other run, where these members are not there. */
+    /* Attr.<member> = value; 0: ignored, as legacy's Attr has no setter. */
+    DcStatus (*attrSet)(void *context, Arena *arena, const char *member, const JsValue *value);
+    /* ZclFrame.length(offset, type): the octets of the payload's value of the ZCL type at
+       offset; DC_ERR_INVALID for one whose length is not known or that does not fit. */
+    DcStatus (*frameLength)(void *context, uint32_t offset, uint32_t type, uint32_t *out);
+    /* ZclFrame.value(offset, type): that value as Attr.val gives a value of the type;
+       DC_ERR_INVALID as frameLength's. */
+    DcStatus (*frameValue)(void *context, Arena *arena, uint32_t offset, uint32_t type, JsValue *out);
 } JsHost;
 
 /* DC_OK with the result; DC_ERR_INVALID with error for a throw, an error or a limit;

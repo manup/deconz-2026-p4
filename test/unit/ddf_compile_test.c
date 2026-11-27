@@ -125,6 +125,52 @@ static const char s_commanded[] =
     "{\"name\": \"vendor/calibrate\", \"description\": \"Calibrates.\", \"targets\": {}, "
     "\"send\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x02\", \"mf\": \"0x1234\"}}]}]}";
 
+/* A function file (docs/internal/ddf-function-scripts.md §1): its parse a script, its read
+   a frame alone, its write a frame and a script; the scripts read beside the file. */
+static const char s_vendorFunction[] =
+    "{\"fn\": \"vendor:dp\", \"parse\": {\"script\": \"vendor_dp_from_report.js\"}, "
+    "\"read\": {\"cl\": \"0xef00\", \"cmd\": \"0x03\", \"fc\": \"0x11\", \"ep\": 1}, "
+    "\"write\": {\"cl\": \"0xef00\", \"cmd\": \"0x00\", \"fc\": \"0x11\", \"ep\": 1, "
+    "\"eval\": \"'00' + Param.value\"}}";
+
+static const char s_nativeFunction[] = "{\"fn\": \"zcl:attr\", \"parse\": {}}";
+
+static DcStatus testScript(void *context, const char *path, const char *script, const char **text, uint32_t *length)
+{
+    static const char source[] = "Attr.id = Param.dpid; Attr.val = ZclFrame.at(6); true";
+
+    (void)context;
+
+    if (!Dc_streq(path, "generic/functions/vendor_dp.json") || !Dc_streq(script, "vendor_dp_from_report.js"))
+        return DC_ERR_NOT_FOUND;
+
+    *text = source;
+    *length = sizeof(source) - 1;
+    return DC_OK;
+}
+
+static void testFunctionFiles(void)
+{
+    DdfScriptReader reader = { testScript, 0 };
+    const DdfFunctionFile *file;
+    DdfCompileReport report;
+
+    testInit();
+    CHECK(DdfGeneric_AddFunctionFile(&s_generic, s_vendorFunction, sizeof(s_vendorFunction) - 1,
+                                     "generic/functions/vendor_dp.json", &reader, &s_arena, s_tokens, TEST_TOKENS,
+                                     &report) == DC_OK && s_generic.functionCount == 1,
+          "a function file is read by its function's name");
+    file = DdfGeneric_Function(&s_generic, testAtom("vendor:dp"));
+    CHECK(file && file->parse.fn == DDF_FN_SCRIPTED && file->parse.program && file->read.fn == DDF_FN_ZCL_CMD &&
+              file->read.cluster == 0xef00 && file->read.cmd == 0x03 && file->read.fc == 0x11 && file->read.ep == 1 &&
+              !file->read.program && file->write.fn == DDF_FN_ZCL_CMD && file->write.cmd == 0x00 && file->write.program,
+          "its parse a script read beside it, its read a frame, its write a frame with an eval");
+    CHECK(DdfGeneric_AddFunctionFile(&s_generic, s_nativeFunction, sizeof(s_nativeFunction) - 1,
+                                     "generic/functions/x.json", 0, &s_arena, s_tokens, TEST_TOKENS, &report) ==
+              DC_ERR_INVALID && s_generic.functionCount == 1,
+          "a file of a native function refused");
+}
+
 static void testCommands(void)
 {
     const DdfDevice *device = 0;
@@ -159,7 +205,10 @@ static void testCommands(void)
           "a DDF with commands compiles");
     sub = &device->subDevices[0];
     CHECK(sub->commandCount == 3 && sub->commands[0].name == testAtom("toggle") && sub->commands[0].hasSend &&
-          !sub->commands[0].hasTargets && sub->commands[0].send.fn == DDF_FN_TUYA && sub->commands[0].send.dpid == 1 &&
+          !sub->commands[0].hasTargets && sub->commands[0].send.fn == DDF_FN_SCRIPTED &&
+              sub->commands[0].send.name == testAtom("tuya") &&
+              sub->commands[0].send.fieldCount == 2 && sub->commands[0].send.fields[0].name == testAtom("dpid") &&
+              sub->commands[0].send.fields[0].number == 1 && sub->commands[0].send.fields[1].number == 1 &&
           sub->commands[0].send.program, "an entry that changes a generic command gives only what it changes");
     CHECK(sub->commands[1].isDisabled && sub->commands[2].hasTargets && sub->commands[2].targetCount == 0 &&
           sub->commands[2].send.hasMf && sub->commands[2].send.mf == 0x1234 && report.unknownKeys == 0,
@@ -225,7 +274,7 @@ static void testRefusals(void)
         "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\"], "
         "\"items\": [{\"name\": \"a\"}]}]}",
         "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
-        "\"items\": [{\"name\": \"a\", \"parse\": {\"fn\": \"magic\"}}]}]}",
+        "\"items\": [{\"name\": \"a\", \"parse\": {\"fn\": 7}}]}]}",
         "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
         "\"items\": [{\"name\": \"a\", \"parse\": {\"cl\": \"0x10000\"}}]}]}",
         "{\"modelid\": \"x\", \"subdevices\": [{\"type\": \"t\", \"restapi\": \"/sensors\", \"uuid\": [\"$a\", \"0x01\"], "
@@ -235,7 +284,7 @@ static void testRefusals(void)
     };
     static const char *const why[] = {
         "a DDF without sub-devices", "a REST path that is neither /lights nor /sensors", "a uuid without an endpoint",
-        "a function p4 does not know", "a cluster past 16 bits", "both an eval and a script", "an item without a name"
+        "a function named by no string", "a cluster past 16 bits", "both an eval and a script", "an item without a name"
     };
     const DdfDevice *device;
     DdfCompileReport report;
@@ -285,6 +334,7 @@ int main(int argc, char **argv)
 {
     testGeneric();
     testCommands();
+    testFunctionFiles();
     testPlug();
     testRefusals();
     CHECK(argc == 2, "the suite is given the plug's DDF");

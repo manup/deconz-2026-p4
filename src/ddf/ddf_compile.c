@@ -282,27 +282,33 @@ static int ddfValue(DdfCompiler *c, cj_token_ref ref, DdfValue *value)
     return 1;
 }
 
+/* the native functions, by their names; any other is a function file's */
 static const char *const s_fnNames[] = { "", "none", "zcl:attr", "zcl:cmd", "ias:zonestatus", "numtostr", "time",
-                                         "xiaomi:special", "tuya" };
+                                         "xiaomi:special" };
 
-static int ddfFnOf(DdfCompiler *c, cj_token_ref ref, uint8_t *fn)
+static int ddfFnOf(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
-    char text[32];
+    char text[DC_ATOM_LENGTH_MAX + 1];
     uint32_t i;
 
     if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a function named by no string");
 
-    for (i = DDF_FN_NONE; i <= DDF_FN_TUYA; i++)
+    for (i = DDF_FN_NONE; i < sizeof(s_fnNames) / sizeof(s_fnNames[0]); i++)
     {
         if (Dc_streq(text, s_fnNames[i]))
         {
-            *fn = (uint8_t)i;
+            f->fn = (uint8_t)i;
             return 1;
         }
     }
 
-    return ddfRefuse(c, "a function p4 does not know");
+    f->fn = DDF_FN_SCRIPTED;
+
+    if (DcAtoms_Add(c->atoms, DcStr_Bounded(text, DC_ATOM_LENGTH_MAX), &f->name) != DC_OK)
+        return ddfRefuse(c, "no room for a function's name");
+
+    return 1;
 }
 
 static int ddfAt(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
@@ -383,12 +389,83 @@ static int ddfTextMember(DdfCompiler *c, cj_token_ref ref, const char **out)
     return *out != 0 || ddfRefuse(c, "no string where one is due, or no room for it");
 }
 
+/* A scripted function's members but its fn, eval and script, as Param gives them. */
+static int ddfFields(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
+{
+    DdfField fields[DDF_FIELD_MAX];
+    DdfField *copy;
+    cj_size at = ref + 1;
+    cj_size name;
+    cj_token_ref value;
+    uint64_t number;
+    uint32_t count = 0;
+    long whole;
+    int flag;
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        value = name + 2;
+
+        if (ddfKeyIs(c, name, "fn") || ddfKeyIs(c, name, "eval") || ddfKeyIs(c, name, "script") ||
+            JsonParse_IsArray(&c->json, value) || JsonParse_IsObject(&c->json, value))
+            continue;
+
+        if (count == DDF_FIELD_MAX)
+            return ddfRefuse(c, "a function with more fields than kept");
+
+        Dc_memset(&fields[count], 0, sizeof(fields[count]));
+
+        if (!ddfAtomMember(c, name, &fields[count].name))
+            return 0;
+
+        if (DdfCompile_Number(&c->json, value, UINT64_MAX, &number))
+        {
+            fields[count].number = (double)number;
+        }
+        else if (JsonParse_Bool(&c->json, value, &flag))
+        {
+            fields[count].isBool = 1;
+            fields[count].number = flag != 0;
+        }
+        else if (JsonParse_Long(&c->json, value, &whole))
+        {
+            fields[count].number = (double)whole;
+        }
+        else if (JsonParse_IsString(&c->json, value))
+        {
+            fields[count].isText = 1;
+
+            if (!ddfTextMember(c, value, &fields[count].text))
+                return 0;
+        }
+        else
+        {
+            continue;
+        }
+
+        count++;
+    }
+
+    if (count == 0)
+        return 1;
+
+    copy = (DdfField *)Arena_Alloc(c->arena, count * (uint32_t)sizeof(DdfField), sizeof(double));
+
+    if (!copy)
+        return ddfRefuse(c, "no room for a function's fields");
+
+    Dc_memcpy(copy, fields, count * sizeof(DdfField));
+    f->fields = copy;
+    f->fieldCount = (uint8_t)count;
+    return 1;
+}
+
 static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfFunction *f)
 {
     int flag;
 
     if (ddfKeyIs(c, name, "fn"))
-        return ddfFnOf(c, value, &f->fn);
+        return ddfFnOf(c, value, f);
 
     if (ddfKeyIs(c, name, "ep"))
     {
@@ -447,9 +524,6 @@ static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, D
     if (ddfKeyIs(c, name, "idx"))
         return ddfU8(c, value, &f->idx);
 
-    if (ddfKeyIs(c, name, "dpid"))
-        return ddfU8(c, value, &f->dpid);
-
     if (ddfKeyIs(c, name, "state.timeout"))
         return ddfU32(c, value, &f->stateTimeout);
 
@@ -474,7 +548,9 @@ static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, D
     if (ddfKeyIs(c, name, "to"))
         return ddfNumToStr(c, value, f);
 
-    ddfOtherKey(c, name);
+    if (f->fn != DDF_FN_SCRIPTED)
+        ddfOtherKey(c, name);
+
     return 1;
 }
 
@@ -538,6 +614,28 @@ static int ddfFunctionProgram(DdfCompiler *c, DdfFunction *f)
     return ddfProgram(c, copy, length, &f->program);
 }
 
+/* A function's kind before its members, wherever fn stands: a scripted function's other members are its
+   fields, none unknown. zcl:attr when it names none. */
+static int ddfFunctionKind(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
+{
+    cj_token_ref kind = JsonParse_Member(&c->json, ref, "fn");
+
+    f->fn = DDF_FN_ZCL_ATTR;
+    return kind == JSON_PARSE_NONE || ddfFnOf(c, kind, f);
+}
+
+/* Its fields, when it is scripted, and its program, once its members are read. */
+static int ddfFunctionEnd(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
+{
+    if (f->eval && f->script)
+        return ddfRefuse(c, "a function with both an eval and a script");
+
+    if (f->fn == DDF_FN_SCRIPTED && !ddfFields(c, ref, f))
+        return 0;
+
+    return ddfFunctionProgram(c, f);
+}
+
 static int ddfFunction(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
     cj_size at = ref + 1;
@@ -548,7 +646,8 @@ static int ddfFunction(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
     if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a function that is no object");
 
-    f->fn = DDF_FN_ZCL_ATTR;
+    if (!ddfFunctionKind(c, ref, f))
+        return 0;
 
     while (ddfNextMember(c, ref, &at, &name))
     {
@@ -556,10 +655,7 @@ static int ddfFunction(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
             return 0;
     }
 
-    if (f->eval && f->script)
-        return ddfRefuse(c, "a function with both an eval and a script");
-
-    return ddfFunctionProgram(c, f);
+    return ddfFunctionEnd(c, ref, f);
 }
 
 static int ddfAccess(DdfCompiler *c, cj_token_ref ref, char *access)
@@ -1046,7 +1142,9 @@ static int ddfSend(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
         return ddfRefuse(c, "a send that is no object");
 
     command->hasSend = 1;
-    f->fn = DDF_FN_ZCL_ATTR;
+
+    if (!ddfFunctionKind(c, ref, f))
+        return 0;
 
     while (ddfNextMember(c, ref, &at, &name))
     {
@@ -1061,10 +1159,7 @@ static int ddfSend(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
         }
     }
 
-    if (f->eval && f->script)
-        return ddfRefuse(c, "a function with both an eval and a script");
-
-    return ddfFunctionProgram(c, f);
+    return ddfFunctionEnd(c, ref, f);
 }
 
 static int ddfCommandMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfCommand *command)
@@ -1751,6 +1846,90 @@ const DdfCommand *DdfGeneric_Command(const DdfGeneric *generic, DcAtom name)
     {
         if (generic->commands[i].name == name)
             return &generic->commands[i];
+    }
+
+    return 0;
+}
+
+/* An access of a function file: absent, or a function of its own fn. */
+static int ddfFunctionAccess(DdfCompiler *c, const char *key, uint8_t fn, DdfFunction *f)
+{
+    cj_token_ref ref = JsonParse_Member(&c->json, DDF_ROOT, key);
+
+    Dc_memset(f, 0, sizeof(*f));
+
+    if (ref == JSON_PARSE_NONE)
+        return 1;
+
+    if (!ddfFunction(c, ref, f))
+        return 0;
+
+    f->fn = fn;
+    return 1;
+}
+
+DcStatus DdfGeneric_AddFunctionFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                    const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
+                                    uint32_t tokenMax, DdfCompileReport *report)
+{
+    ArenaMark mark = Arena_Mark(arena);
+    uint32_t refusedBefore = arena->refused;
+    DdfFunctionFile file;
+    DdfFunction named;
+    DdfCompiler c;
+    uint32_t i;
+
+    Dc_memset(&c, 0, sizeof(c));
+    Dc_memset(&file, 0, sizeof(file));
+    Dc_memset(&named, 0, sizeof(named));
+    c.scripts = scripts;
+    c.path = path;
+    c.atoms = generic->atoms;
+
+    if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
+        return DC_ERR_INVALID;
+
+    if (!ddfFnOf(&c, JsonParse_Member(&c.json, DDF_ROOT, "fn"), &named) ||
+        !ddfFunctionAccess(&c, "parse", DDF_FN_SCRIPTED, &file.parse) ||
+        !ddfFunctionAccess(&c, "read", DDF_FN_ZCL_CMD, &file.read) ||
+        !ddfFunctionAccess(&c, "write", DDF_FN_ZCL_CMD, &file.write))
+        return ddfFail(&c, mark, refusedBefore);
+
+    if (named.fn != DDF_FN_SCRIPTED)
+    {
+        ddfRefuse(&c, "a function file of a native function");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    file.name = named.name;
+
+    /* a later location's file of the same name stands */
+    for (i = 0; i < generic->functionCount && generic->functions[i].name != file.name; i++)
+    {
+    }
+
+    if (i == DDF_GENERIC_FUNCTION_MAX)
+    {
+        ddfRefuse(&c, "more function files than kept");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    generic->functions[i] = file;
+
+    if (i == generic->functionCount)
+        generic->functionCount++;
+
+    return DC_OK;
+}
+
+const DdfFunctionFile *DdfGeneric_Function(const DdfGeneric *generic, DcAtom name)
+{
+    uint32_t i;
+
+    for (i = 0; name != 0 && i < generic->functionCount; i++)
+    {
+        if (generic->functions[i].name == name)
+            return &generic->functions[i];
     }
 
     return 0;

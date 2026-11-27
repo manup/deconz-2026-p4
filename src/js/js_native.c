@@ -28,7 +28,7 @@ typedef enum JsNativeId
     JS_N_STRING, JS_N_STRING_FROMCHARCODE, JS_N_NUMBER, JS_N_PARSEINT, JS_N_ISNAN, JS_N_JSON, JS_N_JSON_STRINGIFY,
     JS_N_DATE, JS_N_ERROR, JS_N_TYPEERROR, JS_N_RANGEERROR, JS_N_UTILS, JS_N_UTILS_PADSTART, JS_N_UTILS_LOG10,
     JS_N_TOSTRING, JS_N_SLICE, JS_N_PADSTART, JS_N_INDEXOF, JS_N_TOUPPERCASE, JS_N_SPLIT, JS_N_JOIN, JS_N_PUSH,
-    JS_N_GETTIME, JS_N_R_ITEM, JS_N_R_HASCLUSTER, JS_N_FRAME_AT
+    JS_N_GETTIME, JS_N_R_ITEM, JS_N_R_HASCLUSTER, JS_N_FRAME_AT, JS_N_FRAME_LENGTH, JS_N_FRAME_VALUE
 } JsNativeId;
 
 typedef struct JsNamed
@@ -252,6 +252,12 @@ static DcStatus jsHostMember(JsRun *run, const JsValue *base, const JsValue *nam
         if (jsIs(name->text, name->length, "at"))
             return jsMethod(run, JS_N_FRAME_AT, base, out);
 
+        if (host->frameLength && jsIs(name->text, name->length, "length"))
+            return jsMethod(run, JS_N_FRAME_LENGTH, base, out);
+
+        if (host->frameValue && jsIs(name->text, name->length, "value"))
+            return jsMethod(run, JS_N_FRAME_VALUE, base, out);
+
         if (host->frameGet)
             status = host->frameGet(host->context, name->text, out);
 
@@ -468,6 +474,17 @@ DcStatus JsNative_Set(JsRun *run, const JsValue *base, const JsValue *key, const
     if (base->type == JS_ARRAY && jsIndexOf(&name, &index))
     {
         if (Js_SetElement(run->arena, base->object, index, value) != DC_OK)
+            return JsRun_NoSpace(run);
+
+        return DC_OK;
+    }
+
+    /* a function script's Attr takes its members */
+    if (base->type == JS_HOST && base->host == JS_HOST_ATTR && host->attrSet)
+    {
+        status = host->attrSet(host->context, run->arena, name.text, value);
+
+        if (status == DC_ERR_NO_SPACE)
             return JsRun_NoSpace(run);
 
         return DC_OK;
@@ -1379,6 +1396,35 @@ static DcStatus jsFrameAt(JsRun *run, const JsValue *args, uint32_t count, JsVal
     return DC_OK;
 }
 
+/* ZclFrame.length(offset, type), or its value when isValue */
+static DcStatus jsFrameValue(JsRun *run, int isValue, const JsValue *args, uint32_t count, JsValue *out)
+{
+    const JsHost *host = run->host;
+    double offset = jsArgNumber(args, count, 0);
+    double type = jsArgNumber(args, count, 1);
+    uint32_t length = 0;
+    DcStatus status;
+
+    if (Js_IsNaN(offset) || offset < 0 || Js_IsNaN(type) || type < 0 || type > 0xff)
+        return JsRun_Raise(run, JS_ERROR_RANGE, "ZclFrame: no value there");
+
+    if (isValue)
+        status = host->frameValue(host->context, run->arena, (uint32_t)offset, (uint32_t)type, out);
+    else
+        status = host->frameLength(host->context, (uint32_t)offset, (uint32_t)type, &length);
+
+    if (status == DC_ERR_NO_SPACE)
+        return JsRun_NoSpace(run);
+
+    if (status != DC_OK)
+        return JsRun_Raise(run, JS_ERROR_RANGE, "ZclFrame: no value there");
+
+    if (!isValue)
+        *out = Js_Number(length);
+
+    return DC_OK;
+}
+
 static DcStatus jsMethodCall(JsRun *run, const JsValue *callee, const JsValue *args, uint32_t count, JsValue *out)
 {
     const JsValue *self = callee->self;
@@ -1441,6 +1487,10 @@ static DcStatus jsMethodCall(JsRun *run, const JsValue *callee, const JsValue *a
                        host->hasCluster(host->context, Js_ToUint32(jsArgNumber(args, count, 0)),
                                         Js_ToUint32(jsArgNumber(args, count, 1))));
         return DC_OK;
+
+    case JS_N_FRAME_LENGTH:
+    case JS_N_FRAME_VALUE:
+        return jsFrameValue(run, callee->native == JS_N_FRAME_VALUE, args, count, out);
 
     default:
         return jsFrameAt(run, args, count, out);

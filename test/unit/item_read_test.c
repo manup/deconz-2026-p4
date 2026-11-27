@@ -89,8 +89,8 @@ static void testDue(void)
     beside.isUnsupported = 0;
     ddf.read.fn = DDF_FN_NONE;
     CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "\"none\": never");
-    ddf.read.fn = DDF_FN_TUYA;
-    CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "tuya: not yet");
+    ddf.read.fn = DDF_FN_SCRIPTED;
+    CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "a scripted function's: not yet");
 }
 
 static void testVisit(void)
