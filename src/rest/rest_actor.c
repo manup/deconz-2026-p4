@@ -742,6 +742,10 @@ static void restMarkChange(int isLight, uint16_t id, uint8_t part)
 
     msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_REST, REST_M_CHANGES);
 
+    /* the tag the runtime asks of every message: none of its own */
+    if (msg)
+        Rt_Api()->msg_put_u16(msg, 0);
+
     if (msg && Rt_Send(msg) == DC_OK)
         s_rest.isChangePosted = 1;
     else
