@@ -135,11 +135,14 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
     if (s_coreActor.modelWatch)
         s_coreActor.modelWatch(s_coreActor.modelWatchContext, event);
 
-    /* a device deleted is not saved again: its rows are being deleted */
+    /* a device deleted is not saved again: its rows are being deleted; a light's or a sensor's
+       new name is its nodes or sensors row's, which the device's save writes */
     if (event->device && event->type != MODEL_EVENT_DELETED)
         coreActorSaveDue(event->device, isItem,
                          event->type == MODEL_EVENT_RESOURCES || event->type == MODEL_EVENT_ADDRESS ||
-                             event->type == MODEL_EVENT_OTA_VERSION);
+                             event->type == MODEL_EVENT_OTA_VERSION ||
+                             (event->type == MODEL_EVENT_ITEM_CHANGED && event->item &&
+                              event->item->def->name == s_coreActor.model.names.name));
 
     CoreLog_ModelEvent(&s_coreActor.devices, event);
 }
