@@ -1,0 +1,10 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "state/sunrise",
+  "datatype": "ISO 8601 timestamp",
+  "format": "YYYY-MM-DDThh:mm:ss",
+  "zone": "UTC",
+  "access": "R",
+  "public": true,
+  "description": "The Daylight sensor's sunrise of the day."
+}

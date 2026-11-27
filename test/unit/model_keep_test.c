@@ -484,6 +484,11 @@ static void testSensors(SqlDb *db)
     CHECK(!ModelRestIds_ById(&s_kept.sensors, 6) && (s_kept.sensors.used[0] & 0x44) == 0x44 &&
               s_kept.sensors.beyond == 0 && s_kept.sensors.draw == MODEL_REST_ID_AFTER_LARGEST,
           "the deleted row is no sensor, its id taken all the same; drawn as legacy's sensors are");
+    CHECK(s_kept.virtualCount == 1 && s_kept.virtuals[0].id == 1000 &&
+              Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].type).text, "Daylight") &&
+              Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].name).text, "Daylight") &&
+              !ModelRestIds_ById(&s_kept.sensors, 1000),
+          "the Daylight row a virtual sensor by its type, no sub-device of the gateway's mac");
 
     Dc_memset(&device, 0, sizeof(device));
     device.ieee = 0x00158D00010FFD66u;

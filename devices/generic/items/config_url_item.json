@@ -1,0 +1,8 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "config/url",
+  "datatype": "String",
+  "access": "RW",
+  "public": true,
+  "description": "A URL a virtual sensor's maker keeps with it."
+}

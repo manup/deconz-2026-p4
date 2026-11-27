@@ -170,4 +170,19 @@ DcStr ModelItem_Trimmed(DcStr text);
    in its format; a time not served "?". */
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap);
 
+/* An item a resource is made with: its definition, and what its producer, the DDF, says
+   of it there. */
+typedef struct ModelItemSpec
+{
+    const ModelItemDef *def;
+    uint8_t isPublic;
+    uint8_t isStatic;
+    int32_t refreshS;               /* -1: none */
+    uint8_t hasRange;               /* its definition's, or narrower for this device */
+    int64_t rangeMin;
+    int64_t rangeMax;
+    ModelValue defaultValue;        /* or the static value, when isStatic */
+    uint8_t hasSource;              /* its DDF gives it a parse, read or write function, or it is static */
+} ModelItemSpec;
+
 #endif /* MODEL_ITEM_H */

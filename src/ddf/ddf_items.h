@@ -21,7 +21,8 @@
 #include "http_files.h"
 
 const HttpFiles *DdfItemFiles(void);
-/* The generic resources (devices/generic/resources/): the device's own, device.json. */
+/* The generic resources (devices/generic/resources/): the device's own, device.json, and the
+   virtual sensors' types. */
 const HttpFiles *DdfResourceFiles(void);
 
 /* Every built-in item into generic, before a user's of the same id takes its place
@@ -29,6 +30,11 @@ const HttpFiles *DdfResourceFiles(void);
    many items were taken, a refusal's reason, an item's or the resource's, in *refusal. */
 uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                        const char **refusal);
+
+/* Every built-in virtual sensor's type into generic, the resource files but device.json, once
+   the items are (DdfItems_Load); the first refusal's reason in *refusal. */
+DcStatus DdfItems_LoadVirtual(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
+                              const char **refusal);
 
 /* The built-in device's own resource into generic, once its items are (DdfItems_Load);
    a refusal's reason in *refusal. */

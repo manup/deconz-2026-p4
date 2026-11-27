@@ -86,7 +86,8 @@ static void testBuiltIn(const char *root)
     builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
     CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
     CHECK(s_generic.deviceItemCount == 14, "and the device's own resource with them, its fourteen items");
-    CHECK(testTimes() == 6, "the built-in times' formats are p4's, six of them served");
+    CHECK(testTimes() == 8, "the built-in times' formats are p4's, eight of them served");
+    CHECK(s_generic.virtualTypeCount == 19, "the virtual sensors' types with them: legacy's 18 CLIP types and Daylight");
     CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("state/presence"), &on) == DC_OK &&
               (item = DdfGeneric_Item(&s_generic, on)) != 0 && item->isNotKept &&
               DcAtoms_Find(Harness_Atoms(), DC_STR("attr/mode"), &on) == DC_OK &&

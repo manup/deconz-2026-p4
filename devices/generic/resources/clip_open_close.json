@@ -1,0 +1,39 @@
+{
+  "schema": "p4-resource1",
+  "type": "CLIPOpenClose",
+  "virtual": true,
+  "description": "A virtual sensor of type CLIPOpenClose, which a client makes with POST /sensors and sets as legacy's rest_sensors.cpp makes one: its items, each an item of devices/generic/items, with legacy's default; one optional only when the client gives it.",
+  "items": [
+    {
+      "name": "config/on",
+      "default": true
+    },
+    {
+      "name": "config/reachable",
+      "default": true
+    },
+    {
+      "name": "config/battery",
+      "optional": true
+    },
+    {
+      "name": "config/url",
+      "optional": true
+    },
+    {
+      "name": "state/open",
+      "default": false
+    },
+    {
+      "name": "state/lowbattery",
+      "optional": true
+    },
+    {
+      "name": "state/tampered",
+      "optional": true
+    },
+    {
+      "name": "state/lastupdated"
+    }
+  ]
+}

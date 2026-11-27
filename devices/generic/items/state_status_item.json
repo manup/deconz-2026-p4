@@ -1,0 +1,8 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "state/status",
+  "datatype": "Int32",
+  "access": "R",
+  "public": true,
+  "description": "A status: the Daylight sensor's phase of the day, a virtual sensor's own number."
+}

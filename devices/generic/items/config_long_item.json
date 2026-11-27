@@ -1,0 +1,8 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "config/long",
+  "datatype": "String",
+  "access": "RW",
+  "public": true,
+  "description": "The longitude the Daylight sensor reckons the sun at, in degrees as text."
+}

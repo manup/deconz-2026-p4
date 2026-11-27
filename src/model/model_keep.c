@@ -678,11 +678,94 @@ static int modelKeepHasSensorColumns(SqlDb *db, int write)
     return 1;
 }
 
+/* 1 for a virtual sensor's type: legacy's CLIP sensors and its Daylight sensor */
+static int modelKeepIsVirtualType(const char *type)
+{
+    return DcStr_StartsWith(DcStr_Bounded(type, MODEL_KEEP_TYPE_MAX), DC_STR("CLIP")) || Dc_streq(type, "Daylight");
+}
+
+/* A text column into a DcText field; 0 when it does not fit, the row then left out. */
+static int modelKeepTextColumn(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
+{
+    char text[MODEL_KEEP_TEXT_MAX + 1];
+    uint32_t length = Sql_ColumnText(statement, column, text, sizeof(text));
+
+    return length < sizeof(text) && DcText_Set(field, size, DcStr_Make(text, length)) == DC_OK;
+}
+
+/* legacy's virtual sensors (model_virtual.h): each row of a virtual type and deletedState
+   "normal", its names, state and config as its JSON is written; a row that does not fit
+   counted and left out. */
+static DcStatus modelKeepReadVirtuals(SqlDb *db, ModelKept *kept)
+{
+    ModelKeptVirtual *virtual;
+    SqlStatement *statement;
+    char text[MODEL_KEEP_TEXT_MAX];
+    unsigned long long id;
+    const char *end;
+    uint32_t length;
+    SqlStep step;
+    int err;
+
+    if (!modelKeepHasSensorColumns(db, 1))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT sid, type, name, modelid, manufacturername, swversion, uniqueid, state, config FROM "
+                        "sensors WHERE deletedState = 'normal' AND (type LIKE 'CLIP%' OR type = 'Daylight')",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        id = U_strtou64(text, length, 10, &end, &err);
+
+        if (kept->virtualCount == MODEL_VIRTUAL_MAX || length == 0 || err != 0 || end != text + length || id == 0 ||
+            id > 0xffff)
+        {
+            kept->virtualsDropped++;
+            step = Sql_Step(statement);
+            continue;
+        }
+
+        virtual = &kept->virtuals[kept->virtualCount];
+        Dc_memset(virtual, 0, sizeof(*virtual));
+        virtual->id = (uint16_t)id;
+
+        if (!modelKeepTextColumn(statement, 1, virtual->type, sizeof(virtual->type)) ||
+            !modelKeepTextColumn(statement, 2, virtual->name, sizeof(virtual->name)) ||
+            !modelKeepTextColumn(statement, 3, virtual->modelId, sizeof(virtual->modelId)) ||
+            !modelKeepTextColumn(statement, 4, virtual->manufacturer, sizeof(virtual->manufacturer)) ||
+            !modelKeepTextColumn(statement, 5, virtual->swVersion, sizeof(virtual->swVersion)) ||
+            !modelKeepTextColumn(statement, 6, virtual->uniqueId, sizeof(virtual->uniqueId)) ||
+            Sql_ColumnText(statement, 7, virtual->state, sizeof(virtual->state)) >= sizeof(virtual->state) ||
+            Sql_ColumnText(statement, 8, virtual->config, sizeof(virtual->config)) >= sizeof(virtual->config))
+        {
+            kept->virtualsDropped++;
+            step = Sql_Step(statement);
+            continue;
+        }
+
+        kept->virtualCount++;
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* legacy's sensors (model_rest_id.h): every row's sid, whatever its state, never drawn again,
    as getFreeSensorId reads them; a row of deletedState "normal" kept with its name, by its
    uniqueid, as DB_LoadLegacySensorValue finds one. */
 static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
 {
+    char type[MODEL_KEEP_TYPE_MAX + 1];
     char uniqueId[MODEL_KEEP_TEXT_MAX];
     char text[MODEL_KEEP_TEXT_MAX];
     char name[MODEL_REST_NAME_MAX + 2];
@@ -700,7 +783,7 @@ static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
     if (!modelKeepHasSensorColumns(db, 0))
         return DC_OK;
 
-    if (Sql_Prepare(db, "SELECT sid, uniqueid, deletedState, name FROM sensors", &statement) != DC_OK)
+    if (Sql_Prepare(db, "SELECT sid, uniqueid, deletedState, name, type FROM sensors", &statement) != DC_OK)
         return DC_ERR_IO;
 
     step = Sql_Step(statement);
@@ -720,12 +803,15 @@ static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
         (void)Sql_ColumnText(statement, 1, uniqueId, sizeof(uniqueId));
         (void)Sql_ColumnText(statement, 2, text, sizeof(text));
         length = Sql_ColumnText(statement, 3, name, sizeof(name));
+        (void)Sql_ColumnText(statement, 4, type, sizeof(type));
 
         /* a name too long for a sensor's is left out: its type and id then name it */
         if (length > MODEL_REST_NAME_MAX)
             length = 0;
 
-        if (Dc_streq(text, "normal") &&
+        /* a virtual sensor's is no sub-device's, whatever its uniqueid looks like (the Daylight
+           sensor's is the gateway's mac and -01) */
+        if (Dc_streq(text, "normal") && !modelKeepIsVirtualType(type) &&
             ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
             (void)ModelRestIds_Keep(&kept->sensors, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
                                     DcStr_Make(name, length));
@@ -958,6 +1044,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = modelKeepReadRuleSensors(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadVirtuals(db, out);
 
     return status;
 }

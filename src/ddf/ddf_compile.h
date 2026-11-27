@@ -42,6 +42,8 @@
 #define DDF_GENERIC_FUNCTION_MAX 16     /* function files (devices/generic/functions/) */
 #define DDF_FIELD_MAX 16                /* a scripted function's fields */
 #define DDF_DEVICE_ITEM_MAX 16          /* the device's own items: legacy's Device has 11 */
+#define DDF_VIRTUAL_TYPE_MAX 24        /* virtual sensors' types: legacy's 18 CLIP types and Daylight */
+#define DDF_VIRTUAL_ITEM_MAX 16        /* a virtual type's items: CLIPLightLevel's 12 */
 #define DDF_KEEP_EXCEPT_MAX 4           /* values an item is not kept at: attr/mode has one */
 #define DDF_COMMAND_PARAM_MAX 8
 #define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (STATE_CHANGE_TARGET_MAX) */
@@ -273,6 +275,26 @@ typedef struct DdfDeviceItem
     DcAtom source;                  /* 0: none, its item file's default */
 } DdfDeviceItem;
 
+/* An item of a virtual sensor's type: its default, legacy's for the type, beside its item
+   file's; hidden, kept but not public; optional, made only when a client gives it. */
+typedef struct DdfVirtualItem
+{
+    DcAtom name;                    /* a generic item's */
+    uint8_t isHidden;
+    uint8_t isOptional;
+    uint8_t hasDefault;
+    DdfValue defaultValue;
+} DdfVirtualItem;
+
+/* A virtual sensor's type (devices/generic/resources/, "virtual": true): a CLIP sensor's, the
+   Daylight sensor's, and its items. */
+typedef struct DdfVirtualType
+{
+    DcAtom type;
+    uint32_t itemCount;
+    DdfVirtualItem items[DDF_VIRTUAL_ITEM_MAX];
+} DdfVirtualType;
+
 /* A function file: what a scripted function of name does for each access. parse's
    program finds the item's value in a frame; read and write are a zcl:cmd's frames,
    write's program making its payload. An access the file does not name is DDF_FN_ABSENT. */
@@ -295,6 +317,8 @@ typedef struct DdfGeneric
     DdfDeviceItem deviceItems[DDF_DEVICE_ITEM_MAX];
     uint32_t functionCount;
     DdfFunctionFile functions[DDF_GENERIC_FUNCTION_MAX];
+    uint32_t virtualTypeCount;
+    DdfVirtualType virtualTypes[DDF_VIRTUAL_TYPE_MAX];
 } DdfGeneric;
 
 /* What a compile met besides what it made. */
@@ -351,6 +375,15 @@ const DdfFunctionFile *DdfGeneric_Function(const DdfGeneric *generic, DcAtom nam
    has and the "source" it mirrors, docs/internal/item-definitions.md) into generic, in
    the place of one it had; refused for an item no file of generic defines, or more than
    DDF_DEVICE_ITEM_MAX. */
+/* A virtual sensor's type from its resource file into generic, of its items (DdfGeneric_AddFile
+   first); a type of the same name replaced. DC_ERR_INVALID with report->refusal for a file of
+   no type, of an item no item file defines, or of too many; DC_ERR_NO_SPACE when full. */
+DcStatus DdfGeneric_AddVirtualFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                   Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report);
+
+/* The virtual type of name; 0 for none. */
+const DdfVirtualType *DdfGeneric_VirtualType(const DdfGeneric *generic, DcAtom type);
+
 DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
                                   Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report);
 

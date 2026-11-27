@@ -1,0 +1,12 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "config/sunsetoffset",
+  "datatype": "Int8",
+  "access": "RW",
+  "public": true,
+  "range": [
+    -120,
+    120
+  ],
+  "description": "The Daylight sensor's minutes after sunset that daylight ends."
+}

@@ -159,6 +159,23 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
 /* An item a resource is made with: its definition, its item file's, else one its DDF item
    makes for a name no file has, and what its DDF says of it. 0 when the definitions'
    table is full. */
+/* A DDF's value as the model takes it. */
+static void deviceValueOf(const DdfValue *value, ModelValue *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+    out->number = (double)value->number;
+
+    if (value->kind == DDF_VALUE_BOOL)
+        out->kind = MODEL_VALUE_BOOL;
+    else if (value->kind == DDF_VALUE_NUMBER)
+        out->kind = MODEL_VALUE_NUMBER;
+    else if (value->kind == DDF_VALUE_STRING && value->text)
+    {
+        out->kind = MODEL_VALUE_STRING;
+        out->text = DcStr_Bounded(value->text, MODEL_ITEM_TEXT_MAX);
+    }
+}
+
 static int deviceSpecOf(Devices *devices, const DdfItem *ddf, ModelItemSpec *spec)
 {
     ModelItemDef def;
@@ -182,18 +199,7 @@ static int deviceSpecOf(Devices *devices, const DdfItem *ddf, ModelItemSpec *spe
     spec->hasRange = ddf->hasRange;
     spec->rangeMin = ddf->rangeMin;
     spec->rangeMax = ddf->rangeMax;
-    spec->defaultValue.number = (double)ddf->defaultValue.number;
-
-    if (ddf->defaultValue.kind == DDF_VALUE_BOOL)
-        spec->defaultValue.kind = MODEL_VALUE_BOOL;
-    else if (ddf->defaultValue.kind == DDF_VALUE_NUMBER)
-        spec->defaultValue.kind = MODEL_VALUE_NUMBER;
-    else if (ddf->defaultValue.kind == DDF_VALUE_STRING && ddf->defaultValue.text)
-    {
-        spec->defaultValue.kind = MODEL_VALUE_STRING;
-        spec->defaultValue.text = DcStr_Bounded(ddf->defaultValue.text, MODEL_ITEM_TEXT_MAX);
-    }
-
+    deviceValueOf(&ddf->defaultValue, &spec->defaultValue);
     return 1;
 }
 
@@ -514,6 +520,50 @@ const DdfFunction *Device_FrameFunction(const Devices *devices, const DdfFunctio
     return frame;
 }
 
+/* The virtual sensors' types as the model's specs: each item its generic item's, its default
+   the type's where it names one, hidden ones not public; one that does not fit counted. */
+static void deviceDefineVirtuals(Devices *devices, const DdfGeneric *generic)
+{
+    const DdfVirtualType *type;
+    const DdfVirtualItem *item;
+    const DdfItem *ddf;
+    ModelVirtualSpec spec;
+    uint32_t t;
+    uint32_t i;
+
+    for (t = 0; generic && t < generic->virtualTypeCount; t++)
+    {
+        type = &generic->virtualTypes[t];
+        Dc_memset(&spec, 0, sizeof(spec));
+        spec.type = type->type;
+
+        for (i = 0; i < type->itemCount && spec.itemCount < MODEL_VIRTUAL_ITEM_MAX; i++)
+        {
+            item = &type->items[i];
+            ddf = DdfGeneric_Item(generic, item->name);
+
+            if (!ddf || !deviceSpecOf(devices, ddf, &spec.items[spec.itemCount]))
+            {
+                devices->model->stats.definitionsRefused++;
+                continue;
+            }
+
+            if (item->hasDefault)
+                deviceValueOf(&item->defaultValue, &spec.items[spec.itemCount].defaultValue);
+
+            if (item->isHidden)
+                spec.items[spec.itemCount].isPublic = 0;
+
+            spec.items[spec.itemCount].hasSource = 0;
+            spec.isOptional[spec.itemCount] = item->isOptional;
+            spec.itemCount++;
+        }
+
+        if (!ModelVirtuals_Define(&devices->model->virtuals, &spec))
+            devices->model->stats.definitionsRefused++;
+    }
+}
+
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 {
     ModelItemSpec specs[MODEL_DEVICE_ITEM_MAX];
@@ -552,6 +602,7 @@ void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
     }
 
     (void)Model_DefineDevice(devices->model, specs, sources, count);
+    deviceDefineVirtuals(devices, generic);
 }
 
 void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask)

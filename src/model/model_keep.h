@@ -60,6 +60,7 @@
 #include "dc_status.h"
 #include "model_group.h"
 #include "model_rest_id.h"
+#include "model_virtual.h"
 #include "model_uid.h"
 #include "zdp_codec.h"
 #include "sql.h"
@@ -71,6 +72,7 @@
 #define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON: 8 of them, legacy's limit */
 #define MODEL_KEEP_RULE_ADDRESS_MAX 128     /* a condition's address: a longer one names no sensor by its id */
 #define MODEL_KEEP_RULE_TOKENS 128          /* their JSON's tokens: 8 conditions of 3 members */
+#define MODEL_KEEP_VIRTUAL_JSON_MAX 512    /* a virtual sensor's state or config as JSON */
 #define MODEL_KEEP_TYPE_MAX 32              /* a sub-device's type, which a sensors row holds */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
@@ -115,6 +117,21 @@ typedef struct ModelKeptSub
     uint16_t cluster;
     uint8_t configGroup[DC_TEXT_SIZE(MODEL_GROUP_TEXT_MAX - 1)];  /* a DcText field, empty when it has none */
 } ModelKeptSub;
+
+/* A virtual sensor's row of sensors (model_virtual.h): its id, names, and its state and config
+   as legacy's stateToString and configToString write them, JSON objects. */
+typedef struct ModelKeptVirtual
+{
+    uint16_t id;
+    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];   /* DcText fields */
+    uint8_t name[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t modelId[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t manufacturer[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t swVersion[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
+    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_VIRTUAL_UNIQUEID_MAX)];
+    char state[MODEL_KEEP_VIRTUAL_JSON_MAX];
+    char config[MODEL_KEEP_VIRTUAL_JSON_MAX];
+} ModelKeptVirtual;
 
 /* A light or a sensor of a device, its id and name, and a sensor's type, which its row holds. */
 typedef struct ModelKeptRestId
@@ -167,6 +184,9 @@ typedef struct ModelKept
     uint32_t groupsDropped;
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */
     ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
+    uint32_t virtualCount;              /* sensors' virtual sensors, by their type: CLIP…, Daylight */
+    ModelKeptVirtual virtuals[MODEL_VIRTUAL_MAX];
+    uint32_t virtualsDropped;           /* beyond MODEL_VIRTUAL_MAX, or a field too long */
     uint32_t nodeCount;                 /* the network's children and link-key holders, deduplicated */
     uint64_t nodes[MODEL_KEEP_NODE_MAX];
     uint32_t nodesDropped;

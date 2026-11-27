@@ -138,6 +138,45 @@ static void testModel(void)
     testSet(1, s_switch, sizeof(s_switch) / sizeof(s_switch[0]));
 }
 
+/* a CLIPGenericFlag type and a sensor of it kept, its row's JSON as legacy writes it */
+static ModelItemDef s_virtualDefs[2];
+
+static void testVirtual(void)
+{
+    ModelVirtualSpec spec;
+    ModelKeptVirtual kept;
+    DcAtom name = 0;
+
+    Dc_memset(&spec, 0, sizeof(spec));
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("CLIPGenericFlag"), &spec.type);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("config/on"), &name);
+    ModelItem_Define(&s_virtualDefs[0], name, "Bool");
+    spec.items[0].def = Model_DefineItem(&s_model, &s_virtualDefs[0]);
+    spec.items[0].isPublic = 1;
+    spec.items[0].defaultValue.kind = MODEL_VALUE_BOOL;
+    spec.items[0].defaultValue.number = 1;
+    name = 0;
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("state/flag"), &name);
+    ModelItem_Define(&s_virtualDefs[1], name, "Bool");
+    spec.items[1].def = Model_DefineItem(&s_model, &s_virtualDefs[1]);
+    spec.items[1].isPublic = 1;
+    spec.itemCount = 2;
+    CHECK(ModelVirtuals_Define(&s_model.virtuals, &spec), "a virtual type defined");
+
+    Dc_memset(&kept, 0, sizeof(kept));
+    kept.id = 20;
+    (void)DC_TEXT_SET(kept.type, DC_STR("CLIPGenericFlag"));
+    (void)DC_TEXT_SET(kept.name, DC_STR("Away"));
+    (void)DC_TEXT_SET(kept.modelId, DC_STR("flag"));
+    (void)DC_TEXT_SET(kept.manufacturer, DC_STR("Phoscon"));
+    (void)DC_TEXT_SET(kept.swVersion, DC_STR("1.0"));
+    (void)DC_TEXT_SET(kept.uniqueId, DC_STR("clip-away-flag"));
+    Dc_memcpy(kept.state, "{\"flag\":true,\"lastupdated\":null}", 32);
+    Dc_memcpy(kept.config, "{\"extra\":5,\"on\":false}", 23);
+    Model_RestoreVirtuals(&s_model, &kept, 1);
+    CHECK(ModelVirtuals_ByIdConst(&s_model.virtuals, 20) != 0, "the kept virtual sensor restored at its id");
+}
+
 static int testSensor(uint16_t id)
 {
     JsonWrite out;
@@ -180,6 +219,18 @@ static void testOneSensor(void)
                                       "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}"),
           "a switch: legacy's mode 1, its drawn id and name, an unset value null");
     CHECK(!testSensor(6) && !testSensor(0), "an id no sensor has");
+}
+
+static void testVirtualSensor(void)
+{
+    CHECK(testSensor(20) && testAround("{\"config\":{\"on\":false},\"etag\":\"",
+                                       "\",\"manufacturername\":\"Phoscon\",\"modelid\":\"flag\",\"name\":\"Away\","
+                                       "\"state\":{\"flag\":true,\"lastupdated\":\"none\"},\"swversion\":\"1.0\","
+                                       "\"type\":\"CLIPGenericFlag\",\"uniqueid\":\"clip-away-flag\"}"),
+          "a virtual sensor: its row's values, its own names, no ep, a key of no item of its type left");
+    CHECK(RestSensors_Id(&s_model, DC_STR("CLIP-AWAY-FLAG")) == 0 &&
+              RestSensors_Id(&s_model, DC_STR("clip-away-flag-of-26-chars")) == 0,
+          "a uniqueid shorter than legacy's least is no uniqueid, as legacy's getSensor reads it");
 }
 
 static void testLastUpdated(void)
@@ -443,15 +494,15 @@ static void testList(void)
 
     JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestSensors_List(&s_model, TEST_NOW_MS, TEST_WALL_MS, &out);
-    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{}") == 0,
-          "GET /sensors: none of a device with no model id, as legacy's getAllSensors");
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"20\":", 6) == 0 && !strstr(s_json, "\"4\":"),
+          "GET /sensors: none of a device with no model id, as legacy's getAllSensors; the virtual one");
 
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("lumi.weather"), &s_device->model);
     JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestSensors_List(&s_model, TEST_NOW_MS, TEST_WALL_MS, &out);
-    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"4\":{\"config\":", 15) == 0 &&
-              strstr(s_json, "},\"5\":{\"config\":") != 0,
-          "every sensor by its id");
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"20\":{\"config\":", 16) == 0 &&
+              strstr(s_json, "},\"4\":{\"config\":") != 0 && strstr(s_json, "},\"5\":{\"config\":") != 0,
+          "every sensor by its id's text, the virtual one among them");
     s_device->model = model;
 }
 
@@ -483,9 +534,11 @@ static void testRoutes(void)
 int main(void)
 {
     testModel();
+    testVirtual();
 
     if (s_device)
     {
+        testVirtualSensor();
         testOneSensor();
         testLastUpdated();
         testWrites();

@@ -27,6 +27,7 @@
 #include "zdp_codec.h"
 #include "model_keep.h"
 #include "model_neighbor.h"
+#include "model_virtual.h"
 #include "dc_atom.h"
 
 #define MODEL_DEVICE_MAX 64
@@ -60,20 +61,6 @@ typedef struct ModelResource
     uint32_t itemCount;
 } ModelResource;
 
-/* An item a resource is made with: its definition, and what its producer, the DDF, says
-   of it there. */
-typedef struct ModelItemSpec
-{
-    const ModelItemDef *def;
-    uint8_t isPublic;
-    uint8_t isStatic;
-    int32_t refreshS;               /* -1: none */
-    uint8_t hasRange;               /* its definition's, or narrower for this device */
-    int64_t rangeMin;
-    int64_t rangeMax;
-    ModelValue defaultValue;        /* or the static value, when isStatic */
-    uint8_t hasSource;              /* its DDF gives it a parse, read or write function, or it is static */
-} ModelItemSpec;
 
 /* A resource to be made: what it is, and its items. */
 typedef struct ModelResourceSpec
@@ -262,6 +249,7 @@ typedef struct Model
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
     ModelRestIds lights;            /* legacy's light ids, as its nodes table keeps them (model_rest_id.h) */
     ModelRestIds sensors;           /* legacy's sensor ids, as its sensors table keeps them */
+    ModelVirtuals virtuals;         /* sensors of no device: CLIP sensors, the Daylight sensor (model_virtual.h) */
     ModelNeighbors neighbors;       /* the routers' and the coordinator's neighbour tables (model_neighbor.h) */
     uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
@@ -285,6 +273,10 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept);
 /* The groups an earlier run or legacy kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
+/* The virtual sensors an earlier run or legacy kept, after the rest ids (Model_RestoreRestIds):
+   each of a type the model knows made at its id, its items from its row's JSON; one of a type
+   not known counted. */
+void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count);
 /* The lights and sensors an earlier run or legacy kept, and every id their rows hold, before the devices are
    restored; each table drawn as legacy draws its kind. */
 void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors);

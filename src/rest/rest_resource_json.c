@@ -86,6 +86,28 @@ int RestResource_Begin(RestResource *resource, const Model *model, int isLight, 
     return 1;
 }
 
+int RestResource_BeginVirtual(RestResource *resource, const Model *model, uint16_t id, RestResourceMember member,
+                              void *face)
+{
+    const ModelVirtual *virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
+
+    Dc_memset(resource, 0, sizeof(*resource));
+
+    if (!virtual)
+        return 0;
+
+    resource->model = model;
+    resource->id = id;
+    resource->member = member;
+    resource->face = face;
+    resource->items = virtual->items;
+    resource->itemCount = virtual->itemCount;
+    resource->type = virtual->type;
+    Dc_memcpy(resource->uniqueId, DC_TEXT_GET(virtual->uniqueId).text, DC_TEXT_GET(virtual->uniqueId).length);
+    resource->uniqueId[DC_TEXT_GET(virtual->uniqueId).length] = '\0';
+    return 1;
+}
+
 RestResourceEntry *RestResource_Add(RestResource *resource, uint8_t kind, const ModelItem *item)
 {
     RestResourceEntry *entry;
@@ -520,12 +542,23 @@ void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, R
         {
             sub = &model->resources[device->firstResource + r];
 
-            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0 || (keep && !keep(model, device, context)))
+            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0 ||
+                (keep && !keep(model, device, sub->restId, context)))
                 continue;
 
             ids[count] = sub->restId;
             count++;
         }
+    }
+
+    for (i = 0; !isLight && i < MODEL_VIRTUAL_MAX && count < MODEL_RESOURCE_MAX; i++)
+    {
+        if (!model->virtuals.entries[i].isUsed ||
+            (keep && !keep(model, 0, model->virtuals.entries[i].id, context)))
+            continue;
+
+        ids[count] = model->virtuals.entries[i].id;
+        count++;
     }
 
     /* by the id's text, as a QMap orders legacy's keys: 10 before 2 */

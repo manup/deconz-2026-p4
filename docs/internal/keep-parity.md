@@ -65,6 +65,17 @@ legacy's `sensors` table (`database.cpp`, `DEV_InitSensorNodeFromDescription`'s 
 | A device deleted has its sensors' rows deleted (`deleteDeviceDb`, `uniqueid LIKE '<mac>%'`) | The same (`DELETE /devices/<uniqueid>`) | `unit.model_keep` sensors |
 | `sensors` made by legacy, its columns added by its later versions | p4 makes it with them where it is not (the owner, 2026-11-27, `sensors-plan.md` §4: "yes"); one without `sid`, `name`, `uniqueid` or `deletedState` is not read, one without the later columns not written | `unit.model_keep` sensors |
 
+## A virtual sensor's row
+
+A CLIP sensor, which a client makes, and the gateway's Daylight sensor have no device
+(`sensors-plan.md` §3, `model_virtual.h`); legacy keeps each in its `sensors` row, its items
+as JSON (`Sensor::stateToString`, `configToString`, `jsonToState`). 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A row of type `CLIP…` or `Daylight` loaded as a sensor of its own, its `state` and `config` JSON set into the items its type has, a key of no item left | The same: a row of deletedState `normal` and of a virtual type, by its type and never its uniqueid (the Daylight's is the gateway's mac and `-01`), restored into a virtual sensor of its type's resource file (`devices/generic/resources/`); `null` leaves an item at its default; a row longer than 512 octets of JSON, or of a type no file has, counted and left out | `unit.model_keep` sensors; `unit.rest_sensors` virtual |
+| Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **open**: 6b; a write is to merge into the row's JSON, keeping keys p4 has no item of, never to replace it with p4's | |
+
 ## A device's cascaded items
 
 The device's `attr/lastseen`, `attr/lastannounced` and `attr/swversion`, which its

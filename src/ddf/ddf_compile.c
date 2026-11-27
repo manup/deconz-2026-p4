@@ -1711,6 +1711,117 @@ static int ddfDeviceItem(DdfCompiler *c, const DdfGeneric *generic, cj_token_ref
     return 1;
 }
 
+static int ddfVirtualItem(DdfCompiler *c, const DdfGeneric *generic, cj_token_ref ref, DdfVirtualItem *item)
+{
+    cj_size at = ref + 1;
+    cj_size name;
+    uint8_t isPublic = 1;
+
+    Dc_memset(item, 0, sizeof(*item));
+
+    if (!JsonParse_IsObject(&c->json, ref))
+        return ddfRefuse(c, "a virtual item that is no object");
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        if (ddfKeyIs(c, name, "name") && !ddfAtomMember(c, name + 2, &item->name))
+            return 0;
+        else if (ddfKeyIs(c, name, "public") && !ddfFlag(c, name + 2, &isPublic))
+            return 0;
+        else if (ddfKeyIs(c, name, "optional") && !ddfFlag(c, name + 2, &item->isOptional))
+            return 0;
+        else if (ddfKeyIs(c, name, "default") && !ddfValue(c, name + 2, &item->defaultValue))
+            return 0;
+        else if (ddfKeyIs(c, name, "default"))
+            item->hasDefault = 1;
+        else if (!ddfKeyIs(c, name, "name") && !ddfKeyIs(c, name, "public") && !ddfKeyIs(c, name, "optional"))
+            ddfOtherKey(c, name);
+    }
+
+    item->isHidden = (uint8_t)!isPublic;
+
+    if (item->name == 0 || !DdfGeneric_Item(generic, item->name))
+        return ddfRefuse(c, "a virtual item no item file defines");
+
+    return 1;
+}
+
+DcStatus DdfGeneric_AddVirtualFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
+                                   Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report)
+{
+    ArenaMark mark = Arena_Mark(arena);
+    uint32_t refusedBefore = arena->refused;
+    DdfVirtualType type;
+    cj_token_ref array;
+    DdfCompiler c;
+    uint32_t count = 0;
+    uint32_t i;
+
+    Dc_memset(&c, 0, sizeof(c));
+    Dc_memset(&type, 0, sizeof(type));
+    c.path = path;
+    c.atoms = generic->atoms;
+
+    if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
+        return DC_ERR_INVALID;
+
+    array = JsonParse_Member(&c.json, DDF_ROOT, "items");
+
+    if (JsonParse_IsArray(&c.json, array))
+        count = JsonParse_Count(&c.json, array);
+
+    if (!ddfAtomMember(&c, JsonParse_Member(&c.json, DDF_ROOT, "type"), &type.type) || type.type == 0)
+    {
+        ddfRefuse(&c, "a virtual type of no type");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    if (!JsonParse_IsArray(&c.json, array) || count > DDF_VIRTUAL_ITEM_MAX)
+    {
+        ddfRefuse(&c, "no items, or more virtual items than kept");
+        return ddfFail(&c, mark, refusedBefore);
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        if (!ddfVirtualItem(&c, generic, JsonParse_Element(&c.json, array, i), &type.items[i]))
+            return ddfFail(&c, mark, refusedBefore);
+    }
+
+    type.itemCount = count;
+
+    for (i = 0; i < generic->virtualTypeCount && generic->virtualTypes[i].type != type.type; i++)
+    {
+    }
+
+    if (i == DDF_VIRTUAL_TYPE_MAX)
+    {
+        ddfRefuse(&c, "more virtual types than kept");
+        Arena_Rewind(arena, mark);
+        return DC_ERR_NO_SPACE;
+    }
+
+    generic->virtualTypes[i] = type;
+
+    if (i == generic->virtualTypeCount)
+        generic->virtualTypeCount++;
+
+    return DC_OK;
+}
+
+const DdfVirtualType *DdfGeneric_VirtualType(const DdfGeneric *generic, DcAtom type)
+{
+    uint32_t i;
+
+    for (i = 0; generic && i < generic->virtualTypeCount; i++)
+    {
+        if (generic->virtualTypes[i].type == type)
+            return &generic->virtualTypes[i];
+    }
+
+    return 0;
+}
+
 DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
                                   Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report)
 {

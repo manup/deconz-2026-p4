@@ -1,0 +1,8 @@
+{
+  "schema": "resourceitem1.schema.json",
+  "id": "state/flag",
+  "datatype": "Bool",
+  "access": "R",
+  "public": true,
+  "description": "A virtual sensor's flag."
+}

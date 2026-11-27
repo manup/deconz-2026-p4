@@ -86,6 +86,10 @@ uint16_t RestResource_Id(DcStr text);
 int RestResource_Begin(RestResource *resource, const Model *model, int isLight, uint16_t id,
                        RestResourceMember member, void *face);
 
+/* resource begun for the virtual sensor of id (model_virtual.h): 0 for none. */
+int RestResource_BeginVirtual(RestResource *resource, const Model *model, uint16_t id, RestResourceMember member,
+                              void *face);
+
 /* A member of kind for item, at no path yet; 0 when the resource is full. */
 RestResourceEntry *RestResource_Add(RestResource *resource, uint8_t kind, const ModelItem *item);
 
@@ -127,13 +131,14 @@ void RestResource_Added(const RestResource *resource, const char *r, const char 
    for no such one. */
 int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out);
 
-/* A list's test of one of its kind: 1 to list it. */
-typedef int (*RestResourceKeep)(const Model *model, const ModelDevice *device, void *context);
+/* A list's test of one of its kind, of id: 1 to list it. device 0 for a virtual sensor. */
+typedef int (*RestResourceKeep)(const Model *model, const ModelDevice *device, uint16_t id, void *context);
 /* A list's writer of one of its kind, by its id. */
 typedef int (*RestResourceWriter)(const Model *model, uint16_t id, void *context, JsonWrite *out);
 
 /* Every one of its kind, isLight, that keep takes (every one for no keep), by its id, as a
-   QMap orders legacy's keys (10 before 2), each written by write with context. */
+   QMap orders legacy's keys (10 before 2), each written by write with context; the virtual
+   sensors among the sensors. */
 void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, RestResourceWriter write,
                        void *context, JsonWrite *out);
 

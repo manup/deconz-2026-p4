@@ -11,6 +11,9 @@
 #include "model.h"
 #include "dc_mem.h"
 #include "model_inner.h"
+#include "json_parse.h"
+
+#define MODEL_RESTORE_VIRTUAL_TOKENS 96  /* a virtual sensor's state or config: 16 members and their values */
 
 
 /* Legacy's storeDelay for a changed state/ item: 30 minutes on Linux on ARM (its
@@ -141,6 +144,90 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
 
     for (i = 0; i < count; i++)
         (void)ModelGroups_Add(&model->groups, &groups[i]);
+}
+
+/* A virtual sensor's items of prefix ("state/", "config/") from a row's JSON object, as
+   legacy's jsonToState and jsonToConfig read it: a key of an item the type has, an optional
+   one made, its value set; null, a key of no item, or a value the item does not take left. */
+static void modelRestoreVirtualItems(Model *model, ModelVirtual *virtual, const char *json, const char *prefix)
+{
+    char name[MODEL_ITEM_TEXT_MAX];
+    char text[MODEL_ITEM_TEXT_MAX];
+    JsonParseToken tokens[MODEL_RESTORE_VIRTUAL_TOKENS];
+    JsonParseRef key = JSON_PARSE_NONE;
+    JsonParseRef value;
+    JsonParse parse;
+    ModelItem *item;
+    DcAtom atom;
+    DcStr raw;
+    DcStr keyText;
+    uint32_t prefixLength;
+    uint32_t length = Dc_strnlen(json, MODEL_KEEP_VIRTUAL_JSON_MAX);
+
+    if (length == 0 || JsonParse_Document(&parse, json, length, tokens, MODEL_RESTORE_VIRTUAL_TOKENS) != DC_OK ||
+        !JsonParse_IsObject(&parse, 0))
+        return;
+
+    while ((key = JsonParse_NextMember(&parse, 0, key, &value)) != JSON_PARSE_NONE)
+    {
+        raw = JsonParse_Raw(&parse, value);
+        keyText = JsonParse_Raw(&parse, key);
+        prefixLength = Dc_strnlen(prefix, sizeof(name));
+        atom = 0;
+
+        if (prefixLength + keyText.length >= sizeof(name))
+            continue;
+
+        Dc_memcpy(name, prefix, prefixLength);
+        Dc_memcpy(name + prefixLength, keyText.text, keyText.length);
+        length = prefixLength + keyText.length;
+
+        if (raw.length == 0 || (JsonParse_IsPrimitive(&parse, value) && raw.text[0] == 'n') ||
+            DcAtoms_Find(model->atoms, DcStr_Make(name, length), &atom) != DC_OK)
+            continue;
+
+        item = ModelVirtuals_Item(&model->virtuals, virtual, atom, 1);
+
+        if (!item)
+            continue;
+
+        if (JsonParse_IsString(&parse, value) && JsonParse_String(&parse, value, text, sizeof(text)))
+            (void)ModelItem_SetText(item, DcStr_Bounded(text, sizeof(text)));
+        else if (JsonParse_IsPrimitive(&parse, value))
+            (void)ModelItem_SetText(item, raw);
+    }
+}
+
+void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count)
+{
+    ModelVirtual *virtual;
+    DcAtom type;
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+    {
+        type = 0;
+
+        if (DcAtoms_Find(model->atoms, DC_TEXT_GET(kept[i].type), &type) != DC_OK)
+        {
+            model->virtuals.dropped++;
+            continue;
+        }
+
+        virtual = ModelVirtuals_Add(&model->virtuals, type, kept[i].id);
+
+        if (!virtual)
+            continue;
+
+        (void)DC_TEXT_SET(virtual->uniqueId, DC_TEXT_GET(kept[i].uniqueId));
+        (void)DC_TEXT_SET(virtual->name, DC_TEXT_GET(kept[i].name));
+        (void)DC_TEXT_SET(virtual->modelId, DC_TEXT_GET(kept[i].modelId));
+        (void)DC_TEXT_SET(virtual->manufacturer, DC_TEXT_GET(kept[i].manufacturer));
+        (void)DC_TEXT_SET(virtual->swVersion, DC_TEXT_GET(kept[i].swVersion));
+        modelRestoreVirtualItems(model, virtual, kept[i].state, "state/");
+        modelRestoreVirtualItems(model, virtual, kept[i].config, "config/");
+        ModelRestIds_Use(&model->sensors, kept[i].id);
+    }
 }
 
 void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors)

@@ -125,6 +125,7 @@ found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
 | `ep` of a valid endpoint; `mode` of a type that ends in `Switch` alone, legacy's default 1; `etag` | the same; `etag` p4's, as a light's | `unit.rest_sensors` |
 | `state.lastupdated`: `"none"`, or when a state item was last set, `yyyy-MM-ddTHH:mm:ss.zzz` in UTC | the same, of its state items last heard, by the wall clock less the time since, as `/devices` tells it | `unit.rest_sensors` lastupdated |
 | `config.on` and `config.reachable` legacy's default items of every sensor | where the DDF gives none, `on` true and `reachable` the device's `state/reachable`, so `config` is never empty, which Home Assistant reads | `unit.rest_sensors` |
+| A CLIP or the Daylight sensor in `GET /sensors` and `/sensors/<id>`: its items, its own names (`name`, `modelid`, `manufacturername`, `swversion`), no `ep`; `lastupdated` its row's | the same, its items its type's resource file's (`model_virtual.h`), `lat` and `long` of the Daylight not public as legacy's; by its uniqueid too | `unit.rest_sensors` virtual |
 | `reachable` left out of a ZGP sensor | **open**: no ZGP device is served | |
 | `lastseen` and `lastannounced` the device's creation time while unset | **open**, as a light's | |
 | A sensor not known: 404, resource not available (3) | the same | `integration.rest_actor` |

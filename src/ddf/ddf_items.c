@@ -34,7 +34,37 @@ uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint
     if (DdfItems_LoadDevice(generic, arena, tokens, tokenMax, &deviceRefusal) != DC_OK && !*refusal)
         *refusal = deviceRefusal;
 
+    if (DdfItems_LoadVirtual(generic, arena, tokens, tokenMax, &deviceRefusal) != DC_OK && !*refusal)
+        *refusal = deviceRefusal;
+
     return taken;
+}
+
+DcStatus DdfItems_LoadVirtual(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
+                              const char **refusal)
+{
+    const HttpFiles *files = DdfResourceFiles();
+    DdfCompileReport report;
+    DcStatus status = DC_OK;
+    uint32_t i;
+
+    *refusal = 0;
+
+    for (i = 0; i < files->count; i++)
+    {
+        if (DcStr_EqualText(DcStr_Make(files->files[i].path, files->files[i].pathLength), "/device.json"))
+            continue;
+
+        if (DdfGeneric_AddVirtualFile(generic, (const char *)files->files[i].octets, files->files[i].length,
+                                      files->files[i].path, arena, tokens, tokenMax, &report) != DC_OK &&
+            status == DC_OK)
+        {
+            status = DC_ERR_INVALID;
+            *refusal = report.refusal;
+        }
+    }
+
+    return status;
 }
 
 DcStatus DdfItems_LoadDevice(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,

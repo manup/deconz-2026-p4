@@ -119,6 +119,12 @@ Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
 the seven sensors legacy never had got 6 to 12, after its largest.
 
+Step 6 begun 2026-11-27: virtual sensors read (6a), each type a resource file of
+`devices/generic/resources/` (`"virtual": true`), legacy's rows restored into the model's
+table of them (`model_virtual.h`) by their type, served by `/sensors` (`keep-parity.md`, a
+virtual sensor's row). Left: 6b, a CLIP sensor made, written and deleted, its row merged;
+6c, the Daylight sensor's sun.
+
 Step 5 built 2026-11-27: `PUT /sensors/<id>/state`'s `buttonevent`, `POST /sensors` of no
 body and `GET /sensors/new`.
 

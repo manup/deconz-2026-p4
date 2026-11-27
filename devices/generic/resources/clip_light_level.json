@@ -1,0 +1,59 @@
+{
+  "schema": "p4-resource1",
+  "type": "CLIPLightLevel",
+  "virtual": true,
+  "description": "A virtual sensor of type CLIPLightLevel, which a client makes with POST /sensors and sets as legacy's rest_sensors.cpp makes one: its items, each an item of devices/generic/items, with legacy's default; one optional only when the client gives it.",
+  "items": [
+    {
+      "name": "config/on",
+      "default": true
+    },
+    {
+      "name": "config/reachable",
+      "default": true
+    },
+    {
+      "name": "config/battery",
+      "optional": true
+    },
+    {
+      "name": "config/url",
+      "optional": true
+    },
+    {
+      "name": "state/lightlevel",
+      "default": 0
+    },
+    {
+      "name": "state/lux",
+      "default": 0
+    },
+    {
+      "name": "state/dark",
+      "default": true
+    },
+    {
+      "name": "state/daylight",
+      "default": false
+    },
+    {
+      "name": "config/tholddark",
+      "default": 12000
+    },
+    {
+      "name": "config/tholdoffset",
+      "default": 7000
+    },
+    {
+      "name": "state/lowbattery",
+      "optional": true
+    },
+    {
+      "name": "state/tampered",
+      "optional": true
+    },
+    {
+      "name": "state/lastupdated"
+    }
+  ]
+}

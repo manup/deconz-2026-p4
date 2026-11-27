@@ -22,13 +22,15 @@ typedef enum RestSensorKind
     REST_SENSOR_MODE,               /* a switch's mode, legacy's default 1 (scenes) */
     REST_SENSOR_LASTUPDATED,        /* state.lastupdated: its state items' last heard */
     REST_SENSOR_ON,                 /* config.on, legacy's default true */
-    REST_SENSOR_REACHABLE           /* config.reachable, its device's state/reachable */
+    REST_SENSOR_REACHABLE,          /* config.reachable, its device's state/reachable */
+    REST_SENSOR_TEXT                /* a virtual sensor's name, model id, manufacturer or software version */
 } RestSensorKind;
 
 /* One sensor: its members, and the clocks its lastupdated is told by. */
 typedef struct RestSensor
 {
     RestResource base;
+    const ModelVirtual *virtual;    /* of a virtual sensor, else 0 */
     uint32_t nowMs;
     uint64_t wallMs;
     int hasMode;
@@ -95,6 +97,9 @@ uint16_t RestSensors_Id(const Model *model, DcStr text)
     if (text.length < REST_SENSORS_UNIQUEID_MIN)
         return RestResource_Id(text);
 
+    if (ModelVirtuals_ByUniqueId(&model->virtuals, text))
+        return ModelVirtuals_ByUniqueId(&model->virtuals, text)->id;
+
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
         device = &model->devices[i];
@@ -142,7 +147,17 @@ static void restSensorLastUpdated(const RestSensor *sensor, JsonWrite *out)
     uint32_t ms;
     uint32_t i;
 
-    for (i = 0; i < base->itemCount; i++)
+    /* a virtual sensor's is its own item, as legacy's row keeps it */
+    for (i = 0; sensor->virtual && i < base->itemCount; i++)
+    {
+        item = &base->items[i];
+
+        if (item->isSet && item->type == MODEL_ITEM_TIME &&
+            DcStr_EqualText(DcAtoms_Text(base->model->atoms, item->def->name), "state/lastupdated"))
+            lastMs = (uint64_t)item->number;
+    }
+
+    for (i = 0; !sensor->virtual && i < base->itemCount; i++)
     {
         item = &base->items[i];
 
@@ -210,6 +225,10 @@ static void restSensorAddItem(RestSensor *sensor, const ModelItem *slot, int isD
 static const ModelItem *restSensorDeviceItem(const RestSensor *sensor, const char *name)
 {
     const Model *model = sensor->base.model;
+
+    if (!sensor->base.device)
+        return 0;
+
     const ModelItem *items = &model->deviceItems[Model_IndexOf(model, sensor->base.device) * MODEL_DEVICE_ITEM_MAX];
     uint32_t i;
 
@@ -227,12 +246,24 @@ static void restSensorAddOwn(RestSensor *sensor)
 {
     RestResource *base = &sensor->base;
     const ModelItem *reachable;
-    uint8_t endpoint = base->resource->endpoint;
+    uint8_t endpoint = 0;
+
+    if (base->resource)
+        endpoint = base->resource->endpoint;
 
     RestResource_AddAt(base, REST_RESOURCE_UNIQUEID, 0, 1, "uniqueid", 0, 0, 0);
     RestResource_AddAt(base, REST_RESOURCE_TYPE, 0, 1, "type", 0, 0, 0);
     RestResource_AddAt(base, REST_RESOURCE_ETAG, 0, 1, "etag", 0, 0, 0);
     RestResource_AddAt(base, REST_SENSOR_LASTUPDATED, 0, 2, "state", "lastupdated", 0, 0);
+
+    /* a virtual sensor's names are its own, not its device's items */
+    if (sensor->virtual)
+    {
+        RestResource_AddAt(base, REST_SENSOR_TEXT, 0, 1, "manufacturername", 0, 0, 0);
+        RestResource_AddAt(base, REST_SENSOR_TEXT, 0, 1, "modelid", 0, 0, 0);
+        RestResource_AddAt(base, REST_SENSOR_TEXT, 0, 1, "name", 0, 0, 0);
+        RestResource_AddAt(base, REST_SENSOR_TEXT, 0, 1, "swversion", 0, 0, 0);
+    }
 
     if (endpoint != 0 && endpoint != 0xff)
         RestResource_AddAt(base, REST_SENSOR_EP, 0, 1, "ep", 0, 0, 0);
@@ -271,6 +302,22 @@ static void restSensorMember(const RestResource *resource, const RestResourceEnt
     {
         restSensorLastUpdated(sensor, out);
     }
+    else if (entry->kind == REST_SENSOR_TEXT && DcStr_EqualText(entry->parts[0], "name"))
+    {
+        JsonWrite_String(out, DC_TEXT_GET(sensor->virtual->name));
+    }
+    else if (entry->kind == REST_SENSOR_TEXT && DcStr_EqualText(entry->parts[0], "modelid"))
+    {
+        JsonWrite_String(out, DC_TEXT_GET(sensor->virtual->modelId));
+    }
+    else if (entry->kind == REST_SENSOR_TEXT && DcStr_EqualText(entry->parts[0], "manufacturername"))
+    {
+        JsonWrite_String(out, DC_TEXT_GET(sensor->virtual->manufacturer));
+    }
+    else if (entry->kind == REST_SENSOR_TEXT)
+    {
+        JsonWrite_String(out, DC_TEXT_GET(sensor->virtual->swVersion));
+    }
     else
     {
         JsonWrite_Bool(out, 1);
@@ -288,8 +335,12 @@ static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, 
     sensor->nowMs = nowMs;
     sensor->wallMs = wallMs;
 
-    if (!RestResource_Begin(&sensor->base, model, 0, id, restSensorMember, sensor))
+    if (!RestResource_Begin(&sensor->base, model, 0, id, restSensorMember, sensor) &&
+        !RestResource_BeginVirtual(&sensor->base, model, id, restSensorMember, sensor))
         return 0;
+
+    if (!sensor->base.device)
+        sensor->virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
 
     type = DcAtoms_Text(model->atoms, sensor->base.type);
     sensor->isSwitch = DcStr_EndsWith(type, DC_STR("Switch"));
@@ -297,10 +348,11 @@ static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, 
     for (i = 0; i < sensor->base.itemCount; i++)
         restSensorAddItem(sensor, &sensor->base.items[i], 0);
 
-    items = &model->deviceItems[Model_IndexOf(model, sensor->base.device) * MODEL_DEVICE_ITEM_MAX];
-
-    for (i = 0; i < model->deviceItemCount; i++)
+    for (i = 0; sensor->base.device && i < model->deviceItemCount; i++)
+    {
+        items = &model->deviceItems[Model_IndexOf(model, sensor->base.device) * MODEL_DEVICE_ITEM_MAX];
         restSensorAddItem(sensor, &items[i], 1);
+    }
 
     restSensorAddOwn(sensor);
     RestResource_Finish(&sensor->base);
@@ -865,10 +917,17 @@ typedef struct RestSensorsClocks
 
 /* A sensor of the list, but one whose device has no model id, which legacy's getAllSensors
    leaves out (RestResourceKeep). */
-static int restSensorsKeep(const Model *model, const ModelDevice *device, void *context)
+static int restSensorsKeep(const Model *model, const ModelDevice *device, uint16_t id, void *context)
 {
+    const ModelVirtual *virtual;
+
     (void)context;
-    return DcAtoms_Text(model->atoms, device->model).length > 0;
+
+    if (device)
+        return DcAtoms_Text(model->atoms, device->model).length > 0;
+
+    virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
+    return virtual && DC_TEXT_GET(virtual->modelId).length > 0;
 }
 
 /* a sensor of the list (RestResourceWriter) */

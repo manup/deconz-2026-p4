@@ -18,6 +18,8 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model_rest_id** gives each light and each sensor legacy deCONZ's id, the one in `/lights/<id>` and `/sensors/<id>`: the id in legacy's table, or for a new one an id drawn as legacy draws it. It writes a new one's row, so each keeps its id under both programs.
 
+**model_virtual** holds the sensors of no device: the virtual sensors a client makes and the gateway's Daylight sensor, each with the items of its type's resource file.
+
 **model_neighbor** holds the routers' and the coordinator's neighbour tables, as their last read gave them: in memory only, each replaced whole.
 
 **model_uid** makes and reads legacy deCONZ's uniqueids, the ids zll.db and the REST API use for devices, resources and groups.
