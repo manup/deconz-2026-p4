@@ -1700,7 +1700,7 @@ DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual)
     return modelKeepStepDone(statement);
 }
 
-DcStatus ModelKeep_DeleteVirtual(SqlDb *db, uint16_t id)
+DcStatus ModelKeep_DeleteSensor(SqlDb *db, uint16_t id)
 {
     char text[8];
     SqlStatement *statement;

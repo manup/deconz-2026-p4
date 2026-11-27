@@ -1125,19 +1125,12 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
     JsonWrite_ArrayEnd(&answer->json);
 }
 
-int RestSensors_DeleteVirtual(const Model *model, uint16_t id, const RestSensorsWriter *writer, RestAnswer *answer)
+/* [{"success": {key: value}}], value the id's text or true */
+static void restSensorDeleted(RestAnswer *answer, uint16_t id, int isReset)
 {
     char text[REST_RESOURCE_ID_TEXT_MAX];
+    char address[32];
     U_SStream ss;
-
-    if (!ModelVirtuals_ByIdConst(&model->virtuals, id))
-        return 0;
-
-    if (writer->deleteVirtual(writer->context, id) != DC_OK)
-    {
-        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DC_STR("/sensors"), DC_STR("Internal error, 951"));
-        return 1;
-    }
 
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_ulonglong(&ss, id);
@@ -1146,11 +1139,70 @@ int RestSensors_DeleteVirtual(const Model *model, uint16_t id, const RestSensors
     JsonWrite_ObjectBegin(&answer->json);
     JsonWrite_Key(&answer->json, DC_STR("success"));
     JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("id"));
-    JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
+
+    if (isReset)
+    {
+        U_sstream_init(&ss, address, sizeof(address));
+        U_sstream_put_str(&ss, "/sensors/");
+        U_sstream_put_str(&ss, text);
+        U_sstream_put_str(&ss, "/reset");
+        JsonWrite_Key(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
+        JsonWrite_Bool(&answer->json, 1);
+    }
+    else
+    {
+        JsonWrite_Key(&answer->json, DC_STR("id"));
+        JsonWrite_String(&answer->json, DcStr_Bounded(text, sizeof(text)));
+    }
+
     JsonWrite_ObjectEnd(&answer->json);
     JsonWrite_ObjectEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
+}
+
+int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32_t length,
+                       const RestSensorsWriter *writer, RestAnswer *answer)
+{
+    const RestBodyKey *reset = 0;
+    const ModelDevice *device;
+    uint32_t resource;
+    DcStatus status;
+    uint32_t i;
+    int isEmpty = 1;
+
+    device = RestResource_Find(model, 0, id, &resource);
+
+    if (!device && !ModelVirtuals_ByIdConst(&model->virtuals, id))
+        return 0;
+
+    for (i = 0; i < length; i++)
+        isEmpty = isEmpty && (body[i] == ' ' || body[i] == '\t' || body[i] == '\r' || body[i] == '\n');
+
+    /* the body checked before anything is deleted, where legacy deletes first */
+    if (!isEmpty && RestBody_Parse(body, length, &s_body) == DC_OK)
+        reset = restSensorKey(&s_body, "reset");
+
+    if (reset && reset->value != REST_BODY_BOOL)
+    {
+        restSensorFault(answer, 400, REST_ERR_INVALID_VALUE, "/sensors", "invalid value, ", reset->text,
+                        ", for parameter, reset");
+        return 1;
+    }
+
+    if (!device)
+        status = writer->deleteVirtual(writer->context, id);
+    else if (reset && reset->number != 0)
+        status = writer->deleteDevice(writer->context, device->ieee);
+    else
+        status = writer->hideSensor(writer->context, device->ieee, resource);
+
+    if (status != DC_OK)
+    {
+        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DC_STR("/sensors"), DC_STR("Internal error, 951"));
+        return 1;
+    }
+
+    restSensorDeleted(answer, id, device && reset && reset->number != 0);
     return 1;
 }
 

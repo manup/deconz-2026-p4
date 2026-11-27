@@ -843,6 +843,13 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
         return;
     }
 
+    /* a sensor deleted alone: its deleted event while its id is there */
+    if (event->type == MODEL_EVENT_HIDDEN && event->resource && event->resource->restId != 0)
+    {
+        restTellPresence(event->resource, 0);
+        return;
+    }
+
     if (device && (event->type == MODEL_EVENT_DELETED ||
                    (event->type == MODEL_EVENT_RESOURCES && CoreActor_PermitLeft() > 0)))
     {

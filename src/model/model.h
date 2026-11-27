@@ -57,6 +57,7 @@ typedef struct ModelResource
     uint8_t hasCluster;             /* its uniqueid's cluster, its third part */
     uint16_t cluster;
     uint16_t restId;                /* its legacy id, /lights/<id> or /sensors/<id> (model_rest_id.h); 0: none */
+    uint8_t isRestHidden;           /* a sensor a client deleted alone: no id until its device announces again */
     uint32_t firstItem;
     uint32_t itemCount;
 } ModelResource;
@@ -139,7 +140,8 @@ typedef enum ModelEventType
     MODEL_EVENT_UNREACHABLE = 19,   /* device: more than DEVICE_UNREACHABLE_AFTER requests failed in a row */
     MODEL_EVENT_REACHABLE = 20,     /* device: heard again */
     MODEL_EVENT_OTA_VERSION = 23,   /* device: its OTA version, from its OTA frames, changed; to be kept */
-    MODEL_EVENT_DELETED = 24        /* device: deleted, its resources still there, released after this */
+    MODEL_EVENT_DELETED = 24,       /* device: deleted, its resources still there, released after this */
+    MODEL_EVENT_HIDDEN = 25         /* device, resource: a sensor deleted alone, its id still there, forgotten after this */
 } ModelEventType;
 
 typedef struct ModelEvent
@@ -293,6 +295,13 @@ uint16_t Model_AddVirtual(Model *model, DcAtom type, DcStr uniqueId, DcStr name,
 /* The virtual sensor of id deleted, told as MODEL_EVENT_DELETED of virtualId while it is still
    there; its id kept, never drawn again in this run. */
 void Model_DeleteVirtual(Model *model, uint16_t id);
+/* The device's sensor of index resource deleted alone by a client, as legacy's deleteSensor:
+   told as MODEL_EVENT_HIDDEN while its id is there, then hidden, its id forgotten but never drawn
+   again in this run; its id, 0 for none. */
+uint16_t Model_HideSensor(Model *model, ModelDevice *device, uint32_t resource);
+/* The device's hidden sensors given new ids, its device having announced again, as legacy's
+   comes back; how many. */
+uint32_t Model_UnhideSensors(Model *model, ModelDevice *device);
 void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out);
 /* The lights and sensors an earlier run or legacy kept, and every id their rows hold, before the devices are
    restored; each table drawn as legacy draws its kind. */

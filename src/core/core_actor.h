@@ -58,6 +58,10 @@ ModelItemResult CoreActor_SetVirtualItem(uint16_t id, const char *name, const Mo
 /* The virtual sensor of id's name set by a client, its row written. */
 ModelItemResult CoreActor_SetVirtualName(uint16_t id, DcStr name);
 
+/* The device's sensor of index resource deleted alone by a client (Model_HideSensor), its row
+   deleted, back with a new id when its device announces again; DC_ERR_NOT_FOUND for none. */
+DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource);
+
 /* The virtual sensor of id deleted (Model_DeleteVirtual), its row deleted; DC_ERR_NOT_FOUND
    for none, DC_ERR_NO_SPACE when too many rows wait to be deleted. */
 DcStatus CoreActor_DeleteVirtual(uint16_t id);

@@ -495,7 +495,7 @@ static void testVirtualWrite(SqlDb *db)
                             "'Away' AND uniqueid = 'clip-away' AND state = '{\"flag\":true}' AND config = '{\"on\":true}' "
                             "AND deletedState = 'normal' AND mode = '1'") == 1,
           "a new virtual sensor's row inserted with legacy's columns");
-    CHECK(ModelKeep_DeleteVirtual(db, 50) == DC_OK && testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50'") == 0,
+    CHECK(ModelKeep_DeleteSensor(db, 50) == DC_OK && testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50'") == 0,
           "and deleted");
 }
 

@@ -88,6 +88,9 @@ typedef struct RestSensorsWriter
     uint16_t (*addVirtual)(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
                            DcStr swVersion);
     DcStatus (*deleteVirtual)(void *context, uint16_t id);
+    /* a device's sensor deleted alone (CoreActor_HideSensor), or its whole device (CoreActor_Delete) */
+    DcStatus (*hideSensor)(void *context, uint64_t ieee, uint32_t resource);
+    DcStatus (*deleteDevice)(void *context, uint64_t ieee);
     void *context;
 } RestSensorsWriter;
 
@@ -121,9 +124,13 @@ int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint
 void RestSensors_Create(const Model *model, const char *body, uint32_t length, const RestSensorsWriter *writer,
                         RestAnswer *answer);
 
-/* DELETE /sensors/<id> of a virtual sensor, as legacy's deleteSensor: deleted, its row too;
-   [{"success": {"id"}}]. 0 for no virtual sensor of id. */
-int RestSensors_DeleteVirtual(const Model *model, uint16_t id, const RestSensorsWriter *writer, RestAnswer *answer);
+/* DELETE /sensors/<id> as legacy's deleteSensor: a virtual sensor deleted, its row too; a
+   device's sensor deleted alone, its row deleted, back with a new id when its device announces
+   again; with {"reset": true} its whole device deleted, asked to leave
+   (docs/internal/delete-plan.md). [{"success": {"id"}}], [{"success": {"/sensors/<id>/reset":
+   true}}] of a reset; a reset of no bool invalid value (7). 0 for no sensor of id. */
+int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32_t length,
+                       const RestSensorsWriter *writer, RestAnswer *answer);
 
 /* A search begun, as legacy's startSearchSensors: what an earlier one found forgotten, its
    time kept, unless one is still open (isOpen). */

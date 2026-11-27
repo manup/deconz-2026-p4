@@ -66,7 +66,7 @@ typedef struct CoreActor
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
     int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
     uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
-    uint32_t virtualDeleteCount;    /* virtual sensors deleted whose rows wait for the store */
+    uint32_t virtualDeleteCount;    /* sensors deleted alone, virtual or a device's, whose rows wait for the store */
     uint16_t virtualDeletes[CORE_ACTOR_DELETES_MAX];
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
     uint16_t stopTag;
@@ -162,6 +162,11 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
     if (event->device)
         coreActorSaveDue(event->device, 0,
                          event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_ANNOUNCED);
+
+    /* a sensor a client deleted alone comes back with a new id as its device announces again */
+    if (event->device && event->type == DEVICE_EVENT_ANNOUNCED &&
+        Model_UnhideSensors(&s_coreActor.model, Model_ByIeee(&s_coreActor.model, event->device->ieee)) > 0)
+        coreActorSaveDue(event->device, 0, 1);
 
     /* a zone's enrolment moved on, as legacy's when a sensor is probed and when its bindings are checked */
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
@@ -375,7 +380,7 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
     if (status == DC_OK && save->deleteVirtual != 0)
-        status = ModelKeep_DeleteVirtual(db, save->deleteVirtual);
+        status = ModelKeep_DeleteSensor(db, save->deleteVirtual);
 
     return status;
 }
@@ -791,6 +796,26 @@ ModelItemResult CoreActor_SetVirtualName(uint16_t id, DcStr name)
 
     virtual->isSaveDue = 1;
     return MODEL_ITEM_CHANGED;
+}
+
+DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource)
+{
+    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
+    uint16_t id;
+
+    if (!device)
+        return DC_ERR_NOT_FOUND;
+
+    if (s_coreActor.virtualDeleteCount >= CORE_ACTOR_DELETES_MAX)
+        return DC_ERR_NO_SPACE;
+
+    id = Model_HideSensor(&s_coreActor.model, device, resource);
+
+    if (id == 0)
+        return DC_ERR_NOT_FOUND;
+
+    s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = id;
+    return DC_OK;
 }
 
 DcStatus CoreActor_DeleteVirtual(uint16_t id)

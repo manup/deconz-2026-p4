@@ -168,6 +168,21 @@ ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpo
     return entry;
 }
 
+void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id)
+{
+    uint32_t i;
+
+    for (i = 0; i < ids->count; i++)
+    {
+        if (ids->entries[i].id == id)
+        {
+            ids->count--;
+            ids->entries[i] = ids->entries[ids->count];
+            return;
+        }
+    }
+}
+
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id)
 {
     uint32_t i;

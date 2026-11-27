@@ -74,6 +74,9 @@ ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpo
    sensor); 0 when none is left. */
 uint16_t ModelRestIds_Draw(ModelRestIds *ids);
 
+/* The entry of id forgotten, its id kept as used: never drawn again. */
+void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);
+
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
 

@@ -238,8 +238,9 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
    the row has it; a row inserted where none is, with legacy's columns. */
 DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual);
 
-/* A virtual sensor's row deleted, as legacy's saveDb deletes a sensor deleted. */
-DcStatus ModelKeep_DeleteVirtual(SqlDb *db, uint16_t id);
+/* A sensor's row deleted by its id, a virtual sensor's or a device's a client deleted alone,
+   as legacy's saveDb deletes a sensor deleted. */
+DcStatus ModelKeep_DeleteSensor(SqlDb *db, uint16_t id);
 
 /* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem
    writes one: its value, source "dev", its time; of a sub-device kept already. */

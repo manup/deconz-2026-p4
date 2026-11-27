@@ -403,8 +403,31 @@ static DcStatus testDeleteVirtual(void *context, uint16_t id)
     return DC_OK;
 }
 
+static int s_hidden;
+static int s_devicesDeleted;
+
+static DcStatus testHideSensor(void *context, uint64_t ieee, uint32_t resource)
+{
+    (void)context;
+
+    if (Model_HideSensor(&s_model, Model_ByIeee(&s_model, ieee), resource) == 0)
+        return DC_ERR_NOT_FOUND;
+
+    s_hidden++;
+    return DC_OK;
+}
+
+static DcStatus testDeleteDevice(void *context, uint64_t ieee)
+{
+    (void)context;
+    (void)ieee;
+    s_devicesDeleted++;
+    return DC_OK;
+}
+
 static const RestSensorsWriter s_writer = { testIsWritten, testIsFromDevice, testRequest, testWriterSet,
-                                            testSetVirtual, testNameVirtual, testAddVirtual, testDeleteVirtual, 0 };
+                                            testSetVirtual, testNameVirtual, testAddVirtual, testDeleteVirtual,
+                                            testHideSensor, testDeleteDevice, 0 };
 
 static RestAnswer s_answer;
 
@@ -569,7 +592,7 @@ static void testVirtualWrites(void)
           "a state key legacy does not take: not available, nothing made");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_DeleteVirtual(&s_model, 21, &s_writer, &s_answer) && s_answer.status == 200 && !testSensor(21),
+    CHECK(RestSensors_Delete(&s_model, 21, "", 0, &s_writer, &s_answer) && s_answer.status == 200 && !testSensor(21),
           "DELETE /sensors/<id> of a virtual sensor: gone");
     (void)testWrite(0, 20, "{\"name\": \"Away\"}", 200, "");
     (void)testWrite(1, 20, "{\"on\": false}", 200, "");
@@ -603,6 +626,33 @@ static void testList(void)
               strstr(s_json, "},\"4\":{\"config\":") != 0 && strstr(s_json, "},\"5\":{\"config\":") != 0,
           "every sensor by its id's text, the virtual one among them");
     s_device->model = model;
+}
+
+/* DELETE /sensors/<id> of a device's sensor: a reset its device's, without one the sensor
+   alone, hidden, back with a new id as its device announces again */
+static void testDeviceSensorDelete(void)
+{
+    static const char badReset[] = "{\"reset\": \"x\"}";
+    static const char reset[] = "{\"reset\": true}";
+
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    CHECK(RestSensors_Delete(&s_model, 5, badReset, sizeof(badReset) - 1, &s_writer, &s_answer) &&
+              s_answer.status == 400 && s_hidden == 0 && s_devicesDeleted == 0,
+          "a reset of no bool: invalid value, nothing deleted");
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    CHECK(RestSensors_Delete(&s_model, 5, reset, sizeof(reset) - 1, &s_writer, &s_answer) && s_answer.status == 200 &&
+              s_devicesDeleted == 1 && s_hidden == 0,
+          "a reset: its whole device deleted");
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    CHECK(RestSensors_Delete(&s_model, 5, "", 0, &s_writer, &s_answer) && s_answer.status == 200 && s_hidden == 1 &&
+              !testSensor(5) && testSensor(4),
+          "without one: the sensor alone, gone from /sensors, its device's others left");
+    CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 22 &&
+              testSensor(22) && strstr(s_json, "\"type\":\"ZHASwitch\""),
+          "its device announced again: back at a new id, its old one never given again");
 }
 
 static void testRoute(const char *path, HttpMethod method, RestSensorsKind kind, const char *id, int isMethodKnown)
@@ -649,6 +699,7 @@ int main(void)
         testPresence();
         testIds();
         testList();
+        testDeviceSensorDelete();
     }
 
     testRoutes();

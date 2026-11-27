@@ -70,8 +70,21 @@ static DcStatus restDeleteVirtual(void *context, uint16_t id)
     return CoreActor_DeleteVirtual(id);
 }
 
+static DcStatus restHideSensor(void *context, uint64_t ieee, uint32_t resource)
+{
+    (void)context;
+    return CoreActor_HideSensor(ieee, resource);
+}
+
+static DcStatus restDeleteDevice(void *context, uint64_t ieee)
+{
+    (void)context;
+    return CoreActor_Delete(ieee);
+}
+
 static const RestSensorsWriter s_writer = { restIsWritten, restIsFromDevice, restRequest, restSet, restSetVirtual,
-                                            restNameVirtual, restAddVirtual, restDeleteVirtual, 0 };
+                                            restNameVirtual, restAddVirtual, restDeleteVirtual, restHideSensor,
+                                            restDeleteDevice, 0 };
 
 /* 1 when body is none, or an empty object: legacy's search, not a virtual sensor */
 static int restIsEmptyBody(const char *body, uint32_t length)
@@ -179,8 +192,8 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (call->method == HTTP_METHOD_DELETE)
     {
-        /* a device's sensor alone: sensors-plan.md step 7 */
-        if (!RestSensors_DeleteVirtual(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), &s_writer, answer))
+        if (!RestSensors_Delete(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), call->body,
+                                call->bodyLength, &s_writer, answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;

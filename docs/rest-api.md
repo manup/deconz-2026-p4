@@ -74,7 +74,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | `POST /sensors` with a body | Make a virtual sensor | served: the 18 CLIP types |
 | `PUT /sensors/<id>`, `/config` | Rename, configure | served: `name` and `config`; a key its DDF writes goes to the device, one the device reports is not modifiable |
 | `PUT /sensors/<id>/state` | Set state | served: a switch's `buttonevent`, a virtual sensor's state |
-| `DELETE /sensors/<id>` | Delete a sensor | partly: a virtual sensor |
+| `DELETE /sensors/<id>` | Delete a sensor | served; with `reset` its whole device |
 | `POST` and `DELETE /sensors/<id>/config/schedule/<Wbbb>` | Change a thermostat's schedule | not served |
 | `GET /sensors/<id>/data` | Read stored values | not served |
 

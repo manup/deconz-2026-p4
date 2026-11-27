@@ -264,6 +264,9 @@ static void modelAssignRestIds(Model *model, ModelDevice *device)
         if (resource->isLight)
             ids = &model->lights;
 
+        if (resource->isRestHidden)
+            continue;
+
         entry = ModelRestIds_Assign(ids, device->ieee, resource->endpoint, resource->hasCluster, resource->cluster);
 
         if (!entry)
@@ -572,4 +575,54 @@ void Model_DeleteVirtual(Model *model, uint16_t id)
         model->sink.event(model->sink.context, &event);
 
     ModelVirtuals_Remove(&model->virtuals, id);
+}
+
+uint16_t Model_HideSensor(Model *model, ModelDevice *device, uint32_t resource)
+{
+    ModelResource *sub;
+    ModelEvent event;
+    uint16_t id;
+
+    if (resource >= device->resourceCount)
+        return 0;
+
+    sub = &model->resources[device->firstResource + resource];
+    id = sub->restId;
+
+    if (sub->isLight || id == 0)
+        return 0;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_EVENT_HIDDEN;
+    event.device = device;
+    event.ieee = device->ieee;
+    event.resource = sub;
+
+    if (model->sink.event)
+        model->sink.event(model->sink.context, &event);
+
+    ModelRestIds_Forget(&model->sensors, id);
+    sub->restId = 0;
+    sub->isRestHidden = 1;
+    return id;
+}
+
+uint32_t Model_UnhideSensors(Model *model, ModelDevice *device)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < device->resourceCount; i++)
+    {
+        if (model->resources[device->firstResource + i].isRestHidden)
+        {
+            model->resources[device->firstResource + i].isRestHidden = 0;
+            count++;
+        }
+    }
+
+    if (count > 0)
+        modelAssignRestIds(model, device);
+
+    return count;
 }
