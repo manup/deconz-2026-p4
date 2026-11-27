@@ -152,15 +152,28 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     ModelResource *resource = deviceRequestResource(devices, request);
     ModelItem *item = deviceRequestItem(devices, request, action->target);
     ModelItem *payloadItem = item;
-    const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
+    const DdfFunction *itemFn = &Device_DdfItem(devices, item)->write;
+    const DdfFunction *fn;
     uint8_t value[NET_ASDU_MAX];
+    uint8_t sequence;
+    DcStatus status;
     uint32_t length = 0;
     NetDataRequest net;
     uint16_t mf = 0;
     DeviceState *state;
 
     if (action->type == STATE_CHANGE_ACT_READ)
-        fn = &Device_DdfItem(devices, item)->read;
+        itemFn = &Device_DdfItem(devices, item)->read;
+
+    /* a scripted function's frame is its file's; its write was checked to have one, its read to be readable */
+    fn = Device_FrameFunction(devices, itemFn, action->type == STATE_CHANGE_ACT_WRITE);
+
+    if (!fn)
+    {
+        model->stats.requestsRefused++;
+        DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
+        return;
+    }
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
@@ -188,10 +201,29 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
         if (action->type == STATE_CHANGE_ACT_WRITE)
             payloadItem = &request->targets[action->target];
 
-        if (DeviceParse_CommandText(devices, device, resource, payloadItem, fn, value, sizeof(value), &length) == DC_OK)
+        sequence = Device_NextSequence(devices);
+
+        /* a scripted function's write is acknowledged, as legacy's writes but zcl:cmd's are */
+        if (itemFn->fn == DDF_FN_SCRIPTED && action->type == STATE_CHANGE_ACT_WRITE)
         {
-            net.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, Device_NextSequence(devices),
-                                                        (uint8_t)fn->cmd, value, length, net.asdu, NET_ASDU_MAX);
+            net.txOptions = NET_TX_OPTION_ACK;
+            status = DeviceParse_ScriptedWrite(devices, device, resource, payloadItem, itemFn, fn, sequence, value,
+                                               sizeof(value), &length);
+        }
+        else if (itemFn->fn == DDF_FN_SCRIPTED)
+        {
+            status = DeviceParse_ScriptedRead(devices, device, resource, payloadItem, itemFn, fn, sequence, value,
+                                              sizeof(value), &length);
+        }
+        else
+        {
+            status = DeviceParse_CommandText(devices, device, resource, payloadItem, fn, value, sizeof(value), &length);
+        }
+
+        if (status == DC_OK)
+        {
+            net.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, sequence, (uint8_t)fn->cmd,
+                                                        value, length, net.asdu, NET_ASDU_MAX);
         }
         else if (action->type == STATE_CHANGE_ACT_WRITE)
         {
@@ -469,6 +501,14 @@ void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResu
 static int deviceIsWritable(const Devices *devices, const ModelItem *item)
 {
     const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
+    const DdfFunction *frame;
+
+    /* a scripted function: its item's own eval, and its file's write frame and script */
+    if (fn->fn == DDF_FN_SCRIPTED)
+    {
+        frame = Device_FrameFunction(devices, fn, 1);
+        return fn->program != 0 && frame && frame->program != 0;
+    }
 
     if (fn->fn == DDF_FN_ZCL_CMD)
         return fn->hasCluster && (fn->program != 0 || (!fn->eval && !fn->script));
@@ -480,6 +520,10 @@ static int deviceIsWritable(const Devices *devices, const ModelItem *item)
 static DcStatus deviceWriteBytes(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                  const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length)
 {
+    if (fn->fn == DDF_FN_SCRIPTED)
+        return DeviceParse_ScriptedWrite(devices, device, resource, item, fn, Device_FrameFunction(devices, fn, 1), 0,
+                                         out, cap, length);
+
     if (fn->fn == DDF_FN_ZCL_CMD)
         return DeviceParse_CommandText(devices, device, resource, item, fn, out, cap, length);
 
@@ -1110,9 +1154,11 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
     for (t = 0; t < made.count; t++)
     {
         ddfItem = Device_DdfItem(devices, &model->items[resource->firstItem + made.items[t]]);
-        spec.isReadable[t] = ddfItem->read.hasCluster && (ddfItem->read.fn == DDF_FN_ZCL_CMD ||
-                                                          (ddfItem->read.fn == DDF_FN_ZCL_ATTR &&
-                                                           ddfItem->read.atCount > 0));
+        spec.isReadable[t] = (ddfItem->read.fn == DDF_FN_SCRIPTED &&
+                              Device_FrameFunction(devices, &ddfItem->read, 0) != 0) ||
+                             (ddfItem->read.hasCluster &&
+                              (ddfItem->read.fn == DDF_FN_ZCL_CMD ||
+                               (ddfItem->read.fn == DDF_FN_ZCL_ATTR && ddfItem->read.atCount > 0)));
 
         if (!spec.isBySend[t] && ddfItem->write.stateTimeout * 1000u > spec.stateMs)
             spec.stateMs = ddfItem->write.stateTimeout * 1000u;

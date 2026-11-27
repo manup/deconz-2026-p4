@@ -51,6 +51,9 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device);
    to server, no Default Response, manufacturer specific when the function names a code;
    the function's fc in its place when it has one. */
 uint8_t Device_CommandControl(const DdfFunction *fn);
+/* What reads or writes for fn: its function file's frame for a scripted function
+   (docs/internal/ddf-function-scripts.md), fn itself else; 0 when the file has none. */
+const DdfFunction *Device_FrameFunction(const Devices *devices, const DdfFunction *fn, int isWrite);
 
 /* device_interview.c */
 

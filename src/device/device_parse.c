@@ -41,6 +41,10 @@ struct DeviceRun
     const DdfFunction *scripted;     /* a scripted function's run, its Param the function's fields; 0 else */
     int hasScriptedAttr;            /* the function's script set Attr, which the item's eval then reads */
     int hasScriptedVal;             /* Attr.val assigned, undefined among the values */
+    int hasScriptedValue;           /* a scripted write's Param.value: its item's eval's result */
+    JsValue scriptedValue;
+    int hasSequence;                /* a scripted read's or write's Param.sequence */
+    uint8_t sequence;
     JsValue scriptedId;
     JsValue scriptedVal;
     uint32_t nowMs;
@@ -390,6 +394,18 @@ static DcStatus deviceScriptedParamGet(void *context, Arena *arena, const char *
             return DC_ERR_NOT_FOUND;
 
         *out = Js_Number(deviceEndpointOf(run->resource, fn));
+        return DC_OK;
+    }
+
+    if (Dc_streq(name, "value") && run->hasScriptedValue)
+    {
+        *out = run->scriptedValue;
+        return DC_OK;
+    }
+
+    if (Dc_streq(name, "sequence") && run->hasSequence)
+    {
+        *out = Js_Number(run->sequence);
         return DC_OK;
     }
 
@@ -1173,6 +1189,132 @@ static DcStatus deviceFromHex(const char *text, uint32_t length, uint8_t *out, u
 
     *written = count;
     return DC_OK;
+}
+
+/* A scripted function's read or write script, Param the function's fields and what the run holds; its result
+   read as hex into out. */
+static DcStatus deviceScriptedText(DeviceRun *run, const JsProgram *program, uint8_t *out, uint32_t cap,
+                                   uint32_t *length)
+{
+    JsHost host;
+    JsValue result;
+    JsValue text;
+    JsError error;
+    DcStatus status;
+
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = run;
+    host.hasParam = 1;
+    host.srcEp = 255;
+    host.clusterId = 0xffff;
+    host.paramGet = deviceScriptedParamGet;
+    run->model->stats.functionScriptRuns++;
+    status = Js_Run(program, &host, &run->devices->scratch, &result, &error);
+
+    if (status == DC_ERR_NO_SPACE)
+        run->model->stats.scriptsOutOfSpace++;
+    else if (status != DC_OK)
+        run->model->stats.scriptErrors++;
+
+    /* undefined, legacy's write not made, is no payload */
+    if (status == DC_OK && (result.type == JS_UNDEFINED || result.type == JS_NULL))
+        return DC_ERR_INVALID;
+
+    if (status == DC_OK && Js_ToString(&run->devices->scratch, &result, &text) != DC_OK)
+        status = DC_ERR_NO_SPACE;
+
+    if (status == DC_OK)
+        status = deviceFromHex(text.text, text.length, out, cap, length);
+
+    if (status == DC_ERR_NO_SPACE)
+        status = DC_ERR_INVALID;
+
+    return status;
+}
+
+DcStatus DeviceParse_ScriptedWrite(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
+                                   const DdfFunction *fn, const DdfFunction *frame, uint8_t sequence, uint8_t *out,
+                                   uint32_t cap, uint32_t *length)
+{
+    Model *model = devices->model;
+    ArenaMark mark = Arena_Mark(&devices->scratch);
+    DeviceRun run;
+    JsHost host;
+    JsError error;
+    DcStatus status;
+    uint32_t i;
+
+    *length = 0;
+
+    if (!fn->program || !frame->program)
+        return DC_ERR_INVALID;
+
+    Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
+    run.model = model;
+    run.device = device;
+    run.resource = resource;
+    run.item = target;
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = &run;
+    host.hasItem = 1;
+    host.srcEp = 255;
+    host.clusterId = 0xffff;
+
+    for (i = 0; i < device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
+        host.endpoints[i] = device->endpoints[i];
+
+    host.endpointCount = i;
+    host.itemGet = deviceItemGet;
+    host.itemSet = deviceWriteItemSet;
+    host.hasCluster = deviceHasCluster;
+    model->stats.scriptRuns++;
+    status = Js_Run(fn->program, &host, &devices->scratch, &run.scriptedValue, &error);
+
+    if (status == DC_ERR_NO_SPACE)
+        model->stats.scriptsOutOfSpace++;
+    else if (status != DC_OK)
+        model->stats.scriptErrors++;
+
+    if (status == DC_OK)
+    {
+        run.scripted = fn;
+        run.hasScriptedValue = 1;
+        run.hasSequence = 1;
+        run.sequence = sequence;
+        status = deviceScriptedText(&run, frame->program, out, cap, length);
+    }
+
+    Arena_Rewind(&devices->scratch, mark);
+    return status;
+}
+
+DcStatus DeviceParse_ScriptedRead(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                  const DdfFunction *fn, const DdfFunction *frame, uint8_t sequence, uint8_t *out,
+                                  uint32_t cap, uint32_t *length)
+{
+    ArenaMark mark;
+    DeviceRun run;
+    DcStatus status;
+
+    *length = 0;
+
+    if (!frame->program)
+        return DC_OK;
+
+    mark = Arena_Mark(&devices->scratch);
+    Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
+    run.model = devices->model;
+    run.device = device;
+    run.resource = resource;
+    run.item = item;
+    run.scripted = fn;
+    run.hasSequence = 1;
+    run.sequence = sequence;
+    status = deviceScriptedText(&run, frame->program, out, cap, length);
+    Arena_Rewind(&devices->scratch, mark);
+    return status;
 }
 
 DcStatus DeviceParse_CommandText(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,

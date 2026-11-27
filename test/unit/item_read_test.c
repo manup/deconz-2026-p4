@@ -90,7 +90,8 @@ static void testDue(void)
     ddf.read.fn = DDF_FN_NONE;
     CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "\"none\": never");
     ddf.read.fn = DDF_FN_SCRIPTED;
-    CHECK(!ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u), "a scripted function's: not yet");
+    CHECK(ItemRead_IsDue(&item, &beside, 0xfffff000u + 360000u),
+          "a scripted function's: due as any, the device layer asking its file for a frame");
 }
 
 static void testVisit(void)

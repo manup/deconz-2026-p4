@@ -27,6 +27,7 @@
 #include "rest_lights.h"
 #include "ddf_items.h"
 #include "ddf_commands.h"
+#include "ddf_functions.h"
 
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
@@ -1198,6 +1199,122 @@ static void testZclCommandRead(void)
           "its parse hears the item at its target: the request done");
 }
 
+/* A Tuya plug, its on/off a datapoint parsed, read and written through the built-in function
+   file (docs/internal/ddf-function-scripts.md): the file's frames, its scripts' payloads. */
+static const char s_ddfTuya[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"T1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\", \"read\": {\"fn\": \"tuya\"}, "
+    "\"write\": {\"fn\": \"tuya\", \"dpid\": 1, \"dt\": \"0x10\", \"eval\": \"Item.val\"}, "
+    "\"parse\": {\"fn\": \"tuya\", \"dpid\": 1, \"eval\": \"Item.val = Attr.val\"}}]}]}";
+
+/* A Tuya data report of datapoint 1, a bool of on, from device i. */
+static void testTuyaReport(uint32_t i, uint8_t on)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0xef00;
+    indication.asdu[0] = 0x09;
+    indication.asdu[1] = 0x40;
+    indication.asdu[2] = 0x02;
+    indication.asdu[3] = 0x00;
+    indication.asdu[4] = 0x05;
+    indication.asdu[5] = 0x01;
+    indication.asdu[6] = 0x01;
+    indication.asdu[7] = 0x00;
+    indication.asdu[8] = 0x01;
+    indication.asdu[9] = on;
+    indication.asduLength = 10;
+    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+static void testTuyaPlug(void)
+{
+    DdfCompileReport report;
+    const NetDataRequest *sent;
+    const DdfDevice *ddf = 0;
+    const char *refusal = 0;
+    const ModelItem *on;
+    DeviceRefusal refused;
+    DeviceTarget target;
+    ModelDevice *device;
+    uint32_t index;
+    uint32_t first;
+    uint32_t id;
+    uint32_t i;
+    NetInfo info;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/state_on_item.json") &&
+               DdfFunctions_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) >= 2 && !refusal;
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfTuya, sizeof(s_ddfTuya) - 1, "m/t1.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               Ddf_Compile(s_ddfTuya, sizeof(s_ddfTuya) - 1, "m/t1.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
+                           512, &ddf, &report) == DC_OK;
+    s_ddf.entries[first].device = ddf;
+    CHECK(isLoaded && ddf, "the function files and the plug's DDF compiled");
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "T1", s_doorSimple, sizeof(s_doorSimple));
+    device = Model_ByIeee(&s_test.model, testIeee(1));
+
+    if (device)
+        device->capability |= MODEL_CAPABILITY_RX_ON;
+
+    for (i = 0; i < s_test.requestCount; i++)
+        testConfirm(&s_test.requests[i], NET_CONFIRM_SUCCESS);
+
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+
+    for (i = 0; i < 60 && !testLastOf(0xef00); i++)
+    {
+        s_test.nowMs += 1000;
+        Device_Turn(&s_test.devices, s_test.nowMs);
+    }
+
+    sent = testLastOf(0xef00);
+    CHECK(sent && sent->dstEndpoint == 0x01 && sent->asduLength == 3 && sent->asdu[0] == 0x11 && sent->asdu[2] == 0x03,
+          "read: the file's frame, Tuya's data query to endpoint 1, no payload");
+
+    if (sent)
+        testConfirm(sent, NET_CONFIRM_SUCCESS);
+
+    testTuyaReport(1, 1);
+    on = Model_ItemOf(&s_test.model, testDevice(1), 0, "state/on");
+    CHECK(on && on->isHeard && on->number == 1, "a report's datapoint 1 sets on through the file's parse script");
+
+    target.name = "state/on";
+    target.value = Js_Bool(0);
+    id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refused, &index);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    sent = testLastOf(0xef00);
+    CHECK(id != 0 && sent && sent->asduLength == 10 && sent->asdu[0] == 0x11 && sent->asdu[2] == 0x00 &&
+              sent->asdu[3] == 0x00 && sent->asdu[4] == sent->asdu[1] && sent->asdu[5] == 0x01 &&
+              sent->asdu[6] == 0x01 && sent->asdu[8] == 0x01 && sent->asdu[9] == 0x00 &&
+              sent->txOptions == NET_TX_OPTION_ACK && sent->dstEndpoint == 0x01,
+          "written: the file's request frame, acknowledged, its payload the write script's of the item's eval: "
+          "the frame's sequence number, datapoint 1, a bool of 1 octet, 0");
+
+    if (!sent)
+        return;
+
+    testConfirm(sent, NET_CONFIRM_SUCCESS);
+    testTuyaReport(1, 0);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(Device_RequestOf(&s_test.devices, id) == 0 && on->number == 0, "its report at the target: the request done");
+}
+
 /* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP
    Mgmt_Leave_req, then gone from the model, its resources given back; none of an IEEE
    address the model does not hold. */
@@ -2174,6 +2291,7 @@ int main(void)
     testZoneStatusParse();
     testZclCommandParse();
     testZclCommandRead();
+    testTuyaPlug();
     testDeviceDeleted();
     testItemsKept();
     testSpecDefaults();

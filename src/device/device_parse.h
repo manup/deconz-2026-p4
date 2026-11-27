@@ -74,6 +74,18 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
    failure else. */
 DcStatus DeviceParse_CommandText(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                  const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
+/* A scripted function's payloads (docs/internal/ddf-function-scripts.md §2). A write's: the
+   item's own eval or script on Item, the copy at its target, as legacy's write functions run
+   it; then its function file's write script, Param the function's fields, value that result
+   and sequence the frame's ZCL sequence number, its result read as hex. A read's: its file's
+   read script, Param the same but for value, else none. DC_ERR_INVALID when a script gives
+   no payload or one too long for cap; the script's own failure else. */
+DcStatus DeviceParse_ScriptedWrite(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
+                                   const DdfFunction *fn, const DdfFunction *frame, uint8_t sequence, uint8_t *out,
+                                   uint32_t cap, uint32_t *length);
+DcStatus DeviceParse_ScriptedRead(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                  const DdfFunction *fn, const DdfFunction *frame, uint8_t sequence, uint8_t *out,
+                                  uint32_t cap, uint32_t *length);
 DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 

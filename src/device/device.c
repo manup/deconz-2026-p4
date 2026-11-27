@@ -431,6 +431,31 @@ uint8_t Device_CommandControl(const DdfFunction *fn)
     return control;
 }
 
+const DdfFunction *Device_FrameFunction(const Devices *devices, const DdfFunction *fn, int isWrite)
+{
+    const DdfFunctionFile *file = 0;
+    const DdfFunction *frame;
+
+    if (fn->fn != DDF_FN_SCRIPTED)
+        return fn;
+
+    if (devices->generic)
+        file = DdfGeneric_Function(devices->generic, fn->name);
+
+    if (!file)
+        return 0;
+
+    frame = &file->read;
+
+    if (isWrite)
+        frame = &file->write;
+
+    if (frame->fn == DDF_FN_ABSENT || !frame->hasCluster)
+        return 0;
+
+    return frame;
+}
+
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 {
     ModelItemSpec specs[MODEL_DEVICE_ITEM_MAX];

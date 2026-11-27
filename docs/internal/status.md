@@ -142,9 +142,9 @@ Measured on macOS 27 (arm64):
   `numtostr` and `time` items are skipped. `zcl:cmd` (2026-11-27,
   `ddf-function-scripts.md` step 1) is parsed, read and written as legacy's
   `parseZclAttribute`, `sendZclCommand` and `writeZclCommand` take it. Every other
-  function name is a scripted function's (step 2): `xiaomi:special` is
-  `devices/generic/functions/`'s script, legacy's walk on every golden case
-  (`unit.function_scripts`); `tuya` has no file yet, so its items are skipped (step 4).
+  function name is a scripted function's (step 2), its function file's in
+  `devices/generic/functions/`: `xiaomi:special`, legacy's walk on every golden case, and
+  `tuya`, parsed, read and written as legacy's (`unit.function_scripts`, `unit.model`).
   `ias:zonestatus` (2026-11-27, `zcl-server-plan.md` step 4) takes a Zone Status Change
   Notification or ZoneStatus read or reported from its endpoint, as legacy's
   `parseIasZoneNotificationAndStatus`; its bits the item's mask, alarm1, alarm2, tamper,

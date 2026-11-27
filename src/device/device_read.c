@@ -40,14 +40,21 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
     const ModelResource *resource = deviceResourceOfItem(devices, device, action->item);
-    const DdfFunction *fn = &devices->items[action->item].ddf->read;
+    const DdfFunction *itemFn = &devices->items[action->item].ddf->read;
+    const DdfFunction *fn = Device_FrameFunction(devices, itemFn, 0);
     uint8_t payload[NET_ASDU_MAX];
+    DcStatus status;
     NetDataRequest request;
     ItemReadEvent busy;
     uint32_t length = 0;
     uint16_t mf = 0;
 
     Dc_memset(&request, 0, sizeof(request));
+
+    /* a scripted function whose file reads nothing: the visit skips it, so this is never reached */
+    if (!fn)
+        fn = itemFn;
+
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_READ, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
@@ -67,11 +74,18 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
 
     state->readSequence = Device_NextSequence(devices);
 
-    if (fn->fn == DDF_FN_ZCL_CMD)
+    if (fn->fn == DDF_FN_ZCL_CMD && resource)
     {
-        /* legacy's sendZclCommand: the function's frame, its payload the eval's hex text */
-        if (resource && DeviceParse_CommandText(devices, device, (ModelResource *)resource, &model->items[action->item],
-                                                fn, payload, sizeof(payload), &length) == DC_OK)
+        /* legacy's sendZclCommand: the function's frame, its payload the eval's hex text; a scripted
+           function's its file's frame and read script */
+        if (itemFn->fn == DDF_FN_SCRIPTED)
+            status = DeviceParse_ScriptedRead(devices, device, (ModelResource *)resource, &model->items[action->item],
+                                              itemFn, fn, state->readSequence, payload, sizeof(payload), &length);
+        else
+            status = DeviceParse_CommandText(devices, device, (ModelResource *)resource, &model->items[action->item],
+                                             fn, payload, sizeof(payload), &length);
+
+        if (status == DC_OK)
             request.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, state->readSequence,
                                                             (uint8_t)fn->cmd, payload, length, request.asdu,
                                                             NET_ASDU_MAX);
@@ -143,6 +157,7 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
     uint32_t items[ITEM_READ_QUEUE_MAX + 1];
     ItemReadAction action;
     const ModelResource *resource;
+    const DeviceItem *beside;
     uint32_t count = 0;
     uint32_t r;
     uint32_t i;
@@ -156,7 +171,10 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
 
         for (i = 0; i < resource->itemCount && count <= ITEM_READ_QUEUE_MAX; i++)
         {
-            if (ItemRead_IsDue(&model->items[resource->firstItem + i], &devices->items[resource->firstItem + i], nowMs))
+            beside = &devices->items[resource->firstItem + i];
+
+            if (ItemRead_IsDue(&model->items[resource->firstItem + i], beside, nowMs) &&
+                Device_FrameFunction(devices, &beside->ddf->read, 0))
                 items[count++] = resource->firstItem + i;
         }
     }
@@ -173,7 +191,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
 {
     DeviceState *state = Device_StateOf(devices, device);
     const ItemReadEntry *entry = &state->read.queue[state->read.head];
-    const DdfFunction *fn = &devices->items[entry->item].ddf->read;
+    const DdfFunction *fn = Device_FrameFunction(devices, &devices->items[entry->item].ddf->read, 0);
     ZclCodecAttribute attribute;
     ZclCodecHeader header;
     ItemReadEvent event;
@@ -181,7 +199,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     uint32_t length;
     uint32_t offset = 0;
 
-    if (!ItemRead_IsWaiting(&state->read) || indication->profileId != ZCL_PROFILE_HA ||
+    if (!fn || !ItemRead_IsWaiting(&state->read) || indication->profileId != ZCL_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         (header.sequence != state->readSequence && !fn->isNoSeq))

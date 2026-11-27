@@ -73,8 +73,18 @@ once for the item, as a script's is.
 read and write); the function files, `DdfFunctions_Load`, `DdfScan_Functions`,
 `DdfGeneric_AddFunctionFile`, a scripted function's fields (`unit.ddf_compile`); its parse
 in the device layer (`sim.model`'s Xiaomi sensors); `xiaomi:special` as
-`xiaomi_special_report_tag.js`, its golden cases (`unit.function_scripts`). A scripted
-function's read and write come with step 4, which has the first that needs them.
+`xiaomi_special_report_tag.js`, its golden cases (`unit.function_scripts`). Step 4 the
+same day: `tuya.json`, its parse and request scripts held to legacy's walk and encoding
+case by case (`unit.function_scripts`); a scripted function's read and write in the device
+layer, its file's frames, a write acknowledged as legacy's writes but `zcl:cmd`'s are, its
+payload the write script's of the item's `eval` with `Param.value` and `Param.sequence`
+(`unit.model` Tuya plug).
+
+**Not as legacy**: of a datapoint that comes twice in one frame, the item's `eval` runs
+once, on the last, where legacy runs it on each, the last setting the item as here. A raw
+datapoint's `Attr.val` is `""`: legacy's is its library's text of a character string set to
+a number, which is **unverified**. A written value's rounding, a half away from 0, is
+Qt's `QVariant` as far as known, **unverified** for a fraction.
 
 **Open**: legacy throttles Tuya's read, across every device, to one in 15 s; Tuya's time
 sync (command 0x24) is answered outside the DDFs (`tuya.cpp`), which is the coordinator

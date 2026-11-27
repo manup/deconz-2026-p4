@@ -51,7 +51,9 @@ marked **deviation**, one not done yet **open**.
 
 ## Not done
 
-- **open**: `tuya` reads (26 items in the corpus), `ddf-function-scripts.md` step 4.
+- **open**: legacy's 15 s between two `tuya` reads, across every device; a `tuya` read is
+  the function file's frame, Tuya's data query to endpoint 1 (`ddf-function-scripts.md`),
+  sent when the item is due as any read is.
 - **open**: an octet string's `Attr.val` (`DeviceParse_AttrValue` gives none: what legacy's
   library makes of one is not known). The IKEA bulbs' `attr/productid`, Basic's 0x000A,
   is one: its read is answered, and its item is never set.
