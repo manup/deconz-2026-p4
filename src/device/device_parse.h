@@ -13,7 +13,8 @@
 
 /* A ZCL frame from a device with resources, through each of its items' parse function,
    as legacy deCONZ's parseZclAttribute and parseXiaomiSpecial (device_access_fn.cpp)
-   take one: zcl:attr and xiaomi:special so far, the other functions being skipped.
+   take one: zcl:attr, zcl:cmd (legacy parses it as zcl:attr) and xiaomi:special so far,
+   the other functions being skipped.
 
    A zcl:attr item takes a first frame through a stricter gate (its command, or a Read Attributes
    Response or a Report; its manufacturer code; its endpoint resolved) and from then on

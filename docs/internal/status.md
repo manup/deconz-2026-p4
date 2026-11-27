@@ -138,8 +138,11 @@ Measured on macOS 27 (arm64):
   in the model; Latin-1 is still open. Which branches the 18 hosts reach is not measured: all but 5 scripts give
   more than one outcome across them, which says little of, say, `fc03_state.js`'s two
   `switch`es.
-- **The parse is `zcl:attr`, `xiaomi:special` and `ias:zonestatus` only.** `zcl:cmd`,
+- **The parse is `zcl:attr`, `zcl:cmd`, `xiaomi:special` and `ias:zonestatus` only.**
   `numtostr`, `tuya` and `time` items are skipped, as are read and write functions.
+  `zcl:cmd` (2026-11-27, `ddf-function-scripts.md` step 1) is parsed as legacy's
+  `parseZclAttribute` takes it: the function's command, or any with `"any"`, its eval
+  with `ZclFrame`.
   `ias:zonestatus` (2026-11-27, `zcl-server-plan.md` step 4) takes a Zone Status Change
   Notification or ZoneStatus read or reported from its endpoint, as legacy's
   `parseIasZoneNotificationAndStatus`; its bits the item's mask, alarm1, alarm2, tamper,

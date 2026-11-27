@@ -979,6 +979,89 @@ static void testZoneStatusParse(void)
           "ZoneStatus reported: alarm2 is not this item's, alarm1 is");
 }
 
+/* A remote whose button event is parsed from On/Off's commands with zcl:cmd: Toggle alone,
+   then any command, its first payload octet read from ZclFrame. */
+static const char s_ddfRemote[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"R1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0006\"], "
+    "\"items\": [{\"name\": \"state/buttonevent\", \"parse\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0x0006\", "
+    "\"cmd\": \"0x02\", \"eval\": \"Item.val = 1002\"}}]}]}";
+static const char s_ddfRemoteAny[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"R2\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0006\"], "
+    "\"items\": [{\"name\": \"state/buttonevent\", \"parse\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0x0006\", "
+    "\"cmd\": \"any\", \"eval\": \"Item.val = 2000 + ZclFrame.cmd * 10 + ZclFrame.at(0)\"}}]}]}";
+
+/* A cluster command of On/Off from device i, client to server, with one payload octet. */
+static void testOnOffCommand(uint32_t i, uint8_t command, uint8_t octet)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0006;
+    indication.asdu[0] = 0x01;
+    indication.asdu[1] = 0x30;
+    indication.asdu[2] = command;
+    indication.asdu[3] = octet;
+    indication.asduLength = 4;
+    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+static int64_t testButtonEvent(uint32_t i)
+{
+    const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(i), 0, "state/buttonevent");
+
+    if (!item || !item->isHeard)
+        return -1;
+
+    return item->number;
+}
+
+/* legacy's parseZclAttribute, which parses zcl:cmd too: a frame of the function's command,
+   or of any with "any", runs the eval with ZclFrame, no Attr */
+static void testZclCommandParse(void)
+{
+    DdfCompileReport report;
+    const DdfDevice *ddf = 0;
+    const DdfDevice *ddfAny = 0;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/state_buttonevent_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfRemote, sizeof(s_ddfRemote) - 1, "m/r1.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               Ddf_Compile(s_ddfRemote, sizeof(s_ddfRemote) - 1, "m/r1.json", &s_ddf, &s_generic, 0, &s_ddfArena,
+                           s_tokens, 512, &ddf, &report) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, "m/r2.json", DDF_LOCATION_SYSTEM) ==
+                   DC_OK &&
+               Ddf_Compile(s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, "m/r2.json", &s_ddf, &s_generic, 0, &s_ddfArena,
+                           s_tokens, 512, &ddfAny, &report) == DC_OK;
+    s_ddf.entries[first].device = ddf;
+    s_ddf.entries[first + 1].device = ddfAny;
+    CHECK(isLoaded && ddf && ddfAny, "both remotes compiled");
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "R1", s_doorSimple, sizeof(s_doorSimple));
+    testInterviewWith(2, "M", "R2", s_doorSimple, sizeof(s_doorSimple));
+    CHECK(testDevice(1) && testDevice(1)->resourceCount == 1 && testDevice(2) && testDevice(2)->resourceCount == 1,
+          "both matched");
+
+    testOnOffCommand(1, 0x01, 0x00);
+    CHECK(testButtonEvent(1) == -1, "On is not the function's command: not parsed");
+    testOnOffCommand(1, 0x02, 0x00);
+    CHECK(testButtonEvent(1) == 1002, "Toggle is: its eval ran");
+    testOnOffCommand(2, 0x01, 0x07);
+    CHECK(testButtonEvent(2) == 2017, "\"any\" command: ZclFrame's command and payload read");
+}
+
 /* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP
    Mgmt_Leave_req, then gone from the model, its resources given back; none of an IEEE
    address the model does not hold. */
@@ -1953,6 +2036,7 @@ int main(void)
     testReadBeforeMatch();
     testOtaVersion();
     testZoneStatusParse();
+    testZclCommandParse();
     testDeviceDeleted();
     testItemsKept();
     testSpecDefaults();

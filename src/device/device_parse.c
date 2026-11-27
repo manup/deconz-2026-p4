@@ -731,8 +731,10 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
                 continue;
             }
 
-            /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function */
-            if ((fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster) && fn->fn != DDF_FN_XIAOMI_SPECIAL)
+            /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function;
+               zcl:cmd is parsed as zcl:attr is, legacy's parseZclAttribute taking both */
+            if (((fn->fn != DDF_FN_ZCL_ATTR && fn->fn != DDF_FN_ZCL_CMD) || !fn->hasCluster) &&
+                fn->fn != DDF_FN_XIAOMI_SPECIAL)
                 continue;
 
             if (!fn->program)
