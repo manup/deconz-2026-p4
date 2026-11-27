@@ -62,6 +62,8 @@ typedef struct ModelGroupAction
     uint16_t x;
     uint16_t y;
     char colormode[4];
+    uint8_t hasScene;                       /* a scene recalled: legacy's action.scene */
+    uint8_t scene;
 } ModelGroupAction;
 
 typedef struct ModelGroup

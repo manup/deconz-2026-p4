@@ -461,6 +461,61 @@ static void testLights(SqlDb *db)
           "changed: written as legacy's saveDb lists them, decimal ids");
 }
 
+/* a scene's row as legacy's saveDb writes one: read, written back the same text; deleted with
+   its group */
+static void testSceneRows(SqlDb *db)
+{
+    static const char ct[] = "[{\"bri\":200,\"cl\":false,\"clTime\":0,\"cm\":\"ct\",\"ct\":383,\"lid\":\"5\","
+                             "\"on\":true,\"tt\":10,\"x\":0,\"y\":0},{\"bri\":12,\"cm\":\"none\",\"lid\":\"4\","
+                             "\"on\":false,\"tt\":10}]";
+    static const char hs[] = "[{\"bri\":254,\"cl\":false,\"clTime\":15,\"cm\":\"hs\",\"ehue\":8000,\"lid\":\"8\","
+                             "\"on\":true,\"sat\":200,\"tt\":10,\"x\":20000,\"y\":21000}]";
+    char lights[512];
+    ModelScene *scene;
+    SqlStatement *statement;
+    int isSame = 0;
+
+    CHECK(Sql_Exec(db, "DELETE FROM scenes") == DC_OK, "no scenes");
+    Sql_Prepare(db, "INSERT INTO scenes (gsid, gid, sid, name, transitiontime, lights) VALUES ('0x002A03', '0x002A', "
+                    "'0x03', 'Evening', '10', ?1), ('0x002A0B', '0x002A', '0x0B', 'Party', '25', ?2)",
+                &statement);
+    Sql_BindText(statement, 1, ct);
+    Sql_BindText(statement, 2, hs);
+    CHECK(Sql_Step(statement) == SQL_STEP_DONE, "two scenes written in legacy's text");
+    Sql_Finalize(statement);
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
+    scene = ModelScenes_Find(&s_kept.scenes, 0x2a, 3);
+    CHECK(scene && Dc_streq(DC_TEXT_GET(scene->name).text, "Evening") && scene->tt == 10 && scene->lightCount == 2 &&
+              scene->lights[0].lightId == 5 && scene->lights[0].on && scene->lights[0].bri == 200 &&
+              scene->lights[0].ct == 383 && Dc_streq(scene->lights[0].colormode, "ct") &&
+              scene->lights[1].lightId == 4 && !scene->lights[1].on && Dc_streq(scene->lights[1].colormode, "none"),
+          "its group, id, name, transition time and lights, as jsonToLights reads them");
+    CHECK(ModelKeep_SceneLights(scene, lights, sizeof(lights)) > 0 && Dc_streq(lights, ct),
+          "its lights written as lightsToString writes them: the same text");
+    scene = ModelScenes_Find(&s_kept.scenes, 0x2a, 11);
+    CHECK(scene && scene->tt == 25 && ModelKeep_SceneLights(scene, lights, sizeof(lights)) > 0 && Dc_streq(lights, hs),
+          "a colour light's, hue and saturation, the same text");
+
+    (void)DC_TEXT_SET(scene->name, DC_STR("Dance"));
+    CHECK(ModelKeep_WriteScene(db, scene) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM scenes WHERE gsid = '0x002A0B' AND gid = '0x002A' AND sid = '0x0B' "
+                            "AND name = 'Dance' AND transitiontime = '25'") == 1 &&
+              testCount(db, "SELECT count(*) FROM scenes") == 2,
+          "written back: legacy's gsid, gid and sid, its row replaced");
+
+    if (Sql_Prepare(db, "SELECT lights FROM scenes WHERE gsid = '0x002A0B'", &statement) == DC_OK)
+    {
+        isSame = Sql_Step(statement) == SQL_STEP_ROW && Sql_ColumnText(statement, 0, lights, sizeof(lights)) > 0 &&
+                 Dc_streq(lights, hs);
+        Sql_Finalize(statement);
+    }
+
+    CHECK(isSame, "its lights as they were");
+    scene->isDeleted = 1;
+    CHECK(ModelKeep_WriteScene(db, scene) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 1,
+          "a deleted scene's row deleted, as legacy deletes it");
+}
+
 /* a group's row written as legacy's saveDb writes one, deleted by its state */
 static void testGroupRow(SqlDb *db)
 {
@@ -478,6 +533,9 @@ static void testGroupRow(SqlDb *db)
                         "type = 'Room' AND class = 'Living room' AND hidden = 'true' AND lightsequence = '3,4'") == 1,
           "a new group's row inserted, legacy's gid");
     group.isDeleted = 1;
+    group.address = 0x002a;
+    CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 0,
+          "a deleted group's scenes deleted with it");
     CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A'") == 1 &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A' AND state = 'deleted'") == 1,
@@ -703,6 +761,7 @@ int main(void)
         testNetworkNodes(db);
         testZclValues(db);
         testLights(db);
+        testSceneRows(db);
         testGroupRow(db);
         testSensors(db);
         testPins(db);

@@ -236,8 +236,163 @@ static DeviceRefusal testAct(void *context, uint16_t address, const DeviceComman
     return DEVICE_REFUSED_NONE;
 }
 
+/* the writer's scenes: kept in the model directly, what was asked noted */
+static char s_sceneAsked[32];
+
+static uint8_t testSceneMake(void *context, uint16_t address, uint8_t id, DcStr name)
+{
+    ModelScene *scene;
+
+    (void)context;
+
+    if (id == 0)
+        id = ModelScenes_FreeId(&s_model.scenes, address);
+
+    scene = ModelScenes_Add(&s_model.scenes, address, id);
+
+    if (!scene)
+        return 0;
+
+    if (name.length == 0)
+        name = DC_STR("Scene");
+
+    (void)DC_TEXT_SET(scene->name, name);
+    scene->lightCount = 1;
+    scene->lights[0].lightId = 3;
+    scene->lights[0].on = 1;
+    scene->lights[0].bri = 200;
+    Dc_memcpy(scene->lights[0].colormode, "ct", 3);
+    scene->lights[0].ct = 300;
+    scene->lights[0].tt = 10;
+    return id;
+}
+
+static int testSceneStore(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+{
+    U_SStream ss;
+
+    (void)context;
+    (void)address;
+    U_sstream_init(&ss, s_sceneAsked, sizeof(s_sceneAsked));
+    U_sstream_put_str(&ss, "store ");
+    U_sstream_put_ulonglong(&ss, id);
+
+    if (hasTt)
+    {
+        U_sstream_put_str(&ss, " tt ");
+        U_sstream_put_ulonglong(&ss, tt);
+    }
+
+    return 1;
+}
+
+static int testSceneRecall(void *context, uint16_t address, uint8_t id)
+{
+    U_SStream ss;
+
+    (void)context;
+    U_sstream_init(&ss, s_sceneAsked, sizeof(s_sceneAsked));
+    U_sstream_put_str(&ss, "recall ");
+    U_sstream_put_ulonglong(&ss, id);
+    ModelGroups_ByAddress(&s_model.groups, address)->action.hasScene = 1;
+    ModelGroups_ByAddress(&s_model.groups, address)->action.scene = id;
+    return 1;
+}
+
+static int testSceneName(void *context, uint16_t address, uint8_t id, DcStr name)
+{
+    (void)context;
+    return DC_TEXT_SET(ModelScenes_Find(&s_model.scenes, address, id)->name, name) == DC_OK;
+}
+
+static int testSceneDelete(void *context, uint16_t address, uint8_t id)
+{
+    (void)context;
+    ModelScenes_Find(&s_model.scenes, address, id)->isDeleted = 1;
+    return 1;
+}
+
 static const RestGroupsWriter s_writer = { testMake, testSetText, testSetHidden, testAddLight, testRemoveLight,
-                                           testRemove, testAct, 0 };
+                                           testRemove, testAct, testSceneMake, testSceneStore, testSceneRecall,
+                                           testSceneName, testSceneDelete, 0 };
+
+/* a scene call on group 5: 0 the list, 1 one, 2 make, 3 set (path), as the router names it */
+static int testScene(int which, const char *path, HttpMethod method, const char *body, uint16_t status,
+                     const char *expected)
+{
+    RestGroupsRoute route;
+    RestRoute parsed;
+    DcStr text;
+    int isFound = 1;
+
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    RestRoute_Parse(DcStr_Bounded(path, 128), method, &parsed);
+    RestGroups_Route(&parsed, method, &route);
+
+    if (which == 0)
+        isFound = RestGroups_Scenes(&s_model, route.id, &s_answer.json);
+    else if (which == 1)
+        isFound = RestGroups_Scene(&s_model, route.id, route.scene, &s_answer.json);
+    else if (which == 2)
+        isFound = RestGroups_SceneCreate(&s_model, route.id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+    else
+        isFound = RestGroups_SceneSet(&s_model, &route, method, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+
+    if (which < 2)
+        s_answer.status = 200;
+
+    return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
+           (!expected || strcmp(s_json, expected) == 0);
+}
+
+static void testScenes(void)
+{
+    CHECK(testScene(0, "/api/KEY/groups/5/scenes", HTTP_METHOD_GET, "", 200, "{}"), "no scenes: {}");
+    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"name\": \" Evening \"}", 200,
+                    "[{\"success\":{\"id\":\"1\"}}]") &&
+              Dc_streq(DC_TEXT_GET(ModelScenes_Find(&s_model.scenes, 5, 1)->name).text, "Evening"),
+          "POST …/scenes: made at the lowest id, its name trimmed");
+    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"name\": \"Evening\"}", 400, 0) &&
+              strstr(s_json, "resource, /groups/5/scenes/Evening, already exists") && strstr(s_json, "\"type\":100"),
+          "a name the group has: already exists");
+    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 10}", 200,
+                    "[{\"success\":{\"id\":\"10\"}}]") &&
+              testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 2}", 200, 0),
+          "at the ids asked");
+    CHECK(testScene(0, "/api/KEY/groups/5/scenes", HTTP_METHOD_GET, "", 200, 0) &&
+              strstr(s_json, "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},\"10\":") ==
+                  s_json &&
+              strstr(s_json, "},\"2\":{"),
+          "GET …/scenes: by id in the order of their text, as legacy's map");
+    CHECK(testScene(1, "/api/KEY/groups/5/scenes/1", HTTP_METHOD_GET, "", 200,
+                    "{\"lights\":[{\"bri\":200,\"id\":\"3\",\"on\":true,\"transitiontime\":10}],\"name\":"
+                    "\"Evening\",\"state\":0}"),
+          "GET …/scenes/<sid>: each light's state, no colour of a light without one");
+    CHECK(testWrite(0, 5) && strstr(s_json, "\"scenes\":[{\"id\":\"1\",\"lightcount\":1,\"name\":\"Evening\","
+                                           "\"transitiontime\":10},{\"id\":\"2\""),
+          "the group's scenes: id, lightcount, name, transitiontime");
+    CHECK(testScene(3, "/api/KEY/groups/5/scenes/1/store", HTTP_METHOD_PUT, "{\"transitiontime\": 30}", 200,
+                    "[{\"success\":{\"id\":\"1\"}}]") &&
+              strcmp(s_sceneAsked, "store 1 tt 30") == 0,
+          "PUT …/store: stored again at its transition time");
+    CHECK(testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200,
+                    "[{\"success\":{\"id\":\"1\"}}]") &&
+              testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200, 0) &&
+              strcmp(s_sceneAsked, "recall 2") == 0 &&
+              testScene(3, "/api/KEY/groups/5/scenes/prev/recall", HTTP_METHOD_PUT, "", 200, 0) &&
+              strcmp(s_sceneAsked, "recall 1") == 0 && testWrite(0, 5) && strstr(s_json, "\"scene\":\"1\""),
+          "PUT …/recall next and prev: the first, then on from the last recalled; the group's action.scene");
+    CHECK(testScene(3, "/api/KEY/groups/5/scenes/1", HTTP_METHOD_PUT, "{\"name\": \"Night\"}", 200,
+                    "[{\"success\":{\"/groups/5/scenes/1/name\":\"Night\"}}]"),
+          "PUT …/scenes/<sid>: its name");
+    CHECK(testScene(3, "/api/KEY/groups/5/scenes/2", HTTP_METHOD_DELETE, "", 200,
+                    "[{\"success\":{\"id\":\"2\"}}]") &&
+              !testScene(1, "/api/KEY/groups/5/scenes/2", HTTP_METHOD_GET, "", 200, 0),
+          "DELETE …/scenes/<sid>: gone");
+    CHECK(!testScene(3, "/api/KEY/groups/5/scenes/77/recall", HTTP_METHOD_PUT, "", 200, 0),
+          "a scene there is not: not available");
+}
 
 static int testCall(int which, uint16_t id, const char *body, uint16_t status, const char *expected)
 {
@@ -352,6 +507,7 @@ int main(void)
 {
     testModel();
     testGroups();
+    testScenes();
     testWrites();
     testRoutes();
     return Harness_Finish("unit.rest_groups");

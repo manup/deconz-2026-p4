@@ -34,6 +34,8 @@ static const char s_schema[] =
     "item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS groups (gid TEXT PRIMARY KEY, name TEXT, state TEXT, mids TEXT, devicemembership TEXT, "
     "lightsequence TEXT, hidden TEXT, type TEXT, class TEXT, uniqueid TEXT);"
+    "CREATE TABLE IF NOT EXISTS scenes (gsid TEXT PRIMARY KEY, gid TEXT, sid TEXT, name TEXT, transitiontime TEXT, "
+    "lights TEXT);"
     "CREATE TABLE IF NOT EXISTS dev_resource_items ( device_id TEXT REFERENCES devices(id) ON DELETE CASCADE, item "
     "STRING NOT NULL, value NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (device_id, item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS device_gui ( id INTEGER PRIMARY KEY, device_id INTEGER UNIQUE, flags INTEGER NOT NULL "
@@ -627,6 +629,320 @@ static DcStatus modelKeepReadGroups(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
+#define MODEL_KEEP_SCENE_TOKENS (MODEL_SCENE_LIGHTS_MAX * 28 + 2)   /* a scene's lights: twelve keys each */
+#define MODEL_KEEP_SCENE_JSON_MAX (MODEL_SCENE_LIGHTS_MAX * 200)     /* its lights' text */
+
+static int modelKeepSceneNumber(JsonParse *json, JsonParseRef object, const char *key, long max, long *out)
+{
+    JsonParseRef ref = JsonParse_Member(json, object, key);
+
+    *out = 0;
+    return ref == JSON_PARSE_NONE || (JsonParse_Long(json, ref, out) && *out >= 0 && *out <= max);
+}
+
+/* a scene's lights from legacy's text, as jsonToLights reads them; 0 for text it cannot read */
+static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t length)
+{
+    JsonParseToken tokens[MODEL_KEEP_SCENE_TOKENS];
+    ModelSceneLight *light;
+    JsonParseRef object;
+    JsonParseRef ref;
+    JsonParse json;
+    const char *end;
+    char lid[8];
+    char cm[8];
+    unsigned long long id;
+    long value;
+    int flag;
+    int err;
+    uint32_t i;
+
+    if (JsonParse_Document(&json, text, length, tokens, MODEL_KEEP_SCENE_TOKENS) != DC_OK || !JsonParse_IsArray(&json, 0))
+        return 0;
+
+    for (i = 0; i < JsonParse_Count(&json, 0) && scene->lightCount < MODEL_SCENE_LIGHTS_MAX; i++)
+    {
+        object = JsonParse_Element(&json, 0, i);
+        ref = JsonParse_Member(&json, object, "lid");
+
+        if (!JsonParse_IsObject(&json, object) || ref == JSON_PARSE_NONE || !JsonParse_String(&json, ref, lid, sizeof(lid)))
+            return 0;
+
+        id = U_strtou64(lid, Dc_strnlen(lid, sizeof(lid)), 10, &end, &err);
+
+        if (err != 0 || end != lid + Dc_strnlen(lid, sizeof(lid)) || id == 0 || id > 0xffff)
+            return 0;
+
+        light = &scene->lights[scene->lightCount++];
+        Dc_memset(light, 0, sizeof(*light));
+        light->lightId = (uint16_t)id;
+        Dc_memcpy(light->colormode, "none", 5);
+        ref = JsonParse_Member(&json, object, "on");
+        flag = 0;
+
+        if (ref != JSON_PARSE_NONE && JsonParse_Bool(&json, ref, &flag))
+            light->on = (uint8_t)(flag != 0);
+
+        ref = JsonParse_Member(&json, object, "cm");
+
+        if (ref != JSON_PARSE_NONE && JsonParse_String(&json, ref, cm, sizeof(cm)) && Dc_strnlen(cm, sizeof(cm)) < 5)
+            Dc_memcpy(light->colormode, cm, Dc_strnlen(cm, sizeof(cm)) + 1);
+
+        ref = JsonParse_Member(&json, object, "cl");
+
+        if (ref != JSON_PARSE_NONE && JsonParse_Bool(&json, ref, &flag))
+            light->isColorloop = (uint8_t)(flag != 0);
+
+        if (!modelKeepSceneNumber(&json, object, "bri", 255, &value))
+            return 0;
+
+        light->bri = (uint8_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "tt", 0xffff, &value))
+            return 0;
+
+        light->tt = (uint16_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "x", 0xffff, &value))
+            return 0;
+
+        light->x = (uint16_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "y", 0xffff, &value))
+            return 0;
+
+        light->y = (uint16_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "ehue", 0xffff, &value))
+            return 0;
+
+        light->ehue = (uint16_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "sat", 255, &value))
+            return 0;
+
+        light->sat = (uint8_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "ct", 0xffff, &value))
+            return 0;
+
+        light->ct = (uint16_t)value;
+
+        if (!modelKeepSceneNumber(&json, object, "clTime", 0xffff, &value))
+            return 0;
+
+        light->colorloopTime = (uint16_t)value;
+    }
+
+    return 1;
+}
+
+/* legacy's scenes: a row by its gid and sid, its name, transition time and lights */
+static DcStatus modelKeepReadScenes(SqlDb *db, ModelKept *kept)
+{
+    static char lights[MODEL_KEEP_SCENE_JSON_MAX];
+    char text[MODEL_KEEP_TEXT_MAX];
+    char name[MODEL_SCENE_NAME_MAX + 2];
+    SqlStatement *statement;
+    ModelScene *scene;
+    uint16_t group;
+    const char *end;
+    unsigned long long value;
+    uint32_t length;
+    uint32_t nameLength;
+    SqlStep step;
+    int err = 0;
+
+    if (!modelKeepHasTable(db, "scenes"))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT gid, sid, name, transitiontime, lights FROM scenes", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    for (; step == SQL_STEP_ROW; step = Sql_Step(statement))
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+
+        if (length >= sizeof(text) || !ModelGroups_ParseGid(text, &group))
+        {
+            kept->unreadable++;
+            continue;
+        }
+
+        /* sid "0x%02X" */
+        length = Sql_ColumnText(statement, 1, text, sizeof(text));
+        value = 256;
+        err = 0;
+
+        if (length > 2 && length < sizeof(text) && text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
+            value = U_strtou64(text + 2, length - 2, 16, &end, &err);
+
+        nameLength = Sql_ColumnText(statement, 2, name, sizeof(name));
+
+        if (value > 255 || err != 0 || nameLength >= sizeof(name))
+        {
+            kept->unreadable++;
+            continue;
+        }
+
+        scene = ModelScenes_Add(&kept->scenes, group, (uint8_t)value);
+
+        if (!scene)
+            continue;
+
+        (void)DC_TEXT_SET(scene->name, DcStr_Make(name, nameLength));
+        length = Sql_ColumnText(statement, 3, text, sizeof(text));
+        value = U_strtou64(text, length, 10, &end, &err);
+
+        if (length > 0 && length < sizeof(text) && err == 0 && end == text + length && value <= 0xffff)
+            scene->tt = (uint16_t)value;
+
+        length = Sql_ColumnText(statement, 4, lights, sizeof(lights));
+
+        if (length >= sizeof(lights) || (length > 0 && !modelKeepSceneLights(scene, lights, length)))
+        {
+            Dc_memset(scene, 0, sizeof(*scene));
+            kept->unreadable++;
+        }
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
+{
+    const ModelSceneLight *light;
+    JsonWrite json;
+    DcStr text;
+    char lid[8];
+    U_SStream ss;
+    uint32_t i;
+    int isColor;
+
+    JsonWrite_Init(&json, out, cap);
+    JsonWrite_ArrayBegin(&json);
+
+    /* legacy's QVariantMap: its keys in order */
+    for (i = 0; i < scene->lightCount; i++)
+    {
+        light = &scene->lights[i];
+        isColor = !Dc_streq(light->colormode, "none");
+        U_sstream_init(&ss, lid, sizeof(lid));
+        U_sstream_put_ulonglong(&ss, light->lightId);
+        JsonWrite_ObjectBegin(&json);
+        JsonWrite_Key(&json, DC_STR("bri"));
+        JsonWrite_Int(&json, light->bri);
+
+        if (isColor)
+        {
+            JsonWrite_Key(&json, DC_STR("cl"));
+            JsonWrite_Bool(&json, light->isColorloop);
+            JsonWrite_Key(&json, DC_STR("clTime"));
+            JsonWrite_Int(&json, light->colorloopTime);
+        }
+
+        JsonWrite_Key(&json, DC_STR("cm"));
+        JsonWrite_String(&json, DcStr_Bounded(light->colormode, sizeof(light->colormode)));
+
+        if (Dc_streq(light->colormode, "ct"))
+        {
+            JsonWrite_Key(&json, DC_STR("ct"));
+            JsonWrite_Int(&json, light->ct);
+        }
+
+        if (Dc_streq(light->colormode, "hs"))
+        {
+            JsonWrite_Key(&json, DC_STR("ehue"));
+            JsonWrite_Int(&json, light->ehue);
+        }
+
+        JsonWrite_Key(&json, DC_STR("lid"));
+        JsonWrite_String(&json, DcStr_Make(lid, U_sstream_pos(&ss)));
+        JsonWrite_Key(&json, DC_STR("on"));
+        JsonWrite_Bool(&json, light->on);
+
+        if (Dc_streq(light->colormode, "hs"))
+        {
+            JsonWrite_Key(&json, DC_STR("sat"));
+            JsonWrite_Int(&json, light->sat);
+        }
+
+        JsonWrite_Key(&json, DC_STR("tt"));
+        JsonWrite_Int(&json, light->tt);
+
+        if (isColor)
+        {
+            JsonWrite_Key(&json, DC_STR("x"));
+            JsonWrite_Int(&json, light->x);
+            JsonWrite_Key(&json, DC_STR("y"));
+            JsonWrite_Int(&json, light->y);
+        }
+
+        JsonWrite_ObjectEnd(&json);
+    }
+
+    JsonWrite_ArrayEnd(&json);
+
+    if (JsonWrite_Finish(&json, &text) != DC_OK)
+        return 0;
+
+    return text.length;
+}
+
+DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene)
+{
+    static char lights[MODEL_KEEP_SCENE_JSON_MAX];
+    SqlStatement *statement;
+    char gsid[9];
+    char gid[7];
+    char sid[5];
+    char tt[6];
+    U_SStream ss;
+
+    /* legacy's "0x" and "%04X%02X", "0x%04X", "0x%02X" */
+    U_sstream_init(&ss, gsid, sizeof(gsid));
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, scene->group, 4, 1);
+    U_sstream_put_hex_u64(&ss, scene->id, 2, 1);
+    U_sstream_init(&ss, gid, sizeof(gid));
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, scene->group, 4, 1);
+    U_sstream_init(&ss, sid, sizeof(sid));
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, scene->id, 2, 1);
+    U_sstream_init(&ss, tt, sizeof(tt));
+    U_sstream_put_ulonglong(&ss, scene->tt);
+
+    if (scene->isDeleted)
+    {
+        if (Sql_Prepare(db, "DELETE FROM scenes WHERE gsid = ?1", &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, gsid);
+        return modelKeepStepDone(statement);
+    }
+
+    if (ModelKeep_SceneLights(scene, lights, sizeof(lights)) == 0 ||
+        Sql_Prepare(db, "REPLACE INTO scenes (gsid, gid, sid, name, transitiontime, lights) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, gsid);
+    Sql_BindText(statement, 2, gid);
+    Sql_BindText(statement, 3, sid);
+    Sql_BindText(statement, 4, DC_TEXT_GET(scene->name).text);
+    Sql_BindText(statement, 5, tt);
+    Sql_BindText(statement, 6, lights);
+    return modelKeepStepDone(statement);
+}
+
 /* 1 when nodes has the columns a light's row is read and written by: legacy's older versions
    made it without them and add them themselves, which p4 leaves to them. */
 static int modelKeepHasLightColumns(SqlDb *db)
@@ -1086,6 +1402,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         status = modelKeepReadGroups(db, out);
 
     if (status == DC_OK)
+        status = modelKeepReadScenes(db, out);
+
+    if (status == DC_OK)
         status = modelKeepReadNodes(db, out);
 
     if (status == DC_OK)
@@ -1370,6 +1689,18 @@ DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
     Sql_BindText(statement, 8, type.text);
     Sql_BindText(statement, 9, className.text);
     Sql_BindText(statement, 10, DC_TEXT_GET(group->uniqueId).text);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    /* a deleted group's scenes deleted with it, as legacy's saveDb deletes them */
+    if (!group->isDeleted || !modelKeepHasTable(db, "scenes"))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "DELETE FROM scenes WHERE gid = ?1", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, gid);
     return modelKeepStepDone(statement);
 }
 

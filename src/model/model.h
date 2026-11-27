@@ -28,6 +28,7 @@
 #include "model_keep.h"
 #include "model_neighbor.h"
 #include "model_virtual.h"
+#include "model_scene.h"
 #include "dc_atom.h"
 
 #define MODEL_DEVICE_MAX 64
@@ -250,6 +251,7 @@ typedef struct Model
     uint8_t deviceSources[MODEL_DEVICE_ITEM_MAX];   /* each one's ModelDeviceSource */
     ModelItem deviceItems[MODEL_DEVICE_MAX * MODEL_DEVICE_ITEM_MAX];    /* devices[i]'s at i * MODEL_DEVICE_ITEM_MAX */
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
+    ModelScenes scenes;             /* the groups' scenes, as legacy's scenes table keeps them (model_scene.h) */
     ModelRestIds lights;            /* legacy's light ids, as its nodes table keeps them (model_rest_id.h) */
     ModelRestIds sensors;           /* legacy's sensor ids, as its sensors table keeps them */
     ModelVirtuals virtuals;         /* sensors of no device: CLIP sensors, the Daylight sensor (model_virtual.h) */

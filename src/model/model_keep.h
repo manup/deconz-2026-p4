@@ -60,6 +60,7 @@
 #include "dc_status.h"
 #include "model_group.h"
 #include "model_rest_id.h"
+#include "model_scene.h"
 #include "model_virtual.h"
 #include "model_uid.h"
 #include "zdp_codec.h"
@@ -207,6 +208,7 @@ typedef struct ModelKept
     uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
+    ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */
     ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
     uint32_t virtualCount;              /* sensors' virtual sensors, by their type: CLIP…, Daylight */
@@ -234,9 +236,17 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
    deleteDeviceDb deletes them. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
 
+/* A scene's row of scenes, as legacy's saveDb writes one: gsid "0x" and its group's address
+   and its id in hex, gid and sid, its name, its transition time and its lights as legacy's
+   lightsToString writes them; a deleted one's row deleted. */
+DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene);
+
+/* A scene's lights as legacy's lightsToString writes them, into out; 0 when cap is too small. */
+uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap);
+
 /* A group's row of groups, as legacy's saveDb writes one: its name, state (normal or deleted),
    type, class, hidden, lightsequence, mids, devicemembership and uniqueid; inserted where none
-   is. */
+   is. A deleted group's scenes' rows deleted with it, as legacy's saveDb deletes them. */
 DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group);
 
 /* A virtual sensor's row of sensors, as legacy's saveDb writes one: its name and its items

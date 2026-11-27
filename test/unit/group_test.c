@@ -24,7 +24,7 @@
 
 static Model s_model;
 static Group s_group;
-static NetDataRequest s_sent[8];
+static NetDataRequest s_sent[12];
 static uint32_t s_sentCount;
 static uint32_t s_changed;
 static uint16_t s_made;
@@ -40,7 +40,7 @@ static DcStatus testSend(void *context, const ModelDevice *device, NetDataReques
     (void)context;
     (void)device;
 
-    if (s_sentCount < 8)
+    if (s_sentCount < 12)
         s_sent[s_sentCount++] = *request;
 
     return DC_OK;
@@ -319,6 +319,70 @@ static void testAllKept(void)
           "kept: the light added to it, Add Group sent");
 }
 
+/* a light's scene answer, server to client, from the stack's IEEE address mode */
+static ZclCodecTaken testSceneAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_IEEE;
+    indication.srcAddress = 0xef51;
+    indication.srcExtAddress = TEST_BULB;
+    indication.srcEndpoint = 1;
+    indication.profileId = ZCL_PROFILE_HA;
+    indication.clusterId = ZCL_CLUSTER_SCENES;
+    indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
+                                                       command, payload, length, indication.asdu, NET_ASDU_MAX);
+    return Group_OnIndication(&s_group, &indication, ZCL_CODEC_NOT_TAKEN);
+}
+
+/* a group's scenes: made and stored as two groupcasts, recalled as one and read back, deleted
+   by a Remove Scene to each member, whose answer is taken */
+static void testScenes(void)
+{
+    static const uint8_t removed[] = { 0x00, 0x05, 0x00, 0x01 };
+    ModelGroup group;
+    const ModelScene *scene;
+    uint8_t id;
+
+    testInit(0, "5");
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = 5;
+    Model_RestoreGroups(&s_model, &group, 1);
+    id = Group_SceneMake(&s_group, 5, 0, DC_STR(""), 1000);
+    scene = ModelScenes_FindConst(&s_model.scenes, 5, 1);
+    CHECK(id == 1 && scene && Dc_streq(DC_TEXT_GET(scene->name).text, "Scene 1") && scene->tt == 10 &&
+              scene->isSaveDue,
+          "a scene made at the lowest id, legacy's name and transition time, its row to write");
+    CHECK(s_sentCount == 2 && s_sent[0].dstAddrMode == NET_ADDR_MODE_GROUP && s_sent[0].dstAddress == 5 &&
+              s_sent[0].clusterId == ZCL_CLUSTER_SCENES && s_sent[0].asdu[2] == 0x00 && s_sent[0].asdu[3] == 5 &&
+              s_sent[0].asdu[5] == 1 && s_sent[0].asdu[6] == 1 && s_sent[0].asduLength == 9 &&
+              s_sent[1].asdu[2] == 0x04 && s_sent[1].asduLength == 6,
+          "stored: an empty Add Scene of 1 s, then Store Scene, both groupcast");
+    CHECK(Group_SceneStore(&s_group, 5, 1, 1, 5, 2000) && scene->tt == 5 && s_sentCount == 4 &&
+              s_sent[2].asdu[2] == 0x40 && s_sent[2].asdu[6] == 5,
+          "stored again at half a second: Enhanced Add Scene, in tenths");
+    CHECK(Group_SceneRecall(&s_group, 5, 1, 3000) && s_sentCount == 5 && s_sent[4].asdu[2] == 0x05 &&
+              ModelGroups_ByAddress(&s_model.groups, 5)->action.hasScene &&
+              ModelGroups_ByAddress(&s_model.groups, 5)->action.scene == 1,
+          "recalled: Recall Scene groupcast, the group's action.scene");
+    Group_Turn(&s_group, 3000 + 500 + 1000 + 1);
+    CHECK(s_readBackCount == 1, "its member read back after its transition");
+    CHECK(!Group_SceneRecall(&s_group, 5, 9, 3000), "a scene there is not: not recalled");
+
+    CHECK(Group_SceneDelete(&s_group, 5, 1) && scene->isDeleted, "deleted");
+    Group_Turn(&s_group, 6000);
+    CHECK(s_sentCount == 6 && s_sent[5].dstAddrMode == NET_ADDR_MODE_NWK && s_sent[5].clusterId == ZCL_CLUSTER_SCENES &&
+              s_sent[5].asdu[2] == 0x02 && s_sent[5].asdu[5] == 1,
+          "Remove Scene to the member");
+    CHECK(testSceneAnswer(0x02, removed, sizeof(removed)) == ZCL_CODEC_TAKEN && s_group.stats.done == 1,
+          "its answer taken, done");
+    CHECK(Group_SceneMake(&s_group, 5, 0, DC_STR("Evening"), 7000) == 1, "the deleted scene's id given again");
+
+    (void)Group_RemoveLight(&s_group, 3, 5);
+    CHECK(scene->lightCount == 0, "a light taken out of the group leaves its scenes");
+}
+
 /* the All group and a group deleted: neither learnt nor added again */
 static void testAllGroup(void)
 {
@@ -351,5 +415,6 @@ int main(void)
     testLostRemove();
     testReadBackAfterAction();
     testAllKept();
+    testScenes();
     return Harness_Finish("unit.group");
 }

@@ -77,6 +77,16 @@ as JSON (`Sensor::stateToString`, `configToString`, `jsonToState`). 2026-11-27.
 | Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **Deviation:** its name, `state` and `config` updated, each item's key its value (legacy's `toVariant` serialized, `null` for one unset), every other key of the row's JSON kept as written, in a QMap's order of the keys; a new one's row inserted with legacy's columns; never a row replaced, as zll.db is extended and not migrated | `unit.model_keep` sensors |
 | A virtual sensor deleted has its row deleted | The same | `unit.model_keep` sensors |
 
+## A scene's row
+
+The groups' scenes (`model_scene.h`) from legacy's `scenes` table. 2026-11-27.
+
+| Legacy | p4 | Suite |
+| --- | --- | --- |
+| A row read: `gid` and `sid` in hex, `name`, `transitiontime`, `lights` as `jsonToLights` reads them | the same; a row whose lights cannot be read left out, counted | `unit.model_keep` scenes |
+| A row written by `saveDb`: `REPLACE INTO scenes`, `gsid` "0x" and the group's address and the scene's id, upper-case hex; `lights` as `lightsToString` writes them, a QVariantMap's keys in order, numbers in their shortest form | the same; a row in legacy's text read and written back is the same text | `unit.model_keep` scenes |
+| A deleted scene's row deleted; a deleted group's scenes' rows deleted with its row | the same | `unit.model_keep` scenes |
+
 ## A group's row and a light's groups
 
 `/groups`' (`groups-plan.md`) from legacy's `groups` table, its lights' `nodes.groups`, and the

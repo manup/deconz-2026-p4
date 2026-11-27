@@ -127,7 +127,12 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    and `/groups/0/action` is served; without it the group is read and left alone, as the
    bench runs (`unit.group`, `unit.rest_groups`, `unit.args`).
 5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`
-   for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`).
+   for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`). *Built
+   2026-11-27*, but a light's state in a scene (`…/lights/<lid>/state`) and `scene-called`:
+   the scenes in the model (`model_scene.h`) and legacy's table, rows as legacy writes them;
+   made, stored and recalled by groupcast as legacy's, deleted by Remove Scene to each member,
+   whose answers the group behaviour takes; a recall's members read back as §4.1 proposes
+   (`unit.model_keep`, `unit.group`, `unit.rest_groups`).
 6. **Later**: `DELETE /lights/<id>/groups` and `…/scenes`, a window covering's `open`, cascade
    groups.
 

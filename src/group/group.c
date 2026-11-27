@@ -18,6 +18,13 @@
 #define GROUP_CMD_GET_MEMBERSHIP 0x02
 #define GROUP_CMD_REMOVE 0x03
 
+ /* the Scenes cluster's commands */
+#define GROUP_SCENE_ADD 0x00
+#define GROUP_SCENE_REMOVE 0x02
+#define GROUP_SCENE_STORE 0x04
+#define GROUP_SCENE_RECALL 0x05
+#define GROUP_SCENE_ENHANCED_ADD 0x40
+
 #define GROUP_HELD_MAX 255                  /* a membership answer's count, one octet */
 
 void Group_Init(Group *group, Model *model, const GroupSink *sink)
@@ -120,6 +127,40 @@ static GroupOp *groupFind(Group *group, uint8_t kind, uint16_t lightId, uint16_t
     return 0;
 }
 
+static GroupOp *groupFindScene(Group *group, uint16_t lightId, uint16_t address, uint8_t scene)
+{
+    uint32_t i;
+
+    for (i = 0; i < GROUP_OPS_MAX; i++)
+    {
+        if (group->ops[i].kind == GROUP_OP_REMOVE_SCENE && group->ops[i].lightId == lightId &&
+            group->ops[i].address == address && group->ops[i].scene == scene)
+            return &group->ops[i];
+    }
+
+    return 0;
+}
+
+/* a Remove Scene queued, once a light and a scene */
+static void groupQueueScene(Group *group, uint16_t lightId, uint16_t address, uint8_t scene)
+{
+    GroupOp *free = groupFind(group, 0, 0, 0);
+
+    if (groupFindScene(group, lightId, address, scene))
+        return;
+
+    if (!free)
+    {
+        group->stats.full++;
+        return;
+    }
+
+    free->kind = GROUP_OP_REMOVE_SCENE;
+    free->lightId = lightId;
+    free->address = address;
+    free->scene = scene;
+}
+
 /* A command queued, the other of the same light and group taken back: the later stands. */
 static void groupQueue(Group *group, uint8_t kind, uint16_t lightId, uint16_t address)
 {
@@ -205,9 +246,30 @@ int Group_AddLight(Group *group, uint16_t lightId, uint16_t address)
 int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
 {
     ModelRestId *light = groupLight(group, lightId);
+    uint32_t i;
+    uint32_t j;
 
     if (!light || !groupUnlist(group, light, address))
         return 0;
+
+    /* it leaves the group's scenes, as legacy's deleteLightFromScenes; its Remove Group removes
+       them on the light */
+    for (i = 0; i < MODEL_SCENE_MAX; i++)
+    {
+        ModelScene *scene = &group->model->scenes.scenes[i];
+
+        if (scene->group != address || scene->isDeleted)
+            continue;
+
+        for (j = 0; j < scene->lightCount && scene->lights[j].lightId != lightId; j++)
+        {
+        }
+
+        if (j < scene->lightCount)
+            scene->isSaveDue = 1;
+    }
+
+    (void)ModelScenes_RemoveLight(&group->model->scenes, address, lightId);
 
     groupRemember(group, lightId, address);
     groupQueue(group, GROUP_OP_REMOVE, lightId, address);
@@ -239,6 +301,13 @@ void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t n
 void Group_RemoveGroup(Group *group, uint16_t address)
 {
     uint32_t i;
+
+    /* its scenes gone with it, their rows deleted with its row */
+    for (i = 0; i < MODEL_SCENE_MAX; i++)
+    {
+        if (group->model->scenes.scenes[i].group == address)
+            Dc_memset(&group->model->scenes.scenes[i], 0, sizeof(group->model->scenes.scenes[i]));
+    }
 
     for (i = 0; i < group->model->lights.count; i++)
     {
@@ -377,7 +446,8 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
 
 /* A Default Response to the command a light was sent: SUCCESS done; another status refused,
    the command not sent again (a light that has no Get Group Membership, say). */
-static void groupDefaultResponse(Group *group, const ModelRestId *light, const uint8_t *payload, uint32_t length)
+static void groupDefaultResponse(Group *group, const ModelRestId *light, uint16_t cluster, const uint8_t *payload,
+                                 uint32_t length)
 {
     uint8_t kind = GROUP_OP_READ;
     uint32_t i;
@@ -385,7 +455,12 @@ static void groupDefaultResponse(Group *group, const ModelRestId *light, const u
     if (length < 2)
         return;
 
-    if (payload[0] == GROUP_CMD_ADD)
+    if (cluster == ZCL_CLUSTER_SCENES && payload[0] != GROUP_SCENE_REMOVE)
+        return;
+
+    if (cluster == ZCL_CLUSTER_SCENES)
+        kind = GROUP_OP_REMOVE_SCENE;
+    else if (payload[0] == GROUP_CMD_ADD)
         kind = GROUP_OP_ADD;
     else if (payload[0] == GROUP_CMD_REMOVE)
         kind = GROUP_OP_REMOVE;
@@ -420,7 +495,7 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
     /* its sender by its network address, which the stack gives in either address mode, as the
        device layer finds it */
-    if (indication->clusterId != ZCL_CLUSTER_GROUPS ||
+    if ((indication->clusterId != ZCL_CLUSTER_GROUPS && indication->clusterId != ZCL_CLUSTER_SCENES) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
         return taken;
@@ -438,9 +513,27 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
     if ((header.frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC)
     {
         if (light && header.command == ZCL_CMD_DEFAULT_RESPONSE)
-            groupDefaultResponse(group, light, payload, length);
+            groupDefaultResponse(group, light, indication->clusterId, payload, length);
 
         return taken;
+    }
+
+    /* a Scenes cluster's answer: a Remove Scene Response done, any other taken */
+    if (indication->clusterId == ZCL_CLUSTER_SCENES)
+    {
+        if (light && header.command == GROUP_SCENE_REMOVE && length >= 4 &&
+            (payload[0] == ZCL_STATUS_SUCCESS || payload[0] == ZCL_STATUS_NOT_FOUND))
+        {
+            op = groupFindScene(group, light->id, (uint16_t)(payload[1] | payload[2] << 8), payload[3]);
+
+            if (op)
+            {
+                Dc_memset(op, 0, sizeof(*op));
+                group->stats.done++;
+            }
+        }
+
+        return ZCL_CODEC_TAKEN;
     }
 
     if (!light)
@@ -527,6 +620,15 @@ static int groupSend(Group *group, const GroupOp *op, const ModelRestId *light, 
     if (op->kind == GROUP_OP_READ)
         payload[length++] = 0;              /* no list: every group */
 
+    /* legacy's addTaskRemoveScene: the group and the scene */
+    if (op->kind == GROUP_OP_REMOVE_SCENE)
+    {
+        payload[length++] = (uint8_t)op->address;
+        payload[length++] = (uint8_t)(op->address >> 8);
+        payload[length++] = op->scene;
+        command = GROUP_SCENE_REMOVE;
+    }
+
     if (group->sink.nextSequence)
         sequence = group->sink.nextSequence(group->sink.context);
 
@@ -538,6 +640,10 @@ static int groupSend(Group *group, const GroupOp *op, const ModelRestId *light, 
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_GROUPS;
     request.txOptions = NET_TX_OPTION_ACK;
+
+    if (op->kind == GROUP_OP_REMOVE_SCENE)
+        request.clusterId = ZCL_CLUSTER_SCENES;
+
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, sequence, command, payload, length,
                                                     request.asdu, NET_ASDU_MAX);
     return request.asduLength > 0 && group->sink.send &&
@@ -699,4 +805,285 @@ int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
     }
 
     return has;
+}
+
+/* the device and sub-device of the light of lightId; 0 for none */
+static const ModelDevice *groupLightDevice(const Group *group, uint16_t lightId, uint32_t *resource)
+{
+    const ModelDevice *device;
+    uint32_t i;
+    uint32_t r;
+
+    for (i = 0; lightId != 0 && i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &group->model->devices[i];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            if (group->model->resources[device->firstResource + r].isLight &&
+                group->model->resources[device->firstResource + r].restId == lightId)
+            {
+                *resource = r;
+                return device;
+            }
+        }
+    }
+
+    return 0;
+}
+
+static int64_t groupItem(const Group *group, const ModelDevice *device, uint32_t resource, const char *name,
+                         int *isSet)
+{
+    const ModelItem *item = Model_ItemOf(group->model, device, resource, name);
+
+    *isSet = item && item->isSet;
+
+    if (!*isSet)
+        return 0;
+
+    return item->number;
+}
+
+/* a light reachable: its device known and not unreachable, its state/reachable not false */
+static int groupIsReachable(const Group *group, const ModelDevice *device, uint32_t resource)
+{
+    int isSet;
+    int64_t reachable = groupItem(group, device, resource, "state/reachable", &isSet);
+
+    return !device->isUnreachable && (!isSet || reachable != 0);
+}
+
+/* Each reachable member's state taken into the scene, as legacy's createScene and storeScene
+   take it; a member not reachable keeps what the scene had of it. */
+static void groupSceneTake(Group *group, ModelScene *scene)
+{
+    const ModelRestId *light;
+    const ModelDevice *device;
+    const ModelItem *colormode;
+    ModelSceneLight *state;
+    uint32_t resource = 0;
+    uint32_t i;
+    int64_t value;
+    int isSet;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        light = &group->model->lights.entries[i];
+        device = 0;
+
+        if (groupHas(light, scene->group))
+            device = groupLightDevice(group, light->id, &resource);
+
+        if (!device || !groupIsReachable(group, device, resource))
+            continue;
+
+        state = ModelScene_Light(scene, light->id);
+
+        if (!state)
+            continue;
+
+        state->tt = scene->tt;
+        state->on = (uint8_t)(groupItem(group, device, resource, "state/on", &isSet) != 0);
+        value = groupItem(group, device, resource, "state/bri", &isSet);
+
+        /* legacy's qMin(bri, 254) */
+        if (value > 254)
+            value = 254;
+
+        state->bri = (uint8_t)value;
+        colormode = Model_ItemOf(group->model, device, resource, "state/colormode");
+        Dc_memcpy(state->colormode, "none", 5);
+
+        if (!colormode || !colormode->isSet || DC_TEXT_GET(colormode->text).length >= sizeof(state->colormode))
+            continue;
+
+        Dc_memcpy(state->colormode, DC_TEXT_GET(colormode->text).text, DC_TEXT_GET(colormode->text).length);
+        state->colormode[DC_TEXT_GET(colormode->text).length] = '\0';
+
+        if (Dc_streq(state->colormode, "xy") || Dc_streq(state->colormode, "hs"))
+        {
+            state->x = (uint16_t)groupItem(group, device, resource, "state/x", &isSet);
+            state->y = (uint16_t)groupItem(group, device, resource, "state/y", &isSet);
+            state->ehue = (uint16_t)groupItem(group, device, resource, "state/hue", &isSet);
+            state->sat = (uint8_t)groupItem(group, device, resource, "state/sat", &isSet);
+        }
+        else if (Dc_streq(state->colormode, "ct"))
+        {
+            state->ct = (uint16_t)groupItem(group, device, resource, "state/ct", &isSet);
+        }
+    }
+}
+
+/* A Scenes cluster command groupcast to the group of address, by a member's device; 1 when
+   the network took it. */
+static int groupSceneCast(Group *group, uint16_t address, uint8_t command, const uint8_t *payload, uint32_t length)
+{
+    const ModelDevice *device = 0;
+    NetDataRequest request;
+    uint32_t i;
+    uint8_t sequence = 0;
+
+    /* a member's device, for the request's tag alone */
+    for (i = 0; !device && i < group->model->lights.count; i++)
+    {
+        if (groupHas(&group->model->lights.entries[i], address))
+            device = Model_ByIeee(group->model, group->model->lights.entries[i].ieee);
+    }
+
+    if (!device || !group->sink.send)
+        return 0;
+
+    if (group->sink.nextSequence)
+        sequence = group->sink.nextSequence(group->sink.context);
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.dstAddrMode = NET_ADDR_MODE_GROUP;
+    request.dstAddress = address;
+    request.dstEndpoint = 0xff;
+    request.srcEndpoint = MODEL_ENDPOINT;
+    request.profileId = ZCL_PROFILE_HA;
+    request.clusterId = ZCL_CLUSTER_SCENES;
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0, sequence,
+                                                    command, payload, length, request.asdu, NET_ASDU_MAX);
+
+    if (request.asduLength == 0 || group->sink.send(group->sink.context, device, &request) != DC_OK)
+        return 0;
+
+    group->stats.sent++;
+    return 1;
+}
+
+/* legacy's storeScene: an empty Add Scene for its transition time, in seconds from 1 s (Add
+   Scene), else in tenths (Enhanced Add Scene), then Store Scene */
+static int groupSceneSend(Group *group, const ModelScene *scene)
+{
+    uint8_t payload[6];
+    uint16_t tt = scene->tt;
+    uint8_t command = GROUP_SCENE_ENHANCED_ADD;
+
+    if (tt >= 10)
+    {
+        command = GROUP_SCENE_ADD;
+        tt = (uint16_t)(tt / 10);
+    }
+
+    payload[0] = (uint8_t)scene->group;
+    payload[1] = (uint8_t)(scene->group >> 8);
+    payload[2] = scene->id;
+    payload[3] = (uint8_t)tt;
+    payload[4] = (uint8_t)(tt >> 8);
+    payload[5] = 0;                         /* no name */
+
+    return groupSceneCast(group, scene->group, command, payload, sizeof(payload)) &&
+           groupSceneCast(group, scene->group, GROUP_SCENE_STORE, payload, 3);
+}
+
+uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs)
+{
+    char text[16];
+    ModelScene *scene;
+    U_SStream ss;
+
+    (void)nowMs;
+
+    if (id == 0)
+        id = ModelScenes_FreeId(&group->model->scenes, address);
+
+    if (id == 0)
+        return 0;
+
+    scene = ModelScenes_Add(&group->model->scenes, address, id);
+
+    if (!scene)
+        return 0;
+
+    /* legacy's tr("Scene %1") */
+    if (name.length == 0)
+    {
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_str(&ss, "Scene ");
+        U_sstream_put_ulonglong(&ss, id);
+        name = DcStr_Make(text, U_sstream_pos(&ss));
+    }
+
+    (void)DC_TEXT_SET(scene->name, name);
+    groupSceneTake(group, scene);
+    scene->isSaveDue = 1;
+
+    if (!groupSceneSend(group, scene))
+    {
+        Dc_memset(scene, 0, sizeof(*scene));
+        return 0;
+    }
+
+    return id;
+}
+
+int Group_SceneStore(Group *group, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs)
+{
+    ModelScene *scene = ModelScenes_Find(&group->model->scenes, address, id);
+    uint32_t i;
+
+    (void)nowMs;
+
+    if (!scene || scene->isDeleted)
+        return 0;
+
+    if (hasTt)
+        scene->tt = tt;
+
+    groupSceneTake(group, scene);
+
+    /* legacy's: every light's transition time the scene's */
+    for (i = 0; i < scene->lightCount; i++)
+        scene->lights[i].tt = scene->tt;
+
+    scene->isSaveDue = 1;
+    return groupSceneSend(group, scene);
+}
+
+int Group_SceneRecall(Group *group, uint16_t address, uint8_t id, uint32_t nowMs)
+{
+    const ModelScene *scene = ModelScenes_FindConst(&group->model->scenes, address, id);
+    ModelGroup *row = ModelGroups_ByAddress(&group->model->groups, address);
+    uint8_t payload[3];
+
+    if (!scene || scene->isDeleted || !row)
+        return 0;
+
+    payload[0] = (uint8_t)address;
+    payload[1] = (uint8_t)(address >> 8);
+    payload[2] = id;
+
+    if (!groupSceneCast(group, address, GROUP_SCENE_RECALL, payload, sizeof(payload)))
+        return 0;
+
+    row->action.hasScene = 1;
+    row->action.scene = id;
+    Group_ReadBack(group, address, (uint32_t)scene->tt * 100u + 1000u, nowMs);
+    return 1;
+}
+
+int Group_SceneDelete(Group *group, uint16_t address, uint8_t id)
+{
+    ModelScene *scene = ModelScenes_Find(&group->model->scenes, address, id);
+    uint32_t i;
+
+    if (!scene || scene->isDeleted)
+        return 0;
+
+    scene->isDeleted = 1;
+    scene->isSaveDue = 1;
+
+    /* legacy's removeScene: queued to every member, reachable or not */
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        if (!groupHas(&group->model->lights.entries[i], address))
+            continue;
+
+        groupQueueScene(group, group->model->lights.entries[i].id, address, id);
+    }
+
+    return 1;
 }

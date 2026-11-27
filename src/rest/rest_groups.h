@@ -29,7 +29,11 @@ typedef enum RestGroupsKind
     REST_GROUPS_NONE = 0,           /* no path of /groups served */
     REST_GROUPS_LIST = 1,           /* GET and POST /groups */
     REST_GROUPS_GROUP = 2,          /* GET, PUT and DELETE /groups/<id> */
-    REST_GROUPS_ACTION = 3          /* PUT /groups/<id>/action */
+    REST_GROUPS_ACTION = 3,         /* PUT /groups/<id>/action */
+    REST_GROUPS_SCENES = 4,         /* GET and POST /groups/<id>/scenes */
+    REST_GROUPS_SCENE = 5,          /* GET, PUT and DELETE /groups/<id>/scenes/<sid> */
+    REST_GROUPS_SCENE_STORE = 6,    /* PUT …/scenes/<sid>/store */
+    REST_GROUPS_SCENE_RECALL = 7    /* PUT …/scenes/<sid>/recall, <sid> next and prev too */
 } RestGroupsKind;
 
 typedef struct RestGroupsRoute
@@ -38,6 +42,9 @@ typedef struct RestGroupsRoute
     int isMethodKnown;              /* the path has the request's method */
     int hasId;                      /* the path's id is a group's: 0 to 65535 */
     uint16_t id;                    /* 0: legacy's All group */
+    int hasScene;                   /* the path's scene id is one: 0 to 255 */
+    uint8_t scene;
+    int8_t step;                    /* a recall's next 1, prev -1 */
 } RestGroupsRoute;
 
 /* What route, a path of /groups, names for method; *out always written. */
@@ -69,8 +76,34 @@ typedef struct RestGroupsWriter
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*act)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                          uint32_t transitionMs, const ModelGroupAction *action);
+    /* a group's scenes (Group_Scene*): made, its id or 0; stored again; recalled; named; deleted */
+    uint8_t (*sceneMake)(void *context, uint16_t address, uint8_t id, DcStr name);
+    int (*sceneStore)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
+    int (*sceneRecall)(void *context, uint16_t address, uint8_t id);
+    int (*sceneName)(void *context, uint16_t address, uint8_t id, DcStr name);
+    int (*sceneDelete)(void *context, uint16_t address, uint8_t id);
     void *context;
 } RestGroupsWriter;
+
+/* GET /groups/<id>/scenes as legacy's getAllScenes: each scene by its id, its name, lights
+   and transitiontime; {} for none. 0 for no such group. */
+int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out);
+
+/* GET /groups/<id>/scenes/<sid> as legacy's getSceneAttributes: its name, each light's state,
+   its colour of a light that has one, and state 0. 0 for no such group or scene. */
+int RestGroups_Scene(const Model *model, uint16_t id, uint8_t scene, JsonWrite *out);
+
+/* POST /groups/<id>/scenes as legacy's createScene: name (at most 32, trimmed, not one another
+   scene of the group has), id (0 to 255, not one held); [{"success": {"id"}}]. 0 for no such
+   group. */
+int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, uint32_t length,
+                           const RestGroupsWriter *writer, RestAnswer *answer);
+
+/* PUT /groups/<id>/scenes/<sid>: its name; PUT …/store: stored again, transitiontime;
+   PUT …/recall: recalled, next and prev among the group's scenes after its last recalled;
+   DELETE: deleted. Each as legacy's; 0 for no such group or scene. */
+int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
+                        uint32_t length, const RestGroupsWriter *writer, RestAnswer *answer);
 
 /* any_on and all_on of the group of address: of its reachable lights, as legacy's
    handleGroupEvent counts them. */

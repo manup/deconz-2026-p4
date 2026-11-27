@@ -48,6 +48,44 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
         out->kind = REST_GROUPS_LIST;
         out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
     }
+    else if (route->partCount >= 5 && route->partCount <= 7 && DcStr_EqualText(route->parts[4], "scenes"))
+    {
+        out->id = RestResource_Id(route->parts[3]);
+        out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
+        out->kind = REST_GROUPS_SCENES;
+        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
+
+        if (route->partCount >= 6)
+        {
+            uint16_t scene = RestResource_Id(route->parts[5]);
+
+            out->hasScene = (scene != 0 && scene < 256) || DcStr_EqualText(route->parts[5], "0");
+            out->scene = (uint8_t)scene;
+            out->kind = REST_GROUPS_SCENE;
+            out->isMethodKnown = isGet || method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH ||
+                                 method == HTTP_METHOD_DELETE;
+        }
+
+        if (route->partCount == 7 && DcStr_EqualText(route->parts[6], "store"))
+        {
+            out->kind = REST_GROUPS_SCENE_STORE;
+            out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
+        }
+        else if (route->partCount == 7 && DcStr_EqualText(route->parts[6], "recall"))
+        {
+            out->kind = REST_GROUPS_SCENE_RECALL;
+            out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
+
+            if (DcStr_EqualText(route->parts[5], "next"))
+                out->step = 1;
+            else if (DcStr_EqualText(route->parts[5], "prev"))
+                out->step = -1;
+        }
+        else if (route->partCount == 7)
+        {
+            out->kind = REST_GROUPS_NONE;
+        }
+    }
     else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "action"))
     {
         out->kind = REST_GROUPS_ACTION;
@@ -218,7 +256,17 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     JsonWrite_Key(out, DC_STR("sat"));
     JsonWrite_Int(out, sat);
     JsonWrite_Key(out, DC_STR("scene"));
-    JsonWrite_String(out, DC_STR(""));
+
+    if (action->hasScene)
+    {
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_ulonglong(&ss, action->scene);
+        JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+    }
+    else
+    {
+        JsonWrite_String(out, DC_STR(""));
+    }
     JsonWrite_Key(out, DC_STR("xy"));
     JsonWrite_ArrayBegin(out);
     JsonWrite_Double(out, (double)action->x / 65535.0);
@@ -266,8 +314,31 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     JsonWrite_ArrayEnd(out);
     JsonWrite_Key(out, DC_STR("name"));
     JsonWrite_String(out, DC_TEXT_GET(group->name));
+    /* its scenes, legacy's id, name, transitiontime and lightcount, by their id */
     JsonWrite_Key(out, DC_STR("scenes"));
     JsonWrite_ArrayBegin(out);
+
+    for (i = 0; i < 256; i++)
+    {
+        const ModelScene *scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
+
+        if (!scene || scene->isDeleted)
+            continue;
+
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_ulonglong(&ss, i);
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("id"));
+        JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+        JsonWrite_Key(out, DC_STR("lightcount"));
+        JsonWrite_Int(out, scene->lightCount);
+        JsonWrite_Key(out, DC_STR("name"));
+        JsonWrite_String(out, DC_TEXT_GET(scene->name));
+        JsonWrite_Key(out, DC_STR("transitiontime"));
+        JsonWrite_Int(out, scene->tt);
+        JsonWrite_ObjectEnd(out);
+    }
+
     JsonWrite_ArrayEnd(out);
     JsonWrite_Key(out, DC_STR("state"));
     JsonWrite_ObjectBegin(out);
@@ -1118,5 +1189,473 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
     JsonWrite_Key(out, DC_STR("t"));
     JsonWrite_String(out, DC_STR("event"));
     JsonWrite_ObjectEnd(out);
+    return 1;
+}
+
+/* "/groups/<id>/scenes/<sid><rest>" into out */
+static DcStr restGroupsSceneAddress(uint16_t id, uint8_t scene, const char *rest, char *out, uint32_t cap)
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, cap);
+    U_sstream_put_str(&ss, "/groups/");
+    U_sstream_put_ulonglong(&ss, id);
+    U_sstream_put_str(&ss, "/scenes/");
+    U_sstream_put_ulonglong(&ss, scene);
+    U_sstream_put_str(&ss, rest);
+    return DcStr_Make(out, U_sstream_pos(&ss));
+}
+
+static void restGroupsSceneId(JsonWrite *out, uint8_t scene)
+{
+    char text[REST_RESOURCE_ID_TEXT_MAX];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_ulonglong(&ss, scene);
+    JsonWrite_ArrayBegin(out);
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("success"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("id"));
+    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_ArrayEnd(out);
+}
+
+/* 1 when a's decimal text comes before b's, as a QVariantMap orders its keys */
+static int restGroupsTextBefore(uint32_t a, uint32_t b)
+{
+    char ta[4] = { 0, 0, 0, 0 };
+    char tb[4] = { 0, 0, 0, 0 };
+    U_SStream ss;
+
+    U_sstream_init(&ss, ta, sizeof(ta));
+    U_sstream_put_ulonglong(&ss, a);
+    U_sstream_init(&ss, tb, sizeof(tb));
+    U_sstream_put_ulonglong(&ss, b);
+    return Dc_memcmp(ta, tb, sizeof(ta)) < 0;
+}
+
+int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
+{
+    const ModelGroup *group = RestGroups_Find(model, id);
+    const ModelScene *scene;
+    char text[REST_RESOURCE_ID_TEXT_MAX];
+    uint8_t ids[256];
+    uint32_t count = 0;
+    U_SStream ss;
+    uint32_t i;
+    uint32_t j;
+    uint8_t sid;
+
+    if (!group)
+        return 0;
+
+    for (i = 0; i < 256; i++)
+    {
+        scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
+
+        if (scene && !scene->isDeleted)
+            ids[count++] = (uint8_t)i;
+    }
+
+    /* legacy's QVariantMap: its keys in the order of their text */
+    for (i = 1; i < count; i++)
+    {
+        for (j = i; j > 0 && restGroupsTextBefore(ids[j], ids[j - 1]); j--)
+        {
+            sid = ids[j];
+            ids[j] = ids[j - 1];
+            ids[j - 1] = sid;
+        }
+    }
+
+    JsonWrite_ObjectBegin(out);
+
+    for (i = 0; i < count; i++)
+    {
+        scene = ModelScenes_FindConst(&model->scenes, group->address, ids[i]);
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_ulonglong(&ss, ids[i]);
+        JsonWrite_Key(out, DcStr_Make(text, U_sstream_pos(&ss)));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("lights"));
+        JsonWrite_ArrayBegin(out);
+
+        for (j = 0; j < scene->lightCount; j++)
+        {
+            U_sstream_init(&ss, text, sizeof(text));
+            U_sstream_put_ulonglong(&ss, scene->lights[j].lightId);
+            JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+        }
+
+        JsonWrite_ArrayEnd(out);
+        JsonWrite_Key(out, DC_STR("name"));
+        JsonWrite_String(out, DC_TEXT_GET(scene->name));
+        JsonWrite_Key(out, DC_STR("transitiontime"));
+        JsonWrite_Int(out, scene->tt);
+        JsonWrite_ObjectEnd(out);
+    }
+
+    JsonWrite_ObjectEnd(out);
+    return 1;
+}
+
+int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite *out)
+{
+    const ModelGroup *group = RestGroups_Find(model, id);
+    const ModelScene *scene = 0;
+    const ModelSceneLight *light;
+    char text[REST_RESOURCE_ID_TEXT_MAX];
+    U_SStream ss;
+    double x;
+    double y;
+    uint32_t i;
+
+    if (group)
+        scene = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
+
+    if (!scene || scene->isDeleted)
+        return 0;
+
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("lights"));
+    JsonWrite_ArrayBegin(out);
+
+    for (i = 0; i < scene->lightCount; i++)
+    {
+        light = &scene->lights[i];
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_ulonglong(&ss, light->lightId);
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("bri"));
+        JsonWrite_Int(out, light->bri);
+
+        /* its colour of a light that has one, as legacy's hasColor asks */
+        if (restGroupsLightItem(model, light->lightId, "state/colormode"))
+        {
+            JsonWrite_Key(out, DC_STR("colormode"));
+            JsonWrite_String(out, DcStr_Bounded(light->colormode, sizeof(light->colormode)));
+
+            if (Dc_streq(light->colormode, "ct"))
+            {
+                JsonWrite_Key(out, DC_STR("ct"));
+                JsonWrite_Int(out, light->ct);
+            }
+            else if (Dc_streq(light->colormode, "hs"))
+            {
+                JsonWrite_Key(out, DC_STR("hue"));
+                JsonWrite_Int(out, light->ehue);
+            }
+        }
+
+        JsonWrite_Key(out, DC_STR("id"));
+        JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+        JsonWrite_Key(out, DC_STR("on"));
+        JsonWrite_Bool(out, light->on);
+
+        if (restGroupsLightItem(model, light->lightId, "state/colormode") && Dc_streq(light->colormode, "hs"))
+        {
+            JsonWrite_Key(out, DC_STR("sat"));
+            JsonWrite_Int(out, light->sat);
+        }
+
+        JsonWrite_Key(out, DC_STR("transitiontime"));
+        JsonWrite_Int(out, light->tt);
+
+        /* legacy's x and y, of 65535, at most 0.9961 */
+        if (restGroupsLightItem(model, light->lightId, "state/colormode") && Dc_streq(light->colormode, "xy"))
+        {
+            x = (double)light->x / 65535.0;
+            y = (double)light->y / 65535.0;
+
+            if (x > 0.9961)
+                x = 0.9961;
+
+            if (y > 0.9961)
+                y = 0.9961;
+
+            JsonWrite_Key(out, DC_STR("x"));
+            JsonWrite_Double(out, x);
+            JsonWrite_Key(out, DC_STR("y"));
+            JsonWrite_Double(out, y);
+        }
+
+        JsonWrite_ObjectEnd(out);
+    }
+
+    JsonWrite_ArrayEnd(out);
+    JsonWrite_Key(out, DC_STR("name"));
+    JsonWrite_String(out, DC_TEXT_GET(scene->name));
+    JsonWrite_Key(out, DC_STR("state"));
+    JsonWrite_Int(out, 0);
+    JsonWrite_ObjectEnd(out);
+    return 1;
+}
+
+/* legacy's "resource, /groups/<id>/scenes/<what>, already exists" at /groups/<id>/scenes */
+static void restGroupsDuplicate(RestAnswer *answer, const char *address, const char *what)
+{
+    char path[128];
+    U_SStream ss;
+
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, address);
+    U_sstream_put_str(&ss, "/");
+    U_sstream_put_str(&ss, what);
+    restGroupsFault(answer, 400, REST_ERR_DUPLICATE, DcStr_Bounded(address, 64), "resource, ", path, ", already exists",
+                    "");
+}
+
+int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, uint32_t length,
+                           const RestGroupsWriter *writer, RestAnswer *answer)
+{
+    const ModelGroup *group = RestGroups_Find(model, id);
+    const ModelScene *other;
+    const RestBodyKey *key;
+    char address[64];
+    char parameter[64];
+    DcStr name = DC_STR("");
+    uint8_t sceneId = 0;
+    uint8_t made;
+    uint32_t i;
+
+    if (!group)
+        return 0;
+
+    (void)restGroupsAddress(id, "/scenes", address, sizeof(address));
+
+    if (RestBody_Parse(body, length, &s_body) != DC_OK || s_body.count == 0)
+    {
+        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, restGroupsAddress(id, "", parameter, sizeof(parameter)),
+                      DC_STR("body contains invalid JSON"));
+        return 1;
+    }
+
+    (void)restGroupsAddress(id, "/scenes/name", parameter, sizeof(parameter));
+    key = restGroupsKey(&s_body, "name");
+
+    if (key)
+    {
+        name = restGroupsTrimmed(key);
+
+        if (key->value != REST_BODY_STRING || name.length > MODEL_SCENE_NAME_MAX)
+        {
+            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                            "invalid value, ", key->text, ", for parameter, ", parameter);
+            return 1;
+        }
+
+        /* a name another scene of the group has */
+        for (i = 0; i < 256; i++)
+        {
+            other = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
+
+            if (other && !other->isDeleted && DcStr_Equal(DC_TEXT_GET(other->name), name))
+            {
+                restGroupsDuplicate(answer, address, key->text);
+                return 1;
+            }
+        }
+    }
+
+    key = restGroupsKey(&s_body, "id");
+
+    if (key)
+    {
+        (void)restGroupsAddress(id, "/scenes/id", parameter, sizeof(parameter));
+
+        if (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
+        {
+            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                            "invalid value, ", key->text, ", for parameter, ", parameter);
+            return 1;
+        }
+
+        sceneId = (uint8_t)key->number;
+        other = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
+
+        if (other && !other->isDeleted)
+        {
+            restGroupsDuplicate(answer, address, key->text);
+            return 1;
+        }
+    }
+
+    made = writer->sceneMake(writer->context, group->address, sceneId, name);
+
+    if (made == 0)
+    {
+        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DcStr_Bounded(address, sizeof(address)),
+                      DC_STR("gateway busy"));
+        return 1;
+    }
+
+    answer->status = 200;
+    restGroupsSceneId(&answer->json, made);
+    return 1;
+}
+
+/* the scene a recall's next or prev names: after the group's last recalled among its scenes,
+   as legacy's recallScene steps; 0 when it has none */
+static int restGroupsSceneStep(const Model *model, const ModelGroup *group, int step, uint8_t *out)
+{
+    uint8_t ids[256];
+    uint32_t count = 0;
+    uint32_t i;
+    int index = -1;
+    const ModelScene *scene;
+
+    for (i = 0; i < 256; i++)
+    {
+        scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
+
+        if (!scene || scene->isDeleted)
+            continue;
+
+        if (group->action.hasScene && group->action.scene == i)
+            index = (int)count;
+
+        ids[count++] = (uint8_t)i;
+    }
+
+    if (count == 0)
+        return 0;
+
+    if (index == -1 || count == 1)
+        index = 0;
+    else if (step < 0 && index > 0)
+        index--;
+    else if (step < 0)
+        index = (int)count - 1;
+    else if (index < (int)count - 1)
+        index++;
+    else
+        index = 0;
+
+    *out = ids[index];
+    return 1;
+}
+
+int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
+                        uint32_t length, const RestGroupsWriter *writer, RestAnswer *answer)
+{
+    const ModelGroup *group = RestGroups_Find(model, path->id);
+    const ModelScene *scene = 0;
+    const RestBodyKey *key;
+    char address[64];
+    char parameter[80];
+    uint8_t sceneId = path->scene;
+    uint16_t tt = 0;
+    int hasTt = 0;
+    int isDone;
+
+    if (!group)
+        return 0;
+
+    if (path->kind == REST_GROUPS_SCENE_RECALL && path->step != 0 &&
+        !restGroupsSceneStep(model, group, path->step, &sceneId))
+        return 0;
+
+    if (path->hasScene || path->step != 0)
+        scene = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
+
+    if (!scene || scene->isDeleted)
+        return 0;
+
+    (void)restGroupsSceneAddress(path->id, sceneId, "", address, sizeof(address));
+
+    if (path->kind == REST_GROUPS_SCENE && method == HTTP_METHOD_DELETE)
+    {
+        (void)writer->sceneDelete(writer->context, group->address, sceneId);
+        answer->status = 200;
+        restGroupsSceneId(&answer->json, sceneId);
+        return 1;
+    }
+
+    if (path->kind == REST_GROUPS_SCENE_RECALL)
+    {
+        if (!writer->sceneRecall(writer->context, group->address, sceneId))
+        {
+            RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DcStr_Bounded(address, sizeof(address)),
+                          DC_STR("gateway busy"));
+            return 1;
+        }
+
+        answer->status = 200;
+        restGroupsSceneId(&answer->json, sceneId);
+        return 1;
+    }
+
+    if (length > 0 && RestBody_Parse(body, length, &s_body) != DC_OK)
+    {
+        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
+                      DC_STR("body contains invalid JSON"));
+        return 1;
+    }
+
+    if (length == 0)
+        s_body.count = 0;
+
+    if (path->kind == REST_GROUPS_SCENE_STORE)
+    {
+        key = restGroupsKey(&s_body, "transitiontime");
+
+        if (key && (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
+        {
+            (void)restGroupsSceneAddress(path->id, sceneId, "/transitiontime", parameter, sizeof(parameter));
+            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                            "invalid value, ", key->text, ", for parameter transitiontime", "");
+            return 1;
+        }
+
+        if (key)
+        {
+            hasTt = 1;
+            tt = (uint16_t)key->number;
+        }
+
+        if (!writer->sceneStore(writer->context, group->address, sceneId, hasTt, tt))
+        {
+            RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DcStr_Bounded(address, sizeof(address)),
+                          DC_STR("gateway busy"));
+            return 1;
+        }
+
+        answer->status = 200;
+        restGroupsSceneId(&answer->json, sceneId);
+        return 1;
+    }
+
+    /* PUT …/scenes/<sid>: its name */
+    key = restGroupsKey(&s_body, "name");
+    (void)restGroupsSceneAddress(path->id, sceneId, "/name", parameter, sizeof(parameter));
+
+    if (key && (key->value != REST_BODY_STRING || restGroupsTrimmed(key).length > MODEL_SCENE_NAME_MAX))
+    {
+        restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                        "invalid value, ", key->text, ", for parameter, ", parameter);
+        return 1;
+    }
+
+    answer->status = 200;
+    JsonWrite_ArrayBegin(&answer->json);
+    isDone = key && restGroupsTrimmed(key).length > 0 &&
+             writer->sceneName(writer->context, group->address, sceneId, restGroupsTrimmed(key));
+
+    if (isDone)
+    {
+        JsonWrite_ObjectBegin(&answer->json);
+        JsonWrite_Key(&answer->json, DC_STR("success"));
+        JsonWrite_ObjectBegin(&answer->json);
+        JsonWrite_Key(&answer->json, DcStr_Bounded(parameter, sizeof(parameter)));
+        JsonWrite_String(&answer->json, restGroupsTrimmed(key));
+        JsonWrite_ObjectEnd(&answer->json);
+        JsonWrite_ObjectEnd(&answer->json);
+    }
+
+    JsonWrite_ArrayEnd(&answer->json);
     return 1;
 }

@@ -82,6 +82,14 @@ int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address);
 DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                                     uint32_t transitionMs, const ModelGroupAction *action);
 
+/* A group's scenes, through the group behaviour (Group_Scene*): made (its id, or 0), stored
+   again, recalled, named, deleted; each scene's row written. */
+uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name);
+int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt);
+int CoreActor_SceneRecall(uint16_t address, uint8_t id);
+int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name);
+int CoreActor_SceneDelete(uint16_t address, uint8_t id);
+
 /* A group deleted by a client: its lights removed from it, its row marked deleted. */
 DcStatus CoreActor_DeleteGroup(uint16_t address);
 

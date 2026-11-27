@@ -39,6 +39,8 @@ typedef struct CoreActorSave
     ModelKeptItems items;
     int hasGroup;                   /* a group's row to write */
     ModelGroup group;
+    int hasScene;                   /* a scene's row to write, or to delete */
+    ModelScene scene;
     int hasVirtual;                 /* a virtual sensor's row to write */
     ModelKeptVirtualWrite virtual;
     uint16_t deleteVirtual;         /* a virtual sensor's row to delete; 0: none */
@@ -467,6 +469,9 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && save->hasGroup)
         status = ModelKeep_WriteGroupRow(db, &save->group);
 
+    if (status == DC_OK && save->hasScene)
+        status = ModelKeep_WriteScene(db, &save->scene);
+
     if (status == DC_OK && save->hasVirtual)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
@@ -489,7 +494,31 @@ static void coreActorSaveVirtual(void)
     save->items.ownCount = 0;
     save->hasVirtual = 0;
     save->hasGroup = 0;
+    save->hasScene = 0;
     save->deleteVirtual = 0;
+
+    /* a scene's row; a deleted one's entry freed once its delete is with the store */
+    for (i = 0; i < MODEL_SCENE_MAX; i++)
+    {
+        ModelScene *scene = &s_coreActor.model.scenes.scenes[i];
+
+        if (scene->group == 0 || !scene->isSaveDue)
+            continue;
+
+        save->scene = *scene;
+        save->hasScene = 1;
+
+        if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+        {
+            scene->isSaveDue = 0;
+            s_coreActor.isSaving = 1;
+
+            if (scene->isDeleted)
+                Dc_memset(scene, 0, sizeof(*scene));
+        }
+
+        return;
+    }
 
     /* a group's row first; tried again at the next turn when the store takes none */
     for (i = 0; i < s_coreActor.model.groups.count; i++)
@@ -565,6 +594,7 @@ static void coreActorSaveNext(void)
         save->items.count = 0;
         save->hasVirtual = 0;
         save->hasGroup = 0;
+        save->hasScene = 0;
         save->deleteVirtual = 0;
 
         if (s_coreActor.isItemsDue[i])
@@ -615,6 +645,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         if (status == DC_OK)
         {
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
+            s_coreActor.model.scenes = s_coreActor.kept.scenes;
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
@@ -1066,6 +1097,53 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
 
     coreActorArm(nowMs);
     return refusal;
+}
+
+uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name)
+{
+    uint32_t nowMs = coreActorNowMs();
+    uint8_t made = Group_SceneMake(&s_coreActor.group, address, id, name, nowMs);
+
+    coreActorArm(nowMs);
+    return made;
+}
+
+int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+{
+    uint32_t nowMs = coreActorNowMs();
+    int isStored = Group_SceneStore(&s_coreActor.group, address, id, hasTt, tt, nowMs);
+
+    coreActorArm(nowMs);
+    return isStored;
+}
+
+int CoreActor_SceneRecall(uint16_t address, uint8_t id)
+{
+    uint32_t nowMs = coreActorNowMs();
+    int isRecalled = Group_SceneRecall(&s_coreActor.group, address, id, nowMs);
+
+    coreActorArm(nowMs);
+    return isRecalled;
+}
+
+int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name)
+{
+    ModelScene *scene = ModelScenes_Find(&s_coreActor.model.scenes, address, id);
+
+    if (!scene || scene->isDeleted || DC_TEXT_SET(scene->name, name) != DC_OK)
+        return 0;
+
+    scene->isSaveDue = 1;
+    coreActorArm(coreActorNowMs());
+    return 1;
+}
+
+int CoreActor_SceneDelete(uint16_t address, uint8_t id)
+{
+    int isDeleted = Group_SceneDelete(&s_coreActor.group, address, id);
+
+    coreActorArm(coreActorNowMs());
+    return isDeleted;
 }
 
 DcStatus CoreActor_DeleteGroup(uint16_t address)

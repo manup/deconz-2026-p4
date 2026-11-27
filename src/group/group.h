@@ -33,6 +33,11 @@
      read at its next visit, one member each GROUP_PACE_MS once the action's transition has
      passed, a member not reachable left until it is: its items are what it says, nothing set
      at once (groups-plan.md §4, pending the owner's word).
+   - a group's scenes (model_scene.h) as legacy's: a scene stored as two groupcasts, an empty Add
+     Scene that carries its transition time and Store Scene, each reachable member's state
+     taken into it; recalled as a groupcast of Recall Scene, its members read back; deleted
+     by a Remove Scene to each member. A light taken out of a group leaves its scenes, its
+     Remove Group removing them on the light.
    Its frames go out through the sink, on the device layer's budget; its answers are taken, so
    zcl_server answers no Default Response of them as unsupported. */
 
@@ -54,7 +59,8 @@ typedef enum GroupOpKind
     GROUP_OP_ADD = 1,
     GROUP_OP_REMOVE = 2,
     GROUP_OP_READ = 3,                      /* Get Group Membership */
-    GROUP_OP_READ_BACK = 4                  /* a member's state read after its group's action */
+    GROUP_OP_READ_BACK = 4,                 /* a member's state read after its group's action */
+    GROUP_OP_REMOVE_SCENE = 5               /* Remove Scene to a member */
 } GroupOpKind;
 
 /* A light a client removed from a group, until it is seen not to hold it. */
@@ -71,6 +77,7 @@ typedef struct GroupOp
     uint8_t isSent;
     uint16_t lightId;
     uint16_t address;                       /* the group's; 0 of a read */
+    uint8_t scene;                          /* a Remove Scene's */
     uint32_t sentAtMs;                      /* a read back's: when it is due */
 } GroupOp;
 
@@ -123,6 +130,22 @@ void Group_RemoveGroup(Group *group, uint16_t address);
 
 /* Each light listing the group of address read back once delayMs have passed. */
 void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs);
+
+/* A scene of the group of address made at id, or the lowest free one when id is 0, named
+   name, or legacy's "Scene <id>" when it is empty: each reachable member's state taken into
+   it, and stored on the lights. Its id, or 0 when there is no room, or no member to send by. */
+uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs);
+
+/* The scene stored again: each reachable member's state taken into it anew, its transition time
+   tt when hasTt. 0 for no such scene, or no member to send by. */
+int Group_SceneStore(Group *group, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs);
+
+/* The scene recalled, the group's action.scene set, its members read back after its
+   transition. 0 for no such scene, or no member to send by. */
+int Group_SceneRecall(Group *group, uint16_t address, uint8_t id, uint32_t nowMs);
+
+/* The scene deleted: its row to be deleted, Remove Scene sent to each member. 0 for none. */
+int Group_SceneDelete(Group *group, uint16_t address, uint8_t id);
 
 /* A frame from a device: a Groups cluster's answer taken, what it says applied; else taken as
    the core had it. */
