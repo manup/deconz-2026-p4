@@ -314,7 +314,9 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
     uint16_t address;
     uint8_t status;
 
-    if (indication->clusterId != ZCL_CLUSTER_GROUPS || indication->srcAddrMode != NET_ADDR_MODE_NWK ||
+    /* its sender by its network address, which the stack gives in either address mode, as the
+       device layer finds it */
+    if (indication->clusterId != ZCL_CLUSTER_GROUPS ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
         return taken;

@@ -107,8 +107,9 @@ static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_
     NetDataIndication indication;
 
     Dc_memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = NET_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
     indication.srcAddress = 0xef51;
+    indication.srcExtAddress = TEST_BULB;
     indication.srcEndpoint = 1;
     indication.dstEndpoint = 1;
     indication.profileId = ZCL_PROFILE_HA;
@@ -219,8 +220,9 @@ static void testDefaultResponse(void)
     testInit(1, "");
     Group_Turn(&s_group, 2000);
     Dc_memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = NET_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
     indication.srcAddress = 0xef51;
+    indication.srcExtAddress = TEST_BULB;
     indication.srcEndpoint = 1;
     indication.profileId = ZCL_PROFILE_HA;
     indication.clusterId = ZCL_CLUSTER_GROUPS;
