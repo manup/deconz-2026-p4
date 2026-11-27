@@ -9,6 +9,7 @@
  */
 
 #include "core_actor.h"
+#include "core_daylight.h"
 #include "core_log.h"
 #include "device.h"
 #include "dc_log.h"
@@ -63,6 +64,8 @@ typedef struct CoreActor
     int isSaving;
     uint8_t isSaveDue[MODEL_DEVICE_MAX];
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
+    int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
+    uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
     uint32_t virtualDeleteCount;    /* virtual sensors deleted whose rows wait for the store */
     uint16_t virtualDeletes[CORE_ACTOR_DELETES_MAX];
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
@@ -203,8 +206,16 @@ static void coreActorArm(uint32_t nowMs)
 {
     uint32_t atMs;
     uint32_t inMs = 0;
+    int hasDeadline = Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs);
 
-    if (!Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs))
+    /* the Daylight sensor's reckoning among the deadlines */
+    if (s_coreActor.isRestored && (!hasDeadline || (int32_t)(s_coreActor.daylightAtMs - atMs) < 0))
+    {
+        atMs = s_coreActor.daylightAtMs;
+        hasDeadline = 1;
+    }
+
+    if (!hasDeadline)
     {
         if (s_coreActor.isArmed)
             Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
@@ -490,6 +501,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
+            s_coreActor.isRestored = 1;
             Device_Restore(&s_coreActor.devices, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
             Device_RestoreNodes(&s_coreActor.devices, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
 
@@ -623,6 +635,14 @@ static int coreActorOnMessage(struct am_message *msg)
     }
 
     Device_Turn(&s_coreActor.devices, nowMs);
+
+    /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */
+    if (s_coreActor.isRestored && (int32_t)(nowMs - s_coreActor.daylightAtMs) >= 0)
+    {
+        CoreDaylight_Turn(&s_coreActor.model, s_coreActor.model.wallMs);
+        s_coreActor.daylightAtMs = nowMs + CORE_DAYLIGHT_EVERY_MS;
+    }
+
     CoreLog_Refusals(&s_coreActor.model, &s_coreActor.logged);
     coreActorArm(nowMs);
     coreActorSaveNext();

@@ -40,6 +40,26 @@ double Pl_Sqrt(double x)
     return sqrt(x);
 }
 
+double Pl_Sin(double x)
+{
+    return sin(x);
+}
+
+double Pl_Cos(double x)
+{
+    return cos(x);
+}
+
+double Pl_Asin(double x)
+{
+    return asin(x);
+}
+
+double Pl_Acos(double x)
+{
+    return acos(x);
+}
+
 double Pl_Floor(double x)
 {
     return floor(x);

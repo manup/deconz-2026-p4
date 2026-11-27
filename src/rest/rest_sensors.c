@@ -544,7 +544,8 @@ static void restSensorConfigKey(const RestSensorWrite *write, const RestBodyKey 
     U_sstream_put_str(&ss, key->name);
     item = restSensorItem(write, name);
 
-    if (!item || !item->isPublic)
+    /* a virtual sensor's hidden one too, as the Daylight sensor's lat and long are set */
+    if (!item || (!item->isPublic && !write->virtual))
     {
         restSensorError(write, REST_ERR_PARAMETER_NOT_AVAILABLE, "config/", key);
         return;

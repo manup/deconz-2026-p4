@@ -97,6 +97,10 @@ double Pl_Pow(double x, double y);
 double Pl_Log10(double x);
 double Pl_Atan(double x);
 double Pl_Sqrt(double x);
+double Pl_Sin(double x);
+double Pl_Cos(double x);
+double Pl_Asin(double x);
+double Pl_Acos(double x);
 double Pl_Floor(double x);
 double Pl_Ceil(double x);
 double Pl_Fmod(double x, double y);         /* the sign of x, as JavaScript's % */
