@@ -422,9 +422,14 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/devices/requests/7 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "nor to be cancelled");
 
-    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/sensors\",\"description\":\"resource, /sensors, not available\",\"type\":3}}]"),
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/schedules\",\"description\":\"resource, /schedules, not available\",\"type\":3}}]"),
           "a resource this tree has not yet: legacy's resource not available");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no sensors: an empty object, as legacy's");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/sensors/1\",\"description\":\"resource, /sensors/1, not available\",\"type\":3}}]"),
+          "a sensor not known: resource not available");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no lights: an empty object, as legacy's");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");

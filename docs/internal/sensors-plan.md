@@ -119,6 +119,10 @@ Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
 the seven sensors legacy never had got 6 to 12, after its largest.
 
+Step 2 built 2026-11-27: `GET /sensors`, `GET /sensors/<id>` and `sensors` in
+`GET /api/<key>`, the object written by `/lights`' code made common
+(`rest_resource_json.h`, `http-parity.md` /sensors).
+
 A client that lists sensors and follows them, as Home Assistant does, needs steps 1 to 3;
 one that configures them step 4; rules on switches and CLIP flags (`rules-plan.md`) steps
 5 and 6.

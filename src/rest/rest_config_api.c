@@ -11,7 +11,9 @@
 #include "dc_mem.h"
 #include "core_actor.h"
 #include "device.h"
+#include "pl.h"
 #include "rest_lights.h"
+#include "rest_sensors.h"
 #include "pl.h"
 #include "json_parse.h"
 #include "u_sstream_ex.h"
@@ -201,7 +203,7 @@ static void restConfig(JsonWrite *out)
 
 void RestConfigApi_FullState(JsonWrite *out)
 {
-    static const char *const empty[] = { "groups", 0, "resourcelinks", "rules", "schedules", "sensors" };
+    static const char *const empty[] = { "groups", 0, "resourcelinks", "rules", "schedules", 0 };
     uint32_t i;
 
     JsonWrite_ObjectBegin(out);
@@ -210,11 +212,18 @@ void RestConfigApi_FullState(JsonWrite *out)
 
     for (i = 0; i < sizeof(empty) / sizeof(empty[0]); i++)
     {
-        /* the second, in a QMap's order, the lights */
+        /* in a QMap's order, the lights second and the sensors last */
         if (i == 1)
         {
             JsonWrite_Key(out, DC_STR("lights"));
             RestLights_List(CoreActor_Model(), out);
+            continue;
+        }
+
+        if (i == 5)
+        {
+            JsonWrite_Key(out, DC_STR("sensors"));
+            RestSensors_List(CoreActor_Model(), (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), out);
             continue;
         }
 

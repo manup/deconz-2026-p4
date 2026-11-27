@@ -104,8 +104,27 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | `on`, `bri` and `ct` each a task of legacy's queue | **deviation**: one request of p4's (`ddf-commands.md` §7), verified as every request is; its answer at once | `unit.model` light state |
 | A light not known: 404, resource not available (3) | the same | `integration.rest_actor` |
 | `GET /api/<key>/config` (`configToMap`): some 70 keys of the gateway, its network, its software, its WiFi and its portal | **partly**: the ones a client needs, in a QMap's order: `apiversion` and `swversion` p4's version, `bridgeid` the coordinator's IEEE address in 16 hex digits as legacy's, `datastoreversion`, `factorynew`, `linkbutton` (unlocked), `modelid` `deCONZ`, `name` legacy's default `Phoscon-GW`, `panid`, `permitjoin`, `replacesbridgeid`, `starterkitid`, `websocketnotifyall`, `websocketport` (the HTTP port, p4's one), `zigbeechannel`; `whitelist` `{}`, as legacy lists every key there | `integration.rest_actor` |
-| `GET /api/<key>` (`getFullState`): `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules`, `sensors` | the same, `lights` p4's, the others `{}` | `integration.rest_actor` |
+| `GET /api/<key>` (`getFullState`): `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules`, `sensors` | the same, `lights` and `sensors` p4's, the others `{}` | `integration.rest_actor` |
 | The event stream: a WebSocket on its own port (`websocketport`), every client every event, no key | on the HTTP port, `websocketport` saying so, on any path but `/api/<key>/devices/requests` (`/` as Home Assistant opens it), no key | `integration.rest_actor` |
 | A light's `changed` event: `{"e", "id", "r": "lights", "state"|"config"|"attr", "t": "event", "uniqueid"}`, the whole object of its prefix with `websocketnotifyall`, on each change of an item of it | the same, on each change of an item of the light, and of its state when its device turns unreachable or is heard again (its reachable the device's, `item-definitions.md` §7) | `unit.rest_lights` events |
 | `attr` events of `lastseen` as it is stamped | **open**: a stamp of the device's own items tells no event yet | |
 | `added`, `deleted`, `scene-called` events; sensors' and groups' | **open** | |
+
+## /sensors
+
+A face of `/devices` (`sensors-plan.md`), as `/lights` is, the object written by the same
+code (`rest_resource_json.h`): a sensor is a sub-device whose DDF says `restapi` `/sensors`,
+found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| `GET /sensors`: every sensor by its id, a QMap's order of the ids' text, none deleted and none of an empty modelid | the same, none of a device with no model id (`rest_sensors.c`) | `unit.rest_sensors` list; `integration.rest_actor` |
+| `GET /sensors/<id>`, the id or a uniqueid of 26 characters or more | the same, a uniqueid in either case | `unit.rest_sensors` |
+| `sensorToMap`: the sensor's public items, attr/ ones at the top, cap/ as `capabilities`, the rest under their prefixes; the device's set ones merged, not its `state/reachable`, `ddf_hash` or `ddf_policy`; an item never set `null` (`""` a string) | the same, the merge as `/lights`' | `unit.rest_sensors` |
+| `ep` of a valid endpoint; `mode` of a type that ends in `Switch` alone, legacy's default 1; `etag` | the same; `etag` p4's, as a light's | `unit.rest_sensors` |
+| `state.lastupdated`: `"none"`, or when a state item was last set, `yyyy-MM-ddTHH:mm:ss.zzz` in UTC | the same, of its state items last heard, by the wall clock less the time since, as `/devices` tells it | `unit.rest_sensors` lastupdated |
+| `config.on` and `config.reachable` legacy's default items of every sensor | where the DDF gives none, `on` true and `reachable` the device's `state/reachable`, so `config` is never empty, which Home Assistant reads | `unit.rest_sensors` |
+| `reachable` left out of a ZGP sensor | **open**: no ZGP device is served | |
+| `lastseen` and `lastannounced` the device's creation time while unset | **open**, as a light's | |
+| A sensor not known: 404, resource not available (3) | the same | `integration.rest_actor` |
+| `POST`, `PUT`, `DELETE` of `/sensors`; the events of sensors | **open**: `sensors-plan.md` steps 3 to 7 | |

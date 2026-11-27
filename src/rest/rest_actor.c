@@ -25,6 +25,7 @@
 #include "rest_devices_api.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
+#include "rest_sensors_api.h"
 #include "rest_aps.h"
 #include "rest_keys.h"
 #include "rest_route.h"
@@ -227,20 +228,21 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
 }
 
 /* The resources under /api/<key>/, by their name: each answers the calls of its paths. */
-typedef struct RestResource
+typedef struct RestRouteRow
 {
     const char *name;
     RestCallResult (*call)(const RestCall *call);
     uint8_t (*stream)(const RestRoute *route);  /* a WebSocket's stream of a path of it, 0 for none */
-} RestResource;
+} RestRouteRow;
 
-static const RestResource s_resources[] = {
+static const RestRouteRow s_resources[] = {
     { "config", RestConfigApi_Call, 0 },
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
     { "lights", RestLightsApi_Call, 0 },
+    { "sensors", RestSensorsApi_Call, 0 },
 };
 
-static const RestResource *restResourceOf(const RestRoute *route)
+static const RestRouteRow *restResourceOf(const RestRoute *route)
 {
     uint32_t i;
 
@@ -255,7 +257,7 @@ static const RestResource *restResourceOf(const RestRoute *route)
 
 static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
 {
-    const RestResource *resource;
+    const RestRouteRow *resource;
     RestCallResult result = REST_CALL_NO_PATH;
     RestRoute route;
     RestCall call;
@@ -348,7 +350,7 @@ static void restAnswerSite(const HttpMsgRequest *request, uint16_t status, uint3
    status. Any other path is legacy's event stream. */
 static void restUpgrade(const HttpMsgRequest *request)
 {
-    const RestResource *resource;
+    const RestRouteRow *resource;
     uint8_t stream = 0;
     RestRoute route;
 

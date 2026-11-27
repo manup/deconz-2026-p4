@@ -1,0 +1,257 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/rest/rest_sensors: /sensors as legacy's sensorToMap writes it, for a weather sensor's
+   temperature and a switch made from typed items: its members in a QMap's order, attr/ at
+   the top, ep, legacy's config.on where its DDF gives none, a switch's mode, an unset value
+   null, state.lastupdated "none" or its state items' last heard to the millisecond, the
+   etag; a sensor by its id or its uniqueid; every sensor by its id's text, none of a device
+   with no model id; the paths of /sensors. */
+
+#include <string.h>
+#include "harness.h"
+#include "harness_atoms.h"
+#include "rest_sensors.h"
+#include "dc_mem.h"
+
+#define TEST_WEATHER 0x00158D000171F3ACu
+#define TEST_ITEM_MAX 8
+#define TEST_WALL_MS 1795523317123u     /* 2026-11-24T12:28:37.123 */
+#define TEST_NOW_MS 60000u
+
+typedef struct TestItem
+{
+    const char *name;
+    const char *datatype;
+    const char *value;              /* 0: left unset */
+} TestItem;
+
+static const TestItem s_temperature[] = {
+    { "attr/name", "String", 0 },
+    { "attr/modelid", "String", "lumi.weather" },
+    { "state/temperature", "Int16", "2120" },
+    { "config/battery", "UInt8", "90" },
+    { "config/offset", "Int16", "0" },
+};
+
+static const TestItem s_switch[] = {
+    { "attr/name", "String", 0 },
+    { "attr/modelid", "String", "lumi.weather" },
+    { "state/buttonevent", "UInt32", 0 },
+};
+
+static Model s_model;
+static ModelItemDef s_defs[2][TEST_ITEM_MAX];
+static ModelItemSpec s_specs[2][TEST_ITEM_MAX];
+static char s_json[8192];
+static ModelDevice *s_device;
+
+static void testEvent(void *context, const ModelEvent *event)
+{
+    (void)context;
+    (void)event;
+}
+
+static void testSpecs(uint32_t which, const TestItem *items, uint32_t count)
+{
+    DcAtom name;
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+    {
+        name = 0;
+        (void)DcAtoms_Add(Harness_Atoms(), DcStr_Bounded(items[i].name, 40), &name);
+        ModelItem_Define(&s_defs[which][i], name, items[i].datatype);
+        s_specs[which][i].def = Model_DefineItem(&s_model, &s_defs[which][i]);
+        s_specs[which][i].isPublic = 1;
+        s_specs[which][i].refreshS = -1;
+    }
+}
+
+static void testSet(uint32_t r, const TestItem *items, uint32_t count)
+{
+    const ModelResource *resource = &s_model.resources[s_device->firstResource + r];
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+    {
+        if (items[i].value)
+            (void)ModelItem_SetText(&s_model.items[resource->firstItem + i], DcStr_Bounded(items[i].value, 40));
+    }
+}
+
+static void testModel(void)
+{
+    ModelResourceSpec resources[2];
+    ModelRestIds lights;
+    ModelRestIds sensors;
+    ModelGroupList first;
+    ModelSink sink;
+    DcAtom temperature = 0;
+    DcAtom button = 0;
+
+    sink.event = testEvent;
+    sink.context = 0;
+    Model_Init(&s_model, &sink, Harness_Atoms());
+    Dc_memset(s_specs, 0, sizeof(s_specs));
+    testSpecs(0, s_temperature, sizeof(s_temperature) / sizeof(s_temperature[0]));
+    testSpecs(1, s_switch, sizeof(s_switch) / sizeof(s_switch[0]));
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("ZHATemperature"), &temperature);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("ZHASwitch"), &button);
+
+    Dc_memset(resources, 0, sizeof(resources));
+    resources[0].type = temperature;
+    resources[0].endpoint = 0x01;
+    resources[0].hasCluster = 1;
+    resources[0].cluster = 0x0402;
+    resources[0].itemCount = sizeof(s_temperature) / sizeof(s_temperature[0]);
+    resources[0].items = s_specs[0];
+    resources[1].type = button;
+    resources[1].endpoint = 0x02;
+    resources[1].hasCluster = 1;
+    resources[1].cluster = 0x0006;
+    resources[1].itemCount = sizeof(s_switch) / sizeof(s_switch[0]);
+    resources[1].items = s_specs[1];
+
+    /* the temperature's row kept at 4; the switch drawn after it, 5 */
+    ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
+    ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
+    (void)ModelRestIds_Keep(&sensors, TEST_WEATHER, 0x01, 1, 0x0402, 4, DC_STR("Hall"));
+    Model_RestoreRestIds(&s_model, &lights, &sensors);
+    s_device = Model_Add(&s_model, TEST_WEATHER);
+    CHECK(s_device && Model_MakeResources(&s_model, s_device, resources, 2, 0, 1000, &first),
+          "a weather sensor's temperature and a switch");
+
+    if (!s_device)
+        return;
+
+    testSet(0, s_temperature, sizeof(s_temperature) / sizeof(s_temperature[0]));
+    testSet(1, s_switch, sizeof(s_switch) / sizeof(s_switch[0]));
+}
+
+static int testSensor(uint16_t id)
+{
+    JsonWrite out;
+    DcStr text;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    return RestSensors_Sensor(&s_model, id, TEST_NOW_MS, TEST_WALL_MS, &out) && JsonWrite_Finish(&out, &text) == DC_OK;
+}
+
+/* s_json is before, an etag of 32 hex digits, then after */
+static int testAround(const char *before, const char *after)
+{
+    size_t length = strlen(before);
+    uint32_t i;
+
+    if (strncmp(s_json, before, length) != 0)
+        return 0;
+
+    for (i = 0; i < 32; i++)
+    {
+        char c = s_json[length + i];
+
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+            return 0;
+    }
+
+    return strcmp(s_json + length + 32, after) == 0;
+}
+
+static void testOneSensor(void)
+{
+    CHECK(testSensor(4) && testAround("{\"config\":{\"battery\":90,\"offset\":0,\"on\":true},\"ep\":1,\"etag\":\"",
+                                      "\",\"modelid\":\"lumi.weather\",\"name\":\"Hall\",\"state\":{\"lastupdated\":"
+                                      "\"none\",\"temperature\":2120},\"type\":\"ZHATemperature\",\"uniqueid\":"
+                                      "\"00:15:8d:00:01:71:f3:ac-01-0402\"}"),
+          "GET /sensors/<id>: config with legacy's on, ep, its kept name, lastupdated none while nothing was heard");
+    CHECK(testSensor(5) && testAround("{\"config\":{\"on\":true},\"ep\":2,\"etag\":\"",
+                                      "\",\"mode\":1,\"modelid\":\"lumi.weather\",\"name\":\"Switch 5\",\"state\":"
+                                      "{\"buttonevent\":null,\"lastupdated\":\"none\"},\"type\":\"ZHASwitch\","
+                                      "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}"),
+          "a switch: legacy's mode 1, its drawn id and name, an unset value null");
+    CHECK(!testSensor(6) && !testSensor(0), "an id no sensor has");
+}
+
+static void testLastUpdated(void)
+{
+    ModelItem *item = &s_model.items[s_model.resources[s_device->firstResource].firstItem + 2];
+
+    item->isHeard = 1;
+    item->heardAtMs = TEST_NOW_MS - 500u;
+    CHECK(testSensor(4) && strstr(s_json, "\"lastupdated\":\"2026-11-24T12:28:36.623\"") != 0,
+          "lastupdated: its state item heard 500 ms ago, in UTC to the millisecond");
+    item->isHeard = 0;
+}
+
+static void testIds(void)
+{
+    CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
+          "a decimal id, no leading zero");
+    CHECK(RestSensors_Id(&s_model, DC_STR("00:15:8D:00:01:71:F3:AC-02-0006")) == 5 &&
+              RestSensors_Id(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")) == 0,
+          "a uniqueid of 26 characters or more, in either case, as legacy's getSensor takes one");
+}
+
+static void testList(void)
+{
+    JsonWrite out;
+    DcStr text;
+    DcAtom model = s_device->model;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestSensors_List(&s_model, TEST_NOW_MS, TEST_WALL_MS, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{}") == 0,
+          "GET /sensors: none of a device with no model id, as legacy's getAllSensors");
+
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("lumi.weather"), &s_device->model);
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestSensors_List(&s_model, TEST_NOW_MS, TEST_WALL_MS, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"4\":{\"config\":", 15) == 0 &&
+              strstr(s_json, "},\"5\":{\"config\":") != 0,
+          "every sensor by its id");
+    s_device->model = model;
+}
+
+static void testRoute(const char *path, HttpMethod method, RestSensorsKind kind, const char *id, int isMethodKnown)
+{
+    RestRoute route;
+    RestSensorsRoute sensors;
+
+    RestRoute_Parse(DcStr_Bounded(path, 64), method, &route);
+    RestSensors_Route(&route, method, &sensors);
+    CHECK(sensors.kind == kind && DcStr_EqualText(sensors.id, id) && sensors.isMethodKnown == isMethodKnown, path);
+}
+
+static void testRoutes(void)
+{
+    testRoute("/api/KEY/sensors", HTTP_METHOD_GET, REST_SENSORS_LIST, "", 1);
+    testRoute("/api/KEY/sensors", HTTP_METHOD_POST, REST_SENSORS_LIST, "", 0);
+    testRoute("/api/KEY/sensors/12", HTTP_METHOD_GET, REST_SENSORS_SENSOR, "12", 1);
+    testRoute("/api/KEY/sensors/12", HTTP_METHOD_PUT, REST_SENSORS_SENSOR, "12", 0);
+    testRoute("/api/KEY/sensors/new", HTTP_METHOD_GET, REST_SENSORS_NONE, "", 0);
+    testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_PUT, REST_SENSORS_NONE, "", 0);
+}
+
+int main(void)
+{
+    testModel();
+
+    if (s_device)
+    {
+        testOneSensor();
+        testLastUpdated();
+        testIds();
+        testList();
+    }
+
+    testRoutes();
+    return Harness_Finish("unit.rest_sensors");
+}

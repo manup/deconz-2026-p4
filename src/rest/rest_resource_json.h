@@ -112,9 +112,14 @@ void RestResource_Write(const RestResource *resource, const char *part, uint32_t
    {"e": "changed", "id", "r", part, "t": "event", "uniqueid"}. */
 void RestResource_Event(const RestResource *resource, const char *r, const char *part, JsonWrite *out);
 
-/* Every one of its kind, isLight, by its id, as a QMap orders legacy's keys (10 before 2),
-   each written by write. */
-void RestResource_List(const Model *model, int isLight, int (*write)(const Model *model, uint16_t id, JsonWrite *out),
-                       JsonWrite *out);
+/* A list's test of one of its kind: 1 to list it. */
+typedef int (*RestResourceKeep)(const Model *model, const ModelDevice *device, void *context);
+/* A list's writer of one of its kind, by its id. */
+typedef int (*RestResourceWriter)(const Model *model, uint16_t id, void *context, JsonWrite *out);
+
+/* Every one of its kind, isLight, that keep takes (every one for no keep), by its id, as a
+   QMap orders legacy's keys (10 before 2), each written by write with context. */
+void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, RestResourceWriter write,
+                       void *context, JsonWrite *out);
 
 #endif /* REST_RESOURCE_JSON_H */

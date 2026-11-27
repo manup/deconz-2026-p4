@@ -396,9 +396,16 @@ int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrit
     return 1;
 }
 
+/* a light of the list (RestResourceWriter) */
+static int restListLight(const Model *model, uint16_t id, void *context, JsonWrite *out)
+{
+    (void)context;
+    return RestLights_Light(model, id, out);
+}
+
 void RestLights_List(const Model *model, JsonWrite *out)
 {
-    RestResource_List(model, 1, RestLights_Light, out);
+    RestResource_List(model, 1, 0, restListLight, 0, out);
 }
 
 /* A key's value, and its text as legacy's QVariant::toString gives it: a bool's and a

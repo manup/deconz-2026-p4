@@ -246,7 +246,7 @@ target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_builtin)
 
-add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_config_api.c src/rest/rest_resource_json.c src/rest/rest_lights.c src/rest/rest_lights_api.c src/rest/rest_aps.c src/rest/rest_actor.c)
+add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_config_api.c src/rest/rest_resource_json.c src/rest/rest_lights.c src/rest/rest_lights_api.c src/rest/rest_sensors.c src/rest/rest_sensors_api.c src/rest/rest_aps.c src/rest/rest_actor.c)
 target_include_directories(deconz_rest PUBLIC src/rest)
 target_link_libraries(deconz_rest PUBLIC deconz_core deconz_http deconz_store)
 deconz_target_rules(deconz_rest)

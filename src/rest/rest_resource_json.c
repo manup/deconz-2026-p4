@@ -425,8 +425,8 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
     JsonWrite_ObjectEnd(out);
 }
 
-void RestResource_List(const Model *model, int isLight, int (*write)(const Model *model, uint16_t id, JsonWrite *out),
-                       JsonWrite *out)
+void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, RestResourceWriter write,
+                       void *context, JsonWrite *out)
 {
     uint16_t ids[MODEL_RESOURCE_MAX];
     char texts[MODEL_RESOURCE_MAX][REST_RESOURCE_ID_TEXT_MAX];
@@ -447,7 +447,7 @@ void RestResource_List(const Model *model, int isLight, int (*write)(const Model
         {
             sub = &model->resources[device->firstResource + r];
 
-            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0)
+            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0 || (keep && !keep(model, device, context)))
                 continue;
 
             ids[count] = sub->restId;
@@ -487,7 +487,7 @@ void RestResource_List(const Model *model, int isLight, int (*write)(const Model
     for (i = 0; i < count; i++)
     {
         JsonWrite_Key(out, DcStr_Make(texts[i], lengths[i]));
-        (void)write(model, ids[i], out);
+        (void)write(model, ids[i], context, out);
     }
 
     JsonWrite_ObjectEnd(out);
