@@ -18,7 +18,8 @@
      Group (Groups cluster), one command at a time each GROUP_PACE_MS, a light not reachable
      left until it is;
    - a command is done when its answer comes: SUCCESS, an add DUPLICATE_EXISTS, a remove
-     NOT_FOUND; else sent again each GROUP_RETRY_MS, GROUP_TRIES_MAX times;
+     NOT_FOUND; a Default Response of another status refuses it, not sent again; else sent
+     again each GROUP_RETRY_MS, GROUP_TRIES_MAX times;
    - a light heard within GROUP_READ_HEARD_MS is asked Get Group Membership every
      GROUP_READ_EVERY_MS, as legacy's idle check asks it: a group it has that it does not list
      is learnt, one the model has no row of made as legacy's "Group <id>"; one it lists that the

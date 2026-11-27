@@ -210,6 +210,30 @@ static void testUnreachable(void)
     CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x00, "and sent");
 }
 
+/* a light that has no Get Group Membership: its Default Response ends the read */
+static void testDefaultResponse(void)
+{
+    static const uint8_t unsupported[] = { 0x02, 0x81 };
+    NetDataIndication indication;
+
+    testInit(1, "");
+    Group_Turn(&s_group, 2000);
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = 0xef51;
+    indication.srcEndpoint = 1;
+    indication.profileId = ZCL_PROFILE_HA;
+    indication.clusterId = ZCL_CLUSTER_GROUPS;
+    indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_SERVER_TO_CLIENT, 0, 0x42, ZCL_CMD_DEFAULT_RESPONSE,
+                                                       unsupported, sizeof(unsupported), indication.asdu, NET_ASDU_MAX);
+    CHECK(s_sentCount == 1 &&
+              Group_OnIndication(&s_group, &indication, ZCL_CODEC_NOT_TAKEN) == ZCL_CODEC_NOT_TAKEN &&
+              s_group.stats.refused == 1,
+          "UNSUP_COMMAND to Get Group Membership: refused, left to zcl_server");
+    Group_Turn(&s_group, 2000 + GROUP_RETRY_MS + GROUP_PACE_MS);
+    CHECK(s_sentCount == 1, "not asked again");
+}
+
 /* the All group and a group deleted: neither learnt nor added again */
 static void testAllGroup(void)
 {
@@ -238,5 +262,6 @@ int main(void)
     testMembership();
     testUnreachable();
     testAllGroup();
+    testDefaultResponse();
     return Harness_Finish("unit.group");
 }

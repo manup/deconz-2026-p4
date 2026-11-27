@@ -271,6 +271,38 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
     }
 }
 
+/* A Default Response to the command a light was sent: SUCCESS done; another status refused,
+   the command not sent again (a light that has no Get Group Membership, say). */
+static void groupDefaultResponse(Group *group, const ModelRestId *light, const uint8_t *payload, uint32_t length)
+{
+    uint8_t kind = GROUP_OP_READ;
+    uint32_t i;
+
+    if (length < 2)
+        return;
+
+    if (payload[0] == GROUP_CMD_ADD)
+        kind = GROUP_OP_ADD;
+    else if (payload[0] == GROUP_CMD_REMOVE)
+        kind = GROUP_OP_REMOVE;
+    else if (payload[0] != GROUP_CMD_GET_MEMBERSHIP)
+        return;
+
+    for (i = 0; i < GROUP_OPS_MAX; i++)
+    {
+        if (group->ops[i].kind != kind || group->ops[i].lightId != light->id || !group->ops[i].isSent)
+            continue;
+
+        if (payload[1] == ZCL_STATUS_SUCCESS)
+            group->stats.done++;
+        else
+            group->stats.refused++;
+
+        Dc_memset(&group->ops[i], 0, sizeof(group->ops[i]));
+        return;
+    }
+}
+
 ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indication, ZclCodecTaken taken)
 {
     ZclCodecHeader header;
@@ -284,7 +316,6 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
     if (indication->clusterId != ZCL_CLUSTER_GROUPS || indication->srcAddrMode != NET_ADDR_MODE_NWK ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC ||
         (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
         return taken;
 
@@ -296,6 +327,15 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
+
+    /* a Default Response: what it says applied, left to zcl_server as the core had it */
+    if ((header.frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC)
+    {
+        if (light && header.command == ZCL_CMD_DEFAULT_RESPONSE)
+            groupDefaultResponse(group, light, payload, length);
+
+        return taken;
+    }
 
     if (!light)
         return ZCL_CODEC_TAKEN;

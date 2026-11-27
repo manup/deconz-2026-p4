@@ -23,6 +23,7 @@
 #include "device.h"
 #include "core_aps.h"
 #include "ddf_quirks.h"
+#include "group.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
    none, is read-only from then on and outlives the actor, as atoms, the process's
@@ -35,6 +36,7 @@ const Model *CoreActor_Model(void);
 
 /* The device layer's state beside it, likewise. */
 const Devices *CoreActor_Devices(void);
+const Group *CoreActor_Group(void);
 
 /* On the core queue, for the REST API's actor: Device_RequestCommands and Device_Cancel
    on the actor's model, its timer armed again for what they changed. */

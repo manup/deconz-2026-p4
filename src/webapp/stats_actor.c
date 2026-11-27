@@ -202,6 +202,12 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("attributesUnsupported"), model->stats.attributesUnsupported);
     Stats_Counter(report, DC_STR("devicesUnreachable"), model->stats.devicesUnreachable);
     Stats_Counter(report, DC_STR("requestsOut"), layer->requestsOut);
+    Stats_Counter(report, DC_STR("groupCommandsSent"), CoreActor_Group()->stats.sent);
+    Stats_Counter(report, DC_STR("groupCommandsDone"), CoreActor_Group()->stats.done);
+    Stats_Counter(report, DC_STR("groupCommandsGivenUp"), CoreActor_Group()->stats.givenUp);
+    Stats_Counter(report, DC_STR("groupCommandsRefused"), CoreActor_Group()->stats.refused);
+    Stats_Counter(report, DC_STR("groupsLearnt"), CoreActor_Group()->stats.learnt);
+    Stats_Counter(report, DC_STR("groupCommandsFull"), CoreActor_Group()->stats.full);
 
     report = &s_stats.sources[STATS_SOURCE_ATOMS].report;
     Stats_Begin(report, DC_STR("atoms"), DC_STR("any"));

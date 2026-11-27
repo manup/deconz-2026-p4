@@ -771,6 +771,11 @@ const Model *CoreActor_Model(void)
     return &s_coreActor.model;
 }
 
+const Group *CoreActor_Group(void)
+{
+    return &s_coreActor.group;
+}
+
 const Devices *CoreActor_Devices(void)
 {
     return &s_coreActor.devices;
