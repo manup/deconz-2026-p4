@@ -8,8 +8,8 @@
  *
  */
 
-/* How a device's values read, by their items' names, in the device table and under
-   their labels in the map's panel. Pure.
+/* How a device's values read, by their items' names, in the device table, under their
+   labels in the map's panel, and in a few words under its name on the map. Pure.
 
    p4 picks the items (stats_json.c) and sends each sub-device's apart; this says how
    each reads, in the order a user looks: the light, the climate, the energy, what was
@@ -114,4 +114,29 @@ export function deviceReadings(subDevices) {
 /* The same as the device table shows them: {name, text, attention}, text the table's. */
 export function deviceValues(subDevices) {
     return deviceReadings(subDevices).map(({name, table, attention}) => ({name, text: table, attention}));
+}
+
+/* A device's state in a few words, under its name on the map: at most two values, in the
+   order above, a measure by its value and a yes or no by its word ("22.3 °C · 61 %",
+   "on · 80 %", "closed"); a light that is off only "off"; its colour and its battery
+   left out unless nothing else is there. {text, attention}, or null for a device that
+   gives no value. */
+export function deviceSummary(subDevices) {
+    const readings = deviceReadings(subDevices);
+    const on = readings.find((reading) => reading.name === 'state/on');
+    const asWords = (reading) => (reading.text === 'yes' || reading.text === 'no' ? reading.table : reading.text);
+    let shown = readings.filter((reading) => reading.name !== 'config/battery' && reading.name !== 'state/ct');
+
+    if (on && on.text === 'off')
+        shown = [on];
+
+    if (shown.length === 0)
+        shown = readings.slice(0, 1);
+
+    shown = shown.slice(0, 2);
+
+    if (shown.length === 0)
+        return null;
+
+    return {text: shown.map(asWords).join(' · '), attention: shown.some((reading) => reading.attention)};
 }

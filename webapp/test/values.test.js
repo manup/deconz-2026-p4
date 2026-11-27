@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deviceReadings, deviceValues} from '../js/values.js';
+import {deviceReadings, deviceSummary, deviceValues} from '../js/values.js';
 
 const G = '\u202f';
 const texts = (subDevices) => deviceValues(subDevices).map((value) => value.text);
@@ -55,4 +55,17 @@ test('the panel\'s readings: a label and its value, alarms as yes, one that says
     assert.deepEqual(readings.map((r) => [r.label, r.text, r.attention]),
                      [['Temperature', '21.5 °C', false], ['Presence', 'no', false], ['Water', 'yes', true],
                       ['Battery', '90 %', false], ['speed', '3', false]]);
+});
+
+test('a device in a few words: two values, a light off only off, the battery only alone', () => {
+    assert.deepEqual(deviceSummary([[['state/temperature', 2234], ['config/battery', 100]], [['state/humidity', 6120]]]),
+                     {text: '22.3 °C · 61 %', attention: false});
+    assert.equal(deviceSummary([[['state/on', true], ['state/bri', 203], ['state/ct', 370]]]).text, 'on · 80 %');
+    assert.equal(deviceSummary([[['state/on', false], ['state/bri', 203]]]).text, 'off');
+    assert.equal(deviceSummary([[['state/open', false], ['config/battery', 90]]]).text, 'closed');
+    assert.equal(deviceSummary([[['state/presence', false]]]).text, 'no presence');
+    assert.equal(deviceSummary([[['config/battery', 87]]]).text, '87 %');
+    assert.deepEqual(deviceSummary([[['state/water', true]]]), {text: 'water', attention: true});
+    assert.equal(deviceSummary([]), null);
+    assert.equal(deviceSummary(undefined), null);
 });

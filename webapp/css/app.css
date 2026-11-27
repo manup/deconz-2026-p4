@@ -1451,6 +1451,17 @@ dd {
     fill: var(--faint);
 }
 
+/* a device's state under its name: read, not decoded, so the sans and the page's ink */
+.node-addr.is-state {
+    font: 500 10px var(--sans);
+    fill: var(--muted);
+}
+
+.node-addr.is-attention {
+    font-weight: 700;
+    fill: var(--ochre);
+}
+
 .net.is-crowded .node:not(.is-selected):not(:focus-visible):not(:hover) .node-addr {
     display: none;
 }

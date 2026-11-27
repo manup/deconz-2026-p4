@@ -131,6 +131,15 @@ The owner, 2026-11-26:
   the devices, routers and end devices, then the channel, the PAN ID and the extended
   PAN ID, which the snapshot's status carries (`extpan`).
 
+- On what a node says under its name, 2026-11-27: "for devices like sensors or lights I'd
+  rather see the state (temperature, on/off, ...) instead of the NWK address under the
+  device name". So a device's node shows its state in a few words (`values.js`,
+  `deviceSummary`): at most two values, a measure by its value and a yes or no by its word,
+  a light that is off only "off", its colour and battery left out unless nothing else is
+  there, an alarm that went off in ochre; refreshed with each snapshot. The coordinator and
+  a device that gives no value keep their network address; the address stays in the node's
+  title and in the panel's network part.
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on legacy's stream to the sockets that
 asked, their rate.

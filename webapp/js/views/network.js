@@ -12,7 +12,7 @@
    builds, as an SVG after the v21 page's map, and the APS events played on it.
 
    The coordinator in amber, routers filled, end devices hollow, a node not heard in this
-   run faded; a link as thick as its weaker side's LQI. Nodes come in hop by hop from the
+   run faded; under a device's name its state in a few words, else its network address; a link as thick as its weaker side's LQI. Nodes come in hop by hop from the
    coordinator the first time there are links; a node that moves glides. An event is a
    dot from its source to its destination, whose ring flashes as it lands, amber, or red
    when the request was not delivered. APS source and destination are the ends of a route,
@@ -32,7 +32,7 @@ import {h, svg, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
 import {Playback} from '../aps.js';
 import {keyOf, linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../network.js';
-import {deviceReadings} from '../values.js';
+import {deviceReadings, deviceSummary} from '../values.js';
 import {createLoader, drawControls} from './device-controls.js';
 import {createDelete} from './device-delete.js';
 
@@ -173,8 +173,8 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         }
 
         setText(el.name, node.name);
-        setText(el.addr, nwkText(node.nwk));
-        setText(el.title, node.name + ' · ' + nwkText(node.nwk));
+        el.line_ = null;
+        drawLine(el, node);
         el.g.setAttribute('aria-label', node.name + ', ' + KIND_WORDS[node.kind] + ', ' + nwkText(node.nwk) + ', ' + hop +
                           (p.isPinned ? ', pinned' : ''));
 
@@ -190,6 +190,25 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
             el.to = {...p};
             el.moveAt = now;
         }
+    }
+
+    /* The line under a node's name: its device's state as the latest snapshot has it, in a
+       few words, else its network address; 1 when it changed. */
+    function drawLine(el, node) {
+        const device = node.device ? deviceNow(node) : null;
+        const summary = device ? deviceSummary(device.values) : null;
+        const text = summary ? summary.text : nwkText(node.nwk);
+        const drawn = text + (summary && summary.attention ? '!' : '');
+
+        if (el.line_ === drawn)
+            return 0;
+
+        el.line_ = drawn;
+        setText(el.addr, text);
+        setClass(el.addr, 'is-state', Boolean(summary));
+        setClass(el.addr, 'is-attention', Boolean(summary && summary.attention));
+        setText(el.title, node.name + ' · ' + nwkText(node.nwk) + (summary ? ' · ' + summary.text : ''));
+        return 1;
     }
 
     function drawLink(el, link) {
@@ -874,10 +893,22 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         streamState,
 
         update(next, now) {
+            let changed = 0;
+
             state = next;
 
-            if (network)
+            if (network) {
+                for (const [key, el] of nodeEls) {
+                    if (network.nodes.has(key))
+                        changed += drawLine(el, network.nodes.get(key));
+                }
+
+                /* a line grown or shrunk: the drawing fitted to the labels again */
+                if (changed > 0)
+                    fitBox(positions, now);
+
                 drawPanel(false);
+            }
 
             run();
         },
