@@ -68,6 +68,7 @@
 
 #define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
 #define MODEL_KEEP_NAME_MAX DC_ATOM_LENGTH_MAX       /* a manufacturer's or a model's longest: an atom's */
+#define MODEL_KEEP_TYPE_MAX 32              /* a sub-device's type, which a sensors row holds */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
@@ -112,6 +113,14 @@ typedef struct ModelKeptSub
     uint8_t configGroup[DC_TEXT_SIZE(MODEL_GROUP_TEXT_MAX - 1)];  /* a DcText field, empty when it has none */
 } ModelKeptSub;
 
+/* A light or a sensor of a device, its id and name, and a sensor's type, which its row holds. */
+typedef struct ModelKeptRestId
+{
+    ModelRestId entry;
+    uint8_t isLight;                    /* a nodes row; else a sensors row */
+    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];   /* a DcText field */
+} ModelKeptRestId;
+
 typedef struct ModelKeptDevice
 {
     uint64_t ieee;
@@ -132,8 +141,8 @@ typedef struct ModelKeptDevice
     ModelKeptSub subs[MODEL_KEEP_SUB_MAX];
     uint32_t groupCount;                /* written only: its own groups (ModelGroups_OfDevice) */
     ModelGroup groups[MODEL_KEEP_GROUPS_MAX];
-    uint32_t lightCount;                /* written only: its lights, a nodes row each where none is */
-    ModelRestId lights[MODEL_KEEP_SUB_MAX];
+    uint32_t restIdCount;               /* written only: its lights and sensors, a row each where none is */
+    ModelKeptRestId restIds[MODEL_KEEP_SUB_MAX];
     uint32_t itemCount;                 /* read only: its sub-devices' items, of the read's pool */
     const ModelKeptItem *items;
     uint32_t ownCount;                  /* read only: its own cascaded items, from dev_resource_items */
@@ -152,7 +161,8 @@ typedef struct ModelKept
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
-    ModelRestIds lights;                 /* nodes' lights and every id its rows hold */
+    ModelRestIds lights;                /* nodes' lights and every id its rows hold */
+    ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
     uint32_t nodeCount;                 /* the network's children and link-key holders, deduplicated */
     uint64_t nodes[MODEL_KEEP_NODE_MAX];
     uint32_t nodesDropped;
@@ -171,7 +181,8 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
    that cascades from it there (device_descriptors, device_gui, sub_devices and their
    resource_items, dev_resource_items, zcl_values), one table after another, as this
    connection does not cascade; its lights' nodes rows marked deleted, as legacy's
-   deleteLight marks them, so their ids are not given again. */
+   deleteLight marks them, so their ids are not given again; its sensors rows deleted, as
+   deleteDeviceDb deletes them. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
 
 /* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem

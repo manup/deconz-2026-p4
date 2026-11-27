@@ -2217,24 +2217,28 @@ static void testSpecDefaults(void)
           "a DDF's \"1\" is 1, as legacy's setter took it; its \"0xfeff\" is no decimal, unset as in legacy");
 }
 
-/* A light's legacy id and name as its resources are made (model_rest_id.h): a kept row's id
-   and name; a new light the lowest id free and legacy's "<type> <id>"; a sensor none. */
-static void testLightIds(void)
+/* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
+   kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
+   sensor an id after the largest its rows hold, named without its type's "ZHA". */
+static void testRestIds(void)
 {
     ModelItemDef def;
     ModelItemSpec items[1];
     ModelResourceSpec specs[3];
     ModelRestIds kept;
+    ModelRestIds sensors;
     ModelGroupList first;
     ModelDevice *device;
     const ModelItemDef *defined;
     const ModelItem *name;
     DcAtom atom = 0;
     DcAtom type = 0;
+    DcAtom sensorType = 0;
 
     testInit();
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("attr/name"), &atom);
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("On/Off plug-in unit"), &type);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("ZHATemperature"), &sensorType);
     ModelItem_Define(&def, atom, "String");
     defined = Model_DefineItem(&s_test.model, &def);
     Dc_memset(items, 0, sizeof(items));
@@ -2249,12 +2253,16 @@ static void testLightIds(void)
     specs[1].endpoint = 0x02;
     specs[2] = specs[0];
     specs[2].isLight = 0;
+    specs[2].type = sensorType;
     specs[2].endpoint = 0x03;
 
     ModelRestIds_Init(&kept, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Use(&kept, 1);
     CHECK(ModelRestIds_Keep(&kept, testIeee(0), 0x01, 0, 0, 7, DC_STR("Desk")), "a row kept");
-    Model_RestoreLights(&s_test.model, &kept);
+    ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
+    ModelRestIds_Use(&sensors, 4);
+    ModelRestIds_Use(&sensors, 1000);
+    Model_RestoreRestIds(&s_test.model, &kept, &sensors);
 
     device = Model_Add(&s_test.model, testIeee(0));
     CHECK(device && Model_MakeResources(&s_test.model, device, specs, 3, 0, s_test.nowMs, &first), "made");
@@ -2264,7 +2272,11 @@ static void testLightIds(void)
     CHECK(s_test.model.resources[device->firstResource + 1].restId == 2, "a new one the lowest id free, 1 a row's");
     name = Model_ItemOf(&s_test.model, device, 1, "attr/name");
     CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "On/Off plug-in unit 2"), "named as legacy names it");
-    CHECK(s_test.model.resources[device->firstResource + 2].restId == 0, "a sensor has no light id");
+    CHECK(s_test.model.resources[device->firstResource + 2].restId == 5 &&
+              !ModelRestIds_ById(&s_test.model.lights, 5) && ModelRestIds_ById(&s_test.model.sensors, 5),
+          "a sensor its own id, after the largest a sensors row holds below 1000");
+    name = Model_ItemOf(&s_test.model, device, 2, "attr/name");
+    CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "Temperature 5"), "named as legacy names a sensor");
 }
 
 int main(void)
@@ -2297,6 +2309,6 @@ int main(void)
     testSpecDefaults();
     testKeepRules();
     testLevelCommands();
-    testLightIds();
+    testRestIds();
     return Harness_Finish("unit.model");
 }

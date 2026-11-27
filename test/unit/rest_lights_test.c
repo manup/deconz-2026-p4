@@ -63,6 +63,7 @@ static void testModel(void)
 {
     ModelResourceSpec resources[2];
     ModelRestIds kept;
+    ModelRestIds sensors;
     ModelGroupList first;
     ModelSink sink;
     ModelDevice *device;
@@ -102,7 +103,8 @@ static void testModel(void)
     ModelRestIds_Init(&kept, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Use(&kept, 1);
     (void)ModelRestIds_Keep(&kept, TEST_LAMP, 0x0c, 0, 0, 10, DC_STR("Hall"));
-    Model_RestoreLights(&s_model, &kept);
+    ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
+    Model_RestoreRestIds(&s_model, &kept, &sensors);
     device = Model_Add(&s_model, TEST_LAMP);
     CHECK(device && Model_MakeResources(&s_model, device, resources, 2, 0, 1000, &first), "a lamp of two lights");
 

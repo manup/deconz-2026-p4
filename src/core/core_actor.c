@@ -419,7 +419,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         if (status == DC_OK)
         {
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
-            Model_RestoreLights(&s_coreActor.model, &s_coreActor.kept.lights);
+            Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Device_Restore(&s_coreActor.devices, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
             Device_RestoreNodes(&s_coreActor.devices, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
 

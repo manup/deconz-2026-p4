@@ -224,47 +224,63 @@ static void modelCascade(Model *model, const ModelDevice *device, const ModelRes
     }
 }
 
-/* Each light's legacy id, its nodes row's or the lowest free (model_rest_id.h), and its
-   attr/name, when no kept item gave it one: its row's, else legacy's "<type> <id>". */
-static void modelAssignLights(Model *model, ModelDevice *device)
+/* Legacy's "<type> <id>", a sensor's type without its "ZHA" or "ZLL", as legacy's
+   friendlyName drops it. */
+static DcStr modelRestName(const Model *model, const ModelResource *resource, uint16_t id, char *text,
+                           uint32_t size)
+{
+    DcStr type = DcAtoms_Text(model->atoms, resource->type);
+    U_SStream ss;
+
+    if (!resource->isLight && type.length > 3 &&
+        (DcStr_StartsWith(type, DC_STR("ZHA")) || DcStr_StartsWith(type, DC_STR("ZLL"))))
+        type = DcStr_Make(type.text + 3, type.length - 3);
+
+    U_sstream_init(&ss, text, size);
+    U_sstream_put_str(&ss, type.text);
+    U_sstream_put_char(&ss, ' ');
+    U_sstream_put_ulonglong(&ss, id);
+    return DcStr_Make(text, U_sstream_pos(&ss));
+}
+
+/* Each light's and sensor's legacy id, its row's or drawn as legacy draws its kind
+   (model_rest_id.h), and its attr/name, when no kept item gave it one: its row's, else
+   legacy's "<type> <id>". */
+static void modelAssignRestIds(Model *model, ModelDevice *device)
 {
     char text[MODEL_REST_NAME_MAX + 1];
     ModelResource *resource;
-    ModelRestId *light;
+    ModelRestId *entry;
+    ModelRestIds *ids;
     ModelItem *item;
-    U_SStream ss;
     DcStr name;
     uint32_t i;
 
     for (i = 0; i < device->resourceCount; i++)
     {
         resource = &model->resources[device->firstResource + i];
+        ids = &model->sensors;
 
-        if (!resource->isLight)
+        if (resource->isLight)
+            ids = &model->lights;
+
+        entry = ModelRestIds_Assign(ids, device->ieee, resource->endpoint, resource->hasCluster, resource->cluster);
+
+        if (!entry)
             continue;
 
-        light = ModelRestIds_Assign(&model->lights, device->ieee, resource->endpoint, resource->hasCluster,
-                                   resource->cluster);
-
-        if (!light)
-            continue;
-
-        resource->restId = light->id;
+        resource->restId = entry->id;
         item = modelItemNamed(model, resource, model->names.name);
 
         if (!item || (item->isSet && item->type == MODEL_ITEM_STRING && DC_TEXT_GET(item->text).length > 0))
             continue;
 
-        name = DC_TEXT_GET(light->name);
+        name = DC_TEXT_GET(entry->name);
 
         if (name.length == 0)
         {
-            U_sstream_init(&ss, text, sizeof(text));
-            U_sstream_put_str(&ss, DcAtoms_Text(model->atoms, resource->type).text);
-            U_sstream_put_char(&ss, ' ');
-            U_sstream_put_ulonglong(&ss, light->id);
-            name = DcStr_Make(text, U_sstream_pos(&ss));
-            (void)DC_TEXT_SET(light->name, name);
+            name = modelRestName(model, resource, entry->id, text, sizeof(text));
+            (void)DC_TEXT_SET(entry->name, name);
         }
 
         (void)ModelItem_SetText(item, name);
@@ -380,7 +396,7 @@ int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSp
 
     ModelRestore_Items(model, device, kept, nowMs);
     ModelInner_AllocateGroups(model, device, specs, kept, first);
-    modelAssignLights(model, device);
+    modelAssignRestIds(model, device);
     return 1;
 }
 
@@ -408,6 +424,7 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     (void)DcAtoms_Add(atoms, DC_STR("attr/otaversion"), &model->names.otaVersion);
     (void)DcAtoms_Add(atoms, DC_STR("attr/name"), &model->names.name);
     ModelRestIds_Init(&model->lights, MODEL_REST_ID_LOWEST_FREE);
+    ModelRestIds_Init(&model->sensors, MODEL_REST_ID_AFTER_LARGEST);
 
     for (i = 0; i < MODEL_CASCADE_MAX; i++)
     {

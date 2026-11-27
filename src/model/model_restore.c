@@ -143,15 +143,20 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
         (void)ModelGroups_Add(&model->groups, &groups[i]);
 }
 
-void Model_RestoreLights(Model *model, const ModelRestIds *lights)
+void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors)
 {
     model->lights = *lights;
+    model->lights.draw = MODEL_REST_ID_LOWEST_FREE;
+    model->sensors = *sensors;
+    model->sensors.draw = MODEL_REST_ID_AFTER_LARGEST;
 }
 
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out)
 {
     const ModelResource *resource;
-    const ModelRestId *light;
+    const ModelRestIds *ids;
+    const ModelRestId *entry;
+    ModelKeptRestId *kept;
     const ModelItem *item;
     uint32_t i;
     uint32_t j;
@@ -199,16 +204,24 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 
     out->groupCount = ModelGroups_OfDevice(&model->groups, device->ieee, out->groups, MODEL_KEEP_GROUPS_MAX);
 
-    /* each light's nodes row, its name the light's attr/name now */
-    for (i = 0; i < device->resourceCount && out->lightCount < MODEL_KEEP_SUB_MAX; i++)
+    /* each light's nodes row and each sensor's sensors row, its name its attr/name now */
+    for (i = 0; i < device->resourceCount && out->restIdCount < MODEL_KEEP_SUB_MAX; i++)
     {
         resource = &model->resources[device->firstResource + i];
-        light = ModelRestIds_ById(&model->lights, resource->restId);
+        ids = &model->sensors;
 
-        if (!resource->isLight || !light)
+        if (resource->isLight)
+            ids = &model->lights;
+
+        entry = ModelRestIds_ById(ids, resource->restId);
+
+        if (resource->restId == 0 || !entry)
             continue;
 
-        out->lights[out->lightCount] = *light;
+        kept = &out->restIds[out->restIdCount];
+        kept->entry = *entry;
+        kept->isLight = resource->isLight;
+        (void)DC_TEXT_SET(kept->type, DcAtoms_Text(model->atoms, resource->type));
 
         for (j = 0; j < resource->itemCount; j++)
         {
@@ -216,10 +229,10 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 
             if (item->def->name == model->names.name && item->isSet && item->type == MODEL_ITEM_STRING &&
                 DC_TEXT_GET(item->text).length <= MODEL_REST_NAME_MAX)
-                (void)DC_TEXT_SET(out->lights[out->lightCount].name, DC_TEXT_GET(item->text));
+                (void)DC_TEXT_SET(kept->entry.name, DC_TEXT_GET(item->text));
         }
 
-        out->lightCount++;
+        out->restIdCount++;
     }
 
     return 1;

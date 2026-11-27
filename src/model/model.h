@@ -55,7 +55,7 @@ typedef struct ModelResource
     uint8_t endpoint;               /* its uniqueid's */
     uint8_t hasCluster;             /* its uniqueid's cluster, its third part */
     uint16_t cluster;
-    uint16_t restId;               /* a light's legacy id, /lights/<id> (model_rest_id.h); 0: none */
+    uint16_t restId;                /* its legacy id, /lights/<id> or /sensors/<id> (model_rest_id.h); 0: none */
     uint32_t firstItem;
     uint32_t itemCount;
 } ModelResource;
@@ -259,7 +259,8 @@ typedef struct Model
     uint8_t deviceSources[MODEL_DEVICE_ITEM_MAX];   /* each one's ModelDeviceSource */
     ModelItem deviceItems[MODEL_DEVICE_MAX * MODEL_DEVICE_ITEM_MAX];    /* devices[i]'s at i * MODEL_DEVICE_ITEM_MAX */
     ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
-    ModelRestIds lights;             /* legacy's light ids, as its nodes table keeps them (model_rest_id.h) */
+    ModelRestIds lights;            /* legacy's light ids, as its nodes table keeps them (model_rest_id.h) */
+    ModelRestIds sensors;           /* legacy's sensor ids, as its sensors table keeps them */
     ModelNeighbors neighbors;       /* the routers' and the coordinator's neighbour tables (model_neighbor.h) */
     uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
     ModelStats stats;
@@ -283,8 +284,9 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept);
 /* The groups an earlier run or legacy kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
-/* The lights an earlier run or legacy kept, and every id their rows hold, before the devices are restored. */
-void Model_RestoreLights(Model *model, const ModelRestIds *lights);
+/* The lights and sensors an earlier run or legacy kept, and every id their rows hold, before the devices are
+   restored; each table drawn as legacy draws its kind. */
+void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors);
 /* What of device is to be kept: 1 and *out, or 0 while it has no node descriptor; the
    caller keeps only one whose interview is done (Device_Keep). */
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);

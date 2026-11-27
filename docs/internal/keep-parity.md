@@ -46,10 +46,24 @@ legacy's `nodes` table (`database.cpp`, `DEV_InitCompatNodeFromDescription` in
 | Legacy | p4 | Held by |
 | --- | --- | --- |
 | A light's id and name read from its `nodes` row by its uniqueid (`COLLATE NOCASE`), a deleted row skipped | The same (`model_rest_id.h`), a uniqueid parsed in either case | `unit.model_keep` lights |
-| A light with no row gets the lowest id from 1 that no `nodes` row holds, a deleted one's too, and the name `<type> <id>` | The same, ids below 1024; a row's id beyond is counted and never drawn | `unit.model_rest_id`, `unit.model` light ids |
+| A light with no row gets the lowest id from 1 that no `nodes` row holds, a deleted one's too, and the name `<type> <id>` | The same, ids below 1024; a row's id beyond is counted and never drawn | `unit.model_rest_id`, `unit.model` rest ids |
 | Its row written by `REPLACE INTO nodes` with its id, state `normal`, its uniqueid in lower case, name, groups, endpoint, model, manufacturer, software build and `ritems` | **Deviation:** a row inserted only where none is, or where a deleted one is, which it takes back; a row there is never replaced, as p4 has no `ritems` or groups to write | `unit.model_keep` lights |
 | A light deleted has its row marked deleted (`deleteLight`, state "deleted"), its id not given again | The same when its device is deleted (`DELETE /devices/<uniqueid>`, `delete-plan.md`). **Open**: `DELETE /lights/<id>` alone is not served | `unit.model_keep` delete |
 | `nodes` made by legacy, its columns added by its later versions | p4 makes it with them where it is not; a `nodes` without them, an older legacy's, is neither read for ids nor written, its columns legacy's to add | `unit.model_keep` older tables |
+
+## A sensor's id and name
+
+A sensor is a sub-device whose DDF says `restapi` `/sensors` (`sensors-plan.md`), kept in
+legacy's `sensors` table (`database.cpp`, `DEV_InitSensorNodeFromDescription`'s use of
+`DB_LoadLegacySensorValue` in `device_compat.cpp`, `getFreeSensorId`). 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A sensor's id and name read from its `sensors` row by its uniqueid, of `deletedState` `normal` | The same (`model_rest_id.h`), a uniqueid parsed in either case | `unit.model_keep` sensors |
+| A sensor with no row gets an id from the largest below 1000 that a row, a sensor or a rule's condition holds, upwards, a gap never filled, every row's counted, a deleted one's too; its name its type without `ZHA` or `ZLL` and its id | The same, ids below 1024, a row's id beyond counted and never drawn; **open**: the ids rules name, as p4 has no rules yet (`rules-plan.md`) | `unit.model_rest_id`, `unit.model` rest ids |
+| Its row written by `REPLACE INTO sensors` with its id, name, type, model, manufacturer, uniqueid, software version, `state` and `config` as JSON, fingerprint, `deletedState` `normal`, mode, lastseen and lastannounced | **Deviation:** a row inserted only where none of `deletedState` `normal` is and its id is free, never one there replaced; `state` and `config` `{}`, the software version, fingerprint, lastseen and lastannounced empty, mode legacy's default `1`, as the items' rows hold the rest (the owner, 2026-11-23, `resource_items` "the more modern approach"). Legacy's load skips a DDF device's row once its DDF matches by the row's type, model and manufacturer, and takes its id and name alone | `unit.model_keep` sensors |
+| A device deleted has its sensors' rows deleted (`deleteDeviceDb`, `uniqueid LIKE '<mac>%'`) | The same (`DELETE /devices/<uniqueid>`) | `unit.model_keep` sensors |
+| `sensors` made by legacy, its columns added by its later versions | p4 makes it with them where it is not (the owner, 2026-11-27, `sensors-plan.md` §4: "yes"); one without `sid`, `name`, `uniqueid` or `deletedState` is not read, one without the later columns not written | `unit.model_keep` sensors |
 
 ## A device's cascaded items
 

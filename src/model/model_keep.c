@@ -40,7 +40,10 @@ static const char s_schema[] =
     "timestamp INTEGER NOT NULL);"
     /* with the columns its later versions add, which it adds where they are not */
     "CREATE TABLE IF NOT EXISTS nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, endpoint TEXT, "
-    "modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);";
+    "modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);"
+    "CREATE TABLE IF NOT EXISTS sensors (sid TEXT PRIMARY KEY, name TEXT, type TEXT, modelid TEXT, manufacturername TEXT, "
+    "uniqueid TEXT, swversion TEXT, state TEXT, config TEXT, fingerprint TEXT, deletedState TEXT, mode TEXT, lastseen "
+    "TEXT, lastannounced TEXT);";
 
 DcStatus ModelKeep_Create(SqlDb *db)
 {
@@ -175,7 +178,7 @@ static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *patte
     return DC_OK;
 }
 
-/* 1 when the file holds the table: legacy's older sensors is its own to make, never p4's. */
+/* 1 when the file holds the table, which an older legacy's file may not. */
 static int modelKeepHasTable(SqlDb *db, const char *name)
 {
     SqlStatement *statement;
@@ -656,6 +659,87 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
+/* 1 when sensors has the columns a sensor's row is read by; with write, every column legacy's saveDb
+   writes, which its older versions add themselves, as nodes'. */
+static int modelKeepHasSensorColumns(SqlDb *db, int write)
+{
+    SqlStatement *statement;
+    const char *sql = "SELECT sid, name, uniqueid, deletedState FROM sensors LIMIT 0";
+
+    if (write)
+        sql = "SELECT sid, name, type, modelid, manufacturername, uniqueid, swversion, state, config, fingerprint, "
+              "deletedState, mode, lastseen, lastannounced FROM sensors LIMIT 0";
+
+    if (Sql_Prepare(db, sql, &statement) != DC_OK)
+        return 0;
+
+    Sql_Finalize(statement);
+    return 1;
+}
+
+/* legacy's sensors (model_rest_id.h): every row's sid, whatever its state, never drawn again,
+   as getFreeSensorId reads them; a row of deletedState "normal" kept with its name, by its
+   uniqueid, as DB_LoadLegacySensorValue finds one. */
+static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
+{
+    char uniqueId[MODEL_KEEP_TEXT_MAX];
+    char text[MODEL_KEEP_TEXT_MAX];
+    char name[MODEL_REST_NAME_MAX + 2];
+    SqlStatement *statement;
+    unsigned long long id;
+    const char *end;
+    uint64_t ieee;
+    uint8_t endpoint;
+    uint16_t cluster;
+    int hasCluster;
+    uint32_t length;
+    SqlStep step;
+    int err;
+
+    if (!modelKeepHasSensorColumns(db, 0))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT sid, uniqueid, deletedState, name FROM sensors", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    step = Sql_Step(statement);
+
+    while (step == SQL_STEP_ROW)
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        id = U_strtou64(text, length, 10, &end, &err);
+
+        if (length == 0 || err != 0 || end != text + length || id == 0 || id > 0xffff)
+        {
+            step = Sql_Step(statement);
+            continue;
+        }
+
+        ModelRestIds_Use(&kept->sensors, (uint32_t)id);
+        (void)Sql_ColumnText(statement, 1, uniqueId, sizeof(uniqueId));
+        (void)Sql_ColumnText(statement, 2, text, sizeof(text));
+        length = Sql_ColumnText(statement, 3, name, sizeof(name));
+
+        /* a name too long for a sensor's is left out: its type and id then name it */
+        if (length > MODEL_REST_NAME_MAX)
+            length = 0;
+
+        if (Dc_streq(text, "normal") &&
+            ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
+            (void)ModelRestIds_Keep(&kept->sensors, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
+                                    DcStr_Make(name, length));
+
+        step = Sql_Step(statement);
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
 /* The IEEE addresses of the nodes the network's own tables keep, where it has them. */
 static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
 {
@@ -709,6 +793,7 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
     int64_t id;
 
     Dc_memset(out, 0, sizeof(*out));
+    ModelRestIds_Init(&out->sensors, MODEL_REST_ID_AFTER_LARGEST);
 
     if (ModelKeep_Create(db) != DC_OK)
         return DC_ERR_IO;
@@ -781,6 +866,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = modelKeepReadLights(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadSensors(db, out);
 
     return status;
 }
@@ -978,6 +1066,43 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
     return modelKeepStepDone(statement);
 }
 
+/* A sensor's sensors row as legacy's saveDb writes one, where none of deletedState "normal" is:
+   one there is never replaced, as legacy keeps more in it than p4 does. Its state and config
+   are legacy's older keeping, the items' rows holding them now (keep-parity.md), and mode
+   legacy's default, 1. */
+static DcStatus modelKeepWriteSensor(SqlDb *db, const ModelKeptDevice *device, const ModelKeptRestId *sensor)
+{
+    char uniqueId[MODEL_UID_MAX];
+    char id[8];
+    char name[MODEL_REST_NAME_MAX + 1];
+    SqlStatement *statement;
+    U_SStream ss;
+    DcStr text = DC_TEXT_GET(sensor->entry.name);
+
+    ModelUid_SubDevice(device->ieee, sensor->entry.endpoint, sensor->entry.hasCluster, sensor->entry.cluster,
+                       uniqueId);
+    U_sstream_init(&ss, id, sizeof(id));
+    U_sstream_put_ulonglong(&ss, sensor->entry.id);
+    Dc_memcpy(name, text.text, text.length);
+    name[text.length] = '\0';
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO sensors (sid, name, type, modelid, manufacturername, uniqueid, swversion, state, "
+                    "config, fingerprint, deletedState, mode, lastseen, lastannounced) SELECT ?1, ?2, ?3, ?4, ?5, ?6, "
+                    "'', '{}', '{}', '', 'normal', '1', '', '' WHERE NOT EXISTS (SELECT 1 FROM sensors WHERE "
+                    "uniqueid = ?6 AND deletedState = 'normal') AND NOT EXISTS (SELECT 1 FROM sensors WHERE sid = ?1)",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, id);
+    Sql_BindText(statement, 2, name);
+    Sql_BindText(statement, 3, DC_TEXT_GET(sensor->type).text);
+    Sql_BindText(statement, 4, DC_TEXT_GET(device->model).text);
+    Sql_BindText(statement, 5, DC_TEXT_GET(device->manufacturer).text);
+    Sql_BindText(statement, 6, uniqueId);
+    return modelKeepStepDone(statement);
+}
+
 static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *item, const char *value)
 {
     SqlStatement *statement;
@@ -1141,6 +1266,16 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
         status = modelKeepStepDone(statement);
     }
 
+    /* its sensors' rows, as deleteDeviceDb's DELETE FROM sensors WHERE uniqueid LIKE '<mac>%' */
+    if (status == DC_OK && modelKeepHasSensorColumns(db, 0))
+    {
+        if (Sql_Prepare(db, "DELETE FROM sensors WHERE uniqueid LIKE ?1", &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, pattern);
+        status = modelKeepStepDone(statement);
+    }
+
     return status;
 }
 
@@ -1193,8 +1328,13 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
     for (i = 0; i < device->groupCount && status == DC_OK; i++)
         status = modelKeepWriteGroup(db, &device->groups[i]);
 
-    for (i = 0; i < device->lightCount && status == DC_OK && modelKeepHasLightColumns(db); i++)
-        status = modelKeepWriteLight(db, device, &device->lights[i]);
+    for (i = 0; i < device->restIdCount && status == DC_OK; i++)
+    {
+        if (device->restIds[i].isLight && modelKeepHasLightColumns(db))
+            status = modelKeepWriteLight(db, device, &device->restIds[i].entry);
+        else if (!device->restIds[i].isLight && modelKeepHasSensorColumns(db, 1))
+            status = modelKeepWriteSensor(db, device, &device->restIds[i]);
+    }
 
     /* only a value read in this run, and none of 0, which legacy's load takes for none */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)

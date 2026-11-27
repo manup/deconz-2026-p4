@@ -219,7 +219,7 @@ static void testOlderTables(SqlDb *db)
 
     CHECK(Sql_Exec(db, "CREATE TABLE IF NOT EXISTS nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, "
                        "endpoint TEXT, modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);"
-                       "CREATE TABLE sensors (sid TEXT PRIMARY KEY, name TEXT, type TEXT, modelid TEXT, "
+                       "CREATE TABLE IF NOT EXISTS sensors (sid TEXT PRIMARY KEY, name TEXT, type TEXT, modelid TEXT, "
                        "manufacturername TEXT, uniqueid TEXT, swversion TEXT, state TEXT, config TEXT, "
                        "fingerprint TEXT, deletedState TEXT, mode TEXT, lastseen TEXT, lastannounced TEXT);"
                        "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (7, '00:15:8d:00:01:0f:fd:66', 1, 40166),"
@@ -419,12 +419,14 @@ static void testLights(SqlDb *db)
     device.networkAddress = 15153;
     (void)DC_TEXT_SET(device.manufacturer, DC_STR("IKEA of Sweden"));
     (void)DC_TEXT_SET(device.model, DC_STR("TRADFRI bulb E14 WS opal 400lm"));
-    device.lightCount = 2;
-    device.lights[0] = *light;
-    (void)DC_TEXT_SET(device.lights[0].name, DC_STR("Renamed"));
-    device.lights[1].endpoint = 0x02;
-    device.lights[1].id = 2;
-    (void)DC_TEXT_SET(device.lights[1].name, DC_STR("Dimmable light 2"));
+    device.restIdCount = 2;
+    device.restIds[0].isLight = 1;
+    device.restIds[0].entry = *light;
+    (void)DC_TEXT_SET(device.restIds[0].entry.name, DC_STR("Renamed"));
+    device.restIds[1].isLight = 1;
+    device.restIds[1].entry.endpoint = 0x02;
+    device.restIds[1].entry.id = 2;
+    (void)DC_TEXT_SET(device.restIds[1].entry.name, DC_STR("Dimmable light 2"));
     CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
     CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND name = 'Desk' "
                         "AND ritems = '{\"kept\":1}'") == 1,
@@ -437,14 +439,72 @@ static void testLights(SqlDb *db)
     Dc_memset(&device, 0, sizeof(device));
     device.ieee = 0x000B57FFFEAABBCCu;
     device.networkAddress = 4660;
-    device.lightCount = 1;
-    device.lights[0].endpoint = 0x01;
-    device.lights[0].id = 4;
-    (void)DC_TEXT_SET(device.lights[0].name, DC_STR("Back"));
+    device.restIdCount = 1;
+    device.restIds[0].isLight = 1;
+    device.restIds[0].entry.endpoint = 0x01;
+    device.restIds[0].entry.id = 4;
+    (void)DC_TEXT_SET(device.restIds[0].entry.name, DC_STR("Back"));
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND id = '4' AND "
                         "state = 'normal' AND name = 'Back'") == 1,
           "a deleted row taken back by the light that came again, at its new id");
+}
+
+/* legacy's sensors (model_rest_id.h): every row's sid counted, a deleted one's too; a row of
+   deletedState "normal" kept by its uniqueid with its name; a new sensor's row written as
+   legacy's saveDb writes one, never one there replaced; a deleted device's rows deleted. */
+static void testSensors(SqlDb *db)
+{
+    const ModelRestId *sensor;
+    ModelKeptDevice device;
+
+    CHECK(Sql_Exec(db, "DELETE FROM sensors; INSERT INTO sensors (sid, name, type, uniqueid, deletedState) VALUES "
+                       "('2', 'Hall', 'ZHATemperature', '00:15:8d:00:01:0f:fd:66-01-0402', 'normal'),"
+                       "('6', 'Gone', 'ZHAHumidity', '00:15:8d:00:01:0f:fd:66-01-0405', 'deleted'),"
+                       "('1000', 'Daylight', 'Daylight', '00:21:2e:ff:ff:00:00:01-01', 'normal'),"
+                       "('y', 'No id', 'ZHASwitch', '00:15:8d:00:01:0f:fd:67-01-0006', 'normal');") == DC_OK,
+          "legacy's rows: a sensor, a deleted one, the old Daylight's, one of no id");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
+
+    sensor = ModelRestIds_ById(&s_kept.sensors, 2);
+    CHECK(sensor && sensor->ieee == 0x00158D00010FFD66u && sensor->endpoint == 0x01 && sensor->hasCluster &&
+              sensor->cluster == 0x0402 && Dc_streq(DC_TEXT_GET(sensor->name).text, "Hall"),
+          "the sensor by its uniqueid, its id and name");
+    CHECK(!ModelRestIds_ById(&s_kept.sensors, 6) && (s_kept.sensors.used[0] & 0x44) == 0x44 &&
+              s_kept.sensors.beyond == 0 && s_kept.sensors.draw == MODEL_REST_ID_AFTER_LARGEST,
+          "the deleted row is no sensor, its id taken all the same; drawn as legacy's sensors are");
+
+    Dc_memset(&device, 0, sizeof(device));
+    device.ieee = 0x00158D00010FFD66u;
+    device.networkAddress = 0x9ce6;
+    (void)DC_TEXT_SET(device.manufacturer, DC_STR("LUMI"));
+    (void)DC_TEXT_SET(device.model, DC_STR("lumi.sensor_ht"));
+    device.restIdCount = 2;
+    device.restIds[0].entry = *sensor;
+    (void)DC_TEXT_SET(device.restIds[0].entry.name, DC_STR("Renamed"));
+    (void)DC_TEXT_SET(device.restIds[0].type, DC_STR("ZHATemperature"));
+    device.restIds[1].entry.endpoint = 0x01;
+    device.restIds[1].entry.hasCluster = 1;
+    device.restIds[1].entry.cluster = 0x0405;
+    device.restIds[1].entry.id = 7;
+    (void)DC_TEXT_SET(device.restIds[1].entry.name, DC_STR("Humidity 7"));
+    (void)DC_TEXT_SET(device.restIds[1].type, DC_STR("ZHAHumidity"));
+    CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
+    CHECK(testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid = '00:15:8d:00:01:0f:fd:66-01-0402'") == 1 &&
+              testCount(db, "SELECT count(*) FROM sensors WHERE sid = '2' AND name = 'Hall'") == 1,
+          "a row there is not replaced");
+    CHECK(testCount(db, "SELECT count(*) FROM sensors WHERE sid = '7' AND name = 'Humidity 7' AND type = "
+                        "'ZHAHumidity' AND modelid = 'lumi.sensor_ht' AND manufacturername = 'LUMI' AND uniqueid = "
+                        "'00:15:8d:00:01:0f:fd:66-01-0405' AND deletedState = 'normal' AND mode = '1' AND state = "
+                        "'{}' AND config = '{}'") == 1,
+          "a new sensor's row as legacy's saveDb writes one, beside the deleted row of its uniqueid");
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid LIKE '00:15:8d:00:01:0f:fd:66-%'") == 3,
+          "written again, no row more");
+    CHECK(ModelKeep_Delete(db, 0x00158D00010FFD66u) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid LIKE '00:15:8d:00:01:0f:fd:66-%'") == 0 &&
+              testCount(db, "SELECT count(*) FROM sensors") == 2,
+          "a deleted device's sensors' rows deleted, as deleteDeviceDb's, the others left");
 }
 
 /* A node's place on the map in device_gui: legacy's GUI's own row read as no place and
@@ -542,6 +602,7 @@ int main(void)
         testNetworkNodes(db);
         testZclValues(db);
         testLights(db);
+        testSensors(db);
         testPins(db);
         testDelete(db);
         Sql_Close(db);
