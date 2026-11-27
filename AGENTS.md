@@ -26,6 +26,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | build the REST API or WebSocket | `docs/internal/http-plan.md`, `docs/internal/http-parity.md` |
 | build `/lights` | `docs/internal/lights-plan.md` |
 | build `/sensors` | `docs/internal/sensors-plan.md` |
+| build `/groups` or scenes | `docs/internal/groups-plan.md` |
 | build rules or schedules | `docs/internal/rules-plan.md` |
 | build the network map | `docs/internal/network-map-plan.md` |
 | build the web app | `docs/internal/webapp-plan.md` |

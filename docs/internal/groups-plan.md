@@ -1,0 +1,100 @@
+# /groups and scenes
+
+The owner, 2026-11-27, of whether `/groups` comes before rules and schedules: "groups rest
+api should also be a part of the plan yes" (`rules-plan.md` §4). Sensors are
+`sensors-plan.md`.
+
+Legacy's `/groups` and its scenes served from the model's groups (`model_group.h`, which
+already keeps legacy's `groups` table for `config/group`), a light's membership and its
+scenes kept on the light by a `group` behaviour (`layers-plan.md` §1). **After reading**
+you know what legacy does, how p4 maps it, what is the owner's to decide, and the order
+it is built in.
+
+## 1. What legacy does
+
+`rest_groups.cpp`, about 3 600 lines; `/scenes` at the top is a stub that answers `{}`.
+Legacy is de_web `ebb7216`.
+
+| Call | Legacy |
+| --- | --- |
+| `GET /groups`, `GET /groups/<id>` | every group but the deleted and the "All" group, or one; `/groups/0` is "All", its id its address; 304 against the ETag |
+| The object | `action` (the last command's values, not the lights'), `state` `any_on` and `all_on`, `name`, `type`, `class` of a Room, `uniqueid`, `id`, `etag`, `devicemembership`, `lights`, `scenes` (`id`, `name`, `transitiontime`, `lightcount`); with Phoscon's `Accept: vnd.ddel.v1` also `hidden`, `multideviceids`, `lightsequence` |
+| `POST /groups` | `name` required; `type` LightGroup, Luminaire, Lightsource or Room, `class` of 40 for a Room; the lowest address from 1 that no group has, a deleted one's included; full 301 |
+| `PUT /groups/<id>` | `name` (32 at most), `lights`, `hidden`, `class`, `lightsequence`, `multideviceids` |
+| `PUT /groups/<id>/action` | `on`, `toggle`, `bri`, `bri_inc`, `hue`, `sat`, `xy`, `ct`, `ct_inc`, `alert`, `effect`, `colorloopspeed`, `transitiontime`, `ontime`; one groupcast, endpoint 0xFF; the members' items set at once, an event each |
+| `DELETE /groups/<id>` | marked deleted, its scenes gone, Remove Group queued for each light |
+| Scenes | `POST /groups/<id>/scenes` (a name, unique; the reachable members' states taken, Add Scene and Store Scene groupcast); `GET` the list and one; `PUT …/scenes/<sid>` the name; `…/store`, `…/recall` (`<sid>`, `next`, `prev`); `…/lights/<lid>/state`; `DELETE` |
+| Membership | each light's groups and scenes to add or remove, one command to one light each 250 ms in turn, paused while the queue is busy; Get Group Membership every 30 min of a light heard in the last 5, which adds groups the light has and re-adds what it lost |
+| "All" | at the start the first address free from 0xFFF0 down, kept as config `group0`; every light added to it |
+| `any_on`, `all_on` | of the reachable members, at a member's `state/on` or `reachable` change |
+| Events | `changed` of `state` and of `name` or `class`; `deleted`; never `added`; `scene-called` only for a Recall Scene heard on air |
+| zll.db | `groups` (`gid` in hex, name, state, mids, devicemembership, lightsequence, hidden, type, class, uniqueid), a deleted one kept; `scenes` (`gsid`, gid, sid, name, transitiontime, `lights` as JSON); a light's groups in `nodes.groups` |
+
+Legacy learns no scene from a device: `readSceneMembership` has no caller.
+
+## 2. The shape
+
+- **Groups in the model**, as now (`model_group.h`): legacy's rows read and written, ids
+  as legacy draws them; a group's lights from the lights' memberships, which the model
+  holds as data.
+- **A `group` behaviour** keeps each light's membership and scenes on the light: Add
+  Group, Remove Group, Get Group Membership, the Scenes cluster's commands, each a command
+  file in `devices/generic/commands/` as a light's state commands are, paced by the device
+  layer's budget until `aps_scheduler` holds it.
+- **A group's action is one request to the group's address**, the members' commands of
+  `/lights` (`on`, `bri`, `ct`, `xy`, …) sent once as a groupcast, not to each light: the
+  device layer's requests take a group address, which `net` already carries.
+- **`any_on` and `all_on`** from the members' items, at their events.
+- **REST**: `rest_groups.c`, a face of the model's groups as `/lights` is of its lights;
+  a write through `rule_action` once it exists (`rules-plan.md`).
+
+## 3. Legacy's bugs: kept or not
+
+Each a proposed row of `http-parity.md`, the owner's to settle in the golden rules.
+
+| Legacy | Proposed |
+| --- | --- |
+| `{"on": false, "bri": N}` turns the lights on (Move to Level with On/Off) | **deviation**: off, as `/lights` already is |
+| An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, as `/lights` |
+| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: taken into range, as `/lights` |
+| `POST /groups` takes a name of any length, PUT 32 | **deviation**: 32 both |
+| A PUT to a deleted group answered | **deviation**: resource not available (3) |
+| No `added` event | **deviation**: sent, as a light's |
+| `DEV_AllocateGroup` makes a group at a deleted one's address | **deviation**: a deleted one's address never drawn, as `POST /groups` |
+| A lost Remove Group never sent again | **deviation**: sent again until a Get Group Membership shows it gone |
+| A light at its groups' limit: error 302 and still in the success | the same |
+
+## 4. Questions for the owner
+
+1. **The members' state after a group action.** Legacy sets every member's items at once,
+   unreachable ones too, and a report corrects them later; p4's items are what the device
+   said (`state-change-parity.md`). Proposed: each reachable member read back once its
+   groupcast is confirmed, paced, its items set from the answers; nothing set at once.
+2. **The "All" group.** Legacy adds every light to it, a write to every light. Proposed: as
+   legacy, since Phoscon's app and rules use `/groups/0`.
+3. **Phoscon's own keys** (`hidden`, `lightsequence`, `multideviceids`). Proposed: kept and
+   answered with `Accept: vnd.ddel.v1` alone, as legacy.
+
+## 5. Steps
+
+Each with its suites, green in the three builds, and its rows in `http-parity.md` and
+`keep-parity.md`.
+
+1. **Membership as data**: a light's groups read from `nodes.groups` and written back;
+   `GET /groups`, `GET /groups/<id>`, `groups` in `GET /api/<key>`, a light's
+   `config.groups` (`unit.model_group`, `unit.rest_groups`).
+2. **`group` keeps the lights**: Add Group, Remove Group, Get Group Membership as command
+   files; `POST`, `PUT` and `DELETE /groups/<id>` (`unit.group`, `sim.model` a bulb added
+   and removed).
+3. **The action**: a request to a group address; `PUT /groups/<id>/action` for the keys
+   `/lights` serves; `any_on`, `all_on` and the events (`unit.rest_groups`, `sim.model` a
+   groupcast that switches two bulbs).
+4. **"All"**, after §4.2.
+5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`
+   for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`).
+6. **Later**: `DELETE /lights/<id>/groups` and `…/scenes`, a window covering's `open`, cascade
+   groups.
+
+Home Assistant reads every group's `state` and `scenes` at its start (`lights-plan.md` §5),
+so step 1 is its; a client that switches rooms needs step 3, one that uses scenes step 5.
+Built between sensors' steps 1 to 5 and schedules (`rules-plan.md`).
