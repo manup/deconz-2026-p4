@@ -47,6 +47,10 @@ void Device_Learn(Devices *devices, uint64_t ieee);
 uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table);
 /* A device's resources and items out of the pools, the later ones moved down. */
 void Device_ReleaseResources(Devices *devices, ModelDevice *device);
+/* A zcl:cmd frame's control, as legacy's ZCL_SendCommand sets it: a cluster command, client
+   to server, no Default Response, manufacturer specific when the function names a code;
+   the function's fc in its place when it has one. */
+uint8_t Device_CommandControl(const DdfFunction *fn);
 
 /* device_interview.c */
 

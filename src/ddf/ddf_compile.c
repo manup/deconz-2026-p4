@@ -385,6 +385,8 @@ static int ddfTextMember(DdfCompiler *c, cj_token_ref ref, const char **out)
 
 static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfFunction *f)
 {
+    int flag;
+
     if (ddfKeyIs(c, name, "fn"))
         return ddfFnOf(c, value, &f->fn);
 
@@ -431,6 +433,15 @@ static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, D
     {
         f->hasDt = 1;
         return ddfU8(c, value, &f->dt);
+    }
+
+    if (ddfKeyIs(c, name, "noseq"))
+    {
+        if (!JsonParse_Bool(&c->json, value, &flag))
+            return 0;
+
+        f->isNoSeq = (uint8_t)(flag != 0);
+        return 1;
     }
 
     if (ddfKeyIs(c, name, "idx"))

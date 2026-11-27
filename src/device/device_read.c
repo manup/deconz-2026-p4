@@ -41,8 +41,10 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
     DeviceState *state = Device_StateOf(devices, device);
     const ModelResource *resource = deviceResourceOfItem(devices, device, action->item);
     const DdfFunction *fn = &devices->items[action->item].ddf->read;
+    uint8_t payload[NET_ASDU_MAX];
     NetDataRequest request;
     ItemReadEvent busy;
+    uint32_t length = 0;
     uint16_t mf = 0;
 
     Dc_memset(&request, 0, sizeof(request));
@@ -64,8 +66,21 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
         mf = fn->mf;
 
     state->readSequence = Device_NextSequence(devices);
-    request.asduLength = (uint16_t)ZclCodec_ReadItem(state->readSequence, mf, fn->at, fn->atCount, request.asdu,
-                                                     NET_ASDU_MAX);
+
+    if (fn->fn == DDF_FN_ZCL_CMD)
+    {
+        /* legacy's sendZclCommand: the function's frame, its payload the eval's hex text */
+        if (resource && DeviceParse_CommandText(devices, device, (ModelResource *)resource, &model->items[action->item],
+                                                fn, payload, sizeof(payload), &length) == DC_OK)
+            request.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, state->readSequence,
+                                                            (uint8_t)fn->cmd, payload, length, request.asdu,
+                                                            NET_ASDU_MAX);
+    }
+    else
+    {
+        request.asduLength = (uint16_t)ZclCodec_ReadItem(state->readSequence, mf, fn->at, fn->atCount, request.asdu,
+                                                         NET_ASDU_MAX);
+    }
 
     /* an endpoint still not known is no read: as legacy's, which enqueues nothing */
     if (request.dstEndpoint != DDF_EP_AUTO && request.dstEndpoint != DDF_EP_ANY && request.asduLength > 0 &&
@@ -169,7 +184,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     if (!ItemRead_IsWaiting(&state->read) || indication->profileId != ZCL_PROFILE_HA ||
         indication->clusterId != fn->cluster ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != state->readSequence || (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
+        (header.sequence != state->readSequence && !fn->isNoSeq))
         return;
 
     payload = indication->asdu + header.payloadOffset;
@@ -179,7 +194,13 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     event.nowMs = nowMs;
     event.step = state->read.step;
 
-    if (header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
+    /* legacy's response event: a cluster command server to client answers, its status taken as SUCCESS */
+    if (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC)
+    {
+        if (fn->fn != DDF_FN_ZCL_CMD || !(header.frameControl & ZCL_FC_SERVER_TO_CLIENT))
+            return;
+    }
+    else if (header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
     {
         while (ZclCodec_NextAttribute(payload, length, 1, &offset, &attribute) == DC_OK)
         {

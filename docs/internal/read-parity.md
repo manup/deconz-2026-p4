@@ -38,7 +38,8 @@ marked **deviation**, one not done yet **open**.
 | --- | --- | --- |
 | One item at a time: a Read Attributes of its attributes, to its endpoint (0: the sub-device's), of its manufacturer code, default response disabled, without an APS acknowledgement (`ZCL_ReadAttributes`, its `ApsTxAcknowledgedTransmission` commented out) | The same (`ZclCodec_ReadItem`) | `unit.item_read`; `sim.model` reads |
 | The confirm waited for 20 s (`MaxConfirmTimeout`), the answer then 2 s, or 8 s for a sleeper (`maxResponseTime`) | The same | `unit.item_read` |
-| The answer is a ZCL response of the read's cluster and sequence number (or any, with `noseq`); its value set by the item's parse function as any frame's | The same; `noseq` is **open**: the compiler does not keep it yet | `sim.model` reads |
+| The answer is a ZCL response of the read's cluster and sequence number (or any, with `noseq`); its value set by the item's parse function as any frame's | The same, `noseq` too; a cluster command server to client answers a `zcl:cmd` read, as legacy's response event takes one | `sim.model` reads; `unit.model` zcl:cmd read |
+| A `zcl:cmd` read: `sendZclCommand`, the function's cluster and command, a cluster command client to server without a Default Response (manufacturer specific with an `mf`), `fc` in its place; its payload the `eval`'s result as hex text (`QByteArray::fromHex`) | The same (`Device_CommandControl`, `DeviceParse_CommandText`) | `unit.model` zcl:cmd read |
 | A confirm failed, no confirm, or no answer: tried again, three times at most (`MaxPollItemRetries`), then the next item | The same | `unit.item_read` |
 | A request the network did not take: tried again after the answer's wait | The same | `unit.item_read` |
 
@@ -50,8 +51,7 @@ marked **deviation**, one not done yet **open**.
 
 ## Not done
 
-- **open**: `zcl:cmd` reads (16 items in the corpus) and `tuya` reads (26).
-- **open**: `noseq`.
+- **open**: `tuya` reads (26 items in the corpus), `ddf-function-scripts.md` step 4.
 - **open**: an octet string's `Attr.val` (`DeviceParse_AttrValue` gives none: what legacy's
   library makes of one is not known). The IKEA bulbs' `attr/productid`, Basic's 0x000A,
   is one: its read is answered, and its item is never set.

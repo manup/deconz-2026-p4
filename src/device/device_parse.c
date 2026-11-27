@@ -1042,6 +1042,68 @@ static DcStatus deviceFromHex(const char *text, uint32_t length, uint8_t *out, u
     return DC_OK;
 }
 
+DcStatus DeviceParse_CommandText(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                 const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length)
+{
+    Model *model = devices->model;
+    ArenaMark mark;
+    DeviceRun run;
+    JsHost host;
+    JsValue result;
+    JsValue text;
+    JsError error;
+    DcStatus status;
+    uint32_t i;
+
+    *length = 0;
+
+    if (!fn->eval && !fn->script)
+        return DC_OK;
+
+    if (!fn->program)
+        return DC_ERR_INVALID;
+
+    mark = Arena_Mark(&devices->scratch);
+    Dc_memset(&run, 0, sizeof(run));
+    run.devices = devices;
+    run.model = model;
+    run.device = device;
+    run.resource = resource;
+    run.item = item;
+    Dc_memset(&host, 0, sizeof(host));
+    host.context = &run;
+    host.hasItem = 1;
+    host.srcEp = 255;
+    host.clusterId = 0xffff;
+
+    for (i = 0; i < device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
+        host.endpoints[i] = device->endpoints[i];
+
+    host.endpointCount = i;
+    host.itemGet = deviceItemGet;
+    host.itemSet = deviceWriteItemSet;
+    host.hasCluster = deviceHasCluster;
+    model->stats.scriptRuns++;
+    status = Js_Run(fn->program, &host, &devices->scratch, &result, &error);
+
+    if (status == DC_ERR_NO_SPACE)
+        model->stats.scriptsOutOfSpace++;
+    else if (status != DC_OK)
+        model->stats.scriptErrors++;
+
+    if (status == DC_OK && Js_ToString(&devices->scratch, &result, &text) != DC_OK)
+        status = DC_ERR_NO_SPACE;
+
+    if (status == DC_OK)
+        status = deviceFromHex(text.text, text.length, out, cap, length);
+
+    if (status == DC_ERR_NO_SPACE)
+        status = DC_ERR_INVALID;
+
+    Arena_Rewind(&devices->scratch, mark);
+    return status;
+}
+
 DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, ModelResource *resource,
                                    DeviceCommandScope *scope, uint8_t *out, uint32_t cap, uint32_t *length)
 {

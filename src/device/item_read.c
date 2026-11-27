@@ -28,7 +28,8 @@ int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t now
 
     fn = &beside->ddf->read;
 
-    if (fn->fn != DDF_FN_ZCL_ATTR || !fn->hasCluster || fn->atCount == 0)
+    /* legacy's getZclParam: a zcl:attr read names its attributes; a zcl:cmd read its cluster alone */
+    if (!fn->hasCluster || (fn->fn != DDF_FN_ZCL_CMD && (fn->fn != DDF_FN_ZCL_ATTR || fn->atCount == 0)))
         return 0;
 
     /* none, or 0: legacy's 30 s (device_ddf_init.cpp) */

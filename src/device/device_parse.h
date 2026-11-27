@@ -67,6 +67,13 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
    copy, R.item() the sub-device's, and its result written as a value of the function's
    dt into out; its length in *length. DC_ERR_INVALID when the function has no program
    or no dt, or the result is no value of dt; the script's own failure else. */
+/* A zcl:cmd frame's payload, as legacy's sendZclCommand makes it: none without an eval
+   or a script; else its result as text, read as hex as QByteArray::fromHex reads it, Item
+   the item (a write's copy at its target), R.item() the sub-device's. DC_ERR_INVALID when
+   it has an eval that did not compile, or the payload does not fit cap; the script's own
+   failure else. */
+DcStatus DeviceParse_CommandText(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                 const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 

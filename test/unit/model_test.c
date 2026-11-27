@@ -1062,6 +1062,113 @@ static void testZclCommandParse(void)
     CHECK(testButtonEvent(2) == 2017, "\"any\" command: ZclFrame's command and payload read");
 }
 
+/* A plug read with zcl:cmd, legacy's sendZclCommand: a cluster command of its own frame
+   control, its payload the eval's hex text; answered by the command its parse takes. */
+static const char s_ddfQueried[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"Q1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHAOpenClose\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0500\"], "
+    "\"items\": [{\"name\": \"state/open\", "
+    "\"read\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x03\", \"fc\": \"0x11\", "
+    "\"eval\": \"'0a 0b'\"}, "
+    "\"parse\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x02\", "
+    "\"eval\": \"Item.val = ZclFrame.at(0) == 1\"}}]}]}";
+
+/* The last request of cluster, or 0. */
+static const NetDataRequest *testLastOf(uint16_t cluster)
+{
+    uint32_t i = s_test.requestCount;
+
+    while (i > 0)
+    {
+        i--;
+
+        if (s_test.requests[i].clusterId == cluster)
+            return &s_test.requests[i];
+    }
+
+    return 0;
+}
+
+static void testZclCommandRead(void)
+{
+    static const uint8_t query[] = { 0x11, 0x00, 0x03, 0x0a, 0x0b };
+    DdfCompileReport report;
+    const NetDataRequest *read;
+    const DdfDevice *ddf = 0;
+    NetDataIndication answer;
+    const ModelItem *open;
+    ModelDevice *device;
+    NetInfo info;
+    uint32_t answered;
+    uint32_t i;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/state_open_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", DDF_LOCATION_SYSTEM) ==
+                   DC_OK &&
+               Ddf_Compile(s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", &s_ddf, &s_generic, 0, &s_ddfArena,
+                           s_tokens, 512, &ddf, &report) == DC_OK;
+    s_ddf.entries[first].device = ddf;
+    CHECK(isLoaded && ddf, "compiled");
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "Q1", s_doorSimple, sizeof(s_doorSimple));
+
+    device = Model_ByIeee(&s_test.model, testIeee(1));
+
+    if (device)
+        device->capability |= MODEL_CAPABILITY_RX_ON;
+
+    /* the interview's requests confirmed, as the network confirms them; the network up, the reads begin */
+    for (i = 0; i < s_test.requestCount; i++)
+        testConfirm(&s_test.requests[i], NET_CONFIRM_SUCCESS);
+
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+
+    for (i = 0; i < 60 && !testLastOf(0xfc00); i++)
+    {
+        s_test.nowMs += 1000;
+        Device_Turn(&s_test.devices, s_test.nowMs);
+    }
+
+    read = testLastOf(0xfc00);
+    CHECK(read && read->dstEndpoint == 0x01 && read->asduLength == sizeof(query) && read->asdu[0] == query[0] &&
+              read->asdu[2] == query[2] && read->asdu[3] == query[3] && read->asdu[4] == query[4],
+          "sent: its cluster and command, its fc in place of legacy's, the eval's hex text the payload, a space skipped");
+
+    if (!read)
+        return;
+
+    testConfirm(read, NET_CONFIRM_SUCCESS);
+    answered = s_test.model.stats.readsAnswered;
+    Dc_memset(&answer, 0, sizeof(answer));
+    answer.srcAddrMode = NET_ADDR_MODE_NWK;
+    answer.srcAddress = testAddress(1);
+    answer.srcEndpoint = 0x01;
+    answer.profileId = 0x0104;
+    answer.clusterId = 0xfc00;
+    answer.asdu[0] = 0x19;
+    answer.asdu[1] = (uint8_t)(read->asdu[1] + 1);
+    answer.asdu[2] = 0x02;
+    answer.asdu[3] = 0x01;
+    answer.asduLength = 4;
+    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    CHECK(s_test.model.stats.readsAnswered == answered, "a command of another sequence number answers no read");
+    answer.asdu[1] = read->asdu[1];
+    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    open = Model_ItemOf(&s_test.model, testDevice(1), 0, "state/open");
+    CHECK(s_test.model.stats.readsAnswered == answered + 1 && open && open->isHeard && open->number == 1,
+          "its own, a cluster command server to client, answers it; its parse sets the item");
+}
+
 /* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP
    Mgmt_Leave_req, then gone from the model, its resources given back; none of an IEEE
    address the model does not hold. */
@@ -2037,6 +2144,7 @@ int main(void)
     testOtaVersion();
     testZoneStatusParse();
     testZclCommandParse();
+    testZclCommandRead();
     testDeviceDeleted();
     testItemsKept();
     testSpecDefaults();

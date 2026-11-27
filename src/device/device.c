@@ -418,6 +418,19 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
         devices->visiting = 0;
 }
 
+uint8_t Device_CommandControl(const DdfFunction *fn)
+{
+    uint8_t control = ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE;
+
+    if (fn->hasFc)
+        return fn->fc;
+
+    if (fn->hasMf && fn->mf != 0)
+        control |= ZCL_FC_MANUFACTURER_SPECIFIC;
+
+    return control;
+}
+
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 {
     ModelItemSpec specs[MODEL_DEVICE_ITEM_MAX];

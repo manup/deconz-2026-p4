@@ -100,6 +100,7 @@ typedef struct DdfFunction
     uint8_t fc;
     uint8_t hasDt;
     uint8_t dt;
+    uint8_t isNoSeq;                /* a read's answer of any sequence number */
     uint8_t idx;                    /* xiaomi:special */
     uint8_t dpid;                   /* tuya */
     uint32_t stateTimeout;          /* write, seconds; 0: none */
