@@ -8,19 +8,12 @@
  *
  */
 
-#include "dc_digest.h"
 #include "dc_mem.h"
 #include "json_parse.h"
 #include "pl.h"
-#include "model_uid.h"
 #include "u_sstream_ex.h"
 #include "rest_lights.h"
-
-#define REST_LIGHTS_DEPTH_MAX 5         /* a key's parts: cap/color/xy/blue_x is four */
-#define REST_LIGHTS_ENTRY_MAX 160       /* a light's members: its items, the device's, legacy's own */
-#define REST_LIGHTS_ID_TEXT_MAX 6       /* an id's decimal text, 65535 at most */
-#define REST_LIGHTS_ETAG_LENGTH 32        /* two FNV-1a hashes in hex */
-#define REST_LIGHTS_SCRATCH_MAX 8192    /* a light's JSON, its etag hashed from it */
+#include "rest_resource_json.h"
 
 /* legacy's cap/color/capabilities bits (rest_lights.cpp) */
 #define REST_LIGHTS_CC_HS 0x01
@@ -29,42 +22,25 @@
 #define REST_LIGHTS_CC_XY 0x08
 #define REST_LIGHTS_CC_CT 0x10
 
-/* What a member writes: an item's value, or one of legacy's own forms. */
+/* What a light's own member writes, beside rest_resource_json.h's. */
 typedef enum RestLightKind
 {
-    REST_LIGHT_ITEM = 0,
-    REST_LIGHT_UNIQUEID = 1,        /* the sub-device's, the model's */
-    REST_LIGHT_TYPE = 2,            /* its DDF's */
-    REST_LIGHT_ALERT = 3,           /* state.alert, always "none" */
-    REST_LIGHT_ALERTS = 4,          /* capabilities.alerts, the values it takes */
-    REST_LIGHT_XY = 5,              /* a pair of items as [x, y] */
-    REST_LIGHT_STARTUP_XY = 6,      /* config.color.xy.startup: "previous" or [x, y] */
-    REST_LIGHT_COLOR_CAPS = 7,      /* colorcapabilities, the number */
-    REST_LIGHT_MODES = 8,           /* capabilities.color.modes */
-    REST_LIGHT_EFFECTS = 9,         /* capabilities.color.effects */
-    REST_LIGHT_GROUPS = 10,         /* config.groups */
-    REST_LIGHT_HAS_COLOR = 11,
-    REST_LIGHT_ETAG = 12
+    REST_LIGHT_ALERT = REST_RESOURCE_FACE,  /* state.alert, always "none" */
+    REST_LIGHT_ALERTS,              /* capabilities.alerts, the values it takes */
+    REST_LIGHT_XY,                  /* a pair of items as [x, y] */
+    REST_LIGHT_STARTUP_XY,          /* config.color.xy.startup: "previous" or [x, y] */
+    REST_LIGHT_COLOR_CAPS,          /* colorcapabilities, the number */
+    REST_LIGHT_MODES,               /* capabilities.color.modes */
+    REST_LIGHT_EFFECTS,             /* capabilities.color.effects */
+    REST_LIGHT_GROUPS,              /* config.groups */
+    REST_LIGHT_HAS_COLOR,
+    REST_LIGHT_CT_LIMIT             /* ctmin and ctmax, an item's value at the top, of no attr event */
 } RestLightKind;
 
-typedef struct RestLightEntry
-{
-    DcStr parts[REST_LIGHTS_DEPTH_MAX];
-    uint32_t depth;
-    uint8_t kind;                   /* RestLightKind */
-    const ModelItem *item;
-    const ModelItem *second;        /* an XY's y */
-} RestLightEntry;
-
-/* One light's members, as legacy's QVariantMap orders them; the core thread's alone. */
+/* One light: its members, and what of its items legacy writes in forms of its own. */
 typedef struct RestLight
 {
-    const Model *model;
-    const ModelDevice *device;
-    const ModelResource *resource;
-    uint16_t id;
-    uint32_t count;
-    RestLightEntry entries[REST_LIGHTS_ENTRY_MAX];
+    RestResource base;
     const ModelItem *colorCaps;
     const ModelItem *primaries[6];  /* cap/color/xy/blue_x, blue_y, green_x, green_y, red_x, red_y */
     const ModelItem *startup[2];    /* config/color/xy/startup_x, startup_y */
@@ -72,9 +48,6 @@ typedef struct RestLight
     int hasTriggerEffect;
     int hasGroups;
     int hasAlert;
-    int isEtagLeftOut;              /* the pass the etag is hashed from */
-    char etag[REST_LIGHTS_ETAG_LENGTH + 1];
-    char scratch[REST_LIGHTS_SCRATCH_MAX];
 } RestLight;
 
 static RestLight s_light;
@@ -87,30 +60,6 @@ static const char *const s_primaries[] = {
     "cap/color/xy/blue_x", "cap/color/xy/blue_y", "cap/color/xy/green_x",
     "cap/color/xy/green_y", "cap/color/xy/red_x", "cap/color/xy/red_y"
 };
-
-/* The decimal text of an id, 1 to 65535, with no leading zero, as legacy's ids are compared
-   as text; 0 for any other. */
-static uint16_t restLightId(DcStr text)
-{
-    uint32_t id = 0;
-    uint32_t i;
-
-    if (text.length == 0 || text.length > 5 || text.text[0] == '0')
-        return 0;
-
-    for (i = 0; i < text.length; i++)
-    {
-        if (text.text[i] < '0' || text.text[i] > '9')
-            return 0;
-
-        id = id * 10 + (uint32_t)(text.text[i] - '0');
-    }
-
-    if (id > 0xffff)
-        return 0;
-
-    return (uint16_t)id;
-}
 
 void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute *out)
 {
@@ -126,39 +75,20 @@ void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute
     else if (route->partCount == 4 && !DcStr_EqualText(route->parts[3], "new"))
     {
         out->kind = REST_LIGHTS_LIGHT;
-        out->id = restLightId(route->parts[3]);
+        out->id = RestResource_Id(route->parts[3]);
         out->isMethodKnown = isGet;
     }
     else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "state"))
     {
         out->kind = REST_LIGHTS_STATE;
-        out->id = restLightId(route->parts[3]);
+        out->id = RestResource_Id(route->parts[3]);
         out->isMethodKnown = method == HTTP_METHOD_PUT;
     }
 }
 
 const ModelDevice *RestLights_Find(const Model *model, uint16_t id, uint32_t *resource)
 {
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
-    for (i = 0; id != 0 && i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &model->devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            if (model->resources[device->firstResource + r].isLight &&
-                model->resources[device->firstResource + r].restId == id)
-            {
-                *resource = r;
-                return device;
-            }
-        }
-    }
-
-    return 0;
+    return RestResource_Find(model, 1, id, resource);
 }
 
 static double restRound(double value)
@@ -184,17 +114,14 @@ static void restXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-/* An item's value as legacy's toVariant writes it, "" for a string never set, and its own
-   forms of a few: the dim level in a hundredth, a startup value of all ones "previous". */
+/* An item's value as legacy's toVariant writes it, and its own forms of a few: the dim level
+   in a hundredth, a startup value of all ones "previous". */
 static void restLightValue(const ModelItem *item, DcStr name, JsonWrite *out)
 {
-    char time[32];
     int64_t n = item->number;
 
-    if (!item->isSet && item->type == MODEL_ITEM_STRING)
-        JsonWrite_String(out, DC_STR(""));
-    else if (!item->isSet)
-        JsonWrite_Null(out);
+    if (!item->isSet)
+        RestResource_Value(item, out);
     else if (DcStr_EqualText(name, "cap/bri/min_dim_level"))
         JsonWrite_Double(out, restRound((double)n / 10.0) / 100.0);
     else if ((DcStr_EqualText(name, "config/bri/onlevel") || DcStr_EqualText(name, "config/bri/startup")) && n == 0xff)
@@ -205,130 +132,16 @@ static void restLightValue(const ModelItem *item, DcStr name, JsonWrite *out)
         JsonWrite_String(out, DC_STR("previous"));
     else if (DcStr_EqualText(name, "config/on/startup"))
         JsonWrite_Bool(out, n != 0);
-    else if (item->type == MODEL_ITEM_BOOL)
-        JsonWrite_Bool(out, n != 0);
-    else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
-        JsonWrite_Int(out, n);
-    else if (item->type == MODEL_ITEM_REAL)
-        JsonWrite_Double(out, item->real);
-    else if (item->type == MODEL_ITEM_STRING)
-        JsonWrite_String(out, DC_TEXT_GET(item->text));
-    else if (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)
-        JsonWrite_String(out, DcStr_Make(time, ModelItem_Text(item, time, sizeof(time))));
     else
-        JsonWrite_Null(out);
-}
-
-static RestLightEntry *restAdd(RestLight *light, uint8_t kind, const ModelItem *item)
-{
-    RestLightEntry *entry;
-
-    if (light->count == REST_LIGHTS_ENTRY_MAX)
-        return 0;
-
-    entry = &light->entries[light->count];
-    light->count++;
-    Dc_memset(entry, 0, sizeof(*entry));
-    entry->kind = kind;
-    entry->item = item;
-    return entry;
-}
-
-/* A member at a path of depth literal parts. */
-static void restAddAt(RestLight *light, uint8_t kind, const ModelItem *item, uint32_t depth, const char *a,
-                      const char *b, const char *c, const char *d)
-{
-    const char *parts[4];
-    RestLightEntry *entry = restAdd(light, kind, item);
-    uint32_t i;
-
-    parts[0] = a;
-    parts[1] = b;
-    parts[2] = c;
-    parts[3] = d;
-
-    for (i = 0; entry && i < depth && i < 4; i++)
-        entry->parts[i] = DcStr_Bounded(parts[i], 40);
-
-    if (entry)
-        entry->depth = i;
-}
-
-/* An item's path as legacy's toApi makes it: attr/ dropped, cap/ capabilities. 0 when it
-   has fewer than two parts or more than a path holds. */
-static int restPath(DcStr name, RestLightEntry *entry)
-{
-    uint32_t start = 0;
-    uint32_t i;
-
-    entry->depth = 0;
-
-    for (i = 0; i <= name.length; i++)
-    {
-        if (i < name.length && name.text[i] != '/')
-            continue;
-
-        if (entry->depth == REST_LIGHTS_DEPTH_MAX)
-            return 0;
-
-        entry->parts[entry->depth] = DcStr_Make(name.text + start, i - start);
-        entry->depth++;
-        start = i + 1;
-    }
-
-    if (entry->depth < 2)
-        return 0;
-
-    if (DcStr_EqualText(entry->parts[0], "attr"))
-    {
-        for (i = 1; i < entry->depth; i++)
-            entry->parts[i - 1] = entry->parts[i];
-
-        entry->depth--;
-    }
-    else if (DcStr_EqualText(entry->parts[0], "cap"))
-    {
-        entry->parts[0] = DC_STR("capabilities");
-    }
-
-    return 1;
-}
-
-static int restSamePath(const RestLightEntry *a, const RestLightEntry *b)
-{
-    uint32_t i;
-
-    if (a->depth != b->depth)
-        return 0;
-
-    for (i = 0; i < a->depth; i++)
-    {
-        if (!DcStr_Equal(a->parts[i], b->parts[i]))
-            return 0;
-    }
-
-    return 1;
-}
-
-static int restHasPath(const RestLight *light, const RestLightEntry *entry)
-{
-    uint32_t i;
-
-    for (i = 0; i < light->count; i++)
-    {
-        if (&light->entries[i] != entry && restSamePath(&light->entries[i], entry))
-            return 1;
-    }
-
-    return 0;
+        RestResource_Value(item, out);
 }
 
 /* An item of the light's: one legacy writes in a form of its own is held for it. */
 static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
 {
-    DcStr name = DcAtoms_Text(light->model->atoms, slot->def->name);
-    const ModelItem *item = Model_Value(light->model, slot);
-    RestLightEntry *entry;
+    const Model *model = light->base.model;
+    DcStr name = DcAtoms_Text(model->atoms, slot->def->name);
+    const ModelItem *item = Model_Value(model, slot);
     uint32_t i;
 
     if (!slot->isPublic || DcStr_EqualText(name, "attr/id") || DcStr_EqualText(name, "attr/uniqueid") || DcStr_EqualText(name, "attr/type") ||
@@ -372,56 +185,47 @@ static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
         DcStr_EqualText(name, "cap/color/capabilities"))
         return;
 
-    entry = restAdd(light, REST_LIGHT_ITEM, item);
-
-    if (!entry)
+    if (!RestResource_AddItem(&light->base, item, name, isDevice))
         return;
-
-    if (!restPath(name, entry) || (isDevice && restHasPath(light, entry)))
-    {
-        light->count--;
-        return;
-    }
 
     /* legacy's ctmin and ctmax beside capabilities.color.ct */
     if (DcStr_EqualText(name, "cap/color/ct/min"))
-        restAddAt(light, REST_LIGHT_ITEM, item, 1, "ctmin", 0, 0, 0);
+        RestResource_AddAt(&light->base, REST_LIGHT_CT_LIMIT, item, 1, "ctmin", 0, 0, 0);
     else if (DcStr_EqualText(name, "cap/color/ct/max"))
-        restAddAt(light, REST_LIGHT_ITEM, item, 1, "ctmax", 0, 0, 0);
+        RestResource_AddAt(&light->base, REST_LIGHT_CT_LIMIT, item, 1, "ctmax", 0, 0, 0);
 }
 
 /* legacy's own members beside the items */
 static void restAddOwn(RestLight *light)
 {
-    RestLightEntry *entry;
+    RestResource *base = &light->base;
     uint32_t i;
     int hasPrimaries = 1;
 
-    restAddAt(light, REST_LIGHT_UNIQUEID, 0, 1, "uniqueid", 0, 0, 0);
-    restAddAt(light, REST_LIGHT_TYPE, 0, 1, "type", 0, 0, 0);
-    restAddAt(light, REST_LIGHT_ETAG, 0, 1, "etag", 0, 0, 0);
-    restAddAt(light, REST_LIGHT_HAS_COLOR, 0, 1, "hascolor", 0, 0, 0);
+    RestResource_AddAt(base, REST_RESOURCE_UNIQUEID, 0, 1, "uniqueid", 0, 0, 0);
+    RestResource_AddAt(base, REST_RESOURCE_TYPE, 0, 1, "type", 0, 0, 0);
+    RestResource_AddAt(base, REST_RESOURCE_ETAG, 0, 1, "etag", 0, 0, 0);
+    RestResource_AddAt(base, REST_LIGHT_HAS_COLOR, 0, 1, "hascolor", 0, 0, 0);
 
     if (light->hasGroups)
-        restAddAt(light, REST_LIGHT_GROUPS, 0, 2, "config", "groups", 0, 0);
+        RestResource_AddAt(base, REST_LIGHT_GROUPS, 0, 2, "config", "groups", 0, 0);
 
     if (light->hasAlert)
     {
-        restAddAt(light, REST_LIGHT_ALERT, 0, 2, "state", "alert", 0, 0);
-        restAddAt(light, REST_LIGHT_ALERTS, 0, 2, "capabilities", "alerts", 0, 0);
+        RestResource_AddAt(base, REST_LIGHT_ALERT, 0, 2, "state", "alert", 0, 0);
+        RestResource_AddAt(base, REST_LIGHT_ALERTS, 0, 2, "capabilities", "alerts", 0, 0);
     }
 
     if (light->xy[0] && light->xy[1])
     {
-        restAddAt(light, REST_LIGHT_XY, light->xy[0], 2, "state", "xy", 0, 0);
-        entry = &light->entries[light->count - 1];
-        entry->second = light->xy[1];
+        RestResource_AddAt(base, REST_LIGHT_XY, light->xy[0], 2, "state", "xy", 0, 0);
+        base->entries[base->count - 1].second = light->xy[1];
     }
 
     if (light->startup[0] && light->startup[1])
     {
-        restAddAt(light, REST_LIGHT_STARTUP_XY, light->startup[0], 4, "config", "color", "xy", "startup");
-        light->entries[light->count - 1].second = light->startup[1];
+        RestResource_AddAt(base, REST_LIGHT_STARTUP_XY, light->startup[0], 4, "config", "color", "xy", "startup");
+        base->entries[base->count - 1].second = light->startup[1];
     }
 
     for (i = 0; i < 6; i++)
@@ -432,66 +236,22 @@ static void restAddOwn(RestLight *light)
 
     if (hasPrimaries)
     {
-        restAddAt(light, REST_LIGHT_XY, light->primaries[0], 4, "capabilities", "color", "xy", "blue");
-        light->entries[light->count - 1].second = light->primaries[1];
-        restAddAt(light, REST_LIGHT_XY, light->primaries[2], 4, "capabilities", "color", "xy", "green");
-        light->entries[light->count - 1].second = light->primaries[3];
-        restAddAt(light, REST_LIGHT_XY, light->primaries[4], 4, "capabilities", "color", "xy", "red");
-        light->entries[light->count - 1].second = light->primaries[5];
+        RestResource_AddAt(base, REST_LIGHT_XY, light->primaries[0], 4, "capabilities", "color", "xy", "blue");
+        base->entries[base->count - 1].second = light->primaries[1];
+        RestResource_AddAt(base, REST_LIGHT_XY, light->primaries[2], 4, "capabilities", "color", "xy", "green");
+        base->entries[base->count - 1].second = light->primaries[3];
+        RestResource_AddAt(base, REST_LIGHT_XY, light->primaries[4], 4, "capabilities", "color", "xy", "red");
+        base->entries[base->count - 1].second = light->primaries[5];
     }
 
     if (light->colorCaps)
     {
-        restAddAt(light, REST_LIGHT_COLOR_CAPS, light->colorCaps, 1, "colorcapabilities", 0, 0, 0);
-        restAddAt(light, REST_LIGHT_MODES, light->colorCaps, 3, "capabilities", "color", "modes", 0);
+        RestResource_AddAt(base, REST_LIGHT_COLOR_CAPS, light->colorCaps, 1, "colorcapabilities", 0, 0, 0);
+        RestResource_AddAt(base, REST_LIGHT_MODES, light->colorCaps, 3, "capabilities", "color", "modes", 0);
 
         if (light->colorCaps->isSet && (light->colorCaps->number & REST_LIGHTS_CC_COLORLOOP) != 0)
-            restAddAt(light, REST_LIGHT_EFFECTS, light->colorCaps, 3, "capabilities", "color", "effects", 0);
+            RestResource_AddAt(base, REST_LIGHT_EFFECTS, light->colorCaps, 3, "capabilities", "color", "effects", 0);
     }
-}
-
-static int restComparePaths(const RestLightEntry *a, const RestLightEntry *b)
-{
-    uint32_t i;
-    int order;
-
-    for (i = 0; i < a->depth && i < b->depth; i++)
-    {
-        order = JsonWrite_KeyCompare(a->parts[i], b->parts[i]);
-
-        if (order != 0)
-            return order;
-    }
-
-    return (int)a->depth - (int)b->depth;
-}
-
-static void restSortPaths(RestLight *light)
-{
-    RestLightEntry entry;
-    uint32_t i;
-    uint32_t j;
-
-    for (i = 1; i < light->count; i++)
-    {
-        entry = light->entries[i];
-
-        for (j = i; j > 0 && restComparePaths(&light->entries[j - 1], &entry) > 0; j--)
-            light->entries[j] = light->entries[j - 1];
-
-        light->entries[j] = entry;
-    }
-}
-
-/* FNV-1a over the light's JSON but its etag, so that the etag changes whenever anything the
-   light shows does; legacy's is an MD5 of the time of its last change. */
-static void restEtagText(RestLight *light, DcStr json)
-{
-    U_SStream ss;
-
-    U_sstream_init(&ss, light->etag, sizeof(light->etag));
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, json.text, json.length), 16, 0);
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(0x84222325cbf29ce4u, json.text, json.length), 16, 0);
 }
 
 static void restStrings(const char *const *values, uint32_t count, JsonWrite *out)
@@ -527,39 +287,14 @@ static void restModes(const ModelItem *caps, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-static int restHasItem(const RestLight *light, const char *name)
+/* A light's item and its own members (RestResourceMember). */
+static void restMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
 {
-    const ModelItem *item;
-    uint32_t i;
+    const RestLight *light = (const RestLight *)resource->face;
 
-    for (i = 0; i < light->resource->itemCount; i++)
+    if (entry->kind == REST_RESOURCE_ITEM || entry->kind == REST_LIGHT_CT_LIMIT)
     {
-        item = &light->model->items[light->resource->firstItem + i];
-
-        if (DcStr_EqualText(DcAtoms_Text(light->model->atoms, item->def->name), name))
-            return 1;
-    }
-
-    return 0;
-}
-
-static void restMember(const RestLight *light, const RestLightEntry *entry, JsonWrite *out)
-{
-    char uniqueId[MODEL_UID_MAX];
-    const ModelResource *resource = light->resource;
-
-    if (entry->kind == REST_LIGHT_ITEM)
-    {
-        restLightValue(entry->item, DcAtoms_Text(light->model->atoms, entry->item->def->name), out);
-    }
-    else if (entry->kind == REST_LIGHT_UNIQUEID)
-    {
-        ModelUid_SubDevice(light->device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
-        JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
-    }
-    else if (entry->kind == REST_LIGHT_TYPE)
-    {
-        JsonWrite_String(out, DcAtoms_Text(light->model->atoms, resource->type));
+        restLightValue(entry->item, DcAtoms_Text(resource->model->atoms, entry->item->def->name), out);
     }
     else if (entry->kind == REST_LIGHT_ALERT)
     {
@@ -610,127 +345,36 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
         JsonWrite_ArrayBegin(out);
         JsonWrite_ArrayEnd(out);
     }
-    else if (entry->kind == REST_LIGHT_HAS_COLOR)
-    {
-        JsonWrite_Bool(out, restHasItem(light, "state/colormode"));
-    }
     else
     {
-        JsonWrite_String(out, DcStr_Make(light->etag, REST_LIGHTS_ETAG_LENGTH));
+        JsonWrite_Bool(out, RestResource_HasItem(resource, "state/colormode"));
     }
-}
-
-/* The members, sorted, as nested objects: each path's parts below its last an object. */
-/* 1 when entry is of part: every one for none; under its prefix for state and config;
-   for attr, legacy's attr event, an item at the top, its type and uniqueid. */
-static int restIsOf(const RestLight *light, const RestLightEntry *entry, const char *part)
-{
-    if (entry->kind == REST_LIGHT_ETAG && light->isEtagLeftOut)
-        return 0;
-
-    if (!part)
-        return 1;
-
-    if (Dc_streq(part, "attr"))
-        return entry->depth == 1 && (entry->kind == REST_LIGHT_ITEM || entry->kind == REST_LIGHT_TYPE ||
-                                     entry->kind == REST_LIGHT_UNIQUEID) &&
-               !DcStr_EqualText(entry->parts[0], "ctmin") && !DcStr_EqualText(entry->parts[0], "ctmax");
-
-    return entry->depth >= 2 && DcStr_EqualText(entry->parts[0], part);
-}
-
-/* The members of part, sorted, as nested objects: each path's parts below its last an
-   object, the part's own prefix left out (offset). */
-static void restWritePart(const RestLight *light, const char *part, uint32_t offset, JsonWrite *out)
-{
-    const RestLightEntry *entry;
-    DcStr open[REST_LIGHTS_DEPTH_MAX];
-    uint32_t depth = offset;
-    uint32_t common;
-    uint32_t i;
-
-    JsonWrite_ObjectBegin(out);
-
-    for (i = 0; i < light->count; i++)
-    {
-        entry = &light->entries[i];
-
-        if (!restIsOf(light, entry, part))
-            continue;
-
-        common = offset;
-
-        while (common < depth && common + 1 < entry->depth && DcStr_Equal(open[common], entry->parts[common]))
-            common++;
-
-        for (; depth > common; depth--)
-            JsonWrite_ObjectEnd(out);
-
-        for (; depth + 1 < entry->depth; depth++)
-        {
-            JsonWrite_Key(out, entry->parts[depth]);
-            JsonWrite_ObjectBegin(out);
-            open[depth] = entry->parts[depth];
-        }
-
-        JsonWrite_Key(out, entry->parts[entry->depth - 1]);
-        restMember(light, entry, out);
-    }
-
-    for (; depth > offset; depth--)
-        JsonWrite_ObjectEnd(out);
-
-    JsonWrite_ObjectEnd(out);
-}
-
-static void restWrite(const RestLight *light, JsonWrite *out)
-{
-    restWritePart(light, 0, 0, out);
 }
 
 /* The light of id built, its members sorted and its etag hashed: 0 for no such light. */
 static int restBuild(RestLight *light, const Model *model, uint16_t id)
 {
-    JsonWrite scratch;
-    DcStr text;
     const ModelItem *items;
-    uint32_t resource;
     uint32_t index;
     uint32_t i;
 
     Dc_memset(light, 0, sizeof(*light));
-    light->model = model;
-    light->id = id;
     light->hasGroups = 1;
-    light->device = RestLights_Find(model, id, &resource);
 
-    if (!light->device)
+    if (!RestResource_Begin(&light->base, model, 1, id, restMember, light))
         return 0;
 
-    light->resource = &model->resources[light->device->firstResource + resource];
+    for (i = 0; i < light->base.resource->itemCount; i++)
+        restAddItem(light, &model->items[light->base.resource->firstItem + i], 0);
 
-    for (i = 0; i < light->resource->itemCount; i++)
-        restAddItem(light, &model->items[light->resource->firstItem + i], 0);
-
-    index = Model_IndexOf(model, light->device);
+    index = Model_IndexOf(model, light->base.device);
     items = &model->deviceItems[index * MODEL_DEVICE_ITEM_MAX];
 
     for (i = 0; i < model->deviceItemCount; i++)
         restAddItem(light, &items[i], 1);
 
     restAddOwn(light);
-    restSortPaths(light);
-
-    /* the etag first, from what the light shows but it */
-    JsonWrite_Init(&scratch, light->scratch, sizeof(light->scratch));
-    light->isEtagLeftOut = 1;
-    restWrite(light, &scratch);
-    light->isEtagLeftOut = 0;
-
-    if (JsonWrite_Finish(&scratch, &text) != DC_OK)
-        text = DcStr_Make("", 0);
-
-    restEtagText(light, text);
+    RestResource_Finish(&light->base);
     return 1;
 }
 
@@ -739,119 +383,22 @@ int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out)
     if (!restBuild(&s_light, model, id))
         return 0;
 
-    restWrite(&s_light, out);
+    RestResource_Write(&s_light.base, 0, 0, out);
     return 1;
 }
 
 int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrite *out)
 {
-    char uniqueId[MODEL_UID_MAX];
-    char text[REST_LIGHTS_ID_TEXT_MAX];
-    const ModelResource *resource;
-    U_SStream ss;
-    int isAttr = Dc_streq(part, "attr");
-
     if (!restBuild(&s_light, model, id))
         return 0;
 
-    resource = s_light.resource;
-    ModelUid_SubDevice(s_light.device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_ulonglong(&ss, id);
-
-    /* legacy's keys in a QMap's order: attr, config, e, id, r, state, t, uniqueid */
-    JsonWrite_ObjectBegin(out);
-
-    if (isAttr || Dc_streq(part, "config"))
-    {
-        JsonWrite_Key(out, DcStr_Bounded(part, 8));
-        restWritePart(&s_light, part, (uint32_t)!isAttr, out);
-    }
-
-    JsonWrite_Key(out, DC_STR("e"));
-    JsonWrite_String(out, DC_STR("changed"));
-    JsonWrite_Key(out, DC_STR("id"));
-    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
-    JsonWrite_Key(out, DC_STR("r"));
-    JsonWrite_String(out, DC_STR("lights"));
-
-    if (Dc_streq(part, "state"))
-    {
-        JsonWrite_Key(out, DC_STR("state"));
-        restWritePart(&s_light, part, 1, out);
-    }
-
-    JsonWrite_Key(out, DC_STR("t"));
-    JsonWrite_String(out, DC_STR("event"));
-    JsonWrite_Key(out, DC_STR("uniqueid"));
-    JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
-    JsonWrite_ObjectEnd(out);
+    RestResource_Event(&s_light.base, "lights", part, out);
     return 1;
 }
 
 void RestLights_List(const Model *model, JsonWrite *out)
 {
-    uint16_t ids[MODEL_RESOURCE_MAX];
-    char texts[MODEL_RESOURCE_MAX][REST_LIGHTS_ID_TEXT_MAX];
-    uint32_t lengths[MODEL_RESOURCE_MAX];
-    const ModelDevice *device;
-    U_SStream ss;
-    uint32_t count = 0;
-    uint32_t i;
-    uint32_t j;
-    uint32_t r;
-
-    for (i = 0; i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &model->devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount && count < MODEL_RESOURCE_MAX; r++)
-        {
-            if (!model->resources[device->firstResource + r].isLight ||
-                model->resources[device->firstResource + r].restId == 0)
-                continue;
-
-            ids[count] = model->resources[device->firstResource + r].restId;
-            count++;
-        }
-    }
-
-    /* by the id's text, as a QMap orders legacy's keys: 10 before 2 */
-    for (i = 0; i < count; i++)
-    {
-        U_sstream_init(&ss, texts[i], REST_LIGHTS_ID_TEXT_MAX);
-        U_sstream_put_ulonglong(&ss, ids[i]);
-        lengths[i] = U_sstream_pos(&ss);
-    }
-
-    for (i = 1; i < count; i++)
-    {
-        for (j = i; j > 0 && JsonWrite_KeyCompare(DcStr_Make(texts[j - 1], lengths[j - 1]),
-                                                  DcStr_Make(texts[j], lengths[j])) > 0; j--)
-        {
-            char text[REST_LIGHTS_ID_TEXT_MAX];
-            uint32_t length = lengths[j];
-            uint16_t id = ids[j];
-
-            Dc_memcpy(text, texts[j], REST_LIGHTS_ID_TEXT_MAX);
-            Dc_memcpy(texts[j], texts[j - 1], REST_LIGHTS_ID_TEXT_MAX);
-            Dc_memcpy(texts[j - 1], text, REST_LIGHTS_ID_TEXT_MAX);
-            lengths[j] = lengths[j - 1];
-            lengths[j - 1] = length;
-            ids[j] = ids[j - 1];
-            ids[j - 1] = id;
-        }
-    }
-
-    JsonWrite_ObjectBegin(out);
-
-    for (i = 0; i < count; i++)
-    {
-        JsonWrite_Key(out, DcStr_Make(texts[i], lengths[i]));
-        (void)RestLights_Light(model, ids[i], out);
-    }
-
-    JsonWrite_ObjectEnd(out);
+    RestResource_List(model, 1, RestLights_Light, out);
 }
 
 /* A key's value, and its text as legacy's QVariant::toString gives it: a bool's and a

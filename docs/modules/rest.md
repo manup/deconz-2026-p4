@@ -18,6 +18,8 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_devices_api** answers everything under `/devices`: the devices, their commands, and the requests those commands start. **rest_devices** writes the JSON for it. It needs no threads, so tests call it directly.
 
+**rest_lights_api** answers `/lights` as legacy deCONZ does, and **rest_lights** writes a light from its sub-device's items. **rest_resource_json** holds what every legacy resource's object shares: its keys, their order, its etag and its event.
+
 **rest_aps** keeps the APS indications and requests waiting for their events, at most 20 a second, writes each one's event and reads a socket's `{"aps": true}` or `{"aps": false}`. It needs no threads either.
 
 ## Interface
