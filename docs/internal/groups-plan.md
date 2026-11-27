@@ -132,7 +132,10 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    the scenes in the model (`model_scene.h`) and legacy's table, rows as legacy writes them;
    made, stored and recalled by groupcast as legacy's, deleted by Remove Scene to each member,
    whose answers the group behaviour takes; a recall's members read back as §4.1 proposes
-   (`unit.model_keep`, `unit.group`, `unit.rest_groups`).
+   (`unit.model_keep`, `unit.group`, `unit.rest_groups`). On the bench (ec7a661): a scene of
+   bulbs 5 and 6 made, its row as legacy writes one; the group dimmed to 60 and the scene
+   recalled, both bulbs back at 254 and their colour temperatures; deleted, each bulb's
+   Remove Scene answered and its row deleted; no Default Response UNSUP_COMMAND in the run.
 6. **Later**: `DELETE /lights/<id>/groups` and `…/scenes`, a window covering's `open`, cascade
    groups.
 
