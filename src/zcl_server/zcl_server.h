@@ -45,12 +45,37 @@ typedef struct ZclServerEvent
     uint8_t isClusterCommand;
 } ZclServerEvent;
 
+/* A time zone: how far local time is ahead of UTC at utcS, in seconds, DST included. */
+typedef DcStatus (*ZclServerUtcOffset)(void *context, int64_t utcS, int32_t *offsetS);
+
+/* Time's attributes (ZCL 3.12.2), as legacy's time.cpp gives them: seconds since
+   2000-01-01T00:00:00Z, 0xFFFFFFFF for one not known. */
+typedef struct ZclServerTime
+{
+    uint32_t time;                  /* UTC */
+    uint8_t status;                 /* master, master zone DST, superseding: 0x0D; 0 when the time is not known */
+    int32_t timeZone;               /* the standard offset, outside DST; legacy's the offset at the year's start */
+    uint32_t dstStart;
+    uint32_t dstEnd;
+    int32_t dstShift;
+    uint32_t standardTime;          /* time and timeZone */
+    uint32_t localTime;             /* and dstShift while DST holds */
+    uint32_t validUntil;            /* 360 days on */
+} ZclServerTime;
+
+/* Time's attributes at utcS (seconds since 1970), the zone's DST transitions of that
+   year found by a search, offset the zone; a time zone not known as UTC, a time before
+   2000 or unknown (0) as none known. */
+void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, ZclServerTime *out);
+
 typedef struct ZclServerSink
 {
     /* DC_OK when the request went to the network, an answer to device, counted in the
        device layer's budget; its tag the sink's */
     DcStatus (*send)(void *context, const ModelDevice *device, NetDataRequest *request);
     void (*event)(void *context, const ZclServerEvent *event);
+    uint64_t (*wallMs)(void *context);      /* the wall clock, 0 when none: Pl_WallClockMs */
+    ZclServerUtcOffset utcOffset;           /* the system's time zone: Pl_UtcOffset */
     void *context;
 } ZclServerSink;
 
@@ -81,7 +106,8 @@ int ZclServer_IsServer(uint16_t cluster);
 /* A frame from a device, after the device layer: taken, what it made of it. A request to
    a server the coordinator plays is answered, then the Default Response it is due:
    - OTA Upgrade: a Query Next Image Request, no image available;
-   - Basic: a Read Attributes, client to server, as legacy's basic.cpp answers it. */
+   - Basic: a Read Attributes, client to server, as legacy's basic.cpp answers it;
+   - Time: a Read Attributes, client to server, as legacy's time.cpp answers it. */
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
 

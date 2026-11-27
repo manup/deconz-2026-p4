@@ -262,6 +262,18 @@ static void coreActorOnZclServerEvent(void *context, const ZclServerEvent *event
     DcLog_LineEnd(&line);
 }
 
+static uint64_t coreActorWallMs(void *context)
+{
+    (void)context;
+    return Pl_WallClockMs();
+}
+
+static DcStatus coreActorUtcOffset(void *context, int64_t utcS, int32_t *offsetS)
+{
+    (void)context;
+    return Pl_UtcOffset(utcS, offsetS);
+}
+
 /* zcl_server's answers, within the device layer's budget. */
 static DcStatus coreActorSendAnswer(void *context, const ModelDevice *device, NetDataRequest *request)
 {
@@ -1041,6 +1053,8 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     Device_Init(&s_coreActor.devices, &s_coreActor.model, &deviceSink);
     serverSink.send = coreActorSendAnswer;
     serverSink.event = coreActorOnZclServerEvent;
+    serverSink.wallMs = coreActorWallMs;
+    serverSink.utcOffset = coreActorUtcOffset;
     serverSink.context = 0;
     ZclServer_Init(&s_coreActor.zclServer, &s_coreActor.model, &serverSink);
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);

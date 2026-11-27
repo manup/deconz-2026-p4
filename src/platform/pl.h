@@ -35,6 +35,11 @@ uint64_t Pl_MonotonicMs(void);
    It may jump; nothing is timed by it. */
 uint64_t Pl_WallClockMs(void);
 
+/* The system's time zone at utcS, seconds since 1970-01-01T00:00:00Z: how far its local
+   time is ahead of UTC, in seconds, daylight saving time included; DC_ERR_UNSUPPORTED
+   where the platform tells none. */
+DcStatus Pl_UtcOffset(int64_t utcS, int32_t *offsetS);
+
 /* The process's resident memory now and at its most, in bytes, as the system counts
    them: its pages in RAM, the program's own static storage among them as it is used. */
 DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak);

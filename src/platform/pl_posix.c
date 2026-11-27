@@ -54,6 +54,32 @@ uint64_t Pl_WallClockMs(void)
     return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
 }
 
+/* localtime_r against gmtime_r, field by field, as tm_gmtoff is not POSIX */
+DcStatus Pl_UtcOffset(int64_t utcS, int32_t *offsetS)
+{
+    time_t t = (time_t)utcS;
+    struct tm local;
+    struct tm utc;
+    int64_t days;
+
+    tzset();
+
+    if (!localtime_r(&t, &local) || !gmtime_r(&t, &utc))
+        return DC_ERR_INVALID;
+
+    /* the two dates are a day apart at most: across a year's end their day of the year is not */
+    days = local.tm_yday - utc.tm_yday;
+
+    if (local.tm_year > utc.tm_year)
+        days = 1;
+    else if (local.tm_year < utc.tm_year)
+        days = -1;
+
+    *offsetS = (int32_t)(days * 86400 + (local.tm_hour - utc.tm_hour) * 3600 + (local.tm_min - utc.tm_min) * 60 +
+                         (local.tm_sec - utc.tm_sec));
+    return DC_OK;
+}
+
 /* /dev/urandom, which every POSIX target has: getentropy() is not declared under _POSIX_C_SOURCE everywhere */
 DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
 {

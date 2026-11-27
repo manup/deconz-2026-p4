@@ -84,7 +84,7 @@ states) are `layers-plan.md`'s later `alarm` behaviour.
 2. **Basic server**, as legacy, but a Read Attributes only client to server. Built 2026-11-27 (`answer-parity.md`).
 3. **Time server**, the time zone and its transitions from the platform (a
    `Pl_UtcOffset`; the transitions found by search, as no C library gives them), only
-   client to server.
+   client to server. Built 2026-11-27 (`answer-parity.md`).
 4. **IAS Zone client**: the Enroll Request answered; the enrolment, its state
    `zcl_server`'s; and the `ias:zonestatus` parse function in `device`, which 26 DDFs
    use and p4 compiles but does not run (`status.md`).

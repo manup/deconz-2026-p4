@@ -517,6 +517,8 @@ static void testZclServer(void)
 
     sink.send = testSendAnswer;
     sink.event = testZclServerEvent;
+    sink.wallMs = 0;
+    sink.utcOffset = 0;
     sink.context = 0;
     ZclServer_Init(&s_test.zclServer, &s_test.model, &sink);
     s_test.zclServerEvents = 0;

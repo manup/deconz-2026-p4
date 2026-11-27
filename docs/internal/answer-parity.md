@@ -41,6 +41,21 @@ legacy's `basic.cpp`, `handleBasicClusterIndication`, `sendBasicClusterResponse`
 | SW build id: the radio's firmware version ("0x26780700") | **Deviation:** p4's version, as p4 reads no firmware version of the radio | `unit.zcl_server` Basic |
 | Any payload read attribute by attribute to its end | **Deviation:** a payload of an odd length, or of more than 16 attributes, draws MALFORMED_COMMAND | `unit.zcl_server` Basic |
 
+## Time, server
+
+legacy's `time.cpp`, `handleTimeClusterIndication`, `sendTimeClusterResponse`, `getTime`.
+The client side, a device's own clock read and set, is the DDFs' `time` function's and not
+here. 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| A Read Attributes of Time answered whatever its direction | **Deviation:** only client to server, as Basic's | `unit.zcl_server` Time |
+| A Read Attributes Response as Basic's; each attribute asked: Time (UTC, 0xE2) and LastSetTime the seconds since 2000-01-01, TimeStatus 0x0D (bitmap8), TimeZone (int32), DstStart and DstEnd (uint32), DstShift (int32), StandardTime and LocalTime (uint32), ValidUntilTime 360 days on (UTC); any other UNSUPPORTED_ATTRIBUTE | The same | `unit.zcl_server` Time |
+| The zone the system's (`QTimeZone::systemTimeZoneId`); DstStart the first transition after the year's start, DstEnd the next, DstShift the first's daylight offset | The zone the system's (`Pl_UtcOffset`, local time against UTC); the year's two transitions found by a search, day by day and then to the second; the one that puts the clock forward is DstStart, in either hemisphere | `unit.zcl_server` Time; `unit.pl_time` |
+| TimeZone the offset at the year's start, which in the southern hemisphere has DST in it | **Deviation:** the standard offset, outside DST, in either hemisphere; StandardTime from it, LocalTime with DstShift while DST holds | `unit.zcl_server` Time |
+| A zone without transitions: StandardTime and LocalTime the UTC time, no offset added | **Deviation:** the zone's offset added, so a zone without DST has its local time | `unit.zcl_server` Time |
+| A clock not set: answered all the same | **Deviation:** no wall clock, or one before 2000: every time 0xFFFFFFFF, TimeStatus 0, not the master; a platform that tells no zone (Windows for now) answers as UTC | `unit.zcl_server` Time |
+
 ## Where the reading is p4's
 
 - The coordinator's endpoint is legacy's (`zcl-server-plan.md` §1): the server of Basic,
@@ -49,7 +64,7 @@ legacy's `basic.cpp`, `handleBasicClusterIndication`, `sendBasicClusterResponse`
   taken as to the coordinator as the client of every cluster, so it never draws
   UNSUPPORTED_CLUSTER, as devices bind clusters to the coordinator that no endpoint lists;
   read strictly, R8 would have nearly every report answered so.
-- A server declared whose requests are not answered yet (Time's reads, IAS ACE's
-  commands, `zcl-server-plan.md` §3) draws UNSUP_COMMAND until its step is built.
+- A server declared whose requests are not answered yet (IAS ACE's commands,
+  `zcl-server-plan.md` §3) draws UNSUP_COMMAND until its step is built.
 - A command known whose fields are wrong draws MALFORMED_COMMAND only where p4 checks
   them, the Query Next Image Request; a report whose records end early is SUCCESS.

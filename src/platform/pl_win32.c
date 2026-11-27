@@ -24,6 +24,13 @@ uint64_t Pl_WallClockMs(void)
     return 0;
 }
 
+DcStatus Pl_UtcOffset(int64_t utcS, int32_t *offsetS)
+{
+    (void)utcS;
+    *offsetS = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak)
 {
     *resident = 0;

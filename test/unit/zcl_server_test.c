@@ -10,7 +10,8 @@
 
 /* src/zcl_server: the coordinator's endpoint as legacy's firmware declared it, server and
    client; the OTA query answered as legacy's OTA plugin answers it without an image; Basic's
-   attributes read, as legacy's basic.cpp answers them; the
+   attributes read, as legacy's basic.cpp answers them; Time's, as its time.cpp does, the
+   year's DST found in either hemisphere; the
    Default Response sent to a device the model knows, counted by its status, its first
    told, and none to a sender it does not know. */
 
@@ -54,6 +55,50 @@ static void testEvent(void *context, const ZclServerEvent *event)
     s_events++;
 }
 
+#define TEST_2026 1767225600                 /* 2026-01-01T00:00:00Z */
+#define TEST_JULY (TEST_2026 + 181 * 86400 + 43200) /* 2026-07-01T12:00:00Z */
+#define TEST_J2000 946684800
+
+static int64_t s_wallS = TEST_JULY;
+
+static uint64_t testWallMs(void *context)
+{
+    (void)context;
+    return (uint64_t)s_wallS * 1000u;
+}
+
+/* Europe/Berlin in 2026: CET, CEST from March 29 01:00 UTC to October 25 01:00 UTC */
+static DcStatus testBerlin(void *context, int64_t utcS, int32_t *offsetS)
+{
+    (void)context;
+    *offsetS = 3600;
+
+    if (utcS >= TEST_2026 + 87 * 86400 + 3600 && utcS < TEST_2026 + 297 * 86400 + 3600)
+        *offsetS = 7200;
+
+    return DC_OK;
+}
+
+/* Australia/Sydney in 2026: AEDT until April 5 16:00 UTC, from October 4 16:00 UTC */
+static DcStatus testSydney(void *context, int64_t utcS, int32_t *offsetS)
+{
+    (void)context;
+    *offsetS = 39600;
+
+    if (utcS >= TEST_2026 + 94 * 86400 + 57600 && utcS < TEST_2026 + 276 * 86400 + 57600)
+        *offsetS = 36000;
+
+    return DC_OK;
+}
+
+static DcStatus testTokyo(void *context, int64_t utcS, int32_t *offsetS)
+{
+    (void)context;
+    (void)utcS;
+    *offsetS = 32400;
+    return DC_OK;
+}
+
 static void testInit(void)
 {
     ModelSink modelSink;
@@ -70,6 +115,8 @@ static void testInit(void)
 
     sink.send = testSend;
     sink.event = testEvent;
+    sink.wallMs = testWallMs;
+    sink.utcOffset = testBerlin;
     sink.context = 0;
     ZclServer_Init(&s_server, &s_model, &sink);
     s_sentCount = 0;
@@ -238,11 +285,76 @@ static void testBasic(void)
           "one of an odd length: MALFORMED_COMMAND");
 }
 
+/* Time's attributes: the year's DST found by search, in either hemisphere, none where the
+   zone has none; nothing known before 2000 or without a clock */
+static void testTimeOf(void)
+{
+    ZclServerTime time;
+
+    ZclServer_TimeOf(TEST_JULY, testBerlin, 0, &time);
+    CHECK(time.time == TEST_JULY - TEST_J2000 && time.status == 0x0d && time.timeZone == 3600 &&
+              time.dstStart == TEST_2026 + 87 * 86400 + 3600 - TEST_J2000 &&
+              time.dstEnd == TEST_2026 + 297 * 86400 + 3600 - TEST_J2000 && time.dstShift == 3600 &&
+              time.standardTime == time.time + 3600 && time.localTime == time.time + 7200 &&
+              time.validUntil == time.time + 31104000u,
+          "Berlin in July: since 2000, CET, the two changes to the second, an hour's shift, local in CEST");
+    ZclServer_TimeOf(TEST_2026 + 10 * 86400, testBerlin, 0, &time);
+    CHECK(time.localTime == time.standardTime && time.standardTime == time.time + 3600, "in January: CET");
+    ZclServer_TimeOf(TEST_JULY, testSydney, 0, &time);
+    CHECK(time.timeZone == 36000 && time.dstStart == TEST_2026 + 276 * 86400 + 57600 - TEST_J2000 &&
+              time.dstEnd == TEST_2026 + 94 * 86400 + 57600 - TEST_J2000 && time.dstShift == 3600 &&
+              time.localTime == time.time + 36000,
+          "Sydney in July: AEST its standard though the year starts in AEDT, DST from October to April, "
+          "not in it");
+    ZclServer_TimeOf(TEST_2026 + 14 * 86400, testSydney, 0, &time);
+    CHECK(time.localTime == time.time + 39600, "in January: AEDT");
+    ZclServer_TimeOf(TEST_JULY, testTokyo, 0, &time);
+    CHECK(time.timeZone == 32400 && time.dstStart == 0xffffffffu && time.dstEnd == 0xffffffffu &&
+              time.dstShift == -1 && time.localTime == time.time + 32400,
+          "Tokyo: no DST, local time its standard");
+    ZclServer_TimeOf(TEST_JULY, 0, 0, &time);
+    CHECK(time.timeZone == 0 && time.localTime == time.time, "a zone not known: UTC");
+    ZclServer_TimeOf(0, testBerlin, 0, &time);
+    CHECK(time.time == 0xffffffffu && time.status == 0 && time.localTime == 0xffffffffu,
+          "no clock: nothing known, not the master");
+}
+
+/* legacy's time.cpp: every attribute asked, in its order; only client to server */
+static void testTime(void)
+{
+    static const uint8_t read[] = { 0x00, 0x70, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x07, 0x00, 0x0a, 0x00 };
+    const NetDataRequest *sent;
+    uint32_t t = TEST_JULY - TEST_J2000;
+    uint32_t local = t + 7200;
+    uint8_t answer[] = { 0x18, 0x70, 0x01,
+                         0x00, 0x00, 0x00, 0xe2, 0, 0, 0, 0,
+                         0x01, 0x00, 0x00, 0x18, 0x0d,
+                         0x02, 0x00, 0x00, 0x2b, 0x10, 0x0e, 0x00, 0x00,
+                         0x07, 0x00, 0x00, 0x23, 0, 0, 0, 0,
+                         0x0a, 0x00, 0x86 };
+
+    answer[7] = (uint8_t)t;
+    answer[8] = (uint8_t)(t >> 8);
+    answer[9] = (uint8_t)(t >> 16);
+    answer[10] = (uint8_t)(t >> 24);
+    answer[28] = (uint8_t)local;
+    answer[29] = (uint8_t)(local >> 8);
+    answer[30] = (uint8_t)(local >> 16);
+    answer[31] = (uint8_t)(local >> 24);
+    testInit();
+    CHECK(testFrame(TEST_ADDRESS, 0x000a, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+              testSentIs(sent, 0x000a, answer, sizeof(answer)),
+          "a Read Attributes of Time: the time UTC, master, the zone, local time, an attribute it has not "
+          "unsupported; no Default Response beside it");
+}
+
 int main(void)
 {
     testEndpoint();
     testOta();
     testDefaults();
     testBasic();
+    testTimeOf();
+    testTime();
     return Harness_Finish("unit.zcl_server");
 }
