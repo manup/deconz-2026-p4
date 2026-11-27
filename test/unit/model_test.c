@@ -1062,8 +1062,9 @@ static void testZclCommandParse(void)
     CHECK(testButtonEvent(2) == 2017, "\"any\" command: ZclFrame's command and payload read");
 }
 
-/* A plug read with zcl:cmd, legacy's sendZclCommand: a cluster command of its own frame
-   control, its payload the eval's hex text; answered by the command its parse takes. */
+/* A plug read and written with zcl:cmd, legacy's sendZclCommand: a cluster command of its
+   own frame control, or legacy's, its payload the eval's hex text; a read answered by the
+   command its parse takes, a write verified by it. */
 static const char s_ddfQueried[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"Q1\", \"status\": \"Gold\", "
     "\"subdevices\": [{\"type\": \"ZHAOpenClose\", \"restapi\": \"/sensors\", "
@@ -1071,6 +1072,8 @@ static const char s_ddfQueried[] =
     "\"items\": [{\"name\": \"state/open\", "
     "\"read\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x03\", \"fc\": \"0x11\", "
     "\"eval\": \"'0a 0b'\"}, "
+    "\"write\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x04\", "
+    "\"eval\": \"Item.val ? '01' : '00'\"}, "
     "\"parse\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x02\", "
     "\"eval\": \"Item.val = ZclFrame.at(0) == 1\"}}]}]}";
 
@@ -1098,7 +1101,12 @@ static void testZclCommandRead(void)
     const DdfDevice *ddf = 0;
     NetDataIndication answer;
     const ModelItem *open;
+    const NetDataRequest *write;
+    DeviceRefusal refusal;
+    DeviceTarget target;
     ModelDevice *device;
+    uint32_t refused;
+    uint32_t id;
     NetInfo info;
     uint32_t answered;
     uint32_t i;
@@ -1167,6 +1175,27 @@ static void testZclCommandRead(void)
     open = Model_ItemOf(&s_test.model, testDevice(1), 0, "state/open");
     CHECK(s_test.model.stats.readsAnswered == answered + 1 && open && open->isHeard && open->number == 1,
           "its own, a cluster command server to client, answers it; its parse sets the item");
+
+    target.name = "state/open";
+    target.value = Js_Bool(0);
+    id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refusal, &refused);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    write = testLastOf(0xfc00);
+    CHECK(id != 0 && write && write->asduLength == 4 && write->asdu[0] == 0x11 && write->asdu[2] == 0x04 &&
+              write->asdu[3] == 0x00 && write->txOptions == 0,
+          "written: legacy's control, a cluster command without a Default Response; the eval of Item at its "
+          "target the payload; no APS acknowledgement, as legacy's ZCL_SendCommand asks none");
+
+    if (!write)
+        return;
+
+    testConfirm(write, NET_CONFIRM_SUCCESS);
+    answer.asdu[1] = (uint8_t)(write->asdu[1] + 7);
+    answer.asdu[3] = 0x00;
+    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(Device_RequestOf(&s_test.devices, id) == 0 && open->number == 0,
+          "its parse hears the item at its target: the request done");
 }
 
 /* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP

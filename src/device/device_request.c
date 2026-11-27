@@ -151,8 +151,9 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     ModelDevice *device = &model->devices[request->device];
     ModelResource *resource = deviceRequestResource(devices, request);
     ModelItem *item = deviceRequestItem(devices, request, action->target);
+    ModelItem *payloadItem = item;
     const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
-    uint8_t value[ZCL_CODEC_VALUE_MAX];
+    uint8_t value[NET_ASDU_MAX];
     uint32_t length = 0;
     NetDataRequest net;
     uint16_t mf = 0;
@@ -181,7 +182,25 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     if (fn->hasMf)
         mf = fn->mf;
 
-    if (action->type == STATE_CHANGE_ACT_WRITE)
+    if (fn->fn == DDF_FN_ZCL_CMD)
+    {
+        /* legacy's sendZclCommand, for a write and a read alike: the write's Item the copy at its target */
+        if (action->type == STATE_CHANGE_ACT_WRITE)
+            payloadItem = &request->targets[action->target];
+
+        if (DeviceParse_CommandText(devices, device, resource, payloadItem, fn, value, sizeof(value), &length) == DC_OK)
+        {
+            net.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, Device_NextSequence(devices),
+                                                        (uint8_t)fn->cmd, value, length, net.asdu, NET_ASDU_MAX);
+        }
+        else if (action->type == STATE_CHANGE_ACT_WRITE)
+        {
+            model->stats.writesRefused++;
+            deviceChangeEnd(devices, request, STATE_CHANGE_REFUSED, nowMs);
+            return;
+        }
+    }
+    else if (action->type == STATE_CHANGE_ACT_WRITE)
     {
         /* the items its eval reads may have changed since the request was checked */
         if (DeviceParse_WriteValue(devices, device, resource, &request->targets[action->target], fn, value,
@@ -445,12 +464,26 @@ void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResu
 }
 
 /* An item a request may set: its write a zcl:attr of one attribute with a dt and an eval,
-   as legacy's writeZclAttribute takes no other. */
+   as legacy's writeZclAttribute takes no other; or a zcl:cmd of a cluster, whose eval, when
+   it has one, compiled (writeZclCommand). */
 static int deviceIsWritable(const Devices *devices, const ModelItem *item)
 {
     const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
 
+    if (fn->fn == DDF_FN_ZCL_CMD)
+        return fn->hasCluster && (fn->program != 0 || (!fn->eval && !fn->script));
+
     return fn->fn == DDF_FN_ZCL_ATTR && fn->hasCluster && fn->atCount == 1 && fn->hasDt && fn->program != 0;
+}
+
+/* The function's value of item, as it is to be written: a zcl:attr's value of its dt, a zcl:cmd's payload. */
+static DcStatus deviceWriteBytes(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                 const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length)
+{
+    if (fn->fn == DDF_FN_ZCL_CMD)
+        return DeviceParse_CommandText(devices, device, resource, item, fn, out, cap, length);
+
+    return DeviceParse_WriteValue(devices, device, resource, item, fn, out, cap, length);
 }
 
 static int deviceItemIndexNamed(const Devices *devices, const ModelResource *resource, const char *name, uint32_t *index)
@@ -498,7 +531,7 @@ static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, M
                                       uint32_t *refused)
 {
     Model *model = devices->model;
-    uint8_t value[ZCL_CODEC_VALUE_MAX];
+    uint8_t value[NET_ASDU_MAX];
     const ModelItem *item;
     uint32_t length;
     uint32_t index;
@@ -531,8 +564,8 @@ static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, M
         made->sequences[t] = 0xffff;
 
         if (DeviceParse_Set(&made->targets[t], &targets[i].value) == MODEL_ITEM_REFUSED ||
-            DeviceParse_WriteValue(devices, device, resource, &made->targets[t], &Device_DdfItem(devices, item)->write, value, sizeof(value),
-                                  &length) != DC_OK)
+            deviceWriteBytes(devices, device, resource, &made->targets[t], &Device_DdfItem(devices, item)->write,
+                             value, sizeof(value), &length) != DC_OK)
             return DEVICE_REFUSED_INVALID_VALUE;
     }
 
@@ -1077,8 +1110,9 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
     for (t = 0; t < made.count; t++)
     {
         ddfItem = Device_DdfItem(devices, &model->items[resource->firstItem + made.items[t]]);
-        spec.isReadable[t] = ddfItem->read.fn == DDF_FN_ZCL_ATTR && ddfItem->read.hasCluster &&
-                             ddfItem->read.atCount > 0;
+        spec.isReadable[t] = ddfItem->read.hasCluster && (ddfItem->read.fn == DDF_FN_ZCL_CMD ||
+                                                          (ddfItem->read.fn == DDF_FN_ZCL_ATTR &&
+                                                           ddfItem->read.atCount > 0));
 
         if (!spec.isBySend[t] && ddfItem->write.stateTimeout * 1000u > spec.stateMs)
             spec.stateMs = ddfItem->write.stateTimeout * 1000u;
