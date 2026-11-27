@@ -25,6 +25,8 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | add or change a command, its format | `docs/internal/ddf-commands.md` |
 | build the REST API or WebSocket | `docs/internal/http-plan.md`, `docs/internal/http-parity.md` |
 | build `/lights` | `docs/internal/lights-plan.md` |
+| build `/sensors` | `docs/internal/sensors-plan.md` |
+| build rules or schedules | `docs/internal/rules-plan.md` |
 | build the network map | `docs/internal/network-map-plan.md` |
 | build the web app | `docs/internal/webapp-plan.md` |
 | write or change the documentation | `docs/internal/docs-plan.md` |

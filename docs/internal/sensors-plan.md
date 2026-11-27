@@ -1,0 +1,115 @@
+# /sensors on top of /devices
+
+The owner, 2026-11-27: "lets plan to make more feature parity for a public release. the
+rest-api should support sensors rules and schedules as well, for sensors in the same
+manner as lights layered on top of /devices". Rules and schedules are `rules-plan.md`.
+
+So: legacy's `/sensors` served as a face of `/devices`, as `/lights` is (`lights-plan.md`).
+A route reads its sensor by legacy's id, finds the sub-device, and answers from its items
+in legacy's words; a write becomes the sub-device's item writes or a request. Nothing
+below the route knows `/sensors`. **After reading** you know what legacy serves, how p4
+maps it, what is the owner's to decide, and the order it is built in.
+
+## 1. What legacy does
+
+`rest_sensors.cpp`, about 3 600 lines, a third of them per device (§5). Legacy is de_web
+`ebb7216`.
+
+| Call | Legacy |
+| --- | --- |
+| `GET /sensors`, `GET /sensors/<id>` | every sensor, or one, by its id or a uniqueid of 26 characters or more; deleted ones and those without a modelid left out; 304 against its ETag |
+| The object | its public items, `attr/` ones at the top, `cap/` as `capabilities`, `state` and `config` by prefix; `ep` when it has one, `mode` for a switch's only, no `reachable` for a ZGP sensor; the device's items merged where set (not `state/reachable`, `ddf_hash`, `ddf_policy`); `lastupdated` `"none"` or `yyyy-MM-ddTHH:mm:ss.zzz`; `lastseen` and `lastannounced` the device's creation time while unset |
+| `PUT /sensors/<id>` | `name` (1 to 32 characters, a name event), `mode` (SYMFONISK's 1 or 4), `config` handed on; `attr/` keys not modifiable (8), others not available (6) |
+| `PUT /sensors/<id>/config` | one answer per key, 200 even for errors: not available (6), read only (8), invalid value (7), no branch (608). Some keys stored only (`on`, `tholddark`, `tholdoffset`, `lat`, `long`, `sunriseoffset`, `sunsetoffset`, `offset`, `group`), others a DDF state change, others hard-coded ZCL or Tuya tasks; set at once, before any device's answer |
+| `PUT /sensors/<id>/state` | a CLIP sensor's state items, but the derived `lux`, `dark`, `daylight`; a device's sensor `buttonevent` alone, other keys skipped with 200 |
+| `POST /sensors` | no body: a search, as permitjoin; a body: a CLIP sensor of 18 types, six keys required (5), a type not CLIP 501, 1000 sensors 502, a uniqueid known 100 |
+| `GET /sensors/new` | what the search found, and `lastscan` |
+| `DELETE /sensors/<id>` | the sensor deleted (its row removed) and its `deleted` event sent, then `reset` read; `reset: true` asks the device to leave, ten tries |
+| Ids | `sensors.sid`, by the sensor's uniqueid `mac-ep-cluster`; a new one above the largest id below 1000, never filling a gap, nor an id a rule's condition names; a re-joined device's sensor a new id (the row was removed) |
+| Daylight | made at the start when missing: `PHDL00` of Philips, `<gw mac>-01`; `config` `lat`, `long`, `sunriseoffset` 30, `sunsetoffset` -30, `configured`; `state` `daylight`, `dark`, `status`, `sunrise`, `sunset`, every 10 s, events on change |
+| Events | `changed` of `r: "sensors"`, one per prefix (`state`, `config`, `attr`, `capabilities`), the whole prefix with `websocketnotifyall`; `buttonevent` and `rotaryevent` sent on every set, the others on change; `added` while a search or joining is open; `deleted` |
+| zll.db | `sensors`: `sid`, name, type, modelid, manufacturername, uniqueid, swversion, `state` and `config` as JSON, fingerprint, deletedState, mode, lastseen, lastannounced; written on most changes |
+
+## 2. What clients read
+
+Home Assistant's library (`pydeconz` 120, as `lights-plan.md` §5 read it), 2026-11-27: a
+sensor's `state` and `config` must be objects; `config.reachable` is taken as true when
+absent, `config.on`, `config.battery`, `state.lowbattery`, `state.tampered` as absent when
+absent; each type reads its own state key (`buttonevent` of a `ZHASwitch`, `dark` and
+`daylight` of `Daylight`, …). CLIP sensors are off in Home Assistant by default. It reads
+neither rules nor schedules. Phoscon's app, which writes rules for switches, has no
+public source.
+
+## 3. The shape
+
+- **An id table in the model**, as lights': legacy's `sensors.sid` read at the start by
+  uniqueid, a new sensor's drawn as legacy's `getFreeSensorId` draws it and written back,
+  so legacy deCONZ and every client keep their ids. A sensor is a sub-device whose DDF
+  says `restapi` `/sensors` (392 DDFs of the corpus have one).
+- **The object from its items**, by the writer `/lights` uses, made common to both:
+  `rest_lights.c`'s object of a resource becomes `rest_resource_json.c`, its per-face
+  differences (`lastupdated`'s form, `mode`, `ep`, `hascolor`) a table, not two copies.
+- **A config write is an item write.** Each key of `PUT …/config` is the sub-device's
+  item: one with a DDF write function a request, as `/lights` state is
+  (`state-change-parity.md`); one without, stored only, set at once. Which is which is
+  the DDF's and the item files', never a name in C (`layers-plan.md` §2). Legacy's keys
+  that are C for a vendor (§5) are served once their DDFs write them, as the owner's
+  rule for vendors asks (`ddf-quirks.md`).
+- **Events legacy's**, from the model's item events: `changed` per prefix; an item that
+  is sent on every set (`buttonevent`, `rotaryevent`) says so in its item file, a key of
+  the item schema, not a name in C.
+- **Virtual sensors** (CLIP, Daylight) are resources without a device, which the model
+  holds as `layers-plan.md` §1 says it will ("a virtual sensor"); Daylight's state a
+  behaviour's, from the sun's times at `lat` and `long` (legacy's `daylight.cpp`).
+
+## 4. Questions for the owner
+
+1. **The `sensors` table in a zll.db without one.** p4 reads legacy's older tables but
+   never makes `sensors` (`model_keep.c`); `nodes` it makes, with legacy's columns, for
+   lights' ids. Proposed: the same for `sensors`, so a sensor's id survives in a file
+   legacy never had, and legacy deCONZ reads p4's file back.
+2. **Virtual sensors kept where?** Proposed: in `sensors` as legacy keeps them (`state`
+   and `config` as JSON), since the owner's "the dev_resource_items and resource_items
+   tables … are the more modern approach" (`keep-parity.md`) speaks of a device's items,
+   and a CLIP sensor has no device.
+3. **`DELETE /sensors/<id>` of a device's sensor.** p4 deletes a device whole
+   (`delete-plan.md`); legacy deletes the one sensor, which comes back with a new id when
+   the device joins again. Proposed: `reset: true` as `DELETE /devices/<uniqueid>`;
+   without it, the sensor's row deleted and the sub-device hidden until its device joins
+   again, as legacy's comes back.
+4. **A switch on the bench.** None of the bench's devices sends `buttonevent`; the sim's
+   RODRET does. A switch paired on network 12 would hold step 3 on air.
+
+## 5. Later, per device
+
+Legacy's C for single products in `rest_sensors.cpp`: Tuya thermostats (`HY369`, `GS361A`,
+`BRT-100`, …: offset, heatsetpoint, mode, preset, locked, windowopen), the NAS-AB02B0
+siren, Tuya's thresholds, Eurotronic's double heatsetpoint write, Danfoss, eCozy,
+Legrand's cable outlet, TRÅDFRI motion's duration, `lumi.motion.agl04`'s delay, EMIZB-1,
+Develco's pulse configuration, Ubisys J1, SYMFONISK's mode, the thermostat schedule
+(`/config/schedule/Wbbb`), `/sensors/<id>/data`. Each a DDF's write, or a quirk, when its
+device asks for it.
+
+## 6. Steps
+
+Each with its suites, green in the three builds, and its rows in `http-parity.md` and
+`keep-parity.md`.
+
+1. Ids: `sensors.sid` read, kept, a new sensor's drawn and written (`unit.model_keep`,
+   `unit.model_sensor`, `sim.model`).
+2. `GET /sensors`, `GET /sensors/<id>`, and `sensors` in `GET /api/<key>`; the common
+   object writer, `/lights` unchanged by it (`unit.rest_sensors`, `unit.rest_lights`,
+   `integration.rest_actor`).
+3. The events of sensors: `changed` per prefix, a set item's event where its file says,
+   `added`, `deleted` (`unit.rest_sensors` events, `sim.model` switch).
+4. `PUT /sensors/<id>` name, `PUT /sensors/<id>/config`: stored keys and DDF writes
+   (`unit.rest_sensors`, `unit.model` config writes).
+5. `PUT /sensors/<id>/state` `buttonevent`; `POST /sensors` without a body and
+   `GET /sensors/new` (`integration.rest_actor`).
+6. Virtual sensors, after §4's answers: CLIP made, written and deleted; Daylight
+   (`unit.model_virtual`, `unit.daylight`, `unit.rest_sensors`).
+7. `DELETE /sensors/<id>`, after §4.3.
+
+A client that lists sensors and follows them, as Home Assistant does, needs steps 1 to 3;
+one that configures them step 4; rules on switches and CLIP flags (`rules-plan.md`) steps
+5 and 6.

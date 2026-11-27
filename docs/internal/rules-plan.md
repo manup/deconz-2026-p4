@@ -1,0 +1,125 @@
+# Rules and schedules
+
+The owner, 2026-11-27: "lets plan to make more feature parity for a public release. the
+rest-api should support sensors rules and schedules as well, for sensors in the same
+manner as lights layered on top of /devices". Sensors are `sensors-plan.md`.
+
+A rule runs actions when its conditions on items hold; a schedule runs one command at a
+time. Both are legacy's REST writes, run by p4 itself. **After reading** you know what
+legacy does, where each part sits in p4's layers, which of legacy's bugs p4 is proposed
+to keep, and the order it is built in.
+
+## 1. What legacy does
+
+`rest_rules.cpp` and `rule.cpp`, about 2 400 lines; `rest_schedules.cpp`, 1 400. Legacy is
+de_web `ebb7216`.
+
+**Rules.**
+
+| Part | Legacy |
+| --- | --- |
+| Calls | `GET /rules`, `GET /rules/<id>`, `POST /rules`, `PUT` (or `PATCH`) and `DELETE /rules/<id>`; 1 to 8 conditions and actions (5, 11), a name of 1 to 64 characters, `status` `enabled` or `disabled`, `periodic` an integer; a PUT's success per key, `periodic` none |
+| The object | `name`, `owner` (the key that made it), `created`, `lasttriggered` (`"none"` until then), `timestriggered`, `status`, `periodic`, `conditions` (each `value` as text), `actions`, `etag` |
+| Conditions | an address of `/sensors`, `/lights`, `/groups`, `/config` or `/alarmsystems`, its item found by the address's end; `eq`, `ne`, `gt`, `lt`, `dx`, `ddx`, `stable`, `in`, `not in`; values as integers |
+| Triggers | an item's event on every set, its previous value with it; a `dx` condition the only trigger of its rule, a `ddx` one the 1 s `config/localtime` tick; a rule fires when every condition holds and the event's item is a trigger; `periodic` a least interval, not a timer |
+| Actions | in order, at once, each a REST call with the owner's key put into its path, to groups, lights, scenes, schedules, sensors, rules, config or alarm systems, or a webhook (`http…`); a GET, a DELETE, or an answer other than 200 ends the rest |
+| zll.db | `rules`: `rid`, name, created, etag, lasttriggered, owner, status, timestriggered, actions, conditions, periodic; `lasttriggered` and `timestriggered` not read back |
+| Events | none |
+
+**Schedules.**
+
+| Part | Legacy |
+| --- | --- |
+| Calls | `GET /schedules`, `GET /schedules/<id>`, `POST /schedules`, `PUT` (or `PATCH`) and `DELETE /schedules/<id>`; `command` (`address`, `method`, `body`) and `time` or `localtime` required (5) |
+| The object | `name`, `description`, `command`, `time`, `localtime` when set, `status`, `activation`, `autodelete`, `created`, `starttime` of a timer, `etag` |
+| Times | `YYYY-MM-DDThh:mm:ss` once; `W<bbb>/Thh:mm:ss` on weekdays (Monday 64, Sunday 1); `PThh:mm:ss` a timer, `R<nn>/PT…` repeated (`R` or `R00` without end); `A hh:mm:ss` a random delay added; `time` UTC, `localtime` the process's local time |
+| Firing | a tick each second; once a time is reached, within 5 s, its command, as a REST call without a key check, its address the whole `/api/<key>/…`, to lights, groups or sensors; then deleted (`autodelete`) or disabled, a repeat counted down |
+| zll.db | `schedules`: `id`, `json` |
+| Events | none |
+
+Neither Home Assistant's library nor any other public client found reads rules or
+schedules; Phoscon's app writes rules for switches, and a gateway moved from legacy brings
+its file's rules and schedules with it, which p4 has to run as legacy ran them.
+
+## 2. The shape
+
+As `layers-plan.md` §1 lays it out:
+
+- **`rule_action`** makes a legacy write, an address, a method and a body, a typed action
+  once, and gives it to the behaviour that owns it. REST's own writes go through it too
+  ("Read the view; write through `rule_action`"), so a rule's action and a client's PUT of
+  the same address are one path: `PUT /lights/<id>/state` today, sensors' and groups'
+  writes as they come.
+- **`rule` and `schedule`** are behaviours on the model's events, peers of `device` and
+  `zcl_server`. A rule's conditions read items through the model's view; its trigger is
+  `MODEL_EVENT_ITEM_SET` and `…_CHANGED`. A schedule's and a rule's time is the core's one
+  deadline (`layers-plan.md`, `core`).
+- **REST** holds the routes `rest_rules.c` and `rest_schedules.c`: validation and the
+  objects, the rule or schedule given to its behaviour.
+- **`keep`** reads and writes `rules` and `schedules` as legacy's columns, its values
+  bound, never spliced into the SQL as legacy's are.
+- **Local time** is the platform's (`pl_posix.c`, `DcTime_OffsetAt` across a change),
+  `config/localtime` and `config/timezone` the gateway's.
+
+What the model has not yet: an item's value before its last set, which `eq`, `gt`, `lt`
+and `dx` compare against (`ModelEvent` carries the item, not its previous value); the
+wall time of its last set, beside `changedAtS`, for `stable` and `ddx`. Both are step 1's.
+
+## 3. Legacy's bugs: kept or not
+
+Each a proposed row of `http-parity.md`; the owner's to settle in the golden rules.
+
+| Legacy | Proposed |
+| --- | --- |
+| `not stable` not parsed: 607 on a POST, the condition dropped when read back | **deviation**: parsed |
+| `gt` and `lt` of `state/localtime` against a localtime compare the other way round | **open**: kept until what Phoscon's app writes is known |
+| `GET /rules` leaves out an action whose body does not parse, `GET /rules/<id>` keeps it | **deviation**: both keep it |
+| An action's body has every space removed, inside strings too | **deviation**: kept as written |
+| An action's GET or DELETE, or an answer other than 200, ends the actions after it | the same |
+| `lasttriggered` and `timestriggered` not read back | the same |
+| A PUT without `status` enables the rule | the same |
+| One schedule fired a tick; the sixth due in one second and later disabled unfired | **deviation**: every one due fires |
+| A PUT of `PT…` drops its seconds | **deviation**: kept |
+| A schedule disabled and enabled again without a time fires at once | **deviation**: its next time from the enable |
+| A timer's next run `now + timeout`, so it drifts | **deviation**: from its last end |
+| A duplicate name's suffix kept in memory, never written | **deviation**: written |
+| `DELETE` of an unknown schedule: two errors | **deviation**: resource not available alone |
+| A schedule's address read without a length check | **deviation**: a short one invalid value (7) |
+| A `'` in a name or a body breaks the SQL | **deviation**: values bound |
+| A 1 s tick always, for rules' `config/localtime` | **deviation**: a deadline only while a rule or schedule waits on time |
+
+## 4. Questions for the owner
+
+1. **`/groups` before rules and schedules?** Phoscon's rules for switches and most
+   schedules act on `/groups/<id>/action` and `/scenes`, which p4 does not serve; without
+   them a rule or schedule can act on lights and sensors only. Proposed: a plan of
+   `/groups` and scenes, as a face of the model's groups (`model_group.c`), between
+   sensors' steps 1 to 5 and schedules.
+2. **Sizes.** Legacy's caps are 500 rules and 500 schedules, which it never enforces, 8
+   conditions and 8 actions; a body has no bound. Proposed: 500 of each, each body 512
+   octets at most (7 past it), the text in one pool, a full pool 502 (list full),
+   counted; checked against the budget with `memory-map.py`.
+3. **Webhooks** (an action of `http…`) need `http_client`, which is not built. Proposed:
+   refused with 608 until it is.
+
+## 5. Steps
+
+Each with its suites, green in the three builds, and its rows in `http-parity.md` and
+`keep-parity.md`.
+
+1. **The model's part**: an item's previous value with its set event, the time of its last
+   set; legacy's `config/localtime` and `config/timezone` (`unit.model`).
+2. **`rule_action`**: an address, a method and a body a typed action; `PUT /lights/<id>/state`
+   through it, unchanged on the wire (`unit.rule_action`, `unit.rest_lights`).
+3. **Schedules**: `schedules` kept; the calls; the times and their next firing, local and
+   UTC, across a change of offset; firing through `rule_action` (`unit.schedule`,
+   `unit.rest_schedules`, `sim.model` a timer that switches a plug).
+4. **Rules**: `rules` kept; the calls and their validation; the conditions and triggers,
+   every operator; the actions through `rule_action` (`unit.rule`, `unit.rest_rules`,
+   `sim.model` a RODRET's `buttonevent` switching a light).
+5. **Later**: webhooks with `http_client`; `/alarmsystems`; actions on `/rules`,
+   `/schedules` and `/config`.
+
+Schedules come first: one command, no conditions, and the time and `rule_action` they need
+are the rules'. A gateway moved from legacy runs its rules and schedules once steps 1 to 4
+and `/groups` are built.
