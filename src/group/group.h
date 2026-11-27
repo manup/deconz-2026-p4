@@ -1,0 +1,114 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef GROUP_H
+#define GROUP_H
+
+/* The group behaviour (docs/internal/groups-plan.md, layers-plan.md): a light's groups kept on
+   the light, as legacy's processGroupTasks keeps them. The groups a light lists are the model's
+   (model_rest_id.h); what is to be sent to it is this behaviour's:
+   - a light added to a group, or removed from one by a client, is sent Add Group or Remove
+     Group (Groups cluster), one command at a time each GROUP_PACE_MS, a light not reachable
+     left until it is;
+   - a command is done when its answer comes: SUCCESS, an add DUPLICATE_EXISTS, a remove
+     NOT_FOUND; else sent again each GROUP_RETRY_MS, GROUP_TRIES_MAX times;
+   - a light heard within GROUP_READ_HEARD_MS is asked Get Group Membership every
+     GROUP_READ_EVERY_MS, as legacy's idle check asks it: a group it has that it does not list
+     is learnt, one the model has no row of made as legacy's "Group <id>"; one it lists that the
+     light lost is added again. Nothing is removed for what the light holds: only a client
+     removes a light from a group.
+   Its frames go out through the sink, on the device layer's budget; its answers are taken, so
+   zcl_server answers no Default Response of them as unsupported. */
+
+#include <stdint.h>
+#include "model.h"
+#include "net_types.h"
+#include "zcl_codec.h"
+
+#define GROUP_OPS_MAX 64                    /* commands to send: lights times their groups' changes */
+#define GROUP_PACE_MS 250u                  /* legacy's processGroupTasks timer */
+#define GROUP_RETRY_MS 10000u               /* an answer awaited this long: sent again */
+#define GROUP_TRIES_MAX 3u                  /* sent this often, then given up, counted */
+#define GROUP_READ_EVERY_MS (30u * 60u * 1000u)    /* legacy's idle check of a light's groups */
+#define GROUP_READ_HEARD_MS (5u * 60u * 1000u)     /* only of a light heard this lately */
+
+typedef enum GroupOpKind
+{
+    GROUP_OP_ADD = 1,
+    GROUP_OP_REMOVE = 2,
+    GROUP_OP_READ = 3                       /* Get Group Membership */
+} GroupOpKind;
+
+typedef struct GroupOp
+{
+    uint8_t kind;                           /* GroupOpKind; 0: free */
+    uint8_t tries;
+    uint8_t isSent;
+    uint16_t lightId;
+    uint16_t address;                       /* the group's; 0 of a read */
+    uint32_t sentAtMs;
+} GroupOp;
+
+/* How the behaviour reaches the rest of the core. */
+typedef struct GroupSink
+{
+    /* DC_OK when the request went to the network, on the device layer's budget */
+    DcStatus (*send)(void *context, const ModelDevice *device, NetDataRequest *request);
+    uint8_t (*nextSequence)(void *context);
+    void (*lightChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
+    void (*groupMade)(void *context, uint16_t address);     /* a group learnt from a light: its row to be written */
+    void *context;
+} GroupSink;
+
+typedef struct GroupStats
+{
+    uint32_t sent;
+    uint32_t done;
+    uint32_t givenUp;                       /* GROUP_TRIES_MAX sent and no answer */
+    uint32_t refused;                       /* an add the light had no room for */
+    uint32_t learnt;                        /* a group a light had and its model did not list */
+    uint32_t full;                          /* a command to send and no room for it */
+} GroupStats;
+
+typedef struct Group
+{
+    Model *model;
+    GroupSink sink;
+    GroupOp ops[GROUP_OPS_MAX];
+    uint32_t lastSentMs;
+    uint8_t hasSent;
+    uint32_t readAtMs[MODEL_REST_ID_LIMIT]; /* a light's last membership read, by its id; 0: none */
+    GroupStats stats;
+} Group;
+
+void Group_Init(Group *group, Model *model, const GroupSink *sink);
+
+/* The light of lightId added to the group of address: listed at once, Add Group to be sent;
+   0 when the light is not known or lists as many groups as it may. */
+int Group_AddLight(Group *group, uint16_t lightId, uint16_t address);
+
+/* The light of lightId removed from the group of address by a client: no longer listed, Remove
+   Group to be sent; 0 when it did not list it. */
+int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address);
+
+/* Every light removed from the group of address, as a group deleted is. */
+void Group_RemoveGroup(Group *group, uint16_t address);
+
+/* A frame from a device: a Groups cluster's answer taken, what it says applied; else taken as
+   the core had it. */
+ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indication, ZclCodecTaken taken);
+
+/* The next command sent, when its pace allows; a membership read asked of a light due. */
+void Group_Turn(Group *group, uint32_t nowMs);
+
+/* 1 and *atMs when the behaviour has a deadline: its next command's pace or retry. */
+int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs);
+
+#endif /* GROUP_H */

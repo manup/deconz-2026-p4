@@ -88,7 +88,26 @@ typedef struct ModelGroups
     uint32_t overlong;                      /* a list longer than its text, or that might not fit it rewritten: left as it was */
 } ModelGroups;
 
+/* A group's text a client sets. */
+typedef enum ModelGroupField
+{
+    MODEL_GROUP_FIELD_NAME = 0,
+    MODEL_GROUP_FIELD_CLASS = 1,
+    MODEL_GROUP_FIELD_LIGHT_SEQUENCE = 2,
+    MODEL_GROUP_FIELD_MULTI_DEVICE_IDS = 3
+} ModelGroupField;
+
 void ModelGroups_Init(ModelGroups *groups);
+
+/* The group of address, deleted ones too; 0 for none. */
+ModelGroup *ModelGroups_ByAddress(ModelGroups *groups, uint16_t address);
+
+/* The lowest address from 1 no group holds, a deleted one's included, nor the All group's, as
+   legacy's createGroup draws one; 0 when the table is full. */
+uint16_t ModelGroups_FreeAddress(const ModelGroups *groups);
+
+/* field of the group of address set to text; 0 for none, or a text too long. */
+int ModelGroups_SetText(ModelGroups *groups, uint16_t address, ModelGroupField field, DcStr text);
 /* A group read back from zll.db; 0 when there is no room. */
 int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group);
 

@@ -47,7 +47,7 @@ legacy's `nodes` table (`database.cpp`, `DEV_InitCompatNodeFromDescription` in
 | --- | --- | --- |
 | A light's id and name read from its `nodes` row by its uniqueid (`COLLATE NOCASE`), a deleted row skipped | The same (`model_rest_id.h`), a uniqueid parsed in either case | `unit.model_keep` lights |
 | A light with no row gets the lowest id from 1 that no `nodes` row holds, a deleted one's too, and the name `<type> <id>` | The same, ids below 1024; a row's id beyond is counted and never drawn | `unit.model_rest_id`, `unit.model` rest ids |
-| Its row written by `REPLACE INTO nodes` with its id, state `normal`, its uniqueid in lower case, name, groups, endpoint, model, manufacturer, software build and `ritems` | **Deviation:** a row inserted only where none is, or where a deleted one is, which it takes back; a row there is never replaced, as p4 has no `ritems` or groups to write | `unit.model_keep` lights |
+| Its row written by `REPLACE INTO nodes` with its id, state `normal`, its uniqueid in lower case, name, groups, endpoint, model, manufacturer, software build and `ritems` | **Deviation:** a row inserted only where none is, or where a deleted one is, which it takes back; a row there is never replaced, as p4 has no `ritems` to write; its groups updated alone when they changed (below) | `unit.model_keep` lights |
 | A light deleted has its row marked deleted (`deleteLight`, state "deleted"), its id not given again | The same when its device is deleted (`DELETE /devices/<uniqueid>`, `delete-plan.md`). **Open**: `DELETE /lights/<id>` alone is not served | `unit.model_keep` delete |
 | `nodes` made by legacy, its columns added by its later versions | p4 makes it with them where it is not; a `nodes` without them, an older legacy's, is neither read for ids nor written, its columns legacy's to add | `unit.model_keep` older tables |
 
@@ -87,6 +87,8 @@ All group's address in `config2`. 2026-11-27.
 | A group's `type`, `class`, `hidden`, `lightsequence`, `mids` and `devicemembership` read with it | the same, a text longer than 96 octets left out | `unit.rest_groups` |
 | A light's groups its `nodes` row's `groups`, decimal ids | the same, 16 at most | `unit.rest_groups` |
 | The All group's address, config `group0`, decimal | the same, read from `config2` | |
+| A group's row written by `saveDb`: `gid` `0x%04X`, name, state `normal` or `deleted`, mids, devicemembership, lightsequence, hidden, type, class, uniqueid | the same, by its own save when a client or a light's membership changed it; inserted where none is | `unit.model_keep` |
+| A light's `nodes.groups` written with its row, decimal ids | the same, only when its groups changed in this run, so a row's own text is not rewritten | `unit.model_keep` |
 
 ## A device's cascaded items
 

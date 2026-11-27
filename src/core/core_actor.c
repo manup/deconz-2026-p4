@@ -10,6 +10,7 @@
 
 #include "core_actor.h"
 #include "core_daylight.h"
+#include "group.h"
 #include "core_log.h"
 #include "device.h"
 #include "dc_log.h"
@@ -35,6 +36,8 @@ typedef struct CoreActorSave
     int hasDevice;
     ModelKeptDevice device;
     ModelKeptItems items;
+    int hasGroup;                   /* a group's row to write */
+    ModelGroup group;
     int hasVirtual;                 /* a virtual sensor's row to write */
     ModelKeptVirtualWrite virtual;
     uint16_t deleteVirtual;         /* a virtual sensor's row to delete; 0: none */
@@ -46,6 +49,8 @@ typedef struct CoreActor
     Model model;
     Devices devices;
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
+    Group group;                    /* lights' groups kept on the lights, beside the device layer */
+    uint8_t isGroupSaveDue[MODEL_GROUP_MAX];   /* a group's row to write */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
     uint32_t armedAtMs;
@@ -122,6 +127,35 @@ static DcStatus coreActorSendAnswer(void *context, const ModelDevice *device, Ne
 {
     (void)context;
     return Device_SendAnswer(&s_coreActor.devices, device, request);
+}
+
+/* the group behaviour's: a light's groups changed, its device's rows to write (its nodes row) */
+static void coreActorLightGroupsChanged(void *context, uint16_t lightId)
+{
+    const ModelRestId *light = ModelRestIds_ById(&s_coreActor.model.lights, lightId);
+    const ModelDevice *device = 0;
+
+    (void)context;
+
+    if (light)
+        device = Model_DeviceOf(&s_coreActor.model, light->ieee);
+
+    if (device)
+        s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
+}
+
+/* a group's row to write: one a light had and no row held, or one a client made or changed */
+static void coreActorGroupChanged(void *context, uint16_t address)
+{
+    uint32_t i;
+
+    (void)context;
+
+    for (i = 0; i < s_coreActor.model.groups.count; i++)
+    {
+        if (s_coreActor.model.groups.groups[i].address == address)
+            s_coreActor.isGroupSaveDue[i] = 1;
+    }
 }
 
 /* What the store is to keep of a device, written once no other save is with the store. */
@@ -211,7 +245,16 @@ static void coreActorArm(uint32_t nowMs)
 {
     uint32_t atMs;
     uint32_t inMs = 0;
+    uint32_t groupAtMs;
     int hasDeadline = Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs);
+
+    /* the group behaviour's next command among the deadlines */
+    if (s_coreActor.isRestored && Group_NextDeadline(&s_coreActor.group, nowMs, &groupAtMs) &&
+        (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
+    {
+        atMs = groupAtMs;
+        hasDeadline = 1;
+    }
 
     /* the Daylight sensor's reckoning among the deadlines */
     if (s_coreActor.isRestored && (!hasDeadline || (int32_t)(s_coreActor.daylightAtMs - atMs) < 0))
@@ -265,7 +308,9 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
         if (status == DC_OK)
             ZclServer_OnIndication(&s_coreActor.zclServer, &indication,
-                                   Device_OnIndication(&s_coreActor.devices, &indication, nowMs), nowMs);
+                                   Group_OnIndication(&s_coreActor.group, &indication,
+                                                      Device_OnIndication(&s_coreActor.devices, &indication, nowMs)),
+                                   nowMs);
     }
     else if (msg->id == NET_M_DATA_CONFIRM)
     {
@@ -376,6 +421,9 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && (save->items.count > 0 || save->items.ownCount > 0))
         status = ModelKeep_WriteItems(db, &save->items);
 
+    if (status == DC_OK && save->hasGroup)
+        status = ModelKeep_WriteGroupRow(db, &save->group);
+
     if (status == DC_OK && save->hasVirtual)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
@@ -397,7 +445,27 @@ static void coreActorSaveVirtual(void)
     save->items.count = 0;
     save->items.ownCount = 0;
     save->hasVirtual = 0;
+    save->hasGroup = 0;
     save->deleteVirtual = 0;
+
+    /* a group's row first */
+    for (i = 0; i < s_coreActor.model.groups.count && !save->hasGroup; i++)
+    {
+        if (!s_coreActor.isGroupSaveDue[i])
+            continue;
+
+        save->group = s_coreActor.model.groups.groups[i];
+        save->hasGroup = 1;
+        s_coreActor.isGroupSaveDue[i] = 0;
+    }
+
+    if (save->hasGroup)
+    {
+        if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+            s_coreActor.isSaving = 1;
+
+        return;
+    }
 
     if (s_coreActor.virtualDeleteCount > 0)
     {
@@ -454,6 +522,7 @@ static void coreActorSaveNext(void)
         save->hasDevice = s_coreActor.isSaveDue[i] && Device_Keep(&s_coreActor.devices, device, &save->device);
         save->items.count = 0;
         save->hasVirtual = 0;
+        save->hasGroup = 0;
         save->deleteVirtual = 0;
 
         if (s_coreActor.isItemsDue[i])
@@ -642,6 +711,9 @@ static int coreActorOnMessage(struct am_message *msg)
 
     Device_Turn(&s_coreActor.devices, nowMs);
 
+    if (s_coreActor.isRestored)
+        Group_Turn(&s_coreActor.group, nowMs);
+
     /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */
     if (s_coreActor.isRestored && (int32_t)(nowMs - s_coreActor.daylightAtMs) >= 0)
     {
@@ -660,6 +732,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     ModelSink sink;
     DeviceSink deviceSink;
     ZclServerSink serverSink;
+    GroupSink groupSink;
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     deviceSink.request = coreActorRequest;
@@ -676,6 +749,12 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     serverSink.utcOffset = coreActorUtcOffset;
     serverSink.context = 0;
     ZclServer_Init(&s_coreActor.zclServer, &s_coreActor.model, &serverSink);
+    groupSink.send = coreActorSendAnswer;
+    groupSink.nextSequence = coreActorNextSequence;
+    groupSink.lightChanged = coreActorLightGroupsChanged;
+    groupSink.groupMade = coreActorGroupChanged;
+    groupSink.context = 0;
+    Group_Init(&s_coreActor.group, &s_coreActor.model, &groupSink);
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;
@@ -829,6 +908,82 @@ DcStatus CoreActor_DeleteVirtual(uint16_t id)
 
     Model_DeleteVirtual(&s_coreActor.model, id);
     s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = id;
+    return DC_OK;
+}
+
+uint16_t CoreActor_MakeGroup(DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+{
+    uint16_t address = ModelGroups_FreeAddress(&s_coreActor.model.groups);
+    ModelGroup group;
+
+    if (address == 0)
+        return 0;
+
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = address;
+
+    if (DC_TEXT_SET(group.name, name) != DC_OK)
+        return 0;
+
+    (void)DC_TEXT_SET(group.type, type);
+    (void)DC_TEXT_SET(group.className, className);
+    (void)DC_TEXT_SET(group.uniqueId, uniqueId);
+
+    if (!ModelGroups_Add(&s_coreActor.model.groups, &group))
+        return 0;
+
+    coreActorGroupChanged(0, address);
+    return address;
+}
+
+int CoreActor_SetGroupText(uint16_t address, ModelGroupField field, DcStr text)
+{
+    if (!ModelGroups_SetText(&s_coreActor.model.groups, address, field, text))
+        return 0;
+
+    coreActorGroupChanged(0, address);
+    return 1;
+}
+
+int CoreActor_SetGroupHidden(uint16_t address, int isHidden)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+
+    if (!group)
+        return 0;
+
+    group->isHidden = (uint8_t)(isHidden != 0);
+    coreActorGroupChanged(0, address);
+    return 1;
+}
+
+int CoreActor_GroupAddLight(uint16_t lightId, uint16_t address)
+{
+    int isAdded = Group_AddLight(&s_coreActor.group, lightId, address);
+
+    coreActorArm(coreActorNowMs());
+    return isAdded;
+}
+
+int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address)
+{
+    int isRemoved = Group_RemoveLight(&s_coreActor.group, lightId, address);
+
+    coreActorArm(coreActorNowMs());
+    return isRemoved;
+}
+
+DcStatus CoreActor_DeleteGroup(uint16_t address)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+
+    if (!group || group->isDeleted)
+        return DC_ERR_NOT_FOUND;
+
+    Group_RemoveGroup(&s_coreActor.group, address);
+    group->isDeleted = 1;
+    coreActorGroupChanged(0, address);
+    coreActorArm(coreActorNowMs());
     return DC_OK;
 }
 

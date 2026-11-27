@@ -92,7 +92,11 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    `config.groups` (`unit.model_group`, `unit.rest_groups`).
 2. **`group` keeps the lights**: Add Group, Remove Group, Get Group Membership as command
    files; `POST`, `PUT` and `DELETE /groups/<id>` (`unit.group`, `sim.model` a bulb added
-   and removed).
+   and removed). *Built 2026-11-27*, with two departures from this step. The three commands
+   are written in C by the `group` module (`src/group/group.h`), not as command files: their
+   frames are fixed and each answer is matched to the command that asked it, so the interpreter
+   would add nothing. The suites are `unit.group` and `unit.rest_groups`, not `sim.model`: the
+   simulated air has no bulb that answers the Groups cluster, so the bench checks it on air.
 3. **The action**: a request to a group address; `PUT /groups/<id>/action` for the keys
    `/lights` serves; `any_on`, `all_on` and the events (`unit.rest_groups`, `sim.model` a
    groupcast that switches two bulbs).

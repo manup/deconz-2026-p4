@@ -19,7 +19,7 @@
 <text class="f-asub" x="344" y="200">read, set, make, delete</text>
 <rect class="f-amb" x="640" y="162" width="296" height="50" rx="2"/>
 <text class="f-aid" x="652" y="184">/groups</text>
-<text class="f-asub" x="652" y="200">read</text>
+<text class="f-asub" x="652" y="200">read, make, change, delete</text>
 <rect class="f-amb" x="24" y="224" width="296" height="50" rx="2"/>
 <text class="f-aid" x="36" y="246">event stream</text>
 <text class="f-asub" x="36" y="262">lights, sensors changed</text>

@@ -66,6 +66,18 @@ DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource);
    for none, DC_ERR_NO_SPACE when too many rows wait to be deleted. */
 DcStatus CoreActor_DeleteVirtual(uint16_t id);
 
+/* A group made by a client at the lowest free address (ModelGroups_FreeAddress), its row
+   written; its address, or 0 when the table is full. */
+uint16_t CoreActor_MakeGroup(DcStr name, DcStr type, DcStr className, DcStr uniqueId);
+/* A group's text or hidden set by a client, its row written; 0 for no such group. */
+int CoreActor_SetGroupText(uint16_t address, ModelGroupField field, DcStr text);
+int CoreActor_SetGroupHidden(uint16_t address, int isHidden);
+/* A light added to a group, or removed from it, by a client (the group behaviour, group.h). */
+int CoreActor_GroupAddLight(uint16_t lightId, uint16_t address);
+int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address);
+/* A group deleted by a client: its lights removed from it, its row marked deleted. */
+DcStatus CoreActor_DeleteGroup(uint16_t address);
+
 /* The device's sub-device's item of name set to value by a client (Device_SetItem); its
    result, MODEL_ITEM_REFUSED for no such item too. */
 ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);

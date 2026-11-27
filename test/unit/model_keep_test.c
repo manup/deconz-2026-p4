@@ -448,6 +448,40 @@ static void testLights(SqlDb *db)
           testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND id = '4' AND "
                         "state = 'normal' AND name = 'Back'") == 1,
           "a deleted row taken back by the light that came again, at its new id");
+
+    device.restIds[0].entry.groups[0] = 5;
+    device.restIds[0].entry.groups[1] = 20000;
+    device.restIds[0].entry.groupCount = 2;
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND groups IS NULL") == 1,
+          "its groups not changed in this run: the row's left as it is");
+    device.restIds[0].entry.isGroupsChanged = 1;
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND groups = '5,20000'") == 1,
+          "changed: written as legacy's saveDb lists them, decimal ids");
+}
+
+/* a group's row written as legacy's saveDb writes one, deleted by its state */
+static void testGroupRow(SqlDb *db)
+{
+    ModelGroup group;
+
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = 0x002a;
+    (void)DC_TEXT_SET(group.name, DC_STR("Living"));
+    (void)DC_TEXT_SET(group.type, DC_STR("Room"));
+    (void)DC_TEXT_SET(group.className, DC_STR("Living room"));
+    (void)DC_TEXT_SET(group.lightSequence, DC_STR("3,4"));
+    group.isHidden = 1;
+    CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A' AND name = 'Living' AND state = 'normal' AND "
+                        "type = 'Room' AND class = 'Living room' AND hidden = 'true' AND lightsequence = '3,4'") == 1,
+          "a new group's row inserted, legacy's gid");
+    group.isDeleted = 1;
+    CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK &&
+          testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A'") == 1 &&
+          testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A' AND state = 'deleted'") == 1,
+          "deleted: the same row, its state deleted");
 }
 
 static void testVirtualItem(ModelKeptVirtualWrite *write, int isConfig, const char *key, const char *json)
@@ -669,6 +703,7 @@ int main(void)
         testNetworkNodes(db);
         testZclValues(db);
         testLights(db);
+        testGroupRow(db);
         testSensors(db);
         testPins(db);
         testDelete(db);

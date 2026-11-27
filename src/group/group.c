@@ -1,0 +1,487 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "dc_mem.h"
+#include "u_sstream_ex.h"
+#include "zcl_spec.h"
+#include "group.h"
+
+/* the Groups cluster's commands, client to server and back */
+#define GROUP_CMD_ADD 0x00
+#define GROUP_CMD_GET_MEMBERSHIP 0x02
+#define GROUP_CMD_REMOVE 0x03
+
+void Group_Init(Group *group, Model *model, const GroupSink *sink)
+{
+    Dc_memset(group, 0, sizeof(*group));
+    group->model = model;
+    group->sink = *sink;
+}
+
+static ModelRestId *groupLight(Group *group, uint16_t lightId)
+{
+    uint32_t i;
+
+    for (i = 0; lightId != 0 && i < group->model->lights.count; i++)
+    {
+        if (group->model->lights.entries[i].id == lightId)
+            return &group->model->lights.entries[i];
+    }
+
+    return 0;
+}
+
+/* the light of a device's endpoint */
+static ModelRestId *groupLightAt(Group *group, uint64_t ieee, uint8_t endpoint)
+{
+    uint32_t i;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        if (group->model->lights.entries[i].ieee == ieee && group->model->lights.entries[i].endpoint == endpoint)
+            return &group->model->lights.entries[i];
+    }
+
+    return 0;
+}
+
+static int groupHas(const ModelRestId *light, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; i < light->groupCount; i++)
+    {
+        if (light->groups[i] == address)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* address listed by the light, told; 0 when it lists as many as it may */
+static int groupList(Group *group, ModelRestId *light, uint16_t address)
+{
+    if (groupHas(light, address))
+        return 1;
+
+    if (light->groupCount == MODEL_REST_GROUPS_MAX)
+        return 0;
+
+    light->groups[light->groupCount++] = address;
+    light->isGroupsChanged = 1;
+
+    if (group->sink.lightChanged)
+        group->sink.lightChanged(group->sink.context, light->id);
+
+    return 1;
+}
+
+static int groupUnlist(Group *group, ModelRestId *light, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; i < light->groupCount; i++)
+    {
+        if (light->groups[i] != address)
+            continue;
+
+        light->groupCount--;
+        Dc_memmove(&light->groups[i], &light->groups[i + 1], (light->groupCount - i) * sizeof(light->groups[0]));
+        light->isGroupsChanged = 1;
+
+        if (group->sink.lightChanged)
+            group->sink.lightChanged(group->sink.context, light->id);
+
+        return 1;
+    }
+
+    return 0;
+}
+
+static GroupOp *groupFind(Group *group, uint8_t kind, uint16_t lightId, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; i < GROUP_OPS_MAX; i++)
+    {
+        if (group->ops[i].kind == kind && group->ops[i].lightId == lightId && group->ops[i].address == address)
+            return &group->ops[i];
+    }
+
+    return 0;
+}
+
+/* A command queued, the other of the same light and group taken back: the later stands. */
+static void groupQueue(Group *group, uint8_t kind, uint16_t lightId, uint16_t address)
+{
+    GroupOp *other = 0;
+    uint32_t i;
+
+    if (kind == GROUP_OP_ADD)
+        other = groupFind(group, GROUP_OP_REMOVE, lightId, address);
+    else if (kind == GROUP_OP_REMOVE)
+        other = groupFind(group, GROUP_OP_ADD, lightId, address);
+
+    if (other)
+        Dc_memset(other, 0, sizeof(*other));
+
+    if (groupFind(group, kind, lightId, address))
+        return;
+
+    for (i = 0; i < GROUP_OPS_MAX; i++)
+    {
+        if (group->ops[i].kind == 0)
+        {
+            group->ops[i].kind = kind;
+            group->ops[i].lightId = lightId;
+            group->ops[i].address = address;
+            return;
+        }
+    }
+
+    group->stats.full++;
+}
+
+int Group_AddLight(Group *group, uint16_t lightId, uint16_t address)
+{
+    ModelRestId *light = groupLight(group, lightId);
+
+    if (!light || !groupList(group, light, address))
+        return 0;
+
+    groupQueue(group, GROUP_OP_ADD, lightId, address);
+    return 1;
+}
+
+int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
+{
+    ModelRestId *light = groupLight(group, lightId);
+
+    if (!light || !groupUnlist(group, light, address))
+        return 0;
+
+    groupQueue(group, GROUP_OP_REMOVE, lightId, address);
+    return 1;
+}
+
+void Group_RemoveGroup(Group *group, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        if (groupHas(&group->model->lights.entries[i], address))
+            (void)Group_RemoveLight(group, group->model->lights.entries[i].id, address);
+    }
+}
+
+/* A group a light has, which no row holds, made as legacy's foundGroup makes it. */
+static void groupFound(Group *group, uint16_t address)
+{
+    ModelGroup made;
+    char name[16];
+    U_SStream ss;
+    uint32_t i;
+
+    for (i = 0; i < group->model->groups.count; i++)
+    {
+        if (group->model->groups.groups[i].address == address)
+            return;
+    }
+
+    Dc_memset(&made, 0, sizeof(made));
+    made.address = address;
+    U_sstream_init(&ss, name, sizeof(name));
+    U_sstream_put_str(&ss, "Group ");
+    U_sstream_put_ulonglong(&ss, address);
+    (void)DC_TEXT_SET(made.name, DcStr_Make(name, U_sstream_pos(&ss)));
+    (void)DC_TEXT_SET(made.type, DC_STR("LightGroup"));
+
+    if (ModelGroups_Add(&group->model->groups, &made) && group->sink.groupMade)
+        group->sink.groupMade(group->sink.context, address);
+}
+
+/* A Get Group Membership Response: what the light has learnt, what it lost added again. */
+static void groupMembership(Group *group, ModelRestId *light, const uint8_t *payload, uint32_t length)
+{
+    uint16_t held[MODEL_REST_GROUPS_MAX];
+    uint32_t heldCount = 0;
+    uint32_t count;
+    uint32_t i;
+    uint32_t j;
+    int isHeld;
+
+    if (length < 2)
+        return;
+
+    count = payload[1];
+
+    for (i = 0; i < count && 2 + 2 * i + 1 < length; i++)
+    {
+        held[heldCount] = (uint16_t)(payload[2 + 2 * i] | payload[3 + 2 * i] << 8);
+
+        if (held[heldCount] == 0)
+            continue;
+
+        if (!groupHas(light, held[heldCount]))
+        {
+            groupFound(group, held[heldCount]);
+
+            if (groupList(group, light, held[heldCount]))
+                group->stats.learnt++;
+        }
+
+        if (heldCount + 1 < MODEL_REST_GROUPS_MAX)
+            heldCount++;
+    }
+
+    /* a group it lists that the light does not hold: added again, as legacy re-adds it */
+    for (i = 0; i < light->groupCount; i++)
+    {
+        isHeld = 0;
+
+        for (j = 0; j < heldCount; j++)
+            isHeld = isHeld || held[j] == light->groups[i];
+
+        if (!isHeld && !groupFind(group, GROUP_OP_ADD, light->id, light->groups[i]))
+            groupQueue(group, GROUP_OP_ADD, light->id, light->groups[i]);
+    }
+}
+
+ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indication, ZclCodecTaken taken)
+{
+    ZclCodecHeader header;
+    const uint8_t *payload;
+    ModelDevice *device;
+    ModelRestId *light;
+    GroupOp *op;
+    uint32_t length;
+    uint16_t address;
+    uint8_t status;
+
+    if (indication->clusterId != ZCL_CLUSTER_GROUPS || indication->srcAddrMode != NET_ADDR_MODE_NWK ||
+        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+        (header.frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC ||
+        (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
+        return taken;
+
+    device = Model_ByAddress(group->model, indication->srcAddress);
+    light = 0;
+
+    if (device)
+        light = groupLightAt(group, device->ieee, indication->srcEndpoint);
+
+    payload = indication->asdu + header.payloadOffset;
+    length = indication->asduLength - header.payloadOffset;
+
+    if (!light)
+        return ZCL_CODEC_TAKEN;
+
+    if (header.command == GROUP_CMD_GET_MEMBERSHIP)
+    {
+        groupMembership(group, light, payload, length);
+        op = groupFind(group, GROUP_OP_READ, light->id, 0);
+
+        if (op)
+        {
+            Dc_memset(op, 0, sizeof(*op));
+            group->stats.done++;
+        }
+
+        return ZCL_CODEC_TAKEN;
+    }
+
+    if (length < 3 || (header.command != GROUP_CMD_ADD && header.command != GROUP_CMD_REMOVE))
+        return ZCL_CODEC_TAKEN;
+
+    status = payload[0];
+    address = (uint16_t)(payload[1] | payload[2] << 8);
+
+    if (header.command == GROUP_CMD_ADD)
+    {
+        op = groupFind(group, GROUP_OP_ADD, light->id, address);
+
+        /* no room in the light's table: it does not list it after all */
+        if (op && status == ZCL_STATUS_INSUFFICIENT_SPACE)
+        {
+            (void)groupUnlist(group, light, address);
+            group->stats.refused++;
+        }
+        else if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_DUPLICATE_EXISTS)
+        {
+            return ZCL_CODEC_TAKEN;
+        }
+    }
+    else
+    {
+        op = groupFind(group, GROUP_OP_REMOVE, light->id, address);
+
+        if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_NOT_FOUND)
+            return ZCL_CODEC_TAKEN;
+    }
+
+    if (op)
+    {
+        Dc_memset(op, 0, sizeof(*op));
+        group->stats.done++;
+    }
+
+    return ZCL_CODEC_TAKEN;
+}
+
+/* The command's frame to the light, its group, as legacy's addTaskAddToGroup and its others
+   make it: Add Group with no name, Remove Group, Get Group Membership of every group. */
+static int groupSend(Group *group, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)
+{
+    NetDataRequest request;
+    uint8_t payload[3];
+    uint32_t length = 0;
+    uint8_t command = GROUP_CMD_GET_MEMBERSHIP;
+    uint8_t sequence = 0;
+
+    if (op->kind == GROUP_OP_ADD || op->kind == GROUP_OP_REMOVE)
+    {
+        payload[length++] = (uint8_t)op->address;
+        payload[length++] = (uint8_t)(op->address >> 8);
+        command = GROUP_CMD_REMOVE;
+    }
+
+    if (op->kind == GROUP_OP_ADD)
+    {
+        payload[length++] = 0;              /* its name, none */
+        command = GROUP_CMD_ADD;
+    }
+
+    if (op->kind == GROUP_OP_READ)
+        payload[length++] = 0;              /* no list: every group */
+
+    if (group->sink.nextSequence)
+        sequence = group->sink.nextSequence(group->sink.context);
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.dstEndpoint = light->endpoint;
+    request.srcEndpoint = MODEL_ENDPOINT;
+    request.profileId = ZCL_PROFILE_HA;
+    request.clusterId = ZCL_CLUSTER_GROUPS;
+    request.txOptions = NET_TX_OPTION_ACK;
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, sequence, command, payload, length,
+                                                    request.asdu, NET_ASDU_MAX);
+    return request.asduLength > 0 && group->sink.send &&
+           group->sink.send(group->sink.context, device, &request) == DC_OK;
+}
+
+/* A membership read queued for one light due: heard lately, not read for a while. */
+static void groupReadDue(Group *group, uint32_t nowMs)
+{
+    const ModelRestId *light;
+    const ModelDevice *device;
+    uint32_t i;
+
+    for (i = 0; i < group->model->lights.count; i++)
+    {
+        light = &group->model->lights.entries[i];
+        device = Model_ByIeee(group->model, light->ieee);
+
+        if (!device || !device->isHeard || device->isUnreachable || light->id >= MODEL_REST_ID_LIMIT ||
+            nowMs - device->heardMs > GROUP_READ_HEARD_MS ||
+            (group->readAtMs[light->id] != 0 && nowMs - group->readAtMs[light->id] < GROUP_READ_EVERY_MS))
+            continue;
+
+        group->readAtMs[light->id] = nowMs | 1u;
+        groupQueue(group, GROUP_OP_READ, light->id, 0);
+        return;
+    }
+}
+
+void Group_Turn(Group *group, uint32_t nowMs)
+{
+    const ModelRestId *light;
+    const ModelDevice *device;
+    GroupOp *op;
+    uint32_t i;
+
+    if (group->hasSent && nowMs - group->lastSentMs < GROUP_PACE_MS)
+        return;
+
+    groupReadDue(group, nowMs);
+
+    for (i = 0; i < GROUP_OPS_MAX; i++)
+    {
+        op = &group->ops[i];
+
+        if (op->kind == 0 || (op->isSent && nowMs - op->sentAtMs < GROUP_RETRY_MS))
+            continue;
+
+        if (op->tries >= GROUP_TRIES_MAX)
+        {
+            Dc_memset(op, 0, sizeof(*op));
+            group->stats.givenUp++;
+            continue;
+        }
+
+        light = groupLight(group, op->lightId);
+        device = 0;
+
+        if (light)
+            device = Model_ByIeee(group->model, light->ieee);
+
+        /* a light gone is given up; one not reachable left until it is */
+        if (!light || !device)
+        {
+            Dc_memset(op, 0, sizeof(*op));
+            continue;
+        }
+
+        if (device->isUnreachable)
+            continue;
+
+        op->tries++;
+        op->isSent = 1;
+        op->sentAtMs = nowMs;
+        group->lastSentMs = nowMs;
+        group->hasSent = 1;
+
+        if (groupSend(group, op, light, device))
+            group->stats.sent++;
+
+        return;
+    }
+}
+
+int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
+{
+    uint32_t pace = nowMs;
+    uint32_t at;
+    uint32_t i;
+    int has = 0;
+
+    if (group->hasSent && nowMs - group->lastSentMs < GROUP_PACE_MS)
+        pace = group->lastSentMs + GROUP_PACE_MS;
+
+    for (i = 0; i < GROUP_OPS_MAX; i++)
+    {
+        if (group->ops[i].kind == 0)
+            continue;
+
+        at = pace;
+
+        if (group->ops[i].isSent && (int32_t)(group->ops[i].sentAtMs + GROUP_RETRY_MS - pace) > 0)
+            at = group->ops[i].sentAtMs + GROUP_RETRY_MS;
+
+        if (!has || (int32_t)(at - *atMs) < 0)
+            *atMs = at;
+
+        has = 1;
+    }
+
+    return has;
+}

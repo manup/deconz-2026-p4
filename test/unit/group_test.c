@@ -1,0 +1,198 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/group/group: a light's groups kept on the light as legacy's processGroupTasks keeps them:
+   Add Group and Remove Group sent one at a time at its pace, each done by its answer, sent
+   again without one and given up after its tries; a membership read of a light heard lately,
+   its answer's groups learnt, one no row has made as "Group <id>", one the light lost added
+   again; the answers taken. */
+
+#include "harness.h"
+#include "harness_atoms.h"
+#include "dc_mem.h"
+#include "zcl_spec.h"
+#include "group.h"
+
+#define TEST_BULB 0x000B57FFFE265680u
+
+static Model s_model;
+static Group s_group;
+static NetDataRequest s_sent[8];
+static uint32_t s_sentCount;
+static uint32_t s_changed;
+static uint16_t s_made;
+
+static void testNoEvent(void *context, const ModelEvent *event)
+{
+    (void)context;
+    (void)event;
+}
+
+static DcStatus testSend(void *context, const ModelDevice *device, NetDataRequest *request)
+{
+    (void)context;
+    (void)device;
+
+    if (s_sentCount < 8)
+        s_sent[s_sentCount++] = *request;
+
+    return DC_OK;
+}
+
+static uint8_t testSequence(void *context)
+{
+    (void)context;
+    return 0x42;
+}
+
+static void testChanged(void *context, uint16_t lightId)
+{
+    (void)context;
+    (void)lightId;
+    s_changed++;
+}
+
+static void testMade(void *context, uint16_t address)
+{
+    (void)context;
+    s_made = address;
+}
+
+static void testInit(int isHeard, const char *groups)
+{
+    ModelRestIds lights;
+    ModelRestIds sensors;
+    ModelDevice *device;
+    GroupSink sink;
+    ModelSink modelSink;
+
+    modelSink.event = testNoEvent;
+    modelSink.context = 0;
+    Model_Init(&s_model, &modelSink, Harness_Atoms());
+    ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
+    ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
+    (void)ModelRestIds_Keep(&lights, TEST_BULB, 1, 0, 0, 3, DC_STR("Desk"));
+    ModelRestIds_SetGroupsText(&lights, 3, DcStr_Bounded(groups, 32));
+    Model_RestoreRestIds(&s_model, &lights, &sensors);
+    device = Model_Add(&s_model, TEST_BULB);
+
+    if (device)
+    {
+        device->networkAddress = 0xef51;
+        device->isHeard = isHeard;
+        device->heardMs = 1500;
+    }
+
+    sink.send = testSend;
+    sink.nextSequence = testSequence;
+    sink.lightChanged = testChanged;
+    sink.groupMade = testMade;
+    sink.context = 0;
+    Group_Init(&s_group, &s_model, &sink);
+    s_sentCount = 0;
+    s_changed = 0;
+    s_made = 0;
+}
+
+/* the light's answer: a Groups cluster command, server to client */
+static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = 0xef51;
+    indication.srcEndpoint = 1;
+    indication.dstEndpoint = 1;
+    indication.profileId = ZCL_PROFILE_HA;
+    indication.clusterId = ZCL_CLUSTER_GROUPS;
+    indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
+                                                       command, payload, length, indication.asdu, NET_ASDU_MAX);
+    return Group_OnIndication(&s_group, &indication, ZCL_CODEC_NOT_TAKEN);
+}
+
+static const ModelRestId *testLight(void)
+{
+    return ModelRestIds_ById(&s_model.lights, 3);
+}
+
+static void testAddRemove(void)
+{
+    static const uint8_t added[] = { 0x00, 0x05, 0x00 };
+    static const uint8_t notFound[] = { 0x8b, 0x05, 0x00 };
+    const NetDataRequest *sent;
+
+    testInit(0, "");
+    CHECK(Group_AddLight(&s_group, 3, 5) && testLight()->groupCount == 1 && testLight()->groups[0] == 5 &&
+              testLight()->isGroupsChanged && s_changed == 1,
+          "a light added: listed at once, its row to be written");
+    Group_Turn(&s_group, 900);
+    sent = &s_sent[0];
+    CHECK(s_sentCount == 1 && sent->clusterId == ZCL_CLUSTER_GROUPS && sent->dstAddress == 0xef51 &&
+              sent->dstEndpoint == 1 && sent->asdu[0] == ZCL_FC_CLUSTER_SPECIFIC && sent->asdu[1] == 0x42 &&
+              sent->asdu[2] == 0x00 && sent->asdu[3] == 0x05 && sent->asdu[4] == 0x00 && sent->asdu[5] == 0x00 &&
+              sent->asduLength == 6,
+          "Add Group sent: the group, no name");
+    CHECK(testAnswer(0x00, added, sizeof(added)) == ZCL_CODEC_TAKEN && s_group.stats.done == 1,
+          "its answer SUCCESS: done, taken");
+    Group_Turn(&s_group, 900 + GROUP_RETRY_MS + GROUP_PACE_MS);
+    CHECK(s_sentCount == 1, "not sent again");
+
+    CHECK(Group_RemoveLight(&s_group, 3, 5) && testLight()->groupCount == 0, "removed by a client: no longer listed");
+    Group_Turn(&s_group, 20000);
+    CHECK(s_sentCount == 2 && s_sent[1].asdu[2] == 0x03 && s_sent[1].asduLength == 5, "Remove Group sent");
+    CHECK(testAnswer(0x03, notFound, sizeof(notFound)) == ZCL_CODEC_TAKEN && s_group.stats.done == 2,
+          "its answer NOT_FOUND: done, as the light holds it not");
+    CHECK(!Group_RemoveLight(&s_group, 3, 5), "a group it does not list: nothing to remove");
+}
+
+static void testRetries(void)
+{
+    uint32_t i;
+
+    testInit(0, "");
+    (void)Group_AddLight(&s_group, 3, 7);
+
+    for (i = 0; i < 5; i++)
+        Group_Turn(&s_group, 900 + i * (GROUP_RETRY_MS + GROUP_PACE_MS));
+
+    CHECK(s_sentCount == GROUP_TRIES_MAX && s_group.stats.givenUp == 1,
+          "no answer: sent again after its wait, given up after its tries");
+}
+
+static void testMembership(void)
+{
+    static const uint8_t membership[] = { 0x10, 0x02, 0x05, 0x00, 0x09, 0x00 };
+    ModelGroup group;
+
+    testInit(1, "12");
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = 5;
+    (void)DC_TEXT_SET(group.name, DC_STR("Kitchen"));
+    Model_RestoreGroups(&s_model, &group, 1);
+    Group_Turn(&s_group, 2000);
+    CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x02 && s_sent[0].asdu[3] == 0x00,
+          "a light heard lately: asked its membership first, of every group");
+    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 3 &&
+              s_group.stats.learnt == 2 && s_made == 9 && ModelGroups_ByAddress(&s_model.groups, 9) &&
+              DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 9)->name), "Group 9"),
+          "its answer: the groups it has learnt, one no row has made as legacy's Group 9");
+    Group_Turn(&s_group, 2000 + GROUP_PACE_MS);
+    CHECK(s_sentCount == 2 && s_sent[1].asdu[2] == 0x00 && s_sent[1].asdu[3] == 12,
+          "the group it lists and does not hold: added again");
+}
+
+int main(void)
+{
+    testAddRemove();
+    testRetries();
+    testMembership();
+    return Harness_Finish("unit.group");
+}

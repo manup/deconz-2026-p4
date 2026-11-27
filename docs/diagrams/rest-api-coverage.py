@@ -26,7 +26,7 @@ PARTLY = [
     ('/devices', 'list, read, delete one'),
     ('/lights', 'read, switch, dim, colour'),
     ('/sensors', 'read, set, make, delete'),
-    ('/groups', 'read'),
+    ('/groups', 'read, make, change, delete'),
     ('event stream', 'lights, sensors changed'),
 ]
 

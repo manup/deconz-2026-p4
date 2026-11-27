@@ -107,6 +107,138 @@ static void testGroups(void)
     CHECK(testWrite(2, 3) && strcmp(s_json, "[\"5\",\"0\"]") == 0, "a light's config.groups, the All group as 0");
 }
 
+/* the writer: the model's groups set directly, a light's groups its entry's */
+static ModelRestId *testLight(uint16_t id)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_model.lights.count; i++)
+    {
+        if (s_model.lights.entries[i].id == id)
+            return &s_model.lights.entries[i];
+    }
+
+    return 0;
+}
+
+static uint16_t testMake(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+{
+    ModelGroup group;
+
+    (void)context;
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = ModelGroups_FreeAddress(&s_model.groups);
+    (void)DC_TEXT_SET(group.name, name);
+    (void)DC_TEXT_SET(group.type, type);
+    (void)DC_TEXT_SET(group.className, className);
+    (void)DC_TEXT_SET(group.uniqueId, uniqueId);
+    if (!ModelGroups_Add(&s_model.groups, &group))
+        return 0;
+
+    return group.address;
+}
+
+static int testSetText(void *context, uint16_t address, ModelGroupField field, DcStr text)
+{
+    (void)context;
+    return ModelGroups_SetText(&s_model.groups, address, field, text);
+}
+
+static int testSetHidden(void *context, uint16_t address, int isHidden)
+{
+    (void)context;
+    ModelGroups_ByAddress(&s_model.groups, address)->isHidden = (uint8_t)isHidden;
+    return 1;
+}
+
+static int testAddLight(void *context, uint16_t lightId, uint16_t address)
+{
+    ModelRestId *light = testLight(lightId);
+
+    (void)context;
+    light->groups[light->groupCount++] = address;
+    return 1;
+}
+
+static int testRemoveLight(void *context, uint16_t lightId, uint16_t address)
+{
+    ModelRestId *light = testLight(lightId);
+    uint32_t i;
+
+    (void)context;
+
+    for (i = 0; i < light->groupCount; i++)
+    {
+        if (light->groups[i] == address)
+        {
+            light->groups[i] = light->groups[--light->groupCount];
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+static DcStatus testRemove(void *context, uint16_t address)
+{
+    (void)context;
+    ModelGroups_ByAddress(&s_model.groups, address)->isDeleted = 1;
+    return DC_OK;
+}
+
+static const RestGroupsWriter s_writer = { testMake, testSetText, testSetHidden, testAddLight, testRemoveLight,
+                                           testRemove, 0 };
+static RestAnswer s_answer;
+
+static int testCall(int which, uint16_t id, const char *body, uint16_t status, const char *expected)
+{
+    DcStr text;
+    int isFound = 1;
+
+    Dc_memset(&s_answer, 0, sizeof(s_answer));
+    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+
+    if (which == 0)
+        RestGroups_Create(&s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+    else if (which == 1)
+        isFound = RestGroups_Set(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+    else
+        isFound = RestGroups_Delete(&s_model, id, &s_writer, &s_answer);
+
+    return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
+           (!expected || strcmp(s_json, expected) == 0);
+}
+
+static void testWrites(void)
+{
+    CHECK(testCall(0, 0, "{\"name\": \"Living\", \"type\": \"Room\", \"class\": \"Living room\"}", 200,
+                   "[{\"success\":{\"id\":\"1\"}}]") &&
+              DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 1)->className), "Living room"),
+          "POST /groups: a room at the lowest address no group holds, its class");
+    CHECK(testCall(0, 0, "{\"type\": \"Room\"}", 400, "[{\"error\":{\"address\":\"/groups\",\"description\":"
+                                                      "\"missing parameters in body\",\"type\":5}}]"),
+          "no name: missing parameters");
+    CHECK(testCall(0, 0, "{\"name\": \"x\", \"type\": \"Zone\"}", 400,
+                   "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for parameter, "
+                   "type\",\"type\":7}}]"),
+          "a type legacy has not: invalid value");
+    CHECK(testCall(1, 1, "{\"name\": \"Lounge\", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 400, 0) &&
+              strstr(s_json, "{\"success\":{\"/groups/1/name\":\"Lounge\"}}") &&
+              strstr(s_json, "{\"success\":{\"/groups/1/hidden\":true}}") &&
+              strstr(s_json, "device, 9, could not be added to group. Device does not exist.") &&
+              strstr(s_json, "{\"success\":{\"/groups/1/lights\":[\"3\", \"9\"]}}") &&
+              ModelGroups_ByAddress(&s_model.groups, 1)->isHidden && testLight(3)->groupCount == 3,
+          "PUT /groups/<id>: its name, hidden, its lights; one not known an error beside the success, 400");
+    CHECK(testCall(1, 1, "{\"lights\": []}", 200, "[{\"success\":{\"/groups/1/lights\":[]}}]") &&
+              testLight(3)->groupCount == 2,
+          "its lights none: the light it had removed");
+    CHECK(testCall(1, 5, "{\"name\": 5}", 400, 0) && strstr(s_json, "invalid value, 5, for parameter, name"),
+          "a name of no text: invalid value, alone");
+    CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !RestGroups_Find(&s_model, 1),
+          "DELETE /groups/<id>: gone");
+    CHECK(!RestGroups_Delete(&s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");
+}
+
 static void testRoute(const char *path, HttpMethod method, RestGroupsKind kind, int hasId, uint16_t id,
                       int isMethodKnown)
 {
@@ -125,12 +257,15 @@ static void testRoutes(void)
     testRoute("/api/KEY/groups/5", HTTP_METHOD_GET, REST_GROUPS_GROUP, 1, 5, 1);
     testRoute("/api/KEY/groups/0", HTTP_METHOD_GET, REST_GROUPS_GROUP, 1, 0, 1);
     testRoute("/api/KEY/groups/05", HTTP_METHOD_GET, REST_GROUPS_GROUP, 0, 0, 1);
+    testRoute("/api/KEY/groups", HTTP_METHOD_POST, REST_GROUPS_LIST, 0, 0, 1);
+    testRoute("/api/KEY/groups/5", HTTP_METHOD_DELETE, REST_GROUPS_GROUP, 1, 5, 1);
 }
 
 int main(void)
 {
     testModel();
     testGroups();
+    testWrites();
     testRoutes();
     return Harness_Finish("unit.rest_groups");
 }

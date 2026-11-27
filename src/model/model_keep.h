@@ -234,6 +234,11 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
    deleteDeviceDb deletes them. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
 
+/* A group's row of groups, as legacy's saveDb writes one: its name, state (normal or deleted),
+   type, class, hidden, lightsequence, mids, devicemembership and uniqueid; inserted where none
+   is. */
+DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group);
+
 /* A virtual sensor's row of sensors, as legacy's saveDb writes one: its name and its items
    merged into the row's state and config, each key of an item its value, every other key as
    the row has it; a row inserted where none is, with legacy's columns. */

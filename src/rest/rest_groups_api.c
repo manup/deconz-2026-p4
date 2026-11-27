@@ -12,6 +12,46 @@
 #include "rest_groups.h"
 #include "rest_groups_api.h"
 
+/* the core actor's calls of a group */
+static uint16_t restMake(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+{
+    (void)context;
+    return CoreActor_MakeGroup(name, type, className, uniqueId);
+}
+
+static int restSetText(void *context, uint16_t address, ModelGroupField field, DcStr text)
+{
+    (void)context;
+    return CoreActor_SetGroupText(address, field, text);
+}
+
+static int restSetHidden(void *context, uint16_t address, int isHidden)
+{
+    (void)context;
+    return CoreActor_SetGroupHidden(address, isHidden);
+}
+
+static int restAddLight(void *context, uint16_t lightId, uint16_t address)
+{
+    (void)context;
+    return CoreActor_GroupAddLight(lightId, address);
+}
+
+static int restRemoveLight(void *context, uint16_t lightId, uint16_t address)
+{
+    (void)context;
+    return CoreActor_GroupRemoveLight(lightId, address);
+}
+
+static DcStatus restRemove(void *context, uint16_t address)
+{
+    (void)context;
+    return CoreActor_DeleteGroup(address);
+}
+
+static const RestGroupsWriter s_writer = { restMake, restSetText, restSetHidden, restAddLight, restRemoveLight,
+                                           restRemove, 0 };
+
 RestCallResult RestGroupsApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
@@ -24,6 +64,29 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
 
     if (!path.isMethodKnown)
         return REST_CALL_NO_METHOD;
+
+    if (path.kind == REST_GROUPS_LIST && call->method == HTTP_METHOD_POST)
+    {
+        RestGroups_Create(CoreActor_Model(), call->body, call->bodyLength, &s_writer, answer);
+        return REST_CALL_ANSWERED;
+    }
+
+    if (path.kind == REST_GROUPS_GROUP && call->method == HTTP_METHOD_DELETE)
+    {
+        if (!path.hasId || !RestGroups_Delete(CoreActor_Model(), path.id, &s_writer, answer))
+            RestApi_NotAvailableResource(answer, call->route);
+
+        return REST_CALL_ANSWERED;
+    }
+
+    if (path.kind == REST_GROUPS_GROUP && (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH))
+    {
+        if (!path.hasId ||
+            !RestGroups_Set(CoreActor_Model(), path.id, call->body, call->bodyLength, &s_writer, answer))
+            RestApi_NotAvailableResource(answer, call->route);
+
+        return REST_CALL_ANSWERED;
+    }
 
     if (path.kind == REST_GROUPS_LIST)
     {

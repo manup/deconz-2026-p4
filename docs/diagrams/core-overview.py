@@ -21,12 +21,12 @@ RX0 = RX1 - 148
 CX1 = RX0 - 112
 
 PATHS = ['src/core/core_actor.c', 'src/core/core_actor.h', 'src/model/model.h', 'src/device/device.h',
-         'src/zcl_server/zcl_server.h', 'src/net/net_msg.h',
+         'src/zcl_server/zcl_server.h', 'src/group/group.h', 'src/net/net_msg.h',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_MODEL', 'RT_ACTOR_NET0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
            'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'CoreActor_RequestCommands',
-           'ZclServer_OnIndication', 'Device_SendAnswer', 'NET_M_FORGET']
+           'ZclServer_OnIndication', 'Group_OnIndication', 'Device_SendAnswer', 'NET_M_FORGET']
 
 
 def vpair(f, x, y0, y1, down, up):
@@ -42,7 +42,7 @@ def vpair(f, x, y0, y1, down, up):
 
 def build():
     f = figure.Fig(W, 700, 'THE CORE ACTOR',
-                   'the seam between the threads and the pure layers: device, zcl_server, model')
+                   'the seam between the threads and the pure layers: device, zcl_server, group, model')
 
     # ---- outside, above: the actors on threads of their own
     ty = f.top + 4
@@ -55,10 +55,10 @@ def build():
 
     by = ty + TH + 84                 # the band's top
     cy0 = by + 34                     # the core actor's top
-    iy = cy0 + 56                     # the layers inside it: device and zcl_server stacked, the model beside
+    iy = cy0 + 56                     # the layers inside it: device, zcl_server and group stacked, the model beside
     ih = 56
     ivg = 14
-    cy1 = iy + 2 * ih + ivg + 48
+    cy1 = iy + 3 * ih + 2 * ivg + 48
     BH = cy1 - by + 16
     # the band goes under everything drawn into it
     f.band(BX0, by, BX1 - BX0, BH, 'CORE QUEUE ' + D + ' ONE THREAD')
@@ -68,7 +68,7 @@ def build():
         vpair(f, x + tw / 2.0, ty + TH, cy0, down, up)
 
     # the supervisor
-    ym = iy + ih + ivg / 2.0
+    ym = iy + 1.5 * ih + ivg
     f.block(SX0, ym - 28, SX1 - SX0, 56, 'supervisor', 'starts, stops')
     f.arrow([(SX1 + 2, ym - 10), (CX0 - 2, ym - 10)])
     f.arrow([(CX0 - 2, ym + 10), (SX1 + 2, ym + 10)], back=True)
@@ -85,14 +85,17 @@ def build():
     gap = 48
     iw = (ix1 - ix0 - gap) / 2.0
     zy = iy + ih + ivg
+    gy = zy + ih + ivg
     f.block(ix0, iy, iw, ih, 'device layer', 'behaviour: interview, bind, read')
     f.block(ix0, zy, iw, ih, 'zcl_server', 'behaviour: answers devices')
-    f.block(ix0 + iw + gap, iy, iw, 2 * ih + ivg, 'model', 'data: devices, resources, items')
-    for y in (iy + ih / 2.0, zy + ih / 2.0):
+    f.block(ix0, gy, iw, ih, 'group', "behaviour: lights' groups")
+    f.block(ix0 + iw + gap, iy, iw, 3 * ih + 2 * ivg, 'model', 'data: devices, resources, items')
+    for y in (iy + ih / 2.0, zy + ih / 2.0, gy + ih / 2.0):
         f.arrow([(ix0 + iw + 2, y), (ix0 + iw + gap - 2, y)])
     f.text(ix0 + iw + gap / 2.0, iy + ih / 2.0 - 8, 'acts on', 'f-sub', 'middle')
     f.text(ix0 + iw + gap / 2.0, zy + ih / 2.0 - 8, 'reads', 'f-sub', 'middle')
-    f.text(ix0, zy + ih + 26, 'pure: no thread, no clock; called with the time, they answer through sinks',
+    f.text(ix0 + iw + gap / 2.0, gy + ih / 2.0 - 8, 'acts on', 'f-sub', 'middle')
+    f.text(ix0, gy + ih + 26, 'pure: no thread, no clock; called with the time, they answer through sinks',
            'f-asub')
 
     # REST and stats, on the same thread: plain calls

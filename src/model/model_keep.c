@@ -1264,6 +1264,8 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
    is: one there is never replaced, as legacy keeps more in it than p4 does (ritems). */
 static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelRestId *light)
 {
+    char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
+    uint32_t i;
     char uniqueId[MODEL_UID_MAX];
     char id[8];
     char endpoint[4];
@@ -1293,6 +1295,81 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
     Sql_BindText(statement, 4, endpoint);
     Sql_BindText(statement, 5, DC_TEXT_GET(device->model).text);
     Sql_BindText(statement, 6, DC_TEXT_GET(device->manufacturer).text);
+
+    if (modelKeepStepDone(statement) != DC_OK)
+        return DC_ERR_IO;
+
+    /* its groups, decimal ids as legacy's saveDb lists them, only when they changed in this run:
+       a row's own the light did not change is never rewritten */
+    if (!light->isGroupsChanged)
+        return DC_OK;
+
+    U_sstream_init(&ss, groups, sizeof(groups));
+
+    for (i = 0; i < light->groupCount; i++)
+    {
+        if (i > 0)
+            U_sstream_put_char(&ss, ',');
+
+        U_sstream_put_ulonglong(&ss, light->groups[i]);
+    }
+
+    if (Sql_Prepare(db, "UPDATE nodes SET groups = ?2 WHERE mac = ?1 AND groups IS NOT ?2", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, uniqueId);
+    Sql_BindText(statement, 2, groups);
+    return modelKeepStepDone(statement);
+}
+
+DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
+{
+    SqlStatement *statement;
+    char gid[7];
+    U_SStream ss;
+    DcStr type = DC_TEXT_GET(group->type);
+    DcStr className = DC_TEXT_GET(group->className);
+
+    if (type.length == 0)
+        type = DC_STR("LightGroup");
+
+    if (className.length == 0)
+        className = DC_STR("Other");
+
+    /* legacy's "0x%04X" */
+    U_sstream_init(&ss, gid, sizeof(gid));
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, group->address, 4, 1);
+
+    if (Sql_Prepare(db,
+                    "INSERT INTO groups (gid, name, state, mids, devicemembership, lightsequence, hidden, type, class, "
+                    "uniqueid) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT(gid) DO UPDATE SET "
+                    "name = excluded.name, state = excluded.state, mids = excluded.mids, devicemembership = "
+                    "excluded.devicemembership, lightsequence = excluded.lightsequence, hidden = excluded.hidden, "
+                    "type = excluded.type, class = excluded.class, uniqueid = excluded.uniqueid",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, gid);
+    Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
+
+    if (group->isDeleted)
+        Sql_BindText(statement, 3, "deleted");
+    else
+        Sql_BindText(statement, 3, "normal");
+
+    Sql_BindText(statement, 4, DC_TEXT_GET(group->multiDeviceIds).text);
+    Sql_BindText(statement, 5, DC_TEXT_GET(group->deviceMembership).text);
+    Sql_BindText(statement, 6, DC_TEXT_GET(group->lightSequence).text);
+
+    if (group->isHidden)
+        Sql_BindText(statement, 7, "true");
+    else
+        Sql_BindText(statement, 7, "false");
+
+    Sql_BindText(statement, 8, type.text);
+    Sql_BindText(statement, 9, className.text);
+    Sql_BindText(statement, 10, DC_TEXT_GET(group->uniqueId).text);
     return modelKeepStepDone(statement);
 }
 

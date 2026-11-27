@@ -388,3 +388,58 @@ uint32_t ModelGroups_OfDevice(const ModelGroups *groups, uint64_t ieee, ModelGro
 
     return count;
 }
+
+ModelGroup *ModelGroups_ByAddress(ModelGroups *groups, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; address != 0 && i < groups->count; i++)
+    {
+        if (groups->groups[i].address == address)
+            return &groups->groups[i];
+    }
+
+    return 0;
+}
+
+uint16_t ModelGroups_FreeAddress(const ModelGroups *groups)
+{
+    uint32_t address;
+    uint32_t i;
+    int isTaken;
+
+    if (groups->count == MODEL_GROUP_MAX)
+        return 0;
+
+    for (address = 1; address < 0xfff0; address++)
+    {
+        isTaken = address == groups->allAddress;
+
+        for (i = 0; i < groups->count && !isTaken; i++)
+            isTaken = groups->groups[i].address == address;
+
+        if (!isTaken)
+            return (uint16_t)address;
+    }
+
+    return 0;
+}
+
+int ModelGroups_SetText(ModelGroups *groups, uint16_t address, ModelGroupField field, DcStr text)
+{
+    ModelGroup *group = ModelGroups_ByAddress(groups, address);
+
+    if (!group)
+        return 0;
+
+    if (field == MODEL_GROUP_FIELD_NAME)
+        return DC_TEXT_SET(group->name, text) == DC_OK;
+
+    if (field == MODEL_GROUP_FIELD_CLASS)
+        return DC_TEXT_SET(group->className, text) == DC_OK;
+
+    if (field == MODEL_GROUP_FIELD_LIGHT_SEQUENCE)
+        return DC_TEXT_SET(group->lightSequence, text) == DC_OK;
+
+    return DC_TEXT_SET(group->multiDeviceIds, text) == DC_OK;
+}
