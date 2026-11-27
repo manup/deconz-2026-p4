@@ -135,7 +135,8 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
     if (s_coreActor.modelWatch)
         s_coreActor.modelWatch(s_coreActor.modelWatchContext, event);
 
-    if (event->device)
+    /* a device deleted is not saved again: its rows are being deleted */
+    if (event->device && event->type != MODEL_EVENT_DELETED)
         coreActorSaveDue(event->device, isItem,
                          event->type == MODEL_EVENT_RESOURCES || event->type == MODEL_EVENT_ADDRESS ||
                              event->type == MODEL_EVENT_OTA_VERSION);

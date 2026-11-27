@@ -299,6 +299,15 @@ int RestSensors_Event(const Model *model, uint16_t id, const char *part, uint32_
     return 1;
 }
 
+int RestSensors_Added(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
+{
+    if (!restSensorBuild(&s_sensor, model, id, nowMs, wallMs))
+        return 0;
+
+    RestResource_Added(&s_sensor.base, "sensors", "sensor", out);
+    return 1;
+}
+
 /* the clocks of a list, for each of its sensors */
 typedef struct RestSensorsClocks
 {

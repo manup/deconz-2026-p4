@@ -108,7 +108,8 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | The event stream: a WebSocket on its own port (`websocketport`), every client every event, no key | on the HTTP port, `websocketport` saying so, on any path but `/api/<key>/devices/requests` (`/` as Home Assistant opens it), no key | `integration.rest_actor` |
 | A light's `changed` event: `{"e", "id", "r": "lights", "state"|"config"|"attr", "t": "event", "uniqueid"}`, the whole object of its prefix with `websocketnotifyall`, on each change of an item of it | the same, on a change of an item of the light, and of its state when its device turns unreachable or is heard again (its reachable the device's, `item-definitions.md` §7); told once the frame that set it is done, one event a part, from the values the frame left, as legacy's event queue tells it after the frame | `unit.rest_lights` events |
 | `attr` events of `lastseen` as it is stamped | **open**: a stamp of the device's own items tells no event yet | |
-| `added`, `deleted`, `scene-called` events; groups' | **open** | |
+| A light's `added` event, its whole object under `light`, while a search or joining is open, and its `deleted` | the same as a sensor's (/sensors below), `deleted` of a device deleted alone | `unit.rest_lights` added |
+| `scene-called` events; groups' | **open** | |
 
 ## /sensors
 
@@ -129,5 +130,6 @@ found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
 | A sensor not known: 404, resource not available (3) | the same | `integration.rest_actor` |
 | A sensor's `changed` event, `r: "sensors"`, one per prefix, the whole prefix with `websocketnotifyall`; a state one on every set of a state item, as each stamps `state/lastupdated` (`de_web_plugin.cpp`), a config or attr one on a change | the same; a config event when its device turns unreachable or is heard again, its `config.reachable` the device's | `unit.rest_sensors` events |
 | A pending event the same as one queued dropped (`event_emitter.cpp`) | the same: a light's or a sensor's parts changed in one frame told once it is done, one event a part, and one the same as the last told of its part left out, as nothing it shows changed (a sensor's `lastupdated` to the millisecond among it); of any stream, an event the same as one still waiting to be sent left out | |
-| `added` and `deleted` of sensors | **open**: `sensors-plan.md` step 3 | |
+| A DDF sensor's `added` event, `{"e": "added", "id", "r": "sensors", "sensor", "t": "event", "uniqueid"}` with its whole object, while a search or joining is open; none for a CLIP sensor | the same, when its device's sub-devices are made while joining is open (`permitjoin`) | `unit.rest_sensors` added |
+| `deleted`, `{"e": "deleted", "id", "r": "sensors", "t": "event", "uniqueid"}`, of `DELETE /sensors/<id>` and a device deleted | the same, of a device deleted (`DELETE /devices/<uniqueid>`); **open**: `DELETE /sensors/<id>` | `unit.rest_sensors` deleted |
 | `POST`, `PUT`, `DELETE` of `/sensors` | **open**: `sensors-plan.md` steps 4 to 7 | |

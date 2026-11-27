@@ -184,6 +184,23 @@ static int testLightEvent(uint16_t id, const char *part, const char *expected)
            strcmp(s_json, expected) == 0;
 }
 
+/* legacy's added event of a light: its whole object under "light", before r */
+static void testAdded(void)
+{
+    static const char before[] = "{\"e\":\"added\",\"id\":\"2\",\"light\":{\"capabilities\":";
+    static const char after[] = "},\"r\":\"lights\",\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}";
+    JsonWrite out;
+    DcStr text;
+    size_t length;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    CHECK(RestLights_Added(&s_model, 2, &out) && JsonWrite_Finish(&out, &text) == DC_OK, "an added event written");
+    length = strlen(s_json);
+    CHECK(strncmp(s_json, before, sizeof(before) - 1) == 0 && length > sizeof(after) &&
+              strcmp(s_json + length - (sizeof(after) - 1), after) == 0,
+          "added: e, id, the light's whole object, then r, t and its uniqueid");
+}
+
 /* legacy's changed events of a light, as its stream sends them: state, config and attr,
    each its object, the keys in a QMap's order */
 static void testEvents(void)
@@ -360,6 +377,7 @@ int main(void)
     testOneLight();
     testEtag();
     testEvents();
+    testAdded();
     testList();
     testRoutes();
     testCascade();

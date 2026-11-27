@@ -112,6 +112,16 @@ void RestResource_Write(const RestResource *resource, const char *part, uint32_t
    {"e": "changed", "id", "r", part, "t": "event", "uniqueid"}. */
 void RestResource_Event(const RestResource *resource, const char *r, const char *part, JsonWrite *out);
 
+/* The resource's added event of legacy's stream, r "lights" or "sensors", the whole object
+   under key ("light" or "sensor"): {"e": "added", "id", key, "r", "t": "event", "uniqueid"},
+   the keys in a QMap's order. */
+void RestResource_Added(const RestResource *resource, const char *r, const char *key, JsonWrite *out);
+
+/* The deleted event of the light or sensor (isLight) of id, r "lights" or "sensors", while
+   its sub-device is still there: {"e": "deleted", "id", "r", "t": "event", "uniqueid"}. 0
+   for no such one. */
+int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out);
+
 /* A list's test of one of its kind: 1 to list it. */
 typedef int (*RestResourceKeep)(const Model *model, const ModelDevice *device, void *context);
 /* A list's writer of one of its kind, by its id. */

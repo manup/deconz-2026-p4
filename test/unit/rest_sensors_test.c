@@ -12,12 +12,13 @@
    temperature and a switch made from typed items: its members in a QMap's order, attr/ at
    the top, ep, legacy's config.on where its DDF gives none, a switch's mode, an unset value
    null, state.lastupdated "none" or its state items' last heard to the millisecond, the
-   etag; its changed events; a sensor by its id or its uniqueid; every sensor by its id's
+   etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every sensor by its id's
    text, none of a device with no model id; the paths of /sensors. */
 
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
+#include "rest_resource_json.h"
 #include "rest_sensors.h"
 #include "dc_mem.h"
 
@@ -221,6 +222,32 @@ static void testEvents(void)
     CHECK(!testSensorEvent(9, "state", ""), "no event of an id no sensor has");
 }
 
+/* legacy's added and deleted events of a sensor: its whole object under "sensor", after r */
+static void testPresence(void)
+{
+    static const char before[] = "{\"e\":\"added\",\"id\":\"5\",\"r\":\"sensors\",\"sensor\":{\"config\":";
+    static const char after[] = "},\"t\":\"event\",\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}";
+    JsonWrite out;
+    DcStr text;
+    size_t length;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    CHECK(RestSensors_Added(&s_model, 5, TEST_NOW_MS, TEST_WALL_MS, &out) && JsonWrite_Finish(&out, &text) == DC_OK,
+          "an added event written");
+    length = strlen(s_json);
+    CHECK(strncmp(s_json, before, sizeof(before) - 1) == 0 && length > sizeof(after) &&
+              strcmp(s_json + length - (sizeof(after) - 1), after) == 0 && strstr(s_json, "\"mode\":1") != 0,
+          "added: e, id, r, then the sensor's whole object, then t and its uniqueid");
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    CHECK(RestResource_Deleted(&s_model, 0, 4, "sensors", &out) && JsonWrite_Finish(&out, &text) == DC_OK &&
+              strcmp(s_json, "{\"e\":\"deleted\",\"id\":\"4\",\"r\":\"sensors\",\"t\":\"event\","
+                             "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}") == 0,
+          "deleted: its id and uniqueid");
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    CHECK(!RestResource_Deleted(&s_model, 1, 4, "lights", &out), "no light of a sensor's id");
+}
+
 static void testIds(void)
 {
     CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
@@ -279,6 +306,7 @@ int main(void)
         testOneSensor();
         testLastUpdated();
         testEvents();
+        testPresence();
         testIds();
         testList();
     }

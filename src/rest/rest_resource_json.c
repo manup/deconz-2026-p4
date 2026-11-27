@@ -425,6 +425,79 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
     JsonWrite_ObjectEnd(out);
 }
 
+/* "id" and its text, of id */
+static void restResourceIdKey(uint16_t id, JsonWrite *out)
+{
+    char text[REST_RESOURCE_ID_TEXT_MAX];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_ulonglong(&ss, id);
+    JsonWrite_Key(out, DC_STR("id"));
+    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+}
+
+/* "t" and "uniqueid", the sub-device's, ending an event */
+static void restResourceEventEnd(const ModelDevice *device, const ModelResource *sub, JsonWrite *out)
+{
+    char uniqueId[MODEL_UID_MAX];
+
+    ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
+    JsonWrite_Key(out, DC_STR("t"));
+    JsonWrite_String(out, DC_STR("event"));
+    JsonWrite_Key(out, DC_STR("uniqueid"));
+    JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+    JsonWrite_ObjectEnd(out);
+}
+
+void RestResource_Added(const RestResource *resource, const char *r, const char *key, JsonWrite *out)
+{
+    DcStr name = DcStr_Bounded(key, 16);
+    int isBeforeR = JsonWrite_KeyCompare(name, DC_STR("r")) < 0;
+
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("e"));
+    JsonWrite_String(out, DC_STR("added"));
+    restResourceIdKey(resource->id, out);
+
+    if (isBeforeR)
+    {
+        JsonWrite_Key(out, name);
+        RestResource_Write(resource, 0, 0, out);
+    }
+
+    JsonWrite_Key(out, DC_STR("r"));
+    JsonWrite_String(out, DcStr_Bounded(r, 16));
+
+    if (!isBeforeR)
+    {
+        JsonWrite_Key(out, name);
+        RestResource_Write(resource, 0, 0, out);
+    }
+
+    restResourceEventEnd(resource->device, resource->resource, out);
+}
+
+int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out)
+{
+    const ModelDevice *device;
+    uint32_t index;
+
+    device = RestResource_Find(model, isLight, id, &index);
+
+    if (!device)
+        return 0;
+
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("e"));
+    JsonWrite_String(out, DC_STR("deleted"));
+    restResourceIdKey(id, out);
+    JsonWrite_Key(out, DC_STR("r"));
+    JsonWrite_String(out, DcStr_Bounded(r, 16));
+    restResourceEventEnd(device, &model->resources[device->firstResource + index], out);
+    return 1;
+}
+
 void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, RestResourceWriter write,
                        void *context, JsonWrite *out)
 {

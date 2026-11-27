@@ -396,6 +396,15 @@ int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrit
     return 1;
 }
 
+int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out)
+{
+    if (!restBuild(&s_light, model, id))
+        return 0;
+
+    RestResource_Added(&s_light.base, "lights", "light", out);
+    return 1;
+}
+
 /* a light of the list (RestResourceWriter) */
 static int restListLight(const Model *model, uint16_t id, void *context, JsonWrite *out)
 {

@@ -26,6 +26,7 @@
 #include "rest_devices_api.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
+#include "rest_resource_json.h"
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 #include "rest_aps.h"
@@ -769,10 +770,36 @@ static void restItemSet(const ModelEvent *event)
         restMarkChange(resource->isLight, resource->restId, REST_PART_ATTR);
 }
 
+/* A light's or a sensor's added or deleted event on legacy's stream, at once: a deleted
+   one's sub-device is there only now. */
+static void restTellPresence(const ModelResource *resource, int isAdded)
+{
+    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+    const Model *model = CoreActor_Model();
+    const char *r = "sensors";
+    int isWritten;
+
+    if (resource->isLight)
+        r = "lights";
+
+    if (!isAdded)
+        isWritten = RestResource_Deleted(model, resource->isLight, resource->restId, r, &s_eventOut);
+    else if (resource->isLight)
+        isWritten = RestLights_Added(model, resource->restId, &s_eventOut);
+    else
+        isWritten = RestSensors_Added(model, resource->restId, (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(),
+                                      &s_eventOut);
+
+    if (isWritten)
+        restQueueEvent(entry, &s_eventOut);
+}
+
 /* The model's events as legacy's stream tells them, once the core's message is done
    (restMarkChange): a light's or a sensor's item set (restItemSet), its object of that
    prefix (state, config or attr); a device unreachable or heard again, its lights' state and
-   its sensors' config, whose reachable is the device's (item-definitions.md §7). */
+   its sensors' config, whose reachable is the device's (item-definitions.md §7). At once: a
+   device's lights and sensors made while joining is open, added, as legacy tells a DDF's
+   then; a device deleted, its lights and sensors deleted. */
 static void restOnModelEvent(void *context, const ModelEvent *event)
 {
     const ModelDevice *device = event->device;
@@ -785,6 +812,20 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
         event->item && event->resource->restId != 0)
     {
         restItemSet(event);
+        return;
+    }
+
+    if (device && (event->type == MODEL_EVENT_DELETED ||
+                   (event->type == MODEL_EVENT_RESOURCES && CoreActor_PermitLeft() > 0)))
+    {
+        for (r = 0; r < device->resourceCount; r++)
+        {
+            resource = &CoreActor_Model()->resources[device->firstResource + r];
+
+            if (resource->restId != 0)
+                restTellPresence(resource, event->type == MODEL_EVENT_RESOURCES);
+        }
+
         return;
     }
 

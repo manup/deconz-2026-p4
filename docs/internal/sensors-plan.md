@@ -119,8 +119,8 @@ Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
 the seven sensors legacy never had got 6 to 12, after its largest.
 
-Step 3's changed events built 2026-11-27 (`http-parity.md` /sensors); `added` and
-`deleted` are left of it. On the bench (5cd7c00), one event a frame of each sensor, its
+Step 3 built 2026-11-27 (`http-parity.md` /sensors): the changed events, and `added` and
+`deleted`, a light's too. On the bench (5cd7c00), one event a frame of each sensor, its
 values the frame's: the light sensor's `lightlevel` and `lux` together, the SML001's
 `measured_value` and `temperature` together; light 5 one event a report as it moved.
 

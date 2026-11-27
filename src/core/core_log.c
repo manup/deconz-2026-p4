@@ -317,6 +317,10 @@ void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event)
         return;
     }
 
+    /* the deletion's own line tells it, with its rows and link key */
+    if (event->type == MODEL_EVENT_DELETED)
+        return;
+
     if (event->type == MODEL_EVENT_UNREACHABLE)
         level = DC_LOG_LEVEL_WARN;
 

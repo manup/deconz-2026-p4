@@ -964,7 +964,9 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
     if (deviceIsRunning(devices, device))
         devices->running--;
 
-    /* released as one that leaves, but not kept as known: it is to join anew */
+    /* told while its resources are there to read, then released as one that leaves, but not
+       kept as known: it is to join anew */
+    Model_Tell(model, MODEL_EVENT_DELETED, device, ieee);
     Device_ReleaseResources(devices, device);
     ModelNeighbors_Forget(&model->neighbors, (uint8_t)Model_IndexOf(model, device));
     Dc_memset(device, 0, sizeof(*device));

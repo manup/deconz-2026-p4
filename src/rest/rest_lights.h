@@ -91,6 +91,10 @@ int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out);
    "config" its object of that prefix, "attr" its attributes. 0 for no such light. */
 int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrite *out);
 
+/* The light of id's added event of legacy's stream, its whole object under "light". 0 for
+   no such light. */
+int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out);
+
 /* GET /lights: every light by its id. */
 void RestLights_List(const Model *model, JsonWrite *out);
 

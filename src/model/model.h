@@ -151,7 +151,8 @@ typedef enum ModelEventType
     MODEL_EVENT_ADDRESS = 16,       /* device: at a new network address, which the network or its frame told */
     MODEL_EVENT_UNREACHABLE = 19,   /* device: more than DEVICE_UNREACHABLE_AFTER requests failed in a row */
     MODEL_EVENT_REACHABLE = 20,     /* device: heard again */
-    MODEL_EVENT_OTA_VERSION = 23    /* device: its OTA version, from its OTA frames, changed; to be kept */
+    MODEL_EVENT_OTA_VERSION = 23,   /* device: its OTA version, from its OTA frames, changed; to be kept */
+    MODEL_EVENT_DELETED = 24        /* device: deleted, its resources still there, released after this */
 } ModelEventType;
 
 typedef struct ModelEvent
