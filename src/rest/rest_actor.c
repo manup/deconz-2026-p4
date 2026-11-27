@@ -25,6 +25,7 @@
 #include "rest_devices_api.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
+#include "rest_sensors.h"
 #include "rest_sensors_api.h"
 #include "rest_aps.h"
 #include "rest_keys.h"
@@ -514,7 +515,26 @@ static RestEvent *restNextEvent(JsonWrite *out, uint8_t stream)
     return entry;
 }
 
-/* The event written into entry queued, and sent when a place is lent. */
+/* 1 when an event of entry's stream with its text waits to be sent already. */
+static int restIsQueued(const RestEvent *entry, DcStr text)
+{
+    const RestEvent *queued;
+    uint32_t i;
+
+    for (i = 0; i < s_rest.eventCount; i++)
+    {
+        queued = &s_events[(s_rest.eventHead + i) % REST_EVENTS_MAX];
+
+        if (queued->stream == entry->stream && queued->length == text.length &&
+            Dc_memcmp(queued->text, text.text, text.length) == 0)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* The event written into entry queued, and sent when a place is lent; one the same as an
+   event still waiting left out, as legacy's event queue leaves it. */
 static void restQueueEvent(RestEvent *entry, JsonWrite *out)
 {
     DcStr text;
@@ -524,6 +544,9 @@ static void restQueueEvent(RestEvent *entry, JsonWrite *out)
         s_rest.eventsDropped++;
         return;
     }
+
+    if (restIsQueued(entry, text))
+        return;
 
     entry->madeMs = (uint32_t)Pl_MonotonicMs();
     entry->length = text.length;
@@ -559,9 +582,39 @@ static void restLightEvent(uint16_t id, const char *part)
     restQueueEvent(entry, &s_eventOut);
 }
 
+/* A sensor's changed event of part on legacy's stream. */
+static void restSensorEvent(uint16_t id, const char *part)
+{
+    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+
+    if (!RestSensors_Event(CoreActor_Model(), id, part, (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &s_eventOut))
+        return;
+
+    restQueueEvent(entry, &s_eventOut);
+}
+
+/* A sensor's item set, as legacy's stream tells it: a state item on every set, since each
+   stamps its state.lastupdated, as legacy's DDF devices do; a config or attr item when it
+   changed. */
+static void restSensorItem(const ModelEvent *event)
+{
+    DcStr name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
+    uint16_t id = event->resource->restId;
+
+    if (DcStr_StartsWith(name, DC_STR("state/")))
+        restSensorEvent(id, "state");
+    else if (event->type != MODEL_EVENT_ITEM_CHANGED)
+        return;
+    else if (DcStr_StartsWith(name, DC_STR("config/")))
+        restSensorEvent(id, "config");
+    else if (DcStr_StartsWith(name, DC_STR("attr/")))
+        restSensorEvent(id, "attr");
+}
+
 /* The model's events as legacy's stream tells them: a light's item changed, its object of
-   that prefix (state, config or attr); its device unreachable or heard again, its state,
-   whose reachable is the device's (item-definitions.md §7). */
+   that prefix (state, config or attr); a sensor's item set (restSensorItem); a device
+   unreachable or heard again, its lights' state and its sensors' config, whose reachable is
+   the device's (item-definitions.md §7). */
 static void restOnModelEvent(void *context, const ModelEvent *event)
 {
     const ModelDevice *device = event->device;
@@ -586,6 +639,13 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
         return;
     }
 
+    if ((event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED) && event->resource &&
+        event->item && !event->resource->isLight && event->resource->restId != 0)
+    {
+        restSensorItem(event);
+        return;
+    }
+
     if ((event->type != MODEL_EVENT_UNREACHABLE && event->type != MODEL_EVENT_REACHABLE) || !device)
         return;
 
@@ -595,6 +655,8 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
         if (resource->isLight && resource->restId != 0)
             restLightEvent(resource->restId, "state");
+        else if (resource->restId != 0)
+            restSensorEvent(resource->restId, "config");
     }
 }
 

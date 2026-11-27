@@ -12,8 +12,8 @@
    temperature and a switch made from typed items: its members in a QMap's order, attr/ at
    the top, ep, legacy's config.on where its DDF gives none, a switch's mode, an unset value
    null, state.lastupdated "none" or its state items' last heard to the millisecond, the
-   etag; a sensor by its id or its uniqueid; every sensor by its id's text, none of a device
-   with no model id; the paths of /sensors. */
+   etag; its changed events; a sensor by its id or its uniqueid; every sensor by its id's
+   text, none of a device with no model id; the paths of /sensors. */
 
 #include <string.h>
 #include "harness.h"
@@ -191,6 +191,36 @@ static void testLastUpdated(void)
     item->isHeard = 0;
 }
 
+static int testSensorEvent(uint16_t id, const char *part, const char *expected)
+{
+    JsonWrite out;
+    DcStr text;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    return RestSensors_Event(&s_model, id, part, TEST_NOW_MS, TEST_WALL_MS, &out) &&
+           JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, expected) == 0;
+}
+
+/* legacy's changed events of a sensor, as its stream sends them: state, config and attr,
+   each its object, the keys in a QMap's order */
+static void testEvents(void)
+{
+    CHECK(testSensorEvent(4, "state", "{\"e\":\"changed\",\"id\":\"4\",\"r\":\"sensors\",\"state\":"
+                                      "{\"lastupdated\":\"none\",\"temperature\":2120},\"t\":\"event\","
+                                      "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}"),
+          "a state event: its whole state, lastupdated with it");
+    CHECK(testSensorEvent(4, "config", "{\"config\":{\"battery\":90,\"offset\":0,\"on\":true},\"e\":\"changed\","
+                                       "\"id\":\"4\",\"r\":\"sensors\",\"t\":\"event\","
+                                       "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}"),
+          "a config event, config first");
+    CHECK(testSensorEvent(5, "attr", "{\"attr\":{\"modelid\":\"lumi.weather\",\"name\":\"Switch 5\","
+                                     "\"type\":\"ZHASwitch\",\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"},"
+                                     "\"e\":\"changed\",\"id\":\"5\",\"r\":\"sensors\",\"t\":\"event\","
+                                     "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}"),
+          "an attr event: its items at the top, its type and uniqueid");
+    CHECK(!testSensorEvent(9, "state", ""), "no event of an id no sensor has");
+}
+
 static void testIds(void)
 {
     CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
@@ -248,6 +278,7 @@ int main(void)
     {
         testOneSensor();
         testLastUpdated();
+        testEvents();
         testIds();
         testList();
     }

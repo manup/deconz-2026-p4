@@ -55,9 +55,9 @@ public source.
   the DDF's and the item files', never a name in C (`layers-plan.md` §2). Legacy's keys
   that are C for a vendor (§5) are served once their DDFs write them, as the owner's
   rule for vendors asks (`ddf-quirks.md`).
-- **Events legacy's**, from the model's item events: `changed` per prefix; an item that
-  is sent on every set (`buttonevent`, `rotaryevent`) says so in its item file, a key of
-  the item schema, not a name in C.
+- **Events legacy's**, from the model's item events: `changed` per prefix, a state one on
+  every set of a state item, as each stamps `state/lastupdated` in legacy, so a repeated
+  `buttonevent` is told; config and attr ones on a change.
 - **Virtual sensors** (CLIP, Daylight) are resources without a device, which the model
   holds as `layers-plan.md` §1 says it will ("a virtual sensor"); Daylight's state a
   behaviour's, from the sun's times at `lat` and `long` (legacy's `daylight.cpp`).
@@ -118,6 +118,9 @@ Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 (`model_rest_id.h`), `sensors` read, made and written (`keep-parity.md`, a sensor's id and
 name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
 the seven sensors legacy never had got 6 to 12, after its largest.
+
+Step 3's changed events built 2026-11-27 (`http-parity.md` /sensors); `added` and
+`deleted` are left of it.
 
 Step 2 built 2026-11-27: `GET /sensors`, `GET /sensors/<id>` and `sensors` in
 `GET /api/<key>`, the object written by `/lights`' code made common

@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Six amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read; and the event stream, which tells lights' changes. Under them, twelve dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Six amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read; and the event stream, which tells lights' and sensors' changes. Under them, twelve dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, read sensors, and follow lights' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read sensors, and follow lights' and sensors' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 
@@ -132,7 +132,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights' `changed` events, on any path but `/api/<apikey>/devices/requests`, no key needed |
+| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights' and sensors' `changed` events, on any path but `/api/<apikey>/devices/requests`, no key needed |
 
 ## New calls
 

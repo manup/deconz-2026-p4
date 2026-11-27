@@ -26,7 +26,7 @@ PARTLY = [
     ('/devices', 'list, read, delete one'),
     ('/lights', 'read, switch, dim, colour'),
     ('/sensors', 'read'),
-    ('event stream', 'lights changed'),
+    ('event stream', 'lights, sensors changed'),
 ]
 
 NOT_SERVED = [

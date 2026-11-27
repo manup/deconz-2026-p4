@@ -54,6 +54,12 @@ uint16_t RestSensors_Id(const Model *model, DcStr text);
    0 for no such sensor. */
 int RestSensors_Sensor(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);
 
+/* The sensor of id's changed event of legacy's stream, as its sensorToMap with an event:
+   {"e": "changed", "id", "r": "sensors", part, "t": "event", "uniqueid"}, part "state" or
+   "config" its object of that prefix, "attr" its attributes. 0 for no such sensor. */
+int RestSensors_Event(const Model *model, uint16_t id, const char *part, uint32_t nowMs, uint64_t wallMs,
+                      JsonWrite *out);
+
 /* GET /sensors: every sensor by its id, but one whose device has no model id. */
 void RestSensors_List(const Model *model, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);
 
