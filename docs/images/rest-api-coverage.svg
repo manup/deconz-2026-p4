@@ -1,6 +1,6 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="466" viewBox="-80 0 1120 466"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">LEGACY deCONZ'S API IN p4</text>
-<text class="f-lead" x="24" y="54">seven resources and the event stream are partly served; the others are not yet</text>
+<text class="f-lead" x="24" y="54">eight resources and the event stream are partly served; the others are not yet</text>
 <text class="f-cap" x="24" y="90">PARTLY SERVED</text>
 <rect class="f-amb" x="24" y="100" width="296" height="50" rx="2"/>
 <text class="f-aid" x="36" y="122">/api</text>
@@ -24,29 +24,30 @@
 <text class="f-aid" x="36" y="246">/schedules</text>
 <text class="f-asub" x="36" y="262">read, make, change, delete, run</text>
 <rect class="f-amb" x="332" y="224" width="296" height="50" rx="2"/>
-<text class="f-aid" x="344" y="246">event stream</text>
-<text class="f-asub" x="344" y="262">lights, sensors, groups changed</text>
+<text class="f-aid" x="344" y="246">/rules</text>
+<text class="f-asub" x="344" y="262">read, make, change, delete, run</text>
+<rect class="f-amb" x="640" y="224" width="296" height="50" rx="2"/>
+<text class="f-aid" x="652" y="246">event stream</text>
+<text class="f-asub" x="652" y="262">lights, sensors, groups changed</text>
 <text class="f-cap" x="24" y="310">NOT SERVED</text>
 <rect class="f-owe" x="24.75" y="320.75" width="171.3" height="40.5" rx="2"/>
 <text class="f-id" x="36" y="345.5">/scenes</text>
 <rect class="f-owe" x="209.55" y="320.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="220.8" y="345.5">/rules</text>
+<text class="f-id" x="220.8" y="345.5">/resourcelinks</text>
 <rect class="f-owe" x="394.35" y="320.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="405.6" y="345.5">/resourcelinks</text>
+<text class="f-id" x="405.6" y="345.5">/touchlink</text>
 <rect class="f-owe" x="579.15" y="320.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="590.4" y="345.5">/touchlink</text>
+<text class="f-id" x="590.4" y="345.5">/alarmsystems</text>
 <rect class="f-owe" x="763.95" y="320.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="775.2" y="345.5">/alarmsystems</text>
+<text class="f-id" x="775.2" y="345.5">/capabilities</text>
 <rect class="f-owe" x="24.75" y="374.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="36" y="399.5">/capabilities</text>
+<text class="f-id" x="36" y="399.5">/info</text>
 <rect class="f-owe" x="209.55" y="374.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="220.8" y="399.5">/info</text>
+<text class="f-id" x="220.8" y="399.5">/gateways</text>
 <rect class="f-owe" x="394.35" y="374.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="405.6" y="399.5">/gateways</text>
+<text class="f-id" x="405.6" y="399.5">/userparameter</text>
 <rect class="f-owe" x="579.15" y="374.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="590.4" y="399.5">/userparameter</text>
-<rect class="f-owe" x="763.95" y="374.75" width="171.3" height="40.5" rx="2"/>
-<text class="f-id" x="775.2" y="399.5">/ddf</text>
+<text class="f-id" x="590.4" y="399.5">/ddf</text>
 <rect class="f-amb" x="24" y="441" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="450">partly served, with what works</text>
 <rect class="f-owe" x="233.15" y="441.75" width="16.5" height="10.5" rx="1"/>

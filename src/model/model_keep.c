@@ -37,6 +37,8 @@ static const char s_schema[] =
     "CREATE TABLE IF NOT EXISTS scenes (gsid TEXT PRIMARY KEY, gid TEXT, sid TEXT, name TEXT, transitiontime TEXT, "
     "lights TEXT);"
     "CREATE TABLE IF NOT EXISTS schedules (id TEXT PRIMARY KEY, json TEXT);"
+    "CREATE TABLE IF NOT EXISTS rules (rid TEXT PRIMARY KEY, name TEXT, created TEXT, etag TEXT, lasttriggered TEXT, "
+    "owner TEXT, status TEXT, timestriggered TEXT, actions TEXT, conditions TEXT, periodic TEXT);"
     "CREATE TABLE IF NOT EXISTS dev_resource_items ( device_id TEXT REFERENCES devices(id) ON DELETE CASCADE, item "
     "STRING NOT NULL, value NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY (device_id, item) ON CONFLICT REPLACE);"
     "CREATE TABLE IF NOT EXISTS device_gui ( id INTEGER PRIMARY KEY, device_id INTEGER UNIQUE, flags INTEGER NOT NULL "
@@ -817,6 +819,159 @@ static DcStatus modelKeepReadScenes(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
+/* a text column into the rules' pool; 0 when it has no room */
+static int modelKeepRuleText(ModelKeptRules *rules, SqlStatement *statement, uint32_t column, uint32_t *at,
+                             uint32_t *length)
+{
+    uint32_t room = MODEL_KEEP_RULES_POOL - rules->poolUsed;
+
+    *length = Sql_ColumnText(statement, column, rules->pool + rules->poolUsed, room);
+
+    if (*length >= room)
+        return 0;
+
+    *at = rules->poolUsed;
+    rules->poolUsed += *length;
+    return 1;
+}
+
+/* legacy's rules: each row's columns but owner, which holds a key and is never selected */
+static DcStatus modelKeepReadRules(SqlDb *db, ModelKept *kept)
+{
+    ModelKeptRules *rules = &kept->rules;
+    char text[MODEL_KEEP_TEXT_MAX];
+    SqlStatement *statement;
+    ModelKeptRule *row;
+    unsigned long long value;
+    const char *end;
+    uint32_t length;
+    SqlStep step;
+    int err;
+
+    if (!modelKeepHasTable(db, "rules"))
+        return DC_OK;
+
+    if (Sql_Prepare(db, "SELECT rid, name, created, status, periodic, timestriggered, conditions, actions FROM rules",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    for (step = Sql_Step(statement); step == SQL_STEP_ROW; step = Sql_Step(statement))
+    {
+        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        value = U_strtou64(text, length, 10, &end, &err);
+
+        if (rules->count == MODEL_KEEP_RULES_MAX || length == 0 || length >= sizeof(text) || err != 0 ||
+            end != text + length || value == 0 || value > 0xffff)
+        {
+            rules->dropped++;
+            continue;
+        }
+
+        row = &rules->rows[rules->count];
+        Dc_memset(row, 0, sizeof(*row));
+        row->id = (uint16_t)value;
+
+        if (Sql_ColumnText(statement, 1, row->name, sizeof(row->name)) >= sizeof(row->name) ||
+            Sql_ColumnText(statement, 2, row->created, sizeof(row->created)) >= sizeof(row->created) ||
+            Sql_ColumnText(statement, 3, row->status, sizeof(row->status)) >= sizeof(row->status) ||
+            !modelKeepRuleText(rules, statement, 6, &row->conditionsAt, &row->conditionsLength) ||
+            !modelKeepRuleText(rules, statement, 7, &row->actionsAt, &row->actionsLength))
+        {
+            rules->dropped++;
+            continue;
+        }
+
+        length = Sql_ColumnText(statement, 4, text, sizeof(text));
+
+        if (length > 0 && length < sizeof(text) && text[0] == '-')
+            value = 0;
+        else
+            value = U_strtou64(text, length, 10, &end, &err);
+
+        row->periodicMs = (int32_t)value;
+        length = Sql_ColumnText(statement, 5, text, sizeof(text));
+        value = U_strtou64(text, length, 10, &end, &err);
+        row->timesTriggered = (uint32_t)value;
+        rules->count++;
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row)
+{
+    SqlStatement *statement;
+    char rid[8];
+    char periodic[16];
+    char times[12];
+    U_SStream ss;
+
+    U_sstream_init(&ss, rid, sizeof(rid));
+    U_sstream_put_ulonglong(&ss, row->id);
+
+    if (row->isDeleted)
+    {
+        if (Sql_Prepare(db, "DELETE FROM rules WHERE rid = ?1", &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, rid);
+        return modelKeepStepDone(statement);
+    }
+
+    U_sstream_init(&ss, periodic, sizeof(periodic));
+
+    if (row->periodicMs < 0)
+    {
+        U_sstream_put_str(&ss, "-");
+        U_sstream_put_ulonglong(&ss, (unsigned long long)(-(int64_t)row->periodicMs));
+    }
+    else
+    {
+        U_sstream_put_ulonglong(&ss, (unsigned long long)row->periodicMs);
+    }
+
+    U_sstream_init(&ss, times, sizeof(times));
+    U_sstream_put_ulonglong(&ss, row->timesTriggered);
+
+    /* a new row with its owner; a kept one's owner left as it is */
+    if (row->isNew &&
+        Sql_Prepare(db, "INSERT INTO rules (rid, name, created, etag, lasttriggered, owner, status, timestriggered, actions, "
+                        "conditions, periodic) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT(rid) DO "
+                        "UPDATE SET name = excluded.name, created = excluded.created, etag = excluded.etag, lasttriggered = "
+                        "excluded.lasttriggered, owner = excluded.owner, status = excluded.status, timestriggered = "
+                        "excluded.timestriggered, actions = excluded.actions, conditions = excluded.conditions, periodic = "
+                        "excluded.periodic",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    if (!row->isNew &&
+        Sql_Prepare(db, "UPDATE rules SET name = ?2, created = ?3, etag = ?4, lasttriggered = ?5, status = ?7, "
+                        "timestriggered = ?8, actions = ?9, conditions = ?10, periodic = ?11 WHERE rid = ?1",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, rid);
+    Sql_BindText(statement, 2, row->name);
+    Sql_BindText(statement, 3, row->created);
+    Sql_BindText(statement, 4, row->etag);
+    Sql_BindText(statement, 5, row->lastTriggered);
+
+    if (row->isNew)
+        Sql_BindText(statement, 6, row->owner);
+
+    Sql_BindText(statement, 7, row->status);
+    Sql_BindText(statement, 8, times);
+    Sql_BindText(statement, 9, row->actions);
+    Sql_BindText(statement, 10, row->conditions);
+    Sql_BindText(statement, 11, periodic);
+    return modelKeepStepDone(statement);
+}
+
 /* legacy's schedules: each row's id and JSON, into the pool */
 static DcStatus modelKeepReadSchedules(SqlDb *db, ModelKept *kept)
 {
@@ -1492,6 +1647,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = modelKeepReadSchedules(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadRules(db, out);
 
     if (status == DC_OK)
         status = modelKeepReadNodes(db, out);

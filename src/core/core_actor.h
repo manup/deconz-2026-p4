@@ -24,6 +24,7 @@
 #include "core_aps.h"
 #include "ddf_quirks.h"
 #include "group.h"
+#include "rule.h"
 #include "schedule.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
@@ -101,6 +102,13 @@ const Schedules *CoreActor_Schedules(void);
 uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault);
 uint16_t CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out);
 int CoreActor_ScheduleDelete(uint16_t id);
+
+/* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the
+   key of the call that made it. */
+const Rules *CoreActor_Rules(void);
+uint16_t CoreActor_RuleMake(const char *body, uint32_t length, DcStr owner, RuleFault *fault);
+uint16_t CoreActor_RuleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out);
+int CoreActor_RuleDelete(uint16_t id);
 
 /* A group deleted by a client: its lights removed from it, its row marked deleted. */
 DcStatus CoreActor_DeleteGroup(uint16_t address);

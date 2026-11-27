@@ -128,7 +128,11 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    12 s, each run at its time and deleted after, as `autodelete` asks.
 4. **Rules**: `rules` kept; the calls and their validation; the conditions and triggers,
    every operator; the actions through `rule_action` (`unit.rule`, `unit.rest_rules`,
-   `sim.model` a RODRET's `buttonevent` switching a light).
+   `sim.model` a RODRET's `buttonevent` switching a light). *Built 2026-11-27*, the actions
+   run through the REST actor's routes as a schedule's command is (step 3), after the event,
+   never within it. The `rule` module (`src/rule/rule.h`) beside `schedule`; the owner column,
+   which holds a key, never read; `unit.rule`, `unit.model_keep`, `integration.rest_actor` a
+   rule that sets one CLIP flag when another turns true.
 5. **Later**: webhooks with `http_client`; `/alarmsystems`; actions on `/rules`,
    `/schedules` and `/config`.
 

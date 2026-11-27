@@ -77,6 +77,15 @@ as JSON (`Sensor::stateToString`, `configToString`, `jsonToState`). 2026-11-27.
 | Its row written by `REPLACE INTO sensors` with every column, its JSON of every item | **Deviation:** its name, `state` and `config` updated, each item's key its value (legacy's `toVariant` serialized, `null` for one unset), every other key of the row's JSON kept as written, in a QMap's order of the keys; a new one's row inserted with legacy's columns; never a row replaced, as zll.db is extended and not migrated | `unit.model_keep` sensors |
 | A virtual sensor deleted has its row deleted | The same | `unit.model_keep` sensors |
 
+## A rule's row
+
+The rules (`rule.h`) from legacy's `rules` table. 2026-11-27.
+
+| Legacy | p4 | Suite |
+| --- | --- | --- |
+| A row read: every column; `lasttriggered` and `timestriggered` not read back | every column but `owner`, which holds a key and is never read; `timestriggered` read back | `unit.model_keep` rules |
+| A row written by `REPLACE INTO rules`, every column, values spliced into the SQL | **deviation:** a new rule's row with its owner; a kept rule's updated without its owner, so a legacy rule keeps it; values bound; `actions` and `conditions` as legacy writes them (`json_canon.h`); a deleted rule's row deleted | `unit.model_keep` rules |
+
 ## A schedule's row
 
 The schedules (`schedule.h`) from legacy's `schedules` table. 2026-11-27.

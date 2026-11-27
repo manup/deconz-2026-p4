@@ -212,6 +212,33 @@ typedef struct ModelKeptSchedules
     uint32_t dropped;                   /* beyond the rows or the pool, or an id not a number */
 } ModelKeptSchedules;
 
+#define MODEL_KEEP_RULES_MAX 500             /* legacy's rules rows */
+#define MODEL_KEEP_RULES_POOL (192u * 1024u)  /* their conditions and actions */
+
+/* A rules row as p4 reads it: every column but owner, which holds a key and is never read. */
+typedef struct ModelKeptRule
+{
+    uint16_t id;
+    char name[130];
+    char created[24];
+    char status[12];
+    int32_t periodicMs;
+    uint32_t timesTriggered;
+    uint32_t conditionsAt;              /* in the pool */
+    uint32_t conditionsLength;
+    uint32_t actionsAt;
+    uint32_t actionsLength;
+} ModelKeptRule;
+
+typedef struct ModelKeptRules
+{
+    uint32_t count;
+    ModelKeptRule rows[MODEL_KEEP_RULES_MAX];
+    char pool[MODEL_KEEP_RULES_POOL];
+    uint32_t poolUsed;
+    uint32_t dropped;
+} ModelKeptRules;
+
 typedef struct ModelKept
 {
     uint32_t count;
@@ -225,6 +252,7 @@ typedef struct ModelKept
     uint32_t groupsDropped;
     ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */
     ModelKeptSchedules schedules;
+    ModelKeptRules rules;
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */
     ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
     uint32_t virtualCount;              /* sensors' virtual sensors, by their type: CLIP…, Daylight */
@@ -251,6 +279,28 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
    deleteLight marks them, so their ids are not given again; its sensors rows deleted, as
    deleteDeviceDb deletes them. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
+
+/* A rule's row of rules, as legacy's saveDb writes one: rid, name, created, etag,
+   lasttriggered, status, timestriggered, actions, conditions and periodic; owner written in a
+   new row alone, a kept row's never read nor overwritten. A deleted rule's row deleted. */
+typedef struct ModelKeepRuleRow
+{
+    uint16_t id;
+    int isDeleted;
+    int isNew;
+    const char *name;
+    const char *created;
+    const char *etag;
+    const char *lastTriggered;          /* "none" before one */
+    const char *owner;                  /* a new row's */
+    const char *status;
+    uint32_t timesTriggered;
+    int32_t periodicMs;
+    const char *actions;
+    const char *conditions;
+} ModelKeepRuleRow;
+
+DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row);
 
 /* A schedule's row of schedules, as legacy's saveDb writes one: its id and its JSON, the
    row replaced; a deleted one's row deleted. */

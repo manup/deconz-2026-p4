@@ -16,6 +16,7 @@
    config/group as legacy writes them; a node's place on the map in device_gui. Only rows
    that hold no key. */
 
+#include <string.h>
 #include "harness.h"
 #include "model_keep.h"
 #include "dc_mem.h"
@@ -534,6 +535,43 @@ static void testScheduleRows(SqlDb *db)
           "deleted: its row deleted");
 }
 
+/* a rule's row: written new with its owner, read back without it, updated leaving it */
+static void testRuleRows(SqlDb *db)
+{
+    ModelKeepRuleRow row;
+
+    Dc_memset(&row, 0, sizeof(row));
+    row.id = 2;
+    row.isNew = 1;
+    row.name = "Switch";
+    row.created = "2026-11-27T07:20:00";
+    row.etag = "0123";
+    row.lastTriggered = "none";
+    row.owner = "FIXTURE";
+    row.status = "enabled";
+    row.periodicMs = 0;
+    row.actions = "[{\"address\":\"/groups/1/action\",\"body\":{\"on\":true},\"method\":\"PUT\"}]";
+    row.conditions = "[{\"address\":\"/sensors/4/state/lastupdated\",\"operator\":\"dx\"}]";
+    CHECK(ModelKeep_WriteRule(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM rules WHERE rid = '2' AND name = 'Switch' AND owner = 'FIXTURE' AND "
+                            "lasttriggered = 'none' AND periodic = '0'") == 1,
+          "a new rule's row, its owner with it");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.rules.count == 1 && s_kept.rules.rows[0].id == 2 &&
+              Dc_streq(s_kept.rules.rows[0].name, "Switch") && Dc_streq(s_kept.rules.rows[0].status, "enabled") &&
+              s_kept.rules.rows[0].conditionsLength == strlen(row.conditions),
+          "read back: its columns but the owner");
+    row.isNew = 0;
+    row.owner = 0;
+    row.status = "disabled";
+    row.timesTriggered = 3;
+    CHECK(ModelKeep_WriteRule(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM rules WHERE rid = '2' AND status = 'disabled' AND timestriggered = '3' "
+                            "AND owner = 'FIXTURE'") == 1,
+          "a kept rule written: its owner as it was");
+    row.isDeleted = 1;
+    CHECK(ModelKeep_WriteRule(db, &row) == DC_OK && testCount(db, "SELECT count(*) FROM rules") == 0, "deleted");
+}
+
 /* a group's row written as legacy's saveDb writes one, deleted by its state */
 static void testGroupRow(SqlDb *db)
 {
@@ -623,9 +661,9 @@ static void testSensors(SqlDb *db)
                        "('1000', 'Daylight', 'Daylight', '00:21:2e:ff:ff:00:00:01-01', 'normal'),"
                        "('y', 'No id', 'ZHASwitch', '00:15:8d:00:01:0f:fd:67-01-0006', 'normal');") == DC_OK,
           "legacy's rows: a sensor, a deleted one, the old Daylight's, one of no id");
-    CHECK(Sql_Exec(db, "CREATE TABLE rules (rid TEXT PRIMARY KEY, name TEXT, created TEXT, etag TEXT, lasttriggered "
-                       "TEXT, owner TEXT, status TEXT, timestriggered TEXT, actions TEXT, conditions TEXT, periodic "
-                       "TEXT); INSERT INTO rules (rid, name, conditions) VALUES "
+    CHECK(Sql_Exec(db, "CREATE TABLE IF NOT EXISTS rules (rid TEXT PRIMARY KEY, name TEXT, created TEXT, etag TEXT, "
+                       "lasttriggered TEXT, owner TEXT, status TEXT, timestriggered TEXT, actions TEXT, conditions TEXT, "
+                       "periodic TEXT); DELETE FROM rules; INSERT INTO rules (rid, name, conditions) VALUES "
                        "('1', 'Switch', '[{\"address\":\"/sensors/9/state/buttonevent\",\"operator\":\"eq\","
                        "\"value\":\"1002\"},{\"address\":\"/sensors/00:15:8d:00:01:0f:fd:66-01-0402/state/"
                        "temperature\",\"operator\":\"gt\",\"value\":\"2000\"},{\"address\":\"/config/localtime\","
@@ -781,6 +819,7 @@ int main(void)
         testLights(db);
         testSceneRows(db);
         testScheduleRows(db);
+        testRuleRows(db);
         testGroupRow(db);
         testSensors(db);
         testPins(db);

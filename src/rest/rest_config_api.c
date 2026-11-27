@@ -13,6 +13,7 @@
 #include "device.h"
 #include "pl.h"
 #include "rest_groups.h"
+#include "rest_rules.h"
 #include "rest_schedules.h"
 #include "rest_lights.h"
 #include "rest_sensors.h"
@@ -223,7 +224,7 @@ static void restConfig(JsonWrite *out)
 
 void RestConfigApi_FullState(JsonWrite *out)
 {
-    static const char *const empty[] = { 0, 0, "resourcelinks", "rules", "schedules", 0 };
+    static const char *const empty[] = { 0, 0, "resourcelinks", 0, 0, 0 };
     uint32_t i;
 
     JsonWrite_ObjectBegin(out);
@@ -244,6 +245,13 @@ void RestConfigApi_FullState(JsonWrite *out)
         {
             JsonWrite_Key(out, DC_STR("lights"));
             RestLights_List(CoreActor_Model(), out);
+            continue;
+        }
+
+        if (i == 3)
+        {
+            JsonWrite_Key(out, DC_STR("rules"));
+            RestRules_List(CoreActor_Rules(), out);
             continue;
         }
 

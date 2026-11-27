@@ -438,8 +438,8 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/devices/requests/7 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "nor to be cancelled");
 
-    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/rules HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/rules\",\"description\":\"resource, /rules, not available\",\"type\":3}}]"),
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/resourcelinks HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/resourcelinks\",\"description\":\"resource, /resourcelinks, not available\",\"type\":3}}]"),
           "a resource this tree has not yet: legacy's resource not available");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no schedules: an empty object, as legacy's");
@@ -799,6 +799,83 @@ static void testScheduleFires(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "then deleted, as it deletes itself");
 }
 
+/* a CLIP flag made, its id */
+static unsigned testFlag(uint16_t port, const char *name)
+{
+    char request[512];
+    char json[256];
+    const char *body;
+    const char *at;
+
+    snprintf(json, sizeof(json),
+             "{\"name\": \"%s\", \"modelid\": \"flag\", \"swversion\": \"1.0\", \"type\": \"CLIPGenericFlag\", "
+             "\"uniqueid\": \"clip-%s\", \"manufacturername\": \"Phoscon\"}",
+             name, name);
+    snprintf(request, sizeof(request),
+             "POST /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n%s",
+             (unsigned)strlen(json), json);
+    body = testAsk("127.0.0.1", port, request);
+    at = 0;
+
+    if (body)
+        at = strstr(body, "\"id\":\"");
+
+    if (!at)
+        return 0;
+
+    return (unsigned)strtoul(at + 6, 0, 10);
+}
+
+/* A rule run as legacy runs it: when one CLIP flag turns true, its action sets another, after
+   the call that set the first. */
+static void testRuleFires(uint16_t port)
+{
+    char request[640];
+    char json[400];
+    const char *body;
+    unsigned a = testFlag(port, "ruleA");
+    unsigned b = testFlag(port, "ruleB");
+    uint32_t i;
+    int isSet = 0;
+
+    CHECK(a != 0 && b != 0, "two CLIP flags made");
+    snprintf(json, sizeof(json),
+             "{\"name\": \"Follow\", \"conditions\": [{\"address\": \"/sensors/%u/state/flag\", \"operator\": "
+             "\"eq\", \"value\": \"true\"}], \"actions\": [{\"address\": \"/sensors/%u/state\", \"method\": "
+             "\"PUT\", \"body\": {\"flag\": true}}]}",
+             a, b);
+    snprintf(request, sizeof(request),
+             "POST /api/" TEST_KEY "/rules HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n%s",
+             (unsigned)strlen(json), json);
+    body = testAsk("127.0.0.1", port, request);
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "POST /rules: made, its id");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/rules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(body, "\"lasttriggered\":\"none\"") &&
+              strstr(body, "\"operator\":\"eq\",\"value\":\"true\"") && strstr(body, "\"owner\":\"" TEST_KEY "\"") &&
+              strstr(body, "\"timestriggered\":0"),
+          "GET /rules/<id>: legacy's object, its owner the key that made it");
+    snprintf(request, sizeof(request),
+             "PUT /api/" TEST_KEY "/sensors/%u/state HTTP/1.1\r\nHost: localhost\r\nContent-Length: 14\r\n\r\n"
+             "{\"flag\": true}",
+             a);
+    body = testAsk("127.0.0.1", port, request);
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0, "the first flag set");
+
+    for (i = 0; i < 20 && !isSet; i++)
+    {
+        U_thread_msleep(50);
+        snprintf(request, sizeof(request), "GET /api/" TEST_KEY "/sensors/%u HTTP/1.1\r\nHost: localhost\r\n\r\n", b);
+        body = testAsk("127.0.0.1", port, request);
+        isSet = body && strstr(body, "\"flag\":true") != 0;
+    }
+
+    CHECK(isSet, "the rule's action run: the second flag set");
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/rules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strstr(body, "\"timestriggered\":1"), "counted");
+    body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/rules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "DELETE /rules/<id>: legacy's answer");
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -823,6 +900,7 @@ int main(int argc, char **argv)
     testMerged(port);
     testVirtualEvents(port);
     testScheduleFires(port);
+    testRuleFires(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

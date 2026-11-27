@@ -41,6 +41,15 @@ typedef struct CoreActorSave
     ModelGroup group;
     int hasScene;                   /* a scene's row to write, or to delete */
     ModelScene scene;
+    int hasRule;                    /* a rule's row to write, or to delete */
+    ModelKeepRuleRow ruleRow;
+    char ruleName[RULE_NAME_MAX * 2 + 1];
+    char ruleCreated[DC_TIME_TEXT_LENGTH + 1];
+    char ruleEtag[33];
+    char ruleLast[DC_TIME_TEXT_LENGTH + 1];
+    char ruleOwner[RULE_OWNER_MAX];
+    char ruleConditions[RULE_TEXT_MAX + 1];
+    char ruleActions[RULE_TEXT_MAX + 1];
     int hasSchedule;                /* a schedule's row to write, or to delete */
     uint16_t scheduleId;
     uint8_t isScheduleDeleted;
@@ -59,6 +68,8 @@ typedef struct CoreActor
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     Group group;                    /* lights' groups kept on the lights, beside the device layer */
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
+    Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
+    uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
     CoreActorRunner runner;         /* a schedule's command run by the REST API's routes */
     void *runnerContext;
     uint8_t isAllGroup;             /* --all-group, set again on the groups when they are restored */
@@ -178,6 +189,323 @@ static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
     return s_coreActor.runner(s_coreActor.runnerContext, address, method, body);
 }
 
+/* the device and sub-device of the light or sensor of id; 0 for none */
+static const ModelDevice *coreActorResource(int isLight, uint16_t id, uint32_t *resource)
+{
+    const ModelDevice *device;
+    uint32_t i;
+    uint32_t r;
+
+    for (i = 0; id != 0 && i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &s_coreActor.model.devices[i];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            const ModelResource *sub = &s_coreActor.model.resources[device->firstResource + r];
+
+            if ((sub->isLight != 0) == (isLight != 0) && sub->restId == id && !sub->isRestHidden)
+            {
+                *resource = r;
+                return device;
+            }
+        }
+    }
+
+    return 0;
+}
+
+static void coreActorRuleValue(const ModelItem *item, RuleItem *out)
+{
+    out->isSet = item->isSet;
+    out->number = item->number;
+    out->setAtS = item->setAtS;
+    out->changedAtS = item->changedAtS;
+}
+
+/* a group's any_on and all_on, of its reachable lights, as legacy's handleGroupEvent counts them */
+static int coreActorGroupOn(uint16_t address, int *anyOn, int *allOn)
+{
+    const ModelRestId *light;
+    const ModelDevice *device;
+    const ModelItem *on;
+    const ModelItem *reachable;
+    uint32_t resource = 0;
+    uint32_t onCount = 0;
+    uint32_t reachableCount = 0;
+    uint32_t i;
+    uint32_t j;
+
+    if (!ModelGroups_ByAddress(&s_coreActor.model.groups, address))
+        return 0;
+
+    for (i = 0; i < s_coreActor.model.lights.count; i++)
+    {
+        light = &s_coreActor.model.lights.entries[i];
+
+        for (j = 0; j < light->groupCount && light->groups[j] != address; j++)
+        {
+        }
+
+        device = 0;
+
+        if (j < light->groupCount)
+            device = coreActorResource(1, light->id, &resource);
+
+        if (!device)
+            continue;
+
+        on = Model_ItemOf(&s_coreActor.model, device, resource, "state/on");
+        reachable = Model_ItemOf(&s_coreActor.model, device, resource, "state/reachable");
+
+        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
+        {
+            reachableCount++;
+            onCount += on->number != 0;
+        }
+    }
+
+    *anyOn = onCount > 0;
+    *allOn = reachableCount > 0 && onCount == reachableCount;
+    return 1;
+}
+
+/* the rules' item reader: a sensor's, a light's, a group's state */
+static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *out)
+{
+    const ModelVirtual *virtual;
+    const ModelDevice *device;
+    const ModelItem *item = 0;
+    const ModelItem *on = 0;
+    DcAtom atom;
+    uint32_t resource = 0;
+    uint32_t i;
+    int anyOn;
+    int allOn;
+    uint16_t address = ref->id;
+
+    (void)context;
+    Dc_memset(out, 0, sizeof(*out));
+
+    if (ref->resource == RULE_RESOURCE_GROUP)
+    {
+        if (ref->id == 0)
+            address = s_coreActor.model.groups.allAddress;
+
+        if (!coreActorGroupOn(address, &anyOn, &allOn) ||
+            (!Dc_streq(ref->name, "state/any_on") && !Dc_streq(ref->name, "state/all_on")))
+            return 0;
+
+        out->isSet = 1;
+        out->number = anyOn;
+
+        if (Dc_streq(ref->name, "state/all_on"))
+            out->number = allOn;
+
+        return 1;
+    }
+
+    device = coreActorResource(ref->resource == RULE_RESOURCE_LIGHT, ref->id, &resource);
+
+    if (device)
+    {
+        item = Model_ItemOf(&s_coreActor.model, device, resource, ref->name);
+        on = Model_ItemOf(&s_coreActor.model, device, resource, "config/on");
+    }
+    else if (ref->resource == RULE_RESOURCE_SENSOR)
+    {
+        virtual = ModelVirtuals_ById(&s_coreActor.model.virtuals, ref->id);
+
+        for (i = 0; virtual && i < virtual->itemCount; i++)
+        {
+            atom = virtual->items[i].def->name;
+
+            if (Dc_streq(DcAtoms_Text(s_coreActor.model.atoms, atom).text, ref->name))
+                item = &virtual->items[i];
+
+            if (Dc_streq(DcAtoms_Text(s_coreActor.model.atoms, atom).text, "config/on"))
+                on = &virtual->items[i];
+        }
+    }
+
+    if (!item)
+        return 0;
+
+    coreActorRuleValue(item, out);
+
+    /* legacy's: a sensor switched off holds no condition but of its config/on */
+    if (ref->resource == RULE_RESOURCE_SENSOR && on && on != item && on->isSet && on->number == 0)
+        out->isSensorOff = 1;
+
+    return 1;
+}
+
+/* An item set told the rules it triggers; a light's, its groups' any_on and all_on when they
+   changed. */
+static void coreActorRuleEvent(const ModelEvent *event)
+{
+    RuleItemRef ref;
+    const ModelRestId *light;
+    DcStr name = DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name);
+    int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
+    int64_t atS;
+    uint32_t g;
+    uint32_t j;
+    int anyOn;
+    int allOn;
+    uint8_t told;
+
+    if (name.length >= sizeof(ref.name))
+        return;
+
+    Dc_memset(&ref, 0, sizeof(ref));
+    Dc_memcpy(ref.name, name.text, name.length);
+    ref.resource = RULE_RESOURCE_SENSOR;
+    ref.id = event->virtualId;
+
+    if (event->resource)
+    {
+        ref.id = event->resource->restId;
+
+        if (event->resource->isLight)
+            ref.resource = RULE_RESOURCE_LIGHT;
+    }
+
+    if (ref.id == 0)
+        return;
+
+    Rules_OnItem(&s_coreActor.rules, &ref, event->item->number, event->previous, nowS);
+
+    /* a light's on or reachable: each group it is in, its state told when it changed */
+    light = 0;
+
+    if (ref.resource == RULE_RESOURCE_LIGHT && (Dc_streq(ref.name, "state/on") || Dc_streq(ref.name, "state/reachable")))
+        light = ModelRestIds_ById(&s_coreActor.model.lights, ref.id);
+
+    for (j = 0; light && j < light->groupCount; j++)
+    {
+        const ModelGroup *row = ModelGroups_ByAddress(&s_coreActor.model.groups, light->groups[j]);
+
+        if (!row || !coreActorGroupOn(light->groups[j], &anyOn, &allOn))
+            continue;
+
+        g = (uint32_t)(row - s_coreActor.model.groups.groups);
+
+        told = s_coreActor.groupOn[g];
+        s_coreActor.groupOn[g] = (uint8_t)(1 | (anyOn << 1) | (allOn << 2));
+        Dc_memset(&ref, 0, sizeof(ref));
+        ref.resource = RULE_RESOURCE_GROUP;
+        ref.id = light->groups[j];
+
+        if (light->groups[j] == s_coreActor.model.groups.allAddress)
+            ref.id = 0;
+
+        if ((told & 1) == 0 || ((told >> 1) & 1) != anyOn)
+        {
+            Dc_memcpy(ref.name, "state/any_on", 13);
+            Rules_OnItem(&s_coreActor.rules, &ref, anyOn, (told >> 1) & 1, nowS);
+        }
+
+        if ((told & 1) == 0 || ((told >> 2) & 1) != allOn)
+        {
+            Dc_memcpy(ref.name, "state/all_on", 13);
+            Rules_OnItem(&s_coreActor.rules, &ref, allOn, (told >> 2) & 1, nowS);
+        }
+    }
+
+    /* a rule to fire: the core's turn, after this message */
+    if (Rules_NextDeadline(&s_coreActor.rules, nowS, &atS) && atS <= nowS)
+        coreActorArm(coreActorNowMs());
+}
+
+/* a rule's row into the save job, its texts copied */
+static void coreActorRuleRow(CoreActorSave *save, const Rule *rule)
+{
+    ModelKeepRuleRow *row = &save->ruleRow;
+    DcStr conditions = Rules_Conditions(&s_coreActor.rules, rule);
+    DcStr actions = Rules_Actions(&s_coreActor.rules, rule);
+
+    Dc_memset(row, 0, sizeof(*row));
+    Dc_memcpy(save->ruleName, rule->name, sizeof(save->ruleName));
+    Dc_memcpy(save->ruleCreated, rule->created, sizeof(save->ruleCreated));
+    Dc_memcpy(save->ruleEtag, rule->etag, sizeof(save->ruleEtag));
+    Dc_memcpy(save->ruleOwner, rule->owner, sizeof(save->ruleOwner));
+    Dc_memcpy(save->ruleConditions, conditions.text, conditions.length);
+    save->ruleConditions[conditions.length] = '\0';
+    Dc_memcpy(save->ruleActions, actions.text, actions.length);
+    save->ruleActions[actions.length] = '\0';
+    Dc_memcpy(save->ruleLast, "none", 5);
+
+    if (rule->lastTriggeredS != 0)
+        DcTime_UtcText((uint64_t)rule->lastTriggeredS * 1000u, save->ruleLast);
+
+    row->id = rule->id;
+    row->isDeleted = rule->isDeleted;
+    row->isNew = rule->isNew;
+    row->name = save->ruleName;
+    row->created = save->ruleCreated;
+    row->etag = save->ruleEtag;
+    row->lastTriggered = save->ruleLast;
+    row->owner = save->ruleOwner;
+    row->status = "enabled";
+
+    if (!rule->isEnabled)
+        row->status = "disabled";
+
+    row->timesTriggered = rule->timesTriggered;
+    row->periodicMs = rule->periodicMs;
+    row->actions = save->ruleActions;
+    row->conditions = save->ruleConditions;
+    save->hasRule = 1;
+}
+
+/* legacy's rules rows taken back, their owner never read */
+static void coreActorRestoreRules(void)
+{
+    const ModelKeptRules *kept = &s_coreActor.kept.rules;
+    const ModelKeptRule *row;
+    uint32_t i;
+
+    for (i = 0; i < kept->count; i++)
+    {
+        row = &kept->rows[i];
+        (void)Rules_Restore(&s_coreActor.rules, row->id, DcStr_Bounded(row->name, sizeof(row->name)),
+                            DcStr_Bounded(row->created, sizeof(row->created)),
+                            DcStr_Bounded(row->status, sizeof(row->status)), row->periodicMs, row->timesTriggered,
+                            DcStr_Make(kept->pool + row->conditionsAt, row->conditionsLength),
+                            DcStr_Make(kept->pool + row->actionsAt, row->actionsLength));
+    }
+}
+
+const Rules *CoreActor_Rules(void)
+{
+    return &s_coreActor.rules;
+}
+
+uint16_t CoreActor_RuleMake(const char *body, uint32_t length, DcStr owner, RuleFault *fault)
+{
+    uint16_t id = Rules_Make(&s_coreActor.rules, body, length, owner, (int64_t)(Pl_WallClockMs() / 1000u), fault);
+
+    coreActorArm(coreActorNowMs());
+    return id;
+}
+
+uint16_t CoreActor_RuleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out)
+{
+    uint16_t status = Rules_Set(&s_coreActor.rules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
+
+    coreActorArm(coreActorNowMs());
+    return status;
+}
+
+int CoreActor_RuleDelete(uint16_t id)
+{
+    int isDeleted = Rules_Delete(&s_coreActor.rules, id);
+
+    coreActorArm(coreActorNowMs());
+    return isDeleted;
+}
+
 /* legacy's schedules rows taken back, their times from now */
 static void coreActorRestoreSchedules(void)
 {
@@ -289,6 +617,9 @@ static void coreActorSaveDue(const ModelDevice *device, int isItems, int isDevic
         s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
 }
 
+static void coreActorArm(uint32_t nowMs);
+static void coreActorRuleEvent(const ModelEvent *event);
+
 static void coreActorOnEvent(void *context, const ModelEvent *event)
 {
     int isItem = event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED;
@@ -297,6 +628,9 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
 
     if (s_coreActor.modelWatch)
         s_coreActor.modelWatch(s_coreActor.modelWatchContext, event);
+
+    if (isItem && s_coreActor.isRestored)
+        coreActorRuleEvent(event);
 
     /* a device deleted is not saved again: its rows are being deleted; a light's or a sensor's
        new name is its nodes or sensors row's, which the device's save writes */
@@ -393,6 +727,22 @@ static void coreActorArm(uint32_t nowMs)
         if (!hasDeadline || (int32_t)(scheduleAtMs - atMs) < 0)
         {
             atMs = scheduleAtMs;
+            hasDeadline = 1;
+        }
+    }
+
+    /* a rule pending, or the tick of the rules that wait on time */
+    if (s_coreActor.isRestored &&
+        Rules_NextDeadline(&s_coreActor.rules, (int64_t)(Pl_WallClockMs() / 1000u), &scheduleAtS))
+    {
+        uint32_t ruleAtMs = nowMs;
+
+        if (scheduleAtS > (int64_t)(Pl_WallClockMs() / 1000u))
+            ruleAtMs = nowMs + 1000u;
+
+        if (!hasDeadline || (int32_t)(ruleAtMs - atMs) < 0)
+        {
+            atMs = ruleAtMs;
             hasDeadline = 1;
         }
     }
@@ -568,6 +918,9 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && save->hasScene)
         status = ModelKeep_WriteScene(db, &save->scene);
 
+    if (status == DC_OK && save->hasRule)
+        status = ModelKeep_WriteRule(db, &save->ruleRow);
+
     if (status == DC_OK && save->hasSchedule)
         status = ModelKeep_WriteSchedule(db, save->scheduleId, save->scheduleText, save->scheduleLength,
                                          save->isScheduleDeleted);
@@ -596,7 +949,31 @@ static void coreActorSaveVirtual(void)
     save->hasGroup = 0;
     save->hasScene = 0;
     save->hasSchedule = 0;
+    save->hasRule = 0;
     save->deleteVirtual = 0;
+
+    /* a rule's row; a deleted one's entry freed once its delete is with the store */
+    for (i = 0; i < RULE_MAX; i++)
+    {
+        Rule *rule = &s_coreActor.rules.entries[i];
+
+        if (rule->id == 0 || !rule->isSaveDue)
+            continue;
+
+        coreActorRuleRow(save, rule);
+
+        if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+        {
+            rule->isSaveDue = 0;
+            rule->isNew = 0;
+            s_coreActor.isSaving = 1;
+
+            if (rule->isDeleted)
+                Dc_memset(rule, 0, sizeof(*rule));
+        }
+
+        return;
+    }
 
     /* a schedule's row; a deleted one's entry freed once its delete is with the store */
     for (i = 0; i < SCHEDULE_MAX; i++)
@@ -725,6 +1102,7 @@ static void coreActorSaveNext(void)
         save->hasGroup = 0;
         save->hasScene = 0;
         save->hasSchedule = 0;
+        save->hasRule = 0;
         save->deleteVirtual = 0;
 
         if (s_coreActor.isItemsDue[i])
@@ -777,6 +1155,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
             s_coreActor.model.scenes = s_coreActor.kept.scenes;
             coreActorRestoreSchedules();
+            coreActorRestoreRules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
@@ -922,6 +1301,9 @@ static int coreActorOnMessage(struct am_message *msg)
     if (s_coreActor.isRestored)
         Schedules_Turn(&s_coreActor.schedules, (int64_t)(Pl_WallClockMs() / 1000u));
 
+    if (s_coreActor.isRestored)
+        Rules_Turn(&s_coreActor.rules, (int64_t)(Pl_WallClockMs() / 1000u));
+
     /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */
     if (s_coreActor.isRestored && (int32_t)(nowMs - s_coreActor.daylightAtMs) >= 0)
     {
@@ -942,6 +1324,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     ZclServerSink serverSink;
     GroupSink groupSink;
     ScheduleSink scheduleSink;
+    RuleSink ruleSink;
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     deviceSink.request = coreActorRequest;
@@ -971,6 +1354,12 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     scheduleSink.random = coreActorRandom;
     scheduleSink.context = 0;
     Schedules_Init(&s_coreActor.schedules, &scheduleSink);
+    ruleSink.item = coreActorRuleItem;
+    ruleSink.act = coreActorRun;
+    ruleSink.offset = coreActorUtcOffset;
+    ruleSink.offsetContext = 0;
+    ruleSink.context = 0;
+    Rules_Init(&s_coreActor.rules, &ruleSink);
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;

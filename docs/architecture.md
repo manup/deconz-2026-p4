@@ -20,7 +20,7 @@ Each module is a library that links only the modules below it.
 
 **webapp** serves the web app. The page is built into the program, so there are no files to install.
 
-**core** owns the devices. It holds the model, the device layer, zcl_server, group and schedule, and it feeds them the network's messages and the time, so none of them has to deal with threads.
+**core** owns the devices. It holds the model, the device layer, zcl_server, group, schedule and rule, and it feeds them the network's messages and the time, so none of them has to deal with threads.
 
 **device** decides what to do with a device: interview it when it joins, bind it, read it, and carry out REST commands.
 
@@ -29,6 +29,8 @@ Each module is a library that links only the modules below it.
 **group** keeps each light's groups on the light: it sends Add Group and Remove Group, and reads a light's membership now and then. It also keeps a group's scenes.
 
 **schedule** runs a client's commands at their times: once, on weekdays, or after a timer.
+
+**rule** runs a client's actions when items change as its conditions say.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.
 

@@ -31,6 +31,7 @@
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 #include "rest_groups_api.h"
+#include "rest_rules_api.h"
 #include "rest_schedules_api.h"
 #include "rest_aps.h"
 #include "rest_keys.h"
@@ -280,6 +281,7 @@ static const RestRouteRow s_resources[] = {
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
     { "groups", RestGroupsApi_Call, 0 },
     { "lights", RestLightsApi_Call, 0 },
+    { "rules", RestRulesApi_Call, 0 },
     { "schedules", RestSchedulesApi_Call, 0 },
     { "sensors", RestSensorsApi_Call, 0 },
 };
@@ -298,8 +300,8 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
 }
 
 /* A schedule's or a rule's command run as legacy runs it: its address routed as a client's
-   request is, without its key checked, to the lights', groups' and sensors' calls; 1 when it
-   was answered 200. */
+   request is, without its key checked, to the calls of the resources legacy's actions reach
+   that p4 serves; 1 when it was answered 200. */
 static int restRun(void *context, DcStr address, DcStr method, DcStr body)
 {
     static char runBody[1024];
@@ -326,8 +328,7 @@ static int restRun(void *context, DcStr address, DcStr method, DcStr body)
     resource = restResourceOf(&route);
 
     if (request.method == HTTP_METHOD_OTHER || !resource || body.length >= sizeof(runBody) ||
-        (!DcStr_EqualText(route.name, "lights") && !DcStr_EqualText(route.name, "groups") &&
-         !DcStr_EqualText(route.name, "sensors")))
+        DcStr_EqualText(route.name, "devices"))
         return 0;
 
     Dc_memcpy(runBody, body.text, body.length);

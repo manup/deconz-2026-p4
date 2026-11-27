@@ -165,6 +165,23 @@ The schedules (`schedule.h`, legacy's `schedules` table), as `rules-plan.md` map
 | Firing: a tick each second; a schedule due fires its command as a REST call to the lights', groups' and sensors' handlers, without a key check; a time once then deleted (`autodelete`) or disabled; a timer's repeats counted, its next run from now; late by 5 s or more not fired, a time once or a timer disabled; one schedule a tick | the same through the REST actor's routes; **deviations:** fired at its time on the core's deadline, no tick; every schedule due fires; a timer's next run from its last | `unit.schedule`, `integration.rest_actor` |
 | `schedules` in `GET /api/<key>` | the same | `integration.rest_actor` |
 
+## /rules
+
+The rules (`rule.h`, legacy's `rules` table), as `rules-plan.md` maps them. 2026-11-27.
+
+| Legacy | p4 | Suite |
+| --- | --- | --- |
+| `GET /rules`, `GET /rules/<id>`: `actions`, `conditions` each `value` as text, `created`, `etag`, `lasttriggered` (`"none"` before one), `name`, `owner` the key that made it, `periodic`, `status`, `timestriggered`; a QMap's order of the ids' text | the same; **deviation:** `owner` empty of a rule read from zll.db, whose owner column is never read (it holds a key) | `integration.rest_actor` |
+| `POST /rules` (`createRule`): `name` (5; 1 to 64, else 7), 1 to 8 conditions and actions (5, 11), `status`, `periodic`; actions on groups, lights, schedules, scenes, sensors, rules or alarm systems or a webhook (608), PUT, POST, DELETE or GET (7), a body of JSON (2); conditions of an item there is (607); the lowest id from 1; owner the key; every error found listed | the same; **deviations:** the first error alone; a webhook 608 until `http_client` (`rules-plan.md` §4.3); a body past 512 octets 7; 500 rules, then 601 | `unit.rule`, `integration.rest_actor` |
+| Conditions: `eq`, `ne` (and the item changed when the event is its own), `gt`, `lt` (and it became so), `dx` (the one trigger; lastupdated and lastannounced at every set), `ddx`, `stable`, `in` and `not in` of `config/localtime` with weekdays; a sensor with `config/on` false holds none | the same | `unit.rule` |
+| Triggers (`indexRuleTriggers`): a dx's item alone, a ddx's the localtime tick, else each condition's item but stable's; `periodic` a least interval | the same | `unit.rule` |
+| `gt` and `lt` of `state/localtime` against a localtime | **open**: refused (607) until what Phoscon's app writes is known (`rules-plan.md` §3) | |
+| Actions (`triggerRule`): in order, a REST call with the owner's key; a GET or DELETE, or an answer other than 200, ends the rest; `lasttriggered`, `timestriggered` | the same, through the REST actor's routes after the event, never within it | `unit.rule`, `integration.rest_actor` |
+| A 1 s tick of `config/localtime` always | **deviation:** a tick only while a rule waits on time (ddx, in, not in) | `unit.rule` |
+| `PUT /rules/<id>` (`updateRule`): `name`, `status`, `periodic`, `actions`, `conditions`; one success holding each key's, `periodic` none; a key legacy has not 6; a PUT without `status` enables the rule | the same, the first error alone | `unit.rule` |
+| `DELETE /rules/<id>`: `[{"success": {"id"}}]` | the same | `integration.rest_actor` |
+| `rules` in `GET /api/<key>` | the same | `integration.rest_actor` |
+
 ## /groups
 
 The model's groups (`model_group.h`, legacy's `groups` table) and the groups its lights list
