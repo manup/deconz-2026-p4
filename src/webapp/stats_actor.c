@@ -183,6 +183,7 @@ static void statsReadLocal(void)
     Stats_Region(report, DC_STR("learnt addresses"), STATS_REGION_ENTRIES, DEVICE_LEARNED_MAX, layer->learnedCount,
                  layer->learnedCount, 0);
     Stats_Counter(report, DC_STR("scriptRuns"), model->stats.scriptRuns);
+    Stats_Counter(report, DC_STR("functionScriptRuns"), model->stats.functionScriptRuns);
     Stats_Counter(report, DC_STR("scriptErrors"), model->stats.scriptErrors);
     Stats_Counter(report, DC_STR("scriptsOutOfSpace"), model->stats.scriptsOutOfSpace);
     Stats_Counter(report, DC_STR("bindingRounds"), model->stats.bindingRounds);
