@@ -4,9 +4,9 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Six amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, renamed and configured; and the event stream, which tells lights' and sensors' changes. Under them, twelve dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Six amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; and the event stream, which tells lights' and sensors' changes. Under them, twelve dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, read, rename and configure sensors, and follow lights' and sensors' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, and follow lights' and sensors' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
 

@@ -24,9 +24,10 @@ ROWS = [
     (0, '/api/<apikey>/sensors', 'GET', 'every sensor, by its id'),
     (1, '/<id>', 'GET', 'one sensor, by its id or uniqueid'),
     (1, '/<id>', 'PUT', 'rename it'),
+    (1, '/<id>', 'DELETE', 'delete it'),
     (2, '/config', 'PUT', 'change its settings'),
     (2, '/state', 'PUT', 'set a switch\'s button event'),
-    (0, '/api/<apikey>/sensors', 'POST', 'search for new sensors'),
+    (0, '/api/<apikey>/sensors', 'POST', 'search, or make a virtual sensor'),
     (1, '/new', 'GET', 'the sensors the search found'),
 ]
 
@@ -35,7 +36,7 @@ SYMBOLS = ['sensors']
 
 
 def build():
-    f = figure.Fig(W, 660, 'THE PATHS OF /sensors',
+    f = figure.Fig(W, 740, 'THE PATHS OF /sensors',
                    'every path is legacy deCONZ\'s')
     y = f.top + 8
     tops = {}

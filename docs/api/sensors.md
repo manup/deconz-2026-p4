@@ -2,11 +2,13 @@
 
 ## Overview
 
-`/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event and search for new sensors. Every path starts with `/api/<apikey>`.
+`/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event, search for new sensors, make and set virtual sensors and delete a sensor. Every path starts with `/api/<apikey>`.
 
-![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches for new sensors. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, and PUT on it renames it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets a switch's button event. GET on /sensors/new returns the sensors the search found. All paths are legacy deCONZ's.](../images/api-sensors-paths.png)
+Besides its devices' sensors, the gateway has virtual ones of no device: the Daylight sensor, which tells the sun's phase at the place its `lat` and `long` say, and the CLIP sensors a client makes to keep a value of its own, a flag or a status, that rules can read.
 
-The calls answer as legacy deCONZ does. Its other `/sensors` calls, such as deleting a sensor or setting a virtual sensor's state, aren't served yet ([coverage](../rest-api.md)).
+![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches or makes a virtual sensor. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, PUT renames it and DELETE deletes it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets its state. GET on /sensors/new returns the sensors the search found. All paths are legacy deCONZ's.](../images/api-sensors-paths.png)
+
+The calls answer as legacy deCONZ does ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -290,6 +292,70 @@ Host: localhost:8080
 | --- | --- | --- |
 | 503 | 950, `Not connected` | The network isn't up. |
 
+### Make a virtual sensor
+
+`POST /api/<apikey>/sensors` with a body
+
+Makes a CLIP sensor: one of no device whose state the client sets.
+
+**Origin**: legacy
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `name`, `modelid`, `manufacturername`, `swversion` | string | Its names, all required. |
+| `type` | string | One of the 18 CLIP types, such as `CLIPGenericFlag`, `CLIPGenericStatus`, `CLIPPresence`, `CLIPTemperature`. |
+| `uniqueid` | string | Its own id, which no other sensor may have. |
+| `state`, `config` | object | Values to start with, optional. |
+
+**Example**
+
+```http
+POST /api/<apikey>/sensors HTTP/1.1
+Host: localhost:8080
+
+{"name": "Away", "modelid": "flag", "swversion": "1.0", "type": "CLIPGenericFlag",
+ "uniqueid": "clip-away", "manufacturername": "Phoscon", "state": {"flag": false}}
+```
+
+```json
+[{"success": {"id": "13"}}]
+```
+
+Set a sensor's state then sets any of its state fields, and Change a sensor's settings any of its `config` fields.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 5, `invalid/missing parameters in body` | One of the six required names is missing. |
+| 400 | 6, `parameter, <key>, not available` | A key not listed above, or a state or config field the type has not. |
+| 400 | 7, `invalid value, <type>, for parameter, type` | A CLIP type the gateway doesn't know. |
+| 400 | 100, `sensor with uniqueid, <uniqueid>, already exists` | Another sensor has that uniqueid. |
+| 501 | 501, `Not allowed to create sensor type` | A type that isn't a CLIP type. |
+
+### Delete a sensor
+
+`DELETE /api/<apikey>/sensors/<id>`
+
+Deletes a virtual sensor. A device's sensor is deleted alone: it comes back, with a new id, when its device joins again. With `{"reset": true}` the whole device is deleted, as Delete a device in [/devices](devices.md) deletes it.
+
+**Origin**: legacy
+
+```json
+[{"success": {"id": "13"}}]
+```
+
+With a reset: `[{"success": {"/sensors/5/reset": true}}]`.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 7, `invalid value, <value>, for parameter, reset` | `reset` isn't a bool. |
+| 404 | 3, `resource, /sensors/<id>, not available` | No sensor has that id. |
+
 ### List new sensors
 
 `GET /api/<apikey>/sensors/new`
@@ -323,7 +389,7 @@ Besides a call's own errors:
 | --- | --- | --- |
 | 403 | 1, `unauthorized user` | The key isn't known. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path `/sensors` doesn't have, such as `/sensors/new`. |
-| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/sensors` doesn't have, or a method a path doesn't take, such as `POST /sensors` or `DELETE /sensors/4`. |
+| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/sensors` doesn't have, or a method a path doesn't take, such as `PUT /sensors`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
 
 ## Related docs
