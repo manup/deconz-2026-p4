@@ -224,13 +224,13 @@ static void modelCascade(Model *model, const ModelDevice *device, const ModelRes
     }
 }
 
-/* Each light's legacy id, its nodes row's or the lowest free (model_light.h), and its
+/* Each light's legacy id, its nodes row's or the lowest free (model_rest_id.h), and its
    attr/name, when no kept item gave it one: its row's, else legacy's "<type> <id>". */
 static void modelAssignLights(Model *model, ModelDevice *device)
 {
-    char text[MODEL_LIGHT_NAME_MAX + 1];
+    char text[MODEL_REST_NAME_MAX + 1];
     ModelResource *resource;
-    ModelLight *light;
+    ModelRestId *light;
     ModelItem *item;
     U_SStream ss;
     DcStr name;
@@ -243,13 +243,13 @@ static void modelAssignLights(Model *model, ModelDevice *device)
         if (!resource->isLight)
             continue;
 
-        light = ModelLights_Assign(&model->lights, device->ieee, resource->endpoint, resource->hasCluster,
+        light = ModelRestIds_Assign(&model->lights, device->ieee, resource->endpoint, resource->hasCluster,
                                    resource->cluster);
 
         if (!light)
             continue;
 
-        resource->lightId = light->id;
+        resource->restId = light->id;
         item = modelItemNamed(model, resource, model->names.name);
 
         if (!item || (item->isSet && item->type == MODEL_ITEM_STRING && DC_TEXT_GET(item->text).length > 0))
@@ -407,7 +407,7 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     (void)DcAtoms_Add(atoms, DC_STR("attr/zonetype"), &model->names.zoneType);
     (void)DcAtoms_Add(atoms, DC_STR("attr/otaversion"), &model->names.otaVersion);
     (void)DcAtoms_Add(atoms, DC_STR("attr/name"), &model->names.name);
-    ModelLights_Init(&model->lights);
+    ModelRestIds_Init(&model->lights, MODEL_REST_ID_LOWEST_FREE);
 
     for (i = 0; i < MODEL_CASCADE_MAX; i++)
     {

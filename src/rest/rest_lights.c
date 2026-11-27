@@ -150,7 +150,7 @@ const ModelDevice *RestLights_Find(const Model *model, uint16_t id, uint32_t *re
         for (r = 0; device->isUsed && r < device->resourceCount; r++)
         {
             if (model->resources[device->firstResource + r].isLight &&
-                model->resources[device->firstResource + r].lightId == id)
+                model->resources[device->firstResource + r].restId == id)
             {
                 *resource = r;
                 return device;
@@ -808,10 +808,10 @@ void RestLights_List(const Model *model, JsonWrite *out)
         for (r = 0; device->isUsed && r < device->resourceCount && count < MODEL_RESOURCE_MAX; r++)
         {
             if (!model->resources[device->firstResource + r].isLight ||
-                model->resources[device->firstResource + r].lightId == 0)
+                model->resources[device->firstResource + r].restId == 0)
                 continue;
 
-            ids[count] = model->resources[device->firstResource + r].lightId;
+            ids[count] = model->resources[device->firstResource + r].restId;
             count++;
         }
     }

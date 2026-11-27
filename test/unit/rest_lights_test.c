@@ -62,7 +62,7 @@ static void testEvent(void *context, const ModelEvent *event)
 static void testModel(void)
 {
     ModelResourceSpec resources[2];
-    ModelLights kept;
+    ModelRestIds kept;
     ModelGroupList first;
     ModelSink sink;
     ModelDevice *device;
@@ -99,9 +99,9 @@ static void testModel(void)
     resources[1].endpoint = 0x0c;
 
     /* the second's row kept at 10; the first gets the lowest free, 2 */
-    ModelLights_Init(&kept);
-    ModelLights_Use(&kept, 1);
-    (void)ModelLights_Keep(&kept, TEST_LAMP, 0x0c, 0, 0, 10, DC_STR("Hall"));
+    ModelRestIds_Init(&kept, MODEL_REST_ID_LOWEST_FREE);
+    ModelRestIds_Use(&kept, 1);
+    (void)ModelRestIds_Keep(&kept, TEST_LAMP, 0x0c, 0, 0, 10, DC_STR("Hall"));
     Model_RestoreLights(&s_model, &kept);
     device = Model_Add(&s_model, TEST_LAMP);
     CHECK(device && Model_MakeResources(&s_model, device, resources, 2, 0, 1000, &first), "a lamp of two lights");

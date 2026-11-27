@@ -393,12 +393,12 @@ static void testZclValues(SqlDb *db)
     testZclValuesWritten(db);
 }
 
-/* legacy's lights in nodes (model_light.h): a row's id and name read by its uniqueid, every
+/* legacy's lights in nodes (model_rest_id.h): a row's id and name read by its uniqueid, every
    row's id counted, a deleted one's too; a light's row written where none is, never one
    there replaced, and a deleted one taken back. */
 static void testLights(SqlDb *db)
 {
-    const ModelLight *light;
+    const ModelRestId *light;
     ModelKeptDevice device;
 
     CHECK(Sql_Exec(db, "INSERT INTO nodes (mac, id, state, name, endpoint, ritems) VALUES "
@@ -408,10 +408,10 @@ static void testLights(SqlDb *db)
           "legacy's rows: a light, a deleted one, one of no id");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
 
-    light = ModelLights_ById(&s_kept.lights, 3);
+    light = ModelRestIds_ById(&s_kept.lights, 3);
     CHECK(light && light->ieee == TEST_BULB && light->endpoint == 0x01 && !light->hasCluster &&
           Dc_streq(DC_TEXT_GET(light->name).text, "Desk"), "the light by its uniqueid, its id and name");
-    CHECK(!ModelLights_ById(&s_kept.lights, 1) && (s_kept.lights.used[0] & 0x0a) == 0x0a,
+    CHECK(!ModelRestIds_ById(&s_kept.lights, 1) && (s_kept.lights.used[0] & 0x0a) == 0x0a,
           "the deleted row is no light, its id taken all the same");
 
     Dc_memset(&device, 0, sizeof(device));

@@ -16,7 +16,7 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model_group** works out the groups for a device's config/group item. It gives them the same ids legacy deCONZ does, so a device keeps its groups under both programs. The device layer binds the device to them.
 
-**model_light** gives each light legacy deCONZ's id, the one in `/lights/<id>`: the id in legacy's `nodes` table, or for a new light the lowest one free, as legacy draws it. It writes a new light's row, so a light keeps its id under both programs.
+**model_rest_id** gives each light and each sensor legacy deCONZ's id, the one in `/lights/<id>` and `/sensors/<id>`: the id in legacy's table, or for a new one an id drawn as legacy draws it. It writes a new one's row, so each keeps its id under both programs.
 
 **model_neighbor** holds the routers' and the coordinator's neighbour tables, as their last read gave them: in memory only, each replaced whole.
 

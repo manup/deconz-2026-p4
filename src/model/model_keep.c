@@ -594,13 +594,13 @@ static int modelKeepHasLightColumns(SqlDb *db)
     return 1;
 }
 
-/* legacy's lights, nodes (model_light.h): every row's id, whatever its state, never drawn
+/* legacy's lights, nodes (model_rest_id.h): every row's id, whatever its state, never drawn
    again; a row not deleted kept with its name, by its uniqueid. */
 static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
 {
     char mac[MODEL_KEEP_TEXT_MAX];
     char text[MODEL_KEEP_TEXT_MAX];
-    char name[MODEL_LIGHT_NAME_MAX + 2];
+    char name[MODEL_REST_NAME_MAX + 2];
     SqlStatement *statement;
     unsigned long long id;
     const char *end;
@@ -632,17 +632,17 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
             continue;
         }
 
-        ModelLights_Use(&kept->lights, (uint32_t)id);
+        ModelRestIds_Use(&kept->lights, (uint32_t)id);
         (void)Sql_ColumnText(statement, 2, text, sizeof(text));
         length = Sql_ColumnText(statement, 3, name, sizeof(name));
 
         /* a name too long for a light's is left out: its type and id then name it */
-        if (length > MODEL_LIGHT_NAME_MAX)
+        if (length > MODEL_REST_NAME_MAX)
             length = 0;
 
         if (!Dc_streq(text, "deleted") &&
             ModelUid_ParseSubDevice(mac, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
-            (void)ModelLights_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
+            (void)ModelRestIds_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
                                    DcStr_Make(name, length));
 
         step = Sql_Step(statement);
@@ -944,12 +944,12 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
 
 /* A light's nodes row as legacy's saveDb writes one, where none is or where a deleted one
    is: one there is never replaced, as legacy keeps more in it than p4 does (ritems). */
-static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelLight *light)
+static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelRestId *light)
 {
     char uniqueId[MODEL_UID_MAX];
     char id[8];
     char endpoint[4];
-    char name[MODEL_LIGHT_NAME_MAX + 1];
+    char name[MODEL_REST_NAME_MAX + 1];
     SqlStatement *statement;
     U_SStream ss;
     DcStr text = DC_TEXT_GET(light->name);

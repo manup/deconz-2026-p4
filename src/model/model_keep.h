@@ -25,7 +25,7 @@
      attr/manufacturername and attr/modelid, the items a device is matched by, and its
      config/group (model_group.h); and every item of its that the model holds, as legacy
      keeps them (ModelKeep_WriteItems), read back with the device.
-   - nodes: legacy's lights, a row each by its uniqueid (model_light.h): every row's id read,
+   - nodes: legacy's lights, a row each by its uniqueid (model_rest_id.h): every row's id read,
      so that no id is drawn twice, and a row not deleted read with its name; a row written
      for a light that has none, as legacy's saveDb writes one (state "normal", its
      endpoint, manufacturer and model), never one that is there replaced.
@@ -59,7 +59,7 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "model_group.h"
-#include "model_light.h"
+#include "model_rest_id.h"
 #include "model_uid.h"
 #include "zdp_codec.h"
 #include "sql.h"
@@ -133,7 +133,7 @@ typedef struct ModelKeptDevice
     uint32_t groupCount;                /* written only: its own groups (ModelGroups_OfDevice) */
     ModelGroup groups[MODEL_KEEP_GROUPS_MAX];
     uint32_t lightCount;                /* written only: its lights, a nodes row each where none is */
-    ModelLight lights[MODEL_KEEP_SUB_MAX];
+    ModelRestId lights[MODEL_KEEP_SUB_MAX];
     uint32_t itemCount;                 /* read only: its sub-devices' items, of the read's pool */
     const ModelKeptItem *items;
     uint32_t ownCount;                  /* read only: its own cascaded items, from dev_resource_items */
@@ -152,7 +152,7 @@ typedef struct ModelKept
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
-    ModelLights lights;                 /* nodes' lights and every id its rows hold */
+    ModelRestIds lights;                 /* nodes' lights and every id its rows hold */
     uint32_t nodeCount;                 /* the network's children and link-key holders, deduplicated */
     uint64_t nodes[MODEL_KEEP_NODE_MAX];
     uint32_t nodesDropped;

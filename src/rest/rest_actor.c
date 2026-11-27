@@ -570,16 +570,16 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     (void)context;
 
     if (event->type == MODEL_EVENT_ITEM_CHANGED && event->resource && event->item && event->resource->isLight &&
-        event->resource->lightId != 0)
+        event->resource->restId != 0)
     {
         name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
 
         if (DcStr_StartsWith(name, DC_STR("state/")))
-            restLightEvent(event->resource->lightId, "state");
+            restLightEvent(event->resource->restId, "state");
         else if (DcStr_StartsWith(name, DC_STR("config/")))
-            restLightEvent(event->resource->lightId, "config");
+            restLightEvent(event->resource->restId, "config");
         else if (DcStr_StartsWith(name, DC_STR("attr/")))
-            restLightEvent(event->resource->lightId, "attr");
+            restLightEvent(event->resource->restId, "attr");
 
         return;
     }
@@ -591,8 +591,8 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     {
         resource = &CoreActor_Model()->resources[device->firstResource + r];
 
-        if (resource->isLight && resource->lightId != 0)
-            restLightEvent(resource->lightId, "state");
+        if (resource->isLight && resource->restId != 0)
+            restLightEvent(resource->restId, "state");
     }
 }
 

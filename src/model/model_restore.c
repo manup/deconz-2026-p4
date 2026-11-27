@@ -143,7 +143,7 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
         (void)ModelGroups_Add(&model->groups, &groups[i]);
 }
 
-void Model_RestoreLights(Model *model, const ModelLights *lights)
+void Model_RestoreLights(Model *model, const ModelRestIds *lights)
 {
     model->lights = *lights;
 }
@@ -151,7 +151,7 @@ void Model_RestoreLights(Model *model, const ModelLights *lights)
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out)
 {
     const ModelResource *resource;
-    const ModelLight *light;
+    const ModelRestId *light;
     const ModelItem *item;
     uint32_t i;
     uint32_t j;
@@ -203,7 +203,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     for (i = 0; i < device->resourceCount && out->lightCount < MODEL_KEEP_SUB_MAX; i++)
     {
         resource = &model->resources[device->firstResource + i];
-        light = ModelLights_ById(&model->lights, resource->lightId);
+        light = ModelRestIds_ById(&model->lights, resource->restId);
 
         if (!resource->isLight || !light)
             continue;
@@ -215,7 +215,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
             item = &model->items[resource->firstItem + j];
 
             if (item->def->name == model->names.name && item->isSet && item->type == MODEL_ITEM_STRING &&
-                DC_TEXT_GET(item->text).length <= MODEL_LIGHT_NAME_MAX)
+                DC_TEXT_GET(item->text).length <= MODEL_REST_NAME_MAX)
                 (void)DC_TEXT_SET(out->lights[out->lightCount].name, DC_TEXT_GET(item->text));
         }
 

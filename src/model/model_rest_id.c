@@ -1,0 +1,158 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "dc_mem.h"
+#include "model_rest_id.h"
+
+/* the old Daylight sensor's id, which legacy's sensor draw starts below */
+#define MODEL_REST_ID_DAYLIGHT_OLD 1000
+
+static int modelRestIdIsUsed(const ModelRestIds *ids, uint32_t id)
+{
+    return (ids->used[id / 8] & (uint8_t)(1u << (id % 8))) != 0;
+}
+
+static ModelRestId *modelRestIdFind(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
+                                    uint16_t cluster)
+{
+    ModelRestId *entry;
+    uint32_t i;
+
+    for (i = 0; i < ids->count; i++)
+    {
+        entry = &ids->entries[i];
+
+        if (entry->ieee == ieee && entry->endpoint == endpoint && entry->hasCluster == (uint8_t)(hasCluster != 0) &&
+            (!hasCluster || entry->cluster == cluster))
+            return entry;
+    }
+
+    return 0;
+}
+
+static ModelRestId *modelRestIdAdd(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
+                                   uint16_t cluster, uint16_t id)
+{
+    ModelRestId *entry;
+
+    if (ids->count == MODEL_REST_ID_MAX)
+    {
+        ids->dropped++;
+        return 0;
+    }
+
+    entry = &ids->entries[ids->count];
+    ids->count++;
+    Dc_memset(entry, 0, sizeof(*entry));
+    entry->ieee = ieee;
+    entry->endpoint = endpoint;
+    entry->hasCluster = (uint8_t)(hasCluster != 0);
+    entry->cluster = cluster;
+    entry->id = id;
+    (void)DC_TEXT_SET(entry->name, DcStr_Make("", 0));
+    ModelRestIds_Use(ids, id);
+    return entry;
+}
+
+/* The first id a draw may give: 1, or legacy's sensor draw's largest held below 1000. */
+static uint32_t modelRestIdFirst(const ModelRestIds *ids)
+{
+    uint32_t id;
+
+    if (ids->draw != MODEL_REST_ID_AFTER_LARGEST)
+        return 1;
+
+    for (id = MODEL_REST_ID_DAYLIGHT_OLD - 1; id > 1; id--)
+    {
+        if (modelRestIdIsUsed(ids, id))
+            return id;
+    }
+
+    return 1;
+}
+
+void ModelRestIds_Init(ModelRestIds *ids, ModelRestIdDraw draw)
+{
+    Dc_memset(ids, 0, sizeof(*ids));
+    ids->draw = draw;
+}
+
+void ModelRestIds_Use(ModelRestIds *ids, uint32_t id)
+{
+    if (id >= MODEL_REST_ID_LIMIT)
+    {
+        ids->beyond++;
+        return;
+    }
+
+    ids->used[id / 8] |= (uint8_t)(1u << (id % 8));
+}
+
+int ModelRestIds_Keep(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster,
+                      uint16_t id, DcStr name)
+{
+    ModelRestId *entry;
+
+    /* a uniqueid kept twice, as legacy's upper-case rows beside lower-case ones: the first */
+    if (id == 0 || modelRestIdFind(ids, ieee, endpoint, hasCluster, cluster))
+        return 0;
+
+    entry = modelRestIdAdd(ids, ieee, endpoint, hasCluster, cluster, id);
+
+    if (!entry)
+        return 0;
+
+    if (name.length <= MODEL_REST_NAME_MAX)
+        (void)DC_TEXT_SET(entry->name, name);
+
+    return 1;
+}
+
+ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
+                                 uint16_t cluster)
+{
+    ModelRestId *entry = modelRestIdFind(ids, ieee, endpoint, hasCluster, cluster);
+    uint32_t id;
+
+    if (entry)
+        return entry;
+
+    for (id = modelRestIdFirst(ids); id < MODEL_REST_ID_LIMIT; id++)
+    {
+        if (!modelRestIdIsUsed(ids, id))
+            break;
+    }
+
+    if (id == MODEL_REST_ID_LIMIT)
+    {
+        ids->dropped++;
+        return 0;
+    }
+
+    entry = modelRestIdAdd(ids, ieee, endpoint, hasCluster, cluster, (uint16_t)id);
+
+    if (entry)
+        entry->isNew = 1;
+
+    return entry;
+}
+
+const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id)
+{
+    uint32_t i;
+
+    for (i = 0; i < ids->count; i++)
+    {
+        if (ids->entries[i].id == id)
+            return &ids->entries[i];
+    }
+
+    return 0;
+}

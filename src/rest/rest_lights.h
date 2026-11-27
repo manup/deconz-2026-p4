@@ -13,7 +13,7 @@
 
 /* /lights' answers as legacy's rest_lights.cpp writes them, from the model: a face of
    /devices (docs/internal/lights-plan.md), each light a sub-device found by its legacy id
-   (model_light.h). Each row against legacy's in docs/internal/http-parity.md. Pure: the
+   (model_rest_id.h). Each row against legacy's in docs/internal/http-parity.md. Pure: the
    model is the caller's, on the thread that owns it. */
 
 #include <stdint.h>
