@@ -8,7 +8,7 @@
  *
  */
 
-/* The model actor on the core queue, as a supervisor component, with the suite in
+/* The core actor on the core queue, as a supervisor component, with the suite in
    network 0's place: a scripted actor under RT_ACTOR_NET0 that confirms the model's
    requests and answers them as the LEDVANCE plug does, and refuses every request to a
    second device. The network's state comes first, naming the coordinator; then two

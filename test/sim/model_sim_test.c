@@ -247,7 +247,7 @@ static ZbStatus testEntropy(void *context, uint8_t *out, uint32_t len)
     return ZB_OK;
 }
 
-/* What the model actor does with each network message. */
+/* What the core actor does with each network message. */
 static void testDeliver(void)
 {
     const NetEvent *event;

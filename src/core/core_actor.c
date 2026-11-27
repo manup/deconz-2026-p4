@@ -233,7 +233,7 @@ static void coreActorLogItem(const ModelEvent *event)
     DcLog_LineEnd(&line);
 }
 
-/* A binding made, its reports configured, or a round's end. */
+/* a request's results in words, by StateChange's codes */
 static const char *const s_changeResults[] = { "open", "finished", "failed", "refused", "cancelled", "replaced",
                                                  "gone" };
 
@@ -251,7 +251,7 @@ static void coreActorOnZclServerEvent(void *context, const ZclServerEvent *event
         word = "UNSUPPORTED_CLUSTER";
 
     (void)context;
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_ZCL_SERVER);
     coreActorPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " answered with a Default Response ");
     U_sstream_put_str(&line.ss, word);
@@ -331,6 +331,7 @@ static void coreActorLogRequest(const DeviceEvent *event)
     DcLog_LineEnd(&line);
 }
 
+/* A binding made, its reports configured, or a round's end. */
 static void coreActorLogBinding(const DeviceEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
@@ -511,7 +512,7 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
 
     /* a zone's enrolment moved on, as legacy's when a sensor is probed and when its bindings are checked */
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
-        ZclServer_Enrol(&s_coreActor.zclServer, event->device, coreActorNowMs());
+        ZclServer_Enroll(&s_coreActor.zclServer, event->device, coreActorNowMs());
 
     if (s_coreActor.watch)
         s_coreActor.watch(s_coreActor.watchContext, event);
@@ -703,8 +704,8 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
             /* legacy moves a zone's enrolment on a poll while a search is open */
             if (CoreActor_PermitLeft() > 0)
-                ZclServer_Enrol(&s_coreActor.zclServer, Model_ByAddress(&s_coreActor.model, polled.networkAddress),
-                                nowMs);
+                ZclServer_Enroll(&s_coreActor.zclServer, Model_ByAddress(&s_coreActor.model, polled.networkAddress),
+                                 nowMs);
         }
     }
     else if (msg->id == NET_M_STATE)
@@ -925,7 +926,7 @@ static void coreActorLogPolls(void)
     U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.pollsUnknown);
     DcLog_LineEnd(&line);
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_ZCL_SERVER);
     U_sstream_put_str(&line.ss, "Default Responses in this run: SUCCESS ");
     U_sstream_put_ulonglong(&line.ss, s_coreActor.model.stats.defaultSuccess);
     U_sstream_put_str(&line.ss, ", UNSUP_COMMAND ");

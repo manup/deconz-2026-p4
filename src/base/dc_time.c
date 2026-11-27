@@ -243,3 +243,17 @@ DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *
                ms - offsetMs;
     return DC_OK;
 }
+
+uint64_t DcTime_YearStartMs(uint64_t epochMs)
+{
+    char text[DC_TIME_TEXT_LENGTH + 1];
+    uint32_t year = 0;
+    uint32_t i;
+
+    DcTime_UtcText(epochMs, text);
+
+    for (i = 0; i < 4; i++)
+        year = year * 10 + (uint32_t)(text[i] - '0');
+
+    return (uint64_t)dcTimeDays(year, 1, 1) * 86400000u;
+}

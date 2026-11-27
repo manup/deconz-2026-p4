@@ -40,7 +40,6 @@
 #include "net_types.h"
 
 #define NET_ENDPOINT_MAX 4
-#define NET_CLUSTER_MAX 16
 #define NET_KEY_OCTETS 16
 
 typedef enum NetEventType
@@ -90,18 +89,6 @@ typedef struct NetSaved
 typedef void (*NetSink)(void *context, const NetEvent *event);
 /* Fills out with len secure random bytes; DC_OK when it filled them all. */
 typedef DcStatus (*NetEntropy)(void *context, uint8_t *out, uint32_t len);
-
-typedef struct NetEndpoint
-{
-    uint8_t endpoint;
-    uint16_t profileId;
-    uint16_t deviceId;
-    uint8_t deviceVersion;
-    uint8_t inputClusterCount;
-    uint16_t inputClusters[NET_CLUSTER_MAX];
-    uint8_t outputClusterCount;
-    uint16_t outputClusters[NET_CLUSTER_MAX];
-} NetEndpoint;
 
 /* A coordinator's network. An RCP is named by path; a radio of the caller's own
    (a simulation's) by radio, which is then turned with the caller's time.

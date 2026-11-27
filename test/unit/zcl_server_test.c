@@ -535,21 +535,21 @@ static void testZone(void)
     CHECK(zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL && zone->pending == ZCL_SERVER_ZONE_PENDING_ENROLL,
           "the address the coordinator's, not enrolled: an Enroll Response due");
     before = s_sentCount;
-    ZclServer_Enrol(&s_server, device, 1000 + 4000);
+    ZclServer_Enroll(&s_server, device, 1000 + 4000);
     CHECK(s_sentCount == before, "not before 5 s");
-    ZclServer_Enrol(&s_server, device, 1000 + 5001);
+    ZclServer_Enroll(&s_server, device, 1000 + 5001);
     CHECK(s_sentCount == before + 1 && testIsEnrollResponse(&s_sent[before], s_sequence) &&
               zone->state == ZCL_SERVER_ZONE_WAIT_ENROLL,
           "then the Enroll Response unasked, a sequence number of its own");
-    ZclServer_Enrol(&s_server, device, 1000 + 7002);
+    ZclServer_Enroll(&s_server, device, 1000 + 7002);
     CHECK(s_sentCount == before + 1 && zone->state == ZCL_SERVER_ZONE_READ, "2 s on, to be read again");
-    ZclServer_Enrol(&s_server, device, 1000 + 7003);
+    ZclServer_Enroll(&s_server, device, 1000 + 7003);
     CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && testIsZoneRead(&s_sent[s_sentCount - 1]),
           "read when next called");
     testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 1, TEST_COORDINATOR);
     CHECK(zone->state == ZCL_SERVER_ZONE_ENROLLED && zone->pending == 0, "enrolled, the address set: enrolled");
     before = s_sentCount;
-    ZclServer_Enrol(&s_server, device, 60000);
+    ZclServer_Enroll(&s_server, device, 60000);
     CHECK(s_sentCount == before, "and nothing more asked");
 
     CHECK(testFrame(TEST_ADDRESS, 0x0500, statusChange, sizeof(statusChange), ZCL_CODEC_NOT_TAKEN, &sent) &&
@@ -563,22 +563,22 @@ static void testZone(void)
     testInit();
     device = testZoneDevice();
     zone = &s_server.zones[0];
-    ZclServer_Enrol(&s_server, device, 1000);
+    ZclServer_Enroll(&s_server, device, 1000);
     testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 0, 0x00212EFFFF000001u);
     CHECK(zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL, "another coordinator's address: not written over, as legacy");
     testInit();
     device = testZoneDevice();
     zone = &s_server.zones[0];
-    ZclServer_Enrol(&s_server, device, 1000);
-    ZclServer_Enrol(&s_server, device, 1000 + 8001);
+    ZclServer_Enroll(&s_server, device, 1000);
+    ZclServer_Enroll(&s_server, device, 1000 + 8001);
     before = s_sentCount;
-    ZclServer_Enrol(&s_server, device, 1000 + 8002);
+    ZclServer_Enroll(&s_server, device, 1000 + 8002);
     CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && s_sentCount == before + 1, "a read unanswered 8 s: begun again");
 
     testInit();
 
     for (i = 0; i < 3; i++)
-        ZclServer_Enrol(&s_server, Model_ByAddress(&s_model, TEST_ADDRESS), 1000 + i);
+        ZclServer_Enroll(&s_server, Model_ByAddress(&s_model, TEST_ADDRESS), 1000 + i);
 
     CHECK(s_sentCount == 0 && s_server.zones[0].state == ZCL_SERVER_ZONE_INIT, "a device serving no IAS Zone: left be");
 }

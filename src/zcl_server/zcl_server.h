@@ -22,7 +22,7 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "model.h"
-#include "net.h"
+#include "net_types.h"
 #include "zcl_codec.h"
 
 #define ZCL_SERVER_ENDPOINT MODEL_ENDPOINT
@@ -151,6 +151,6 @@ void ZclServer_Forget(ZclServer *server, uint32_t index);
    zone's frames (ZclServer_OnIndication does that), on its polls while joining is open,
    when its interview is done and when its binding round is: no timer of its own, so a
    wait ends when the zone is next heard of. A device that serves no IAS Zone is left be. */
-void ZclServer_Enrol(ZclServer *server, const ModelDevice *device, uint32_t nowMs);
+void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t nowMs);
 
 #endif /* ZCL_SERVER_H */

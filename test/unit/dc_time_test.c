@@ -48,6 +48,9 @@ int main(void)
     CHECK(testIs(4102444799999u, "2099-12-31T23:59:59"), "the last of a century");
     CHECK(testIs(253402300799000u, "9999-12-31T23:59:59") && testIs(0xffffffffffffffffu, "9999-12-31T23:59:59"),
           "the last a four-digit year holds, and nothing past it");
+    CHECK(DcTime_YearStartMs(1782907200000u) == 1767225600000u && DcTime_YearStartMs(1767225600000u) == 1767225600000u &&
+              DcTime_YearStartMs(1767225599999u) == 1735689600000u && DcTime_YearStartMs(951782400000u) == 946684800000u,
+          "a year's start: mid-2026's, its own first millisecond, the last of 2025, a leap year's");
 
     CHECK(testParses("2026-11-24T12:28:37.123", 1795523317123, 0) &&
           testParses("2026-11-24T12:28:37.123Z", 1795523317123, 1), "milliseconds, as lastupdated is written");

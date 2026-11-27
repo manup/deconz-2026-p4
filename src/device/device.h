@@ -185,7 +185,6 @@ typedef struct DeviceSink
     void *context;
 } DeviceSink;
 
-/* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
 /* The round of neighbour tables (docs/internal/network-map-plan.md): the coordinator's and
    each reachable router's in turn, by Mgmt_Lqi_req, page by page, a table replaced in the
    model once read whole (model_neighbor.h); the coordinator's by its APS loopback. */
@@ -207,6 +206,7 @@ typedef struct DeviceNeighborRound
     uint32_t tablesFailed;          /* no answer, a refusal, or a send that failed */
 } DeviceNeighborRound;
 
+/* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
 typedef struct Devices
 {
     Model *model;

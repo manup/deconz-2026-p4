@@ -46,6 +46,7 @@ typedef enum DcLogComponent
     DC_LOG_COMP_MODEL = 5,
     DC_LOG_COMP_HTTP = 6,
     DC_LOG_COMP_REST = 7,
+    DC_LOG_COMP_ZCL_SERVER = 8,
     DC_LOG_COMP_COUNT
 } DcLogComponent;
 

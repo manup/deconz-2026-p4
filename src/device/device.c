@@ -20,7 +20,6 @@ typedef char deviceTagFits[1 - 2 * (MODEL_DEVICE_MAX > DEVICE_TAG_DEVICE_MAX)];
 
 #define DEVICE_CLUSTER_POWER_CONFIG 0x0001
 
-/* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
 {
     Dc_memset(devices, 0, sizeof(*devices));
@@ -285,9 +284,6 @@ int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs)
     return (int32_t)(nowMs - deadlineMs) >= 0;
 }
 
-/* The request to the network, counted while its confirm is out, as legacy counts its
-   unconfirmed APS requests. */
-/* The next ZCL sequence number of a read or a request's frame. */
 uint8_t Device_NextSequence(Devices *devices)
 {
     devices->zclSequence++;
@@ -300,6 +296,8 @@ DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, NetDataR
     return Device_Send(devices, request);
 }
 
+/* The request to the network, counted while its confirm is out, as legacy counts its
+   unconfirmed APS requests. */
 DcStatus Device_Send(Devices *devices, const NetDataRequest *request)
 {
     Model *model = devices->model;

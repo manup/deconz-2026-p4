@@ -9,6 +9,7 @@
  */
 
 #include "dc_mem.h"
+#include "dc_time.h"
 #include "u_bstream.h"
 #include "zcl_server.h"
 
@@ -285,27 +286,6 @@ static int64_t zclServerTransition(ZclServerUtcOffset offset, void *context, int
     return high;
 }
 
-/* The year's start, January 1 00:00 UTC of utcS's year: by the days since 1970, a year
-   of 365 days and a leap day every fourth year, which holds from 1901 to 2099. */
-static int64_t zclServerYearStart(int64_t utcS)
-{
-    int64_t days = utcS / ZCL_SERVER_DAY;
-    int64_t year = 1970;
-    int64_t start = 0;
-    int64_t length;
-
-    for (;;)
-    {
-        length = 365 + ((year % 4) == 0);
-
-        if (start + length > days)
-            return start * ZCL_SERVER_DAY;
-
-        start += length;
-        year++;
-    }
-}
-
 void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, ZclServerTime *out)
 {
     int64_t yearStart;
@@ -329,7 +309,7 @@ void ZclServer_TimeOf(int64_t utcS, ZclServerUtcOffset offset, void *context, Zc
     if (utcS < ZCL_SERVER_J2000 || utcS - ZCL_SERVER_J2000 >= ZCL_SERVER_TIME_NONE - ZCL_SERVER_VALID_S)
         return;
 
-    yearStart = zclServerYearStart(utcS);
+    yearStart = (int64_t)(DcTime_YearStartMs((uint64_t)utcS * 1000u) / 1000u);
     out->time = (uint32_t)(utcS - ZCL_SERVER_J2000);
     out->status = 0x0d;
     out->timeZone = zclServerOffset(offset, context, yearStart);
@@ -390,8 +370,9 @@ static void zclServerU32(U_BStream *bs, uint16_t attribute, uint8_t type, uint32
 typedef void (*ZclServerAttribute)(ZclServer *server, const ModelDevice *device, const void *data, uint16_t mf,
                                    uint16_t attribute, U_BStream *bs);
 
-static ZclCodecTaken zclServerRead(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
-                                   const ZclCodecHeader *header, ZclServerAttribute answer, const void *data)
+static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *device,
+                                         const NetDataIndication *indication, const ZclCodecHeader *header,
+                                         ZclServerAttribute answer, const void *data)
 {
     const uint8_t *payload = indication->asdu + header->payloadOffset;
     uint32_t length = indication->asduLength - header->payloadOffset;
@@ -544,7 +525,7 @@ static ZclCodecTaken zclServerTime(ZclServer *server, const ModelDevice *device,
             server->timeZone = time;
         }
 
-        return zclServerRead(server, device, indication, header, zclServerTimeAttribute, &time);
+        return zclServerAnswerRead(server, device, indication, header, zclServerTimeAttribute, &time);
     }
 
     time = *zone;
@@ -564,7 +545,7 @@ static ZclCodecTaken zclServerTime(ZclServer *server, const ModelDevice *device,
     if (isDst)
         time.localTime = time.standardTime + (uint32_t)time.dstShift;
 
-    return zclServerRead(server, device, indication, header, zclServerTimeAttribute, &time);
+    return zclServerAnswerRead(server, device, indication, header, zclServerTimeAttribute, &time);
 }
 
 /* A keypad: the device's sub-device of the endpoint the frame came from is legacy's
@@ -700,7 +681,7 @@ static int zclServerZoneWaited(const ZclServerZone *zone, uint32_t nowMs, uint32
     return nowMs - zone->sinceMs > ms;
 }
 
-void ZclServer_Enrol(ZclServer *server, const ModelDevice *device, uint32_t nowMs)
+void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t nowMs)
 {
     static const uint8_t read[] = { 0x00, 0x00, 0x01, 0x00, 0x10, 0x00 };
     static const uint8_t enroll[] = { 0x00, ZCL_SERVER_ZONE_ID };
@@ -888,7 +869,7 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
         zclServerZoneEnter(zone, ZCL_SERVER_ZONE_READ, nowMs);
     }
 
-    ZclServer_Enrol(server, device, nowMs);
+    ZclServer_Enroll(server, device, nowMs);
     return taken;
 }
 
@@ -988,7 +969,7 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
     if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_OTA)
         taken = zclServerOta(server, device, indication, &header);
     else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_BASIC)
-        taken = zclServerRead(server, device, indication, &header, zclServerBasicAttribute, 0);
+        taken = zclServerAnswerRead(server, device, indication, &header, zclServerBasicAttribute, 0);
     else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_TIME)
         taken = zclServerTime(server, device, indication, &header);
     else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ACE)
@@ -1001,7 +982,7 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
     /* every cluster has Read Attributes: one of a server the coordinator declares, On/Off's,
        OTA's or IAS ACE's, answered though it gives none of them */
     if (device && taken == ZCL_CODEC_NOT_TAKEN && ZclServer_IsServer(indication->clusterId))
-        taken = zclServerRead(server, device, indication, &header, zclServerNoAttribute, 0);
+        taken = zclServerAnswerRead(server, device, indication, &header, zclServerNoAttribute, 0);
 
     if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
                                 indication->dstEndpoint == ZCL_SERVER_ENDPOINT_BROADCAST, &status))

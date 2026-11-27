@@ -31,4 +31,7 @@ void DcTime_UtcText(uint64_t epochMs, char *out);
    UTC then. DC_ERR_INVALID for anything else. */
 DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *hasZone);
 
+/* The start of epochMs's year, January 1 00:00 UTC, in milliseconds since 1970. */
+uint64_t DcTime_YearStartMs(uint64_t epochMs);
+
 #endif /* DC_TIME_H */

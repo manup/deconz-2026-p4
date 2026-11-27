@@ -20,6 +20,21 @@
 /* The longest ASDU a request or an indication carries; net.c asserts it holds the stack's. */
 #define NET_ASDU_MAX 128
 
+#define NET_CLUSTER_MAX 16
+
+/* One of the coordinator's endpoints, its simple descriptor (R23 2.3.2.5). */
+typedef struct NetEndpoint
+{
+    uint8_t endpoint;
+    uint16_t profileId;
+    uint16_t deviceId;
+    uint8_t deviceVersion;
+    uint8_t inputClusterCount;
+    uint16_t inputClusters[NET_CLUSTER_MAX];
+    uint8_t outputClusterCount;
+    uint16_t outputClusters[NET_CLUSTER_MAX];
+} NetEndpoint;
+
 /* APS addressing modes, Table 2-2 */
 #define NET_ADDR_MODE_GROUP 0x01
 #define NET_ADDR_MODE_NWK 0x02
