@@ -17,8 +17,8 @@
    model is the caller's, on the thread that owns it. */
 
 #include <stdint.h>
-#include "cj_ex.h"
-#include "json_out.h"
+#include "json_parse.h"
+#include "json_write.h"
 #include "device.h"
 #include "model.h"
 #include "rest_api.h"
@@ -67,7 +67,7 @@ typedef struct RestLightsState
 {
     uint32_t count;
     RestLightsKey keys[REST_LIGHTS_KEYS_MAX];
-    cj_token tokens[REST_LIGHTS_STATE_TOKENS];
+    JsonParseToken tokens[REST_LIGHTS_STATE_TOKENS];
 } RestLightsState;
 
 /* body, a JSON object of at least one key, into out: DC_ERR_INVALID for any other, legacy's
@@ -84,15 +84,15 @@ const ModelDevice *RestLights_Find(const Model *model, uint16_t id, uint32_t *re
    and the rest under their prefixes, cap/ as capabilities, the device's own where the light
    has none; legacy's own keys beside them (colorcapabilities, ctmin, ctmax, etag, hascolor)
    and its forms of alert, xy and the startup values. 0 for no such light. */
-int RestLights_Light(const Model *model, uint16_t id, JsonOut *out);
+int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out);
 
 /* The light of id's changed event of legacy's stream, as its lightToMap with an event:
    {"e": "changed", "id", "r": "lights", part, "t": "event", "uniqueid"}, part "state" or
    "config" its object of that prefix, "attr" its attributes. 0 for no such light. */
-int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonOut *out);
+int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrite *out);
 
 /* GET /lights: every light by its id. */
-void RestLights_List(const Model *model, JsonOut *out);
+void RestLights_List(const Model *model, JsonWrite *out);
 
 /* A request of a light's commands, as CoreActor_RequestCommands makes one: *id its id, or 0
    when it is refused whole. */

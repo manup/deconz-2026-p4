@@ -1866,7 +1866,7 @@ static void testPlugStamped(void)
     const ModelItem *switchUpdated;
     const ModelItem *announced;
     NetJoined joined;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
     testSetUp();
@@ -1922,9 +1922,9 @@ static void testPlugStamped(void)
                          wallMs + 90000),
           "its Device_annce stamps the device's lastannounced, which every sub-device reads");
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     CHECK(device && RestDevices_Device(&s_test.model, device, s_test.nowMs, (uint64_t)wallMs + 90000u, &out) &&
-              JsonOut_Finish(&out, &text) == DC_OK &&
+              JsonWrite_Finish(&out, &text) == DC_OK &&
               strstr(json, "\"lastannounced\":\"2026-11-16T03:34:50Z\",\"lastseen\":\"2026-11-16T03:34Z\"") != 0,
           "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as legacy writes them");
 
@@ -2087,12 +2087,12 @@ static void testPlugWritten(void)
 static void testCommandsJson(const ModelDevice *device)
 {
     static char json[8192];
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     RestDevices_Commands(&s_test.devices, device, testResourceOf(device, "state/on"), &out);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK &&
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
           strcmp(json, "{\"off\":{\"description\":\"Switches it off.\",\"from\":\"generic\",\"params\":{},"
                        "\"targets\":[\"state/on\"]},\"on\":{\"description\":\"Switches it on.\",\"from\":\"generic\","
                        "\"params\":{},\"targets\":[\"state/on\"]},\"toggle\":{\"description\":\"Switches it to the "
@@ -2105,10 +2105,10 @@ static void testRequestJson(uint32_t id)
     static char json[2048];
     char expected[256];
     const DeviceRequest *request = Device_RequestOf(&s_test.devices, id);
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     CHECK(request != 0, "the request open");
 
     if (!request)
@@ -2118,7 +2118,7 @@ static void testRequestJson(uint32_t id)
     snprintf(expected, sizeof(expected),
              "{\"id\":%u,\"state\":\"sending\",\"targets\":[{\"item\":\"state/on\",\"value\":false,"
              "\"verified\":\"unknown\"}]}", id);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(json, expected) == 0,
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(json, expected) == 0,
           "its id, its state, sending, and its target not verified yet");
 }
 
@@ -2128,10 +2128,10 @@ static void testHandledJson(const ModelDevice *device, const DeviceRequest *hand
 {
     static char json[2048];
     char expected[320];
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     CHECK(handled != 0, "the request handled");
 
     if (!handled)
@@ -2142,7 +2142,7 @@ static void testHandledJson(const ModelDevice *device, const DeviceRequest *hand
              "{\"e\":\"handled\",\"id\":%u,\"r\":\"requests\",\"result\":\"finished\",\"t\":\"event\","
              "\"targets\":[{\"item\":\"state/on\",\"value\":false,\"verified\":\"synced\"}],"
              "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"}", handled->id);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(json, expected) == 0,
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(json, expected) == 0,
           "its handled event: finished, its target synced, its sub-device named");
 }
 
@@ -2151,12 +2151,12 @@ static const char s_policyFirst[] = "{\"ddf_policy\":\"latest_prefer_stable\",\"
 static void testDeviceJson(const ModelDevice *device)
 {
     static char json[16384];
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     CHECK(RestDevices_Device(&s_test.model, device, s_test.nowMs, 1763640896999u, &out) &&
-          JsonOut_Finish(&out, &text) == DC_OK, "GET /devices/<uniqueid>: the plug, its keys in legacy's order");
+          JsonWrite_Finish(&out, &text) == DC_OK, "GET /devices/<uniqueid>: the plug, its keys in legacy's order");
     CHECK(strstr(json, "\"manufacturername\":\"LEDVANCE\",\"modelid\":\"PLUG EU EM T\"") &&
           strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01\"}") &&
           strstr(json, "\"type\":\"Smart plug\",\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"") &&
@@ -2174,15 +2174,15 @@ static void testDeviceJson(const ModelDevice *device)
 static void testLightJson(const ModelDevice *device)
 {
     static char json[16384];
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
     uint32_t resource = 0;
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     CHECK(RestLights_Find(&s_test.model, 1, &resource) == device && resource == 0,
           "the plug's switch is light 1, its two meters no lights");
     RestLights_List(&s_test.model, &out);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK &&
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
           strncmp(json, "{\"1\":{\"capabilities\":{\"alerts\":[\"none\",\"select\",\"lselect\"]},\"config\":{\"groups\":[]",
                   70) == 0,
           "GET /lights: the plug by its id, its members in legacy's order");
@@ -2217,12 +2217,12 @@ static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32
     snprintf(path, sizeof(path), "/api/KEY/lights/%u/state", (unsigned)id);
     RestRoute_Parse(DcStr_Bounded(path, sizeof(path)), HTTP_METHOD_PUT, &route);
     memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, json, size);
+    JsonWrite_Init(&answer.json, json, size);
     s_lightRequest = 0;
     RestLights_SetState(&s_test.model, &s_test.devices, id, &route, body, (uint32_t)strlen(body), testLightRequest, 0,
                         &answer);
 
-    if (JsonOut_Finish(&answer.json, &text) != DC_OK)
+    if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
         json[0] = '\0';
 
     return answer.status;

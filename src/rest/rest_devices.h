@@ -16,8 +16,8 @@
    the caller's, on the thread that owns the model. */
 
 #include <stdint.h>
-#include "cj_ex.h"
-#include "json_out.h"
+#include "json_parse.h"
+#include "json_write.h"
 #include "device.h"
 #include "rest_route.h"
 
@@ -34,7 +34,7 @@ typedef struct RestCommands
     uint32_t paramCount;
     char text[REST_COMMANDS_TEXT_MAX];
     uint32_t textUsed;
-    cj_token tokens[REST_COMMANDS_TOKENS_MAX];
+    JsonParseToken tokens[REST_COMMANDS_TOKENS_MAX];
 } RestCommands;
 
 typedef enum RestDevicesKind
@@ -64,13 +64,13 @@ typedef struct RestDevicesRoute
 void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRoute *out);
 
 /* GET /devices: every device's uniqueid. */
-void RestDevices_List(const Model *model, JsonOut *out);
+void RestDevices_List(const Model *model, JsonWrite *out);
 
 /* GET /devices/<uniqueid> as legacy's getDevice: the device's names at the top, then each
    sub-device's public items of two parts: an attr/ one by its name, any other under its
    prefix as {"lastupdated", "value"}; lastupdated when it was last heard, by the wall
    clock, nowMs the model's clock now and wallMs the wall's. 0 for no such device. */
-int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t nowMs, uint64_t wallMs, JsonOut *out);
+int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);
 
 /* The device of a uniqueid's text, a mac; 0 for none. */
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
@@ -80,13 +80,13 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
    {"lastread", "neighbors": [{"uniqueid", "nwk", "type", "relationship", "rxonwhenidle",
    "lqi"}]}, lastread null and the list empty before the first read. The coordinator's by
    its uniqueid, which /devices does not list. 0 when uniqueId is neither. */
-int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out);
+int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out);
 
 /* GET /devices/<uniqueid>/position, p4's own and a draft for comment
    (docs/internal/network-map-plan.md): the device's place on the web app's map, kept in
    zll.db's device_gui, {"pinned": true, "x", "y"} in the map's units with the coordinator
    at 0, 0, or {"pinned": false} where the map places it itself. */
-void RestDevices_Position(const ModelDevice *device, JsonOut *out);
+void RestDevices_Position(const ModelDevice *device, JsonWrite *out);
 
 /* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
    it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,
@@ -107,17 +107,17 @@ int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr s
 /* GET …/subdevices/<uniqueid>/commands: what the sub-device is offered, by name: each
    its description, where it comes from (generic, ddf, own), its parameters by name with
    their datatype, default and range, and its targets' items. */
-void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uint32_t resource, JsonOut *out);
+void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uint32_t resource, JsonWrite *out);
 
 /* GET /devices/requests/<id>: an open request's id, its state and each target's item,
    value and verdict. */
-void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonOut *out);
+void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonWrite *out);
 
 /* A request's handled event, for the WebSocket of /devices/requests: {"e": "handled",
    "id", "r": "requests", "result" (finished, failed, refused, cancelled, replaced, gone),
    "t": "event", "targets" as RestDevices_Request's, "uniqueid" its sub-device's}; device
    the request's, 0 to leave out the uniqueid. */
-void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonOut *out);
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonWrite *out);
 
 /* A POST's body, a list of {"command": name, "params": {name: value}}, into out:
    DC_ERR_INVALID with *bad the index of the first element that is no such object, or

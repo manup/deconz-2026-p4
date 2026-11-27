@@ -33,6 +33,6 @@ void RestConfigApi_Init(uint16_t httpPort, DcStr version);
 
 /* GET /api/<key> as legacy's getFullState: config, and groups, lights, resourcelinks, rules,
    schedules and sensors, each an object of its resources, those p4 does not serve empty. */
-void RestConfigApi_FullState(JsonOut *out);
+void RestConfigApi_FullState(JsonWrite *out);
 
 #endif /* REST_CONFIG_API_H */

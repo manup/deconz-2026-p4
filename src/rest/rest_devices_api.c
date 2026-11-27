@@ -151,15 +151,15 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     }
 
     answer->status = 200;
-    JsonOut_ArrayBegin(&answer->json);
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("success"));
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
+    JsonWrite_ArrayBegin(&answer->json);
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("success"));
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
     RestDevices_Position(device, &answer->json);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ArrayEnd(&answer->json);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
 }
 
 /* DELETE /devices/<uniqueid>, p4's own (docs/internal/delete-plan.md): the device asked to
@@ -194,15 +194,15 @@ static void restDelete(const RestCall *call, const RestDevicesRoute *path)
     }
 
     answer->status = 200;
-    JsonOut_ArrayBegin(&answer->json);
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("success"));
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("id"));
-    JsonOut_String(&answer->json, path->device);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ArrayEnd(&answer->json);
+    JsonWrite_ArrayBegin(&answer->json);
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("success"));
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("id"));
+    JsonWrite_String(&answer->json, path->device);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
 }
 
 /* /devices/requests/<id>: an open request's state, or cancelled */

@@ -171,15 +171,15 @@ static void testSnapshot(const char *fixture)
 {
     static char expected[16384];
     StatsSnapshot snapshot;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
     size_t length = 0;
     FILE *f;
 
     testInputs(&snapshot);
-    JsonOut_Init(&out, s_json, sizeof(s_json));
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
     StatsJson_Write(&out, &snapshot);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK, "the snapshot written, its keys in order");
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK, "the snapshot written, its keys in order");
 
     f = fopen(fixture, "rb");
 
@@ -198,14 +198,14 @@ static void testSnapshot(const char *fixture)
     if (text.length != length || memcmp(text.text, expected, length) != 0)
         printf("written:\n%.*s\n", (int)text.length, text.text);
 
-    JsonOut_Init(&out, s_json, 600);
+    JsonWrite_Init(&out, s_json, 600);
     StatsJson_Write(&out, &snapshot);
-    CHECK(JsonOut_Finish(&out, &text) == DC_ERR_NO_SPACE, "one that does not fit is refused, not cut");
+    CHECK(JsonWrite_Finish(&out, &text) == DC_ERR_NO_SPACE, "one that does not fit is refused, not cut");
 
     snapshot.hasNetwork = 0;
-    JsonOut_Init(&out, s_json, sizeof(s_json));
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
     StatsJson_Write(&out, &snapshot);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strstr(text.text, "\"network\":{\"state\":\"none\"}") != 0,
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strstr(text.text, "\"network\":{\"state\":\"none\"}") != 0,
           "without a network, its state is none");
 }
 
@@ -219,7 +219,7 @@ static void testLongest(void)
     static ModelItemDef def;
     StatsSnapshot snapshot;
     ModelDevice *device;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
     uint32_t perDevice = STATS_JSON_VALUES_MAX + 4;
     uint32_t i;
@@ -266,9 +266,9 @@ static void testLongest(void)
         }
     }
 
-    JsonOut_Init(&out, json, sizeof(json));
+    JsonWrite_Init(&out, json, sizeof(json));
     StatsJson_Write(&out, &snapshot);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK, "the longest snapshot written");
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK, "the longest snapshot written");
     CHECK((uint64_t)text.length * (HTTP_ACTOR_EVENT_SLOTS + HTTP_ACTOR_SLOT_COUNT) <= HTTP_ACTOR_STORE_BYTES,
           "one at each of the web app's places and one for each request at once fit the store");
     printf("the longest snapshot: %u octets, eight of it in a store of %u\n", text.length, HTTP_ACTOR_STORE_BYTES);

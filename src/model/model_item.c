@@ -12,7 +12,7 @@
 #include "dc_mem.h"
 #include "dc_str.h"
 #include "dc_time.h"
-#include "json_out.h"
+#include "json_write.h"
 #include "model_item.h"
 #include "pl.h"
 #include "u_sstream_ex.h"
@@ -218,7 +218,7 @@ static int modelTextOf(const ModelValue *value, char *storage, uint32_t cap, DcS
         return 1;
 
     case MODEL_VALUE_NUMBER:
-        length = JsonOut_DoubleText(value->number, storage, cap);
+        length = JsonWrite_DoubleText(value->number, storage, cap);
         *out = DcStr_Make(storage, length);
         return length > 0;
 
@@ -482,7 +482,7 @@ uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap)
         U_sstream_put_str(&ss, "false");
     else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
         U_sstream_put_longlong(&ss, item->number);
-    else if (item->type == MODEL_ITEM_REAL && JsonOut_DoubleText(item->real, number, sizeof(number)) > 0)
+    else if (item->type == MODEL_ITEM_REAL && JsonWrite_DoubleText(item->real, number, sizeof(number)) > 0)
         U_sstream_put_str(&ss, number);
     else if (item->type == MODEL_ITEM_STRING)
         U_sstream_put_strn(&ss, DC_TEXT_GET(item->text).text, DC_TEXT_GET(item->text).length);

@@ -11,25 +11,25 @@
 #include "u_sstream_ex.h"
 #include "stats_json.h"
 
-static void statsJsonKey(JsonOut *out, const char *key)
+static void statsJsonKey(JsonWrite *out, const char *key)
 {
-    JsonOut_Key(out, DcStr_Bounded(key, 32));
+    JsonWrite_Key(out, DcStr_Bounded(key, 32));
 }
 
-static void statsJsonText(JsonOut *out, const char *key, DcStr value)
+static void statsJsonText(JsonWrite *out, const char *key, DcStr value)
 {
     statsJsonKey(out, key);
-    JsonOut_String(out, value);
+    JsonWrite_String(out, value);
 }
 
-static void statsJsonNumber(JsonOut *out, const char *key, uint64_t value)
+static void statsJsonNumber(JsonWrite *out, const char *key, uint64_t value)
 {
     statsJsonKey(out, key);
-    JsonOut_UInt(out, value);
+    JsonWrite_UInt(out, value);
 }
 
 /* "0x00158d00010ffd66" or "0x9ce6": digits hex digits, lower case */
-static void statsJsonHex(JsonOut *out, const char *key, uint64_t value, unsigned digits)
+static void statsJsonHex(JsonWrite *out, const char *key, uint64_t value, unsigned digits)
 {
     char text[24];
     U_SStream ss;
@@ -40,18 +40,18 @@ static void statsJsonHex(JsonOut *out, const char *key, uint64_t value, unsigned
     statsJsonText(out, key, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-static void statsJsonRegion(JsonOut *out, const StatsRegion *region)
+static void statsJsonRegion(JsonWrite *out, const StatsRegion *region)
 {
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     if (region->kind == STATS_REGION_FIXED)
     {
         statsJsonKey(out, "fixed");
-        JsonOut_Bool(out, 1);
+        JsonWrite_Bool(out, 1);
         statsJsonText(out, "name", DcStr_Bounded(region->name, STATS_NAME_MAX));
         statsJsonNumber(out, "size", region->size);
         statsJsonText(out, "unit", DC_STR("bytes"));
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
         return;
     }
 
@@ -59,7 +59,7 @@ static void statsJsonRegion(JsonOut *out, const StatsRegion *region)
     if (region->kind == STATS_REGION_HEAP)
     {
         statsJsonKey(out, "heap");
-        JsonOut_Bool(out, 1);
+        JsonWrite_Bool(out, 1);
     }
 
     statsJsonText(out, "name", DcStr_Bounded(region->name, STATS_NAME_MAX));
@@ -73,39 +73,39 @@ static void statsJsonRegion(JsonOut *out, const StatsRegion *region)
         statsJsonText(out, "unit", DC_STR("bytes"));
 
     statsJsonNumber(out, "used", region->used);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
-static void statsJsonSource(JsonOut *out, const StatsSource *source)
+static void statsJsonSource(JsonWrite *out, const StatsSource *source)
 {
     const StatsReport *report = &source->report;
     uint32_t i;
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
     statsJsonKey(out, "answered");
-    JsonOut_Bool(out, source->isAnswered);
+    JsonWrite_Bool(out, source->isAnswered);
     statsJsonKey(out, "counters");
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < report->counterCount; i++)
     {
-        JsonOut_ObjectBegin(out);
+        JsonWrite_ObjectBegin(out);
         statsJsonText(out, "name", DcStr_Bounded(report->counters[i].name, STATS_NAME_MAX));
         statsJsonNumber(out, "value", report->counters[i].value);
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
     statsJsonKey(out, "regions");
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < report->regionCount; i++)
         statsJsonRegion(out, &report->regions[i]);
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
     statsJsonText(out, "source", DcStr_Bounded(report->source, STATS_NAME_MAX));
     statsJsonText(out, "thread", DcStr_Bounded(report->thread, STATS_NAME_MAX));
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 DcStr StatsJson_DeviceState(const Devices *devices, const ModelDevice *device)
@@ -165,7 +165,7 @@ static int statsJsonIsValue(const Model *model, const ModelItem *slot, const Mod
 /* Each sub-device's values, an array of [name, value] pairs, in the DDF's order: a
    sub-device apart from the next, so the second of two switches is not taken for the
    first. At most STATS_JSON_VALUES_MAX for the device, the rest left out. */
-static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice *device)
+static void statsJsonValues(JsonWrite *out, const Model *model, const ModelDevice *device)
 {
     const ModelResource *resource;
     const ModelItem *slot;
@@ -175,12 +175,12 @@ static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice 
     uint32_t i;
 
     statsJsonKey(out, "values");
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (r = 0; r < device->resourceCount && device->firstResource + r < MODEL_RESOURCE_MAX; r++)
     {
         resource = &model->resources[device->firstResource + r];
-        JsonOut_ArrayBegin(out);
+        JsonWrite_ArrayBegin(out);
 
         for (i = 0; i < resource->itemCount && resource->firstItem + i < MODEL_ITEM_MAX; i++)
         {
@@ -190,25 +190,25 @@ static void statsJsonValues(JsonOut *out, const Model *model, const ModelDevice 
             if (written == STATS_JSON_VALUES_MAX || !statsJsonIsValue(model, slot, item))
                 continue;
 
-            JsonOut_ArrayBegin(out);
-            JsonOut_String(out, DcAtoms_Text(model->atoms, slot->def->name));
+            JsonWrite_ArrayBegin(out);
+            JsonWrite_String(out, DcAtoms_Text(model->atoms, slot->def->name));
 
             if (item->type == MODEL_ITEM_BOOL)
-                JsonOut_Bool(out, item->number != 0);
+                JsonWrite_Bool(out, item->number != 0);
             else
-                JsonOut_Int(out, item->number);
+                JsonWrite_Int(out, item->number);
 
-            JsonOut_ArrayEnd(out);
+            JsonWrite_ArrayEnd(out);
             written++;
         }
 
-        JsonOut_ArrayEnd(out);
+        JsonWrite_ArrayEnd(out);
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
 }
 
-static void statsJsonDevice(JsonOut *out, const StatsSnapshot *snapshot, const ModelDevice *device)
+static void statsJsonDevice(JsonWrite *out, const StatsSnapshot *snapshot, const ModelDevice *device)
 {
     const Model *model = snapshot->model;
     uint32_t startMs = snapshot->startMs;
@@ -218,15 +218,15 @@ static void statsJsonDevice(JsonOut *out, const StatsSnapshot *snapshot, const M
     for (i = 0; i < device->resourceCount && device->firstResource + i < MODEL_RESOURCE_MAX; i++)
         items += model->resources[device->firstResource + i].itemCount;
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
     statsJsonHex(out, "ieee", device->ieee, 16);
     statsJsonNumber(out, "items", items);
     statsJsonKey(out, "lastheard");
 
     if (device->isHeard)
-        JsonOut_UInt(out, (uint32_t)(device->heardMs - startMs));
+        JsonWrite_UInt(out, (uint32_t)(device->heardMs - startMs));
     else
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
 
     statsJsonText(out, "manufacturer", DcAtoms_Text(model->atoms, device->manufacturer));
     statsJsonText(out, "model", DcAtoms_Text(model->atoms, device->model));
@@ -236,10 +236,10 @@ static void statsJsonDevice(JsonOut *out, const StatsSnapshot *snapshot, const M
     statsJsonNumber(out, "tx", device->framesOut);
     statsJsonNumber(out, "txFailed", device->framesFailed);
     statsJsonValues(out, model, device);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
-static void statsJsonStatus(JsonOut *out, const StatsSnapshot *snapshot)
+static void statsJsonStatus(JsonWrite *out, const StatsSnapshot *snapshot)
 {
     static const char *const states[] = {"idle", "starting", "up", "lost", "stopping", "stopped", "failed", "scanning"};
     const NetInfo *network = 0;
@@ -248,9 +248,9 @@ static void statsJsonStatus(JsonOut *out, const StatsSnapshot *snapshot)
     if (snapshot->devices && snapshot->hasNetwork)
         network = &snapshot->devices->network;
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
     statsJsonKey(out, "network");
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     if (network && network->state == NET_STATE_UP)
     {
@@ -272,9 +272,9 @@ static void statsJsonStatus(JsonOut *out, const StatsSnapshot *snapshot)
     else
         statsJsonText(out, "state", DC_STR("unknown"));
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
     statsJsonKey(out, "process");
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     if (snapshot->hasProcess)
     {
@@ -282,19 +282,19 @@ static void statsJsonStatus(JsonOut *out, const StatsSnapshot *snapshot)
         statsJsonNumber(out, "residentPeak", snapshot->residentPeak);
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
     statsJsonText(out, "version", snapshot->version);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
-void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot)
+void StatsJson_Write(JsonWrite *out, const StatsSnapshot *snapshot)
 {
     const Model *model = snapshot->model;
     uint32_t i;
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
     statsJsonKey(out, "devices");
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; model && i < MODEL_DEVICE_MAX; i++)
     {
@@ -302,10 +302,10 @@ void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot)
             statsJsonDevice(out, snapshot, &model->devices[i]);
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
     statsJsonText(out, "kind", DC_STR("snapshot"));
     statsJsonKey(out, "sources");
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < snapshot->sourceCount; i++)
     {
@@ -313,9 +313,9 @@ void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot)
             statsJsonSource(out, &snapshot->sources[i]);
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
     statsJsonKey(out, "status");
     statsJsonStatus(out, snapshot);
     statsJsonNumber(out, "t", snapshot->t);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }

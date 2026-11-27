@@ -9,7 +9,7 @@
  */
 
 #include "dc_mem.h"
-#include "ddf_json.h"
+#include "json_parse.h"
 #include "u_sstream_ex.h"
 #include "rest_aps.h"
 
@@ -65,7 +65,7 @@ const CoreAps *RestAps_Oldest(RestAps *events, uint32_t nowMs)
     return &events->waiting[events->head];
 }
 
-static void restApsHex(JsonOut *out, const char *key, uint32_t value)
+static void restApsHex(JsonWrite *out, const char *key, uint32_t value)
 {
     char text[8];
     U_SStream ss;
@@ -73,77 +73,73 @@ static void restApsHex(JsonOut *out, const char *key, uint32_t value)
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_str(&ss, "0x");
     U_sstream_put_hex_u64(&ss, value, 4, 0);
-    JsonOut_Key(out, DcStr_Bounded(key, 16));
-    JsonOut_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+    JsonWrite_Key(out, DcStr_Bounded(key, 16));
+    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonOut *out)
+void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonWrite *out)
 {
-    /* the keys in legacy's order, as JsonOut takes them */
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("at"));
-    JsonOut_Int(out, aps->atMs - startMs);
+    /* the keys in legacy's order, as JsonWrite takes them */
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("at"));
+    JsonWrite_Int(out, aps->atMs - startMs);
     restApsHex(out, "cluster", aps->clusterId);
     restApsHex(out, "dst", aps->dst);
-    JsonOut_Key(out, DC_STR("e"));
+    JsonWrite_Key(out, DC_STR("e"));
 
     if (aps->isRequest)
-        JsonOut_String(out, DC_STR("aps_req"));
+        JsonWrite_String(out, DC_STR("aps_req"));
     else
-        JsonOut_String(out, DC_STR("aps_ind"));
+        JsonWrite_String(out, DC_STR("aps_ind"));
 
     if (aps->isGroup)
     {
-        JsonOut_Key(out, DC_STR("group"));
-        JsonOut_Bool(out, 1);
+        JsonWrite_Key(out, DC_STR("group"));
+        JsonWrite_Bool(out, 1);
     }
 
     if (aps->isRequest)
     {
-        JsonOut_Key(out, DC_STR("ok"));
-        JsonOut_Bool(out, aps->isOk);
+        JsonWrite_Key(out, DC_STR("ok"));
+        JsonWrite_Bool(out, aps->isOk);
     }
     else
     {
-        JsonOut_Key(out, DC_STR("lqi"));
-        JsonOut_Int(out, aps->lqi);
+        JsonWrite_Key(out, DC_STR("lqi"));
+        JsonWrite_Int(out, aps->lqi);
     }
 
     restApsHex(out, "profile", aps->profileId);
     restApsHex(out, "src", aps->src);
-    JsonOut_Key(out, DC_STR("t"));
-    JsonOut_String(out, DC_STR("event"));
-    JsonOut_ObjectEnd(out);
+    JsonWrite_Key(out, DC_STR("t"));
+    JsonWrite_String(out, DC_STR("event"));
+    JsonWrite_ObjectEnd(out);
 }
 
 int RestAps_Command(DcStr text, uint8_t *kinds)
 {
-    cj_token tokens[REST_APS_TOKENS_MAX];
-    const cj_token *token;
-    cj_token_ref ref;
-    DdfJson json;
+    JsonParseToken tokens[REST_APS_TOKENS_MAX];
+    JsonParseRef ref;
+    int isOn;
+    JsonParse json;
 
-    if (DdfJson_Parse(&json, text.text, text.length, tokens, REST_APS_TOKENS_MAX) != DC_OK ||
-        !DdfJson_IsObject(&json, 0))
+    if (JsonParse_Document(&json, text.text, text.length, tokens, REST_APS_TOKENS_MAX) != DC_OK ||
+        !JsonParse_IsObject(&json, 0))
         return 0;
 
-    ref = DdfJson_Member(&json, 0, "aps");
+    ref = JsonParse_Member(&json, 0, "aps");
 
-    if (ref == DDF_JSON_NONE)
+    if (ref == JSON_PARSE_NONE)
         return 0;
-
-    token = &json.ctx.tokens[ref];
 
     /* true or false, nothing else */
-    if (token->type != CJ_TOKEN_PRIMITIVE)
+    if (!JsonParse_Bool(&json, ref, &isOn))
         return 0;
 
-    if (DcStr_Equal(DcStr_Make((const char *)json.ctx.buf + token->pos, token->len), DC_STR("true")))
+    *kinds = 0;
+
+    if (isOn)
         *kinds = REST_KIND_APS;
-    else if (DcStr_Equal(DcStr_Make((const char *)json.ctx.buf + token->pos, token->len), DC_STR("false")))
-        *kinds = 0;
-    else
-        return 0;
 
     return 1;
 }

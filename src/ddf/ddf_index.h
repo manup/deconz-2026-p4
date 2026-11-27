@@ -34,7 +34,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
-#include "ddf_json.h"
+#include "json_parse.h"
 #include "dc_atom.h"
 
 #define DDF_INDEX_MAX 1024

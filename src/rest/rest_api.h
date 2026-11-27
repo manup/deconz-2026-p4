@@ -18,7 +18,7 @@
 
 #include <stdint.h>
 #include "http_msg.h"
-#include "json_out.h"
+#include "json_write.h"
 #include "rest_route.h"
 
 /* legacy's error types (rest_api.h) */
@@ -42,7 +42,7 @@ typedef struct RestAnswer
 {
     uint16_t status;
     int isEmpty;                    /* no body */
-    JsonOut json;
+    JsonWrite json;
 } RestAnswer;
 
 typedef struct RestCall
@@ -66,7 +66,7 @@ typedef enum RestCallResult
 /* [{"error": {"address", "description", "type"}}], as legacy's errorToMap */
 void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description);
 /* One {"error": …} of a list the caller writes, as legacy's errorToMap */
-void RestApi_ErrorEntry(JsonOut *out, uint32_t type, DcStr address, DcStr description);
+void RestApi_ErrorEntry(JsonWrite *out, uint32_t type, DcStr address, DcStr description);
 
 /* "resource, <r>, not available" */
 void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route);

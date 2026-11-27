@@ -13,12 +13,12 @@
    Held: nothing is written past the buffer; a refusal is kept, and the text then never
    finishes; a finished text is terminated, well-formed UTF-8 without a raw control,
    and JSON that CJ parses whole, each of its primitives true, false, null or a number
-   in JSON's grammar. Legacy's own text for each value is unit.json_out's. */
+   in JSON's grammar. Legacy's own text for each value is unit.json_write's. */
 
 #include <string.h>
 #include "fuzz.h"
 #include "cj.h"
-#include "json_out.h"
+#include "json_write.h"
 
 #define FUZZ_BUFFER_MAX 512
 #define FUZZ_CANARY 0x5a
@@ -123,7 +123,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     double value;
     DcStatus status = DC_OK;
     DcStr finished;
-    JsonOut out;
+    JsonWrite out;
     FuzzInput in;
     uint32_t steps;
     uint32_t i;
@@ -132,40 +132,40 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     cap = Fuzz_Byte(&in) * 2u % (FUZZ_BUFFER_MAX + 1);
     memset(buffer, FUZZ_CANARY, sizeof(buffer));
     memset(keyCount, 0, sizeof(keyCount));
-    JsonOut_Init(&out, buffer, cap);
+    JsonWrite_Init(&out, buffer, cap);
 
     for (steps = 0; steps < 200 && !Fuzz_AtEnd(&in); steps++)
     {
         switch (Fuzz_Byte(&in) % 11)
         {
         case 0:
-            JsonOut_ObjectBegin(&out);
+            JsonWrite_ObjectBegin(&out);
             keyCount[out.depth] = 0;
             break;
         case 1:
-            JsonOut_ObjectEnd(&out);
+            JsonWrite_ObjectEnd(&out);
             break;
         case 2:
-            JsonOut_ArrayBegin(&out);
+            JsonWrite_ArrayBegin(&out);
             break;
         case 3:
-            JsonOut_ArrayEnd(&out);
+            JsonWrite_ArrayEnd(&out);
             break;
         case 4:
             /* mostly keys in order, now and then one that is not */
             if (Fuzz_Byte(&in) % 8 == 0)
-                JsonOut_Key(&out, fuzzText(&in, text));
+                JsonWrite_Key(&out, fuzzText(&in, text));
             else
             {
                 key[0] = 'k';
                 key[1] = (char)('a' + keyCount[out.depth] / 26 % 26);
                 key[2] = (char)('a' + keyCount[out.depth] % 26);
                 keyCount[out.depth]++;
-                JsonOut_Key(&out, DcStr_Make(key, 3));
+                JsonWrite_Key(&out, DcStr_Make(key, 3));
             }
             break;
         case 5:
-            JsonOut_String(&out, fuzzText(&in, text));
+            JsonWrite_String(&out, fuzzText(&in, text));
             break;
         case 6:
             bits = 0;
@@ -174,19 +174,19 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 bits = (bits << 8) | Fuzz_Byte(&in);
 
             memcpy(&value, &bits, sizeof(value));
-            JsonOut_Double(&out, value);
+            JsonWrite_Double(&out, value);
             break;
         case 7:
-            JsonOut_Int(&out, (int64_t)((uint64_t)Fuzz_Byte(&in) << 56 | Fuzz_Byte(&in)));
+            JsonWrite_Int(&out, (int64_t)((uint64_t)Fuzz_Byte(&in) << 56 | Fuzz_Byte(&in)));
             break;
         case 8:
-            JsonOut_UInt(&out, (uint64_t)Fuzz_Byte(&in) << 40);
+            JsonWrite_UInt(&out, (uint64_t)Fuzz_Byte(&in) << 40);
             break;
         case 9:
-            JsonOut_Bool(&out, Fuzz_Byte(&in) & 1);
+            JsonWrite_Bool(&out, Fuzz_Byte(&in) & 1);
             break;
         default:
-            JsonOut_Null(&out);
+            JsonWrite_Null(&out);
             break;
         }
 
@@ -197,7 +197,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     for (i = cap; i < sizeof(buffer); i++)
         FUZZ_REQUIRE((uint8_t)buffer[i] == FUZZ_CANARY);
 
-    if (JsonOut_Finish(&out, &finished) == DC_OK)
+    if (JsonWrite_Finish(&out, &finished) == DC_OK)
     {
         FUZZ_REQUIRE(status == DC_OK && finished.length < cap);
         fuzzCheckText(finished);

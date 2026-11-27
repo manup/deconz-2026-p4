@@ -8,7 +8,7 @@
  *
  */
 
-#include "json_out.h"
+#include "json_write.h"
 #include "pl.h"
 #include "u_sstream_ex.h"
 
@@ -25,13 +25,13 @@ typedef struct JsonUnits
     uint32_t low;                   /* a surrogate pair's second unit, 0 for none */
 } JsonUnits;
 
-static void jsonRefuse(JsonOut *out, DcStatus status)
+static void jsonRefuse(JsonWrite *out, DcStatus status)
 {
     if (out->status == DC_OK)
         out->status = status;
 }
 
-static int jsonFailed(JsonOut *out)
+static int jsonFailed(JsonWrite *out)
 {
     if (out->status == DC_OK && out->ss.status != U_SSTREAM_OK)
         out->status = DC_ERR_NO_SPACE;
@@ -216,7 +216,7 @@ static int jsonUnitsCompare(JsonUnits *a, JsonUnits *b)
     }
 }
 
-int JsonOut_KeyCompare(DcStr a, DcStr b)
+int JsonWrite_KeyCompare(DcStr a, DcStr b)
 {
     JsonUnits unitsA;
     JsonUnits unitsB;
@@ -228,7 +228,7 @@ int JsonOut_KeyCompare(DcStr a, DcStr b)
 
 /* text between quotes, read as fromUtf8 reads it, escaped as legacy escapes it, any
    other control as \u00xx. */
-static void jsonPutText(JsonOut *out, DcStr text)
+static void jsonPutText(JsonWrite *out, DcStr text)
 {
     uint32_t at = 0;
     uint32_t length;
@@ -280,9 +280,9 @@ static void jsonPutText(JsonOut *out, DcStr text)
 }
 
 /* Before a value: the separator, or the refusal where none is due. */
-static int jsonValueDue(JsonOut *out)
+static int jsonValueDue(JsonWrite *out)
 {
-    JsonOutLevel *level;
+    JsonWriteLevel *level;
 
     if (jsonFailed(out))
         return 0;
@@ -320,9 +320,9 @@ static int jsonValueDue(JsonOut *out)
     return 1;
 }
 
-static void jsonBegin(JsonOut *out, int isObject)
+static void jsonBegin(JsonWrite *out, int isObject)
 {
-    JsonOutLevel *level;
+    JsonWriteLevel *level;
 
     if (!jsonValueDue(out))
         return;
@@ -349,9 +349,9 @@ static void jsonBegin(JsonOut *out, int isObject)
     jsonFailed(out);
 }
 
-static void jsonEnd(JsonOut *out, int isObject)
+static void jsonEnd(JsonWrite *out, int isObject)
 {
-    JsonOutLevel *level;
+    JsonWriteLevel *level;
 
     if (jsonFailed(out))
         return;
@@ -380,7 +380,7 @@ static void jsonEnd(JsonOut *out, int isObject)
     jsonFailed(out);
 }
 
-void JsonOut_Init(JsonOut *out, char *buffer, uint32_t size)
+void JsonWrite_Init(JsonWrite *out, char *buffer, uint32_t size)
 {
     U_sstream_init(&out->ss, buffer, size);
     out->status = DC_OK;
@@ -391,29 +391,29 @@ void JsonOut_Init(JsonOut *out, char *buffer, uint32_t size)
         out->status = DC_ERR_NO_SPACE;
 }
 
-void JsonOut_ObjectBegin(JsonOut *out)
+void JsonWrite_ObjectBegin(JsonWrite *out)
 {
     jsonBegin(out, 1);
 }
 
-void JsonOut_ObjectEnd(JsonOut *out)
+void JsonWrite_ObjectEnd(JsonWrite *out)
 {
     jsonEnd(out, 1);
 }
 
-void JsonOut_ArrayBegin(JsonOut *out)
+void JsonWrite_ArrayBegin(JsonWrite *out)
 {
     jsonBegin(out, 0);
 }
 
-void JsonOut_ArrayEnd(JsonOut *out)
+void JsonWrite_ArrayEnd(JsonWrite *out)
 {
     jsonEnd(out, 0);
 }
 
-void JsonOut_Key(JsonOut *out, DcStr key)
+void JsonWrite_Key(JsonWrite *out, DcStr key)
 {
-    JsonOutLevel *level;
+    JsonWriteLevel *level;
     JsonUnits written;
     JsonUnits next;
     uint32_t start;
@@ -457,7 +457,7 @@ void JsonOut_Key(JsonOut *out, DcStr key)
     jsonFailed(out);
 }
 
-void JsonOut_String(JsonOut *out, DcStr text)
+void JsonWrite_String(JsonWrite *out, DcStr text)
 {
     if (!jsonValueDue(out))
         return;
@@ -495,7 +495,7 @@ static void jsonPutDigits(U_SStream *ss, const char *digits, uint32_t count, int
     }
 }
 
-void JsonOut_Double(JsonOut *out, double value)
+void JsonWrite_Double(JsonWrite *out, double value)
 {
     char digits[JSON_DIGITS_MAX];
     uint32_t count;
@@ -525,7 +525,7 @@ void JsonOut_Double(JsonOut *out, double value)
     jsonFailed(out);
 }
 
-uint32_t JsonOut_DoubleText(double value, char *out, uint32_t cap)
+uint32_t JsonWrite_DoubleText(double value, char *out, uint32_t cap)
 {
     char digits[JSON_DIGITS_MAX];
     uint32_t count;
@@ -560,7 +560,7 @@ uint32_t JsonOut_DoubleText(double value, char *out, uint32_t cap)
     return U_sstream_pos(&ss);
 }
 
-void JsonOut_Int(JsonOut *out, int64_t value)
+void JsonWrite_Int(JsonWrite *out, int64_t value)
 {
     if (!jsonValueDue(out))
         return;
@@ -569,7 +569,7 @@ void JsonOut_Int(JsonOut *out, int64_t value)
     jsonFailed(out);
 }
 
-void JsonOut_UInt(JsonOut *out, uint64_t value)
+void JsonWrite_UInt(JsonWrite *out, uint64_t value)
 {
     if (!jsonValueDue(out))
         return;
@@ -578,7 +578,7 @@ void JsonOut_UInt(JsonOut *out, uint64_t value)
     jsonFailed(out);
 }
 
-void JsonOut_Bool(JsonOut *out, int value)
+void JsonWrite_Bool(JsonWrite *out, int value)
 {
     if (!jsonValueDue(out))
         return;
@@ -591,7 +591,7 @@ void JsonOut_Bool(JsonOut *out, int value)
     jsonFailed(out);
 }
 
-void JsonOut_Null(JsonOut *out)
+void JsonWrite_Null(JsonWrite *out)
 {
     if (!jsonValueDue(out))
         return;
@@ -600,7 +600,7 @@ void JsonOut_Null(JsonOut *out)
     jsonFailed(out);
 }
 
-DcStatus JsonOut_Finish(JsonOut *out, DcStr *text)
+DcStatus JsonWrite_Finish(JsonWrite *out, DcStr *text)
 {
     if (jsonFailed(out))
         return out->status;

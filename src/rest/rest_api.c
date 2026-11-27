@@ -11,27 +11,27 @@
 #include "u_sstream_ex.h"
 #include "rest_api.h"
 
-void RestApi_ErrorEntry(JsonOut *out, uint32_t type, DcStr address, DcStr description)
+void RestApi_ErrorEntry(JsonWrite *out, uint32_t type, DcStr address, DcStr description)
 {
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("error"));
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("address"));
-    JsonOut_String(out, address);
-    JsonOut_Key(out, DC_STR("description"));
-    JsonOut_String(out, description);
-    JsonOut_Key(out, DC_STR("type"));
-    JsonOut_UInt(out, type);
-    JsonOut_ObjectEnd(out);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("error"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("address"));
+    JsonWrite_String(out, address);
+    JsonWrite_Key(out, DC_STR("description"));
+    JsonWrite_String(out, description);
+    JsonWrite_Key(out, DC_STR("type"));
+    JsonWrite_UInt(out, type);
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description)
 {
     answer->status = status;
-    JsonOut_ArrayBegin(&answer->json);
+    JsonWrite_ArrayBegin(&answer->json);
     RestApi_ErrorEntry(&answer->json, type, address, description);
-    JsonOut_ArrayEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
 }
 
 void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route)
@@ -72,13 +72,13 @@ void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod
 void RestApi_SuccessId(RestAnswer *answer, uint32_t id)
 {
     answer->status = 200;
-    JsonOut_ArrayBegin(&answer->json);
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("success"));
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("id"));
-    JsonOut_UInt(&answer->json, id);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ArrayEnd(&answer->json);
+    JsonWrite_ArrayBegin(&answer->json);
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("success"));
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("id"));
+    JsonWrite_UInt(&answer->json, id);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
 }

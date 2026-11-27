@@ -107,15 +107,15 @@ static uint32_t statsKeep(const StatsSnapshot *snapshot)
 {
     HttpStore *store = HttpActor_Store();
     uint8_t *room;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
     uint32_t cap;
 
     room = HttpStore_Begin(store, &cap);
-    JsonOut_Init(&out, (char *)room, cap);
+    JsonWrite_Init(&out, (char *)room, cap);
     StatsJson_Write(&out, snapshot);
 
-    if (JsonOut_Finish(&out, &text) != DC_OK)
+    if (JsonWrite_Finish(&out, &text) != DC_OK)
         text.length = 0;
 
     return HttpStore_Commit(store, text.length, 1);

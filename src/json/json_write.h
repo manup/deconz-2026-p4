@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef JSON_OUT_H
-#define JSON_OUT_H
+#ifndef JSON_WRITE_H
+#define JSON_WRITE_H
 
 /* JSON written as legacy deCONZ's Json::serialize writes a QVariant (de_web json.cpp),
    into the caller's buffer, for the REST API's answers and events and the http actor's
@@ -35,51 +35,51 @@
 
 #define JSON_DEPTH_MAX 16
 
-typedef struct JsonOutLevel
+typedef struct JsonWriteLevel
 {
     uint8_t isObject;
     uint8_t hasMember;
     uint8_t hasKey;                 /* an object's key written, its value due */
     uint32_t keyAt;                 /* the last key as written: its octets in the buffer */
     uint32_t keyLength;
-} JsonOutLevel;
+} JsonWriteLevel;
 
-typedef struct JsonOut
+typedef struct JsonWrite
 {
     U_SStream ss;
     DcStatus status;
     uint32_t depth;
     int hasValue;                   /* the one value at the top written */
-    JsonOutLevel levels[JSON_DEPTH_MAX];
-} JsonOut;
+    JsonWriteLevel levels[JSON_DEPTH_MAX];
+} JsonWrite;
 
-void JsonOut_Init(JsonOut *out, char *buffer, uint32_t size);
+void JsonWrite_Init(JsonWrite *out, char *buffer, uint32_t size);
 
-void JsonOut_ObjectBegin(JsonOut *out);
-void JsonOut_ObjectEnd(JsonOut *out);
-void JsonOut_ArrayBegin(JsonOut *out);
-void JsonOut_ArrayEnd(JsonOut *out);
+void JsonWrite_ObjectBegin(JsonWrite *out);
+void JsonWrite_ObjectEnd(JsonWrite *out);
+void JsonWrite_ArrayBegin(JsonWrite *out);
+void JsonWrite_ArrayEnd(JsonWrite *out);
 /* An object's next key: DC_ERR_INVALID where no key is due, or for one not after the last. */
-void JsonOut_Key(JsonOut *out, DcStr key);
+void JsonWrite_Key(JsonWrite *out, DcStr key);
 
-void JsonOut_String(JsonOut *out, DcStr text);
-void JsonOut_Double(JsonOut *out, double value);
-/* A finite number as JsonOut_Double writes it, its shortest digits in fixed notation,
+void JsonWrite_String(JsonWrite *out, DcStr text);
+void JsonWrite_Double(JsonWrite *out, double value);
+/* A finite number as JsonWrite_Double writes it, its shortest digits in fixed notation,
    into out, terminated; its length, 0 when it does not fit or is not finite. */
-uint32_t JsonOut_DoubleText(double value, char *out, uint32_t cap);
-void JsonOut_Int(JsonOut *out, int64_t value);
-void JsonOut_UInt(JsonOut *out, uint64_t value);
-void JsonOut_Bool(JsonOut *out, int value);
-void JsonOut_Null(JsonOut *out);
+uint32_t JsonWrite_DoubleText(double value, char *out, uint32_t cap);
+void JsonWrite_Int(JsonWrite *out, int64_t value);
+void JsonWrite_UInt(JsonWrite *out, uint64_t value);
+void JsonWrite_Bool(JsonWrite *out, int value);
+void JsonWrite_Null(JsonWrite *out);
 
 /* The text, terminated in the buffer, once one value is whole: DC_OK. Else the first
    refusal: DC_ERR_NO_SPACE when the buffer was too small, DC_ERR_INVALID for a value or
    key where none is due, a key out of order, more than JSON_DEPTH_MAX levels, or a value
    not whole yet. */
-DcStatus JsonOut_Finish(JsonOut *out, DcStr *text);
+DcStatus JsonWrite_Finish(JsonWrite *out, DcStr *text);
 
 /* a against b in a QMap's order of their QString keys, both read as fromUtf8 reads text:
    <0, 0, >0. For a caller that sorts keys it did not make. */
-int JsonOut_KeyCompare(DcStr a, DcStr b);
+int JsonWrite_KeyCompare(DcStr a, DcStr b);
 
-#endif /* JSON_OUT_H */
+#endif /* JSON_WRITE_H */

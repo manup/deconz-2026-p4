@@ -22,13 +22,13 @@ static char s_json[REST_APS_TEXT_MAX];
 
 static const char *testEvent(const CoreAps *aps)
 {
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, s_json, sizeof(s_json));
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestAps_Event(aps, 1000, &out);
 
-    if (JsonOut_Finish(&out, &text) != DC_OK)
+    if (JsonWrite_Finish(&out, &text) != DC_OK)
         return "";
 
     return s_json;

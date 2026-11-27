@@ -1035,12 +1035,12 @@ static uint16_t testPutState(const char *body)
 
     RestRoute_Parse(DC_STR("/api/KEY/lights/1/state"), HTTP_METHOD_PUT, &route);
     Dc_memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, s_lightJson, sizeof(s_lightJson));
+    JsonWrite_Init(&answer.json, s_lightJson, sizeof(s_lightJson));
     s_lightRequest = 0;
     RestLights_SetState(&s_test.model, &s_test.devices, 1, &route, body, (uint32_t)Dc_strnlen(body, 256),
                         testLightRequest, 0, &answer);
 
-    if (JsonOut_Finish(&answer.json, &text) != DC_OK)
+    if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
         s_lightJson[0] = '\0';
 
     return answer.status;

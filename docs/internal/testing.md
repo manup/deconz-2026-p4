@@ -69,7 +69,7 @@ an item with what p4's rules make of them (`item-definitions.md` §4), written b
 script's `Attr.val` holds of them in legacy under Qt, and Xiaomi special reports with
 the element legacy's walk finds in each, those of `unit.zcl_codec`; `test/fixtures/json/` values,
 texts and keys with the octets legacy's `Json::serialize` writes for them under Qt, those
-of `unit.json_out`; all made by throwaway programs outside the tree. `test/fixtures/webapp/`
+of `unit.json_write`; all made by throwaway programs outside the tree. `test/fixtures/webapp/`
 holds the snapshot p4 writes for `GET /stats` from fixed inputs, which `unit.stats_json`
 requires octet for octet and the page's own suite reads. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
@@ -120,7 +120,7 @@ header comment. The targets today:
 | `fuzz_http_ws` | a WebSocket frame head of any octets: nothing read past them, one read whole inside them with a control frame final and short, any shorter part of it waiting; a head written from any choices reads back as written, masked or not; masking twice gives the octets back; a key accepted only at a key's length |
 | `fuzz_http_events` | which client holds which event slot under any lends, events, returns, sends and drops: a slot's count is its holders', a client holds at most two and never one twice, the slots in use are those lent or held and never past the cap, and a call says free exactly the slots it took out of use |
 | `fuzz_http_conn` | the connection machine under any octets, answers, sends, time and closes, and as a WebSocket under any client frames, frames sent and closes (a quarter of the runs start upgraded): the input within its room, what is pending inside the machine's buffer or the answer's or frame's body, a request handed out waiting with its body inside the input, a frame sent only between frames, a closed connection doing nothing, and time ending every state but a request's wait for its answer, a WebSocket's too once its peer reads nothing |
-| `fuzz_json_out` | under any calls and buffer sizes nothing is written past the buffer, a refusal is kept, and a finished text is well-formed UTF-8 without a raw control that CJ parses whole, its primitives true, false, null or JSON numbers |
+| `fuzz_json_write` | under any calls and buffer sizes nothing is written past the buffer, a refusal is kept, and a finished text is well-formed UTF-8 without a raw control that CJ parses whole, its primitives true, false, null or JSON numbers |
 | `fuzz_dc_atom` | against a list of the texts added: one id per text, kept all the run, each reading back as its text; an add refused exactly when too long or without id or pool left; the counters agree |
 | `fuzz_timer_table` | the table agrees with a model of it: full exactly when the model is, expiry in deadline order |
 | `fuzz_net_flow` | every request taken leaves exactly once; sent requests' tags are unique and never the stack's own |

@@ -18,7 +18,7 @@ Everything ddf makes is finished before the first actor starts, and nobody write
 
 **ddf_items** and **ddf_commands** load the generic items and commands built into the program from devices/generic/. They are this program's own, not read from legacy's directory. A user's generic file with the same id replaces a built-in one. ddf_items also loads the items every device carries, such as its address and manufacturer name.
 
-**ddf_json** reads JSON for the other parts. The REST API uses it for request bodies too.
+The parts read a DDF's JSON with the json module's parser, which the REST API uses for request bodies too.
 
 ## Interface
 

@@ -67,9 +67,9 @@ set(ZB_U_STREAMS_LIBRARY u_streams CACHE STRING "" FORCE)
 set(ZB_U_STREAMS_INCLUDE_DIR ${CMAKE_BINARY_DIR}/u_streams CACHE PATH "" FORCE)
 add_subdirectory(vendor/phoscon_zbstack EXCLUDE_FROM_ALL)
 
-# CJ and the two of its extra/ utilities this tree declares in src/ddf/cj_ex.h
-add_library(cj STATIC vendor/cj/cj.c src/ddf/cj_ex.c)
-target_include_directories(cj PUBLIC vendor/cj src/ddf)
+# CJ and the two of its extra/ utilities this tree declares in src/json/cj_ex.h
+add_library(cj STATIC vendor/cj/cj.c src/json/cj_ex.c)
+target_include_directories(cj PUBLIC vendor/cj src/json)
 
 # SQLite on a static heap (src/store/sql.c gives it one), without extensions loaded at run time.
 add_library(sqlite3 STATIC vendor/sqlite3/sqlite3.c)
@@ -97,9 +97,9 @@ endif ()
 target_link_libraries(deconz_platform PUBLIC ${CMAKE_DL_LIBS})   # Pl_LibraryOpen
 deconz_target_rules(deconz_platform)
 
-add_library(deconz_json STATIC src/json/json_out.c)
+add_library(deconz_json STATIC src/json/json_write.c src/json/json_parse.c)
 target_include_directories(deconz_json PUBLIC src/json)
-target_link_libraries(deconz_json PUBLIC deconz_platform)
+target_link_libraries(deconz_json PUBLIC deconz_platform cj)
 deconz_target_rules(deconz_json)
 
 add_library(deconz_log STATIC src/log/dc_log_ring.c src/log/dc_log.c)
@@ -145,9 +145,9 @@ target_include_directories(deconz_js PUBLIC src/js)
 target_link_libraries(deconz_js PUBLIC deconz_platform)
 deconz_target_rules(deconz_js)
 
-add_library(deconz_ddf STATIC src/ddf/ddf_json.c src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_scan.c)
+add_library(deconz_ddf STATIC src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_scan.c)
 target_include_directories(deconz_ddf PUBLIC src/ddf)
-target_link_libraries(deconz_ddf PUBLIC deconz_js cj)
+target_link_libraries(deconz_ddf PUBLIC deconz_js deconz_json)
 deconz_target_rules(deconz_ddf)
 
 add_library(deconz_zcl STATIC src/zcl/zcl_codec.c src/zcl/zdp_codec.c)

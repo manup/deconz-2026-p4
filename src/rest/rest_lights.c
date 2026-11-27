@@ -9,7 +9,7 @@
  */
 
 #include "dc_mem.h"
-#include "ddf_json.h"
+#include "json_parse.h"
 #include "pl.h"
 #include "model_uid.h"
 #include "u_sstream_ex.h"
@@ -170,7 +170,7 @@ static double restRound(double value)
 }
 
 /* legacy's toXy: a colour point of 0 to 0xfeff as a fraction of 1, four decimals */
-static void restXy(const ModelItem *x, const ModelItem *y, JsonOut *out)
+static void restXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
 {
     double vx = (double)x->number;
     double vy = (double)y->number;
@@ -181,45 +181,45 @@ static void restXy(const ModelItem *x, const ModelItem *y, JsonOut *out)
     if (vy > 0xfeff)
         vy = 0xfeff;
 
-    JsonOut_ArrayBegin(out);
-    JsonOut_Double(out, restRound(vx / 6.5535) / 10000.0);
-    JsonOut_Double(out, restRound(vy / 6.5535) / 10000.0);
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayBegin(out);
+    JsonWrite_Double(out, restRound(vx / 6.5535) / 10000.0);
+    JsonWrite_Double(out, restRound(vy / 6.5535) / 10000.0);
+    JsonWrite_ArrayEnd(out);
 }
 
 /* An item's value as legacy's toVariant writes it, "" for a string never set, and its own
    forms of a few: the dim level in a hundredth, a startup value of all ones "previous". */
-static void restValue(const ModelItem *item, DcStr name, JsonOut *out)
+static void restValue(const ModelItem *item, DcStr name, JsonWrite *out)
 {
     char time[32];
     int64_t n = item->number;
 
     if (!item->isSet && item->type == MODEL_ITEM_STRING)
-        JsonOut_String(out, DC_STR(""));
+        JsonWrite_String(out, DC_STR(""));
     else if (!item->isSet)
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
     else if (restIs(name, "cap/bri/min_dim_level"))
-        JsonOut_Double(out, restRound((double)n / 10.0) / 100.0);
+        JsonWrite_Double(out, restRound((double)n / 10.0) / 100.0);
     else if ((restIs(name, "config/bri/onlevel") || restIs(name, "config/bri/startup")) && n == 0xff)
-        JsonOut_String(out, DC_STR("previous"));
+        JsonWrite_String(out, DC_STR("previous"));
     else if (restIs(name, "config/color/ct/startup") && n == 0xffff)
-        JsonOut_String(out, DC_STR("previous"));
+        JsonWrite_String(out, DC_STR("previous"));
     else if (restIs(name, "config/on/startup") && n == 0xff)
-        JsonOut_String(out, DC_STR("previous"));
+        JsonWrite_String(out, DC_STR("previous"));
     else if (restIs(name, "config/on/startup"))
-        JsonOut_Bool(out, n != 0);
+        JsonWrite_Bool(out, n != 0);
     else if (item->type == MODEL_ITEM_BOOL)
-        JsonOut_Bool(out, n != 0);
+        JsonWrite_Bool(out, n != 0);
     else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
-        JsonOut_Int(out, n);
+        JsonWrite_Int(out, n);
     else if (item->type == MODEL_ITEM_REAL)
-        JsonOut_Double(out, item->real);
+        JsonWrite_Double(out, item->real);
     else if (item->type == MODEL_ITEM_STRING)
-        JsonOut_String(out, DC_TEXT_GET(item->text));
+        JsonWrite_String(out, DC_TEXT_GET(item->text));
     else if (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)
-        JsonOut_String(out, DcStr_Make(time, ModelItem_Text(item, time, sizeof(time))));
+        JsonWrite_String(out, DcStr_Make(time, ModelItem_Text(item, time, sizeof(time))));
     else
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
 }
 
 static RestLightEntry *restAdd(RestLight *light, uint8_t kind, const ModelItem *item)
@@ -460,7 +460,7 @@ static int restComparePaths(const RestLightEntry *a, const RestLightEntry *b)
 
     for (i = 0; i < a->depth && i < b->depth; i++)
     {
-        order = JsonOut_KeyCompare(a->parts[i], b->parts[i]);
+        order = JsonWrite_KeyCompare(a->parts[i], b->parts[i]);
 
         if (order != 0)
             return order;
@@ -519,37 +519,37 @@ static void restEtagText(RestLight *light, DcStr json)
     }
 }
 
-static void restStrings(const char *const *values, uint32_t count, JsonOut *out)
+static void restStrings(const char *const *values, uint32_t count, JsonWrite *out)
 {
     uint32_t i;
 
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < count; i++)
-        JsonOut_String(out, DcStr_Bounded(values[i], 40));
+        JsonWrite_String(out, DcStr_Bounded(values[i], 40));
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
 }
 
-static void restModes(const ModelItem *caps, JsonOut *out)
+static void restModes(const ModelItem *caps, JsonWrite *out)
 {
     int64_t cc = caps->number;
 
     if (!caps->isSet)
         cc = 0;
 
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     if ((cc & REST_LIGHTS_CC_CT) != 0)
-        JsonOut_String(out, DC_STR("ct"));
+        JsonWrite_String(out, DC_STR("ct"));
 
     if ((cc & (REST_LIGHTS_CC_HS | REST_LIGHTS_CC_ENHANCED_HS)) != 0)
-        JsonOut_String(out, DC_STR("hs"));
+        JsonWrite_String(out, DC_STR("hs"));
 
     if ((cc & REST_LIGHTS_CC_XY) != 0)
-        JsonOut_String(out, DC_STR("xy"));
+        JsonWrite_String(out, DC_STR("xy"));
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
 }
 
 static int restHasItem(const RestLight *light, const char *name)
@@ -568,7 +568,7 @@ static int restHasItem(const RestLight *light, const char *name)
     return 0;
 }
 
-static void restMember(const RestLight *light, const RestLightEntry *entry, JsonOut *out)
+static void restMember(const RestLight *light, const RestLightEntry *entry, JsonWrite *out)
 {
     char uniqueId[MODEL_UID_MAX];
     const ModelResource *resource = light->resource;
@@ -580,15 +580,15 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
     else if (entry->kind == REST_LIGHT_UNIQUEID)
     {
         ModelUid_SubDevice(light->device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
-        JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+        JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
     }
     else if (entry->kind == REST_LIGHT_TYPE)
     {
-        JsonOut_String(out, DcAtoms_Text(light->model->atoms, resource->type));
+        JsonWrite_String(out, DcAtoms_Text(light->model->atoms, resource->type));
     }
     else if (entry->kind == REST_LIGHT_ALERT)
     {
-        JsonOut_String(out, DC_STR("none"));
+        JsonWrite_String(out, DC_STR("none"));
     }
     else if (entry->kind == REST_LIGHT_ALERTS && light->hasTriggerEffect)
     {
@@ -604,7 +604,7 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
     }
     else if (entry->kind == REST_LIGHT_STARTUP_XY && entry->item->number == 0xffff && entry->second->number == 0xffff)
     {
-        JsonOut_String(out, DC_STR("previous"));
+        JsonWrite_String(out, DC_STR("previous"));
     }
     else if (entry->kind == REST_LIGHT_STARTUP_XY)
     {
@@ -612,11 +612,11 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
     }
     else if (entry->kind == REST_LIGHT_COLOR_CAPS && entry->item->isSet)
     {
-        JsonOut_Int(out, entry->item->number);
+        JsonWrite_Int(out, entry->item->number);
     }
     else if (entry->kind == REST_LIGHT_COLOR_CAPS)
     {
-        JsonOut_Int(out, 0);
+        JsonWrite_Int(out, 0);
     }
     else if (entry->kind == REST_LIGHT_MODES)
     {
@@ -624,24 +624,24 @@ static void restMember(const RestLight *light, const RestLightEntry *entry, Json
     }
     else if (entry->kind == REST_LIGHT_EFFECTS)
     {
-        JsonOut_ArrayBegin(out);
-        JsonOut_String(out, DC_STR("none"));
-        JsonOut_String(out, DC_STR("colorloop"));
-        JsonOut_ArrayEnd(out);
+        JsonWrite_ArrayBegin(out);
+        JsonWrite_String(out, DC_STR("none"));
+        JsonWrite_String(out, DC_STR("colorloop"));
+        JsonWrite_ArrayEnd(out);
     }
     else if (entry->kind == REST_LIGHT_GROUPS)
     {
         /* its groups are not known before /groups is served */
-        JsonOut_ArrayBegin(out);
-        JsonOut_ArrayEnd(out);
+        JsonWrite_ArrayBegin(out);
+        JsonWrite_ArrayEnd(out);
     }
     else if (entry->kind == REST_LIGHT_HAS_COLOR)
     {
-        JsonOut_Bool(out, restHasItem(light, "state/colormode"));
+        JsonWrite_Bool(out, restHasItem(light, "state/colormode"));
     }
     else
     {
-        JsonOut_String(out, DcStr_Make(light->etag, sizeof(light->etag)));
+        JsonWrite_String(out, DcStr_Make(light->etag, sizeof(light->etag)));
     }
 }
 
@@ -666,7 +666,7 @@ static int restIsOf(const RestLight *light, const RestLightEntry *entry, const c
 
 /* The members of part, sorted, as nested objects: each path's parts below its last an
    object, the part's own prefix left out (offset). */
-static void restWritePart(const RestLight *light, const char *part, uint32_t offset, JsonOut *out)
+static void restWritePart(const RestLight *light, const char *part, uint32_t offset, JsonWrite *out)
 {
     const RestLightEntry *entry;
     DcStr open[REST_LIGHTS_DEPTH_MAX];
@@ -674,7 +674,7 @@ static void restWritePart(const RestLight *light, const char *part, uint32_t off
     uint32_t common;
     uint32_t i;
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < light->count; i++)
     {
@@ -689,26 +689,26 @@ static void restWritePart(const RestLight *light, const char *part, uint32_t off
             common++;
 
         for (; depth > common; depth--)
-            JsonOut_ObjectEnd(out);
+            JsonWrite_ObjectEnd(out);
 
         for (; depth + 1 < entry->depth; depth++)
         {
-            JsonOut_Key(out, entry->parts[depth]);
-            JsonOut_ObjectBegin(out);
+            JsonWrite_Key(out, entry->parts[depth]);
+            JsonWrite_ObjectBegin(out);
             open[depth] = entry->parts[depth];
         }
 
-        JsonOut_Key(out, entry->parts[entry->depth - 1]);
+        JsonWrite_Key(out, entry->parts[entry->depth - 1]);
         restMember(light, entry, out);
     }
 
     for (; depth > offset; depth--)
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
-static void restWrite(const RestLight *light, JsonOut *out)
+static void restWrite(const RestLight *light, JsonWrite *out)
 {
     restWritePart(light, 0, 0, out);
 }
@@ -716,7 +716,7 @@ static void restWrite(const RestLight *light, JsonOut *out)
 /* The light of id built, its members sorted and its etag hashed: 0 for no such light. */
 static int restBuild(RestLight *light, const Model *model, uint16_t id)
 {
-    JsonOut scratch;
+    JsonWrite scratch;
     DcStr text;
     const ModelItem *items;
     uint32_t resource;
@@ -747,19 +747,19 @@ static int restBuild(RestLight *light, const Model *model, uint16_t id)
     restSort(light);
 
     /* the etag first, from what the light shows but it */
-    JsonOut_Init(&scratch, light->scratch, sizeof(light->scratch));
+    JsonWrite_Init(&scratch, light->scratch, sizeof(light->scratch));
     light->isEtagLeftOut = 1;
     restWrite(light, &scratch);
     light->isEtagLeftOut = 0;
 
-    if (JsonOut_Finish(&scratch, &text) != DC_OK)
+    if (JsonWrite_Finish(&scratch, &text) != DC_OK)
         text = DcStr_Make("", 0);
 
     restEtagText(light, text);
     return 1;
 }
 
-int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
+int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out)
 {
     if (!restBuild(&s_light, model, id))
         return 0;
@@ -768,7 +768,7 @@ int RestLights_Light(const Model *model, uint16_t id, JsonOut *out)
     return 1;
 }
 
-int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonOut *out)
+int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrite *out)
 {
     char uniqueId[MODEL_UID_MAX];
     char text[REST_LIGHTS_ID_TEXT_MAX];
@@ -785,36 +785,36 @@ int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonOut 
     U_sstream_put_ulonglong(&ss, id);
 
     /* legacy's keys in a QMap's order: attr, config, e, id, r, state, t, uniqueid */
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     if (isAttr || Dc_streq(part, "config"))
     {
-        JsonOut_Key(out, DcStr_Bounded(part, 8));
+        JsonWrite_Key(out, DcStr_Bounded(part, 8));
         restWritePart(&s_light, part, (uint32_t)!isAttr, out);
     }
 
-    JsonOut_Key(out, DC_STR("e"));
-    JsonOut_String(out, DC_STR("changed"));
-    JsonOut_Key(out, DC_STR("id"));
-    JsonOut_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
-    JsonOut_Key(out, DC_STR("r"));
-    JsonOut_String(out, DC_STR("lights"));
+    JsonWrite_Key(out, DC_STR("e"));
+    JsonWrite_String(out, DC_STR("changed"));
+    JsonWrite_Key(out, DC_STR("id"));
+    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+    JsonWrite_Key(out, DC_STR("r"));
+    JsonWrite_String(out, DC_STR("lights"));
 
     if (Dc_streq(part, "state"))
     {
-        JsonOut_Key(out, DC_STR("state"));
+        JsonWrite_Key(out, DC_STR("state"));
         restWritePart(&s_light, part, 1, out);
     }
 
-    JsonOut_Key(out, DC_STR("t"));
-    JsonOut_String(out, DC_STR("event"));
-    JsonOut_Key(out, DC_STR("uniqueid"));
-    JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
-    JsonOut_ObjectEnd(out);
+    JsonWrite_Key(out, DC_STR("t"));
+    JsonWrite_String(out, DC_STR("event"));
+    JsonWrite_Key(out, DC_STR("uniqueid"));
+    JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+    JsonWrite_ObjectEnd(out);
     return 1;
 }
 
-void RestLights_List(const Model *model, JsonOut *out)
+void RestLights_List(const Model *model, JsonWrite *out)
 {
     uint16_t ids[MODEL_RESOURCE_MAX];
     char texts[MODEL_RESOURCE_MAX][REST_LIGHTS_ID_TEXT_MAX];
@@ -851,8 +851,8 @@ void RestLights_List(const Model *model, JsonOut *out)
 
     for (i = 1; i < count; i++)
     {
-        for (j = i; j > 0 && JsonOut_KeyCompare(DcStr_Make(texts[j - 1], lengths[j - 1]),
-                                                DcStr_Make(texts[j], lengths[j])) > 0; j--)
+        for (j = i; j > 0 && JsonWrite_KeyCompare(DcStr_Make(texts[j - 1], lengths[j - 1]),
+                                                  DcStr_Make(texts[j], lengths[j])) > 0; j--)
         {
             char text[REST_LIGHTS_ID_TEXT_MAX];
             uint32_t length = lengths[j];
@@ -868,44 +868,44 @@ void RestLights_List(const Model *model, JsonOut *out)
         }
     }
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < count; i++)
     {
-        JsonOut_Key(out, DcStr_Make(texts[i], lengths[i]));
+        JsonWrite_Key(out, DcStr_Make(texts[i], lengths[i]));
         (void)RestLights_Light(model, ids[i], out);
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 /* A key's value, and its text as legacy's QVariant::toString gives it: a bool's and a
    number's as written, a string's its text, "" for any other. */
-static int restStateValue(DdfJson *json, cj_token_ref ref, RestLightsKey *key)
+static int restStateValue(JsonParse *json, JsonParseRef ref, RestLightsKey *key)
 {
-    const cj_token *token = &json->ctx.tokens[ref];
+    DcStr written = JsonParse_Raw(json, ref);
     uint32_t used = 0;
     double parsed;
-    uint32_t length = token->len;
+    uint32_t length = written.length;
 
     key->value = REST_LIGHTS_VALUE_OTHER;
     key->text[0] = '\0';
 
-    if (DdfJson_IsString(json, ref))
+    if (JsonParse_IsString(json, ref))
     {
-        if (!DdfJson_String(json, ref, key->text, sizeof(key->text)))
+        if (!JsonParse_String(json, ref, key->text, sizeof(key->text)))
             key->text[0] = '\0';
 
         return 1;
     }
 
-    if (token->type != CJ_TOKEN_PRIMITIVE || length == 0)
+    if (!JsonParse_IsPrimitive(json, ref) || length == 0)
         return 1;
 
     if (length >= sizeof(key->text))
         length = sizeof(key->text) - 1;
 
-    Dc_memcpy(key->text, json->ctx.buf + token->pos, length);
+    Dc_memcpy(key->text, written.text, length);
     key->text[length] = '\0';
 
     if (key->text[0] == 't' || key->text[0] == 'f')
@@ -921,7 +921,7 @@ static int restStateValue(DdfJson *json, cj_token_ref ref, RestLightsKey *key)
         return 1;
     }
 
-    if (Pl_ParseDecimal(key->text, length, &parsed, &used) != DC_OK || used != length || length != token->len)
+    if (Pl_ParseDecimal(key->text, length, &parsed, &used) != DC_OK || used != length || length != written.length)
         return 1;
 
     key->value = REST_LIGHTS_VALUE_NUMBER;
@@ -933,38 +933,36 @@ static int restStateValue(DdfJson *json, cj_token_ref ref, RestLightsKey *key)
 DcStatus RestLights_ParseState(const char *body, uint32_t length, RestLightsState *out)
 {
     RestLightsKey key;
-    DdfJson json;
-    cj_size at;
+    JsonParse json;
+    JsonParseRef name = JSON_PARSE_NONE;
+    JsonParseRef value;
     uint32_t i;
     uint32_t j;
 
     out->count = 0;
 
-    if (DdfJson_Parse(&json, body, length, out->tokens, REST_LIGHTS_STATE_TOKENS) != DC_OK ||
-        !DdfJson_IsObject(&json, 0))
+    if (JsonParse_Document(&json, body, length, out->tokens, REST_LIGHTS_STATE_TOKENS) != DC_OK ||
+        !JsonParse_IsObject(&json, 0))
         return DC_ERR_INVALID;
 
     /* each member: its name, then its value */
-    for (at = 1; at + 2 < json.ctx.tokens_pos; at++)
+    while ((name = JsonParse_NextMember(&json, 0, name, &value)) != JSON_PARSE_NONE)
     {
-        if (json.ctx.tokens[at].parent != 0 || json.ctx.tokens[at + 1].type != CJ_TOKEN_NAME_SEP)
-            continue;
-
         if (out->count == REST_LIGHTS_KEYS_MAX)
             return DC_ERR_NO_SPACE;
 
         Dc_memset(&key, 0, sizeof(key));
 
-        if (!DdfJson_String(&json, at, key.name, sizeof(key.name)))
+        if (!JsonParse_String(&json, name, key.name, sizeof(key.name)))
             return DC_ERR_NO_SPACE;
 
-        (void)restStateValue(&json, at + 2, &key);
+        (void)restStateValue(&json, value, &key);
 
         /* in a QMap's order of the names; a name twice, the last */
         i = 0;
 
-        while (i < out->count && JsonOut_KeyCompare(DcStr_Bounded(out->keys[i].name, sizeof(key.name)),
-                                                    DcStr_Bounded(key.name, sizeof(key.name))) < 0)
+        while (i < out->count && JsonWrite_KeyCompare(DcStr_Bounded(out->keys[i].name, sizeof(key.name)),
+                                                      DcStr_Bounded(key.name, sizeof(key.name))) < 0)
             i++;
 
         if (i < out->count && Dc_streq(out->keys[i].name, key.name))
@@ -979,8 +977,6 @@ DcStatus RestLights_ParseState(const char *body, uint32_t length, RestLightsStat
             out->keys[i] = key;
             out->count++;
         }
-
-        at += 2;
     }
 
     if (out->count == 0)
@@ -1228,13 +1224,13 @@ static void restAddress(char *out, uint32_t cap, uint16_t id, const char *key)
     }
 }
 
-static void restWriteAnswers(const RestLightCall *call, uint16_t id, JsonOut *out)
+static void restWriteAnswers(const RestLightCall *call, uint16_t id, JsonWrite *out)
 {
     char address[REST_LIGHTS_TEXT_MAX];
     const RestLightAnswer *answer;
     uint32_t i;
 
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < call->answerCount; i++)
     {
@@ -1248,21 +1244,21 @@ static void restWriteAnswers(const RestLightCall *call, uint16_t id, JsonOut *ou
             continue;
         }
 
-        JsonOut_ObjectBegin(out);
-        JsonOut_Key(out, DC_STR("success"));
-        JsonOut_ObjectBegin(out);
-        JsonOut_Key(out, DcStr_Bounded(address, sizeof(address)));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("success"));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DcStr_Bounded(address, sizeof(address)));
 
         if (answer->isBool)
-            JsonOut_Bool(out, answer->value != 0);
+            JsonWrite_Bool(out, answer->value != 0);
         else
-            JsonOut_Int(out, answer->value);
+            JsonWrite_Int(out, answer->value);
 
-        JsonOut_ObjectEnd(out);
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
 }
 
 void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id, const RestRoute *route,

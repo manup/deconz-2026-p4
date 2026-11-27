@@ -12,7 +12,7 @@
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
 #include "dc_time.h"
-#include "ddf_json.h"
+#include "json_parse.h"
 #include "pl.h"
 #include "model_uid.h"
 #include "rest_devices.h"
@@ -99,12 +99,12 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
     }
 }
 
-void RestDevices_List(const Model *model, JsonOut *out)
+void RestDevices_List(const Model *model, JsonWrite *out)
 {
     char mac[MODEL_UID_MAC_MAX];
     uint32_t i;
 
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; model && i < MODEL_DEVICE_MAX; i++)
     {
@@ -112,10 +112,10 @@ void RestDevices_List(const Model *model, JsonOut *out)
             continue;
 
         ModelUid_Mac(model->devices[i].ieee, mac);
-        JsonOut_String(out, DcStr_Bounded(mac, sizeof(mac)));
+        JsonWrite_String(out, DcStr_Bounded(mac, sizeof(mac)));
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
 }
 
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
@@ -135,29 +135,29 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
     return Model_DeviceOf(model, ieee);
 }
 
-void RestDevices_Position(const ModelDevice *device, JsonOut *out)
+void RestDevices_Position(const ModelDevice *device, JsonWrite *out)
 {
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("pinned"));
-    JsonOut_Bool(out, device->isPinned);
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("pinned"));
+    JsonWrite_Bool(out, device->isPinned);
 
     if (device->isPinned)
     {
-        JsonOut_Key(out, DC_STR("x"));
-        JsonOut_Int(out, device->pinX);
-        JsonOut_Key(out, DC_STR("y"));
-        JsonOut_Int(out, device->pinY);
+        JsonWrite_Key(out, DC_STR("x"));
+        JsonWrite_Int(out, device->pinX);
+        JsonWrite_Key(out, DC_STR("y"));
+        JsonWrite_Int(out, device->pinY);
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 /* A whole number within MODEL_KEEP_PIN_MAX; 1 and *value, else 0. */
-static int restCoordinate(DdfJson *json, cj_token_ref ref, int32_t *value)
+static int restCoordinate(JsonParse *json, JsonParseRef ref, int32_t *value)
 {
     long number;
 
-    if (cj_ref_to_long(&json->ctx, &number, ref) != 1 || number < -MODEL_KEEP_PIN_MAX || number > MODEL_KEEP_PIN_MAX)
+    if (!JsonParse_Long(json, ref, &number) || number < -MODEL_KEEP_PIN_MAX || number > MODEL_KEEP_PIN_MAX)
         return 0;
 
     *value = (int32_t)number;
@@ -166,55 +166,50 @@ static int restCoordinate(DdfJson *json, cj_token_ref ref, int32_t *value)
 
 int RestDevices_ParsePosition(const char *body, uint32_t length, RestPosition *out, const char **fault)
 {
-    cj_token tokens[16];
-    cj_token_ref pinned;
-    cj_token_ref x;
-    cj_token_ref y;
-    const cj_token *token;
-    DcStr word;
-    DdfJson json;
+    JsonParseToken tokens[16];
+    JsonParseRef pinned;
+    JsonParseRef x;
+    JsonParseRef y;
+    JsonParse json;
 
     Dc_memset(out, 0, sizeof(*out));
     *fault = 0;
 
-    if (DdfJson_Parse(&json, body, length, tokens, sizeof(tokens) / sizeof(tokens[0])) != DC_OK ||
-        !DdfJson_IsObject(&json, 0))
+    if (JsonParse_Document(&json, body, length, tokens, sizeof(tokens) / sizeof(tokens[0])) != DC_OK ||
+        !JsonParse_IsObject(&json, 0))
         return 0;
 
     *fault = "";
 
-    pinned = DdfJson_Member(&json, 0, "pinned");
-    x = DdfJson_Member(&json, 0, "x");
-    y = DdfJson_Member(&json, 0, "y");
+    pinned = JsonParse_Member(&json, 0, "pinned");
+    x = JsonParse_Member(&json, 0, "x");
+    y = JsonParse_Member(&json, 0, "y");
     out->isPinned = 1;
 
-    if (pinned != DDF_JSON_NONE)
+    if (pinned != JSON_PARSE_NONE)
     {
-        token = &json.ctx.tokens[pinned];
-        word = DcStr_Make((const char *)json.ctx.buf + token->pos, token->len);
         *fault = "pinned";
 
-        if (token->type != CJ_TOKEN_PRIMITIVE || (!DcStr_Equal(word, DC_STR("true")) && !DcStr_Equal(word, DC_STR("false"))))
+        if (!JsonParse_Bool(&json, pinned, &out->isPinned))
             return 0;
 
-        out->isPinned = DcStr_Equal(word, DC_STR("true"));
         *fault = "";
 
         if (!out->isPinned)
             return 1;
     }
 
-    if (x == DDF_JSON_NONE && y == DDF_JSON_NONE)
+    if (x == JSON_PARSE_NONE && y == JSON_PARSE_NONE)
         return 0;
 
     *fault = "x";
 
-    if (x == DDF_JSON_NONE || !restCoordinate(&json, x, &out->x))
+    if (x == JSON_PARSE_NONE || !restCoordinate(&json, x, &out->x))
         return 0;
 
     *fault = "y";
 
-    if (y == DDF_JSON_NONE || !restCoordinate(&json, y, &out->y))
+    if (y == JSON_PARSE_NONE || !restCoordinate(&json, y, &out->y))
         return 0;
 
     *fault = "";
@@ -225,54 +220,54 @@ int RestDevices_ParsePosition(const char *body, uint32_t length, RestPosition *o
 static const char *const s_neighborTypes[] = { "coordinator", "router", "end device", "unknown" };
 static const char *const s_relationships[] = { "parent", "child", "sibling", "none", "previous child" };
 
-static void restNeighbor(const ModelNeighbor *entry, JsonOut *out)
+static void restNeighbor(const ModelNeighbor *entry, JsonWrite *out)
 {
     char mac[MODEL_UID_MAC_MAX];
     char nwk[8];
     const char *word;
     U_SStream ss;
 
-    /* the keys in legacy's order, as JsonOut takes them */
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("lqi"));
-    JsonOut_Int(out, entry->lqi);
-    JsonOut_Key(out, DC_STR("nwk"));
+    /* the keys in legacy's order, as JsonWrite takes them */
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("lqi"));
+    JsonWrite_Int(out, entry->lqi);
+    JsonWrite_Key(out, DC_STR("nwk"));
     U_sstream_init(&ss, nwk, sizeof(nwk));
     U_sstream_put_str(&ss, "0x");
     U_sstream_put_hex_u64(&ss, entry->networkAddress, 4, 0);
-    JsonOut_String(out, DcStr_Make(nwk, U_sstream_pos(&ss)));
-    JsonOut_Key(out, DC_STR("relationship"));
+    JsonWrite_String(out, DcStr_Make(nwk, U_sstream_pos(&ss)));
+    JsonWrite_Key(out, DC_STR("relationship"));
     word = "none";
 
     if (entry->relationship < sizeof(s_relationships) / sizeof(s_relationships[0]))
         word = s_relationships[entry->relationship];
 
-    JsonOut_String(out, DcStr_Bounded(word, 16));
-    JsonOut_Key(out, DC_STR("rxonwhenidle"));
+    JsonWrite_String(out, DcStr_Bounded(word, 16));
+    JsonWrite_Key(out, DC_STR("rxonwhenidle"));
 
     if (entry->rxOnWhenIdle <= 1)
-        JsonOut_Bool(out, entry->rxOnWhenIdle == 1);
+        JsonWrite_Bool(out, entry->rxOnWhenIdle == 1);
     else
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
 
-    JsonOut_Key(out, DC_STR("type"));
+    JsonWrite_Key(out, DC_STR("type"));
     word = s_neighborTypes[entry->deviceType & 0x03];
-    JsonOut_String(out, DcStr_Bounded(word, 16));
-    JsonOut_Key(out, DC_STR("uniqueid"));
+    JsonWrite_String(out, DcStr_Bounded(word, 16));
+    JsonWrite_Key(out, DC_STR("uniqueid"));
 
     /* a neighbour whose IEEE address its owner never learnt */
     if (entry->ieee == 0 || entry->ieee == 0xffffffffffffffffu)
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
     else
     {
         ModelUid_Mac(entry->ieee, mac);
-        JsonOut_String(out, DcStr_Bounded(mac, sizeof(mac)));
+        JsonWrite_String(out, DcStr_Bounded(mac, sizeof(mac)));
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
-int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out)
+int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
 {
     const ModelDevice *device = RestDevices_Find(model, uniqueId);
     const ModelNeighbors *neighbors;
@@ -311,20 +306,20 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out)
         }
     }
 
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("lastread"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("lastread"));
 
     if (readAtMs == 0)
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
     else
     {
         DcTime_UtcText(readAtMs, text);
         text[DC_TIME_TEXT_LENGTH] = 'Z';
-        JsonOut_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
+        JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
     }
 
-    JsonOut_Key(out, DC_STR("neighbors"));
-    JsonOut_ArrayBegin(out);
+    JsonWrite_Key(out, DC_STR("neighbors"));
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < neighbors->count; i++)
     {
@@ -332,35 +327,35 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonOut *out)
             restNeighbor(&neighbors->entries[i], out);
     }
 
-    JsonOut_ArrayEnd(out);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ArrayEnd(out);
+    JsonWrite_ObjectEnd(out);
     return 1;
 }
 
 /* An item's value as its QVariant is written: null while it was never set. */
-static void restValue(const ModelItem *item, JsonOut *out)
+static void restValue(const ModelItem *item, JsonWrite *out)
 {
     char time[32];
 
     if (!item->isSet)
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
     else if (item->type == MODEL_ITEM_BOOL)
-        JsonOut_Bool(out, item->number != 0);
+        JsonWrite_Bool(out, item->number != 0);
     else if (item->type == MODEL_ITEM_INTEGER || item->type == MODEL_ITEM_INTEGER64)
-        JsonOut_Int(out, item->number);
+        JsonWrite_Int(out, item->number);
     else if (item->type == MODEL_ITEM_REAL)
-        JsonOut_Double(out, item->real);
+        JsonWrite_Double(out, item->real);
     else if (item->type == MODEL_ITEM_STRING)
-        JsonOut_String(out, DC_TEXT_GET(item->text));
+        JsonWrite_String(out, DC_TEXT_GET(item->text));
     else if (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)
-        JsonOut_String(out, DcStr_Make(time, ModelItem_Text(item, time, sizeof(time))));
+        JsonWrite_String(out, DcStr_Make(time, ModelItem_Text(item, time, sizeof(time))));
     else
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
 }
 
 /* lastupdated: when it was last heard, as the wall clock had it, its row's time when it was
    read back from zll.db, "" when never */
-static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wallMs, JsonOut *out)
+static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
 {
     char text[DC_TIME_TEXT_LENGTH + 2];
     uint32_t ago = nowMs - item->heardAtMs;
@@ -371,13 +366,13 @@ static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wall
 
     if (!item->isHeard || wallMs == 0 || (!item->isRestored && ago > wallMs))
     {
-        JsonOut_String(out, DC_STR(""));
+        JsonWrite_String(out, DC_STR(""));
         return;
     }
 
     DcTime_UtcText(atMs, text);
     text[DC_TIME_TEXT_LENGTH] = 'Z';
-    JsonOut_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
+    JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
 }
 
 static void restSort(RestEntry *entries, uint32_t count, int byName)
@@ -401,7 +396,7 @@ static void restSort(RestEntry *entries, uint32_t count, int byName)
                 b = entry.name;
             }
 
-            if (JsonOut_KeyCompare(a, b) <= 0)
+            if (JsonWrite_KeyCompare(a, b) <= 0)
                 break;
 
             entries[j] = entries[j - 1];
@@ -414,7 +409,7 @@ static void restSort(RestEntry *entries, uint32_t count, int byName)
 /* One sub-device's map: its attr/ items by name, the model's uniqueid and type for
    theirs; every other prefix an object of its items. */
 static void restSubDevice(const Model *model, const ModelDevice *device, const ModelResource *resource,
-                          uint32_t nowMs, uint64_t wallMs, JsonOut *out)
+                          uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
 {
     RestEntry entries[REST_DEVICES_ENTRY_MAX];
     RestEntry group[REST_DEVICES_ENTRY_MAX];
@@ -464,18 +459,18 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
 
     restSort(entries, count, 0);
     ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster, uniqueId);
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < count; i = j)
     {
-        JsonOut_Key(out, entries[i].key);
+        JsonWrite_Key(out, entries[i].key);
 
         if (entries[i].isAttr)
         {
             if (DcStr_Equal(entries[i].name, DC_STR("uniqueid")))
-                JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+                JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
             else if (DcStr_Equal(entries[i].name, DC_STR("type")))
-                JsonOut_String(out, DcAtoms_Text(model->atoms, resource->type));
+                JsonWrite_String(out, DcAtoms_Text(model->atoms, resource->type));
             else
                 restValue(entries[i].item, out);
 
@@ -488,23 +483,23 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
             group[groupCount++] = entries[j];
 
         restSort(group, groupCount, 1);
-        JsonOut_ObjectBegin(out);
+        JsonWrite_ObjectBegin(out);
 
         for (slash = 0; slash < groupCount; slash++)
         {
-            JsonOut_Key(out, group[slash].name);
-            JsonOut_ObjectBegin(out);
-            JsonOut_Key(out, DC_STR("lastupdated"));
+            JsonWrite_Key(out, group[slash].name);
+            JsonWrite_ObjectBegin(out);
+            JsonWrite_Key(out, DC_STR("lastupdated"));
             restLastUpdated(group[slash].item, nowMs, wallMs, out);
-            JsonOut_Key(out, DC_STR("value"));
+            JsonWrite_Key(out, DC_STR("value"));
             restValue(group[slash].item, out);
-            JsonOut_ObjectEnd(out);
+            JsonWrite_ObjectEnd(out);
         }
 
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 /* the top's attr/ item of name: the first sub-device's that has it */
@@ -547,7 +542,7 @@ static const RestTop s_deviceTop[] = {
     { "uniqueid", "attr/uniqueid", REST_TOP_OWN },
 };
 
-int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t nowMs, uint64_t wallMs, JsonOut *out)
+int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
 {
     const ModelItem *item;
     uint32_t i;
@@ -556,19 +551,19 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
     if (!device)
         return 0;
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < sizeof(s_deviceTop) / sizeof(s_deviceTop[0]); i++)
     {
         if (s_deviceTop[i].from == REST_TOP_SUBDEVICES)
         {
-            JsonOut_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
-            JsonOut_ArrayBegin(out);
+            JsonWrite_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
+            JsonWrite_ArrayBegin(out);
 
             for (r = 0; r < device->resourceCount; r++)
                 restSubDevice(model, device, &model->resources[device->firstResource + r], nowMs, wallMs, out);
 
-            JsonOut_ArrayEnd(out);
+            JsonWrite_ArrayEnd(out);
             continue;
         }
 
@@ -579,8 +574,8 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 
             if (item && item->isSet && item->type == MODEL_ITEM_STRING && DC_TEXT_GET(item->text).length > 0)
             {
-                JsonOut_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
-                JsonOut_String(out, DC_TEXT_GET(item->text));
+                JsonWrite_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
+                JsonWrite_String(out, DC_TEXT_GET(item->text));
             }
 
             continue;
@@ -592,16 +587,16 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
             continue;
 
         /* as legacy's toString of the item: "" when it has none */
-        JsonOut_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
+        JsonWrite_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
 
         if (item->isSet && (item->type == MODEL_ITEM_STRING ||
                             (item->type == MODEL_ITEM_TIME && item->def->timeFormat != MODEL_TIME_NONE)))
             restValue(item, out);
         else
-            JsonOut_String(out, DC_STR(""));
+            JsonWrite_String(out, DC_STR(""));
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
     return 1;
 }
 
@@ -628,19 +623,19 @@ int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr s
 }
 
 /* a DDF value as JSON */
-static void restDdfValue(const DdfValue *value, JsonOut *out)
+static void restDdfValue(const DdfValue *value, JsonWrite *out)
 {
     if (value->kind == DDF_VALUE_BOOL)
-        JsonOut_Bool(out, value->number != 0);
+        JsonWrite_Bool(out, value->number != 0);
     else if (value->kind == DDF_VALUE_NUMBER)
-        JsonOut_Int(out, value->number);
+        JsonWrite_Int(out, value->number);
     else if (value->kind == DDF_VALUE_STRING)
-        JsonOut_String(out, DcStr_Bounded(value->text, 0xffffu));
+        JsonWrite_String(out, DcStr_Bounded(value->text, 0xffffu));
     else
-        JsonOut_Null(out);
+        JsonWrite_Null(out);
 }
 
-static void restCommand(const Devices *devices, const DdfSubDevice *sub, const DdfCommand *command, JsonOut *out)
+static void restCommand(const Devices *devices, const DdfSubDevice *sub, const DdfCommand *command, JsonWrite *out)
 {
     const Model *model = devices->model;
     const DdfCommand *entry = 0;
@@ -656,74 +651,74 @@ static void restCommand(const Devices *devices, const DdfSubDevice *sub, const D
             entry = &sub->commands[i];
     }
 
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("description"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("description"));
 
     if (command->description)
-        JsonOut_String(out, DcStr_Bounded(command->description, 0xffffu));
+        JsonWrite_String(out, DcStr_Bounded(command->description, 0xffffu));
     else
-        JsonOut_String(out, DC_STR(""));
+        JsonWrite_String(out, DC_STR(""));
 
-    JsonOut_Key(out, DC_STR("from"));
+    JsonWrite_Key(out, DC_STR("from"));
 
     if (!entry)
-        JsonOut_String(out, DC_STR("generic"));
+        JsonWrite_String(out, DC_STR("generic"));
     else if (devices->generic && DdfGeneric_Command(devices->generic, command->name))
-        JsonOut_String(out, DC_STR("ddf"));
+        JsonWrite_String(out, DC_STR("ddf"));
     else
-        JsonOut_String(out, DC_STR("own"));
+        JsonWrite_String(out, DC_STR("own"));
 
     /* its parameters by name, in a QMap's order */
     for (i = 0; i < command->paramCount; i++)
     {
-        for (j = i; j > 0 && JsonOut_KeyCompare(DcAtoms_Text(model->atoms, command->params[order[j - 1]].name),
-                                                DcAtoms_Text(model->atoms, command->params[i].name)) > 0; j--)
+        for (j = i; j > 0 && JsonWrite_KeyCompare(DcAtoms_Text(model->atoms, command->params[order[j - 1]].name),
+                                                  DcAtoms_Text(model->atoms, command->params[i].name)) > 0; j--)
             order[j] = order[j - 1];
 
         order[j] = i;
     }
 
-    JsonOut_Key(out, DC_STR("params"));
-    JsonOut_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("params"));
+    JsonWrite_ObjectBegin(out);
 
     for (k = 0; k < command->paramCount; k++)
     {
         param = &command->params[order[k]];
-        JsonOut_Key(out, DcAtoms_Text(model->atoms, param->name));
-        JsonOut_ObjectBegin(out);
-        JsonOut_Key(out, DC_STR("datatype"));
-        JsonOut_String(out, DcAtoms_Text(model->atoms, param->datatype));
+        JsonWrite_Key(out, DcAtoms_Text(model->atoms, param->name));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("datatype"));
+        JsonWrite_String(out, DcAtoms_Text(model->atoms, param->datatype));
 
         if (param->defaultValue.kind != DDF_VALUE_NONE)
         {
-            JsonOut_Key(out, DC_STR("default"));
+            JsonWrite_Key(out, DC_STR("default"));
             restDdfValue(&param->defaultValue, out);
         }
 
         if (param->hasRange)
         {
-            JsonOut_Key(out, DC_STR("range"));
-            JsonOut_ArrayBegin(out);
-            JsonOut_Int(out, param->rangeMin);
-            JsonOut_Int(out, param->rangeMax);
-            JsonOut_ArrayEnd(out);
+            JsonWrite_Key(out, DC_STR("range"));
+            JsonWrite_ArrayBegin(out);
+            JsonWrite_Int(out, param->rangeMin);
+            JsonWrite_Int(out, param->rangeMax);
+            JsonWrite_ArrayEnd(out);
         }
 
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
     }
 
-    JsonOut_ObjectEnd(out);
-    JsonOut_Key(out, DC_STR("targets"));
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_Key(out, DC_STR("targets"));
+    JsonWrite_ArrayBegin(out);
 
     for (i = 0; i < command->targetCount; i++)
-        JsonOut_String(out, DcAtoms_Text(model->atoms, command->targets[i].item));
+        JsonWrite_String(out, DcAtoms_Text(model->atoms, command->targets[i].item));
 
-    JsonOut_ArrayEnd(out);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ArrayEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
-void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uint32_t resource, JsonOut *out)
+void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uint32_t resource, JsonWrite *out)
 {
     const Model *model = devices->model;
     DdfCommand command;
@@ -739,26 +734,26 @@ void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uin
     {
         names[count] = command.name;
 
-        for (j = count; j > 0 && JsonOut_KeyCompare(DcAtoms_Text(model->atoms, names[order[j - 1]]),
-                                                    DcAtoms_Text(model->atoms, command.name)) > 0; j--)
+        for (j = count; j > 0 && JsonWrite_KeyCompare(DcAtoms_Text(model->atoms, names[order[j - 1]]),
+                                                      DcAtoms_Text(model->atoms, command.name)) > 0; j--)
             order[j] = order[j - 1];
 
         order[j] = count;
         count++;
     }
 
-    JsonOut_ObjectBegin(out);
+    JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < count; i++)
     {
         if (!Device_CommandAt(devices, device, resource, order[i], &command))
             continue;
 
-        JsonOut_Key(out, DcAtoms_Text(model->atoms, command.name));
+        JsonWrite_Key(out, DcAtoms_Text(model->atoms, command.name));
         restCommand(devices, sub, &command, out);
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 static DcStr restState(const StateChange *change)
@@ -776,74 +771,74 @@ static DcStr restState(const StateChange *change)
 }
 
 /* Each target's item, the value it is to have and whether the device was heard at it. */
-static void restTargets(const Model *model, const DeviceRequest *request, JsonOut *out)
+static void restTargets(const Model *model, const DeviceRequest *request, JsonWrite *out)
 {
     const StateChangeTarget *target;
     uint32_t t;
 
-    JsonOut_ArrayBegin(out);
+    JsonWrite_ArrayBegin(out);
 
     for (t = 0; t < request->count; t++)
     {
         target = &request->change.targets[t];
-        JsonOut_ObjectBegin(out);
-        JsonOut_Key(out, DC_STR("item"));
-        JsonOut_String(out, DcAtoms_Text(model->atoms, request->targets[t].def->name));
-        JsonOut_Key(out, DC_STR("value"));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("item"));
+        JsonWrite_String(out, DcAtoms_Text(model->atoms, request->targets[t].def->name));
+        JsonWrite_Key(out, DC_STR("value"));
         restValue(&request->targets[t], out);
-        JsonOut_Key(out, DC_STR("verified"));
+        JsonWrite_Key(out, DC_STR("verified"));
 
         if (target->verified == STATE_CHANGE_SYNCED)
-            JsonOut_String(out, DC_STR("synced"));
+            JsonWrite_String(out, DC_STR("synced"));
         else if (target->verified == STATE_CHANGE_NOT_SYNCED)
-            JsonOut_String(out, DC_STR("not synced"));
+            JsonWrite_String(out, DC_STR("not synced"));
         else
-            JsonOut_String(out, DC_STR("unknown"));
+            JsonWrite_String(out, DC_STR("unknown"));
 
-        JsonOut_ObjectEnd(out);
+        JsonWrite_ObjectEnd(out);
     }
 
-    JsonOut_ArrayEnd(out);
+    JsonWrite_ArrayEnd(out);
 }
 
-void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonOut *out)
+void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonWrite *out)
 {
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("id"));
-    JsonOut_UInt(out, request->id);
-    JsonOut_Key(out, DC_STR("state"));
-    JsonOut_String(out, restState(&request->change));
-    JsonOut_Key(out, DC_STR("targets"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("id"));
+    JsonWrite_UInt(out, request->id);
+    JsonWrite_Key(out, DC_STR("state"));
+    JsonWrite_String(out, restState(&request->change));
+    JsonWrite_Key(out, DC_STR("targets"));
     restTargets(model, request, out);
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 /* a change's result by its StateChangeResult */
 static const char *const s_results[] = {"open", "finished", "failed", "refused", "cancelled", "replaced", "gone"};
 
-void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonOut *out)
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonWrite *out)
 {
     const ModelResource *resource;
     char uniqueId[MODEL_UID_MAX];
 
     /* legacy's key order, as an event's: e, id, r, … t, …, uniqueid */
-    JsonOut_ObjectBegin(out);
-    JsonOut_Key(out, DC_STR("e"));
-    JsonOut_String(out, DC_STR("handled"));
-    JsonOut_Key(out, DC_STR("id"));
-    JsonOut_UInt(out, request->id);
-    JsonOut_Key(out, DC_STR("r"));
-    JsonOut_String(out, DC_STR("requests"));
-    JsonOut_Key(out, DC_STR("result"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("e"));
+    JsonWrite_String(out, DC_STR("handled"));
+    JsonWrite_Key(out, DC_STR("id"));
+    JsonWrite_UInt(out, request->id);
+    JsonWrite_Key(out, DC_STR("r"));
+    JsonWrite_String(out, DC_STR("requests"));
+    JsonWrite_Key(out, DC_STR("result"));
 
     if ((uint32_t)request->change.result < sizeof(s_results) / sizeof(s_results[0]))
-        JsonOut_String(out, DcStr_Bounded(s_results[request->change.result], 16));
+        JsonWrite_String(out, DcStr_Bounded(s_results[request->change.result], 16));
     else
-        JsonOut_String(out, DC_STR("unknown"));
+        JsonWrite_String(out, DC_STR("unknown"));
 
-    JsonOut_Key(out, DC_STR("t"));
-    JsonOut_String(out, DC_STR("event"));
-    JsonOut_Key(out, DC_STR("targets"));
+    JsonWrite_Key(out, DC_STR("t"));
+    JsonWrite_String(out, DC_STR("event"));
+    JsonWrite_Key(out, DC_STR("targets"));
     restTargets(model, request, out);
 
     if (device && request->resource < device->resourceCount)
@@ -851,24 +846,25 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
         resource = &model->resources[device->firstResource + request->resource];
         ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster,
                            uniqueId);
-        JsonOut_Key(out, DC_STR("uniqueid"));
-        JsonOut_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
+        JsonWrite_Key(out, DC_STR("uniqueid"));
+        JsonWrite_String(out, DcStr_Bounded(uniqueId, sizeof(uniqueId)));
     }
 
-    JsonOut_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
 }
 
 /* A JSON value as a parameter's: a string into the struct's text, a bool, a number. */
-static int restJsonValue(DdfJson *json, cj_token_ref ref, RestCommands *out, JsValue *value)
+static int restJsonValue(JsonParse *json, JsonParseRef ref, RestCommands *out, JsValue *value)
 {
-    const cj_token *token = &json->ctx.tokens[ref];
+    DcStr written = JsonParse_Raw(json, ref);
     char number[48];
     uint32_t used = 0;
     double parsed;
+    int isTrue;
 
-    if (DdfJson_IsString(json, ref))
+    if (JsonParse_IsString(json, ref))
     {
-        if (!DdfJson_String(json, ref, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
+        if (!JsonParse_String(json, ref, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
             return 0;
 
         *value = Js_StaticString(out->text + out->textUsed,
@@ -877,19 +873,19 @@ static int restJsonValue(DdfJson *json, cj_token_ref ref, RestCommands *out, JsV
         return 1;
     }
 
-    if (token->type != CJ_TOKEN_PRIMITIVE || token->len == 0 || token->len >= sizeof(number))
-        return 0;
-
-    if (json->ctx.buf[token->pos] == 't' || json->ctx.buf[token->pos] == 'f')
+    if (JsonParse_Bool(json, ref, &isTrue))
     {
-        *value = Js_Bool(json->ctx.buf[token->pos] == 't');
+        *value = Js_Bool(isTrue);
         return 1;
     }
 
-    Dc_memcpy(number, json->ctx.buf + token->pos, token->len);
-    number[token->len] = '\0';
+    if (!JsonParse_IsPrimitive(json, ref) || written.length == 0 || written.length >= sizeof(number))
+        return 0;
 
-    if (Pl_ParseDecimal(number, token->len, &parsed, &used) != DC_OK || used != token->len)
+    Dc_memcpy(number, written.text, written.length);
+    number[written.length] = '\0';
+
+    if (Pl_ParseDecimal(number, written.length, &parsed, &used) != DC_OK || used != written.length)
         return 0;
 
     *value = Js_Number(parsed);
@@ -899,11 +895,11 @@ static int restJsonValue(DdfJson *json, cj_token_ref ref, RestCommands *out, JsV
 DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestCommands *out, uint32_t *bad)
 {
     DeviceCommandIn *command;
-    cj_token_ref element;
-    cj_token_ref field;
-    cj_size at;
-    cj_size name;
-    DdfJson json;
+    JsonParseRef element;
+    JsonParseRef field;
+    JsonParseRef name;
+    JsonParseRef value;
+    JsonParse json;
     uint32_t count;
     uint32_t i;
 
@@ -913,11 +909,11 @@ DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestComman
     out->textUsed = 0;
     *bad = 0xffffffffu;
 
-    if (DdfJson_Parse(&json, body, length, out->tokens, REST_COMMANDS_TOKENS_MAX) != DC_OK ||
-        !DdfJson_IsArray(&json, 0))
+    if (JsonParse_Document(&json, body, length, out->tokens, REST_COMMANDS_TOKENS_MAX) != DC_OK ||
+        !JsonParse_IsArray(&json, 0))
         return DC_ERR_INVALID;
 
-    count = DdfJson_Count(&json, 0);
+    count = JsonParse_Count(&json, 0);
 
     if (count > DEVICE_REQUEST_COMMAND_MAX)
         return DC_ERR_NO_SPACE;
@@ -925,46 +921,42 @@ DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestComman
     for (i = 0; i < count; i++)
     {
         *bad = i;
-        element = DdfJson_Element(&json, 0, i);
+        element = JsonParse_Element(&json, 0, i);
         command = &out->commands[i];
-        field = DDF_JSON_NONE;
+        field = JSON_PARSE_NONE;
 
-        if (DdfJson_IsObject(&json, element))
-            field = DdfJson_Member(&json, element, "command");
+        if (JsonParse_IsObject(&json, element))
+            field = JsonParse_Member(&json, element, "command");
 
-        if (field == DDF_JSON_NONE ||
-            !DdfJson_String(&json, field, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
+        if (field == JSON_PARSE_NONE ||
+            !JsonParse_String(&json, field, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
             return DC_ERR_INVALID;
 
         command->name = out->text + out->textUsed;
         out->textUsed += Dc_strnlen(command->name, REST_COMMANDS_TEXT_MAX) + 1;
         command->params = &out->params[out->paramCount];
-        field = DdfJson_Member(&json, element, "params");
+        field = JsonParse_Member(&json, element, "params");
 
-        if (field != DDF_JSON_NONE && !DdfJson_IsObject(&json, field))
+        if (field != JSON_PARSE_NONE && !JsonParse_IsObject(&json, field))
             return DC_ERR_INVALID;
 
         /* each parameter a member of params: its name, then its value */
-        for (at = field + 1; field != DDF_JSON_NONE && at + 2 < json.ctx.tokens_pos; at++)
+        name = JSON_PARSE_NONE;
+
+        while (field != JSON_PARSE_NONE && (name = JsonParse_NextMember(&json, field, name, &value)) != JSON_PARSE_NONE)
         {
-            if (json.ctx.tokens[at].parent != field || json.ctx.tokens[at + 1].type != CJ_TOKEN_NAME_SEP)
-                continue;
-
-            name = at;
-
             if (out->paramCount == DEVICE_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
-                !DdfJson_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
+                !JsonParse_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
                 return DC_ERR_NO_SPACE;
 
             out->params[out->paramCount].name = out->text + out->textUsed;
             out->textUsed += Dc_strnlen(out->params[out->paramCount].name, REST_COMMANDS_TEXT_MAX) + 1;
 
-            if (!restJsonValue(&json, name + 2, out, &out->params[out->paramCount].value))
+            if (!restJsonValue(&json, value, out, &out->params[out->paramCount].value))
                 return DC_ERR_INVALID;
 
             out->paramCount++;
             command->paramCount++;
-            at = name + 2;
         }
     }
 

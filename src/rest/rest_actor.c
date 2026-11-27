@@ -12,10 +12,10 @@
 #include "dc_log.h"
 #include "dc_mem.h"
 #include "dc_time.h"
-#include "ddf_json.h"
+#include "json_parse.h"
 #include "http_actor.h"
 #include "http_msg.h"
-#include "json_out.h"
+#include "json_write.h"
 #include "lifecycle.h"
 #include "core_actor.h"
 #include "pl.h"
@@ -84,9 +84,9 @@ typedef struct RestEvent
 static RestActor s_rest;
 static RestEvent s_events[REST_EVENTS_MAX];
 static char s_apsText[REST_APS_TEXT_MAX];
-static JsonOut s_eventOut;              /* the event being written */
+static JsonWrite s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
-static cj_token s_tokens[REST_TOKENS_MAX];
+static JsonParseToken s_tokens[REST_TOKENS_MAX];
 
 static DcStatus restLoadJob(SqlDb *db, void *context)
 {
@@ -142,8 +142,8 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     char username[REST_KEY_TEXT_MAX];
     char date[DC_TIME_TEXT_LENGTH + 1];
     uint8_t random[5];
-    DdfJson json;
-    cj_token_ref ref;
+    JsonParse json;
+    JsonParseRef ref;
     DcStr key;
 
     /* this host, or any while the gateway is unlocked, as legacy's link button */
@@ -153,26 +153,26 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
         return;
     }
 
-    if (bodyLength == 0 || DdfJson_Parse(&json, s_body, bodyLength, s_tokens, REST_TOKENS_MAX) != DC_OK ||
-        !DdfJson_IsObject(&json, 0))
+    if (bodyLength == 0 || JsonParse_Document(&json, s_body, bodyLength, s_tokens, REST_TOKENS_MAX) != DC_OK ||
+        !JsonParse_IsObject(&json, 0))
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DC_STR("/"), DC_STR("body contains invalid JSON"));
         return;
     }
 
-    ref = DdfJson_Member(&json, 0, "devicetype");
+    ref = JsonParse_Member(&json, 0, "devicetype");
 
-    if (ref == DDF_JSON_NONE || !DdfJson_String(&json, ref, devicetype, sizeof(devicetype)))
+    if (ref == JSON_PARSE_NONE || !JsonParse_String(&json, ref, devicetype, sizeof(devicetype)))
     {
         RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, DC_STR("/"), DC_STR("missing parameters in body"));
         return;
     }
 
-    ref = DdfJson_Member(&json, 0, "username");
+    ref = JsonParse_Member(&json, 0, "username");
 
-    if (ref != DDF_JSON_NONE)
+    if (ref != JSON_PARSE_NONE)
     {
-        if (!DdfJson_String(&json, ref, username, sizeof(username)) ||
+        if (!JsonParse_String(&json, ref, username, sizeof(username)) ||
             Dc_strnlen(username, sizeof(username)) < REST_KEY_MADE_LENGTH)
         {
             RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/"),
@@ -215,15 +215,15 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     }
 
     answer->status = 200;
-    JsonOut_ArrayBegin(&answer->json);
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("success"));
-    JsonOut_ObjectBegin(&answer->json);
-    JsonOut_Key(&answer->json, DC_STR("username"));
-    JsonOut_String(&answer->json, key);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ObjectEnd(&answer->json);
-    JsonOut_ArrayEnd(&answer->json);
+    JsonWrite_ArrayBegin(&answer->json);
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("success"));
+    JsonWrite_ObjectBegin(&answer->json);
+    JsonWrite_Key(&answer->json, DC_STR("username"));
+    JsonWrite_String(&answer->json, key);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ObjectEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
 }
 
 /* The resources under /api/<key>/, by their name: each answers the calls of its paths. */
@@ -386,18 +386,18 @@ static void restSendAps(void)
     uint8_t *room;
     uint32_t cap = 0;
     uint32_t object;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
     if (!aps)
         return;
 
-    JsonOut_Init(&out, s_apsText, sizeof(s_apsText));
+    JsonWrite_Init(&out, s_apsText, sizeof(s_apsText));
     RestAps_Event(aps, s_rest.startMs, &out);
     RestAps_Pop(&s_rest.aps);
     HttpStore_GetStats(store, &stats);
 
-    if (JsonOut_Finish(&out, &text) != DC_OK || stats.live >= REST_APS_OBJECTS_MAX)
+    if (JsonWrite_Finish(&out, &text) != DC_OK || stats.live >= REST_APS_OBJECTS_MAX)
     {
         s_rest.aps.dropped++;
         return;
@@ -499,7 +499,7 @@ static void restSendEvent(void)
 }
 
 /* The next event's place, the oldest dropped when as many wait as are kept. */
-static RestEvent *restNextEvent(JsonOut *out, uint8_t stream)
+static RestEvent *restNextEvent(JsonWrite *out, uint8_t stream)
 {
     RestEvent *entry;
 
@@ -508,16 +508,16 @@ static RestEvent *restNextEvent(JsonOut *out, uint8_t stream)
 
     entry = &s_events[(s_rest.eventHead + s_rest.eventCount) % REST_EVENTS_MAX];
     entry->stream = stream;
-    JsonOut_Init(out, entry->text, sizeof(entry->text));
+    JsonWrite_Init(out, entry->text, sizeof(entry->text));
     return entry;
 }
 
 /* The event written into entry queued, and sent when a place is lent. */
-static void restQueueEvent(RestEvent *entry, JsonOut *out)
+static void restQueueEvent(RestEvent *entry, JsonWrite *out)
 {
     DcStr text;
 
-    if (JsonOut_Finish(out, &text) != DC_OK)
+    if (JsonWrite_Finish(out, &text) != DC_OK)
     {
         s_rest.eventsDropped++;
         return;
@@ -534,7 +534,7 @@ static void restQueueEvent(RestEvent *entry, JsonOut *out)
 static void restOnDeviceEvent(void *context, const DeviceEvent *event)
 {
     RestEvent *entry;
-    JsonOut out;
+    JsonWrite out;
 
     (void)context;
 
@@ -680,12 +680,12 @@ static void restOnRequest(struct am_message *msg)
     Dc_memset(&answer, 0, sizeof(answer));
     s_rest.isAnswering = 1;
     room = HttpStore_Begin(store, &cap);
-    JsonOut_Init(&answer.json, (char *)room, cap);
+    JsonWrite_Init(&answer.json, (char *)room, cap);
     restHandle(&request, bodyLength, &answer);
     status = DC_OK;
 
     if (!answer.isEmpty)
-        status = JsonOut_Finish(&answer.json, &text);
+        status = JsonWrite_Finish(&answer.json, &text);
 
     if (answer.isEmpty || status != DC_OK)
     {

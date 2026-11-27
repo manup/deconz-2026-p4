@@ -64,15 +64,15 @@ void DdfIndex_Init(DdfIndex *index, DcAtoms *atoms)
     Dc_memset(&index->stats, 0, sizeof(index->stats));
 }
 
-static DcStatus ddfAddConstantGroup(DdfIndex *index, DdfJson *json, const char *group)
+static DcStatus ddfAddConstantGroup(DdfIndex *index, JsonParse *json, const char *group)
 {
-    cj_token_ref object = DdfJson_Member(json, DDF_ROOT, group);
+    cj_token_ref object = JsonParse_Member(json, DDF_ROOT, group);
     char name[DDF_ID_MAX];
     char value[DDF_ID_MAX];
     DdfConstant *constant;
     cj_size i;
 
-    if (!DdfJson_IsObject(json, object))
+    if (!JsonParse_IsObject(json, object))
         return DC_ERR_INVALID;
 
     /* a member is a name token, its separator and its value */
@@ -81,7 +81,7 @@ static DcStatus ddfAddConstantGroup(DdfIndex *index, DdfJson *json, const char *
         if (json->ctx.tokens[i].parent != object || json->ctx.tokens[i + 1].type != CJ_TOKEN_NAME_SEP)
             continue;
 
-        if (!DdfJson_String(json, i, name, sizeof(name)) || !DdfJson_String(json, i + 2, value, sizeof(value)))
+        if (!JsonParse_String(json, i, name, sizeof(name)) || !JsonParse_String(json, i + 2, value, sizeof(value)))
             return DC_ERR_INVALID;
 
         if (index->constantCount == DDF_CONSTANT_MAX)
@@ -102,10 +102,10 @@ static DcStatus ddfAddConstantGroup(DdfIndex *index, DdfJson *json, const char *
 
 DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length)
 {
-    DdfJson json;
+    JsonParse json;
     DcStatus status;
 
-    status = DdfJson_Parse(&json, text, length, index->tokens, DDF_TOKEN_MAX);
+    status = JsonParse_Document(&json, text, length, index->tokens, DDF_TOKEN_MAX);
 
     if (status == DC_OK)
         status = ddfAddConstantGroup(index, &json, "manufacturers");
@@ -134,39 +134,39 @@ const char *DdfIndex_Resolve(const DdfIndex *index, const char *text)
 }
 
 /* A string, or an array of strings: how many, 0 when it is neither or holds anything else. */
-static uint32_t ddfListCount(DdfJson *json, cj_token_ref ref)
+static uint32_t ddfListCount(JsonParse *json, cj_token_ref ref)
 {
     uint32_t count;
     uint32_t i;
 
-    if (DdfJson_IsString(json, ref))
+    if (JsonParse_IsString(json, ref))
         return 1;
 
-    count = DdfJson_Count(json, ref);
+    count = JsonParse_Count(json, ref);
 
     for (i = 0; i < count; i++)
     {
-        if (!DdfJson_IsString(json, DdfJson_Element(json, ref, i)))
+        if (!JsonParse_IsString(json, JsonParse_Element(json, ref, i)))
             return 0;
     }
 
     return count;
 }
 
-static cj_token_ref ddfListAt(DdfJson *json, cj_token_ref ref, uint32_t i)
+static cj_token_ref ddfListAt(JsonParse *json, cj_token_ref ref, uint32_t i)
 {
-    if (DdfJson_IsString(json, ref))
+    if (JsonParse_IsString(json, ref))
         return ref;
 
-    return DdfJson_Element(json, ref, i);
+    return JsonParse_Element(json, ref, i);
 }
 
-static DdfStatus ddfStatusOf(DdfJson *json, cj_token_ref ref)
+static DdfStatus ddfStatusOf(JsonParse *json, cj_token_ref ref)
 {
     char text[DDF_ID_MAX];
     uint32_t i;
 
-    if (!DdfJson_String(json, ref, text, sizeof(text)))
+    if (!JsonParse_String(json, ref, text, sizeof(text)))
         return DDF_STATUS_UNKNOWN;
 
     for (i = DDF_STATUS_DRAFT; i <= DDF_STATUS_GOLD; i++)
@@ -178,7 +178,7 @@ static DdfStatus ddfStatusOf(DdfJson *json, cj_token_ref ref)
     return DDF_STATUS_UNKNOWN;
 }
 
-static int ddfIsTrue(DdfJson *json, cj_token_ref ref)
+static int ddfIsTrue(JsonParse *json, cj_token_ref ref)
 {
     const cj_token *token;
 
@@ -190,7 +190,7 @@ static int ddfIsTrue(DdfJson *json, cj_token_ref ref)
 }
 
 /* The pairs of a device DDF into the table; DC_ERR_INVALID or DC_ERR_NO_SPACE leave it as it was. */
-static DcStatus ddfAddPairs(DdfIndex *index, DdfJson *json, cj_token_ref models, cj_token_ref names,
+static DcStatus ddfAddPairs(DdfIndex *index, JsonParse *json, cj_token_ref models, cj_token_ref names,
                             DdfEntry *entry)
 {
     char model[DDF_ID_MAX];
@@ -210,8 +210,8 @@ static DcStatus ddfAddPairs(DdfIndex *index, DdfJson *json, cj_token_ref models,
 
     for (i = 0; i < count; i++)
     {
-        if (!DdfJson_String(json, ddfListAt(json, models, i), model, sizeof(model)) ||
-            !DdfJson_String(json, ddfListAt(json, names, i), name, sizeof(name)))
+        if (!JsonParse_String(json, ddfListAt(json, models, i), model, sizeof(model)) ||
+            !JsonParse_String(json, ddfListAt(json, names, i), name, sizeof(name)))
             return DC_ERR_INVALID;
 
         pair = &index->pairs[index->pairCount + i];
@@ -226,15 +226,15 @@ static DcStatus ddfAddPairs(DdfIndex *index, DdfJson *json, cj_token_ref models,
     return DC_OK;
 }
 
-static DcStatus ddfAddEntry(DdfIndex *index, DdfJson *json, const char *path, DdfLocation location)
+static DcStatus ddfAddEntry(DdfIndex *index, JsonParse *json, const char *path, DdfLocation location)
 {
     char matchExpr[DDF_MATCHEXPR_MAX];
-    cj_token_ref models = DdfJson_Member(json, DDF_ROOT, "modelid");
+    cj_token_ref models = JsonParse_Member(json, DDF_ROOT, "modelid");
     cj_token_ref ref;
     DdfEntry entry;
     DcStatus status;
 
-    if (models == DDF_JSON_NONE)
+    if (models == JSON_PARSE_NONE)
         return DC_ERR_NOT_FOUND;
 
     if (index->entryCount == DDF_INDEX_MAX)
@@ -242,18 +242,18 @@ static DcStatus ddfAddEntry(DdfIndex *index, DdfJson *json, const char *path, Dd
 
     Dc_memset(&entry, 0, sizeof(entry));
     entry.location = (uint8_t)location;
-    entry.status = (uint8_t)ddfStatusOf(json, DdfJson_Member(json, DDF_ROOT, "status"));
-    entry.isSleeper = (uint8_t)ddfIsTrue(json, DdfJson_Member(json, DDF_ROOT, "sleeper"));
-    status = ddfAddPairs(index, json, models, DdfJson_Member(json, DDF_ROOT, "manufacturername"), &entry);
+    entry.status = (uint8_t)ddfStatusOf(json, JsonParse_Member(json, DDF_ROOT, "status"));
+    entry.isSleeper = (uint8_t)ddfIsTrue(json, JsonParse_Member(json, DDF_ROOT, "sleeper"));
+    status = ddfAddPairs(index, json, models, JsonParse_Member(json, DDF_ROOT, "manufacturername"), &entry);
 
     if (status != DC_OK)
         return status;
 
-    ref = DdfJson_Member(json, DDF_ROOT, "matchexpr");
+    ref = JsonParse_Member(json, DDF_ROOT, "matchexpr");
 
-    if (ref != DDF_JSON_NONE)
+    if (ref != JSON_PARSE_NONE)
     {
-        if (!DdfJson_String(json, ref, matchExpr, sizeof(matchExpr)))
+        if (!JsonParse_String(json, ref, matchExpr, sizeof(matchExpr)))
             return DC_ERR_INVALID;
 
         entry.matchExpr = ddfPoolAdd(index, matchExpr);
@@ -276,12 +276,12 @@ static DcStatus ddfAddEntry(DdfIndex *index, DdfJson *json, const char *path, Dd
 DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location)
 {
     uint32_t poolBefore = index->poolUsed;
-    DdfJson json;
+    JsonParse json;
     DcStatus status;
 
-    status = DdfJson_Parse(&json, text, length, index->tokens, DDF_TOKEN_MAX);
+    status = JsonParse_Document(&json, text, length, index->tokens, DDF_TOKEN_MAX);
 
-    if (status == DC_OK && !DdfJson_IsObject(&json, DDF_ROOT))
+    if (status == DC_OK && !JsonParse_IsObject(&json, DDF_ROOT))
         status = DC_ERR_INVALID;
 
     if (status == DC_OK)

@@ -120,11 +120,11 @@ static void testModel(void)
 
 static int testLight(uint16_t id)
 {
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, s_json, sizeof(s_json));
-    return RestLights_Light(&s_model, id, &out) && JsonOut_Finish(&out, &text) == DC_OK;
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    return RestLights_Light(&s_model, id, &out) && JsonWrite_Finish(&out, &text) == DC_OK;
 }
 
 static const char s_before[] =
@@ -174,11 +174,11 @@ static void testEtag(void)
 
 static int testLightEvent(uint16_t id, const char *part, const char *expected)
 {
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, s_json, sizeof(s_json));
-    return RestLights_Event(&s_model, id, part, &out) && JsonOut_Finish(&out, &text) == DC_OK &&
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    return RestLights_Event(&s_model, id, part, &out) && JsonWrite_Finish(&out, &text) == DC_OK &&
            strcmp(s_json, expected) == 0;
 }
 
@@ -203,12 +203,12 @@ static void testEvents(void)
 
 static void testList(void)
 {
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, s_json, sizeof(s_json));
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestLights_List(&s_model, &out);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"10\":{", 7) == 0 && strstr(s_json, "},\"2\":{") &&
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"10\":{", 7) == 0 && strstr(s_json, "},\"2\":{") &&
           strstr(s_json, "\"name\":\"Hall\""),
           "GET /lights: by the id's text, 10 before 2, the kept one its row's name");
 }
@@ -269,7 +269,7 @@ static void testCascade(void)
     const ModelItem *own;
     ModelItem *sensorVersion;
     DcAtom type = 0;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
     sink.event = testEvent;
@@ -346,8 +346,8 @@ static void testCascade(void)
               Dc_streq(DC_TEXT_GET(Model_Value(&s_cascade, version)->text).text, "2.0"),
           "and sets the device's, which the light reads");
 
-    JsonOut_Init(&out, s_json, sizeof(s_json));
-    CHECK(RestLights_Light(&s_cascade, 1, &out) && JsonOut_Finish(&out, &text) == DC_OK &&
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    CHECK(RestLights_Light(&s_cascade, 1, &out) && JsonWrite_Finish(&out, &text) == DC_OK &&
               strstr(s_json, "\"state\":{\"reachable\":false}") && strstr(s_json, "\"swversion\":\"2.0\""),
           "GET /lights/<id> shows the device's reachable and swversion");
 }

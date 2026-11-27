@@ -19,7 +19,7 @@
 #include <stdint.h>
 #include "core_aps.h"
 #include "dc_str.h"
-#include "json_out.h"
+#include "json_write.h"
 
 #define REST_KIND_APS 0x01u             /* a socket's kind of event: the APS events (http_msg.h) */
 #define REST_APS_MAX 16u                /* waiting for the next event's place */
@@ -51,7 +51,7 @@ void RestAps_Pop(RestAps *events);
 /* aps's event: {"at": ms since startMs, "cluster", "dst", "e": "aps_ind" (received) or
    "aps_req" (sent), "group", "lqi" or "ok", "profile", "src", "t": "event"}, addresses and
    ids in hex; group only when it is one's. */
-void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonOut *out);
+void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonWrite *out);
 
 /* A socket's command, {"aps": true} or {"aps": false}: 1 and the socket's kinds; 0 for
    any other text. */

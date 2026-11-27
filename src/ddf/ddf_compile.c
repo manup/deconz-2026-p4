@@ -10,7 +10,7 @@
 
 #include "ddf_compile.h"
 #include "dc_mem.h"
-#include "ddf_json.h"
+#include "json_parse.h"
 #include "dc_str.h"
 #include "u_sstream_ex.h"
 
@@ -20,7 +20,7 @@
 /* One compile: the document, the arena it fills and what it met. */
 typedef struct DdfCompiler
 {
-    DdfJson json;
+    JsonParse json;
     Arena *arena;
     DdfCompileReport *report;
     const DdfIndex *constants;
@@ -111,14 +111,14 @@ static const char *ddfString(DdfCompiler *c, cj_token_ref ref)
     char *out;
     uint32_t cap;
 
-    if (!DdfJson_IsString(&c->json, ref))
+    if (!JsonParse_IsString(&c->json, ref))
         return 0;
 
     /* unescaping only shortens a string */
     cap = (uint32_t)c->json.ctx.tokens[ref].len + 1;
     out = (char *)Arena_Alloc(c->arena, cap, 1);
 
-    if (!out || !DdfJson_String(&c->json, ref, out, cap))
+    if (!out || !JsonParse_String(&c->json, ref, out, cap))
         return 0;
 
     return out;
@@ -150,9 +150,9 @@ static int ddfNumber(DdfCompiler *c, cj_token_ref ref, uint64_t max, uint64_t *o
     char text[DDF_HEX_DIGITS_MAX * 2 + 4];
     long number;
 
-    if (DdfJson_IsString(&c->json, ref))
+    if (JsonParse_IsString(&c->json, ref))
     {
-        if (!DdfJson_String(&c->json, ref, text, sizeof(text)) || !ddfHexText(text, out))
+        if (!JsonParse_String(&c->json, ref, text, sizeof(text)) || !ddfHexText(text, out))
             return 0;
     }
     else if (ref < c->json.ctx.tokens_pos && c->json.ctx.tokens[ref].type == CJ_TOKEN_PRIMITIVE &&
@@ -253,7 +253,7 @@ static int ddfValue(DdfCompiler *c, cj_token_ref ref, DdfValue *value)
 
     Dc_memset(value, 0, sizeof(*value));
 
-    if (DdfJson_IsString(&c->json, ref))
+    if (JsonParse_IsString(&c->json, ref))
     {
         value->kind = DDF_VALUE_STRING;
         value->text = ddfString(c, ref);
@@ -291,7 +291,7 @@ static int ddfFnOf(DdfCompiler *c, cj_token_ref ref, uint8_t *fn)
     char text[32];
     uint32_t i;
 
-    if (!DdfJson_String(&c->json, ref, text, sizeof(text)))
+    if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a function named by no string");
 
     for (i = DDF_FN_NONE; i <= DDF_FN_TUYA; i++)
@@ -311,20 +311,20 @@ static int ddfAt(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
     uint32_t count;
     uint32_t i;
 
-    if (!DdfJson_IsArray(&c->json, ref))
+    if (!JsonParse_IsArray(&c->json, ref))
     {
         f->atCount = 1;
         return ddfU16(c, ref, &f->at[0]);
     }
 
-    count = DdfJson_Count(&c->json, ref);
+    count = JsonParse_Count(&c->json, ref);
 
     if (count > DDF_AT_MAX)
         return ddfRefuse(c, "more attributes than a function holds");
 
     for (i = 0; i < count; i++)
     {
-        if (!ddfU16(c, DdfJson_Element(&c->json, ref, i), &f->at[i]))
+        if (!ddfU16(c, JsonParse_Element(&c->json, ref, i), &f->at[i]))
             return 0;
     }
 
@@ -335,7 +335,7 @@ static int ddfAt(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 /* numtostr's "to": number and string, by turns. */
 static int ddfNumToStr(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
-    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t count = JsonParse_Count(&c->json, ref);
     DdfNumToStr *to;
     uint32_t i;
 
@@ -349,10 +349,10 @@ static int ddfNumToStr(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 
     for (i = 0; i < count / 2; i++)
     {
-        if (!ddfSigned(c, DdfJson_Element(&c->json, ref, 2 * i), &to[i].number))
+        if (!ddfSigned(c, JsonParse_Element(&c->json, ref, 2 * i), &to[i].number))
             return 0;
 
-        to[i].text = ddfString(c, DdfJson_Element(&c->json, ref, 2 * i + 1));
+        to[i].text = ddfString(c, JsonParse_Element(&c->json, ref, 2 * i + 1));
 
         if (!to[i].text)
             return ddfRefuse(c, "numtostr's \"to\" is no list of number and text pairs");
@@ -369,7 +369,7 @@ static int ddfAtomMember(DdfCompiler *c, cj_token_ref ref, DcAtom *out)
 {
     char text[DC_ATOM_LENGTH_MAX + 1];
 
-    if (!DdfJson_IsString(&c->json, ref) || !DdfJson_String(&c->json, ref, text, sizeof(text)))
+    if (!JsonParse_IsString(&c->json, ref) || !JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "no string where a name is due, or one longer than an atom");
 
     if (DcAtoms_Add(c->atoms, DcStr_Bounded(text, sizeof(text)), out) != DC_OK)
@@ -415,7 +415,7 @@ static int ddfFunctionMember(DdfCompiler *c, cj_size name, cj_token_ref value, D
         f->hasCmd = 1;
         f->cmd = DDF_CMD_ANY;
 
-        if (DdfJson_IsString(&c->json, value) && c->json.ctx.tokens[value].len == 3 &&
+        if (JsonParse_IsString(&c->json, value) && c->json.ctx.tokens[value].len == 3 &&
             c->json.ctx.buf[c->json.ctx.tokens[value].pos] == 'a')
             return 1;
 
@@ -535,7 +535,7 @@ static int ddfFunction(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 
     Dc_memset(f, 0, sizeof(*f));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a function that is no object");
 
     f->fn = DDF_FN_ZCL_ATTR;
@@ -556,7 +556,7 @@ static int ddfAccess(DdfCompiler *c, cj_token_ref ref, char *access)
 {
     char text[4];
 
-    if (!DdfJson_String(&c->json, ref, text, sizeof(text)))
+    if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "an access that is no R, W or RW");
 
     if (Dc_streq(text, "R"))
@@ -573,12 +573,12 @@ static int ddfAccess(DdfCompiler *c, cj_token_ref ref, char *access)
 
 static int ddfRange(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
 {
-    if (DdfJson_Count(&c->json, ref) != 2)
+    if (JsonParse_Count(&c->json, ref) != 2)
         return ddfRefuse(c, "a range that is no pair");
 
     item->hasRange = 1;
-    return ddfSigned(c, DdfJson_Element(&c->json, ref, 0), &item->rangeMin) &&
-           ddfSigned(c, DdfJson_Element(&c->json, ref, 1), &item->rangeMax);
+    return ddfSigned(c, JsonParse_Element(&c->json, ref, 0), &item->rangeMin) &&
+           ddfSigned(c, JsonParse_Element(&c->json, ref, 1), &item->rangeMax);
 }
 
 /* "keep.except": the values an item is not kept at, integers */
@@ -587,15 +587,15 @@ static int ddfKeepExcept(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
     uint32_t count = 0;
     uint32_t i;
 
-    if (DdfJson_IsArray(&c->json, ref))
-        count = DdfJson_Count(&c->json, ref);
+    if (JsonParse_IsArray(&c->json, ref))
+        count = JsonParse_Count(&c->json, ref);
 
-    if (!DdfJson_IsArray(&c->json, ref) || count > DDF_KEEP_EXCEPT_MAX)
+    if (!JsonParse_IsArray(&c->json, ref) || count > DDF_KEEP_EXCEPT_MAX)
         return ddfRefuse(c, "a keep.except that is no array of a few integers");
 
     for (i = 0; i < count; i++)
     {
-        if (!ddfSigned(c, DdfJson_Element(&c->json, ref, i), &item->keepExcept[i]))
+        if (!ddfSigned(c, JsonParse_Element(&c->json, ref, i), &item->keepExcept[i]))
             return 0;
     }
 
@@ -786,7 +786,7 @@ static int ddfItem(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
     item->refreshInterval = -1;
     item->stampInterval = -1;
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "an item that is no object");
 
     while (ddfNextMember(c, ref, &at, &name))
@@ -811,7 +811,7 @@ static int ddfItem(DdfCompiler *c, cj_token_ref ref, DdfItem *item)
 
 static int ddfClusterList(DdfCompiler *c, cj_token_ref ref, uint8_t *count, uint16_t *clusters)
 {
-    uint32_t n = DdfJson_Count(&c->json, ref);
+    uint32_t n = JsonParse_Count(&c->json, ref);
     uint32_t i;
 
     if (n > DDF_FINGERPRINT_CLUSTER_MAX)
@@ -819,7 +819,7 @@ static int ddfClusterList(DdfCompiler *c, cj_token_ref ref, uint8_t *count, uint
 
     for (i = 0; i < n; i++)
     {
-        if (!ddfU16(c, DdfJson_Element(&c->json, ref, i), &clusters[i]))
+        if (!ddfU16(c, JsonParse_Element(&c->json, ref, i), &clusters[i]))
             return 0;
     }
 
@@ -833,7 +833,7 @@ static int ddfFingerprint(DdfCompiler *c, cj_token_ref ref, DdfFingerprint *fp)
     cj_size name;
     int isOk = 1;
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a fingerprint that is no object");
 
     fp->isGiven = 1;
@@ -860,18 +860,18 @@ static int ddfFingerprint(DdfCompiler *c, cj_token_ref ref, DdfFingerprint *fp)
 /* The uniqueid template: "$address.ext", the endpoint, and a cluster when there are three. */
 static int ddfUniqueId(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
-    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t count = JsonParse_Count(&c->json, ref);
 
     if (count != 2 && count != 3)
         return ddfRefuse(c, "a sub-device uuid of neither two nor three parts");
 
-    if (!ddfU8(c, DdfJson_Element(&c->json, ref, 1), &sub->endpoint))
+    if (!ddfU8(c, JsonParse_Element(&c->json, ref, 1), &sub->endpoint))
         return 0;
 
     if (count == 3)
     {
         sub->hasCluster = 1;
-        return ddfU16(c, DdfJson_Element(&c->json, ref, 2), &sub->cluster);
+        return ddfU16(c, JsonParse_Element(&c->json, ref, 2), &sub->cluster);
     }
 
     return 1;
@@ -881,7 +881,7 @@ static int ddfItems(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     uint32_t i;
 
-    sub->itemCount = DdfJson_Count(&c->json, ref);
+    sub->itemCount = JsonParse_Count(&c->json, ref);
 
     if (sub->itemCount == 0)
         return ddfRefuse(c, "a sub-device without items");
@@ -895,7 +895,7 @@ static int ddfItems(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
     {
         c->report->item = i;
 
-        if (!ddfItem(c, DdfJson_Element(&c->json, ref, i), &sub->items[i]))
+        if (!ddfItem(c, JsonParse_Element(&c->json, ref, i), &sub->items[i]))
             return 0;
     }
 
@@ -911,7 +911,7 @@ static int ddfParam(DdfCompiler *c, cj_token_ref ref, DdfParam *param)
 
     Dc_memset(param, 0, sizeof(*param));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a parameter that is no object");
 
     while (isOk && ddfNextMember(c, ref, &at, &name))
@@ -931,9 +931,9 @@ static int ddfParam(DdfCompiler *c, cj_token_ref ref, DdfParam *param)
         else if (ddfKeyIs(c, name, "range"))
         {
             param->hasRange = 1;
-            isOk = (DdfJson_Count(&c->json, name + 2) == 2 || ddfRefuse(c, "a range that is no pair")) &&
-                   ddfSigned(c, DdfJson_Element(&c->json, name + 2, 0), &param->rangeMin) &&
-                   ddfSigned(c, DdfJson_Element(&c->json, name + 2, 1), &param->rangeMax);
+            isOk = (JsonParse_Count(&c->json, name + 2) == 2 || ddfRefuse(c, "a range that is no pair")) &&
+                   ddfSigned(c, JsonParse_Element(&c->json, name + 2, 0), &param->rangeMin) &&
+                   ddfSigned(c, JsonParse_Element(&c->json, name + 2, 1), &param->rangeMax);
         }
         else
         {
@@ -949,10 +949,10 @@ static int ddfParam(DdfCompiler *c, cj_token_ref ref, DdfParam *param)
 
 static int ddfParams(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 {
-    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t count = JsonParse_Count(&c->json, ref);
     uint32_t i;
 
-    if (!DdfJson_IsArray(&c->json, ref) || count > DDF_COMMAND_PARAM_MAX)
+    if (!JsonParse_IsArray(&c->json, ref) || count > DDF_COMMAND_PARAM_MAX)
         return ddfRefuse(c, "parameters that are no list, or more than a command holds");
 
     command->hasParams = 1;
@@ -960,7 +960,7 @@ static int ddfParams(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 
     for (i = 0; i < count; i++)
     {
-        if (!ddfParam(c, DdfJson_Element(&c->json, ref, i), &command->params[i]))
+        if (!ddfParam(c, JsonParse_Element(&c->json, ref, i), &command->params[i]))
             return 0;
     }
 
@@ -974,7 +974,7 @@ static int ddfTargets(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
     cj_size name;
     DdfTarget *target;
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "targets that are no object");
 
     command->hasTargets = 1;
@@ -1005,10 +1005,10 @@ static int ddfTargets(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 
 static int ddfRequires(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 {
-    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t count = JsonParse_Count(&c->json, ref);
     uint32_t i;
 
-    if (!DdfJson_IsArray(&c->json, ref) || count > DDF_COMMAND_REQUIRES_MAX)
+    if (!JsonParse_IsArray(&c->json, ref) || count > DDF_COMMAND_REQUIRES_MAX)
         return ddfRefuse(c, "requires that is no list, or longer than a command holds");
 
     command->hasRequires = 1;
@@ -1016,7 +1016,7 @@ static int ddfRequires(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 
     for (i = 0; i < count; i++)
     {
-        if (!ddfAtomMember(c, DdfJson_Element(&c->json, ref, i), &command->requires[i]))
+        if (!ddfAtomMember(c, JsonParse_Element(&c->json, ref, i), &command->requires[i]))
             return 0;
     }
 
@@ -1032,7 +1032,7 @@ static int ddfSend(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 
     Dc_memset(f, 0, sizeof(*f));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a send that is no object");
 
     command->hasSend = 1;
@@ -1104,7 +1104,7 @@ static int ddfCommand(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 
     Dc_memset(command, 0, sizeof(*command));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a command that is no object");
 
     while (ddfNextMember(c, ref, &at, &name))
@@ -1123,10 +1123,10 @@ static int ddfCommands(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     uint32_t i;
 
-    if (!DdfJson_IsArray(&c->json, ref))
+    if (!JsonParse_IsArray(&c->json, ref))
         return ddfRefuse(c, "commands that are no list");
 
-    sub->commandCount = DdfJson_Count(&c->json, ref);
+    sub->commandCount = JsonParse_Count(&c->json, ref);
 
     if (sub->commandCount == 0)
         return 1;
@@ -1139,7 +1139,7 @@ static int ddfCommands(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 
     for (i = 0; i < sub->commandCount; i++)
     {
-        if (!ddfCommand(c, DdfJson_Element(&c->json, ref, i), &sub->commands[i]))
+        if (!ddfCommand(c, JsonParse_Element(&c->json, ref, i), &sub->commands[i]))
             return 0;
     }
 
@@ -1150,7 +1150,7 @@ static int ddfRestApi(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     char text[16];
 
-    if (!DdfJson_String(&c->json, ref, text, sizeof(text)))
+    if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a restapi that is neither /lights nor /sensors");
 
     if (Dc_streq(text, "/lights"))
@@ -1165,7 +1165,7 @@ static int ddfType(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     char text[DDF_ID_MAX];
 
-    if (!DdfJson_String(&c->json, ref, text, sizeof(text)))
+    if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a sub-device type that is no string");
 
     if (DcAtoms_Add(c->atoms, DcStr_Bounded(DdfIndex_Resolve(c->constants, text), DC_ATOM_LENGTH_MAX + 1),
@@ -1184,7 +1184,7 @@ static int ddfSubDevice(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 
     Dc_memset(sub, 0, sizeof(*sub));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a sub-device that is no object");
 
     while (isOk && ddfNextMember(c, ref, &at, &name))
@@ -1236,7 +1236,7 @@ static int ddfReport(DdfCompiler *c, cj_token_ref ref, DdfReport *report)
 
     Dc_memset(report, 0, sizeof(*report));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a report that is no object");
 
     while (isOk && ddfNextMember(c, ref, &at, &name))
@@ -1270,7 +1270,7 @@ static int ddfReport(DdfCompiler *c, cj_token_ref ref, DdfReport *report)
         {
             /* legacy reads it as text to 32 bits (toString().toUInt()): a JSON number is no change to it */
             report->hasChange = 1;
-            isOk = (DdfJson_IsString(&c->json, name + 2) && ddfU32Text(c, name + 2, &report->change)) ||
+            isOk = (JsonParse_IsString(&c->json, name + 2) && ddfU32Text(c, name + 2, &report->change)) ||
                    ddfRefuse(c, "a reportable change that is no hex string of 32 bits");
         }
         else
@@ -1284,7 +1284,7 @@ static int ddfReport(DdfCompiler *c, cj_token_ref ref, DdfReport *report)
 
 static int ddfReports(DdfCompiler *c, cj_token_ref ref, DdfBinding *binding)
 {
-    uint32_t count = DdfJson_Count(&c->json, ref);
+    uint32_t count = JsonParse_Count(&c->json, ref);
     const char *refusal;
     uint32_t i;
 
@@ -1302,7 +1302,7 @@ static int ddfReports(DdfCompiler *c, cj_token_ref ref, DdfBinding *binding)
     {
         refusal = c->report->refusal;
 
-        if (ddfReport(c, DdfJson_Element(&c->json, ref, i), &binding->reports[binding->reportCount]))
+        if (ddfReport(c, JsonParse_Element(&c->json, ref, i), &binding->reports[binding->reportCount]))
         {
             binding->reportCount++;
             continue;
@@ -1320,7 +1320,7 @@ static int ddfBindKind(DdfCompiler *c, cj_token_ref ref, DdfBinding *binding)
 {
     char text[16];
 
-    if (!DdfJson_String(&c->json, ref, text, sizeof(text)))
+    if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a binding neither unicast nor groupcast");
 
     if (Dc_streq(text, "groupcast"))
@@ -1339,7 +1339,7 @@ static int ddfBinding(DdfCompiler *c, cj_token_ref ref, DdfBinding *binding)
 
     Dc_memset(binding, 0, sizeof(*binding));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a binding that is no object");
 
     while (isOk && ddfNextMember(c, ref, &at, &name))
@@ -1382,7 +1382,7 @@ static int ddfSubDevices(DdfCompiler *c, cj_token_ref ref, DdfDevice *device)
 {
     uint32_t i;
 
-    device->subDeviceCount = DdfJson_Count(&c->json, ref);
+    device->subDeviceCount = JsonParse_Count(&c->json, ref);
 
     if (device->subDeviceCount == 0)
         return ddfRefuse(c, "a DDF without sub-devices");
@@ -1397,7 +1397,7 @@ static int ddfSubDevices(DdfCompiler *c, cj_token_ref ref, DdfDevice *device)
     {
         c->report->subDevice = i;
 
-        if (!ddfSubDevice(c, DdfJson_Element(&c->json, ref, i), &device->subDevices[i]))
+        if (!ddfSubDevice(c, JsonParse_Element(&c->json, ref, i), &device->subDevices[i]))
             return 0;
     }
 
@@ -1408,7 +1408,7 @@ static int ddfBindings(DdfCompiler *c, cj_token_ref ref, DdfDevice *device)
 {
     uint32_t i;
 
-    device->bindingCount = DdfJson_Count(&c->json, ref);
+    device->bindingCount = JsonParse_Count(&c->json, ref);
 
     if (device->bindingCount == 0)
         return 1;
@@ -1421,7 +1421,7 @@ static int ddfBindings(DdfCompiler *c, cj_token_ref ref, DdfDevice *device)
 
     for (i = 0; i < device->bindingCount; i++)
     {
-        if (!ddfBinding(c, DdfJson_Element(&c->json, ref, i), &device->bindings[i]))
+        if (!ddfBinding(c, JsonParse_Element(&c->json, ref, i), &device->bindings[i]))
             return 0;
     }
 
@@ -1541,7 +1541,7 @@ static DcStatus ddfBegin(DdfCompiler *c, const char *text, uint32_t length, Aren
     c->arena = arena;
     c->report = report;
 
-    if (DdfJson_Parse(&c->json, text, length, tokens, tokenMax) != DC_OK || !DdfJson_IsObject(&c->json, DDF_ROOT))
+    if (JsonParse_Document(&c->json, text, length, tokens, tokenMax) != DC_OK || !JsonParse_IsObject(&c->json, DDF_ROOT))
     {
         ddfRefuse(c, "no JSON object, or more of it than tokens");
         return DC_ERR_INVALID;
@@ -1578,7 +1578,7 @@ static int ddfDeviceItem(DdfCompiler *c, const DdfGeneric *generic, cj_token_ref
 
     Dc_memset(item, 0, sizeof(*item));
 
-    if (!DdfJson_IsObject(&c->json, ref))
+    if (!JsonParse_IsObject(&c->json, ref))
         return ddfRefuse(c, "a device item that is no object");
 
     while (ddfNextMember(c, ref, &at, &name))
@@ -1617,13 +1617,13 @@ DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_
     if (ddfBegin(&c, text, length, arena, tokens, tokenMax, report) != DC_OK)
         return DC_ERR_INVALID;
 
-    array = DdfJson_Member(&c.json, DDF_ROOT, "items");
+    array = JsonParse_Member(&c.json, DDF_ROOT, "items");
     count = 0;
 
-    if (DdfJson_IsArray(&c.json, array))
-        count = DdfJson_Count(&c.json, array);
+    if (JsonParse_IsArray(&c.json, array))
+        count = JsonParse_Count(&c.json, array);
 
-    if (!DdfJson_IsArray(&c.json, array) || count > DDF_DEVICE_ITEM_MAX)
+    if (!JsonParse_IsArray(&c.json, array) || count > DDF_DEVICE_ITEM_MAX)
     {
         ddfRefuse(&c, "no items, or more device items than kept");
         return ddfFail(&c, mark, refusedBefore);
@@ -1631,7 +1631,7 @@ DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_
 
     for (i = 0; i < count; i++)
     {
-        if (!ddfDeviceItem(&c, generic, DdfJson_Element(&c.json, array, i), &items[i]))
+        if (!ddfDeviceItem(&c, generic, JsonParse_Element(&c.json, array, i), &items[i]))
             return ddfFail(&c, mark, refusedBefore);
     }
 

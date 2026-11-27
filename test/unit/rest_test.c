@@ -121,7 +121,7 @@ static int testAnswers(RestAnswer *answer, uint16_t status, const char *expected
 {
     DcStr text;
 
-    if (JsonOut_Finish(&answer->json, &text) != DC_OK)
+    if (JsonWrite_Finish(&answer->json, &text) != DC_OK)
         return 0;
 
     return answer->status == status && testIs(text, expected);
@@ -134,28 +134,28 @@ static void testLegacyAnswers(void)
 
     testParse("/api/KEY/lights/1", HTTP_METHOD_GET);
     Dc_memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, room, sizeof(room));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
     RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_GET, REST_CALL_NO_PATH);
     CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"resource, /lights/1, "
                                     "not available\",\"type\":3}}]"),
           "a GET of a path not known: resource not available");
 
     Dc_memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, room, sizeof(room));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
     RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_PUT, REST_CALL_NO_PATH);
     CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"method, PUT, not "
                                     "available for resource, /lights/1\",\"type\":4}}]"),
           "any other method of it: method not available");
 
     Dc_memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, room, sizeof(room));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
     RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_GET, REST_CALL_NO_METHOD);
     CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"method, GET, not "
                                     "available for resource, /lights/1\",\"type\":4}}]"),
           "a GET of a path known without it: method not available");
 
     Dc_memset(&answer, 0, sizeof(answer));
-    JsonOut_Init(&answer.json, room, sizeof(room));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
     RestApi_SuccessId(&answer, 4711);
     CHECK(testAnswers(&answer, 200, "[{\"success\":{\"id\":4711}}]"), "a success of an id");
 }
@@ -168,11 +168,11 @@ static void testNoEvent(void *context, const ModelEvent *event)
 
 static int testNeighbors(const char *uniqueId)
 {
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, s_json, sizeof(s_json));
-    return RestDevices_Neighbors(&s_model, DcStr_Bounded(uniqueId, 40), &out) && JsonOut_Finish(&out, &text) == DC_OK;
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    return RestDevices_Neighbors(&s_model, DcStr_Bounded(uniqueId, 40), &out) && JsonWrite_Finish(&out, &text) == DC_OK;
 }
 
 /* GET /devices/<uniqueid>/neighbors: the route; a router's table in words, a neighbour
@@ -236,7 +236,7 @@ static void testPositions(void)
     RestPosition position;
     ModelDevice device;
     const char *fault;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/position", HTTP_METHOD_PUT);
@@ -249,15 +249,15 @@ static void testPositions(void)
     CHECK(s_devices.kind == REST_DEVICES_POSITION && !s_devices.isMethodKnown, "no DELETE of it");
 
     Dc_memset(&device, 0, sizeof(device));
-    JsonOut_Init(&out, s_json, sizeof(s_json));
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestDevices_Position(&device, &out);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":false}") == 0, "a device the map places");
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":false}") == 0, "a device the map places");
     device.isPinned = 1;
     device.pinX = -120;
     device.pinY = 45;
-    JsonOut_Init(&out, s_json, sizeof(s_json));
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestDevices_Position(&device, &out);
-    CHECK(JsonOut_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":true,\"x\":-120,\"y\":45}") == 0,
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":true,\"x\":-120,\"y\":45}") == 0,
           "one put in its place");
 
     CHECK(testPosition("{\"x\": -120, \"y\": 45}", &position, &fault) && position.isPinned && position.x == -120 &&

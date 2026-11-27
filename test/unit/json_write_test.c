@@ -8,7 +8,7 @@
  *
  */
 
-/* src/json/json_out.h: its structure and refusals, and every case of
+/* src/json/json_write.h: its structure and refusals, and every case of
    test/fixtures/json/cases.txt as legacy's Json::serialize writes it (its README.md),
    but where p4 writes valid JSON and legacy does not. */
 
@@ -17,122 +17,122 @@
 #include <stdlib.h>
 #include <string.h>
 #include "harness.h"
-#include "json_out.h"
+#include "json_write.h"
 
 #define TEST_TEXT_MAX 8192
 
-static int testIs(JsonOut *out, const char *expected)
+static int testIs(JsonWrite *out, const char *expected)
 {
     DcStr text;
 
-    return JsonOut_Finish(out, &text) == DC_OK && text.length == strlen(expected) &&
+    return JsonWrite_Finish(out, &text) == DC_OK && text.length == strlen(expected) &&
            memcmp(text.text, expected, text.length) == 0 && text.text[text.length] == '\0';
 }
 
 static void testStructure(void)
 {
     char buffer[256];
-    JsonOut out;
+    JsonWrite out;
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("a"));
-    JsonOut_ArrayBegin(&out);
-    JsonOut_Int(&out, -5);
-    JsonOut_UInt(&out, 18446744073709551615ull);
-    JsonOut_Bool(&out, 1);
-    JsonOut_Bool(&out, 0);
-    JsonOut_Null(&out);
-    JsonOut_ObjectBegin(&out);
-    JsonOut_ObjectEnd(&out);
-    JsonOut_ArrayBegin(&out);
-    JsonOut_ArrayEnd(&out);
-    JsonOut_ArrayEnd(&out);
-    JsonOut_Key(&out, DC_STR("b"));
-    JsonOut_Double(&out, 21.5);
-    JsonOut_Key(&out, DC_STR("c"));
-    JsonOut_String(&out, DC_STR("x"));
-    JsonOut_ObjectEnd(&out);
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("a"));
+    JsonWrite_ArrayBegin(&out);
+    JsonWrite_Int(&out, -5);
+    JsonWrite_UInt(&out, 18446744073709551615ull);
+    JsonWrite_Bool(&out, 1);
+    JsonWrite_Bool(&out, 0);
+    JsonWrite_Null(&out);
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_ObjectEnd(&out);
+    JsonWrite_ArrayBegin(&out);
+    JsonWrite_ArrayEnd(&out);
+    JsonWrite_ArrayEnd(&out);
+    JsonWrite_Key(&out, DC_STR("b"));
+    JsonWrite_Double(&out, 21.5);
+    JsonWrite_Key(&out, DC_STR("c"));
+    JsonWrite_String(&out, DC_STR("x"));
+    JsonWrite_ObjectEnd(&out);
     CHECK(testIs(&out, "{\"a\":[-5,18446744073709551615,true,false,null,{},[]],\"b\":21.5,\"c\":\"x\"}"),
           "objects and arrays, separated as legacy writes them, with no space");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_String(&out, DC_STR("top"));
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_String(&out, DC_STR("top"));
     CHECK(testIs(&out, "\"top\""), "a lone value at the top");
-    JsonOut_Null(&out);
+    JsonWrite_Null(&out);
     CHECK(out.status == DC_ERR_INVALID, "a second one is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Int(&out, 1);
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Int(&out, 1);
     CHECK(out.status == DC_ERR_INVALID, "a value where a key is due is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("a"));
-    JsonOut_Key(&out, DC_STR("b"));
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("a"));
+    JsonWrite_Key(&out, DC_STR("b"));
     CHECK(out.status == DC_ERR_INVALID, "a key where its value is due is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ArrayBegin(&out);
-    JsonOut_Key(&out, DC_STR("a"));
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ArrayBegin(&out);
+    JsonWrite_Key(&out, DC_STR("a"));
     CHECK(out.status == DC_ERR_INVALID, "a key in an array is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("a"));
-    JsonOut_ObjectEnd(&out);
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("a"));
+    JsonWrite_ObjectEnd(&out);
     CHECK(out.status == DC_ERR_INVALID, "an object closed before its value is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ArrayBegin(&out);
-    JsonOut_ObjectEnd(&out);
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ArrayBegin(&out);
+    JsonWrite_ObjectEnd(&out);
     CHECK(out.status == DC_ERR_INVALID, "an array closed as an object is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ArrayBegin(&out);
-    CHECK(JsonOut_Finish(&out, &(DcStr){0, 0}) == DC_ERR_INVALID, "a value not whole is not finished");
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ArrayBegin(&out);
+    CHECK(JsonWrite_Finish(&out, &(DcStr){0, 0}) == DC_ERR_INVALID, "a value not whole is not finished");
 }
 
 static void testKeys(void)
 {
     char buffer[256];
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("b"));
-    JsonOut_Int(&out, 1);
-    JsonOut_Key(&out, DC_STR("a"));
-    JsonOut_Int(&out, 2);
-    CHECK(out.status == DC_ERR_INVALID && JsonOut_Finish(&out, &text) == DC_ERR_INVALID, "a key out of order is refused");
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("b"));
+    JsonWrite_Int(&out, 1);
+    JsonWrite_Key(&out, DC_STR("a"));
+    JsonWrite_Int(&out, 2);
+    CHECK(out.status == DC_ERR_INVALID && JsonWrite_Finish(&out, &text) == DC_ERR_INVALID, "a key out of order is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("a"));
-    JsonOut_Int(&out, 1);
-    JsonOut_Key(&out, DC_STR("a"));
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("a"));
+    JsonWrite_Int(&out, 1);
+    JsonWrite_Key(&out, DC_STR("a"));
     CHECK(out.status == DC_ERR_INVALID, "a key twice is refused");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("a\"b"));
-    JsonOut_Int(&out, 1);
-    JsonOut_Key(&out, DC_STR("a\\"));
-    JsonOut_Int(&out, 2);
-    JsonOut_Key(&out, DC_STR("a\x01"));
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("a\"b"));
+    JsonWrite_Int(&out, 1);
+    JsonWrite_Key(&out, DC_STR("a\\"));
+    JsonWrite_Int(&out, 2);
+    JsonWrite_Key(&out, DC_STR("a\x01"));
     CHECK(out.status == DC_ERR_INVALID, "a key is compared with the last as written, its escapes undone");
 
-    JsonOut_Init(&out, buffer, sizeof(buffer));
-    JsonOut_ObjectBegin(&out);
-    JsonOut_Key(&out, DC_STR("\xef\xbb\xbfz"));
-    JsonOut_Int(&out, 1);
-    JsonOut_Key(&out, DC_STR("y"));
+    JsonWrite_Init(&out, buffer, sizeof(buffer));
+    JsonWrite_ObjectBegin(&out);
+    JsonWrite_Key(&out, DC_STR("\xef\xbb\xbfz"));
+    JsonWrite_Int(&out, 1);
+    JsonWrite_Key(&out, DC_STR("y"));
     CHECK(out.status == DC_ERR_INVALID, "a key's leading byte order mark does not count");
 
-    CHECK(JsonOut_KeyCompare(DC_STR("\xf0\x9f\x98\x80"), DC_STR("\xef\xbf\xbf")) < 0 &&
-              JsonOut_KeyCompare(DC_STR("\x80"), DC_STR("\xef\xbf\xbd")) == 0 && JsonOut_KeyCompare(DC_STR(""), DC_STR("a")) < 0,
+    CHECK(JsonWrite_KeyCompare(DC_STR("\xf0\x9f\x98\x80"), DC_STR("\xef\xbf\xbf")) < 0 &&
+              JsonWrite_KeyCompare(DC_STR("\x80"), DC_STR("\xef\xbf\xbd")) == 0 && JsonWrite_KeyCompare(DC_STR(""), DC_STR("a")) < 0,
           "keys compare by UTF-16 units, an ill-formed octet a U+FFFD");
 }
 
@@ -142,19 +142,19 @@ static void testRoom(void)
     char buffer[sizeof(whole)];
     uint32_t fitting = 0;
     uint32_t size;
-    JsonOut out;
+    JsonWrite out;
 
     for (size = 0; size <= sizeof(whole); size++)
     {
-        JsonOut_Init(&out, buffer, size);
-        JsonOut_ObjectBegin(&out);
-        JsonOut_Key(&out, DC_STR("key"));
-        JsonOut_ArrayBegin(&out);
-        JsonOut_String(&out, DC_STR("text\n"));
-        JsonOut_Double(&out, -1.5);
-        JsonOut_Null(&out);
-        JsonOut_ArrayEnd(&out);
-        JsonOut_ObjectEnd(&out);
+        JsonWrite_Init(&out, buffer, size);
+        JsonWrite_ObjectBegin(&out);
+        JsonWrite_Key(&out, DC_STR("key"));
+        JsonWrite_ArrayBegin(&out);
+        JsonWrite_String(&out, DC_STR("text\n"));
+        JsonWrite_Double(&out, -1.5);
+        JsonWrite_Null(&out);
+        JsonWrite_ArrayEnd(&out);
+        JsonWrite_ObjectEnd(&out);
 
         if (size < sizeof(whole) && out.status == DC_ERR_NO_SPACE)
             fitting++;
@@ -241,7 +241,7 @@ static int testOneKeys(const char *hexList, const char *answer, uint32_t answerL
     uint32_t orderedCount;
     const char *at = hexList;
     int isSameOrder = 1;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
     uint32_t i;
 
@@ -262,35 +262,35 @@ static int testOneKeys(const char *hexList, const char *answer, uint32_t answerL
     if (orderedCount != count)
         return 0;
 
-    JsonOut_Init(&out, buffer, TEST_TEXT_MAX);
-    JsonOut_ObjectBegin(&out);
+    JsonWrite_Init(&out, buffer, TEST_TEXT_MAX);
+    JsonWrite_ObjectBegin(&out);
 
     for (i = 0; i < count; i++)
     {
-        JsonOut_Key(&out, ordered[i]);
-        JsonOut_Int(&out, 0);
+        JsonWrite_Key(&out, ordered[i]);
+        JsonWrite_Int(&out, 0);
 
         if (!DcStr_Equal(ordered[i], given[i]))
             isSameOrder = 0;
     }
 
-    JsonOut_ObjectEnd(&out);
+    JsonWrite_ObjectEnd(&out);
 
-    if (JsonOut_Finish(&out, &text) != DC_OK || text.length != answerLength || memcmp(text.text, answer, answerLength) != 0)
+    if (JsonWrite_Finish(&out, &text) != DC_OK || text.length != answerLength || memcmp(text.text, answer, answerLength) != 0)
         return 0;
 
     /* in the case's own order, refused unless it is legacy's */
-    JsonOut_Init(&out, buffer, TEST_TEXT_MAX);
-    JsonOut_ObjectBegin(&out);
+    JsonWrite_Init(&out, buffer, TEST_TEXT_MAX);
+    JsonWrite_ObjectBegin(&out);
 
     for (i = 0; i < count; i++)
     {
-        JsonOut_Key(&out, given[i]);
-        JsonOut_Int(&out, 0);
+        JsonWrite_Key(&out, given[i]);
+        JsonWrite_Int(&out, 0);
     }
 
-    JsonOut_ObjectEnd(&out);
-    return (JsonOut_Finish(&out, &text) == DC_OK) == isSameOrder;
+    JsonWrite_ObjectEnd(&out);
+    return (JsonWrite_Finish(&out, &text) == DC_OK) == isSameOrder;
 }
 
 static void testFixtures(const char *casesPath, const char *expectedPath)
@@ -311,7 +311,7 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
     double value;
     char *kind;
     char *field;
-    JsonOut out;
+    JsonWrite out;
     DcStr text;
     int isAgreed;
 
@@ -334,22 +334,22 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
         *strchr(field, '\t') = '\0';
         legacyLength = testUnhex(expectedLine, legacy, sizeof(legacy));
         wantedLength = testAsP4(legacy, legacyLength, wanted);
-        JsonOut_Init(&out, buffer, sizeof(buffer));
+        JsonWrite_Init(&out, buffer, sizeof(buffer));
         isAgreed = 0;
 
         if (strcmp(kind, "double") == 0)
         {
             bits = strtoull(field, 0, 16);
             memcpy(&value, &bits, sizeof(value));
-            JsonOut_Double(&out, value);
+            JsonWrite_Double(&out, value);
         }
         else if (strcmp(kind, "string") == 0)
-            JsonOut_String(&out, DcStr_Make((const char *)octets, testUnhex(field, octets, sizeof(octets))));
+            JsonWrite_String(&out, DcStr_Make((const char *)octets, testUnhex(field, octets, sizeof(octets))));
         else
             isAgreed = testOneKeys(field, (const char *)legacy, legacyLength, buffer);
 
         if (strcmp(kind, "keys") != 0)
-            isAgreed = JsonOut_Finish(&out, &text) == DC_OK && text.length == wantedLength &&
+            isAgreed = JsonWrite_Finish(&out, &text) == DC_OK && text.length == wantedLength &&
                        memcmp(text.text, wanted, wantedLength) == 0;
 
         total++;
@@ -376,5 +376,5 @@ int main(int argc, char **argv)
     else
         CHECK(0, "the fixtures are named");
 
-    return Harness_Finish("unit.json_out");
+    return Harness_Finish("unit.json_write");
 }

@@ -1,6 +1,6 @@
 # JSON fixtures
 
-`cases.txt` holds the values p4's JSON writer (`src/json/json_out.h`) is compared with
+`cases.txt` holds the values p4's JSON writer (`src/json/json_write.h`) is compared with
 legacy's on, one a line: its kind, a tab, the value, a tab and what the case is.
 
 - `double`: the 64 bits of an IEEE 754 double in hex. Hand-picked cases come first:
@@ -46,6 +46,6 @@ What the answers say, in short:
 - A map's keys come in the order of their UTF-16 code units: U+1F600 (`D83D DE00`)
   before U+E000 and U+FFFF; `"10"` before `"2"`.
 
-`unit.json_out` writes each case and requires legacy's octets, but where legacy writes
+`unit.json_write` writes each case and requires legacy's octets, but where legacy writes
 what no parser takes: there it requires `\u00xx` for a control and `null` for NaN and
 the infinities (`docs/internal/http-parity.md`).

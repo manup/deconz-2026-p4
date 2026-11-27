@@ -17,7 +17,7 @@
    the writer asks. No key, network key or link key is among any of it. */
 
 #include <stdint.h>
-#include "json_out.h"
+#include "json_write.h"
 #include "stats.h"
 #include "device.h"
 
@@ -48,7 +48,7 @@ typedef struct StatsSnapshot
 } StatsSnapshot;
 
 /* The snapshot as one object, kind "snapshot"; out's status says whether it fit. */
-void StatsJson_Write(JsonOut *out, const StatsSnapshot *snapshot);
+void StatsJson_Write(JsonWrite *out, const StatsSnapshot *snapshot);
 
 /* What a device's interview is at, as the page shows it: "done", "kept", "node
    descriptor", ... */
