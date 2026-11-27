@@ -165,6 +165,11 @@ target_include_directories(deconz_device PUBLIC src/device)
 target_link_libraries(deconz_device PUBLIC deconz_model deconz_net deconz_ddf)
 deconz_target_rules(deconz_device)
 
+add_library(deconz_rule STATIC src/rule/rule.c)
+target_include_directories(deconz_rule PUBLIC src/rule)
+target_link_libraries(deconz_rule PUBLIC deconz_json deconz_base)
+deconz_target_rules(deconz_rule)
+
 add_library(deconz_schedule STATIC src/schedule/schedule.c)
 target_include_directories(deconz_schedule PUBLIC src/schedule)
 target_link_libraries(deconz_schedule PUBLIC deconz_json deconz_base)
