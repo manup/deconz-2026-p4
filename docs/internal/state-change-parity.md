@@ -211,6 +211,10 @@ Proposed:
 - The answer comes at once, a result per command; the outcome later, one event for the
   change, naming its commands.
 
+On the bench (2026-11-27) an IKEA bulb given `{"bri": 150, "ct": 350}` ends at bri 4 or
+5, ct 350: its sends go one after the other, Move to Colour Temperature arriving while the
+level moves. Each alone lands where asked. Question 11 below.
+
 ### Its id, and the command queue
 
 The owner, 2026-11-19: "Also such a request should have a ID so that a event could be
@@ -319,3 +323,6 @@ Proposed:
    cancelled by its id (§7).
 10. ~~A request that has ended~~: answered, the owner, 2026-11-19: "yes forget once
     handled": its id is 404 once its event is sent.
+11. bri and ct at once (§7, bench 2026-11-27): a request's next send held until the last
+    one's transition has passed, for every light, and a group's alike (`groups-plan.md`
+    §4.4)? Legacy sends them as its queue takes them, as p4 does now.
