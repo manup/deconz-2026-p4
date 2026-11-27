@@ -73,11 +73,36 @@ typedef struct ZclServerSink
     /* DC_OK when the request went to the network, an answer to device, counted in the
        device layer's budget; its tag the sink's */
     DcStatus (*send)(void *context, const ModelDevice *device, NetDataRequest *request);
+    uint8_t (*nextSequence)(void *context);  /* a frame of zcl_server's own: the device layer's counter */
     void (*event)(void *context, const ZclServerEvent *event);
     uint64_t (*wallMs)(void *context);      /* the wall clock, 0 when none: Pl_WallClockMs */
     ZclServerUtcOffset utcOffset;           /* the system's time zone: Pl_UtcOffset */
     void *context;
 } ZclServerSink;
+
+/* A zone's enrolment, as legacy's checkIasEnrollmentStatus walks it (ias_zone.cpp). */
+typedef enum ZclServerZoneState
+{
+    ZCL_SERVER_ZONE_INIT = 0,
+    ZCL_SERVER_ZONE_ENROLLED = 1,
+    ZCL_SERVER_ZONE_READ = 2,               /* ZoneState, ZoneType and the CIE address to be read */
+    ZCL_SERVER_ZONE_WAIT_READ = 3,
+    ZCL_SERVER_ZONE_WRITE_CIE = 4,          /* the coordinator's address to be written */
+    ZCL_SERVER_ZONE_WAIT_WRITE = 5,
+    ZCL_SERVER_ZONE_DELAY_ENROLL = 6,       /* an Enroll Response due, 5 s on */
+    ZCL_SERVER_ZONE_ENROLL = 7,
+    ZCL_SERVER_ZONE_WAIT_ENROLL = 8         /* read again, 2 s on */
+} ZclServerZoneState;
+
+#define ZCL_SERVER_ZONE_PENDING_CIE 0x10    /* legacy's R_PENDING_WRITE_CIE_ADDRESS */
+#define ZCL_SERVER_ZONE_PENDING_ENROLL 0x20 /* R_PENDING_ENROLL_RESPONSE */
+
+typedef struct ZclServerZone
+{
+    uint8_t state;                          /* ZclServerZoneState */
+    uint8_t pending;
+    uint32_t sinceMs;                       /* when the state was entered */
+} ZclServerZone;
 
 /* The behaviour's state, the caller's, beside the model, which outlives it. */
 typedef struct ZclServer
@@ -87,6 +112,7 @@ typedef struct ZclServer
     char modelId[ZCL_SERVER_NAME_MAX + 1];  /* Basic's model identifier: the RCP's name */
     char swBuild[ZCL_SERVER_NAME_MAX + 1];  /* Basic's SW build id: the program's version */
     uint8_t defaultsTold[MODEL_DEVICE_MAX]; /* the statuses of Default Responses told in this run, a bit each */
+    ZclServerZone zones[MODEL_DEVICE_MAX];  /* each device's enrolment, by its index; in memory, so each run starts again */
 } ZclServer;
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);
@@ -109,8 +135,16 @@ int ZclServer_IsServer(uint16_t cluster);
    - Basic: a Read Attributes, client to server, as legacy's basic.cpp answers it;
    - Time: a Read Attributes, client to server, as legacy's time.cpp answers it;
    - IAS ACE: a keypad's Arm and Get Panel Status, client to server, as legacy's
-     ias_ace.cpp answers them without an alarm system: not ready. */
+     ias_ace.cpp answers them without an alarm system: not ready;
+   - IAS Zone, as the zone's CIE, its client: a Zone Enroll Request answered, a Zone
+     Status Change Notification taken; and the zone's enrolment moved on. */
 void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
+
+/* A zone's enrolment moved on, as legacy's checkIasEnrollmentStatus is called: on the
+   zone's frames (ZclServer_OnIndication does that), on its polls while joining is open,
+   when its interview is done and when its binding round is: no timer of its own, so a
+   wait ends when the zone is next heard of. A device that serves no IAS Zone is left be. */
+void ZclServer_Enrol(ZclServer *server, const ModelDevice *device, uint32_t nowMs);
 
 #endif /* ZCL_SERVER_H */

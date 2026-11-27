@@ -45,8 +45,6 @@
 void Device_SyncAll(Devices *devices);
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs);
-/* The next ZCL sequence number of a read or a request's frame. */
-uint8_t Device_NextSequence(Devices *devices);
 DcStatus Device_Send(Devices *devices, const NetDataRequest *request);
 /* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
 void Device_Learn(Devices *devices, uint64_t ieee);

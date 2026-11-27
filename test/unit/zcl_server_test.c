@@ -12,7 +12,8 @@
    client; the OTA query answered as legacy's OTA plugin answers it without an image; Basic's
    attributes read, as legacy's basic.cpp answers them; Time's, as its time.cpp does, the
    year's DST found in either hemisphere; a keypad's IAS ACE commands, as its ias_ace.cpp
-   answers them without an alarm system; the
+   answers them without an alarm system; IAS Zone as its CIE, the Enroll Request answered and
+   the enrolment walked as legacy's ias_zone.cpp walks it; the
    Default Response sent to a device the model knows, counted by its status, its first
    told, and none to a sender it does not know. */
 
@@ -31,6 +32,7 @@ static ZclServer s_server;
 static NetDataRequest s_sent[TEST_SENT_MAX];
 static uint32_t s_sentCount;
 static uint32_t s_events;
+static uint8_t s_sequence;
 
 static void testNoEvent(void *context, const ModelEvent *event)
 {
@@ -47,6 +49,12 @@ static DcStatus testSend(void *context, const ModelDevice *device, NetDataReques
         s_sent[s_sentCount++] = *request;
 
     return DC_OK;
+}
+
+static uint8_t testNextSequence(void *context)
+{
+    (void)context;
+    return ++s_sequence;
 }
 
 static void testEvent(void *context, const ZclServerEvent *event)
@@ -115,6 +123,7 @@ static void testInit(void)
         device->networkAddress = TEST_ADDRESS;
 
     sink.send = testSend;
+    sink.nextSequence = testNextSequence;
     sink.event = testEvent;
     sink.wallMs = testWallMs;
     sink.utcOffset = testBerlin;
@@ -122,6 +131,7 @@ static void testInit(void)
     ZclServer_Init(&s_server, &s_model, &sink);
     s_sentCount = 0;
     s_events = 0;
+    s_sequence = 0x3f;
 }
 
 /* A frame from address of cluster to the coordinator's endpoint; 1 when something was sent back, the last in *out. */
@@ -401,6 +411,144 @@ static void testAce(void)
           "Bypass, though it asks for none: UNSUP_COMMAND, as legacy handles it not");
 }
 
+#define TEST_COORDINATOR 0x00212EFFFF0E212Eu
+
+/* The device a zone: endpoint 1 serving IAS Zone; the coordinator known. */
+static ModelDevice *testZoneDevice(void)
+{
+    ModelDevice *device = Model_ByAddress(&s_model, TEST_ADDRESS);
+
+    s_model.coordinator = TEST_COORDINATOR;
+
+    if (device)
+    {
+        device->simpleCount = 1;
+        device->simple[0].endpoint = 0x01;
+        device->simple[0].inputCount = 1;
+        device->simple[0].inputClusters[0] = 0x0500;
+    }
+
+    return device;
+}
+
+/* A zone's read answered: ZoneState and the CIE address, its octets little-endian. */
+static void testZoneAnswer(uint8_t sequence, uint8_t zoneState, uint64_t cie)
+{
+    uint8_t read[] = { 0x18, 0x00, 0x01, 0x00, 0x00, 0x00, 0x30, 0x00, 0x10, 0x00, 0x00, 0xf0,
+                       0, 0, 0, 0, 0, 0, 0, 0 };
+    const NetDataRequest *sent;
+    uint32_t i;
+
+    read[1] = sequence;
+    read[7] = zoneState;
+
+    for (i = 0; i < 8; i++)
+        read[12 + i] = (uint8_t)(cie >> (8 * i));
+
+    (void)testFrame(TEST_ADDRESS, 0x0500, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent);
+}
+
+static int testIsZoneRead(const NetDataRequest *sent)
+{
+    static const uint8_t attributes[] = { 0x00, 0x00, 0x01, 0x00, 0x10, 0x00 };
+
+    return sent && sent->clusterId == 0x0500 && sent->dstEndpoint == 0x01 && sent->asduLength == 9 &&
+           sent->asdu[0] == 0x10 && sent->asdu[2] == 0x00 && memcmp(sent->asdu + 3, attributes, 6) == 0;
+}
+
+static int testIsEnrollResponse(const NetDataRequest *sent, uint8_t sequence)
+{
+    return sent && sent->clusterId == 0x0500 && sent->asduLength == 5 && sent->asdu[0] == 0x11 &&
+           sent->asdu[1] == sequence && sent->asdu[2] == 0x00 && sent->asdu[3] == 0x00 && sent->asdu[4] == 100;
+}
+
+/* legacy's ias_zone.cpp: the Enroll Request answered; the enrolment as its
+   checkIasEnrollmentStatus walks it, on the zone's frames and the caller's calls alone */
+static void testZone(void)
+{
+    static const uint8_t enrollRequest[] = { 0x09, 0x30, 0x01, 0x15, 0x00, 0x7c, 0x11 };
+    static const uint8_t writeAnswer[] = { 0x18, 0x00, 0x04, 0x00 };
+    static const uint8_t statusChange[] = { 0x09, 0x31, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    static const uint8_t success[] = { 0x10, 0x31, 0x0b, 0x00, 0x00 };
+    static const uint8_t toServer[] = { 0x11, 0x32, 0x00, 0x00, 0x64 };
+    const NetDataRequest *sent;
+    const ZclServerZone *zone;
+    ModelDevice *device;
+    uint32_t before;
+    uint32_t i;
+
+    testInit();
+    device = testZoneDevice();
+    zone = &s_server.zones[0];
+    CHECK(testFrame(TEST_ADDRESS, 0x0500, enrollRequest, sizeof(enrollRequest), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              s_sentCount == 2 && testIsEnrollResponse(&s_sent[0], 0x30) && testIsZoneRead(&s_sent[1]),
+          "an Enroll Request: the Enroll Response at once, its sequence number, success, zone 100, no Default "
+          "Response beside it; and the enrolment begun, the zone's attributes read");
+    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ &&
+              zone->pending == (ZCL_SERVER_ZONE_PENDING_CIE | ZCL_SERVER_ZONE_PENDING_ENROLL),
+          "waiting for the read, the CIE address and the enrolment both due");
+
+    testZoneAnswer(s_sent[1].asdu[1], 0, 0);
+    sent = &s_sent[s_sentCount - 1];
+    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_WRITE && sent->asdu[2] == 0x02 && sent->asduLength == 14 &&
+              sent->asdu[3] == 0x10 && sent->asdu[4] == 0x00 && sent->asdu[5] == 0xf0 && sent->asdu[6] == 0x2e &&
+              sent->asdu[13] == 0x00,
+          "no address, not enrolled: the coordinator's IEEE address written to the CIE address");
+    (void)testFrame(TEST_ADDRESS, 0x0500, writeAnswer, sizeof(writeAnswer), ZCL_CODEC_NOT_TAKEN, &sent);
+    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && testIsZoneRead(&s_sent[s_sentCount - 1]),
+          "its Write Attributes Response: read again");
+    testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 0, TEST_COORDINATOR);
+    CHECK(zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL && zone->pending == ZCL_SERVER_ZONE_PENDING_ENROLL,
+          "the address the coordinator's, not enrolled: an Enroll Response due");
+    before = s_sentCount;
+    ZclServer_Enrol(&s_server, device, 1000 + 4000);
+    CHECK(s_sentCount == before, "not before 5 s");
+    ZclServer_Enrol(&s_server, device, 1000 + 5001);
+    CHECK(s_sentCount == before + 1 && testIsEnrollResponse(&s_sent[before], s_sequence) &&
+              zone->state == ZCL_SERVER_ZONE_WAIT_ENROLL,
+          "then the Enroll Response unasked, a sequence number of its own");
+    ZclServer_Enrol(&s_server, device, 1000 + 7002);
+    CHECK(s_sentCount == before + 1 && zone->state == ZCL_SERVER_ZONE_READ, "2 s on, to be read again");
+    ZclServer_Enrol(&s_server, device, 1000 + 7003);
+    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && testIsZoneRead(&s_sent[s_sentCount - 1]),
+          "read when next called");
+    testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 1, TEST_COORDINATOR);
+    CHECK(zone->state == ZCL_SERVER_ZONE_ENROLLED && zone->pending == 0, "enrolled, the address set: enrolled");
+    before = s_sentCount;
+    ZclServer_Enrol(&s_server, device, 60000);
+    CHECK(s_sentCount == before, "and nothing more asked");
+
+    CHECK(testFrame(TEST_ADDRESS, 0x0500, statusChange, sizeof(statusChange), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0500, success, sizeof(success)),
+          "a Status Change Notification asking for one, no item taking it: taken by the CIE, SUCCESS");
+    CHECK(testFrame(TEST_ADDRESS, 0x0500, toServer, sizeof(toServer), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              sent->asdu[2] == 0x0b && sent->asdu[4] == 0xc3,
+          "a frame client to server: to an IAS Zone server the coordinator is not, UNSUPPORTED_CLUSTER");
+
+    /* another coordinator's address left as it is; a read unanswered for 8 s begun again */
+    testInit();
+    device = testZoneDevice();
+    zone = &s_server.zones[0];
+    ZclServer_Enrol(&s_server, device, 1000);
+    testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 0, 0x00212EFFFF000001u);
+    CHECK(zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL, "another coordinator's address: not written over, as legacy");
+    testInit();
+    device = testZoneDevice();
+    zone = &s_server.zones[0];
+    ZclServer_Enrol(&s_server, device, 1000);
+    ZclServer_Enrol(&s_server, device, 1000 + 8001);
+    before = s_sentCount;
+    ZclServer_Enrol(&s_server, device, 1000 + 8002);
+    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && s_sentCount == before + 1, "a read unanswered 8 s: begun again");
+
+    testInit();
+
+    for (i = 0; i < 3; i++)
+        ZclServer_Enrol(&s_server, Model_ByAddress(&s_model, TEST_ADDRESS), 1000 + i);
+
+    CHECK(s_sentCount == 0 && s_server.zones[0].state == ZCL_SERVER_ZONE_INIT, "a device serving no IAS Zone: left be");
+}
+
 int main(void)
 {
     testEndpoint();
@@ -410,5 +558,6 @@ int main(void)
     testTimeOf();
     testTime();
     testAce();
+    testZone();
     return Harness_Finish("unit.zcl_server");
 }

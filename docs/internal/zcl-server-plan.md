@@ -91,7 +91,8 @@ states) are `layers-plan.md`'s later `alarm` behaviour.
    bits by p4's own key: the generic items of tampered, low battery and test carry their
    `mask` (`tamper`, `battery`, `test`), as the item files are the items' definition
    (`layers-plan.md` §2), and a DDF's `ias:zonestatus` without one takes its generic
-   item's.
+   item's. The Enroll Request and the enrolment built the same day
+   (`answer-parity.md`).
 5. **IAS ACE server**: Arm and Get Panel Status answered. Built 2026-11-27, before step 4 (`answer-parity.md`).
 
 Each against legacy in `answer-parity.md`, a row each, with its suites: `unit` for the

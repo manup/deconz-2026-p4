@@ -56,6 +56,20 @@ here. 2026-11-27.
 | A zone without transitions: StandardTime and LocalTime the UTC time, no offset added | **Deviation:** the zone's offset added, so a zone without DST has its local time | `unit.zcl_server` Time |
 | A clock not set: answered all the same | **Deviation:** no wall clock, or one before 2000: every time 0xFFFFFFFF, TimeStatus 0, not the master; a platform that tells no zone (Windows for now) answers as UTC | `unit.zcl_server` Time |
 
+## IAS Zone, client
+
+legacy's `ias_zone.cpp`, `handleIasZoneClusterIndication`, `checkIasEnrollmentStatus`; the
+owner, 2026-11-27, of when the enrolment moves: "As legacy" (`zcl-server-plan.md` §4).
+The zone's status items are the device layer's `ias:zonestatus` (`status.md`). 2026-11-27.
+
+| Legacy | p4 | Held by |
+| --- | --- | --- |
+| Frames client to server dropped; a frame from a sensor with no `config/enrolled` and `config/pending` dropped | Frames client to server not taken: UNSUPPORTED_CLUSTER, the coordinator being IAS Zone's client; a device that serves IAS Zone in a simple descriptor is a zone, its enrolment `zcl_server`'s own and not kept in items | `unit.zcl_server` IAS Zone |
+| Enroll Request: in the enrolment's delay or its Enroll Response step, the state machine's own Enroll Response, a sequence number of its own; else an Enroll Response with the request's | **Deviation:** always the Enroll Response at once, with the request's sequence number, as R8 8.2.2.4.2 answers a request; the enrolment's own then no longer due. Its frame as legacy's: client to server, default response disabled, `00 64`, success and zone id 100, the same for every zone | `unit.zcl_server` IAS Zone |
+| Status Change Notification: the sensor's items set, not answered | Taken, a SUCCESS when asked for one; its items the device layer's | `unit.zcl_server` IAS Zone; `unit.model` zone status |
+| The enrolment's states, kept in `config/enrolled`, set to INIT at each start: read ZoneState, ZoneType and the CIE address; write the coordinator's IEEE address to it where it is 0 or all FF, never over another coordinator's; 5 s later the Enroll Response unasked; 2 s later read again; enrolled once ZoneState is 1 and the address set; a read or write unanswered more than 8 s starts again; a send not taken tried at the next call | The same states, held by `zcl_server`, so each run starts again as legacy's | `unit.zcl_server` IAS Zone |
+| Moved only when called: the zone's frames, its polls while a search is open, the binding check, a sensor's probe | The same: the zone's frames, its polls while joining is open, its interview done, its binding round done | `unit.zcl_server` IAS Zone |
+
 ## IAS ACE, server
 
 legacy's `ias_ace.cpp`, `IAS_IasAceClusterIndication`, without an alarm system: the owner,

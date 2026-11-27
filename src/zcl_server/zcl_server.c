@@ -54,6 +54,19 @@
 #define ZCL_SERVER_ACE_PANEL_NOT_READY 0x06  /* the panel's status: not ready to arm */
 #define ZCL_SERVER_ACE_AUDIBLE_DEFAULT 0x01
 
+#define ZCL_SERVER_CLUSTER_IAS_ZONE 0x0500  /* ZCL 8.2 */
+#define ZCL_SERVER_ZONE_STATUS_CHANGE 0x00  /* server to client */
+#define ZCL_SERVER_ZONE_ENROLL_REQUEST 0x01
+#define ZCL_SERVER_ZONE_ENROLL_RESPONSE 0x00 /* client to server */
+#define ZCL_SERVER_ZONE_ID 100              /* legacy's IAS_DEFAULT_ZONE, the same for every zone */
+#define ZCL_SERVER_ATTR_ZONE_STATE 0x0000   /* 1: enrolled */
+#define ZCL_SERVER_ATTR_ZONE_TYPE 0x0001
+#define ZCL_SERVER_ATTR_CIE_ADDRESS 0x0010
+#define ZCL_SERVER_TYPE_IEEE 0xf0
+#define ZCL_SERVER_ZONE_WAIT_MS 8000        /* a read or write unanswered: start again */
+#define ZCL_SERVER_ZONE_DELAY_MS 5000       /* before the Enroll Response unasked */
+#define ZCL_SERVER_ZONE_AGAIN_MS 2000       /* after it, before reading again */
+
 /* legacy's endpoint, as its firmware had it (p3's aps_adapter.cpp, defaultEndpoints) */
 static const uint16_t s_servers[] = { 0x0000, 0x0006, 0x000a, 0x0019, 0x0501 };
 static const uint16_t s_clients[] = { 0x0001, 0x0020, 0x0500, 0x0502 };
@@ -572,6 +585,251 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
     return ZCL_CODEC_ANSWERED;
 }
 
+/* The endpoint of the device's that serves IAS Zone; 0 for none. */
+static uint8_t zclServerZoneEndpoint(const ModelDevice *device)
+{
+    uint32_t i;
+    uint32_t c;
+
+    for (i = 0; i < device->simpleCount; i++)
+    {
+        for (c = 0; c < device->simple[i].inputCount; c++)
+        {
+            if (device->simple[i].inputClusters[c] == ZCL_SERVER_CLUSTER_IAS_ZONE)
+                return device->simple[i].endpoint;
+        }
+    }
+
+    return 0;
+}
+
+/* A frame of zcl_server's own to the zone: IAS Zone, from the coordinator's endpoint to
+   the zone's, its own sequence number; 1 when the network took it. */
+static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8_t frameControl, uint8_t command,
+                             const uint8_t *payload, uint32_t length)
+{
+    NetDataRequest request;
+    uint8_t sequence = 0;
+
+    if (server->sink.nextSequence)
+        sequence = server->sink.nextSequence(server->sink.context);
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddress = device->networkAddress;
+    request.dstEndpoint = zclServerZoneEndpoint(device);
+    request.srcEndpoint = ZCL_SERVER_ENDPOINT;
+    request.profileId = ZCL_SERVER_PROFILE_HA;
+    request.clusterId = ZCL_SERVER_CLUSTER_IAS_ZONE;
+    request.txOptions = ZCL_SERVER_TX_ACK;
+    request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, sequence, command, payload, length, request.asdu,
+                                                    NET_ASDU_MAX);
+    return zclServerSend(server, device, &request);
+}
+
+static void zclServerZoneEnter(ZclServerZone *zone, ZclServerZoneState state, uint32_t nowMs)
+{
+    zone->state = (uint8_t)state;
+    zone->sinceMs = nowMs;
+}
+
+static int zclServerZoneWaited(const ZclServerZone *zone, uint32_t nowMs, uint32_t ms)
+{
+    return nowMs - zone->sinceMs > ms;
+}
+
+void ZclServer_Enrol(ZclServer *server, const ModelDevice *device, uint32_t nowMs)
+{
+    static const uint8_t read[] = { 0x00, 0x00, 0x01, 0x00, 0x10, 0x00 };
+    static const uint8_t enroll[] = { 0x00, ZCL_SERVER_ZONE_ID };
+    uint64_t coordinator = server->model->coordinator;
+    uint32_t index = MODEL_DEVICE_MAX;
+    ZclServerZone *zone;
+    uint8_t write[11];
+    uint32_t i;
+
+    if (device)
+        index = Model_IndexOf(server->model, device);
+
+    if (!device || index >= MODEL_DEVICE_MAX || zclServerZoneEndpoint(device) == 0)
+        return;
+
+    zone = &server->zones[index];
+
+    if (zone->state == ZCL_SERVER_ZONE_INIT)
+    {
+        zone->pending = ZCL_SERVER_ZONE_PENDING_CIE | ZCL_SERVER_ZONE_PENDING_ENROLL;
+        zclServerZoneEnter(zone, ZCL_SERVER_ZONE_READ, nowMs);
+    }
+
+    if (zone->state != ZCL_SERVER_ZONE_ENROLLED && zone->pending == 0)
+        zclServerZoneEnter(zone, ZCL_SERVER_ZONE_ENROLLED, nowMs);
+
+    switch (zone->state)
+    {
+    case ZCL_SERVER_ZONE_READ:
+        if (zclServerZoneSend(server, device, ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, ZCL_CODEC_READ_ATTRIBUTES, read,
+                              sizeof(read)))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_READ, nowMs);
+        break;
+
+    case ZCL_SERVER_ZONE_WAIT_READ:
+    case ZCL_SERVER_ZONE_WAIT_WRITE:
+        if (zclServerZoneWaited(zone, nowMs, ZCL_SERVER_ZONE_WAIT_MS))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_INIT, nowMs);
+        break;
+
+    case ZCL_SERVER_ZONE_WRITE_CIE:
+        /* the CIE address: the coordinator's IEEE address, little-endian */
+        if (coordinator == 0)
+            break;
+
+        write[0] = (uint8_t)ZCL_SERVER_ATTR_CIE_ADDRESS;
+        write[1] = (uint8_t)(ZCL_SERVER_ATTR_CIE_ADDRESS >> 8);
+        write[2] = ZCL_SERVER_TYPE_IEEE;
+
+        for (i = 0; i < 8; i++)
+            write[3 + i] = (uint8_t)(coordinator >> (8 * i));
+
+        if (zclServerZoneSend(server, device, ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, ZCL_CODEC_WRITE_ATTRIBUTES, write,
+                              sizeof(write)))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_WRITE, nowMs);
+        break;
+
+    case ZCL_SERVER_ZONE_DELAY_ENROLL:
+        if (zclServerZoneWaited(zone, nowMs, ZCL_SERVER_ZONE_DELAY_MS))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_ENROLL, nowMs);
+
+        if (zone->state != ZCL_SERVER_ZONE_ENROLL)
+            break;
+
+        /* fall through: the Enroll Response is due now */
+    case ZCL_SERVER_ZONE_ENROLL:
+        if (zclServerZoneSend(server, device, ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE,
+                              ZCL_SERVER_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll)))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_ENROLL, nowMs);
+        break;
+
+    case ZCL_SERVER_ZONE_WAIT_ENROLL:
+        if (zclServerZoneWaited(zone, nowMs, ZCL_SERVER_ZONE_AGAIN_MS))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_READ, nowMs);
+        break;
+
+    default:
+        break;
+    }
+}
+
+/* What a zone's read or report tells its enrolment, as legacy's handleIasZoneClusterIndication
+   takes it: ZoneState 1 enrolled, else an Enroll Response due; a CIE address of neither 0
+   nor all FF set, another coordinator's left as it is. Then, waiting for the read, the
+   next step: the address to be written, the Enroll Response, or enrolled. */
+static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const NetDataIndication *indication,
+                              const ZclCodecHeader *header, uint32_t nowMs)
+{
+    const uint8_t *payload = indication->asdu + header->payloadOffset;
+    uint32_t length = indication->asduLength - header->payloadOffset;
+    int isRead = header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE;
+    ZclCodecAttribute attribute;
+    uint32_t offset = 0;
+    int isAllOnes;
+    int isZero;
+    uint32_t i;
+
+    (void)server;
+
+    while (ZclCodec_NextAttribute(payload, length, isRead, &offset, &attribute) == DC_OK)
+    {
+        if (attribute.status != ZCL_CODEC_SUCCESS)
+            continue;
+
+        if (attribute.attributeId == ZCL_SERVER_ATTR_ZONE_STATE && attribute.length == 1)
+        {
+            if (attribute.value[0] == 1)
+                zone->pending &= (uint8_t)~ZCL_SERVER_ZONE_PENDING_ENROLL;
+            else
+                zone->pending |= ZCL_SERVER_ZONE_PENDING_ENROLL;
+        }
+        else if (attribute.attributeId == ZCL_SERVER_ATTR_CIE_ADDRESS && attribute.length == 8)
+        {
+            isZero = 1;
+            isAllOnes = 1;
+
+            for (i = 0; i < 8; i++)
+            {
+                isZero = isZero && attribute.value[i] == 0x00;
+                isAllOnes = isAllOnes && attribute.value[i] == 0xff;
+            }
+
+            if (!isZero && !isAllOnes)
+                zone->pending &= (uint8_t)~ZCL_SERVER_ZONE_PENDING_CIE;
+        }
+    }
+
+    if (zone->state != ZCL_SERVER_ZONE_WAIT_READ)
+        return;
+
+    if (zone->pending & ZCL_SERVER_ZONE_PENDING_CIE)
+        zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WRITE_CIE, nowMs);
+    else if (zone->pending & ZCL_SERVER_ZONE_PENDING_ENROLL)
+        zclServerZoneEnter(zone, ZCL_SERVER_ZONE_DELAY_ENROLL, nowMs);
+    else
+        zclServerZoneEnter(zone, ZCL_SERVER_ZONE_ENROLLED, nowMs);
+}
+
+/* IAS Zone, the coordinator its CIE, the client (legacy's ias_zone.cpp): frames server to
+   client alone. An Enroll Request answered at once with an Enroll Response, its sequence
+   number, success and zone id 100; a Status Change Notification taken, its items the
+   device layer's (ias:zonestatus); a read or report of the zone's attributes and a Write
+   Attributes Response tell the enrolment; then the enrolment moved on. */
+static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
+                                   const ZclCodecHeader *header, ZclCodecTaken taken, uint32_t nowMs)
+{
+    static const uint8_t enroll[] = { 0x00, ZCL_SERVER_ZONE_ID };
+    uint32_t index = Model_IndexOf(server->model, device);
+    int isCluster = (header->frameControl & ZCL_CODEC_FC_CLUSTER) != 0;
+    ZclServerZone *zone = 0;
+    NetDataRequest request;
+
+    if ((header->frameControl & ZCL_CODEC_FC_SERVER_TO_CLIENT) == 0)
+        return taken;
+
+    if (index < MODEL_DEVICE_MAX && zclServerZoneEndpoint(device) != 0)
+        zone = &server->zones[index];
+
+    if (isCluster && header->command == ZCL_SERVER_ZONE_ENROLL_REQUEST)
+    {
+        zclServerAnswerTo(device, indication, &request);
+        request.asduLength = (uint16_t)ZclCodec_Command(ZCL_CODEC_FC_CLUSTER | ZCL_CODEC_FC_NO_DEFAULT_RESPONSE, 0,
+                                                        header->sequence, ZCL_SERVER_ZONE_ENROLL_RESPONSE, enroll,
+                                                        sizeof(enroll), request.asdu, NET_ASDU_MAX);
+
+        /* answered, the enrolment's own Enroll Response is no longer due */
+        if (zclServerSend(server, device, &request) && zone &&
+            (zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL || zone->state == ZCL_SERVER_ZONE_ENROLL))
+            zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_ENROLL, nowMs);
+
+        taken = ZCL_CODEC_ANSWERED;
+    }
+    else if (isCluster && header->command == ZCL_SERVER_ZONE_STATUS_CHANGE && taken == ZCL_CODEC_NOT_TAKEN)
+    {
+        taken = ZCL_CODEC_TAKEN;
+    }
+    else if (!isCluster && zone &&
+             (header->command == ZCL_CODEC_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CODEC_REPORT_ATTRIBUTES))
+    {
+        zclServerZoneRead(server, zone, indication, header, nowMs);
+    }
+    else if (!isCluster && zone && header->command == ZCL_CODEC_WRITE_ATTRIBUTES_RESPONSE &&
+             zone->state == ZCL_SERVER_ZONE_WAIT_WRITE)
+    {
+        zclServerZoneEnter(zone, ZCL_SERVER_ZONE_READ, nowMs);
+    }
+
+    ZclServer_Enrol(server, device, nowMs);
+    return taken;
+}
+
 /* The Default Response, its count, and the device's first of the status told. */
 static void zclServerDefault(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                              const ZclCodecHeader *header, uint8_t status)
@@ -638,8 +896,6 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
     int isUnicast = indication->dstAddrMode == NET_ADDR_MODE_IEEE ||
                     (indication->dstAddrMode == NET_ADDR_MODE_NWK && indication->dstAddress < ZCL_SERVER_BROADCAST_MIN);
 
-    (void)nowMs;
-
     if (!isUnicast || indication->profileId == ZCL_SERVER_PROFILE_ZDP || indication->profileId == ZCL_SERVER_PROFILE_GP ||
         (indication->dstEndpoint != ZCL_SERVER_ENDPOINT && indication->dstEndpoint != ZCL_SERVER_ENDPOINT_BROADCAST) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
@@ -653,6 +909,8 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
         taken = zclServerTime(server, device, indication, &header);
     else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ACE)
         taken = zclServerAce(server, device, indication, &header);
+    else if (device && indication->clusterId == ZCL_SERVER_CLUSTER_IAS_ZONE)
+        taken = zclServerZone(server, device, indication, &header, taken, nowMs);
 
     if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
                                 indication->dstEndpoint == ZCL_SERVER_ENDPOINT_BROADCAST, &status))

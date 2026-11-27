@@ -274,6 +274,12 @@ static DcStatus coreActorUtcOffset(void *context, int64_t utcS, int32_t *offsetS
     return Pl_UtcOffset(utcS, offsetS);
 }
 
+static uint8_t coreActorNextSequence(void *context)
+{
+    (void)context;
+    return Device_NextSequence(&s_coreActor.devices);
+}
+
 /* zcl_server's answers, within the device layer's budget. */
 static DcStatus coreActorSendAnswer(void *context, const ModelDevice *device, NetDataRequest *request)
 {
@@ -497,6 +503,10 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
         coreActorSaveDue(event->device, 0,
                          event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_ANNOUNCED);
 
+    /* a zone's enrolment moved on, as legacy's when a sensor is probed and when its bindings are checked */
+    if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
+        ZclServer_Enrol(&s_coreActor.zclServer, event->device, coreActorNowMs());
+
     if (s_coreActor.watch)
         s_coreActor.watch(s_coreActor.watchContext, event);
 
@@ -682,7 +692,14 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         status = NetMsg_GetPolled(msg, &polled);
 
         if (status == DC_OK)
+        {
             Device_OnPolled(&s_coreActor.devices, &polled, nowMs);
+
+            /* legacy moves a zone's enrolment on a poll while a search is open */
+            if (CoreActor_PermitLeft() > 0)
+                ZclServer_Enrol(&s_coreActor.zclServer, Model_ByAddress(&s_coreActor.model, polled.networkAddress),
+                                nowMs);
+        }
     }
     else if (msg->id == NET_M_STATE)
     {
@@ -1053,6 +1070,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     Device_Init(&s_coreActor.devices, &s_coreActor.model, &deviceSink);
     serverSink.send = coreActorSendAnswer;
     serverSink.event = coreActorOnZclServerEvent;
+    serverSink.nextSequence = coreActorNextSequence;
     serverSink.wallMs = coreActorWallMs;
     serverSink.utcOffset = coreActorUtcOffset;
     serverSink.context = 0;

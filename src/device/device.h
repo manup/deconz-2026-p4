@@ -289,6 +289,9 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs);
    item's parse ran on it, else NOT_TAKEN. */
 ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
 
+/* The next ZCL sequence number of a read or a request's frame, zcl_server's own among them. */
+uint8_t Device_NextSequence(Devices *devices);
+
 /* Another behaviour's answer to device, zcl_server's, tagged as an answer and sent within
    the layer's budget of requests out, which its confirm frees as any. */
 DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, NetDataRequest *request);
