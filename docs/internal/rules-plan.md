@@ -122,7 +122,8 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    REST actor its runner (`CoreActor_SetRunner`), not through a typed `rule_action`; that is
    the owner's to choose for rules. The `schedule` module (`src/schedule/schedule.h`) beside
    `group`; `unit.schedule`, `unit.model_keep`, `integration.rest_actor` a timer that sets a
-   CLIP flag.
+   CLIP flag. On the bench (1c2a67b): two timers on bulb 5, bri 200 after 5 s and 254 after
+   12 s, each run at its time and deleted after, as `autodelete` asks.
 4. **Rules**: `rules` kept; the calls and their validation; the conditions and triggers,
    every operator; the actions through `rule_action` (`unit.rule`, `unit.rest_rules`,
    `sim.model` a RODRET's `buttonevent` switching a light).
