@@ -354,7 +354,7 @@ void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, D
 
     RuleActionInner_Begin(write, in);
 
-    if (!ruleActionRuleReadMake(sink->rules(sink->context), body, length, &write->rule, write))
+    if (!ruleActionRuleReadMake(in->rules, body, length, &write->rule, write))
         return;
 
     /* its owner the key of the call that makes it, as legacy's */
@@ -375,10 +375,10 @@ int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint1
 
     RuleActionInner_Begin(write, in);
 
-    if (!Rules_Find(sink->rules(sink->context), id))
+    if (!Rules_Find(in->rules, id))
         return 0;
 
-    if (!ruleActionRuleReadSet(sink->rules(sink->context), id, body, length, &write->rule, write))
+    if (!ruleActionRuleReadSet(in->rules, id, body, length, &write->rule, write))
         return 1;
 
     if (!sink->setRule(sink->context, id, &write->rule.input))

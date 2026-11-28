@@ -97,9 +97,7 @@ typedef struct RuleActionSink
     int (*recallScene)(void *context, uint16_t address, uint8_t id);
     int (*nameScene)(void *context, uint16_t address, uint8_t id, DcStr name);
     int (*deleteScene)(void *context, uint16_t address, uint8_t id);
-    /* a sensor's: the device layer's word on an item, a request of its items, the client's set */
-    int (*isWritten)(void *context, const ModelItem *item);
-    int (*isFromDevice)(void *context, const ModelItem *item);
+    /* a sensor's: a request of its items, the client's set */
     uint32_t (*requestItems)(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                              uint32_t count, DeviceRefusal *refusal);
     ModelItemResult (*setItem)(void *context, uint64_t ieee, uint32_t resource, const char *name,
@@ -119,14 +117,11 @@ typedef struct RuleActionSink
     void (*unlock)(void *context, uint32_t seconds);
     /* joining opened for a search of seconds, as legacy's searchNewSensors */
     DcStatus (*search)(void *context, uint32_t seconds);
-    /* the rules (rule.h): read; made, its id or 0; set, 0 for none or no room; deleted, 0 for none */
-    const Rules *(*rules)(void *context);
+    /* the rules: made, its id or 0; set, 0 for none or no room; deleted, 0 for none */
     uint16_t (*makeRule)(void *context, const RuleInput *input, DcStr owner);
     int (*setRule)(void *context, uint16_t id, const RuleInput *input);
     int (*deleteRule)(void *context, uint16_t id);
-    /* the schedules (schedule.h): read; made of a body, its id or 0 and *fault; set, 0 for none;
-       deleted */
-    const Schedules *(*schedules)(void *context);
+    /* the schedules: made of a body, its id or 0 and *fault; set, 0 for none; deleted */
     uint16_t (*makeSchedule)(void *context, const char *body, uint32_t length, ScheduleFault *fault);
     int (*setSchedule)(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
     int (*deleteSchedule)(void *context, uint16_t id);
@@ -139,6 +134,8 @@ typedef struct RuleActionInputs
 {
     const Model *model;
     const Devices *devices;
+    const Rules *rules;
+    const Schedules *schedules;
     const RuleActionSink *sink;
 } RuleActionInputs;
 

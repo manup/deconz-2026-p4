@@ -292,7 +292,6 @@ static HttpMethod ruleActionMethod(DcStr method)
 static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *route)
 {
     const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
     const ModelGroup *group;
     const ModelScene *scene;
     uint32_t resource;
@@ -323,10 +322,10 @@ static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *rout
         return scene && !scene->isDeleted;
 
     case RULE_ACTION_ROUTE_RULE:
-        return route->hasId && Rules_Find(sink->rules(sink->context), route->id) != 0;
+        return route->hasId && Rules_Find(in->rules, route->id) != 0;
 
     case RULE_ACTION_ROUTE_SCHEDULE:
-        return route->hasId && Schedules_Find(sink->schedules(sink->context), route->id) != 0;
+        return route->hasId && Schedules_Find(in->schedules, route->id) != 0;
 
     default:
         return route->kind != RULE_ACTION_ROUTE_NONE;

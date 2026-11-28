@@ -186,7 +186,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         return;
     }
 
-    if (sink->isWritten(sink->context, item))
+    if (Device_IsItemWritten(write->in->devices, item))
     {
         target.name = name;
 
@@ -209,7 +209,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         return;
     }
 
-    if (item->def->access == 'R' || sink->isFromDevice(sink->context, item))
+    if (item->def->access == 'R' || Device_IsItemFromDevice(write->in->devices, item))
     {
         ruleActionSensorError(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, "config/", key);
         return;

@@ -150,7 +150,7 @@ static Rules s_rules;
 static Schedules s_schedules;
 static RuleActionWrite s_turnWrite;
 static const RuleActionSink s_turnSink;     /* defined below, beside its calls */
-static const RuleActionInputs s_turnIn = { .model = &s_model, .sink = &s_turnSink };
+static const RuleActionInputs s_turnIn = { .model = &s_model, .rules = &s_rules, .sink = &s_turnSink };
 
 static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
 {
@@ -172,11 +172,6 @@ static int testTurnAct(void *context, DcStr address, DcStr method, DcStr body)
     return RuleAction_Run(&s_turnWrite, &s_turnIn, address, method, body);
 }
 
-static const Rules *testRules(void *context)
-{
-    (void)context;
-    return &s_rules;
-}
 
 static uint16_t testMakeRule(void *context, const RuleInput *input, DcStr owner)
 {
@@ -214,8 +209,7 @@ static int testDeleteSchedule(void *context, uint16_t id)
     return Schedules_Delete(&s_schedules, id);
 }
 
-static const RuleActionSink s_turnSink = { .rules = testRules,
-                                           .makeRule = testMakeRule,
+static const RuleActionSink s_turnSink = { .makeRule = testMakeRule,
                                            .setRule = testSetRule,
                                            .deleteRule = testDeleteRule,
                                            .makeSchedule = testMakeSchedule,

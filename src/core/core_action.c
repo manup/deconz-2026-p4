@@ -94,13 +94,6 @@ static int coreActionDeleteScene(void *context, uint16_t address, uint8_t id)
     return CoreActor_SceneDelete(address, id);
 }
 
-/* the core actor's rules and schedules */
-static const Rules *coreActionRules(void *context)
-{
-    (void)context;
-    return CoreActor_Rules();
-}
-
 static uint16_t coreActionMakeRule(void *context, const RuleInput *input, DcStr owner)
 {
     (void)context;
@@ -117,12 +110,6 @@ static int coreActionDeleteRule(void *context, uint16_t id)
 {
     (void)context;
     return CoreActor_RuleDelete(id);
-}
-
-static const Schedules *coreActionSchedules(void *context)
-{
-    (void)context;
-    return CoreActor_Schedules();
 }
 
 static uint16_t coreActionMakeSchedule(void *context, const char *body, uint32_t length, ScheduleFault *fault)
@@ -159,19 +146,6 @@ static ModelItemResult coreActionSetItem(void *context, uint64_t ieee, uint32_t 
 {
     (void)context;
     return CoreActor_SetItem(ieee, resource, name, value);
-}
-
-/* the device layer's word on a sensor's item */
-static int coreActionIsWritten(void *context, const ModelItem *item)
-{
-    (void)context;
-    return Device_IsItemWritten(CoreActor_Devices(), item);
-}
-
-static int coreActionIsFromDevice(void *context, const ModelItem *item)
-{
-    (void)context;
-    return Device_IsItemFromDevice(CoreActor_Devices(), item);
 }
 
 /* the core actor's calls of a virtual sensor */
@@ -244,8 +218,6 @@ static const RuleActionSink s_sink = {
     .recallScene = coreActionRecallScene,
     .nameScene = coreActionNameScene,
     .deleteScene = coreActionDeleteScene,
-    .isWritten = coreActionIsWritten,
-    .isFromDevice = coreActionIsFromDevice,
     .requestItems = coreActionItems,
     .setItem = coreActionSetItem,
     .setVirtual = coreActionSetVirtual,
@@ -257,11 +229,9 @@ static const RuleActionSink s_sink = {
     .permitJoin = coreActionPermitJoin,
     .unlock = coreActionUnlock,
     .search = coreActionSearch,
-    .rules = coreActionRules,
     .makeRule = coreActionMakeRule,
     .setRule = coreActionSetRule,
     .deleteRule = coreActionDeleteRule,
-    .schedules = coreActionSchedules,
     .makeSchedule = coreActionMakeSchedule,
     .setSchedule = coreActionSetSchedule,
     .deleteSchedule = coreActionDeleteSchedule,
@@ -273,6 +243,8 @@ const RuleActionInputs *CoreActor_ActionInputs(void)
 
     inputs.model = CoreActor_Model();
     inputs.devices = CoreActor_Devices();
+    inputs.rules = CoreActor_Rules();
+    inputs.schedules = CoreActor_Schedules();
     inputs.sink = &s_sink;
     return &inputs;
 }

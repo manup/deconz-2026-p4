@@ -301,21 +301,32 @@ static void testPresence(void)
     CHECK(!RestResource_Deleted(&s_model, 1, 4, "lights", &out), "no light of a sensor's id");
 }
 
-/* the writer of the writes' tests: config/delay written to the device, config/battery the
-   device's, any other set on the model at once */
+/* the device layer of the writes' tests: config/delay its DDF writes to the device, config/battery
+   one it parses from it; the writer sets any other on the model at once */
+static Devices s_devices;
+static DdfItem s_writtenItem;
+static DdfItem s_parsedItem;
 static char s_target[32];
 static double s_targetValue;
 
-static int testIsWritten(void *context, const ModelItem *item)
+static void testDevices(void)
 {
-    (void)context;
-    return DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/delay");
-}
+    const ModelItem *item;
+    uint32_t i;
 
-static int testIsFromDevice(void *context, const ModelItem *item)
-{
-    (void)context;
-    return DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/battery");
+    s_devices.model = &s_model;
+    s_writtenItem.write.fn = DDF_FN_SCRIPTED;
+    s_parsedItem.parse.fn = DDF_FN_SCRIPTED;
+
+    for (i = 0; i < s_model.itemCount; i++)
+    {
+        item = &s_model.items[i];
+
+        if (DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/delay"))
+            s_devices.items[i].ddf = &s_writtenItem;
+        else if (DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/battery"))
+            s_devices.items[i].ddf = &s_parsedItem;
+    }
 }
 
 static uint32_t testRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
@@ -431,9 +442,7 @@ static DcStatus testDeleteDevice(void *context, uint64_t ieee)
     return DC_OK;
 }
 
-static const RuleActionSink s_writer = { .isWritten = testIsWritten,
-                                         .isFromDevice = testIsFromDevice,
-                                         .requestItems = testRequest,
+static const RuleActionSink s_writer = { .requestItems = testRequest,
                                          .setItem = testWriterSet,
                                          .setVirtual = testSetVirtual,
                                          .nameVirtual = testNameVirtual,
@@ -441,7 +450,7 @@ static const RuleActionSink s_writer = { .isWritten = testIsWritten,
                                          .deleteVirtual = testDeleteVirtual,
                                          .hideSensor = testHideSensor,
                                          .deleteDevice = testDeleteDevice };
-static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
+static const RuleActionInputs s_in = { .model = &s_model, .devices = &s_devices, .sink = &s_writer };
 
 static RestAnswer s_answer;
 
@@ -691,6 +700,7 @@ static void testDeviceSensorDelete(void)
 int main(void)
 {
     testModel();
+    testDevices();
     testVirtual();
 
     if (s_device)

@@ -47,11 +47,6 @@ static void testInit(void)
 }
 
 /* the sink's rules: made and set at the test's time */
-static const Rules *testRules(void *context)
-{
-    (void)context;
-    return &s_rules;
-}
 
 static uint16_t testMakeRule(void *context, const RuleInput *input, DcStr owner)
 {
@@ -71,11 +66,10 @@ static int testDeleteRule(void *context, uint16_t id)
     return Rules_Delete(&s_rules, id);
 }
 
-static const RuleActionSink s_sink = { .rules = testRules,
-                                       .makeRule = testMakeRule,
+static const RuleActionSink s_sink = { .makeRule = testMakeRule,
                                        .setRule = testSetRule,
                                        .deleteRule = testDeleteRule };
-static const RuleActionInputs s_in = { .sink = &s_sink };
+static const RuleActionInputs s_in = { .rules = &s_rules, .sink = &s_sink };
 
 static void testAnswerInit(void)
 {
