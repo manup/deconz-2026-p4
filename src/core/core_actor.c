@@ -1048,9 +1048,12 @@ static void coreActorSaveSensor(CoreActorSave *save)
     {
         ModelVirtuals_ById(&s_coreActor.model.virtuals, save->virtual.id)->isSaveDue = 1;
     }
-    else if (s_coreActor.sensorDeleteCount < CORE_ACTOR_DELETES_MAX)
+    else
     {
-        s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = save->deleteSensor;
+        /* back at the head it was taken from, so the deletes stay in turn */
+        Dc_memmove(&s_coreActor.sensorDeletes[1], &s_coreActor.sensorDeletes[0],
+                   s_coreActor.sensorDeleteCount * sizeof(uint16_t));
+        s_coreActor.sensorDeletes[0] = save->deleteSensor;
         s_coreActor.sensorDeleteCount++;
     }
 }
