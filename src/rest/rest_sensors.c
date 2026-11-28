@@ -442,7 +442,7 @@ static int restSensorsKeep(const Model *model, const ModelDevice *device, uint16
 }
 
 /* a sensor of the list (RestResourceWriter) */
-static int restSensorsWrite(const Model *model, uint16_t id, void *context, JsonWrite *out)
+static int restSensorsListOne(const Model *model, uint16_t id, void *context, JsonWrite *out)
 {
     const RestSensorsClocks *clocks = (const RestSensorsClocks *)context;
 
@@ -455,5 +455,5 @@ void RestSensors_List(const Model *model, uint32_t nowMs, uint64_t wallMs, JsonW
 
     clocks.nowMs = nowMs;
     clocks.wallMs = wallMs;
-    RestResource_List(model, MODEL_REST_KIND_SENSORS, restSensorsKeep, restSensorsWrite, &clocks, out);
+    RestResource_List(model, MODEL_REST_KIND_SENSORS, restSensorsKeep, restSensorsListOne, &clocks, out);
 }
