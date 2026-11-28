@@ -99,14 +99,6 @@ void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
     DcFnv1a_Hex(json.text, json.length, out);
 }
 
-static DcStr restApiAnswerValue(const RuleActionAnswer *entry)
-{
-    if (entry->valueView.text)
-        return entry->valueView;
-
-    return DcStr_Bounded(entry->text, sizeof(entry->text));
-}
-
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
 {
     const RuleActionAnswer *entry;
@@ -147,20 +139,20 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
 
         if (entry->address[0] == '\0')
         {
-            JsonWrite_Raw(&answer->json, restApiAnswerValue(entry));
+            JsonWrite_Raw(&answer->json, RuleAction_AnswerValue(entry));
             JsonWrite_ObjectEnd(&answer->json);
             continue;
         }
 
         JsonWrite_ObjectBegin(&answer->json);
         JsonWrite_Key(&answer->json, DcStr_Bounded(entry->address, sizeof(entry->address)));
-        JsonWrite_Raw(&answer->json, restApiAnswerValue(entry));
+        JsonWrite_Raw(&answer->json, RuleAction_AnswerValue(entry));
 
         /* the successes legacy writes into this one */
         for (; i + 1 < write->answerCount && write->answers[i + 1].kind == RULE_ACTION_ANSWER_ALSO; i++)
         {
             JsonWrite_Key(&answer->json, DcStr_Bounded(write->answers[i + 1].address, sizeof(entry->address)));
-            JsonWrite_Raw(&answer->json, restApiAnswerValue(&write->answers[i + 1]));
+            JsonWrite_Raw(&answer->json, RuleAction_AnswerValue(&write->answers[i + 1]));
         }
 
         JsonWrite_ObjectEnd(&answer->json);

@@ -164,6 +164,9 @@ typedef struct RuleActionWrite
 int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
                      const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
+/* An answer's value as JSON, or an error's description: its view when it has one, else its text. */
+DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer);
+
 /* 1 when route's object is there: its light, sensor, group, scene, rule or schedule; of a list or
    the config, 1. */
 int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route);

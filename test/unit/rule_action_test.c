@@ -129,10 +129,7 @@ static int testConfig(const char *body, uint16_t status, uint32_t index, const c
     s_permitS = -1;
     s_unlockS = -1;
     (void)testWrite(&s_write, &s_in, HTTP_METHOD_PUT, "/config", body);
-    value = DcStr_Bounded(answer->text, sizeof(answer->text));
-
-    if (answer->valueView.text)
-        value = answer->valueView;
+    value = RuleAction_AnswerValue(answer);
 
     return s_write.status == status && index < s_write.answerCount && Dc_streq(answer->address, address) &&
            answer->type == type && DcStr_EqualText(value, text);

@@ -289,3 +289,11 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
     /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
 }
+
+DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer)
+{
+    if (answer->valueView.text)
+        return answer->valueView;
+
+    return DcStr_Bounded(answer->text, sizeof(answer->text));
+}
