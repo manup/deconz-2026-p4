@@ -105,6 +105,12 @@ Each a proposed row of `http-parity.md`; the owner's to settle in the golden rul
 The owner's answers, 2026-11-27: of 1, "groups rest api should also be a part of the plan
 yes" (`groups-plan.md`); of 2 and 3, "yes lets start with that".
 
+Of a rule's and a schedule's actions run through the REST API's routes (the runner) or
+through a typed `rule_action`, the owner, 2026-11-28: "Ok let's do as you suggest", to the
+proposal: `rule_action` built step by step, lights' state and groups' action first, as
+Phoscon's switch rules use them, a client's `PUT` of the same address through it too; the
+runner kept for every other address until its write is mapped.
+
 ## 5. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md` and
