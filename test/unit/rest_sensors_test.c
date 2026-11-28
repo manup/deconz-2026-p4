@@ -18,6 +18,7 @@
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
+#include "harness_rest.h"
 #include "rest_resource_json.h"
 #include "rest_sensors.h"
 #include "dc_mem.h"
@@ -446,51 +447,17 @@ static const RuleActionInputs s_in = { .model = &s_model, .devices = &s_devices,
 
 static RestAnswer s_answer;
 
-/* a sensor's write alone of the calls these tests make: no GET */
-static int testNoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
-{
-    (void)route;
-    (void)in;
-    (void)out;
-    return 0;
-}
 
-/* method on /api/KEY<path> with body, routed and answered as the REST API does, its answer in
-   s_answer */
-static void testRest(HttpMethod method, const char *path, const char *body, uint32_t length)
-{
-    char full[128];
-    RestRoute route;
-    RestCall call;
-    U_SStream ss;
+static HarnessRest s_rest = { .in = &s_in, .get = HarnessRest_NoGet, .write = &s_action };
 
-    Dc_memset(&s_answer, 0, sizeof(s_answer));
-    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    U_sstream_init(&ss, full, sizeof(full));
-    U_sstream_put_str(&ss, "/api/KEY");
-    U_sstream_put_str(&ss, path);
-    RestRoute_Parse(DcStr_Make(full, U_sstream_pos(&ss)), method, &route);
-    Dc_memset(&call, 0, sizeof(call));
-    call.route = &route;
-    call.method = method;
-    call.body = body;
-    call.bodyLength = length;
-    call.answer = &s_answer;
-    call.write = &s_action;
-    (void)RestApi_Call(&call, &s_in, testNoGet);
-}
-
-/* the answer of method on path: its status and, unless 0, its JSON whole */
+/* the answer of method on /api/KEY<path>: its status and, unless 0, its JSON whole */
 static int testAnswered(HttpMethod method, const char *path, const char *body, uint16_t status, const char *expected)
 {
-    DcStr text;
-
-    testRest(method, path, body, (uint32_t)strlen(body));
-    return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
-           (!expected || strcmp(s_json, expected) == 0);
+    (void)HarnessRest_Call(&s_rest, method, path, body, (uint32_t)strlen(body));
+    return HarnessRest_Is(&s_rest, status, expected);
 }
 
-/* DELETE /sensors/<id> of body, its answer in s_answer; 0 for no such sensor, answered 404 */
+/* DELETE /sensors/<id> of body, its answer in s_rest; 0 for no such sensor, answered 404 */
 static int testDelete(uint16_t id, const char *body, uint32_t length)
 {
     char path[48];
@@ -499,8 +466,8 @@ static int testDelete(uint16_t id, const char *body, uint32_t length)
     U_sstream_init(&ss, path, sizeof(path));
     U_sstream_put_str(&ss, "/sensors/");
     U_sstream_put_ulonglong(&ss, id);
-    testRest(HTTP_METHOD_DELETE, path, body, length);
-    return s_answer.status != 404;
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_DELETE, path, body, length);
+    return s_rest.answer.status != 404;
 }
 
 /* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
@@ -548,7 +515,7 @@ static void testWrites(void)
                        "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
               testItem(0, "config/offset")->number == -20,
           "config as PUT …/config takes it");
-    CHECK(!RuleAction_SensorConfig(&s_action, &s_in, 9, "{}", 2), "no such sensor");
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/9/config", "{}", 404, 0), "no such sensor: not available");
     (void)testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
 }
 
@@ -661,7 +628,7 @@ static void testVirtualWrites(void)
           "a state key legacy does not take: not available, nothing made");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(testDelete(21, "", 0) && s_answer.status == 200 &&
+    CHECK(testDelete(21, "", 0) && s_rest.answer.status == 200 &&
               !testSensor(21),
           "DELETE /sensors/<id> of a virtual sensor: gone");
     (void)testAnswered(HTTP_METHOD_PUT, "/sensors/20", "{\"name\": \"Away\"}", 200, "");
@@ -708,12 +675,12 @@ static void testDeviceSensorDelete(void)
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     CHECK(testDelete(5, badReset, sizeof(badReset) - 1) &&
-              s_answer.status == 400 && s_hidden == 0 && s_devicesDeleted == 0,
+              s_rest.answer.status == 400 && s_hidden == 0 && s_devicesDeleted == 0,
           "a reset of no bool: invalid value, nothing deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     CHECK(testDelete(5, reset, sizeof(reset) - 1) &&
-              s_answer.status == 200 && s_devicesDeleted == 1 && s_hidden == 0,
+              s_rest.answer.status == 200 && s_devicesDeleted == 1 && s_hidden == 0,
           "a reset: its whole device deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
@@ -723,7 +690,7 @@ static void testDeviceSensorDelete(void)
                        "\"type\":901}}]") && testSensor(5),
           "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the sensor kept");
     s_isHideBusy = 0;
-    CHECK(testDelete(5, "", 0) && s_answer.status == 200 &&
+    CHECK(testDelete(5, "", 0) && s_rest.answer.status == 200 &&
               s_hidden == 1 && !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");
     CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&

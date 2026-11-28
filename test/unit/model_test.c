@@ -24,6 +24,7 @@
 #include "dc_mem.h"
 #include "harness_atoms.h"
 #include "harness_device.h"
+#include "harness_rest.h"
 #include "rest_lights.h"
 #include "rule_action.h"
 #include "ddf_items.h"
@@ -1383,53 +1384,21 @@ static const RuleActionInputs s_actionIn = { .model = &s_test.model, .devices = 
                                              .sink = &s_actionSink };
 static RuleActionWrite s_actionWrite;
 
-/* a light's PUT alone of the calls these tests make: no GET */
-static int testNoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
-{
-    (void)route;
-    (void)in;
-    (void)out;
-    return 0;
-}
-
-/* PUT of route and body through the REST API's dispatch, its answers in answer */
-static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
-                    RestAnswer *answer)
-{
-    RuleActionInputs in = { .model = &s_test.model, .devices = &s_test.devices, .sink = sink };
-    RestCall call;
-
-    Dc_memset(&call, 0, sizeof(call));
-    call.route = route;
-    call.method = HTTP_METHOD_PUT;
-    call.body = body;
-    call.bodyLength = length;
-    call.answer = answer;
-    call.write = &s_actionWrite;
-    (void)RestApi_Call(&call, &in, testNoGet);
-}
-
-/* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */
-static char s_lightJson[2048];
+/* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
+static HarnessRest s_lightRest = { .in = &s_actionIn, .get = HarnessRest_NoGet, .write = &s_actionWrite };
 
 static uint16_t testPutState(const char *body)
 {
-    RestRoute route;
-    RestAnswer answer;
     DcStr text;
 
-    RestRoute_Parse(DC_STR("/api/KEY/lights/1/state"), HTTP_METHOD_PUT, &route);
-    Dc_memset(&answer, 0, sizeof(answer));
-    JsonWrite_Init(&answer.json, s_lightJson, sizeof(s_lightJson));
     s_lightRequest = 0;
-    testPut(&route, body, (uint32_t)Dc_strnlen(body, 256), &s_actionSink, &answer);
+    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, "/lights/1/state", body, (uint32_t)Dc_strnlen(body, 256));
 
-    if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
-        s_lightJson[0] = '\0';
+    if (JsonWrite_Finish(&s_lightRest.answer.json, &text) != DC_OK)
+        s_lightRest.json[0] = '\0';
 
-    return answer.status;
+    return s_lightRest.answer.status;
 }
-
 /* PUT /lights/<id>/state on X8, a light with the built-in bri and ct (rest_lights.h):
    legacy's checks and order of answers, its 255 254, transitiontime a parameter of bri, a
    colour temperature taken into the command's range, bri refused while the light is off. */
@@ -1439,13 +1408,13 @@ static void testLightState(void)
     const ModelItem *on;
 
     CHECK(testPutState("{\"bri\": 100}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
                                     "\"description\":\"parameter, bri, is not modifiable. Device is set to off.\","
                                     "\"type\":201}}]") && s_lightRequest == 0,
           "bri while the light is off: legacy's device off, nothing asked");
 
     CHECK(testPutState("{\"transitiontime\": 20, \"bri\": 255, \"on\": true}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"success\":{\"/lights/1/state/on\":true}},"
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":254}}]"),
           "on and bri: on first, 255 as 254");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
@@ -1455,13 +1424,13 @@ static void testLightState(void)
           "one request: On, then Move to Level to 254 over 2 s");
 
     CHECK(testPutState("{\"on\": true, \"bri\": 300}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
                                     "\"description\":\"invalid value, 300, for parameter, bri\",\"type\":7}},"
                                     "{\"success\":{\"/lights/1/state/on\":true}}]"),
           "a brightness past 255 its error, on run all the same");
 
     CHECK(testPutState("{\"ct\": 600}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"success\":{\"/lights/1/state/ct\":500}}]"),
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/ct\":500}}]"),
           "a colour temperature past the command's range taken to its end");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
@@ -1469,7 +1438,7 @@ static void testLightState(void)
           "Move to Color Temperature to 500");
 
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
                                     "\"description\":\"parameter, bri, is not modifiable. Device is set to off.\","
                                     "\"type\":201}},{\"success\":{\"/lights/1/state/on\":false}}]"),
           "off already: bri's device off in its place, then the off, as legacy's");
@@ -1478,22 +1447,22 @@ static void testLightState(void)
     CHECK(on && ModelItem_SetText(&s_test.model.items[on - s_test.model.items], DC_STR("true")) != MODEL_ITEM_REFUSED,
           "the light reported on");
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"success\":{\"/lights/1/state/on\":false}}]"),
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":false}}]"),
           "on false with bri and transitiontime: off alone, no bri answer, as legacy's");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0006 && request->sends[0].command == 0x00,
           "Off");
 
     CHECK(testPutState("{\"transitiontime\": 5}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"missing "
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"missing "
                                     "parameter to set light state\",\"type\":5}}]"),
           "transitiontime alone: missing parameter");
     CHECK(testPutState("{\"on\": ") == 400 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"body "
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"body "
                                     "contains invalid JSON\",\"type\":2}}]"),
           "no JSON: invalid JSON, 400");
     CHECK(testPutState("{\"colormode\": \"ct\", \"hue\": 5}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/colormode\",\"description\":"
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/colormode\",\"description\":"
                                     "\"parameter, colormode, not available\",\"type\":6}},{\"error\":{\"address\":"
                                     "\"/lights/1/state/hue\",\"description\":\"parameter, hue, not available\","
                                     "\"type\":6}},{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
@@ -1501,7 +1470,7 @@ static void testLightState(void)
           "keys without a command: each not available, then missing parameter");
     s_isLightBusy = 1;
     CHECK(testPutState("{\"on\": true, \"ct\": 300}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/on\",\"description\":"
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/on\",\"description\":"
                                     "\"Internal error, 951\",\"type\":901}},{\"error\":{\"address\":"
                                     "\"/lights/1/state/ct\",\"description\":\"Internal error, 951\",\"type\":901}}]"),
           "the request refused: each key's bridge busy");
@@ -1514,7 +1483,7 @@ static void testLightState(void)
 
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 1;
     CHECK(testPutState("{\"on\": true}") == 200 &&
-              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"resource, "
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"resource, "
                                     "/lights/1/state, is not modifiable. Device is not reachable.\",\"type\":202}}]") &&
               s_lightRequest == 0,
           "a light not reachable: legacy's not reachable, nothing asked");

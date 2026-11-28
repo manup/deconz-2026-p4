@@ -40,6 +40,7 @@
 #include "dc_mem.h"
 #include "harness_atoms.h"
 #include "harness_device.h"
+#include "harness_rest.h"
 
 #define TEST_CHANNEL 15
 #define TEST_PAN_ID 0x4242
@@ -2210,91 +2211,62 @@ static uint32_t testLightRequest(uint64_t ieee, uint32_t resource, const DeviceC
 
 static const RuleActionSink s_lightSink = { .requestLight = testLightRequest };
 
-/* a light's PUT alone of the calls these tests make: no GET */
-static int testNoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
-{
-    (void)route;
-    (void)in;
-    (void)out;
-    return 0;
-}
+/* PUT /lights/<id>/state's answer to body, its JSON in s_lightRest.json; its status. */
+static const RuleActionInputs s_lightIn = { .model = &s_test.model, .devices = &s_test.devices,
+                                            .sink = &s_lightSink };
+static HarnessRest s_lightRest = { .in = &s_lightIn, .get = HarnessRest_NoGet, .write = &s_action };
 
-/* PUT of route and body through the REST API's dispatch, its answers in answer */
-static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
-                    RestAnswer *answer)
-{
-    RuleActionInputs in = { .model = &s_test.model, .devices = &s_test.devices, .sink = sink };
-    RestCall call;
-
-    memset(&call, 0, sizeof(call));
-    call.route = route;
-    call.method = HTTP_METHOD_PUT;
-    call.body = body;
-    call.bodyLength = length;
-    call.answer = answer;
-    call.write = &s_action;
-    (void)RestApi_Call(&call, &in, testNoGet);
-}
-
-/* PUT /lights/<id>/state's answer to body, into json; its status. */
-static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32_t size)
+static uint16_t testLightState(uint16_t id, const char *body)
 {
     char path[64];
-    RestRoute route;
-    RestAnswer answer;
     DcStr text;
 
-    snprintf(path, sizeof(path), "/api/KEY/lights/%u/state", (unsigned)id);
-    RestRoute_Parse(DcStr_Bounded(path, sizeof(path)), HTTP_METHOD_PUT, &route);
-    memset(&answer, 0, sizeof(answer));
-    JsonWrite_Init(&answer.json, json, size);
+    snprintf(path, sizeof(path), "/lights/%u/state", (unsigned)id);
     s_lightRequest = 0;
-    testPut(&route, body, (uint32_t)strlen(body), &s_lightSink, &answer);
+    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, (uint32_t)strlen(body));
 
-    if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
-        json[0] = '\0';
+    if (JsonWrite_Finish(&s_lightRest.answer.json, &text) != DC_OK)
+        s_lightRest.json[0] = '\0';
 
-    return answer.status;
+    return s_lightRest.answer.status;
 }
-
 /* PUT /lights/1/state on the plug, as legacy's setLightState answers it. */
 static void testPlugLightState(const DevAttribute *onOff)
 {
-    static char json[2048];
     const DeviceRequest *handled;
 
-    CHECK(testLightState(1, "{\"on\": false, \"transitiontime\": 5}", json, sizeof(json)) == 200 &&
-          strcmp(json, "[{\"success\":{\"/lights/1/state/on\":false}}]") == 0 && s_lightRequest != 0,
+    CHECK(testLightState(1, "{\"on\": false, \"transitiontime\": 5}") == 200 &&
+          strcmp(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":false}}]") == 0 && s_lightRequest != 0,
           "on false: off asked for, its success; transitiontime no parameter of off");
     testRunUntilHandled(s_lightRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_lightRequest);
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && onOff && onOff->value[0] == 0,
           "and the plug is off");
 
-    CHECK(testLightState(1, "{\"on\": true, \"alert\": \"select\"}", json, sizeof(json)) == 200 &&
-          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state/alert\","
-                       "\"description\":\"parameter, alert, not available\",\"type\":6}},"
-                       "{\"success\":{\"/lights/1/state/on\":true}}]") == 0 && s_lightRequest != 0,
+    CHECK(testLightState(1, "{\"on\": true, \"alert\": \"select\"}") == 200 &&
+          strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/alert\","
+                                   "\"description\":\"parameter, alert, not available\",\"type\":6}},"
+                                   "{\"success\":{\"/lights/1/state/on\":true}}]") == 0 && s_lightRequest != 0,
           "a key without a command: its error first, the good one run all the same");
     testRunUntilHandled(s_lightRequest, TEST_HANDLED_WITHIN_MS);
 
-    CHECK(testLightState(1, "{\"on\": \"yes\", \"bri\": 100}", json, sizeof(json)) == 200 &&
-          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
-                       "\"description\":\"parameter, bri, not available\",\"type\":6}},"
-                       "{\"error\":{\"address\":\"/lights/1/state/on\","
-                       "\"description\":\"invalid value, yes, for parameter, on\",\"type\":7}}]") == 0 &&
+    CHECK(testLightState(1, "{\"on\": \"yes\", \"bri\": 100}") == 200 &&
+          strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
+                                   "\"description\":\"parameter, bri, not available\",\"type\":6}},"
+                                   "{\"error\":{\"address\":\"/lights/1/state/on\","
+                                   "\"description\":\"invalid value, yes, for parameter, on\",\"type\":7}}]") == 0 &&
               s_lightRequest == 0,
           "errors in the keys' order; on a key it knows, so no missing parameter, as legacy's; no request");
-    CHECK(testLightState(1, "{\"transitiontime\": 5}", json, sizeof(json)) == 200 &&
-          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state\","
-                       "\"description\":\"missing parameter to set light state\",\"type\":5}}]") == 0,
+    CHECK(testLightState(1, "{\"transitiontime\": 5}") == 200 &&
+          strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\","
+                                   "\"description\":\"missing parameter to set light state\",\"type\":5}}]") == 0,
           "nothing to set: missing parameter");
-    CHECK(testLightState(1, "[1]", json, sizeof(json)) == 400 &&
-          strcmp(json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"body contains invalid JSON\","
-                       "\"type\":2}}]") == 0,
+    CHECK(testLightState(1, "[1]") == 400 &&
+          strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"body contains "
+                                   "invalid JSON\",\"type\":2}}]") == 0,
           "a body that is no object: invalid JSON");
-    CHECK(testLightState(9, "{\"on\": true}", json, sizeof(json)) == 404 &&
-          strstr(json, "\"resource, /lights/9/state, not available\"") != 0, "a light not known");
+    CHECK(testLightState(9, "{\"on\": true}") == 404 &&
+          strstr(s_lightRest.json, "\"resource, /lights/9/state, not available\"") != 0, "a light not known");
 }
 
 static uint32_t testCommands(const DeviceCommandIn *commands, uint32_t count, DeviceRefusal *refusal)

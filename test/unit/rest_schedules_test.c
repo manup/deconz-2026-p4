@@ -14,6 +14,8 @@
 
 #include <string.h>
 #include "harness.h"
+#include "harness_rest.h"
+#include "u_sstream_ex.h"
 #include "dc_mem.h"
 #include "rest_schedules.h"
 
@@ -21,8 +23,6 @@
 
 static Schedules s_schedules;
 static RuleActionWrite s_write;
-static RestAnswer s_answer;
-static char s_room[2048];
 
 static int testAct(void *context, DcStr address, DcStr method, DcStr body)
 {
@@ -63,35 +63,39 @@ static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
                                        .deleteSchedule = testDeleteSchedule };
 static const RuleActionInputs s_in = { .sink = &s_sink };
 
-static void testAnswerInit(void)
-{
-    Dc_memset(&s_answer, 0, sizeof(s_answer));
-    JsonWrite_Init(&s_answer.json, s_room, sizeof(s_room));
-}
+static HarnessRest s_rest = { .in = &s_in, .get = HarnessRest_NoGet, .write = &s_write };
 
+/* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)
 {
-    DcStr text;
+    return HarnessRest_Is(&s_rest, status, expected);
+}
 
-    RestApi_WriteAnswers(&s_answer, &s_write);
-    return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
-           strcmp(s_room, expected) == 0;
+/* method on /schedules/<id> with body: 1 when the schedule is there, not answered 404 */
+static int testOne(HttpMethod method, uint16_t id, const char *body, uint32_t length)
+{
+    char path[32];
+    U_SStream ss;
+
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, "/schedules/");
+    U_sstream_put_ulonglong(&ss, id);
+    (void)HarnessRest_Call(&s_rest, method, path, body, length);
+    return s_rest.answer.status != 404;
 }
 
 /* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
 {
-    testAnswerInit();
-    RuleAction_ScheduleCreate(&s_write, &s_in, body, (uint32_t)strlen(body));
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/schedules", body, (uint32_t)strlen(body));
     return testAnswerIs(400, expected);
 }
 
 /* PUT's body: its answer the one expected */
 static int testSet(const char *body, uint16_t status, const char *expected)
 {
-    testAnswerInit();
 
-    if (!RuleAction_ScheduleSet(&s_write, &s_in, 1, body, (uint32_t)strlen(body)))
+    if (!testOne(HTTP_METHOD_PUT, 1, body, (uint32_t)strlen(body)))
         return 0;
 
     return testAnswerIs(status, expected);
@@ -126,8 +130,7 @@ static void testSets(void)
 {
     static const char body[] = "{\"name\": \"Morning\", " TEST_COMMAND ", \"time\": \"PT00:01:00\"}";
     testInit();
-    testAnswerInit();
-    RuleAction_ScheduleCreate(&s_write, &s_in, body, sizeof(body) - 1);
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/schedules", body, sizeof(body) - 1);
     CHECK(testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]"), "a schedule made: its id");
     CHECK(testSet("{\"status\": \"disabled\", \"name\": \"Evening\"}", 200,
                   "[{\"success\":{\"/schedules/1/name\":\"Evening\"}},{\"success\":{\"/schedules/1/status\":"
@@ -145,10 +148,9 @@ static void testSets(void)
     CHECK(testSet("[]", 400, "[{\"error\":{\"address\":\"/schedules/1\",\"description\":\"body contains invalid "
                              "JSON\",\"type\":2}}]"),
           "a body of no object (2)");
-    testAnswerInit();
-    CHECK(RuleAction_ScheduleDelete(&s_write, &s_in, 1) &&
+    CHECK(testOne(HTTP_METHOD_DELETE, 1, "", 0) &&
               testAnswerIs(200, "[{\"success\":\"/schedules/1 deleted.\"}]") &&
-              !RuleAction_ScheduleDelete(&s_write, &s_in, 1),
+              !testOne(HTTP_METHOD_DELETE, 1, "", 0),
           "DELETE: legacy's success of a text; again, none");
 }
 

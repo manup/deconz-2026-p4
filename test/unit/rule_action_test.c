@@ -101,6 +101,18 @@ static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = te
                                        .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
 static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_sink };
 
+/* method on path with body, routed and carried out as RuleAction_Write takes a write */
+static int testWrite(RuleActionWrite *write, const RuleActionInputs *in, HttpMethod method, const char *path,
+                     const char *body)
+{
+    ApiPath parsed;
+    ApiRoute route;
+
+    (void)ApiPath_Parse(DcStr_Bounded(path, 128), &parsed);
+    ApiRoute_Of(&parsed, method, &route);
+    return RuleAction_Write(write, in, &route, method, parsed.key, DcStr_Bounded(body, 8192));
+}
+
 /* a GET of address as a schedule's command: 1 when answered 200 */
 static int testIsGot(const char *address)
 {
@@ -116,7 +128,7 @@ static int testConfig(const char *body, uint16_t status, uint32_t index, const c
 
     s_permitS = -1;
     s_unlockS = -1;
-    RuleAction_Config(&s_write, &s_in, body, (uint32_t)Dc_strnlen(body, 256));
+    (void)testWrite(&s_write, &s_in, HTTP_METHOD_PUT, "/config", body);
     value = DcStr_Bounded(answer->text, sizeof(answer->text));
 
     if (answer->valueView.text)
@@ -154,7 +166,7 @@ static int testSearched(const char *body)
 {
     uint32_t searches = s_searches;
 
-    RuleAction_SensorCreate(&s_write, &s_in, body, (uint32_t)Dc_strnlen(body, 8192));
+    (void)testWrite(&s_write, &s_in, HTTP_METHOD_POST, "/sensors", body);
     return s_searches == searches + 1 && s_write.status == 200;
 }
 
@@ -279,7 +291,8 @@ static uint16_t testRule(const char *name, const char *method, const char *addre
     U_sstream_put_str(&ss, "\", \"body\": ");
     U_sstream_put_str(&ss, body);
     U_sstream_put_str(&ss, "}]}");
-    RuleAction_RuleCreate(&s_turnWrite, &s_turnIn, DC_STR("KEY"), text, U_sstream_pos(&ss));
+    text[U_sstream_pos(&ss)] = '\0';
+    (void)testWrite(&s_turnWrite, &s_turnIn, HTTP_METHOD_POST, "/api/KEY/rules", text);
 
     if (s_turnWrite.status != 200)
         return 0;

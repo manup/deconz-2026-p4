@@ -16,6 +16,7 @@
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
+#include "harness_rest.h"
 #include "rest_groups.h"
 #include "rest_groups_api.h"
 #include "dc_mem.h"
@@ -348,39 +349,13 @@ static const RuleActionSink s_writer = { .makeGroup = testMake,
                                          .deleteScene = testSceneDelete };
 static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
 
-/* method on /api/KEY<path> with body, routed and answered as the REST API does, its answer in
-   s_answer */
-static void testRest(HttpMethod method, const char *path, const char *body, uint32_t length)
-{
-    char full[128];
-    RestRoute route;
-    RestCall call;
-    U_SStream ss;
+static HarnessRest s_rest = { .in = &s_in, .get = RestGroupsApi_Get, .write = &s_action };
 
-    Dc_memset(&s_answer, 0, sizeof(s_answer));
-    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    U_sstream_init(&ss, full, sizeof(full));
-    U_sstream_put_str(&ss, "/api/KEY");
-    U_sstream_put_str(&ss, path);
-    RestRoute_Parse(DcStr_Make(full, U_sstream_pos(&ss)), method, &route);
-    Dc_memset(&call, 0, sizeof(call));
-    call.route = &route;
-    call.method = method;
-    call.body = body;
-    call.bodyLength = length;
-    call.answer = &s_answer;
-    call.write = &s_action;
-    (void)RestApi_Call(&call, &s_in, RestGroupsApi_Get);
-}
-
-/* the answer of method on path: its status and, unless 0, its JSON whole */
+/* the answer of method on /api/KEY<path>: its status and, unless 0, its JSON whole */
 static int testAnswered(HttpMethod method, const char *path, const char *body, uint16_t status, const char *expected)
 {
-    DcStr text;
-
-    testRest(method, path, body, (uint32_t)strlen(body));
-    return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
-           (!expected || strcmp(s_json, expected) == 0);
+    (void)HarnessRest_Call(&s_rest, method, path, body, (uint32_t)strlen(body));
+    return HarnessRest_Is(&s_rest, status, expected);
 }
 
 static void testScenes(void)
@@ -392,6 +367,10 @@ static void testScenes(void)
               testAnswered(HTTP_METHOD_GET, "/groups/9/scenes", "", 404, 0),
           "GETs through the REST API's dispatch: the list and a group there; a deleted one, one not there and its "
           "scenes not available");
+    CHECK(HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/groups/5/x", "", 0) == REST_CALL_NO_PATH &&
+              HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/groups/5", "", 0) == REST_CALL_NO_METHOD &&
+              HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/groups/9", "", 0) == REST_CALL_ANSWERED,
+          "the dispatch's result: a path not there, a method not the path's, and one answered, 404 among them");
     CHECK(testAnswered(HTTP_METHOD_GET, "/groups/5/scenes", "", 200, "{}"), "no scenes: {}");
     CHECK(testAnswered(HTTP_METHOD_POST, "/groups/5/scenes", "{\"name\": \" Evening \"}", 200,
                        "[{\"success\":{\"id\":\"1\"}}]") &&
@@ -405,9 +384,9 @@ static void testScenes(void)
               testAnswered(HTTP_METHOD_POST, "/groups/5/scenes", "{\"id\": 2}", 200, "[{\"success\":{\"id\":\"2\"}}]"),
           "at the ids asked");
     CHECK(testAnswered(HTTP_METHOD_GET, "/groups/5/scenes", "", 200, 0) &&
-              strstr(s_json, "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},"
-                             "\"10\":") == s_json &&
-              strstr(s_json, "},\"2\":{"),
+              strstr(s_rest.json, "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},"
+                             "\"10\":") == s_rest.json &&
+              strstr(s_rest.json, "},\"2\":{"),
           "GET …/scenes: by id in the order of their text, as legacy's map");
     CHECK(testAnswered(HTTP_METHOD_GET, "/groups/5/scenes/1", "", 200,
                        "{\"lights\":[{\"bri\":200,\"id\":\"3\",\"on\":true,\"transitiontime\":10}],\"name\":"
@@ -473,10 +452,10 @@ static void testLongLights(void)
     }
 
     U_sstream_put_str(&ss, "]}");
-    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", body, 200, 0) && !strstr(s_json, "success"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", body, 200, 0) && !strstr(s_rest.json, "success"),
           "40 lights not known: no success");
 
-    for (at = strstr(s_json, "could not be added"); at; at = strstr(at + 1, "could not be added"))
+    for (at = strstr(s_rest.json, "could not be added"); at; at = strstr(at + 1, "could not be added"))
         errors++;
 
     CHECK(errors == 40 && testLight(3)->groupCount > 0, "each its error, none removed");
@@ -539,10 +518,10 @@ static void testWrites(void)
                        "[{\"success\":{\"/groups/1/action/on\":true}}]") && strcmp(s_acted, "on") == 0,
           "toggle: on, none of its lights on");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"hue\": 300}", 400, 0) &&
-              strstr(s_json, "parameter, hue, not available") && strstr(s_json, "\"type\":6"),
+              strstr(s_rest.json, "parameter, hue, not available") && strstr(s_rest.json, "\"type\":6"),
           "a key not served: not available, nothing sent");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 256}", 400, 0) &&
-              strstr(s_json, "invalid value, 256, for parameter, bri"),
+              strstr(s_rest.json, "invalid value, 256, for parameter, bri"),
           "bri past 255: invalid value");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"transitiontime\": 4}", 400,
                        "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"missing parameter to set "
@@ -562,8 +541,8 @@ static void testWrites(void)
                        "\"type\":901}}]"),
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
-    CHECK(!RuleAction_GroupAction(&s_action, &s_in, 0, "{\"on\": true}", 12),
-          "legacy's All group: not switched unless it is kept");
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 404, 0),
+          "legacy's All group: not switched unless it is kept, not available");
     s_model.groups.isAllKept = 1;
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 200,
                        "[{\"success\":{\"/groups/0/action/on\":true}}]"),
@@ -578,7 +557,7 @@ static void testWrites(void)
     CHECK(testAnswered(HTTP_METHOD_DELETE, "/groups/1", "", 200, "[{\"success\":{\"id\":\"1\"}}]") &&
               !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
-    CHECK(!RuleAction_GroupDelete(&s_action, &s_in, 0), "legacy's All group is not deleted");
+    CHECK(testAnswered(HTTP_METHOD_DELETE, "/groups/0", "", 404, 0), "legacy's All group is not deleted");
 }
 
 int main(void)

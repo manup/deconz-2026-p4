@@ -14,6 +14,8 @@
 
 #include <string.h>
 #include "harness.h"
+#include "harness_rest.h"
+#include "u_sstream_ex.h"
 #include "dc_mem.h"
 #include "rest_rules.h"
 
@@ -21,8 +23,6 @@
 
 static Rules s_rules;
 static RuleActionWrite s_write;
-static RestAnswer s_answer;
-static char s_room[4096];
 
 /* sensors 4 and 9 are there, each with every item but state/humidity */
 static int testItemOf(void *context, const RuleItemRef *ref, RuleItem *out)
@@ -68,26 +68,31 @@ static const RuleActionSink s_sink = { .makeRule = testMakeRule,
                                        .deleteRule = testDeleteRule };
 static const RuleActionInputs s_in = { .rules = &s_rules, .sink = &s_sink };
 
-static void testAnswerInit(void)
-{
-    Dc_memset(&s_answer, 0, sizeof(s_answer));
-    JsonWrite_Init(&s_answer.json, s_room, sizeof(s_room));
-}
+static HarnessRest s_rest = { .in = &s_in, .get = HarnessRest_NoGet, .write = &s_write };
 
+/* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)
 {
-    DcStr text;
+    return HarnessRest_Is(&s_rest, status, expected);
+}
 
-    RestApi_WriteAnswers(&s_answer, &s_write);
-    return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
-           strcmp(s_room, expected) == 0;
+/* method on /rules/<id> with body: 1 when the rule is there, not answered 404 */
+static int testOne(HttpMethod method, uint16_t id, const char *body, uint32_t length)
+{
+    char path[32];
+    U_SStream ss;
+
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, "/rules/");
+    U_sstream_put_ulonglong(&ss, id);
+    (void)HarnessRest_Call(&s_rest, method, path, body, length);
+    return s_rest.answer.status != 404;
 }
 
 /* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
 {
-    testAnswerInit();
-    RuleAction_RuleCreate(&s_write, &s_in, DC_STR("KEY"), body, (uint32_t)strlen(body));
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/rules", body, (uint32_t)strlen(body));
     return testAnswerIs(400, expected);
 }
 
@@ -101,8 +106,7 @@ static void testMake(void)
     uint16_t id;
 
     testInit();
-    testAnswerInit();
-    RuleAction_RuleCreate(&s_write, &s_in, DC_STR("KEY"), good, sizeof(good) - 1);
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/rules", good, sizeof(good) - 1);
     CHECK(s_write.rule.input.hasName && Dc_streq(s_write.rule.input.name, "Switch") && !s_write.rule.input.hasStatus &&
               s_write.rule.input.periodicMs == 500 &&
               DcStr_EqualText(s_write.rule.input.actions,
@@ -190,35 +194,30 @@ static void testSet(void)
     static const char lists[] = "{\"actions\": [" TEST_ACTION "], \"conditions\": [" TEST_CONDITION "]}";
 
     testInit();
-    RuleAction_RuleCreate(&s_write, &s_in, DC_STR("KEY"), make, sizeof(make) - 1);
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/rules", make, sizeof(make) - 1);
 
-    testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, set, sizeof(set) - 1), "PUT: read and set");
+    CHECK(testOne(HTTP_METHOD_PUT, 1, set, sizeof(set) - 1), "PUT: read and set");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Got\",\"/rules/1/status\":\"disabled\"}}]") &&
               !Rules_Find(&s_rules, 1)->isEnabled && Rules_Find(&s_rules, 1)->periodicMs == 500,
           "one success holding each key's, the others as they were");
 
-    testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, again, sizeof(again) - 1) && Rules_Find(&s_rules, 1)->isEnabled,
+    CHECK(testOne(HTTP_METHOD_PUT, 1, again, sizeof(again) - 1) && Rules_Find(&s_rules, 1)->isEnabled,
           "a PUT without status enables it, as legacy's");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Again\"}}]"), "and tells no status");
 
-    testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, lists, sizeof(lists) - 1), "both lists");
+    CHECK(testOne(HTTP_METHOD_PUT, 1, lists, sizeof(lists) - 1), "both lists");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/actions\":[{\"address\":\"/groups/1/action\",\"body\":{\"on\":"
                             "true},\"method\":\"PUT\"}],\"/rules/1/conditions\":[{\"address\":\"/sensors/4/state/"
                             "buttonevent\",\"operator\":\"eq\",\"value\":\"1002\"}]}}]"),
           "their success as legacy writes them, actions first");
 
-    testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, owner, sizeof(owner) - 1) &&
+    CHECK(testOne(HTTP_METHOD_PUT, 1, owner, sizeof(owner) - 1) &&
               testAnswerIs(400, "[{\"error\":{\"address\":\"/rules/1\",\"description\":\"parameter,  not "
                                 "available\",\"type\":6}}]"),
           "a key legacy has not: not available (6)");
-    CHECK(!RuleAction_RuleSet(&s_write, &s_in, 9, set, sizeof(set) - 1), "no such rule: none");
-    testAnswerInit();
-    CHECK(RuleAction_RuleDelete(&s_write, &s_in, 1) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
-              !RuleAction_RuleDelete(&s_write, &s_in, 1),
+    CHECK(!testOne(HTTP_METHOD_PUT, 9, set, sizeof(set) - 1), "no such rule: none");
+    CHECK(testOne(HTTP_METHOD_DELETE, 1, "", 0) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
+              !testOne(HTTP_METHOD_DELETE, 1, "", 0),
           "DELETE: its id; again, none");
 }
 
