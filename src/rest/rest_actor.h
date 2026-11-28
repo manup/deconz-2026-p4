@@ -21,9 +21,9 @@
    --allow-local's default holds. The link button, HTTP Basic with the gateway's
    password and the HMAC challenge are not built yet: another request is refused as
    legacy refuses it, link button not pressed. A request of /api/<key>/… with a key
-   not known is legacy's unauthorized user. What it answers of /devices is p4's
-   own; everything else is legacy's resource not
-   available, or method not available.
+   not known is legacy's unauthorized user. What it answers of /devices is legacy's,
+   with p4's own calls beside them; a resource it has not is legacy's resource not available,
+   or method not available.
 
    A WebSocket on /api/<key>/devices/requests, its key known, is a socket of a stream of
    its own (http_msg.h): each request's handled event goes there and to no other socket,
