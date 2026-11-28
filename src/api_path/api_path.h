@@ -63,7 +63,7 @@ typedef struct ApiRoute
     int hasId;                          /* idText an id, 0 to 65535 */
     uint16_t id;
     DcStr sceneText;                    /* a scene's id, next or prev */
-    int hasScene;                       /* sceneText an id, 0 to 255 */
+    int hasScene;                       /* sceneText an id, below MODEL_SCENE_IDS */
     uint8_t scene;
 } ApiRoute;
 
@@ -71,8 +71,8 @@ typedef struct ApiRoute
    them, a leading slash among them; 0 for more parts than it holds. */
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
-/* 0 when route names its object by an id that is none: a light's, a group's, a scene's (a
-   recall's next and prev among them), a rule's or a schedule's; else 1. */
+/* 0 when route names a light, a group, a scene, a rule or a schedule by an id that can be
+   none; else 1. A scene's next or prev is an id for a recall only. */
 int ApiRoute_IsNamed(const ApiRoute *route);
 
 /* What path names for method, of the resources of the route kinds; *out always written. */

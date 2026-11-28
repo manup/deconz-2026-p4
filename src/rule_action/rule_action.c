@@ -283,11 +283,9 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
 
     ApiRoute_Of(&path, verb, &route);
 
-    /* a GET changes nothing: 200 for a path with GET and its object there */
     if (verb == HTTP_METHOD_GET)
         return route.isMethodKnown && RuleAction_Found(&in->state, &route);
 
-    /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
 }
 

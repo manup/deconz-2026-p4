@@ -10,8 +10,8 @@
 
 /* src/rule_action/rule_action: a write as legacy has one made a typed action: its address read
    with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, its
-   answers as legacy's, a write of no resource the API has legacy's 404, a light there is not
-   too. A light's state is unit.model's, on its light with its commands. */
+   answers as legacy's, a write of no resource the API has legacy's not available, a light there
+   is not too. A light's state is unit.model's, on its light with its commands. */
 
 #include <stdlib.h>
 
@@ -425,8 +425,8 @@ int main(void)
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
               testIsRun("/lights/5/state/x", "PUT") && testIsRun("/alarmsystems/1", "PUT") &&
               testIsRun("/api/", "PUT"),
-          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: legacy's 404 "
-          "or 405, nothing asked");
+          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: legacy's not "
+          "available, nothing asked");
 
     CHECK(testAct("/api/KEY/groups/3/action", "{\"on\": true, \"bri\": 100, \"transitiontime\": 5}") &&
               Dc_streq(s_acted, "3 bri") && s_actedMs == 900 && s_actedAction.on && s_actedAction.bri == 100,

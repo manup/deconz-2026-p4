@@ -11,8 +11,9 @@
 #ifndef RULE_ACTION_H
 #define RULE_ACTION_H
 
-/* Every write of the REST API's but /devices', as legacy makes it, for a client's call and a rule's
-   or a schedule's action alike: its effects through a sink, its answers given back. Pure. */
+/* What a call of the REST API does, for a client and for a rule's or a schedule's action alike:
+   every write but /devices', as legacy makes it, its effects through a sink and its answers given
+   back; and whether the object a route names is there. Pure. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -163,8 +164,9 @@ typedef struct RuleActionWrite
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */
 } RuleActionWrite;
 
-/* The write route names for method carried out: 1, its answers and status in write; 0 for a GET, a
-   method not the path's, or an object not there. key: the owner of a rule POST /rules makes. */
+/* The write of route by method carried out: 1, its answers and status in write. 0, nothing done,
+   for a GET, a method the path does not take, or an object not there. key: the owner of a rule
+   POST /rules makes. */
 int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
                      const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
