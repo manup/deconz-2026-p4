@@ -74,9 +74,6 @@ struct RestResource
     char scratch[REST_RESOURCE_SCRATCH_MAX];
 };
 
-/* The device and the index of its sub-device whose legacy id of its kind is id: the device,
-   or 0. */
-const ModelDevice *RestResource_Find(const Model *model, int isLight, uint16_t id, uint32_t *resource);
 
 /* The decimal text of an id, 1 to 65535, with no leading zero, as legacy's ids are compared
    as text; 0 for any other. */

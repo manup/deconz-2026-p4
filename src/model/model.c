@@ -454,6 +454,32 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee)
     return 0;
 }
 
+const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, uint32_t *resource)
+{
+    const ModelDevice *device;
+    const ModelResource *sub;
+    uint32_t i;
+    uint32_t r;
+
+    for (i = 0; id != 0 && i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &model->devices[i];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            sub = &model->resources[device->firstResource + r];
+
+            if ((sub->isLight != 0) == (isLight != 0) && sub->restId == id && !sub->isRestHidden)
+            {
+                *resource = r;
+                return device;
+            }
+        }
+    }
+
+    return 0;
+}
+
 const ModelItem *Model_Value(const Model *model, const ModelItem *item)
 {
     if (item && item->isReference && item->cascadeFrom != 0)

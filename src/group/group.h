@@ -128,6 +128,10 @@ int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address);
 /* Every light removed from the group of address, as a group deleted is. */
 void Group_RemoveGroup(Group *group, uint16_t address);
 
+/* any_on and all_on of the group of address: of its reachable lights, as legacy's
+   handleGroupEvent counts them. 0, and neither, for no such group. */
+int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn);
+
 /* Each light listing the group of address read back once delayMs have passed. */
 void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs);
 

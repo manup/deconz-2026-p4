@@ -614,7 +614,7 @@ static int restSensorWriteBegin(RestSensorWrite *write, const Model *model, uint
     write->id = id;
     write->writer = writer;
     write->out = &answer->json;
-    write->device = RestResource_Find(model, 0, id, &write->resource);
+    write->device = Model_ByRestId(model, 0, id, &write->resource);
 
     if (!write->device)
         write->virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
@@ -1199,7 +1199,7 @@ int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32
     uint32_t i;
     int isEmpty = 1;
 
-    device = RestResource_Find(model, 0, id, &resource);
+    device = Model_ByRestId(model, 0, id, &resource);
 
     if (!device && !ModelVirtuals_ByIdConst(&model->virtuals, id))
         return 0;
@@ -1296,7 +1296,7 @@ void RestSensors_New(const Model *model, int isOpen, JsonWrite *out)
 
     for (i = 0; i < s_search.count; i++)
     {
-        device = RestResource_Find(model, 0, s_search.ids[order[i]], &resource);
+        device = Model_ByRestId(model, 0, s_search.ids[order[i]], &resource);
 
         if (!device)
             continue;

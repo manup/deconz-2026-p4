@@ -10,6 +10,7 @@
 
 #include "dc_digest.h"
 #include "dc_mem.h"
+#include "group.h"
 #include "u_sstream_ex.h"
 #include "json_parse.h"
 #include "rest_body.h"
@@ -107,33 +108,18 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
 
 const ModelGroup *RestGroups_Find(const Model *model, uint16_t id)
 {
+    const ModelGroup *group;
     uint16_t address = id;
-    uint32_t i;
 
     if (id == 0)
         address = model->groups.allAddress;
 
-    for (i = 0; address != 0 && i < model->groups.count; i++)
-    {
-        if (model->groups.groups[i].address == address && !model->groups.groups[i].isDeleted)
-            return &model->groups.groups[i];
-    }
+    group = ModelGroups_Of(&model->groups, address);
 
-    return 0;
-}
+    if (group && group->isDeleted)
+        return 0;
 
-/* 1 when the light entry lists the group of address */
-static int restGroupsHasLight(const ModelRestId *light, uint16_t address)
-{
-    uint32_t i;
-
-    for (i = 0; i < light->groupCount; i++)
-    {
-        if (light->groups[i] == address)
-            return 1;
-    }
-
-    return 0;
+    return group;
 }
 
 /* a light's item of name, its value's; 0 when it has none */
@@ -144,7 +130,7 @@ static const ModelItem *restGroupsLightItem(const Model *model, uint16_t id, con
     uint32_t resource;
     uint32_t i;
 
-    device = RestResource_Find(model, 1, id, &resource);
+    device = Model_ByRestId(model, 1, id, &resource);
 
     if (!device)
         return 0;
@@ -180,33 +166,6 @@ static void restGroupsIdList(DcStr text, JsonWrite *out)
     }
 
     JsonWrite_ArrayEnd(out);
-}
-
-void RestGroups_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
-{
-    const ModelItem *on;
-    const ModelItem *reachable;
-    uint32_t onCount = 0;
-    uint32_t reachableCount = 0;
-    uint32_t i;
-
-    for (i = 0; i < model->lights.count; i++)
-    {
-        if (!restGroupsHasLight(&model->lights.entries[i], address))
-            continue;
-
-        on = restGroupsLightItem(model, model->lights.entries[i].id, "state/on");
-        reachable = restGroupsLightItem(model, model->lights.entries[i].id, "state/reachable");
-
-        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
-        {
-            reachableCount++;
-            onCount += on->number != 0;
-        }
-    }
-
-    *anyOn = onCount > 0;
-    *allOn = reachableCount > 0 && onCount == reachableCount;
 }
 
 /* The group's object, its etag included when etag is given. */
@@ -302,7 +261,7 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     {
         light = &model->lights.entries[i];
 
-        if (!restGroupsHasLight(light, group->address))
+        if (!ModelRestId_HasGroup(light, group->address))
             continue;
 
         U_sstream_init(&ss, text, sizeof(text));
@@ -342,7 +301,7 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     JsonWrite_ArrayEnd(out);
     JsonWrite_Key(out, DC_STR("state"));
     JsonWrite_ObjectBegin(out);
-    RestGroups_State(model, group->address, &anyOn, &allOn);
+    Group_State(model, group->address, &anyOn, &allOn);
     JsonWrite_Key(out, DC_STR("all_on"));
     JsonWrite_Bool(out, allOn);
     JsonWrite_Key(out, DC_STR("any_on"));
@@ -1045,7 +1004,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
 
             if (Dc_streq(key->name, "toggle"))
             {
-                RestGroups_State(model, group->address, &anyOn, &allOn);
+                Group_State(model, group->address, &anyOn, &allOn);
                 isOn = !anyOn;
             }
         }
@@ -1171,7 +1130,7 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_ulonglong(&ss, address);
 
-    RestGroups_State(model, address, &anyOn, &allOn);
+    Group_State(model, address, &anyOn, &allOn);
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("e"));
     JsonWrite_String(out, DC_STR("changed"));

@@ -343,6 +343,10 @@ int Model_IsKeptType(const Model *model, const ModelItem *item);
 
 const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
 
+/* The device and the index of its sub-device whose legacy REST id of its kind is id; 0 for none,
+   a hidden one's id being 0. */
+const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, uint32_t *resource);
+
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
 

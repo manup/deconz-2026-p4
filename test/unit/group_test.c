@@ -76,6 +76,34 @@ static void testMade(void *context, uint16_t address)
     s_made = address;
 }
 
+static ModelItemDef s_stateDefs[2];
+
+static ModelItemSpec s_ownSpecs[1];
+static ModelItemSpec s_lightSpecs[2];
+
+static const ModelItemDef *testDefine(uint32_t i, const char *name)
+{
+    DcAtom atom = 0;
+
+    (void)DcAtoms_Add(Harness_Atoms(), DcStr_Bounded(name, 40), &atom);
+    ModelItem_Define(&s_stateDefs[i], atom, "Bool");
+    return Model_DefineItem(&s_model, &s_stateDefs[i]);
+}
+
+/* the device's own state/reachable, and a light's state/on and its reachable, the device's */
+static void testDefineItems(void)
+{
+    static const uint8_t sources[1] = { MODEL_SOURCE_REACHABLE };
+
+    Dc_memset(s_ownSpecs, 0, sizeof(s_ownSpecs));
+    Dc_memset(s_lightSpecs, 0, sizeof(s_lightSpecs));
+    s_ownSpecs[0].def = testDefine(0, "state/reachable");
+    s_lightSpecs[0] = s_ownSpecs[0];
+    s_lightSpecs[1].def = testDefine(1, "state/on");
+    s_lightSpecs[1].hasSource = 1;
+    (void)Model_DefineDevice(&s_model, s_ownSpecs, sources, 1);
+}
+
 static void testInit(int isHeard, const char *groups)
 {
     ModelRestIds lights;
@@ -87,6 +115,7 @@ static void testInit(int isHeard, const char *groups)
     modelSink.event = testNoEvent;
     modelSink.context = 0;
     Model_Init(&s_model, &modelSink, Harness_Atoms());
+    testDefineItems();
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
     (void)ModelRestIds_Keep(&lights, TEST_BULB, 1, 0, 0, 3, DC_STR("Desk"));
@@ -383,6 +412,48 @@ static void testScenes(void)
     CHECK(scene->lightCount == 0, "a light taken out of the group leaves its scenes");
 }
 
+/* any_on and all_on of its reachable lights, a light's state/reachable the device's own, as the
+   cascade lists it with no source of the light's */
+static void testState(void)
+{
+    ModelResourceSpec resource;
+    ModelGroupList first;
+    ModelGroup group;
+    ModelDevice *device;
+    ModelItem *on;
+    DcAtom type = 0;
+    int anyOn = 1;
+    int allOn = 1;
+
+    testInit(1, "5");
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("Color temperature light"), &type);
+    Dc_memset(&resource, 0, sizeof(resource));
+    resource.type = type;
+    resource.isLight = 1;
+    resource.endpoint = 0x01;
+    resource.itemCount = 2;
+    resource.items = s_lightSpecs;
+    device = Model_ByIeee(&s_model, TEST_BULB);
+    CHECK(device && Model_MakeResources(&s_model, device, &resource, 1, 0, 1000, &first), "a light of the group");
+
+    if (!device)
+        return;
+
+    CHECK(!Group_State(&s_model, 5, &anyOn, &allOn) && !anyOn && !allOn, "no such group: neither");
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = 5;
+    Model_RestoreGroups(&s_model, &group, 1);
+    Model_SyncDevice(&s_model, device);
+    on = &s_model.items[Model_ItemOf(&s_model, device, 0, "state/on") - s_model.items];
+    on->isSet = 1;
+    on->number = 1;
+    CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && anyOn && allOn,
+          "its light on and reachable by its device's item: any_on and all_on");
+    device->isUnreachable = 1;
+    Model_SyncDevice(&s_model, device);
+    CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && !anyOn && !allOn, "the device unreachable: neither");
+}
+
 /* the All group and a group deleted: neither learnt nor added again */
 static void testAllGroup(void)
 {
@@ -416,5 +487,6 @@ int main(void)
     testReadBackAfterAction();
     testAllKept();
     testScenes();
+    testState();
     return Harness_Finish("unit.group");
 }

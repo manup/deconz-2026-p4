@@ -88,4 +88,7 @@ void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
 
+/* 1 when the light lists the group of address. */
+int ModelRestId_HasGroup(const ModelRestId *entry, uint16_t address);
+
 #endif /* MODEL_REST_ID_H */

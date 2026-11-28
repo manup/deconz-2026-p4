@@ -232,3 +232,16 @@ const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id)
 
     return 0;
 }
+
+int ModelRestId_HasGroup(const ModelRestId *entry, uint16_t address)
+{
+    uint32_t i;
+
+    for (i = 0; i < entry->groupCount; i++)
+    {
+        if (entry->groups[i] == address)
+            return 1;
+    }
+
+    return 0;
+}

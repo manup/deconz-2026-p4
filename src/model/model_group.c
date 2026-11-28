@@ -389,17 +389,38 @@ uint32_t ModelGroups_OfDevice(const ModelGroups *groups, uint64_t ieee, ModelGro
     return count;
 }
 
-ModelGroup *ModelGroups_ByAddress(ModelGroups *groups, uint16_t address)
+/* the index of the group of address; groups->count for none */
+static uint32_t modelGroupsIndex(const ModelGroups *groups, uint16_t address)
 {
     uint32_t i;
 
     for (i = 0; address != 0 && i < groups->count; i++)
     {
         if (groups->groups[i].address == address)
-            return &groups->groups[i];
+            return i;
     }
 
-    return 0;
+    return groups->count;
+}
+
+ModelGroup *ModelGroups_ByAddress(ModelGroups *groups, uint16_t address)
+{
+    uint32_t i = modelGroupsIndex(groups, address);
+
+    if (i == groups->count)
+        return 0;
+
+    return &groups->groups[i];
+}
+
+const ModelGroup *ModelGroups_Of(const ModelGroups *groups, uint16_t address)
+{
+    uint32_t i = modelGroupsIndex(groups, address);
+
+    if (i == groups->count)
+        return 0;
+
+    return &groups->groups[i];
 }
 
 uint16_t ModelGroups_FreeAddress(const ModelGroups *groups)

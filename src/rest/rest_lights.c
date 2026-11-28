@@ -87,11 +87,6 @@ void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute
     }
 }
 
-const ModelDevice *RestLights_Find(const Model *model, uint16_t id, uint32_t *resource)
-{
-    return RestResource_Find(model, 1, id, resource);
-}
-
 static double restRound(double value)
 {
     return (double)(int64_t)(value + 0.5);
@@ -720,7 +715,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
 
     s_stateModel = model;
     s_stateDevices = devices;
-    device = RestLights_Find(model, id, &resource);
+    device = Model_ByRestId(model, 1, id, &resource);
 
     if (!device)
     {

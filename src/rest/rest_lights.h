@@ -43,9 +43,6 @@ typedef struct RestLightsRoute
 /* What route, a path of /lights, names for method; *out always written. */
 void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute *out);
 
-/* The device and the index of its sub-device whose light id is id: the device, or 0. */
-const ModelDevice *RestLights_Find(const Model *model, uint16_t id, uint32_t *resource);
-
 /* GET /lights/<id> as legacy's lightToMap: the light's public items, attr/ ones at the top
    and the rest under their prefixes, cap/ as capabilities, the device's own where the light
    has none; legacy's own keys beside them (colorcapabilities, ctmin, ctmax, etag, hascolor)

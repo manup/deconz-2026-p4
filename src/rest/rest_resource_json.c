@@ -14,32 +14,6 @@
 #include "u_sstream_ex.h"
 #include "rest_resource_json.h"
 
-const ModelDevice *RestResource_Find(const Model *model, int isLight, uint16_t id, uint32_t *resource)
-{
-    const ModelResource *sub;
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
-    for (i = 0; id != 0 && i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &model->devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            sub = &model->resources[device->firstResource + r];
-
-            if ((sub->isLight != 0) == (isLight != 0) && sub->restId == id)
-            {
-                *resource = r;
-                return device;
-            }
-        }
-    }
-
-    return 0;
-}
-
 uint16_t RestResource_Id(DcStr text)
 {
     uint32_t id = 0;
@@ -72,7 +46,7 @@ int RestResource_Begin(RestResource *resource, const Model *model, int isLight, 
     resource->id = id;
     resource->member = member;
     resource->face = face;
-    resource->device = RestResource_Find(model, isLight, id, &index);
+    resource->device = Model_ByRestId(model, isLight, id, &index);
 
     if (!resource->device)
         return 0;
@@ -503,7 +477,7 @@ int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const cha
     const ModelDevice *device;
     uint32_t index;
 
-    device = RestResource_Find(model, isLight, id, &index);
+    device = Model_ByRestId(model, isLight, id, &index);
 
     if (device)
     {

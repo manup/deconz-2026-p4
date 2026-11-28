@@ -2180,7 +2180,7 @@ static void testLightJson(const ModelDevice *device)
     uint32_t resource = 0;
 
     JsonWrite_Init(&out, json, sizeof(json));
-    CHECK(RestLights_Find(&s_test.model, 1, &resource) == device && resource == 0,
+    CHECK(Model_ByRestId(&s_test.model, 1, 1, &resource) == device && resource == 0,
           "the plug's switch is light 1, its two meters no lights");
     RestLights_List(&s_test.model, &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&

@@ -189,85 +189,12 @@ static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
     return s_coreActor.runner(s_coreActor.runnerContext, address, method, body);
 }
 
-/* the device and sub-device of the light or sensor of id; 0 for none */
-static const ModelDevice *coreActorResource(int isLight, uint16_t id, uint32_t *resource)
-{
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
-    for (i = 0; id != 0 && i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &s_coreActor.model.devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            const ModelResource *sub = &s_coreActor.model.resources[device->firstResource + r];
-
-            if ((sub->isLight != 0) == (isLight != 0) && sub->restId == id && !sub->isRestHidden)
-            {
-                *resource = r;
-                return device;
-            }
-        }
-    }
-
-    return 0;
-}
-
 static void coreActorRuleValue(const ModelItem *item, RuleItem *out)
 {
     out->isSet = item->isSet;
     out->number = item->number;
     out->setAtS = item->setAtS;
     out->changedAtS = item->changedAtS;
-}
-
-/* a group's any_on and all_on, of its reachable lights, as legacy's handleGroupEvent counts them */
-static int coreActorGroupOn(uint16_t address, int *anyOn, int *allOn)
-{
-    const ModelRestId *light;
-    const ModelDevice *device;
-    const ModelItem *on;
-    const ModelItem *reachable;
-    uint32_t resource = 0;
-    uint32_t onCount = 0;
-    uint32_t reachableCount = 0;
-    uint32_t i;
-    uint32_t j;
-
-    if (!ModelGroups_ByAddress(&s_coreActor.model.groups, address))
-        return 0;
-
-    for (i = 0; i < s_coreActor.model.lights.count; i++)
-    {
-        light = &s_coreActor.model.lights.entries[i];
-
-        for (j = 0; j < light->groupCount && light->groups[j] != address; j++)
-        {
-        }
-
-        device = 0;
-
-        if (j < light->groupCount)
-            device = coreActorResource(1, light->id, &resource);
-
-        if (!device)
-            continue;
-
-        on = Model_ItemOf(&s_coreActor.model, device, resource, "state/on");
-        reachable = Model_ItemOf(&s_coreActor.model, device, resource, "state/reachable");
-
-        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
-        {
-            reachableCount++;
-            onCount += on->number != 0;
-        }
-    }
-
-    *anyOn = onCount > 0;
-    *allOn = reachableCount > 0 && onCount == reachableCount;
-    return 1;
 }
 
 /* the rules' item reader: a sensor's, a light's, a group's state */
@@ -292,7 +219,7 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
         if (ref->id == 0)
             address = s_coreActor.model.groups.allAddress;
 
-        if (!coreActorGroupOn(address, &anyOn, &allOn))
+        if (!Group_State(&s_coreActor.model, address, &anyOn, &allOn))
             return 0;
 
         if (!Dc_streq(ref->name, "state/any_on") && !Dc_streq(ref->name, "state/all_on"))
@@ -308,14 +235,14 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
         return 1;
     }
 
-    device = coreActorResource(ref->resource == RULE_RESOURCE_LIGHT, ref->id, &resource);
+    device = Model_ByRestId(&s_coreActor.model, ref->resource == RULE_RESOURCE_LIGHT, ref->id, &resource);
 
     virtual = 0;
 
     if (device)
     {
-        item = Model_ItemOf(&s_coreActor.model, device, resource, ref->name);
-        on = Model_ItemOf(&s_coreActor.model, device, resource, "config/on");
+        item = Model_Value(&s_coreActor.model, Model_ItemOf(&s_coreActor.model, device, resource, ref->name));
+        on = Model_Value(&s_coreActor.model, Model_ItemOf(&s_coreActor.model, device, resource, "config/on"));
     }
     else if (ref->resource == RULE_RESOURCE_SENSOR)
     {
@@ -439,7 +366,7 @@ static void coreActorRuleEvent(const ModelEvent *event)
     {
         const ModelGroup *row = ModelGroups_ByAddress(&s_coreActor.model.groups, light->groups[j]);
 
-        if (!row || !coreActorGroupOn(light->groups[j], &anyOn, &allOn))
+        if (!row || !Group_State(&s_coreActor.model, light->groups[j], &anyOn, &allOn))
             continue;
 
         g = (uint32_t)(row - s_coreActor.model.groups.groups);
@@ -605,31 +532,6 @@ int CoreActor_ScheduleDelete(uint16_t id)
     return isDeleted;
 }
 
-/* the device and sub-device of the light of lightId, 0 for none */
-static const ModelDevice *coreActorLight(uint16_t lightId, uint32_t *resource)
-{
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
-    for (i = 0; lightId != 0 && i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &s_coreActor.model.devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            if (s_coreActor.model.resources[device->firstResource + r].isLight &&
-                s_coreActor.model.resources[device->firstResource + r].restId == lightId)
-            {
-                *resource = r;
-                return device;
-            }
-        }
-    }
-
-    return 0;
-}
-
 /* the group behaviour's: a light read back after its group's action, its state items each read at
    its next visit */
 static void coreActorReadBack(void *context, uint16_t lightId)
@@ -637,7 +539,7 @@ static void coreActorReadBack(void *context, uint16_t lightId)
     static const char *const names[] = { "state/on", "state/bri", "state/ct", "state/x", "state/y", "state/hue",
                                          "state/sat" };
     uint32_t resource = 0;
-    const ModelDevice *device = coreActorLight(lightId, &resource);
+    const ModelDevice *device = Model_ByRestId(&s_coreActor.model, 1, lightId, &resource);
     uint32_t i;
 
     (void)context;
@@ -1648,7 +1550,6 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
     uint32_t resource = 0;
     uint32_t refused;
     uint32_t i;
-    uint32_t j;
 
     if (!group || group->isDeleted)
         return DEVICE_REFUSED_NO_DEVICE;
@@ -1657,14 +1558,12 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
     for (i = 0; i < s_coreActor.model.lights.count; i++)
     {
         light = &s_coreActor.model.lights.entries[i];
+        device = 0;
 
-        for (j = 0; j < light->groupCount && light->groups[j] != address; j++)
-        {
-        }
+        if (ModelRestId_HasGroup(light, address))
+            device = Model_ByRestId(&s_coreActor.model, 1, light->id, &resource);
 
-        device = coreActorLight(light->id, &resource);
-
-        if (j == light->groupCount || !device)
+        if (!device)
             continue;
 
         refusal = Device_RequestGroup(&s_coreActor.devices, address, device->ieee, resource, commands, count, &refused);

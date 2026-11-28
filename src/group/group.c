@@ -61,23 +61,10 @@ static ModelRestId *groupLightAt(Group *group, uint64_t ieee, uint8_t endpoint)
     return 0;
 }
 
-static int groupHas(const ModelRestId *light, uint16_t address)
-{
-    uint32_t i;
-
-    for (i = 0; i < light->groupCount; i++)
-    {
-        if (light->groups[i] == address)
-            return 1;
-    }
-
-    return 0;
-}
-
 /* address listed by the light, told; 0 when it lists as many as it may */
 static int groupList(Group *group, ModelRestId *light, uint16_t address)
 {
-    if (groupHas(light, address))
+    if (ModelRestId_HasGroup(light, address))
         return 1;
 
     if (light->groupCount == MODEL_REST_GROUPS_MAX)
@@ -276,6 +263,49 @@ int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
     return 1;
 }
 
+int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
+{
+    const ModelRestId *light;
+    const ModelDevice *device;
+    const ModelItem *on;
+    const ModelItem *reachable;
+    uint32_t resource = 0;
+    uint32_t onCount = 0;
+    uint32_t reachableCount = 0;
+    uint32_t i;
+
+    *anyOn = 0;
+    *allOn = 0;
+
+    if (!ModelGroups_Of(&model->groups, address))
+        return 0;
+
+    for (i = 0; i < model->lights.count; i++)
+    {
+        light = &model->lights.entries[i];
+        device = 0;
+
+        if (ModelRestId_HasGroup(light, address))
+            device = Model_ByRestId(model, 1, light->id, &resource);
+
+        if (!device)
+            continue;
+
+        on = Model_Value(model, Model_ItemOf(model, device, resource, "state/on"));
+        reachable = Model_Value(model, Model_ItemOf(model, device, resource, "state/reachable"));
+
+        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
+        {
+            reachableCount++;
+            onCount += on->number != 0;
+        }
+    }
+
+    *anyOn = onCount > 0;
+    *allOn = reachableCount > 0 && onCount == reachableCount;
+    return 1;
+}
+
 void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs)
 {
     GroupOp *op;
@@ -283,7 +313,7 @@ void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t n
 
     for (i = 0; i < group->model->lights.count; i++)
     {
-        if (!groupHas(&group->model->lights.entries[i], address))
+        if (!ModelRestId_HasGroup(&group->model->lights.entries[i], address))
             continue;
 
         groupQueue(group, GROUP_OP_READ_BACK, group->model->lights.entries[i].id, 0);
@@ -311,7 +341,7 @@ void Group_RemoveGroup(Group *group, uint16_t address)
 
     for (i = 0; i < group->model->lights.count; i++)
     {
-        if (groupHas(&group->model->lights.entries[i], address))
+        if (ModelRestId_HasGroup(&group->model->lights.entries[i], address))
             (void)Group_RemoveLight(group, group->model->lights.entries[i].id, address);
     }
 }
@@ -334,7 +364,7 @@ static void groupKeepAll(Group *group)
 
     for (i = 0; i < group->model->lights.count; i++)
     {
-        if (!groupHas(&group->model->lights.entries[i], all))
+        if (!ModelRestId_HasGroup(&group->model->lights.entries[i], all))
             (void)Group_AddLight(group, group->model->lights.entries[i].id, all);
     }
 }
@@ -397,7 +427,7 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
         if (heldCount < GROUP_HELD_MAX)
             held[heldCount++] = address;
 
-        if (!groupIsKept(group, address) || groupHas(light, address))
+        if (!groupIsKept(group, address) || ModelRestId_HasGroup(light, address))
             continue;
 
         /* removed by a client, or deleted: removed again, not learnt */
@@ -807,31 +837,6 @@ int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
     return has;
 }
 
-/* the device and sub-device of the light of lightId; 0 for none */
-static const ModelDevice *groupLightDevice(const Group *group, uint16_t lightId, uint32_t *resource)
-{
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
-    for (i = 0; lightId != 0 && i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &group->model->devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            if (group->model->resources[device->firstResource + r].isLight &&
-                group->model->resources[device->firstResource + r].restId == lightId)
-            {
-                *resource = r;
-                return device;
-            }
-        }
-    }
-
-    return 0;
-}
-
 static int64_t groupItem(const Group *group, const ModelDevice *device, uint32_t resource, const char *name,
                          int *isSet)
 {
@@ -872,8 +877,8 @@ static void groupSceneTake(Group *group, ModelScene *scene)
         light = &group->model->lights.entries[i];
         device = 0;
 
-        if (groupHas(light, scene->group))
-            device = groupLightDevice(group, light->id, &resource);
+        if (ModelRestId_HasGroup(light, scene->group))
+            device = Model_ByRestId(group->model, 1, light->id, &resource);
 
         if (!device || !groupIsReachable(group, device, resource))
             continue;
@@ -927,7 +932,7 @@ static int groupSceneCast(Group *group, uint16_t address, uint8_t command, const
     /* a member's device, for the request's tag alone */
     for (i = 0; !device && i < group->model->lights.count; i++)
     {
-        if (groupHas(&group->model->lights.entries[i], address))
+        if (ModelRestId_HasGroup(&group->model->lights.entries[i], address))
             device = Model_ByIeee(group->model, group->model->lights.entries[i].ieee);
     }
 
@@ -1079,7 +1084,7 @@ int Group_SceneDelete(Group *group, uint16_t address, uint8_t id)
     /* legacy's removeScene: queued to every member, reachable or not */
     for (i = 0; i < group->model->lights.count; i++)
     {
-        if (!groupHas(&group->model->lights.entries[i], address))
+        if (!ModelRestId_HasGroup(&group->model->lights.entries[i], address))
             continue;
 
         groupQueueScene(group, group->model->lights.entries[i].id, address, id);

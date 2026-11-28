@@ -105,10 +105,6 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
 int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
                         uint32_t length, const RestGroupsWriter *writer, RestAnswer *answer);
 
-/* any_on and all_on of the group of address: of its reachable lights, as legacy's
-   handleGroupEvent counts them. */
-void RestGroups_State(const Model *model, uint16_t address, int *anyOn, int *allOn);
-
 /* A group's changed event as legacy's handleGroupEvent tells it: {"e": "changed", "id" (its
    address, the All group's too),
    "r": "groups", "state": {"all_on", "any_on"}, "t": "event"}; 0 for no such group. */
