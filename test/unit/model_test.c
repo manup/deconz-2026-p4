@@ -1349,6 +1349,8 @@ static void testDeviceDeleted(void)
    transition time legacy's 4 when none is given. */
 static uint32_t s_lightRequest;
 
+static int s_isLightBusy;               /* the light's request refused */
+
 static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                              uint32_t count, uint32_t *id)
 {
@@ -1356,7 +1358,12 @@ static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, co
     uint32_t refused;
 
     (void)context;
-    *id = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal, &refused);
+    *id = 0;
+
+    if (!s_isLightBusy)
+        *id = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal,
+                                     &refused);
+
     s_lightRequest = *id;
 }
 
@@ -1435,6 +1442,29 @@ static void testLightState(void)
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0006 && request->sends[0].command == 0x00,
           "Off");
+
+    CHECK(testPutState("{\"transitiontime\": 5}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"missing "
+                                    "parameter to set light state\",\"type\":5}}]"),
+          "transitiontime alone: missing parameter");
+    CHECK(testPutState("{\"on\": ") == 400 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"body "
+                                    "contains invalid JSON\",\"type\":2}}]"),
+          "no JSON: invalid JSON, 400");
+    CHECK(testPutState("{\"colormode\": \"ct\", \"hue\": 5}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/colormode\",\"description\":"
+                                    "\"parameter, colormode, not available\",\"type\":6}},{\"error\":{\"address\":"
+                                    "\"/lights/1/state/hue\",\"description\":\"parameter, hue, not available\","
+                                    "\"type\":6}},{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
+                                    "\"missing parameter to set light state\",\"type\":5}}]"),
+          "keys without a command: each not available, then missing parameter");
+    s_isLightBusy = 1;
+    CHECK(testPutState("{\"on\": true, \"ct\": 300}") == 200 &&
+              Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state/on\",\"description\":"
+                                    "\"Internal error, 951\",\"type\":901}},{\"error\":{\"address\":"
+                                    "\"/lights/1/state/ct\",\"description\":\"Internal error, 951\",\"type\":901}}]"),
+          "the request refused: each key's bridge busy");
+    s_isLightBusy = 0;
 
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 1;
     CHECK(testPutState("{\"on\": true}") == 200 &&

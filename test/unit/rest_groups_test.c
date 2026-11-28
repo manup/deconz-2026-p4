@@ -208,6 +208,8 @@ static DcStatus testRemove(void *context, uint16_t address)
 static char s_acted[64];
 static uint32_t s_actedMs;
 
+static int s_isActBusy;                 /* the groupcast refused */
+
 static DeviceRefusal testAct(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                              uint32_t transitionMs, const ModelGroupAction *action)
 {
@@ -230,6 +232,9 @@ static DeviceRefusal testAct(void *context, uint16_t address, const DeviceComman
             U_sstream_put_longlong(&ss, (long long)commands[i].params[0].value.number);
         }
     }
+
+    if (s_isActBusy)
+        return DEVICE_REFUSED_FULL;
 
     s_actedMs = transitionMs;
     ModelGroups_ByAddress(&s_model.groups, address)->action = *action;
@@ -468,6 +473,24 @@ static void testWrites(void)
           "a key not served: not available, nothing sent");
     CHECK(testCall(3, 1, "{\"bri\": 256}", 400, 0) && strstr(s_json, "invalid value, 256, for parameter, bri"),
           "bri past 255: invalid value");
+    CHECK(testCall(3, 1, "{\"transitiontime\": 4}", 400,
+                   "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"missing parameter to set "
+                   "group action\",\"type\":5}}]"),
+          "transitiontime alone: missing parameter");
+    CHECK(testCall(3, 1, "{\"on\": ", 400,
+                   "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"body contains invalid "
+                   "JSON\",\"type\":2}}]"),
+          "no JSON: invalid JSON");
+    CHECK(testCall(3, 1, "{\"on\": 1}", 400,
+                   "[{\"error\":{\"address\":\"/groups/1/action/on\",\"description\":\"invalid value, 1, for "
+                   "parameter, on\",\"type\":7}}]"),
+          "on of no bool: invalid value");
+    s_isActBusy = 1;
+    CHECK(testCall(3, 1, "{\"on\": true}", 503,
+                   "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"Internal error, 951\","
+                   "\"type\":901}}]"),
+          "the groupcast refused: 503, bridge busy");
+    s_isActBusy = 0;
     CHECK(!RestGroups_Act(&s_model, 0, "{\"on\": true}", 12, &s_writer, &s_answer),
           "legacy's All group: not switched unless it is kept");
     s_model.groups.isAllKept = 1;
