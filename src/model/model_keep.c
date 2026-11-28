@@ -1436,32 +1436,6 @@ static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-/* The sensor id an address names, /sensors/<id>/...; 0 when it names none or a uniqueid. */
-static uint32_t modelKeepRuleSensor(const char *address, uint32_t length)
-{
-    static const char prefix[] = "/sensors/";
-    unsigned long long id;
-    const char *end;
-    uint32_t digits = 0;
-    int err;
-
-    if (length <= sizeof(prefix) - 1 || !DcStr_StartsWith(DcStr_Make(address, length), DC_STR(prefix)))
-        return 0;
-
-    address += sizeof(prefix) - 1;
-    length -= (uint32_t)(sizeof(prefix) - 1);
-
-    while (digits < length && address[digits] != '/')
-        digits++;
-
-    id = U_strtou64(address, digits, 10, &end, &err);
-
-    if (digits == 0 || err != 0 || end != address + digits || id > 0xffff)
-        return 0;
-
-    return (uint32_t)id;
-}
-
 /* Every sensor id a rule's condition names, never drawn again, as legacy's getFreeSensorId
    counts them: its rule may outlive the sensor, whose row legacy deletes. Only the conditions
    are read; a rule's owner is a key. A row that does not parse is counted. */
@@ -1473,9 +1447,9 @@ static DcStatus modelKeepReadRuleSensors(SqlDb *db, ModelKept *kept)
     SqlStatement *statement;
     cj_token_ref conditions;
     cj_token_ref ref;
+    ModelRestAddress named;
     JsonParse json;
     uint32_t length;
-    uint32_t id;
     uint32_t i;
     SqlStep step;
 
@@ -1506,10 +1480,9 @@ static DcStatus modelKeepReadRuleSensors(SqlDb *db, ModelKept *kept)
             if (ref == JSON_PARSE_NONE || !JsonParse_String(&json, ref, address, sizeof(address)))
                 continue;
 
-            id = modelKeepRuleSensor(address, Dc_strnlen(address, sizeof(address)));
-
-            if (id != 0)
-                ModelRestIds_Use(&kept->sensors, id);
+            if (ModelRestId_ParseAddress(DcStr_Bounded(address, sizeof(address)), &named) &&
+                named.kind == MODEL_REST_KIND_SENSORS && named.id != 0)
+                ModelRestIds_Use(&kept->sensors, named.id);
         }
     }
 

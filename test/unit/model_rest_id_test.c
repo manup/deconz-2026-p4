@@ -89,10 +89,42 @@ static void testSensorDraw(void)
     CHECK(ModelRestIds_Assign(&s_lights, TEST_BULB, 0x01, 1, 0x0402)->id == 9, "and on upwards");
 }
 
+static int testAddress(const char *text, uint8_t kind, uint16_t id, const char *uniqueId, const char *item)
+{
+    ModelRestAddress named;
+
+    return ModelRestId_ParseAddress(DcStr_Bounded(text, 80), &named) && named.kind == kind && named.id == id &&
+           DcStr_EqualText(named.uniqueId, uniqueId) && DcStr_EqualText(named.item, item);
+}
+
+static void testAddresses(void)
+{
+    ModelRestAddress named;
+
+    CHECK(testAddress("/sensors/12/state/buttonevent", MODEL_REST_KIND_SENSORS, 12, "", "state/buttonevent"),
+          "a sensor's item by its id");
+    CHECK(testAddress("/lights/3/state/on", MODEL_REST_KIND_LIGHTS, 3, "", "state/on"), "a light's");
+    CHECK(testAddress("/groups/65520/state/any_on", MODEL_REST_KIND_GROUPS, 65520, "", "state/any_on"), "a group's");
+    CHECK(testAddress("/sensors/00:15:8d:00:01:0f:fd:66-01-0402/state/temperature", MODEL_REST_KIND_SENSORS, 0,
+                      "00:15:8d:00:01:0f:fd:66-01-0402", "state/temperature"),
+          "a sensor by its uniqueid, as legacy's getSensorNodeForId takes one");
+    CHECK(testAddress("/sensors/7", MODEL_REST_KIND_SENSORS, 7, "", ""), "an id alone: no item");
+    CHECK(!ModelRestId_ParseAddress(DC_STR("/groups/kitchen/state/any_on"), &named), "a group only by its id");
+    CHECK(!ModelRestId_ParseAddress(DC_STR("/sensors/0/state/on"), &named) &&
+              !ModelRestId_ParseAddress(DC_STR("/sensors/65536/state/on"), &named) &&
+              !ModelRestId_ParseAddress(DC_STR("/sensors/99999999999/state/on"), &named),
+          "an id of 0 or beyond 0xffff: none");
+    CHECK(!ModelRestId_ParseAddress(DC_STR("/sensors//state/on"), &named) &&
+              !ModelRestId_ParseAddress(DC_STR("/config/localtime"), &named) &&
+              !ModelRestId_ParseAddress(DC_STR("/schedules/1"), &named),
+          "no id, or another resource: none");
+}
+
 int main(void)
 {
     testKeptAndNew();
     testBounds();
     testSensorDraw();
+    testAddresses();
     return Harness_Finish("model_rest_id");
 }

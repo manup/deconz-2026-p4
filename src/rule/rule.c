@@ -12,6 +12,7 @@
 #include "dc_mem.h"
 #include "json_canon.h"
 #include "json_parse.h"
+#include "model_rest_id.h"
 #include "u_sstream_ex.h"
 #include "rule.h"
 
@@ -168,12 +169,8 @@ static int32_t ruleClock(const char *text, uint32_t length, const char *prefix)
    /config/localtime; 0 for another */
 static int ruleAddress(const char *address, uint32_t length, RuleItemRef *ref)
 {
-    static const char *const prefixes[] = { "/sensors/", "/lights/", "/groups/" };
-    uint32_t p;
-    uint32_t at;
-    uint32_t id = 0;
-    uint32_t i;
-    uint32_t n;
+    static const uint8_t resources[] = { 0, RULE_RESOURCE_SENSOR, RULE_RESOURCE_LIGHT, RULE_RESOURCE_GROUP };
+    ModelRestAddress named;
 
     Dc_memset(ref, 0, sizeof(*ref));
 
@@ -184,52 +181,20 @@ static int ruleAddress(const char *address, uint32_t length, RuleItemRef *ref)
         return 1;
     }
 
-    for (i = 0; i < 3; i++)
-    {
-        p = Dc_strnlen(prefixes[i], 16);
+    if (!ModelRestId_ParseAddress(DcStr_Make(address, length), &named) || named.item.length == 0 ||
+        named.item.length >= sizeof(ref->name) || named.uniqueId.length >= sizeof(ref->uniqueId))
+        return 0;
 
-        if (length <= p || Dc_memcmp(address, prefixes[i], p) != 0)
-            continue;
+    ref->resource = resources[named.kind];
+    ref->id = named.id;
+    Dc_memcpy(ref->uniqueId, named.uniqueId.text, named.uniqueId.length);
+    Dc_memcpy(ref->name, named.item.text, named.item.length);
 
-        for (at = p; at < length && address[at] >= '0' && address[at] <= '9'; at++)
-            id = id * 10 + (uint32_t)(address[at] - '0');
+    /* legacy's: an old illuminance is lux */
+    if (Dc_streq(ref->name, "state/illuminance"))
+        Dc_memcpy(ref->name, "state/lux", 10);
 
-        /* a uniqueid in place of the id, as legacy's getSensorNodeForId takes one */
-        if ((at == p || at >= length || address[at] != '/') && i < 2)
-        {
-            for (at = p; at < length && address[at] != '/'; at++)
-            {
-            }
-
-            if (at == p || at - p >= sizeof(ref->uniqueId))
-                return 0;
-
-            Dc_memcpy(ref->uniqueId, address + p, at - p);
-            id = 0xffffffffu;
-        }
-
-        n = length - at - 1;
-
-        if (at == p || id == 0 || (id > 0xffff && ref->uniqueId[0] == '\0') || at >= length || address[at] != '/' ||
-            n == 0 || n >= sizeof(ref->name))
-            return 0;
-
-        if (ref->uniqueId[0] != '\0')
-            id = 0;
-
-
-        ref->resource = (uint8_t)(i + 1);
-        ref->id = (uint16_t)id;
-        Dc_memcpy(ref->name, address + at + 1, n);
-
-        /* legacy's: an old illuminance is lux */
-        if (Dc_streq(ref->name, "state/illuminance"))
-            Dc_memcpy(ref->name, "state/lux", 10);
-
-        return 1;
-    }
-
-    return 0;
+    return 1;
 }
 
 /* a condition from its object, as legacy's RuleCondition reads one; 0 for one it marks invalid */

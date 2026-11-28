@@ -245,3 +245,54 @@ int ModelRestId_HasGroup(const ModelRestId *entry, uint16_t address)
 
     return 0;
 }
+
+int ModelRestId_ParseAddress(DcStr address, ModelRestAddress *out)
+{
+    static const char *const prefixes[] = { "/sensors/", "/lights/", "/groups/" };
+    DcStr prefix;
+    DcStr rest;
+    DcStr segment;
+    uint32_t id = 0;
+    uint32_t kind;
+    uint32_t i;
+
+    Dc_memset(out, 0, sizeof(*out));
+
+    for (kind = 0; kind < 3; kind++)
+    {
+        prefix = DcStr_Bounded(prefixes[kind], 16);
+
+        if (DcStr_StartsWith(address, prefix))
+            break;
+    }
+
+    if (kind == 3)
+        return 0;
+
+    rest = DcStr_Make(address.text + prefix.length, address.length - prefix.length);
+    (void)DcStr_Split(&rest, '/', &segment);
+
+    /* past 0xffff it is held there, an id too large */
+    for (i = 0; i < segment.length && segment.text[i] >= '0' && segment.text[i] <= '9'; i++)
+    {
+        if (id <= 0xffff)
+            id = id * 10 + (uint32_t)(segment.text[i] - '0');
+    }
+
+    if (segment.length == 0 || (i == segment.length && (id == 0 || id > 0xffff)))
+        return 0;
+
+    if (i < segment.length)
+    {
+        if (kind + 1 == MODEL_REST_KIND_GROUPS)
+            return 0;
+
+        out->uniqueId = segment;
+        id = 0;
+    }
+
+    out->kind = (uint8_t)(kind + 1);
+    out->id = (uint16_t)id;
+    out->item = DcStr_Make(rest.text, rest.length);
+    return 1;
+}

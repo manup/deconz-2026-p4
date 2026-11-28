@@ -28,6 +28,25 @@
 #define MODEL_REST_GROUPS_MAX 16            /* a light's groups: the ZCL group table a light commonly has */
 #define MODEL_REST_NAME_MAX 32              /* legacy's longest name of a light or a sensor (REST's limit) */
 
+/* The resource an address of legacy's REST API names. */
+typedef enum ModelRestKind
+{
+    MODEL_REST_KIND_NONE = 0,
+    MODEL_REST_KIND_SENSORS = 1,
+    MODEL_REST_KIND_LIGHTS = 2,
+    MODEL_REST_KIND_GROUPS = 3
+} ModelRestKind;
+
+/* /sensors/<id>/<item>, /lights/… or /groups/…, as legacy's rules and its getFreeSensorId read one. */
+typedef struct ModelRestAddress
+{
+    uint8_t kind;                           /* ModelRestKind */
+    uint16_t id;                            /* 0: a uniqueid in its place */
+    DcStr uniqueId;                         /* a sensor's or a light's in place of its id, as legacy's
+                                               getSensorNodeForId takes one */
+    DcStr item;                             /* all after the id and its slash; empty without them */
+} ModelRestAddress;
+
 /* How a new id is drawn. */
 typedef enum ModelRestIdDraw
 {
@@ -87,6 +106,10 @@ void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);
 
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
+
+/* address read into *out; 0 for another resource's, an id of 0 or beyond 0xffff, or a group's
+   not by its id. */
+int ModelRestId_ParseAddress(DcStr address, ModelRestAddress *out);
 
 /* 1 when the light lists the group of address. */
 int ModelRestId_HasGroup(const ModelRestId *entry, uint16_t address);
