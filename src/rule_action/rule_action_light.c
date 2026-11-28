@@ -15,7 +15,13 @@
 
 static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
 {
-    return Model_Value(write->in->model, Model_ItemOf(write->in->model, write->object.device, write->object.resource, name));
+    return Model_Value(write->in->model, Model_ObjectItem(write->in->model, &write->object, name));
+}
+
+/* the light's command of name, as the device layer has it for its sub-device */
+static int ruleActionLightOffers(const RuleActionWrite *write, const char *name, DdfCommand *out)
+{
+    return Device_CommandOf(write->in->devices, write->object.device, write->object.resource, name, out);
 }
 
 static int64_t ruleActionLightNumber(const RuleActionWrite *write, const char *name, int64_t fallback)
@@ -98,10 +104,9 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     int isOffered = 0;
 
     if (Dc_streq(name, "on"))
-        isOffered = Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "on", &command) &&
-                    Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "off", &command);
+        isOffered = ruleActionLightOffers(write, "on", &command) && ruleActionLightOffers(write, "off", &command);
     else if (isCommand)
-        isOffered = Device_CommandOf(write->in->devices, write->object.device, write->object.resource, name, &command);
+        isOffered = ruleActionLightOffers(write, name, &command);
 
     if (Dc_streq(name, "colormode") && ruleActionLightItem(write, "state/colormode"))
     {
@@ -201,7 +206,7 @@ static void ruleActionLightBri(RuleActionWrite *write, uint16_t id, const RuleAc
     }
 
     if ((keys->hasOn && !keys->isTargetOn && keys->hasTt) ||
-        !Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "bri", &command))
+        !ruleActionLightOffers(write, "bri", &command))
         return;
 
     value = RuleActionInner_Clamp((int64_t)JsonKeys_Find(&write->keys, "bri")->number, 0, 0xfe);
@@ -221,7 +226,7 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     int64_t min;
     int64_t max;
 
-    if (!Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "ct", &command))
+    if (!ruleActionLightOffers(write, "ct", &command))
         return;
 
     value = (int64_t)JsonKeys_Find(&write->keys, "ct")->number;

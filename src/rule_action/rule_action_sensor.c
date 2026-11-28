@@ -287,8 +287,8 @@ static void ruleActionSensorNamed(RuleActionWrite *write, uint16_t id)
     (void)ruleActionSensorValue(key, &value);
 
     if ((write->object.virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
-        (!write->object.virtual && sink->setItem(write->object.device->ieee, write->object.resource, "attr/name", &value) ==
-                                MODEL_ITEM_REFUSED))
+        (!write->object.virtual &&
+         sink->setItem(write->object.device->ieee, write->object.resource, "attr/name", &value) == MODEL_ITEM_REFUSED))
         ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
     else
         ruleActionSensorSuccess(write, "", key, 0);
