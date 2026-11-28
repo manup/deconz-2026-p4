@@ -243,6 +243,27 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     ruleActionLightTransition(write, &command, keys->hasTt, keys->tt);
 }
 
+/* the good keys' commands in /lights' order: on, bri, ct, off */
+static void ruleActionLightCommands(RuleActionWrite *write, uint16_t id, const RuleActionLightKeys *keys)
+{
+    int isOn = ruleActionLightNumber(write, "state/on", 0) != 0;
+
+    if (keys->hasOn && keys->isTargetOn)
+    {
+        ruleActionLightCommand(write, id, "on", "on", 1, 1, 0);
+        isOn = 1;
+    }
+
+    if (keys->hasBri)
+        ruleActionLightBri(write, id, keys, isOn);
+
+    if (keys->hasCt)
+        ruleActionLightCt(write, id, keys);
+
+    if (keys->hasOn && !keys->isTargetOn)
+        ruleActionLightCommand(write, id, "off", "on", 0, 1, 0);
+}
+
 int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
@@ -252,7 +273,6 @@ int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body,
     RuleActionLightKeys keys;
     uint32_t requestId = 0;
     uint32_t i;
-    int isOn;
 
     write->object.device = Model_ByRestId(in->model, 1, id, &write->object.resource);
 
@@ -281,22 +301,7 @@ int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body,
         RuleActionInner_Error(write, RULE_ACTION_ERR_MISSING_PARAMETER, state, "missing parameter to set light state",
                               "", "", "");
 
-    isOn = ruleActionLightNumber(write, "state/on", 0) != 0;
-
-    if (keys.hasOn && keys.isTargetOn)
-    {
-        ruleActionLightCommand(write, id, "on", "on", 1, 1, 0);
-        isOn = 1;
-    }
-
-    if (keys.hasBri)
-        ruleActionLightBri(write, id, &keys, isOn);
-
-    if (keys.hasCt)
-        ruleActionLightCt(write, id, &keys);
-
-    if (keys.hasOn && !keys.isTargetOn)
-        ruleActionLightCommand(write, id, "off", "on", 0, 1, 0);
+    ruleActionLightCommands(write, id, &keys);
 
     /* every good key's command in one request; refused, each is legacy's bridge busy */
     if (write->commandCount > 0)
