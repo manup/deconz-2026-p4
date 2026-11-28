@@ -66,12 +66,32 @@ ModelScene *ModelScenes_Add(ModelScenes *scenes, uint16_t group, uint8_t id)
     return scene;
 }
 
+uint32_t ModelScenes_Ids(const ModelScenes *scenes, uint16_t group, uint8_t ids[MODEL_SCENE_MAX])
+{
+    const ModelScene *scene;
+    uint32_t count = 0;
+    uint32_t id;
+
+    for (id = 0; id < MODEL_SCENE_IDS && count < MODEL_SCENE_MAX; id++)
+    {
+        scene = ModelScenes_FindConst(scenes, group, (uint8_t)id);
+
+        if (!scene || scene->isDeleted)
+            continue;
+
+        ids[count] = (uint8_t)id;
+        count++;
+    }
+
+    return count;
+}
+
 uint8_t ModelScenes_FreeId(const ModelScenes *scenes, uint16_t group)
 {
     const ModelScene *scene;
     uint32_t id;
 
-    for (id = 1; id < 256; id++)
+    for (id = 1; id < MODEL_SCENE_IDS; id++)
     {
         scene = ModelScenes_FindConst(scenes, group, (uint8_t)id);
 

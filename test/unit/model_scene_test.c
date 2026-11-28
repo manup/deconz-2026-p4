@@ -22,6 +22,7 @@ int main(void)
     ModelScene *scene;
     ModelScene *other;
     ModelSceneLight *light;
+    uint8_t ids[MODEL_SCENE_MAX];
     uint32_t i;
 
     ModelScenes_Init(&s_scenes);
@@ -42,7 +43,15 @@ int main(void)
               other->lightCount == 1,
           "a light taken out of its group's scenes, the other group's left");
 
+    (void)ModelScenes_Add(&s_scenes, 5, 255);
+    (void)ModelScenes_Add(&s_scenes, 5, 0);
+    CHECK(ModelScenes_Ids(&s_scenes, 5, ids) == 3 && ids[0] == 0 && ids[1] == 1 && ids[2] == 255,
+          "a group's scene ids in their order, of the first id and the last, the other group's left out");
+    ModelScenes_Find(&s_scenes, 5, 255)->isDeleted = 1;
+    ModelScenes_Find(&s_scenes, 5, 0)->isDeleted = 1;
+
     scene->isDeleted = 1;
+    CHECK(ModelScenes_Ids(&s_scenes, 5, ids) == 0, "deleted scenes: no ids");
     CHECK(ModelScenes_FreeId(&s_scenes, 5) == 1, "a deleted scene's id free again, as createScene searches");
     CHECK(ModelScenes_Add(&s_scenes, 5, 1) == scene && !scene->isDeleted && scene->lightCount == 0,
           "and taken back by a new scene at it, empty");

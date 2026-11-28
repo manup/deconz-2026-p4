@@ -20,7 +20,7 @@
 #include "dc_str.h"
 
 #define MODEL_SCENE_MAX 128                 /* the scenes of every group */
-#define MODEL_SCENE_IDS 256                 /* a group's scene ids, 0 to 255 */
+#define MODEL_SCENE_IDS 256                 /* a group's scene ids */
 #define MODEL_SCENE_LIGHTS_MAX 16           /* a scene's lights */
 #define MODEL_SCENE_NAME_MAX 32             /* legacy's MAX_SCENE_NAME_LENGTH */
 #define MODEL_SCENE_TT_DEFAULT 10           /* legacy's transition time of a new scene, 1 s */
@@ -69,6 +69,9 @@ const ModelScene *ModelScenes_FindConst(const ModelScenes *scenes, uint16_t grou
 /* A free entry for a scene of the group of address at id, the deleted one there taken back; 0
    when there is no room, counted. */
 ModelScene *ModelScenes_Add(ModelScenes *scenes, uint16_t group, uint8_t id);
+
+/* The ids of the group's scenes but the deleted ones, in their order, into ids: their count. */
+uint32_t ModelScenes_Ids(const ModelScenes *scenes, uint16_t group, uint8_t ids[MODEL_SCENE_MAX]);
 
 /* The lowest id from 1 that no scene of the group holds but a deleted one, as legacy's
    createScene searches; 0 when every one is held. */

@@ -69,6 +69,38 @@ static void restGroupsIdList(DcStr text, JsonWrite *out)
 }
 
 /* The group's object, its etag included when etag is given. */
+/* a group's scenes in its GET: legacy's id, lightcount, name and transitiontime, by their id */
+static void restGroupsSceneList(const Model *model, const ModelGroup *group, JsonWrite *out)
+{
+    char text[REST_ID_TEXT_MAX];
+    uint8_t ids[MODEL_SCENE_MAX];
+    uint32_t count = ModelScenes_Ids(&model->scenes, group->address, ids);
+    const ModelScene *scene;
+    U_SStream ss;
+    uint32_t i;
+
+    JsonWrite_ArrayBegin(out);
+
+    for (i = 0; i < count; i++)
+    {
+        scene = ModelScenes_FindConst(&model->scenes, group->address, ids[i]);
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_ulonglong(&ss, ids[i]);
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("id"));
+        JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
+        JsonWrite_Key(out, DC_STR("lightcount"));
+        JsonWrite_Int(out, scene->lightCount);
+        JsonWrite_Key(out, DC_STR("name"));
+        JsonWrite_String(out, DC_TEXT_GET(scene->name));
+        JsonWrite_Key(out, DC_STR("transitiontime"));
+        JsonWrite_Int(out, scene->tt);
+        JsonWrite_ObjectEnd(out);
+    }
+
+    JsonWrite_ArrayEnd(out);
+}
+
 static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_t id, const char *etag, JsonWrite *out)
 {
     char text[REST_ID_TEXT_MAX];
@@ -173,32 +205,8 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     JsonWrite_ArrayEnd(out);
     JsonWrite_Key(out, DC_STR("name"));
     JsonWrite_String(out, DC_TEXT_GET(group->name));
-    /* its scenes, legacy's id, name, transitiontime and lightcount, by their id */
     JsonWrite_Key(out, DC_STR("scenes"));
-    JsonWrite_ArrayBegin(out);
-
-    for (i = 0; i < 256; i++)
-    {
-        const ModelScene *scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
-
-        if (!scene || scene->isDeleted)
-            continue;
-
-        U_sstream_init(&ss, text, sizeof(text));
-        U_sstream_put_ulonglong(&ss, i);
-        JsonWrite_ObjectBegin(out);
-        JsonWrite_Key(out, DC_STR("id"));
-        JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
-        JsonWrite_Key(out, DC_STR("lightcount"));
-        JsonWrite_Int(out, scene->lightCount);
-        JsonWrite_Key(out, DC_STR("name"));
-        JsonWrite_String(out, DC_TEXT_GET(scene->name));
-        JsonWrite_Key(out, DC_STR("transitiontime"));
-        JsonWrite_Int(out, scene->tt);
-        JsonWrite_ObjectEnd(out);
-    }
-
-    JsonWrite_ArrayEnd(out);
+    restGroupsSceneList(model, group, out);
     JsonWrite_Key(out, DC_STR("state"));
     JsonWrite_ObjectBegin(out);
     Group_State(model, group->address, &anyOn, &allOn);
@@ -350,8 +358,8 @@ int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     const ModelScene *scene;
     char text[REST_ID_TEXT_MAX];
-    uint8_t ids[256];
-    uint32_t count = 0;
+    uint8_t ids[MODEL_SCENE_MAX];
+    uint32_t count;
     U_SStream ss;
     uint32_t i;
     uint32_t j;
@@ -360,13 +368,7 @@ int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
     if (!group)
         return 0;
 
-    for (i = 0; i < 256; i++)
-    {
-        scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
-
-        if (scene && !scene->isDeleted)
-            ids[count++] = (uint8_t)i;
-    }
+    count = ModelScenes_Ids(&model->scenes, group->address, ids);
 
     /* legacy's QVariantMap: its keys in the order of their text */
     for (i = 1; i < count; i++)

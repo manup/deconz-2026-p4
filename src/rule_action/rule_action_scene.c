@@ -64,6 +64,8 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     const ModelScenes *scenes = &write->in->state.model->scenes;
     const ModelScene *other;
     const JsonKey *key = JsonKeys_Find(&write->keys, "name");
+    uint8_t ids[MODEL_SCENE_MAX];
+    uint32_t count = ModelScenes_Ids(scenes, group->address, ids);
     uint32_t i;
 
     *name = DC_STR("");
@@ -75,11 +77,11 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     if (key && (key->value != JSON_KEY_STRING || name->length > MODEL_SCENE_NAME_MAX))
         return ruleActionNewSceneRefused(write, id, key);
 
-    for (i = 0; key && i < MODEL_SCENE_IDS; i++)
+    for (i = 0; key && i < count; i++)
     {
-        other = ModelScenes_FindConst(scenes, group->address, (uint8_t)i);
+        other = ModelScenes_FindConst(scenes, group->address, ids[i]);
 
-        if (other && !other->isDeleted && DcStr_Equal(DC_TEXT_GET(other->name), *name))
+        if (DcStr_Equal(DC_TEXT_GET(other->name), *name))
         {
             ruleActionSceneDuplicate(write, at, key->text);
             return 0;
@@ -146,24 +148,15 @@ int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, DcStr body)
    legacy's recallScene steps; 0 when it has none */
 static int ruleActionSceneStep(const Model *model, const ModelGroup *group, int step, uint8_t *out)
 {
-    uint8_t ids[MODEL_SCENE_IDS];
-    uint32_t count = 0;
+    uint8_t ids[MODEL_SCENE_MAX];
+    uint32_t count = ModelScenes_Ids(&model->scenes, group->address, ids);
     uint32_t i;
     int index = -1;
-    const ModelScene *scene;
 
-    for (i = 0; i < MODEL_SCENE_IDS; i++)
+    for (i = 0; group->action.hasScene && i < count; i++)
     {
-        scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
-
-        if (!scene || scene->isDeleted)
-            continue;
-
-        if (group->action.hasScene && group->action.scene == i)
-            index = (int)count;
-
-        ids[count] = (uint8_t)i;
-        count++;
+        if (ids[i] == group->action.scene)
+            index = (int)i;
     }
 
     if (count == 0)
