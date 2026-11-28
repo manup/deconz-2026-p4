@@ -62,22 +62,39 @@ static DcStr ruleActionLightAddress(uint16_t id, const char *key, char *out, uin
     return RuleActionInner_Address("/lights/", id, "/state", key, out, cap);
 }
 
-/* A light's command and its key's success. */
-static void ruleActionLightCommand(RuleActionWrite *write, uint16_t id, const char *name, const char *key,
-                                   int64_t value, int isBool, const char *param)
+/* the command after its key's success, which it remembers */
+static void ruleActionLightCommand(RuleActionWrite *write, const char *name, const char *param, int64_t value)
+{
+    RuleActionInner_Command(write, name, param, value);
+    write->successes[write->commandCount - 1] = write->answerCount - 1;
+}
+
+/* bri's or ct's command of value, its parameter of the key's name, and the key's success */
+static void ruleActionLightLevel(RuleActionWrite *write, uint16_t id, const char *key, int64_t value)
 {
     char address[RULE_ACTION_ADDRESS_MAX];
 
     if (write->commandCount == RULE_ACTION_COMMANDS_MAX)
         return;
 
-    if (isBool)
-        RuleActionInner_SuccessBool(write, ruleActionLightAddress(id, key, address, sizeof(address)), value != 0);
-    else
-        RuleActionInner_SuccessInt(write, ruleActionLightAddress(id, key, address, sizeof(address)), value);
+    RuleActionInner_SuccessInt(write, ruleActionLightAddress(id, key, address, sizeof(address)), value);
+    ruleActionLightCommand(write, key, key, value);
+}
 
-    RuleActionInner_Command(write, name, param, value);
-    write->successes[write->commandCount - 1] = write->answerCount - 1;
+/* the on or the off command, and the success of on */
+static void ruleActionLightSwitch(RuleActionWrite *write, uint16_t id, int isOn)
+{
+    char address[RULE_ACTION_ADDRESS_MAX];
+    const char *name = "off";
+
+    if (write->commandCount == RULE_ACTION_COMMANDS_MAX)
+        return;
+
+    if (isOn)
+        name = "on";
+
+    RuleActionInner_SuccessBool(write, ruleActionLightAddress(id, "on", address, sizeof(address)), isOn);
+    ruleActionLightCommand(write, name, 0, isOn);
 }
 
 /* transitiontime, a parameter of the light's last command when it takes one */
@@ -212,7 +229,7 @@ static void ruleActionLightBri(RuleActionWrite *write, uint16_t id, const RuleAc
     if (ruleActionLightParam(write, &command, "bri", &min, &max) == 1)
         value = RuleActionInner_Clamp(value, min, max);
 
-    ruleActionLightCommand(write, id, "bri", "bri", value, 0, "bri");
+    ruleActionLightLevel(write, id, "bri", value);
     ruleActionLightTransition(write, &command, keys->hasTt, keys->tt);
 }
 
@@ -239,7 +256,7 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     if (ruleActionLightParam(write, &command, "ct", &min, &max) == 1)
         value = RuleActionInner_Clamp(value, min, max);
 
-    ruleActionLightCommand(write, id, "ct", "ct", value, 0, "ct");
+    ruleActionLightLevel(write, id, "ct", value);
     ruleActionLightTransition(write, &command, keys->hasTt, keys->tt);
 }
 
@@ -250,7 +267,7 @@ static void ruleActionLightCommands(RuleActionWrite *write, uint16_t id, const R
 
     if (keys->hasOn && keys->isTargetOn)
     {
-        ruleActionLightCommand(write, id, "on", "on", 1, 1, 0);
+        ruleActionLightSwitch(write, id, 1);
         isOn = 1;
     }
 
@@ -261,7 +278,7 @@ static void ruleActionLightCommands(RuleActionWrite *write, uint16_t id, const R
         ruleActionLightCt(write, id, keys);
 
     if (keys->hasOn && !keys->isTargetOn)
-        ruleActionLightCommand(write, id, "off", "on", 0, 1, 0);
+        ruleActionLightSwitch(write, id, 0);
 }
 
 int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
