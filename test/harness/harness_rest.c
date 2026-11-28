@@ -47,6 +47,29 @@ int HarnessRest_Is(HarnessRest *rest, uint16_t status, const char *expected)
            JsonWrite_Finish(&rest->answer.json, &text) == DC_OK && (!expected || DcStr_EqualText(text, expected));
 }
 
+int HarnessRest_Answers(HarnessRest *rest, HttpMethod method, const char *path, const char *body, uint16_t status,
+                        const char *expected)
+{
+    (void)HarnessRest_Call(rest, method, path, body, Dc_strnlen(body, HARNESS_REST_JSON_MAX));
+    return HarnessRest_Is(rest, status, expected);
+}
+
+int HarnessRest_CallOne(HarnessRest *rest, HttpMethod method, const char *resource, uint32_t id, const char *body,
+                        uint32_t length)
+{
+    char path[64];
+    U_SStream ss;
+
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, "/");
+    U_sstream_put_str(&ss, resource);
+    U_sstream_put_str(&ss, "/");
+    U_sstream_put_ulonglong(&ss, id);
+    path[U_sstream_pos(&ss)] = '\0';
+    (void)HarnessRest_Call(rest, method, path, body, length);
+    return rest->result == REST_CALL_ANSWERED && rest->answer.status != 404;
+}
+
 int HarnessRest_NoGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     (void)route;

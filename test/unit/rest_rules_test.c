@@ -76,18 +76,6 @@ static int testAnswerIs(uint16_t status, const char *expected)
     return HarnessRest_Is(&s_rest, status, expected);
 }
 
-/* method on /rules/<id> with body: 1 when the rule is there, not answered 404 */
-static int testOne(HttpMethod method, uint16_t id, const char *body, uint32_t length)
-{
-    char path[32];
-    U_SStream ss;
-
-    U_sstream_init(&ss, path, sizeof(path));
-    U_sstream_put_str(&ss, "/rules/");
-    U_sstream_put_ulonglong(&ss, id);
-    (void)HarnessRest_Call(&s_rest, method, path, body, length);
-    return s_rest.answer.status != 404;
-}
 
 /* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
@@ -196,28 +184,30 @@ static void testSet(void)
     testInit();
     (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/rules", make, sizeof(make) - 1);
 
-    CHECK(testOne(HTTP_METHOD_PUT, 1, set, sizeof(set) - 1), "PUT: read and set");
+    CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, set, sizeof(set) - 1), "PUT: read and set");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Got\",\"/rules/1/status\":\"disabled\"}}]") &&
               !Rules_Find(&s_rules, 1)->isEnabled && Rules_Find(&s_rules, 1)->periodicMs == 500,
           "one success holding each key's, the others as they were");
 
-    CHECK(testOne(HTTP_METHOD_PUT, 1, again, sizeof(again) - 1) && Rules_Find(&s_rules, 1)->isEnabled,
+    CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, again, sizeof(again) - 1) &&
+              Rules_Find(&s_rules, 1)->isEnabled,
           "a PUT without status enables it, as legacy's");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Again\"}}]"), "and tells no status");
 
-    CHECK(testOne(HTTP_METHOD_PUT, 1, lists, sizeof(lists) - 1), "both lists");
+    CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, lists, sizeof(lists) - 1), "both lists");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/actions\":[{\"address\":\"/groups/1/action\",\"body\":{\"on\":"
                             "true},\"method\":\"PUT\"}],\"/rules/1/conditions\":[{\"address\":\"/sensors/4/state/"
                             "buttonevent\",\"operator\":\"eq\",\"value\":\"1002\"}]}}]"),
           "their success as legacy writes them, actions first");
 
-    CHECK(testOne(HTTP_METHOD_PUT, 1, owner, sizeof(owner) - 1) &&
-              testAnswerIs(400, "[{\"error\":{\"address\":\"/rules/1\",\"description\":\"parameter,  not "
-                                "available\",\"type\":6}}]"),
+    CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, owner, sizeof(owner) - 1) &&
+              testAnswerIs(400, "[{\"error\":{\"address\":\"/rules/1\",\"description\":\"parameter,  not available\","
+                           "\"type\":6}}]"),
           "a key legacy has not: not available (6)");
-    CHECK(!testOne(HTTP_METHOD_PUT, 9, set, sizeof(set) - 1), "no such rule: none");
-    CHECK(testOne(HTTP_METHOD_DELETE, 1, "", 0) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
-              !testOne(HTTP_METHOD_DELETE, 1, "", 0),
+    CHECK(!HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 9, set, sizeof(set) - 1), "no such rule: none");
+    CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "rules", 1, "", 0) &&
+              testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
+              !HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "rules", 1, "", 0),
           "DELETE: its id; again, none");
     (void)HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/rules/x", "", 0);
     CHECK(testAnswerIs(404, "[{\"error\":{\"address\":\"/rules/x\",\"description\":\"resource, /rules/x, not "

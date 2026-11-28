@@ -71,18 +71,6 @@ static int testAnswerIs(uint16_t status, const char *expected)
     return HarnessRest_Is(&s_rest, status, expected);
 }
 
-/* method on /schedules/<id> with body: 1 when the schedule is there, not answered 404 */
-static int testOne(HttpMethod method, uint16_t id, const char *body, uint32_t length)
-{
-    char path[32];
-    U_SStream ss;
-
-    U_sstream_init(&ss, path, sizeof(path));
-    U_sstream_put_str(&ss, "/schedules/");
-    U_sstream_put_ulonglong(&ss, id);
-    (void)HarnessRest_Call(&s_rest, method, path, body, length);
-    return s_rest.answer.status != 404;
-}
 
 /* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
@@ -95,7 +83,7 @@ static int testMakeRefused(const char *body, const char *expected)
 static int testSet(const char *body, uint16_t status, const char *expected)
 {
 
-    if (!testOne(HTTP_METHOD_PUT, 1, body, (uint32_t)strlen(body)))
+    if (!HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "schedules", 1, body, (uint32_t)strlen(body)))
         return 0;
 
     return testAnswerIs(status, expected);
@@ -148,9 +136,9 @@ static void testSets(void)
     CHECK(testSet("[]", 400, "[{\"error\":{\"address\":\"/schedules/1\",\"description\":\"body contains invalid "
                              "JSON\",\"type\":2}}]"),
           "a body of no object (2)");
-    CHECK(testOne(HTTP_METHOD_DELETE, 1, "", 0) &&
+    CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "schedules", 1, "", 0) &&
               testAnswerIs(200, "[{\"success\":\"/schedules/1 deleted.\"}]") &&
-              !testOne(HTTP_METHOD_DELETE, 1, "", 0),
+              !HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "schedules", 1, "", 0),
           "DELETE: legacy's success of a text; again, none");
     (void)HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/schedules/x", "", 0);
     CHECK(testAnswerIs(404, "[{\"error\":{\"address\":\"/schedules/x\",\"description\":\"resource, /schedules/x, not "

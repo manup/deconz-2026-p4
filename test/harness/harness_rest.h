@@ -35,6 +35,14 @@ RestCallResult HarnessRest_Call(HarnessRest *rest, HttpMethod method, const char
 /* The last call answered with status and, unless expected is 0, that JSON whole. */
 int HarnessRest_Is(HarnessRest *rest, uint16_t status, const char *expected);
 
+/* method on /api/KEY<path>, answered with status and, unless expected is 0, that JSON whole. */
+int HarnessRest_Answers(HarnessRest *rest, HttpMethod method, const char *path, const char *body, uint16_t status,
+                        const char *expected);
+
+/* method on /api/KEY/<resource>/<id> with body: 1 when its object is there, not answered 404. */
+int HarnessRest_CallOne(HarnessRest *rest, HttpMethod method, const char *resource, uint32_t id, const char *body,
+                        uint32_t length);
+
 /* A GET of no resource: for a suite that calls only writes. */
 int HarnessRest_NoGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
 
