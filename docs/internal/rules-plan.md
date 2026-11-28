@@ -152,8 +152,34 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    actions checked by `rule` (2026-11-28). On the bench (d7398eb): a rule on
    bulb 5's `bri` eq 200 set bulb 6 to 200 as bulb 5 reported 200, counted once; then
    deleted, both bulbs back at 254, its row gone.
-5. **Later**: webhooks with `http_client`; `/alarmsystems`; actions on `/rules`,
-   `/schedules` and `/config`.
+5. **Later**: webhooks with `http_client`; `/alarmsystems`. Actions on `/rules`,
+   `/schedules` and `/config` are no longer later: the owner, 2026-11-28, "Let's implement
+   the remaining so we get clean rules and schedules code", every write the runner reaches
+   mapped by `rule_action` and the runner removed (§6).
+
+## 6. `rule_action`'s writes
+
+Every write a rule's or a schedule's action reaches through the runner today: each route of
+the REST actor but `/devices`, which the runner leaves out, a rule's of the resources
+`Rules_CheckActions` takes, a schedule's of any. Legacy answers PATCH as PUT where p4's REST
+API does. `/alarmsystems` and a top-level `/scenes` have no route in p4: a 404 either way.
+Each write's answers are given by `rule_action` as legacy's list, its errors and its successes
+with their values, and the status legacy answers with, which a rule's next action depends on;
+the REST API writes them out.
+
+| Write | Its translation now | Lines | Pinned by |
+| --- | --- | --- | --- |
+| `PUT /lights/<id>/state` | `rule_action.c`, mapped | 200 | `unit.model` |
+| `PUT /groups/<id>/action` | `rule_action.c`, mapped | 150 | `unit.rest_groups` |
+| `POST /groups`, `PUT` and `DELETE /groups/<id>` | `rest_groups.c` | 220 | `unit.rest_groups` |
+| `POST /groups/<id>/scenes`, `PUT` and `DELETE …/scenes/<sid>`, `…/store`, `…/recall` | `rest_groups.c` | 200 | `unit.rest_groups` |
+| `POST /sensors`, `PUT` and `DELETE /sensors/<id>`, `…/config`, `…/state` | `rest_sensors.c` | 380 | `unit.rest_sensors` |
+| `POST /rules`, `PUT` and `DELETE /rules/<id>` | `rest_rules.c` | 130 | `unit.rest_rules` |
+| `POST /schedules`, `PUT` and `DELETE /schedules/<id>` | `schedule.c` already | 0 | `unit.rest_schedules` |
+| `PUT /config` | `rest_config_api.c` | 120 | `unit.rest` |
+
+A rule's or a schedule's action that writes rules or schedules runs while they are turned;
+what that does is held by `unit.rule_action`.
 
 Schedules come first: one command, no conditions, and the time and `rule_action` they need
 are the rules'. A gateway moved from legacy runs its rules and schedules once steps 1 to 4
