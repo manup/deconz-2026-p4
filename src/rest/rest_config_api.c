@@ -162,25 +162,15 @@ void RestConfigApi_FullState(JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
+static int restConfigGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+{
+    (void)route;
+    (void)in;
+    restConfig(out);
+    return 1;
+}
+
 RestCallResult RestConfigApi_Call(const RestCall *call)
 {
-    ApiRoute path;
-
-    RestApi_Route(call, &path);
-
-    if (path.kind == API_ROUTE_NONE)
-        return REST_CALL_NO_PATH;
-
-    if (!path.isMethodKnown)
-        return REST_CALL_NO_METHOD;
-
-    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
-    {
-        RestApi_Write(call, &path, CoreActor_ActionInputs());
-        return REST_CALL_ANSWERED;
-    }
-
-    call->answer->status = 200;
-    restConfig(&call->answer->json);
-    return REST_CALL_ANSWERED;
+    return RestApi_Call(call, CoreActor_ActionInputs(), restConfigGet);
 }

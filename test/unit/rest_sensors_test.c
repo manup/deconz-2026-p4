@@ -15,6 +15,7 @@
    etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every sensor by its id's
    text, none of a device with no model id; the paths of /sensors. */
 
+#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
@@ -446,81 +447,110 @@ static const RuleActionInputs s_in = { .model = &s_model, .devices = &s_devices,
 
 static RestAnswer s_answer;
 
-/* DELETE /sensors/<id> of body, its answers in s_answer; 0 for no such sensor */
-static int testDelete(uint16_t id, const char *body, uint32_t length)
+/* a sensor's write alone of the calls these tests make: no GET */
+static int testNoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
 {
-    return RestApi_WriteFound(&s_action, RuleAction_SensorDelete(&s_action, &s_in, id, body, length),
-                              &s_answer);
+    (void)route;
+    (void)in;
+    (void)out;
+    return 0;
 }
 
-static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t status, const char *expected)
+/* method on /api/KEY<path> with body, routed and answered as the REST API does, its answer in
+   s_answer */
+static void testRest(HttpMethod method, const char *path, const char *body, uint32_t length)
 {
-    DcStr text;
-    int isFound;
+    char full[128];
+    RestRoute route;
+    RestCall call;
+    U_SStream ss;
 
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    U_sstream_init(&ss, full, sizeof(full));
+    U_sstream_put_str(&ss, "/api/KEY");
+    U_sstream_put_str(&ss, path);
+    RestRoute_Parse(DcStr_Make(full, U_sstream_pos(&ss)), method, &route);
+    Dc_memset(&call, 0, sizeof(call));
+    call.route = &route;
+    call.method = method;
+    call.body = body;
+    call.bodyLength = length;
+    call.answer = &s_answer;
+    call.write = &s_action;
+    (void)RestApi_Call(&call, &s_in, testNoGet);
+}
 
-    if (isConfig == 4)
-        isFound = RuleAction_SensorDelete(&s_action, &s_in, id, body, (uint32_t)strlen(body));
-    else if (isConfig == 3)
-    {
-        RuleAction_SensorCreate(&s_action, &s_in, body, (uint32_t)strlen(body));
-        isFound = 1;
-    }
-    else if (isConfig == 2)
-        isFound = RuleAction_SensorState(&s_action, &s_in, id, body, (uint32_t)strlen(body));
-    else if (isConfig)
-        isFound = RuleAction_SensorConfig(&s_action, &s_in, id, body, (uint32_t)strlen(body));
-    else
-        isFound = RuleAction_SensorSet(&s_action, &s_in, id, body, (uint32_t)strlen(body));
+/* the answer of method on path: its status and, unless 0, its JSON whole */
+static int testAnswered(HttpMethod method, const char *path, const char *body, uint16_t status, const char *expected)
+{
+    DcStr text;
 
-    isFound = RestApi_WriteFound(&s_action, isFound, &s_answer);
-    return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
-           strcmp(s_json, expected) == 0;
+    testRest(method, path, body, (uint32_t)strlen(body));
+    return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
+           (!expected || strcmp(s_json, expected) == 0);
+}
+
+/* DELETE /sensors/<id> of body, its answer in s_answer; 0 for no such sensor, answered 404 */
+static int testDelete(uint16_t id, const char *body, uint32_t length)
+{
+    char path[48];
+    U_SStream ss;
+
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, "/sensors/");
+    U_sstream_put_ulonglong(&ss, id);
+    testRest(HTTP_METHOD_DELETE, path, body, length);
+    return s_answer.status != 404;
 }
 
 /* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
 static void testWrites(void)
 {
-    CHECK(testWrite(1, 4, "{\"offset\": 50, \"battery\": 10, \"nokey\": 1, \"on\": false}", 200,
-                    "[{\"error\":{\"address\":\"/sensors/4/config/battery\",\"description\":\"parameter, battery, "
-                    "not modifiable\",\"type\":8}},{\"error\":{\"address\":\"/sensors/4/config/nokey\","
-                    "\"description\":\"parameter, nokey, not available\",\"type\":6}},{\"success\":"
-                    "{\"/sensors/4/config/offset\":50}},{\"error\":{\"address\":\"/sensors/4/config/on\","
-                    "\"description\":\"parameter, on, not available\",\"type\":6}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4/config",
+                       "{\"offset\": 50, \"battery\": 10, \"nokey\": 1, \"on\": false}", 200,
+                       "[{\"error\":{\"address\":\"/sensors/4/config/battery\",\"description\":\"parameter, battery, "
+                       "not modifiable\",\"type\":8}},{\"error\":{\"address\":\"/sensors/4/config/nokey\","
+                       "\"description\":\"parameter, nokey, not available\",\"type\":6}},{\"success\":"
+                       "{\"/sensors/4/config/offset\":50}},{\"error\":{\"address\":\"/sensors/4/config/on\","
+                       "\"description\":\"parameter, on, not available\",\"type\":6}}]"),
           "config: each key in a QMap's order, the device's not modifiable, one not on it not available, 200");
     CHECK(testItem(0, "config/offset")->number == 50, "the stored one set at once");
-    CHECK(testWrite(1, 4, "{\"offset\": \"warm\"}", 200,
-                    "[{\"error\":{\"address\":\"/sensors/4/config/offset\",\"description\":\"invalid value, warm, "
-                    "for parameter, offset\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4/config", "{\"offset\": \"warm\"}", 200,
+                       "[{\"error\":{\"address\":\"/sensors/4/config/offset\",\"description\":\"invalid value, warm, "
+                       "for parameter, offset\",\"type\":7}}]"),
           "a value the item does not take: invalid value");
-    CHECK(testWrite(1, 5, "{\"delay\": 30}", 200, "[{\"success\":{\"/sensors/5/config/delay\":30}}]") &&
-              Dc_streq(s_target, "config/delay") && s_targetValue == 30,
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/5/config", "{\"delay\": 30}", 200,
+                       "[{\"success\":{\"/sensors/5/config/delay\":30}}]") && Dc_streq(s_target, "config/delay") &&
+              s_targetValue == 30,
           "one its DDF writes to the device: a request of it");
-    CHECK(testWrite(1, 4, "[1]", 400, "[{\"error\":{\"address\":\"/sensors/4/config\",\"description\":"
-                                     "\"body contains invalid JSON\",\"type\":2}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4/config", "[1]", 400,
+                       "[{\"error\":{\"address\":\"/sensors/4/config\",\"description\":"
+                       "\"body contains invalid JSON\",\"type\":2}}]"),
           "no object: invalid JSON");
-    CHECK(testWrite(0, 4, "{\"name\": \"Kitchen\"}", 200, "[{\"success\":{\"/sensors/4/name\":\"Kitchen\"}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"name\": \"Kitchen\"}", 200,
+                       "[{\"success\":{\"/sensors/4/name\":\"Kitchen\"}}]") &&
               Dc_streq(DC_TEXT_GET(testItem(0, "attr/name")->text).text, "Kitchen"),
           "PUT /sensors/<id>: its name");
-    CHECK(testWrite(0, 4, "{\"name\": \"\"}", 400, "[{\"error\":{\"address\":\"/sensors/4/name\",\"description\":"
-                                                   "\"invalid value, , for parameter, name\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"name\": \"\"}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/4/name\",\"description\":"
+                       "\"invalid value, , for parameter, name\",\"type\":7}}]"),
           "an empty name: invalid value, 400");
-    CHECK(testWrite(0, 4, "{\"modelid\": \"x\", \"name\": \"Y\"}", 400,
-                    "[{\"error\":{\"address\":\"/sensors/4/modelid\",\"description\":\"parameter, modelid, not "
-                    "modifiable\",\"type\":8}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"modelid\": \"x\", \"name\": \"Y\"}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/4/modelid\",\"description\":\"parameter, modelid, not "
+                       "modifiable\",\"type\":8}}]") &&
               Dc_streq(DC_TEXT_GET(testItem(0, "attr/name")->text).text, "Kitchen"),
           "an attribute: not modifiable, alone, nothing set");
-    CHECK(testWrite(0, 4, "{\"colour\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/4/colour\",\"description\":"
-                                                  "\"parameter, colour, not available\",\"type\":6}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"colour\": 1}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/4/colour\",\"description\":"
+                       "\"parameter, colour, not available\",\"type\":6}}]"),
           "any other key: not available");
-    CHECK(testWrite(0, 4, "{\"config\": {\"offset\": -20}}", 200,
-                    "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"config\": {\"offset\": -20}}", 200,
+                       "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
               testItem(0, "config/offset")->number == -20,
           "config as PUT …/config takes it");
     CHECK(!RuleAction_SensorConfig(&s_action, &s_in, 9, "{}", 2), "no such sensor");
-    (void)testWrite(0, 4, "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
+    (void)testAnswered(HTTP_METHOD_PUT, "/sensors/4", "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
 }
 
 /* PUT /sensors/<id>/state of a device's sensor, and the search, as legacy answers them */
@@ -529,21 +559,24 @@ static void testStateAndSearch(void)
     JsonWrite out;
     DcStr text;
 
-    CHECK(testWrite(2, 5, "{\"buttonevent\": 1002}", 200, "[{\"success\":{\"/sensors/5/state/buttonevent\":1002}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/5/state", "{\"buttonevent\": 1002}", 200,
+                       "[{\"success\":{\"/sensors/5/state/buttonevent\":1002}}]") &&
               testItem(1, "state/buttonevent")->number == 1002,
           "a switch's buttonevent set by the client");
-    CHECK(testWrite(2, 4, "{\"temperature\": 1}", 200, "[{}]") && testItem(0, "state/temperature")->number == 2120,
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4/state", "{\"temperature\": 1}", 200, "[{}]") &&
+              testItem(0, "state/temperature")->number == 2120,
           "another state key of a device's sensor left alone: nothing set, [{}]");
-    CHECK(testWrite(2, 4, "{\"buttonevent\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/4/state/buttonevent\","
-                                                     "\"description\":\"parameter, buttonevent, not available\","
-                                                     "\"type\":6}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/4/state", "{\"buttonevent\": 1}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/4/state/buttonevent\","
+                       "\"description\":\"parameter, buttonevent, not available\"," "\"type\":6}}]"),
           "a buttonevent the sensor has not: not available");
-    CHECK(testWrite(2, 5, "{\"bogus\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/5/state/bogus\","
-                                                "\"description\":\"parameter, bogus, not available\",\"type\":6}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/5/state", "{\"bogus\": 1}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/5/state/bogus\","
+                       "\"description\":\"parameter, bogus, not available\",\"type\":6}}]"),
           "a key no state item has: not available");
-    CHECK(testWrite(2, 5, "{\"buttonevent\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors/5/state/buttonevent\","
-                                                         "\"description\":\"invalid value, x, for parameter, "
-                                                         "buttonevent\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/5/state", "{\"buttonevent\": \"x\"}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/5/state/buttonevent\","
+                       "\"description\":\"invalid value, x, for parameter, " "buttonevent\",\"type\":7}}]"),
           "a buttonevent of no whole number: invalid value");
 
     JsonWrite_Init(&out, s_json, sizeof(s_json));
@@ -576,56 +609,65 @@ static void testVirtualWrites(void)
                                 "\"type\": \"CLIPGenericFlag\", \"uniqueid\": \"clip-guest\", "
                                 "\"manufacturername\": \"Phoscon\", \"state\": {\"flag\": true}}";
 
-    CHECK(testWrite(2, 20, "{\"flag\": false}", 200, "[{\"success\":{\"/sensors/20/state/flag\":false}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/20/state", "{\"flag\": false}", 200,
+                       "[{\"success\":{\"/sensors/20/state/flag\":false}}]"),
           "a virtual sensor's state set by the client");
-    CHECK(testWrite(2, 20, "{\"lux\": 1}", 400, "[{\"error\":{\"address\":\"/sensors/20/state/lux\",\"description\":"
-                                              "\"parameter, lux, not available\",\"type\":6}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/20/state", "{\"lux\": 1}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/20/state/lux\",\"description\":"
+                       "\"parameter, lux, not available\",\"type\":6}}]"),
           "a state key its type has not: not available");
-    CHECK(testWrite(1, 20, "{\"on\": true}", 200, "[{\"success\":{\"/sensors/20/config/on\":true}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/20/config", "{\"on\": true}", 200,
+                       "[{\"success\":{\"/sensors/20/config/on\":true}}]"),
           "its config set by the client");
-    CHECK(testWrite(0, 20, "{\"name\": \"Home\"}", 200, "[{\"success\":{\"/sensors/20/name\":\"Home\"}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/sensors/20", "{\"name\": \"Home\"}", 200,
+                       "[{\"success\":{\"/sensors/20/name\":\"Home\"}}]") &&
               Dc_streq(DC_TEXT_GET(ModelVirtuals_ByIdConst(&s_model.virtuals, 20)->name).text, "Home"),
           "and its name");
-    CHECK(testWrite(3, 0, guest, 200, "[{\"success\":{\"id\":\"21\"}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors", guest, 200, "[{\"success\":{\"id\":\"21\"}}]"),
           "POST /sensors with a body: a CLIP sensor made at the next id after the largest");
     CHECK(testSensor(21) && strstr(s_json, "\"state\":{\"flag\":true") && strstr(s_json, "\"name\":\"Guest\""),
           "its state and names as made");
-    CHECK(testWrite(3, 0, guest, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"sensor with uniqueid, "
-                                      "clip-guest, already exists\",\"type\":100}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors", guest, 400,
+                       "[{\"error\":{\"address\":\"/sensors\",\"description\":\"sensor with uniqueid, "
+                       "clip-guest, already exists\",\"type\":100}}]"),
           "a uniqueid a sensor has: duplicate");
-    CHECK(testWrite(3, 0, "{\"name\": \"Five\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPGenericFlag\", "
-                          "\"uniqueid\": \"5\", \"manufacturername\": \"x\"}", 200, "[{\"success\":{\"id\":\"22\"}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors",
+                       "{\"name\": \"Five\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPGenericFlag\", "
+                       "\"uniqueid\": \"5\", \"manufacturername\": \"x\"}", 200, "[{\"success\":{\"id\":\"22\"}}]"),
           "a uniqueid that reads as a sensor's id is no duplicate: uniqueids alone compared");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     (void)testDelete(22, "", 0);
-    CHECK(testWrite(3, 0, "{\"name\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":"
-                                                    "\"invalid/missing parameters in body\",\"type\":5}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors", "{\"name\": \"x\"}", 400,
+                       "[{\"error\":{\"address\":\"/sensors\",\"description\":"
+                       "\"invalid/missing parameters in body\",\"type\":5}}]"),
           "a required key missing");
-    CHECK(testWrite(3, 0, "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"ZHASwitch\", "
-                          "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\"}", 501,
-                    "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Not allowed to create sensor type\","
-                    "\"type\":501}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors",
+                       "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"ZHASwitch\", "
+                       "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\"}", 501,
+                       "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Not allowed to create sensor type\","
+                       "\"type\":501}}]"),
           "a type not CLIP: not allowed");
-    CHECK(testWrite(3, 0, "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPFoo\", "
-                          "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\"}", 400,
-                    "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value, CLIPFoo, for parameter, "
-                    "type\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors",
+                       "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPFoo\", "
+                       "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\"}", 400,
+                       "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value, CLIPFoo, for parameter, "
+                       "type\",\"type\":7}}]"),
           "a CLIP type no file has: invalid value");
-    CHECK(testWrite(3, 0, "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPGenericFlag\", "
-                          "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\", \"state\": {\"bogus\": 1}}", 400,
-                    "[{\"error\":{\"address\":\"/sensors/bogus\",\"description\":\"parameter, bogus, not available\","
-                    "\"type\":6}}]") &&
-              !testSensor(22),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/sensors",
+                       "{\"name\": \"x\", \"modelid\": \"x\", \"swversion\": \"1\", \"type\": \"CLIPGenericFlag\", "
+                       "\"uniqueid\": \"x-1\", \"manufacturername\": \"x\", \"state\": {\"bogus\": 1}}", 400,
+                       "[{\"error\":{\"address\":\"/sensors/bogus\",\"description\":\"parameter, bogus, not "
+                       "available\",\"type\":6}}]") && !testSensor(22),
           "a state key legacy does not take: not available, nothing made");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     CHECK(testDelete(21, "", 0) && s_answer.status == 200 &&
               !testSensor(21),
           "DELETE /sensors/<id> of a virtual sensor: gone");
-    (void)testWrite(0, 20, "{\"name\": \"Away\"}", 200, "");
-    (void)testWrite(1, 20, "{\"on\": false}", 200, "");
-    (void)testWrite(2, 20, "{\"flag\": true}", 200, "");
+    (void)testAnswered(HTTP_METHOD_PUT, "/sensors/20", "{\"name\": \"Away\"}", 200, "");
+    (void)testAnswered(HTTP_METHOD_PUT, "/sensors/20/config", "{\"on\": false}", 200, "");
+    (void)testAnswered(HTTP_METHOD_PUT, "/sensors/20/state", "{\"flag\": true}", 200, "");
 }
 
 static void testIds(void)
@@ -677,8 +719,9 @@ static void testDeviceSensorDelete(void)
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     s_isHideBusy = 1;
-    CHECK(testWrite(4, 5, "", 503, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Internal error, 951\","
-                                   "\"type\":901}}]") && testSensor(5),
+    CHECK(testAnswered(HTTP_METHOD_DELETE, "/sensors/5", "", 503,
+                       "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Internal error, 951\","
+                       "\"type\":901}}]") && testSensor(5),
           "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the sensor kept");
     s_isHideBusy = 0;
     CHECK(testDelete(5, "", 0) && s_answer.status == 200 &&

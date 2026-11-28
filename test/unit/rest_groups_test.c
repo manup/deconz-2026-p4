@@ -18,6 +18,7 @@
 #include "harness.h"
 #include "harness_atoms.h"
 #include "rest_groups.h"
+#include "rest_groups_api.h"
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
 
@@ -329,114 +330,86 @@ static const RuleActionSink s_writer = { .makeGroup = testMake,
                                          .deleteScene = testSceneDelete };
 static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
 
-/* a scene call on group 5: 0 the list, 1 one, else a write of path, as the one table routes it */
-static int testScene(int which, const char *path, HttpMethod method, const char *body, uint16_t status,
-                     const char *expected)
+/* method on /api/KEY<path> with body, routed and answered as the REST API does, its answer in
+   s_answer */
+static void testRest(HttpMethod method, const char *path, const char *body, uint32_t length)
 {
-    ApiRoute route;
-    RestRoute parsed;
-    DcStr text;
-    int isFound = 1;
+    char full[128];
+    RestRoute route;
+    RestCall call;
+    U_SStream ss;
 
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    RestRoute_Parse(DcStr_Bounded(path, 128), method, &parsed);
-    ApiRoute_Of(&parsed.path, method, &route);
+    U_sstream_init(&ss, full, sizeof(full));
+    U_sstream_put_str(&ss, "/api/KEY");
+    U_sstream_put_str(&ss, path);
+    RestRoute_Parse(DcStr_Make(full, U_sstream_pos(&ss)), method, &route);
+    Dc_memset(&call, 0, sizeof(call));
+    call.route = &route;
+    call.method = method;
+    call.body = body;
+    call.bodyLength = length;
+    call.answer = &s_answer;
+    call.write = &s_action;
+    (void)RestApi_Call(&call, &s_in, RestGroupsApi_Get);
+}
 
-    if (which == 0)
-        isFound = RestGroups_Scenes(&s_model, route.id, &s_answer.json);
-    else if (which == 1)
-        isFound = RestGroups_Scene(&s_model, route.id, route.scene, &s_answer.json);
-    else
-        isFound = RestApi_WriteFound(&s_action,
-                                     RuleAction_Write(&s_action, &s_in, &route, method, DC_STR(""),
-                                                      DcStr_Bounded(body, 4096)),
-                                     &s_answer);
+/* the answer of method on path: its status and, unless 0, its JSON whole */
+static int testAnswered(HttpMethod method, const char *path, const char *body, uint16_t status, const char *expected)
+{
+    DcStr text;
 
-    if (which < 2)
-        s_answer.status = 200;
-
-    return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
+    testRest(method, path, body, (uint32_t)strlen(body));
+    return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            (!expected || strcmp(s_json, expected) == 0);
 }
 
 static void testScenes(void)
 {
-    CHECK(testScene(0, "/api/KEY/groups/5/scenes", HTTP_METHOD_GET, "", 200, "{}"), "no scenes: {}");
-    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"name\": \" Evening \"}", 200,
-                    "[{\"success\":{\"id\":\"1\"}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_GET, "/groups/5/scenes", "", 200, "{}"), "no scenes: {}");
+    CHECK(testAnswered(HTTP_METHOD_POST, "/groups/5/scenes", "{\"name\": \" Evening \"}", 200,
+                       "[{\"success\":{\"id\":\"1\"}}]") &&
               Dc_streq(DC_TEXT_GET(ModelScenes_Find(&s_model.scenes, 5, 1)->name).text, "Evening"),
           "POST …/scenes: made at the lowest id, its name trimmed");
-    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"name\": \"Evening\"}", 400,
-                    "[{\"error\":{\"address\":\"/groups/5/scenes\",\"description\":\"resource, "
-                    "/groups/5/scenes/Evening, already exists\",\"type\":100}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/groups/5/scenes", "{\"name\": \"Evening\"}", 400,
+                       "[{\"error\":{\"address\":\"/groups/5/scenes\",\"description\":\"resource, "
+                       "/groups/5/scenes/Evening, already exists\",\"type\":100}}]"),
           "a name the group has: already exists");
-    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 10}", 200,
-                    "[{\"success\":{\"id\":\"10\"}}]") &&
-              testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 2}", 200,
-                        "[{\"success\":{\"id\":\"2\"}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/groups/5/scenes", "{\"id\": 10}", 200, "[{\"success\":{\"id\":\"10\"}}]") &&
+              testAnswered(HTTP_METHOD_POST, "/groups/5/scenes", "{\"id\": 2}", 200, "[{\"success\":{\"id\":\"2\"}}]"),
           "at the ids asked");
-    CHECK(testScene(0, "/api/KEY/groups/5/scenes", HTTP_METHOD_GET, "", 200, 0) &&
-              strstr(s_json, "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},\"10\":") ==
-                  s_json &&
+    CHECK(testAnswered(HTTP_METHOD_GET, "/groups/5/scenes", "", 200, 0) &&
+              strstr(s_json, "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},"
+                             "\"10\":") == s_json &&
               strstr(s_json, "},\"2\":{"),
           "GET …/scenes: by id in the order of their text, as legacy's map");
-    CHECK(testScene(1, "/api/KEY/groups/5/scenes/1", HTTP_METHOD_GET, "", 200,
-                    "{\"lights\":[{\"bri\":200,\"id\":\"3\",\"on\":true,\"transitiontime\":10}],\"name\":"
-                    "\"Evening\",\"state\":0}"),
+    CHECK(testAnswered(HTTP_METHOD_GET, "/groups/5/scenes/1", "", 200,
+                       "{\"lights\":[{\"bri\":200,\"id\":\"3\",\"on\":true,\"transitiontime\":10}],\"name\":"
+                       "\"Evening\",\"state\":0}"),
           "GET …/scenes/<sid>: each light's state, no colour of a light without one");
     CHECK(testWrite(0, 5) && strstr(s_json, "\"scenes\":[{\"id\":\"1\",\"lightcount\":1,\"name\":\"Evening\","
                                            "\"transitiontime\":10},{\"id\":\"2\""),
           "the group's scenes: id, lightcount, name, transitiontime");
-    CHECK(testScene(3, "/api/KEY/groups/5/scenes/1/store", HTTP_METHOD_PUT, "{\"transitiontime\": 30}", 200,
-                    "[{\"success\":{\"id\":\"1\"}}]") &&
-              strcmp(s_sceneAsked, "store 1 tt 30") == 0,
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/1/store", "{\"transitiontime\": 30}", 200,
+                       "[{\"success\":{\"id\":\"1\"}}]") && strcmp(s_sceneAsked, "store 1 tt 30") == 0,
           "PUT …/store: stored again at its transition time");
-    CHECK(testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200,
-                    "[{\"success\":{\"id\":\"1\"}}]") &&
-              testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200,
-                        "[{\"success\":{\"id\":\"2\"}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/next/recall", "", 200, "[{\"success\":{\"id\":\"1\"}}]") &&
+              testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/next/recall", "", 200,
+                           "[{\"success\":{\"id\":\"2\"}}]") &&
               strcmp(s_sceneAsked, "recall 2") == 0 &&
-              testScene(3, "/api/KEY/groups/5/scenes/prev/recall", HTTP_METHOD_PUT, "", 200,
-                        "[{\"success\":{\"id\":\"1\"}}]") &&
+              testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/prev/recall", "", 200,
+                           "[{\"success\":{\"id\":\"1\"}}]") &&
               strcmp(s_sceneAsked, "recall 1") == 0 && testWrite(0, 5) && strstr(s_json, "\"scene\":\"1\""),
           "PUT …/recall next and prev: the first, then on from the last recalled; the group's action.scene");
-    CHECK(testScene(3, "/api/KEY/groups/5/scenes/1", HTTP_METHOD_PUT, "{\"name\": \"Night\"}", 200,
-                    "[{\"success\":{\"/groups/5/scenes/1/name\":\"Night\"}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/1", "{\"name\": \"Night\"}", 200,
+                       "[{\"success\":{\"/groups/5/scenes/1/name\":\"Night\"}}]"),
           "PUT …/scenes/<sid>: its name");
-    CHECK(testScene(3, "/api/KEY/groups/5/scenes/2", HTTP_METHOD_DELETE, "", 200,
-                    "[{\"success\":{\"id\":\"2\"}}]") &&
-              !testScene(1, "/api/KEY/groups/5/scenes/2", HTTP_METHOD_GET, "", 200, 0),
+    CHECK(testAnswered(HTTP_METHOD_DELETE, "/groups/5/scenes/2", "", 200, "[{\"success\":{\"id\":\"2\"}}]") &&
+              testAnswered(HTTP_METHOD_GET, "/groups/5/scenes/2", "", 404, 0),
           "DELETE …/scenes/<sid>: gone");
-    CHECK(!testScene(3, "/api/KEY/groups/5/scenes/77/recall", HTTP_METHOD_PUT, "", 200, 0),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/77/recall", "", 404, 0),
           "a scene there is not: not available");
-}
-
-static int testCall(int which, uint16_t id, const char *body, uint16_t status, const char *expected)
-{
-    DcStr text;
-    int isFound = 1;
-
-    Dc_memset(&s_answer, 0, sizeof(s_answer));
-    JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-
-    if (which == 0)
-    {
-        RuleAction_GroupCreate(&s_action, &s_in, body, (uint32_t)strlen(body));
-        RestApi_WriteAnswers(&s_answer, &s_action);
-    }
-    else if (which == 1)
-        isFound = RuleAction_GroupSet(&s_action, &s_in, id, body, (uint32_t)strlen(body));
-    else if (which == 2)
-        isFound = RuleAction_GroupDelete(&s_action, &s_in, id);
-    else
-        isFound = RuleAction_GroupAction(&s_action, &s_in, id, body, (uint32_t)strlen(body));
-
-    if (which > 0)
-        isFound = RestApi_WriteFound(&s_action, isFound, &s_answer);
-
-    return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
-           (!expected || strcmp(s_json, expected) == 0);
 }
 
 /* a lights list of 60 of the same known light, written over 400 octets, its success the list whole
@@ -458,7 +431,8 @@ static void testLongLights(void)
 
     snprintf(body, sizeof(body), "{\"lights\":[%s]}", list);
     snprintf(expected, sizeof(expected), "[{\"success\":{\"/groups/1/lights\":[%s]}}]", list);
-    CHECK(testCall(1, 1, body, 200, expected), "a list of 60 lights over 400 octets: its success the list whole as written");
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", body, 200, expected),
+          "a list of 60 lights over 400 octets: its success the list whole as written");
 
     used = (uint32_t)snprintf(list, sizeof(list), "\"100\"");
 
@@ -466,7 +440,8 @@ static void testLongLights(void)
         used += (uint32_t)snprintf(list + used, sizeof(list) - used, ",\"%u\"", 100 + i);
 
     snprintf(body, sizeof(body), "{\"lights\":[%s]}", list);
-    CHECK(testCall(1, 1, body, 200, 0) && !strstr(s_json, "success"), "40 lights not known: no success");
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", body, 200, 0) && !strstr(s_json, "success"),
+          "40 lights not known: no success");
 
     for (at = strstr(s_json, "could not be added"); at; at = strstr(at + 1, "could not be added"))
         errors++;
@@ -476,91 +451,99 @@ static void testLongLights(void)
 
 static void testWrites(void)
 {
-    CHECK(testCall(0, 0, "{\"name\": \"Living\", \"type\": \"Room\", \"class\": \"Living room\"}", 200,
-                   "[{\"success\":{\"id\":\"1\"}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_POST, "/groups",
+                       "{\"name\": \"Living\", \"type\": \"Room\", \"class\": \"Living room\"}", 200,
+                       "[{\"success\":{\"id\":\"1\"}}]") &&
               DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 1)->className), "Living room"),
           "POST /groups: a room at the lowest address no group holds, its class");
-    CHECK(testCall(0, 0, "{\"type\": \"Room\"}", 400, "[{\"error\":{\"address\":\"/groups\",\"description\":"
-                                                      "\"missing parameters in body\",\"type\":5}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/groups", "{\"type\": \"Room\"}", 400,
+                       "[{\"error\":{\"address\":\"/groups\",\"description\":"
+                       "\"missing parameters in body\",\"type\":5}}]"),
           "no name: missing parameters");
-    CHECK(testCall(0, 0, "{\"name\": \"x\", \"type\": \"Zone\"}", 400,
-                   "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for parameter, "
-                   "type\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_POST, "/groups", "{\"name\": \"x\", \"type\": \"Zone\"}", 400,
+                       "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for parameter, "
+                       "type\",\"type\":7}}]"),
           "a type legacy has not: invalid value");
-    CHECK(testCall(1, 1, "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 200,
-                   "[{\"success\":{\"/groups/1/name\":\"Lounge\"}},{\"success\":{\"/groups/1/hidden\":true}},"
-                   "{\"error\":{\"address\":\"/groups/1/lights\",\"description\":\" device, 9, could not be added "
-                   "to group. Device does not exist.\",\"type\":7}}]") &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1",
+                       "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 200,
+                       "[{\"success\":{\"/groups/1/name\":\"Lounge\"}},{\"success\":{\"/groups/1/hidden\":true}},"
+                       "{\"error\":{\"address\":\"/groups/1/lights\",\"description\":\" device, 9, could not be added "
+                       "to group. Device does not exist.\",\"type\":7}}]") &&
               ModelGroups_ByAddress(&s_model.groups, 1)->isHidden && testLight(3)->groupCount == 3,
           "PUT /groups/<id>: its name, hidden; a light not known its error and no success of lights, the known one added");
-    CHECK(testCall(1, 1, "{\"lights\": [3]}", 400, "[]"), "a light not named by a text: 400, nothing told");
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", "{\"lights\": [3]}", 400, "[]"),
+          "a light not named by a text: 400, nothing told");
     s_isFull = 1;
-    CHECK(testCall(1, 1, "{\"lights\": [\"3\"]}", 200,
-                   "[{\"error\":{\"address\":\"/groups/1/lights/3\",\"description\":\" Could not add Desk to "
-                   "group. Group capacity of the device is reached.\",\"type\":302}},{\"success\":{"
-                   "\"/groups/1/lights\":[\"3\"]}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", "{\"lights\": [\"3\"]}", 200,
+                       "[{\"error\":{\"address\":\"/groups/1/lights/3\",\"description\":\" Could not add Desk to "
+                       "group. Group capacity of the device is reached.\",\"type\":302}},{\"success\":{"
+                       "\"/groups/1/lights\":[\"3\"]}}]"),
           "a light at its groups' limit: 302, the success told all the same, as legacy");
     s_isFull = 0;
     testLongLights();
-    CHECK(testCall(1, 1, "{\"lights\": []}", 200, "[{\"success\":{\"/groups/1/lights\":[]}}]") &&
-              testLight(3)->groupCount == 2,
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", "{\"lights\": []}", 200,
+                       "[{\"success\":{\"/groups/1/lights\":[]}}]") && testLight(3)->groupCount == 2,
           "its lights none: the light it had removed");
-    CHECK(testCall(1, 5, "{\"name\": 5}", 400,
-                   "[{\"error\":{\"address\":\"/groups/5\",\"description\":\"invalid value, 5, for parameter, "
-                   "/groups/5/name\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5", "{\"name\": 5}", 400,
+                       "[{\"error\":{\"address\":\"/groups/5\",\"description\":\"invalid value, 5, for parameter, "
+                       "/groups/5/name\",\"type\":7}}]"),
           "a name of no text: invalid value, alone");
-    CHECK(testCall(1, 5, "{\"hidden\": 1}", 400,
-                   "[{\"error\":{\"address\":\"/groups/5\",\"description\":\"invalid value for parameter, "
-                   "/groups/5/hidden\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5", "{\"hidden\": 1}", 400,
+                       "[{\"error\":{\"address\":\"/groups/5\",\"description\":\"invalid value for parameter, "
+                       "/groups/5/hidden\",\"type\":7}}]"),
           "hidden not a bool: invalid value");
-    CHECK(testCall(3, 1, "{\"on\": true, \"bri\": 255, \"transitiontime\": 10}", 200,
-                   "[{\"success\":{\"/groups/1/action/on\":true}},{\"success\":{\"/groups/1/action/bri\":254}},"
-                   "{\"success\":{\"/groups/1/action/transitiontime\":10}}]") &&
-              strcmp(s_acted, "bri=254") == 0 && s_actedMs == 1400 &&
-              ModelGroups_ByAddress(&s_model.groups, 1)->action.bri == 254 &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": true, \"bri\": 255, \"transitiontime\": 10}", 200,
+                       "[{\"success\":{\"/groups/1/action/on\":true}},{\"success\":{\"/groups/1/action/bri\":254}},"
+                       "{\"success\":{\"/groups/1/action/transitiontime\":10}}]") && strcmp(s_acted, "bri=254") == 0 &&
+              s_actedMs == 1400 && ModelGroups_ByAddress(&s_model.groups, 1)->action.bri == 254 &&
               ModelGroups_ByAddress(&s_model.groups, 1)->action.on == 1,
           "PUT …/action: bri with on one Move to Level with On/Off, legacy's 255 as 254; its action kept");
-    CHECK(testCall(3, 1, "{\"on\": false, \"ct\": 300}", 200, 0) && strcmp(s_acted, "ct=300 off") == 0 &&
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": false, \"ct\": 300}", 200, 0) &&
+              strcmp(s_acted, "ct=300 off") == 0 &&
               Dc_streq(ModelGroups_ByAddress(&s_model.groups, 1)->action.colormode, "ct"),
           "ct then off, in /lights' order");
-    CHECK(testCall(3, 1, "{\"toggle\": true}", 200, "[{\"success\":{\"/groups/1/action/on\":true}}]") &&
-              strcmp(s_acted, "on") == 0,
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"toggle\": true}", 200,
+                       "[{\"success\":{\"/groups/1/action/on\":true}}]") && strcmp(s_acted, "on") == 0,
           "toggle: on, none of its lights on");
-    CHECK(testCall(3, 1, "{\"hue\": 300}", 400, 0) && strstr(s_json, "parameter, hue, not available") &&
-              strstr(s_json, "\"type\":6"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"hue\": 300}", 400, 0) &&
+              strstr(s_json, "parameter, hue, not available") && strstr(s_json, "\"type\":6"),
           "a key not served: not available, nothing sent");
-    CHECK(testCall(3, 1, "{\"bri\": 256}", 400, 0) && strstr(s_json, "invalid value, 256, for parameter, bri"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 256}", 400, 0) &&
+              strstr(s_json, "invalid value, 256, for parameter, bri"),
           "bri past 255: invalid value");
-    CHECK(testCall(3, 1, "{\"transitiontime\": 4}", 400,
-                   "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"missing parameter to set "
-                   "group action\",\"type\":5}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"transitiontime\": 4}", 400,
+                       "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"missing parameter to set "
+                       "group action\",\"type\":5}}]"),
           "transitiontime alone: missing parameter");
-    CHECK(testCall(3, 1, "{\"on\": ", 400,
-                   "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"body contains invalid "
-                   "JSON\",\"type\":2}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": ", 400,
+                       "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"body contains invalid "
+                       "JSON\",\"type\":2}}]"),
           "no JSON: invalid JSON");
-    CHECK(testCall(3, 1, "{\"on\": 1}", 400,
-                   "[{\"error\":{\"address\":\"/groups/1/action/on\",\"description\":\"invalid value, 1, for "
-                   "parameter, on\",\"type\":7}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": 1}", 400,
+                       "[{\"error\":{\"address\":\"/groups/1/action/on\",\"description\":\"invalid value, 1, for "
+                       "parameter, on\",\"type\":7}}]"),
           "on of no bool: invalid value");
     s_isActBusy = 1;
-    CHECK(testCall(3, 1, "{\"on\": true}", 503,
-                   "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"Internal error, 951\","
-                   "\"type\":901}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": true}", 503,
+                       "[{\"error\":{\"address\":\"/groups/1/action\",\"description\":\"Internal error, 951\","
+                       "\"type\":901}}]"),
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
     CHECK(!RuleAction_GroupAction(&s_action, &s_in, 0, "{\"on\": true}", 12),
           "legacy's All group: not switched unless it is kept");
     s_model.groups.isAllKept = 1;
-    CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),
+    CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 200,
+                       "[{\"success\":{\"/groups/0/action/on\":true}}]"),
           "kept (--all-group): /groups/0 switched");
     s_model.groups.isAllKept = 0;
     s_isRemoveBusy = 1;
-    CHECK(testCall(2, 1, 0, 503, "[{\"error\":{\"address\":\"/groups\",\"description\":\"Internal error, 951\","
-                                 "\"type\":901}}]") && ModelGroups_ById(&s_model.groups, 1),
+    CHECK(testAnswered(HTTP_METHOD_DELETE, "/groups/1", "", 503,
+                       "[{\"error\":{\"address\":\"/groups\",\"description\":\"Internal error, 951\","
+                       "\"type\":901}}]") && ModelGroups_ById(&s_model.groups, 1),
           "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the group kept");
     s_isRemoveBusy = 0;
-    CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !ModelGroups_ById(&s_model.groups, 1),
+    CHECK(testAnswered(HTTP_METHOD_DELETE, "/groups/1", "", 200, "[{\"success\":{\"id\":\"1\"}}]") &&
+              !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
     CHECK(!RuleAction_GroupDelete(&s_action, &s_in, 0), "legacy's All group is not deleted");
 }

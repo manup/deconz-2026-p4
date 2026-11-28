@@ -229,17 +229,13 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-/* a GET as legacy's handlers answer one: 200 for a path of the API's with the method and its
-   object there, or the config; nothing changed */
-static int ruleActionGet(const RuleActionInputs *in, const ApiRoute *route)
+int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
 {
     const Model *model = in->model;
     const ModelGroup *group;
     const ModelScene *scene;
     uint32_t resource;
-
-    if (!route->isMethodKnown)
-        return 0;
+    uint16_t id;
 
     switch (route->kind)
     {
@@ -247,8 +243,8 @@ static int ruleActionGet(const RuleActionInputs *in, const ApiRoute *route)
         return Model_ByRestId(model, 1, route->id, &resource) != 0;
 
     case API_ROUTE_SENSOR:
-        return Model_ByRestId(model, 0, Model_SensorRestId(model, route->idText), &resource) != 0 ||
-               ModelVirtuals_ByIdConst(&model->virtuals, Model_SensorRestId(model, route->idText));
+        id = Model_SensorRestId(model, route->idText);
+        return Model_ByRestId(model, 0, id, &resource) != 0 || ModelVirtuals_ByIdConst(&model->virtuals, id);
 
     case API_ROUTE_GROUP:
     case API_ROUTE_SCENES:
@@ -286,8 +282,9 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
 
     ApiRoute_Of(&path, verb, &route);
 
+    /* a GET changes nothing: 200 for a path with GET and its object there */
     if (verb == HTTP_METHOD_GET)
-        return ruleActionGet(in, &route);
+        return route.isMethodKnown && RuleAction_IsThere(in, &route);
 
     /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;

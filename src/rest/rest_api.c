@@ -171,24 +171,35 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
     JsonWrite_ArrayEnd(&answer->json);
 }
 
-int RestApi_WriteFound(const RuleActionWrite *write, int isFound, RestAnswer *answer)
+RestCallResult RestApi_Call(const RestCall *call, const RuleActionInputs *in, RestApiGet get)
 {
-    if (isFound)
-        RestApi_WriteAnswers(answer, write);
+    ApiRoute route;
 
-    return isFound;
-}
+    ApiRoute_Of(&call->route->path, call->method, &route);
 
-void RestApi_Route(const RestCall *call, ApiRoute *out)
-{
-    ApiRoute_Of(&call->route->path, call->method, out);
-}
+    if (route.kind == API_ROUTE_NONE)
+        return REST_CALL_NO_PATH;
 
-void RestApi_Write(const RestCall *call, const ApiRoute *route, const RuleActionInputs *in)
-{
-    if (RuleAction_Write(call->write, in, route, call->method, call->route->path.key,
-                         DcStr_Make(call->body, call->bodyLength)))
-        RestApi_WriteAnswers(call->answer, call->write);
-    else
+    if (!route.isMethodKnown)
+        return REST_CALL_NO_METHOD;
+
+    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
+    {
+        if (RuleAction_Write(call->write, in, &route, call->method, call->route->path.key,
+                             DcStr_Make(call->body, call->bodyLength)))
+            RestApi_WriteAnswers(call->answer, call->write);
+        else
+            RestApi_NotAvailableResource(call->answer, call->route);
+
+        return REST_CALL_ANSWERED;
+    }
+
+    if (!RuleAction_IsThere(in, &route) || !get(&route, in, &call->answer->json))
+    {
         RestApi_NotAvailableResource(call->answer, call->route);
+        return REST_CALL_ANSWERED;
+    }
+
+    call->answer->status = 200;
+    return REST_CALL_ANSWERED;
 }

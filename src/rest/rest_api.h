@@ -93,16 +93,13 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
 /* A write's answers as rule_action gives them: its status, and its list of errors and successes,
    a success of the same change as the one before written into it, one of no address its value alone. */
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
-/* The write's answers when it found its resource, isFound; 0 when not, for the route's not
-   available. */
-int RestApi_WriteFound(const RuleActionWrite *write, int isFound, RestAnswer *answer);
+/* A resource's GET of route written to out: 1, or 0 when its object is not there. */
+typedef int (*RestApiGet)(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out);
 
-/* The call's path in rule_action's table of legacy's paths, after the key; *out always written. */
-void RestApi_Route(const RestCall *call, ApiRoute *out);
-
-/* A write of the call, routed, carried out by rule_action and its answers written; legacy's
-   "resource, <path>, not available" for an object not there. */
-void RestApi_Write(const RestCall *call, const ApiRoute *route, const RuleActionInputs *in);
+/* A call of a resource of api_path's table: its path or method not there, for 404 or 405; a write
+   carried out by rule_action on in, its answers written; a GET answered by get, legacy's not
+   available when its object is not there. */
+RestCallResult RestApi_Call(const RestCall *call, const RuleActionInputs *in, RestApiGet get);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */

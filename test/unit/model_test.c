@@ -1383,13 +1383,21 @@ static const RuleActionInputs s_actionIn = { .model = &s_test.model, .devices = 
                                              .sink = &s_actionSink };
 static RuleActionWrite s_actionWrite;
 
+/* a light's PUT alone of the calls these tests make: no GET */
+static int testNoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+{
+    (void)route;
+    (void)in;
+    (void)out;
+    return 0;
+}
+
 /* PUT of route and body as REST writes it: routed by rule_action's table, written by it, its
    answers in answer */
 static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
                     RestAnswer *answer)
 {
     RuleActionInputs in = { .model = &s_test.model, .devices = &s_test.devices, .sink = sink };
-    ApiRoute path;
     RestCall call;
 
     Dc_memset(&call, 0, sizeof(call));
@@ -1399,8 +1407,7 @@ static void testPut(const RestRoute *route, const char *body, uint32_t length, c
     call.bodyLength = length;
     call.answer = answer;
     call.write = &s_actionWrite;
-    RestApi_Route(&call, &path);
-    RestApi_Write(&call, &path, &in);
+    (void)RestApi_Call(&call, &in, testNoGet);
 }
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */

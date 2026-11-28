@@ -13,39 +13,19 @@
 #include "rest_lights.h"
 #include "rest_lights_api.h"
 
+/* GET /lights and GET /lights/<id> */
+static int restLightsGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+{
+    if (route->kind == API_ROUTE_LIGHTS)
+    {
+        RestLights_List(in->model, out);
+        return 1;
+    }
+
+    return RestLights_Light(in->model, route->id, out);
+}
+
 RestCallResult RestLightsApi_Call(const RestCall *call)
 {
-    RestAnswer *answer = call->answer;
-    ApiRoute path;
-
-    RestApi_Route(call, &path);
-
-    if (path.kind == API_ROUTE_NONE)
-        return REST_CALL_NO_PATH;
-
-    if (!path.isMethodKnown)
-        return REST_CALL_NO_METHOD;
-
-    if (path.kind == API_ROUTE_LIGHT_STATE)
-    {
-        RestApi_Write(call, &path, CoreActor_ActionInputs());
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == API_ROUTE_LIGHTS)
-    {
-        answer->status = 200;
-        RestLights_List(CoreActor_Model(), &answer->json);
-        return REST_CALL_ANSWERED;
-    }
-
-    /* legacy's getLightState: a light not known is "resource, /lights/<id>, not available" */
-    if (!RestLights_Light(CoreActor_Model(), path.id, &answer->json))
-    {
-        RestApi_NotAvailableResource(answer, call->route);
-        return REST_CALL_ANSWERED;
-    }
-
-    answer->status = 200;
-    return REST_CALL_ANSWERED;
+    return RestApi_Call(call, CoreActor_ActionInputs(), restLightsGet);
 }

@@ -290,6 +290,10 @@ int RuleAction_SensorDelete(RuleActionWrite *write, const RuleActionInputs *in, 
 int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
                      const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
+/* 1 when route's object is there: its light, sensor, group, scene, rule or schedule; of a list or
+   the config, 1. */
+int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route);
+
 /* A rule's or a schedule's action, its address legacy's /api/<key> before its resource or none:
    run as the REST API runs the write, a GET answered as its handlers answer one; 1 when legacy
    answers it 200, as its triggerRule asks to go on. A write of no resource the API has, or not of

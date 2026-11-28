@@ -13,52 +13,31 @@
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 
-RestCallResult RestSensorsApi_Call(const RestCall *call)
+/* GET /sensors, /sensors/new and /sensors/<id>, by the clocks of now */
+static int restSensorsGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
 {
-    RestAnswer *answer = call->answer;
-    ApiRoute path;
     uint32_t nowMs = (uint32_t)Pl_MonotonicMs();
     uint64_t wallMs = Pl_WallClockMs();
     uint64_t startMs;
     uint32_t round;
 
-    RestApi_Route(call, &path);
-
-    if (path.kind == API_ROUTE_NONE)
-        return REST_CALL_NO_PATH;
-
-    if (!path.isMethodKnown)
-        return REST_CALL_NO_METHOD;
-
-    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
+    if (route->kind == API_ROUTE_SENSORS_NEW)
     {
-        RestApi_Write(call, &path, CoreActor_ActionInputs());
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == API_ROUTE_SENSORS_NEW)
-    {
-        answer->status = 200;
         round = CoreActor_SearchRound(&startMs);
-        RestSensors_New(CoreActor_Model(), CoreActor_PermitLeft() > 0, round, startMs, &answer->json);
-        return REST_CALL_ANSWERED;
+        RestSensors_New(in->model, CoreActor_PermitLeft() > 0, round, startMs, out);
+        return 1;
     }
 
-    if (path.kind == API_ROUTE_SENSORS)
+    if (route->kind == API_ROUTE_SENSORS)
     {
-        answer->status = 200;
-        RestSensors_List(CoreActor_Model(), nowMs, wallMs, &answer->json);
-        return REST_CALL_ANSWERED;
+        RestSensors_List(in->model, nowMs, wallMs, out);
+        return 1;
     }
 
-    /* legacy's getSensor: a sensor not known is "resource, /sensors/<id>, not available" */
-    if (!RestSensors_Sensor(CoreActor_Model(), Model_SensorRestId(CoreActor_Model(), path.idText), nowMs, wallMs,
-                            &answer->json))
-    {
-        RestApi_NotAvailableResource(answer, call->route);
-        return REST_CALL_ANSWERED;
-    }
+    return RestSensors_Sensor(in->model, Model_SensorRestId(in->model, route->idText), nowMs, wallMs, out);
+}
 
-    answer->status = 200;
-    return REST_CALL_ANSWERED;
+RestCallResult RestSensorsApi_Call(const RestCall *call)
+{
+    return RestApi_Call(call, CoreActor_ActionInputs(), restSensorsGet);
 }

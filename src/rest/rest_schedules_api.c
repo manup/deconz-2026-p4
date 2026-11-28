@@ -14,38 +14,18 @@
 #include "rest_schedules_api.h"
 #include "u_sstream_ex.h"
 
+static int restSchedulesGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+{
+    if (route->kind == API_ROUTE_SCHEDULES)
+    {
+        RestSchedules_List(in->schedules, out);
+        return 1;
+    }
+
+    return RestSchedules_Schedule(in->schedules, route->id, out);
+}
+
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
 {
-    RestAnswer *answer = call->answer;
-    ApiRoute path;
-
-    RestApi_Route(call, &path);
-
-    if (path.kind == API_ROUTE_NONE)
-        return REST_CALL_NO_PATH;
-
-    if (!path.isMethodKnown)
-        return REST_CALL_NO_METHOD;
-
-    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
-    {
-        RestApi_Write(call, &path, CoreActor_ActionInputs());
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == API_ROUTE_SCHEDULES)
-    {
-        answer->status = 200;
-        RestSchedules_List(CoreActor_Schedules(), &answer->json);
-        return REST_CALL_ANSWERED;
-    }
-
-    if (!path.hasId || !RestSchedules_Schedule(CoreActor_Schedules(), path.id, &answer->json))
-    {
-        RestApi_NotAvailableResource(answer, call->route);
-        return REST_CALL_ANSWERED;
-    }
-
-    answer->status = 200;
-    return REST_CALL_ANSWERED;
+    return RestApi_Call(call, CoreActor_ActionInputs(), restSchedulesGet);
 }

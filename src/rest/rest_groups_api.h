@@ -18,4 +18,7 @@
 
 RestCallResult RestGroupsApi_Call(const RestCall *call);
 
+/* GET /groups, a group, its scenes or a scene, of in's model. */
+int RestGroupsApi_Get(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out);
+
 #endif /* REST_GROUPS_API_H */
