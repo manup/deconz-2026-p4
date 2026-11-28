@@ -501,7 +501,7 @@ static int zclServerIsKeypad(const ZclServer *server, const ModelDevice *device,
 }
 
 /* IAS ACE, client to server, as legacy's ias_ace.cpp answers a keypad without an alarm
-   system, as p4 has none yet (zcl-server-plan.md §4): an Arm "not ready", or "invalid
+   system, as p4 has none yet: an Arm "not ready", or "invalid
    code" for a code longer than the frame; Get Panel Status "not ready", no seconds left,
    the default sound, no alarm. Each response server to client, default response disabled,
    with the request's sequence number. Emergency, Fire and Panic are taken, as legacy takes
@@ -936,7 +936,7 @@ static DcStatus zclServerReplyParam(void *context, Arena *arena, const char *nam
     return DC_OK;
 }
 
-/* A cluster command a quirk answers (docs/internal/ddf-quirks.md), whatever else took it, as legacy answers Tuya's
+/* A cluster command a quirk answers, whatever else took it, as legacy answers Tuya's
    time sync: its reply script's payload, the time now and the zone's offset at it given; 1 when it was answered. */
 static int zclServerQuirkReply(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                const ZclCodecHeader *header)

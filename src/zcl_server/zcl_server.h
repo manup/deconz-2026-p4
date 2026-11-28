@@ -11,10 +11,10 @@
 #ifndef ZCL_SERVER_H
 #define ZCL_SERVER_H
 
-/* The coordinator answering devices (docs/internal/zcl-server-plan.md): the endpoint it
+/* The coordinator answering devices: the endpoint it
    declares, the sides of each cluster it plays, and the answers to a device's frames,
    given each after the device layer has had it: the OTA query's, and the Default
-   Response (docs/internal/answer-parity.md). A behaviour beside the device layer; it
+   Response. A behaviour beside the device layer; it
    sends through its sink, which the core points at the device layer's budget, so the
    two share the requests out and the ZCL sequence numbers. Pure: the time is the
    caller's. */
