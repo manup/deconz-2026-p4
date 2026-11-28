@@ -291,6 +291,9 @@ typedef struct DdfVirtualItem
 typedef struct DdfVirtualType
 {
     DcAtom type;
+    DcAtom modelId;                         /* the one a sensor of the type is made with; 0: none */
+    DcAtom manufacturer;
+    DcAtom swVersion;
     uint32_t itemCount;
     DdfVirtualItem items[DDF_VIRTUAL_ITEM_MAX];
 } DdfVirtualType;

@@ -540,6 +540,9 @@ static void deviceDefineVirtuals(Devices *devices, const DdfGeneric *generic)
         type = &generic->virtualTypes[t];
         Dc_memset(&spec, 0, sizeof(spec));
         spec.type = type->type;
+        spec.modelId = type->modelId;
+        spec.manufacturer = type->manufacturer;
+        spec.swVersion = type->swVersion;
 
         for (i = 0; i < type->itemCount && spec.itemCount < MODEL_VIRTUAL_ITEM_MAX; i++)
         {

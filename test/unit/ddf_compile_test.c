@@ -180,6 +180,33 @@ static void testFunctionFiles(void)
           "a file of a native function refused");
 }
 
+static const char s_virtualType[] =
+    "{\"schema\": \"p4-resource1\", \"type\": \"Daylight\", \"virtual\": true, \"modelid\": \"PHDL00\", "
+    "\"manufacturername\": \"Philips\", \"swversion\": \"1.0\", \"items\": [{\"name\": \"state/on\"}]}";
+static const char s_virtualUnnamed[] =
+    "{\"schema\": \"p4-resource1\", \"type\": \"CLIPGenericFlag\", \"virtual\": true, \"items\": [{\"name\": \"state/on\"}]}";
+
+/* a virtual type's names a sensor of it alone is made with, as its resource file gives them */
+static void testVirtualTypes(void)
+{
+    const DdfVirtualType *type;
+    DdfCompileReport report;
+
+    testInit();
+    CHECK(DdfGeneric_AddVirtualFile(&s_generic, s_virtualType, sizeof(s_virtualType) - 1,
+                                    "generic/resources/daylight.json", &s_arena, s_tokens, TEST_TOKENS, &report) == DC_OK,
+          "a virtual type read");
+    type = DdfGeneric_VirtualType(&s_generic, testAtom("Daylight"));
+    CHECK(type && type->itemCount == 1 && type->modelId == testAtom("PHDL00") &&
+              type->manufacturer == testAtom("Philips") && type->swVersion == testAtom("1.0"),
+          "its modelid, manufacturername and swversion");
+    CHECK(DdfGeneric_AddVirtualFile(&s_generic, s_virtualUnnamed, sizeof(s_virtualUnnamed) - 1,
+                                    "generic/resources/clip_generic_flag.json", &s_arena, s_tokens, TEST_TOKENS,
+                                    &report) == DC_OK &&
+              DdfGeneric_VirtualType(&s_generic, testAtom("CLIPGenericFlag"))->modelId == 0,
+          "one without them: none, a client's POST giving them");
+}
+
 static void testCommands(void)
 {
     const DdfDevice *device = 0;
@@ -345,6 +372,7 @@ int main(int argc, char **argv)
     testGeneric();
     testCommands();
     testFunctionFiles();
+    testVirtualTypes();
     testPlug();
     testRefusals();
     CHECK(argc == 2, "the suite is given the plug's DDF");

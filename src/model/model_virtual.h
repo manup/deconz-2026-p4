@@ -30,6 +30,9 @@
 typedef struct ModelVirtualSpec
 {
     DcAtom type;
+    DcAtom modelId;                         /* a sensor made of the type alone: its resource file's; 0: none */
+    DcAtom manufacturer;
+    DcAtom swVersion;
     uint32_t itemCount;
     ModelItemSpec items[MODEL_VIRTUAL_ITEM_MAX];
     uint8_t isOptional[MODEL_VIRTUAL_ITEM_MAX];

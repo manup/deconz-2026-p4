@@ -98,6 +98,10 @@ static void testModel(void)
     Model_Init(&s_model, &sink, Harness_Atoms());
     Dc_memset(&spec, 0, sizeof(spec));
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("Daylight"), &spec.type);
+    /* its names as its resource file gives them */
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("PHDL00"), &spec.modelId);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("Philips"), &spec.manufacturer);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("1.0"), &spec.swVersion);
 
     for (i = 0; i < sizeof(items) / sizeof(items[0]); i++)
     {

@@ -192,11 +192,17 @@ static int coreDaylightNumber(const ModelItem *item, double *out)
 static ModelVirtual *coreDaylightSensor(Model *model)
 {
     char uniqueId[MODEL_UID_MAX];
+    const ModelVirtualSpec *spec;
     DcAtom type = 0;
     uint16_t id;
     uint32_t i;
 
-    if (DcAtoms_Find(model->atoms, DC_STR("Daylight"), &type) != DC_OK || !ModelVirtuals_Spec(&model->virtuals, type))
+    if (DcAtoms_Find(model->atoms, DC_STR("Daylight"), &type) != DC_OK)
+        return 0;
+
+    spec = ModelVirtuals_Spec(&model->virtuals, type);
+
+    if (!spec)
         return 0;
 
     for (i = 0; i < MODEL_VIRTUAL_MAX; i++)
@@ -209,8 +215,9 @@ static ModelVirtual *coreDaylightSensor(Model *model)
         return 0;
 
     ModelUid_SubDevice(model->coordinator, 0x01, 0, 0, uniqueId);
-    id = Model_AddVirtual(model, type, DcStr_Bounded(uniqueId, sizeof(uniqueId)), DC_STR("Daylight"), DC_STR("PHDL00"),
-                          DC_STR("Philips"), DC_STR("1.0"));
+    id = Model_AddVirtual(model, type, DcStr_Bounded(uniqueId, sizeof(uniqueId)), DC_STR("Daylight"),
+                          DcAtoms_Text(model->atoms, spec->modelId), DcAtoms_Text(model->atoms, spec->manufacturer),
+                          DcAtoms_Text(model->atoms, spec->swVersion));
     return ModelVirtuals_ById(&model->virtuals, id);
 }
 

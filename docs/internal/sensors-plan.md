@@ -129,7 +129,9 @@ table of them (`model_virtual.h`) by their type, served by `/sensors` (`keep-par
 virtual sensor's row). 6b the same day: a CLIP sensor made, written and deleted, its row merged into
 (`keep-parity.md`), its events held by `integration.rest_actor`, which also holds the
 coalesced event path. 6c the same day: the Daylight sensor made where legacy left none and
-reckoned every 10 s from suncalc's times (`core_daylight.h`).
+reckoned every 10 s from suncalc's times (`core_daylight.h`), its `modelid`, `manufacturername` and
+`swversion` its resource file's (the owner, 2026-11-27: "the c code shouldn't know about Busch
+Jaeger or vendors", `layers-plan.md`).
 
 Step 5 built 2026-11-27: `PUT /sensors/<id>/state`'s `buttonevent`, `POST /sensors` of no
 body and `GET /sensors/new`.

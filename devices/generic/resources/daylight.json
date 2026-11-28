@@ -2,6 +2,9 @@
   "schema": "p4-resource1",
   "type": "Daylight",
   "virtual": true,
+  "modelid": "PHDL00",
+  "manufacturername": "Philips",
+  "swversion": "1.0",
   "description": "The gateway's Daylight sensor, as legacy's rest_configuration.cpp makes it: the sun's phase at config/lat and config/long, which are not public, its daylight from sunrise less its offset to sunset plus its offset. Its state has no value until its sun is reckoned, as legacy's.",
   "items": [
     {

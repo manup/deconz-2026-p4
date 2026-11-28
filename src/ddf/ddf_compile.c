@@ -1746,6 +1746,15 @@ static int ddfVirtualItem(DdfCompiler *c, const DdfGeneric *generic, cj_token_re
     return 1;
 }
 
+/* a virtual type's name of key, a sensor of it made with it; 0 when it has none */
+static int ddfVirtualName(DdfCompiler *c, const char *key, DcAtom *out)
+{
+    cj_token_ref ref = JsonParse_Member(&c->json, DDF_ROOT, key);
+
+    *out = 0;
+    return ref == JSON_PARSE_NONE || ddfAtomMember(c, ref, out);
+}
+
 DcStatus DdfGeneric_AddVirtualFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
                                    Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report)
 {
@@ -1781,6 +1790,10 @@ DcStatus DdfGeneric_AddVirtualFile(DdfGeneric *generic, const char *text, uint32
         ddfRefuse(&c, "no items, or more virtual items than kept");
         return ddfFail(&c, mark, refusedBefore);
     }
+
+    if (!ddfVirtualName(&c, "modelid", &type.modelId) || !ddfVirtualName(&c, "manufacturername", &type.manufacturer) ||
+        !ddfVirtualName(&c, "swversion", &type.swVersion))
+        return ddfFail(&c, mark, refusedBefore);
 
     for (i = 0; i < count; i++)
     {
