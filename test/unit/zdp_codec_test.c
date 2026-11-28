@@ -8,7 +8,7 @@
  *
  */
 
-/* src/zcl/zdp_codec: the requests an interview sends, and the responses it reads,
+/* src/zdp/zdp_codec: the requests an interview sends, and the responses it reads,
    the bench plug's own among them; the binding's Bind and Mgmt_Bind, written here as
    the octets Figures 2-28, 2-34 and 2-90 give. */
 

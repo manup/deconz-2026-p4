@@ -18,13 +18,13 @@ from figure import MX, S2, S3, D  # noqa: E402
 
 W = 960
 BH = 56
-PATHS = ['src/zdp/zdp_codec.c', 'src/device', 'src/zcl_server', 'src/net', 'src/model/model_keep.c',
+PATHS = ['src/zdp/zdp_codec.c', 'src/device', 'src/net', 'src/model/model_keep.c',
          'src/model/model_neighbor.c', 'src/base/u_bstream_ex.h']
 
 
 def build():
     f = figure.Fig(W, 600, 'THE ZDP MODULE',
-                   'the device profile\'s frames for device and zcl_server; it keeps nothing and '
+                   'the device profile\'s frames for the device module; it keeps nothing and '
                    'sends nothing')
 
     # the columns: the band and the codec on the left, net and model on the right
@@ -34,9 +34,8 @@ def build():
 
     # ---- device, and net beside it
     y1 = f.top + 8
-    f.block(bandX0, y1, bandX1 - bandX0, BH, 'device, zcl_server',
-            'the interview ' + D + ' bindings ' + D + ' neighbours ' + D + ' a device\'s leave '
-            + D + ' a node\'s manufacturer')
+    f.block(bandX0, y1, bandX1 - bandX0, BH, 'device',
+            'the interview ' + D + ' bindings ' + D + ' neighbours ' + D + ' a device\'s leave')
     f.block(sideX, y1, sideW, BH, 'net', 'to and from the radio')
     ym = y1 + BH / 2.0
     f.line([(bandX1 + 2, ym), (sideX - 2, ym)], 'f-out', 'ink', tail=True)

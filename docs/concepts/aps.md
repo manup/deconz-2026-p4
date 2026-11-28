@@ -59,4 +59,4 @@ Two failures between the threads end differently from the rest:
 - [device](../modules/device.md): the senders, their retries and back-off.
 - [core](../modules/core.md): the crossing to the network thread and the timer that wakes the senders.
 - [model](../modules/model.md): the devices' table, where a device is marked unreachable.
-- [zcl](../modules/zcl.md): the codecs that make the frames and read the answers.
+- [zcl](../modules/zcl.md) and [zdp](../modules/zdp.md): the codecs that make the frames and read the answers.

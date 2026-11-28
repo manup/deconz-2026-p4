@@ -30,7 +30,7 @@ Each sender decides for itself whether a device can be sent to right now. A slee
 
 Apart from ZDP for the coordinator, which the stack answers itself, only the core thread opens a frame. ZDP responses from devices go up to device like any other frame. Along with the frame, device picks the APS fields: destination, endpoints, profile and cluster.
 
-A ZCL payload has three sources. A REST command's comes from its DDF command, and an attribute write's value from the item's DDF write function. The interview, the binding round and item reads use the zcl codecs' own requests. On the way in, device sorts frames into ZDP and ZCL by profile, and each waiting sender reads its answer with the codecs. Then the DDF's parse functions take the item values out of the frame.
+A ZCL payload has three sources. A REST command's comes from its DDF command, and an attribute write's value from the item's DDF write function. The interview, the binding round and item reads build their own requests with the zcl and zdp codecs. On the way in, device sorts frames into ZDP and ZCL by profile, and each waiting sender reads its answer with the matching codec. Then the DDF's parse functions take the item values out of the frame.
 
 ## Senders
 
@@ -73,5 +73,6 @@ A request ends when its items are at their targets. It usually sees that in the 
 - [device](../modules/device.md): the senders, the interview among them, and how a frame is taken apart.
 - [ddf](../modules/ddf.md): the device descriptions and their functions.
 - [rest](../modules/rest.md): the REST API.
-- zcl: the ZCL and ZDP codecs.
+- [zcl](../modules/zcl.md): the Cluster Library codec.
+- [zdp](../modules/zdp.md): the device profile codec.
 - phoscon_zbstack: the Zigbee stack.

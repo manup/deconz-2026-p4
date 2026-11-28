@@ -40,6 +40,8 @@ Each module is a library that links only the modules below it.
 
 **net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart.
 
+**zcl** and **zdp** turn frames into fields and back: zcl the Cluster Library's, which read, write and report a device's attributes and carry its commands; zdp the device profile's, which describe a device and bind it. Both keep nothing and send nothing.
+
 **ddf** loads the device description files once at start. A description says what a device is and how to talk to it, partly in JavaScript, which **js** runs.
 
 **store** owns the one database connection. It has no tables of its own; each actor sends the work it wants done on the database.

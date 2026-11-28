@@ -2,15 +2,15 @@
 
 ## Overview
 
-The zdp module turns the frames of Zigbee's device profile into fields, and fields back into frames. These are the requests p4 sends to a device's endpoint 0 and the responses it reads back. Like [zcl](zcl.md), it keeps nothing and sends nothing: the device module and zcl_server build and read their frames through it, and do the sending themselves.
+The zdp module turns the frames of Zigbee's device profile into fields, and fields back into frames. These are the requests p4 sends to a device's endpoint 0 and the responses it reads back. Like [zcl](zcl.md), it keeps nothing and sends nothing: the device module builds and reads its frames through it, and does the sending itself. zcl_server only reads a device's manufacturer code from its node descriptor.
 
-![The zdp module in the middle: zdp_codec, highlighted, for descriptors, bindings, neighbour tables and leave. Above it, the device module and zcl_server pass in what they want to send and the frames received. They get back the octets to send and what each frame holds. Only they exchange frames with net, to their right; the codec never reaches the network. Model, beside the codec, hands it a descriptor kept in zll.db and gets one back, to read or to store. Under the codec is base, the only module it builds on.](../images/zdp-overview.png)
+![The zdp module in the middle: zdp_codec, highlighted, for descriptors, bindings, neighbour tables and leave. Above it, the device module passes in what it wants to send and the frames received. It gets back the octets to send and what each frame holds. Only device exchanges frames with net, to their right; the codec never reaches the network. Model, beside the codec, hands it a descriptor kept in zll.db and gets one back, to read or to store. Under the codec is base, the only module it builds on.](../images/zdp-overview.png)
 
 ## Parts
 
 **zdp_codec** makes the requests and reads their responses:
 
-- **The interview:** the node descriptor, the active endpoints and each endpoint's simple descriptor. zcl_server reads a device's manufacturer code from its node descriptor.
+- **The interview:** the node descriptor, the active endpoints and each endpoint's simple descriptor.
 - **Bindings:** Bind and Unbind, to a device or to a group, and the binding table a device reports.
 - **The network map:** the neighbour table each router reports, a page at a time.
 - **Leave:** the request that tells a device to leave the network when it is deleted.
