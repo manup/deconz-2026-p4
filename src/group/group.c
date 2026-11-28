@@ -346,19 +346,19 @@ void Group_RemoveGroup(Groups *groups, uint16_t address)
     }
 }
 
-/* A group the behaviour keeps on lights: not the All group, kept off until it is built. */
+/* A group the behaviour keeps on lights: not the All group without --all-group. */
 static int groupIsKept(const Groups *groups, uint16_t address)
 {
-    return address != 0 && (address != groups->model->groups.allAddress || groups->model->groups.isAllKept);
+    return address != 0 && (address != groups->model->groups.allAddress || groups->model->groups.isAllGroup);
 }
 
-/* With the All group kept, a light that does not list it added, as legacy adds each light. */
+/* With --all-group, a light that does not list the All group added, as legacy adds each light. */
 static void groupKeepAll(Groups *groups)
 {
     uint16_t all = groups->model->groups.allAddress;
     uint32_t i;
 
-    if (!groups->model->groups.isAllKept || all == 0 || !ModelGroups_ByAddress(&groups->model->groups, all))
+    if (!groups->model->groups.isAllGroup || all == 0 || !ModelGroups_ByAddress(&groups->model->groups, all))
         return;
 
     for (i = 0; i < groups->model->lights.count; i++)

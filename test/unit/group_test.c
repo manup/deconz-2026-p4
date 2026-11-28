@@ -329,8 +329,8 @@ static void testReadBackAfterAction(void)
     CHECK(s_readBackCount == 1 && !Group_NextDeadline(&s_groups, 5000, &atMs), "once");
 }
 
-/* --all-group: each light added to legacy's All group, and it kept as any other */
-static void testAllKept(void)
+/* --all-group: each light added to legacy's All group, and it kept on the lights as any other */
+static void testAllGroupOn(void)
 {
     ModelGroup all;
 
@@ -340,8 +340,8 @@ static void testAllKept(void)
     Model_RestoreGroups(&s_model, &all, 1);
     s_model.groups.allAddress = 0xfff0;
     Group_Turn(&s_groups, 900);
-    CHECK(s_sentCount == 0 && testLight()->groupCount == 0, "not kept: left alone");
-    s_model.groups.isAllKept = 1;
+    CHECK(s_sentCount == 0 && testLight()->groupCount == 0, "without --all-group: left alone");
+    s_model.groups.isAllGroup = 1;
     Group_Turn(&s_groups, 2000);
     CHECK(testLight()->groupCount == 1 && testLight()->groups[0] == 0xfff0 && s_sentCount == 1 &&
               s_sent[0].asdu[2] == 0x00 && s_sent[0].asdu[3] == 0xf0 && s_sent[0].asdu[4] == 0xff,
@@ -485,7 +485,7 @@ int main(void)
     testDefaultResponse();
     testLostRemove();
     testReadBackAfterAction();
-    testAllKept();
+    testAllGroupOn();
     testScenes();
     testState();
     return Harness_Finish("unit.group");

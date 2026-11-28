@@ -107,7 +107,7 @@ typedef enum ApiWriteSceneCall
 int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body);
 
 /* PUT /groups/<id>/action as legacy's setGroupState: one groupcast, the group's
-   action set. 0 for no such group, or legacy's All group when it is not kept. */
+   action set. 0 for no such group, or legacy's All group without --all-group. */
 int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body);
 
 /* POST /groups as legacy's createGroup: its id. */

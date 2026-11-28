@@ -1154,7 +1154,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             coreActorRestoreSchedules();
             coreActorRestoreRules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
-            s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
+            s_coreActor.model.groups.isAllGroup = s_coreActor.isAllGroup;
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
             s_coreActor.isRestored = 1;
@@ -1759,7 +1759,7 @@ void CoreActor_SetPermitOnUp(uint8_t seconds)
 void CoreActor_SetAllGroup(int isOn)
 {
     s_coreActor.isAllGroup = (uint8_t)(isOn != 0);
-    s_coreActor.model.groups.isAllKept = s_coreActor.isAllGroup;
+    s_coreActor.model.groups.isAllGroup = s_coreActor.isAllGroup;
 }
 
 DcStatus CoreActor_PermitJoin(uint8_t seconds)

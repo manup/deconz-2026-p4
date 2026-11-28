@@ -228,8 +228,8 @@ int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body)
     ApiWriteGroupKeys keys;
     ModelGroupAction set;
 
-    /* legacy's All group switched only when it is kept (--all-group) */
-    if (!group || (id == 0 && !model->groups.isAllKept))
+    /* legacy's All group switched only with --all-group */
+    if (!group || (id == 0 && !model->groups.isAllGroup))
         return 0;
 
     if (JsonKeys_Parse(body, &write->keys) != DC_OK)
