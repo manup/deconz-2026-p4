@@ -632,24 +632,6 @@ static void testVirtualWrites(void)
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/20/state", "{\"flag\": true}", 200, "");
 }
 
-static ModelRestObject s_object;
-
-static void testIds(void)
-{
-    CHECK(Model_SensorRestId(&s_model, DC_STR("4")) == 4 && Model_SensorRestId(&s_model, DC_STR("04")) == 0,
-          "a decimal id, no leading zero");
-    CHECK(Model_SensorRestId(&s_model, DC_STR("00:15:8D:00:01:71:F3:AC-02-0006")) == 5 &&
-              Model_SensorRestId(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")) == 0,
-          "a uniqueid of 26 characters or more, in either case, as legacy's getSensor takes one");
-    CHECK(Model_HasSensorUid(&s_model, DC_STR("00:15:8d:00:01:71:F3:AC-02-0006")) &&
-              !Model_HasSensorUid(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")),
-          "a sensor of a uniqueid, in either case; none of one no sensor has");
-    CHECK(Model_SensorOf(&s_model, 5, &s_object) && s_object.device && !s_object.virtual &&
-              Model_ObjectItem(&s_model, &s_object, "config/delay") &&
-              !Model_ObjectItem(&s_model, &s_object, "config/none") && !Model_SensorOf(&s_model, 99, &s_object),
-          "a device's sensor of its REST id and an item of it by name; none of an id no sensor has");
-}
-
 static void testList(void)
 {
     JsonWrite out;
@@ -723,7 +705,6 @@ int main(void)
         testStateAndSearch();
         testEvents();
         testPresence();
-        testIds();
         testList();
         testDeviceSensorDelete();
     }

@@ -25,7 +25,6 @@
 #include "harness_atoms.h"
 #include "harness_device.h"
 #include "harness_rest.h"
-#include "rest_lights_api.h"
 #include "rest_lights.h"
 #include "rule_action.h"
 #include "ddf_items.h"
@@ -1387,7 +1386,7 @@ static RuleActionWrite s_actionWrite;
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
 static const RestReads s_lightReads = { .core = &s_actionIn.state };
-static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = RestLightsApi_Get,
+static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = HarnessRest_NoGet,
                                    .write = &s_actionWrite };
 
 static uint16_t testPutState(const char *body)
@@ -1409,10 +1408,6 @@ static void testLightState(void)
 {
     const DeviceRequest *request;
     const ModelItem *on;
-
-    CHECK(HarnessRest_Answers(&s_lightRest, HTTP_METHOD_GET, "/lights/1", "", 200, 0) &&
-              HarnessRest_Answers(&s_lightRest, HTTP_METHOD_GET, "/lights/9", "", 404, 0),
-          "GET of the light, and of one there is not, through the REST API's dispatch");
 
     CHECK(testPutState("{\"bri\": 100}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
@@ -2325,6 +2320,41 @@ static void testSpecDefaults(void)
 /* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
    kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
    sensor an id after the largest its rows hold, named without its type's "ZHA". */
+/* device's sensor, REST id 5, found by its id and its uniqueid, and an item of it by name */
+static void testSensorLookups(const ModelDevice *device)
+{
+    const ModelResource *sensor = &s_test.model.resources[device->firstResource + 2];
+    const ModelResource *light = &s_test.model.resources[device->firstResource];
+    char uid[MODEL_UID_MAX];
+    char upper[MODEL_UID_MAX];
+    char lightUid[MODEL_UID_MAX];
+    ModelRestObject object;
+    uint32_t i;
+
+    ModelUid_SubDevice(device->ieee, sensor->endpoint, sensor->hasCluster, sensor->cluster, uid);
+    ModelUid_SubDevice(device->ieee, light->endpoint, light->hasCluster, light->cluster, lightUid);
+
+    for (i = 0; i < sizeof(uid); i++)
+    {
+        upper[i] = uid[i];
+
+        if (uid[i] >= 'a' && uid[i] <= 'f')
+            upper[i] = (char)(uid[i] - 'a' + 'A');
+    }
+
+    CHECK(Model_SensorRestId(&s_test.model, DC_STR("5")) == 5 &&
+              Model_SensorRestId(&s_test.model, DC_STR("05")) == 0,
+          "a sensor of a decimal id, no leading zero");
+    CHECK(Model_SensorRestId(&s_test.model, DcStr_Bounded(upper, sizeof(upper))) == 5 &&
+              Model_HasSensorUid(&s_test.model, DcStr_Bounded(upper, sizeof(upper))) &&
+              !Model_HasSensorUid(&s_test.model, DcStr_Bounded(lightUid, sizeof(lightUid))),
+          "a sensor of its uniqueid, in either case; none of a light's");
+    CHECK(Model_SensorOf(&s_test.model, 5, &object) && object.device == device && !object.virtual &&
+              Model_ObjectItem(&s_test.model, &object, "attr/name") &&
+              !Model_ObjectItem(&s_test.model, &object, "config/none") && !Model_SensorOf(&s_test.model, 7, &object),
+          "a device's sensor of its REST id and an item of it by name; none of a light's id");
+}
+
 static void testRestIds(void)
 {
     ModelItemDef def;
@@ -2382,6 +2412,7 @@ static void testRestIds(void)
           "a sensor its own id, after the largest a sensors row holds below 1000");
     name = Model_ItemOf(&s_test.model, device, 2, "attr/name");
     CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "Temperature 5"), "named as legacy names a sensor");
+    testSensorLookups(device);
 
     /* a client's rename (Device_SetItem): set, kept, told; the same again told as set */
     {

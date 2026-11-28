@@ -17,7 +17,9 @@
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
+#include "harness_rest.h"
 #include "rest_lights.h"
+#include "rest_lights_api.h"
 #include "dc_mem.h"
 
 #define TEST_LAMP 0x0017880100BDC7B9u
@@ -349,6 +351,18 @@ static void testCascade(void)
           "GET /lights/<id> shows the device's reachable and swversion");
 }
 
+static const RuleActionState s_state = { .model = &s_model };
+static const RestReads s_reads = { .core = &s_state };
+static RuleActionWrite s_write;
+static HarnessRest s_rest = { .reads = &s_reads, .get = RestLightsApi_Get, .write = &s_write };
+
+static void testDispatch(void)
+{
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/lights/2", "", 200, 0) &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/lights/9", "", 404, 0),
+          "GET of a light, and of one there is not, through the REST API's dispatch");
+}
+
 int main(void)
 {
     testModel();
@@ -358,5 +372,6 @@ int main(void)
     testAdded();
     testList();
     testCascade();
+    testDispatch();
     return Harness_Finish("rest_lights");
 }
