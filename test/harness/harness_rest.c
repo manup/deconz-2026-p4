@@ -69,10 +69,9 @@ int HarnessRest_CallOne(HarnessRest *rest, HttpMethod method, const char *resour
     return rest->result == REST_CALL_ANSWERED && rest->answer.status != 404;
 }
 
-int HarnessRest_NoGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void HarnessRest_NoGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     (void)route;
     (void)reads;
     (void)out;
-    return 0;
 }

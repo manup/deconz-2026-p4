@@ -19,6 +19,6 @@
 RestCallResult RestSensorsApi_Call(const RestCall *call);
 
 /* GET /sensors, /sensors/new and a sensor, by the clocks and the search of reads. */
-int RestSensorsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
+void RestSensorsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
 
 #endif /* REST_SENSORS_API_H */

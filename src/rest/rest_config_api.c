@@ -127,11 +127,10 @@ void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-int RestConfigApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void RestConfigApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     (void)route;
     restConfig(reads, out);
-    return 1;
 }
 
 RestCallResult RestConfigApi_Call(const RestCall *call)

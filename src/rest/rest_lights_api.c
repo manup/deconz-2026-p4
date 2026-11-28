@@ -11,15 +11,12 @@
 #include "rest_lights.h"
 #include "rest_lights_api.h"
 
-int RestLightsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void RestLightsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_LIGHTS)
-    {
         RestLights_List(reads->core->model, out);
-        return 1;
-    }
-
-    return RestLights_Light(reads->core->model, route->id, out);
+    else
+        (void)RestLights_Light(reads->core->model, route->id, out);
 }
 
 RestCallResult RestLightsApi_Call(const RestCall *call)

@@ -11,15 +11,12 @@
 #include "rest_rules.h"
 #include "rest_rules_api.h"
 
-int RestRulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void RestRulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_RULES)
-    {
         RestRules_List(reads->core->rules, out);
-        return 1;
-    }
-
-    return RestRules_Rule(reads->core->rules, route->id, out);
+    else
+        (void)RestRules_Rule(reads->core->rules, route->id, out);
 }
 
 RestCallResult RestRulesApi_Call(const RestCall *call)

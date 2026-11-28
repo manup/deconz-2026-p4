@@ -361,6 +361,53 @@ static void testReentry(void)
           "timer's last run disables it");
 }
 
+/* 1 when RuleAction_Found finds what path names, of the GET's route */
+static int testFound(const RuleActionState *state, const char *path)
+{
+    ApiPath parsed;
+    ApiRoute route;
+
+    (void)ApiPath_Parse(DcStr_Bounded(path, 128), &parsed);
+    ApiRoute_Of(&parsed, HTTP_METHOD_GET, &route);
+    return RuleAction_Found(state, &route);
+}
+
+/* each route's kind, its object there and not; the rules and schedules testReentry left */
+static void testFounds(void)
+{
+    const RuleActionState state = { .model = &s_model, .rules = &s_rules, .schedules = &s_schedules };
+    ModelVirtualSpec spec;
+    uint16_t sensor;
+    char path[32];
+    U_SStream ss;
+
+    Dc_memset(&spec, 0, sizeof(spec));
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("CLIPGenericFlag"), &spec.type);
+    (void)ModelVirtuals_Define(&s_model.virtuals, &spec);
+    sensor = Model_AddVirtual(&s_model, spec.type, DC_STR("found-1"), DC_STR("Found"), DC_STR("PHDL00"),
+                              DC_STR("Philips"), DC_STR("1.0"));
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, "/sensors/");
+    U_sstream_put_ulonglong(&ss, sensor);
+    path[U_sstream_pos(&ss)] = '\0';
+
+    CHECK(testFound(&state, "/lights") && testFound(&state, "/sensors/new") && testFound(&state, "/config") &&
+              testFound(&state, "/rules") && testFound(&state, "/schedules"),
+          "a list or the config: found");
+    CHECK(!testFound(&state, "/lights/5"), "a light there is not: not found");
+    CHECK(sensor != 0 && testFound(&state, path) && !testFound(&state, "/sensors/99"),
+          "a sensor there, and one not");
+    CHECK(testFound(&state, "/groups/3") && testFound(&state, "/groups/3/scenes") && !testFound(&state, "/groups/9") &&
+              !testFound(&state, "/groups/9/scenes"),
+          "a group and its scenes, and a group there is not");
+    CHECK(testFound(&state, "/groups/3/scenes/1") && !testFound(&state, "/groups/3/scenes/2") &&
+              !testFound(&state, "/groups/9/scenes/1") && !testFound(&state, "/groups/3/scenes/next"),
+          "a scene there; one not, one of a group not there, and next, which names one only for a recall");
+    CHECK(testFound(&state, "/rules/1") && !testFound(&state, "/rules/99"), "a rule there, and one not");
+    CHECK(testFound(&state, "/schedules/1") && !testFound(&state, "/schedules/2"),
+          "a schedule there, and one deleted");
+}
+
 int main(void)
 {
     ModelSink sink;
@@ -428,5 +475,6 @@ int main(void)
     testLargeBody();
     testConfigs();
     testReentry();
+    testFounds();
     return Harness_Finish("unit.rule_action");
 }

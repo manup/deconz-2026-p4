@@ -12,21 +12,18 @@
 #include "rest_groups_api.h"
 
 
-int RestGroupsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void RestGroupsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
+    const Model *model = reads->core->model;
+
     if (route->kind == API_ROUTE_GROUPS)
-    {
-        RestGroups_List(reads->core->model, out);
-        return 1;
-    }
-
-    if (route->kind == API_ROUTE_SCENES)
-        return RestGroups_Scenes(reads->core->model, route->id, out);
-
-    if (route->kind == API_ROUTE_SCENE)
-        return RestGroups_Scene(reads->core->model, route->id, route->scene, out);
-
-    return RestGroups_Group(reads->core->model, route->id, out);
+        RestGroups_List(model, out);
+    else if (route->kind == API_ROUTE_SCENES)
+        (void)RestGroups_Scenes(model, route->id, out);
+    else if (route->kind == API_ROUTE_SCENE)
+        (void)RestGroups_Scene(model, route->id, route->scene, out);
+    else
+        (void)RestGroups_Group(model, route->id, out);
 }
 
 RestCallResult RestGroupsApi_Call(const RestCall *call)
