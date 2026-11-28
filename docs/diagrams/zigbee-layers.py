@@ -30,14 +30,14 @@ W = XZ + ZW + PAD + MX
 # one row per module: (name, sub, strip of (name, kind, width) right to left from the frame's end)
 FRAME = ('ZCL or ZDP', 'amb', AW)
 ROWS = [('DDF', 'payloads; reads items', [('ZCL payload', 'amb', 120)]),
-        ('device', 'ZCL and ZDP, with zcl', [FRAME, ('APS fields', 'tag', 2 * HW)]),
+        ('device', 'ZCL and ZDP, with zcl and zdp', [FRAME, ('APS fields', 'tag', 2 * HW)]),
         ('net', 'carries both, as they are', [('payload', 'gap', AW), ('APS fields', 'gap', 2 * HW)]),
         ('aps', 'the APS frame', [('payload', 'gap', AW), ('APS', 'tag', HW)]),
         ('nwk · mac · rcp', 'every layer under APS', [('payload', 'gap', AW + HW), ('NWK', 'tag', HW),
                                                      ('MAC', 'tag', HW), ('Spinel', 'tag', HW)]),
         ('RCP', 'the radio', [])]
 
-PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zdp_codec.c', 'src/device/device.c', 'src/device/device_parse.c',
+PATHS = ['src/zcl/zcl_codec.c', 'src/zdp/zdp_codec.c', 'src/device/device.c', 'src/device/device_parse.c',
          'src/net/net.c', 'src/net/net_msg.c',
          'vendor/phoscon_zbstack/src/zb/aps/aps_frame.c', 'vendor/phoscon_zbstack/src/zb/zdo/zdo.c',
          'vendor/phoscon_zbstack/src/zb/nwk/nwk_frame.c', 'vendor/phoscon_zbstack/src/zb/mac_frame.c',

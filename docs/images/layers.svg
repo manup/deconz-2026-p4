@@ -27,15 +27,18 @@
 <rect class="f-blk" x="80" y="414" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="433">model</text>
 <text class="f-sub" x="92" y="449">what devices are, and what is kept of them</text>
-<rect class="f-blk" x="80" y="466" width="214.667" height="44" rx="2"/>
+<rect class="f-blk" x="80" y="466" width="159" height="44" rx="2"/>
 <text class="f-id" x="92" y="485">net</text>
 <text class="f-sub" x="92" y="501">one Zigbee network</text>
-<rect class="f-blk" x="302.667" y="466" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="314.667" y="485">ddf</text>
-<text class="f-sub" x="314.667" y="501">device descriptions</text>
-<rect class="f-blk" x="525.333" y="466" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="537.333" y="485">zcl</text>
-<text class="f-sub" x="537.333" y="501">ZCL and ZDP codecs</text>
+<rect class="f-blk" x="247" y="466" width="159" height="44" rx="2"/>
+<text class="f-id" x="259" y="485">ddf</text>
+<text class="f-sub" x="259" y="501">device descriptions</text>
+<rect class="f-blk" x="414" y="466" width="159" height="44" rx="2"/>
+<text class="f-id" x="426" y="485">zcl</text>
+<text class="f-sub" x="426" y="501">ZCL frames</text>
+<rect class="f-blk" x="581" y="466" width="159" height="44" rx="2"/>
+<text class="f-id" x="593" y="485">zdp</text>
+<text class="f-sub" x="593" y="501">ZDP frames</text>
 <rect class="f-keep" x="768" y="466" width="150" height="44" rx="2"/>
 <text class="f-id" x="780" y="485">phoscon_zbstack</text>
 <text class="f-sub" x="780" y="501">the Zigbee stack</text>

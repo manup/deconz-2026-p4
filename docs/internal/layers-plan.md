@@ -16,7 +16,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 
 | Layer | Holds | Sees not |
 | --- | --- | --- |
-| `zcl` | ZDP and ZCL frames, bytes both ways | anything above |
+| `zcl`, `zdp` | ZCL frames, and ZDP frames, bytes both ways, peers | anything above, and each other |
 | `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, an alarm system, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
 | `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
@@ -37,6 +37,9 @@ rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside i
 
 `api_path` taken out of `rule_action`, which had come to route REST's GETs too, below it and REST
 both, as a review asked (the owner, 2026-11-28: "good points yes proceed with all of that").
+
+`zdp` taken out of `zcl`, its peer: the device profile and the Cluster Library are two things
+(the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").
 
 ## 2. Rules
 

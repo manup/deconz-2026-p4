@@ -29,7 +29,7 @@ PATHS = ['src/core/core_actor.c', 'src/rest/rest_devices_api.c', 'src/device/dev
          'src/device/device_neighbors.c',
          'src/device/interview.c', 'src/device/bind_round.c', 'src/device/item_read.c',
          'src/device/state_change.c', 'src/model/model.h', 'src/zcl/zcl_codec.h',
-         'src/zcl/zdp_codec.h', 'src/ddf/ddf_index.h', 'src/js/js_run.h']
+         'src/zdp/zdp_codec.h', 'src/ddf/ddf_index.h', 'src/js/js_run.h']
 SYMBOLS = ['DeviceSink', 'CoreActor_RequestCommands', 'CoreActor_Cancel', 'Device_Turn']
 
 GLUE = [('device_interview', 'ZDP and Basic frames'), ('device_bind', 'ZDP and reporting frames'),
@@ -110,7 +110,7 @@ def build():
     f.arrow([(MX + mw / 2.0, bandBot + 2), (MX + mw / 2.0, yl - 2)])
     f.text(MX + mw / 2.0 + S2, bandBot + 36, 'sets them', 'f-sub')
 
-    f.block(col(3), yl, CW, BH, 'zcl', 'ZCL and ZDP codecs', 'tag')
+    f.block(col(3), yl, CW, BH, 'zcl, zdp', 'the frame codecs', 'tag')
     f.line([(col(3) + CW / 2.0, bandBot + 2), (col(3) + CW / 2.0, yl - 2)], 'f-out', 'ink', tail=True)
     f.text(col(3) + CW / 2.0 + S2, bandBot + 36, 'frames', 'f-sub')
 

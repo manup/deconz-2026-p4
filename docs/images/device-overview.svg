@@ -80,8 +80,8 @@
 <path class="f-out" d="M277 452 L277 512" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="285" y="486">sets them</text>
 <rect class="f-tag" x="542" y="514" width="160.667" height="52" rx="2"/>
-<text class="f-id" x="554" y="537">zcl</text>
-<text class="f-sub" x="554" y="553">ZCL and ZDP codecs</text>
+<text class="f-id" x="554" y="537">zcl, zdp</text>
+<text class="f-sub" x="554" y="553">the frame codecs</text>
 <path class="f-out" d="M622.333 452 L622.333 512" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="630.333" y="486">frames</text>
 <rect class="f-tag" x="714.667" y="514" width="160.667" height="52" rx="2"/>

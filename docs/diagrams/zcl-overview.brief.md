@@ -1,13 +1,14 @@
 # zcl-overview
 
 Question:  What is the zcl module, and who talks to it?
-Point:     Two codecs turn Zigbee frames into fields and back for the device module and zcl_server;
-           they keep nothing and never reach the network, which those two do.
-Boxes:     zcl: the cluster-library codec and the device-profile codec, in a band; above them the
-           device module and zcl_server, and net beside them; model beside the band; base under it
+Point:     The cluster library codec turns Zigbee Cluster Library frames into fields and back for
+           the device module and zcl_server; it keeps nothing and never reaches the network, which
+           those two do.
+Boxes:     zcl: zcl_codec and zcl_spec, in a band; above them the device module and zcl_server, and
+           net beside them; base under the band
 Arrows:    device down to zcl with what to send and the frames it received, back up with the
-           octets and what a frame holds; device to net and back with frames as octets; model to
-           the device-profile codec and back with a kept descriptor; both codecs down to base
-Highlight: the two codecs
-Left out:  function names, message ids, sizes and limits; core's one constant; js and ddf, which
-           reach frames only through the device module
+           octets and what a frame holds; device to net and back with frames as octets; the codec
+           down to base
+Highlight: the codec
+Left out:  function names, message ids, sizes and limits; zdp, the device profile's codec, which
+           has a figure of its own; js and ddf, which reach frames only through the device module

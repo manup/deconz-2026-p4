@@ -1,6 +1,6 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="494" viewBox="-80 0 1120 494"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">THE ZCL MODULE</text>
-<text class="f-lead" x="24" y="54">two codecs between device, zcl_server and their frames; they keep nothing and send nothing</text>
+<text class="f-lead" x="24" y="54">the Cluster Library's frames for device and zcl_server; it keeps nothing and sends nothing</text>
 <rect class="f-blk" x="24" y="86" width="612" height="56" rx="2"/>
 <text class="f-id" x="36" y="111">device, zcl_server</text>
 <text class="f-sub" x="36" y="127">the interview · bindings · item reads and writes · reports into items · the coordinator's answers</text>
@@ -10,38 +10,31 @@
 <path class="f-out" d="M638 114 L714 114" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="676" y="106" text-anchor="middle">frames</text>
 <rect class="f-band" x="24" y="226" width="612" height="100" rx="3"/>
-<text class="f-cap" x="32" y="240">ZCL</text>
+<text class="f-cap" x="32" y="240">zcl</text>
 <rect class="f-amb" x="36" y="258" width="286" height="56" rx="2"/>
-<text class="f-aid" x="48" y="283">cluster library codec</text>
+<text class="f-aid" x="48" y="283">zcl_codec</text>
 <text class="f-asub" x="48" y="299">attributes · reporting · commands · text</text>
-<rect class="f-amb" x="338" y="258" width="286" height="56" rx="2"/>
-<text class="f-aid" x="350" y="283">device profile codec</text>
-<text class="f-asub" x="350" y="299">descriptors · bindings</text>
+<rect class="f-blk" x="338" y="258" width="286" height="56" rx="2"/>
+<text class="f-id" x="350" y="283">zcl_spec</text>
+<text class="f-sub" x="350" y="299">the clusters' ids, as the specification names them</text>
 <path class="f-out" d="M260 144 L260 224" marker-end="url(#a-ink)"/>
 <path class="f-back" d="M400 224 L400 144" marker-end="url(#a-line)"/>
 <text class="f-sub" x="252" y="180" text-anchor="end">what to send</text>
 <text class="f-sub" x="252" y="194" text-anchor="end">a frame received</text>
 <text class="f-sub" x="408" y="180">the octets to send</text>
 <text class="f-sub" x="408" y="194">what the frame holds</text>
-<rect class="f-blk" x="716" y="258" width="220" height="56" rx="2"/>
-<text class="f-id" x="728" y="283">model</text>
-<text class="f-sub" x="728" y="299">keeps descriptors in zll.db</text>
-<path class="f-out" d="M714 276 L626 276" marker-end="url(#a-ink)"/>
-<path class="f-back" d="M626 300 L714 300" marker-end="url(#a-line)"/>
-<text class="f-sub" x="676" y="268" text-anchor="middle">a descriptor</text>
 <rect class="f-blk" x="24" y="382" width="612" height="56" rx="2"/>
 <text class="f-id" x="36" y="407">base</text>
 <text class="f-sub" x="36" y="423">byte and text streams: the only module it builds on</text>
 <path class="f-out" d="M179 316 L179 380" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M481 316 L481 380" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="24" y="469" width="18" height="12" rx="1"/>
-<text class="f-sub" x="50" y="478">the subject: the two codecs</text>
-<rect class="f-blk" x="216.56" y="469" width="18" height="12" rx="1"/>
-<text class="f-sub" x="242.56" y="478">a module</text>
-<rect class="f-band" x="308.8" y="469" width="18" height="12" rx="1"/>
-<text class="f-sub" x="334.8" y="478">the zcl module</text>
-<path class="f-out" d="M432.72 475 L450.72 475"/>
-<text class="f-sub" x="458.72" y="478">what is handed over</text>
-<path class="f-back" d="M583.04 475 L601.04 475"/>
-<text class="f-sub" x="609.04" y="478">what comes back</text>
+<text class="f-sub" x="50" y="478">the subject: the codec</text>
+<rect class="f-blk" x="190.16" y="469" width="18" height="12" rx="1"/>
+<text class="f-sub" x="216.16" y="478">a module, or a part of zcl</text>
+<rect class="f-band" x="377.44" y="469" width="18" height="12" rx="1"/>
+<text class="f-sub" x="403.44" y="478">the zcl module</text>
+<path class="f-out" d="M501.36 475 L519.36 475"/>
+<text class="f-sub" x="527.36" y="478">what is handed over</text>
+<path class="f-back" d="M651.68 475 L669.68 475"/>
+<text class="f-sub" x="677.68" y="478">what comes back</text>
 </svg>

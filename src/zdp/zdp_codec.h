@@ -11,10 +11,10 @@
 #ifndef ZDP_CODEC_H
 #define ZDP_CODEC_H
 
-/* The device profile's requests an interview sends and the responses it reads
-   (Zigbee R23.1 2.4.3.1 and 2.4.4.2): Node_Desc, Active_EP and Simple_Desc; and those
-   the bindings take (2.4.3.2, 2.4.3.3.4): Bind and Mgmt_Bind. Pure codecs over the
-   caller's octets; a response is outside input, read as untrusted. */
+/* The device profile's requests p4 sends and the responses it reads (Zigbee R23.1 2.4.3
+   and 2.4.4): an interview's Node_Desc, Active_EP and Simple_Desc; Bind, Unbind and
+   Mgmt_Bind for the bindings; Mgmt_Lqi for the neighbour tables; Mgmt_Leave. Pure codecs
+   over the caller's octets; a response is outside input, read as untrusted. */
 
 #include <stdint.h>
 #include "dc_status.h"

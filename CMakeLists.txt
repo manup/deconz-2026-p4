@@ -150,14 +150,19 @@ target_include_directories(deconz_ddf PUBLIC src/ddf)
 target_link_libraries(deconz_ddf PUBLIC deconz_js deconz_json deconz_zcl deconz_http)
 deconz_target_rules(deconz_ddf)
 
-add_library(deconz_zcl STATIC src/zcl/zcl_codec.c src/zcl/zdp_codec.c)
+add_library(deconz_zcl STATIC src/zcl/zcl_codec.c)
 target_include_directories(deconz_zcl PUBLIC src/zcl)
 target_link_libraries(deconz_zcl PUBLIC deconz_base)
 deconz_target_rules(deconz_zcl)
 
+add_library(deconz_zdp STATIC src/zdp/zdp_codec.c)
+target_include_directories(deconz_zdp PUBLIC src/zdp)
+target_link_libraries(deconz_zdp PUBLIC deconz_base)
+deconz_target_rules(deconz_zdp)
+
 add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_keep_group.c src/model/model_keep_rule.c src/model/model_keep_sensor.c src/model/model_group.c src/model/model_scene.c src/model/model_rest_id.c src/model/model_virtual.c src/model/model_neighbor.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
 target_include_directories(deconz_model PUBLIC src/model)
-target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_store deconz_json)
+target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_zdp deconz_store deconz_json)
 deconz_target_rules(deconz_model)
 
 add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/device/bind_round.c src/device/item_read.c src/device/state_change.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_request.c src/device/device_parse.c src/device/device_tag.c src/device/device_stamp.c src/device/device_neighbors.c)

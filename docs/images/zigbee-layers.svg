@@ -14,7 +14,7 @@
 <text class="f-aid" x="718" y="148.5" text-anchor="middle">ZCL payload</text>
 <rect class="f-blk" x="106" y="190" width="200" height="52" rx="2"/>
 <text class="f-id" x="118" y="213">device</text>
-<text class="f-sub" x="118" y="229">ZCL and ZDP, with zcl</text>
+<text class="f-sub" x="118" y="229">ZCL and ZDP, with zcl and zdp</text>
 <rect class="f-amb" x="618" y="198" width="160" height="36" rx="2"/>
 <text class="f-aid" x="698" y="220.5" text-anchor="middle">ZCL or ZDP</text>
 <rect class="f-tag" x="474" y="198" width="144" height="36" rx="2"/>

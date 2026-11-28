@@ -2,9 +2,9 @@
 
 ## Overview
 
-The zcl module turns Zigbee frames into fields, and fields back into frames. It keeps nothing and sends nothing: the device module and zcl_server build and read their frames through it, and do the sending themselves. It also decides the Default Response a frame received is due.
+The zcl module turns Zigbee Cluster Library frames into fields, and fields back into frames. It keeps nothing and sends nothing: the device module and zcl_server build and read their frames through it, and do the sending themselves. It also decides the Default Response a frame received is due. The device profile's frames are [zdp](zdp.md)'s.
 
-![The zcl module in the middle, its two codecs side by side: the cluster library codec and the device profile codec. Above them, the device module and zcl_server pass in what they want to send and the frames received. They get back the octets to send and what each frame holds. Only they exchange frames with net, to their right; the codecs never reach the network. Model, beside the device profile codec, hands it a descriptor kept in zll.db and gets one back, to read or to store. Under both codecs is base, the only module they build on.](../images/zcl-overview.png)
+![The zcl module in the middle: zcl_codec, highlighted, and zcl_spec beside it. Above them, the device module and zcl_server pass in what they want to send and the frames received. They get back the octets to send and what each frame holds. Only they exchange frames with net, to their right; the codec never reaches the network. Under the codec is base, the only module it builds on.](../images/zcl-overview.png)
 
 ## Parts
 
@@ -12,11 +12,9 @@ The zcl module turns Zigbee frames into fields, and fields back into frames. It 
 
 **zcl_spec** names the Cluster Library's identifiers as the specification names them: clusters, their attributes and commands, data types, status codes and the frame's fields. Every module takes them from here.
 
-**zdp_codec** handles Device Profile frames: the descriptors an interview asks a device for, and its bindings. The model also uses it to read and store a simple descriptor in zll.db the way legacy deCONZ keeps it.
-
 ## Interface
 
-The Overview shows everything that crosses the boundary. The codecs take and return only octets and plain structs.
+The Overview shows everything that crosses the boundary. The codec takes and returns only octets and plain structs.
 
 ## How it works
 
@@ -35,7 +33,7 @@ The DDFs were written against legacy deCONZ, so a script gets the same text lega
 ## Rules
 
 - String text and the Xiaomi walk read as legacy deCONZ does, even where the specification differs. The Xiaomi walk keeps legacy's type lengths, not the frame reader's. The test fixtures hold legacy's answers, so a "fix" toward the specification changes what DDF scripts see.
-- Writing is where the codecs differ from legacy on purpose: a number its type can't hold is refused, never cut to fit.
+- Writing is where the codec differs from legacy on purpose: a number its type can't hold is refused, never cut to fit.
 - An attribute read one at a time points into the caller's frame, so the frame must outlive it.
 - A new parser reads through a bounded stream and gets a fuzz target, because every octet a device sends is untrusted.
 
@@ -43,16 +41,16 @@ The DDFs were written against legacy deCONZ, so a script gets the same text lega
 
 ```sh
 cd build
-ctest -R _codec
+ctest -R zcl_codec
 ```
 
-This runs the two codecs' unit tests, and their fuzz targets on fixed inputs. The cluster library tests take the files in `test/fixtures/zcl` as arguments, so run them through ctest. Those files are legacy deCONZ's answers to the same octets; `test/fixtures/zcl/README.md` says how they were made.
+This runs the codec's unit test, and its fuzz target on fixed inputs. The cluster library tests take the files in `test/fixtures/zcl` as arguments, so run them through ctest. Those files are legacy deCONZ's answers to the same octets; `test/fixtures/zcl/README.md` says how they were made.
 
 ## Related docs
 
 - [Architecture](../architecture.md): where zcl sits among the modules.
 - [device](device.md): the module that sends and reads every frame.
-- [model](model.md): what is kept in zll.db, descriptors among it.
+- [zdp](zdp.md): the device profile's frames.
 - [Zigbee frames, in and out](../flows/zigbee.md): a frame's way through p4 in both directions.
 - [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [read parity](../internal/read-parity.md), [state change parity](../internal/state-change-parity.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match legacy deCONZ.
-- The headers: `zcl_codec.h` and `zdp_codec.h` in `src/zcl`.
+- The headers: `zcl_codec.h` and `zcl_spec.h` in `src/zcl`.

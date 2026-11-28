@@ -224,7 +224,8 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <div class="layer"><b>js</b><span>the DDF JavaScript interpreter (our own)</span></div>
       <div class="layer"><b>net</b><span>a network on phoscon_zbstack, its requests, its saved state</span></div>
       <div class="layer"><b>model</b><span>the data, passive: devices, resources and items with their definitions from the item files, config/group's groups, what is kept in zll.db</span></div>
-      <div class="layer"><b>zcl</b><span>ZDP and ZCL frames, made and read</span></div>
+      <div class="layer"><b>zcl</b><span>ZCL frames, made and read</span></div>
+      <div class="layer"><b>zdp</b><span>ZDP frames, made and read</span></div>
       <div class="layer"><b>store</b><span>the SQLite seam and the store actor</span></div>
       <div class="layer"><b>http</b><span>HTTP/1.1: the request reader, the answer writer, the connection machine, files built in, the store of what it sends (http_store), the http actor on the io thread</span></div>
       <div class="layer"><b>runtime</b><span>actor runtime, ids, timer actor, lifecycle protocol</span></div>
@@ -276,7 +277,7 @@ td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowra
       <text x="652" y="190">model: model.c · _item · _device</text><text class="t-mono" x="652" y="206">the tables; items set by p4's rules</text>
 
       <rect class="b-ext" x="30" y="255" width="230" height="46" rx="5"/>
-      <text x="42" y="275">zcl: zdp_codec · zcl_codec</text><text class="t-mono" x="42" y="291">frame codecs, a layer below</text>
+      <text x="42" y="275">zcl_codec · zdp_codec</text><text class="t-mono" x="42" y="291">frame codecs, a layer below</text>
 
       <rect class="b-pure" x="335" y="255" width="230" height="46" rx="5"/>
       <text x="347" y="275">model_group.c</text><text class="t-mono" x="347" y="291">config/group's groups</text>
