@@ -13,7 +13,7 @@
 #include "group.h"
 #include "u_sstream_ex.h"
 #include "json_parse.h"
-#include "rest_body.h"
+#include "json_keys.h"
 #include "rest_groups.h"
 #include "rest_resource_json.h"
 
@@ -22,7 +22,7 @@
 #define REST_GROUPS_LIST_TOKENS 160     /* a list of ids in a body */
 
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
-static RestBody s_body;
+static JsonKeys s_body;
 
 static int64_t restGroupsClamp(int64_t value, int64_t min, int64_t max)
 {
@@ -392,7 +392,7 @@ void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-static const RestBodyKey *restGroupsKey(const RestBody *body, const char *name)
+static const JsonKey *restGroupsKey(const JsonKeys *body, const char *name)
 {
     uint32_t i;
 
@@ -406,7 +406,7 @@ static const RestBodyKey *restGroupsKey(const RestBody *body, const char *name)
 }
 
 /* a key's text without the white space around it, as legacy's trimmed() */
-static DcStr restGroupsTrimmed(const RestBodyKey *key)
+static DcStr restGroupsTrimmed(const JsonKey *key)
 {
     uint32_t length = Dc_strnlen(key->text, sizeof(key->text));
     uint32_t start = 0;
@@ -437,10 +437,10 @@ static DcStr restGroupsAddress(uint16_t id, const char *rest, char *out, uint32_
 void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RestGroupsWriter *writer,
                        RestAnswer *answer)
 {
-    const RestBodyKey *name;
-    const RestBodyKey *type;
-    const RestBodyKey *className;
-    const RestBodyKey *uniqueId;
+    const JsonKey *name;
+    const JsonKey *type;
+    const JsonKey *className;
+    const JsonKey *uniqueId;
     DcStr typeText = DC_STR("LightGroup");
     DcStr classText = DC_STR("Other");
     DcStr uniqueText = DC_STR("");
@@ -450,7 +450,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
 
     (void)model;
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DC_STR("/groups"), DC_STR("body contains invalid JSON"));
         return;
@@ -461,7 +461,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
     if (type)
     {
         for (i = 0; i < sizeof(s_types) / sizeof(s_types[0]); i++)
-            isType = isType || (type->value == REST_BODY_STRING && Dc_streq(type->text, s_types[i]));
+            isType = isType || (type->value == JSON_KEY_STRING && Dc_streq(type->text, s_types[i]));
 
         if (!isType)
         {
@@ -477,7 +477,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
 
     if (className && DcStr_EqualText(typeText, "Room"))
     {
-        if (className->value != REST_BODY_STRING || className->text[0] == '\0' ||
+        if (className->value != JSON_KEY_STRING || className->text[0] == '\0' ||
             Dc_strnlen(className->text, sizeof(className->text)) > MODEL_GROUP_TYPE_MAX)
         {
             RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", className->text,
@@ -494,7 +494,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
     {
         i = Dc_strnlen(uniqueId->text, sizeof(uniqueId->text));
 
-        if (uniqueId->value != REST_BODY_STRING || (i != 11 && i != 14))
+        if (uniqueId->value != JSON_KEY_STRING || (i != 11 && i != 14))
         {
             RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", uniqueId->text,
                             ", for parameter, uniqueid", "");
@@ -512,7 +512,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
         return;
     }
 
-    if (name->value != REST_BODY_STRING || restGroupsTrimmed(name).length == 0 ||
+    if (name->value != JSON_KEY_STRING || restGroupsTrimmed(name).length == 0 ||
         restGroupsTrimmed(name).length > REST_GROUPS_NAME_MAX)
     {
         RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", name->text,
@@ -676,7 +676,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
                    const RestGroupsWriter *writer, RestAnswer *answer)
 {
     const ModelGroup *group = RestGroups_Find(model, id);
-    const RestBodyKey *key;
+    const JsonKey *key;
     RestGroupsLightsResult lights;
     char address[48];
     char list[MODEL_GROUP_LIST_TEXT_MAX];
@@ -684,7 +684,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
     if (!group)
         return 0;
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, restGroupsAddress(id, "", address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));
@@ -694,7 +694,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
     /* every value checked first, the first fault alone */
     key = restGroupsKey(&s_body, "class");
 
-    if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != REST_BODY_STRING ||
+    if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != JSON_KEY_STRING ||
                 key->text[0] == '\0'))
     {
         RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
@@ -704,7 +704,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 
     key = restGroupsKey(&s_body, "name");
 
-    if (key && (key->value != REST_BODY_STRING || restGroupsTrimmed(key).length > REST_GROUPS_NAME_MAX))
+    if (key && (key->value != JSON_KEY_STRING || restGroupsTrimmed(key).length > REST_GROUPS_NAME_MAX))
     {
         char parameter[64];
 
@@ -716,7 +716,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 
     key = restGroupsKey(&s_body, "hidden");
 
-    if (key && key->value != REST_BODY_BOOL)
+    if (key && key->value != JSON_KEY_BOOL)
     {
         char parameter[64];
 
@@ -861,7 +861,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
     const ModelGroup *group = RestGroups_Find(model, id);
     RestGroupsActionCall *call = &s_action;
     ModelGroupAction action;
-    const RestBodyKey *key;
+    const JsonKey *key;
     char address[64];
     char parameter[64];
     char rest[32];
@@ -885,7 +885,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
     Dc_memset(call, 0, sizeof(*call));
     (void)restGroupsAddress(id, "/action", address, sizeof(address));
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));
@@ -903,7 +903,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
 
         if (Dc_streq(key->name, "on") || Dc_streq(key->name, "toggle"))
         {
-            if (key->value != REST_BODY_BOOL)
+            if (key->value != JSON_KEY_BOOL)
             {
                 RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                                 "invalid value, ", key->text, ", for parameter, ", key->name);
@@ -931,7 +931,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
             if (Dc_streq(key->name, "bri"))
                 max = 255.0;
 
-            if (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
+            if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
             {
                 RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                                 "invalid value, ", key->text, ", for parameter, ", key->name);
@@ -1270,7 +1270,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
 {
     const ModelGroup *group = RestGroups_Find(model, id);
     const ModelScene *other;
-    const RestBodyKey *key;
+    const JsonKey *key;
     char address[64];
     char parameter[64];
     DcStr name = DC_STR("");
@@ -1283,7 +1283,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
 
     (void)restGroupsAddress(id, "/scenes", address, sizeof(address));
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK || s_body.count == 0)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK || s_body.count == 0)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, restGroupsAddress(id, "", parameter, sizeof(parameter)),
                       DC_STR("body contains invalid JSON"));
@@ -1297,7 +1297,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
     {
         name = restGroupsTrimmed(key);
 
-        if (key->value != REST_BODY_STRING || name.length > MODEL_SCENE_NAME_MAX)
+        if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
         {
             RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                             "invalid value, ", key->text, ", for parameter, ", parameter);
@@ -1323,7 +1323,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
     {
         (void)restGroupsAddress(id, "/scenes/id", parameter, sizeof(parameter));
 
-        if (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
+        if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
         {
             RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                             "invalid value, ", key->text, ", for parameter, ", parameter);
@@ -1399,7 +1399,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
 {
     const ModelGroup *group = RestGroups_Find(model, path->id);
     const ModelScene *scene = 0;
-    const RestBodyKey *key;
+    const JsonKey *key;
     char address[64];
     char parameter[80];
     uint8_t sceneId = path->scene;
@@ -1442,7 +1442,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
         return 1;
     }
 
-    if (length > 0 && RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (length > 0 && JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));
@@ -1456,7 +1456,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
     {
         key = restGroupsKey(&s_body, "transitiontime");
 
-        if (key && (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
+        if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
         {
             (void)restGroupsSceneAddress(path->id, sceneId, "/transitiontime", parameter, sizeof(parameter));
             RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
@@ -1485,7 +1485,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
     key = restGroupsKey(&s_body, "name");
     (void)restGroupsSceneAddress(path->id, sceneId, "/name", parameter, sizeof(parameter));
 
-    if (key && (key->value != REST_BODY_STRING || restGroupsTrimmed(key).length > MODEL_SCENE_NAME_MAX))
+    if (key && (key->value != JSON_KEY_STRING || restGroupsTrimmed(key).length > MODEL_SCENE_NAME_MAX))
     {
         RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                         "invalid value, ", key->text, ", for parameter, ", parameter);

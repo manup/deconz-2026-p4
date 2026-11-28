@@ -11,7 +11,7 @@
 #include "dc_mem.h"
 #include "dc_time.h"
 #include "model_uid.h"
-#include "rest_body.h"
+#include "json_keys.h"
 #include "rest_resource_json.h"
 #include "rest_sensors.h"
 
@@ -400,8 +400,8 @@ typedef struct RestSensorWrite
     JsonWrite *out;
 } RestSensorWrite;
 
-static RestBody s_body;
-static RestBody s_configBody;
+static JsonKeys s_body;
+static JsonKeys s_configBody;
 
 /* "/sensors/<id>/<a><b>" into out */
 static DcStr restSensorAddress(const RestSensorWrite *write, const char *a, const char *b, char *out, uint32_t cap)
@@ -418,7 +418,7 @@ static DcStr restSensorAddress(const RestSensorWrite *write, const char *a, cons
 }
 
 /* One error of the list: type at "/sensors/<id>/<prefix><key>", its description legacy's. */
-static void restSensorError(const RestSensorWrite *write, uint32_t type, const char *prefix, const RestBodyKey *key)
+static void restSensorError(const RestSensorWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
 {
     char address[96];
     char description[160];
@@ -459,17 +459,17 @@ static void restSensorError(const RestSensorWrite *write, uint32_t type, const c
 }
 
 /* One success of the list: {"/sensors/<id>/<prefix><key>": its value as written}. */
-static void restSensorSuccess(const RestSensorWrite *write, const char *prefix, const RestBodyKey *key)
+static void restSensorSuccess(const RestSensorWrite *write, const char *prefix, const JsonKey *key)
 {
     char address[96];
 
     RestApi_SuccessBegin(write->out, restSensorAddress(write, prefix, key->name, address, sizeof(address)));
 
-    if (key->value == REST_BODY_BOOL)
+    if (key->value == JSON_KEY_BOOL)
         JsonWrite_Bool(write->out, key->number != 0);
-    else if (key->value == REST_BODY_NUMBER && key->isInteger)
+    else if (key->value == JSON_KEY_NUMBER && key->isInteger)
         JsonWrite_Int(write->out, (int64_t)key->number);
-    else if (key->value == REST_BODY_NUMBER)
+    else if (key->value == JSON_KEY_NUMBER)
         JsonWrite_Double(write->out, key->number);
     else
         JsonWrite_String(write->out, DcStr_Bounded(key->text, sizeof(key->text)));
@@ -507,15 +507,15 @@ static const ModelItem *restSensorItem(const RestSensorWrite *write, const char 
 }
 
 /* key's value as the model takes it: 0 for a list, an object or null. */
-static int restSensorValue(const RestBodyKey *key, ModelValue *out)
+static int restSensorValue(const JsonKey *key, ModelValue *out)
 {
     Dc_memset(out, 0, sizeof(*out));
 
-    if (key->value == REST_BODY_BOOL)
+    if (key->value == JSON_KEY_BOOL)
         out->kind = MODEL_VALUE_BOOL;
-    else if (key->value == REST_BODY_NUMBER)
+    else if (key->value == JSON_KEY_NUMBER)
         out->kind = MODEL_VALUE_NUMBER;
-    else if (key->value == REST_BODY_STRING)
+    else if (key->value == JSON_KEY_STRING)
         out->kind = MODEL_VALUE_STRING;
     else
         return 0;
@@ -526,9 +526,9 @@ static int restSensorValue(const RestBodyKey *key, ModelValue *out)
 }
 
 /* One config key, its success or error in the list. */
-static void restSensorConfigKey(const RestSensorWrite *write, const RestBodyKey *key)
+static void restSensorConfigKey(const RestSensorWrite *write, const JsonKey *key)
 {
-    char name[REST_BODY_KEY_TEXT_MAX + 8];
+    char name[JSON_KEY_NAME_MAX + 8];
     const ModelItem *item;
     ModelValue value;
     DeviceTarget target;
@@ -568,9 +568,9 @@ static void restSensorConfigKey(const RestSensorWrite *write, const RestBodyKey 
     {
         target.name = name;
 
-        if (key->value == REST_BODY_BOOL)
+        if (key->value == JSON_KEY_BOOL)
             target.value = Js_Bool(key->number != 0);
-        else if (key->value == REST_BODY_NUMBER)
+        else if (key->value == JSON_KEY_NUMBER)
             target.value = Js_Number(key->number);
         else
             target.value = Js_StaticString(key->text, Dc_strnlen(key->text, sizeof(key->text)));
@@ -641,7 +641,7 @@ int RestSensors_SetConfig(const Model *model, uint16_t id, const char *body, uin
     if (!restSensorWriteBegin(&write, model, id, writer, answer))
         return 0;
 
-    if (RestBody_Parse(body, length, &s_configBody) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_configBody) != DC_OK)
     {
         restSensorInvalidJson(&write, "/config", answer);
         return 1;
@@ -660,9 +660,9 @@ int RestSensors_SetConfig(const Model *model, uint16_t id, const char *body, uin
 int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uint32_t length,
                           const RestSensorsWriter *writer, RestAnswer *answer)
 {
-    char attr[REST_BODY_KEY_TEXT_MAX + 8];
-    const RestBodyKey *key;
-    const RestBodyKey *config = 0;
+    char attr[JSON_KEY_NAME_MAX + 8];
+    const JsonKey *key;
+    const JsonKey *config = 0;
     RestSensorWrite write;
     ModelValue value;
     U_SStream ss;
@@ -671,7 +671,7 @@ int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uin
     if (!restSensorWriteBegin(&write, model, id, writer, answer))
         return 0;
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         restSensorInvalidJson(&write, "", answer);
         return 1;
@@ -692,7 +692,7 @@ int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uin
         }
 
         if (Dc_streq(key->name, "name") &&
-            (key->value != REST_BODY_STRING || key->text[0] == '\0' ||
+            (key->value != JSON_KEY_STRING || key->text[0] == '\0' ||
              Dc_strnlen(key->text, sizeof(key->text)) > REST_SENSORS_NAME_MAX))
         {
             answer->status = 400;
@@ -738,7 +738,7 @@ int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uin
     }
 
     /* config's keys, as PUT …/config takes them */
-    if (config && RestBody_Parse(config->raw.text, config->raw.length, &s_configBody) == DC_OK)
+    if (config && JsonKeys_Parse(config->raw.text, config->raw.length, &s_configBody) == DC_OK)
     {
         for (i = 0; i < s_configBody.count; i++)
             restSensorConfigKey(&write, &s_configBody.keys[i]);
@@ -751,9 +751,9 @@ int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uin
 int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,
                          const RestSensorsWriter *writer, RestAnswer *answer)
 {
-    char name[REST_BODY_KEY_TEXT_MAX + 8];
+    char name[JSON_KEY_NAME_MAX + 8];
     char address[96];
-    const RestBodyKey *key;
+    const JsonKey *key;
     RestSensorWrite write;
     ModelValue value;
     DcAtom atom;
@@ -764,7 +764,7 @@ int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint
     if (!restSensorWriteBegin(&write, model, id, writer, answer))
         return 0;
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         restSensorInvalidJson(&write, "/state", answer);
         return 1;
@@ -804,7 +804,7 @@ int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint
             return 1;
         }
 
-        if (Dc_streq(key->name, "buttonevent") && !write.virtual && (key->value != REST_BODY_NUMBER || !key->isInteger))
+        if (Dc_streq(key->name, "buttonevent") && !write.virtual && (key->value != JSON_KEY_NUMBER || !key->isInteger))
         {
             answer->status = 400;
             JsonWrite_ArrayBegin(write.out);
@@ -843,11 +843,11 @@ int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint
 
         JsonWrite_Key(write.out, restSensorAddress(&write, "state/", key->name, address, sizeof(address)));
 
-        if (key->value == REST_BODY_BOOL)
+        if (key->value == JSON_KEY_BOOL)
             JsonWrite_Bool(write.out, key->number != 0);
-        else if (key->value == REST_BODY_NUMBER && key->isInteger)
+        else if (key->value == JSON_KEY_NUMBER && key->isInteger)
             JsonWrite_Int(write.out, (int64_t)key->number);
-        else if (key->value == REST_BODY_NUMBER)
+        else if (key->value == JSON_KEY_NUMBER)
             JsonWrite_Double(write.out, key->number);
         else
             JsonWrite_String(write.out, DcStr_Bounded(key->text, sizeof(key->text)));
@@ -888,7 +888,7 @@ static int restSensorIsOneOf(const char *name, const char *const *names, uint32_
     return 0;
 }
 
-static const RestBodyKey *restSensorKey(const RestBody *body, const char *name)
+static const JsonKey *restSensorKey(const JsonKeys *body, const char *name)
 {
     uint32_t i;
 
@@ -903,12 +903,12 @@ static const RestBodyKey *restSensorKey(const RestBody *body, const char *name)
 
 /* A new sensor's state or config keys checked against legacy's and the type's items: 0 and
    the fault answered when one is refused. */
-static int restSensorCheckKeys(const Model *model, const ModelVirtualSpec *spec, const RestBody *body,
+static int restSensorCheckKeys(const Model *model, const ModelVirtualSpec *spec, const JsonKeys *body,
                                const char *prefix, const char *const *allowed, uint32_t allowedCount,
                                RestAnswer *answer)
 {
-    char name[REST_BODY_KEY_TEXT_MAX + 8];
-    char address[REST_BODY_KEY_TEXT_MAX + 12];
+    char name[JSON_KEY_NAME_MAX + 8];
+    char address[JSON_KEY_NAME_MAX + 12];
     DcAtom atom;
     U_SStream ss;
     uint32_t i;
@@ -950,11 +950,11 @@ static int restSensorCheckKeys(const Model *model, const ModelVirtualSpec *spec,
 }
 
 /* A new sensor's state or config keys set; 0 and the fault answered for a value not taken. */
-static int restSensorSetKeys(uint16_t id, const RestBody *body, const char *prefix, const RestSensorsWriter *writer,
+static int restSensorSetKeys(uint16_t id, const JsonKeys *body, const char *prefix, const RestSensorsWriter *writer,
                              RestAnswer *answer)
 {
     char address[24];
-    char name[REST_BODY_KEY_TEXT_MAX + 8];
+    char name[JSON_KEY_NAME_MAX + 8];
     ModelValue value;
     U_SStream ss;
     uint32_t i;
@@ -1014,12 +1014,12 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
                         RestAnswer *answer)
 {
     const ModelVirtualSpec *spec;
-    const RestBodyKey *key;
+    const JsonKey *key;
     DcAtom type = 0;
     uint16_t made;
     uint32_t i;
 
-    if (RestBody_Parse(body, length, &s_body) != DC_OK)
+    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DC_STR("/sensors"), DC_STR("body contains invalid JSON"));
         return;
@@ -1029,7 +1029,7 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
     {
         key = restSensorKey(&s_body, s_createRequired[i]);
 
-        if (!key || key->value != REST_BODY_STRING)
+        if (!key || key->value != JSON_KEY_STRING)
         {
             RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, DC_STR("/sensors"),
                           DC_STR("invalid/missing parameters in body"));
@@ -1078,12 +1078,12 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
 
     /* state and config checked before anything is made */
     if ((restSensorKey(&s_body, "state") &&
-         (RestBody_Parse(restSensorKey(&s_body, "state")->raw.text, restSensorKey(&s_body, "state")->raw.length,
+         (JsonKeys_Parse(restSensorKey(&s_body, "state")->raw.text, restSensorKey(&s_body, "state")->raw.length,
                          &s_configBody) != DC_OK ||
           !restSensorCheckKeys(model, spec, &s_configBody, "state/", s_createState,
                                sizeof(s_createState) / sizeof(s_createState[0]), answer))) ||
         (restSensorKey(&s_body, "config") &&
-         (RestBody_Parse(restSensorKey(&s_body, "config")->raw.text, restSensorKey(&s_body, "config")->raw.length,
+         (JsonKeys_Parse(restSensorKey(&s_body, "config")->raw.text, restSensorKey(&s_body, "config")->raw.length,
                          &s_configBody) != DC_OK ||
           !restSensorCheckKeys(model, spec, &s_configBody, "config/", s_createConfig,
                                sizeof(s_createConfig) / sizeof(s_createConfig[0]), answer))))
@@ -1094,12 +1094,12 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
         return;
     }
 
-    made = writer->addVirtual(writer->context, DcStr_Bounded(restSensorKey(&s_body, "type")->text, REST_BODY_VALUE_TEXT_MAX),
-                              DcStr_Bounded(restSensorKey(&s_body, "uniqueid")->text, REST_BODY_VALUE_TEXT_MAX),
-                              DcStr_Bounded(restSensorKey(&s_body, "name")->text, REST_BODY_VALUE_TEXT_MAX),
-                              DcStr_Bounded(restSensorKey(&s_body, "modelid")->text, REST_BODY_VALUE_TEXT_MAX),
-                              DcStr_Bounded(restSensorKey(&s_body, "manufacturername")->text, REST_BODY_VALUE_TEXT_MAX),
-                              DcStr_Bounded(restSensorKey(&s_body, "swversion")->text, REST_BODY_VALUE_TEXT_MAX));
+    made = writer->addVirtual(writer->context, DcStr_Bounded(restSensorKey(&s_body, "type")->text, JSON_KEY_TEXT_MAX),
+                              DcStr_Bounded(restSensorKey(&s_body, "uniqueid")->text, JSON_KEY_TEXT_MAX),
+                              DcStr_Bounded(restSensorKey(&s_body, "name")->text, JSON_KEY_TEXT_MAX),
+                              DcStr_Bounded(restSensorKey(&s_body, "modelid")->text, JSON_KEY_TEXT_MAX),
+                              DcStr_Bounded(restSensorKey(&s_body, "manufacturername")->text, JSON_KEY_TEXT_MAX),
+                              DcStr_Bounded(restSensorKey(&s_body, "swversion")->text, JSON_KEY_TEXT_MAX));
 
     if (made == 0)
     {
@@ -1109,11 +1109,11 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
     }
 
     if ((restSensorKey(&s_body, "state") &&
-         (RestBody_Parse(restSensorKey(&s_body, "state")->raw.text, restSensorKey(&s_body, "state")->raw.length,
+         (JsonKeys_Parse(restSensorKey(&s_body, "state")->raw.text, restSensorKey(&s_body, "state")->raw.length,
                          &s_configBody) != DC_OK ||
           !restSensorSetKeys(made, &s_configBody, "state/", writer, answer))) ||
         (restSensorKey(&s_body, "config") &&
-         (RestBody_Parse(restSensorKey(&s_body, "config")->raw.text, restSensorKey(&s_body, "config")->raw.length,
+         (JsonKeys_Parse(restSensorKey(&s_body, "config")->raw.text, restSensorKey(&s_body, "config")->raw.length,
                          &s_configBody) != DC_OK ||
           !restSensorSetKeys(made, &s_configBody, "config/", writer, answer))))
     {
@@ -1162,7 +1162,7 @@ static void restSensorDeleted(RestAnswer *answer, uint16_t id, int isReset)
 int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32_t length,
                        const RestSensorsWriter *writer, RestAnswer *answer)
 {
-    const RestBodyKey *reset = 0;
+    const JsonKey *reset = 0;
     const ModelDevice *device;
     uint32_t resource;
     DcStatus status;
@@ -1178,10 +1178,10 @@ int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32
         isEmpty = isEmpty && (body[i] == ' ' || body[i] == '\t' || body[i] == '\r' || body[i] == '\n');
 
     /* the body checked before anything is deleted, where legacy deletes first */
-    if (!isEmpty && RestBody_Parse(body, length, &s_body) == DC_OK)
+    if (!isEmpty && JsonKeys_Parse(body, length, &s_body) == DC_OK)
         reset = restSensorKey(&s_body, "reset");
 
-    if (reset && reset->value != REST_BODY_BOOL)
+    if (reset && reset->value != JSON_KEY_BOOL)
     {
         RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ", reset->text,
                         ", for parameter, reset", "");

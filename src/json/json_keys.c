@@ -11,24 +11,24 @@
 #include "dc_mem.h"
 #include "json_write.h"
 #include "pl.h"
-#include "rest_body.h"
+#include "json_keys.h"
 
 /* A key's value, and its text as legacy's QVariant::toString gives it: a bool's and a
    number's as written, a string's its text, "" for any other. */
-static int restBodyValue(JsonParse *json, JsonParseRef ref, RestBodyKey *key)
+static int restBodyValue(JsonParse *json, JsonParseRef ref, JsonKey *key)
 {
     DcStr written = JsonParse_Raw(json, ref);
     uint32_t used = 0;
     double parsed;
     uint32_t length = written.length;
 
-    key->value = REST_BODY_OTHER;
+    key->value = JSON_KEY_OTHER;
     key->text[0] = '\0';
     key->raw = JsonParse_Extent(json, ref);
 
     if (JsonParse_IsString(json, ref))
     {
-        key->value = REST_BODY_STRING;
+        key->value = JSON_KEY_STRING;
 
         if (!JsonParse_String(json, ref, key->text, sizeof(key->text)))
             key->text[0] = '\0';
@@ -47,7 +47,7 @@ static int restBodyValue(JsonParse *json, JsonParseRef ref, RestBodyKey *key)
 
     if (key->text[0] == 't' || key->text[0] == 'f')
     {
-        key->value = REST_BODY_BOOL;
+        key->value = JSON_KEY_BOOL;
         key->number = (double)(key->text[0] == 't');
         return 1;
     }
@@ -61,15 +61,15 @@ static int restBodyValue(JsonParse *json, JsonParseRef ref, RestBodyKey *key)
     if (Pl_ParseDecimal(key->text, length, &parsed, &used) != DC_OK || used != length || length != written.length)
         return 1;
 
-    key->value = REST_BODY_NUMBER;
+    key->value = JSON_KEY_NUMBER;
     key->number = parsed;
     key->isInteger = parsed == (double)(int64_t)parsed;
     return 1;
 }
 
-DcStatus RestBody_Parse(const char *body, uint32_t length, RestBody *out)
+DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out)
 {
-    RestBodyKey key;
+    JsonKey key;
     JsonParse json;
     JsonParseRef name = JSON_PARSE_NONE;
     JsonParseRef value;
@@ -78,14 +78,14 @@ DcStatus RestBody_Parse(const char *body, uint32_t length, RestBody *out)
 
     out->count = 0;
 
-    if (JsonParse_Document(&json, body, length, out->tokens, REST_BODY_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body, length, out->tokens, JSON_KEYS_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
         return DC_ERR_INVALID;
 
     /* each member: its name, then its value */
     while ((name = JsonParse_NextMember(&json, 0, name, &value)) != JSON_PARSE_NONE)
     {
-        if (out->count == REST_BODY_KEYS_MAX)
+        if (out->count == JSON_KEYS_MAX)
             return DC_ERR_NO_SPACE;
 
         Dc_memset(&key, 0, sizeof(key));

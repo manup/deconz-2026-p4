@@ -412,7 +412,7 @@ void RestLights_List(const Model *model, JsonWrite *out)
 }
 
 
-#define REST_LIGHTS_ANSWER_MAX (REST_BODY_KEYS_MAX + 4)  /* a state's answers: its keys' and one more */
+#define REST_LIGHTS_ANSWER_MAX (JSON_KEYS_MAX + 4)  /* a state's answers: its keys' and one more */
 #define REST_LIGHTS_TEXT_MAX 160                            /* an address or a description */
 #define REST_LIGHTS_COMMANDS_MAX 4                          /* on, bri, ct, off */
 #define REST_LIGHTS_UINT16_MAX 0xffff
@@ -431,7 +431,7 @@ typedef struct RestLightAnswer
 /* What one call of PUT …/state takes and answers; the core thread's alone. */
 typedef struct RestLightCall
 {
-    RestBody state;
+    JsonKeys state;
     uint32_t answerCount;
     RestLightAnswer answers[REST_LIGHTS_ANSWER_MAX];
     uint32_t commandCount;
@@ -478,7 +478,7 @@ static void restLightsError(RestLightCall *call, uint32_t type, const char *key,
     U_sstream_put_str(&ss, d);
 }
 
-static const RestBodyKey *restLightsKey(const RestLightCall *call, const char *name)
+static const JsonKey *restLightsKey(const RestLightCall *call, const char *name)
 {
     uint32_t i;
 
@@ -591,7 +591,7 @@ static void restLightsTransition(RestLightCall *call, const DdfCommand *command,
 
 /* A key's verdict as legacy's parameter check gives it: 1 when it is good and does
    something, its errors in its place otherwise. */
-static int restLightsCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const RestBodyKey *key,
+static int restLightsCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const JsonKey *key,
                            int *hasCommand)
 {
     DdfCommand command;
@@ -627,8 +627,8 @@ static int restLightsCheck(RestLightCall *call, const ModelDevice *device, uint3
     if (Dc_streq(name, "bri"))
         max = 0xff;
 
-    if ((Dc_streq(name, "on") && key->value == REST_BODY_BOOL) ||
-        (!Dc_streq(name, "on") && key->value == REST_BODY_NUMBER && key->isInteger && key->number >= 0 &&
+    if ((Dc_streq(name, "on") && key->value == JSON_KEY_BOOL) ||
+        (!Dc_streq(name, "on") && key->value == JSON_KEY_NUMBER && key->isInteger && key->number >= 0 &&
          key->number <= (double)max))
         return 1;
 
@@ -691,7 +691,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
 {
     RestLightCall *light = &s_call;
     char address[REST_LIGHTS_TEXT_MAX];
-    const RestBodyKey *key;
+    const JsonKey *key;
     const ModelDevice *device;
     const ModelItem *reachable;
     DdfCommand command;
@@ -733,7 +733,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
         return;
     }
 
-    if (RestBody_Parse(body, length, &light->state) != DC_OK)
+    if (JsonKeys_Parse(body, length, &light->state) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));

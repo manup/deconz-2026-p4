@@ -22,7 +22,7 @@
 #include "device.h"
 #include "model.h"
 #include "rest_api.h"
-#include "rest_body.h"
+#include "json_keys.h"
 #include "rest_route.h"
 
 typedef enum RestLightsKind
