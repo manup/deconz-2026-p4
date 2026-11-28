@@ -8,8 +8,9 @@
  *
  */
 
-/* src/rest/rest_schedules: POST /schedules' refusals and PUT /schedules/<id>'s answers as
-   legacy's createSchedule and setScheduleAttributes write them, each error's whole answer. */
+/* POST /schedules' refusals and PUT /schedules/<id>'s and DELETE's answers as legacy's
+   createSchedule and setScheduleAttributes write them (src/rule_action/rule_action_schedule.c),
+   each error's whole answer as the REST API writes it. */
 
 #include <string.h>
 #include "harness.h"
@@ -19,7 +20,7 @@
 #define TEST_NOW 1795764000                 /* 2026-11-27 07:20:00 UTC */
 
 static Schedules s_schedules;
-static ScheduleSetResult s_result;
+static RuleActionWrite s_write;
 static RestAnswer s_answer;
 static char s_room[2048];
 
@@ -41,6 +42,29 @@ static void testInit(void)
     Schedules_Init(&s_schedules, &sink);
 }
 
+/* the sink's schedules, at the test's time */
+static uint16_t testMakeSchedule(void *context, const char *body, uint32_t length, ScheduleFault *fault)
+{
+    (void)context;
+    return Schedules_Make(&s_schedules, body, length, TEST_NOW, fault);
+}
+
+static int testSetSchedule(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+{
+    (void)context;
+    return Schedules_Set(&s_schedules, id, body, length, TEST_NOW, out);
+}
+
+static int testDeleteSchedule(void *context, uint16_t id)
+{
+    (void)context;
+    return Schedules_Delete(&s_schedules, id);
+}
+
+static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
+                                       .setSchedule = testSetSchedule,
+                                       .deleteSchedule = testDeleteSchedule };
+
 static void testAnswerInit(void)
 {
     Dc_memset(&s_answer, 0, sizeof(s_answer));
@@ -51,6 +75,7 @@ static int testAnswerIs(uint16_t status, const char *expected)
 {
     DcStr text;
 
+    RestApi_WriteAnswers(&s_answer, &s_write);
     return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            strcmp(s_room, expected) == 0;
 }
@@ -58,14 +83,8 @@ static int testAnswerIs(uint16_t status, const char *expected)
 /* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
 {
-    ScheduleFault fault;
-
     testAnswerInit();
-
-    if (Schedules_Make(&s_schedules, body, (uint32_t)strlen(body), TEST_NOW, &fault) != 0)
-        return 0;
-
-    RestSchedules_MakeError(&fault, &s_answer);
+    RuleAction_ScheduleCreate(&s_write, 0, &s_sink, body, (uint32_t)strlen(body));
     return testAnswerIs(400, expected);
 }
 
@@ -74,10 +93,9 @@ static int testSet(const char *body, uint16_t status, const char *expected)
 {
     testAnswerInit();
 
-    if (!Schedules_Set(&s_schedules, 1, body, (uint32_t)strlen(body), TEST_NOW, &s_result))
+    if (!RuleAction_ScheduleSet(&s_write, 0, &s_sink, 1, body, (uint32_t)strlen(body)))
         return 0;
 
-    RestSchedules_SetAnswer(1, &s_result, &s_answer);
     return testAnswerIs(status, expected);
 }
 
@@ -109,10 +127,10 @@ static void testMake(void)
 static void testSets(void)
 {
     static const char body[] = "{\"name\": \"Morning\", " TEST_COMMAND ", \"time\": \"PT00:01:00\"}";
-    ScheduleFault fault;
-
     testInit();
-    CHECK(Schedules_Make(&s_schedules, body, sizeof(body) - 1, TEST_NOW, &fault) == 1, "a schedule made");
+    testAnswerInit();
+    RuleAction_ScheduleCreate(&s_write, 0, &s_sink, body, sizeof(body) - 1);
+    CHECK(testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]"), "a schedule made: its id");
     CHECK(testSet("{\"status\": \"disabled\", \"name\": \"Evening\"}", 200,
                   "[{\"success\":{\"/schedules/1/name\":\"Evening\"}},{\"success\":{\"/schedules/1/status\":"
                   "\"disabled\"}}]"),
@@ -129,6 +147,11 @@ static void testSets(void)
     CHECK(testSet("[]", 400, "[{\"error\":{\"address\":\"/schedules/1\",\"description\":\"body contains invalid "
                              "JSON\",\"type\":2}}]"),
           "a body of no object (2)");
+    testAnswerInit();
+    CHECK(RuleAction_ScheduleDelete(&s_write, 0, &s_sink, 1) &&
+              testAnswerIs(200, "[{\"success\":\"/schedules/1 deleted.\"}]") &&
+              !RuleAction_ScheduleDelete(&s_write, 0, &s_sink, 1),
+          "DELETE: legacy's success of a text; again, none");
 }
 
 int main(void)

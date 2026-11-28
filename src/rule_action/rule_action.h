@@ -24,6 +24,8 @@
 #include "device.h"
 #include "json_keys.h"
 #include "model.h"
+#include "rule.h"
+#include "schedule.h"
 
 #define RULE_ACTION_ANSWERS_MAX (JSON_KEYS_MAX + 4)   /* a write's answers: its keys' and one more */
 #define RULE_ACTION_ADDRESS_MAX 96                     /* an answer's address */
@@ -41,7 +43,24 @@ typedef struct RuleActionAnswer
     uint32_t type;                          /* an error's, as legacy's errorToMap names it */
     char address[RULE_ACTION_ADDRESS_MAX];  /* a success of none: its value alone */
     char text[RULE_ACTION_TEXT_MAX];        /* an error's description; a success's value as JSON */
+    DcStr value;                            /* a success's value as JSON, in the write or its body, in
+                                               place of text when it has one */
 } RuleActionAnswer;
+
+#define RULE_ACTION_RULE_RAW_MAX 400        /* a rule's name or status as the call wrote it */
+
+/* A rule call's body read: the rule it gives, its lists as legacy writes them, and a PUT's name and
+   status as written, of its success. */
+typedef struct RuleActionRuleBody
+{
+    RuleInput input;
+    char conditions[RULE_TEXT_MAX];
+    char actions[RULE_TEXT_MAX];
+    char nameRaw[RULE_ACTION_RULE_RAW_MAX];
+    uint32_t nameRawLength;
+    char statusRaw[RULE_ACTION_RULE_RAW_MAX];
+    uint32_t statusRawLength;
+} RuleActionRuleBody;
 
 /* Where a write's effects go: the core's calls, the same for the REST API and for a rule's or a
    schedule's action. */
@@ -86,6 +105,15 @@ typedef struct RuleActionSink
     DcStatus (*deleteDevice)(void *context, uint64_t ieee);
     /* joining opened for a search of seconds, as legacy's searchNewSensors */
     DcStatus (*search)(void *context, uint32_t seconds);
+    /* the rules (rule.h): read; made, its id or 0; set, 0 for none or no room; deleted, 0 for none */
+    const Rules *(*rules)(void *context);
+    uint16_t (*makeRule)(void *context, const RuleInput *input, DcStr owner);
+    int (*setRule)(void *context, uint16_t id, const RuleInput *input);
+    int (*deleteRule)(void *context, uint16_t id);
+    /* the schedules (schedule.h): made of a body, its id or 0 and *fault; set, 0 for none; deleted */
+    uint16_t (*makeSchedule)(void *context, const char *body, uint32_t length, ScheduleFault *fault);
+    int (*setSchedule)(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
+    int (*deleteSchedule)(void *context, uint16_t id);
     /* any other write, as the REST API answers it: 1 when it answered 200 */
     int (*run)(void *context, DcStr address, DcStr method, DcStr body);
     void *context;
@@ -120,6 +148,8 @@ typedef struct RuleActionWrite
     uint32_t resource;
     const ModelVirtual *virtual;            /* a virtual sensor's */
     uint16_t id;                            /* the light's, sensor's or group's REST id */
+    RuleActionRuleBody rule;                /* a rule call's */
+    ScheduleSetResult schedule;             /* a schedule's PUT's keys */
 } RuleActionWrite;
 
 /* PUT /lights/<id>/state as legacy's setLightState: one not reachable, a body of no JSON or of
@@ -167,6 +197,38 @@ int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const Rul
    legacy's. 0 for no such group or scene. */
 int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
                      DcStr sceneText, RuleActionSceneCall call, const char *body, uint32_t length);
+
+/* POST /rules as legacy's createRule: name (1 to 64), 1 to 8 conditions and actions (5, 11),
+   status, periodic; actions of a resource legacy takes (608), a method of PUT, POST, DELETE or
+   GET (7), a body of JSON (2), no webhook (608); conditions of an item there is (607); owner the
+   key that makes it; each error legacy's first in its order; its id, the engine full 601. */
+void RuleAction_RuleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, DcStr owner,
+                           const char *body, uint32_t length);
+
+/* PUT /rules/<id> as legacy's updateRule: a key it has not (6), then POST's checks of each key
+   given; status enabled without it, as legacy's; one success holding each key's value as given,
+   periodic none. 0 for no such rule. */
+int RuleAction_RuleSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                       const char *body, uint32_t length);
+
+/* DELETE /rules/<id>: its row to be deleted, its id. 0 for no such rule. */
+int RuleAction_RuleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
+
+/* POST /schedules as legacy's createSchedule (Schedules_Make): its id, or its refusal as legacy's
+   errorToMap names it: invalid JSON (2), a command or time missing (5), a bad command or time (7);
+   p4's list full, which legacy has not, 502. */
+void RuleAction_ScheduleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+                               const char *body, uint32_t length);
+
+/* PUT /schedules/<id> as legacy's setScheduleAttributes (Schedules_Set): each key's success at
+   /schedules/<id>/<key>, its value as given, or its error (7), 400 with one; a time refused last,
+   at /schedules; 503 when the schedule had no room. 0 for no such schedule. */
+int RuleAction_ScheduleSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                           const char *body, uint32_t length);
+
+/* DELETE /schedules/<id>: its row to be deleted; legacy's success of "/schedules/<id> deleted.". 0
+   for no such schedule. */
+int RuleAction_ScheduleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
 
 /* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key in a QMap's order its success
    or its error, 200 all the same: config/<key> not on the sensor not available; a key the

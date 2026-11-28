@@ -14,15 +14,15 @@
 #include "rest_schedules_api.h"
 #include "u_sstream_ex.h"
 
+/* What one write takes and answers; the REST thread's alone. */
+static RuleActionWrite s_write;
+
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
     const RestRoute *route = call->route;
     int isGet = call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD;
-    static ScheduleSetResult result;
-    ScheduleFault fault;
-    char text[48];
-    U_SStream ss;
+    int isFound = 0;
     uint16_t id = 0;
 
     if (route->partCount == 3)
@@ -37,13 +37,8 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         if (call->method != HTTP_METHOD_POST)
             return REST_CALL_NO_METHOD;
 
-        id = CoreActor_ScheduleMake(call->body, call->bodyLength, &fault);
-
-        if (id == 0)
-            RestSchedules_MakeError(&fault, answer);
-        else
-            RestApi_SuccessIdText(answer, id);
-
+        RuleAction_ScheduleCreate(&s_write, CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
+        RestApi_WriteAnswers(answer, &s_write);
         return REST_CALL_ANSWERED;
     }
 
@@ -62,31 +57,16 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (call->method == HTTP_METHOD_DELETE && CoreActor_ScheduleDelete(id))
-    {
-        U_sstream_init(&ss, text, sizeof(text));
-        U_sstream_put_str(&ss, "/schedules/");
-        U_sstream_put_ulonglong(&ss, id);
-        U_sstream_put_str(&ss, " deleted.");
-        answer->status = 200;
-        JsonWrite_ArrayBegin(&answer->json);
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DC_STR("success"));
-        JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
-        JsonWrite_ObjectEnd(&answer->json);
-        JsonWrite_ArrayEnd(&answer->json);
-        return REST_CALL_ANSWERED;
-    }
+    if (call->method == HTTP_METHOD_DELETE)
+        isFound = RuleAction_ScheduleDelete(&s_write, CoreActor_Model(), CoreActor_ActionSink(), id);
+    else if (!isGet)
+        isFound = RuleAction_ScheduleSet(&s_write, CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
+                                         call->bodyLength);
 
-    if (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH)
-    {
-        if (CoreActor_ScheduleSet(id, call->body, call->bodyLength, &result))
-        {
-            RestSchedules_SetAnswer(id, &result, answer);
-            return REST_CALL_ANSWERED;
-        }
-    }
+    if (isFound)
+        RestApi_WriteAnswers(answer, &s_write);
+    else
+        RestApi_NotAvailableResource(answer, route);
 
-    RestApi_NotAvailableResource(answer, route);
     return REST_CALL_ANSWERED;
 }

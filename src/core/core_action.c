@@ -100,6 +100,50 @@ static int coreActionSceneDelete(void *context, uint16_t address, uint8_t id)
     return CoreActor_SceneDelete(address, id);
 }
 
+/* the core actor's rules and schedules */
+static const Rules *coreActionRules(void *context)
+{
+    (void)context;
+    return CoreActor_Rules();
+}
+
+static uint16_t coreActionMakeRule(void *context, const RuleInput *input, DcStr owner)
+{
+    (void)context;
+    return CoreActor_RuleMake(input, owner);
+}
+
+static int coreActionSetRule(void *context, uint16_t id, const RuleInput *input)
+{
+    (void)context;
+    return CoreActor_RuleSet(id, input);
+}
+
+static int coreActionDeleteRule(void *context, uint16_t id)
+{
+    (void)context;
+    return CoreActor_RuleDelete(id);
+}
+
+static uint16_t coreActionMakeSchedule(void *context, const char *body, uint32_t length, ScheduleFault *fault)
+{
+    (void)context;
+    return CoreActor_ScheduleMake(body, length, fault);
+}
+
+static int coreActionSetSchedule(void *context, uint16_t id, const char *body, uint32_t length,
+                                 ScheduleSetResult *out)
+{
+    (void)context;
+    return CoreActor_ScheduleSet(id, body, length, out);
+}
+
+static int coreActionDeleteSchedule(void *context, uint16_t id)
+{
+    (void)context;
+    return CoreActor_ScheduleDelete(id);
+}
+
 /* the core actor's request of a sensor's items, its set of one by the client */
 static uint32_t coreActionItems(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                                 uint32_t count, DeviceRefusal *refusal)
@@ -229,6 +273,13 @@ static const RuleActionSink s_sink = {
     .hideSensor = coreActionHideSensor,
     .deleteDevice = coreActionDeleteDevice,
     .search = coreActionSearch,
+    .rules = coreActionRules,
+    .makeRule = coreActionMakeRule,
+    .setRule = coreActionSetRule,
+    .deleteRule = coreActionDeleteRule,
+    .makeSchedule = coreActionMakeSchedule,
+    .setSchedule = coreActionSetSchedule,
+    .deleteSchedule = coreActionDeleteSchedule,
     .run = coreActionRun,
 };
 

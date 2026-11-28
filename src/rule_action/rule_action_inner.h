@@ -29,11 +29,14 @@
 #define RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE 8
 #define RULE_ACTION_ERR_DEVICE_OFF 201
 #define RULE_ACTION_ERR_DEVICE_NOT_REACHABLE 202
+#define RULE_ACTION_ERR_TOO_MANY_ITEMS 11
 #define RULE_ACTION_ERR_DUPLICATE 100
 #define RULE_ACTION_ERR_GROUP_TABLE_FULL 301
 #define RULE_ACTION_ERR_DEVICE_GROUP_TABLE_FULL 302
 #define RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE 501
 #define RULE_ACTION_ERR_SENSOR_LIST_FULL 502
+#define RULE_ACTION_ERR_RULES_FULL 601
+#define RULE_ACTION_ERR_CONDITION 607
 #define RULE_ACTION_ERR_ACTION 608
 #define RULE_ACTION_ERR_INTERNAL 901
 #define RULE_ACTION_ERR_NOT_CONNECTED 950
@@ -55,6 +58,8 @@ void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t typ
 void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isJoined);
 void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int value);
 void RuleActionInner_SuccessInt(RuleActionWrite *write, DcStr address, int64_t value);
+/* a success whose value is JSON in the write or the call's body, which lives as long as the answer */
+void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isJoined);
 /* a success whose value is text, written as a JSON string */
 void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr text);
 

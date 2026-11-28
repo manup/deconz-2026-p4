@@ -8,9 +8,9 @@
  *
  */
 
-/* src/rest/rest_rules: POST /rules' and PUT /rules/<id>'s bodies read as legacy's createRule and
-   updateRule check them, each error as legacy's first in its order, the lists as legacy writes
-   them; a PUT's success; GET's objects. */
+/* POST /rules' and PUT /rules/<id>'s bodies read as legacy's createRule and updateRule check them
+   (src/rule_action/rule_action_rule.c), each error as legacy's first in its order, the lists as
+   legacy writes them; a PUT's success; the answers as the REST API writes them. */
 
 #include <string.h>
 #include "harness.h"
@@ -20,7 +20,7 @@
 #define TEST_NOW 1795764000                 /* 2026-11-27 07:20:00 UTC */
 
 static Rules s_rules;
-static RestRulesBody s_body;
+static RuleActionWrite s_write;
 static RestAnswer s_answer;
 static char s_room[4096];
 
@@ -46,6 +46,36 @@ static void testInit(void)
     Rules_Init(&s_rules, &sink);
 }
 
+/* the sink's rules: made and set at the test's time */
+static const Rules *testRules(void *context)
+{
+    (void)context;
+    return &s_rules;
+}
+
+static uint16_t testMakeRule(void *context, const RuleInput *input, DcStr owner)
+{
+    (void)context;
+    return Rules_Make(&s_rules, input, owner, TEST_NOW);
+}
+
+static int testSetRule(void *context, uint16_t id, const RuleInput *input)
+{
+    (void)context;
+    return Rules_Set(&s_rules, id, input, TEST_NOW);
+}
+
+static int testDeleteRule(void *context, uint16_t id)
+{
+    (void)context;
+    return Rules_Delete(&s_rules, id);
+}
+
+static const RuleActionSink s_sink = { .rules = testRules,
+                                       .makeRule = testMakeRule,
+                                       .setRule = testSetRule,
+                                       .deleteRule = testDeleteRule };
+
 static void testAnswerInit(void)
 {
     Dc_memset(&s_answer, 0, sizeof(s_answer));
@@ -56,6 +86,7 @@ static int testAnswerIs(uint16_t status, const char *expected)
 {
     DcStr text;
 
+    RestApi_WriteAnswers(&s_answer, &s_write);
     return s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            strcmp(s_room, expected) == 0;
 }
@@ -64,8 +95,8 @@ static int testAnswerIs(uint16_t status, const char *expected)
 static int testMakeRefused(const char *body, const char *expected)
 {
     testAnswerInit();
-    return !RestRules_ReadMake(&s_rules, body, (uint32_t)strlen(body), &s_body, &s_answer) &&
-           testAnswerIs(400, expected);
+    RuleAction_RuleCreate(&s_write, 0, &s_sink, DC_STR("KEY"), body, (uint32_t)strlen(body));
+    return testAnswerIs(400, expected);
 }
 
 #define TEST_CONDITION "{\"address\": \"/sensors/4/state/buttonevent\", \"operator\": \"eq\", \"value\": \"1002\"}"
@@ -79,16 +110,18 @@ static void testMake(void)
 
     testInit();
     testAnswerInit();
-    CHECK(RestRules_ReadMake(&s_rules, good, sizeof(good) - 1, &s_body, &s_answer) && s_body.input.hasName &&
-              Dc_streq(s_body.input.name, "Switch") && !s_body.input.hasStatus && s_body.input.periodicMs == 500 &&
-              DcStr_EqualText(s_body.input.actions,
+    RuleAction_RuleCreate(&s_write, 0, &s_sink, DC_STR("KEY"), good, sizeof(good) - 1);
+    CHECK(s_write.rule.input.hasName && Dc_streq(s_write.rule.input.name, "Switch") && !s_write.rule.input.hasStatus &&
+              s_write.rule.input.periodicMs == 500 &&
+              DcStr_EqualText(s_write.rule.input.actions,
                               "[{\"address\":\"/groups/1/action\",\"body\":{\"on\":true},\"method\":\"PUT\"}]") &&
-              DcStr_EqualText(s_body.input.conditions, "[{\"address\":\"/sensors/4/state/buttonevent\","
-                                                       "\"operator\":\"eq\",\"value\":\"1002\"}]"),
+              DcStr_EqualText(s_write.rule.input.conditions, "[{\"address\":\"/sensors/4/state/buttonevent\","
+                                                             "\"operator\":\"eq\",\"value\":\"1002\"}]"),
           "a good body: its keys, its lists as legacy writes them");
-    id = Rules_Make(&s_rules, &s_body.input, DC_STR("KEY"), TEST_NOW);
-    CHECK(id == 1 && Rules_Find(&s_rules, id)->isEnabled && Rules_Find(&s_rules, id)->conditionCount == 1,
-          "made of it, enabled without a status");
+    id = 1;
+    CHECK(testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") && Rules_Find(&s_rules, id)->isEnabled &&
+              Rules_Find(&s_rules, id)->conditionCount == 1 && Dc_streq(Rules_Find(&s_rules, id)->owner, "KEY"),
+          "made of it, enabled without a status, its owner the key; its id");
 
     CHECK(testMakeRefused("[1]", "[{\"error\":{\"address\":\"/rules\",\"description\":\"body contains invalid JSON\","
                                  "\"type\":2}}]"),
@@ -165,39 +198,36 @@ static void testSet(void)
     static const char lists[] = "{\"actions\": [" TEST_ACTION "], \"conditions\": [" TEST_CONDITION "]}";
 
     testInit();
-    testAnswerInit();
-    (void)RestRules_ReadMake(&s_rules, make, sizeof(make) - 1, &s_body, &s_answer);
-    (void)Rules_Make(&s_rules, &s_body.input, DC_STR("KEY"), TEST_NOW);
+    RuleAction_RuleCreate(&s_write, 0, &s_sink, DC_STR("KEY"), make, sizeof(make) - 1);
 
     testAnswerInit();
-    CHECK(RestRules_ReadSet(&s_rules, 1, set, sizeof(set) - 1, &s_body, &s_answer) &&
-              Rules_Set(&s_rules, 1, &s_body.input, TEST_NOW),
-          "PUT: read and set");
-    RestRules_SetAnswer(1, &s_body, &s_answer);
+    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, set, sizeof(set) - 1), "PUT: read and set");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Got\",\"/rules/1/status\":\"disabled\"}}]") &&
               !Rules_Find(&s_rules, 1)->isEnabled && Rules_Find(&s_rules, 1)->periodicMs == 500,
           "one success holding each key's, the others as they were");
 
     testAnswerInit();
-    CHECK(RestRules_ReadSet(&s_rules, 1, again, sizeof(again) - 1, &s_body, &s_answer) &&
-              Rules_Set(&s_rules, 1, &s_body.input, TEST_NOW) && Rules_Find(&s_rules, 1)->isEnabled,
+    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, again, sizeof(again) - 1) && Rules_Find(&s_rules, 1)->isEnabled,
           "a PUT without status enables it, as legacy's");
-    RestRules_SetAnswer(1, &s_body, &s_answer);
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Again\"}}]"), "and tells no status");
 
     testAnswerInit();
-    CHECK(RestRules_ReadSet(&s_rules, 1, lists, sizeof(lists) - 1, &s_body, &s_answer), "both lists");
-    RestRules_SetAnswer(1, &s_body, &s_answer);
+    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, lists, sizeof(lists) - 1), "both lists");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/actions\":[{\"address\":\"/groups/1/action\",\"body\":{\"on\":"
                             "true},\"method\":\"PUT\"}],\"/rules/1/conditions\":[{\"address\":\"/sensors/4/state/"
                             "buttonevent\",\"operator\":\"eq\",\"value\":\"1002\"}]}}]"),
           "their success as legacy writes them, actions first");
 
     testAnswerInit();
-    CHECK(!RestRules_ReadSet(&s_rules, 1, owner, sizeof(owner) - 1, &s_body, &s_answer) &&
+    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, owner, sizeof(owner) - 1) &&
               testAnswerIs(400, "[{\"error\":{\"address\":\"/rules/1\",\"description\":\"parameter,  not "
                                 "available\",\"type\":6}}]"),
           "a key legacy has not: not available (6)");
+    CHECK(!RuleAction_RuleSet(&s_write, 0, &s_sink, 9, set, sizeof(set) - 1), "no such rule: none");
+    testAnswerInit();
+    CHECK(RuleAction_RuleDelete(&s_write, 0, &s_sink, 1) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
+              !RuleAction_RuleDelete(&s_write, 0, &s_sink, 1),
+          "DELETE: its id; again, none");
 }
 
 int main(void)

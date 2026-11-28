@@ -107,6 +107,172 @@ static int testAct(const char *address, const char *body)
                           DcStr_Bounded(body, 128));
 }
 
+/* Rules and schedules behind the sink, each one's action run through rule_action as the core runs
+   it, so an action that writes rules or schedules runs while they are turned. */
+#define TEST_NOW 1795764000
+
+static Rules s_rules;
+static Schedules s_schedules;
+static RuleActionWrite s_turnWrite;
+static const RuleActionSink s_turnSink;     /* defined below, beside its calls */
+
+static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
+{
+    (void)context;
+    Dc_memset(out, 0, sizeof(*out));
+
+    if (ref->resource != RULE_RESOURCE_SENSOR || ref->id != 9)
+        return 0;
+
+    out->hasItem = 1;
+    out->isSet = 1;
+    out->number = 1;
+    return 1;
+}
+
+static int testTurnAct(void *context, DcStr address, DcStr method, DcStr body)
+{
+    (void)context;
+    return RuleAction_Run(&s_turnWrite, &s_model, 0, &s_turnSink, address, method, body);
+}
+
+static const Rules *testRules(void *context)
+{
+    (void)context;
+    return &s_rules;
+}
+
+static uint16_t testMakeRule(void *context, const RuleInput *input, DcStr owner)
+{
+    (void)context;
+    return Rules_Make(&s_rules, input, owner, TEST_NOW);
+}
+
+static int testSetRule(void *context, uint16_t id, const RuleInput *input)
+{
+    (void)context;
+    return Rules_Set(&s_rules, id, input, TEST_NOW);
+}
+
+static int testDeleteRule(void *context, uint16_t id)
+{
+    (void)context;
+    return Rules_Delete(&s_rules, id);
+}
+
+static uint16_t testMakeSchedule(void *context, const char *body, uint32_t length, ScheduleFault *fault)
+{
+    (void)context;
+    return Schedules_Make(&s_schedules, body, length, TEST_NOW, fault);
+}
+
+static int testSetSchedule(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+{
+    (void)context;
+    return Schedules_Set(&s_schedules, id, body, length, TEST_NOW, out);
+}
+
+static int testDeleteSchedule(void *context, uint16_t id)
+{
+    (void)context;
+    return Schedules_Delete(&s_schedules, id);
+}
+
+static const RuleActionSink s_turnSink = { .rules = testRules,
+                                           .makeRule = testMakeRule,
+                                           .setRule = testSetRule,
+                                           .deleteRule = testDeleteRule,
+                                           .makeSchedule = testMakeSchedule,
+                                           .setSchedule = testSetSchedule,
+                                           .deleteSchedule = testDeleteSchedule };
+
+/* a rule on sensor 9's flag made through rule_action, its one action of method at address with body */
+static uint16_t testRule(const char *name, const char *method, const char *address, const char *body)
+{
+    char text[512];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_str(&ss, "{\"name\": \"");
+    U_sstream_put_str(&ss, name);
+    U_sstream_put_str(&ss, "\", \"conditions\": [{\"address\": \"/sensors/9/state/flag\", \"operator\": \"dx\"}], "
+                           "\"actions\": [{\"address\": \"");
+    U_sstream_put_str(&ss, address);
+    U_sstream_put_str(&ss, "\", \"method\": \"");
+    U_sstream_put_str(&ss, method);
+    U_sstream_put_str(&ss, "\", \"body\": ");
+    U_sstream_put_str(&ss, body);
+    U_sstream_put_str(&ss, "}]}");
+    RuleAction_RuleCreate(&s_turnWrite, &s_model, &s_turnSink, DC_STR("KEY"), text, U_sstream_pos(&ss));
+
+    if (s_turnWrite.status != 200)
+        return 0;
+
+    return (uint16_t)(s_turnWrite.answers[0].text[1] - '0');
+}
+
+/* sensor 9's flag set: the rules it triggers fired at the turn */
+static void testFire(void)
+{
+    RuleItemRef ref;
+
+    Dc_memset(&ref, 0, sizeof(ref));
+    ref.resource = RULE_RESOURCE_SENSOR;
+    ref.id = 9;
+    Dc_memcpy(ref.name, "state/flag", 11);
+    Rules_OnItem(&s_rules, &ref, 1, 0, TEST_NOW);
+    Rules_Turn(&s_rules, TEST_NOW);
+}
+
+static void testReentry(void)
+{
+    static const char timer[] = "{\"name\": \"Again\", \"command\": {\"address\": \"/api/KEY/schedules/1\", "
+                                "\"method\": \"PUT\", \"body\": {\"localtime\": \"PT00:00:30\"}}, "
+                                "\"localtime\": \"PT00:00:05\", \"autodelete\": false}";
+    static const char gone[] = "{\"name\": \"Gone\", \"command\": {\"address\": \"/schedules/2\", \"method\": "
+                               "\"DELETE\", \"body\": {}}, \"localtime\": \"PT00:00:05\"}";
+    static const char maker[] = "{\"name\": \"Maker\", \"command\": {\"address\": \"/api/KEY/rules\", \"method\": "
+                                "\"POST\", \"body\": {\"name\": \"Made\", \"conditions\": [{\"address\": "
+                                "\"/sensors/9/state/flag\", \"operator\": \"dx\"}], \"actions\": [{\"address\": "
+                                "\"/rules/1\", \"method\": \"PUT\", \"body\": {}}]}}, \"localtime\": \"PT00:00:05\"}";
+    RuleSink rules;
+    ScheduleSink schedules;
+    ScheduleFault fault;
+
+    Dc_memset(&rules, 0, sizeof(rules));
+    rules.item = testFlag;
+    rules.act = testTurnAct;
+    Rules_Init(&s_rules, &rules);
+
+    CHECK(testRule("Self", "PUT", "/rules/1", "{\"status\": \"disabled\"}") == 1 &&
+              testRule("Other", "PUT", "/rules/3", "{\"status\": \"disabled\"}") == 2 &&
+              testRule("Target", "PUT", "/sensors/9/state", "{\"flag\": true}") == 3,
+          "three rules on one flag, made through rule_action");
+    testFire();
+    CHECK(!Rules_Find(&s_rules, 1)->isEnabled && Rules_Find(&s_rules, 1)->timesTriggered == 1 &&
+              !Rules_Find(&s_rules, 3)->isEnabled && Rules_Find(&s_rules, 2)->isEnabled,
+          "a rule's action disables the rule itself and another while the rules are turned, each counted once");
+
+    CHECK(!testRule("Maker", "POST", "/rules", "{}"),
+          "an action of /rules alone refused, as legacy's address of fewer than two parts: a rule makes none");
+
+    Dc_memset(&schedules, 0, sizeof(schedules));
+    schedules.act = testTurnAct;
+    Schedules_Init(&s_schedules, &schedules);
+    CHECK(Schedules_Make(&s_schedules, timer, sizeof(timer) - 1, TEST_NOW, &fault) == 1 &&
+              Schedules_Make(&s_schedules, gone, sizeof(gone) - 1, TEST_NOW, &fault) == 2 &&
+              Schedules_Make(&s_schedules, maker, sizeof(maker) - 1, TEST_NOW, &fault) == 3,
+          "a timer whose command gives it a new time, one whose command deletes it, one that makes a rule");
+    Schedules_Turn(&s_schedules, TEST_NOW + 5);
+    CHECK(Rules_Find(&s_rules, 4) && Dc_streq(Rules_Find(&s_rules, 4)->name, "Made") &&
+              Dc_streq(Rules_Find(&s_rules, 4)->owner, "KEY"),
+          "a schedule's command makes a rule, its owner the key in the command's address");
+    CHECK(!Schedules_Find(&s_schedules, 2) && Schedules_Find(&s_schedules, 1) &&
+              !Schedules_Find(&s_schedules, 1)->isEnabled && Schedules_Find(&s_schedules, 1)->dueS == 0,
+          "while turned: the one deleted by its own command gone; the other's new time ended with its run, as a "
+          "timer's last run disables it");
+}
+
 int main(void)
 {
     ModelSink sink;
@@ -125,7 +291,7 @@ int main(void)
     CHECK(testIsRun("/lights/5/state", "PATCH") && testIsRun("/lights/5", "PUT") &&
               testIsRun("/lights/0/state", "PUT") &&
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
-              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/schedules/7", "PUT") &&
+              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/config", "PUT") &&
               testIsRun("/api/", "PUT"),
           "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
     s_runCount = 0;
@@ -156,5 +322,6 @@ int main(void)
           "a light there is not: not 200, nothing asked");
     CHECK(!testAct("/api/KEY/sensors/7/state", "{\"flag\": true}") && s_runCount == 0,
           "a sensor's state mapped: a sensor there is not, not 200, nothing run");
+    testReentry();
     return Harness_Finish("unit.rule_action");
 }

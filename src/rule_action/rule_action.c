@@ -18,6 +18,7 @@
 /* A write's path: its resource and the parts after it, legacy's /api/<key> left out. */
 typedef struct RuleActionPath
 {
+    DcStr key;                              /* legacy's /api/<key>'s, a rule's owner */
     DcStr resource;
     uint32_t partCount;
     DcStr parts[RULE_ACTION_PATH_PARTS];
@@ -90,6 +91,17 @@ void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value,
     answer->isJoined = (uint8_t)(isJoined != 0);
     U_sstream_init(&ss, answer->text, sizeof(answer->text));
     U_sstream_put_strn(&ss, value.text, value.length);
+}
+
+void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isJoined)
+{
+    RuleActionAnswer *answer = ruleActionAnswer(write, 0, address);
+
+    if (!answer)
+        return;
+
+    answer->isJoined = (uint8_t)(isJoined != 0);
+    answer->value = value;
 }
 
 void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int value)
@@ -257,6 +269,8 @@ static int ruleActionPath(DcStr address, RuleActionPath *out)
 
         if (!DcStr_Split(&rest, '/', &part) || part.length == 0 || !rest.text)
             return 0;
+
+        out->key = part;
     }
 
     if (!DcStr_Split(&rest, '/', &out->resource) || out->resource.length == 0)
@@ -360,6 +374,45 @@ static int ruleActionGroupWrite(RuleActionWrite *write, const Model *model, cons
     return -1;
 }
 
+/* a write of /rules or /schedules run; -1 when it is no write of this module's */
+static int ruleActionRuleWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+                               const RuleActionPath *path, DcStr method, DcStr body)
+{
+    int isRules = DcStr_EqualText(path->resource, "rules");
+    int isPut = DcStr_EqualText(method, "PUT") || DcStr_EqualText(method, "PATCH");
+    uint16_t id = 0;
+
+    if (path->partCount == 0 && DcStr_EqualText(method, "POST") && isRules)
+    {
+        /* its owner the key in the action's address, as legacy's */
+        RuleAction_RuleCreate(write, model, sink, path->key, body.text, body.length);
+        return 1;
+    }
+
+    if (path->partCount == 0 && DcStr_EqualText(method, "POST"))
+    {
+        RuleAction_ScheduleCreate(write, model, sink, body.text, body.length);
+        return 1;
+    }
+
+    if (path->partCount != 1 || !RuleActionInner_Id(path->parts[0], &id))
+        return -1;
+
+    if (isPut && isRules)
+        return RuleAction_RuleSet(write, model, sink, id, body.text, body.length);
+
+    if (isPut)
+        return RuleAction_ScheduleSet(write, model, sink, id, body.text, body.length);
+
+    if (DcStr_EqualText(method, "DELETE") && isRules)
+        return RuleAction_RuleDelete(write, model, sink, id);
+
+    if (DcStr_EqualText(method, "DELETE"))
+        return RuleAction_ScheduleDelete(write, model, sink, id);
+
+    return -1;
+}
+
 /* the write of path and method run; -1 when it is no write of this module's */
 static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Devices *devices,
                            const RuleActionSink *sink, const RuleActionPath *path, DcStr method, DcStr body)
@@ -374,6 +427,9 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
 
     if (DcStr_EqualText(path->resource, "groups"))
         return ruleActionGroupWrite(write, model, sink, path, method, body);
+
+    if (DcStr_EqualText(path->resource, "rules") || DcStr_EqualText(path->resource, "schedules"))
+        return ruleActionRuleWrite(write, model, sink, path, method, body);
 
     if (!DcStr_EqualText(path->resource, "sensors"))
         return -1;
