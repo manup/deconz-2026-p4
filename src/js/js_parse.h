@@ -12,7 +12,7 @@
 #define JS_PARSE_H
 
 /* A DDF script read into a tree: the ES5 program the DDFs write,
-   without functions (docs/internal/ddf-js-survey.md §2), with automatic semicolon
+   without functions, with automatic semicolon
    insertion as 7.9 has it. `var`, `let` and `const` all declare as `var` does, which
    is what legacy's rewrite of `let` amounts to. Anything else, a function or a
    keyword the DDFs never use among it, is a syntax error, at its position.

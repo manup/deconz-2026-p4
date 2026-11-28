@@ -1251,7 +1251,7 @@ static double jsDays(int32_t year, int32_t month, int32_t day)
 }
 
 /* 15.9.1.15's format, as Duktape reads it: YYYY-MM-DD, then THH:mm, :ss and .sss, then Z or
-   +-hh:mm; without a zone it is UTC, as Duktape takes it (ddf-js-survey.md §7.9). NaN for anything else. */
+   +-hh:mm; without a zone it is UTC, as Duktape takes it. NaN for anything else. */
 static double jsParseDate(const JsValue *text)
 {
     const char *s = text->text;

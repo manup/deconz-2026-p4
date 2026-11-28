@@ -16,11 +16,11 @@
    undefined when it has none. Every name it declares is hoisted; one it assigns
    without declaring becomes a global; nothing of it outlives the run.
 
-   The built-ins are those the DDFs use (docs/internal/ddf-js-survey.md §3), with
+   The built-ins are those the DDFs use, with
    legacy's own String.prototype.padStart. The host objects, Item, Attr, R and the
    items R.item() names, and ZclFrame, are the host's to answer through JsHost; which
    of them a run has depends on what it runs for, as in legacy. A command's run has
-   Param too, which legacy has not (docs/internal/ddf-commands.md §4). An uncaught throw, an
+   Param too, which legacy has not. An uncaught throw, an
    error the language raises or a limit reached ends the run, with the error.
 
    Everything a run makes is in the scratch arena, which the caller rewinds after. */
@@ -69,7 +69,7 @@ typedef struct JsHost
        without a setter. */
     DcStatus (*paramGet)(void *context, Arena *arena, const char *name, JsValue *out);
 
-    /* A DDF function's own script (docs/internal/ddf-function-scripts.md), which legacy
+    /* A DDF function's own script, which legacy
        has not: 0 in every other run, where these members are not there. */
     /* Attr.<member> = value; 0: ignored, as legacy's Attr has no setter. */
     DcStatus (*attrSet)(void *context, Arena *arena, const char *member, const JsValue *value);
