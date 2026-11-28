@@ -385,7 +385,8 @@ static int testAnswered(HttpMethod method, const char *path, const char *body, u
 
 static void testScenes(void)
 {
-    CHECK(testAnswered(HTTP_METHOD_GET, "/groups", "", 200, 0) && testAnswered(HTTP_METHOD_GET, "/groups/5", "", 200, 0) &&
+    CHECK(testAnswered(HTTP_METHOD_GET, "/groups", "", 200, 0) &&
+              testAnswered(HTTP_METHOD_GET, "/groups/5", "", 200, 0) &&
               testAnswered(HTTP_METHOD_GET, "/groups/7", "", 404, 0) &&
               testAnswered(HTTP_METHOD_GET, "/groups/9", "", 404, 0) &&
               testAnswered(HTTP_METHOD_GET, "/groups/9/scenes", "", 404, 0),

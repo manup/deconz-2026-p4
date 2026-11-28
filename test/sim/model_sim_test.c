@@ -2219,8 +2219,7 @@ static int testNoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrit
     return 0;
 }
 
-/* PUT of route and body as REST writes it: routed by rule_action's table, written by it, its
-   answers in answer */
+/* PUT of route and body through the REST API's dispatch, its answers in answer */
 static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
                     RestAnswer *answer)
 {
