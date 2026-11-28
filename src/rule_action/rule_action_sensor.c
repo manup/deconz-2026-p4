@@ -477,8 +477,8 @@ static int ruleActionSensorCheckKeys(RuleActionWrite *write, const ModelVirtualS
 
         atom = 0;
         isItem = 0;
-        (void)DcAtoms_Find(write->in->state.model->atoms, ruleActionSensorName(prefix, &body->keys[i], name, sizeof(name)),
-                           &atom);
+        (void)DcAtoms_Find(write->in->state.model->atoms,
+                           ruleActionSensorName(prefix, &body->keys[i], name, sizeof(name)), &atom);
 
         for (k = 0; atom != 0 && k < spec->itemCount; k++)
             isItem = isItem || spec->items[k].def->name == atom;
