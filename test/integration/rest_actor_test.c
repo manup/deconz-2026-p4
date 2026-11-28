@@ -192,6 +192,32 @@ static uint32_t testKeysKept(const char *path)
     return count;
 }
 
+/* 1 when the groups table holds the row of gid, its name and state as expected */
+static int testGroupKept(const char *path, const char *gid, const char *name, const char *state)
+{
+    SqlStatement *statement = 0;
+    SqlDb *db = 0;
+    char text[2][32];
+    int isKept = 0;
+
+    if (Sql_Open(path, &db) == DC_OK &&
+        Sql_Prepare(db, "SELECT name, state FROM groups WHERE gid = ?1", &statement) == DC_OK &&
+        Sql_BindText(statement, 1, gid) == DC_OK && Sql_Step(statement) == SQL_STEP_ROW)
+    {
+        (void)Sql_ColumnText(statement, 0, text[0], sizeof(text[0]));
+        (void)Sql_ColumnText(statement, 1, text[1], sizeof(text[1]));
+        isKept = strcmp(text[0], name) == 0 && strcmp(text[1], state) == 0;
+    }
+
+    if (statement)
+        Sql_Finalize(statement);
+
+    if (db)
+        Sql_Close(db);
+
+    return isKept;
+}
+
 /* the built-in items and virtual sensors' types, as the program loads them */
 #define TEST_GENERIC_ARENA_BYTES (2u * 1024u * 1024u)
 static DdfGeneric s_generic;
@@ -929,6 +955,46 @@ static void testSwitchRule(uint16_t port)
     CHECK(isCounted, "the same button pressed twice: fired twice, by lastupdated");
 }
 
+/* a request of method at path, its body json, answered */
+static const char *testCall(uint16_t port, const char *method, const char *path, const char *json)
+{
+    char request[640];
+
+    snprintf(request, sizeof(request),
+             "%s /api/" TEST_KEY "%s HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n%s", method, path,
+             (unsigned)strlen(json), json);
+    return testAsk("127.0.0.1", port, request);
+}
+
+/* /groups through the core: a group made at the lowest free address, read, renamed, listed,
+   its scenes asked of a group of no lights, deleted */
+static void testGroups(uint16_t port)
+{
+    const char *body;
+
+    body = testCall(port, "POST", "/groups",
+                    "{\"name\": \"Kitchen\", \"type\": \"Room\", \"class\": \"Kitchen\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "POST /groups: made at address 1");
+    body = testCall(port, "GET", "/groups/1", "");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(body, "\"class\":\"Kitchen\"") &&
+              strstr(body, "\"lights\":[]") && strstr(body, "\"name\":\"Kitchen\"") &&
+              strstr(body, "\"state\":{\"all_on\":false,\"any_on\":false}") &&
+              strstr(body, "\"type\":\"Room\""),
+          "GET /groups/<id>: legacy's object, of no lights neither on");
+    body = testCall(port, "PUT", "/groups/1", "{\"name\": \"Hall\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/groups/1/name\":\"Hall\"}}]"), "PUT: renamed");
+    body = testCall(port, "GET", "/groups", "");
+    CHECK(body && strncmp(body, "{\"1\":{", 6) == 0 && strstr(body, "\"name\":\"Hall\""), "GET /groups: by its id");
+    body = testCall(port, "GET", "/groups/1/scenes", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "its scenes: none");
+    body = testCall(port, "DELETE", "/groups/1", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "DELETE /groups/<id>");
+    body = testCall(port, "GET", "/groups/1", "");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "and gone");
+    body = testCall(port, "GET", "/groups", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "a deleted group not listed");
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -955,11 +1021,14 @@ int main(int argc, char **argv)
     testScheduleFires(port);
     testRuleFires(port);
     testSwitchRule(port);
+    testGroups(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();
     DcLog_Shutdown();
     CHECK(!s_test.hasFailed, "every component starts and stops");
+    CHECK(testGroupKept(argv[1], "0x0001", "Hall", "deleted"),
+          "the group's row as legacy writes it: its name, deleted");
     CHECK(testKeysKept(argv[1]) == 3, "the keys made, from this host and unlocked, are in the auth table after the run, beside legacy's");
     return Harness_Finish("integration.rest_actor");
 }

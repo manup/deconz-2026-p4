@@ -107,6 +107,8 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    frames are fixed and each answer is matched to the command that asked it, so the interpreter
    would add nothing. The suites are `unit.group` and `unit.rest_groups`, not `sim.model`: the
    simulated air has no bulb that answers the Groups cluster, so the bench checks it on air.
+   `integration.rest_actor` holds the calls through the core: a group made, read, renamed,
+   listed and deleted, its row left `deleted` (2026-11-28).
    On the bench (9d9489d): a group made, bulb 5 added and removed, each command one request
    and one answer, no Default Response back; the group deleted, its row left `deleted` as
    legacy leaves it. The membership reads learnt nothing; light 8 answers Get Group
