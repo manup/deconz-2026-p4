@@ -503,6 +503,11 @@ static void testParse(void)
     CHECK(ApiPath_Parse(DC_STR("/groups/3/action"), &path) && !path.hasApi && path.key.length == 0 &&
               DcStr_EqualText(path.resource, "groups") && path.partCount == 2,
           "a rule's action without /api: its resource first");
+    CHECK(ApiPath_Parse(DC_STR("lights/1/state"), &path) && DcStr_EqualText(path.resource, "lights") &&
+              DcStr_EqualText(path.address, "lights/1/state") && path.partCount == 2,
+          "no leading slash, as legacy's split of a schedule's address takes it: its address from the resource");
+    CHECK(ApiPath_Parse(DC_STR("*"), &path) && DcStr_EqualText(path.resource, "*") && DcStr_EqualText(path.address, "*"),
+          "OPTIONS' asterisk: a resource of its own, inside the path");
     CHECK(ApiPath_Parse(DC_STR("/api/KEY"), &path) && path.resource.length == 0 && DcStr_EqualText(path.address, "/") &&
               ApiPath_Parse(DC_STR("/api"), &path) && path.hasApi && path.key.length == 0,
           "/api/<key> of no resource, its address /; /api alone of no key");

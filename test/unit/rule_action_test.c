@@ -380,6 +380,8 @@ int main(void)
           "each key's success, in legacy's order");
     CHECK(testAct("//groups//3/action/", "{\"on\": true}") && Dc_streq(s_acted, "3 on"),
           "an address of empty parts: skipped, as legacy's request handler splits a path");
+    CHECK(testAct("groups/3/action", "{\"on\": true}") && Dc_streq(s_acted, "3 on"),
+          "a schedule's address of no leading slash: run, as legacy's split of it takes it");
     s_groupRefusal = DEVICE_REFUSED_FULL;
     CHECK(!testAct("/groups/3/action", "{\"on\": false}"), "the groupcast refused: not 200, the actions end");
     s_groupRefusal = DEVICE_REFUSED_NONE;

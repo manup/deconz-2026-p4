@@ -67,8 +67,8 @@ typedef struct ApiRoute
     uint8_t scene;
 } ApiRoute;
 
-/* /api/<key>/<resource>/… or a rule's /<resource>/…, empty parts skipped; 0 for more parts than
-   it holds. */
+/* /api/<key>/<resource>/… or a rule's /<resource>/…, empty parts skipped as legacy's split skips
+   them, a leading slash among them; 0 for more parts than it holds. */
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
 /* What path names for method, of the resources of the route kinds; *out always written. */

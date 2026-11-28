@@ -19,6 +19,7 @@ int ApiPath_Parse(DcStr path, ApiPath *out)
     uint32_t first = 0;
     uint32_t start = 0;
     uint32_t i;
+    const char *begin;
     const char *end;
 
     Dc_memset(out, 0, sizeof(*out));
@@ -55,8 +56,14 @@ int ApiPath_Parse(DcStr path, ApiPath *out)
         return 0;
 
     out->resource = split[first];
+    begin = split[first].text;
+
+    /* from the resource's slash, of a path that has one before it */
+    if (begin > path.text)
+        begin--;
+
     end = split[count - 1].text + split[count - 1].length;
-    out->address = DcStr_Make(split[first].text - 1, (uint32_t)(end - (split[first].text - 1)));
+    out->address = DcStr_Make(begin, (uint32_t)(end - begin));
 
     for (i = first + 1; i < count; i++)
         out->parts[out->partCount++] = split[i];
