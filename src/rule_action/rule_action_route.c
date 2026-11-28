@@ -84,17 +84,20 @@ static int ruleActionRouteRuleWrite(RuleActionWrite *write, const ApiRoute *rout
         return 1;
     }
 
+    if (method == HTTP_METHOD_DELETE)
+        return RuleActionInner_RuleDelete(write, route->id);
+
+    return RuleActionInner_RuleSet(write, route->id, body.text, body.length);
+}
+
+static int ruleActionRouteScheduleWrite(RuleActionWrite *write, const ApiRoute *route, HttpMethod method,
+                                        DcStr body)
+{
     if (route->kind == API_ROUTE_SCHEDULES)
     {
         RuleActionInner_ScheduleCreate(write, body.text, body.length);
         return 1;
     }
-
-    if (route->kind == API_ROUTE_RULE && method == HTTP_METHOD_DELETE)
-        return RuleActionInner_RuleDelete(write, route->id);
-
-    if (route->kind == API_ROUTE_RULE)
-        return RuleActionInner_RuleSet(write, route->id, body.text, body.length);
 
     if (method == HTTP_METHOD_DELETE)
         return RuleActionInner_ScheduleDelete(write, route->id);
@@ -132,13 +135,16 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in, const A
         return ruleActionRouteGroupWrite(write, route, method, body);
 
     case API_ROUTE_RULES:
-    case API_ROUTE_RULE:
-    case API_ROUTE_SCHEDULES:
-    case API_ROUTE_SCHEDULE:
-        if (route->kind != API_ROUTE_RULES && route->kind != API_ROUTE_SCHEDULES && !route->hasId)
-            return 0;
-
         return ruleActionRouteRuleWrite(write, route, method, key, body);
+
+    case API_ROUTE_RULE:
+        return route->hasId && ruleActionRouteRuleWrite(write, route, method, key, body);
+
+    case API_ROUTE_SCHEDULES:
+        return ruleActionRouteScheduleWrite(write, route, method, body);
+
+    case API_ROUTE_SCHEDULE:
+        return route->hasId && ruleActionRouteScheduleWrite(write, route, method, body);
 
     case API_ROUTE_CONFIG:
         RuleActionInner_Config(write, body.text, body.length);

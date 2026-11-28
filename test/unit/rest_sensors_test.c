@@ -435,7 +435,7 @@ static DcStatus testDeleteDevice(uint64_t ieee)
     return DC_OK;
 }
 
-static const RuleActionSink s_writer = { .requestItems = testRequest,
+static const RuleActionSink s_sink = { .requestItems = testRequest,
                                          .setItem = testWriterSet,
                                          .setVirtual = testSetVirtual,
                                          .nameVirtual = testNameVirtual,
@@ -443,7 +443,7 @@ static const RuleActionSink s_writer = { .requestItems = testRequest,
                                          .deleteVirtual = testDeleteVirtual,
                                          .hideSensor = testHideSensor,
                                          .deleteDevice = testDeleteDevice };
-static const RuleActionInputs s_in = { .model = &s_model, .devices = &s_devices, .sink = &s_writer };
+static const RuleActionInputs s_in = { .model = &s_model, .devices = &s_devices, .sink = &s_sink };
 
 static RestAnswer s_answer;
 

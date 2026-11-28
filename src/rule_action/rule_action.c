@@ -49,8 +49,8 @@ static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, RuleActionAnsw
     return answer;
 }
 
-void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *a, const char *b,
-                           const char *c, const char *d)
+void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *part1,
+                           const char *part2, const char *part3, const char *part4)
 {
     RuleActionAnswer *answer = ruleActionAnswer(write, RULE_ACTION_ANSWER_ERROR, address);
     U_SStream ss;
@@ -60,18 +60,18 @@ void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address,
 
     answer->type = type;
     U_sstream_init(&ss, answer->text, sizeof(answer->text));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
-    U_sstream_put_str(&ss, d);
+    U_sstream_put_str(&ss, part1);
+    U_sstream_put_str(&ss, part2);
+    U_sstream_put_str(&ss, part3);
+    U_sstream_put_str(&ss, part4);
 }
 
-void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address, const char *a,
-                           const char *b, const char *c, const char *d)
+void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address,
+                           const char *part1, const char *part2, const char *part3, const char *part4)
 {
     write->answerCount = 0;
     write->status = status;
-    RuleActionInner_Error(write, type, address, a, b, c, d);
+    RuleActionInner_Error(write, type, address, part1, part2, part3, part4);
 }
 
 void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isAlso)
@@ -141,9 +141,14 @@ void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id)
     RuleActionInner_Success(write, DC_STR("id"), DcStr_Make(text, U_sstream_pos(&ss)), 0);
 }
 
-void RuleActionInner_NoneSet(RuleActionWrite *write, RuleActionAnswerKind kind)
+void RuleActionInner_NoneSet(RuleActionWrite *write)
 {
-    (void)ruleActionAnswer(write, kind, DC_STR(""));
+    (void)ruleActionAnswer(write, RULE_ACTION_ANSWER_NONE_SET, DC_STR(""));
+}
+
+void RuleActionInner_NoneTaken(RuleActionWrite *write)
+{
+    (void)ruleActionAnswer(write, RULE_ACTION_ANSWER_NONE_TAKEN, DC_STR(""));
 }
 
 void RuleActionInner_Busy(RuleActionWrite *write, DcStr address)

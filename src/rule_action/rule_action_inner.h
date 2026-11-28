@@ -45,13 +45,13 @@
 /* The write begun: no answer, status 200. */
 void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in);
 
-/* An error at address, its description of the parts a, b, c and d. */
-void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *a, const char *b,
-                           const char *c, const char *d);
+/* An error at address, its description of part1 to part4 in turn. */
+void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *part1,
+                           const char *part2, const char *part3, const char *part4);
 
 /* The write answered by one error alone, status its status. */
-void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address, const char *a,
-                           const char *b, const char *c, const char *d);
+void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address,
+                           const char *part1, const char *part2, const char *part3, const char *part4);
 
 /* A success at address, its value as JSON; isAlso, one more of the change of the success before it. */
 void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isAlso);
@@ -65,8 +65,9 @@ void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr te
 /* [{"success": {"id": "<id>"}}]'s entry, as legacy answers what it made or removed. */
 void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id);
 
-/* The answer of a write that set no key: RULE_ACTION_ANSWER_NONE_SET or _NONE_TAKEN. */
-void RuleActionInner_NoneSet(RuleActionWrite *write, RuleActionAnswerKind kind);
+/* A rule's PUT that set no key, and a sensor's state of which none was taken. */
+void RuleActionInner_NoneSet(RuleActionWrite *write);
+void RuleActionInner_NoneTaken(RuleActionWrite *write);
 
 /* legacy's refusal of a command its queue does not take, internal error (901) "Internal error, 951",
    status 503: the write answered by it alone, or the answer at index replaced by it. */

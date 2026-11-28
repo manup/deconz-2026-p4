@@ -440,7 +440,7 @@ int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char 
 
     /* none set: legacy's empty object */
     if (ruleActionSensorStateSet(write, id) == 0)
-        RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_TAKEN);
+        RuleActionInner_NoneTaken(write);
 
     return 1;
 }

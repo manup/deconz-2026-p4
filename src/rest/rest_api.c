@@ -172,19 +172,19 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
 
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
 {
-    ApiRoute route;
+    ApiRoute apiRoute;
 
-    ApiRoute_Of(&call->route->path, call->method, &route);
+    ApiRoute_Of(&call->route->path, call->method, &apiRoute);
 
-    if (route.kind == API_ROUTE_NONE)
+    if (apiRoute.kind == API_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
-    if (!route.isMethodKnown)
+    if (!apiRoute.isMethodKnown)
         return REST_CALL_NO_METHOD;
 
     if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
     {
-        if (RuleAction_Write(call->write, call->in, &route, call->method, call->route->path.key,
+        if (RuleAction_Write(call->write, call->in, &apiRoute, call->method, call->route->path.key,
                              DcStr_Make(call->body, call->bodyLength)))
             RestApi_WriteAnswers(call->answer, call->write);
         else
@@ -193,7 +193,7 @@ RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
         return REST_CALL_ANSWERED;
     }
 
-    if (!get(&route, call->reads, &call->answer->json))
+    if (!get(&apiRoute, call->reads, &call->answer->json))
     {
         RestApi_NotAvailableResource(call->answer, call->route);
         return REST_CALL_ANSWERED;

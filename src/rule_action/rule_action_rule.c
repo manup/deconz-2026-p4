@@ -342,7 +342,7 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
     }
 
     if (count == 0)
-        RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_SET);
+        RuleActionInner_NoneSet(write);
 }
 
 void RuleActionInner_RuleCreate(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length)

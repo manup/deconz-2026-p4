@@ -335,7 +335,7 @@ static int testSceneDelete(uint16_t address, uint8_t id)
     return 1;
 }
 
-static const RuleActionSink s_writer = { .makeGroup = testMake,
+static const RuleActionSink s_sink = { .makeGroup = testMake,
                                          .setGroupText = testSetText,
                                          .setGroupHidden = testSetHidden,
                                          .addLight = testAddLight,
@@ -347,7 +347,7 @@ static const RuleActionSink s_writer = { .makeGroup = testMake,
                                          .recallScene = testSceneRecall,
                                          .nameScene = testSceneName,
                                          .deleteScene = testSceneDelete };
-static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
+static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_sink };
 
 static const RestReads s_reads = { .model = &s_model };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestGroupsApi_Get, .write = &s_action };
