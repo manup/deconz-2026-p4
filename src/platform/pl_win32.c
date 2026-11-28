@@ -10,7 +10,7 @@
 
 /* Windows is first tier, but this port is a stub until a Windows
    toolchain is on the bench: every call answers DC_ERR_UNSUPPORTED or its neutral
-   value (docs/internal/status.md). */
+   value. */
 
 #include "pl.h"
 
