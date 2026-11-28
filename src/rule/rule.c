@@ -387,9 +387,6 @@ static int ruleReadConditions(Rules *rules, Rule *rule, DcStr text)
 static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
 {
     uint8_t seed[16];
-    uint64_t a;
-    uint64_t b;
-    U_SStream ss;
 
     Dc_memcpy(seed, &nowS, sizeof(nowS));
     Dc_memcpy(seed + 8, &salt, sizeof(salt));
@@ -397,13 +394,8 @@ static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
     seed[13] = (uint8_t)(rule->id >> 8);
     seed[14] = (uint8_t)rule->timesTriggered;
     seed[15] = 0;
-    a = DcFnv1a_64(DC_FNV1A_64_OFFSET, (const char *)seed, sizeof(seed));
-    b = DcFnv1a_64(a, (const char *)seed, sizeof(seed));
-    U_sstream_init(&ss, rule->etag, sizeof(rule->etag));
-    U_sstream_put_hex_u64(&ss, a, 16, 0);
-    U_sstream_put_hex_u64(&ss, b, 16, 0);
+    DcFnv1a_Hex(seed, sizeof(seed), rule->etag);
 }
-
 uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS)
 {
     Rule *rule = 0;

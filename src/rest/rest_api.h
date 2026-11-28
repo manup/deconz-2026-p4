@@ -17,6 +17,7 @@
    actor makes the call, finds the resource by its name and sends what was written. Pure. */
 
 #include <stdint.h>
+#include "dc_digest.h"
 #include "http_msg.h"
 #include "json_write.h"
 #include "rest_route.h"
@@ -101,11 +102,10 @@ void RestApi_SuccessEnd(JsonWrite *out);
 /* One {"success": {address: raw}}, raw a value as JSON. */
 void RestApi_SuccessRaw(JsonWrite *out, DcStr address, DcStr raw);
 
-#define REST_API_ETAG_LENGTH 32
+#define REST_API_ETAG_LENGTH DC_FNV1A_HEX_LENGTH
 
 /* An etag of a resource's JSON, its etag left out, which changes whenever anything it shows
-   does: 32 hex digits, two FNV-1a of it from two seeds, where legacy's is an MD5 of the time
-   of its last change. */
+   does (DcFnv1a_Hex), where legacy's is an MD5 of the time of its last change. */
 void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1]);
 
 #endif /* REST_API_H */

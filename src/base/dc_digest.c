@@ -8,6 +8,7 @@
  *
  */
 
+#include "u_sstream_ex.h"
 #include "dc_digest.h"
 #include "dc_mem.h"
 
@@ -165,4 +166,16 @@ uint64_t DcFnv1a_64(uint64_t hash, const void *data, uint32_t length)
     }
 
     return hash;
+}
+
+/* FNV-1a's offset basis with its halves swapped, the second seed */
+#define DC_FNV1A_64_SWAPPED 0x84222325cbf29ce4u
+
+void DcFnv1a_Hex(const void *data, uint32_t length, char out[DC_FNV1A_HEX_LENGTH + 1])
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, DC_FNV1A_HEX_LENGTH + 1);
+    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, data, length), 16, 0);
+    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_SWAPPED, data, length), 16, 0);
 }

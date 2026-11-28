@@ -41,4 +41,10 @@ void DcSha1_Final(DcSha1 *sha, uint8_t digest[DC_SHA1_SIZE]);
 uint32_t DcFnv1a_32(uint32_t hash, const void *data, uint32_t length);
 uint64_t DcFnv1a_64(uint64_t hash, const void *data, uint32_t length);
 
+#define DC_FNV1A_HEX_LENGTH 32
+
+/* Two FNV-1a 64 of data, from the offset basis and from it with its halves swapped, as 32 hex
+   digits, terminated: an etag that changes whenever data does. */
+void DcFnv1a_Hex(const void *data, uint32_t length, char out[DC_FNV1A_HEX_LENGTH + 1]);
+
 #endif /* DC_DIGEST_H */

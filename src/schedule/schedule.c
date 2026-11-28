@@ -310,9 +310,6 @@ static void scheduleSetTime(Schedules *schedules, Schedule *schedule, const Sche
 static void scheduleEtag(uint16_t id, int64_t nowS, uint32_t salt, char *out)
 {
     uint8_t seed[16];
-    uint64_t a;
-    uint64_t b;
-    U_SStream ss;
 
     Dc_memcpy(seed, &nowS, sizeof(nowS));
     Dc_memcpy(seed + 8, &salt, sizeof(salt));
@@ -320,13 +317,8 @@ static void scheduleEtag(uint16_t id, int64_t nowS, uint32_t salt, char *out)
     seed[13] = (uint8_t)(id >> 8);
     seed[14] = 0;
     seed[15] = 0;
-    a = DcFnv1a_64(DC_FNV1A_64_OFFSET, (const char *)seed, sizeof(seed));
-    b = DcFnv1a_64(a, (const char *)seed, sizeof(seed));
-    U_sstream_init(&ss, out, 34);
-    U_sstream_put_hex_u64(&ss, a, 16, 0);
-    U_sstream_put_hex_u64(&ss, b, 16, 0);
+    DcFnv1a_Hex(seed, sizeof(seed), out);
 }
-
 /* The schedule's JSON written again from json with members set, kept as its text. */
 static int scheduleRewrite(Schedules *schedules, Schedule *schedule, JsonParse *json, const JsonCanonMember *members,
                            uint32_t count)

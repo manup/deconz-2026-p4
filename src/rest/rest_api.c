@@ -130,14 +130,7 @@ void RestApi_SuccessRaw(JsonWrite *out, DcStr address, DcStr raw)
     RestApi_SuccessEnd(out);
 }
 
-/* FNV-1a's offset basis with its halves swapped, the second seed */
-#define REST_API_ETAG_SEED 0x84222325cbf29ce4u
-
 void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
 {
-    U_SStream ss;
-
-    U_sstream_init(&ss, out, REST_API_ETAG_LENGTH + 1);
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, json.text, json.length), 16, 0);
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(REST_API_ETAG_SEED, json.text, json.length), 16, 0);
+    DcFnv1a_Hex(json.text, json.length, out);
 }

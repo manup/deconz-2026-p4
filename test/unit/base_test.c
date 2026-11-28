@@ -419,6 +419,8 @@ static int testSha1Is(const void *data, uint32_t length, const char *hex)
 /* draft-eastlake-fnv's offset bases and values of "a" and "foobar" */
 static void testFnv1a(void)
 {
+    char hex[DC_FNV1A_HEX_LENGTH + 1];
+
     CHECK(DcFnv1a_32(DC_FNV1A_32_OFFSET, "", 0) == 0x811c9dc5u && DcFnv1a_32(DC_FNV1A_32_OFFSET, "a", 1) == 0xe40c292cu &&
               DcFnv1a_32(DC_FNV1A_32_OFFSET, "foobar", 6) == 0xbf9cf968u,
           "FNV-1a of 32 bits");
@@ -426,6 +428,9 @@ static void testFnv1a(void)
               DcFnv1a_64(DC_FNV1A_64_OFFSET, "foobar", 6) == 0x85944171f73967e8ull &&
               DcFnv1a_64(DcFnv1a_64(DC_FNV1A_64_OFFSET, "foo", 3), "bar", 3) == 0x85944171f73967e8ull,
           "FNV-1a of 64 bits, in parts as at once");
+    DcFnv1a_Hex("a", 1, hex);
+    CHECK(Dc_streq(hex, "af63dc4c8601ec8c789e3e398d3ff5ff"),
+          "the two of the offset basis and its halves swapped, in hex");
 }
 
 /* FIPS 180's examples, a block boundary, and RFC 6455 §1.3's handshake. */
