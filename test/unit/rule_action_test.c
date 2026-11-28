@@ -119,8 +119,8 @@ static int testConfig(const char *body, uint16_t status, uint32_t index, const c
     RuleAction_Config(&s_write, &s_in, body, (uint32_t)Dc_strnlen(body, 256));
     value = DcStr_Bounded(answer->text, sizeof(answer->text));
 
-    if (answer->value.text)
-        value = answer->value;
+    if (answer->valueView.text)
+        value = answer->valueView;
 
     return s_write.status == status && index < s_write.answerCount && Dc_streq(answer->address, address) &&
            answer->type == type && DcStr_EqualText(value, text);

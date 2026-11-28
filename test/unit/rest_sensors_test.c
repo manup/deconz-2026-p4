@@ -15,7 +15,6 @@
    etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every sensor by its id's
    text, none of a device with no model id; the paths of /sensors. */
 
-#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"

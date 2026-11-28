@@ -13,7 +13,6 @@
    list, its state, its etag; every group by its id but the All group, which is /groups/0; a
    light's config.groups, the All group as "0"; the paths of /groups. */
 
-#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
@@ -70,22 +69,41 @@ static void testModel(void)
     Model_RestoreRestIds(&s_model, &lights, &sensors);
 }
 
-static int testWrite(int which, uint16_t id)
+/* a JSON written by write into s_json: 1 when it is whole */
+static int testWritten(JsonWrite *out)
+{
+    DcStr text;
+
+    return JsonWrite_Finish(out, &text) == DC_OK;
+}
+
+/* GET /groups/<id>: 1 when the group is there */
+static int testGroup(uint16_t id)
 {
     JsonWrite out;
-    DcStr text;
-    int isFound = 1;
 
     JsonWrite_Init(&out, s_json, sizeof(s_json));
+    return RestGroups_Group(&s_model, id, &out) && testWritten(&out);
+}
 
-    if (which == 0)
-        isFound = RestGroups_Group(&s_model, id, &out);
-    else if (which == 1)
-        RestGroups_List(&s_model, &out);
-    else
-        RestGroups_OfLight(&s_model, id, &out);
+/* GET /groups */
+static int testList(void)
+{
+    JsonWrite out;
 
-    return isFound && JsonWrite_Finish(&out, &text) == DC_OK;
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestGroups_List(&s_model, &out);
+    return testWritten(&out);
+}
+
+/* the light of id's config.groups */
+static int testOfLight(uint16_t id)
+{
+    JsonWrite out;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestGroups_OfLight(&s_model, id, &out);
+    return testWritten(&out);
 }
 
 static RestAnswer s_answer;
@@ -102,16 +120,16 @@ static void testGroups(void)
         "\"any_on\":false},\"type\":\"Room\"}";
     size_t length = sizeof(before) - 1;
 
-    CHECK(testWrite(0, 5) && strncmp(s_json, before, length) == 0 && strcmp(s_json + length + 32, after) == 0,
+    CHECK(testGroup(5) && strncmp(s_json, before, length) == 0 && strcmp(s_json + length + 32, after) == 0,
           "GET /groups/<id>: legacy's action defaults, a room's class, its device membership, its lights, its state");
-    CHECK(testWrite(0, 0) && strstr(s_json, "\"id\":\"65520\"") && strstr(s_json, "\"lights\":[\"3\",\"4\"]") &&
+    CHECK(testGroup(0) && strstr(s_json, "\"id\":\"65520\"") && strstr(s_json, "\"lights\":[\"3\",\"4\"]") &&
               strstr(s_json, "\"name\":\"All\"") && !strstr(s_json, "\"class\""),
           "/groups/0: legacy's All group, its id its address, every light that lists it; no class of no room");
-    CHECK(!testWrite(0, 7) && !testWrite(0, 9), "a deleted group, and an id no group has");
-    CHECK(testWrite(1, 0) && strncmp(s_json, "{\"5\":{\"action\":", 15) == 0 && !strstr(s_json, "\"65520\":") &&
+    CHECK(!testGroup(7) && !testGroup(9), "a deleted group, and an id no group has");
+    CHECK(testList() && strncmp(s_json, "{\"5\":{\"action\":", 15) == 0 && !strstr(s_json, "\"65520\":") &&
               !strstr(s_json, "Gone"),
           "GET /groups: every group by its id but the All group and the deleted");
-    CHECK(testWrite(2, 3) && strcmp(s_json, "[\"5\",\"0\"]") == 0, "a light's config.groups, the All group as 0");
+    CHECK(testOfLight(3) && strcmp(s_json, "[\"5\",\"0\"]") == 0, "a light's config.groups, the All group as 0");
 
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     CHECK(RestGroups_Event(&s_model, 5, &s_answer.json) && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
@@ -388,7 +406,7 @@ static void testScenes(void)
                        "{\"lights\":[{\"bri\":200,\"id\":\"3\",\"on\":true,\"transitiontime\":10}],\"name\":"
                        "\"Evening\",\"state\":0}"),
           "GET …/scenes/<sid>: each light's state, no colour of a light without one");
-    CHECK(testWrite(0, 5) && strstr(s_json, "\"scenes\":[{\"id\":\"1\",\"lightcount\":1,\"name\":\"Evening\","
+    CHECK(testGroup(5) && strstr(s_json, "\"scenes\":[{\"id\":\"1\",\"lightcount\":1,\"name\":\"Evening\","
                                            "\"transitiontime\":10},{\"id\":\"2\""),
           "the group's scenes: id, lightcount, name, transitiontime");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/1/store", "{\"transitiontime\": 30}", 200,
@@ -400,7 +418,7 @@ static void testScenes(void)
               strcmp(s_sceneAsked, "recall 2") == 0 &&
               testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/prev/recall", "", 200,
                            "[{\"success\":{\"id\":\"1\"}}]") &&
-              strcmp(s_sceneAsked, "recall 1") == 0 && testWrite(0, 5) && strstr(s_json, "\"scene\":\"1\""),
+              strcmp(s_sceneAsked, "recall 1") == 0 && testGroup(5) && strstr(s_json, "\"scene\":\"1\""),
           "PUT …/recall next and prev: the first, then on from the last recalled; the group's action.scene");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/1", "{\"name\": \"Night\"}", 200,
                        "[{\"success\":{\"/groups/5/scenes/1/name\":\"Night\"}}]"),
@@ -418,28 +436,36 @@ static void testLongLights(void)
 {
     static char body[1024];
     static char expected[2048];
-    static char list[1024];
-    uint32_t used = 0;
-    uint32_t i;
     const char *at;
     uint32_t errors = 0;
+    U_SStream ss;
+    uint32_t i;
 
-    used = (uint32_t)snprintf(list, sizeof(list), "\"3\"");
+    U_sstream_init(&ss, body, sizeof(body));
+    U_sstream_put_str(&ss, "{\"lights\":[\"3\"");
 
     for (i = 1; i < 60; i++)
-        used += (uint32_t)snprintf(list + used, sizeof(list) - used, ",      \"3\"");
+        U_sstream_put_str(&ss, ",      \"3\"");
 
-    snprintf(body, sizeof(body), "{\"lights\":[%s]}", list);
-    snprintf(expected, sizeof(expected), "[{\"success\":{\"/groups/1/lights\":[%s]}}]", list);
+    U_sstream_put_str(&ss, "]}");
+    U_sstream_init(&ss, expected, sizeof(expected));
+    U_sstream_put_str(&ss, "[{\"success\":{\"/groups/1/lights\":");
+    U_sstream_put_strn(&ss, body + 10, (uint32_t)strlen(body) - 11);
+    U_sstream_put_str(&ss, "}}]");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", body, 200, expected),
           "a list of 60 lights over 400 octets: its success the list whole as written");
 
-    used = (uint32_t)snprintf(list, sizeof(list), "\"100\"");
+    U_sstream_init(&ss, body, sizeof(body));
+    U_sstream_put_str(&ss, "{\"lights\":[\"100\"");
 
     for (i = 1; i < 40; i++)
-        used += (uint32_t)snprintf(list + used, sizeof(list) - used, ",\"%u\"", 100 + i);
+    {
+        U_sstream_put_str(&ss, ",\"");
+        U_sstream_put_ulonglong(&ss, 100 + i);
+        U_sstream_put_str(&ss, "\"");
+    }
 
-    snprintf(body, sizeof(body), "{\"lights\":[%s]}", list);
+    U_sstream_put_str(&ss, "]}");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/1", body, 200, 0) && !strstr(s_json, "success"),
           "40 lights not known: no success");
 

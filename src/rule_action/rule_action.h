@@ -49,8 +49,8 @@ typedef struct RuleActionAnswer
     uint32_t type;                          /* an error's, as legacy's errorToMap names it */
     char address[RULE_ACTION_ADDRESS_MAX];  /* a success of none: its value alone */
     char text[RULE_ACTION_TEXT_MAX];        /* an error's description; a success's value as JSON */
-    DcStr value;                            /* a success's value as JSON, in the write or its body, in
-                                               place of text when it has one */
+    DcStr valueView;                        /* a success's value held in the write or the body, in
+                                               place of text */
 } RuleActionAnswer;
 
 #define RULE_ACTION_RULE_RAW_MAX 400        /* a rule's name or status as the call wrote it */

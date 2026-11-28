@@ -101,8 +101,8 @@ void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
 
 static DcStr restApiAnswerValue(const RuleActionAnswer *entry)
 {
-    if (entry->value.text)
-        return entry->value;
+    if (entry->valueView.text)
+        return entry->valueView;
 
     return DcStr_Bounded(entry->text, sizeof(entry->text));
 }

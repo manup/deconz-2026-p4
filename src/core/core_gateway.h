@@ -35,4 +35,7 @@ int CoreGateway_IsUnlocked(const CoreGateway *gateway, uint32_t nowMs);
    wallMs, unless one is still open, as legacy keeps what it found while joining lasts. */
 void CoreGateway_Searched(CoreGateway *gateway, int wasOpen, uint64_t wallMs);
 
+/* The last search's round, 0 before any, and its start (*startMs unless startMs is 0). */
+uint32_t CoreGateway_Round(const CoreGateway *gateway, uint64_t *startMs);
+
 #endif /* CORE_GATEWAY_H */

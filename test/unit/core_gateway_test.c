@@ -31,15 +31,17 @@ static void testUnlock(void)
 
 static void testSearch(void)
 {
+    uint64_t startMs = 0;
+
     Dc_memset(&s_gateway, 0, sizeof(s_gateway));
     CoreGateway_Searched(&s_gateway, 1, 1000);
-    CHECK(s_gateway.searchRound == 1 && s_gateway.searchStartMs == 1000,
+    CHECK(CoreGateway_Round(&s_gateway, &startMs) == 1 && startMs == 1000,
           "the first search a round of its own, though joining was open for another reason");
     CoreGateway_Searched(&s_gateway, 1, 2000);
-    CHECK(s_gateway.searchRound == 1 && s_gateway.searchStartMs == 1000,
+    CHECK(CoreGateway_Round(&s_gateway, &startMs) == 1 && startMs == 1000,
           "a search asked again while joining is open: the same round, what it found kept");
     CoreGateway_Searched(&s_gateway, 0, 3000);
-    CHECK(s_gateway.searchRound == 2 && s_gateway.searchStartMs == 3000,
+    CHECK(CoreGateway_Round(&s_gateway, &startMs) == 2 && startMs == 3000 && CoreGateway_Round(&s_gateway, 0) == 2,
           "joining closed since: a new round, the last one's found forgotten");
 }
 

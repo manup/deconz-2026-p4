@@ -96,7 +96,7 @@ void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr valu
     if (!answer)
         return;
 
-    answer->value = value;
+    answer->valueView = value;
 }
 
 void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int value)

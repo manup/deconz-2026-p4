@@ -29,3 +29,11 @@ void CoreGateway_Searched(CoreGateway *gateway, int wasOpen, uint64_t wallMs)
     gateway->searchRound++;
     gateway->searchStartMs = wallMs;
 }
+
+uint32_t CoreGateway_Round(const CoreGateway *gateway, uint64_t *startMs)
+{
+    if (startMs)
+        *startMs = gateway->searchStartMs;
+
+    return gateway->searchRound;
+}

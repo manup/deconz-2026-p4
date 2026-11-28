@@ -102,7 +102,7 @@ const RuleActionInputs *CoreActor_ActionInputs(void);
 uint32_t CoreActor_SearchRound(uint64_t *startMs);
 
 /* 1 while PUT /config's unlock holds: POST /api makes a key for a request from any host. */
-int CoreActor_IsUnlocked(uint32_t nowMs);
+int CoreActor_IsUnlocked(void);
 
 /* PUT /config's unlock for seconds from now; 0 locks it. */
 void CoreActor_Unlock(uint32_t seconds);

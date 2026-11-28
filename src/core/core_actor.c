@@ -1779,9 +1779,9 @@ void CoreActor_Unlock(uint32_t seconds)
     CoreGateway_Unlock(&s_coreActor.gateway, seconds, (uint32_t)Pl_MonotonicMs());
 }
 
-int CoreActor_IsUnlocked(uint32_t nowMs)
+int CoreActor_IsUnlocked(void)
 {
-    return CoreGateway_IsUnlocked(&s_coreActor.gateway, nowMs);
+    return CoreGateway_IsUnlocked(&s_coreActor.gateway, (uint32_t)Pl_MonotonicMs());
 }
 
 DcStatus CoreActor_Search(uint32_t seconds)
@@ -1797,10 +1797,7 @@ DcStatus CoreActor_Search(uint32_t seconds)
 
 uint32_t CoreActor_SearchRound(uint64_t *startMs)
 {
-    if (startMs)
-        *startMs = s_coreActor.gateway.searchStartMs;
-
-    return s_coreActor.gateway.searchRound;
+    return CoreGateway_Round(&s_coreActor.gateway, startMs);
 }
 
 DcStatus CoreActor_Cancel(uint32_t id)

@@ -76,7 +76,7 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Key(out, DC_STR("factorynew"));
     JsonWrite_Bool(out, 0);
     JsonWrite_Key(out, DC_STR("linkbutton"));
-    JsonWrite_Bool(out, CoreActor_IsUnlocked((uint32_t)Pl_MonotonicMs()));
+    JsonWrite_Bool(out, CoreActor_IsUnlocked());
     JsonWrite_Key(out, DC_STR("localtime"));
     JsonWrite_String(out, DcStr_Bounded(local, sizeof(local)));
     JsonWrite_Key(out, DC_STR("modelid"));

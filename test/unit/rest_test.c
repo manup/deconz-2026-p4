@@ -149,9 +149,9 @@ static void testWriteAnswers(void)
     entry = &s_write.answers[2];
     entry->kind = RULE_ACTION_ANSWER_ALSO;
     Dc_memcpy(entry->address, "/groups/3/name", 14);
-    entry->value = DC_STR("\"Hall\"");
+    entry->valueView = DC_STR("\"Hall\"");
     entry = &s_write.answers[3];
-    entry->value = DC_STR("\"/schedules/1 deleted.\"");
+    entry->valueView = DC_STR("\"/schedules/1 deleted.\"");
     entry = &s_write.answers[4];
     entry->kind = RULE_ACTION_ANSWER_NONE_TAKEN;
     entry = &s_write.answers[5];
