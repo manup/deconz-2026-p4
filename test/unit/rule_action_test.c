@@ -75,6 +75,20 @@ static int testRecall(uint16_t address, uint8_t id)
 }
 
 static uint32_t s_searches;
+static int64_t s_permitS = -1;
+static int64_t s_unlockS = -1;
+static DcStatus s_permitStatus;
+
+static DcStatus testPermitJoin(uint32_t seconds)
+{
+    s_permitS = seconds;
+    return s_permitStatus;
+}
+
+static void testUnlock(uint32_t seconds)
+{
+    s_unlockS = seconds;
+}
 
 static DcStatus testSearch(uint32_t seconds)
 {
@@ -84,13 +98,55 @@ static DcStatus testSearch(uint32_t seconds)
 }
 
 static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
-                                       .search = testSearch };
+                                       .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
 static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_sink };
 
 /* a GET of address as a schedule's command: 1 when answered 200 */
 static int testIsGot(const char *address)
 {
     return RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("GET"), DC_STR(""));
+}
+
+/* PUT /config of body: its status, and its answer at index of address, its type or its value */
+static int testConfig(const char *body, uint16_t status, uint32_t index, const char *address, uint32_t type,
+                      const char *text)
+{
+    const RuleActionAnswer *answer = &s_write.answers[index];
+    DcStr value;
+
+    s_permitS = -1;
+    s_unlockS = -1;
+    RuleAction_Config(&s_write, &s_in, body, (uint32_t)Dc_strnlen(body, 256));
+    value = DcStr_Bounded(answer->text, sizeof(answer->text));
+
+    if (answer->value.text)
+        value = answer->value;
+
+    return s_write.status == status && index < s_write.answerCount && Dc_streq(answer->address, address) &&
+           answer->type == type && DcStr_EqualText(value, text);
+}
+
+/* PUT /config's permitjoin and unlock, each checked in its turn, the first fault alone */
+static void testConfigs(void)
+{
+    CHECK(testConfig("{\"permitjoin\": 60, \"unlock\": 600}", 200, 0, "/config/permitjoin", 0, "60") &&
+              s_write.answerCount == 2 && Dc_streq(s_write.answers[1].address, "/config/unlock") &&
+              s_permitS == 60 && s_unlockS == 600,
+          "permitjoin and unlock: joining opened, the gateway unlocked, a success of each, permitjoin's first");
+    CHECK(testConfig("{\"permitjoin\": 255, \"unlock\": 60}", 400, 0, "/config/permitjoin", 7,
+                     "invalid value, 255, for parameter, permitjoin") &&
+              s_write.answerCount == 1 && s_permitS == -1 && s_unlockS == -1,
+          "permitjoin past 254: refused alone, nothing done");
+    CHECK(testConfig("{\"unlock\": 601}", 400, 0, "/config/unlock", 7, "invalid value, 601, for parameter, unlock") &&
+              s_unlockS == -1,
+          "unlock past 600: refused");
+    s_permitStatus = DC_ERR_STATE;
+    CHECK(testConfig("{\"permitjoin\": 60}", 503, 0, "/config/permitjoin", 951, "the network is not up, or busy"),
+          "joining refused by the core: 503");
+    s_permitStatus = DC_OK;
+    CHECK(testConfig("{\"name\": \"x\"}", 400, 0, "/config", 5, "missing parameters in body") &&
+              testConfig("[1]", 400, 0, "/config", 2, "body contains invalid JSON"),
+          "neither key, or no object: refused");
 }
 
 /* POST /sensors of body: 1 when it searched */
@@ -357,6 +413,7 @@ int main(void)
               testSearched("}{") && testSearched("[1]"),
           "POST /sensors of a body that is no object of a key, JSON or not: legacy's search");
     testLargeBody();
+    testConfigs();
     testReentry();
     return Harness_Finish("unit.rule_action");
 }
