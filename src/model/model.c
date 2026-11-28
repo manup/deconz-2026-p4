@@ -481,9 +481,16 @@ const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, 
     return 0;
 }
 
-/* the light's or the sensor's sub-device of uniqueId, in either case, of an id given when hasId;
-   0 for none */
-static const ModelResource *modelResourceOfUid(const Model *model, int isLight, int hasId, DcStr uniqueId)
+/* which sub-devices a uniqueid is looked up among */
+typedef enum ModelUidScope
+{
+    MODEL_UID_SENSOR,               /* a sensor's, its REST id given or not */
+    MODEL_UID_REST_SENSOR,          /* a sensor's of a REST id */
+    MODEL_UID_REST_LIGHT            /* a light's of a REST id */
+} ModelUidScope;
+
+/* the sub-device of uniqueId among scope, in either case; 0 for none */
+static const ModelResource *modelResourceOfUid(const Model *model, ModelUidScope scope, DcStr uniqueId)
 {
     char text[MODEL_UID_MAX];
     const ModelResource *sub;
@@ -499,7 +506,8 @@ static const ModelResource *modelResourceOfUid(const Model *model, int isLight, 
         {
             sub = &model->resources[device->firstResource + r];
 
-            if ((sub->isLight != 0) != (isLight != 0) || (hasId && sub->restId == 0))
+            if ((sub->isLight != 0) != (scope == MODEL_UID_REST_LIGHT) ||
+                (scope != MODEL_UID_SENSOR && sub->restId == 0))
                 continue;
 
             ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, text);
@@ -519,7 +527,10 @@ uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
     if (!isLight && ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
         return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId)->id;
 
-    sub = modelResourceOfUid(model, isLight, 1, uniqueId);
+    if (isLight)
+        sub = modelResourceOfUid(model, MODEL_UID_REST_LIGHT, uniqueId);
+    else
+        sub = modelResourceOfUid(model, MODEL_UID_REST_SENSOR, uniqueId);
 
     if (!sub)
         return 0;
@@ -529,7 +540,7 @@ uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
 
 int Model_HasSensorUid(const Model *model, DcStr uniqueId)
 {
-    return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId) != 0 || modelResourceOfUid(model, 0, 0, uniqueId) != 0;
+    return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId) != 0 || modelResourceOfUid(model, MODEL_UID_SENSOR, uniqueId) != 0;
 }
 
 uint16_t Model_SensorRestId(const Model *model, DcStr text)
@@ -746,5 +757,5 @@ const ModelItem *Model_ObjectItem(const Model *model, const ModelRestObject *obj
         DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK || atom == 0)
         return 0;
 
-    return ModelVirtual_ItemOf(object->virtual, atom);
+    return ModelVirtuals_ItemOf(object->virtual, atom);
 }

@@ -117,7 +117,7 @@ static uint32_t modelVirtualItemIndex(const ModelVirtual *virtual, DcAtom name)
     return virtual->itemCount;
 }
 
-const ModelItem *ModelVirtual_ItemOf(const ModelVirtual *virtual, DcAtom name)
+const ModelItem *ModelVirtuals_ItemOf(const ModelVirtual *virtual, DcAtom name)
 {
     uint32_t index = modelVirtualItemIndex(virtual, name);
 
