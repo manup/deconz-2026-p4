@@ -78,12 +78,13 @@ static void testConfig(void)
 
 static void testFullState(void)
 {
+    static const char head[] = "{\"config\":{\"UTC\":";
     JsonWrite out;
     DcStr text;
 
     JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestConfigApi_FullState(&s_reads, &out);
-    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"config\":{\"UTC\":", 17) == 0 &&
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, head, sizeof(head) - 1) == 0 &&
               strstr(s_json, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{},\"rules\":{},\"schedules\":{},"
                              "\"sensors\":{}}") != 0,
           "the full state: config, then each resource in a QMap's order, empty ones as objects");
