@@ -28,7 +28,7 @@
    lists the group), name, scenes, state (any_on and all_on of its reachable lights), type,
    uniqueid when it has one. 0 for no such group. */
 int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out);
-/* The same of a group RuleAction_Found found. */
+/* The same, of group. */
 void RestGroups_Write(const Model *model, const ModelGroup *group, JsonWrite *out);
 
 /* GET /groups: every group by its id, but a deleted one and legacy's All group. */

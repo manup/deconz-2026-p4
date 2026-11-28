@@ -13,7 +13,7 @@
 
 /* What a call of the REST API does, for a client and for a rule's or a schedule's action alike:
    every write but /devices', as legacy makes it, its effects through a sink and its answers given
-   back; and whether the object a route names is there. Pure. */
+   back; and the object a route names, found. Pure. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -174,19 +174,20 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
 DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer);
 
 /* The object a route names, as RuleAction_Found found it; all 0 for a list or the config. */
-typedef struct RuleActionObject
+typedef struct RuleActionFound
 {
-    uint16_t id;                            /* a light's or a sensor's REST id, a sensor's of its uniqueid too */
-    ModelRestObject object;                 /* a light's or a sensor's */
+    uint16_t id;                            /* a light's or a sensor's REST id, also when the route names
+                                               a sensor by its uniqueid */
+    ModelRestObject restObject;             /* a light's or a sensor's */
     const ModelGroup *group;                /* a group's, its scenes' or a scene's */
     const ModelScene *scene;
     const Rule *rule;
     const Schedule *schedule;
-} RuleActionObject;
+} RuleActionFound;
 
 /* 1 and *out when the object route names is there: its light, sensor, group, scene, rule or
    schedule; of a list or the config, 1. The REST API's GETs and a rule's alike. */
-int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionObject *out);
+int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionFound *out);
 
 /* A rule's or a schedule's action, its address with /api/<key> or none, routed as REST routes a
    call: 1 when legacy answers it 200, as its triggerRule asks to go on. */

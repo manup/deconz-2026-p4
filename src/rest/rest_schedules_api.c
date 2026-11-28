@@ -11,7 +11,7 @@
 #include "rest_schedules.h"
 #include "rest_schedules_api.h"
 
-void RestSchedulesApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads,
+void RestSchedulesApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads,
                           JsonWrite *out)
 {
     if (route->kind == API_ROUTE_SCHEDULES)

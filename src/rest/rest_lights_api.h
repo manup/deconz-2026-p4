@@ -19,7 +19,7 @@
 RestCallResult RestLightsApi_Call(const RestCall *call);
 
 /* GET /lights and a light. */
-void RestLightsApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads,
+void RestLightsApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads,
                        JsonWrite *out);
 
 #endif /* REST_LIGHTS_API_H */

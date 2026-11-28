@@ -127,7 +127,7 @@ void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-void RestConfigApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads, JsonWrite *out)
+void RestConfigApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads, JsonWrite *out)
 {
     (void)route;
     (void)found;

@@ -229,7 +229,7 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionObject *out)
+int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionFound *out)
 {
     const Model *model = state->model;
 
@@ -242,12 +242,12 @@ int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleAc
     {
     case API_ROUTE_LIGHT:
         out->id = route->id;
-        out->object.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &out->object.resource);
-        return out->object.device != 0;
+        out->restObject.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &out->restObject.resource);
+        return out->restObject.device != 0;
 
     case API_ROUTE_SENSOR:
         out->id = Model_SensorRestId(model, route->idText);
-        return Model_SensorOf(model, out->id, &out->object);
+        return Model_SensorOf(model, out->id, &out->restObject);
 
     case API_ROUTE_GROUP:
     case API_ROUTE_SCENES:
@@ -278,7 +278,7 @@ int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleAc
 int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = Http_Method(method);
-    RuleActionObject found;
+    RuleActionFound found;
     ApiRoute route;
     ApiPath path;
 

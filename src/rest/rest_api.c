@@ -166,7 +166,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
 
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
 {
-    RuleActionObject found;
+    RuleActionFound found;
     ApiRoute apiRoute;
 
     ApiRoute_Of(&call->route->path, call->method, &apiRoute);

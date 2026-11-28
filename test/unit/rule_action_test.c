@@ -364,7 +364,7 @@ static void testReentry(void)
 /* 1 when RuleAction_Found finds what path names, of the GET's route */
 static int testFound(const RuleActionState *state, const char *path)
 {
-    RuleActionObject found;
+    RuleActionFound found;
     ApiPath parsed;
     ApiRoute route;
 
@@ -376,7 +376,7 @@ static int testFound(const RuleActionState *state, const char *path)
 /* the REST id RuleAction_Found finds for path, 0 for none */
 static uint16_t testFoundId(const RuleActionState *state, const char *path)
 {
-    RuleActionObject found;
+    RuleActionFound found;
     ApiPath parsed;
     ApiRoute route;
 

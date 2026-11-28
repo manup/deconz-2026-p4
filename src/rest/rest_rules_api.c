@@ -11,7 +11,7 @@
 #include "rest_rules.h"
 #include "rest_rules_api.h"
 
-void RestRulesApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads, JsonWrite *out)
+void RestRulesApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_RULES)
         RestRules_List(reads->core->rules, out);

@@ -75,7 +75,7 @@ struct RestResource
 };
 
 
-/* resource begun for the light or the sensor of REST id id, object its sub-device or its
+/* resource begun for a light or a sensor: its REST id, and object, its sub-device or its
    virtual sensor. */
 void RestResource_Begin(RestResource *resource, const Model *model, uint16_t id, const ModelRestObject *object,
                         RestResourceMember member, void *face);

@@ -44,6 +44,6 @@ int HarnessRest_CallOne(HarnessRest *rest, HttpMethod method, const char *resour
                         uint32_t length);
 
 /* A GET of no resource: for a suite that calls only writes. */
-void HarnessRest_NoGet(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads, JsonWrite *out);
+void HarnessRest_NoGet(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads, JsonWrite *out);
 
 #endif /* HARNESS_REST_H */

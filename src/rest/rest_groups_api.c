@@ -12,7 +12,7 @@
 #include "rest_groups_api.h"
 
 
-void RestGroupsApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads, JsonWrite *out)
+void RestGroupsApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads, JsonWrite *out)
 {
     const Model *model = reads->core->model;
 

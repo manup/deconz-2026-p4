@@ -101,7 +101,7 @@ static void restGroupsSceneList(const Model *model, const ModelGroup *group, Jso
 }
 
 /* The group's object, its etag included when etag is given. */
-static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_t id, const char *etag, JsonWrite *out)
+static void restGroupsObject(const Model *model, const ModelGroup *group, uint16_t id, const char *etag, JsonWrite *out)
 {
     char text[REST_ID_TEXT_MAX];
     const ModelGroupAction *action = &group->action;
@@ -235,13 +235,13 @@ void RestGroups_Write(const Model *model, const ModelGroup *group, JsonWrite *ou
 
     /* the etag of all it shows but it, as a light's */
     JsonWrite_Init(&scratch, s_scratch, sizeof(s_scratch));
-    restGroupsWrite(model, group, group->address, 0, &scratch);
+    restGroupsObject(model, group, group->address, 0, &scratch);
 
     if (JsonWrite_Finish(&scratch, &text) != DC_OK)
         text = DcStr_Make("", 0);
 
     RestApi_Etag(text, etag);
-    restGroupsWrite(model, group, group->address, etag, out);
+    restGroupsObject(model, group, group->address, etag, out);
 }
 
 int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)

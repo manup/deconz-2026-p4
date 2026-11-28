@@ -20,7 +20,7 @@
 RestCallResult RestConfigApi_Call(const RestCall *call);
 
 /* GET /config, by the clocks, the zone and the windows of reads. */
-void RestConfigApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads,
+void RestConfigApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads,
                        JsonWrite *out);
 
 /* What GET /config tells of the process: the port its WebSocket is on, its version. */
