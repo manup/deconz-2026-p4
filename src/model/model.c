@@ -540,7 +540,8 @@ uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
 
 int Model_HasSensorUid(const Model *model, DcStr uniqueId)
 {
-    return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId) != 0 || modelResourceOfUid(model, MODEL_UID_SENSOR, uniqueId) != 0;
+    return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId) != 0 ||
+           modelResourceOfUid(model, MODEL_UID_SENSOR, uniqueId) != 0;
 }
 
 uint16_t Model_SensorRestId(const Model *model, DcStr text)
