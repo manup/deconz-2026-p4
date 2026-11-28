@@ -11,7 +11,7 @@
 #ifndef SCHEDULE_H
 #define SCHEDULE_H
 
-/* Schedules as legacy's rest_schedules.cpp keeps and fires them (docs/internal/rules-plan.md):
+/* Schedules as legacy's rest_schedules.cpp keeps and fires them:
    a command, an address, a method and a body, run at a time:
    - YYYY-MM-DDThh:mm:ss once;
    - W<bbb>/Thh:mm:ss on the weekdays of bbb, Monday 64 to Sunday 1;
@@ -21,7 +21,7 @@
    A schedule due is fired by its sink at its time; one late by SCHEDULE_LATE_S or more, as
    after a stop, is not: a time once or a timer disabled (deleted with autodelete), a weekly
    one left for its next day. A timer's next run counts from its last, where legacy's drifts
-   (rules-plan.md §3). Each schedule's object is kept as the JSON legacy keeps in its
+. Each schedule's object is kept as the JSON legacy keeps in its
    schedules table, members in legacy's order (json_canon.h), in one pool of text.
    Pure: the time is the caller's, in seconds since 1970. */
 

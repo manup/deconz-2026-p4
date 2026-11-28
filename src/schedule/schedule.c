@@ -677,7 +677,7 @@ static void scheduleKeyResult(ScheduleSetResult *out, const char *key, DcStr raw
 }
 
 /* a schedule enabled again without a new time: its next firing from nowS, where legacy's fires
-   at once (rules-plan.md §3) */
+   at once */
 static void scheduleRestart(Schedules *schedules, Schedule *schedule, int64_t nowS)
 {
     JsonParseToken tokens[SCHEDULE_TOKENS];
