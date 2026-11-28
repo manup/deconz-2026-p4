@@ -36,7 +36,8 @@ typedef struct DcTextPool
 /* Every slot empty. */
 void DcTextPool_Init(DcTextPool *pool, char *bytes, uint32_t size, DcTextSlot *slots, uint32_t slotCount);
 
-/* text kept as slot's, in place of its own; 0, and the slot empty, when the pool has no room for it. */
+/* text kept as slot's, in place of its own; 0, and the slot empty, when the pool has no room for it.
+   text never lies in the pool: its texts move as it is kept. */
 int DcTextPool_Keep(DcTextPool *pool, uint32_t slot, DcStr text);
 
 /* The slot emptied, its room free at the next move. */
