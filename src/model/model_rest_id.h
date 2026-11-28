@@ -66,7 +66,7 @@ typedef struct ModelRestId
     uint8_t groupCount;                     /* a light's groups, as its nodes row's groups list them */
     uint8_t isGroupsChanged;                /* its groups changed since its row was written */
     uint16_t groups[MODEL_REST_GROUPS_MAX];
-    uint8_t name[DC_TEXT_SIZE(MODEL_REST_NAME_MAX)];  /* a DcText field, empty when its row has none */
+    uint8_t name[DC_TEXT_SIZE(MODEL_REST_NAME_MAX)];  /* empty when its row has none */
 } ModelRestId;
 
 typedef struct ModelRestIds

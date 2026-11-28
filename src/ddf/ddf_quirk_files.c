@@ -11,7 +11,7 @@
 #include "ddf_quirks.h"
 #include "dc_str.h"
 
-#define DDF_QUIRK_SCRIPT_NAME_MAX 64    /* a built-in script's file name, at most */
+#define DDF_QUIRK_SCRIPT_NAME_MAX 64
 
 /* A script beside a built-in quirk file: every file is at the table's top, "/<name>". */
 static DcStatus ddfQuirkScriptFile(void *context, const char *path, const char *script, const char **text,

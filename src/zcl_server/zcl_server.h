@@ -52,14 +52,14 @@ typedef struct ZclServerEvent
 typedef struct ZclServerTime
 {
     uint32_t time;                  /* UTC */
-    uint8_t status;                 /* master, master zone DST, superseding: 0x0D; 0 when the time is not known */
+    uint8_t status;                 /* master, master zone DST, superseding; 0 when the time is not known */
     int32_t timeZone;               /* the standard offset, outside DST; legacy's the offset at the year's start */
     uint32_t dstStart;
     uint32_t dstEnd;
     int32_t dstShift;
     uint32_t standardTime;          /* time and timeZone */
     uint32_t localTime;             /* and dstShift while DST holds */
-    uint32_t validUntil;            /* 360 days on */
+    uint32_t validUntil;            /* time and legacy's span of validity */
 } ZclServerTime;
 
 /* Time's attributes at utcS (seconds since 1970), the zone's DST transitions of that
@@ -88,9 +88,9 @@ typedef enum ZclServerZoneState
     ZCL_SERVER_ZONE_WAIT_READ = 3,
     ZCL_SERVER_ZONE_WRITE_CIE = 4,          /* the coordinator's address to be written */
     ZCL_SERVER_ZONE_WAIT_WRITE = 5,
-    ZCL_SERVER_ZONE_DELAY_ENROLL = 6,       /* an Enroll Response due, 5 s on */
+    ZCL_SERVER_ZONE_DELAY_ENROLL = 6,       /* an Enroll Response due, after a delay */
     ZCL_SERVER_ZONE_ENROLL = 7,
-    ZCL_SERVER_ZONE_WAIT_ENROLL = 8         /* read again, 2 s on */
+    ZCL_SERVER_ZONE_WAIT_ENROLL = 8         /* read again, after a pause */
 } ZclServerZoneState;
 
 #define ZCL_SERVER_ZONE_PENDING_CIE 0x10    /* legacy's R_PENDING_WRITE_CIE_ADDRESS */

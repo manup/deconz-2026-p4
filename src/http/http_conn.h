@@ -49,7 +49,7 @@
 #define HTTP_CONN_IN_MAX (16u * 1024)       /* a head and a body: a REST body larger is 413 */
 #define HTTP_CONN_TEXT_MAX 128u             /* a client's text frame passed on: a command on its socket */
 #define HTTP_CONN_OUT_MAX 2048u             /* an answer's head, and a 100 Continue */
-#define HTTP_CONN_HEAD_MS 10000u            /* legacy's 10 s idle */
+#define HTTP_CONN_HEAD_MS 10000u            /* legacy's idle timeout */
 #define HTTP_CONN_BODY_MS 30000u
 #define HTTP_CONN_WRITE_MS 30000u
 #define HTTP_CONN_FRAME_MS HTTP_CONN_WRITE_MS /* a WebSocket frame: a slow reader holds no other back */

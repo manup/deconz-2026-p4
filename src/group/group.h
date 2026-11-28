@@ -60,7 +60,7 @@ typedef enum GroupOpKind
     GROUP_OP_REMOVE = 2,
     GROUP_OP_READ = 3,                      /* Get Group Membership */
     GROUP_OP_READ_BACK = 4,                 /* a member's state read after its group's action */
-    GROUP_OP_REMOVE_SCENE = 5               /* Remove Scene to a member */
+    GROUP_OP_REMOVE_SCENE = 5
 } GroupOpKind;
 
 /* A light a client removed from a group, until it is seen not to hold it. */
@@ -98,7 +98,8 @@ typedef struct GroupStats
     uint32_t sent;
     uint32_t done;
     uint32_t givenUp;                       /* GROUP_TRIES_MAX sent and no answer */
-    uint32_t refused;                       /* an add the light had no room for */
+    uint32_t refused;                       /* a Default Response not SUCCESS, or an add the light had
+                                               no room for */
     uint32_t learnt;                        /* a group a light had and its model did not list */
     uint32_t full;                          /* a command to send and no room for it */
 } GroupStats;

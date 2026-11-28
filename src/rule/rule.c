@@ -17,7 +17,7 @@
 #include "u_sstream_ex.h"
 #include "rule.h"
 
-#define RULE_TOKENS 256                     /* a body's conditions and actions */
+#define RULE_TOKENS 256                     /* a rule's conditions, or its actions */
 #define RULE_TICK_S 1                       /* legacy's config/localtime tick */
 
 /* a rule's two texts in the pool: its conditions' slot, its actions' the next */

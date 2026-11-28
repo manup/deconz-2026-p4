@@ -58,13 +58,13 @@ typedef enum JsPunct
 typedef struct JsToken
 {
     JsTokenType type;
-    uint32_t start;                 /* offset in the source */
+    uint32_t start;
     uint32_t length;
-    int isAfterNewline;             /* a line terminator came between it and the token before */
+    int isAfterNewline;
     JsKeyword keyword;
     JsPunct punct;
     double number;
-    const char *error;              /* why a JS_TOK_ERROR is one */
+    const char *error;
 } JsToken;
 
 typedef struct JsLexer

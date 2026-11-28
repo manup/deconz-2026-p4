@@ -12,7 +12,7 @@
 #include "dc_mem.h"
 #include "dc_str.h"
 
-#define DDF_FUNCTION_SCRIPT_NAME_MAX 64  /* a built-in script's file name, at most */
+#define DDF_FUNCTION_SCRIPT_NAME_MAX 64
 
 /* A script beside a built-in function file: every file is at the table's top, "/<name>". */
 static DcStatus ddfFunctionScript(void *context, const char *path, const char *script, const char **text,

@@ -181,7 +181,7 @@ typedef struct ModelStats
     uint32_t confirmsUnmatched;
     uint32_t requestsRefused;       /* the sink could not send */
     uint32_t tableRefused;
-    uint32_t matchExprRuns;         /* a DDF's matchexpr evaluated for a device */
+    uint32_t matchExprRuns;
     uint32_t matchExprErrors;       /* of them, a run that threw: its DDF left out, as a false one is */
     uint32_t matchReadsDropped;     /* beyond DEVICE_MATCH_READ_MAX */
     uint32_t matchReadsValued;      /* answered with the attribute's value */
@@ -207,7 +207,7 @@ typedef struct ModelStats
     uint32_t bindingsNotMade;       /* groupcast, or beyond BIND_ROUND_MAX and BIND_ROUND_REPORT_MAX */
     uint32_t bindingsRemoved;       /* Unbind_rsp SUCCESS for a binding the DDF no longer names */
     uint32_t unbindsRefused;
-    uint32_t devicesRestored;       /* kept from an earlier run */
+    uint32_t devicesRestored;
     uint32_t devicesRestoredPart;   /* of those, without what a match needs: interviewed, a sleeper when heard */
     uint32_t devicesHeard;          /* added on a first frame, not an announcement */
     uint32_t devicesKeptHeard;      /* kept, and heard in this run before the load was done: this run's stands */
@@ -238,7 +238,7 @@ typedef struct Model
 {
     ModelSink sink;
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
-    ModelNames names;               /* the items the model looks up itself */
+    ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     uint32_t defCount;
     ModelItemDef defs[MODEL_ITEM_DEF_MAX];
@@ -283,9 +283,6 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
    each of a type the model knows made at its id, its items from its row's JSON; one of a type
    not known counted. */
 void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count);
-/* What of a virtual sensor is to be written to its row: its names, and each of its items as
-   a key of state or config and its value as JSON, legacy's toVariant serialized; null for one
-   never set. */
 /* The virtual sensor of id's item of name set to value by a client, an optional item of its
    type made; a state item stamping each item stamped "state" (state/lastupdated) at the wall
    clock; told as an item event of virtualId, the sensor to be kept. MODEL_ITEM_REFUSED for no
@@ -305,6 +302,9 @@ uint16_t Model_HideSensor(Model *model, ModelDevice *device, uint32_t resource);
 /* The device's hidden sensors given new ids, its device having announced again, as legacy's
    comes back; how many. */
 uint32_t Model_UnhideSensors(Model *model, ModelDevice *device);
+/* What of a virtual sensor is to be written to its row: its names, and each of its items as
+   a key of state or config and its value as JSON, legacy's toVariant serialized; null for one
+   never set. */
 void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out);
 /* The lights and sensors an earlier run or legacy kept, and every id their rows hold, before the devices are
    restored; each table drawn as legacy draws its kind. */

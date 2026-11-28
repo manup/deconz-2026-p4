@@ -15,7 +15,7 @@
 
 #define JS_KEY_MAX 64                   /* a property or member name looked up */
 #define JS_TEXT_MAX 32                  /* a number as text */
-#define JS_PADSTART_MAX 32              /* legacy's Utils.padStart caps the length at 32 */
+#define JS_PADSTART_MAX 32              /* legacy's Utils.padStart throws for a longer maxLength */
 #define JS_MS_PER_DAY 86400000.0
 #define JS_RADIX_FRACTION_DIGITS 20
 

@@ -31,7 +31,8 @@
 #define CORE_ACTOR_TAG_SAVE 2
 #define CORE_ACTOR_TAG_DELETE 3
 #define CORE_ACTOR_READ_BACK_MS 1000u      /* a group's lights read back this long after its transition */
-#define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn */
+#define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn;
+                                              as many sensors deleted alone */
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
 typedef struct CoreActorSave
@@ -39,7 +40,7 @@ typedef struct CoreActorSave
     int hasDevice;
     ModelKeptDevice device;
     ModelKeptItems items;
-    int hasGroup;                   /* a group's row to write */
+    int hasGroup;
     ModelGroup group;
     int hasScene;                   /* a scene's row to write, or to delete */
     ModelScene scene;
@@ -57,7 +58,7 @@ typedef struct CoreActorSave
     uint8_t isScheduleDeleted;
     uint32_t scheduleLength;
     char scheduleText[SCHEDULE_TEXT_MAX];
-    int hasVirtual;                 /* a virtual sensor's row to write */
+    int hasVirtual;
     ModelKeptVirtualWrite virtual;
     uint16_t deleteVirtual;         /* a virtual sensor's row to delete; 0: none */
 } CoreActorSave;
@@ -76,7 +77,7 @@ typedef struct CoreActor
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
     uint8_t isAllGroup;             /* --all-group, set again on the groups when they are restored */
-    uint8_t isGroupSaveDue[MODEL_GROUP_MAX];   /* a group's row to write */
+    uint8_t isGroupSaveDue[MODEL_GROUP_MAX];
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
     uint32_t armedAtMs;

@@ -17,7 +17,7 @@
 
 #include "pl.h"
 
-#define PL_DIGITS_MAX 17                /* a double needs at most 17 significant digits */
+#define PL_DIGITS_MAX 17                /* the significant digits a double needs, at most */
 #define PL_DECIMAL_MAX 400              /* the longest decimal number read */
 
 double Pl_Pow(double x, double y)

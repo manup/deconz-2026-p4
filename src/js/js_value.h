@@ -59,7 +59,7 @@ typedef struct JsValue
 {
     uint8_t type;                   /* JsType */
     uint8_t host;                   /* JsHostObject */
-    uint16_t native;                /* js_run.c's table */
+    uint16_t native;                /* js_native.c's table */
     double number;                  /* a number, a bool as 0 or 1, a date */
     const char *text;               /* a string, terminated */
     uint32_t length;

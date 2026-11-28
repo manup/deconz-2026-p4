@@ -26,7 +26,7 @@
 #define ZCL_SERVER_J2000 946684800          /* 2000-01-01T00:00:00Z in seconds since 1970 */
 #define ZCL_SERVER_TIME_NONE 0xffffffffu
 #define ZCL_SERVER_DAY 86400
-#define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* legacy's ValidUntilTime: 360 days on */
+#define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* legacy's ValidUntilTime */
 
 #define ZCL_SERVER_TOLD_SUCCESS 0x01       /* defaultsTold's bits, a status each */
 #define ZCL_SERVER_TOLD_UNSUP_COMMAND 0x02

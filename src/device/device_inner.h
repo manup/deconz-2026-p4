@@ -120,8 +120,6 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs);
 void DeviceStamp_Resource(Devices *devices, ModelResource *resource, ModelItemStamp stamp, uint32_t nowMs);
 void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp stamp, uint32_t nowMs);
 
-/* device_request.c */
-
 /* The neighbour tables' round (device_neighbors.c). */
 void DeviceNeighbors_Start(Devices *devices, uint32_t nowMs);
 void DeviceNeighbors_Stop(Devices *devices);

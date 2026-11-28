@@ -19,7 +19,7 @@
 #include "json_parse.h"
 
 #define JSON_KEYS_MAX 24                /* a body's keys: legacy's light state takes 19 */
-#define JSON_KEY_NAME_MAX 32            /* a key's name */
+#define JSON_KEY_NAME_MAX 32
 #define JSON_KEY_TEXT_MAX 48            /* a value's text, as an error names it */
 #define JSON_KEYS_TOKENS 128
 

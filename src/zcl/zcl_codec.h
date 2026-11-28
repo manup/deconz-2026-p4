@@ -23,7 +23,7 @@
 #include "u_bstream_ex.h"
 #include "zcl_spec.h"
 
-#define ZCL_CODEC_VALUE_MAX 64          /* the longest value kept; Basic's strings are at most 32 */
+#define ZCL_CODEC_VALUE_MAX 64          /* Basic's strings are at most 32 octets */
 #define ZCL_CODEC_RECORD_MAX 8
 #define ZCL_CODEC_REPORTING_MAX 6       /* records in one reporting frame, legacy's MaxRecords */
 
@@ -72,7 +72,7 @@ typedef struct ZclCodecReporting
 /* What became of a frame received, for its Default Response. */
 typedef enum ZclCodecTaken
 {
-    ZCL_CODEC_NOT_TAKEN = 0,        /* nothing took it */
+    ZCL_CODEC_NOT_TAKEN = 0,
     ZCL_CODEC_TAKEN = 1,            /* executed: an item parsed it */
     ZCL_CODEC_ANSWERED = 2,         /* another command was sent with its sequence number */
     ZCL_CODEC_MALFORMED = 3         /* a command known, its fields wrong */
@@ -181,7 +181,7 @@ uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
 uint32_t ZclCodec_StreamLength(uint8_t type, const uint8_t *value, uint32_t avail);
 
 #define ZCL_CODEC_STRING_READ_MAX 120   /* legacy reads no character string longer */
-#define ZCL_CODEC_TEXT_MAX (3 * ZCL_CODEC_STRING_READ_MAX + 1)  /* a string's text at its longest, terminated */
+#define ZCL_CODEC_TEXT_MAX (3 * ZCL_CODEC_STRING_READ_MAX + 1)
 
 /* A character string's octets, its length octet taken off, as the text a DDF script's
    Attr.val holds in legacy deCONZ (zcl.cpp's readFromStream and toString, then
@@ -195,7 +195,7 @@ uint32_t ZclCodec_StreamLength(uint8_t type, const uint8_t *value, uint32_t avai
 DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written);
 
 #define ZCL_CODEC_OCTET_READ_MAX 255    /* what its length octet holds */
-#define ZCL_CODEC_OCTET_TEXT_MAX (3 * ZCL_CODEC_OCTET_READ_MAX + 1)  /* an octet string's text at its longest, terminated */
+#define ZCL_CODEC_OCTET_TEXT_MAX (3 * ZCL_CODEC_OCTET_READ_MAX + 1)
 
 /* An octet string's octets (type 0x41), its length octet taken off, as the text a DDF
    script's Attr.val holds in legacy deCONZ (zcl.cpp's toString, then DJS_GetAttributeValue's

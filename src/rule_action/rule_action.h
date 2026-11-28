@@ -25,8 +25,8 @@
 #include "schedule.h"
 
 #define RULE_ACTION_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
-#define RULE_ACTION_ADDRESS_MAX 96     /* an answer's address */
-#define RULE_ACTION_TEXT_MAX 320    /* an error's description, a success's value of a key's text escaped */
+#define RULE_ACTION_ADDRESS_MAX 96
+#define RULE_ACTION_TEXT_MAX 320       /* an error's description, a success's value of a key's text escaped */
 #define RULE_ACTION_COMMANDS_MAX 4     /* on, bri, ct, off */
 #define RULE_ACTION_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
 #define RULE_ACTION_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
@@ -157,10 +157,10 @@ typedef struct RuleActionWrite
     DeviceCommandIn commands[RULE_ACTION_COMMANDS_MAX];
     DeviceTarget params[RULE_ACTION_COMMANDS_MAX * 2];
     uint32_t paramCount;
-    uint32_t successes[RULE_ACTION_COMMANDS_MAX];  /* each command's answer */
+    uint32_t successes[RULE_ACTION_COMMANDS_MAX];  /* each command's success, its index in answers */
     ModelRestObject object;                 /* the light or the sensor written */
     uint16_t id;                            /* the light's, sensor's or group's REST id */
-    RuleActionRuleBody rule;                /* a rule call's */
+    RuleActionRuleBody rule;
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */
 } RuleActionWrite;
 

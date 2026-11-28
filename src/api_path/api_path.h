@@ -59,7 +59,7 @@ typedef struct ApiRoute
 {
     ApiRouteKind kind;
     int isMethodKnown;                  /* PATCH as PUT where legacy takes it */
-    DcStr idText;                       /* a sensor's: its id or its uniqueid */
+    DcStr idText;                       /* the id as written; a sensor's may be its uniqueid */
     int hasId;                          /* idText an id, 0 to 65535 */
     uint16_t id;
     DcStr sceneText;                    /* a scene's id, next or prev */

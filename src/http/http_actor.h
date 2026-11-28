@@ -72,14 +72,14 @@
 #define HTTP_ACTOR_QUEUE_CAPACITY 32
 #define HTTP_ACTOR_LISTENER_MAX 6
 #define HTTP_ACTOR_SITE_MAX 2               /* the web app's and the REST API's */
-#define HTTP_ACTOR_CONN_MAX 32              /* every site's: the plan's 64 wait for the events' 32-bit masks */
+#define HTTP_ACTOR_CONN_MAX 32              /* every site's together: no more while the events' masks are 32 bits */
 #define HTTP_ACTOR_SLOT_COUNT 4             /* requests at the handlers at once, each its body's slot */
-#define HTTP_ACTOR_SLOT_BYTES HTTP_CONN_IN_MAX  /* a request's body at most */
+#define HTTP_ACTOR_SLOT_BYTES HTTP_CONN_IN_MAX
 #define HTTP_ACTOR_ANSWER_MS 2000u
-#define HTTP_ACTOR_TEXT_MS 250u           /* a socket's texts passed at most so often, the latest kept */
+#define HTTP_ACTOR_TEXT_MS 250u             /* a socket's texts passed at most so often, the latest kept */
 #define HTTP_ACTOR_QUEUE_MAX 32u            /* a socket's events that must arrive, not sent yet */
-#define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default: its slow readers need 4 */
-#define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's 4, the REST API's 1 */
+#define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default, as many as its slow readers need */
+#define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's HTTP_ACTOR_EVENT_SLOTS and the REST API's one */
 #define HTTP_ACTOR_BACKLOG 16
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 
@@ -97,7 +97,8 @@ typedef struct HttpActorSite
     DcStr path;                     /* the one its handler takes; empty: every path no other site takes */
     DcStr securityPolicy;           /* empty: none; must outlive the actor */
     int isApi;                      /* every method to the handler, with legacy's CORS headers */
-    uint32_t eventSlots;            /* its latest events' places at most; 0: HTTP_ACTOR_EVENT_SLOTS; 1 is enough when all are queued */
+    uint32_t eventSlots;            /* its latest events' places at most, never above
+                                       HTTP_ACTOR_EVENT_SLOTS; 0: that; 1 is enough when all are queued */
 } HttpActorSite;
 
 typedef struct HttpActorConfig
@@ -130,7 +131,7 @@ typedef struct HttpActorStats
     uint32_t socketsFull;           /* closed with 1008: their queue full */
     uint32_t socketsSlow;           /* closed: a frame not taken in time */
     uint32_t framesRefused;         /* the client's, by the closed connections */
-    uint32_t eventsDropped;         /* droppable events a socket had no room for */
+    uint32_t eventsDropped;         /* droppable events a socket's half-full queue refused */
     uint32_t textsPassed;           /* a client's text frames handed to its handler */
     uint32_t textsReplaced;         /* one waiting replaced by a newer within HTTP_ACTOR_TEXT_MS */
     uint32_t textsIgnored;          /* longer, fragmented or binary, by the closed connections */

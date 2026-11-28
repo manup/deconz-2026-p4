@@ -18,7 +18,7 @@
 #define GROUP_CMD_GET_MEMBERSHIP 0x02
 #define GROUP_CMD_REMOVE 0x03
 
- /* the Scenes cluster's commands */
+/* the Scenes cluster's commands */
 #define GROUP_SCENE_ADD 0x00
 #define GROUP_SCENE_REMOVE 0x02
 #define GROUP_SCENE_STORE 0x04

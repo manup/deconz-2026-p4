@@ -33,7 +33,7 @@ typedef struct Arena
     uint32_t size;
     uint32_t used;
     uint32_t peak;
-    uint32_t refused;   /* allocations that did not fit */
+    uint32_t refused;
 } Arena;
 
 typedef uint32_t ArenaMark;

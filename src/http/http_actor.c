@@ -51,8 +51,8 @@ typedef struct HttpClient
     uint16_t generation;            /* told apart from an earlier connection in the same place */
     PlSocket socket;
     uint32_t slot;                  /* lent for its request, or being sent; HTTP_ACTOR_NO_SLOT */
-    int isForwarded;                /* its request is with the handler */
-    int isHandshake;                /* that request a WebSocket's */
+    int isForwarded;
+    int isHandshake;                /* its request a WebSocket's */
     int isSocket;
     uint8_t sites;                  /* its listener's, a bit each of the config's sites */
     uint8_t site;                   /* its request's, a socket's for good: an index of the config's sites */

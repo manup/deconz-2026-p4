@@ -26,8 +26,8 @@
 #include "dc_status.h"
 #include "js_value.h"
 
-/* Nesting a compile takes and a run evaluates: the corpus needs 12; 64 fits the core
-   queue's 512 KiB of stack in the address build too (unit.js runs the deepest there). */
+/* Nesting a compile takes and a run evaluates: the corpus needs 12; the limit fits the
+   core queue's 512 KiB of stack in the address build too (unit.js runs the deepest there). */
 #define JS_DEPTH_MAX 64
 
 typedef enum JsNodeKind

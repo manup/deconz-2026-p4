@@ -22,7 +22,7 @@
 
 #define MODEL_VIRTUAL_MAX 32                /* virtual sensors kept */
 #define MODEL_VIRTUAL_TYPE_MAX 24           /* their types: legacy's 18 CLIP types and Daylight */
-#define MODEL_VIRTUAL_ITEM_MAX 16           /* a type's items: CLIPLightLevel's 12 and the optional ones */
+#define MODEL_VIRTUAL_ITEM_MAX 16           /* a type's items, the optional ones too: CLIPLightLevel has 13 */
 #define MODEL_VIRTUAL_TEXT_MAX 32           /* a name, a model id, a manufacturer, a software version */
 #define MODEL_VIRTUAL_UNIQUEID_MAX 63       /* a client's uniqueid */
 
@@ -44,7 +44,7 @@ typedef struct ModelVirtual
     uint8_t isUsed;
     uint16_t id;
     DcAtom type;
-    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_VIRTUAL_UNIQUEID_MAX)];    /* DcText fields */
+    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_VIRTUAL_UNIQUEID_MAX)];
     uint8_t name[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
     uint8_t modelId[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];

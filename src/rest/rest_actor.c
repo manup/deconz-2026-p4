@@ -51,7 +51,7 @@
 #define REST_STREAM_LEGACY 2            /* legacy's event stream, a WebSocket on any other path (http_msg.h) */
 #define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
 #define REST_CHANGES_MAX 64             /* lights' and sensors' parts changed, told once the frame is done */
-#define REST_RESOURCE_NAME_MAX 16       /* a resource's name in the table of routes */
+#define REST_RESOURCE_NAME_MAX 16
 #define REST_TOLD_MAX 128               /* lights' and sensors' parts whose last event is remembered */
 #define REST_PART_STATE 0x01
 #define REST_PART_CONFIG 0x02

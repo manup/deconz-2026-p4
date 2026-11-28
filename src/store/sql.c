@@ -18,9 +18,8 @@
 
 /* memsys5's smallest block; SQLite's own advice for a general workload */
 #define SQL_HEAP_MIN_ALLOC 64
-/* a connection's own settings, which leave the file as other programs open it: a page
-   cache of 1 MiB (negative counts KiB in SQLite), and 2 s of waiting for another
-   program's lock */
+/* a connection's own settings, which leave the file as other programs open it: its page
+   cache (negative counts KiB in SQLite), and its wait in ms for another program's lock */
 #define SQL_CONNECTION_PRAGMAS "PRAGMA cache_size = -1024; PRAGMA busy_timeout = 2000"
 
 ARENA_STORAGE(s_heap, SQL_HEAP_BYTES);

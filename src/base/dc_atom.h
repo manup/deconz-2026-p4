@@ -52,7 +52,7 @@ typedef struct DcAtomStats
     uint32_t count;
     uint32_t poolUsed;
     uint32_t refusedFull;           /* no id or no pool left */
-    uint32_t refusedLong;           /* longer than DC_ATOM_LENGTH_MAX */
+    uint32_t refusedLong;
 } DcAtomStats;
 
 typedef struct DcAtoms

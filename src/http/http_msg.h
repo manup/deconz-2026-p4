@@ -76,7 +76,7 @@
 
 #define HTTP_MSG_EVENT_QUEUED 0
 #define HTTP_MSG_EVENT_LATEST 1
-#define HTTP_MSG_EVENT_DROPPABLE 2      /* queued where there is room, else dropped and counted; never closes a socket */
+#define HTTP_MSG_EVENT_DROPPABLE 2      /* queued below half its socket's queue, else dropped and counted; never closes a socket */
 
 #define HTTP_MSG_STREAM_SITE 0          /* a site's own sockets' */
 

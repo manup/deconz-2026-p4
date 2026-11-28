@@ -90,7 +90,7 @@ typedef struct ZdpCodecBindTable
     uint8_t entries;                /* BindingTableEntries: the device's whole table */
     uint8_t startIndex;
     uint8_t count;                  /* BindingTableListCount: this page's */
-    uint32_t recordCount;           /* the records read, at most ZDP_CODEC_BIND_RECORD_MAX */
+    uint32_t recordCount;           /* the records read */
     int isMalformed;                /* a record cut short or of a mode not known, which ends the list */
     ZdpCodecBindRecord records[ZDP_CODEC_BIND_RECORD_MAX];
 } ZdpCodecBindTable;
@@ -119,7 +119,7 @@ typedef struct ZdpCodecLqiTable
     uint8_t entries;                /* NeighborTableEntries: the node's whole table */
     uint8_t startIndex;
     uint8_t count;                  /* NeighborTableListCount: this page's */
-    uint32_t recordCount;           /* the records read, at most ZDP_CODEC_LQI_RECORD_MAX */
+    uint32_t recordCount;           /* the records read */
     int isMalformed;                /* a record cut short, or more of them than a page holds */
     ZdpCodecLqiRecord records[ZDP_CODEC_LQI_RECORD_MAX];
 } ZdpCodecLqiTable;

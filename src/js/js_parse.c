@@ -17,7 +17,7 @@
 typedef struct JsParser
 {
     JsLexer lexer;
-    JsToken token;                  /* the one being looked at */
+    JsToken token;
     Arena *arena;
     JsError *error;
     uint32_t depth;

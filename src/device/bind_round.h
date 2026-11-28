@@ -66,7 +66,7 @@
 #define BIND_ROUND_ANSWER_RX_OFF_MS 8000        /* RxOffWhenIdleResponseTime */
 #define BIND_ROUND_TICK_MS 5000                 /* legacy's device tick reaches a device each second times the devices */
 #define BIND_ROUND_BUSY_RETRY_MS 1000
-#define BIND_ROUND_CHECK_MS 3600000u            /* BindingAutoCheckInterval: rounds an hour apart */
+#define BIND_ROUND_CHECK_MS 3600000u            /* BindingAutoCheckInterval: from one round to the next */
 #define BIND_ROUND_FRESH_MS 1800000u            /* a binding made longer ago is made again */
 #define BIND_ROUND_REPORT_FRESH_MS 3600000u     /* a report read back longer ago is read back again */
 #define BIND_ROUND_COORDINATOR_ENDPOINT 0x01
@@ -91,7 +91,7 @@ typedef enum BindRoundMgmt
 
 typedef enum BindRoundEventType
 {
-    BIND_ROUND_EV_DEADLINE = 1,     /* the deadline passed */
+    BIND_ROUND_EV_DEADLINE = 1,
     BIND_ROUND_EV_AWAKE = 2,        /* the device was heard */
     BIND_ROUND_EV_CONFIRMED = 3,    /* the step's request was delivered */
     BIND_ROUND_EV_NOT_SENT = 4,

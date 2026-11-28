@@ -47,7 +47,7 @@
 #define MODEL_GROUP_TYPE_MAX 24             /* a group's type or class: "Lightsource", "Living room" */
 #define MODEL_GROUP_LIST_TEXT_MAX 96        /* a group's list of ids, as its row writes it */
 #define MODEL_GROUP_NAME_MAX (DC_ATOM_LENGTH_MAX + 4) /* the longest: a sub-device's name, " " and an index */
-#define MODEL_GROUP_UNIQUEID_MAX (MODEL_UID_MAX - 1)    /* the longest uniqueid */
+#define MODEL_GROUP_UNIQUEID_MAX (MODEL_UID_MAX - 1)
 
 /* A group's action, as legacy's Group caches its last command: not kept, legacy's defaults
    before the first (bri and sat 127, colormode hs). */
@@ -70,7 +70,7 @@ typedef struct ModelGroup
 {
     uint16_t address;
     uint8_t isDeleted;
-    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_GROUP_UNIQUEID_MAX)];    /* DcText fields: both change */
+    uint8_t uniqueId[DC_TEXT_SIZE(MODEL_GROUP_UNIQUEID_MAX)];
     uint8_t name[DC_TEXT_SIZE(MODEL_GROUP_NAME_MAX)];
     uint8_t type[DC_TEXT_SIZE(MODEL_GROUP_TYPE_MAX)];   /* legacy's: LightGroup, Room, Luminaire, Lightsource */
     uint8_t className[DC_TEXT_SIZE(MODEL_GROUP_TYPE_MAX)];   /* a Room's class: Living room, Other, … */
@@ -85,7 +85,7 @@ typedef struct ModelGroups
 {
     uint32_t count;
     ModelGroup groups[MODEL_GROUP_MAX];
-    uint16_t allAddress;                    /* legacy's "All" group's, its config group0; 0: none */
+    uint16_t allAddress;                    /* legacy's "All" group's, config2's group0; 0: none */
     uint8_t isAllKept;                      /* every light kept in it and /groups/0 switched (--all-group) */
     uint32_t refused;                       /* a group to make, and no room */
     uint32_t overlong;                      /* a list longer than its text, or that might not fit it rewritten: left as it was */

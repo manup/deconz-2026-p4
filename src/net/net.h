@@ -45,13 +45,13 @@
 typedef enum NetEventType
 {
     NET_EVENT_STATE = 1,        /* info */
-    NET_EVENT_CONFIRM = 2,      /* confirm */
-    NET_EVENT_INDICATION = 3,   /* indication */
-    NET_EVENT_JOINED = 4,       /* joined */
-    NET_EVENT_LEFT = 5,         /* left */
-    NET_EVENT_ADDRESS = 6,      /* address */
-    NET_EVENT_SCAN = 7,         /* scan: the levels measured and the channel chosen */
-    NET_EVENT_POLLED = 8        /* polled: a child polled the coordinator */
+    NET_EVENT_CONFIRM = 2,
+    NET_EVENT_INDICATION = 3,
+    NET_EVENT_JOINED = 4,
+    NET_EVENT_LEFT = 5,
+    NET_EVENT_ADDRESS = 6,
+    NET_EVENT_SCAN = 7,         /* the levels measured and the channel chosen */
+    NET_EVENT_POLLED = 8
 } NetEventType;
 
 #define NET_SCAN_DURATION 4         /* ScanDuration (R23.1 Table 3-19): 15.36 ms x 17 per channel */

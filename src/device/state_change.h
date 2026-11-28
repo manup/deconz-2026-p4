@@ -90,7 +90,7 @@ typedef struct StateChangeEvent
     uint32_t nowMs;
     uint32_t target;
     int isSynced;                   /* HEARD */
-    uint8_t status;                 /* WRITTEN */
+    uint8_t status;                 /* WRITTEN, SEND_STATUS */
     StateChangeResult result;       /* END */
 } StateChangeEvent;
 
@@ -99,7 +99,7 @@ typedef enum StateChangeActionType
     STATE_CHANGE_ACT_NONE = 0,
     STATE_CHANGE_ACT_WRITE = 1,     /* send `target`'s write */
     STATE_CHANGE_ACT_READ = 2,      /* send `target`'s read */
-    STATE_CHANGE_ACT_SEND = 3       /* send send `target` */
+    STATE_CHANGE_ACT_SEND = 3       /* send the send at `target` */
 } StateChangeActionType;
 
 typedef struct StateChangeAction

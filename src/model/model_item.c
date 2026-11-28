@@ -17,7 +17,7 @@
 #include "pl.h"
 #include "u_sstream_ex.h"
 
-#define MODEL_INT64_LIMIT 9223372036854775808.0     /* 2^63 */
+#define MODEL_INT64_LIMIT 9223372036854775808.0
 #define MODEL_VALUE_TEXT_MAX (MODEL_ITEM_TEXT_MAX + 32) /* any value's text: a String item's, or a number's */
 
 typedef struct ModelDatatype

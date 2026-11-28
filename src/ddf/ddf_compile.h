@@ -38,12 +38,12 @@
 #define DDF_NUMTOSTR_MAX 16
 #define DDF_FINGERPRINT_CLUSTER_MAX 32
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
-#define DDF_GENERIC_COMMAND_MAX 64      /* generic commands: this tree has 3 */
+#define DDF_GENERIC_COMMAND_MAX 64
 #define DDF_GENERIC_FUNCTION_MAX 16     /* function files (devices/generic/functions/) */
 #define DDF_FIELD_MAX 16                /* a scripted function's fields */
 #define DDF_DEVICE_ITEM_MAX 16          /* the device's own items: legacy's Device has 11 */
 #define DDF_VIRTUAL_TYPE_MAX 24        /* virtual sensors' types: legacy's 18 CLIP types and Daylight */
-#define DDF_VIRTUAL_ITEM_MAX 16        /* a virtual type's items: CLIPLightLevel's 12 */
+#define DDF_VIRTUAL_ITEM_MAX 16        /* a virtual type's items: CLIPLightLevel has 13 */
 #define DDF_KEEP_EXCEPT_MAX 4           /* values an item is not kept at: attr/mode has one */
 #define DDF_COMMAND_PARAM_MAX 8
 #define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (STATE_CHANGE_TARGET_MAX) */
@@ -374,10 +374,6 @@ DcStatus DdfGeneric_AddFunctionFile(DdfGeneric *generic, const char *text, uint3
                                     const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
                                     uint32_t tokenMax, DdfCompileReport *report);
 const DdfFunctionFile *DdfGeneric_Function(const DdfGeneric *generic, DcAtom name);
-/* The device's own resource file (p4-resource1: "items", each a "name" of an item generic
-   has and the "source" it mirrors) into generic, in
-   the place of one it had; refused for an item no file of generic defines, or more than
-   DDF_DEVICE_ITEM_MAX. */
 /* A virtual sensor's type from its resource file into generic, of its items (DdfGeneric_AddFile
    first); a type of the same name replaced. DC_ERR_INVALID with report->refusal for a file of
    no type, of an item no item file defines, or of too many; DC_ERR_NO_SPACE when full. */
@@ -387,6 +383,9 @@ DcStatus DdfGeneric_AddVirtualFile(DdfGeneric *generic, const char *text, uint32
 /* The virtual type of name; 0 for none. */
 const DdfVirtualType *DdfGeneric_VirtualType(const DdfGeneric *generic, DcAtom type);
 
+/* The device's own resource file (p4-resource1: "items", each a "name" of an item generic
+   has and the "source" it mirrors) into generic, in the place of one it had; refused for an
+   item no file of generic defines, or more than DDF_DEVICE_ITEM_MAX. */
 DcStatus DdfGeneric_SetDeviceFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
                                   Arena *arena, cj_token *tokens, uint32_t tokenMax, DdfCompileReport *report);
 

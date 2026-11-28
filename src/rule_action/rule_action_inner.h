@@ -18,7 +18,7 @@
 
 #define RULE_ACTION_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
 #define RULE_ACTION_BRI_MAX 255             /* legacy's highest bri of a body */
-#define RULE_ACTION_BRI_LEVEL_MAX 254       /* a bri's command at most, legacy's 255 as 254 */
+#define RULE_ACTION_BRI_LEVEL_MAX 254       /* a bri's command at most, legacy's 255 lowered to it */
 #define RULE_ACTION_GROUP_BRI_MIN 1         /* a group's bri command at least, as legacy's */
 #define RULE_ACTION_TT_MAX 0xfffe           /* a transitiontime at most, as legacy's */
 #define RULE_ACTION_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as legacy's */

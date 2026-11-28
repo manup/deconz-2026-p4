@@ -29,23 +29,23 @@
 #include "item_read.h"
 #include "state_change.h"
 
-#define DEVICE_INTERVIEWS_AT_ONCE 4      /* well below the network's 32 requests at once */
+#define DEVICE_INTERVIEWS_AT_ONCE 4      /* well below the requests the network takes at once */
 #define DEVICE_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
-#define DEVICE_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more than 4 requests are out */
+#define DEVICE_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more requests than that are out */
 #define DEVICE_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
 #define DEVICE_READ_BOOT_MS 8000         /* legacy's DEV_TICK_BOOT_TIME: the first visit after the network is up */
-#define DEVICE_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: a device visited each second */
+#define DEVICE_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: from one device's visit to the next's */
 #define DEVICE_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
 #define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
 #define DEVICE_NEIGHBORS_FIRST_MS 30000  /* the first neighbour table read after the network is up */
-#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read: one router a minute, the owner's "slow, always" */
+#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read, the owner's "slow, always" */
 #define DEVICE_NEIGHBORS_ANSWER_MS 10000 /* a page's answer awaited */
 #define DEVICE_NEIGHBORS_RECORD_MAX 64   /* one table's records gathered; a router lists up to some 30 */
-#define DEVICE_NEIGHBORS_PAGES_MAX 24    /* one table's pages asked, three records each */
+#define DEVICE_NEIGHBORS_PAGES_MAX 24    /* one table's pages asked */
 #define DEVICE_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
 #define DEVICE_REQUEST_MAX 32            /* requests open, every device's */
 #define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
-#define DEVICE_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: an APS frame of 82 octets less the ZCL head */
+#define DEVICE_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: within an APS frame of 82 octets beside the ZCL head */
 #define DEVICE_REQUEST_COMMAND_MAX 8     /* commands in one request */
 #define DEVICE_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
 
@@ -62,9 +62,9 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_DEVICE = 1,    /* none of the ieee, or one without resources */
     DEVICE_REFUSED_NO_RESOURCE = 2,  /* the device has no sub-device of the index */
     DEVICE_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
-    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is no zcl:attr of one attribute, a dt and an eval */
+    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is none p4 sends: zcl:attr of one attribute, a dt and an eval; zcl:cmd; scripted */
     DEVICE_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
-    DEVICE_REFUSED_COUNT = 6,        /* no target, or more than STATE_CHANGE_TARGET_MAX */
+    DEVICE_REFUSED_COUNT = 6,        /* none asked, or more targets or commands than a request holds */
     DEVICE_REFUSED_FULL = 7,         /* DEVICE_REQUEST_MAX open */
     DEVICE_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
     DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
@@ -149,7 +149,7 @@ typedef struct DeviceEvent
    by its generic item's read function. */
 typedef struct DeviceMatchRead
 {
-    DcAtom name;                    /* attr/zonetype or attr/otaversion */
+    DcAtom name;                    /* attr/zonetype */
     uint8_t endpoint;               /* the first serving the cluster */
     uint16_t cluster;
     uint16_t attribute;
@@ -171,7 +171,7 @@ typedef struct DeviceState
     BindRound bind;                 /* its bindings, once it has resources */
     uint32_t bindFailures;          /* rounds failed in a row */
     int isPolled;                   /* polled in this run: told once */
-    ItemRead read;                 /* its items read, as legacy polls them (item_read.h) */
+    ItemRead read;                  /* as legacy polls its items */
     uint32_t confirmsFailed;        /* in a row */
     uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
     uint32_t changeStep;            /* every send of its requests counted: their tag's step */
@@ -218,7 +218,7 @@ typedef struct Devices
     uint32_t ddfStatusMask;
     uint32_t running;               /* interviews running now */
     int isNodesListed;              /* the kept devices were read whole (Device_KnowAllNodes) */
-    int isNodeMissed;               /* a device the table had no room for, or a learnt address */
+    int isNodeMissed;               /* a device the table, or a learnt address the list, had no room for */
     uint32_t learnedCount;
     uint64_t learned[DEVICE_LEARNED_MAX];
     Arena scratch;                  /* a script run's, rewound after it */

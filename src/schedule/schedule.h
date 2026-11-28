@@ -38,7 +38,7 @@
 #define SCHEDULE_NAME_MAX 32
 #define SCHEDULE_DESCRIPTION_MAX 64
 #define SCHEDULE_LATE_S 5                   /* legacy's: a time missed by this much is not fired */
-#define SCHEDULE_RANDOM_WEEKLY_MAX_S 43200  /* a weekly time's random delay, at most 12 hours */
+#define SCHEDULE_RANDOM_WEEKLY_MAX_S 43200  /* legacy's: a longer random delay is cut to it */
 
 typedef enum ScheduleKind
 {

@@ -97,7 +97,7 @@ typedef struct ModelKeptItem
     uint8_t hasCluster;
     uint16_t cluster;
     int64_t timestampS;
-    uint8_t name[DC_TEXT_SIZE(MODEL_KEEP_ITEM_NAME_MAX - 1)];    /* DcText fields */
+    uint8_t name[DC_TEXT_SIZE(MODEL_KEEP_ITEM_NAME_MAX - 1)];
     uint8_t value[DC_TEXT_SIZE(MODEL_KEEP_ITEM_VALUE_MAX - 1)];
 } ModelKeptItem;
 
@@ -118,7 +118,7 @@ typedef struct ModelKeptSub
     uint8_t endpoint;
     uint8_t hasCluster;
     uint16_t cluster;
-    uint8_t configGroup[DC_TEXT_SIZE(MODEL_GROUP_TEXT_MAX - 1)];  /* a DcText field, empty when it has none */
+    uint8_t configGroup[DC_TEXT_SIZE(MODEL_GROUP_TEXT_MAX - 1)];  /* empty when it has none */
 } ModelKeptSub;
 
 /* A virtual sensor's row of sensors (model_virtual.h): its id, names, and its state and config
@@ -126,7 +126,7 @@ typedef struct ModelKeptSub
 typedef struct ModelKeptVirtual
 {
     uint16_t id;
-    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];   /* DcText fields */
+    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];
     uint8_t name[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
     uint8_t modelId[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
@@ -148,7 +148,7 @@ typedef struct ModelKeptVirtualItem
 typedef struct ModelKeptVirtualWrite
 {
     uint16_t id;
-    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];   /* DcText fields */
+    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];
     uint8_t name[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
     uint8_t modelId[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_VIRTUAL_TEXT_MAX)];
@@ -163,7 +163,7 @@ typedef struct ModelKeptRestId
 {
     ModelRestId entry;
     uint8_t isLight;                    /* a nodes row; else a sensors row */
-    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];   /* a DcText field */
+    uint8_t type[DC_TEXT_SIZE(MODEL_KEEP_TYPE_MAX)];
 } ModelKeptRestId;
 
 typedef struct ModelKeptDevice
@@ -174,7 +174,7 @@ typedef struct ModelKeptDevice
     uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN];
     uint32_t simpleCount;               /* in endpoint order */
     ZdpSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
-    uint8_t manufacturer[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];    /* DcText fields, empty when not known */
+    uint8_t manufacturer[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];    /* both empty when not known */
     uint8_t model[DC_TEXT_SIZE(MODEL_KEEP_NAME_MAX)];
     uint32_t otaVersion;                /* from dev_resource_items, else zcl_values: 0 when none */
     uint16_t zoneType;

@@ -76,7 +76,7 @@ typedef struct RuleItemRef
 {
     uint8_t resource;                       /* RuleResource */
     uint16_t id;                            /* the sensor's, light's or group's REST id; 0: by uniqueId */
-    char name[RULE_ITEM_NAME_MAX];          /* "state/buttonevent" */
+    char name[RULE_ITEM_NAME_MAX];
     char uniqueId[RULE_UNIQUEID_MAX];       /* a sensor or light named by its uniqueid, as legacy takes one */
 } RuleItemRef;
 
@@ -87,7 +87,7 @@ typedef struct RuleItem
     uint8_t isSet;
     int64_t number;                         /* a bool 0 or 1 */
     int64_t setAtS;                         /* its last set, legacy's lastSet */
-    int64_t changedAtS;                     /* its last change */
+    int64_t changedAtS;
     uint8_t isSensorOff;                    /* a sensor's config/on false: its conditions do not hold */
 } RuleItem;
 

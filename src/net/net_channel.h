@@ -26,7 +26,6 @@
 #define NET_CHANNEL_TIE_DB 3
 #define NET_CHANNEL_PREFERRED { 15, 20, 25, 11 }
 #define NET_CHANNEL_CANDIDATES 4
-/* the candidates as a channel mask, bit n for channel n */
 #define NET_CHANNEL_MASK ((1u << 11) | (1u << 15) | (1u << 20) | (1u << 25))
 
 typedef struct NetChannelLevel

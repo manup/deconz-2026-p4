@@ -36,7 +36,7 @@ typedef struct NetRcp
 {
     char path[NET_RCP_PATH_MAX];
     NetRcpKind kind;
-    uint32_t baud;              /* 57 600 for a ConBee I, 115 200 for the others */
+    uint32_t baud;              /* by its kind: NetRcp_Baud */
     uint32_t found;             /* RCPs found in all; the first is the one taken */
 } NetRcp;
 
