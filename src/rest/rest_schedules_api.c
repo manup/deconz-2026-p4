@@ -8,11 +8,8 @@
  *
  */
 
-#include "core_actor.h"
-#include "rest_resource_json.h"
 #include "rest_schedules.h"
 #include "rest_schedules_api.h"
-#include "u_sstream_ex.h"
 
 int RestSchedulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {

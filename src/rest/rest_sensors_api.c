@@ -8,8 +8,6 @@
  *
  */
 
-#include "core_actor.h"
-#include "pl.h"
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 

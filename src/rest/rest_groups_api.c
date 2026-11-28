@@ -8,7 +8,6 @@
  *
  */
 
-#include "core_actor.h"
 #include "rest_groups.h"
 #include "rest_groups_api.h"
 

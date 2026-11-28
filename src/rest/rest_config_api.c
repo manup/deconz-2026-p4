@@ -9,15 +9,11 @@
  */
 
 #include "dc_mem.h"
-#include "core_actor.h"
-#include "device.h"
-#include "pl.h"
 #include "rest_groups.h"
 #include "rest_rules.h"
 #include "rest_schedules.h"
 #include "rest_lights.h"
 #include "rest_sensors.h"
-#include "json_parse.h"
 #include "u_sstream_ex.h"
 #include "dc_time.h"
 #include "rest_config_api.h"

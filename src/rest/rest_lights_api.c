@@ -8,8 +8,6 @@
  *
  */
 
-#include "core_actor.h"
-#include "device.h"
 #include "rest_lights.h"
 #include "rest_lights_api.h"
 
