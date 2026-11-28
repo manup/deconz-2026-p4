@@ -201,9 +201,15 @@ static int testRemoveLight(void *context, uint16_t lightId, uint16_t address)
     return 0;
 }
 
+static int s_isRemoveBusy;          /* the writer's delete refused */
+
 static DcStatus testRemove(void *context, uint16_t address)
 {
     (void)context;
+
+    if (s_isRemoveBusy)
+        return DC_ERR_NO_SPACE;
+
     ModelGroups_ByAddress(&s_model.groups, address)->isDeleted = 1;
     return DC_OK;
 }
@@ -555,6 +561,11 @@ static void testWrites(void)
     CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),
           "kept (--all-group): /groups/0 switched");
     s_model.groups.isAllKept = 0;
+    s_isRemoveBusy = 1;
+    CHECK(testCall(2, 1, 0, 503, "[{\"error\":{\"address\":\"/groups\",\"description\":\"Internal error, 951\","
+                                 "\"type\":901}}]") && ModelGroups_ById(&s_model.groups, 1),
+          "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the group kept");
+    s_isRemoveBusy = 0;
     CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
     CHECK(!RestGroups_Delete(&s_action, &s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");

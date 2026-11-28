@@ -95,8 +95,27 @@ static int testSearched(const char *body)
 {
     uint32_t searches = s_searches;
 
-    RuleAction_SensorCreate(&s_write, &s_model, &s_sink, body, (uint32_t)Dc_strnlen(body, 64));
+    RuleAction_SensorCreate(&s_write, &s_model, &s_sink, body, (uint32_t)Dc_strnlen(body, 8192));
     return s_searches == searches + 1 && s_write.status == 200;
+}
+
+/* a CLIP sensor's body of more values than the reader's tokens: no search, answered as it cannot
+   be read */
+static void testLargeBody(void)
+{
+    static char body[4096];
+    U_SStream ss;
+    uint32_t i;
+
+    U_sstream_init(&ss, body, sizeof(body));
+    U_sstream_put_str(&ss, "{\"name\": \"x\", \"list\": [");
+
+    for (i = 0; i < 400; i++)
+        U_sstream_put_str(&ss, "1,");
+
+    U_sstream_put_str(&ss, "1]}");
+    CHECK(!testSearched(body) && s_write.status == 400 && s_write.answers[0].type == 2,
+          "a body too large to read: invalid JSON, no search");
 }
 
 /* the action of address and method: 1 when it is no write of the API's, nothing asked */
@@ -337,6 +356,7 @@ int main(void)
     CHECK(testSearched("") && testSearched(" \r\n") && testSearched("{}") && testSearched(" { } ") &&
               testSearched("}{") && testSearched("[1]"),
           "POST /sensors of a body that is no object of a key, JSON or not: legacy's search");
+    testLargeBody();
     testReentry();
     return Harness_Finish("unit.rule_action");
 }

@@ -407,9 +407,14 @@ static DcStatus testDeleteVirtual(void *context, uint16_t id)
 static int s_hidden;
 static int s_devicesDeleted;
 
+static int s_isHideBusy;            /* the writer's hide refused */
+
 static DcStatus testHideSensor(void *context, uint64_t ieee, uint32_t resource)
 {
     (void)context;
+
+    if (s_isHideBusy)
+        return DC_ERR_NO_SPACE;
 
     if (Model_HideSensor(&s_model, Model_ByIeee(&s_model, ieee), resource) == 0)
         return DC_ERR_NOT_FOUND;
@@ -447,7 +452,11 @@ static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t statu
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
 
-    if (isConfig == 3)
+    if (isConfig == 4)
+    {
+        isFound = RestSensors_Delete(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+    }
+    else if (isConfig == 3)
     {
         RestSensors_Create(&s_action, &s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
         isFound = 1;
@@ -659,6 +668,11 @@ static void testDeviceSensorDelete(void)
           "a reset: its whole device deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
+    s_isHideBusy = 1;
+    CHECK(testWrite(4, 5, "", 503, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Internal error, 951\","
+                                   "\"type\":901}}]") && testSensor(5),
+          "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the sensor kept");
+    s_isHideBusy = 0;
     CHECK(RestSensors_Delete(&s_action, &s_model, 5, "", 0, &s_writer, &s_answer) && s_answer.status == 200 &&
               s_hidden == 1 && !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");

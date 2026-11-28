@@ -73,13 +73,19 @@ DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out)
     JsonParse json;
     JsonParseRef name = JSON_PARSE_NONE;
     JsonParseRef value;
+    DcStatus status;
     uint32_t i;
     uint32_t j;
 
     out->count = 0;
 
-    if (JsonParse_Document(&json, body, length, out->tokens, JSON_KEYS_TOKENS) != DC_OK ||
-        !JsonParse_IsObject(&json, 0))
+    status = JsonParse_Document(&json, body, length, out->tokens, JSON_KEYS_TOKENS);
+
+    /* a body too large for the tokens is no space, not invalid */
+    if (status != DC_OK)
+        return status;
+
+    if (!JsonParse_IsObject(&json, 0))
         return DC_ERR_INVALID;
 
     /* each member: its name, then its value */
