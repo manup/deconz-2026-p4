@@ -211,7 +211,7 @@ static void ruleActionSensorInvalidJson(RuleActionWrite *write, const char *part
                           "body contains invalid JSON", "", "", "");
 }
 
-int RuleActionInner_SensorConfig(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionSensor_Config(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     uint32_t i;
 
@@ -294,7 +294,7 @@ static void ruleActionSensorNamed(RuleActionWrite *write, uint16_t id)
         ruleActionSensorSuccess(write, "", key, 0);
 }
 
-int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionSensor_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const JsonKey *config;
     uint32_t i;
@@ -400,7 +400,7 @@ static uint32_t ruleActionSensorStateSet(RuleActionWrite *write, uint16_t id)
     return setCount;
 }
 
-int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionSensor_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     if (!ruleActionSensorFind(write, id))
         return 0;
@@ -656,7 +656,7 @@ static int ruleActionSensorNewSet(RuleActionWrite *write, uint16_t id)
               !ruleActionSensorSetKeys(write, id, "config")));
 }
 
-void RuleActionInner_SensorCreate(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionSensor_Create(RuleActionWrite *write, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -708,7 +708,7 @@ void RuleActionInner_SensorCreate(RuleActionWrite *write, const char *body, uint
     RuleActionInner_SuccessId(write, made);
 }
 
-int RuleActionInner_SensorDelete(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionSensor_Delete(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;

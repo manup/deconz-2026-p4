@@ -345,7 +345,7 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
         RuleActionInner_NoneSet(write);
 }
 
-void RuleActionInner_RuleCreate(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length)
+void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -364,7 +364,7 @@ void RuleActionInner_RuleCreate(RuleActionWrite *write, DcStr owner, const char 
         RuleActionInner_SuccessId(write, id);
 }
 
-int RuleActionInner_RuleSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -386,7 +386,7 @@ int RuleActionInner_RuleSet(RuleActionWrite *write, uint16_t id, const char *bod
     return 1;
 }
 
-int RuleActionInner_RuleDelete(RuleActionWrite *write, uint16_t id)
+int RuleActionRule_Delete(RuleActionWrite *write, uint16_t id)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;

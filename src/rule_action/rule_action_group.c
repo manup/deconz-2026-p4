@@ -218,7 +218,7 @@ static void ruleActionGroupActed(RuleActionWrite *write, uint16_t id, const Rule
                                    keys->tt);
 }
 
-int RuleActionInner_GroupAction(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const Model *model = in->model;
@@ -334,7 +334,7 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
     return 1;
 }
 
-void RuleActionInner_GroupCreate(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionGroup_Create(RuleActionWrite *write, const char *body, uint32_t length)
 {
     RuleActionNewGroup group;
     uint16_t made;
@@ -540,7 +540,7 @@ static void ruleActionGroupSetList(RuleActionWrite *write, const ModelGroup *gro
         ruleActionGroupSuccess(write, id, name, key->raw);
 }
 
-int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionSink *sink = write->in->sink;
     const ModelGroup *group = ModelGroups_ById(&write->in->model->groups, id);
@@ -597,7 +597,7 @@ int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *bo
     return 1;
 }
 
-int RuleActionInner_GroupDelete(RuleActionWrite *write, uint16_t id)
+int RuleActionGroup_Delete(RuleActionWrite *write, uint16_t id)
 {
     const RuleActionInputs *in = write->in;
     const Model *model = in->model;

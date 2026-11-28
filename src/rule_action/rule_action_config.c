@@ -44,7 +44,7 @@ static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, Json
     return 0;
 }
 
-void RuleActionInner_Config(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionConfig_Put(RuleActionWrite *write, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;

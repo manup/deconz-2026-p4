@@ -46,12 +46,12 @@
 void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in);
 
 /* An error at address, its description of part1 to part4 in turn. */
-void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *part1,
-                           const char *part2, const char *part3, const char *part4);
+void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *part1, const char *part2,
+                           const char *part3, const char *part4);
 
 /* The write answered by one error alone, status its status. */
-void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address,
-                           const char *part1, const char *part2, const char *part3, const char *part4);
+void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address, const char *part1,
+                           const char *part2, const char *part3, const char *part4);
 
 /* A success at address, its value as JSON; isAlso, one more of the change of the success before it. */
 void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isAlso);
@@ -97,67 +97,67 @@ typedef enum RuleActionSceneCall
 
 /* PUT /lights/<id>/state as legacy's setLightState: the good keys' commands in one
    request. 0 for no such light. */
-int RuleActionInner_LightState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* PUT /groups/<id>/action as legacy's setGroupState: one groupcast, the group's
    action set. 0 for no such group, or legacy's All group when it is not kept. */
-int RuleActionInner_GroupAction(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* POST /groups as legacy's createGroup: its id. */
-void RuleActionInner_GroupCreate(RuleActionWrite *write, const char *body, uint32_t length);
+void RuleActionGroup_Create(RuleActionWrite *write, const char *body, uint32_t length);
 
 /* PUT /groups/<id> as legacy's setGroupAttributes. 0 for no such group. */
-int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* DELETE /groups/<id> as legacy's deleteGroup: its lights removed from it. 0 for no such group,
    legacy's All group among them. */
-int RuleActionInner_GroupDelete(RuleActionWrite *write, uint16_t id);
+int RuleActionGroup_Delete(RuleActionWrite *write, uint16_t id);
 
 /* POST /groups/<id>/scenes as legacy's createScene: its id. 0 for no such group. */
-int RuleActionInner_SceneCreate(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* The scene of route, its id, or for a recall next or prev, named, stored, recalled or
    deleted as legacy's. 0 for no such group or scene. */
-int RuleActionInner_Scene(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call,
-                          const char *body, uint32_t length);
+int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call, const char *body,
+                          uint32_t length);
 
 /* POST /rules as legacy's createRule, owner the key that makes it: its id. */
-void RuleActionInner_RuleCreate(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length);
+void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length);
 
 /* PUT /rules/<id> as legacy's updateRule. 0 for no such rule. */
-int RuleActionInner_RuleSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* DELETE /rules/<id>: its id. 0 for no such rule. */
-int RuleActionInner_RuleDelete(RuleActionWrite *write, uint16_t id);
+int RuleActionRule_Delete(RuleActionWrite *write, uint16_t id);
 
 /* POST /schedules as legacy's createSchedule: its id, or its refusal. */
-void RuleActionInner_ScheduleCreate(RuleActionWrite *write, const char *body, uint32_t length);
+void RuleActionSchedule_Create(RuleActionWrite *write, const char *body, uint32_t length);
 
 /* PUT /schedules/<id> as legacy's setScheduleAttributes. 0 for no such
    schedule. */
-int RuleActionInner_ScheduleSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* DELETE /schedules/<id>: legacy's success of "/schedules/<id> deleted.". 0 for no such schedule. */
-int RuleActionInner_ScheduleDelete(RuleActionWrite *write, uint16_t id);
+int RuleActionSchedule_Delete(RuleActionWrite *write, uint16_t id);
 
 /* PUT /config's permitjoin and unlock as legacy's putConfig takes them. */
-void RuleActionInner_Config(RuleActionWrite *write, const char *body, uint32_t length);
+void RuleActionConfig_Put(RuleActionWrite *write, const char *body, uint32_t length);
 
 /* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key its success or
    its error. 0 for no such sensor. */
-int RuleActionInner_SensorConfig(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionSensor_Config(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* PUT /sensors/<id> as legacy's changeSensor. 0 for no such sensor. */
-int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionSensor_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* PUT /sensors/<id>/state as legacy's changeSensorState. 0 for no such sensor. */
-int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionSensor_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 /* POST /sensors as legacy's createSensor, a CLIP sensor made, or of a body of no key its
    searchNewSensors. */
-void RuleActionInner_SensorCreate(RuleActionWrite *write, const char *body, uint32_t length);
+void RuleActionSensor_Create(RuleActionWrite *write, const char *body, uint32_t length);
 
 /* DELETE /sensors/<id> as legacy's deleteSensor. 0 for no such sensor. */
-int RuleActionInner_SensorDelete(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
+int RuleActionSensor_Delete(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
 #endif /* RULE_ACTION_INNER_H */

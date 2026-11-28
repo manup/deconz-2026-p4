@@ -245,7 +245,7 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     ruleActionLightTransition(write, &command, keys->hasTt, keys->tt);
 }
 
-int RuleActionInner_LightState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     char stateText[RULE_ACTION_ADDRESS_MAX];

@@ -58,8 +58,8 @@ static int ruleActionNewSceneRefused(RuleActionWrite *write, uint16_t id, const 
 
 /* a new scene's name, trimmed, of legacy's length and no other's of the group, and its id,
    none another scene has: 1, or 0 and the fault */
-static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
-                                  DcStr *name, uint8_t *sceneId)
+static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at, DcStr *name,
+                                  uint8_t *sceneId)
 {
     const ModelScenes *scenes = &write->in->model->scenes;
     const ModelScene *other;
@@ -106,7 +106,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     return 1;
 }
 
-int RuleActionInner_SceneCreate(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const ModelGroup *group = ModelGroups_ById(&write->in->model->groups, id);
     char scenes[RULE_ACTION_ADDRESS_MAX];
@@ -256,8 +256,8 @@ static void ruleActionSceneName(RuleActionWrite *write, const ModelGroup *group,
         RuleActionInner_SuccessText(write, at, name);
 }
 
-int RuleActionInner_Scene(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call,
-                          const char *body, uint32_t length)
+int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call, const char *body,
+                          uint32_t length)
 {
     uint16_t id = route->id;
     const Model *model = write->in->model;

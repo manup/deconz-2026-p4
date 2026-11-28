@@ -52,7 +52,7 @@ static void ruleActionScheduleFault(RuleActionWrite *write, const ScheduleFault 
     RuleActionInner_Fault(write, 400, type, address, a, b, c, "");
 }
 
-void RuleActionInner_ScheduleCreate(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionSchedule_Create(RuleActionWrite *write, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -88,7 +88,7 @@ static void ruleActionScheduleKeyError(RuleActionWrite *write, const ScheduleKey
                               ", for parameter ", result->key);
 }
 
-int RuleActionInner_ScheduleSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -126,7 +126,7 @@ int RuleActionInner_ScheduleSet(RuleActionWrite *write, uint16_t id, const char 
     return 1;
 }
 
-int RuleActionInner_ScheduleDelete(RuleActionWrite *write, uint16_t id)
+int RuleActionSchedule_Delete(RuleActionWrite *write, uint16_t id)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
