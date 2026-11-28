@@ -601,6 +601,7 @@ static void testGroupRow(SqlDb *db)
 static void testVirtualItem(ModelKeptVirtualWrite *write, int isConfig, const char *key, const char *json)
 {
     ModelKeptVirtualItem *item = &write->items[write->count];
+
     write->count++;
 
     item->isConfig = (uint8_t)isConfig;
