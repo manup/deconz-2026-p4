@@ -304,7 +304,6 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
     return 0;
 }
 
-/* what a GET reads of the core and the clocks, now */
 static void restReadsNow(RestReads *out)
 {
     out->model = CoreActor_Model();
@@ -375,7 +374,6 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         call.in = CoreActor_ActionInputs();
         call.reads = &s_rest.reads;
 
-        /* a write reads none of them */
         if (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD)
             restReadsNow(&s_rest.reads);
 

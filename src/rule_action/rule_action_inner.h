@@ -42,7 +42,7 @@
 #define RULE_ACTION_ERR_NOT_CONNECTED 950
 #define RULE_ACTION_ERR_BRIDGE_BUSY 951
 
-/* The write begun: no answer, status 200. */
+/* The write begun of in: no answer yet, status 200. */
 void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in);
 
 /* An error at address, its description of part1 to part4 in turn. */

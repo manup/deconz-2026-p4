@@ -254,8 +254,8 @@ int RuleActionInner_SensorConfig(RuleActionWrite *write, uint16_t id, const char
     return 1;
 }
 
-/* PUT /sensors/<id>'s keys checked first, the first fault answered alone: name of 1 to 32
-   characters and config; mode and an attribute the sensor has not modifiable, any other not
+/* PUT /sensors/<id>'s keys checked first, the first fault answered alone: a name of legacy's
+   length and config; mode and an attribute the sensor has not modifiable, any other not
    available. 1, its config in *config, or 0 */
 static int ruleActionSensorSetChecked(RuleActionWrite *write, const JsonKey **config)
 {

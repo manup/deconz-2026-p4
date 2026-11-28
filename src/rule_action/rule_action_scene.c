@@ -56,7 +56,7 @@ static int ruleActionNewSceneRefused(RuleActionWrite *write, uint16_t id, const 
     return 0;
 }
 
-/* a new scene's name, trimmed, of 32 characters at most and no other's of the group, and its id,
+/* a new scene's name, trimmed, of legacy's length and no other's of the group, and its id,
    none another scene has: 1, or 0 and the fault */
 static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
                                   DcStr *name, uint8_t *sceneId)
@@ -233,7 +233,7 @@ static void ruleActionSceneStore(RuleActionWrite *write, const ModelGroup *group
         RuleActionInner_SuccessId(write, sceneId);
 }
 
-/* PUT …/scenes/<sid>: its name, trimmed, of 32 characters at most */
+/* PUT …/scenes/<sid>: its name, trimmed, of legacy's length */
 static void ruleActionSceneName(RuleActionWrite *write, const ModelGroup *group, uint16_t id, uint8_t sceneId)
 {
     const JsonKey *key = JsonKeys_Find(&write->keys, "name");

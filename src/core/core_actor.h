@@ -97,7 +97,7 @@ int CoreActor_SceneDelete(uint16_t address, uint8_t id);
    and a rule's or a schedule's alike; made once at the start. */
 const RuleActionInputs *CoreActor_ActionInputs(void);
 
-/* core_action.c: the core's calls as rule_action's sink. */
+/* The core's calls as rule_action's sink. */
 const RuleActionSink *CoreActor_ActionSink(void);
 
 /* The last search's round, 0 before any, and when it began (*startMs), as GET /sensors/new tells

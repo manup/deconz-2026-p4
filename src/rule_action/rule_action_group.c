@@ -87,8 +87,7 @@ static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, ui
     return 1;
 }
 
-/* key, bri, ct or transitiontime, in legacy's bounds: bri below 256, the others 65535; 0 and its
-   fault outside them */
+/* key, bri, ct or transitiontime, in legacy's bounds; 0 and its fault outside them */
 static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const JsonKey *key, RuleActionGroupKeys *out)
 {
     double max = 65535.0;

@@ -21,7 +21,7 @@
 #include "rest_route.h"
 #include "rule_action.h"
 
-/* legacy's error types (rest_api.h) */
+/* legacy's error types */
 #define REST_ERR_UNAUTHORIZED 1
 #define REST_ERR_INVALID_JSON 2
 #define REST_ERR_RESOURCE_NOT_AVAILABLE 3
@@ -116,8 +116,8 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
 /* A resource's GET of route written to out: 1, or 0 when its object is not there. */
 typedef int (*RestApiGet)(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
 
-/* A call of a resource of api_path\'s table: its path or method not there, for 404 or 405; a write
-   carried out by rule_action, its answers written; a GET answered by get, legacy\'s not available
+/* A call of a resource of api_path's table: its path or method not there, for 404 or 405; a write
+   carried out by rule_action, its answers written; a GET answered by get, legacy's not available
    when it finds no object. */
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get);
 
