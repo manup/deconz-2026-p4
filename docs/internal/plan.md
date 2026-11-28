@@ -438,7 +438,7 @@ updated with what it taught.
   a frame's MIC checks, so a window that advances is a fresh frame authenticated
   under the kept key.
 - The suites do not predict the runtime's memory on a stick: 943 936 bytes against
-  539 952. Within the memory budget (`docs/internal/coding-rules.md` §5) that is a sizing input, not a problem.
+  539 952. Within the memory budget (`docs/internal/coding-rules.md` §4) that is a sizing input, not a problem.
 - A simulated device's descriptors are worth checking octet for octet against the real
   one's: the stack sets only the manufacturer code of the node descriptor, and a
   device that answered UNSUPPORTED_CLUSTER for clusters it advertises would mislead an

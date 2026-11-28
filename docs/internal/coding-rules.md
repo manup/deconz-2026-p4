@@ -15,7 +15,9 @@ architecture gets in better shape. so coding rules could be made lean."
   links; one not built is a stub answering `DC_ERR_UNSUPPORTED`.
 - `vendor/` is used as it is, never edited (the owner, 2026-11-15). A u_* library is
   extended in an `_ex` module here; a feature branch of it is the last resort. What
-  phoscon_zbstack lacks is asked of that project.
+  phoscon_zbstack lacks is asked of that project. Known deviation: `u_threads.h` gives
+  its includers the platform's thread types; only the log, the runtime and `main.c`
+  include it.
 - A vendored library with a seam is reached only through it: SQLite through
   `src/store/sql.h`. JSON is read with CJ.
 - No `bool`: an `int` named as a question (`isReady`). No `NULL`: `0`, and `if (!p)`.
