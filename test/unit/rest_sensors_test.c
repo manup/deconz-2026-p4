@@ -444,6 +444,13 @@ static const RuleActionSink s_writer = { .isWritten = testIsWritten,
 
 static RestAnswer s_answer;
 
+/* DELETE /sensors/<id> of body, its answers in s_answer; 0 for no such sensor */
+static int testDelete(uint16_t id, const char *body, uint32_t length)
+{
+    return RestApi_WriteFound(&s_action, RuleAction_SensorDelete(&s_action, &s_model, &s_writer, id, body, length),
+                              &s_answer);
+}
+
 static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t status, const char *expected)
 {
     DcStr text;
@@ -453,21 +460,20 @@ static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t statu
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
 
     if (isConfig == 4)
-    {
-        isFound = RestSensors_Delete(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
-    }
+        isFound = RuleAction_SensorDelete(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
     else if (isConfig == 3)
     {
-        RestSensors_Create(&s_action, &s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        RuleAction_SensorCreate(&s_action, &s_model, &s_writer, body, (uint32_t)strlen(body));
         isFound = 1;
     }
     else if (isConfig == 2)
-        isFound = RestSensors_SetState(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RuleAction_SensorState(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
     else if (isConfig)
-        isFound = RestSensors_SetConfig(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RuleAction_SensorConfig(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
     else
-        isFound = RestSensors_SetSensor(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RuleAction_SensorSet(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
 
+    isFound = RestApi_WriteFound(&s_action, isFound, &s_answer);
     return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            strcmp(s_json, expected) == 0;
 }
@@ -511,7 +517,7 @@ static void testWrites(void)
                     "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
               testItem(0, "config/offset")->number == -20,
           "config as PUT …/config takes it");
-    CHECK(!RestSensors_SetConfig(&s_action, &s_model, 9, "{}", 2, &s_writer, &s_answer), "no such sensor");
+    CHECK(!RuleAction_SensorConfig(&s_action, &s_model, &s_writer, 9, "{}", 2), "no such sensor");
     (void)testWrite(0, 4, "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
 }
 
@@ -590,7 +596,7 @@ static void testVirtualWrites(void)
           "a uniqueid that reads as a sensor's id is no duplicate: uniqueids alone compared");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    (void)RestSensors_Delete(&s_action, &s_model, 22, "", 0, &s_writer, &s_answer);
+    (void)testDelete(22, "", 0);
     CHECK(testWrite(3, 0, "{\"name\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":"
                                                     "\"invalid/missing parameters in body\",\"type\":5}}]"),
           "a required key missing");
@@ -612,7 +618,7 @@ static void testVirtualWrites(void)
           "a state key legacy does not take: not available, nothing made");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_action, &s_model, 21, "", 0, &s_writer, &s_answer) && s_answer.status == 200 &&
+    CHECK(testDelete(21, "", 0) && s_answer.status == 200 &&
               !testSensor(21),
           "DELETE /sensors/<id> of a virtual sensor: gone");
     (void)testWrite(0, 20, "{\"name\": \"Away\"}", 200, "");
@@ -658,12 +664,12 @@ static void testDeviceSensorDelete(void)
 
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_action, &s_model, 5, badReset, sizeof(badReset) - 1, &s_writer, &s_answer) &&
+    CHECK(testDelete(5, badReset, sizeof(badReset) - 1) &&
               s_answer.status == 400 && s_hidden == 0 && s_devicesDeleted == 0,
           "a reset of no bool: invalid value, nothing deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_action, &s_model, 5, reset, sizeof(reset) - 1, &s_writer, &s_answer) &&
+    CHECK(testDelete(5, reset, sizeof(reset) - 1) &&
               s_answer.status == 200 && s_devicesDeleted == 1 && s_hidden == 0,
           "a reset: its whole device deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
@@ -673,38 +679,12 @@ static void testDeviceSensorDelete(void)
                                    "\"type\":901}}]") && testSensor(5),
           "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the sensor kept");
     s_isHideBusy = 0;
-    CHECK(RestSensors_Delete(&s_action, &s_model, 5, "", 0, &s_writer, &s_answer) && s_answer.status == 200 &&
+    CHECK(testDelete(5, "", 0) && s_answer.status == 200 &&
               s_hidden == 1 && !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");
     CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&
               testSensor(23) && strstr(s_json, "\"type\":\"ZHASwitch\""),
           "its device announced again: back at a new id, its old one never given again");
-}
-
-static void testRoute(const char *path, HttpMethod method, RestSensorsKind kind, const char *id, int isMethodKnown)
-{
-    RestRoute route;
-    RestSensorsRoute sensors;
-
-    RestRoute_Parse(DcStr_Bounded(path, 64), method, &route);
-    RestSensors_Route(&route, method, &sensors);
-    CHECK(sensors.kind == kind && DcStr_EqualText(sensors.id, id) && sensors.isMethodKnown == isMethodKnown, path);
-}
-
-static void testRoutes(void)
-{
-    testRoute("/api/KEY/sensors", HTTP_METHOD_GET, REST_SENSORS_LIST, "", 1);
-    testRoute("/api/KEY/sensors", HTTP_METHOD_POST, REST_SENSORS_LIST, "", 1);
-    testRoute("/api/KEY/sensors", HTTP_METHOD_PUT, REST_SENSORS_LIST, "", 0);
-    testRoute("/api/KEY/sensors/12", HTTP_METHOD_GET, REST_SENSORS_SENSOR, "12", 1);
-    testRoute("/api/KEY/sensors/12", HTTP_METHOD_PUT, REST_SENSORS_SENSOR, "12", 1);
-    testRoute("/api/KEY/sensors/12", HTTP_METHOD_DELETE, REST_SENSORS_SENSOR, "12", 1);
-    testRoute("/api/KEY/sensors/12", HTTP_METHOD_POST, REST_SENSORS_SENSOR, "12", 0);
-    testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_PUT, REST_SENSORS_CONFIG, "12", 1);
-    testRoute("/api/KEY/sensors/12/config", HTTP_METHOD_GET, REST_SENSORS_CONFIG, "12", 0);
-    testRoute("/api/KEY/sensors/new", HTTP_METHOD_GET, REST_SENSORS_NEW, "", 1);
-    testRoute("/api/KEY/sensors/12/state", HTTP_METHOD_PUT, REST_SENSORS_STATE, "12", 1);
-    testRoute("/api/KEY/sensors/12/other", HTTP_METHOD_PUT, REST_SENSORS_NONE, "", 0);
 }
 
 int main(void)
@@ -728,6 +708,5 @@ int main(void)
         testDeviceSensorDelete();
     }
 
-    testRoutes();
     return Harness_Finish("unit.rest_sensors");
 }

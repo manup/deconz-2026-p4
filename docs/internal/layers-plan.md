@@ -21,7 +21,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
-| `rule_action` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
+| `rule_action` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's; the one table of legacy's paths both are routed by | REST |
 | `core` | the core thread's actor: owns the model and turns the behaviours; one deadline for all | |
 | `keep` | the model and zll.db, every table, on the store's thread | behaviour |
 | `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `rule_action` | the model's insides |
@@ -104,7 +104,9 @@ documents that cite paths, the figures in `docs/diagrams/`.
 **Later, each a module where its seam already is:** `rule_action` where REST's writes now
 call the model's actor, one function an intent (built 2026-11-28: `src/rule_action/`, a rank
 between the behaviours and `core`, every write of the REST API's but `/devices`, a client's and a
-rule's or schedule's alike, through one sink the core gives; the runner gone, `rules-plan.md` §6); `group`, `alarm`, `rule`, `schedule`,
+rule's or schedule's alike, through one sink the core gives; the runner gone, `rules-plan.md` §6;
+the paths of both routed by its one table, as legacy's rule actions are requests to the same
+handlers); `group`, `alarm`, `rule`, `schedule`,
 `gateway` as behaviours on the model's events; `http_client` beside the http actor. Legacy's
 couplings to keep in sight when they come (the survey of 2026-11-23): a set item's
 `lastupdated`, ETags and save; `config/group`'s bindings and groups; a group's

@@ -1382,6 +1382,25 @@ static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource,
 static const RuleActionSink s_actionSink = { .requestLight = testActionLight };
 static RuleActionWrite s_actionWrite;
 
+/* PUT of route and body as REST writes it: routed by rule_action's table, written by it, its
+   answers in answer */
+static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
+                    RestAnswer *answer)
+{
+    RuleActionRoute path;
+    RestCall call;
+
+    Dc_memset(&call, 0, sizeof(call));
+    call.route = route;
+    call.method = HTTP_METHOD_PUT;
+    call.body = body;
+    call.bodyLength = length;
+    call.answer = answer;
+    call.write = &s_actionWrite;
+    RestApi_Route(&call, &path);
+    RestApi_Write(&call, &path, &s_test.model, &s_test.devices, sink);
+}
+
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */
 static char s_lightJson[2048];
 
@@ -1395,8 +1414,7 @@ static uint16_t testPutState(const char *body)
     Dc_memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, s_lightJson, sizeof(s_lightJson));
     s_lightRequest = 0;
-    RestLights_SetState(&s_actionWrite, &s_test.model, &s_test.devices, &s_actionSink, 1, &route, body,
-                        (uint32_t)Dc_strnlen(body, 256), &answer);
+    testPut(&route, body, (uint32_t)Dc_strnlen(body, 256), &s_actionSink, &answer);
 
     if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
         s_lightJson[0] = '\0';

@@ -22,68 +22,6 @@
 
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
 
-void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute *out)
-{
-    int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
-
-    Dc_memset(out, 0, sizeof(*out));
-
-    if (route->partCount == 3)
-    {
-        out->kind = REST_GROUPS_LIST;
-        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
-    }
-    else if (route->partCount >= 5 && route->partCount <= 7 && DcStr_EqualText(route->parts[4], "scenes"))
-    {
-        out->hasId = ModelRestId_Parse(route->parts[3], &out->id);
-        out->kind = REST_GROUPS_SCENES;
-        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
-
-        if (route->partCount >= 6)
-        {
-            uint16_t scene = 0;
-
-            out->sceneText = route->parts[5];
-            out->hasScene = ModelRestId_Parse(route->parts[5], &scene) && scene < 256;
-            out->scene = (uint8_t)scene;
-            out->kind = REST_GROUPS_SCENE;
-            out->isMethodKnown = isGet || method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH ||
-                                 method == HTTP_METHOD_DELETE;
-        }
-
-        if (route->partCount == 7 && DcStr_EqualText(route->parts[6], "store"))
-        {
-            out->kind = REST_GROUPS_SCENE_STORE;
-            out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-        }
-        else if (route->partCount == 7 && DcStr_EqualText(route->parts[6], "recall"))
-        {
-            out->kind = REST_GROUPS_SCENE_RECALL;
-            out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-
-        }
-        else if (route->partCount == 7)
-        {
-            out->kind = REST_GROUPS_NONE;
-        }
-    }
-    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "action"))
-    {
-        out->kind = REST_GROUPS_ACTION;
-        out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-        out->hasId = ModelRestId_Parse(route->parts[3], &out->id);
-    }
-    else if (route->partCount == 4)
-    {
-        out->kind = REST_GROUPS_GROUP;
-        out->isMethodKnown = isGet || method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH ||
-                             method == HTTP_METHOD_DELETE;
-
-        /* legacy's All group is /groups/0 */
-        out->hasId = ModelRestId_Parse(route->parts[3], &out->id);
-    }
-}
-
 /* a light's item of name, its value's; 0 when it has none */
 static const ModelItem *restGroupsLightItem(const Model *model, uint16_t id, const char *name)
 {
@@ -354,28 +292,6 @@ void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-void RestGroups_Create(RuleActionWrite *write, const Model *model, const char *body, uint32_t length,
-                       const RuleActionSink *sink, RestAnswer *answer)
-{
-    RuleAction_GroupCreate(write, model, sink, body, length);
-    RestApi_WriteAnswers(answer, write);
-}
-int RestGroups_Set(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                   const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_GroupSet(write, model, sink, id, body, length), answer);
-}
-int RestGroups_Delete(RuleActionWrite *write, const Model *model, uint16_t id, const RuleActionSink *sink,
-                      RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_GroupDelete(write, model, sink, id), answer);
-}
-int RestGroups_Act(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                   const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_GroupAction(write, model, sink, id, body, length), answer);
-}
-
 int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
 {
     char text[REST_ID_TEXT_MAX];
@@ -586,24 +502,3 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite
     return 1;
 }
 
-int RestGroups_SceneCreate(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                           const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_SceneCreate(write, model, sink, id, body, length), answer);
-}
-int RestGroups_SceneSet(RuleActionWrite *write, const Model *model, const RestGroupsRoute *path, HttpMethod method,
-                        const char *body, uint32_t length, const RuleActionSink *sink, RestAnswer *answer)
-{
-    RuleActionSceneCall call = RULE_ACTION_SCENE_NAME;
-
-    if (path->kind == REST_GROUPS_SCENE_STORE)
-        call = RULE_ACTION_SCENE_STORE;
-    else if (path->kind == REST_GROUPS_SCENE_RECALL)
-        call = RULE_ACTION_SCENE_RECALL;
-    else if (method == HTTP_METHOD_DELETE)
-        call = RULE_ACTION_SCENE_DELETE;
-
-    return RestApi_WriteFound(write, RuleAction_Scene(write, model, sink, path->id, path->sceneText, call, body,
-                                             length),
-                            answer);
-}

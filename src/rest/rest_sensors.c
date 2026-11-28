@@ -50,43 +50,6 @@ static struct
     uint16_t ids[REST_SENSORS_FOUND_MAX];
 } s_search;
 
-void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRoute *out)
-{
-    int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
-
-    Dc_memset(out, 0, sizeof(*out));
-
-    if (route->partCount == 3)
-    {
-        out->kind = REST_SENSORS_LIST;
-        out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
-    }
-    else if (route->partCount == 4 && DcStr_EqualText(route->parts[3], "new"))
-    {
-        out->kind = REST_SENSORS_NEW;
-        out->isMethodKnown = isGet;
-    }
-    else if (route->partCount == 4 && !DcStr_EqualText(route->parts[3], "new"))
-    {
-        out->kind = REST_SENSORS_SENSOR;
-        out->id = route->parts[3];
-        out->isMethodKnown = isGet || method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH ||
-                             method == HTTP_METHOD_DELETE;
-    }
-    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "state"))
-    {
-        out->kind = REST_SENSORS_STATE;
-        out->id = route->parts[3];
-        out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-    }
-    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "config"))
-    {
-        out->kind = REST_SENSORS_CONFIG;
-        out->id = route->parts[3];
-        out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-    }
-}
-
 /* When item was last heard, by the wall clock, as /devices tells it; 0 when never. */
 static uint64_t restSensorHeardMs(const ModelItem *item, uint32_t nowMs, uint64_t wallMs)
 {
@@ -351,37 +314,6 @@ int RestSensors_Added(const Model *model, uint16_t id, uint32_t nowMs, uint64_t 
 
     RestResource_Added(&s_sensor.base, "sensors", "sensor", out);
     return 1;
-}
-
-int RestSensors_SetConfig(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                          const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_SensorConfig(write, model, sink, id, body, length), answer);
-}
-
-int RestSensors_SetSensor(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                          const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_SensorSet(write, model, sink, id, body, length), answer);
-}
-
-int RestSensors_SetState(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                         const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_SensorState(write, model, sink, id, body, length), answer);
-}
-
-void RestSensors_Create(RuleActionWrite *write, const Model *model, const char *body, uint32_t length,
-                        const RuleActionSink *sink, RestAnswer *answer)
-{
-    RuleAction_SensorCreate(write, model, sink, body, length);
-    RestApi_WriteAnswers(answer, write);
-}
-
-int RestSensors_Delete(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                       const RuleActionSink *sink, RestAnswer *answer)
-{
-    return RestApi_WriteFound(write, RuleAction_SensorDelete(write, model, sink, id, body, length), answer);
 }
 
 void RestSensors_Found(uint32_t round, uint16_t id)

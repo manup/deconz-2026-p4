@@ -275,199 +275,70 @@ static int ruleActionPath(DcStr address, RuleActionPath *out)
     return !rest.text;
 }
 
-/* a write of /groups run; -1 when it is no write of this module's */
-static int ruleActionGroupWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
-                                const RuleActionPath *path, DcStr method, DcStr body)
+/* a method's text as legacy's rule action writes it; HTTP_METHOD_OTHER for another */
+static HttpMethod ruleActionMethod(DcStr method)
 {
-    int isPut = DcStr_EqualText(method, "PUT") || DcStr_EqualText(method, "PATCH");
-    int isDelete = DcStr_EqualText(method, "DELETE");
-    uint16_t id = 0;
+    static const char *const names[] = { "GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH" };
+    uint32_t i;
 
-    if (path->partCount == 0 && DcStr_EqualText(method, "POST"))
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++)
     {
-        RuleAction_GroupCreate(write, model, sink, body.text, body.length);
-        return 1;
+        if (DcStr_EqualText(method, names[i]))
+            return (HttpMethod)(HTTP_METHOD_GET + i);
     }
 
-    if (path->partCount == 0 || !ModelRestId_Parse(path->parts[0], &id))
-        return -1;
-
-    if (path->partCount == 1 && isPut)
-        return RuleAction_GroupSet(write, model, sink, id, body.text, body.length);
-
-    if (path->partCount == 1 && isDelete)
-        return RuleAction_GroupDelete(write, model, sink, id);
-
-    if (path->partCount == 2 && isPut && DcStr_EqualText(path->parts[1], "action"))
-        return RuleAction_GroupAction(write, model, sink, id, body.text, body.length);
-
-    if (!DcStr_EqualText(path->parts[1], "scenes"))
-        return -1;
-
-    if (path->partCount == 2 && DcStr_EqualText(method, "POST"))
-        return RuleAction_SceneCreate(write, model, sink, id, body.text, body.length);
-
-    if (path->partCount == 3 && isPut)
-        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_NAME, body.text,
-                                body.length);
-
-    if (path->partCount == 3 && isDelete)
-        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_DELETE, body.text,
-                                body.length);
-
-    if (path->partCount == 4 && isPut && DcStr_EqualText(path->parts[3], "store"))
-        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_STORE, body.text,
-                                body.length);
-
-    if (path->partCount == 4 && isPut && DcStr_EqualText(path->parts[3], "recall"))
-        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_RECALL, body.text,
-                                body.length);
-
-    return -1;
+    return HTTP_METHOD_OTHER;
 }
 
-/* a write of /rules or /schedules run; -1 when it is no write of this module's */
-static int ruleActionRuleWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
-                               const RuleActionPath *path, DcStr method, DcStr body)
-{
-    int isRules = DcStr_EqualText(path->resource, "rules");
-    int isPut = DcStr_EqualText(method, "PUT") || DcStr_EqualText(method, "PATCH");
-    uint16_t id = 0;
-
-    if (path->partCount == 0 && DcStr_EqualText(method, "POST") && isRules)
-    {
-        /* its owner the key in the action's address, as legacy's */
-        RuleAction_RuleCreate(write, model, sink, path->key, body.text, body.length);
-        return 1;
-    }
-
-    if (path->partCount == 0 && DcStr_EqualText(method, "POST"))
-    {
-        RuleAction_ScheduleCreate(write, model, sink, body.text, body.length);
-        return 1;
-    }
-
-    if (path->partCount != 1 || !ModelRestId_Parse(path->parts[0], &id))
-        return -1;
-
-    if (isPut && isRules)
-        return RuleAction_RuleSet(write, model, sink, id, body.text, body.length);
-
-    if (isPut)
-        return RuleAction_ScheduleSet(write, model, sink, id, body.text, body.length);
-
-    if (DcStr_EqualText(method, "DELETE") && isRules)
-        return RuleAction_RuleDelete(write, model, sink, id);
-
-    if (DcStr_EqualText(method, "DELETE"))
-        return RuleAction_ScheduleDelete(write, model, sink, id);
-
-    return -1;
-}
-
-/* the write of path and method run; -1 when it is no write of this module's */
-static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Devices *devices,
-                           const RuleActionSink *sink, const RuleActionPath *path, DcStr method, DcStr body)
-{
-    int isPut = DcStr_EqualText(method, "PUT") || DcStr_EqualText(method, "PATCH");
-    uint16_t id = 0;
-
-    /* PUT alone, as /lights' route takes it */
-    if (DcStr_EqualText(path->resource, "lights") && path->partCount == 2 && DcStr_EqualText(method, "PUT") &&
-        ModelRestId_Parse(path->parts[0], &id) && id != 0 && DcStr_EqualText(path->parts[1], "state"))
-        return RuleAction_LightState(write, model, devices, sink, id, body.text, body.length);
-
-    if (DcStr_EqualText(path->resource, "groups"))
-        return ruleActionGroupWrite(write, model, sink, path, method, body);
-
-    if (DcStr_EqualText(path->resource, "config") && path->partCount == 0 && DcStr_EqualText(method, "PUT"))
-    {
-        RuleAction_Config(write, model, sink, body.text, body.length);
-        return 1;
-    }
-
-    if (DcStr_EqualText(path->resource, "rules") || DcStr_EqualText(path->resource, "schedules"))
-        return ruleActionRuleWrite(write, model, sink, path, method, body);
-
-    if (!DcStr_EqualText(path->resource, "sensors"))
-        return -1;
-
-    if (path->partCount == 0 && DcStr_EqualText(method, "POST"))
-    {
-        RuleAction_SensorCreate(write, model, sink, body.text, body.length);
-        return 1;
-    }
-
-    if (path->partCount >= 1)
-        id = Model_SensorRestId(model, path->parts[0]);
-
-    if (path->partCount == 1 && isPut)
-        return RuleAction_SensorSet(write, model, sink, id, body.text, body.length);
-
-    if (path->partCount == 1 && DcStr_EqualText(method, "DELETE"))
-        return RuleAction_SensorDelete(write, model, sink, id, body.text, body.length);
-
-    if (path->partCount == 2 && isPut && DcStr_EqualText(path->parts[1], "state"))
-        return RuleAction_SensorState(write, model, sink, id, body.text, body.length);
-
-    if (path->partCount == 2 && isPut && DcStr_EqualText(path->parts[1], "config"))
-        return RuleAction_SensorConfig(write, model, sink, id, body.text, body.length);
-
-    return -1;
-}
-
-/* a GET as legacy's handlers answer one: 200 for a resource of the API's and its object there, its
-   list, or the config; nothing changed */
-static int ruleActionGet(const Model *model, const RuleActionSink *sink, const RuleActionPath *path)
+/* a GET as legacy's handlers answer one: 200 for a path of the API's with the method and its
+   object there, or the config; nothing changed */
+static int ruleActionGet(const Model *model, const RuleActionSink *sink, const RuleActionRoute *route)
 {
     uint32_t resource;
-    uint16_t id = 0;
 
-    if (DcStr_EqualText(path->resource, "config"))
-        return 1;
-
-    if (!DcStr_EqualText(path->resource, "lights") && !DcStr_EqualText(path->resource, "sensors") &&
-        !DcStr_EqualText(path->resource, "groups") && !DcStr_EqualText(path->resource, "rules") &&
-        !DcStr_EqualText(path->resource, "schedules"))
+    if (!route->isMethodKnown)
         return 0;
 
-    if (path->partCount == 0)
-        return 1;
+    switch (route->kind)
+    {
+    case RULE_ACTION_ROUTE_LIGHT:
+        return Model_ByRestId(model, 1, route->id, &resource) != 0;
 
-    if (DcStr_EqualText(path->resource, "sensors"))
-        id = Model_SensorRestId(model, path->parts[0]);
-    else if (!ModelRestId_Parse(path->parts[0], &id))
-        return 0;
+    case RULE_ACTION_ROUTE_SENSOR:
+        return Model_ByRestId(model, 0, Model_SensorRestId(model, route->idText), &resource) != 0 ||
+               ModelVirtuals_ByIdConst(&model->virtuals, Model_SensorRestId(model, route->idText));
 
-    if (DcStr_EqualText(path->resource, "lights"))
-        return Model_ByRestId(model, 1, id, &resource) != 0;
+    case RULE_ACTION_ROUTE_GROUP:
+    case RULE_ACTION_ROUTE_SCENES:
+    case RULE_ACTION_ROUTE_SCENE:
+        return route->hasId && ModelGroups_ById(&model->groups, route->id) != 0;
 
-    if (DcStr_EqualText(path->resource, "sensors"))
-        return Model_ByRestId(model, 0, id, &resource) != 0 || ModelVirtuals_ByIdConst(&model->virtuals, id);
+    case RULE_ACTION_ROUTE_RULE:
+        return route->hasId && Rules_Find(sink->rules(sink->context), route->id) != 0;
 
-    if (DcStr_EqualText(path->resource, "groups"))
-        return ModelGroups_ById(&model->groups, id) != 0;
+    case RULE_ACTION_ROUTE_SCHEDULE:
+        return route->hasId && Schedules_Find(sink->schedules(sink->context), route->id) != 0;
 
-    if (DcStr_EqualText(path->resource, "rules"))
-        return Rules_Find(sink->rules(sink->context), id) != 0;
-
-    return Schedules_Find(sink->schedules(sink->context), id) != 0;
+    default:
+        return route->kind != RULE_ACTION_ROUTE_NONE;
+    }
 }
 
 int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
                    DcStr address, DcStr method, DcStr body)
 {
+    HttpMethod verb = ruleActionMethod(method);
+    RuleActionRoute route;
     RuleActionPath path;
-    int isFound = -1;
 
     if (!ruleActionPath(address, &path))
         return 0;
 
-    if (DcStr_EqualText(method, "GET"))
-        return ruleActionGet(model, sink, &path);
+    RuleAction_Route(path.resource, path.parts, path.partCount, verb, &route);
 
-    isFound = ruleActionWrite(write, model, devices, sink, &path, method, body);
+    if (verb == HTTP_METHOD_GET)
+        return ruleActionGet(model, sink, &route);
 
     /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
-    return isFound > 0 && write->status == 200;
+    return RuleAction_Write(write, model, devices, sink, &route, verb, path.key, body) && write->status == 200;
 }

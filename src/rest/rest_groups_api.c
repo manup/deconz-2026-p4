@@ -16,102 +16,41 @@
 RestCallResult RestGroupsApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
-    RestGroupsRoute path;
+    RuleActionRoute path;
+    int isFound;
 
-    RestGroups_Route(call->route, call->method, &path);
+    RestApi_Route(call, &path);
 
-    if (path.kind == REST_GROUPS_NONE)
+    if (path.kind == RULE_ACTION_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)
         return REST_CALL_NO_METHOD;
 
-    if (path.kind == REST_GROUPS_SCENES && call->method == HTTP_METHOD_POST)
+    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
     {
-        if (!path.hasId ||
-            !RestGroups_SceneCreate(call->write, CoreActor_Model(), path.id, call->body, call->bodyLength,
-                                    CoreActor_ActionSink(), answer))
-            RestApi_NotAvailableResource(answer, call->route);
-
+        RestApi_Write(call, &path, CoreActor_Model(), 0, CoreActor_ActionSink());
         return REST_CALL_ANSWERED;
     }
 
-    if (path.kind == REST_GROUPS_SCENES)
-    {
-        if (!path.hasId || !RestGroups_Scenes(CoreActor_Model(), path.id, &answer->json))
-        {
-            RestApi_NotAvailableResource(answer, call->route);
-            return REST_CALL_ANSWERED;
-        }
-
-        answer->status = 200;
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_SCENE && (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD))
-    {
-        if (!path.hasId || !path.hasScene || !RestGroups_Scene(CoreActor_Model(), path.id, path.scene, &answer->json))
-        {
-            RestApi_NotAvailableResource(answer, call->route);
-            return REST_CALL_ANSWERED;
-        }
-
-        answer->status = 200;
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_SCENE || path.kind == REST_GROUPS_SCENE_STORE || path.kind == REST_GROUPS_SCENE_RECALL)
-    {
-        if (!path.hasId || !RestGroups_SceneSet(call->write, CoreActor_Model(), &path, call->method, call->body,
-                                                call->bodyLength, CoreActor_ActionSink(), answer))
-            RestApi_NotAvailableResource(answer, call->route);
-
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_ACTION)
-    {
-        if (!path.hasId ||
-            !RestGroups_Act(call->write, CoreActor_Model(), path.id, call->body, call->bodyLength,
-                            CoreActor_ActionSink(), answer))
-            RestApi_NotAvailableResource(answer, call->route);
-
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_LIST && call->method == HTTP_METHOD_POST)
-    {
-        RestGroups_Create(call->write, CoreActor_Model(), call->body, call->bodyLength, CoreActor_ActionSink(), answer);
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_GROUP && call->method == HTTP_METHOD_DELETE)
-    {
-        if (!path.hasId || !RestGroups_Delete(call->write, CoreActor_Model(), path.id, CoreActor_ActionSink(), answer))
-            RestApi_NotAvailableResource(answer, call->route);
-
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_GROUP && (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH))
-    {
-        if (!path.hasId ||
-            !RestGroups_Set(call->write, CoreActor_Model(), path.id, call->body, call->bodyLength,
-                            CoreActor_ActionSink(), answer))
-            RestApi_NotAvailableResource(answer, call->route);
-
-        return REST_CALL_ANSWERED;
-    }
-
-    if (path.kind == REST_GROUPS_LIST)
+    if (path.kind == RULE_ACTION_ROUTE_GROUPS)
     {
         answer->status = 200;
         RestGroups_List(CoreActor_Model(), &answer->json);
         return REST_CALL_ANSWERED;
     }
 
-    /* legacy's getGroupAttributes: a group not known is "resource, /groups/<id>, not available" */
-    if (!path.hasId || !RestGroups_Group(CoreActor_Model(), path.id, &answer->json))
+    /* legacy's getGroupAttributes, getAllScenes and getSceneAttributes: a group or scene not
+       known is "resource, <path>, not available" */
+    if (path.kind == RULE_ACTION_ROUTE_SCENES)
+        isFound = path.hasId && RestGroups_Scenes(CoreActor_Model(), path.id, &answer->json);
+    else if (path.kind == RULE_ACTION_ROUTE_SCENE)
+        isFound = path.hasId && path.hasScene &&
+                  RestGroups_Scene(CoreActor_Model(), path.id, path.scene, &answer->json);
+    else
+        isFound = path.hasId && RestGroups_Group(CoreActor_Model(), path.id, &answer->json);
+
+    if (!isFound)
     {
         RestApi_NotAvailableResource(answer, call->route);
         return REST_CALL_ANSWERED;

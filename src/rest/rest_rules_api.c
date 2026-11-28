@@ -17,55 +17,35 @@
 RestCallResult RestRulesApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
-    const RestRoute *route = call->route;
-    int isGet = call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD;
-    int isFound = 0;
-    uint16_t id = 0;
+    RuleActionRoute path;
 
-    if (route->partCount == 3)
-    {
-        if (isGet)
-        {
-            answer->status = 200;
-            RestRules_List(CoreActor_Rules(), &answer->json);
-            return REST_CALL_ANSWERED;
-        }
+    RestApi_Route(call, &path);
 
-        if (call->method != HTTP_METHOD_POST)
-            return REST_CALL_NO_METHOD;
-
-        /* its owner the key of the call that makes it, as legacy's */
-        RuleAction_RuleCreate(call->write, CoreActor_Model(), CoreActor_ActionSink(), route->key, call->body,
-                              call->bodyLength);
-        RestApi_WriteAnswers(answer, call->write);
-        return REST_CALL_ANSWERED;
-    }
-
-    if (route->partCount != 4)
+    if (path.kind == RULE_ACTION_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
-    if (!isGet && call->method != HTTP_METHOD_PUT && call->method != HTTP_METHOD_PATCH &&
-        call->method != HTTP_METHOD_DELETE)
+    if (!path.isMethodKnown)
         return REST_CALL_NO_METHOD;
 
-    (void)ModelRestId_Parse(route->parts[3], &id);
-
-    if (isGet && RestRules_Rule(CoreActor_Rules(), id, &answer->json))
+    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
     {
-        answer->status = 200;
+        RestApi_Write(call, &path, CoreActor_Model(), 0, CoreActor_ActionSink());
         return REST_CALL_ANSWERED;
     }
 
-    if (call->method == HTTP_METHOD_DELETE)
-        isFound = RuleAction_RuleDelete(call->write, CoreActor_Model(), CoreActor_ActionSink(), id);
-    else if (!isGet)
-        isFound = RuleAction_RuleSet(call->write, CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
-                                     call->bodyLength);
+    if (path.kind == RULE_ACTION_ROUTE_RULES)
+    {
+        answer->status = 200;
+        RestRules_List(CoreActor_Rules(), &answer->json);
+        return REST_CALL_ANSWERED;
+    }
 
-    if (isFound)
-        RestApi_WriteAnswers(answer, call->write);
-    else
-        RestApi_NotAvailableResource(answer, route);
+    if (!path.hasId || !RestRules_Rule(CoreActor_Rules(), path.id, &answer->json))
+    {
+        RestApi_NotAvailableResource(answer, call->route);
+        return REST_CALL_ANSWERED;
+    }
 
+    answer->status = 200;
     return REST_CALL_ANSWERED;
 }

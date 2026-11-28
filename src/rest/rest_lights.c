@@ -61,31 +61,6 @@ static const char *const s_primaries[] = {
     "cap/color/xy/green_y", "cap/color/xy/red_x", "cap/color/xy/red_y"
 };
 
-void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute *out)
-{
-    int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
-
-    Dc_memset(out, 0, sizeof(*out));
-
-    if (route->partCount == 3)
-    {
-        out->kind = REST_LIGHTS_LIST;
-        out->isMethodKnown = isGet;
-    }
-    else if (route->partCount == 4 && !DcStr_EqualText(route->parts[3], "new"))
-    {
-        out->kind = REST_LIGHTS_LIGHT;
-        (void)ModelRestId_Parse(route->parts[3], &out->id);
-        out->isMethodKnown = isGet;
-    }
-    else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "state"))
-    {
-        out->kind = REST_LIGHTS_STATE;
-        (void)ModelRestId_Parse(route->parts[3], &out->id);
-        out->isMethodKnown = method == HTTP_METHOD_PUT;
-    }
-}
-
 static double restLightsRound(double value)
 {
     return (double)(int64_t)(value + 0.5);
@@ -411,11 +386,3 @@ void RestLights_List(const Model *model, JsonWrite *out)
 }
 
 
-void RestLights_SetState(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
-                         uint16_t id, const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer)
-{
-    if (!RuleAction_LightState(write, model, devices, sink, id, body, length))
-        RestApi_NotAvailableResource(answer, route);
-    else
-        RestApi_WriteAnswers(answer, write);
-}

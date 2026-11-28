@@ -232,28 +232,6 @@ static void testList(void)
           "GET /lights: by the id's text, 10 before 2, the kept one its row's name");
 }
 
-static void testRoute(const char *path, HttpMethod method, RestLightsKind kind, uint16_t id, int isMethodKnown)
-{
-    RestRoute route;
-    RestLightsRoute lights;
-
-    RestRoute_Parse(DcStr_Bounded(path, 64), method, &route);
-    RestLights_Route(&route, method, &lights);
-    CHECK(lights.kind == kind && lights.id == id && lights.isMethodKnown == isMethodKnown, path);
-}
-
-static void testRoutes(void)
-{
-    testRoute("/api/KEY/lights", HTTP_METHOD_GET, REST_LIGHTS_LIST, 0, 1);
-    testRoute("/api/KEY/lights", HTTP_METHOD_PUT, REST_LIGHTS_LIST, 0, 0);
-    testRoute("/api/KEY/lights/7", HTTP_METHOD_GET, REST_LIGHTS_LIGHT, 7, 1);
-    testRoute("/api/KEY/lights/07", HTTP_METHOD_GET, REST_LIGHTS_LIGHT, 0, 1);
-    testRoute("/api/KEY/lights/65536", HTTP_METHOD_GET, REST_LIGHTS_LIGHT, 0, 1);
-    testRoute("/api/KEY/lights/new", HTTP_METHOD_GET, REST_LIGHTS_NONE, 0, 0);
-    testRoute("/api/KEY/lights/7/state", HTTP_METHOD_PUT, REST_LIGHTS_STATE, 7, 1);
-    testRoute("/api/KEY/lights/7/state", HTTP_METHOD_GET, REST_LIGHTS_STATE, 7, 0);
-}
-
 static Model s_cascade;
 static ModelItemDef s_cascadeDefs[4];
 static ModelItemSpec s_ownSpecs[2];
@@ -379,7 +357,6 @@ int main(void)
     testEvents();
     testAdded();
     testList();
-    testRoutes();
     testCascade();
     return Harness_Finish("rest_lights");
 }

@@ -8,17 +8,16 @@
  *
  */
 
-/* The routes of /lights, /sensors and /groups, each path's shape for each method: what it names,
-   its id and whether the method is the path's. A row a path, a method and what it is told. */
+/* The routes of /lights, /sensors and /groups in rule_action's one table of legacy's paths, each
+   path's shape for each method: what it names, its id and whether the method is the path's. A row
+   a path, a method and what it is told, as REST's own routes told it before they were the table. */
 
 #include <string.h>
 
 #include "harness.h"
 #include "u_sstream_ex.h"
-#include "rest_groups.h"
-#include "rest_lights.h"
 #include "rest_route.h"
-#include "rest_sensors.h"
+#include "rule_action.h"
 
 typedef struct TestRow
 {
@@ -27,7 +26,8 @@ typedef struct TestRow
     const char *routed;
 } TestRow;
 
-/* each path's shape, for each method: what the routes told of it before they were one table */
+/* each path's shape, for each method: what the routes told of it before they were one table; of
+   /rules and /schedules, as their calls routed them inline */
 static const TestRow s_rows[] = {
     { "/lights", HTTP_METHOD_OTHER, "lights 0 not" },
     { "/lights", HTTP_METHOD_GET, "lights 0 known" },
@@ -302,6 +302,78 @@ static const TestRow s_rows[] = {
     { "/groups/5/action/on", HTTP_METHOD_DELETE, "none" },
     { "/groups/5/action/on", HTTP_METHOD_OPTIONS, "none" },
     { "/groups/5/action/on", HTTP_METHOD_PATCH, "none" },
+    { "/rules", HTTP_METHOD_OTHER, "rules - not" },
+    { "/rules", HTTP_METHOD_GET, "rules - known" },
+    { "/rules", HTTP_METHOD_HEAD, "rules - known" },
+    { "/rules", HTTP_METHOD_POST, "rules - known" },
+    { "/rules", HTTP_METHOD_PUT, "rules - not" },
+    { "/rules", HTTP_METHOD_DELETE, "rules - not" },
+    { "/rules", HTTP_METHOD_OPTIONS, "rules - not" },
+    { "/rules", HTTP_METHOD_PATCH, "rules - not" },
+    { "/rules/1", HTTP_METHOD_OTHER, "rule 1 not" },
+    { "/rules/1", HTTP_METHOD_GET, "rule 1 known" },
+    { "/rules/1", HTTP_METHOD_HEAD, "rule 1 known" },
+    { "/rules/1", HTTP_METHOD_POST, "rule 1 not" },
+    { "/rules/1", HTTP_METHOD_PUT, "rule 1 known" },
+    { "/rules/1", HTTP_METHOD_DELETE, "rule 1 known" },
+    { "/rules/1", HTTP_METHOD_OPTIONS, "rule 1 not" },
+    { "/rules/1", HTTP_METHOD_PATCH, "rule 1 known" },
+    { "/rules/0", HTTP_METHOD_OTHER, "rule 0 not" },
+    { "/rules/0", HTTP_METHOD_GET, "rule 0 known" },
+    { "/rules/0", HTTP_METHOD_HEAD, "rule 0 known" },
+    { "/rules/0", HTTP_METHOD_POST, "rule 0 not" },
+    { "/rules/0", HTTP_METHOD_PUT, "rule 0 known" },
+    { "/rules/0", HTTP_METHOD_DELETE, "rule 0 known" },
+    { "/rules/0", HTTP_METHOD_OPTIONS, "rule 0 not" },
+    { "/rules/0", HTTP_METHOD_PATCH, "rule 0 known" },
+    { "/rules/01", HTTP_METHOD_OTHER, "rule - not" },
+    { "/rules/01", HTTP_METHOD_GET, "rule - known" },
+    { "/rules/01", HTTP_METHOD_HEAD, "rule - known" },
+    { "/rules/01", HTTP_METHOD_POST, "rule - not" },
+    { "/rules/01", HTTP_METHOD_PUT, "rule - known" },
+    { "/rules/01", HTTP_METHOD_DELETE, "rule - known" },
+    { "/rules/01", HTTP_METHOD_OPTIONS, "rule - not" },
+    { "/rules/01", HTTP_METHOD_PATCH, "rule - known" },
+    { "/rules/1/x", HTTP_METHOD_OTHER, "none" },
+    { "/rules/1/x", HTTP_METHOD_GET, "none" },
+    { "/rules/1/x", HTTP_METHOD_HEAD, "none" },
+    { "/rules/1/x", HTTP_METHOD_POST, "none" },
+    { "/rules/1/x", HTTP_METHOD_PUT, "none" },
+    { "/rules/1/x", HTTP_METHOD_DELETE, "none" },
+    { "/rules/1/x", HTTP_METHOD_OPTIONS, "none" },
+    { "/rules/1/x", HTTP_METHOD_PATCH, "none" },
+    { "/schedules", HTTP_METHOD_OTHER, "schedules - not" },
+    { "/schedules", HTTP_METHOD_GET, "schedules - known" },
+    { "/schedules", HTTP_METHOD_HEAD, "schedules - known" },
+    { "/schedules", HTTP_METHOD_POST, "schedules - known" },
+    { "/schedules", HTTP_METHOD_PUT, "schedules - not" },
+    { "/schedules", HTTP_METHOD_DELETE, "schedules - not" },
+    { "/schedules", HTTP_METHOD_OPTIONS, "schedules - not" },
+    { "/schedules", HTTP_METHOD_PATCH, "schedules - not" },
+    { "/schedules/1", HTTP_METHOD_OTHER, "schedule 1 not" },
+    { "/schedules/1", HTTP_METHOD_GET, "schedule 1 known" },
+    { "/schedules/1", HTTP_METHOD_HEAD, "schedule 1 known" },
+    { "/schedules/1", HTTP_METHOD_POST, "schedule 1 not" },
+    { "/schedules/1", HTTP_METHOD_PUT, "schedule 1 known" },
+    { "/schedules/1", HTTP_METHOD_DELETE, "schedule 1 known" },
+    { "/schedules/1", HTTP_METHOD_OPTIONS, "schedule 1 not" },
+    { "/schedules/1", HTTP_METHOD_PATCH, "schedule 1 known" },
+    { "/schedules/x", HTTP_METHOD_OTHER, "schedule - not" },
+    { "/schedules/x", HTTP_METHOD_GET, "schedule - known" },
+    { "/schedules/x", HTTP_METHOD_HEAD, "schedule - known" },
+    { "/schedules/x", HTTP_METHOD_POST, "schedule - not" },
+    { "/schedules/x", HTTP_METHOD_PUT, "schedule - known" },
+    { "/schedules/x", HTTP_METHOD_DELETE, "schedule - known" },
+    { "/schedules/x", HTTP_METHOD_OPTIONS, "schedule - not" },
+    { "/schedules/x", HTTP_METHOD_PATCH, "schedule - known" },
+    { "/schedules/1/x", HTTP_METHOD_OTHER, "none" },
+    { "/schedules/1/x", HTTP_METHOD_GET, "none" },
+    { "/schedules/1/x", HTTP_METHOD_HEAD, "none" },
+    { "/schedules/1/x", HTTP_METHOD_POST, "none" },
+    { "/schedules/1/x", HTTP_METHOD_PUT, "none" },
+    { "/schedules/1/x", HTTP_METHOD_DELETE, "none" },
+    { "/schedules/1/x", HTTP_METHOD_OPTIONS, "none" },
+    { "/schedules/1/x", HTTP_METHOD_PATCH, "none" },
 };
 
 /* whether the method is the path's */
@@ -316,78 +388,61 @@ static void testKnown(U_SStream *ss, int isMethodKnown)
 /* what the routes tell of path and method, as text: its kind, id and whether the method is its */
 static void testRouted(const char *path, HttpMethod method, char *out, uint32_t cap)
 {
-    static const char *const lights[] = { "none", "lights", "light", "light-state" };
-    static const char *const sensors[] = { "none", "sensors", "sensor", "sensor-config", "sensor-state",
-                                           "sensors-new" };
-    static const char *const groups[] = { "none", "groups", "group", "group-action", "scenes", "scene",
-                                          "scene-store", "scene-recall" };
+    static const char *const kinds[] = { "none", "lights", "light", "light-state", "sensors", "sensors-new",
+                                         "sensor", "sensor-state", "sensor-config", "groups", "group",
+                                         "group-action", "scenes", "scene", "scene-store", "scene-recall", "rules",
+                                         "rule", "schedules", "schedule", "config" };
     char full[96];
-    RestRoute route;
-    RestLightsRoute light;
-    RestSensorsRoute sensor;
-    RestGroupsRoute group;
+    RestRoute parsed;
+    RuleActionRoute route;
     U_SStream ss;
 
     U_sstream_init(&ss, full, sizeof(full));
     U_sstream_put_str(&ss, "/api/KEY");
     U_sstream_put_str(&ss, path);
-    RestRoute_Parse(DcStr_Make(full, U_sstream_pos(&ss)), method, &route);
+    RestRoute_Parse(DcStr_Make(full, U_sstream_pos(&ss)), method, &parsed);
+    RuleAction_Route(parsed.name, parsed.parts + 3, parsed.partCount - 3, method, &route);
     U_sstream_init(&ss, out, cap);
+    U_sstream_put_str(&ss, kinds[route.kind]);
 
-    if (DcStr_EqualText(route.name, "lights"))
+    if (route.kind == RULE_ACTION_ROUTE_NONE)
+        return;
+
+    /* a light's id read, 0 for none; a sensor's as written; a group's read, - for none */
+    if (route.kind <= RULE_ACTION_ROUTE_LIGHT_STATE)
     {
-        RestLights_Route(&route, method, &light);
-        U_sstream_put_str(&ss, lights[light.kind]);
-
-        if (light.kind != REST_LIGHTS_NONE)
-        {
-            U_sstream_put_str(&ss, " ");
-            U_sstream_put_ulonglong(&ss, light.id);
-            testKnown(&ss, light.isMethodKnown);
-        }
+        U_sstream_put_str(&ss, " ");
+        U_sstream_put_ulonglong(&ss, route.id);
     }
-    else if (DcStr_EqualText(route.name, "sensors"))
+    else if (route.kind <= RULE_ACTION_ROUTE_SENSOR_CONFIG)
     {
-        RestSensors_Route(&route, method, &sensor);
-        U_sstream_put_str(&ss, sensors[sensor.kind]);
-
-        if (sensor.kind != REST_SENSORS_NONE)
-        {
-            U_sstream_put_str(&ss, " '");
-            U_sstream_put_strn(&ss, sensor.id.text, sensor.id.length);
-            U_sstream_put_str(&ss, "'");
-            testKnown(&ss, sensor.isMethodKnown);
-        }
+        U_sstream_put_str(&ss, " '");
+        U_sstream_put_strn(&ss, route.idText.text, route.idText.length);
+        U_sstream_put_str(&ss, "'");
     }
     else
     {
-        RestGroups_Route(&route, method, &group);
-        U_sstream_put_str(&ss, groups[group.kind]);
+        U_sstream_put_str(&ss, " ");
 
-        if (group.kind != REST_GROUPS_NONE)
-        {
-            U_sstream_put_str(&ss, " ");
-
-            if (group.hasId)
-                U_sstream_put_ulonglong(&ss, group.id);
-            else
-                U_sstream_put_str(&ss, "-");
-
-            if (group.kind >= REST_GROUPS_SCENE)
-            {
-                U_sstream_put_str(&ss, " '");
-                U_sstream_put_strn(&ss, group.sceneText.text, group.sceneText.length);
-                U_sstream_put_str(&ss, "' ");
-
-                if (group.hasScene)
-                    U_sstream_put_ulonglong(&ss, group.scene);
-                else
-                    U_sstream_put_str(&ss, "-");
-            }
-
-            testKnown(&ss, group.isMethodKnown);
-        }
+        if (route.hasId)
+            U_sstream_put_ulonglong(&ss, route.id);
+        else
+            U_sstream_put_str(&ss, "-");
     }
+
+    if (route.kind >= RULE_ACTION_ROUTE_SCENE && route.kind <= RULE_ACTION_ROUTE_SCENE_RECALL)
+    {
+        U_sstream_put_str(&ss, " '");
+        U_sstream_put_strn(&ss, route.sceneText.text, route.sceneText.length);
+        U_sstream_put_str(&ss, "' ");
+
+        if (route.hasScene)
+            U_sstream_put_ulonglong(&ss, route.scene);
+        else
+            U_sstream_put_str(&ss, "-");
+    }
+
+    testKnown(&ss, route.isMethodKnown);
 }
 
 int main(void)

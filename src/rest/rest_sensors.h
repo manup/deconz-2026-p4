@@ -27,26 +27,6 @@
 
 #define REST_SENSORS_FOUND_MAX 64       /* sensors a search tells as new */
 
-typedef enum RestSensorsKind
-{
-    REST_SENSORS_NONE = 0,          /* no path of /sensors served */
-    REST_SENSORS_LIST = 1,          /* GET /sensors */
-    REST_SENSORS_SENSOR = 2,        /* GET and PUT /sensors/<id> */
-    REST_SENSORS_CONFIG = 3,        /* PUT /sensors/<id>/config */
-    REST_SENSORS_STATE = 4,         /* PUT /sensors/<id>/state */
-    REST_SENSORS_NEW = 5            /* GET /sensors/new */
-} RestSensorsKind;
-
-typedef struct RestSensorsRoute
-{
-    RestSensorsKind kind;
-    int isMethodKnown;              /* the path has the request's method */
-    DcStr id;                       /* the path's id, or a uniqueid, as it was written */
-} RestSensorsRoute;
-
-/* What route, a path of /sensors, names for method; *out always written. */
-void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRoute *out);
-
 /* GET /sensors/<id> as legacy's sensorToMap: the sensor's public items, attr/ ones at the
    top and the rest under their prefixes, cap/ as capabilities, the device's own set ones
    where the sensor has none but its state/reachable; legacy's own keys beside them (ep,
@@ -64,44 +44,6 @@ int RestSensors_Event(const Model *model, uint16_t id, const char *part, uint32_
 /* The sensor of id's added event of legacy's stream, its whole object under "sensor". 0 for
    no such sensor. */
 int RestSensors_Added(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);
-
-/* PUT /sensors/<id>/config as legacy's changeSensorConfig, into answer: each key in a QMap's
-   order its success or its error, 200 all the same: config/<key> not on the sensor not
-   available (6); one its DDF writes to the device a request; one whose value comes from the
-   device, or read only, not modifiable (8); any other set at once and kept; a value it does
-   not take invalid (7). A body that is no JSON object, invalid JSON (2). 0 for no such sensor. */
-int RestSensors_SetConfig(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                          const RuleActionSink *sink, RestAnswer *answer);
-
-/* PUT /sensors/<id> as legacy's updateSensor: name, a text of 1 to 32 characters, and config
-   (as RestSensors_SetConfig); a key of the sensor's attributes not modifiable (8), mode of no
-   SYMFONISK too, any other not available (6), the first such key's error alone, 400. 0 for
-   no such sensor. */
-int RestSensors_SetSensor(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                          const RuleActionSink *sink, RestAnswer *answer);
-
-/* PUT /sensors/<id>/state as legacy's changeSensorState for a sensor of a device: its
-   buttonevent set, a whole number, as legacy lets a client set a switch's; another state key
-   it knows left alone; one it does not know not available (6), alone, 400; the successes in
-   one, [{}] for none. 0 for no such sensor. */
-int RestSensors_SetState(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                         const RuleActionSink *sink, RestAnswer *answer);
-
-/* POST /sensors with a body as legacy's createSensor, into answer: a virtual (CLIP) sensor made
-   of name, modelid, swversion, type, uniqueid and manufacturername, all required (5), state and
-   config optional; any other key not available (6); a type not CLIP not allowed (501), one no
-   resource file has invalid (7); a uniqueid a sensor has already a duplicate (100); a state or
-   config key legacy does not take, or a value not taken, refused; [{"success": {"id"}}]. */
-void RestSensors_Create(RuleActionWrite *write, const Model *model, const char *body, uint32_t length,
-                        const RuleActionSink *sink, RestAnswer *answer);
-
-/* DELETE /sensors/<id> as legacy's deleteSensor: a virtual sensor deleted, its row too; a
-   device's sensor deleted alone, its row deleted, back with a new id when its device announces
-   again; with {"reset": true} its whole device deleted, asked to leave
-   (docs/internal/delete-plan.md). [{"success": {"id"}}], [{"success": {"/sensors/<id>/reset":
-   true}}] of a reset; a reset of no bool invalid value (7). 0 for no sensor of id. */
-int RestSensors_Delete(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
-                       const RuleActionSink *sink, RestAnswer *answer);
 
 /* A sensor added while joining is open: told by GET /sensors/new; of a new search, round its
    CoreActor_SearchRound, what the last found forgotten. */

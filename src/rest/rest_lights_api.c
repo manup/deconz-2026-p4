@@ -16,27 +16,26 @@
 RestCallResult RestLightsApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
-    RestLightsRoute path;
+    RuleActionRoute path;
 
-    RestLights_Route(call->route, call->method, &path);
+    RestApi_Route(call, &path);
 
-    if (path.kind == REST_LIGHTS_NONE)
+    if (path.kind == RULE_ACTION_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)
         return REST_CALL_NO_METHOD;
 
-    if (path.kind == REST_LIGHTS_LIST)
+    if (path.kind == RULE_ACTION_ROUTE_LIGHT_STATE)
     {
-        answer->status = 200;
-        RestLights_List(CoreActor_Model(), &answer->json);
+        RestApi_Write(call, &path, CoreActor_Model(), CoreActor_Devices(), CoreActor_ActionSink());
         return REST_CALL_ANSWERED;
     }
 
-    if (path.kind == REST_LIGHTS_STATE)
+    if (path.kind == RULE_ACTION_ROUTE_LIGHTS)
     {
-        RestLights_SetState(call->write, CoreActor_Model(), CoreActor_Devices(), CoreActor_ActionSink(), path.id,
-                            call->route, call->body, call->bodyLength, answer);
+        answer->status = 200;
+        RestLights_List(CoreActor_Model(), &answer->json);
         return REST_CALL_ANSWERED;
     }
 

@@ -25,24 +25,6 @@
 #include "json_keys.h"
 #include "rest_route.h"
 
-typedef enum RestLightsKind
-{
-    REST_LIGHTS_NONE = 0,           /* no path of /lights served */
-    REST_LIGHTS_LIST = 1,           /* GET /lights */
-    REST_LIGHTS_LIGHT = 2,          /* GET /lights/<id> */
-    REST_LIGHTS_STATE = 3           /* PUT /lights/<id>/state */
-} RestLightsKind;
-
-typedef struct RestLightsRoute
-{
-    RestLightsKind kind;
-    int isMethodKnown;              /* the path has the request's method */
-    uint16_t id;                    /* 0: the path's id is none a light can have */
-} RestLightsRoute;
-
-/* What route, a path of /lights, names for method; *out always written. */
-void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute *out);
-
 /* GET /lights/<id> as legacy's lightToMap: the light's public items, attr/ ones at the top
    and the rest under their prefixes, cap/ as capabilities, the device's own where the light
    has none; legacy's own keys beside them (colorcapabilities, ctmin, ctmax, etag, hascolor)
@@ -60,10 +42,5 @@ int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out);
 
 /* GET /lights: every light by its id. */
 void RestLights_List(const Model *model, JsonWrite *out);
-
-/* PUT /lights/<id>/state as legacy's setLightState (RuleAction_LightState), its effects through
-   sink, into answer; a light not known not available. */
-void RestLights_SetState(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
-                         uint16_t id, const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer);
 
 #endif /* REST_LIGHTS_H */
