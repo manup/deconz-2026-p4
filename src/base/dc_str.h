@@ -11,7 +11,7 @@
 #ifndef DC_STR_H
 #define DC_STR_H
 
-/* Text as this tree passes and keeps it (docs/internal/coding-rules.md §8). Text is UTF-8.
+/* Text as this tree passes and keeps it. Text is UTF-8.
 
    A DcStr is a view: a pointer and a length, the text needing no terminator. Text is
    passed as one, not as a pointer to be measured.
