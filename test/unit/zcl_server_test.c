@@ -47,7 +47,10 @@ static DcStatus testSend(void *context, const ModelDevice *device, NetDataReques
     (void)device;
 
     if (s_sentCount < TEST_SENT_MAX)
-        s_sent[s_sentCount++] = *request;
+    {
+        s_sent[s_sentCount] = *request;
+        s_sentCount++;
+    }
 
     return DC_OK;
 }
@@ -55,7 +58,8 @@ static DcStatus testSend(void *context, const ModelDevice *device, NetDataReques
 static uint8_t testNextSequence(void *context)
 {
     (void)context;
-    return ++s_sequence;
+    s_sequence++;
+    return s_sequence;
 }
 
 static void testEvent(void *context, const ZclServerEvent *event)

@@ -90,7 +90,8 @@ static DcStatus testOffset(void *context, int64_t utcS, int32_t *offsetS)
 
 static TestItem *testItem(uint8_t resource, uint16_t id, const char *name, int64_t number)
 {
-    TestItem *item = &s_items[s_itemCount++];
+    TestItem *item = &s_items[s_itemCount];
+    s_itemCount++;
 
     Dc_memset(item, 0, sizeof(*item));
     item->ref.resource = resource;

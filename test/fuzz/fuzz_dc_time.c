@@ -69,7 +69,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     fuzzRoundTrip((int64_t)(ms % (uint64_t)(FUZZ_LAST_MS + 1)));
 
     while (length < FUZZ_TEXT_MAX && !Fuzz_AtEnd(&in))
-        text[length++] = (char)Fuzz_Byte(&in);
+    {
+        text[length] = (char)Fuzz_Byte(&in);
+        length++;
+    }
 
     fuzzParse(text, length);
     return 0;

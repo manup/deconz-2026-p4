@@ -349,7 +349,10 @@ void RestSensors_Found(uint32_t round, uint16_t id)
     }
 
     if (s_search.count < REST_SENSORS_FOUND_MAX)
-        s_search.ids[s_search.count++] = id;
+    {
+        s_search.ids[s_search.count] = id;
+        s_search.count++;
+    }
 }
 
 void RestSensors_New(const Model *model, int isOpen, uint32_t round, uint64_t startMs, JsonWrite *out)

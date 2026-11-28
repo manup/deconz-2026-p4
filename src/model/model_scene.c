@@ -145,7 +145,8 @@ ModelSceneLight *ModelScene_Light(ModelScene *scene, uint16_t lightId)
     if (scene->lightCount == MODEL_SCENE_LIGHTS_MAX)
         return 0;
 
-    light = &scene->lights[scene->lightCount++];
+    light = &scene->lights[scene->lightCount];
+    scene->lightCount++;
     Dc_memset(light, 0, sizeof(*light));
     light->lightId = lightId;
     light->tt = scene->tt;

@@ -389,10 +389,16 @@ static DcStatus testDeep(const TestShape *shape, uint32_t n, JsErrorKind *kind)
         memcpy(s_deep + used, shape->repeat, step);
 
     for (i = 0; shape->repeat[0] == '-' && i < n; i++)
-        s_deep[used++] = ')';
+    {
+        s_deep[used] = ')';
+        used++;
+    }
 
     for (i = 0; shape->repeat[0] == '{' && i < n; i++)
-        s_deep[used++] = '}';
+    {
+        s_deep[used] = '}';
+        used++;
+    }
 
     memcpy(s_deep + used, shape->tail, strlen(shape->tail) + 1);
     memset(&error, 0, sizeof(error));

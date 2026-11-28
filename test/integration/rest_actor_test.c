@@ -687,7 +687,8 @@ static uint32_t testStream(PlSocket *socket, uint32_t ms, char *text, uint32_t c
             {
                 memcpy(text + used, buffer + head, length);
                 used += length;
-                text[used++] = '\n';
+                text[used] = '\n';
+                used++;
                 text[used] = '\0';
                 frames++;
             }

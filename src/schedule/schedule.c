@@ -549,14 +549,16 @@ uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, Schedule
     JsonWrite_String(&out, DcStr_Bounded(name, sizeof(name)));
     (void)JsonWrite_Finish(&out, &written);
     members[count].name = "name";
-    members[count++].raw = written;
+    members[count].raw = written;
+    count++;
 
     /* a description of the wrong type or length left out, as legacy ignores it */
     if (!scheduleText(&json, 0, "description", SCHEDULE_DESCRIPTION_MAX, description, sizeof(description)) &&
         JsonParse_Member(&json, 0, "description") != JSON_PARSE_NONE)
     {
         members[count].name = "description";
-        members[count++].raw = DC_STR("");
+        members[count].raw = DC_STR("");
+        count++;
     }
 
     created[0] = '"';
@@ -564,13 +566,15 @@ uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, Schedule
     created[DC_TIME_TEXT_LENGTH + 1] = '"';
     created[DC_TIME_TEXT_LENGTH + 2] = '\0';
     members[count].name = "created";
-    members[count++].raw = DcStr_Make(created, DC_TIME_TEXT_LENGTH + 2);
+    members[count].raw = DcStr_Make(created, DC_TIME_TEXT_LENGTH + 2);
+    count++;
     etag[0] = '"';
     scheduleEtag(id, nowS, schedules->texts.used, etag + 1);
     etag[33] = '"';
     etag[34] = '\0';
     members[count].name = "etag";
-    members[count++].raw = DcStr_Make(etag, 34);
+    members[count].raw = DcStr_Make(etag, 34);
+    count++;
 
     Dc_memset(schedule, 0, sizeof(*schedule));
     schedule->id = id;
@@ -671,7 +675,8 @@ static void scheduleKeyResult(ScheduleSetResult *out, const char *key, DcStr raw
     if (out->count == SCHEDULE_SET_KEYS_MAX)
         return;
 
-    result = &out->keys[out->count++];
+    result = &out->keys[out->count];
+    out->count++;
     result->key = key;
     result->raw = raw;
     scheduleRefuse(&result->fault, refusal, text);
@@ -750,7 +755,8 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
         }
 
         members[count].name = strings[i];
-        members[count++].raw = JsonParse_Extent(&json, ref);
+        members[count].raw = JsonParse_Extent(&json, ref);
+        count++;
         scheduleKeyResult(out, strings[i], JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
 
         if (i == 2)
@@ -766,7 +772,8 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
     else if (ref != JSON_PARSE_NONE)
     {
         members[count].name = "command";
-        members[count++].raw = JsonParse_Extent(&json, ref);
+        members[count].raw = JsonParse_Extent(&json, ref);
+        count++;
         scheduleKeyResult(out, "command", JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
     }
 
@@ -780,7 +787,8 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
     {
         schedule->isAutodelete = (uint8_t)(flag != 0);
         members[count].name = "autodelete";
-        members[count++].raw = JsonParse_Extent(&json, ref);
+        members[count].raw = JsonParse_Extent(&json, ref);
+        count++;
         scheduleKeyResult(out, "autodelete", JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
     }
 
@@ -806,9 +814,11 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
 
         /* the other of the two taken out: the one given is the schedule's time */
         members[count].name = timeKeys[isLocal];
-        members[count++].raw = JsonParse_Extent(&json, ref);
+        members[count].raw = JsonParse_Extent(&json, ref);
+        count++;
         members[count].name = timeKeys[!isLocal];
-        members[count++].raw = DC_STR("");
+        members[count].raw = DC_STR("");
+        count++;
         scheduleKeyResult(out, timeKeys[isLocal], JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
     }
 
@@ -817,7 +827,8 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
     etag[33] = '"';
     etag[34] = '\0';
     members[count].name = "etag";
-    members[count++].raw = DcStr_Make(etag, 34);
+    members[count].raw = DcStr_Make(etag, 34);
+    count++;
 
     if (!scheduleUpdate(schedules, schedule, members, count))
     {

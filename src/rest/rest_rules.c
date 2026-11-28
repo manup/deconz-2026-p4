@@ -115,7 +115,10 @@ void RestRules_List(const Rules *rules, JsonWrite *out)
     for (i = 0; i < RULE_MAX; i++)
     {
         if (Rules_Find(rules, rules->entries[i].id))
-            ids[count++] = rules->entries[i].id;
+        {
+            ids[count] = rules->entries[i].id;
+            count++;
+        }
     }
 
     RestId_Sort(ids, count);

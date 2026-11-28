@@ -268,7 +268,10 @@ void RestGroups_List(const Model *model, JsonWrite *out)
         group = &model->groups.groups[i];
 
         if (!group->isDeleted && group->address != model->groups.allAddress)
-            ids[count++] = group->address;
+        {
+            ids[count] = group->address;
+            count++;
+        }
     }
 
     RestId_Sort(ids, count);

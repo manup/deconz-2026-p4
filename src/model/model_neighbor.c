@@ -24,7 +24,10 @@ void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint8_t owner)
     for (i = 0; i < neighbors->count; i++)
     {
         if (neighbors->entries[i].owner != owner)
-            neighbors->entries[kept++] = neighbors->entries[i];
+        {
+            neighbors->entries[kept] = neighbors->entries[i];
+            kept++;
+        }
     }
 
     neighbors->count = kept;

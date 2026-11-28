@@ -104,10 +104,16 @@ void ZclServer_Endpoint(NetEndpoint *out)
     out->deviceVersion = 1;
 
     for (i = 0; i < sizeof(s_servers) / sizeof(s_servers[0]); i++)
-        out->inputClusters[out->inputClusterCount++] = s_servers[i];
+    {
+        out->inputClusters[out->inputClusterCount] = s_servers[i];
+        out->inputClusterCount++;
+    }
 
     for (i = 0; i < sizeof(s_clients) / sizeof(s_clients[0]); i++)
-        out->outputClusters[out->outputClusterCount++] = s_clients[i];
+    {
+        out->outputClusters[out->outputClusterCount] = s_clients[i];
+        out->outputClusterCount++;
+    }
 }
 
 int ZclServer_IsServer(uint16_t cluster)

@@ -70,7 +70,8 @@ static int groupList(Groups *groups, ModelRestId *light, uint16_t address)
     if (light->groupCount == MODEL_REST_GROUPS_MAX)
         return 0;
 
-    light->groups[light->groupCount++] = address;
+    light->groups[light->groupCount] = address;
+    light->groupCount++;
     light->isGroupsChanged = 1;
 
     if (groups->sink.lightChanged)
@@ -424,7 +425,10 @@ static void groupMembership(Groups *groups, ModelRestId *light, const uint8_t *p
         address = (uint16_t)(payload[2 + 2 * i] | payload[3 + 2 * i] << 8);
 
         if (heldCount < GROUP_HELD_MAX)
-            held[heldCount++] = address;
+        {
+            held[heldCount] = address;
+            heldCount++;
+        }
 
         if (!groupIsKept(groups, address) || ModelRestId_HasGroup(light, address))
             continue;
@@ -635,26 +639,32 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
 
     if (op->kind == GROUP_OP_ADD || op->kind == GROUP_OP_REMOVE)
     {
-        payload[length++] = (uint8_t)op->address;
-        payload[length++] = (uint8_t)(op->address >> 8);
+        payload[0] = (uint8_t)op->address;
+        payload[1] = (uint8_t)(op->address >> 8);
+        length = 2;
         command = GROUP_CMD_REMOVE;
     }
 
     if (op->kind == GROUP_OP_ADD)
     {
-        payload[length++] = 0;              /* its name, none */
+        payload[length] = 0;              /* its name, none */
+        length++;
         command = GROUP_CMD_ADD;
     }
 
     if (op->kind == GROUP_OP_READ)
-        payload[length++] = 0;              /* no list: every group */
+    {
+        payload[length] = 0;              /* no list: every group */
+        length++;
+    }
 
     /* legacy's addTaskRemoveScene: the group and the scene */
     if (op->kind == GROUP_OP_REMOVE_SCENE)
     {
-        payload[length++] = (uint8_t)op->address;
-        payload[length++] = (uint8_t)(op->address >> 8);
-        payload[length++] = op->scene;
+        payload[0] = (uint8_t)op->address;
+        payload[1] = (uint8_t)(op->address >> 8);
+        payload[2] = op->scene;
+        length = 3;
         command = GROUP_SCENE_REMOVE;
     }
 

@@ -199,7 +199,10 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     }
 
     for (i = 0; i < table.recordCount && round->count < DEVICE_NEIGHBORS_RECORD_MAX; i++)
-        round->records[round->count++] = table.records[i];
+    {
+        round->records[round->count] = table.records[i];
+        round->count++;
+    }
 
     round->startIndex = (uint8_t)(round->startIndex + table.recordCount);
     round->pages++;

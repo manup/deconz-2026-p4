@@ -476,7 +476,10 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
 
         /* the prefix's items, by name */
         for (j = i, groupCount = 0; j < count && !entries[j].isAttr && DcStr_Equal(entries[j].key, entries[i].key); j++)
-            group[groupCount++] = entries[j];
+        {
+            group[groupCount] = entries[j];
+            groupCount++;
+        }
 
         restSortEntries(group, groupCount, 1);
         JsonWrite_ObjectBegin(out);

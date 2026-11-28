@@ -193,7 +193,10 @@ static int testAddLight(uint16_t lightId, uint16_t address)
         return 0;
 
     if (!ModelRestId_HasGroup(light, address))
-        light->groups[light->groupCount++] = address;
+    {
+        light->groups[light->groupCount] = address;
+        light->groupCount++;
+    }
 
     return 1;
 }
@@ -208,7 +211,8 @@ static int testRemoveLight(uint16_t lightId, uint16_t address)
     {
         if (light->groups[i] == address)
         {
-            light->groups[i] = light->groups[--light->groupCount];
+            light->groupCount--;
+            light->groups[i] = light->groups[light->groupCount];
             return 1;
         }
     }

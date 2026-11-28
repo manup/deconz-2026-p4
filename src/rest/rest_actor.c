@@ -259,9 +259,14 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
         DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_REST, "a key made, from this host");
 
         if (s_rest.writeCount < REST_WRITES_MAX)
-            s_rest.writes[s_rest.writeCount++] = s_rest.keys.keys[s_rest.keys.count - 1];
+        {
+            s_rest.writes[s_rest.writeCount] = s_rest.keys.keys[s_rest.keys.count - 1];
+            s_rest.writeCount++;
+        }
         else
+        {
             s_rest.writesLost++;
+        }
 
         restWriteNext();
     }

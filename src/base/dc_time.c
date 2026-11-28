@@ -102,6 +102,16 @@ static int dcTimeIs(const char *text, uint32_t length, uint32_t at, char c)
     return at < length && text[at] == c;
 }
 
+/* 1 and *at past c when c is at *at */
+static int dcTimeSkip(const char *text, uint32_t length, uint32_t *at, char c)
+{
+    if (!dcTimeIs(text, length, *at, c))
+        return 0;
+
+    (*at)++;
+    return 1;
+}
+
 static uint32_t dcTimeDaysIn(uint32_t year, uint32_t month)
 {
     static const uint8_t days[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -152,8 +162,8 @@ DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *
 
     *hasZone = 0;
 
-    if (!text || !dcTimeNumber(text, length, &at, 4, &year) || !dcTimeIs(text, length, at++, '-') ||
-        !dcTimeNumber(text, length, &at, 2, &month) || !dcTimeIs(text, length, at++, '-') ||
+    if (!text || !dcTimeNumber(text, length, &at, 4, &year) || !dcTimeSkip(text, length, &at, '-') ||
+        !dcTimeNumber(text, length, &at, 2, &month) || !dcTimeSkip(text, length, &at, '-') ||
         !dcTimeNumber(text, length, &at, 2, &day))
         return DC_ERR_INVALID;
 
@@ -266,8 +276,8 @@ int32_t DcTime_ClockSeconds(const char *text, uint32_t length)
     uint32_t minutes;
     uint32_t seconds;
 
-    if (length != 8 || !dcTimeNumber(text, length, &at, 2, &hours) || !dcTimeIs(text, length, at++, ':') ||
-        !dcTimeNumber(text, length, &at, 2, &minutes) || !dcTimeIs(text, length, at++, ':') ||
+    if (length != 8 || !dcTimeNumber(text, length, &at, 2, &hours) || !dcTimeSkip(text, length, &at, ':') ||
+        !dcTimeNumber(text, length, &at, 2, &minutes) || !dcTimeSkip(text, length, &at, ':') ||
         !dcTimeNumber(text, length, &at, 2, &seconds))
         return -1;
 

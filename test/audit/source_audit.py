@@ -12,6 +12,8 @@ and, for the rules marked *, in test/. Fails with one line per finding.
   include   outside src/platform/, a <...> include other than <stdint.h>
   call      a C library function or allocator called outside src/platform/
   ternary*  the conditional operator
+  step*     a ++ or -- inside an expression, an index or an argument among them: one only
+            as a statement of its own or a for loop's step
   license*  the file does not start with the license block
   layer     a layer includes a header of a layer above it, or a directory of src/ is
             in no rank
@@ -156,6 +158,18 @@ def header_layer(root, header):
     return None
 
 
+STEP_STATEMENT = re.compile(r"^\s*[^=;]*[\w\])](\+\+|--);\s*$")
+STEP_FOR = re.compile(r"(^|;)\s*[\w.>\[\]-]+(\+\+|--)(,[^;]*)?\)\s*$")
+
+
+def is_step_alone(line):
+    """True when the line's one ++ or -- is a statement of its own or a for loop's step."""
+    if line.count("++") + line.count("--") != 1 or line.lstrip().startswith("return"):
+        return False
+
+    return bool(STEP_STATEMENT.match(line) or STEP_FOR.search(line))
+
+
 def audit_common(rel, raw, code, findings):
     """The rules for src/ and test/ alike."""
     if raw.splitlines()[:3] != LICENSE_FIRST_LINES:
@@ -164,6 +178,9 @@ def audit_common(rel, raw, code, findings):
     for number, line in enumerate(code.splitlines(), start=1):
         if "?" in line:
             findings.append(f"{rel}:{number}: ternary: use if and else")
+
+        if ("++" in line or "--" in line) and not line.lstrip().startswith("#") and not is_step_alone(line):
+            findings.append(f"{rel}:{number}: step: a ++ or -- inside an expression; give it a statement of its own")
 
 
 def audit_source(root, path, findings):

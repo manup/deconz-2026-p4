@@ -106,7 +106,10 @@ void RestSchedules_List(const Schedules *schedules, JsonWrite *out)
     for (i = 0; i < SCHEDULE_MAX; i++)
     {
         if (Schedules_Find(schedules, schedules->entries[i].id))
-            ids[count++] = schedules->entries[i].id;
+        {
+            ids[count] = schedules->entries[i].id;
+            count++;
+        }
     }
 
     RestId_Sort(ids, count);

@@ -198,7 +198,10 @@ void ModelRestIds_SetGroupsText(ModelRestIds *ids, uint16_t id, DcStr text)
         }
 
         if (digits > 0 && number > 0 && number <= 0xffff && entry->groupCount < MODEL_REST_GROUPS_MAX)
-            entry->groups[entry->groupCount++] = (uint16_t)number;
+        {
+            entry->groups[entry->groupCount] = (uint16_t)number;
+            entry->groupCount++;
+        }
 
         number = 0;
         digits = 0;

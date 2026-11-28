@@ -228,7 +228,8 @@ DcStatus DdfQuirks_Add(DdfQuirks *quirks, DcAtoms *atoms, const DdfIndex *index,
         return DC_ERR_INVALID;
     }
 
-    quirks->quirks[quirks->count++] = quirk;
+    quirks->quirks[quirks->count] = quirk;
+    quirks->count++;
     return DC_OK;
 }
 

@@ -248,7 +248,8 @@ static HttpParse httpField(DcStr line, HttpRequest *out)
     if (out->headerCount == HTTP_HEADER_MAX)
         return HTTP_PARSE_TOO_LARGE;
 
-    header = &out->headers[out->headerCount++];
+    header = &out->headers[out->headerCount];
+    out->headerCount++;
     header->name = DcStr_Make(line.text, colon);
     header->value = httpTrim(DcStr_Make(line.text + colon + 1, line.length - colon - 1));
     return HTTP_PARSE_DONE;

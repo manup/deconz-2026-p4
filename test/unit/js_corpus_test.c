@@ -223,7 +223,8 @@ static DcStatus testItemSet(void *context, const char *name, const JsValue *valu
 
     if (found < 0 && s_host.count < TEST_RITEMS_MAX)
     {
-        found = (int)s_host.count++;
+        found = (int)s_host.count;
+        s_host.count++;
         snprintf(s_host.names[found], sizeof(s_host.names[found]), "%s", name);
     }
 
@@ -439,7 +440,8 @@ int main(int argc, char **argv)
             continue;
 
         number++;
-        *source++ = '\0';
+        *source = '\0';
+        source++;
         isMatch = strcmp(s_line, "match") == 0;
         testUnescape(source);
         Arena_Reset(&s_arena);
@@ -461,10 +463,11 @@ int main(int argc, char **argv)
             {
                 passed++;
             }
-            else if (shown++ < TEST_SHOWN_MAX)
+            else if (shown < TEST_SHOWN_MAX)
             {
                 printf("source %u, host %u: %.200s\n  duktape: %s\n  p4:      %s\n", (unsigned)number, (unsigned)k,
                        source, s_expected, s_got);
+                shown++;
             }
         }
     }

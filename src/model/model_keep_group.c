@@ -164,7 +164,8 @@ static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t le
         if (err != 0 || end != lid + Dc_strnlen(lid, sizeof(lid)) || id == 0 || id > 0xffff)
             return 0;
 
-        light = &scene->lights[scene->lightCount++];
+        light = &scene->lights[scene->lightCount];
+        scene->lightCount++;
         Dc_memset(light, 0, sizeof(*light));
         light->lightId = (uint16_t)id;
         Dc_memcpy(light->colormode, "none", 5);

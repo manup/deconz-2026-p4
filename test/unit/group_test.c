@@ -41,7 +41,10 @@ static DcStatus testSend(void *context, const ModelDevice *device, NetDataReques
     (void)device;
 
     if (s_sentCount < 12)
-        s_sent[s_sentCount++] = *request;
+    {
+        s_sent[s_sentCount] = *request;
+        s_sentCount++;
+    }
 
     return DC_OK;
 }
@@ -67,7 +70,10 @@ static void testReadBack(void *context, uint16_t lightId)
     (void)context;
 
     if (s_readBackCount < 4)
-        s_readBack[s_readBackCount++] = lightId;
+    {
+        s_readBack[s_readBackCount] = lightId;
+        s_readBackCount++;
+    }
 }
 
 static void testMade(void *context, uint16_t address)

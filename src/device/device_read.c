@@ -182,7 +182,10 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
 
             if (ItemRead_IsDue(&model->items[resource->firstItem + i], beside, nowMs) &&
                 Device_FrameFunction(devices, &beside->ddf->read, 0))
-                items[count++] = resource->firstItem + i;
+            {
+                items[count] = resource->firstItem + i;
+                count++;
+            }
         }
     }
 

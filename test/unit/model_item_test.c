@@ -107,7 +107,8 @@ static int testCase(char *line, const char *expected, uint32_t number)
     if (!value)
         return 0;
 
-    *value++ = '\0';
+    *value = '\0';
+    value++;
 
     if (strcmp(line, "String") == 0)
         testDef(&def, "String");

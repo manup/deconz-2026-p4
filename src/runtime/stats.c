@@ -37,7 +37,8 @@ void Stats_Region(StatsReport *report, DcStr name, uint8_t kind, uint64_t size, 
     if (report->regionCount == STATS_REGION_MAX)
         return;
 
-    region = &report->regions[report->regionCount++];
+    region = &report->regions[report->regionCount];
+    report->regionCount++;
     statsName(region->name, name);
     region->kind = kind;
     region->size = size;
@@ -53,7 +54,8 @@ void Stats_Counter(StatsReport *report, DcStr name, uint64_t value)
     if (report->counterCount == STATS_COUNTER_MAX)
         return;
 
-    counter = &report->counters[report->counterCount++];
+    counter = &report->counters[report->counterCount];
+    report->counterCount++;
     statsName(counter->name, name);
     counter->value = value;
 }

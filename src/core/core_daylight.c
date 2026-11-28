@@ -103,17 +103,21 @@ void CoreDaylight_Times(int64_t atMs, double lat, double lng, CoreDaylightTime o
     uint32_t j;
 
     out[count].phase = CORE_DAYLIGHT_SOLAR_NOON;
-    out[count++].atMs = (int64_t)coreDaylightFromJulian(noon);
+    out[count].atMs = (int64_t)coreDaylightFromJulian(noon);
+    count++;
     out[count].phase = CORE_DAYLIGHT_NADIR;
-    out[count++].atMs = (int64_t)coreDaylightFromJulian(noon - 0.5);
+    out[count].atMs = (int64_t)coreDaylightFromJulian(noon - 0.5);
+    count++;
 
     for (i = 0; i < sizeof(pins) / sizeof(pins[0]); i++)
     {
         set = coreDaylightSetJ(pins[i].angle * CORE_DAYLIGHT_RAD, lw, phi, dec, n, m, l);
         out[count].phase = pins[i].rise;
-        out[count++].atMs = (int64_t)coreDaylightFromJulian(noon - (set - noon));
+        out[count].atMs = (int64_t)coreDaylightFromJulian(noon - (set - noon));
+        count++;
         out[count].phase = pins[i].set;
-        out[count++].atMs = (int64_t)coreDaylightFromJulian(set);
+        out[count].atMs = (int64_t)coreDaylightFromJulian(set);
+        count++;
     }
 
     for (i = 1; i < CORE_DAYLIGHT_TIMES; i++)

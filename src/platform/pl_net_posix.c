@@ -213,18 +213,28 @@ DcStatus Pl_AddressText(const PlAddress *address, char *out, uint32_t cap)
         return DC_ERR_NO_SPACE;
 
     if (address->family == PL_AF_IPV6)
-        out[at++] = '[';
+    {
+        out[at] = '[';
+        at++;
+    }
 
     memcpy(out + at, host, hostLength);
     at += hostLength;
 
     if (address->family == PL_AF_IPV6)
-        out[at++] = ']';
+    {
+        out[at] = ']';
+        at++;
+    }
 
-    out[at++] = ':';
+    out[at] = ':';
+    at++;
 
     for (i = (int)portLength - 1; i >= 0; i--)
-        out[at++] = port[i];
+    {
+        out[at] = port[i];
+        at++;
+    }
 
     out[at] = '\0';
     return DC_OK;

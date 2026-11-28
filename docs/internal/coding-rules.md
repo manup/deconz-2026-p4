@@ -77,8 +77,8 @@ Clean, rather boring code (2026-11-15).
 - A blank line before and after a conditional, a loop or a `switch`, except at the start
   or the end of a block.
 - No conditional operator. Declarations at a function's top, early returns, no `goto`.
-- One expression does one thing: no assignment in a condition, no `++` in an index or an
-  argument.
+- One expression does one thing: no assignment in a condition; a `++` or `--` a statement
+  of its own or a for loop's step, never inside an index, an argument or a condition.
 - Errors are `DcStatus` returns, checked by the caller.
 
 ## 6. Comments
