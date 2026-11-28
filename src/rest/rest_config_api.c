@@ -38,13 +38,9 @@ static uint32_t s_unlockedUntilMs;
 /* One {"success": {address: seconds}} of the list. */
 static void restSuccess(JsonWrite *out, const char *address, long seconds)
 {
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("success"));
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DcStr_Bounded(address, 32));
+    RestApi_SuccessBegin(out, DcStr_Bounded(address, 32));
     JsonWrite_UInt(out, (uint32_t)seconds);
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
+    RestApi_SuccessEnd(out);
 }
 
 /* A key's seconds, 0 to max; else legacy's invalid value, the value as it was given, its

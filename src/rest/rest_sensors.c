@@ -463,10 +463,7 @@ static void restSensorSuccess(const RestSensorWrite *write, const char *prefix, 
 {
     char address[96];
 
-    JsonWrite_ObjectBegin(write->out);
-    JsonWrite_Key(write->out, DC_STR("success"));
-    JsonWrite_ObjectBegin(write->out);
-    JsonWrite_Key(write->out, restSensorAddress(write, prefix, key->name, address, sizeof(address)));
+    RestApi_SuccessBegin(write->out, restSensorAddress(write, prefix, key->name, address, sizeof(address)));
 
     if (key->value == REST_BODY_BOOL)
         JsonWrite_Bool(write->out, key->number != 0);
@@ -477,8 +474,7 @@ static void restSensorSuccess(const RestSensorWrite *write, const char *prefix, 
     else
         JsonWrite_String(write->out, DcStr_Bounded(key->text, sizeof(key->text)));
 
-    JsonWrite_ObjectEnd(write->out);
-    JsonWrite_ObjectEnd(write->out);
+    RestApi_SuccessEnd(write->out);
 }
 
 /* The sensor's item of name; 0 when it has none. */
@@ -905,20 +901,6 @@ static const RestBodyKey *restSensorKey(const RestBody *body, const char *name)
     return 0;
 }
 
-/* One error alone, 400 (or status), at address. */
-static void restSensorFault(RestAnswer *answer, uint16_t status, uint32_t type, const char *address,
-                            const char *a, const char *b, const char *c)
-{
-    char text[160];
-    U_SStream ss;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
-    RestApi_Error(answer, status, type, DcStr_Bounded(address, 64), DcStr_Make(text, U_sstream_pos(&ss)));
-}
-
 /* A new sensor's state or config keys checked against legacy's and the type's items: 0 and
    the fault answered when one is refused. */
 static int restSensorCheckKeys(const Model *model, const ModelVirtualSpec *spec, const RestBody *body,
@@ -941,8 +923,8 @@ static int restSensorCheckKeys(const Model *model, const ModelVirtualSpec *spec,
 
         if (!restSensorIsOneOf(body->keys[i].name, allowed, allowedCount))
         {
-            restSensorFault(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, address, "parameter, ", body->keys[i].name,
-                            ", not available");
+            RestApi_ErrorOf(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, DcStr_Bounded(address, 64), "parameter, ",
+                            body->keys[i].name, ", not available", "");
             return 0;
         }
 
@@ -958,8 +940,8 @@ static int restSensorCheckKeys(const Model *model, const ModelVirtualSpec *spec,
 
         if (!isItem)
         {
-            restSensorFault(answer, 400, REST_ERR_INVALID_VALUE, "/sensors", "parameter, ", body->keys[i].name,
-                            ", not available");
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"), "parameter, ", body->keys[i].name,
+                            ", not available", "");
             return 0;
         }
     }
@@ -990,7 +972,8 @@ static int restSensorSetKeys(uint16_t id, const RestBody *body, const char *pref
             U_sstream_put_str(&ss, "/sensors/");
             U_sstream_put_str(&ss, prefix);
             address[U_sstream_pos(&ss) - 1] = '\0';
-            restSensorFault(answer, 400, REST_ERR_INVALID_VALUE, address, "invalid value, ", body->keys[i].text, "");
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(address, 64), "invalid value, ",
+                            body->keys[i].text, "", "");
             return 0;
         }
     }
@@ -1032,9 +1015,7 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
 {
     const ModelVirtualSpec *spec;
     const RestBodyKey *key;
-    char id[REST_ID_TEXT_MAX];
     DcAtom type = 0;
-    U_SStream ss;
     uint16_t made;
     uint32_t i;
 
@@ -1060,8 +1041,8 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
     {
         if (!restSensorIsOneOf(s_body.keys[i].name, s_createKeys, sizeof(s_createKeys) / sizeof(s_createKeys[0])))
         {
-            restSensorFault(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, "/sensors", "parameter, ",
-                            s_body.keys[i].name, ", not available");
+            RestApi_ErrorOf(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, DC_STR("/sensors"), "parameter, ",
+                            s_body.keys[i].name, ", not available", "");
             return;
         }
     }
@@ -1080,8 +1061,8 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
 
     if (!spec)
     {
-        restSensorFault(answer, 400, REST_ERR_INVALID_VALUE, "/sensors", "invalid value, ", key->text,
-                        ", for parameter, type");
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ", key->text,
+                        ", for parameter, type", "");
         return;
     }
 
@@ -1090,8 +1071,8 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
     /* by uniqueid alone: a short one is no id */
     if (restSensorHasUniqueId(model, DcStr_Bounded(key->text, sizeof(key->text))))
     {
-        restSensorFault(answer, 400, REST_ERR_DUPLICATE, "/sensors", "sensor with uniqueid, ", key->text,
-                        ", already exists");
+        RestApi_ErrorOf(answer, 400, REST_ERR_DUPLICATE, DC_STR("/sensors"), "sensor with uniqueid, ", key->text,
+                        ", already exists", "");
         return;
     }
 
@@ -1140,18 +1121,7 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
         return;
     }
 
-    U_sstream_init(&ss, id, sizeof(id));
-    U_sstream_put_ulonglong(&ss, made);
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("id"));
-    JsonWrite_String(&answer->json, DcStr_Make(id, U_sstream_pos(&ss)));
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ArrayEnd(&answer->json);
+    RestApi_SuccessIdText(answer, made);
 }
 
 /* [{"success": {key: value}}], value the id's text or true */
@@ -1213,8 +1183,8 @@ int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32
 
     if (reset && reset->value != REST_BODY_BOOL)
     {
-        restSensorFault(answer, 400, REST_ERR_INVALID_VALUE, "/sensors", "invalid value, ", reset->text,
-                        ", for parameter, reset");
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ", reset->text,
+                        ", for parameter, reset", "");
         return 1;
     }
 

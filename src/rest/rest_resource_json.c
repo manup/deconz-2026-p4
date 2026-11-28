@@ -250,17 +250,6 @@ static void restResourceSortPaths(RestResource *resource)
     }
 }
 
-/* FNV-1a over the resource's JSON but its etag, so that the etag changes whenever anything
-   it shows does; legacy's is an MD5 of the time of its last change. */
-static void restResourceEtagText(RestResource *resource, DcStr json)
-{
-    U_SStream ss;
-
-    U_sstream_init(&ss, resource->etag, sizeof(resource->etag));
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, json.text, json.length), 16, 0);
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(0x84222325cbf29ce4u, json.text, json.length), 16, 0);
-}
-
 static void restResourceMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
 {
     if (entry->kind == REST_RESOURCE_UNIQUEID)
@@ -273,7 +262,7 @@ static void restResourceMember(const RestResource *resource, const RestResourceE
     }
     else if (entry->kind == REST_RESOURCE_ETAG)
     {
-        JsonWrite_String(out, DcStr_Make(resource->etag, REST_RESOURCE_ETAG_LENGTH));
+        JsonWrite_String(out, DcStr_Make(resource->etag, REST_API_ETAG_LENGTH));
     }
     else
     {
@@ -356,7 +345,7 @@ void RestResource_Finish(RestResource *resource)
     if (JsonWrite_Finish(&scratch, &text) != DC_OK)
         text = DcStr_Make("", 0);
 
-    restResourceEtagText(resource, text);
+    RestApi_Etag(text, resource->etag);
 }
 
 void RestResource_Event(const RestResource *resource, const char *r, const char *part, JsonWrite *out)

@@ -258,13 +258,9 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
 
     answer->status = 200;
     JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("username"));
+    RestApi_SuccessBegin(&answer->json, DC_STR("username"));
     JsonWrite_String(&answer->json, key);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
+    RestApi_SuccessEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
 }
 

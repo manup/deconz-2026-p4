@@ -152,13 +152,9 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
 
     answer->status = 200;
     JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
+    RestApi_SuccessBegin(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
     RestDevices_Position(device, &answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
+    RestApi_SuccessEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
 }
 
@@ -195,13 +191,9 @@ static void restDelete(const RestCall *call, const RestDevicesRoute *path)
 
     answer->status = 200;
     JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("id"));
+    RestApi_SuccessBegin(&answer->json, DC_STR("id"));
     JsonWrite_String(&answer->json, path->device);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
+    RestApi_SuccessEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
 }
 

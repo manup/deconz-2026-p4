@@ -158,6 +158,45 @@ static void testLegacyAnswers(void)
     JsonWrite_Init(&answer.json, room, sizeof(room));
     RestApi_SuccessId(&answer, 4711);
     CHECK(testAnswers(&answer, 200, "[{\"success\":{\"id\":4711}}]"), "a success of an id");
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
+    RestApi_SuccessIdText(&answer, 12);
+    CHECK(testAnswers(&answer, 200, "[{\"success\":{\"id\":\"12\"}}]"),
+          "a success of an id as text, as of a group made");
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
+    answer.status = 200;
+    JsonWrite_ArrayBegin(&answer.json);
+    RestApi_SuccessRaw(&answer.json, DC_STR("/groups/3/name"), DC_STR("\"Hall\""));
+    RestApi_SuccessBegin(&answer.json, DC_STR("/groups/3/action/on"));
+    JsonWrite_Bool(&answer.json, 1);
+    RestApi_SuccessEnd(&answer.json);
+    JsonWrite_ArrayEnd(&answer.json);
+    CHECK(testAnswers(&answer, 200, "[{\"success\":{\"/groups/3/name\":\"Hall\"}},"
+                                    "{\"success\":{\"/groups/3/action/on\":true}}]"),
+          "one success a key, its value raw or the caller's");
+
+    Dc_memset(&answer, 0, sizeof(answer));
+    JsonWrite_Init(&answer.json, room, sizeof(room));
+    RestApi_ErrorOf(&answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ", "x",
+                    ", for parameter, ", "type");
+    CHECK(testAnswers(&answer, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value, x, "
+                                    "for parameter, type\",\"type\":7}}]"),
+          "an error alone, its description of four parts");
+}
+
+static void testEtag(void)
+{
+    char a[REST_API_ETAG_LENGTH + 1];
+    char b[REST_API_ETAG_LENGTH + 1];
+
+    RestApi_Etag(DC_STR("{\"name\":\"Hall\"}"), a);
+    RestApi_Etag(DC_STR("{\"name\":\"Hall\"}"), b);
+    CHECK(strlen(a) == REST_API_ETAG_LENGTH && strcmp(a, b) == 0, "an etag of 32 hex digits, the same of the same JSON");
+    RestApi_Etag(DC_STR("{\"name\":\"Hal\"}"), b);
+    CHECK(strcmp(a, b) != 0, "another of other JSON");
 }
 
 static void testNoEvent(void *context, const ModelEvent *event)
@@ -288,6 +327,7 @@ int main(void)
     testNeighborTables();
     testPositions();
     testLegacyAnswers();
+    testEtag();
     testCommands();
     return Harness_Finish("unit.rest");
 }

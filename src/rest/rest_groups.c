@@ -245,7 +245,7 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     if (etag)
     {
         JsonWrite_Key(out, DC_STR("etag"));
-        JsonWrite_String(out, DcStr_Bounded(etag, REST_RESOURCE_ETAG_LENGTH));
+        JsonWrite_String(out, DcStr_Bounded(etag, REST_API_ETAG_LENGTH));
     }
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -321,10 +321,9 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
 
 int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
 {
-    char etag[REST_RESOURCE_ETAG_LENGTH + 1];
+    char etag[REST_API_ETAG_LENGTH + 1];
     const ModelGroup *group = RestGroups_Find(model, id);
     JsonWrite scratch;
-    U_SStream ss;
     DcStr text;
 
     if (!group)
@@ -337,9 +336,7 @@ int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
     if (JsonWrite_Finish(&scratch, &text) != DC_OK)
         text = DcStr_Make("", 0);
 
-    U_sstream_init(&ss, etag, sizeof(etag));
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length), 16, 0);
-    U_sstream_put_hex_u64(&ss, DcFnv1a_64(0x84222325cbf29ce4u, text.text, text.length), 16, 0);
+    RestApi_Etag(text, etag);
     restGroupsWrite(model, group, group->address, etag, out);
     return 1;
 }
@@ -425,21 +422,6 @@ static DcStr restGroupsTrimmed(const RestBodyKey *key)
     return DcStr_Make(key->text + start, length - start);
 }
 
-/* One error alone, at address, its description of a, b, c and d. */
-static void restGroupsFault(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, const char *a,
-                            const char *b, const char *c, const char *d)
-{
-    char text[160];
-    U_SStream ss;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
-    U_sstream_put_str(&ss, d);
-    RestApi_Error(answer, status, type, address, DcStr_Make(text, U_sstream_pos(&ss)));
-}
-
 /* "/groups/<id><rest>" into out */
 static DcStr restGroupsAddress(uint16_t id, const char *rest, char *out, uint32_t cap)
 {
@@ -452,17 +434,6 @@ static DcStr restGroupsAddress(uint16_t id, const char *rest, char *out, uint32_
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-static void restGroupsSuccess(JsonWrite *out, DcStr address, DcStr raw)
-{
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("success"));
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, address);
-    JsonWrite_Raw(out, raw);
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
-}
-
 void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RestGroupsWriter *writer,
                        RestAnswer *answer)
 {
@@ -470,11 +441,9 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
     const RestBodyKey *type;
     const RestBodyKey *className;
     const RestBodyKey *uniqueId;
-    char text[REST_ID_TEXT_MAX];
     DcStr typeText = DC_STR("LightGroup");
     DcStr classText = DC_STR("Other");
     DcStr uniqueText = DC_STR("");
-    U_SStream ss;
     uint16_t made;
     uint32_t i;
     int isType = 0;
@@ -496,7 +465,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
 
         if (!isType)
         {
-            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", type->text,
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", type->text,
                             ", for parameter, type", "");
             return;
         }
@@ -511,7 +480,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
         if (className->value != REST_BODY_STRING || className->text[0] == '\0' ||
             Dc_strnlen(className->text, sizeof(className->text)) > MODEL_GROUP_TYPE_MAX)
         {
-            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", className->text,
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", className->text,
                             ", for parameter, class", "");
             return;
         }
@@ -527,7 +496,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
 
         if (uniqueId->value != REST_BODY_STRING || (i != 11 && i != 14))
         {
-            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", uniqueId->text,
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", uniqueId->text,
                             ", for parameter, uniqueid", "");
             return;
         }
@@ -546,7 +515,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
     if (name->value != REST_BODY_STRING || restGroupsTrimmed(name).length == 0 ||
         restGroupsTrimmed(name).length > REST_GROUPS_NAME_MAX)
     {
-        restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", name->text,
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", name->text,
                         ", for parameter, name", "");
         return;
     }
@@ -561,18 +530,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
         return;
     }
 
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_ulonglong(&ss, made);
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("id"));
-    JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ArrayEnd(&answer->json);
+    RestApi_SuccessIdText(answer, made);
 }
 
 /* a JSON list of strings, as text "a,b"; 0 when it is no such list, or does not fit */
@@ -739,7 +697,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
     if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != REST_BODY_STRING ||
                 key->text[0] == '\0'))
     {
-        restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
                         ", for parameter, class", "");
         return 1;
     }
@@ -751,7 +709,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
         char parameter[64];
 
         (void)restGroupsAddress(id, "/name", parameter, sizeof(parameter));
-        restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
                         "invalid value, ", key->text, ", for parameter, ", parameter);
         return 1;
     }
@@ -763,7 +721,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
         char parameter[64];
 
         (void)restGroupsAddress(id, "/hidden", parameter, sizeof(parameter));
-        restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
                         "invalid value for parameter, ", parameter, "", "");
         return 1;
     }
@@ -775,26 +733,22 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 
     if (key && writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_CLASS,
                                DcStr_Bounded(key->text, sizeof(key->text))))
-        restGroupsSuccess(&answer->json, restGroupsAddress(id, "/class", address, sizeof(address)), key->raw);
+        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/class", address, sizeof(address)), key->raw);
 
     key = restGroupsKey(&s_body, "name");
 
     /* legacy's success tells the name trimmed, as it is set */
     if (key && writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_NAME, restGroupsTrimmed(key)))
     {
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DC_STR("success"));
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, restGroupsAddress(id, "/name", address, sizeof(address)));
+        RestApi_SuccessBegin(&answer->json, restGroupsAddress(id, "/name", address, sizeof(address)));
         JsonWrite_String(&answer->json, restGroupsTrimmed(key));
-        JsonWrite_ObjectEnd(&answer->json);
-        JsonWrite_ObjectEnd(&answer->json);
+        RestApi_SuccessEnd(&answer->json);
     }
 
     key = restGroupsKey(&s_body, "hidden");
 
     if (key && writer->setHidden(writer->context, group->address, key->number != 0))
-        restGroupsSuccess(&answer->json, restGroupsAddress(id, "/hidden", address, sizeof(address)), key->raw);
+        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/hidden", address, sizeof(address)), key->raw);
 
     key = restGroupsKey(&s_body, "lights");
 
@@ -806,7 +760,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
             answer->status = 400;
 
         if (lights == REST_GROUPS_LIGHTS_DONE)
-            restGroupsSuccess(&answer->json, restGroupsAddress(id, "/lights", address, sizeof(address)), key->raw);
+            RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/lights", address, sizeof(address)), key->raw);
     }
 
     key = restGroupsKey(&s_body, "multideviceids");
@@ -814,14 +768,14 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
     if (key && restGroupsListText(key->raw, list, sizeof(list)) &&
         writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_MULTI_DEVICE_IDS,
                         DcStr_Bounded(list, sizeof(list))))
-        restGroupsSuccess(&answer->json, restGroupsAddress(id, "/multideviceids", address, sizeof(address)), key->raw);
+        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/multideviceids", address, sizeof(address)), key->raw);
 
     key = restGroupsKey(&s_body, "lightsequence");
 
     if (key && restGroupsListText(key->raw, list, sizeof(list)) &&
         writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_LIGHT_SEQUENCE,
                         DcStr_Bounded(list, sizeof(list))))
-        restGroupsSuccess(&answer->json, restGroupsAddress(id, "/lightsequence", address, sizeof(address)), key->raw);
+        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/lightsequence", address, sizeof(address)), key->raw);
 
     JsonWrite_ArrayEnd(&answer->json);
     return 1;
@@ -830,8 +784,6 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *writer, RestAnswer *answer)
 {
     const ModelGroup *group = RestGroups_Find(model, id);
-    char text[REST_ID_TEXT_MAX];
-    U_SStream ss;
 
     if (!group || id == 0 || group->address == model->groups.allAddress)
         return 0;
@@ -842,18 +794,7 @@ int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *w
         return 1;
     }
 
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_ulonglong(&ss, id);
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("id"));
-    JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ArrayEnd(&answer->json);
+    RestApi_SuccessIdText(answer, id);
     return 1;
 }
 
@@ -904,18 +845,14 @@ static void restGroupsActionSuccess(JsonWrite *out, uint16_t id, const char *key
     U_sstream_init(&ss, rest, sizeof(rest));
     U_sstream_put_str(&ss, "/action/");
     U_sstream_put_str(&ss, key);
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("success"));
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, restGroupsAddress(id, rest, address, sizeof(address)));
+    RestApi_SuccessBegin(out, restGroupsAddress(id, rest, address, sizeof(address)));
 
     if (isBool)
         JsonWrite_Bool(out, value != 0);
     else
         JsonWrite_Int(out, value);
 
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
+    RestApi_SuccessEnd(out);
 }
 
 int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
@@ -968,7 +905,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
         {
             if (key->value != REST_BODY_BOOL)
             {
-                restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                                 "invalid value, ", key->text, ", for parameter, ", key->name);
                 return 1;
             }
@@ -996,7 +933,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
 
             if (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
             {
-                restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+                RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                                 "invalid value, ", key->text, ", for parameter, ", key->name);
                 return 1;
             }
@@ -1019,7 +956,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
         }
         else
         {
-            restGroupsFault(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, DcStr_Bounded(parameter, sizeof(parameter)),
+            RestApi_ErrorOf(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, DcStr_Bounded(parameter, sizeof(parameter)),
                             "parameter, ", key->name, ", not available", "");
             return 1;
         }
@@ -1141,24 +1078,6 @@ static DcStr restGroupsSceneAddress(uint16_t id, uint8_t scene, const char *rest
     U_sstream_put_ulonglong(&ss, scene);
     U_sstream_put_str(&ss, rest);
     return DcStr_Make(out, U_sstream_pos(&ss));
-}
-
-static void restGroupsSceneId(JsonWrite *out, uint8_t scene)
-{
-    char text[REST_ID_TEXT_MAX];
-    U_SStream ss;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_ulonglong(&ss, scene);
-    JsonWrite_ArrayBegin(out);
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("success"));
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("id"));
-    JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ArrayEnd(out);
 }
 
 /* 1 when a's decimal text comes before b's, as a QVariantMap orders its keys */
@@ -1342,7 +1261,7 @@ static void restGroupsDuplicate(RestAnswer *answer, const char *address, const c
     U_sstream_put_str(&ss, address);
     U_sstream_put_str(&ss, "/");
     U_sstream_put_str(&ss, what);
-    restGroupsFault(answer, 400, REST_ERR_DUPLICATE, DcStr_Bounded(address, 64), "resource, ", path, ", already exists",
+    RestApi_ErrorOf(answer, 400, REST_ERR_DUPLICATE, DcStr_Bounded(address, 64), "resource, ", path, ", already exists",
                     "");
 }
 
@@ -1380,7 +1299,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
 
         if (key->value != REST_BODY_STRING || name.length > MODEL_SCENE_NAME_MAX)
         {
-            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                             "invalid value, ", key->text, ", for parameter, ", parameter);
             return 1;
         }
@@ -1406,7 +1325,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
 
         if (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
         {
-            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                             "invalid value, ", key->text, ", for parameter, ", parameter);
             return 1;
         }
@@ -1430,8 +1349,7 @@ int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, ui
         return 1;
     }
 
-    answer->status = 200;
-    restGroupsSceneId(&answer->json, made);
+    RestApi_SuccessIdText(answer, made);
     return 1;
 }
 
@@ -1507,8 +1425,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
     if (path->kind == REST_GROUPS_SCENE && method == HTTP_METHOD_DELETE)
     {
         (void)writer->sceneDelete(writer->context, group->address, sceneId);
-        answer->status = 200;
-        restGroupsSceneId(&answer->json, sceneId);
+        RestApi_SuccessIdText(answer, sceneId);
         return 1;
     }
 
@@ -1521,8 +1438,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
             return 1;
         }
 
-        answer->status = 200;
-        restGroupsSceneId(&answer->json, sceneId);
+        RestApi_SuccessIdText(answer, sceneId);
         return 1;
     }
 
@@ -1543,7 +1459,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
         if (key && (key->value != REST_BODY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
         {
             (void)restGroupsSceneAddress(path->id, sceneId, "/transitiontime", parameter, sizeof(parameter));
-            restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                             "invalid value, ", key->text, ", for parameter transitiontime", "");
             return 1;
         }
@@ -1561,8 +1477,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
             return 1;
         }
 
-        answer->status = 200;
-        restGroupsSceneId(&answer->json, sceneId);
+        RestApi_SuccessIdText(answer, sceneId);
         return 1;
     }
 
@@ -1572,7 +1487,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
 
     if (key && (key->value != REST_BODY_STRING || restGroupsTrimmed(key).length > MODEL_SCENE_NAME_MAX))
     {
-        restGroupsFault(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
+        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                         "invalid value, ", key->text, ", for parameter, ", parameter);
         return 1;
     }
@@ -1584,13 +1499,9 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
 
     if (isDone)
     {
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DC_STR("success"));
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DcStr_Bounded(parameter, sizeof(parameter)));
+        RestApi_SuccessBegin(&answer->json, DcStr_Bounded(parameter, sizeof(parameter)));
         JsonWrite_String(&answer->json, restGroupsTrimmed(key));
-        JsonWrite_ObjectEnd(&answer->json);
-        JsonWrite_ObjectEnd(&answer->json);
+        RestApi_SuccessEnd(&answer->json);
     }
 
     JsonWrite_ArrayEnd(&answer->json);

@@ -46,18 +46,7 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
             return REST_CALL_ANSWERED;
         }
 
-        U_sstream_init(&ss, text, sizeof(text));
-        U_sstream_put_ulonglong(&ss, id);
-        answer->status = 200;
-        JsonWrite_ArrayBegin(&answer->json);
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DC_STR("success"));
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DC_STR("id"));
-        JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
-        JsonWrite_ObjectEnd(&answer->json);
-        JsonWrite_ObjectEnd(&answer->json);
-        JsonWrite_ArrayEnd(&answer->json);
+        RestApi_SuccessIdText(answer, id);
         return REST_CALL_ANSWERED;
     }
 

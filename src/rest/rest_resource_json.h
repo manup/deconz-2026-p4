@@ -20,13 +20,13 @@
 
 #include <stdint.h>
 #include "json_write.h"
+#include "rest_api.h"
 #include "rest_id.h"
 #include "model.h"
 
 #define REST_RESOURCE_DEPTH_MAX 5       /* a key's parts: cap/color/xy/blue_x is four */
 #define REST_RESOURCE_ENTRY_MAX 160     /* a resource's members: its items, the device's, legacy's own */
 #define REST_RESOURCE_UNIQUEID_MAX 64   /* a uniqueid's text: a sub-device's, or a client's of a virtual sensor */
-#define REST_RESOURCE_ETAG_LENGTH 32    /* two FNV-1a hashes in hex */
 #define REST_RESOURCE_SCRATCH_MAX 8192  /* a resource's JSON, its etag hashed from it */
 
 /* What a member writes: an item's value, one of the forms every resource has, or, from
@@ -70,7 +70,7 @@ struct RestResource
     RestResourceMember member;      /* its face's */
     void *face;                     /* its face's state, for member */
     int isEtagLeftOut;              /* the pass the etag is hashed from */
-    char etag[REST_RESOURCE_ETAG_LENGTH + 1];
+    char etag[REST_API_ETAG_LENGTH + 1];
     char scratch[REST_RESOURCE_SCRATCH_MAX];
 };
 

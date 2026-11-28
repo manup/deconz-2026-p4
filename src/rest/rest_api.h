@@ -82,7 +82,28 @@ void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route);
    path not known, else "method, <m>, not available for resource, <r>". */
 void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result);
 
+/* [{"error": …}] alone, its description of the parts a, b, c and d */
+void RestApi_ErrorOf(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, const char *a, const char *b,
+                     const char *c, const char *d);
+
 /* [{"success": {"id": id}}], as legacy answers what it made or removed */
 void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
+/* [{"success": {"id": "<id>"}}], its id as text, as legacy answers the group, scene, sensor,
+   rule or schedule it made */
+void RestApi_SuccessIdText(RestAnswer *answer, uint32_t id);
+
+/* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
+   the two. */
+void RestApi_SuccessBegin(JsonWrite *out, DcStr address);
+void RestApi_SuccessEnd(JsonWrite *out);
+/* One {"success": {address: raw}}, raw a value as JSON. */
+void RestApi_SuccessRaw(JsonWrite *out, DcStr address, DcStr raw);
+
+#define REST_API_ETAG_LENGTH 32
+
+/* An etag of a resource's JSON, its etag left out, which changes whenever anything it shows
+   does: 32 hex digits, two FNV-1a of it from two seeds, where legacy's is an MD5 of the time
+   of its last change. */
+void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1]);
 
 #endif /* REST_API_H */

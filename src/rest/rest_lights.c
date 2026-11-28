@@ -671,18 +671,14 @@ static void restWriteAnswers(const RestLightCall *call, uint16_t id, JsonWrite *
             continue;
         }
 
-        JsonWrite_ObjectBegin(out);
-        JsonWrite_Key(out, DC_STR("success"));
-        JsonWrite_ObjectBegin(out);
-        JsonWrite_Key(out, DcStr_Bounded(address, sizeof(address)));
+        RestApi_SuccessBegin(out, DcStr_Bounded(address, sizeof(address)));
 
         if (answer->isBool)
             JsonWrite_Bool(out, answer->value != 0);
         else
             JsonWrite_Int(out, answer->value);
 
-        JsonWrite_ObjectEnd(out);
-        JsonWrite_ObjectEnd(out);
+        RestApi_SuccessEnd(out);
     }
 
     JsonWrite_ArrayEnd(out);

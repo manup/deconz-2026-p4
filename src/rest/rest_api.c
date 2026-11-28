@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_digest.h"
 #include "u_sstream_ex.h"
 #include "rest_api.h"
 
@@ -73,12 +74,70 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id)
 {
     answer->status = 200;
     JsonWrite_ArrayBegin(&answer->json);
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("success"));
-    JsonWrite_ObjectBegin(&answer->json);
-    JsonWrite_Key(&answer->json, DC_STR("id"));
+    RestApi_SuccessBegin(&answer->json, DC_STR("id"));
     JsonWrite_UInt(&answer->json, id);
-    JsonWrite_ObjectEnd(&answer->json);
-    JsonWrite_ObjectEnd(&answer->json);
+    RestApi_SuccessEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
+}
+
+void RestApi_ErrorOf(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, const char *a, const char *b,
+                     const char *c, const char *d)
+{
+    char text[160];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_str(&ss, a);
+    U_sstream_put_str(&ss, b);
+    U_sstream_put_str(&ss, c);
+    U_sstream_put_str(&ss, d);
+    RestApi_Error(answer, status, type, address, DcStr_Make(text, U_sstream_pos(&ss)));
+}
+
+void RestApi_SuccessIdText(RestAnswer *answer, uint32_t id)
+{
+    char text[12];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_ulonglong(&ss, id);
+    answer->status = 200;
+    JsonWrite_ArrayBegin(&answer->json);
+    RestApi_SuccessBegin(&answer->json, DC_STR("id"));
+    JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
+    RestApi_SuccessEnd(&answer->json);
+    JsonWrite_ArrayEnd(&answer->json);
+}
+
+void RestApi_SuccessBegin(JsonWrite *out, DcStr address)
+{
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("success"));
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, address);
+}
+
+void RestApi_SuccessEnd(JsonWrite *out)
+{
+    JsonWrite_ObjectEnd(out);
+    JsonWrite_ObjectEnd(out);
+}
+
+void RestApi_SuccessRaw(JsonWrite *out, DcStr address, DcStr raw)
+{
+    RestApi_SuccessBegin(out, address);
+    JsonWrite_Raw(out, raw);
+    RestApi_SuccessEnd(out);
+}
+
+/* FNV-1a's offset basis with its halves swapped, the second seed */
+#define REST_API_ETAG_SEED 0x84222325cbf29ce4u
+
+void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, REST_API_ETAG_LENGTH + 1);
+    U_sstream_put_hex_u64(&ss, DcFnv1a_64(DC_FNV1A_64_OFFSET, json.text, json.length), 16, 0);
+    U_sstream_put_hex_u64(&ss, DcFnv1a_64(REST_API_ETAG_SEED, json.text, json.length), 16, 0);
 }
