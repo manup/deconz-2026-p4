@@ -64,7 +64,7 @@ static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
                                        .deleteSchedule = testDeleteSchedule };
 static const RuleActionInputs s_in = { .state = { .schedules = &s_schedules }, .sink = &s_sink };
 
-static const RestReads s_reads = { .core = &s_in.state };
+static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSchedulesApi_Get, .write = &s_write };
 
 /* the last call answered with status and its JSON whole */

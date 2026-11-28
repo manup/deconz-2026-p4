@@ -13,12 +13,13 @@
 
 /* What a call of the REST API does, for a client and for a rule's or a schedule's action alike:
    every write but /devices', as legacy makes it, its effects through a sink and its answers given
-   back; and the object a route names, found. Pure. */
+   back. Pure. */
 
 #include <stdint.h>
 #include "dc_str.h"
 #include "device.h"
 #include "api_path.h"
+#include "api_state.h"
 #include "json_keys.h"
 #include "model.h"
 #include "rule.h"
@@ -126,20 +127,11 @@ typedef struct RuleActionSink
     int (*deleteSchedule)(uint16_t id);
 } RuleActionSink;
 
-/* The core's state, read only: what a write reads, and what the REST API's GETs read. */
-typedef struct RuleActionState
-{
-    const Model *model;
-    const Devices *devices;
-    const Rules *rules;
-    const Schedules *schedules;
-} RuleActionState;
-
 /* What a write reads and where its effects go: the core's, the same for the REST API and for a
    rule's or a schedule's action. */
 typedef struct RuleActionInputs
 {
-    RuleActionState state;
+    ApiState state;
     const RuleActionSink *sink;
 } RuleActionInputs;
 
@@ -172,22 +164,6 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
 
 /* An answer's value as JSON, or an error's description: its view when it has one, else its text. */
 DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer);
-
-/* The object a route names, as RuleAction_Found found it; all 0 for a list or the config. */
-typedef struct RuleActionFound
-{
-    uint16_t id;                            /* a light's or a sensor's REST id, also when the route names
-                                               a sensor by its uniqueid */
-    ModelRestObject restObject;             /* a light's or a sensor's */
-    const ModelGroup *group;                /* a group's, its scenes' or a scene's */
-    const ModelScene *scene;
-    const Rule *rule;
-    const Schedule *schedule;
-} RuleActionFound;
-
-/* 1 and *out when the object route names is there: its light, sensor, group, scene, rule or
-   schedule; of a list or the config, 1. The REST API's GETs and a rule's alike. */
-int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionFound *out);
 
 /* A rule's or a schedule's action, its address with /api/<key> or none, routed as REST routes a
    call: 1 when legacy answers it 200, as its triggerRule asks to go on. */

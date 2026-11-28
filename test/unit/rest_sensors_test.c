@@ -452,7 +452,7 @@ static const RuleActionInputs s_in = { .state = { .model = &s_model, .devices = 
 static RestAnswer s_answer;
 
 
-static const RestReads s_reads = { .core = &s_in.state };
+static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSensorsApi_Get,
                               .write = &s_action };
 

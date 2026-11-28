@@ -349,7 +349,7 @@ static const RuleActionSink s_sink = { .makeGroup = testMake,
                                          .deleteScene = testSceneDelete };
 static const RuleActionInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 
-static const RestReads s_reads = { .core = &s_in.state };
+static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestGroupsApi_Get, .write = &s_action };
 
 

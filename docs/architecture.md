@@ -34,6 +34,8 @@ Each module is a library that links only the modules below it.
 
 **rule_action** carries out every write of the REST API, such as `PUT /lights/5/state`, for a client's call and a rule's or schedule's action alike.
 
+**api_state** is what the API reads of the core, and finds in it the light, sensor, group, scene, rule or schedule a path names, for REST's GETs and the rules alike.
+
 **api_path** reads legacy's API paths: what a path such as `/lights/5/state` names for a method, for REST and the rules alike.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.

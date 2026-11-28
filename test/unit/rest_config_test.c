@@ -25,9 +25,9 @@ static Model s_model;
 static Devices s_devices;
 static Rules s_rules;
 static Schedules s_schedules;
-static RuleActionState s_state = { .model = &s_model, .devices = &s_devices, .rules = &s_rules,
+static ApiState s_state = { .model = &s_model, .devices = &s_devices, .rules = &s_rules,
                                    .schedules = &s_schedules };
-static RestReads s_reads = { .core = &s_state };
+static RestReads s_reads = { .state = &s_state };
 static RuleActionWrite s_write;
 static HarnessRest s_rest = { .reads = &s_reads, .get = RestConfigApi_Get, .write = &s_write };
 static char s_json[16384];

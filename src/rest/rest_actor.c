@@ -307,7 +307,7 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
 
 static void restReadsNow(RestReads *out)
 {
-    out->core = &CoreActor_ActionInputs()->state;
+    out->state = &CoreActor_ActionInputs()->state;
     out->nowMs = (uint32_t)Pl_MonotonicMs();
     out->wallMs = Pl_WallClockMs();
     out->utcOffsetS = 0;

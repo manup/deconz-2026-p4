@@ -195,6 +195,11 @@ target_include_directories(deconz_api_path PUBLIC src/api_path)
 target_link_libraries(deconz_api_path PUBLIC deconz_model deconz_http)
 deconz_target_rules(deconz_api_path)
 
+add_library(deconz_api_state STATIC src/api_state/api_state.c)
+target_include_directories(deconz_api_state PUBLIC src/api_state)
+target_link_libraries(deconz_api_state PUBLIC deconz_device deconz_rule deconz_schedule deconz_model deconz_api_path)
+deconz_target_rules(deconz_api_state)
+
 add_library(deconz_rule_action STATIC src/rule_action/rule_action.c src/rule_action/rule_action_light.c
             src/rule_action/rule_action_group.c src/rule_action/rule_action_scene.c
             src/rule_action/rule_action_sensor.c src/rule_action/rule_action_rule.c
@@ -202,7 +207,7 @@ add_library(deconz_rule_action STATIC src/rule_action/rule_action.c src/rule_act
             src/rule_action/rule_action_route.c)
 target_include_directories(deconz_rule_action PUBLIC src/rule_action)
 target_link_libraries(deconz_rule_action PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_model
-                      deconz_json deconz_api_path)
+                      deconz_json deconz_api_path deconz_api_state)
 deconz_target_rules(deconz_rule_action)
 
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)

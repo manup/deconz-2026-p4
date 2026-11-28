@@ -60,7 +60,7 @@ typedef struct RestAnswer
    at the call. */
 typedef struct RestReads
 {
-    const RuleActionState *core;
+    const ApiState *state;
     uint32_t nowMs;
     uint64_t wallMs;
     int32_t utcOffsetS;
@@ -109,12 +109,12 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
    a success of the same change as the one before written into it, one of no address its value alone. */
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
 /* A resource's GET of route written to out, of the object found for it. */
-typedef void (*RestApiGet)(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads,
+typedef void (*RestApiGet)(const ApiRoute *route, const ApiStateFound *found, const RestReads *reads,
                            JsonWrite *out);
 
 /* A call of a resource of api_path's table: its path or its method not there, for legacy's not
    available; a write carried out by rule_action, its answers written; a GET of an object
-   RuleAction_Found finds written by get, else legacy's not available. */
+   ApiState_Find finds written by get, else legacy's not available. */
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between

@@ -22,6 +22,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | `api_path` | legacy's API paths: a path split as legacy splits a request's, and what it names for a method, the one table a client's call and a rule's action are routed by | the model's data, behaviour |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
+| `api_state` | what the API reads of the core, and the object a route names found in it: a GET's, a client's and a rule's | REST |
 | `rule_action` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
 | `core` | the core thread's actor: owns the model and turns the behaviours; one deadline for all | |
 | `keep` | the model and zll.db, every table, on the store's thread | behaviour |
@@ -37,6 +38,11 @@ rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside i
 
 `api_path` taken out of `rule_action`, which had come to route REST's GETs too, below it and REST
 both, as a review asked (the owner, 2026-11-28: "good points yes proceed with all of that").
+
+`api_state` taken out of `rule_action`, which had come to find what a GET names too, between
+the behaviours, whose rules and schedules it reads, and `rule_action`, whose rule's GET action
+asks it (the owner, 2026-11-28: "yes if it makes more sense to what happens in the code lets do
+this").
 
 `zdp` taken out of `zcl`, its peer: the device profile and the Cluster Library are two things
 (the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").

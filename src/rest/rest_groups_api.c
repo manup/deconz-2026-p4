@@ -12,9 +12,9 @@
 #include "rest_groups_api.h"
 
 
-void RestGroupsApi_Get(const ApiRoute *route, const RuleActionFound *found, const RestReads *reads, JsonWrite *out)
+void RestGroupsApi_Get(const ApiRoute *route, const ApiStateFound *found, const RestReads *reads, JsonWrite *out)
 {
-    const Model *model = reads->core->model;
+    const Model *model = reads->state->model;
 
     if (route->kind == API_ROUTE_GROUPS)
         RestGroups_List(model, out);

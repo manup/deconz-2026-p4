@@ -1385,7 +1385,7 @@ static const RuleActionInputs s_actionIn = { .state = { .model = &s_test.model, 
 static RuleActionWrite s_actionWrite;
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
-static const RestReads s_lightReads = { .core = &s_actionIn.state };
+static const RestReads s_lightReads = { .state = &s_actionIn.state };
 static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = HarnessRest_NoGet,
                                    .write = &s_actionWrite };
 

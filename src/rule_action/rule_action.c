@@ -229,56 +229,10 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionFound *out)
-{
-    const Model *model = state->model;
-
-    Dc_memset(out, 0, sizeof(*out));
-
-    if (!ApiRoute_IsNamed(route))
-        return 0;
-
-    switch (route->kind)
-    {
-    case API_ROUTE_LIGHT:
-        out->id = route->id;
-        out->restObject.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &out->restObject.resource);
-        return out->restObject.device != 0;
-
-    case API_ROUTE_SENSOR:
-        out->id = Model_SensorRestId(model, route->idText);
-        return Model_SensorOf(model, out->id, &out->restObject);
-
-    case API_ROUTE_GROUP:
-    case API_ROUTE_SCENES:
-        out->group = ModelGroups_ById(&model->groups, route->id);
-        return out->group != 0;
-
-    case API_ROUTE_SCENE:
-        out->group = ModelGroups_ById(&model->groups, route->id);
-
-        if (out->group)
-            out->scene = ModelScenes_FindConst(&model->scenes, out->group->address, route->scene);
-
-        return out->scene && !out->scene->isDeleted;
-
-    case API_ROUTE_RULE:
-        out->rule = Rules_Find(state->rules, route->id);
-        return out->rule != 0;
-
-    case API_ROUTE_SCHEDULE:
-        out->schedule = Schedules_Find(state->schedules, route->id);
-        return out->schedule != 0;
-
-    default:
-        return route->kind != API_ROUTE_NONE;
-    }
-}
-
 int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = Http_Method(method);
-    RuleActionFound found;
+    ApiStateFound found;
     ApiRoute route;
     ApiPath path;
 
@@ -288,7 +242,7 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
     ApiRoute_Of(&path, verb, &route);
 
     if (verb == HTTP_METHOD_GET)
-        return route.isMethodKnown && RuleAction_Found(&in->state, &route, &found);
+        return route.isMethodKnown && ApiState_Find(&in->state, &route, &found);
 
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
 }
