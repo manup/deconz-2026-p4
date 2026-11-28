@@ -83,15 +83,15 @@ typedef struct RuleActionSink
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*actGroup)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                               uint32_t transitionMs, const ModelGroupAction *action);
-    /* a group's (model_group.h, Group_*): made, its address or 0; a text or hidden set; a light added
-       (0 at its groups' limit) or removed; deleted with its scenes */
+    /* a group's: made, its address or 0; a text or hidden set; a light added (0 at its groups'
+       limit) or removed; deleted with its scenes */
     uint16_t (*makeGroup)(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId);
     int (*setGroupText)(void *context, uint16_t address, ModelGroupField field, DcStr text);
     int (*setGroupHidden)(void *context, uint16_t address, int isHidden);
     int (*addLight)(void *context, uint16_t lightId, uint16_t address);
     int (*removeLight)(void *context, uint16_t lightId, uint16_t address);
     DcStatus (*deleteGroup)(void *context, uint16_t address);
-    /* a group's scenes (Group_Scene*): made, its id or 0; stored again; recalled; named; deleted */
+    /* a group's scenes: made, its id or 0; stored again; recalled; named; deleted */
     uint8_t (*makeScene)(void *context, uint16_t address, uint8_t id, DcStr name);
     int (*storeScene)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
     int (*recallScene)(void *context, uint16_t address, uint8_t id);

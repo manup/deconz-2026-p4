@@ -8,10 +8,9 @@
  *
  */
 
-/* The routes of /lights, /sensors, /groups, /rules, /schedules and /config in rule_action's one
-   table of legacy's paths, each path's shape for each method: what it names, its id and whether
-   the method is the path's. A row a path, a method and what it is told, as REST's own routes told
-   it before they were the table. */
+/* The routes of /lights, /sensors, /groups, /rules, /schedules and /config in the table of
+   legacy's paths: each path's shape for each method, what it names, its id and whether the method
+   is the path's. */
 
 #include <string.h>
 
@@ -27,8 +26,7 @@ typedef struct TestRow
     const char *routed;
 } TestRow;
 
-/* each path's shape, for each method: what the routes told of it before they were one table; of
-   /rules, /schedules and /config, as their calls routed them inline */
+/* each path's shape, for each method, and what it names */
 static const TestRow s_rows[] = {
     { "/lights", HTTP_METHOD_OTHER, "lights 0 not" },
     { "/lights", HTTP_METHOD_GET, "lights 0 known" },
