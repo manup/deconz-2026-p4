@@ -8,27 +8,33 @@
  *
  */
 
-/* The core's sink: every entry a write may reach is set, so no write meets an empty one. */
+/* The core's sink: every entry set, so no write meets an empty one. */
 
 #include "harness.h"
+#include "dc_mem.h"
 #include "core_action.h"
+
+/* every entry of the sink is a function's pointer; each read as one, the sink's new ones among
+   them without naming them here */
+typedef void (*TestEntry)(void);
 
 static void testEverySet(void)
 {
     const RuleActionSink *sink = CoreAction_Sink();
+    const char *bytes = (const char *)(const void *)sink;
+    TestEntry entry;
+    uint32_t empty = 0;
+    uint32_t i;
 
-    CHECK(sink->requestLight && sink->actGroup && sink->makeGroup && sink->setGroupText &&
-              sink->setGroupHidden && sink->addLight && sink->removeLight && sink->deleteGroup,
-          "the lights' and the groups' calls");
-    CHECK(sink->makeScene && sink->storeScene && sink->recallScene && sink->nameScene && sink->deleteScene,
-          "the scenes' calls");
-    CHECK(sink->requestItems && sink->setItem && sink->setVirtual && sink->nameVirtual && sink->addVirtual &&
-              sink->deleteVirtual && sink->hideSensor && sink->deleteDevice,
-          "the sensors' and the devices' calls");
-    CHECK(sink->permitJoin && sink->unlock && sink->search, "the gateway's calls");
-    CHECK(sink->makeRule && sink->setRule && sink->deleteRule && sink->makeSchedule && sink->setSchedule &&
-              sink->deleteSchedule,
-          "the rules' and the schedules' calls");
+    for (i = 0; i < sizeof(*sink) / sizeof(entry); i++)
+    {
+        Dc_memcpy(&entry, bytes + i * sizeof(entry), sizeof(entry));
+
+        if (!entry)
+            empty++;
+    }
+
+    CHECK(sizeof(*sink) % sizeof(entry) == 0 && empty == 0, "every entry of the sink set");
 }
 
 int main(void)

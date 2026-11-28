@@ -2329,6 +2329,7 @@ static void testSensorLookups(const ModelDevice *device)
     char upper[MODEL_UID_MAX];
     char lightUid[MODEL_UID_MAX];
     ModelRestObject object;
+    uint32_t resource;
     uint32_t i;
 
     ModelUid_SubDevice(device->ieee, sensor->endpoint, sensor->hasCluster, sensor->cluster, uid);
@@ -2349,6 +2350,12 @@ static void testSensorLookups(const ModelDevice *device)
               Model_HasSensorUid(&s_test.model, DcStr_Bounded(upper, sizeof(upper))) &&
               !Model_HasSensorUid(&s_test.model, DcStr_Bounded(lightUid, sizeof(lightUid))),
           "a sensor of its uniqueid, in either case; none of a light's");
+    CHECK(Model_RestIdOf(&s_test.model, MODEL_REST_KIND_SENSORS, DcStr_Bounded(uid, sizeof(uid))) == 5 &&
+              !Model_RestIdOf(&s_test.model, MODEL_REST_KIND_GROUPS, DcStr_Bounded(uid, sizeof(uid))) &&
+              !Model_RestIdOf(&s_test.model, MODEL_REST_KIND_NONE, DcStr_Bounded(uid, sizeof(uid))) &&
+              !Model_ByRestId(&s_test.model, MODEL_REST_KIND_NONE, 5, &resource) &&
+              Model_ByRestId(&s_test.model, MODEL_REST_KIND_SENSORS, 5, &resource) == device,
+          "a sensor's id and uniqueid of the sensors' kind; of no kind or the groups', none");
     CHECK(Model_SensorOf(&s_test.model, 5, &object) && object.device == device && !object.virtual &&
               Model_ObjectItem(&s_test.model, &object, "attr/name") &&
               !Model_ObjectItem(&s_test.model, &object, "config/none") && !Model_SensorOf(&s_test.model, 7, &object),
