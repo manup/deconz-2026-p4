@@ -72,6 +72,9 @@ const ModelVirtualSpec *ModelVirtuals_Spec(const ModelVirtuals *virtuals, DcAtom
    default; 0 when none fits, the type is not known, or id is taken. */
 ModelVirtual *ModelVirtuals_Add(ModelVirtuals *virtuals, DcAtom type, uint16_t id);
 
+/* The sensor's item of name among those it has; 0 for none. */
+const ModelItem *ModelVirtual_ItemOf(const ModelVirtual *virtual, DcAtom name);
+
 /* The sensor's item of name, an optional one of its type made when isMade; 0 for none. */
 ModelItem *ModelVirtuals_Item(ModelVirtuals *virtuals, ModelVirtual *virtual, DcAtom name, int isMade);
 

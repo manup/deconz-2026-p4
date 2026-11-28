@@ -643,6 +643,9 @@ static void testIds(void)
     CHECK(Model_SensorRestId(&s_model, DC_STR("00:15:8D:00:01:71:F3:AC-02-0006")) == 5 &&
               Model_SensorRestId(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")) == 0,
           "a uniqueid of 26 characters or more, in either case, as legacy's getSensor takes one");
+    CHECK(Model_HasSensorUid(&s_model, DC_STR("00:15:8d:00:01:71:F3:AC-02-0006")) &&
+              !Model_HasSensorUid(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")),
+          "a sensor of a uniqueid, in either case; none of one no sensor has");
 }
 
 static void testList(void)

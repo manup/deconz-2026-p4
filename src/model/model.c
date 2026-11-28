@@ -481,16 +481,14 @@ const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, 
     return 0;
 }
 
-uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
+/* the light's or the sensor's sub-device of uniqueId, in either case, its id given or not; 0 for none */
+static const ModelResource *modelResourceOfUid(const Model *model, int isLight, DcStr uniqueId)
 {
     char text[MODEL_UID_MAX];
     const ModelResource *sub;
     const ModelDevice *device;
     uint32_t i;
     uint32_t r;
-
-    if (!isLight && ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
-        return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId)->id;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
@@ -500,17 +498,37 @@ uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
         {
             sub = &model->resources[device->firstResource + r];
 
-            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0)
+            if ((sub->isLight != 0) != (isLight != 0))
                 continue;
 
             ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, text);
 
             if (DcStr_EqualCaseless(uniqueId, DcStr_Bounded(text, sizeof(text))))
-                return sub->restId;
+                return sub;
         }
     }
 
     return 0;
+}
+
+uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
+{
+    const ModelResource *sub;
+
+    if (!isLight && ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
+        return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId)->id;
+
+    sub = modelResourceOfUid(model, isLight, uniqueId);
+
+    if (!sub)
+        return 0;
+
+    return sub->restId;
+}
+
+int Model_HasSensorUid(const Model *model, DcStr uniqueId)
+{
+    return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId) != 0 || modelResourceOfUid(model, 0, uniqueId) != 0;
 }
 
 uint16_t Model_SensorRestId(const Model *model, DcStr text)

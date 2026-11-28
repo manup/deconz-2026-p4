@@ -94,32 +94,22 @@ static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, 
 /* The sensor's item of name; 0 when it has none. */
 static const ModelItem *ruleActionSensorItem(const RuleActionWrite *write, const char *name)
 {
-    const ModelResource *sub;
-    const ModelItem *item;
-    uint32_t i;
+    const Model *model = write->in->model;
+    DcAtom atom;
 
-    for (i = 0; write->virtual && i < write->virtual->itemCount; i++)
+    if (write->virtual)
     {
-        if (DcStr_EqualText(DcAtoms_Text(write->in->model->atoms, write->virtual->items[i].def->name), name))
-            return &write->virtual->items[i];
+        if (DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK || atom == 0)
+            return 0;
+
+        return ModelVirtual_ItemOf(write->virtual, atom);
     }
 
     if (!write->device)
         return 0;
 
-    sub = &write->in->model->resources[write->device->firstResource + write->resource];
-
-    for (i = 0; i < sub->itemCount; i++)
-    {
-        item = &write->in->model->items[sub->firstItem + i];
-
-        if (DcStr_EqualText(DcAtoms_Text(write->in->model->atoms, item->def->name), name))
-            return item;
-    }
-
-    return 0;
+    return Model_ItemOf(model, write->device, write->resource, name);
 }
-
 /* key's value as the model takes it: 0 for a list, an object or null. */
 static int ruleActionSensorValue(const JsonKey *key, ModelValue *out)
 {
@@ -540,34 +530,6 @@ static int ruleActionSensorInner(RuleActionWrite *write, const char *key, int *h
     return !inner || JsonKeys_Parse(inner->raw.text, inner->raw.length, &write->inner) == DC_OK;
 }
 
-/* 1 when a sensor, a device's or a virtual one, has uniqueId, in either case, a hidden one's too */
-static int ruleActionSensorHasUniqueId(const Model *model, DcStr uniqueId)
-{
-    char text[MODEL_UID_MAX];
-    const ModelResource *sub;
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
-    if (ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
-        return 1;
-
-    for (i = 0; i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &model->devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            sub = &model->resources[device->firstResource + r];
-            ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, text);
-
-            if (!sub->isLight && DcStr_EqualCaseless(uniqueId, DcStr_Bounded(text, sizeof(text))))
-                return 1;
-        }
-    }
-
-    return 0;
-}
 
 /* the search of legacy's searchNewSensors: joining opened, its answer */
 static void ruleActionSensorSearch(RuleActionWrite *write)
@@ -643,7 +605,7 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
     key = JsonKeys_Find(&write->keys, "uniqueid");
 
     /* by uniqueid alone: a short one is no id */
-    if (ruleActionSensorHasUniqueId(model, JsonKey_Text(key)))
+    if (Model_HasSensorUid(model, JsonKey_Text(key)))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_DUPLICATE, DC_STR("/sensors"), "sensor with uniqueid, ",
                               key->text, ", already exists", "");

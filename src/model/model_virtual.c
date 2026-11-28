@@ -103,16 +103,38 @@ ModelVirtual *ModelVirtuals_Add(ModelVirtuals *virtuals, DcAtom type, uint16_t i
     return virtual;
 }
 
-ModelItem *ModelVirtuals_Item(ModelVirtuals *virtuals, ModelVirtual *virtual, DcAtom name, int isMade)
+/* the index of the sensor's item of name; its count for none */
+static uint32_t modelVirtualItemIndex(const ModelVirtual *virtual, DcAtom name)
 {
-    const ModelVirtualSpec *spec;
     uint32_t i;
 
     for (i = 0; i < virtual->itemCount; i++)
     {
         if (virtual->items[i].def && virtual->items[i].def->name == name)
-            return &virtual->items[i];
+            return i;
     }
+
+    return virtual->itemCount;
+}
+
+const ModelItem *ModelVirtual_ItemOf(const ModelVirtual *virtual, DcAtom name)
+{
+    uint32_t index = modelVirtualItemIndex(virtual, name);
+
+    if (index == virtual->itemCount)
+        return 0;
+
+    return &virtual->items[index];
+}
+
+ModelItem *ModelVirtuals_Item(ModelVirtuals *virtuals, ModelVirtual *virtual, DcAtom name, int isMade)
+{
+    const ModelVirtualSpec *spec;
+    uint32_t index = modelVirtualItemIndex(virtual, name);
+    uint32_t i;
+
+    if (index < virtual->itemCount)
+        return &virtual->items[index];
 
     spec = ModelVirtuals_Spec(virtuals, virtual->type);
 

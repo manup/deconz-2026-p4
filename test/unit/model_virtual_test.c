@@ -59,6 +59,8 @@ int main(void)
     item = ModelVirtuals_Item(&s_virtuals, flag, s_defs[1].name, 1);
     CHECK(item && flag->itemCount == 2 && ModelVirtuals_Item(&s_virtuals, flag, s_defs[1].name, 0) == item,
           "made when asked for, found after");
+    CHECK(ModelVirtual_ItemOf(flag, s_defs[1].name) == item && ModelVirtual_ItemOf(flag, testAtom("Unknown")) == 0,
+          "an item it has found by its name alone, none of a name it has not");
 
     (void)DC_TEXT_SET(flag->uniqueId, DC_STR("00:21:2e:ff:ff:0e:21:2e-07"));
     CHECK(ModelVirtuals_ById(&s_virtuals, 7) == flag && ModelVirtuals_ByIdConst(&s_virtuals, 7) == flag &&
