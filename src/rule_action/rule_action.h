@@ -151,9 +151,7 @@ typedef struct RuleActionWrite
     DeviceTarget params[RULE_ACTION_COMMANDS_MAX * 2];
     uint32_t paramCount;
     uint32_t successes[RULE_ACTION_COMMANDS_MAX];  /* each command's answer */
-    const ModelDevice *device;              /* a light's or a sensor's, and its sub-device */
-    uint32_t resource;
-    const ModelVirtual *virtual;            /* a virtual sensor's */
+    ModelRestObject object;                 /* the light or the sensor written */
     uint16_t id;                            /* the light's, sensor's or group's REST id */
     RuleActionRuleBody rule;                /* a rule call's */
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */

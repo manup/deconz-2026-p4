@@ -350,6 +350,20 @@ const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, 
 /* The REST id of the light or the sensor of uniqueId, in either case, a virtual sensor's among
    them, as legacy's getSensorNodeForId finds one; 0 for none. */
 uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId);
+/* What a light's or a sensor's REST id names: a device's sub-device, or a virtual sensor. */
+typedef struct ModelRestObject
+{
+    const ModelDevice *device;
+    uint32_t resource;
+    const ModelVirtual *virtual;
+} ModelRestObject;
+
+/* The sensor of id, a device's or a virtual one, into *out: 1, or 0 for none. */
+int Model_SensorOf(const Model *model, uint16_t id, ModelRestObject *out);
+
+/* The object's item of name; 0 for none. */
+const ModelItem *Model_ObjectItem(const Model *model, const ModelRestObject *object, const char *name);
+
 /* 1 when a sensor, a device's or a virtual one, has uniqueId, in either case, its id given or not. */
 int Model_HasSensorUid(const Model *model, DcStr uniqueId);
 /* The sensor id a path's id names: its decimal text, or a sensor's uniqueid of

@@ -93,23 +93,8 @@ static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, 
 
 static const ModelItem *ruleActionSensorItem(const RuleActionWrite *write, const char *name)
 {
-    const Model *model = write->in->model;
-    DcAtom atom;
-
-    if (write->virtual)
-    {
-        if (DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK || atom == 0)
-            return 0;
-
-        return ModelVirtual_ItemOf(write->virtual, atom);
-    }
-
-    if (!write->device)
-        return 0;
-
-    return Model_ItemOf(model, write->device, write->resource, name);
-}
-/* key's value as the model takes it: 0 for a list, an object or null. */
+    return Model_ObjectItem(write->in->model, &write->object, name);
+}/* key's value as the model takes it: 0 for a list, an object or null. */
 static int ruleActionSensorValue(const JsonKey *key, ModelValue *out)
 {
     Dc_memset(out, 0, sizeof(*out));
@@ -152,7 +137,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
     item = ruleActionSensorItem(write, name);
 
     /* a virtual sensor's hidden one too, as the Daylight sensor's lat and long are set */
-    if (!item || (!item->isPublic && !write->virtual))
+    if (!item || (!item->isPublic && !write->object.virtual))
     {
         ruleActionSensorError(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "config/", key);
         return;
@@ -165,7 +150,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
     }
 
     /* a virtual sensor's every config item the client's to set */
-    if (write->virtual)
+    if (write->object.virtual)
     {
         if (sink->setVirtual(write->id, name, &value) == MODEL_ITEM_REFUSED)
             ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
@@ -186,7 +171,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         else
             target.value = Js_StaticString(key->text, Dc_strnlen(key->text, sizeof(key->text)));
 
-        if (sink->requestItems(write->device->ieee, write->resource, &target, 1, &refusal) != 0)
+        if (sink->requestItems(write->object.device->ieee, write->object.resource, &target, 1, &refusal) != 0)
             ruleActionSensorSuccess(write, "config/", key, 0);
         else if (refusal == DEVICE_REFUSED_INVALID_VALUE)
             ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
@@ -204,7 +189,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         return;
     }
 
-    if (sink->setItem(write->device->ieee, write->resource, name, &value) == MODEL_ITEM_REFUSED)
+    if (sink->setItem(write->object.device->ieee, write->object.resource, name, &value) == MODEL_ITEM_REFUSED)
         ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
     else
         ruleActionSensorSuccess(write, "config/", key, 0);
@@ -213,18 +198,9 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
 /* the sensor of id, a device's or a virtual one, kept in write: 0 for no such sensor */
 static int ruleActionSensorFind(RuleActionWrite *write, uint16_t id)
 {
-    const Model *model = write->in->model;
-
     write->id = id;
-    write->device = Model_ByRestId(model, 0, id, &write->resource);
-    write->virtual = 0;
-
-    if (!write->device)
-        write->virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
-
-    return write->device != 0 || write->virtual != 0;
+    return Model_SensorOf(write->in->model, id, &write->object);
 }
-
 /* legacy's invalid JSON (2) at the call's address, 400 */
 static void ruleActionSensorInvalidJson(RuleActionWrite *write, const char *part)
 {
@@ -310,8 +286,8 @@ static void ruleActionSensorNamed(RuleActionWrite *write, uint16_t id)
 
     (void)ruleActionSensorValue(key, &value);
 
-    if ((write->virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
-        (!write->virtual && sink->setItem(write->device->ieee, write->resource, "attr/name", &value) ==
+    if ((write->object.virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
+        (!write->object.virtual && sink->setItem(write->object.device->ieee, write->object.resource, "attr/name", &value) ==
                                 MODEL_ITEM_REFUSED))
         ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
     else
@@ -364,13 +340,13 @@ static int ruleActionSensorStateChecked(RuleActionWrite *write)
         text = ruleActionSensorName("state/", key, name, sizeof(name));
         atom = 0;
 
-        if (write->virtual && !ruleActionSensorItem(write, name))
+        if (write->object.virtual && !ruleActionSensorItem(write, name))
         {
             ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
             return 0;
         }
 
-        if (write->virtual)
+        if (write->object.virtual)
             continue;
 
         if ((Dc_streq(key->name, "buttonevent") && !ruleActionSensorItem(write, name)) ||
@@ -406,15 +382,15 @@ static uint32_t ruleActionSensorStateSet(RuleActionWrite *write, uint16_t id)
     {
         key = &write->keys.keys[i];
 
-        if (!write->virtual && !Dc_streq(key->name, "buttonevent"))
+        if (!write->object.virtual && !Dc_streq(key->name, "buttonevent"))
             continue;
 
         (void)ruleActionSensorName("state/", key, name, sizeof(name));
 
         if (!ruleActionSensorValue(key, &value) ||
-            (write->virtual && sink->setVirtual(id, name, &value) == MODEL_ITEM_REFUSED) ||
-            (!write->virtual &&
-             sink->setItem(write->device->ieee, write->resource, name, &value) == MODEL_ITEM_REFUSED))
+            (write->object.virtual && sink->setVirtual(id, name, &value) == MODEL_ITEM_REFUSED) ||
+            (!write->object.virtual &&
+             sink->setItem(write->object.device->ieee, write->object.resource, name, &value) == MODEL_ITEM_REFUSED))
             continue;
 
         ruleActionSensorSuccess(write, "state/", key, setCount > 0);
@@ -754,12 +730,12 @@ int RuleActionInner_SensorDelete(RuleActionWrite *write, uint16_t id, const char
         return 1;
     }
 
-    if (!write->device)
+    if (!write->object.device)
         status = sink->deleteVirtual(id);
     else if (reset && reset->number != 0)
-        status = sink->deleteDevice(write->device->ieee);
+        status = sink->deleteDevice(write->object.device->ieee);
     else
-        status = sink->hideSensor(write->device->ieee, write->resource);
+        status = sink->hideSensor(write->object.device->ieee, write->object.resource);
 
     if (status != DC_OK)
     {
@@ -768,7 +744,7 @@ int RuleActionInner_SensorDelete(RuleActionWrite *write, uint16_t id, const char
     }
 
     /* its whole device's reset tells the reset, else the sensor's id */
-    if (write->device && reset && reset->number != 0)
+    if (write->object.device && reset && reset->number != 0)
         RuleActionInner_SuccessBool(write, RuleActionInner_Address("/sensors/", id, "/reset", 0, address,
                                                                    sizeof(address)),
                                     1);

@@ -15,7 +15,7 @@
 
 static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
 {
-    return Model_Value(write->in->model, Model_ItemOf(write->in->model, write->device, write->resource, name));
+    return Model_Value(write->in->model, Model_ItemOf(write->in->model, write->object.device, write->object.resource, name));
 }
 
 static int64_t ruleActionLightNumber(const RuleActionWrite *write, const char *name, int64_t fallback)
@@ -98,10 +98,10 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     int isOffered = 0;
 
     if (Dc_streq(name, "on"))
-        isOffered = Device_CommandOf(write->in->devices, write->device, write->resource, "on", &command) &&
-                    Device_CommandOf(write->in->devices, write->device, write->resource, "off", &command);
+        isOffered = Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "on", &command) &&
+                    Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "off", &command);
     else if (isCommand)
-        isOffered = Device_CommandOf(write->in->devices, write->device, write->resource, name, &command);
+        isOffered = Device_CommandOf(write->in->devices, write->object.device, write->object.resource, name, &command);
 
     if (Dc_streq(name, "colormode") && ruleActionLightItem(write, "state/colormode"))
     {
@@ -201,7 +201,7 @@ static void ruleActionLightBri(RuleActionWrite *write, uint16_t id, const RuleAc
     }
 
     if ((keys->hasOn && !keys->isTargetOn && keys->hasTt) ||
-        !Device_CommandOf(write->in->devices, write->device, write->resource, "bri", &command))
+        !Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "bri", &command))
         return;
 
     value = RuleActionInner_Clamp((int64_t)JsonKeys_Find(&write->keys, "bri")->number, 0, 0xfe);
@@ -221,7 +221,7 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     int64_t min;
     int64_t max;
 
-    if (!Device_CommandOf(write->in->devices, write->device, write->resource, "ct", &command))
+    if (!Device_CommandOf(write->in->devices, write->object.device, write->object.resource, "ct", &command))
         return;
 
     value = (int64_t)JsonKeys_Find(&write->keys, "ct")->number;
@@ -251,14 +251,14 @@ int RuleActionInner_LightState(RuleActionWrite *write, uint16_t id, const char *
     uint32_t i;
     int isOn;
 
-    write->device = Model_ByRestId(in->model, 1, id, &write->resource);
+    write->object.device = Model_ByRestId(in->model, 1, id, &write->object.resource);
 
-    if (!write->device)
+    if (!write->object.device)
         return 0;
 
     reachable = ruleActionLightItem(write, "state/reachable");
 
-    if (write->device->isUnreachable || (reachable && reachable->isSet && reachable->number == 0))
+    if (write->object.device->isUnreachable || (reachable && reachable->isSet && reachable->number == 0))
     {
         RuleActionInner_Error(write, RULE_ACTION_ERR_DEVICE_NOT_REACHABLE, state, "resource, ", stateText,
                               ", is not modifiable. Device is not reachable.", "");
@@ -297,7 +297,7 @@ int RuleActionInner_LightState(RuleActionWrite *write, uint16_t id, const char *
 
     /* every good key's command in one request; refused, each is legacy's bridge busy */
     if (write->commandCount > 0)
-        requestId = in->sink->requestLight(write->device->ieee, write->resource, write->commands,
+        requestId = in->sink->requestLight(write->object.device->ieee, write->object.resource, write->commands,
                                            write->commandCount);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->commandCount; i++)

@@ -20,8 +20,7 @@ void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
     write->answerCount = 0;
     write->commandCount = 0;
     write->paramCount = 0;
-    write->device = 0;
-    write->resource = 0;
+    Dc_memset(&write->object, 0, sizeof(write->object));
 }
 
 static RuleActionAnswerKind ruleActionSuccessKind(int isAlso)
@@ -235,8 +234,8 @@ int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
     const Model *model = in->model;
     const ModelGroup *group;
     const ModelScene *scene;
+    ModelRestObject sensor;
     uint32_t resource;
-    uint16_t id;
 
     if (!ApiRoute_IsNamed(route))
         return 0;
@@ -247,8 +246,7 @@ int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
         return Model_ByRestId(model, 1, route->id, &resource) != 0;
 
     case API_ROUTE_SENSOR:
-        id = Model_SensorRestId(model, route->idText);
-        return Model_ByRestId(model, 0, id, &resource) != 0 || ModelVirtuals_ByIdConst(&model->virtuals, id);
+        return Model_SensorOf(model, Model_SensorRestId(model, route->idText), &sensor);
 
     case API_ROUTE_GROUP:
     case API_ROUTE_SCENES:

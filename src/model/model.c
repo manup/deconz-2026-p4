@@ -723,3 +723,28 @@ uint32_t Model_UnhideSensors(Model *model, ModelDevice *device)
 
     return count;
 }
+
+int Model_SensorOf(const Model *model, uint16_t id, ModelRestObject *out)
+{
+    out->device = Model_ByRestId(model, 0, id, &out->resource);
+    out->virtual = 0;
+
+    if (!out->device)
+        out->virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
+
+    return out->device != 0 || out->virtual != 0;
+}
+
+const ModelItem *Model_ObjectItem(const Model *model, const ModelRestObject *object, const char *name)
+{
+    DcAtom atom;
+
+    if (object->device)
+        return Model_ItemOf(model, object->device, object->resource, name);
+
+    if (!object->virtual ||
+        DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK || atom == 0)
+        return 0;
+
+    return ModelVirtual_ItemOf(object->virtual, atom);
+}
