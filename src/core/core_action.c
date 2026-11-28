@@ -41,11 +41,11 @@ static const RuleActionSink s_sink = {
     .addLight = CoreActor_GroupAddLight,
     .removeLight = CoreActor_GroupRemoveLight,
     .deleteGroup = CoreActor_DeleteGroup,
-    .makeScene = CoreActor_SceneMake,
-    .storeScene = CoreActor_SceneStore,
-    .recallScene = CoreActor_SceneRecall,
-    .nameScene = CoreActor_SceneName,
-    .deleteScene = CoreActor_SceneDelete,
+    .makeScene = CoreActor_MakeScene,
+    .storeScene = CoreActor_StoreScene,
+    .recallScene = CoreActor_RecallScene,
+    .nameScene = CoreActor_NameScene,
+    .deleteScene = CoreActor_DeleteScene,
     .requestItems = coreActionItems,
     .setItem = CoreActor_SetItem,
     .setVirtual = CoreActor_SetVirtualItem,
@@ -57,15 +57,15 @@ static const RuleActionSink s_sink = {
     .permitJoin = coreActionPermitJoin,
     .unlock = CoreActor_Unlock,
     .search = CoreActor_Search,
-    .makeRule = CoreActor_RuleMake,
-    .setRule = CoreActor_RuleSet,
-    .deleteRule = CoreActor_RuleDelete,
-    .makeSchedule = CoreActor_ScheduleMake,
-    .setSchedule = CoreActor_ScheduleSet,
-    .deleteSchedule = CoreActor_ScheduleDelete,
+    .makeRule = CoreActor_MakeRule,
+    .setRule = CoreActor_SetRule,
+    .deleteRule = CoreActor_DeleteRule,
+    .makeSchedule = CoreActor_MakeSchedule,
+    .setSchedule = CoreActor_SetSchedule,
+    .deleteSchedule = CoreActor_DeleteSchedule,
 };
 
-const RuleActionSink *CoreActor_ActionSink(void)
+const RuleActionSink *CoreAction_Sink(void)
 {
     return &s_sink;
 }

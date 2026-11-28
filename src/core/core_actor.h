@@ -87,18 +87,18 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
 
 /* A group's scenes, through the group behaviour (Group_Scene*): made (its id, or 0), stored
    again, recalled, named, deleted; each scene's row written. */
-uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name);
-int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt);
-int CoreActor_SceneRecall(uint16_t address, uint8_t id);
-int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name);
-int CoreActor_SceneDelete(uint16_t address, uint8_t id);
+uint8_t CoreActor_MakeScene(uint16_t address, uint8_t id, DcStr name);
+int CoreActor_StoreScene(uint16_t address, uint8_t id, int hasTt, uint16_t tt);
+int CoreActor_RecallScene(uint16_t address, uint8_t id);
+int CoreActor_NameScene(uint16_t address, uint8_t id, DcStr name);
+int CoreActor_DeleteScene(uint16_t address, uint8_t id);
 
 /* What rule_action's writes read and the sink of the core's calls they act through, the REST API's
    and a rule's or a schedule's alike; made once at the start. */
 const RuleActionInputs *CoreActor_ActionInputs(void);
 
 /* The core's calls as rule_action's sink. */
-const RuleActionSink *CoreActor_ActionSink(void);
+const RuleActionSink *CoreAction_Sink(void);
 
 /* The last search's round, 0 before any, and when it began (*startMs), as GET /sensors/new tells
    it. */
@@ -116,16 +116,16 @@ DcStatus CoreActor_Search(uint32_t seconds);
 
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
 const Schedules *CoreActor_Schedules(void);
-uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault);
-int CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
-int CoreActor_ScheduleDelete(uint16_t id);
+uint16_t CoreActor_MakeSchedule(const char *body, uint32_t length, ScheduleFault *fault);
+int CoreActor_SetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
+int CoreActor_DeleteSchedule(uint16_t id);
 
 /* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the
    key of the call that made it. */
 const Rules *CoreActor_Rules(void);
-uint16_t CoreActor_RuleMake(const RuleInput *input, DcStr owner);
-int CoreActor_RuleSet(uint16_t id, const RuleInput *input);
-int CoreActor_RuleDelete(uint16_t id);
+uint16_t CoreActor_MakeRule(const RuleInput *input, DcStr owner);
+int CoreActor_SetRule(uint16_t id, const RuleInput *input);
+int CoreActor_DeleteRule(uint16_t id);
 
 /* A group deleted by a client: its lights removed from it, its row marked deleted. */
 DcStatus CoreActor_DeleteGroup(uint16_t address);

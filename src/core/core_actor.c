@@ -465,7 +465,7 @@ const Rules *CoreActor_Rules(void)
     return &s_coreActor.rules;
 }
 
-uint16_t CoreActor_RuleMake(const RuleInput *input, DcStr owner)
+uint16_t CoreActor_MakeRule(const RuleInput *input, DcStr owner)
 {
     uint16_t id = Rules_Make(&s_coreActor.rules, input, owner, (int64_t)(Pl_WallClockMs() / 1000u));
 
@@ -473,7 +473,7 @@ uint16_t CoreActor_RuleMake(const RuleInput *input, DcStr owner)
     return id;
 }
 
-int CoreActor_RuleSet(uint16_t id, const RuleInput *input)
+int CoreActor_SetRule(uint16_t id, const RuleInput *input)
 {
     int isSet = Rules_Set(&s_coreActor.rules, id, input, (int64_t)(Pl_WallClockMs() / 1000u));
 
@@ -481,7 +481,7 @@ int CoreActor_RuleSet(uint16_t id, const RuleInput *input)
     return isSet;
 }
 
-int CoreActor_RuleDelete(uint16_t id)
+int CoreActor_DeleteRule(uint16_t id)
 {
     int isDeleted = Rules_Delete(&s_coreActor.rules, id);
 
@@ -505,7 +505,7 @@ const Schedules *CoreActor_Schedules(void)
     return &s_coreActor.schedules;
 }
 
-uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault)
+uint16_t CoreActor_MakeSchedule(const char *body, uint32_t length, ScheduleFault *fault)
 {
     uint16_t id = Schedules_Make(&s_coreActor.schedules, body, length, (int64_t)(Pl_WallClockMs() / 1000u), fault);
 
@@ -513,7 +513,7 @@ uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault
     return id;
 }
 
-int CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+int CoreActor_SetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
 {
     int isFound = Schedules_Set(&s_coreActor.schedules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
 
@@ -521,7 +521,7 @@ int CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, Schedu
     return isFound;
 }
 
-int CoreActor_ScheduleDelete(uint16_t id)
+int CoreActor_DeleteSchedule(uint16_t id)
 {
     int isDeleted = Schedules_Delete(&s_coreActor.schedules, id);
 
@@ -1348,7 +1348,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     s_coreActor.actionInputs.devices = &s_coreActor.devices;
     s_coreActor.actionInputs.rules = &s_coreActor.rules;
     s_coreActor.actionInputs.schedules = &s_coreActor.schedules;
-    s_coreActor.actionInputs.sink = CoreActor_ActionSink();
+    s_coreActor.actionInputs.sink = CoreAction_Sink();
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;
@@ -1615,7 +1615,7 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
     return refusal;
 }
 
-uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name)
+uint8_t CoreActor_MakeScene(uint16_t address, uint8_t id, DcStr name)
 {
     uint32_t nowMs = coreActorNowMs();
     uint8_t made = Group_SceneMake(&s_coreActor.groups, address, id, name, nowMs);
@@ -1624,7 +1624,7 @@ uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name)
     return made;
 }
 
-int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+int CoreActor_StoreScene(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
 {
     uint32_t nowMs = coreActorNowMs();
     int isStored = Group_SceneStore(&s_coreActor.groups, address, id, hasTt, tt, nowMs);
@@ -1633,7 +1633,7 @@ int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
     return isStored;
 }
 
-int CoreActor_SceneRecall(uint16_t address, uint8_t id)
+int CoreActor_RecallScene(uint16_t address, uint8_t id)
 {
     uint32_t nowMs = coreActorNowMs();
     int isRecalled = Group_SceneRecall(&s_coreActor.groups, address, id, nowMs);
@@ -1642,7 +1642,7 @@ int CoreActor_SceneRecall(uint16_t address, uint8_t id)
     return isRecalled;
 }
 
-int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name)
+int CoreActor_NameScene(uint16_t address, uint8_t id, DcStr name)
 {
     ModelScene *scene = ModelScenes_Find(&s_coreActor.model.scenes, address, id);
 
@@ -1654,7 +1654,7 @@ int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name)
     return 1;
 }
 
-int CoreActor_SceneDelete(uint16_t address, uint8_t id)
+int CoreActor_DeleteScene(uint16_t address, uint8_t id)
 {
     int isDeleted = Group_SceneDelete(&s_coreActor.groups, address, id);
 
