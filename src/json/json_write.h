@@ -13,8 +13,7 @@
 
 /* JSON written as legacy deCONZ's Json::serialize writes a QVariant (de_web json.cpp),
    into the caller's buffer, for the REST API's answers and events and the http actor's
-   errors. Where legacy writes what no JSON parser takes, it does not, and
-   docs/internal/http-parity.md lists it.
+   errors. Where legacy writes what no JSON parser takes, it does not.
 
    - An object's keys come in legacy's order, the order a QMap keeps its QString keys
      in, UTF-16 code unit by unit: the caller writes them so, and a key out of that order,
