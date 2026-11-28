@@ -24,7 +24,7 @@
 #define ARGS_CHANNEL_MIN 11
 #define ARGS_CHANNEL_MAX 26
 #define ARGS_PERMIT_MAX 254          /* 255 would be for ever (Mgmt_Permit_Joining_req) */
-#define ARGS_HTTP_PORT 8080          /* the REST API's and the web app's, legacy's compiled default (http-plan.md §1) */
+#define ARGS_HTTP_PORT 8080          /* the REST API's and the web app's, legacy's compiled default */
 
 typedef struct AppArgs
 {

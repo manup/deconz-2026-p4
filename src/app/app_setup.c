@@ -29,7 +29,7 @@
 #define APP_SITE_WEBAPP 0               /* the http actor's sites, in the order it looks */
 #define APP_SITE_API 1
 
-/* The page loads nothing from elsewhere and runs no inline script (webapp-plan.md §5). */
+/* The page loads nothing from elsewhere and runs no inline script. */
 static const char s_webappPolicy[] =
     "default-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'";
 
@@ -196,7 +196,7 @@ static void appLogNumber(const char *what, uint32_t number)
     DcLog_LineEnd(&line);
 }
 
-/* The web app and the REST API on --http-port, one port as legacy's (http-plan.md §3).
+/* The web app and the REST API on --http-port, one port as legacy's.
    The page is the REST API's neighbour: its files and /stats, every other path the API's. */
 static void appHttp(const AppArgs *args, AppSetup *setup)
 {
