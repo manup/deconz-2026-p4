@@ -20,6 +20,7 @@
 #include "dc_status.h"
 
 #define ZDP_CODEC_PROFILE 0x0000           /* the device profile's id (R23 2.4) */
+#define ZDP_CODEC_RESPONSE 0x8000          /* set in a response's cluster */
 #define ZDP_CODEC_NODE_DESC_REQ 0x0002
 #define ZDP_CODEC_SIMPLE_DESC_REQ 0x0004
 #define ZDP_CODEC_ACTIVE_EP_REQ 0x0005

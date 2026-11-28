@@ -824,10 +824,10 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     state = Device_StateOf(devices, device);
     event.step = state->interview.step;
 
-    /* a device profile answer is a response cluster (0x8000 set); Basic's is no device profile frame */
+    /* a device profile answer is a response cluster; Basic's is no device profile frame */
     if (deviceIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
     {
-        if (indication->profileId == ZDP_CODEC_PROFILE && (state->awaitedCluster & DEVICE_ZDP_RESPONSE) != 0)
+        if (indication->profileId == ZDP_CODEC_PROFILE && (state->awaitedCluster & ZDP_CODEC_RESPONSE) != 0)
             isAnswer = DeviceInterview_ReadZdp(devices, device, indication, &event);
         else if (indication->profileId != ZDP_CODEC_PROFILE && state->interview.state == INTERVIEW_READ)
             isAnswer = DeviceMatch_ReadItem(devices, device, indication, &event);

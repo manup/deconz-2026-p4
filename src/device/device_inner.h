@@ -30,8 +30,6 @@
 #include "dc_status.h"
 #include "device.h"
 
-#define DEVICE_ZDP_RESPONSE 0x8000
-
 /* device.c */
 
 /* Each device's own items set from its fields (Model_SyncDevice), at the end of each of

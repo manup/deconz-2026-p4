@@ -80,8 +80,8 @@
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
-#define MODEL_KEEP_NODE_DESC 0x0002         /* device_descriptors.type: legacy keeps the ZDP request's cluster */
-#define MODEL_KEEP_SIMPLE_DESC 0x0004
+#define MODEL_KEEP_NODE_DESC ZDP_CODEC_NODE_DESC_REQ  /* device_descriptors.type: legacy keeps the request's cluster */
+#define MODEL_KEEP_SIMPLE_DESC ZDP_CODEC_SIMPLE_DESC_REQ
 #define MODEL_KEEP_ITEM_MAX 2048            /* every kept device's item rows: the model's MODEL_ITEM_MAX */
 #define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name: the corpus's longest is 35 */
 #define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */

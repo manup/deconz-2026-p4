@@ -267,13 +267,13 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
             event.unknownMask = Device_UnknownMask(devices, &table);
         }
         /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
-        else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
+        else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & ZDP_CODEC_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
             event.type = BIND_ROUND_EV_BOUND;
         }
-        else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & DEVICE_ZDP_RESPONSE) != 0 &&
+        else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & ZDP_CODEC_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
