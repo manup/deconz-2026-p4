@@ -22,6 +22,7 @@
 #include "json_write.h"
 #include "model.h"
 #include "rest_api.h"
+#include "rule_action.h"
 #include "rest_route.h"
 
 #define REST_SENSORS_SEARCH_S 60         /* legacy's gwNetworkOpenDuration: a search's joining */
@@ -72,56 +73,34 @@ int RestSensors_Event(const Model *model, uint16_t id, const char *part, uint32_
    no such sensor. */
 int RestSensors_Added(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);
 
-/* How a sensor's items are written: a request of the device (CoreActor_Request), or an item
-   set by the client alone (CoreActor_SetItem); which, as the device layer tells it
-   (Device_IsItemWritten, Device_IsItemFromDevice). */
-typedef struct RestSensorsWriter
-{
-    int (*isWritten)(void *context, const ModelItem *item);
-    int (*isFromDevice)(void *context, const ModelItem *item);
-    uint32_t (*request)(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
-                        DeviceRefusal *refusal);
-    ModelItemResult (*set)(void *context, uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);
-    /* a virtual sensor's (model_virtual.h) */
-    ModelItemResult (*setVirtual)(void *context, uint16_t id, const char *name, const ModelValue *value);
-    ModelItemResult (*nameVirtual)(void *context, uint16_t id, DcStr name);
-    uint16_t (*addVirtual)(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
-                           DcStr swVersion);
-    DcStatus (*deleteVirtual)(void *context, uint16_t id);
-    /* a device's sensor deleted alone (CoreActor_HideSensor), or its whole device (CoreActor_Delete) */
-    DcStatus (*hideSensor)(void *context, uint64_t ieee, uint32_t resource);
-    DcStatus (*deleteDevice)(void *context, uint64_t ieee);
-    void *context;
-} RestSensorsWriter;
-
 /* PUT /sensors/<id>/config as legacy's changeSensorConfig, into answer: each key in a QMap's
    order its success or its error, 200 all the same: config/<key> not on the sensor not
    available (6); one its DDF writes to the device a request; one whose value comes from the
    device, or read only, not modifiable (8); any other set at once and kept; a value it does
    not take invalid (7). A body that is no JSON object, invalid JSON (2). 0 for no such sensor. */
 int RestSensors_SetConfig(const Model *model, uint16_t id, const char *body, uint32_t length,
-                          const RestSensorsWriter *writer, RestAnswer *answer);
+                          const RuleActionSink *sink, RestAnswer *answer);
 
 /* PUT /sensors/<id> as legacy's updateSensor: name, a text of 1 to 32 characters, and config
    (as RestSensors_SetConfig); a key of the sensor's attributes not modifiable (8), mode of no
    SYMFONISK too, any other not available (6), the first such key's error alone, 400. 0 for
    no such sensor. */
 int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uint32_t length,
-                          const RestSensorsWriter *writer, RestAnswer *answer);
+                          const RuleActionSink *sink, RestAnswer *answer);
 
 /* PUT /sensors/<id>/state as legacy's changeSensorState for a sensor of a device: its
    buttonevent set, a whole number, as legacy lets a client set a switch's; another state key
    it knows left alone; one it does not know not available (6), alone, 400; the successes in
    one, [{}] for none. 0 for no such sensor. */
 int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,
-                         const RestSensorsWriter *writer, RestAnswer *answer);
+                         const RuleActionSink *sink, RestAnswer *answer);
 
 /* POST /sensors with a body as legacy's createSensor, into answer: a virtual (CLIP) sensor made
    of name, modelid, swversion, type, uniqueid and manufacturername, all required (5), state and
    config optional; any other key not available (6); a type not CLIP not allowed (501), one no
    resource file has invalid (7); a uniqueid a sensor has already a duplicate (100); a state or
    config key legacy does not take, or a value not taken, refused; [{"success": {"id"}}]. */
-void RestSensors_Create(const Model *model, const char *body, uint32_t length, const RestSensorsWriter *writer,
+void RestSensors_Create(const Model *model, const char *body, uint32_t length, const RuleActionSink *sink,
                         RestAnswer *answer);
 
 /* DELETE /sensors/<id> as legacy's deleteSensor: a virtual sensor deleted, its row too; a
@@ -130,19 +109,16 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
    (docs/internal/delete-plan.md). [{"success": {"id"}}], [{"success": {"/sensors/<id>/reset":
    true}}] of a reset; a reset of no bool invalid value (7). 0 for no sensor of id. */
 int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32_t length,
-                       const RestSensorsWriter *writer, RestAnswer *answer);
+                       const RuleActionSink *sink, RestAnswer *answer);
 
-/* A search begun, as legacy's startSearchSensors: what an earlier one found forgotten, its
-   time kept, unless one is still open (isOpen). */
-void RestSensors_StartSearch(int isOpen, uint64_t wallMs);
-
-/* A sensor added while joining is open: told by GET /sensors/new. */
-void RestSensors_Found(uint16_t id);
+/* A sensor added while joining is open: told by GET /sensors/new; of a new search, round its
+   CoreActor_SearchRound, what the last found forgotten. */
+void RestSensors_Found(uint32_t round, uint16_t id);
 
 /* GET /sensors/new as legacy's getNewSensors: each sensor found by its id, its name, and
    lastscan: "active" while joining is open (isOpen), else the last search's start in UTC, or
-   "none" before any. */
-void RestSensors_New(const Model *model, int isOpen, JsonWrite *out);
+   "none" before any (round 0); the search's start startMs. */
+void RestSensors_New(const Model *model, int isOpen, uint32_t round, uint64_t startMs, JsonWrite *out);
 
 /* GET /sensors: every sensor by its id, but one whose device has no model id. */
 void RestSensors_List(const Model *model, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);

@@ -17,6 +17,9 @@
 #include "rule_action.h"
 
 /* legacy's errorToMap types */
+/* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
+#define RULE_ACTION_UNIQUEID_MIN 26
+
 #define RULE_ACTION_ERR_INVALID_JSON 2
 #define RULE_ACTION_ERR_RESOURCE_NOT_AVAILABLE 3
 #define RULE_ACTION_ERR_MISSING_PARAMETER 5
@@ -25,7 +28,13 @@
 #define RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE 8
 #define RULE_ACTION_ERR_DEVICE_OFF 201
 #define RULE_ACTION_ERR_DEVICE_NOT_REACHABLE 202
+#define RULE_ACTION_ERR_DUPLICATE 100
+#define RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE 501
+#define RULE_ACTION_ERR_SENSOR_LIST_FULL 502
+#define RULE_ACTION_ERR_ACTION 608
 #define RULE_ACTION_ERR_INTERNAL 901
+#define RULE_ACTION_ERR_NOT_CONNECTED 950
+#define RULE_ACTION_ERR_BRIDGE_BUSY 951
 
 /* The write begun: no answer, status 200. */
 void RuleActionInner_Begin(RuleActionWrite *write, const Model *model, const Devices *devices,
@@ -45,6 +54,12 @@ void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int valu
 void RuleActionInner_SuccessInt(RuleActionWrite *write, DcStr address, int64_t value);
 /* a success whose value is text, written as a JSON string */
 void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr text);
+
+/* [{"success": {"id": "<id>"}}]'s entry, as legacy answers what it made or removed. */
+void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id);
+
+/* An entry of the list as JSON as it is, as legacy writes an empty object. */
+void RuleActionInner_Raw(RuleActionWrite *write, DcStr json);
 
 /* The answer at index made legacy's bridge busy, an error in its place. */
 void RuleActionInner_Busy(RuleActionWrite *write, uint32_t index);

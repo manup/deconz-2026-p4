@@ -29,6 +29,7 @@
 #define RULE_ACTION_ADDRESS_MAX 96                     /* an answer's address */
 #define RULE_ACTION_TEXT_MAX 192                       /* an error's description, a success's value */
 #define RULE_ACTION_COMMANDS_MAX 4                     /* on, bri, ct, off */
+#define RULE_ACTION_SEARCH_S 60                        /* legacy's gwNetworkOpenDuration: a search's joining */
 
 /* One answer of a write, in legacy's order: an error, or a success of an address and its value. */
 typedef struct RuleActionAnswer
@@ -36,6 +37,7 @@ typedef struct RuleActionAnswer
     uint8_t isError;
     uint8_t isJoined;                       /* a success written into the one before it, as legacy
                                                writes several keys' in one */
+    uint8_t isRaw;                          /* an entry of the list as its text writes it */
     uint32_t type;                          /* an error's, as legacy's errorToMap names it */
     char address[RULE_ACTION_ADDRESS_MAX];  /* a success of none: its value alone */
     char text[RULE_ACTION_TEXT_MAX];        /* an error's description; a success's value as JSON */
@@ -52,6 +54,24 @@ typedef struct RuleActionSink
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*actGroup)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                               uint32_t transitionMs, const ModelGroupAction *action);
+    /* a sensor's: the device layer's word on an item, a request of its items, the client's set */
+    int (*isWritten)(void *context, const ModelItem *item);
+    int (*isFromDevice)(void *context, const ModelItem *item);
+    uint32_t (*requestItems)(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+                             uint32_t count, DeviceRefusal *refusal);
+    ModelItemResult (*setItem)(void *context, uint64_t ieee, uint32_t resource, const char *name,
+                               const ModelValue *value);
+    /* a virtual sensor's (model_virtual.h) */
+    ModelItemResult (*setVirtual)(void *context, uint16_t id, const char *name, const ModelValue *value);
+    ModelItemResult (*nameVirtual)(void *context, uint16_t id, DcStr name);
+    uint16_t (*addVirtual)(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                           DcStr swVersion);
+    DcStatus (*deleteVirtual)(void *context, uint16_t id);
+    /* a device's sensor deleted alone, or its whole device */
+    DcStatus (*hideSensor)(void *context, uint64_t ieee, uint32_t resource);
+    DcStatus (*deleteDevice)(void *context, uint64_t ieee);
+    /* joining opened for a search of seconds, as legacy's searchNewSensors */
+    DcStatus (*search)(void *context, uint32_t seconds);
     /* any other write, as the REST API answers it: 1 when it answered 200 */
     int (*run)(void *context, DcStr address, DcStr method, DcStr body);
     void *context;
@@ -67,13 +87,16 @@ typedef struct RuleActionWrite
     uint32_t answerCount;
     RuleActionAnswer answers[RULE_ACTION_ANSWERS_MAX];
     JsonKeys keys;
+    JsonKeys inner;                         /* an object of the body's, a sensor's config or state */
     uint32_t commandCount;
     DeviceCommandIn commands[RULE_ACTION_COMMANDS_MAX];
     DeviceTarget params[RULE_ACTION_COMMANDS_MAX * 2];
     uint32_t paramCount;
     uint32_t successes[RULE_ACTION_COMMANDS_MAX];  /* each command's answer */
-    const ModelDevice *device;              /* a light's, and its sub-device */
+    const ModelDevice *device;              /* a light's or a sensor's, and its sub-device */
     uint32_t resource;
+    const ModelVirtual *virtual;            /* a virtual sensor's */
+    uint16_t id;                            /* the light's, sensor's or group's REST id */
 } RuleActionWrite;
 
 /* PUT /lights/<id>/state as legacy's setLightState: one not reachable, a body of no JSON or of
@@ -91,6 +114,36 @@ int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devi
    such group, legacy's All group at 0 among them unless it is kept (--all-group). */
 int RuleAction_GroupAction(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
                            const char *body, uint32_t length);
+
+/* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key in a QMap's order its success
+   or its error, 200 all the same: config/<key> not on the sensor not available; a key the
+   device's DDF writes asked of the device; one the device reports, or read only, not
+   modifiable; any other set as the client's. A virtual sensor's every config item set. 0 for no
+   such sensor. */
+int RuleAction_SensorConfig(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                            const char *body, uint32_t length);
+
+/* PUT /sensors/<id> as legacy's changeSensor: name (1 to 32), config's keys as PUT …/config's;
+   any other key refused alone, 400, mode and a key the sensor has not modifiable. 0 for no such
+   sensor. */
+int RuleAction_Sensor(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                      const char *body, uint32_t length);
+
+/* PUT /sensors/<id>/state as legacy's changeSensorState: a virtual sensor's every state item, a
+   device's buttonevent; a key not taken refused alone, 400; else one success of each key set. 0
+   for no such sensor. */
+int RuleAction_SensorState(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                           const char *body, uint32_t length);
+
+/* POST /sensors as legacy's createSensor and, of no body, its searchNewSensors: a CLIP sensor
+   made of its keys, its state and config checked first and set, or joining opened for a search. */
+void RuleAction_SensorCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+                             const char *body, uint32_t length);
+
+/* DELETE /sensors/<id> as legacy's deleteSensor: a virtual sensor deleted, a device's hidden
+   alone, or with reset its whole device. 0 for no such sensor. */
+int RuleAction_SensorDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                            const char *body, uint32_t length);
 
 /* A rule's or a schedule's action, its address legacy's /api/<key> before its resource or none:
    run as the REST API runs the write; 1 when legacy answers it 200, as its triggerRule asks to

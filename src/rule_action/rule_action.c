@@ -125,6 +125,31 @@ void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr te
     RuleActionInner_Success(write, address, written, 0);
 }
 
+void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id)
+{
+    char text[16];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_char(&ss, '"');
+    U_sstream_put_ulonglong(&ss, id);
+    U_sstream_put_char(&ss, '"');
+    RuleActionInner_Success(write, DC_STR("id"), DcStr_Make(text, U_sstream_pos(&ss)), 0);
+}
+
+void RuleActionInner_Raw(RuleActionWrite *write, DcStr json)
+{
+    RuleActionAnswer *answer = ruleActionAnswer(write, 0, DC_STR(""));
+    U_SStream ss;
+
+    if (!answer)
+        return;
+
+    answer->isRaw = 1;
+    U_sstream_init(&ss, answer->text, sizeof(answer->text));
+    U_sstream_put_strn(&ss, json.text, json.length);
+}
+
 void RuleActionInner_Busy(RuleActionWrite *write, uint32_t index)
 {
     RuleActionAnswer *busy = &write->answers[index];
@@ -270,21 +295,72 @@ static int ruleActionId(DcStr text, uint16_t *id)
     return 1;
 }
 
+/* a sensor's id of a path: its id, or of a uniqueid's length its uniqueid, as legacy's getSensor
+   takes either; 0 for none */
+static uint16_t ruleActionSensorId(const Model *model, DcStr text)
+{
+    uint16_t id = 0;
+
+    if (text.length >= RULE_ACTION_UNIQUEID_MIN)
+        return Model_RestIdOf(model, 0, text);
+
+    if (!ruleActionId(text, &id))
+        return 0;
+
+    return id;
+}
+
+/* the write of path and method run; -1 when it is no write of this module's */
+static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Devices *devices,
+                           const RuleActionSink *sink, const RuleActionPath *path, DcStr method, DcStr body)
+{
+    int isPut = DcStr_EqualText(method, "PUT") || DcStr_EqualText(method, "PATCH");
+    uint16_t id = 0;
+
+    /* PUT alone, as /lights' route takes it */
+    if (DcStr_EqualText(path->resource, "lights") && path->partCount == 2 && DcStr_EqualText(method, "PUT") &&
+        ruleActionId(path->parts[0], &id) && id != 0 && DcStr_EqualText(path->parts[1], "state"))
+        return RuleAction_LightState(write, model, devices, sink, id, body.text, body.length);
+
+    if (DcStr_EqualText(path->resource, "groups") && path->partCount == 2 && isPut &&
+        ruleActionId(path->parts[0], &id) && DcStr_EqualText(path->parts[1], "action"))
+        return RuleAction_GroupAction(write, model, sink, id, body.text, body.length);
+
+    if (!DcStr_EqualText(path->resource, "sensors"))
+        return -1;
+
+    if (path->partCount == 0 && DcStr_EqualText(method, "POST"))
+    {
+        RuleAction_SensorCreate(write, model, sink, body.text, body.length);
+        return 1;
+    }
+
+    if (path->partCount >= 1)
+        id = ruleActionSensorId(model, path->parts[0]);
+
+    if (path->partCount == 1 && isPut)
+        return RuleAction_Sensor(write, model, sink, id, body.text, body.length);
+
+    if (path->partCount == 1 && DcStr_EqualText(method, "DELETE"))
+        return RuleAction_SensorDelete(write, model, sink, id, body.text, body.length);
+
+    if (path->partCount == 2 && isPut && DcStr_EqualText(path->parts[1], "state"))
+        return RuleAction_SensorState(write, model, sink, id, body.text, body.length);
+
+    if (path->partCount == 2 && isPut && DcStr_EqualText(path->parts[1], "config"))
+        return RuleAction_SensorConfig(write, model, sink, id, body.text, body.length);
+
+    return -1;
+}
+
 int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
                    DcStr address, DcStr method, DcStr body)
 {
     RuleActionPath path;
-    uint16_t id = 0;
-    int isPut = DcStr_EqualText(method, "PUT");
     int isFound = -1;
 
-    if (ruleActionPath(address, &path) && path.partCount == 2 && ruleActionId(path.parts[0], &id) && isPut)
-    {
-        if (DcStr_EqualText(path.resource, "lights") && id != 0 && DcStr_EqualText(path.parts[1], "state"))
-            isFound = RuleAction_LightState(write, model, devices, sink, id, body.text, body.length);
-        else if (DcStr_EqualText(path.resource, "groups") && DcStr_EqualText(path.parts[1], "action"))
-            isFound = RuleAction_GroupAction(write, model, sink, id, body.text, body.length);
-    }
+    if (ruleActionPath(address, &path))
+        isFound = ruleActionWrite(write, model, devices, sink, &path, method, body);
 
     if (isFound < 0)
         return sink->run && sink->run(sink->context, address, method, body);

@@ -77,7 +77,7 @@ static int testRun(void *context, DcStr address, DcStr method, DcStr body)
     return 1;
 }
 
-static const RuleActionSink s_sink = { testLight, testGroup, testRun, 0 };
+static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .run = testRun };
 
 /* the action of address and method: 1 when the runner took it */
 static int testIsRun(const char *address, const char *method)
@@ -113,7 +113,7 @@ int main(void)
     CHECK(testIsRun("/lights/5/state", "PATCH") && testIsRun("/lights/5", "PUT") &&
               testIsRun("/lights/0/state", "PUT") &&
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
-              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/sensors/7/state", "PUT") &&
+              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/schedules/7", "PUT") &&
               testIsRun("/api/", "PUT"),
           "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
     s_runCount = 0;
@@ -135,6 +135,7 @@ int main(void)
 
     CHECK(!testAct("/lights/7/state", "{\"on\": true}") && s_lightCount == 0 && s_runCount == 0,
           "a light there is not: not 200, nothing asked");
-    CHECK(testAct("/api/KEY/sensors/7/state", "{\"flag\": true}") && s_runCount == 1, "a sensor's state: the runner's");
+    CHECK(!testAct("/api/KEY/sensors/7/state", "{\"flag\": true}") && s_runCount == 0,
+          "a sensor's state mapped: a sensor there is not, not 200, nothing run");
     return Harness_Finish("unit.rule_action");
 }

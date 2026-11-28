@@ -2208,7 +2208,7 @@ static uint32_t testLightRequest(void *context, uint64_t ieee, uint32_t resource
     return s_lightRequest;
 }
 
-static const RuleActionSink s_lightSink = { testLightRequest, 0, 0, 0 };
+static const RuleActionSink s_lightSink = { .requestLight = testLightRequest };
 
 /* PUT /lights/<id>/state's answer to body, into json; its status. */
 static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32_t size)

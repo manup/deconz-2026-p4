@@ -147,6 +147,12 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
     {
         entry = &write->answers[i];
 
+        if (entry->isRaw)
+        {
+            JsonWrite_Raw(&answer->json, DcStr_Bounded(entry->text, sizeof(entry->text)));
+            continue;
+        }
+
         if (entry->isError)
         {
             RestApi_ErrorEntry(&answer->json, entry->type, DcStr_Bounded(entry->address, sizeof(entry->address)),
@@ -169,7 +175,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
         JsonWrite_Raw(&answer->json, DcStr_Bounded(entry->text, sizeof(entry->text)));
 
         /* the successes legacy writes into this one */
-        for (; i + 1 < write->answerCount && !write->answers[i + 1].isError && write->answers[i + 1].isJoined; i++)
+        for (; i + 1 < write->answerCount && write->answers[i + 1].isJoined; i++)
         {
             JsonWrite_Key(&answer->json, DcStr_Bounded(write->answers[i + 1].address, sizeof(entry->address)));
             JsonWrite_Raw(&answer->json, DcStr_Bounded(write->answers[i + 1].text, sizeof(entry->text)));

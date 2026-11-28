@@ -1379,7 +1379,7 @@ static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource,
     return id;
 }
 
-static const RuleActionSink s_actionSink = { testActionLight, 0, 0, 0 };
+static const RuleActionSink s_actionSink = { .requestLight = testActionLight };
 static RuleActionWrite s_actionWrite;
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */

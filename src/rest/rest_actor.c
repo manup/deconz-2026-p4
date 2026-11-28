@@ -956,7 +956,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
             /* a sensor a search found, as GET /sensors/new tells it */
             if (resource->restId != 0 && !resource->isLight && event->type == MODEL_EVENT_RESOURCES)
-                RestSensors_Found(resource->restId);
+                RestSensors_Found(CoreActor_SearchRound(0), resource->restId);
         }
 
         return;

@@ -9,9 +9,12 @@
  */
 
 #include "core_actor.h"
+#include "pl.h"
 
 static CoreActorRunner s_runner;
 static void *s_runnerContext;
+static uint32_t s_searchRound;          /* 0 before any search */
+static uint64_t s_searchStartMs;
 
 static uint32_t coreActionLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                 uint32_t count)
@@ -30,6 +33,103 @@ static DeviceRefusal coreActionGroup(void *context, uint16_t address, const Devi
     return CoreActor_GroupAction(address, commands, count, transitionMs, action);
 }
 
+/* the core actor's request of a sensor's items, its set of one by the client */
+static uint32_t coreActionItems(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+                                uint32_t count, DeviceRefusal *refusal)
+{
+    uint32_t refused;
+
+    (void)context;
+    return CoreActor_Request(ieee, resource, targets, count, refusal, &refused);
+}
+
+static ModelItemResult coreActionSetItem(void *context, uint64_t ieee, uint32_t resource, const char *name,
+                                         const ModelValue *value)
+{
+    (void)context;
+    return CoreActor_SetItem(ieee, resource, name, value);
+}
+
+/* the device layer's word on a sensor's item */
+static int coreActionIsWritten(void *context, const ModelItem *item)
+{
+    (void)context;
+    return Device_IsItemWritten(CoreActor_Devices(), item);
+}
+
+static int coreActionIsFromDevice(void *context, const ModelItem *item)
+{
+    (void)context;
+    return Device_IsItemFromDevice(CoreActor_Devices(), item);
+}
+
+/* the core actor's calls of a virtual sensor */
+static ModelItemResult coreActionSetVirtual(void *context, uint16_t id, const char *name, const ModelValue *value)
+{
+    (void)context;
+    return CoreActor_SetVirtualItem(id, name, value);
+}
+
+static ModelItemResult coreActionNameVirtual(void *context, uint16_t id, DcStr name)
+{
+    (void)context;
+    return CoreActor_SetVirtualName(id, name);
+}
+
+static uint16_t coreActionAddVirtual(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId,
+                                     DcStr manufacturer, DcStr swVersion)
+{
+    (void)context;
+    return CoreActor_AddVirtual(type, uniqueId, name, modelId, manufacturer, swVersion);
+}
+
+static DcStatus coreActionDeleteVirtual(void *context, uint16_t id)
+{
+    (void)context;
+    return CoreActor_DeleteVirtual(id);
+}
+
+static DcStatus coreActionHideSensor(void *context, uint64_t ieee, uint32_t resource)
+{
+    (void)context;
+    return CoreActor_HideSensor(ieee, resource);
+}
+
+static DcStatus coreActionDeleteDevice(void *context, uint64_t ieee)
+{
+    (void)context;
+    return CoreActor_Delete(ieee);
+}
+
+/* joining opened for a search, as legacy's searchNewSensors: a new one begun, its time kept,
+   unless one is still open */
+static DcStatus coreActionSearch(void *context, uint32_t seconds)
+{
+    int isOpen = CoreActor_PermitLeft() > 0;
+    DcStatus status = CoreActor_PermitJoin(seconds);
+
+    (void)context;
+
+    if (status != DC_OK)
+        return status;
+
+    if (!isOpen || s_searchRound == 0)
+    {
+        s_searchRound++;
+        s_searchStartMs = Pl_WallClockMs();
+    }
+
+    return DC_OK;
+}
+
+uint32_t CoreActor_SearchRound(uint64_t *startMs)
+{
+    if (startMs)
+        *startMs = s_searchStartMs;
+
+    return s_searchRound;
+}
+
 /* a write rule_action has not mapped, through the REST actor's routes */
 static int coreActionRun(void *context, DcStr address, DcStr method, DcStr body)
 {
@@ -37,7 +137,22 @@ static int coreActionRun(void *context, DcStr address, DcStr method, DcStr body)
     return s_runner && s_runner(s_runnerContext, address, method, body);
 }
 
-static const RuleActionSink s_sink = { coreActionLight, coreActionGroup, coreActionRun, 0 };
+static const RuleActionSink s_sink = {
+    .requestLight = coreActionLight,
+    .actGroup = coreActionGroup,
+    .isWritten = coreActionIsWritten,
+    .isFromDevice = coreActionIsFromDevice,
+    .requestItems = coreActionItems,
+    .setItem = coreActionSetItem,
+    .setVirtual = coreActionSetVirtual,
+    .nameVirtual = coreActionNameVirtual,
+    .addVirtual = coreActionAddVirtual,
+    .deleteVirtual = coreActionDeleteVirtual,
+    .hideSensor = coreActionHideSensor,
+    .deleteDevice = coreActionDeleteDevice,
+    .search = coreActionSearch,
+    .run = coreActionRun,
+};
 
 const RuleActionSink *CoreActor_ActionSink(void)
 {

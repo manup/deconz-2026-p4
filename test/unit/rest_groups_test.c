@@ -317,7 +317,7 @@ static int testSceneDelete(void *context, uint16_t address, uint8_t id)
     return 1;
 }
 
-static const RuleActionSink s_sink = { 0, testAct, 0, 0 };
+static const RuleActionSink s_sink = { .actGroup = testAct };
 static const RestGroupsWriter s_writer = { testMake, testSetText, testSetHidden, testAddLight, testRemoveLight,
                                            testRemove, testAct, testSceneMake, testSceneStore, testSceneRecall,
                                            testSceneName, testSceneDelete, 0 };

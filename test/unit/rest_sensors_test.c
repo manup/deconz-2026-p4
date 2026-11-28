@@ -425,9 +425,16 @@ static DcStatus testDeleteDevice(void *context, uint64_t ieee)
     return DC_OK;
 }
 
-static const RestSensorsWriter s_writer = { testIsWritten, testIsFromDevice, testRequest, testWriterSet,
-                                            testSetVirtual, testNameVirtual, testAddVirtual, testDeleteVirtual,
-                                            testHideSensor, testDeleteDevice, 0 };
+static const RuleActionSink s_writer = { .isWritten = testIsWritten,
+                                         .isFromDevice = testIsFromDevice,
+                                         .requestItems = testRequest,
+                                         .setItem = testWriterSet,
+                                         .setVirtual = testSetVirtual,
+                                         .nameVirtual = testNameVirtual,
+                                         .addVirtual = testAddVirtual,
+                                         .deleteVirtual = testDeleteVirtual,
+                                         .hideSensor = testHideSensor,
+                                         .deleteDevice = testDeleteDevice };
 
 static RestAnswer s_answer;
 
@@ -522,26 +529,23 @@ static void testStateAndSearch(void)
           "a buttonevent of no whole number: invalid value");
 
     JsonWrite_Init(&out, s_json, sizeof(s_json));
-    RestSensors_New(&s_model, 0, &out);
+    RestSensors_New(&s_model, 0, 0, 0, &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"lastscan\":\"none\"}") == 0,
           "GET /sensors/new before any search: none");
-    RestSensors_StartSearch(0, TEST_WALL_MS);
-    RestSensors_Found(5);
-    RestSensors_Found(5);
+    RestSensors_Found(1, 5);
+    RestSensors_Found(1, 5);
     JsonWrite_Init(&out, s_json, sizeof(s_json));
-    RestSensors_New(&s_model, 1, &out);
+    RestSensors_New(&s_model, 1, 1, TEST_WALL_MS, &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
               strcmp(s_json, "{\"5\":{\"name\":\"Switch 5\"},\"lastscan\":\"active\"}") == 0,
           "a search open: what it found by id, its name, lastscan active");
-    RestSensors_StartSearch(1, TEST_WALL_MS + 5000);
     JsonWrite_Init(&out, s_json, sizeof(s_json));
-    RestSensors_New(&s_model, 0, &out);
+    RestSensors_New(&s_model, 0, 1, TEST_WALL_MS, &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
               strcmp(s_json, "{\"5\":{\"name\":\"Switch 5\"},\"lastscan\":\"2026-11-24T12:28:37\"}") == 0,
-          "asked again while open, kept; closed, its start in UTC");
-    RestSensors_StartSearch(0, TEST_WALL_MS + 9000);
+          "closed, its start in UTC");
     JsonWrite_Init(&out, s_json, sizeof(s_json));
-    RestSensors_New(&s_model, 0, &out);
+    RestSensors_New(&s_model, 0, 2, TEST_WALL_MS + 9000, &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
               strcmp(s_json, "{\"lastscan\":\"2026-11-24T12:28:46\"}") == 0,
           "a new search forgets what the last found");
