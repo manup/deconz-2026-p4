@@ -16,9 +16,8 @@
 #include "device_parse.h"
 #include "model_uid.h"
 #include "zcl_codec.h"
+#include "zcl_spec.h"
 #include "u_sstream.h"
-
-#define ZCL_FC_FRAME_TYPE_MASK 0x03  /* 00: profile-wide, 01: the cluster's own */
 
 /* One run's host: the frame, the item it runs for and the attribute, when there is one. */
 typedef struct DeviceRun DeviceRun;
