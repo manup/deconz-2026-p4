@@ -71,8 +71,8 @@ typedef struct ApiRoute
    them, a leading slash among them; 0 for more parts than it holds. */
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
-/* 0 when route names a light, a group, a scene, a rule or a schedule by an id that can be
-   none; else 1. A scene's next or prev is an id for a recall only. */
+/* 0 when route names a light, a group, a scene, a rule or a schedule by text that is no id;
+   else 1. A scene's next or prev counts as an id for a recall only. */
 int ApiRoute_IsNamed(const ApiRoute *route);
 
 /* What path names for method, of the resources of the route kinds; *out always written. */

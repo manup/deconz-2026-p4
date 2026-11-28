@@ -11,10 +11,9 @@
 #ifndef MODEL_SCENE_H
 #define MODEL_SCENE_H
 
-/* A group's scenes, as legacy's Scene keeps them (scene.h): a
-   scene of a group by its id, 0 to 255, its name, its transition time in tenths of a second,
-   and each light's state as it was taken, legacy's LightState. Kept in legacy's scenes table
-   (model_keep.h). Pure; the caller's struct. */
+/* A group's scenes, as legacy's Scene keeps them (scene.h): a scene of a group by its id, its
+   name, its transition time in tenths of a second, and each light's state as it was taken,
+   legacy's LightState. Kept in legacy's scenes table (model_keep.h). Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_str.h"
