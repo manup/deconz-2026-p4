@@ -29,7 +29,7 @@
 
 #define CORE_ACTOR_TAG_LOAD 1
 #define CORE_ACTOR_TAG_SAVE 2
-#define CORE_ACTOR_TAG_DELETE 3
+#define CORE_ACTOR_TAG_DEVICE_DELETE 3
 #define CORE_ACTOR_READ_BACK_MS 1000u      /* a group's lights read back this long after its transition */
 #define CORE_ACTOR_DELETES_MAX 8           /* each delete queue's: rows that wait for the store, in turn */
 
@@ -83,10 +83,10 @@ typedef struct CoreActor
     uint32_t sendsFailed;
     StoreJob loadJob;
     StoreJob saveJob;
-    StoreJob deleteJob;             /* one device's rows deleted, deviceDeletes[0]'s */
+    StoreJob deviceDeleteJob;       /* one device's rows deleted, deviceDeletes[0]'s */
     uint64_t deviceDeletes[CORE_ACTOR_DELETES_MAX];
     uint32_t deviceDeleteCount;
-    int isDeleting;                 /* deleteJob is the store's */
+    int isDeviceDeleting;           /* deviceDeleteJob is the store's */
     ModelKept kept;                 /* the load's, the store's until it answers */
     CoreActorSave lent;            /* the save's, likewise */
     int isLoading;                  /* the start is answered once the load is */
@@ -97,8 +97,8 @@ typedef struct CoreActor
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
     int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
     uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
-    uint32_t sensorDeleteCount;     /* deleted alone, virtual or a device's */
-    uint16_t sensorDeletes[CORE_ACTOR_DELETES_MAX];
+    uint32_t sensorDeleteCount;
+    uint16_t sensorDeletes[CORE_ACTOR_DELETES_MAX];    /* sensors deleted alone, virtual or a device's */
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
     uint16_t stopTag;
     uint32_t saves;
@@ -845,21 +845,21 @@ static DcStatus coreActorLoadJob(SqlDb *db, void *context)
     return ModelKeep_Read(db, (ModelKept *)context);
 }
 
-static DcStatus coreActorDeleteJob(SqlDb *db, void *context)
+static DcStatus coreActorDeviceDeleteJob(SqlDb *db, void *context)
 {
     return ModelKeep_Delete(db, *(const uint64_t *)context);
 }
 
 /* The next deleted device's rows to the store, one at a time. */
-static void coreActorDeleteNext(void)
+static void coreActorDeviceDeleteNext(void)
 {
-    if (s_coreActor.isDeleting || s_coreActor.deviceDeleteCount == 0 || !s_coreActor.isKeeping)
+    if (s_coreActor.isDeviceDeleting || s_coreActor.deviceDeleteCount == 0 || !s_coreActor.isKeeping)
         return;
 
-    s_coreActor.deleteJob.context = &s_coreActor.deviceDeletes[0];
+    s_coreActor.deviceDeleteJob.context = &s_coreActor.deviceDeletes[0];
 
-    if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_DELETE, &s_coreActor.deleteJob) == DC_OK)
-        s_coreActor.isDeleting = 1;
+    if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_DEVICE_DELETE, &s_coreActor.deviceDeleteJob) == DC_OK)
+        s_coreActor.isDeviceDeleting = 1;
 }
 
 static DcStatus coreActorSaveJob(SqlDb *db, void *context)
@@ -1172,15 +1172,15 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         return;
     }
 
-    if (tag == CORE_ACTOR_TAG_DELETE)
+    if (tag == CORE_ACTOR_TAG_DEVICE_DELETE)
     {
         if (status != DC_OK)
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's rows could not be deleted from zll.db");
 
-        s_coreActor.isDeleting = 0;
+        s_coreActor.isDeviceDeleting = 0;
         s_coreActor.deviceDeleteCount--;
         Dc_memmove(&s_coreActor.deviceDeletes[0], &s_coreActor.deviceDeletes[1], s_coreActor.deviceDeleteCount * sizeof(uint64_t));
-        coreActorDeleteNext();
+        coreActorDeviceDeleteNext();
         return;
     }
 
@@ -1368,7 +1368,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     s_coreActor.loadJob.run = coreActorLoadJob;
     s_coreActor.loadJob.context = &s_coreActor.kept;
     s_coreActor.saveJob.run = coreActorSaveJob;
-    s_coreActor.deleteJob.run = coreActorDeleteJob;
+    s_coreActor.deviceDeleteJob.run = coreActorDeviceDeleteJob;
     s_coreActor.saveJob.context = &s_coreActor.lent;
     Model_SetWallClock(&s_coreActor.model, Pl_WallClockMs());
     AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
@@ -1717,7 +1717,7 @@ DcStatus CoreActor_Delete(uint64_t ieee)
         s_coreActor.isItemsDue[index] = 0;
         s_coreActor.deviceDeletes[s_coreActor.deviceDeleteCount] = ieee;
         s_coreActor.deviceDeleteCount++;
-        coreActorDeleteNext();
+        coreActorDeviceDeleteNext();
     }
     else
     {
