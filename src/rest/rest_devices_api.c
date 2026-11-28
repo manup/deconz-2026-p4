@@ -78,7 +78,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    if (RestDevices_ParseCommands(call->body.text, call->body.length, &s_commands, &refused) != DC_OK)
+    if (RestDevices_ParseCommands(call->body, &s_commands, &refused) != DC_OK)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->path.address,
                       DC_STR("body contains invalid JSON: a list of {\"command\", \"params\"} is due"));
@@ -123,7 +123,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     U_sstream_init(&ss, address, sizeof(address));
     U_sstream_put_strn(&ss, call->route->path.address.text, call->route->path.address.length);
 
-    if (!RestDevices_ParsePosition(call->body.text, call->body.length, &position, &fault))
+    if (!RestDevices_ParsePosition(call->body, &position, &fault))
     {
         if (!fault)
             RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->path.address,

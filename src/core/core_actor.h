@@ -113,8 +113,8 @@ DcStatus CoreActor_Search(uint32_t seconds);
 
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
 const Schedules *CoreActor_Schedules(void);
-uint16_t CoreActor_MakeSchedule(const char *body, uint32_t length, ScheduleFault *fault);
-int CoreActor_SetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
+uint16_t CoreActor_MakeSchedule(DcStr body, ScheduleFault *fault);
+int CoreActor_SetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out);
 int CoreActor_DeleteSchedule(uint16_t id);
 
 /* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the

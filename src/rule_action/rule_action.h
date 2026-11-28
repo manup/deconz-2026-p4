@@ -121,8 +121,8 @@ typedef struct RuleActionSink
     int (*setRule)(uint16_t id, const RuleInput *input);
     int (*deleteRule)(uint16_t id);
     /* a schedule made of a body: its id, or 0 and *fault */
-    uint16_t (*makeSchedule)(const char *body, uint32_t length, ScheduleFault *fault);
-    int (*setSchedule)(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
+    uint16_t (*makeSchedule)(DcStr body, ScheduleFault *fault);
+    int (*setSchedule)(uint16_t id, DcStr body, ScheduleSetResult *out);
     int (*deleteSchedule)(uint16_t id);
 } RuleActionSink;
 

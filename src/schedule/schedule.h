@@ -152,13 +152,12 @@ DcStr Schedules_Text(const Schedules *schedules, const Schedule *schedule);
    has given a suffix that is kept), description (at most 64), command, status, activation,
    autodelete, time or localtime; its id the lowest from 1 that none holds, as legacy draws it.
    Its id, or 0 and *fault. */
-uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length, int64_t nowS, ScheduleFault *fault);
+uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, ScheduleFault *fault);
 
 /* PUT /schedules/<id>'s body set as legacy's setScheduleAttributes sets it: each key good set,
    a key of a bad value refused; a time refused ends the call. 0 for no such schedule; else 1
    and *out each key's outcome. */
-int Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t length, int64_t nowS,
-                  ScheduleSetResult *out);
+int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, ScheduleSetResult *out);
 
 /* DELETE /schedules/<id>: its row to be deleted. 0 for none. */
 int Schedules_Delete(Schedules *schedules, uint16_t id);
@@ -168,7 +167,7 @@ void Schedules_Saved(Schedules *schedules, Schedule *schedule);
 
 /* A row of legacy's schedules table taken back, its times from nowS as legacy's load makes
    them; 0 for one it cannot read. */
-int Schedules_Restore(Schedules *schedules, uint16_t id, const char *json, uint32_t length, int64_t nowS);
+int Schedules_Restore(Schedules *schedules, uint16_t id, DcStr json, int64_t nowS);
 
 /* Each schedule due at nowS fired, one late missed. */
 void Schedules_Turn(Schedules *schedules, int64_t nowS);

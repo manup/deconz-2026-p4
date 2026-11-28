@@ -250,14 +250,14 @@ static int testDeleteRule(uint16_t id)
     return Rules_Delete(&s_rules, id);
 }
 
-static uint16_t testMakeSchedule(const char *body, uint32_t length, ScheduleFault *fault)
+static uint16_t testMakeSchedule(DcStr body, ScheduleFault *fault)
 {
-    return Schedules_Make(&s_schedules, body, length, TEST_NOW, fault);
+    return Schedules_Make(&s_schedules, body, TEST_NOW, fault);
 }
 
-static int testSetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+static int testSetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
 {
-    return Schedules_Set(&s_schedules, id, body, length, TEST_NOW, out);
+    return Schedules_Set(&s_schedules, id, body, TEST_NOW, out);
 }
 
 static int testDeleteSchedule(uint16_t id)
@@ -347,9 +347,9 @@ static void testReentry(void)
     Dc_memset(&schedules, 0, sizeof(schedules));
     schedules.act = testTurnAct;
     Schedules_Init(&s_schedules, &schedules);
-    CHECK(Schedules_Make(&s_schedules, timer, sizeof(timer) - 1, TEST_NOW, &fault) == 1 &&
-              Schedules_Make(&s_schedules, gone, sizeof(gone) - 1, TEST_NOW, &fault) == 2 &&
-              Schedules_Make(&s_schedules, maker, sizeof(maker) - 1, TEST_NOW, &fault) == 3,
+    CHECK(Schedules_Make(&s_schedules, DC_STR(timer), TEST_NOW, &fault) == 1 &&
+              Schedules_Make(&s_schedules, DC_STR(gone), TEST_NOW, &fault) == 2 &&
+              Schedules_Make(&s_schedules, DC_STR(maker), TEST_NOW, &fault) == 3,
           "a timer whose command gives it a new time, one whose command deletes it, one that makes a rule");
     Schedules_Turn(&s_schedules, TEST_NOW + 5);
     CHECK(Rules_Find(&s_rules, 4) && Dc_streq(Rules_Find(&s_rules, 4)->name, "Made") &&

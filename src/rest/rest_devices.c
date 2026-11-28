@@ -160,7 +160,7 @@ static int restCoordinate(JsonParse *json, JsonParseRef ref, int32_t *value)
     return 1;
 }
 
-int RestDevices_ParsePosition(const char *body, uint32_t length, RestDevicesPosition *out, const char **fault)
+int RestDevices_ParsePosition(DcStr body, RestDevicesPosition *out, const char **fault)
 {
     JsonParseToken tokens[16];
     JsonParseRef pinned;
@@ -171,7 +171,7 @@ int RestDevices_ParsePosition(const char *body, uint32_t length, RestDevicesPosi
     Dc_memset(out, 0, sizeof(*out));
     *fault = 0;
 
-    if (JsonParse_Document(&json, body, length, tokens, sizeof(tokens) / sizeof(tokens[0])) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, tokens, sizeof(tokens) / sizeof(tokens[0])) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
         return 0;
 
@@ -888,7 +888,7 @@ static int restJsonValue(JsonParse *json, JsonParseRef ref, RestDevicesCommands 
     return 1;
 }
 
-DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestDevicesCommands *out, uint32_t *bad)
+DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_t *bad)
 {
     DeviceCommandIn *command;
     JsonParseRef element;
@@ -905,7 +905,7 @@ DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestDevice
     out->textUsed = 0;
     *bad = 0xffffffffu;
 
-    if (JsonParse_Document(&json, body, length, out->tokens, REST_COMMANDS_TOKENS_MAX) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, out->tokens, REST_COMMANDS_TOKENS_MAX) != DC_OK ||
         !JsonParse_IsArray(&json, 0))
         return DC_ERR_INVALID;
 

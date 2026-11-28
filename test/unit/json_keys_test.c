@@ -22,7 +22,7 @@ int main(void)
     static const char body[] = "{\"on\": true, \"bri\": 100, \"ct\": 2.5, \"alert\": \"select\", \"xy\": [0.1, 0.2], "
                                "\"effect\": null}";
 
-    CHECK(JsonKeys_Parse(body, sizeof(body) - 1, &s_keys) == DC_OK && s_keys.count == 6, "six keys read");
+    CHECK(JsonKeys_Parse(DC_STR(body), &s_keys) == DC_OK && s_keys.count == 6, "six keys read");
     CHECK(Dc_streq(s_keys.keys[0].name, "alert") && Dc_streq(s_keys.keys[1].name, "bri") &&
               Dc_streq(s_keys.keys[2].name, "ct") && Dc_streq(s_keys.keys[3].name, "effect") &&
               Dc_streq(s_keys.keys[4].name, "on") && Dc_streq(s_keys.keys[5].name, "xy"),
@@ -44,8 +44,9 @@ int main(void)
     CHECK(DcStr_EqualText(DcStr_Trimmed(DC_STR(" \t\v\f\r\nHall \n")), "Hall") &&
               DcStr_Trimmed(DC_STR(" \t ")).length == 0,
           "trimmed as QString::trimmed: space and \\t to \\r at both ends");
-    CHECK(JsonKeys_Parse("{}", 2, &s_keys) == DC_ERR_INVALID && JsonKeys_Parse("[1]", 3, &s_keys) == DC_ERR_INVALID &&
-              JsonKeys_Parse("{\"on\":", 6, &s_keys) == DC_ERR_INVALID,
+    CHECK(JsonKeys_Parse(DC_STR("{}"), &s_keys) == DC_ERR_INVALID &&
+              JsonKeys_Parse(DC_STR("[1]"), &s_keys) == DC_ERR_INVALID &&
+              JsonKeys_Parse(DC_STR("{\"on\":"), &s_keys) == DC_ERR_INVALID,
           "no key, no object, no JSON: invalid, legacy's invalid JSON");
     return Harness_Finish("unit.json_keys");
 }

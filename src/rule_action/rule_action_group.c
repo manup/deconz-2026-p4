@@ -232,7 +232,7 @@ int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, DcStr body)
     if (!group || (id == 0 && !model->groups.isAllKept))
         return 0;
 
-    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, at, "body contains invalid JSON", "", "", "");
         return 1;
@@ -340,7 +340,7 @@ void RuleActionGroup_Create(RuleActionWrite *write, DcStr body)
     RuleActionNewGroup group;
     uint16_t made;
 
-    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/groups"),
                               "body contains invalid JSON", "", "", "");
@@ -556,7 +556,7 @@ int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, DcStr body)
     if (!group)
         return 0;
 
-    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON,
                               RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),

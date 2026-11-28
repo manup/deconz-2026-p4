@@ -305,7 +305,7 @@ int RuleActionLight_State(RuleActionWrite *write, uint16_t id, DcStr body)
         return 1;
     }
 
-    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, state, "body contains invalid JSON", "", "",
                               "");

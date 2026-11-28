@@ -86,7 +86,7 @@ static void testRoutes(void)
 
 static DcStatus testRead(const char *body, uint32_t *bad)
 {
-    return RestDevices_ParseCommands(body, (uint32_t)strlen(body), &s_commands, bad);
+    return RestDevices_ParseCommands(DcStr_Make(body, (uint32_t)strlen(body)), &s_commands, bad);
 }
 
 static void testCommands(void)
@@ -279,7 +279,7 @@ static void testNeighborTables(void)
 
 static int testPosition(const char *body, RestDevicesPosition *position, const char **fault)
 {
-    return RestDevices_ParsePosition(body, (uint32_t)strlen(body), position, fault);
+    return RestDevices_ParsePosition(DcStr_Make(body, (uint32_t)strlen(body)), position, fault);
 }
 
 /* GET and PUT /devices/<uniqueid>/position: the route; a device's place as JSON, pinned

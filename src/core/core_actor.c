@@ -499,10 +499,14 @@ static void coreActorRestoreSchedules(void)
 {
     const ModelKeptSchedules *kept = &s_coreActor.kept.schedules;
     int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
+    DcStr row;
     uint32_t i;
 
     for (i = 0; i < kept->count; i++)
-        (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], kept->pool + kept->at[i], kept->length[i], nowS);
+    {
+        row = DcStr_Make(kept->pool + kept->at[i], kept->length[i]);
+        (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], row, nowS);
+    }
 }
 
 const Schedules *CoreActor_Schedules(void)
@@ -510,17 +514,17 @@ const Schedules *CoreActor_Schedules(void)
     return &s_coreActor.schedules;
 }
 
-uint16_t CoreActor_MakeSchedule(const char *body, uint32_t length, ScheduleFault *fault)
+uint16_t CoreActor_MakeSchedule(DcStr body, ScheduleFault *fault)
 {
-    uint16_t id = Schedules_Make(&s_coreActor.schedules, body, length, (int64_t)(Pl_WallClockMs() / 1000u), fault);
+    uint16_t id = Schedules_Make(&s_coreActor.schedules, body, (int64_t)(Pl_WallClockMs() / 1000u), fault);
 
     coreActorArm(coreActorNowMs());
     return id;
 }
 
-int CoreActor_SetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+int CoreActor_SetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
 {
-    int isFound = Schedules_Set(&s_coreActor.schedules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
+    int isFound = Schedules_Set(&s_coreActor.schedules, id, body, (int64_t)(Pl_WallClockMs() / 1000u), out);
 
     coreActorArm(coreActorNowMs());
     return isFound;

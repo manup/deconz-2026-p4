@@ -44,14 +44,14 @@ static void testInit(void)
 }
 
 /* the sink's schedules, at the test's time */
-static uint16_t testMakeSchedule(const char *body, uint32_t length, ScheduleFault *fault)
+static uint16_t testMakeSchedule(DcStr body, ScheduleFault *fault)
 {
-    return Schedules_Make(&s_schedules, body, length, TEST_NOW, fault);
+    return Schedules_Make(&s_schedules, body, TEST_NOW, fault);
 }
 
-static int testSetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+static int testSetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
 {
-    return Schedules_Set(&s_schedules, id, body, length, TEST_NOW, out);
+    return Schedules_Set(&s_schedules, id, body, TEST_NOW, out);
 }
 
 static int testDeleteSchedule(uint16_t id)

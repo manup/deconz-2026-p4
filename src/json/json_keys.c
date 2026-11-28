@@ -67,7 +67,7 @@ static int restBodyValue(JsonParse *json, JsonParseRef ref, JsonKey *key)
     return 1;
 }
 
-DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out)
+DcStatus JsonKeys_Parse(DcStr body, JsonKeys *out)
 {
     JsonKey key;
     JsonParse json;
@@ -79,7 +79,7 @@ DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out)
 
     out->count = 0;
 
-    status = JsonParse_Document(&json, body, length, out->tokens, JSON_KEYS_TOKENS);
+    status = JsonParse_Document(&json, body.text, body.length, out->tokens, JSON_KEYS_TOKENS);
 
     /* a body too large for the tokens is no space, not invalid */
     if (status != DC_OK)

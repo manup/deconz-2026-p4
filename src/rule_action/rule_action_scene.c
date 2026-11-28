@@ -121,7 +121,7 @@ int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, DcStr body)
 
     at = RuleActionInner_Address("/groups/", id, "/scenes", 0, scenes, sizeof(scenes));
 
-    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK || write->keys.count == 0)
+    if (JsonKeys_Parse(body, &write->keys) != DC_OK || write->keys.count == 0)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON,
                               RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),
@@ -292,7 +292,7 @@ int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleAct
 
     write->keys.count = 0;
 
-    if (body.length > 0 && JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
+    if (body.length > 0 && JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, at, "body contains invalid JSON", "", "", "");
         return 1;

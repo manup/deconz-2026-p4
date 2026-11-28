@@ -66,7 +66,7 @@ static void testInit(void)
 
 static uint16_t testMake(const char *body, ScheduleFault *fault)
 {
-    return Schedules_Make(&s_schedules, body, (uint32_t)strlen(body), TEST_NOW, fault);
+    return Schedules_Make(&s_schedules, DcStr_Make(body, (uint32_t)strlen(body)), TEST_NOW, fault);
 }
 
 static int testHas(uint16_t id, const char *text)
@@ -193,19 +193,20 @@ static void testSet(void)
     id = testMake(body, &fault);
     CHECK(testMake(body, &fault) == 2 && testHas(2, "\"name\":\"Morning 2\""),
           "a name another has: legacy's suffix, kept");
-    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"disabled\", \"name\": \"Evening\"}", 41, TEST_NOW, &result) &&
+    CHECK(Schedules_Set(&s_schedules, id, DC_STR("{\"status\": \"disabled\", \"name\": \"Evening\"}"), TEST_NOW,
+                        &result) &&
               result.count == 2 && Dc_streq(result.keys[0].key, "name") &&
               DcStr_EqualText(result.keys[0].raw, "\"Evening\"") && Dc_streq(result.keys[1].key, "status") &&
               result.keys[1].fault.refusal == SCHEDULE_REFUSED_NONE && !result.isRefused &&
               Schedules_Find(&s_schedules, id)->dueS == 0 && testHas(id, "\"name\":\"Evening\""),
           "PUT: each key set in legacy's order; disabled, no firing; its JSON written again");
-    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"enabled\"}", 21, TEST_NOW + 100, &result) &&
+    CHECK(Schedules_Set(&s_schedules, id, DC_STR("{\"status\": \"enabled\"}"), TEST_NOW + 100, &result) &&
               Schedules_Find(&s_schedules, id)->dueS == TEST_NOW + 160,
           "enabled again: its next firing from then, where legacy's fires at once");
-    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"later\"}", 19, TEST_NOW, &result) && result.count == 1 &&
+    CHECK(Schedules_Set(&s_schedules, id, DC_STR("{\"status\": \"later\"}"), TEST_NOW, &result) && result.count == 1 &&
               result.keys[0].fault.refusal == SCHEDULE_REFUSED_VALUE && strcmp(result.keys[0].fault.text, "later") == 0,
           "a status of neither: refused, its text");
-    CHECK(!Schedules_Set(&s_schedules, 9, "{}", 2, TEST_NOW, &result), "no such schedule: none");
+    CHECK(!Schedules_Set(&s_schedules, 9, DC_STR("{}"), TEST_NOW, &result), "no such schedule: none");
     CHECK(Schedules_Delete(&s_schedules, id) && !Schedules_Find(&s_schedules, id) && !Schedules_Delete(&s_schedules, 9),
           "DELETE: gone; one there is not, none");
     CHECK(s_schedules.entries[0].id == id && s_schedules.entries[0].isSaveDue, "its entry held for its row's delete");
@@ -220,7 +221,7 @@ static void testRestore(void)
                               "\"name\":\"Kept\",\"time\":\"PT00:00:30\"}";
 
     testInit();
-    CHECK(Schedules_Restore(&s_schedules, 7, row, (uint32_t)strlen(row), TEST_NOW) && testHas(7, "\"name\":\"Kept\"") &&
+    CHECK(Schedules_Restore(&s_schedules, 7, DC_STR(row), TEST_NOW) && testHas(7, "\"name\":\"Kept\"") &&
               Schedules_Find(&s_schedules, 7)->dueS == TEST_NOW + 30 && !Schedules_Find(&s_schedules, 7)->isSaveDue,
           "a row taken back: its text as it was, a timer from now, as legacy's load starts it");
 }

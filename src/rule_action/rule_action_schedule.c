@@ -59,7 +59,7 @@ void RuleActionSchedule_Create(RuleActionWrite *write, DcStr body)
     ScheduleFault fault;
     uint16_t id;
 
-    id = sink->makeSchedule(body.text, body.length, &fault);
+    id = sink->makeSchedule(body, &fault);
 
     if (id == 0)
         ruleActionScheduleFault(write, &fault);
@@ -99,7 +99,7 @@ int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
     DcStr at;
     uint32_t i;
 
-    if (!sink->setSchedule(id, body.text, body.length, &write->schedule))
+    if (!sink->setSchedule(id, body, &write->schedule))
         return 0;
 
     at = RuleActionInner_Address("/schedules/", id, "", 0, address, sizeof(address));

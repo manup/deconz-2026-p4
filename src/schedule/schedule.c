@@ -472,7 +472,7 @@ static uint16_t scheduleFreeId(const Schedules *schedules)
     return 0;
 }
 
-uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length, int64_t nowS, ScheduleFault *fault)
+uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, ScheduleFault *fault)
 {
     JsonParseToken tokens[SCHEDULE_TOKENS];
     JsonCanonMember members[5];
@@ -496,7 +496,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
 
     Dc_memset(fault, 0, sizeof(*fault));
 
-    if (length == 0 || JsonParse_Document(&json, body, length, tokens, SCHEDULE_TOKENS) != DC_OK ||
+    if (body.length == 0 || JsonParse_Document(&json, body.text, body.length, tokens, SCHEDULE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0) || JsonParse_NextMember(&json, 0, JSON_PARSE_NONE, &first) == JSON_PARSE_NONE)
     {
         scheduleRefuse(fault, SCHEDULE_REFUSED_JSON, "");
@@ -593,7 +593,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
     return id;
 }
 
-int Schedules_Restore(Schedules *schedules, uint16_t id, const char *text, uint32_t length, int64_t nowS)
+int Schedules_Restore(Schedules *schedules, uint16_t id, DcStr text, int64_t nowS)
 {
     JsonParseToken tokens[SCHEDULE_TOKENS];
     ScheduleFault fault;
@@ -604,7 +604,8 @@ int Schedules_Restore(Schedules *schedules, uint16_t id, const char *text, uint3
     int isEnabled;
     int isAutodelete;
 
-    if (id == 0 || scheduleFind(schedules, id) || JsonParse_Document(&json, text, length, tokens, SCHEDULE_TOKENS) != DC_OK ||
+    if (id == 0 || scheduleFind(schedules, id) ||
+        JsonParse_Document(&json, text.text, text.length, tokens, SCHEDULE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0) || !scheduleRead(schedules, &json, &time, &isEnabled, &isAutodelete, &fault))
         return 0;
 
@@ -624,7 +625,7 @@ int Schedules_Restore(Schedules *schedules, uint16_t id, const char *text, uint3
     schedule->id = id;
 
     /* the row's text kept as it is */
-    if (!scheduleKeepText(schedules, schedule, DcStr_Make(text, length)))
+    if (!scheduleKeepText(schedules, schedule, text))
     {
         scheduleFree(schedules, schedule);
         return 0;
@@ -693,8 +694,7 @@ static void scheduleRestart(Schedules *schedules, Schedule *schedule, int64_t no
         scheduleSetTime(schedules, schedule, &time, nowS);
 }
 
-int Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t length, int64_t nowS,
-                  ScheduleSetResult *out)
+int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, ScheduleSetResult *out)
 {
     static const char *const strings[] = { "name", "description", "status", "activation" };
     static const uint32_t limits[] = { SCHEDULE_NAME_MAX, SCHEDULE_DESCRIPTION_MAX, 8, 5 };
@@ -719,7 +719,7 @@ int Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t 
 
     Dc_memset(out, 0, sizeof(*out));
 
-    if (length == 0 || JsonParse_Document(&json, body, length, tokens, SCHEDULE_TOKENS) != DC_OK ||
+    if (body.length == 0 || JsonParse_Document(&json, body.text, body.length, tokens, SCHEDULE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         out->isRefused = 1;

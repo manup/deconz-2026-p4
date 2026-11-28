@@ -96,7 +96,7 @@ typedef struct RestDevicesPosition
     int32_t y;
 } RestDevicesPosition;
 
-int RestDevices_ParsePosition(const char *body, uint32_t length, RestDevicesPosition *out, const char **fault);
+int RestDevices_ParsePosition(DcStr body, RestDevicesPosition *out, const char **fault);
 
 /* The index of device's sub-device whose uniqueid is subDevice; 1 and *index, or 0. */
 int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index);
@@ -119,6 +119,6 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
 /* A POST's body, a list of {"command": name, "params": {name: value}}, into out:
    DC_ERR_INVALID with *bad the index of the first element that is no such object, or
    ~0 when the body is no list; DC_ERR_NO_SPACE for more than out holds. */
-DcStatus RestDevices_ParseCommands(const char *body, uint32_t length, RestDevicesCommands *out, uint32_t *bad);
+DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_t *bad);
 
 #endif /* REST_DEVICES_H */

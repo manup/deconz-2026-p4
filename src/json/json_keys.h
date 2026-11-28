@@ -54,7 +54,7 @@ typedef struct JsonKeys
 /* body, a JSON object of at least one key, into out: DC_ERR_INVALID for any other, legacy's
    invalid JSON; DC_ERR_NO_SPACE for a body too large for its tokens, more keys than it holds, or
    a name too long. */
-DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out);
+DcStatus JsonKeys_Parse(DcStr body, JsonKeys *out);
 
 /* A key's text, a string's unescaped or a value's as written. */
 DcStr JsonKey_Text(const JsonKey *key);
