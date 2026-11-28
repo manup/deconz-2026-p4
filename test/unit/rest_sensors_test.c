@@ -19,6 +19,7 @@
 #include "harness.h"
 #include "harness_atoms.h"
 #include "harness_rest.h"
+#include "rest_sensors_api.h"
 #include "rest_resource_json.h"
 #include "rest_sensors.h"
 #include "dc_mem.h"
@@ -448,13 +449,18 @@ static const RuleActionInputs s_in = { .model = &s_model, .devices = &s_devices,
 static RestAnswer s_answer;
 
 
-static HarnessRest s_rest = { .in = &s_in, .get = HarnessRest_NoGet, .write = &s_action };
+static const RestReads s_reads = { .model = &s_model };
+static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSensorsApi_Get, .write = &s_action };
 
 
 
 /* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
 static void testWrites(void)
 {
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/4", "", 200, 0) &&
+              strstr(s_rest.json, "\"config\":") &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/99", "", 404, 0),
+          "GET of a sensor, and of one there is not, through the REST API's dispatch");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/4/config",
                               "{\"offset\": 50, \"battery\": 10, \"nokey\": 1, \"on\": false}", 200,
                               "[{\"error\":{\"address\":\"/sensors/4/config/battery\",\"description\":\"parameter, "

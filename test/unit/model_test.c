@@ -25,6 +25,7 @@
 #include "harness_atoms.h"
 #include "harness_device.h"
 #include "harness_rest.h"
+#include "rest_lights_api.h"
 #include "rest_lights.h"
 #include "rule_action.h"
 #include "ddf_items.h"
@@ -1385,7 +1386,9 @@ static const RuleActionInputs s_actionIn = { .model = &s_test.model, .devices = 
 static RuleActionWrite s_actionWrite;
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
-static HarnessRest s_lightRest = { .in = &s_actionIn, .get = HarnessRest_NoGet, .write = &s_actionWrite };
+static const RestReads s_lightReads = { .model = &s_test.model };
+static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = RestLightsApi_Get,
+                                   .write = &s_actionWrite };
 
 static uint16_t testPutState(const char *body)
 {
@@ -1406,6 +1409,10 @@ static void testLightState(void)
 {
     const DeviceRequest *request;
     const ModelItem *on;
+
+    CHECK(HarnessRest_Answers(&s_lightRest, HTTP_METHOD_GET, "/lights/1", "", 200, 0) &&
+              HarnessRest_Answers(&s_lightRest, HTTP_METHOD_GET, "/lights/9", "", 404, 0),
+          "GET of the light, and of one there is not, through the REST API's dispatch");
 
     CHECK(testPutState("{\"bri\": 100}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","

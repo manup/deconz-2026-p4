@@ -15,6 +15,7 @@
 #include <string.h>
 #include "harness.h"
 #include "harness_rest.h"
+#include "rest_rules_api.h"
 #include "u_sstream_ex.h"
 #include "dc_mem.h"
 #include "rest_rules.h"
@@ -68,7 +69,8 @@ static const RuleActionSink s_sink = { .makeRule = testMakeRule,
                                        .deleteRule = testDeleteRule };
 static const RuleActionInputs s_in = { .rules = &s_rules, .sink = &s_sink };
 
-static HarnessRest s_rest = { .in = &s_in, .get = HarnessRest_NoGet, .write = &s_write };
+static const RestReads s_reads = { .rules = &s_rules };
+static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestRulesApi_Get, .write = &s_write };
 
 /* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)
@@ -106,6 +108,10 @@ static void testMake(void)
     CHECK(testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") && Rules_Find(&s_rules, id)->isEnabled &&
               Rules_Find(&s_rules, id)->conditionCount == 1 && Dc_streq(Rules_Find(&s_rules, id)->owner, "KEY"),
           "made of it, enabled without a status, its owner the key; its id");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/rules/1", "", 200, 0) && strstr(s_rest.json, "\"Switch\"") &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/rules", "", 200, 0) &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/rules/9", "", 404, 0),
+          "GET of the rule made, of the list, and of a rule there is not, through the REST API's dispatch");
 
     CHECK(testMakeRefused("[1]", "[{\"error\":{\"address\":\"/rules\",\"description\":\"body contains invalid JSON\","
                                  "\"type\":2}}]"),

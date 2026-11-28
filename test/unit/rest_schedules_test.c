@@ -15,6 +15,7 @@
 #include <string.h>
 #include "harness.h"
 #include "harness_rest.h"
+#include "rest_schedules_api.h"
 #include "u_sstream_ex.h"
 #include "dc_mem.h"
 #include "rest_schedules.h"
@@ -63,7 +64,8 @@ static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
                                        .deleteSchedule = testDeleteSchedule };
 static const RuleActionInputs s_in = { .sink = &s_sink };
 
-static HarnessRest s_rest = { .in = &s_in, .get = HarnessRest_NoGet, .write = &s_write };
+static const RestReads s_reads = { .schedules = &s_schedules };
+static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSchedulesApi_Get, .write = &s_write };
 
 /* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)
@@ -133,6 +135,10 @@ static void testSets(void)
                   "[{\"success\":{\"/schedules/1/name\":\"Night\"}},{\"error\":{\"address\":\"/schedules\","
                   "\"description\":\"invalid value, T25:00, for parameter localtime\",\"type\":7}}]"),
           "a time refused: its error at /schedules, last, the call ended");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/schedules/1", "", 200, 0) &&
+              strstr(s_rest.json, "\"name\":") &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/schedules/9", "", 404, 0),
+          "GET of the schedule, and of one there is not, through the REST API's dispatch");
     CHECK(testSet("[]", 400, "[{\"error\":{\"address\":\"/schedules/1\",\"description\":\"body contains invalid "
                              "JSON\",\"type\":2}}]"),
           "a body of no object (2)");
