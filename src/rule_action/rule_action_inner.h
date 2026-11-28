@@ -116,9 +116,9 @@ int RuleActionInner_GroupDelete(RuleActionWrite *write, uint16_t id);
 /* POST /groups/<id>/scenes as legacy's createScene: its id. 0 for no such group. */
 int RuleActionInner_SceneCreate(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length);
 
-/* The scene of sceneText, its id, or for a recall next or prev, named, stored, recalled or
+/* The scene of route, its id, or for a recall next or prev, named, stored, recalled or
    deleted as legacy's. 0 for no such group or scene. */
-int RuleActionInner_Scene(RuleActionWrite *write, uint16_t id, DcStr sceneText, RuleActionSceneCall call,
+int RuleActionInner_Scene(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call,
                           const char *body, uint32_t length);
 
 /* POST /rules as legacy's createRule, owner the key that makes it: its id. */

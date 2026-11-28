@@ -45,8 +45,7 @@ static int ruleActionRouteGroupWrite(RuleActionWrite *write, const ApiRoute *rou
     if (route->kind == API_ROUTE_SCENES)
         return RuleActionInner_SceneCreate(write, route->id, body.text, body.length);
 
-    return RuleActionInner_Scene(write, route->id, route->sceneText,
-                            ruleActionRouteSceneCall(route->kind, method), body.text, body.length);
+    return RuleActionInner_Scene(write, route, ruleActionRouteSceneCall(route->kind, method), body.text, body.length);
 }
 
 static int ruleActionRouteSensorWrite(RuleActionWrite *write, const ApiRoute *route, HttpMethod method, DcStr body)

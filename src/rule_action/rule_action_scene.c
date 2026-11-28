@@ -183,28 +183,27 @@ static int ruleActionSceneStep(const Model *model, const ModelGroup *group, int 
     return 1;
 }
 
-/* the scene of text, a recall's next or prev among them: 1 and *out, or 0 for none */
-static int ruleActionSceneOf(const Model *model, const ModelGroup *group, DcStr text, RuleActionSceneCall call,
-                             uint8_t *out)
+/* the scene of the route, a recall's next or prev among them: 1 and *out, or 0 for none */
+static int ruleActionSceneOf(const Model *model, const ModelGroup *group, const ApiRoute *route,
+                             RuleActionSceneCall call, uint8_t *out)
 {
     const ModelScene *scene;
-    uint16_t id = 0;
 
-    if (call == RULE_ACTION_SCENE_RECALL && DcStr_EqualText(text, "next"))
+    if (call == RULE_ACTION_SCENE_RECALL && DcStr_EqualText(route->sceneText, "next"))
         return ruleActionSceneStep(model, group, 1, out);
 
-    if (call == RULE_ACTION_SCENE_RECALL && DcStr_EqualText(text, "prev"))
+    if (call == RULE_ACTION_SCENE_RECALL && DcStr_EqualText(route->sceneText, "prev"))
         return ruleActionSceneStep(model, group, -1, out);
 
-    if (!ModelRestId_Parse(text, &id) || id > 255)
+    if (!route->hasScene)
         return 0;
 
-    scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)id);
+    scene = ModelScenes_FindConst(&model->scenes, group->address, route->scene);
 
     if (!scene || scene->isDeleted)
         return 0;
 
-    *out = (uint8_t)id;
+    *out = route->scene;
     return 1;
 }
 
@@ -257,9 +256,10 @@ static void ruleActionSceneName(RuleActionWrite *write, const ModelGroup *group,
         RuleActionInner_SuccessText(write, at, name);
 }
 
-int RuleActionInner_Scene(RuleActionWrite *write, uint16_t id, DcStr sceneText, RuleActionSceneCall call,
+int RuleActionInner_Scene(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call,
                           const char *body, uint32_t length)
 {
+    uint16_t id = route->id;
     const Model *model = write->in->model;
     const RuleActionSink *sink = write->in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
@@ -267,7 +267,7 @@ int RuleActionInner_Scene(RuleActionWrite *write, uint16_t id, DcStr sceneText, 
     uint8_t sceneId = 0;
     DcStr at;
 
-    if (!group || !ruleActionSceneOf(model, group, sceneText, call, &sceneId))
+    if (!group || !ruleActionSceneOf(model, group, route, call, &sceneId))
         return 0;
 
     at = ruleActionSceneAddress(id, sceneId, "", sceneAddress, sizeof(sceneAddress));
