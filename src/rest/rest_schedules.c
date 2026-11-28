@@ -148,7 +148,6 @@ void RestSchedules_MakeError(const ScheduleFault *fault, RestAnswer *answer)
         RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, address, "invalid value, ", fault->text,
                         ", for parameter time", "");
     else if (fault->refusal == SCHEDULE_REFUSED_FULL)
-        /* legacy's createSchedule answers a full list with the sensors' list full */
         RestApi_ErrorOf(answer, 400, REST_ERR_SENSOR_LIST_FULL, address, "list full", "", "", "");
     else
         RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_JSON, address, "body contains invalid JSON", "", "", "");

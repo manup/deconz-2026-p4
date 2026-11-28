@@ -19,6 +19,7 @@ from figure import MX, S2, S3, S4, D  # noqa: E402
 W = 960
 BH = 56
 PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zdp_codec.c', 'src/device', 'src/zcl_server', 'src/net', 'src/model/model_keep.c',
+         'src/model/model_keep_group.c', 'src/model/model_keep_rule.c', 'src/model/model_keep_sensor.c',
          'src/base/u_bstream_ex.h', 'src/base/u_sstream_ex.h']
 
 

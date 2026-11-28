@@ -17,7 +17,8 @@ X = [MX + EW + G + i * (BW + G) for i in range(4)]
 XR = X[3] + BW + G                   # the tables, at the right
 W = XR + EW + MX
 
-PATHS = ['src/model/model_keep.c', 'src/model/model_restore.c', 'src/device/device_interview.c',
+PATHS = ['src/model/model_keep.c', 'src/model/model_keep_group.c', 'src/model/model_keep_rule.c',
+         'src/model/model_keep_sensor.c', 'src/model/model_restore.c', 'src/device/device_interview.c',
          'src/device/device_parse.c', 'src/core/core_actor.c']
 SYMBOLS = ['ModelKeep_Read', 'ModelKeep_Write', 'ModelKeep_WriteItems', 'ModelRestore_Items',
            'Model_StoreItems', 'Model_Keep', 'Device_Restore']

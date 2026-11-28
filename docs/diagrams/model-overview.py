@@ -23,6 +23,7 @@ GAP = 84                        # room for an arrow and its label
 PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/rest/rest_devices.c',
          'src/model/model.c', 'src/model/model_item.c', 'src/model/model_group.c',
          'src/model/model_uid.c', 'src/model/model_restore.c', 'src/model/model_keep.c',
+         'src/model/model_keep_group.c', 'src/model/model_keep_rule.c', 'src/model/model_keep_sensor.c',
          'src/store/store.h']
 
 
