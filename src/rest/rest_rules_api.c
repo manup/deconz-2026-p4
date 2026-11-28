@@ -22,7 +22,7 @@ static int restRulesGet(const ApiRoute *route, const RestReads *reads, JsonWrite
         return 1;
     }
 
-    return RestRules_Rule(reads->rules, route->id, out);
+    return route->hasId && RestRules_Rule(reads->rules, route->id, out);
 }
 
 RestCallResult RestRulesApi_Call(const RestCall *call)

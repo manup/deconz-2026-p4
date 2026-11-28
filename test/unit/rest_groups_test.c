@@ -415,6 +415,14 @@ static void testScenes(void)
           "DELETE …/scenes/<sid>: gone");
     CHECK(testAnswered(HTTP_METHOD_PUT, "/groups/5/scenes/77/recall", "", 404, 0),
           "a scene there is not: not available");
+    ModelScenes_Add(&s_model.scenes, 5, 0)->isDeleted = 0;
+    CHECK(testAnswered(HTTP_METHOD_GET, "/groups/x", "", 404, 0) &&
+              testAnswered(HTTP_METHOD_GET, "/groups/05", "", 404, 0) &&
+              testAnswered(HTTP_METHOD_GET, "/groups/x/scenes", "", 404, 0) &&
+              testAnswered(HTTP_METHOD_GET, "/groups/5/scenes/next", "", 404, 0) &&
+              testAnswered(HTTP_METHOD_GET, "/groups/5/scenes/256", "", 404, 0),
+          "a GET of a group's or a scene's id that is none, scene 0 there: not available");
+    ModelScenes_Find(&s_model.scenes, 5, 0)->isDeleted = 1;
 }
 
 /* a lights list of 60 of the same known light, written over 400 octets, its success the list whole

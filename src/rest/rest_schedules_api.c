@@ -22,7 +22,7 @@ static int restSchedulesGet(const ApiRoute *route, const RestReads *reads, JsonW
         return 1;
     }
 
-    return RestSchedules_Schedule(reads->schedules, route->id, out);
+    return route->hasId && RestSchedules_Schedule(reads->schedules, route->id, out);
 }
 
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
