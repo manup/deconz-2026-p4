@@ -68,7 +68,6 @@ static void restGroupsIdList(DcStr text, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-/* The group's object, its etag included when etag is given. */
 /* a group's scenes in its GET: legacy's id, lightcount, name and transitiontime, by their id */
 static void restGroupsSceneList(const Model *model, const ModelGroup *group, JsonWrite *out)
 {
@@ -101,6 +100,7 @@ static void restGroupsSceneList(const Model *model, const ModelGroup *group, Jso
     JsonWrite_ArrayEnd(out);
 }
 
+/* The group's object, its etag included when etag is given. */
 static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_t id, const char *etag, JsonWrite *out)
 {
     char text[REST_ID_TEXT_MAX];
