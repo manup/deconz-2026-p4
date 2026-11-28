@@ -1,9 +1,8 @@
 # Coding rules
 
 Binding for every C source in `src/` and `test/`, phoscon_zbstack's rules the model.
-`test/audit/source_audit.py` checks what a machine can: the includes, the calls, the
-conditional operator, the license block, the layer order and the walk of text. The rest
-is review. Made lean by the owner's word, 2026-11-28: "overall I like our code style and
+`test/audit/source_audit.py` checks the includes, the calls, the conditional operator,
+the license block, the layer order and the walk of text. The rest is a reader's review. Made lean by the owner's word, 2026-11-28: "overall I like our code style and
 architecture gets in better shape. so coding rules could be made lean."
 
 ## 1. Language and build
@@ -32,7 +31,7 @@ architecture gets in better shape. so coding rules could be made lean."
 | Type | UpperCamel, named for its job | `TimerTable` |
 | Enum constant, macro | UPPER_SNAKE, the module's prefix | `TIMER_MAX` |
 | File-scope variable | `s_` prefix | `s_timer` |
-| File | snake_case, one module per `.c`/`.h` pair | `timer_table.c` |
+| File | snake_case; a module a `.c`/`.h` pair, or several files under one header | `timer_table.c` |
 
 - Every public symbol carries its module's prefix. `U_` and `AM_` are the vendored
   libraries', the stack's prefixes the stack's; the tree's substrate is `Dc_`, the
@@ -58,9 +57,9 @@ architecture gets in better shape. so coding rules could be made lean."
 
 ## 4. Memory
 
-- No heap. Memory is static, sized by named constants: tables, rings, arenas. The actor
-  service allocates from an arena, SQLite from a static heap; OpenSSL's own heap is the
-  one exception, bounded by a fixed number of TLS connections.
+- No allocation from the system: memory is static, sized by named constants, as tables,
+  rings and arenas. The actor service and SQLite allocate from static memory of their own;
+  OpenSSL's heap is the one exception, bounded by a fixed number of TLS connections.
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
 - The whole application takes 32 MiB, 64 at most (the owner, 2026-11-15); a small target
@@ -70,11 +69,11 @@ architecture gets in better shape. so coding rules could be made lean."
 
 Clean, rather boring code (the owner, 2026-11-15).
 
-- Allman braces, 4 spaces, lines of 120 at most.
+- Allman braces, 4 spaces, lines kept short enough to read whole.
 - A single statement takes no braces, on its own line; an `if` chain where one branch
   needs braces gives them all.
-- A blank line before and after a conditional, a loop or a `switch`, but at a block's
-  start or end.
+- A blank line before and after a conditional, a loop or a `switch`, except at the start
+  or the end of a block.
 - No conditional operator. Declarations at a function's top, early returns, no `goto`.
 - One expression does one thing: no assignment in a condition, no `++` in an index or an
   argument.
@@ -83,11 +82,14 @@ Clean, rather boring code (the owner, 2026-11-15).
 
 ## 6. Comments
 
-Code says what it does; a comment is the exception, verified (the owner's golden rules).
+Code says what it does; a comment is the exception, where the code cannot say it (the
+owner's golden rules). A comment is judged by a reader, not counted (the owner, 2026-11-28:
+"this should be more a general way for a llm to check, like is this a comment as we want
+it or is is long or misleading").
 
-- A header says what a module is for and who owns what; a function's comment says what
-  it promises when its name cannot. One line, three at most. No restatement of the code,
-  and no number a constant holds.
+- The exceptions: a header saying what a module is for and who owns what, and a
+  function's promise its name cannot carry. Lean, no restatement of the code, no number a
+  constant holds, nothing it does not know.
 - No document, section or plan index named (the owner, 2026-11-18 and 2026-11-28: "In
   code reference comments like (`docs/x.md §4`, `coding rules §7`) are not allowed.").
   The reason, in words.
