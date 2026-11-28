@@ -15,8 +15,7 @@
    rest_configuration.cpp's createUser): read whole at the start, a new one inserted, the
    table made with legacy's columns when zll.db has none. A key is a credential: it is
    compared here and written to the table, never logged nor read back out. Legacy writes
-   lastusedate on every request; p4 writes it with the key only (a deviation,
-   http-parity.md). The table and its reads are pure but for RestKeys_Read and _Write,
+   lastusedate on every request; p4 writes it with the key only (a deviation). The table and its reads are pure but for RestKeys_Read and _Write,
    which run on the store's thread. */
 
 #include <stdint.h>

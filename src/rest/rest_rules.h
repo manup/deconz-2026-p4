@@ -11,8 +11,7 @@
 #ifndef REST_RULES_H
 #define REST_RULES_H
 
-/* /rules' objects as legacy's rest_rules.cpp writes them, from the rules (rule.h); each row
-   against legacy's in docs/internal/http-parity.md. Pure. */
+/* /rules' objects as legacy's rest_rules.cpp writes them, from the rules (rule.h). Pure. */
 
 #include <stdint.h>
 #include "json_write.h"

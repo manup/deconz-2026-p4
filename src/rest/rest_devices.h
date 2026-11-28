@@ -11,8 +11,7 @@
 #ifndef REST_DEVICES_H
 #define REST_DEVICES_H
 
-/* /devices' answers as legacy's rest_devices.cpp writes them, from the model; each row
-   against legacy's in docs/internal/http-parity.md. Pure: the model and the clocks are
+/* /devices' answers as legacy's rest_devices.cpp writes them, from the model. Pure: the model and the clocks are
    the caller's, on the thread that owns the model. */
 
 #include <stdint.h>
@@ -24,7 +23,7 @@
 #define REST_COMMANDS_TEXT_MAX 2048     /* a request's parameters' strings */
 #define REST_COMMANDS_TOKENS_MAX 512
 
-/* A POST of commands read (ddf-commands.md §7): each its name and its parameters, views
+/* A POST of commands read: each its name and its parameters, views
    and values into this struct's own text. */
 typedef struct RestDevicesCommands
 {
@@ -50,7 +49,7 @@ typedef enum RestDevicesKind
 } RestDevicesKind;
 
 /* What a path under /devices names, as legacy's and this tree's extension have it
-   (docs/internal/ddf-commands.md §7, state-change-parity.md §7); views into the path. */
+; views into the path. */
 typedef struct RestDevicesRoute
 {
     RestDevicesKind kind;
@@ -76,14 +75,14 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
 
 /* GET /devices/<uniqueid>/neighbors, p4's own and a draft for comment
-   (docs/internal/network-map-plan.md): the neighbour table the device's last read gave,
+: the neighbour table the device's last read gave,
    {"lastread", "neighbors": [{"uniqueid", "nwk", "type", "relationship", "rxonwhenidle",
    "lqi"}]}, lastread null and the list empty before the first read. The coordinator's by
    its uniqueid, which /devices does not list. 0 when uniqueId is neither. */
 int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out);
 
 /* GET /devices/<uniqueid>/position, p4's own and a draft for comment
-   (docs/internal/network-map-plan.md): the device's place on the web app's map, kept in
+: the device's place on the web app's map, kept in
    zll.db's device_gui, {"pinned": true, "x", "y"} in the map's units with the coordinator
    at 0, 0, or {"pinned": false} where the map places it itself. */
 void RestDevices_Position(const ModelDevice *device, JsonWrite *out);

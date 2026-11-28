@@ -872,7 +872,7 @@ static void restTellPresence(const ModelResource *resource, int isAdded)
 /* The model's events as legacy's stream tells them, once the core's message is done
    (restMarkChange): a light's or a sensor's item set (restItemSet), its object of that
    prefix (state, config or attr); a device unreachable or heard again, its lights' state and
-   its sensors' config, whose reachable is the device's (item-definitions.md §7). At once: a
+   its sensors' config, whose reachable is the device's. At once: a
    device's lights and sensors made while joining is open, added, as legacy tells a DDF's
    then; a device deleted, its lights and sensors deleted. */
 static void restOnModelEvent(void *context, const ModelEvent *event)

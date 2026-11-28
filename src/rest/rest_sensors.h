@@ -12,8 +12,8 @@
 #define REST_SENSORS_H
 
 /* /sensors' answers as legacy's rest_sensors.cpp writes them, from the model: a face of
-   /devices (docs/internal/sensors-plan.md), each sensor a sub-device found by its legacy id
-   (model_rest_id.h). Each row against legacy's in docs/internal/http-parity.md. Pure: the
+   /devices, each sensor a sub-device found by its legacy id
+   (model_rest_id.h). Pure: the
    model is the caller's, on the thread that owns it. */
 
 #include <stdint.h>

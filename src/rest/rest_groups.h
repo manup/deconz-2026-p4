@@ -12,8 +12,7 @@
 #define REST_GROUPS_H
 
 /* /groups' answers as legacy's rest_groups.cpp writes them, from the model's groups
-   (model_group.h) and its lights' memberships (docs/internal/groups-plan.md). Each row against
-   legacy's in docs/internal/http-parity.md. Pure: the model is the caller's, on the thread that
+   (model_group.h) and its lights' memberships. Pure: the model is the caller's, on the thread that
    owns it. */
 
 #include <stdint.h>

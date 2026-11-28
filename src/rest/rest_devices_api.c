@@ -159,7 +159,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     JsonWrite_ArrayEnd(&answer->json);
 }
 
-/* DELETE /devices/<uniqueid>, p4's own (docs/internal/delete-plan.md): the device asked to
+/* DELETE /devices/<uniqueid>, p4's own: the device asked to
    leave, deleted and its link key forgotten, or one the network alone knows forgotten
    there; [{"success": {"id": <uniqueid>}}] as legacy answers its deletes. */
 static void restDelete(const RestCall *call, const RestDevicesRoute *path)

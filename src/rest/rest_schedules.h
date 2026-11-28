@@ -12,7 +12,7 @@
 #define REST_SCHEDULES_H
 
 /* /schedules' objects as legacy's rest_schedules.cpp writes them, from the schedules
-   (schedule.h); each row against legacy's in docs/internal/http-parity.md. Pure. */
+   (schedule.h). Pure. */
 
 #include <stdint.h>
 #include "json_write.h"
