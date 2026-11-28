@@ -11,7 +11,7 @@
 #ifndef STATS_H
 #define STATS_H
 
-/* What an actor reports of itself for the web app's overview (webapp-plan.md §2): its
+/* What an actor reports of itself for the web app's overview: its
    fixed regions of memory and its counters, copied on its own thread, so no other
    thread reads its state. Asked with STATS_M_ASK, answered with STATS_M_REPORT; the
    report is a value, its names copied into it, nothing pointing into the owner. */
