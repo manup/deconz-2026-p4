@@ -41,9 +41,9 @@ both, as a review asked (the owner, 2026-11-28: "good points yes proceed with al
 `zdp` taken out of `zcl`, its peer: the device profile and the Cluster Library are two things
 (the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").
 
-`rule_action` keeps its name though it now finds the object a REST GET names too; what it
-finds is a `RuleActionFound`. The owner left the naming to the review's suggestions,
-2026-11-28.
+These names hold only while none is clearer: a module that has outgrown its name is named
+again (the owner, 2026-11-28, of `rule_action`: "we don't have to naively stick to it if
+something different would be more clear").
 
 ## 2. Rules
 
