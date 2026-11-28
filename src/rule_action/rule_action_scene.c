@@ -201,21 +201,64 @@ static int ruleActionSceneOf(const Model *model, const ModelGroup *group, DcStr 
     return 1;
 }
 
+/* PUT …/scenes/<sid>/store: stored again, at a transitiontime of the body's when it has one */
+static void ruleActionSceneStore(RuleActionWrite *write, const ModelGroup *group, uint16_t id, uint8_t sceneId,
+                                 DcStr at)
+{
+    const JsonKey *key = JsonKeys_Find(&write->keys, "transitiontime");
+    char parameter[RULE_ACTION_ADDRESS_MAX];
+    uint16_t tt = 0;
+
+    if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
+                              ruleActionSceneAddress(id, sceneId, "/transitiontime", parameter, sizeof(parameter)),
+                              "invalid value, ", key->text, ", for parameter transitiontime", "");
+        return;
+    }
+
+    if (key)
+        tt = (uint16_t)key->number;
+
+    if (!write->in->sink->storeScene(group->address, sceneId, key != 0, tt))
+        ruleActionSceneBusy(write, at);
+    else
+        RuleActionInner_SuccessId(write, sceneId);
+}
+
+/* PUT …/scenes/<sid>: its name, trimmed, of 32 characters at most */
+static void ruleActionSceneName(RuleActionWrite *write, const ModelGroup *group, uint16_t id, uint8_t sceneId)
+{
+    const JsonKey *key = JsonKeys_Find(&write->keys, "name");
+    char parameter[RULE_ACTION_ADDRESS_MAX];
+    DcStr at = ruleActionSceneAddress(id, sceneId, "/name", parameter, sizeof(parameter));
+    DcStr name;
+
+    if (!key)
+        return;
+
+    name = DcStr_Trimmed(JsonKey_Text(key));
+
+    if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, at, "invalid value, ", key->text,
+                              ", for parameter, ", parameter);
+        return;
+    }
+
+    if (name.length > 0 && write->in->sink->nameScene(group->address, sceneId, name))
+        RuleActionInner_SuccessText(write, at, name);
+}
+
 int RuleActionInner_Scene(RuleActionWrite *write, uint16_t id, DcStr sceneText, RuleActionSceneCall call,
                           const char *body, uint32_t length)
 {
-    const RuleActionInputs *in = write->in;
-    const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
+    const Model *model = write->in->model;
+    const RuleActionSink *sink = write->in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
-    const JsonKey *key;
     char sceneAddress[RULE_ACTION_ADDRESS_MAX];
-    char parameter[RULE_ACTION_ADDRESS_MAX];
-    DcStr name;
-    DcStr at;
     uint8_t sceneId = 0;
-    uint16_t tt = 0;
-    int hasTt = 0;
+    DcStr at;
 
     if (!group || !ruleActionSceneOf(model, group, sceneText, call, &sceneId))
         return 0;
@@ -248,49 +291,9 @@ int RuleActionInner_Scene(RuleActionWrite *write, uint16_t id, DcStr sceneText, 
     }
 
     if (call == RULE_ACTION_SCENE_STORE)
-    {
-        key = JsonKeys_Find(&write->keys, "transitiontime");
-
-        if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
-        {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
-                                  ruleActionSceneAddress(id, sceneId, "/transitiontime", parameter, sizeof(parameter)),
-                                  "invalid value, ", key->text, ", for parameter transitiontime", "");
-            return 1;
-        }
-
-        if (key)
-        {
-            hasTt = 1;
-            tt = (uint16_t)key->number;
-        }
-
-        if (!sink->storeScene(group->address, sceneId, hasTt, tt))
-            ruleActionSceneBusy(write, at);
-        else
-            RuleActionInner_SuccessId(write, sceneId);
-
-        return 1;
-    }
-
-    /* PUT …/scenes/<sid>: its name */
-    key = JsonKeys_Find(&write->keys, "name");
-    (void)ruleActionSceneAddress(id, sceneId, "/name", parameter, sizeof(parameter));
-
-    if (!key)
-        return 1;
-
-    name = DcStr_Trimmed(JsonKey_Text(key));
-
-    if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                              "invalid value, ", key->text, ", for parameter, ", parameter);
-        return 1;
-    }
-
-    if (name.length > 0 && sink->nameScene(group->address, sceneId, name))
-        RuleActionInner_SuccessText(write, DcStr_Bounded(parameter, sizeof(parameter)), name);
+        ruleActionSceneStore(write, group, id, sceneId, at);
+    else
+        ruleActionSceneName(write, group, id, sceneId);
 
     return 1;
 }
