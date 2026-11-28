@@ -36,12 +36,12 @@
 #define ZDP_MGMT_BIND_RSP 0x8033
 
 /* status */
-#define ZDP_SUCCESS 0x00
-#define ZDP_NOT_SUPPORTED 0x84
-#define ZDP_NOT_PERMITTED 0x8b
+#define ZDP_STATUS_SUCCESS 0x00
+#define ZDP_STATUS_NOT_SUPPORTED 0x84
+#define ZDP_STATUS_NOT_PERMITTED 0x8b
 
 /* a binding's destination address mode */
-#define ZDP_BIND_GROUP 0x01
-#define ZDP_BIND_IEEE 0x03
+#define ZDP_ADDR_MODE_GROUP 0x01
+#define ZDP_ADDR_MODE_IEEE 0x03
 
 #endif /* ZDP_SPEC_H */

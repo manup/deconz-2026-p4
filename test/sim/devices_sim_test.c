@@ -17,6 +17,7 @@
 #include "harness.h"
 #include "net.h"
 #include "sim.h"
+#include "zdp_spec.h"
 #include "dev_ikea_rodret.h"
 #include "dev_ledvance_plug.h"
 
@@ -32,14 +33,6 @@
 #define TEST_ANSWER_WITHIN_MS 5000
 #define TEST_REPORT_WITHIN_MS 3000
 #define TEST_ENDPOINT 0x01
-#define TEST_ZDP_NODE_DESC_REQ 0x0002
-#define TEST_ZDP_NODE_DESC_RSP 0x8002
-#define TEST_ZDP_SIMPLE_DESC_REQ 0x0004
-#define TEST_ZDP_SIMPLE_DESC_RSP 0x8004
-#define TEST_ZDP_ACTIVE_EP_REQ 0x0005
-#define TEST_ZDP_ACTIVE_EP_RSP 0x8005
-#define TEST_ZDP_BIND_REQ 0x0021
-#define TEST_ZDP_BIND_RSP 0x8021
 
 typedef struct Test
 {
@@ -265,23 +258,23 @@ static void testAnswersDescriptors(void)
     request[0] = 0x31;
     request[1] = (uint8_t)s_test.plugAddress;
     request[2] = (uint8_t)(s_test.plugAddress >> 8);
-    from = testSend(10, 0x0000, 0x00, TEST_ZDP_NODE_DESC_REQ, request, 3);
-    got = testAwait(from, NET_EVENT_INDICATION, TEST_ZDP_NODE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
+    from = testSend(10, ZDP_PROFILE, 0x00, ZDP_NODE_DESC_REQ, request, 3);
+    got = testAwait(from, NET_EVENT_INDICATION, ZDP_NODE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength >= 17 && got->indication.asdu[1] == 0x00 &&
           got->indication.asdu[7] == 0x89 && got->indication.asdu[8] == 0x11,
           "the node descriptor names LEDVANCE's manufacturer code, 0x1189");
 
     request[0] = 0x32;
-    from = testSend(11, 0x0000, 0x00, TEST_ZDP_ACTIVE_EP_REQ, request, 3);
-    got = testAwait(from, NET_EVENT_INDICATION, TEST_ZDP_ACTIVE_EP_RSP, TEST_ANSWER_WITHIN_MS);
+    from = testSend(11, ZDP_PROFILE, 0x00, ZDP_ACTIVE_EP_REQ, request, 3);
+    got = testAwait(from, NET_EVENT_INDICATION, ZDP_ACTIVE_EP_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 7 && got->indication.asdu[1] == 0x00 && got->indication.asdu[4] == 2 &&
           got->indication.asdu[5] == 0x01 && got->indication.asdu[6] == 0xf2,
           "its active endpoints are 1 and the Green Power endpoint 242, as the real plug's");
 
     request[0] = 0x33;
     request[3] = DEV_PLUG_ENDPOINT;
-    from = testSend(12, 0x0000, 0x00, TEST_ZDP_SIMPLE_DESC_REQ, request, 4);
-    got = testAwait(from, NET_EVENT_INDICATION, TEST_ZDP_SIMPLE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
+    from = testSend(12, ZDP_PROFILE, 0x00, ZDP_SIMPLE_DESC_REQ, request, 4);
+    got = testAwait(from, NET_EVENT_INDICATION, ZDP_SIMPLE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 5 + sizeof(simple) && got->indication.asdu[1] == 0x00 &&
           got->indication.asdu[4] == sizeof(simple) && memcmp(got->indication.asdu + 5, simple, sizeof(simple)) == 0,
           "and endpoint 1's simple descriptor is the real plug's, octet for octet");
@@ -373,12 +366,12 @@ static void testBindsAndReports(void)
     bind[9] = DEV_PLUG_ENDPOINT;
     bind[10] = 0x06;
     bind[11] = 0x00;
-    bind[12] = 0x03;
+    bind[12] = ZDP_ADDR_MODE_IEEE;
     testPutIeee(bind + 13, TEST_COORDINATOR_IEEE);
     bind[21] = TEST_ENDPOINT;
 
-    from = testSend(5, 0x0000, 0x00, TEST_ZDP_BIND_REQ, bind, sizeof(bind));
-    got = testAwait(from, NET_EVENT_INDICATION, TEST_ZDP_BIND_RSP, TEST_ANSWER_WITHIN_MS);
+    from = testSend(5, ZDP_PROFILE, 0x00, ZDP_BIND_REQ, bind, sizeof(bind));
+    got = testAwait(from, NET_EVENT_INDICATION, ZDP_BIND_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 2 && got->indication.asdu[0] == 0x21 && got->indication.asdu[1] == 0x00,
           "the plug binds its On/Off cluster to the coordinator");
 

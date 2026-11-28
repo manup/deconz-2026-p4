@@ -138,7 +138,7 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
     case BIND_ROUND_REQ_UNBIND:
         request.clusterId = ZDP_UNBIND_REQ;
 
-        if (action->stray.dstMode == ZDP_BIND_GROUP)
+        if (action->stray.dstMode == ZDP_ADDR_MODE_GROUP)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
                                                                  action->stray.clusterId, action->stray.group,
                                                                  request.asdu, NET_ASDU_MAX);

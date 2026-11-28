@@ -17,6 +17,7 @@
 #include "net.h"
 #include "net_state_db.h"
 #include "sim.h"
+#include "zdp_spec.h"
 
 #define TEST_CHANNEL 15
 #define TEST_PAN_ID 0x4242
@@ -31,8 +32,6 @@
    of a neighbour it has no cost toward (R23.1 3.6.3.5.1), and a restored coordinator, whose
    neighbour table is empty, must discover its routes */
 #define TEST_LINK_STATUS_SETTLE_MS 17000
-#define TEST_ZDP_NODE_DESC_REQ 0x0002
-#define TEST_ZDP_NODE_DESC_RSP 0x8002
 
 typedef struct Test
 {
@@ -163,8 +162,8 @@ static NetDataRequest testNodeDescRequest(uint16_t tag, uint16_t nwk, uint8_t se
     request.dstAddress = nwk;
     request.dstEndpoint = 0x00;
     request.srcEndpoint = 0x00;
-    request.profileId = 0x0000;
-    request.clusterId = TEST_ZDP_NODE_DESC_REQ;
+    request.profileId = ZDP_PROFILE;
+    request.clusterId = ZDP_NODE_DESC_REQ;
     request.asdu[0] = sequence;
     request.asdu[1] = (uint8_t)nwk;
     request.asdu[2] = (uint8_t)(nwk >> 8);
@@ -293,7 +292,7 @@ static void testRouterJoinsAndAnswers(void)
     answer = testLast(NET_EVENT_INDICATION);
     CHECK(confirm && confirm->confirm.tag == 7 && confirm->confirm.status == NET_CONFIRM_SUCCESS,
           "the request is confirmed under the client's tag");
-    CHECK(answer && answer->indication.clusterId == TEST_ZDP_NODE_DESC_RSP, "the router answers with its node descriptor");
+    CHECK(answer && answer->indication.clusterId == ZDP_NODE_DESC_RSP, "the router answers with its node descriptor");
     CHECK(answer && answer->indication.srcAddress == joined->joined.networkAddress, "from its address");
     CHECK(answer && answer->indication.asduLength >= 2 && answer->indication.asdu[0] == 0x55 &&
           answer->indication.asdu[1] == 0x00, "with the request's sequence number and success");
@@ -350,7 +349,7 @@ static int testRouterAnswers(uint16_t nwk, uint16_t tag, uint8_t sequence)
             confirm->confirm.status == NET_CONFIRM_SUCCESS)
             isConfirmed = 1;
 
-        if (answer->type == NET_EVENT_INDICATION && answer->indication.clusterId == TEST_ZDP_NODE_DESC_RSP &&
+        if (answer->type == NET_EVENT_INDICATION && answer->indication.clusterId == ZDP_NODE_DESC_RSP &&
             answer->indication.asdu[0] == sequence)
             isAnswered = 1;
     }

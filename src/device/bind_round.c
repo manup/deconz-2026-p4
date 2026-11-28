@@ -505,9 +505,9 @@ static void bindRoundTable(BindRound *bind, const BindRoundEvent *event, BindRou
     const ZdpCodecBindRecord *record;
     uint32_t i;
 
-    if (table->status != ZDP_SUCCESS)
+    if (table->status != ZDP_STATUS_SUCCESS)
     {
-        if (table->status == ZDP_NOT_SUPPORTED || table->status == ZDP_NOT_PERMITTED)
+        if (table->status == ZDP_STATUS_NOT_SUPPORTED || table->status == ZDP_STATUS_NOT_PERMITTED)
             bind->mgmtBind = BIND_ROUND_MGMT_NOT_SUPPORTED;
 
         bindRoundFailed(bind, event->nowMs, action);
@@ -523,12 +523,12 @@ static void bindRoundTable(BindRound *bind, const BindRoundEvent *event, BindRou
         if (record->srcIeee != bind->ieee)
             continue;
 
-        if (record->dstMode == ZDP_BIND_GROUP)
+        if (record->dstMode == ZDP_ADDR_MODE_GROUP)
             bindRoundTakeGroup(bind, record, event->nowMs);
-        else if (record->dstMode == ZDP_BIND_IEEE && record->dstIeee == bind->coordinator &&
+        else if (record->dstMode == ZDP_ADDR_MODE_IEEE && record->dstIeee == bind->coordinator &&
                  !bindRoundTakeUnicast(bind, record, event->nowMs))
             bindRoundStray(bind, record);
-        else if (record->dstMode == ZDP_BIND_IEEE && record->dstIeee != bind->coordinator &&
+        else if (record->dstMode == ZDP_ADDR_MODE_IEEE && record->dstIeee != bind->coordinator &&
                  (event->unknownMask & (1u << i)) != 0)
             bindRoundStray(bind, record);
     }
@@ -772,7 +772,7 @@ void BindRound_Handle(BindRound *bind, const BindRoundEvent *event, BindRoundAct
             break;
         }
 
-        if (event->status != ZDP_SUCCESS)
+        if (event->status != ZDP_STATUS_SUCCESS)
         {
             bindRoundFailed(bind, event->nowMs, action);
             break;
@@ -817,7 +817,7 @@ void BindRound_Handle(BindRound *bind, const BindRoundEvent *event, BindRoundAct
 
         /* legacy starts a round again at once, and reads the table anew; a refusal waits for
            the next round rather than asking again each tick */
-        if (event->status == ZDP_SUCCESS)
+        if (event->status == ZDP_STATUS_SUCCESS)
         {
             action->notes.isUnbound = 1;
             bind->removals++;

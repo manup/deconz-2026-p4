@@ -127,7 +127,7 @@ static void fuzzTable(FuzzInput *in, ZdpCodecBindTable *table)
         record->srcIeee = FUZZ_BIND_IEEE;
         record->srcEndpoint = (uint8_t)(1 + (byte & 0x01));
         record->clusterId = s_clusters[(byte >> 1) % 5];
-        record->dstMode = ZDP_BIND_IEEE;
+        record->dstMode = ZDP_ADDR_MODE_IEEE;
         record->dstIeee = FUZZ_BIND_COORDINATOR;
         record->dstEndpoint = (uint8_t)(1 + ((byte >> 4) & 0x01));
 
@@ -137,7 +137,7 @@ static void fuzzTable(FuzzInput *in, ZdpCodecBindTable *table)
         /* a group record to the binding's group, or to another */
         if ((byte & 0x80) != 0)
         {
-            record->dstMode = ZDP_BIND_GROUP;
+            record->dstMode = ZDP_ADDR_MODE_GROUP;
             record->dstGroup = (uint16_t)(0x4e20 + ((byte >> 5) & 0x01));
         }
     }
@@ -224,10 +224,10 @@ static void fuzzCheck(const BindRound *before, const BindRound *after, const Bin
         FUZZ_REQUIRE(after->bindings[action->binding].group == 0x4e20);
 
     /* a unicast binding removed is the coordinator's or one a table named, to a device the model marked unknown */
-    if (action->request == BIND_ROUND_REQ_UNBIND && action->stray.dstMode == ZDP_BIND_IEEE)
+    if (action->request == BIND_ROUND_REQ_UNBIND && action->stray.dstMode == ZDP_ADDR_MODE_IEEE)
         FUZZ_REQUIRE(action->stray.dstIeee == FUZZ_BIND_COORDINATOR || action->stray.dstIeee == FUZZ_BIND_IEEE);
 
-    if (action->request == BIND_ROUND_REQ_UNBIND && action->stray.dstMode == ZDP_BIND_GROUP)
+    if (action->request == BIND_ROUND_REQ_UNBIND && action->stray.dstMode == ZDP_ADDR_MODE_GROUP)
         FUZZ_REQUIRE(action->stray.clusterId == 0x0008 && action->stray.srcEndpoint == 0x01 &&
                      action->stray.group != after->bindings[3].group);
 

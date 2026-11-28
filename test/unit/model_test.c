@@ -230,7 +230,7 @@ static void testAnswerZdp(const NetDataRequest *request, uint16_t from, const ui
     indication.srcAddress = from;
     indication.clusterId = (uint16_t)(request->clusterId | 0x8000);
     indication.asdu[0] = request->asdu[0];
-    indication.asdu[1] = ZDP_SUCCESS;
+    indication.asdu[1] = ZDP_STATUS_SUCCESS;
     indication.asdu[2] = (uint8_t)from;
     indication.asdu[3] = (uint8_t)(from >> 8);
     Dc_memcpy(indication.asdu + 4, body, length);

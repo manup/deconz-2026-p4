@@ -37,6 +37,7 @@
 #include "dev_ledvance_plug.h"
 #include "dev_ikea_rodret.h"
 #include "model_keep.h"
+#include "zdp_spec.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
 #include "harness_device.h"
@@ -804,9 +805,9 @@ static void testBindPlug(uint64_t dst, uint8_t dstEndpoint)
     bind[9] = DEV_PLUG_ENDPOINT;
     bind[10] = 0x06;
     bind[11] = 0x00;
-    bind[12] = 0x03;
+    bind[12] = ZDP_ADDR_MODE_IEEE;
     bind[21] = dstEndpoint;
-    testSend(0x0000, 0x00, 0x0021, bind, sizeof(bind));
+    testSend(ZDP_PROFILE, 0x00, ZDP_BIND_REQ, bind, sizeof(bind));
     testRunFor(1000);
 }
 
@@ -1376,7 +1377,7 @@ static void testBindDimmerToGroup(uint16_t group)
     memset(&request, 0, sizeof(request));
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = s_test.dimmer.networkAddress;
-    request.clusterId = 0x0021;
+    request.clusterId = ZDP_BIND_REQ;
     request.asdu[0] = 0x71;
 
     for (i = 0; i < 8; i++)
@@ -1385,7 +1386,7 @@ static void testBindDimmerToGroup(uint16_t group)
     request.asdu[9] = DEV_RODRET_ENDPOINT;
     request.asdu[10] = 0x08;
     request.asdu[11] = 0x00;
-    request.asdu[12] = 0x01;
+    request.asdu[12] = ZDP_ADDR_MODE_GROUP;
     request.asdu[13] = (uint8_t)group;
     request.asdu[14] = (uint8_t)(group >> 8);
     request.asduLength = 15;
@@ -1580,7 +1581,7 @@ static void testDimmerGroupKept(void)
     CHECK(configGroup && strcmp(DC_TEXT_GET(configGroup->text).text, "20000") == 0 && s_test.model.groups.count == 1,
           "the new run takes its config/group as kept: no group allocated");
     unbound = testModelEventOf(DEVICE_EVENT_UNBOUND, TEST_DIMMER_IEEE);
-    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == ZDP_BIND_GROUP &&
+    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == ZDP_ADDR_MODE_GROUP &&
           unbound->stray.clusterId == 0x0008 && unbound->stray.group == TEST_OTHER_GROUP && made > 0,
           "its bindings found in its table, none made again; Level's binding to another group removed");
 

@@ -207,7 +207,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetData
         header.sequence != (uint8_t)state->interview.step)
         return 0;
 
-    if (header.status != ZDP_SUCCESS)
+    if (header.status != ZDP_STATUS_SUCCESS)
         return 1;
 
     if (indication->clusterId == ZDP_NODE_DESC_RSP)

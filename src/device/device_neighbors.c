@@ -192,7 +192,7 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     if (table.isMalformed)
         devices->model->stats.answersMalformed++;
 
-    if (table.status != ZDP_SUCCESS || (table.isMalformed && table.recordCount == 0))
+    if (table.status != ZDP_STATUS_SUCCESS || (table.isMalformed && table.recordCount == 0))
     {
         deviceFinishRound(devices, 0, nowMs);
         return 1;

@@ -426,7 +426,7 @@ uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
     {
         record = &table->records[i];
 
-        if (record->dstMode == ZDP_BIND_IEEE && record->dstIeee != model->coordinator &&
+        if (record->dstMode == ZDP_ADDR_MODE_IEEE && record->dstIeee != model->coordinator &&
             !Model_ByIeee(model, record->dstIeee) && !deviceIsLearned(devices, record->dstIeee))
             mask = (uint8_t)(mask | (1u << i));
     }
