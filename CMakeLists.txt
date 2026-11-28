@@ -195,7 +195,7 @@ target_link_libraries(deconz_rule_action PUBLIC deconz_device deconz_group decon
                       deconz_json deconz_http)
 deconz_target_rules(deconz_rule_action)
 
-add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_log.c)
+add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
 target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_rule
                       deconz_rule_action)

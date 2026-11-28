@@ -9,6 +9,7 @@
  */
 
 #include "core_actor.h"
+#include "core_gateway.h"
 #include "core_daylight.h"
 #include "group.h"
 #include "core_log.h"
@@ -68,6 +69,7 @@ typedef struct CoreActor
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     Groups groups;                  /* lights' groups kept on the lights, beside the device layer */
     RuleActionWrite actionWrite;    /* a rule's or a schedule's action while it is made */
+    CoreGateway gateway;            /* the unlock of PUT /config, a sensor search's rounds */
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
@@ -1772,6 +1774,35 @@ uint32_t CoreActor_PermitLeft(void)
 
     left = s_coreActor.permitUntilMs - nowMs;
     return (left + 999u) / 1000u;
+}
+
+void CoreActor_Unlock(uint32_t seconds)
+{
+    CoreGateway_Unlock(&s_coreActor.gateway, seconds, (uint32_t)Pl_MonotonicMs());
+}
+
+int CoreActor_IsUnlocked(uint32_t nowMs)
+{
+    return CoreGateway_IsUnlocked(&s_coreActor.gateway, nowMs);
+}
+
+DcStatus CoreActor_Search(uint32_t seconds)
+{
+    int wasOpen = CoreActor_PermitLeft() > 0;
+    DcStatus status = CoreActor_PermitJoin((uint8_t)seconds);
+
+    if (status == DC_OK)
+        CoreGateway_Searched(&s_coreActor.gateway, wasOpen, Pl_WallClockMs());
+
+    return status;
+}
+
+uint32_t CoreActor_SearchRound(uint64_t *startMs)
+{
+    if (startMs)
+        *startMs = s_coreActor.gateway.searchStartMs;
+
+    return s_coreActor.gateway.searchRound;
 }
 
 DcStatus CoreActor_Cancel(uint32_t id)

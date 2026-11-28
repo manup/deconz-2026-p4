@@ -9,12 +9,6 @@
  */
 
 #include "core_actor.h"
-#include "pl.h"
-
-static uint8_t s_isUnlocked;            /* PUT /config's unlock: keys made from any host until */
-static uint32_t s_unlockedUntilMs;
-static uint32_t s_searchRound;          /* 0 before any search */
-static uint64_t s_searchStartMs;
 
 static uint32_t coreActionLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                 uint32_t count)
@@ -227,42 +221,13 @@ static DcStatus coreActionPermitJoin(void *context, uint32_t seconds)
 static void coreActionUnlock(void *context, uint32_t seconds)
 {
     (void)context;
-    s_isUnlocked = seconds > 0;
-    s_unlockedUntilMs = (uint32_t)Pl_MonotonicMs() + seconds * 1000u;
+    CoreActor_Unlock(seconds);
 }
 
-int CoreActor_IsUnlocked(uint32_t nowMs)
-{
-    return s_isUnlocked && (int32_t)(s_unlockedUntilMs - nowMs) > 0;
-}
-
-/* joining opened for a search, as legacy's searchNewSensors: a new one begun, its time kept,
-   unless one is still open */
 static DcStatus coreActionSearch(void *context, uint32_t seconds)
 {
-    int isOpen = CoreActor_PermitLeft() > 0;
-    DcStatus status = CoreActor_PermitJoin(seconds);
-
     (void)context;
-
-    if (status != DC_OK)
-        return status;
-
-    if (!isOpen || s_searchRound == 0)
-    {
-        s_searchRound++;
-        s_searchStartMs = Pl_WallClockMs();
-    }
-
-    return DC_OK;
-}
-
-uint32_t CoreActor_SearchRound(uint64_t *startMs)
-{
-    if (startMs)
-        *startMs = s_searchStartMs;
-
-    return s_searchRound;
+    return CoreActor_Search(seconds);
 }
 
 static const RuleActionSink s_sink = {

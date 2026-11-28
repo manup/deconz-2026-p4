@@ -34,6 +34,8 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_daylight**: the gateway's Daylight sensor. The core makes it when legacy left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
 
+**core_gateway**: PUT /config's unlock, which lets any host make a key until it ends, and a sensor search's rounds, which GET /sensors/new tells.
+
 **core_aps**: while the REST API wants them, the core actor tells it each APS indication the model receives and each APS request it sends. A request is held until its confirm comes, so it can be told as delivered or not.
 
 ## Interface
