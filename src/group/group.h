@@ -11,7 +11,7 @@
 #ifndef GROUP_H
 #define GROUP_H
 
-/* The group behaviour (docs/internal/groups-plan.md, layers-plan.md): a light's groups kept on
+/* The group behaviour: a light's groups kept on
    the light, as legacy's processGroupTasks keeps them. The groups a light lists are the model's
    (model_rest_id.h); what is to be sent to it is this behaviour's:
    - a light added to a group, or removed from one by a client, is sent Add Group or Remove
@@ -32,7 +32,7 @@
    - after a group's action (Device_RequestGroup) each member is read back, its state items
      read at its next visit, one member each GROUP_PACE_MS once the action's transition has
      passed, a member not reachable left until it is: its items are what it says, nothing set
-     at once (groups-plan.md §4, pending the owner's word).
+     at once, pending the owner's word.
    - a group's scenes (model_scene.h) as legacy's: a scene stored as two groupcasts, an empty Add
      Scene that carries its transition time and Store Scene, each reachable member's state
      taken into it; recalled as a groupcast of Recall Scene, its members read back; deleted
