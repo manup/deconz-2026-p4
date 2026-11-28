@@ -132,3 +132,11 @@ ModelSceneLight *ModelScene_Light(ModelScene *scene, uint16_t lightId)
     Dc_memcpy(light->colormode, "none", 5);
     return light;
 }
+
+void ModelScenes_Saved(ModelScene *scene)
+{
+    scene->isSaveDue = 0;
+
+    if (scene->isDeleted)
+        Dc_memset(scene, 0, sizeof(*scene));
+}

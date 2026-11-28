@@ -889,28 +889,15 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     return status;
 }
 
-/* The next virtual sensor deleted or due, its row deleted or written, lent to the store, once
-   no device is due. */
-static void coreActorSaveVirtual(void)
+/* a rule's row, 1 when one was due; a deleted one's entry freed once its delete is with the store */
+static int coreActorSaveRule(CoreActorSave *save)
 {
-    CoreActorSave *save = &s_coreActor.lent;
-    ModelVirtual *virtual;
+    Rule *rule;
     uint32_t i;
 
-    save->hasDevice = 0;
-    save->items.count = 0;
-    save->items.ownCount = 0;
-    save->hasVirtual = 0;
-    save->hasGroup = 0;
-    save->hasScene = 0;
-    save->hasSchedule = 0;
-    save->hasRule = 0;
-    save->deleteVirtual = 0;
-
-    /* a rule's row; a deleted one's entry freed once its delete is with the store */
     for (i = 0; i < RULE_MAX; i++)
     {
-        Rule *rule = &s_coreActor.rules.entries[i];
+        rule = &s_coreActor.rules.entries[i];
 
         if (rule->id == 0 || !rule->isSaveDue)
             continue;
@@ -923,14 +910,22 @@ static void coreActorSaveVirtual(void)
             s_coreActor.isSaving = 1;
         }
 
-        return;
+        return 1;
     }
 
-    /* a schedule's row; a deleted one's entry freed once its delete is with the store */
+    return 0;
+}
+
+/* a schedule's row, 1 when one was due; a deleted one's entry freed once its delete is with the store */
+static int coreActorSaveSchedule(CoreActorSave *save)
+{
+    Schedule *schedule;
+    DcStr text;
+    uint32_t i;
+
     for (i = 0; i < SCHEDULE_MAX; i++)
     {
-        Schedule *schedule = &s_coreActor.schedules.entries[i];
-        DcStr text;
+        schedule = &s_coreActor.schedules.entries[i];
 
         if (schedule->id == 0 || !schedule->isSaveDue)
             continue;
@@ -948,13 +943,21 @@ static void coreActorSaveVirtual(void)
             s_coreActor.isSaving = 1;
         }
 
-        return;
+        return 1;
     }
 
-    /* a scene's row; a deleted one's entry freed once its delete is with the store */
+    return 0;
+}
+
+/* a scene's row, 1 when one was due; a deleted one's entry freed once its delete is with the store */
+static int coreActorSaveScene(CoreActorSave *save)
+{
+    ModelScene *scene;
+    uint32_t i;
+
     for (i = 0; i < MODEL_SCENE_MAX; i++)
     {
-        ModelScene *scene = &s_coreActor.model.scenes.scenes[i];
+        scene = &s_coreActor.model.scenes.scenes[i];
 
         if (scene->group == 0 || !scene->isSaveDue)
             continue;
@@ -964,17 +967,21 @@ static void coreActorSaveVirtual(void)
 
         if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
         {
-            scene->isSaveDue = 0;
+            ModelScenes_Saved(scene);
             s_coreActor.isSaving = 1;
-
-            if (scene->isDeleted)
-                Dc_memset(scene, 0, sizeof(*scene));
         }
 
-        return;
+        return 1;
     }
 
-    /* a group's row first; tried again at the next turn when the store takes none */
+    return 0;
+}
+
+/* a group's row, 1 when one was due; tried again at the next turn when the store takes none */
+static int coreActorSaveGroup(CoreActorSave *save)
+{
+    uint32_t i;
+
     for (i = 0; i < s_coreActor.model.groups.count; i++)
     {
         if (!s_coreActor.isGroupSaveDue[i])
@@ -989,8 +996,18 @@ static void coreActorSaveVirtual(void)
             s_coreActor.isSaving = 1;
         }
 
-        return;
+        return 1;
     }
+
+    return 0;
+}
+
+/* a virtual sensor's row, or a deleted one's delete; tried again at the next turn when the store
+   takes none */
+static void coreActorSaveVirtual(CoreActorSave *save)
+{
+    ModelVirtual *virtual;
+    uint32_t i;
 
     if (s_coreActor.virtualDeleteCount > 0)
     {
@@ -1021,11 +1038,32 @@ static void coreActorSaveVirtual(void)
         return;
     }
 
-    /* tried again at the next turn */
     if (save->hasVirtual)
         ModelVirtuals_ById(&s_coreActor.model.virtuals, save->virtual.id)->isSaveDue = 1;
     else if (s_coreActor.virtualDeleteCount < CORE_ACTOR_DELETES_MAX)
         s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = save->deleteVirtual;
+}
+
+/* The next row due of those not a device's, one a turn, lent to the store once no device is
+   due: a rule's, a schedule's, a scene's, a group's, then a virtual sensor's. */
+static void coreActorSaveRows(void)
+{
+    CoreActorSave *save = &s_coreActor.lent;
+
+    save->hasDevice = 0;
+    save->items.count = 0;
+    save->items.ownCount = 0;
+    save->hasVirtual = 0;
+    save->hasGroup = 0;
+    save->hasScene = 0;
+    save->hasSchedule = 0;
+    save->hasRule = 0;
+    save->deleteVirtual = 0;
+
+    if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveScene(save) || coreActorSaveGroup(save))
+        return;
+
+    coreActorSaveVirtual(save);
 }
 
 /* The next device due, its rows or its items, lent to the store; one at a time. */
@@ -1077,7 +1115,7 @@ static void coreActorSaveNext(void)
         return;
     }
 
-    coreActorSaveVirtual();
+    coreActorSaveRows();
 }
 
 /* Stopping: the stop is reported once nothing is left to keep. */

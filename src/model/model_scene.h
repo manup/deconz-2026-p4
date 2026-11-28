@@ -73,6 +73,9 @@ ModelScene *ModelScenes_Add(ModelScenes *scenes, uint16_t group, uint8_t id);
    createScene searches; 0 when every one is held. */
 uint8_t ModelScenes_FreeId(const ModelScenes *scenes, uint16_t group);
 
+/* The scene's row with the store: none due; a deleted one's entry free. */
+void ModelScenes_Saved(ModelScene *scene);
+
 /* The light of lightId taken out of every scene of the group, as legacy's
    deleteLightFromScenes takes it; the count of scenes it was in. */
 uint32_t ModelScenes_RemoveLight(ModelScenes *scenes, uint16_t group, uint16_t lightId);
