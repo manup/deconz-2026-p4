@@ -11,7 +11,6 @@
 #include "dc_mem.h"
 #include "rule_action_inner.h"
 
-/* a scene's call of a route's kind and method */
 static RuleActionSceneCall ruleActionRouteSceneCall(ApiRouteKind kind, HttpMethod method)
 {
     if (kind == API_ROUTE_SCENE_STORE)
@@ -26,7 +25,6 @@ static RuleActionSceneCall ruleActionRouteSceneCall(ApiRouteKind kind, HttpMetho
     return RULE_ACTION_SCENE_NAME;
 }
 
-/* a write of /groups and its scenes */
 static int ruleActionRouteGroupWrite(RuleActionWrite *write, const RuleActionInputs *in,
                                      const ApiRoute *route, HttpMethod method, DcStr body)
 {
@@ -55,7 +53,6 @@ static int ruleActionRouteGroupWrite(RuleActionWrite *write, const RuleActionInp
                             ruleActionRouteSceneCall(route->kind, method), body.text, body.length);
 }
 
-/* a write of /sensors */
 static int ruleActionRouteSensorWrite(RuleActionWrite *write, const RuleActionInputs *in,
                                       const ApiRoute *route, HttpMethod method, DcStr body)
 {
@@ -80,13 +77,12 @@ static int ruleActionRouteSensorWrite(RuleActionWrite *write, const RuleActionIn
     return RuleAction_SensorSet(write, in, id, body.text, body.length);
 }
 
-/* a write of /rules or /schedules; key the owner of a rule made */
 static int ruleActionRouteRuleWrite(RuleActionWrite *write, const RuleActionInputs *in,
-                                    const ApiRoute *route, HttpMethod method, DcStr key, DcStr body)
+                                    const ApiRoute *route, HttpMethod method, DcStr owner, DcStr body)
 {
     if (route->kind == API_ROUTE_RULES)
     {
-        RuleAction_RuleCreate(write, in, key, body.text, body.length);
+        RuleAction_RuleCreate(write, in, owner, body.text, body.length);
         return 1;
     }
 

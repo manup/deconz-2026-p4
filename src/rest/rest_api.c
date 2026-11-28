@@ -99,7 +99,6 @@ void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
     DcFnv1a_Hex(json.text, json.length, out);
 }
 
-/* a success's value as JSON: the one it refers to, or its own text */
 static DcStr restApiAnswerValue(const RuleActionAnswer *entry)
 {
     if (entry->value.text)

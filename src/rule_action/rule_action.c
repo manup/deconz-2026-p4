@@ -27,7 +27,6 @@ void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
     write->resource = 0;
 }
 
-/* a success's kind: one more of the success before it, or one of its own */
 static RuleActionAnswerKind ruleActionSuccessKind(int isAlso)
 {
     if (isAlso)

@@ -80,14 +80,12 @@ static int apiRouteIsPut(HttpMethod method)
     return method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
 }
 
-/* the route's kind, and whether method is its */
 static void apiRouteIs(ApiRoute *out, ApiRouteKind kind, int isMethodKnown)
 {
     out->kind = kind;
     out->isMethodKnown = isMethodKnown;
 }
 
-/* the id of parts[0], as written and read */
 static void apiRouteId(const DcStr *parts, ApiRoute *out)
 {
     out->idText = parts[0];
@@ -126,7 +124,6 @@ static void apiRouteSensors(const DcStr *parts, uint32_t count, HttpMethod metho
         out->idText = parts[0];
 }
 
-/* /groups/<id>/scenes and after it */
 static void apiRouteScenes(const DcStr *parts, uint32_t count, HttpMethod method, ApiRoute *out)
 {
     uint16_t scene = 0;
@@ -167,7 +164,6 @@ static void apiRouteGroups(const DcStr *parts, uint32_t count, HttpMethod method
         apiRouteId(parts, out);
 }
 
-/* /rules and /schedules: the list, and one of it */
 static void apiRouteList(ApiRouteKind list, ApiRouteKind one, const DcStr *parts, uint32_t count, HttpMethod method,
                          ApiRoute *out)
 {

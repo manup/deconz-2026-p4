@@ -11,10 +11,8 @@
 #ifndef REST_API_H
 #define REST_API_H
 
-/* A call of the REST API as a resource's module answers it: the request, its route and
-   body, and the answer it writes, its status and its JSON; and legacy's answers every
-   resource gives, its errors (legacy's errorToMap) and a success of an id. The rest
-   actor makes the call, finds the resource by its name and sends what was written. Pure. */
+/* A call of the REST API: its request, route, body and answer; its one dispatch, and the answers
+   and errors every resource gives as legacy's errorToMap writes them. Pure. */
 
 #include <stdint.h>
 #include "dc_digest.h"

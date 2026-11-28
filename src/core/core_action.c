@@ -25,7 +25,6 @@ static DeviceRefusal coreActionGroup(uint16_t address, const DeviceCommandIn *co
     return CoreActor_GroupAction(address, commands, count, transitionMs, action);
 }
 
-/* the core actor's calls of a group and its scenes */
 static uint16_t coreActionMakeGroup(DcStr name, DcStr type, DcStr className, DcStr uniqueId)
 {
     return CoreActor_MakeGroup(name, type, className, uniqueId);
@@ -112,7 +111,6 @@ static int coreActionDeleteSchedule(uint16_t id)
     return CoreActor_ScheduleDelete(id);
 }
 
-/* the core actor's request of a sensor's items, its set of one by the client */
 static uint32_t coreActionItems(uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                                 uint32_t count, DeviceRefusal *refusal)
 {
@@ -127,7 +125,6 @@ static ModelItemResult coreActionSetItem(uint64_t ieee, uint32_t resource, const
     return CoreActor_SetItem(ieee, resource, name, value);
 }
 
-/* the core actor's calls of a virtual sensor */
 static ModelItemResult coreActionSetVirtual(uint16_t id, const char *name, const ModelValue *value)
 {
     return CoreActor_SetVirtualItem(id, name, value);
