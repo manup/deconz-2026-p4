@@ -491,17 +491,64 @@ static void ruleActionGroupSuccess(RuleActionWrite *write, uint16_t id, const ch
                               0);
 }
 
-int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+/* class (a Room's), name and hidden, every value checked first: 1, or 0 and the first fault alone */
+static int ruleActionGroupSetChecked(RuleActionWrite *write, const ModelGroup *group, uint16_t id)
 {
-    const RuleActionInputs *in = write->in;
-    const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
-    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
-    const JsonKey *key;
-    RuleActionLights lights;
     char address[RULE_ACTION_ADDRESS_MAX];
     char parameter[RULE_ACTION_ADDRESS_MAX];
+    DcStr at = RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address));
+    const JsonKey *key = JsonKeys_Find(&write->keys, "class");
+
+    if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != JSON_KEY_STRING ||
+                key->text[0] == '\0'))
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
+                              key->text, ", for parameter, class", "");
+        return 0;
+    }
+
+    key = JsonKeys_Find(&write->keys, "name");
+
+    if (key && (key->value != JSON_KEY_STRING || DcStr_Trimmed(JsonKey_Text(key)).length > RULE_ACTION_GROUP_NAME_MAX))
+    {
+        (void)RuleActionInner_Address("/groups/", id, "/name", 0, parameter, sizeof(parameter));
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, at, "invalid value, ", key->text,
+                              ", for parameter, ", parameter);
+        return 0;
+    }
+
+    key = JsonKeys_Find(&write->keys, "hidden");
+
+    if (key && key->value != JSON_KEY_BOOL)
+    {
+        (void)RuleActionInner_Address("/groups/", id, "/hidden", 0, parameter, sizeof(parameter));
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, at, "invalid value for parameter, ",
+                              parameter, "", "");
+        return 0;
+    }
+
+    return 1;
+}
+
+/* a list key of Phoscon's, multideviceids or lightsequence, set as text "a,b" and its success */
+static void ruleActionGroupSetList(RuleActionWrite *write, const ModelGroup *group, uint16_t id, const char *name,
+                                   ModelGroupField field)
+{
+    const JsonKey *key = JsonKeys_Find(&write->keys, name);
     char list[MODEL_GROUP_LIST_TEXT_MAX];
+
+    if (key && ruleActionGroupListText(write, key->raw, list, sizeof(list)) &&
+        write->in->sink->setGroupText(group->address, field, DcStr_Bounded(list, sizeof(list))))
+        ruleActionGroupSuccess(write, id, name, key->raw);
+}
+
+int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+{
+    const RuleActionSink *sink = write->in->sink;
+    const ModelGroup *group = ModelGroups_ById(&write->in->model->groups, id);
+    char address[RULE_ACTION_ADDRESS_MAX];
+    RuleActionLights lights;
+    const JsonKey *key;
 
     if (!group)
         return 0;
@@ -514,38 +561,8 @@ int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *bo
         return 1;
     }
 
-    /* every value checked first, the first fault alone */
-    key = JsonKeys_Find(&write->keys, "class");
-
-    if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != JSON_KEY_STRING ||
-                key->text[0] == '\0'))
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
-                              key->text, ", for parameter, class", "");
+    if (!ruleActionGroupSetChecked(write, group, id))
         return 1;
-    }
-
-    key = JsonKeys_Find(&write->keys, "name");
-
-    if (key && (key->value != JSON_KEY_STRING || DcStr_Trimmed(JsonKey_Text(key)).length > RULE_ACTION_GROUP_NAME_MAX))
-    {
-        (void)RuleActionInner_Address("/groups/", id, "/name", 0, parameter, sizeof(parameter));
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
-                              RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),
-                              "invalid value, ", key->text, ", for parameter, ", parameter);
-        return 1;
-    }
-
-    key = JsonKeys_Find(&write->keys, "hidden");
-
-    if (key && key->value != JSON_KEY_BOOL)
-    {
-        (void)RuleActionInner_Address("/groups/", id, "/hidden", 0, parameter, sizeof(parameter));
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
-                              RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),
-                              "invalid value for parameter, ", parameter, "", "");
-        return 1;
-    }
 
     key = JsonKeys_Find(&write->keys, "class");
 
@@ -555,8 +572,7 @@ int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *bo
     key = JsonKeys_Find(&write->keys, "name");
 
     /* legacy's success tells the name trimmed, as it is set */
-    if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_NAME,
-                                  DcStr_Trimmed(JsonKey_Text(key))))
+    if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_NAME, DcStr_Trimmed(JsonKey_Text(key))))
         RuleActionInner_SuccessText(write,
                                     RuleActionInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),
                                     DcStr_Trimmed(JsonKey_Text(key)));
@@ -567,32 +583,19 @@ int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *bo
         ruleActionGroupSuccess(write, id, "hidden", key->raw);
 
     key = JsonKeys_Find(&write->keys, "lights");
+    lights = RULE_ACTION_LIGHTS_DONE;
 
     if (key)
-    {
         lights = ruleActionGroupLights(write, group, id, key->raw);
 
-        if (lights == RULE_ACTION_LIGHTS_BAD)
-            write->status = 400;
+    if (lights == RULE_ACTION_LIGHTS_BAD)
+        write->status = 400;
 
-        if (lights == RULE_ACTION_LIGHTS_DONE)
-            ruleActionGroupSuccess(write, id, "lights", key->raw);
-    }
+    if (key && lights == RULE_ACTION_LIGHTS_DONE)
+        ruleActionGroupSuccess(write, id, "lights", key->raw);
 
-    key = JsonKeys_Find(&write->keys, "multideviceids");
-
-    if (key && ruleActionGroupListText(write, key->raw, list, sizeof(list)) &&
-        sink->setGroupText(group->address, MODEL_GROUP_FIELD_MULTI_DEVICE_IDS,
-                           DcStr_Bounded(list, sizeof(list))))
-        ruleActionGroupSuccess(write, id, "multideviceids", key->raw);
-
-    key = JsonKeys_Find(&write->keys, "lightsequence");
-
-    if (key && ruleActionGroupListText(write, key->raw, list, sizeof(list)) &&
-        sink->setGroupText(group->address, MODEL_GROUP_FIELD_LIGHT_SEQUENCE,
-                           DcStr_Bounded(list, sizeof(list))))
-        ruleActionGroupSuccess(write, id, "lightsequence", key->raw);
-
+    ruleActionGroupSetList(write, group, id, "multideviceids", MODEL_GROUP_FIELD_MULTI_DEVICE_IDS);
+    ruleActionGroupSetList(write, group, id, "lightsequence", MODEL_GROUP_FIELD_LIGHT_SEQUENCE);
     return 1;
 }
 
