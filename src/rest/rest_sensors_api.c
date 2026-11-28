@@ -72,8 +72,8 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (call->method == HTTP_METHOD_DELETE)
     {
-        if (!RestSensors_Delete(call->write, CoreActor_Model(), Model_SensorRestId(CoreActor_Model(), path.id), call->body,
-                                call->bodyLength, CoreActor_ActionSink(), answer))
+        if (!RestSensors_Delete(call->write, CoreActor_Model(), Model_SensorRestId(CoreActor_Model(), path.id),
+                                call->body, call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
