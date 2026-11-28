@@ -75,8 +75,7 @@ typedef struct RestCall
 {
     const RestRoute *route;
     HttpMethod method;
-    const char *body;               /* the request's, read before the answer is written */
-    uint32_t bodyLength;
+    DcStr body;                     /* the request's, read before the answer is written */
     RestAnswer *answer;
     RuleActionWrite *write;         /* a write's workspace, the actor's */
     const RuleActionInputs *in;     /* what a write reads and acts through */

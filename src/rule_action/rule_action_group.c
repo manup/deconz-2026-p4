@@ -218,7 +218,7 @@ static void ruleActionGroupActed(RuleActionWrite *write, uint16_t id, const Rule
                                    keys->tt);
 }
 
-int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     const Model *model = in->state.model;
@@ -232,7 +232,7 @@ int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, const char *body
     if (!group || (id == 0 && !model->groups.isAllKept))
         return 0;
 
-    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, at, "body contains invalid JSON", "", "", "");
         return 1;
@@ -335,12 +335,12 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
     return 1;
 }
 
-void RuleActionGroup_Create(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionGroup_Create(RuleActionWrite *write, DcStr body)
 {
     RuleActionNewGroup group;
     uint16_t made;
 
-    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/groups"),
                               "body contains invalid JSON", "", "", "");
@@ -545,7 +545,7 @@ static void ruleActionGroupSetList(RuleActionWrite *write, const ModelGroup *gro
         ruleActionGroupSuccess(write, id, name, key->raw);
 }
 
-int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, DcStr body)
 {
     const RuleActionSink *sink = write->in->sink;
     const ModelGroup *group = ModelGroups_ById(&write->in->state.model->groups, id);
@@ -556,7 +556,7 @@ int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, const char *body, u
     if (!group)
         return 0;
 
-    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON,
                               RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),

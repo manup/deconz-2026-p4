@@ -364,8 +364,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
     {
         call.route = &route;
         call.method = (HttpMethod)request->method;
-        call.body = s_body;
-        call.bodyLength = bodyLength;
+        call.body = DcStr_Make(s_body, bodyLength);
         call.answer = answer;
         call.write = &s_rest.actionWrite;
         call.in = CoreActor_ActionInputs();

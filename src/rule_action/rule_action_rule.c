@@ -187,7 +187,7 @@ static int ruleActionRuleLists(JsonParse *json, JsonParseRef conditions, JsonPar
     return actions == JSON_PARSE_NONE || ruleActionRuleList(json, actions, out->actions, &out->input.actions);
 }
 
-static int ruleActionRuleReadMake(const Rules *rules, const char *body, uint32_t length, RuleActionRuleBody *out,
+static int ruleActionRuleReadMake(const Rules *rules, DcStr body, RuleActionRuleBody *out,
                                   RuleActionWrite *write)
 {
     JsonParseRef conditions;
@@ -196,7 +196,7 @@ static int ruleActionRuleReadMake(const Rules *rules, const char *body, uint32_t
 
     Dc_memset(out, 0, sizeof(*out));
 
-    if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
@@ -242,8 +242,8 @@ static int ruleActionRuleReadMake(const Rules *rules, const char *body, uint32_t
     return 1;
 }
 
-static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *body, uint32_t length,
-                                 RuleActionRuleBody *out, RuleActionWrite *write)
+static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, DcStr body, RuleActionRuleBody *out,
+                                 RuleActionWrite *write)
 {
     static const char *const known[] = { "name", "status", "actions", "conditions", "periodic" };
     char address[32];
@@ -258,7 +258,7 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *bo
     Dc_memset(out, 0, sizeof(*out));
     at = RuleActionInner_Address("/rules/", id, "", 0, address, sizeof(address));
 
-    if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
@@ -345,13 +345,13 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
         RuleActionInner_NoneSet(write);
 }
 
-void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length)
+void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     uint16_t id;
 
-    if (!ruleActionRuleReadMake(in->state.rules, body, length, &write->rule, write))
+    if (!ruleActionRuleReadMake(in->state.rules, body, &write->rule, write))
         return;
 
     /* its owner the key of the call that makes it, as legacy's */
@@ -364,7 +364,7 @@ void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, const char *body
         RuleActionInner_SuccessId(write, id);
 }
 
-int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -373,7 +373,7 @@ int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, const char *body, ui
     if (!Rules_Find(in->state.rules, id))
         return 0;
 
-    if (!ruleActionRuleReadSet(in->state.rules, id, body, length, &write->rule, write))
+    if (!ruleActionRuleReadSet(in->state.rules, id, body, &write->rule, write))
         return 1;
 
     if (!sink->setRule(id, &write->rule.input))

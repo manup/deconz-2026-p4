@@ -106,7 +106,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     return 1;
 }
 
-int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, DcStr body)
 {
     const ModelGroup *group = ModelGroups_ById(&write->in->state.model->groups, id);
     char scenes[RULE_ACTION_ADDRESS_MAX];
@@ -121,7 +121,7 @@ int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body
 
     at = RuleActionInner_Address("/groups/", id, "/scenes", 0, scenes, sizeof(scenes));
 
-    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK || write->keys.count == 0)
+    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK || write->keys.count == 0)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON,
                               RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),
@@ -258,8 +258,7 @@ static void ruleActionSceneName(RuleActionWrite *write, const ModelGroup *group,
         RuleActionInner_SuccessText(write, at, name);
 }
 
-int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call, const char *body,
-                          uint32_t length)
+int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleActionSceneCall call, DcStr body)
 {
     uint16_t id = route->id;
     const Model *model = write->in->state.model;
@@ -293,7 +292,7 @@ int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleAct
 
     write->keys.count = 0;
 
-    if (length > 0 && JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    if (body.length > 0 && JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, at, "body contains invalid JSON", "", "", "");
         return 1;

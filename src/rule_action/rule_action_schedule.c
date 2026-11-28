@@ -52,14 +52,14 @@ static void ruleActionScheduleFault(RuleActionWrite *write, const ScheduleFault 
     RuleActionInner_Fault(write, 400, type, address, a, b, c, "");
 }
 
-void RuleActionSchedule_Create(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionSchedule_Create(RuleActionWrite *write, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     ScheduleFault fault;
     uint16_t id;
 
-    id = sink->makeSchedule(body, length, &fault);
+    id = sink->makeSchedule(body.text, body.length, &fault);
 
     if (id == 0)
         ruleActionScheduleFault(write, &fault);
@@ -88,7 +88,7 @@ static void ruleActionScheduleKeyError(RuleActionWrite *write, const ScheduleKey
                               ", for parameter ", result->key);
 }
 
-int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -99,7 +99,7 @@ int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, const char *body
     DcStr at;
     uint32_t i;
 
-    if (!sink->setSchedule(id, body, length, &write->schedule))
+    if (!sink->setSchedule(id, body.text, body.length, &write->schedule))
         return 0;
 
     at = RuleActionInner_Address("/schedules/", id, "", 0, address, sizeof(address));

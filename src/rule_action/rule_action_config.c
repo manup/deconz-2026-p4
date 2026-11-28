@@ -44,7 +44,7 @@ static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, Json
     return 0;
 }
 
-void RuleActionConfig_Put(RuleActionWrite *write, const char *body, uint32_t length)
+void RuleActionConfig_Put(RuleActionWrite *write, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
@@ -54,7 +54,7 @@ void RuleActionConfig_Put(RuleActionWrite *write, const char *body, uint32_t len
     long unlockS = -1;
     JsonParse json;
 
-    if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/config"),

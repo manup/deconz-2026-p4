@@ -29,8 +29,7 @@ RestCallResult HarnessRest_Call(HarnessRest *rest, HttpMethod method, const char
     Dc_memset(&call, 0, sizeof(call));
     call.route = &route;
     call.method = method;
-    call.body = body;
-    call.bodyLength = length;
+    call.body = DcStr_Make(body, length);
     call.answer = &rest->answer;
     call.write = rest->write;
     call.in = rest->in;

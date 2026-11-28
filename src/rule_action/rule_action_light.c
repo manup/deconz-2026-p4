@@ -281,7 +281,7 @@ static void ruleActionLightCommands(RuleActionWrite *write, uint16_t id, const R
         ruleActionLightSwitch(write, id, 0);
 }
 
-int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+int RuleActionLight_State(RuleActionWrite *write, uint16_t id, DcStr body)
 {
     const RuleActionInputs *in = write->in;
     char stateText[RULE_ACTION_ADDRESS_MAX];
@@ -305,7 +305,7 @@ int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body,
         return 1;
     }
 
-    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    if (JsonKeys_Parse(body.text, body.length, &write->keys) != DC_OK)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, state, "body contains invalid JSON", "", "",
                               "");
