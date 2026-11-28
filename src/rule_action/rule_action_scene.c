@@ -29,7 +29,7 @@ static DcStr ruleActionSceneAddress(uint16_t id, uint8_t scene, const char *rest
 /* legacy's "resource, /groups/<id>/scenes/<what>, already exists" at /groups/<id>/scenes */
 static void ruleActionSceneDuplicate(RuleActionWrite *write, DcStr address, const char *what)
 {
-    char path[128];
+    char path[RULE_ACTION_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, path, sizeof(path));
@@ -75,7 +75,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     if (key && (key->value != JSON_KEY_STRING || name->length > MODEL_SCENE_NAME_MAX))
         return ruleActionNewSceneRefused(write, id, key);
 
-    for (i = 0; key && i < 256; i++)
+    for (i = 0; key && i < RULE_ACTION_SCENE_IDS; i++)
     {
         other = ModelScenes_FindConst(scenes, group->address, (uint8_t)i);
 
@@ -91,7 +91,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     if (!key)
         return 1;
 
-    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
+    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number >= RULE_ACTION_SCENE_IDS)
         return ruleActionNewSceneRefused(write, id, key);
 
     *sceneId = (uint8_t)key->number;
@@ -146,13 +146,13 @@ int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body
    legacy's recallScene steps; 0 when it has none */
 static int ruleActionSceneStep(const Model *model, const ModelGroup *group, int step, uint8_t *out)
 {
-    uint8_t ids[256];
+    uint8_t ids[RULE_ACTION_SCENE_IDS];
     uint32_t count = 0;
     uint32_t i;
     int index = -1;
     const ModelScene *scene;
 
-    for (i = 0; i < 256; i++)
+    for (i = 0; i < RULE_ACTION_SCENE_IDS; i++)
     {
         scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
 
@@ -162,7 +162,8 @@ static int ruleActionSceneStep(const Model *model, const ModelGroup *group, int 
         if (group->action.hasScene && group->action.scene == i)
             index = (int)count;
 
-        ids[count++] = (uint8_t)i;
+        ids[count] = (uint8_t)i;
+        count++;
     }
 
     if (count == 0)
@@ -215,7 +216,8 @@ static void ruleActionSceneStore(RuleActionWrite *write, const ModelGroup *group
     char parameter[RULE_ACTION_ADDRESS_MAX];
     uint16_t tt = 0;
 
-    if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
+    if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 ||
+                key->number > RULE_ACTION_UINT16_MAX))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
                               ruleActionSceneAddress(id, sceneId, "/transitiontime", parameter, sizeof(parameter)),

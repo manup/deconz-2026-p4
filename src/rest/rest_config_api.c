@@ -21,6 +21,8 @@
 #define REST_CONFIG_VERSION_MAX 32
 #define REST_CONFIG_NAME "Phoscon-GW"   /* legacy's gateway name until one is set */
 
+#define REST_CONFIG_BRIDGE_ID_SIZE 17   /* the coordinator's IEEE address in hex, and its end */
+
 static uint16_t s_httpPort;
 static char s_version[REST_CONFIG_VERSION_MAX];
 
@@ -40,7 +42,7 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
 {
     const Model *model = reads->core->model;
     const NetInfo *network = &reads->core->devices->network;
-    char bridgeId[17];
+    char bridgeId[REST_CONFIG_BRIDGE_ID_SIZE];
     char utc[DC_TIME_TEXT_LENGTH + 1];
     char local[DC_TIME_TEXT_LENGTH + 1];
     U_SStream ss;

@@ -35,7 +35,10 @@ int ApiPath_Parse(DcStr path, ApiPath *out)
             return 0;
 
         if (i > start)
-            split[count++] = DcStr_Make(path.text + start, i - start);
+        {
+            split[count] = DcStr_Make(path.text + start, i - start);
+            count++;
+        }
 
         start = i + 1;
     }
@@ -66,7 +69,10 @@ int ApiPath_Parse(DcStr path, ApiPath *out)
     out->address = DcStr_Make(begin, (uint32_t)(end - begin));
 
     for (i = first + 1; i < count; i++)
-        out->parts[out->partCount++] = split[i];
+    {
+        out->parts[out->partCount] = split[i];
+        out->partCount++;
+    }
 
     return 1;
 }

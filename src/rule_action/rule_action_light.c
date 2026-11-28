@@ -11,7 +11,6 @@
 #include "dc_mem.h"
 #include "rule_action_inner.h"
 
-#define RULE_ACTION_LIGHT_UINT16_MAX 0xffff
 
 static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
 {
@@ -99,7 +98,7 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     DdfCommand command;
     const char *name = key->name;
     DcStr at = ruleActionLightAddress(id, name, address, sizeof(address));
-    int64_t max = RULE_ACTION_LIGHT_UINT16_MAX;
+    int64_t max = RULE_ACTION_UINT16_MAX;
     int isCommand = Dc_streq(name, "on") || Dc_streq(name, "bri") || Dc_streq(name, "ct");
     int isOffered = 0;
 
@@ -126,9 +125,8 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     if (isCommand)
         *hasCommand = 1;
 
-    /* legacy's bounds: bri at most 255, a colour temperature and a transition time 65535 */
     if (Dc_streq(name, "bri"))
-        max = 0xff;
+        max = RULE_ACTION_BRI_MAX;
 
     if ((Dc_streq(name, "on") && key->value == JSON_KEY_BOOL) ||
         (!Dc_streq(name, "on") && key->value == JSON_KEY_NUMBER && key->isInteger && key->number >= 0 &&

@@ -90,10 +90,10 @@ static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, ui
 /* key, bri, ct or transitiontime, in legacy's bounds; 0 and its fault outside them */
 static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const JsonKey *key, RuleActionGroupKeys *out)
 {
-    double max = 65535.0;
+    double max = RULE_ACTION_UINT16_MAX;
 
     if (Dc_streq(key->name, "bri"))
-        max = 255.0;
+        max = RULE_ACTION_BRI_MAX;
 
     if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
     {
@@ -311,7 +311,8 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
     if (key)
         length = Dc_strnlen(key->text, sizeof(key->text));
 
-    if (key && (key->value != JSON_KEY_STRING || (length != 11 && length != 14)))
+    if (key && (key->value != JSON_KEY_STRING ||
+                (length != RULE_ACTION_GROUP_UID_SHORT && length != RULE_ACTION_GROUP_UID_LONG)))
         return ruleActionNewGroupRefused(write, key);
 
     if (key)
@@ -387,7 +388,10 @@ static int ruleActionGroupListText(RuleActionWrite *write, DcStr raw, char *out,
             return 0;
 
         if (used > 0)
-            out[used++] = ',';
+        {
+            out[used] = ',';
+            used++;
+        }
 
         Dc_memcpy(out + used, item, length);
         used += length;
@@ -451,7 +455,8 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
             continue;
         }
 
-        listed[count++] = lightId;
+        listed[count] = lightId;
+        count++;
 
         if (!sink->addLight(lightId, group->address))
         {
