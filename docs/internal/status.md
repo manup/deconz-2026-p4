@@ -180,7 +180,7 @@ Measured on macOS 27 (arm64):
   and a sub-device's `meta`, buttons and button events are skipped (180 in the corpus).
 - **The core queue carries every indication now**, beside the supervisor's lifecycle
   messages, at 64 slots: a burst of reports could fill it, and a lifecycle message lost
-  fails the supervisor. To be sized within the memory budget (coding rules §5) as the model grows.
+  fails the supervisor. To be sized within the memory budget (coding rules §4) as the model grows.
 - **Items kept as legacy keeps them, with three deviations** (2026-11-23,
   `keep-parity.md`): an unchanged item's row time is not written again; at the stop
   every item marked is written, its store delay or not; a string is written as UTF-8
@@ -206,7 +206,7 @@ Measured on macOS 27 (arm64):
   only in the incoming windows it saves.
 - **The runtime's arena is sized for M1 to M3**: 1 MiB, at 90 % in a run of 272 s on
   the RCP with no client, against 52 % in the suites. The application's budget is
-  32 to 64 MiB (coding rules §5), so the arena is sized again with the model and
+  32 to 64 MiB (coding rules §4), so the arena is sized again with the model and
   the REST API rather than tuned now.
 - **The bench's defaults.** On this bench `deconz` is never started
   without `--appdata` and `--dev`: its defaults would open legacy deCONZ's own
