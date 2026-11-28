@@ -11,7 +11,7 @@
 #ifndef STATS_ACTOR_H
 #define STATS_ACTOR_H
 
-/* The web app's stats actor (webapp-plan.md §2), on the core queue beside the model: the
+/* The web app's stats actor, on the core queue beside the model: the
    http actor's handler for GET /stats. A request asks the store, network 0 and the http
    actor for their reports (stats.h), each answering on its own thread, and reads on core
    what core owns: the model, its scratch, the atoms, the DDFs and the runtime. Once all

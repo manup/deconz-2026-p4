@@ -11,7 +11,7 @@
 #ifndef STATS_JSON_H
 #define STATS_JSON_H
 
-/* The web app's snapshot as JSON (webapp-plan.md §3), the shape webapp/js/state.js reads
+/* The web app's snapshot as JSON, the shape webapp/js/state.js reads
    and test/fixtures/webapp/snapshot.json holds: status, the sources' regions and
    counters, the model's devices. Pure: what to write in, JSON out, keys in the order
    the writer asks. No key, network key or link key is among any of it. */
