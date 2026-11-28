@@ -257,21 +257,89 @@ int RuleActionInner_GroupAction(RuleActionWrite *write, uint16_t id, const char 
     return 1;
 }
 
-void RuleActionInner_GroupCreate(RuleActionWrite *write, const char *body, uint32_t length)
+/* a new group's keys, checked */
+typedef struct RuleActionNewGroup
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
-    const JsonKey *name;
-    DcStr nameText;
-    const JsonKey *type;
-    const JsonKey *className;
-    const JsonKey *uniqueId;
-    DcStr typeText = DC_STR("LightGroup");
-    DcStr classText = DC_STR("Other");
-    DcStr uniqueText = DC_STR("");
-    uint16_t made;
+    DcStr name;
+    DcStr type;
+    DcStr className;
+    DcStr uniqueId;
+} RuleActionNewGroup;
+
+/* a new group's key of a value legacy's createGroup takes not */
+static int ruleActionNewGroupRefused(RuleActionWrite *write, const JsonKey *key)
+{
+    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
+                          ", for parameter, ", key->name);
+    return 0;
+}
+
+/* type, a Room's class, uniqueid and the name required, each checked in legacy's order: 1, or 0
+   and the first fault */
+static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *out)
+{
+    const JsonKey *key = JsonKeys_Find(&write->keys, "type");
+    uint32_t length;
     uint32_t i;
     int isType = 0;
+
+    out->type = DC_STR("LightGroup");
+    out->className = DC_STR("Other");
+    out->uniqueId = DC_STR("");
+
+    for (i = 0; key && i < sizeof(s_types) / sizeof(s_types[0]); i++)
+        isType = isType || (key->value == JSON_KEY_STRING && Dc_streq(key->text, s_types[i]));
+
+    if (key && !isType)
+        return ruleActionNewGroupRefused(write, key);
+
+    if (key)
+        out->type = JsonKey_Text(key);
+
+    key = JsonKeys_Find(&write->keys, "class");
+
+    if (key && DcStr_EqualText(out->type, "Room"))
+    {
+        if (key->value != JSON_KEY_STRING || key->text[0] == '\0' ||
+            Dc_strnlen(key->text, sizeof(key->text)) > MODEL_GROUP_TYPE_MAX)
+            return ruleActionNewGroupRefused(write, key);
+
+        out->className = JsonKey_Text(key);
+    }
+
+    key = JsonKeys_Find(&write->keys, "uniqueid");
+    length = 0;
+
+    if (key)
+        length = Dc_strnlen(key->text, sizeof(key->text));
+
+    if (key && (key->value != JSON_KEY_STRING || (length != 11 && length != 14)))
+        return ruleActionNewGroupRefused(write, key);
+
+    if (key)
+        out->uniqueId = JsonKey_Text(key);
+
+    key = JsonKeys_Find(&write->keys, "name");
+
+    if (!key)
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/groups"),
+                              "missing parameters in body", "", "", "");
+        return 0;
+    }
+
+    out->name = DcStr_Trimmed(JsonKey_Text(key));
+
+    if (key->value != JSON_KEY_STRING || out->name.length == 0 || out->name.length > RULE_ACTION_GROUP_NAME_MAX)
+        return ruleActionNewGroupRefused(write, key);
+
+    return 1;
+}
+
+void RuleActionInner_GroupCreate(RuleActionWrite *write, const char *body, uint32_t length)
+{
+    RuleActionNewGroup group;
+    uint16_t made;
 
     if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
     {
@@ -280,73 +348,10 @@ void RuleActionInner_GroupCreate(RuleActionWrite *write, const char *body, uint3
         return;
     }
 
-    type = JsonKeys_Find(&write->keys, "type");
-
-    if (type)
-    {
-        for (i = 0; i < sizeof(s_types) / sizeof(s_types[0]); i++)
-            isType = isType || (type->value == JSON_KEY_STRING && Dc_streq(type->text, s_types[i]));
-
-        if (!isType)
-        {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
-                                  type->text, ", for parameter, type", "");
-            return;
-        }
-
-        typeText = JsonKey_Text(type);
-    }
-
-    className = JsonKeys_Find(&write->keys, "class");
-
-    if (className && DcStr_EqualText(typeText, "Room"))
-    {
-        if (className->value != JSON_KEY_STRING || className->text[0] == '\0' ||
-            Dc_strnlen(className->text, sizeof(className->text)) > MODEL_GROUP_TYPE_MAX)
-        {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
-                                  className->text, ", for parameter, class", "");
-            return;
-        }
-
-        classText = JsonKey_Text(className);
-    }
-
-    uniqueId = JsonKeys_Find(&write->keys, "uniqueid");
-
-    if (uniqueId)
-    {
-        i = Dc_strnlen(uniqueId->text, sizeof(uniqueId->text));
-
-        if (uniqueId->value != JSON_KEY_STRING || (i != 11 && i != 14))
-        {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
-                                  uniqueId->text, ", for parameter, uniqueid", "");
-            return;
-        }
-
-        uniqueText = JsonKey_Text(uniqueId);
-    }
-
-    name = JsonKeys_Find(&write->keys, "name");
-
-    if (!name)
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/groups"),
-                              "missing parameters in body", "", "", "");
+    if (!ruleActionNewGroupKeys(write, &group))
         return;
-    }
 
-    nameText = DcStr_Trimmed(JsonKey_Text(name));
-
-    if (name->value != JSON_KEY_STRING || nameText.length == 0 || nameText.length > RULE_ACTION_GROUP_NAME_MAX)
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
-                              name->text, ", for parameter, name", "");
-        return;
-    }
-
-    made = sink->makeGroup(nameText, typeText, classText, uniqueText);
+    made = write->in->sink->makeGroup(group.name, group.type, group.className, group.uniqueId);
 
     if (made == 0)
     {
