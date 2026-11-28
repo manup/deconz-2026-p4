@@ -62,8 +62,8 @@ static void deviceAsk(Devices *devices, uint32_t nowMs)
     request.tag = DeviceTag_Make(index, DEVICE_TAG_NEIGHBORS, round->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = round->address;
-    request.profileId = ZDP_CODEC_PROFILE;
-    request.clusterId = ZDP_CODEC_MGMT_LQI_REQ;
+    request.profileId = ZDP_PROFILE;
+    request.clusterId = ZDP_MGMT_LQI_REQ;
     request.txOptions = NET_TX_OPTION_ACK;
     request.asduLength = (uint16_t)ZdpCodec_MgmtLqiReq(round->step, round->startIndex, request.asdu, NET_ASDU_MAX);
     round->deadlineMs = nowMs + DEVICE_NEIGHBORS_ANSWER_MS;
@@ -180,7 +180,7 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     ZdpCodecLqiTable table;
     uint32_t i;
 
-    if (indication->profileId != ZDP_CODEC_PROFILE || indication->clusterId != ZDP_CODEC_MGMT_LQI_RSP)
+    if (indication->profileId != ZDP_PROFILE || indication->clusterId != ZDP_MGMT_LQI_RSP)
         return 0;
 
     /* none but the round asks for one: a stale or a stray one is dropped */
@@ -192,7 +192,7 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     if (table.isMalformed)
         devices->model->stats.answersMalformed++;
 
-    if (table.status != ZDP_CODEC_SUCCESS || (table.isMalformed && table.recordCount == 0))
+    if (table.status != ZDP_SUCCESS || (table.isMalformed && table.recordCount == 0))
     {
         deviceFinishRound(devices, 0, nowMs);
         return 1;

@@ -17,6 +17,8 @@ The zdp module turns the frames of Zigbee's device profile into fields, and fiel
 
 The model also uses it to read and store a simple descriptor in zll.db the way legacy deCONZ keeps it.
 
+**zdp_spec** names the device profile's identifiers as the specification names them: the profile, its request and response clusters, status codes and a binding's address modes. Every module takes them from here.
+
 ## Interface
 
 The Overview shows everything that crosses the boundary. The codec takes and returns only octets and plain structs.
@@ -44,4 +46,4 @@ This runs the codec's unit test, and its fuzz target on fixed inputs.
 - [model](model.md): what is kept in zll.db, descriptors among it.
 - [zcl](zcl.md): the Cluster Library's frames.
 - [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [network map plan](../internal/network-map-plan.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match legacy deCONZ.
-- The header: `zdp_codec.h` in `src/zdp`.
+- The headers: `zdp_codec.h` and `zdp_spec.h` in `src/zdp`.

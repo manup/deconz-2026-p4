@@ -1580,7 +1580,7 @@ static void testDimmerGroupKept(void)
     CHECK(configGroup && strcmp(DC_TEXT_GET(configGroup->text).text, "20000") == 0 && s_test.model.groups.count == 1,
           "the new run takes its config/group as kept: no group allocated");
     unbound = testModelEventOf(DEVICE_EVENT_UNBOUND, TEST_DIMMER_IEEE);
-    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == ZDP_CODEC_BIND_GROUP &&
+    CHECK(s_test.model.stats.bindingsMade == 0 && unbound && unbound->stray.dstMode == ZDP_BIND_GROUP &&
           unbound->stray.clusterId == 0x0008 && unbound->stray.group == TEST_OTHER_GROUP && made > 0,
           "its bindings found in its table, none made again; Level's binding to another group removed");
 

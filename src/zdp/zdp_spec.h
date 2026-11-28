@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef ZDP_SPEC_H
+#define ZDP_SPEC_H
+
+/* The Zigbee device profile's identifiers p4 uses (R23.1 2.4), named as the specification
+   names them: the profile's id, the request and response clusters, the status codes
+   (Table 2-139) and a binding's destination address modes (Table 2-106). */
+
+#define ZDP_PROFILE 0x0000
+#define ZDP_RESPONSE 0x8000                 /* set in a response's cluster */
+
+/* clusters */
+#define ZDP_NODE_DESC_REQ 0x0002
+#define ZDP_SIMPLE_DESC_REQ 0x0004
+#define ZDP_ACTIVE_EP_REQ 0x0005
+#define ZDP_NODE_DESC_RSP 0x8002
+#define ZDP_SIMPLE_DESC_RSP 0x8004
+#define ZDP_ACTIVE_EP_RSP 0x8005
+#define ZDP_BIND_REQ 0x0021
+#define ZDP_UNBIND_REQ 0x0022
+#define ZDP_MGMT_LQI_REQ 0x0031
+#define ZDP_MGMT_BIND_REQ 0x0033
+#define ZDP_MGMT_LEAVE_REQ 0x0034
+#define ZDP_BIND_RSP 0x8021
+#define ZDP_UNBIND_RSP 0x8022
+#define ZDP_MGMT_LQI_RSP 0x8031
+#define ZDP_MGMT_BIND_RSP 0x8033
+
+/* status */
+#define ZDP_SUCCESS 0x00
+#define ZDP_NOT_SUPPORTED 0x84
+#define ZDP_NOT_PERMITTED 0x8b
+
+/* a binding's destination address mode */
+#define ZDP_BIND_GROUP 0x01
+#define ZDP_BIND_IEEE 0x03
+
+#endif /* ZDP_SPEC_H */

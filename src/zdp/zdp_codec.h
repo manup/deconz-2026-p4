@@ -18,34 +18,12 @@
 
 #include <stdint.h>
 #include "dc_status.h"
-
-#define ZDP_CODEC_PROFILE 0x0000           /* the device profile's id (R23 2.4) */
-#define ZDP_CODEC_RESPONSE 0x8000          /* set in a response's cluster */
-#define ZDP_CODEC_NODE_DESC_REQ 0x0002
-#define ZDP_CODEC_SIMPLE_DESC_REQ 0x0004
-#define ZDP_CODEC_ACTIVE_EP_REQ 0x0005
-#define ZDP_CODEC_NODE_DESC_RSP 0x8002
-#define ZDP_CODEC_SIMPLE_DESC_RSP 0x8004
-#define ZDP_CODEC_ACTIVE_EP_RSP 0x8005
-#define ZDP_CODEC_BIND_REQ 0x0021
-#define ZDP_CODEC_UNBIND_REQ 0x0022
-#define ZDP_CODEC_MGMT_LQI_REQ 0x0031
-#define ZDP_CODEC_MGMT_BIND_REQ 0x0033
-#define ZDP_CODEC_MGMT_LEAVE_REQ 0x0034
-#define ZDP_CODEC_BIND_RSP 0x8021
-#define ZDP_CODEC_UNBIND_RSP 0x8022
-#define ZDP_CODEC_MGMT_LQI_RSP 0x8031
-#define ZDP_CODEC_MGMT_BIND_RSP 0x8033
-#define ZDP_CODEC_SUCCESS 0x00
-#define ZDP_CODEC_NOT_SUPPORTED 0x84    /* Table 2-139 */
-#define ZDP_CODEC_NOT_PERMITTED 0x8b
+#include "zdp_spec.h"
 
 #define ZDP_CODEC_NODE_DESC_LEN 13          /* Figure 2-34's fields */
 #define ZDP_CODEC_ENDPOINT_MAX 8            /* a house size: real devices have one to four */
 #define ZDP_CODEC_CLUSTER_MAX 32            /* in one list of a simple descriptor */
 #define ZDP_CODEC_BIND_RECORD_MAX 8     /* in one Mgmt_Bind_rsp: a group record is 14 octets */
-#define ZDP_CODEC_BIND_GROUP 0x01       /* a binding record's destination modes (Table 2-106) */
-#define ZDP_CODEC_BIND_IEEE 0x03
 #define ZDP_CODEC_LQI_RECORD_MAX 3      /* in one Mgmt_Lqi_rsp: a record is 22 octets */
 #define ZDP_CODEC_LQI_RECORD_LEN 22     /* Table 2-127's NeighborTableList record */
 

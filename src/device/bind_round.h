@@ -139,7 +139,7 @@ typedef struct BindRoundStray
 {
     uint16_t clusterId;
     uint8_t srcEndpoint;
-    uint8_t dstMode;                /* ZDP_CODEC_BIND_IEEE: dstIeee's dstEndpoint; ZDP_CODEC_BIND_GROUP: group */
+    uint8_t dstMode;                /* ZDP_BIND_IEEE: dstIeee's dstEndpoint; ZDP_BIND_GROUP: group */
     uint8_t dstEndpoint;
     uint16_t group;
     uint64_t dstIeee;               /* the coordinator's, or a device's the network does not know */

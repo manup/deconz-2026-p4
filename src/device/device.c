@@ -426,7 +426,7 @@ uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
     {
         record = &table->records[i];
 
-        if (record->dstMode == ZDP_CODEC_BIND_IEEE && record->dstIeee != model->coordinator &&
+        if (record->dstMode == ZDP_BIND_IEEE && record->dstIeee != model->coordinator &&
             !Model_ByIeee(model, record->dstIeee) && !deviceIsLearned(devices, record->dstIeee))
             mask = (uint8_t)(mask | (1u << i));
     }
@@ -816,7 +816,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     DeviceRead_Heard(devices, device, 0, nowMs);
 
     /* legacy's rx() of a frame through the DDFs: a device profile frame is none */
-    if (indication->profileId != ZDP_CODEC_PROFILE)
+    if (indication->profileId != ZDP_PROFILE)
         DeviceStamp_Device(devices, device, MODEL_STAMP_HEARD, nowMs);
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
@@ -827,11 +827,11 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     /* a device profile answer is a response cluster; Basic's is no device profile frame */
     if (deviceIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
     {
-        if (indication->profileId == ZDP_CODEC_PROFILE && (state->awaitedCluster & ZDP_CODEC_RESPONSE) != 0)
+        if (indication->profileId == ZDP_PROFILE && (state->awaitedCluster & ZDP_RESPONSE) != 0)
             isAnswer = DeviceInterview_ReadZdp(devices, device, indication, &event);
-        else if (indication->profileId != ZDP_CODEC_PROFILE && state->interview.state == INTERVIEW_READ)
+        else if (indication->profileId != ZDP_PROFILE && state->interview.state == INTERVIEW_READ)
             isAnswer = DeviceMatch_ReadItem(devices, device, indication, &event);
-        else if (indication->profileId != ZDP_CODEC_PROFILE && state->awaitedCluster == ZCL_CLUSTER_BASIC)
+        else if (indication->profileId != ZDP_PROFILE && state->awaitedCluster == ZCL_CLUSTER_BASIC)
             isAnswer = DeviceInterview_ReadBasic(devices, device, indication, &event);
     }
 
@@ -1069,8 +1069,8 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
     request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
-    request.profileId = ZDP_CODEC_PROFILE;
-    request.clusterId = ZDP_CODEC_MGMT_LEAVE_REQ;
+    request.profileId = ZDP_PROFILE;
+    request.clusterId = ZDP_MGMT_LEAVE_REQ;
     request.txOptions = NET_TX_OPTION_ACK;
     request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Device_NextSequence(devices), ieee, request.asdu, NET_ASDU_MAX);
 

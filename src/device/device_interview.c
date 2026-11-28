@@ -31,31 +31,31 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_INTERVIEW, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
-    request.profileId = ZDP_CODEC_PROFILE;
+    request.profileId = ZDP_PROFILE;
     request.txOptions = NET_TX_OPTION_ACK;
 
     switch (action->request)
     {
     case INTERVIEW_REQ_NODE_DESC:
-        request.clusterId = ZDP_CODEC_NODE_DESC_REQ;
+        request.clusterId = ZDP_NODE_DESC_REQ;
         request.asduLength = (uint16_t)ZdpCodec_NodeDescReq(sequence, device->networkAddress, request.asdu,
                                                             NET_ASDU_MAX);
-        state->awaitedCluster = ZDP_CODEC_NODE_DESC_RSP;
+        state->awaitedCluster = ZDP_NODE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_ACTIVE_EP:
-        request.clusterId = ZDP_CODEC_ACTIVE_EP_REQ;
+        request.clusterId = ZDP_ACTIVE_EP_REQ;
         request.asduLength = (uint16_t)ZdpCodec_ActiveEpReq(sequence, device->networkAddress, request.asdu,
                                                             NET_ASDU_MAX);
-        state->awaitedCluster = ZDP_CODEC_ACTIVE_EP_RSP;
+        state->awaitedCluster = ZDP_ACTIVE_EP_RSP;
         break;
 
     case INTERVIEW_REQ_SIMPLE_DESC:
-        request.clusterId = ZDP_CODEC_SIMPLE_DESC_REQ;
+        request.clusterId = ZDP_SIMPLE_DESC_REQ;
         request.asduLength = (uint16_t)ZdpCodec_SimpleDescReq(sequence, device->networkAddress,
                                                               device->endpoints[action->endpointIndex], request.asdu,
                                                               NET_ASDU_MAX);
-        state->awaitedCluster = ZDP_CODEC_SIMPLE_DESC_RSP;
+        state->awaitedCluster = ZDP_SIMPLE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_READ:
@@ -207,10 +207,10 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetData
         header.sequence != (uint8_t)state->interview.step)
         return 0;
 
-    if (header.status != ZDP_CODEC_SUCCESS)
+    if (header.status != ZDP_SUCCESS)
         return 1;
 
-    if (indication->clusterId == ZDP_CODEC_NODE_DESC_RSP)
+    if (indication->clusterId == ZDP_NODE_DESC_RSP)
     {
         status = ZdpCodec_ParseNodeDesc(indication->asdu, indication->asduLength, device->nodeDesc);
         device->hasNodeDesc = status == DC_OK;
@@ -219,7 +219,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetData
         if (device->hasNodeDesc && !device->isAnnounced)
             device->capability = device->nodeDesc[2];
     }
-    else if (indication->clusterId == ZDP_CODEC_ACTIVE_EP_RSP)
+    else if (indication->clusterId == ZDP_ACTIVE_EP_RSP)
     {
         status = ZdpCodec_ParseActiveEp(indication->asdu, indication->asduLength, device->endpoints,
                                         &device->endpointCount);

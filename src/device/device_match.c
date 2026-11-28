@@ -322,7 +322,7 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataInd
     uint32_t version = 0;
     uint32_t i;
 
-    if (indication->profileId == ZDP_CODEC_PROFILE || indication->clusterId != ZCL_CLUSTER_OTA_UPGRADE ||
+    if (indication->profileId == ZDP_PROFILE || indication->clusterId != ZCL_CLUSTER_OTA_UPGRADE ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return 0;
 

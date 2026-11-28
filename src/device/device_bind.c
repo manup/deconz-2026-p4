@@ -125,20 +125,20 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step);
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
-    request.profileId = ZDP_CODEC_PROFILE;
+    request.profileId = ZDP_PROFILE;
     request.txOptions = NET_TX_OPTION_ACK;
 
     switch (action->request)
     {
     case BIND_ROUND_REQ_MGMT_BIND:
-        request.clusterId = ZDP_CODEC_MGMT_BIND_REQ;
+        request.clusterId = ZDP_MGMT_BIND_REQ;
         request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, NET_ASDU_MAX);
         break;
 
     case BIND_ROUND_REQ_UNBIND:
-        request.clusterId = ZDP_CODEC_UNBIND_REQ;
+        request.clusterId = ZDP_UNBIND_REQ;
 
-        if (action->stray.dstMode == ZDP_CODEC_BIND_GROUP)
+        if (action->stray.dstMode == ZDP_BIND_GROUP)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
                                                                  action->stray.clusterId, action->stray.group,
                                                                  request.asdu, NET_ASDU_MAX);
@@ -150,7 +150,7 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         break;
 
     case BIND_ROUND_REQ_BIND:
-        request.clusterId = ZDP_CODEC_BIND_REQ;
+        request.clusterId = ZDP_BIND_REQ;
 
         if (entry->isGroupcast)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
@@ -253,9 +253,9 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     event.nowMs = nowMs;
     event.step = bind->step;
 
-    if (indication->profileId == ZDP_CODEC_PROFILE)
+    if (indication->profileId == ZDP_PROFILE)
     {
-        if (bind->state == BIND_ROUND_READ_TABLE && indication->clusterId == ZDP_CODEC_MGMT_BIND_RSP &&
+        if (bind->state == BIND_ROUND_READ_TABLE && indication->clusterId == ZDP_MGMT_BIND_RSP &&
             ZdpCodec_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
             table.sequence == (uint8_t)bind->step)
         {
@@ -267,13 +267,13 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
             event.unknownMask = Device_UnknownMask(devices, &table);
         }
         /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
-        else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & ZDP_CODEC_RESPONSE) != 0 &&
+        else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {
             event.type = BIND_ROUND_EV_BOUND;
         }
-        else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & ZDP_CODEC_RESPONSE) != 0 &&
+        else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
         {

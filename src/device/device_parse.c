@@ -845,7 +845,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
     *stateSet = 0;
     *isTaken = 0;
 
-    if (indication->profileId == ZDP_CODEC_PROFILE || device->resourceCount == 0)
+    if (indication->profileId == ZDP_PROFILE || device->resourceCount == 0)
         return 0;
 
     if (ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)

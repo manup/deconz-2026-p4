@@ -1009,7 +1009,7 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
     int isUnicast = indication->dstAddrMode == NET_ADDR_MODE_IEEE ||
                     (indication->dstAddrMode == NET_ADDR_MODE_NWK && indication->dstAddress < ZCL_SERVER_BROADCAST_MIN);
 
-    if (!isUnicast || indication->profileId == ZDP_CODEC_PROFILE || indication->profileId == ZCL_SERVER_PROFILE_GP ||
+    if (!isUnicast || indication->profileId == ZDP_PROFILE || indication->profileId == ZCL_SERVER_PROFILE_GP ||
         (indication->dstEndpoint != ZCL_SERVER_ENDPOINT && indication->dstEndpoint != ZCL_SERVER_ENDPOINT_BROADCAST) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return;

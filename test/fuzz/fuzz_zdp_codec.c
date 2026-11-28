@@ -52,7 +52,7 @@ static void fuzzLqiTable(const uint8_t *asdu, uint32_t length)
     FUZZ_REQUIRE(table.sequence == asdu[0] && table.status == asdu[1]);
     FUZZ_REQUIRE(table.recordCount <= ZDP_CODEC_LQI_RECORD_MAX && table.recordCount <= table.count);
 
-    if (table.status != ZDP_CODEC_SUCCESS || length < 5)
+    if (table.status != ZDP_SUCCESS || length < 5)
     {
         FUZZ_REQUIRE(table.recordCount == 0 && table.entries == 0);
         return;
@@ -81,7 +81,7 @@ static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 
     FUZZ_REQUIRE(table.sequence == asdu[0] && table.status == asdu[1]);
 
-    if (table.status != ZDP_CODEC_SUCCESS || length < 5)
+    if (table.status != ZDP_SUCCESS || length < 5)
     {
         FUZZ_REQUIRE(table.entries == 0 && table.count == 0 && table.recordCount == 0);
         return;
@@ -97,10 +97,10 @@ static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 
     for (i = 0; i < table.recordCount; i++)
     {
-        FUZZ_REQUIRE(table.records[i].dstMode == ZDP_CODEC_BIND_GROUP || table.records[i].dstMode == ZDP_CODEC_BIND_IEEE);
+        FUZZ_REQUIRE(table.records[i].dstMode == ZDP_BIND_GROUP || table.records[i].dstMode == ZDP_BIND_IEEE);
         consumed += 14;
 
-        if (table.records[i].dstMode == ZDP_CODEC_BIND_IEEE)
+        if (table.records[i].dstMode == ZDP_BIND_IEEE)
             consumed += 7;
     }
 

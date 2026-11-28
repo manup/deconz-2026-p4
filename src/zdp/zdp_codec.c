@@ -77,7 +77,7 @@ uint32_t ZdpCodec_BindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoin
     U_BStream bs;
 
     U_bstream_init(&bs, out, cap);
-    zdpCodecBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_CODEC_BIND_IEEE);
+    zdpCodecBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_BIND_IEEE);
     U_bstream_put_u64_le(&bs, dstIeee);
     U_bstream_put_u8(&bs, dstEndpoint);
     return zdpCodecLength(&bs);
@@ -95,7 +95,7 @@ uint32_t ZdpCodec_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEn
     U_BStream bs;
 
     U_bstream_init(&bs, out, cap);
-    zdpCodecBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_CODEC_BIND_GROUP);
+    zdpCodecBindSource(&bs, sequence, srcIeee, srcEndpoint, clusterId, ZDP_BIND_GROUP);
     U_bstream_put_u16_le(&bs, group);
     return zdpCodecLength(&bs);
 }
@@ -305,13 +305,13 @@ static int zdpCodecBindRecord(U_BStream *bs, ZdpCodecBindRecord *out)
     out->clusterId = U_bstream_get_u16_le(bs);
     out->dstMode = U_bstream_get_u8(bs);
 
-    if (out->dstMode == ZDP_CODEC_BIND_GROUP)
+    if (out->dstMode == ZDP_BIND_GROUP)
     {
         out->dstGroup = U_bstream_get_u16_le(bs);
         return bs->status == U_BSTREAM_OK;
     }
 
-    if (out->dstMode != ZDP_CODEC_BIND_IEEE)
+    if (out->dstMode != ZDP_BIND_IEEE)
         return 0;
 
     out->dstIeee = U_bstream_get_u64_le(bs);
@@ -331,7 +331,7 @@ DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecB
     out->sequence = U_bstream_get_u8(&bs);
     out->status = U_bstream_get_u8(&bs);
 
-    if (out->status != ZDP_CODEC_SUCCESS || length < ZDP_CODEC_BIND_TABLE_HEADER_LEN)
+    if (out->status != ZDP_SUCCESS || length < ZDP_CODEC_BIND_TABLE_HEADER_LEN)
         return DC_OK;
 
     out->entries = U_bstream_get_u8(&bs);
@@ -366,7 +366,7 @@ DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLq
     out->sequence = U_bstream_get_u8(&bs);
     out->status = U_bstream_get_u8(&bs);
 
-    if (out->status != ZDP_CODEC_SUCCESS || length < ZDP_CODEC_BIND_TABLE_HEADER_LEN)
+    if (out->status != ZDP_SUCCESS || length < ZDP_CODEC_BIND_TABLE_HEADER_LEN)
         return DC_OK;
 
     out->entries = U_bstream_get_u8(&bs);
