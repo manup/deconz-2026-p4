@@ -9,17 +9,13 @@
  */
 
 #include "model_keep.h"
+#include "model_keep_inner.h"
 #include "dc_mem.h"
-#include "json_parse.h"
-#include "json_write.h"
 #include "zcl_spec.h"
 #include "u_sstream_ex.h"
 
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 #define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
-#define MODEL_KEEP_TEXT_MAX 64
-#define MODEL_KEEP_MERGE_MAX 32             /* a virtual sensor's row's state or config keys */
-#define MODEL_KEEP_MERGE_TOKENS 160         /* their JSON: 32 members and their values */
 
 /* legacy's database.cpp, as it creates them; the stored schema of a zll.db it made */
 static const char s_schema[] =
@@ -59,8 +55,7 @@ DcStatus ModelKeep_Create(SqlDb *db)
     return Sql_Exec(db, s_schema);
 }
 
-/* A statement that is done when stepped once, its result the step's. */
-static DcStatus modelKeepStepDone(SqlStatement *statement)
+DcStatus ModelKeepInner_StepDone(SqlStatement *statement)
 {
     SqlStep step = Sql_Step(statement);
 
@@ -187,8 +182,7 @@ static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *patte
     return DC_OK;
 }
 
-/* 1 when the file holds the table, which an older legacy's file may not. */
-static int modelKeepHasTable(SqlDb *db, const char *name)
+int ModelKeepInner_HasTable(SqlDb *db, const char *name)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -278,7 +272,7 @@ static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64
     int isRead[2] = { 1, 1 };
     uint32_t which;
 
-    if (!modelKeepHasTable(db, "zcl_values") || (device->hasOtaVersion && device->hasZoneType))
+    if (!ModelKeepInner_HasTable(db, "zcl_values") || (device->hasOtaVersion && device->hasZoneType))
         return DC_OK;
 
     if (Sql_Prepare(db,
@@ -460,12 +454,12 @@ static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const c
                                 pattern, device);
 
     if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
-        modelKeepHasTable(db, "nodes"))
+        ModelKeepInner_HasTable(db, "nodes"))
         status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM nodes WHERE mac LIKE ?1", pattern,
                                     device);
 
     if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
-        modelKeepHasTable(db, "sensors"))
+        ModelKeepInner_HasTable(db, "sensors"))
         status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM sensors WHERE uniqueid LIKE ?1",
                                     pattern, device);
 
@@ -525,663 +519,6 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
         return DC_ERR_IO;
 
     return DC_OK;
-}
-
-/* legacy's group load: a gid in hex, a name, and only "deleted" a state that counts */
-static void modelKeepGroupText(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
-{
-    char text[MODEL_GROUP_LIST_TEXT_MAX + 1];
-    uint32_t length = Sql_ColumnText(statement, column, text, sizeof(text));
-
-    if (length < sizeof(text))
-        (void)DcText_Set(field, size, DcStr_Make(text, length));
-}
-
-static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
-{
-    char name[MODEL_GROUP_NAME_MAX + 1];
-    char text[MODEL_KEEP_TEXT_MAX];
-    ModelGroup *group;
-    uint16_t address = 0;
-    uint32_t length;
-    int isGid;
-
-    if (kept->groupCount >= MODEL_GROUP_MAX)
-    {
-        kept->groupsDropped++;
-        return;
-    }
-
-    group = &kept->groups[kept->groupCount];
-    Dc_memset(group, 0, sizeof(*group));
-    length = Sql_ColumnText(statement, 0, text, sizeof(text));
-    isGid = length < sizeof(text) && ModelGroups_ParseGid(text, &address);
-    length = Sql_ColumnText(statement, 1, name, sizeof(name));
-
-    /* legacy's load skips a group without a name */
-    if (!isGid || length == 0 || length >= sizeof(name) || DC_TEXT_SET(group->name, DcStr_Make(name, length)) != DC_OK)
-    {
-        kept->unreadable++;
-        return;
-    }
-
-    group->address = address;
-    group->isDeleted = (uint8_t)Sql_ColumnIsText(statement, 2, "deleted");
-    length = Sql_ColumnText(statement, 3, text, sizeof(text));
-
-    /* a uniqueid too long for any of a device's is none */
-    if (length < sizeof(text))
-        (void)DC_TEXT_SET(group->uniqueId, DcStr_Make(text, length));
-
-    /* legacy's columns of a group's REST face, a text too long left out */
-    modelKeepGroupText(statement, 4, group->type, sizeof(group->type));
-    modelKeepGroupText(statement, 5, group->className, sizeof(group->className));
-    group->isHidden = (uint8_t)Sql_ColumnIsText(statement, 6, "true");
-    modelKeepGroupText(statement, 7, group->lightSequence, sizeof(group->lightSequence));
-    modelKeepGroupText(statement, 8, group->multiDeviceIds, sizeof(group->multiDeviceIds));
-    modelKeepGroupText(statement, 9, group->deviceMembership, sizeof(group->deviceMembership));
-    kept->groupCount++;
-}
-
-static DcStatus modelKeepReadGroups(SqlDb *db, ModelKept *kept)
-{
-    SqlStatement *statement;
-    SqlStep step;
-
-    char text[MODEL_KEEP_TEXT_MAX];
-    unsigned long long address;
-    const char *end;
-    uint32_t length;
-    int err;
-
-    if (Sql_Prepare(db, "SELECT gid, name, state, uniqueid, type, class, hidden, lightsequence, mids, devicemembership "
-                        "FROM groups",
-                    &statement) != DC_OK &&
-        Sql_Prepare(db, "SELECT gid, name, state, uniqueid FROM groups", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    step = Sql_Step(statement);
-
-    while (step == SQL_STEP_ROW)
-    {
-        modelKeepTakeGroup(kept, statement);
-        step = Sql_Step(statement);
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    /* legacy's All group, its config's group0 in decimal */
-    if (modelKeepHasTable(db, "config2") &&
-        Sql_Prepare(db, "SELECT value FROM config2 WHERE key = 'group0'", &statement) == DC_OK)
-    {
-        if (Sql_Step(statement) == SQL_STEP_ROW)
-        {
-            length = Sql_ColumnText(statement, 0, text, sizeof(text));
-            address = U_strtou64(text, length, 10, &end, &err);
-
-            if (length > 0 && err == 0 && end == text + length && address > 0 && address < 0xfff8)
-                kept->allGroup = (uint16_t)address;
-        }
-
-        Sql_Finalize(statement);
-    }
-
-    return DC_OK;
-}
-
-#define MODEL_KEEP_SCENE_TOKENS (MODEL_SCENE_LIGHTS_MAX * 28 + 2)   /* a scene's lights: twelve keys each */
-#define MODEL_KEEP_SCENE_JSON_MAX (MODEL_SCENE_LIGHTS_MAX * 200)     /* its lights' text */
-
-static int modelKeepSceneNumber(JsonParse *json, JsonParseRef object, const char *key, long max, long *out)
-{
-    JsonParseRef ref = JsonParse_Member(json, object, key);
-
-    *out = 0;
-    return ref == JSON_PARSE_NONE || (JsonParse_Long(json, ref, out) && *out >= 0 && *out <= max);
-}
-
-/* a scene's lights from legacy's text, as jsonToLights reads them; 0 for text it cannot read */
-static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t length)
-{
-    JsonParseToken tokens[MODEL_KEEP_SCENE_TOKENS];
-    ModelSceneLight *light;
-    JsonParseRef object;
-    JsonParseRef ref;
-    JsonParse json;
-    const char *end;
-    char lid[8];
-    char cm[8];
-    unsigned long long id;
-    long value;
-    int flag;
-    int err;
-    uint32_t i;
-
-    if (JsonParse_Document(&json, text, length, tokens, MODEL_KEEP_SCENE_TOKENS) != DC_OK || !JsonParse_IsArray(&json, 0))
-        return 0;
-
-    for (i = 0; i < JsonParse_Count(&json, 0) && scene->lightCount < MODEL_SCENE_LIGHTS_MAX; i++)
-    {
-        object = JsonParse_Element(&json, 0, i);
-        ref = JsonParse_Member(&json, object, "lid");
-
-        if (!JsonParse_IsObject(&json, object) || ref == JSON_PARSE_NONE || !JsonParse_String(&json, ref, lid, sizeof(lid)))
-            return 0;
-
-        id = U_strtou64(lid, Dc_strnlen(lid, sizeof(lid)), 10, &end, &err);
-
-        if (err != 0 || end != lid + Dc_strnlen(lid, sizeof(lid)) || id == 0 || id > 0xffff)
-            return 0;
-
-        light = &scene->lights[scene->lightCount++];
-        Dc_memset(light, 0, sizeof(*light));
-        light->lightId = (uint16_t)id;
-        Dc_memcpy(light->colormode, "none", 5);
-        ref = JsonParse_Member(&json, object, "on");
-        flag = 0;
-
-        if (ref != JSON_PARSE_NONE && JsonParse_Bool(&json, ref, &flag))
-            light->on = (uint8_t)(flag != 0);
-
-        ref = JsonParse_Member(&json, object, "cm");
-
-        if (ref != JSON_PARSE_NONE && JsonParse_String(&json, ref, cm, sizeof(cm)) && Dc_strnlen(cm, sizeof(cm)) < 5)
-            Dc_memcpy(light->colormode, cm, Dc_strnlen(cm, sizeof(cm)) + 1);
-
-        ref = JsonParse_Member(&json, object, "cl");
-
-        if (ref != JSON_PARSE_NONE && JsonParse_Bool(&json, ref, &flag))
-            light->isColorloop = (uint8_t)(flag != 0);
-
-        if (!modelKeepSceneNumber(&json, object, "bri", 255, &value))
-            return 0;
-
-        light->bri = (uint8_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "tt", 0xffff, &value))
-            return 0;
-
-        light->tt = (uint16_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "x", 0xffff, &value))
-            return 0;
-
-        light->x = (uint16_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "y", 0xffff, &value))
-            return 0;
-
-        light->y = (uint16_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "ehue", 0xffff, &value))
-            return 0;
-
-        light->ehue = (uint16_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "sat", 255, &value))
-            return 0;
-
-        light->sat = (uint8_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "ct", 0xffff, &value))
-            return 0;
-
-        light->ct = (uint16_t)value;
-
-        if (!modelKeepSceneNumber(&json, object, "clTime", 0xffff, &value))
-            return 0;
-
-        light->colorloopTime = (uint16_t)value;
-    }
-
-    return 1;
-}
-
-/* legacy's scenes: a row by its gid and sid, its name, transition time and lights */
-static DcStatus modelKeepReadScenes(SqlDb *db, ModelKept *kept)
-{
-    static char lights[MODEL_KEEP_SCENE_JSON_MAX];
-    char text[MODEL_KEEP_TEXT_MAX];
-    char name[MODEL_SCENE_NAME_MAX + 2];
-    SqlStatement *statement;
-    ModelScene *scene;
-    uint16_t group;
-    const char *end;
-    unsigned long long value;
-    uint32_t length;
-    uint32_t nameLength;
-    SqlStep step;
-    int err = 0;
-
-    if (!modelKeepHasTable(db, "scenes"))
-        return DC_OK;
-
-    if (Sql_Prepare(db, "SELECT gid, sid, name, transitiontime, lights FROM scenes", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    step = Sql_Step(statement);
-
-    for (; step == SQL_STEP_ROW; step = Sql_Step(statement))
-    {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
-
-        if (length >= sizeof(text) || !ModelGroups_ParseGid(text, &group))
-        {
-            kept->unreadable++;
-            continue;
-        }
-
-        /* sid "0x%02X" */
-        length = Sql_ColumnText(statement, 1, text, sizeof(text));
-        value = 256;
-        err = 0;
-
-        if (length > 2 && length < sizeof(text) && text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
-            value = U_strtou64(text + 2, length - 2, 16, &end, &err);
-
-        nameLength = Sql_ColumnText(statement, 2, name, sizeof(name));
-
-        if (value > 255 || err != 0 || nameLength >= sizeof(name))
-        {
-            kept->unreadable++;
-            continue;
-        }
-
-        scene = ModelScenes_Add(&kept->scenes, group, (uint8_t)value);
-
-        if (!scene)
-            continue;
-
-        (void)DC_TEXT_SET(scene->name, DcStr_Make(name, nameLength));
-        length = Sql_ColumnText(statement, 3, text, sizeof(text));
-        value = U_strtou64(text, length, 10, &end, &err);
-
-        if (length > 0 && length < sizeof(text) && err == 0 && end == text + length && value <= 0xffff)
-            scene->tt = (uint16_t)value;
-
-        length = Sql_ColumnText(statement, 4, lights, sizeof(lights));
-
-        if (length >= sizeof(lights) || (length > 0 && !modelKeepSceneLights(scene, lights, length)))
-        {
-            Dc_memset(scene, 0, sizeof(*scene));
-            kept->unreadable++;
-        }
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
-/* a text column into the rules' pool; 0 when it has no room */
-static int modelKeepRuleText(ModelKeptRules *rules, SqlStatement *statement, uint32_t column, uint32_t *at,
-                             uint32_t *length)
-{
-    uint32_t room = MODEL_KEEP_RULES_POOL - rules->poolUsed;
-
-    *length = Sql_ColumnText(statement, column, rules->pool + rules->poolUsed, room);
-
-    if (*length >= room)
-        return 0;
-
-    *at = rules->poolUsed;
-    rules->poolUsed += *length;
-    return 1;
-}
-
-/* legacy's rules: each row's columns but owner, which holds a key and is never selected */
-static DcStatus modelKeepReadRules(SqlDb *db, ModelKept *kept)
-{
-    ModelKeptRules *rules = &kept->rules;
-    char text[MODEL_KEEP_TEXT_MAX];
-    SqlStatement *statement;
-    ModelKeptRule *row;
-    unsigned long long value;
-    const char *end;
-    uint32_t length;
-    SqlStep step;
-    int err;
-
-    if (!modelKeepHasTable(db, "rules"))
-        return DC_OK;
-
-    if (Sql_Prepare(db, "SELECT rid, name, created, status, periodic, timestriggered, conditions, actions FROM rules",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    for (step = Sql_Step(statement); step == SQL_STEP_ROW; step = Sql_Step(statement))
-    {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
-        value = U_strtou64(text, length, 10, &end, &err);
-
-        if (rules->count == MODEL_KEEP_RULES_MAX || length == 0 || length >= sizeof(text) || err != 0 ||
-            end != text + length || value == 0 || value > 0xffff)
-        {
-            rules->dropped++;
-            continue;
-        }
-
-        row = &rules->rows[rules->count];
-        Dc_memset(row, 0, sizeof(*row));
-        row->id = (uint16_t)value;
-
-        if (Sql_ColumnText(statement, 1, row->name, sizeof(row->name)) >= sizeof(row->name) ||
-            Sql_ColumnText(statement, 2, row->created, sizeof(row->created)) >= sizeof(row->created) ||
-            Sql_ColumnText(statement, 3, row->status, sizeof(row->status)) >= sizeof(row->status) ||
-            !modelKeepRuleText(rules, statement, 6, &row->conditionsAt, &row->conditionsLength) ||
-            !modelKeepRuleText(rules, statement, 7, &row->actionsAt, &row->actionsLength))
-        {
-            rules->dropped++;
-            continue;
-        }
-
-        length = Sql_ColumnText(statement, 4, text, sizeof(text));
-
-        if (length > 0 && length < sizeof(text) && text[0] == '-')
-            value = 0;
-        else
-            value = U_strtou64(text, length, 10, &end, &err);
-
-        row->periodicMs = (int32_t)value;
-        length = Sql_ColumnText(statement, 5, text, sizeof(text));
-        value = U_strtou64(text, length, 10, &end, &err);
-        row->timesTriggered = (uint32_t)value;
-        rules->count++;
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
-DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row)
-{
-    SqlStatement *statement;
-    char rid[8];
-    char periodic[16];
-    char times[12];
-    U_SStream ss;
-
-    U_sstream_init(&ss, rid, sizeof(rid));
-    U_sstream_put_ulonglong(&ss, row->id);
-
-    if (row->isDeleted)
-    {
-        if (Sql_Prepare(db, "DELETE FROM rules WHERE rid = ?1", &statement) != DC_OK)
-            return DC_ERR_IO;
-
-        Sql_BindText(statement, 1, rid);
-        return modelKeepStepDone(statement);
-    }
-
-    U_sstream_init(&ss, periodic, sizeof(periodic));
-
-    if (row->periodicMs < 0)
-    {
-        U_sstream_put_str(&ss, "-");
-        U_sstream_put_ulonglong(&ss, (unsigned long long)(-(int64_t)row->periodicMs));
-    }
-    else
-    {
-        U_sstream_put_ulonglong(&ss, (unsigned long long)row->periodicMs);
-    }
-
-    U_sstream_init(&ss, times, sizeof(times));
-    U_sstream_put_ulonglong(&ss, row->timesTriggered);
-
-    /* a new row with its owner; a kept one's owner left as it is */
-    if (row->isNew &&
-        Sql_Prepare(db, "INSERT INTO rules (rid, name, created, etag, lasttriggered, owner, status, timestriggered, actions, "
-                        "conditions, periodic) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT(rid) DO "
-                        "UPDATE SET name = excluded.name, created = excluded.created, etag = excluded.etag, lasttriggered = "
-                        "excluded.lasttriggered, owner = excluded.owner, status = excluded.status, timestriggered = "
-                        "excluded.timestriggered, actions = excluded.actions, conditions = excluded.conditions, periodic = "
-                        "excluded.periodic",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    if (!row->isNew &&
-        Sql_Prepare(db, "UPDATE rules SET name = ?2, created = ?3, etag = ?4, lasttriggered = ?5, status = ?7, "
-                        "timestriggered = ?8, actions = ?9, conditions = ?10, periodic = ?11 WHERE rid = ?1",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, rid);
-    Sql_BindText(statement, 2, row->name);
-    Sql_BindText(statement, 3, row->created);
-    Sql_BindText(statement, 4, row->etag);
-    Sql_BindText(statement, 5, row->lastTriggered);
-
-    if (row->isNew)
-        Sql_BindText(statement, 6, row->owner);
-
-    Sql_BindText(statement, 7, row->status);
-    Sql_BindText(statement, 8, times);
-    Sql_BindText(statement, 9, row->actions);
-    Sql_BindText(statement, 10, row->conditions);
-    Sql_BindText(statement, 11, periodic);
-    return modelKeepStepDone(statement);
-}
-
-/* legacy's schedules: each row's id and JSON, into the pool */
-static DcStatus modelKeepReadSchedules(SqlDb *db, ModelKept *kept)
-{
-    ModelKeptSchedules *schedules = &kept->schedules;
-    char text[MODEL_KEEP_TEXT_MAX];
-    SqlStatement *statement;
-    unsigned long long id;
-    const char *end;
-    uint32_t length;
-    uint32_t room;
-    SqlStep step;
-    int err;
-
-    if (!modelKeepHasTable(db, "schedules"))
-        return DC_OK;
-
-    if (Sql_Prepare(db, "SELECT id, json FROM schedules", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    for (step = Sql_Step(statement); step == SQL_STEP_ROW; step = Sql_Step(statement))
-    {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
-        id = U_strtou64(text, length, 10, &end, &err);
-        room = MODEL_KEEP_SCHEDULES_POOL - schedules->poolUsed;
-
-        if (length == 0 || length >= sizeof(text) || err != 0 || end != text + length || id == 0 || id > 0xffff ||
-            schedules->count == MODEL_KEEP_SCHEDULES_MAX)
-        {
-            schedules->dropped++;
-            continue;
-        }
-
-        length = Sql_ColumnText(statement, 1, schedules->pool + schedules->poolUsed, room);
-
-        if (length == 0 || length >= room)
-        {
-            schedules->dropped++;
-            continue;
-        }
-
-        schedules->ids[schedules->count] = (uint16_t)id;
-        schedules->at[schedules->count] = schedules->poolUsed;
-        schedules->length[schedules->count] = length;
-        schedules->count++;
-        schedules->poolUsed += length;
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
-DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted)
-{
-    static char text[2049];
-    SqlStatement *statement;
-    char key[8];
-    U_SStream ss;
-
-    U_sstream_init(&ss, key, sizeof(key));
-    U_sstream_put_ulonglong(&ss, id);
-
-    if (isDeleted)
-    {
-        if (Sql_Prepare(db, "DELETE FROM schedules WHERE id = ?1", &statement) != DC_OK)
-            return DC_ERR_IO;
-
-        Sql_BindText(statement, 1, key);
-        return modelKeepStepDone(statement);
-    }
-
-    if (length >= sizeof(text) ||
-        Sql_Prepare(db, "REPLACE INTO schedules (id, json) VALUES (?1, ?2)", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Dc_memcpy(text, json, length);
-    text[length] = '\0';
-    Sql_BindText(statement, 1, key);
-    Sql_BindText(statement, 2, text);
-    return modelKeepStepDone(statement);
-}
-
-uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
-{
-    const ModelSceneLight *light;
-    JsonWrite json;
-    DcStr text;
-    char lid[8];
-    U_SStream ss;
-    uint32_t i;
-    int isColor;
-
-    JsonWrite_Init(&json, out, cap);
-    JsonWrite_ArrayBegin(&json);
-
-    /* legacy's QVariantMap: its keys in order */
-    for (i = 0; i < scene->lightCount; i++)
-    {
-        light = &scene->lights[i];
-        isColor = !Dc_streq(light->colormode, "none");
-        U_sstream_init(&ss, lid, sizeof(lid));
-        U_sstream_put_ulonglong(&ss, light->lightId);
-        JsonWrite_ObjectBegin(&json);
-        JsonWrite_Key(&json, DC_STR("bri"));
-        JsonWrite_Int(&json, light->bri);
-
-        if (isColor)
-        {
-            JsonWrite_Key(&json, DC_STR("cl"));
-            JsonWrite_Bool(&json, light->isColorloop);
-            JsonWrite_Key(&json, DC_STR("clTime"));
-            JsonWrite_Int(&json, light->colorloopTime);
-        }
-
-        JsonWrite_Key(&json, DC_STR("cm"));
-        JsonWrite_String(&json, DcStr_Bounded(light->colormode, sizeof(light->colormode)));
-
-        if (Dc_streq(light->colormode, "ct"))
-        {
-            JsonWrite_Key(&json, DC_STR("ct"));
-            JsonWrite_Int(&json, light->ct);
-        }
-
-        if (Dc_streq(light->colormode, "hs"))
-        {
-            JsonWrite_Key(&json, DC_STR("ehue"));
-            JsonWrite_Int(&json, light->ehue);
-        }
-
-        JsonWrite_Key(&json, DC_STR("lid"));
-        JsonWrite_String(&json, DcStr_Make(lid, U_sstream_pos(&ss)));
-        JsonWrite_Key(&json, DC_STR("on"));
-        JsonWrite_Bool(&json, light->on);
-
-        if (Dc_streq(light->colormode, "hs"))
-        {
-            JsonWrite_Key(&json, DC_STR("sat"));
-            JsonWrite_Int(&json, light->sat);
-        }
-
-        JsonWrite_Key(&json, DC_STR("tt"));
-        JsonWrite_Int(&json, light->tt);
-
-        if (isColor)
-        {
-            JsonWrite_Key(&json, DC_STR("x"));
-            JsonWrite_Int(&json, light->x);
-            JsonWrite_Key(&json, DC_STR("y"));
-            JsonWrite_Int(&json, light->y);
-        }
-
-        JsonWrite_ObjectEnd(&json);
-    }
-
-    JsonWrite_ArrayEnd(&json);
-
-    if (JsonWrite_Finish(&json, &text) != DC_OK)
-        return 0;
-
-    return text.length;
-}
-
-DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene)
-{
-    static char lights[MODEL_KEEP_SCENE_JSON_MAX];
-    SqlStatement *statement;
-    char gsid[9];
-    char gid[7];
-    char sid[5];
-    char tt[6];
-    U_SStream ss;
-
-    /* legacy's "0x" and "%04X%02X", "0x%04X", "0x%02X" */
-    U_sstream_init(&ss, gsid, sizeof(gsid));
-    U_sstream_put_str(&ss, "0x");
-    U_sstream_put_hex_u64(&ss, scene->group, 4, 1);
-    U_sstream_put_hex_u64(&ss, scene->id, 2, 1);
-    U_sstream_init(&ss, gid, sizeof(gid));
-    U_sstream_put_str(&ss, "0x");
-    U_sstream_put_hex_u64(&ss, scene->group, 4, 1);
-    U_sstream_init(&ss, sid, sizeof(sid));
-    U_sstream_put_str(&ss, "0x");
-    U_sstream_put_hex_u64(&ss, scene->id, 2, 1);
-    U_sstream_init(&ss, tt, sizeof(tt));
-    U_sstream_put_ulonglong(&ss, scene->tt);
-
-    if (scene->isDeleted)
-    {
-        if (Sql_Prepare(db, "DELETE FROM scenes WHERE gsid = ?1", &statement) != DC_OK)
-            return DC_ERR_IO;
-
-        Sql_BindText(statement, 1, gsid);
-        return modelKeepStepDone(statement);
-    }
-
-    if (ModelKeep_SceneLights(scene, lights, sizeof(lights)) == 0 ||
-        Sql_Prepare(db, "REPLACE INTO scenes (gsid, gid, sid, name, transitiontime, lights) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, gsid);
-    Sql_BindText(statement, 2, gid);
-    Sql_BindText(statement, 3, sid);
-    Sql_BindText(statement, 4, DC_TEXT_GET(scene->name).text);
-    Sql_BindText(statement, 5, tt);
-    Sql_BindText(statement, 6, lights);
-    return modelKeepStepDone(statement);
 }
 
 /* 1 when nodes has the columns a light's row is read and written by: legacy's older versions
@@ -1269,231 +606,6 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-/* 1 when sensors has the columns a sensor's row is read by; with write, every column legacy's saveDb
-   writes, which its older versions add themselves, as nodes'. */
-static int modelKeepHasSensorColumns(SqlDb *db, int write)
-{
-    SqlStatement *statement;
-    const char *sql = "SELECT sid, name, uniqueid, deletedState FROM sensors LIMIT 0";
-
-    if (write)
-        sql = "SELECT sid, name, type, modelid, manufacturername, uniqueid, swversion, state, config, fingerprint, "
-              "deletedState, mode, lastseen, lastannounced FROM sensors LIMIT 0";
-
-    if (Sql_Prepare(db, sql, &statement) != DC_OK)
-        return 0;
-
-    Sql_Finalize(statement);
-    return 1;
-}
-
-/* 1 for a virtual sensor's type: legacy's CLIP sensors and its Daylight sensor */
-static int modelKeepIsVirtualType(const char *type)
-{
-    return DcStr_StartsWith(DcStr_Bounded(type, MODEL_KEEP_TYPE_MAX), DC_STR("CLIP")) || Dc_streq(type, "Daylight");
-}
-
-/* A text column into a DcText field; 0 when it does not fit, the row then left out. */
-static int modelKeepTextColumn(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
-{
-    char text[MODEL_KEEP_TEXT_MAX + 1];
-    uint32_t length = Sql_ColumnText(statement, column, text, sizeof(text));
-
-    return length < sizeof(text) && DcText_Set(field, size, DcStr_Make(text, length)) == DC_OK;
-}
-
-/* legacy's virtual sensors (model_virtual.h): each row of a virtual type and deletedState
-   "normal", its names, state and config as its JSON is written; a row that does not fit
-   counted and left out. */
-static DcStatus modelKeepReadVirtuals(SqlDb *db, ModelKept *kept)
-{
-    ModelKeptVirtual *virtual;
-    SqlStatement *statement;
-    char text[MODEL_KEEP_TEXT_MAX];
-    unsigned long long id;
-    const char *end;
-    uint32_t length;
-    SqlStep step;
-    int err;
-
-    if (!modelKeepHasSensorColumns(db, 1))
-        return DC_OK;
-
-    if (Sql_Prepare(db, "SELECT sid, type, name, modelid, manufacturername, swversion, uniqueid, state, config FROM "
-                        "sensors WHERE deletedState = 'normal' AND (type LIKE 'CLIP%' OR type = 'Daylight')",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    step = Sql_Step(statement);
-
-    while (step == SQL_STEP_ROW)
-    {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
-        id = U_strtou64(text, length, 10, &end, &err);
-
-        if (kept->virtualCount == MODEL_VIRTUAL_MAX || length == 0 || err != 0 || end != text + length || id == 0 ||
-            id > 0xffff)
-        {
-            kept->virtualsDropped++;
-            step = Sql_Step(statement);
-            continue;
-        }
-
-        virtual = &kept->virtuals[kept->virtualCount];
-        Dc_memset(virtual, 0, sizeof(*virtual));
-        virtual->id = (uint16_t)id;
-
-        if (!modelKeepTextColumn(statement, 1, virtual->type, sizeof(virtual->type)) ||
-            !modelKeepTextColumn(statement, 2, virtual->name, sizeof(virtual->name)) ||
-            !modelKeepTextColumn(statement, 3, virtual->modelId, sizeof(virtual->modelId)) ||
-            !modelKeepTextColumn(statement, 4, virtual->manufacturer, sizeof(virtual->manufacturer)) ||
-            !modelKeepTextColumn(statement, 5, virtual->swVersion, sizeof(virtual->swVersion)) ||
-            !modelKeepTextColumn(statement, 6, virtual->uniqueId, sizeof(virtual->uniqueId)) ||
-            Sql_ColumnText(statement, 7, virtual->state, sizeof(virtual->state)) >= sizeof(virtual->state) ||
-            Sql_ColumnText(statement, 8, virtual->config, sizeof(virtual->config)) >= sizeof(virtual->config))
-        {
-            kept->virtualsDropped++;
-            step = Sql_Step(statement);
-            continue;
-        }
-
-        kept->virtualCount++;
-        step = Sql_Step(statement);
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
-/* legacy's sensors (model_rest_id.h): every row's sid, whatever its state, never drawn again,
-   as getFreeSensorId reads them; a row of deletedState "normal" kept with its name, by its
-   uniqueid, as DB_LoadLegacySensorValue finds one. */
-static DcStatus modelKeepReadSensors(SqlDb *db, ModelKept *kept)
-{
-    char type[MODEL_KEEP_TYPE_MAX + 1];
-    char uniqueId[MODEL_KEEP_TEXT_MAX];
-    char text[MODEL_KEEP_TEXT_MAX];
-    char name[MODEL_REST_NAME_MAX + 2];
-    SqlStatement *statement;
-    unsigned long long id;
-    const char *end;
-    uint64_t ieee;
-    uint8_t endpoint;
-    uint16_t cluster;
-    int hasCluster;
-    uint32_t length;
-    SqlStep step;
-    int err;
-
-    if (!modelKeepHasSensorColumns(db, 0))
-        return DC_OK;
-
-    if (Sql_Prepare(db, "SELECT sid, uniqueid, deletedState, name, type FROM sensors", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    step = Sql_Step(statement);
-
-    while (step == SQL_STEP_ROW)
-    {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
-        id = U_strtou64(text, length, 10, &end, &err);
-
-        if (length == 0 || err != 0 || end != text + length || id == 0 || id > 0xffff)
-        {
-            step = Sql_Step(statement);
-            continue;
-        }
-
-        ModelRestIds_Use(&kept->sensors, (uint32_t)id);
-        (void)Sql_ColumnText(statement, 1, uniqueId, sizeof(uniqueId));
-        (void)Sql_ColumnText(statement, 2, text, sizeof(text));
-        length = Sql_ColumnText(statement, 3, name, sizeof(name));
-        (void)Sql_ColumnText(statement, 4, type, sizeof(type));
-
-        /* a name too long for a sensor's is left out: its type and id then name it */
-        if (length > MODEL_REST_NAME_MAX)
-            length = 0;
-
-        /* a virtual sensor's is no sub-device's, whatever its uniqueid looks like (the Daylight
-           sensor's is the gateway's mac and -01) */
-        if (Dc_streq(text, "normal") && !modelKeepIsVirtualType(type) &&
-            ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
-            (void)ModelRestIds_Keep(&kept->sensors, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
-                                    DcStr_Make(name, length));
-
-        step = Sql_Step(statement);
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
-/* Every sensor id a rule's condition names, never drawn again, as legacy's getFreeSensorId
-   counts them: its rule may outlive the sensor, whose row legacy deletes. Only the conditions
-   are read; a rule's owner is a key. A row that does not parse is counted. */
-static DcStatus modelKeepReadRuleSensors(SqlDb *db, ModelKept *kept)
-{
-    char text[MODEL_KEEP_RULE_TEXT_MAX];
-    char address[MODEL_KEEP_RULE_ADDRESS_MAX];
-    cj_token tokens[MODEL_KEEP_RULE_TOKENS];
-    SqlStatement *statement;
-    cj_token_ref conditions;
-    cj_token_ref ref;
-    ModelRestAddress named;
-    JsonParse json;
-    uint32_t length;
-    uint32_t i;
-    SqlStep step;
-
-    if (Sql_Prepare(db, "SELECT conditions FROM rules", &statement) != DC_OK)
-        return DC_OK;
-
-    step = Sql_Step(statement);
-
-    while (step == SQL_STEP_ROW)
-    {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
-        step = Sql_Step(statement);
-
-        if (length >= sizeof(text) ||
-            JsonParse_Document(&json, text, length, tokens, MODEL_KEEP_RULE_TOKENS) != DC_OK ||
-            !JsonParse_IsArray(&json, 0))
-        {
-            kept->rulesUnreadable++;
-            continue;
-        }
-
-        conditions = 0;
-
-        for (i = 0; i < JsonParse_Count(&json, conditions); i++)
-        {
-            ref = JsonParse_Member(&json, JsonParse_Element(&json, conditions, i), "address");
-
-            if (ref == JSON_PARSE_NONE || !JsonParse_String(&json, ref, address, sizeof(address)))
-                continue;
-
-            if (ModelRestId_ParseAddress(DcStr_Bounded(address, sizeof(address)), &named) &&
-                named.kind == MODEL_REST_KIND_SENSORS && named.id != 0)
-                ModelRestIds_Use(&kept->sensors, named.id);
-        }
-    }
-
-    Sql_Finalize(statement);
-
-    if (step != SQL_STEP_DONE)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
 /* The IEEE addresses of the nodes the network's own tables keep, where it has them. */
 static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
 {
@@ -1501,7 +613,7 @@ static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
     SqlStep step;
     int64_t ieee;
 
-    if (!modelKeepHasTable(db, "net_child") || !modelKeepHasTable(db, "net_keypair"))
+    if (!ModelKeepInner_HasTable(db, "net_child") || !ModelKeepInner_HasTable(db, "net_keypair"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT ieee FROM net_child UNION SELECT ieee FROM net_keypair", &statement) != DC_OK)
@@ -1613,16 +725,16 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         status = DC_ERR_IO;
 
     if (status == DC_OK)
-        status = modelKeepReadGroups(db, out);
+        status = ModelKeepInner_ReadGroups(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadScenes(db, out);
+        status = ModelKeepInner_ReadScenes(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadSchedules(db, out);
+        status = ModelKeepInner_ReadSchedules(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadRules(db, out);
+        status = ModelKeepInner_ReadRules(db, out);
 
     if (status == DC_OK)
         status = modelKeepReadNodes(db, out);
@@ -1631,13 +743,13 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         status = modelKeepReadLights(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadSensors(db, out);
+        status = ModelKeepInner_ReadSensors(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadRuleSensors(db, out);
+        status = ModelKeepInner_ReadRuleSensors(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadVirtuals(db, out);
+        status = ModelKeepInner_ReadVirtuals(db, out);
 
     return status;
 }
@@ -1654,7 +766,7 @@ static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAd
     Sql_BindText(statement, 1, mac);
     Sql_BindInt64(statement, 2, networkAddress);
 
-    if (modelKeepStepDone(statement) != DC_OK)
+    if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db,
@@ -1665,7 +777,7 @@ static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAd
 
     Sql_BindText(statement, 1, mac);
     Sql_BindInt64(statement, 2, networkAddress);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 /* legacy's pushZdpDescriptorDb: nothing when the row holds the same, else updated in place, else inserted */
@@ -1686,7 +798,7 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
     Sql_BindInt64(statement, 3, type);
     Sql_BindBlob(statement, 4, data, length);
 
-    if (modelKeepStepDone(statement) != DC_OK)
+    if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db,
@@ -1700,7 +812,7 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
     Sql_BindInt64(statement, 2, endpoint);
     Sql_BindInt64(statement, 3, type);
     Sql_BindBlob(statement, 4, data, length);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 /* An item of the device's own, as a row of dev_resource_items: its value in decimal, its
@@ -1724,7 +836,7 @@ static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char 
     Sql_BindText(statement, 1, mac);
     Sql_BindText(statement, 2, item);
     Sql_BindText(statement, 3, text);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 /* A value of the device's as legacy's DB_StoreZclValue writes one: a row inserted when the
@@ -1747,7 +859,7 @@ static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endp
     Sql_BindInt64(statement, 3, cluster);
     Sql_BindInt64(statement, 4, attribute);
     Sql_BindInt64(statement, 5, data);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 /* Its device_gui row: inserted where it has none, as legacy's load joins by it, at 0, 0
@@ -1780,7 +892,7 @@ static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, const ModelKeptDev
         Sql_BindInt64(statement, 4, device->pinY);
     }
 
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 /* legacy's sub-device row, then an item of it, written only when its value changed, source "dev" */
@@ -1796,7 +908,7 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
 
     Sql_BindText(statement, 1, mac);
     Sql_BindText(statement, 2, uniqueId);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 /* A light's nodes row as legacy's saveDb writes one, where none is or where a deleted one
@@ -1835,7 +947,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
     Sql_BindText(statement, 5, DC_TEXT_GET(device->model).text);
     Sql_BindText(statement, 6, DC_TEXT_GET(device->manufacturer).text);
 
-    if (modelKeepStepDone(statement) != DC_OK)
+    if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     /* its groups, decimal ids as legacy's saveDb lists them, only when they changed in this run:
@@ -1858,121 +970,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
 
     Sql_BindText(statement, 1, uniqueId);
     Sql_BindText(statement, 2, groups);
-    return modelKeepStepDone(statement);
-}
-
-DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
-{
-    SqlStatement *statement;
-    char gid[7];
-    U_SStream ss;
-    DcStr type = DC_TEXT_GET(group->type);
-    DcStr className = DC_TEXT_GET(group->className);
-
-    if (type.length == 0)
-        type = DC_STR("LightGroup");
-
-    if (className.length == 0)
-        className = DC_STR("Other");
-
-    /* legacy's "0x%04X" */
-    U_sstream_init(&ss, gid, sizeof(gid));
-    U_sstream_put_str(&ss, "0x");
-    U_sstream_put_hex_u64(&ss, group->address, 4, 1);
-
-    if (Sql_Prepare(db,
-                    "INSERT INTO groups (gid, name, state, mids, devicemembership, lightsequence, hidden, type, class, "
-                    "uniqueid) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT(gid) DO UPDATE SET "
-                    "name = excluded.name, state = excluded.state, mids = excluded.mids, devicemembership = "
-                    "excluded.devicemembership, lightsequence = excluded.lightsequence, hidden = excluded.hidden, "
-                    "type = excluded.type, class = excluded.class, uniqueid = excluded.uniqueid",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
-
-    if (group->isDeleted)
-        Sql_BindText(statement, 3, "deleted");
-    else
-        Sql_BindText(statement, 3, "normal");
-
-    Sql_BindText(statement, 4, DC_TEXT_GET(group->multiDeviceIds).text);
-    Sql_BindText(statement, 5, DC_TEXT_GET(group->deviceMembership).text);
-    Sql_BindText(statement, 6, DC_TEXT_GET(group->lightSequence).text);
-
-    if (group->isHidden)
-        Sql_BindText(statement, 7, "true");
-    else
-        Sql_BindText(statement, 7, "false");
-
-    Sql_BindText(statement, 8, type.text);
-    Sql_BindText(statement, 9, className.text);
-    Sql_BindText(statement, 10, DC_TEXT_GET(group->uniqueId).text);
-
-    if (modelKeepStepDone(statement) != DC_OK)
-        return DC_ERR_IO;
-
-    /* a deleted group's scenes deleted with it, as legacy's saveDb deletes them */
-    if (!group->isDeleted || !modelKeepHasTable(db, "scenes"))
-        return DC_OK;
-
-    if (Sql_Prepare(db, "DELETE FROM scenes WHERE gid = ?1", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, gid);
-    return modelKeepStepDone(statement);
-}
-
-/* A sensor's sensors row as legacy's saveDb writes one, where none of deletedState "normal" is:
-   one there is never replaced, as legacy keeps more in it than p4 does. Its state and config
-   are legacy's older keeping, the items' rows holding them now (keep-parity.md), and mode
-   legacy's default, 1. */
-static DcStatus modelKeepWriteSensor(SqlDb *db, const ModelKeptDevice *device, const ModelKeptRestId *sensor)
-{
-    char uniqueId[MODEL_UID_MAX];
-    char id[8];
-    char name[MODEL_REST_NAME_MAX + 1];
-    SqlStatement *statement;
-    U_SStream ss;
-    DcStr text = DC_TEXT_GET(sensor->entry.name);
-
-    ModelUid_SubDevice(device->ieee, sensor->entry.endpoint, sensor->entry.hasCluster, sensor->entry.cluster,
-                       uniqueId);
-    U_sstream_init(&ss, id, sizeof(id));
-    U_sstream_put_ulonglong(&ss, sensor->entry.id);
-    Dc_memcpy(name, text.text, text.length);
-    name[text.length] = '\0';
-
-    if (Sql_Prepare(db,
-                    "INSERT INTO sensors (sid, name, type, modelid, manufacturername, uniqueid, swversion, state, "
-                    "config, fingerprint, deletedState, mode, lastseen, lastannounced) SELECT ?1, ?2, ?3, ?4, ?5, ?6, "
-                    "'', '{}', '{}', '', 'normal', '1', '', '' WHERE NOT EXISTS (SELECT 1 FROM sensors WHERE "
-                    "uniqueid = ?6 AND deletedState = 'normal') AND NOT EXISTS (SELECT 1 FROM sensors WHERE sid = ?1)",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, id);
-    Sql_BindText(statement, 2, name);
-    Sql_BindText(statement, 3, DC_TEXT_GET(sensor->type).text);
-    Sql_BindText(statement, 4, DC_TEXT_GET(device->model).text);
-    Sql_BindText(statement, 5, DC_TEXT_GET(device->manufacturer).text);
-    Sql_BindText(statement, 6, uniqueId);
-
-    if (modelKeepStepDone(statement) != DC_OK)
-        return DC_ERR_IO;
-
-    /* its name, a client's rename, as legacy's saveDb writes it, which legacy reads back */
-    if (name[0] == '\0')
-        return DC_OK;
-
-    if (Sql_Prepare(db, "UPDATE sensors SET name = ?2 WHERE uniqueid = ?1 AND deletedState = 'normal' AND name IS NOT ?2",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, uniqueId);
-    Sql_BindText(statement, 2, name);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *item, const char *value)
@@ -1993,7 +991,7 @@ static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *
     Sql_BindText(statement, 1, uniqueId);
     Sql_BindText(statement, 2, item);
     Sql_BindText(statement, 3, value);
-    return modelKeepStepDone(statement);
+    return ModelKeepInner_StepDone(statement);
 }
 
 DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
@@ -2020,7 +1018,7 @@ DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
         Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
         Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
         Sql_BindInt64(statement, 4, item->timestampS);
-        status = modelKeepStepDone(statement);
+        status = ModelKeepInner_StepDone(statement);
     }
 
     /* the device's own cascaded items, a row each, its time in milliseconds as legacy's are */
@@ -2040,56 +1038,10 @@ DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
         Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
         Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
         Sql_BindInt64(statement, 4, item->timestampS);
-        status = modelKeepStepDone(statement);
+        status = ModelKeepInner_StepDone(statement);
     }
 
     return status;
-}
-
-/* A group of the device's, as legacy's REPLACE INTO leaves it: its row when there is none
-   of its gid; a deleted row of its gid made normal, with its name and uniqueid; else its
-   uniqueid put right. A row's other columns are left as they are. */
-static DcStatus modelKeepWriteGroup(SqlDb *db, const ModelGroup *group)
-{
-    SqlStatement *statement;
-    char gid[7];
-    U_SStream ss;
-
-    /* legacy's "0x%04X" */
-    U_sstream_init(&ss, gid, sizeof(gid));
-    U_sstream_put_str(&ss, "0x");
-    U_sstream_put_hex_u64(&ss, group->address, 4, 1);
-
-    if (Sql_Prepare(db,
-                    "INSERT INTO groups (gid, name, state, mids, devicemembership, lightsequence, hidden, type, class, "
-                    "uniqueid) SELECT ?1, ?2, 'normal', '', '', '', 'false', 'LightGroup', 'Other', ?3 "
-                    "WHERE NOT EXISTS (SELECT 1 FROM groups WHERE gid = ?1)",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
-    Sql_BindText(statement, 3, DC_TEXT_GET(group->uniqueId).text);
-
-    if (modelKeepStepDone(statement) != DC_OK)
-        return DC_ERR_IO;
-
-    if (Sql_Prepare(db, "UPDATE groups SET state = 'normal', name = ?2 WHERE gid = ?1 AND state = 'deleted'",
-                    &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
-
-    if (modelKeepStepDone(statement) != DC_OK)
-        return DC_ERR_IO;
-
-    if (Sql_Prepare(db, "UPDATE groups SET uniqueid = ?2 WHERE gid = ?1 AND uniqueid IS NOT ?2", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, gid);
-    Sql_BindText(statement, 2, DC_TEXT_GET(group->uniqueId).text);
-    return modelKeepStepDone(statement);
 }
 
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
@@ -2119,7 +1071,7 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, mac);
-        status = modelKeepStepDone(statement);
+        status = ModelKeepInner_StepDone(statement);
     }
 
     /* its lights' rows, by a uniqueid that starts with the mac, of either case */
@@ -2135,17 +1087,17 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, pattern);
-        status = modelKeepStepDone(statement);
+        status = ModelKeepInner_StepDone(statement);
     }
 
     /* its sensors' rows, as deleteDeviceDb's DELETE FROM sensors WHERE uniqueid LIKE '<mac>%' */
-    if (status == DC_OK && modelKeepHasSensorColumns(db, 0))
+    if (status == DC_OK && ModelKeepInner_HasSensorColumns(db, 0))
     {
         if (Sql_Prepare(db, "DELETE FROM sensors WHERE uniqueid LIKE ?1", &statement) != DC_OK)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, pattern);
-        status = modelKeepStepDone(statement);
+        status = ModelKeepInner_StepDone(statement);
     }
 
     return status;
@@ -2198,14 +1150,14 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
     }
 
     for (i = 0; i < device->groupCount && status == DC_OK; i++)
-        status = modelKeepWriteGroup(db, &device->groups[i]);
+        status = ModelKeepInner_WriteGroup(db, &device->groups[i]);
 
     for (i = 0; i < device->restIdCount && status == DC_OK; i++)
     {
         if (device->restIds[i].isLight && modelKeepHasLightColumns(db))
             status = modelKeepWriteLight(db, device, &device->restIds[i].entry);
-        else if (!device->restIds[i].isLight && modelKeepHasSensorColumns(db, 1))
-            status = modelKeepWriteSensor(db, device, &device->restIds[i]);
+        else if (!device->restIds[i].isLight && ModelKeepInner_HasSensorColumns(db, 1))
+            status = ModelKeepInner_WriteSensor(db, device, &device->restIds[i]);
     }
 
     /* only a value read in this run, and none of 0, which legacy's load takes for none */
@@ -2226,172 +1178,4 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
                                         ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);
 
     return status;
-}
-
-/* A row's JSON object, merged: each member it has kept as written but where an item of the
-   write takes its key, the write's items of isConfig added, all in a QMap's order of their
-   keys, as legacy's Json::serialize writes a QVariantMap. 0 when it does not fit out. */
-static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *virtual, int isConfig, char *out,
-                              uint32_t cap)
-{
-    JsonParseToken tokens[MODEL_KEEP_MERGE_TOKENS];
-    DcStr keys[MODEL_KEEP_MERGE_MAX];
-    DcStr values[MODEL_KEEP_MERGE_MAX];
-    JsonParseRef key = JSON_PARSE_NONE;
-    JsonParseRef value;
-    JsonParse parse;
-    JsonWrite write;
-    DcStr text;
-    DcStr swap;
-    uint32_t count = 0;
-    uint32_t i;
-    uint32_t j;
-
-    if (json[0] != '\0' && JsonParse_Document(&parse, json, Dc_strnlen(json, MODEL_KEEP_VIRTUAL_JSON_MAX), tokens,
-                                              MODEL_KEEP_MERGE_TOKENS) == DC_OK &&
-        JsonParse_IsObject(&parse, 0))
-    {
-        while ((key = JsonParse_NextMember(&parse, 0, key, &value)) != JSON_PARSE_NONE && count < MODEL_KEEP_MERGE_MAX)
-        {
-            keys[count] = JsonParse_Raw(&parse, key);
-            values[count] = JsonParse_Extent(&parse, value);
-            count++;
-        }
-    }
-
-    for (i = 0; i < virtual->count; i++)
-    {
-        if (virtual->items[i].isConfig != (uint8_t)(isConfig != 0))
-            continue;
-
-        text = DcStr_Bounded(virtual->items[i].key, MODEL_KEEP_VIRTUAL_KEY_MAX);
-
-        for (j = 0; j < count && !DcStr_Equal(keys[j], text); j++)
-        {
-        }
-
-        if (j == MODEL_KEEP_MERGE_MAX)
-            return 0;
-
-        keys[j] = text;
-        values[j] = DcStr_Bounded(virtual->items[i].json, MODEL_KEEP_VIRTUAL_VALUE_MAX);
-
-        if (j == count)
-            count++;
-    }
-
-    for (i = 1; i < count; i++)
-    {
-        for (j = i; j > 0 && JsonWrite_KeyCompare(keys[j - 1], keys[j]) > 0; j--)
-        {
-            swap = keys[j];
-            keys[j] = keys[j - 1];
-            keys[j - 1] = swap;
-            swap = values[j];
-            values[j] = values[j - 1];
-            values[j - 1] = swap;
-        }
-    }
-
-    JsonWrite_Init(&write, out, cap);
-    JsonWrite_ObjectBegin(&write);
-
-    for (i = 0; i < count; i++)
-    {
-        JsonWrite_Key(&write, keys[i]);
-        JsonWrite_Raw(&write, values[i]);
-    }
-
-    JsonWrite_ObjectEnd(&write);
-    return JsonWrite_Finish(&write, &text) == DC_OK;
-}
-
-DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual)
-{
-    char before[2][MODEL_KEEP_VIRTUAL_JSON_MAX];
-    char after[2][MODEL_KEEP_VIRTUAL_JSON_MAX];
-    char id[8];
-    SqlStatement *statement;
-    U_SStream ss;
-    SqlStep step;
-    int isRow;
-
-    if (!modelKeepHasSensorColumns(db, 1))
-        return DC_OK;
-
-    U_sstream_init(&ss, id, sizeof(id));
-    U_sstream_put_ulonglong(&ss, virtual->id);
-    before[0][0] = '\0';
-    before[1][0] = '\0';
-
-    if (Sql_Prepare(db, "SELECT state, config FROM sensors WHERE sid = ?1", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, id);
-    step = Sql_Step(statement);
-    isRow = step == SQL_STEP_ROW;
-
-    /* JSON longer than a row's room: left as it is rather than cut */
-    if (isRow && (Sql_ColumnText(statement, 0, before[0], sizeof(before[0])) >= sizeof(before[0]) ||
-                  Sql_ColumnText(statement, 1, before[1], sizeof(before[1])) >= sizeof(before[1])))
-    {
-        Sql_Finalize(statement);
-        return DC_ERR_NO_SPACE;
-    }
-
-    Sql_Finalize(statement);
-
-    if (!modelKeepMergeJson(before[0], virtual, 0, after[0], sizeof(after[0])) ||
-        !modelKeepMergeJson(before[1], virtual, 1, after[1], sizeof(after[1])))
-        return DC_ERR_NO_SPACE;
-
-    if (isRow)
-    {
-        if (Sql_Prepare(db, "UPDATE sensors SET name = ?2, state = ?3, config = ?4 WHERE sid = ?1", &statement) !=
-            DC_OK)
-            return DC_ERR_IO;
-    }
-    else if (Sql_Prepare(db,
-                         "INSERT INTO sensors (sid, name, state, config, type, modelid, manufacturername, uniqueid, "
-                         "swversion, fingerprint, deletedState, mode, lastseen, lastannounced) VALUES (?1, ?2, ?3, ?4, "
-                         "?5, ?6, ?7, ?8, ?9, '', 'normal', '1', '', '')",
-                         &statement) != DC_OK)
-    {
-        return DC_ERR_IO;
-    }
-
-    Sql_BindText(statement, 1, id);
-    Sql_BindText(statement, 2, DC_TEXT_GET(virtual->name).text);
-    Sql_BindText(statement, 3, after[0]);
-    Sql_BindText(statement, 4, after[1]);
-
-    if (!isRow)
-    {
-        Sql_BindText(statement, 5, DC_TEXT_GET(virtual->type).text);
-        Sql_BindText(statement, 6, DC_TEXT_GET(virtual->modelId).text);
-        Sql_BindText(statement, 7, DC_TEXT_GET(virtual->manufacturer).text);
-        Sql_BindText(statement, 8, DC_TEXT_GET(virtual->uniqueId).text);
-        Sql_BindText(statement, 9, DC_TEXT_GET(virtual->swVersion).text);
-    }
-
-    return modelKeepStepDone(statement);
-}
-
-DcStatus ModelKeep_DeleteSensor(SqlDb *db, uint16_t id)
-{
-    char text[8];
-    SqlStatement *statement;
-    U_SStream ss;
-
-    if (!modelKeepHasSensorColumns(db, 0))
-        return DC_OK;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_ulonglong(&ss, id);
-
-    if (Sql_Prepare(db, "DELETE FROM sensors WHERE sid = ?1", &statement) != DC_OK)
-        return DC_ERR_IO;
-
-    Sql_BindText(statement, 1, text);
-    return modelKeepStepDone(statement);
 }
