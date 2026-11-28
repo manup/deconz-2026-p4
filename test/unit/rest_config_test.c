@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* GET /config and GET /api/<key>'s full state as legacy's configToMap and getFullState write
+   them, of a model, a network and the clocks of the call. */
+
+#include <string.h>
+#include "harness.h"
+#include "harness_atoms.h"
+#include "harness_rest.h"
+#include "rest_config_api.h"
+#include "dc_mem.h"
+
+#define TEST_WALL_MS 1795867200000u         /* 2026-11-28 12:00:00 UTC */
+#define TEST_COORDINATOR 0x00212EFFFF0012ABu
+
+static Model s_model;
+static Devices s_devices;
+static Rules s_rules;
+static Schedules s_schedules;
+static RuleActionState s_state = { .model = &s_model, .devices = &s_devices, .rules = &s_rules,
+                                   .schedules = &s_schedules };
+static RestReads s_reads = { .core = &s_state };
+static RuleActionWrite s_write;
+static HarnessRest s_rest = { .reads = &s_reads, .get = RestConfigApi_Get, .write = &s_write };
+static char s_json[16384];
+
+static void testInit(void)
+{
+    ModelSink sink;
+    RuleSink ruleSink;
+    ScheduleSink scheduleSink;
+
+    Dc_memset(&sink, 0, sizeof(sink));
+    Dc_memset(&ruleSink, 0, sizeof(ruleSink));
+    Dc_memset(&scheduleSink, 0, sizeof(scheduleSink));
+    Model_Init(&s_model, &sink, Harness_Atoms());
+    Rules_Init(&s_rules, &ruleSink);
+    Schedules_Init(&s_schedules, &scheduleSink);
+    s_model.coordinator = TEST_COORDINATOR;
+    s_devices.network.panId = 0x4237;
+    s_devices.network.channel = 12;
+    RestConfigApi_Init(8080, DC_STR("2.27.0"));
+    s_reads.wallMs = TEST_WALL_MS;
+    s_reads.utcOffsetS = 3600;
+    Dc_memcpy(s_reads.timeZone, "Europe/Berlin", sizeof("Europe/Berlin"));
+    s_reads.permitLeftS = 60;
+    s_reads.isUnlocked = 1;
+}
+
+static void testConfig(void)
+{
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0), "GET /config through the dispatch");
+    CHECK(strstr(s_rest.json, "\"UTC\":\"2026-11-28T12:00:00\"") &&
+              strstr(s_rest.json, "\"localtime\":\"2026-11-28T13:00:00\"") &&
+              strstr(s_rest.json, "\"timezone\":\"Europe/Berlin\""),
+          "the wall clock in UTC and in the zone's time, and the zone");
+    CHECK(strstr(s_rest.json, "\"apiversion\":\"2.27.0\"") && strstr(s_rest.json, "\"swversion\":\"2.27.0\"") &&
+              strstr(s_rest.json, "\"bridgeid\":\"00212EFFFF0012AB\"") &&
+              strstr(s_rest.json, "\"websocketport\":8080"),
+          "the version, the bridge's id of the coordinator, the WebSocket's port");
+    CHECK(strstr(s_rest.json, "\"linkbutton\":true") && strstr(s_rest.json, "\"permitjoin\":60") &&
+              strstr(s_rest.json, "\"panid\":16951") && strstr(s_rest.json, "\"zigbeechannel\":12"),
+          "the gateway's windows and the network");
+
+    s_model.coordinator = 0;
+    (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
+    CHECK(strstr(s_rest.json, "\"bridgeid\":\"\"") != 0, "no coordinator yet: an empty bridge id");
+    s_model.coordinator = TEST_COORDINATOR;
+}
+
+static void testFullState(void)
+{
+    JsonWrite out;
+    DcStr text;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestConfigApi_FullState(&s_reads, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"config\":{\"UTC\":", 17) == 0 &&
+              strstr(s_json, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{},\"rules\":{},\"schedules\":{},"
+                             "\"sensors\":{}}") != 0,
+          "the full state: config, then each resource in a QMap's order, empty ones as objects");
+}
+
+int main(void)
+{
+    testInit();
+    testConfig();
+    testFullState();
+    return Harness_Finish("rest_config");
+}
