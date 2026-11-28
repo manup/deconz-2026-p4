@@ -10,6 +10,7 @@
 
 #include "dc_digest.h"
 #include "dc_mem.h"
+#include "dc_text_pool.h"
 #include "json_canon.h"
 #include "json_parse.h"
 #include "u_sstream_ex.h"
@@ -35,6 +36,19 @@ void Schedules_Init(Schedules *schedules, const ScheduleSink *sink)
 {
     Dc_memset(schedules, 0, sizeof(*schedules));
     schedules->sink = *sink;
+    DcTextPool_Init(&schedules->texts, schedules->pool, sizeof(schedules->pool), schedules->slots, SCHEDULE_MAX);
+}
+
+static uint32_t scheduleSlot(const Schedules *schedules, const Schedule *schedule)
+{
+    return (uint32_t)(schedule - schedules->entries);
+}
+
+/* the entry free, its text too */
+static void scheduleFree(Schedules *schedules, Schedule *schedule)
+{
+    DcTextPool_Free(&schedules->texts, scheduleSlot(schedules, schedule));
+    Dc_memset(schedule, 0, sizeof(*schedule));
 }
 
 const Schedule *Schedules_Find(const Schedules *schedules, uint16_t id)
@@ -65,7 +79,7 @@ static Schedule *scheduleFind(Schedules *schedules, uint16_t id)
 
 DcStr Schedules_Text(const Schedules *schedules, const Schedule *schedule)
 {
-    return DcStr_Make(schedules->pool + schedule->textAt, schedule->textLength);
+    return DcTextPool_Text(&schedules->texts, scheduleSlot(schedules, schedule));
 }
 
 static void scheduleFault(ScheduleFault *fault, uint32_t type, const char *address, const char *a, const char *b,
@@ -83,60 +97,14 @@ static void scheduleFault(ScheduleFault *fault, uint32_t type, const char *addre
     U_sstream_put_str(&ss, c);
 }
 
-/* The pool's live text moved together, every schedule's in place, the room after it free. */
-static void schedulePoolCompact(Schedules *schedules)
-{
-    Schedule *next;
-    uint32_t at = 0;
-    uint32_t i;
-
-    for (;;)
-    {
-        next = 0;
-
-        /* the lowest text not yet moved */
-        for (i = 0; i < SCHEDULE_MAX; i++)
-        {
-            if (schedules->entries[i].id != 0 && schedules->entries[i].textAt >= at &&
-                (!next || schedules->entries[i].textAt < next->textAt))
-                next = &schedules->entries[i];
-        }
-
-        if (!next)
-            break;
-
-        Dc_memmove(schedules->pool + at, schedules->pool + next->textAt, next->textLength);
-        next->textAt = at;
-        at += next->textLength;
-
-        /* an empty text moved alone */
-        if (next->textLength == 0)
-            at++;
-    }
-
-    schedules->poolUsed = at;
-}
-
 /* text kept as the schedule's JSON; 0 when the pool has no room for it */
 static int scheduleKeepText(Schedules *schedules, Schedule *schedule, DcStr text)
 {
-    if (schedules->poolUsed + text.length > SCHEDULE_POOL_BYTES)
-    {
-        schedule->textLength = 0;
-        schedulePoolCompact(schedules);
-    }
+    if (DcTextPool_Keep(&schedules->texts, scheduleSlot(schedules, schedule), text))
+        return 1;
 
-    if (schedules->poolUsed + text.length > SCHEDULE_POOL_BYTES)
-    {
-        schedules->stats.full++;
-        return 0;
-    }
-
-    Dc_memcpy(schedules->pool + schedules->poolUsed, text.text, text.length);
-    schedule->textAt = schedules->poolUsed;
-    schedule->textLength = text.length;
-    schedules->poolUsed += text.length;
-    return 1;
+    schedules->stats.full++;
+    return 0;
 }
 
 static uint32_t scheduleDigits(const char *text, uint32_t length, uint32_t *value)
@@ -388,11 +356,11 @@ static int scheduleUpdate(Schedules *schedules, Schedule *schedule, const JsonCa
     static char copy[SCHEDULE_TEXT_MAX];
     JsonParseToken tokens[SCHEDULE_TOKENS];
     JsonParse json;
-    uint32_t length = schedule->textLength;
+    DcStr text = Schedules_Text(schedules, schedule);
 
-    Dc_memcpy(copy, schedules->pool + schedule->textAt, length);
+    Dc_memcpy(copy, text.text, text.length);
 
-    if (JsonParse_Document(&json, copy, length, tokens, SCHEDULE_TOKENS) != DC_OK)
+    if (JsonParse_Document(&json, copy, text.length, tokens, SCHEDULE_TOKENS) != DC_OK)
         return 0;
 
     return scheduleRewrite(schedules, schedule, &json, members, count);
@@ -427,8 +395,8 @@ static int scheduleIsNamed(const Schedules *schedules, const char *name)
     for (i = 0; i < SCHEDULE_MAX; i++)
     {
         if (schedules->entries[i].id == 0 || schedules->entries[i].isDeleted ||
-            JsonParse_Document(&json, schedules->pool + schedules->entries[i].textAt, schedules->entries[i].textLength,
-                               tokens, SCHEDULE_TOKENS) != DC_OK)
+            JsonParse_Document(&json, Schedules_Text(schedules, &schedules->entries[i]).text,
+                               Schedules_Text(schedules, &schedules->entries[i]).length, tokens, SCHEDULE_TOKENS) != DC_OK)
             continue;
 
         if (scheduleText(&json, 0, "name", sizeof(other) - 1, other, sizeof(other)) && Dc_streq(other, name))
@@ -613,7 +581,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
     members[count].name = "created";
     members[count++].raw = DcStr_Make(created, DC_TIME_TEXT_LENGTH + 2);
     etag[0] = '"';
-    scheduleEtag(id, nowS, schedules->poolUsed, etag + 1);
+    scheduleEtag(id, nowS, schedules->texts.used, etag + 1);
     etag[33] = '"';
     etag[34] = '\0';
     members[count].name = "etag";
@@ -624,7 +592,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
 
     if (!scheduleRewrite(schedules, schedule, &json, members, count))
     {
-        Dc_memset(schedule, 0, sizeof(*schedule));
+        scheduleFree(schedules, schedule);
         scheduleFault(fault, 502, "/schedules", "list full", "", "");
         return 0;
     }
@@ -673,7 +641,7 @@ int Schedules_Restore(Schedules *schedules, uint16_t id, const char *text, uint3
     /* the row's text kept as it is */
     if (!scheduleKeepText(schedules, schedule, DcStr_Make(text, length)))
     {
-        Dc_memset(schedule, 0, sizeof(*schedule));
+        scheduleFree(schedules, schedule);
         return 0;
     }
 
@@ -698,6 +666,14 @@ int Schedules_Delete(Schedules *schedules, uint16_t id)
     schedule->isSaveDue = 1;
     schedule->dueS = 0;
     return 1;
+}
+
+void Schedules_Saved(Schedules *schedules, Schedule *schedule)
+{
+    schedule->isSaveDue = 0;
+
+    if (schedule->isDeleted)
+        scheduleFree(schedules, schedule);
 }
 
 /* its success at /schedules/<id>/<key>, the value as the body wrote it */
@@ -746,8 +722,8 @@ static void scheduleRestart(Schedules *schedules, Schedule *schedule, int64_t no
     int isEnabled;
     int isAutodelete;
 
-    if (JsonParse_Document(&json, schedules->pool + schedule->textAt, schedule->textLength, tokens, SCHEDULE_TOKENS) ==
-            DC_OK &&
+    if (JsonParse_Document(&json, Schedules_Text(schedules, schedule).text, Schedules_Text(schedules, schedule).length,
+                           tokens, SCHEDULE_TOKENS) == DC_OK &&
         scheduleRead(schedules, &json, &time, &isEnabled, &isAutodelete, &fault))
         scheduleSetTime(schedules, schedule, &time, nowS);
 }
@@ -894,7 +870,7 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
     JsonWrite_ArrayEnd(out);
 
     etag[0] = '"';
-    scheduleEtag(id, nowS, schedules->poolUsed + 1, etag + 1);
+    scheduleEtag(id, nowS, schedules->texts.used + 1, etag + 1);
     etag[33] = '"';
     etag[34] = '\0';
     members[count].name = "etag";
@@ -948,12 +924,14 @@ static void scheduleFire(Schedules *schedules, const Schedule *schedule)
     JsonParseRef command;
     JsonParse json;
     JsonWrite out;
+    DcStr text;
     DcStr written;
 
-    Dc_memcpy(copy, schedules->pool + schedule->textAt, schedule->textLength);
+    text = Schedules_Text(schedules, schedule);
+    Dc_memcpy(copy, text.text, text.length);
     JsonWrite_Init(&out, body, sizeof(body));
 
-    if (JsonParse_Document(&json, copy, schedule->textLength, tokens, SCHEDULE_TOKENS) != DC_OK)
+    if (JsonParse_Document(&json, copy, text.length, tokens, SCHEDULE_TOKENS) != DC_OK)
         return;
 
     command = JsonParse_Member(&json, 0, "command");
@@ -1047,8 +1025,8 @@ void Schedules_TimeText(const Schedules *schedules, const Schedule *schedule, in
 
     out[0] = '\0';
 
-    if (JsonParse_Document(&json, schedules->pool + schedule->textAt, schedule->textLength, tokens, SCHEDULE_TOKENS) !=
-        DC_OK)
+    if (JsonParse_Document(&json, Schedules_Text(schedules, schedule).text, Schedules_Text(schedules, schedule).length,
+                           tokens, SCHEDULE_TOKENS) != DC_OK)
         return;
 
     if (scheduleText(&json, 0, keys[isLocal != 0], cap - 1, out, cap))

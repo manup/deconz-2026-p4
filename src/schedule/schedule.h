@@ -28,6 +28,7 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "dc_str.h"
+#include "dc_text_pool.h"
 #include "dc_time.h"
 #include "json_write.h"
 
@@ -67,8 +68,6 @@ typedef struct Schedule
     int64_t dueS;                           /* its next firing, UTC; 0: none */
     int64_t startS;                         /* a timer's start, legacy's starttime */
     int64_t firedS;                         /* its last firing, a weekly one's day */
-    uint32_t textAt;                        /* its JSON in the pool */
-    uint32_t textLength;
 } Schedule;
 
 /* What a call refused, as legacy's errorToMap names it. */
@@ -103,7 +102,8 @@ typedef struct Schedules
 {
     Schedule entries[SCHEDULE_MAX];
     char pool[SCHEDULE_POOL_BYTES];
-    uint32_t poolUsed;
+    DcTextSlot slots[SCHEDULE_MAX];         /* each schedule's JSON, by its entry */
+    DcTextPool texts;
     ScheduleSink sink;
     ScheduleStats stats;
 } Schedules;
@@ -130,6 +130,9 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
 
 /* DELETE /schedules/<id>: its row to be deleted. 0 for none. */
 int Schedules_Delete(Schedules *schedules, uint16_t id);
+
+/* The schedule's row with the store: none due; a deleted one's entry free. */
+void Schedules_Saved(Schedules *schedules, Schedule *schedule);
 
 /* A row of legacy's schedules table taken back, its times from nowS as legacy's load makes
    them; 0 for one it cannot read. */

@@ -10,6 +10,7 @@
 
 #include "dc_digest.h"
 #include "dc_mem.h"
+#include "dc_text_pool.h"
 #include "json_canon.h"
 #include "json_parse.h"
 #include "model_rest_id.h"
@@ -19,10 +20,28 @@
 #define RULE_TOKENS 256                     /* a body's conditions and actions */
 #define RULE_TICK_S 1                       /* legacy's config/localtime tick */
 
+/* a rule's two texts in the pool: its conditions' slot, its actions' the next */
+#define RULE_SLOT_CONDITIONS 0
+#define RULE_SLOT_ACTIONS 1
+
 void Rules_Init(Rules *rules, const RuleSink *sink)
 {
     Dc_memset(rules, 0, sizeof(*rules));
     rules->sink = *sink;
+    DcTextPool_Init(&rules->texts, rules->pool, sizeof(rules->pool), rules->slots, RULE_MAX * 2);
+}
+
+static uint32_t ruleSlot(const Rules *rules, const Rule *rule, uint32_t which)
+{
+    return (uint32_t)(rule - rules->entries) * 2 + which;
+}
+
+/* the entry free, its texts too */
+static void ruleFree(Rules *rules, Rule *rule)
+{
+    DcTextPool_Free(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_CONDITIONS));
+    DcTextPool_Free(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_ACTIONS));
+    Dc_memset(rule, 0, sizeof(*rule));
 }
 
 const Rule *Rules_Find(const Rules *rules, uint16_t id)
@@ -53,12 +72,12 @@ static Rule *ruleFind(Rules *rules, uint16_t id)
 
 DcStr Rules_Conditions(const Rules *rules, const Rule *rule)
 {
-    return DcStr_Make(rules->pool + rule->conditionsAt, rule->conditionsLength);
+    return DcTextPool_Text(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_CONDITIONS));
 }
 
 DcStr Rules_Actions(const Rules *rules, const Rule *rule)
 {
-    return DcStr_Make(rules->pool + rule->actionsAt, rule->actionsLength);
+    return DcTextPool_Text(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_ACTIONS));
 }
 
 static void ruleFault(RuleFault *fault, uint16_t status, uint32_t type, const char *address, const char *a,
@@ -76,73 +95,14 @@ static void ruleFault(RuleFault *fault, uint16_t status, uint32_t type, const ch
     U_sstream_put_str(&ss, c);
 }
 
-/* The pool's live texts moved together, each rule's two in place. */
-static void rulePoolCompact(Rules *rules)
+/* text kept as the rule's conditions or actions; 0 when the pool has no room for it */
+static int ruleKeepText(Rules *rules, Rule *rule, uint32_t which, DcStr text)
 {
-    uint32_t *next;
-    uint32_t *lengthOf;
-    uint32_t at = 0;
-    uint32_t i;
+    if (DcTextPool_Keep(&rules->texts, ruleSlot(rules, rule, which), text))
+        return 1;
 
-    for (;;)
-    {
-        next = 0;
-        lengthOf = 0;
-
-        for (i = 0; i < RULE_MAX; i++)
-        {
-            Rule *rule = &rules->entries[i];
-
-            if (rule->id == 0)
-                continue;
-
-            if (rule->conditionsAt >= at && (!next || rule->conditionsAt < *next))
-            {
-                next = &rule->conditionsAt;
-                lengthOf = &rule->conditionsLength;
-            }
-
-            if (rule->actionsAt >= at && (!next || rule->actionsAt < *next))
-            {
-                next = &rule->actionsAt;
-                lengthOf = &rule->actionsLength;
-            }
-        }
-
-        if (!next)
-            break;
-
-        Dc_memmove(rules->pool + at, rules->pool + *next, *lengthOf);
-        *next = at;
-        at += *lengthOf;
-
-        if (*lengthOf == 0)
-            at++;
-    }
-
-    rules->poolUsed = at;
-}
-
-/* text kept in the pool at *at; 0 when it has no room */
-static int ruleKeepText(Rules *rules, DcStr text, uint32_t *at, uint32_t *length)
-{
-    if (rules->poolUsed + text.length > RULE_POOL_BYTES)
-    {
-        *length = 0;
-        rulePoolCompact(rules);
-    }
-
-    if (rules->poolUsed + text.length > RULE_POOL_BYTES)
-    {
-        rules->stats.full++;
-        return 0;
-    }
-
-    Dc_memcpy(rules->pool + rules->poolUsed, text.text, text.length);
-    *at = rules->poolUsed;
-    *length = text.length;
-    rules->poolUsed += text.length;
-    return 1;
+    rules->stats.full++;
+    return 0;
 }
 
 /* "hh:mm:ss" after prefix, all of text: its seconds; -1 for anything else */
@@ -432,8 +392,8 @@ static int ruleActions(JsonParse *json, JsonParseRef list, RuleFault *fault)
     return 1;
 }
 
-/* a list's JSON as legacy writes it, kept at *at */
-static int ruleKeepList(Rules *rules, JsonParse *json, JsonParseRef list, uint32_t *at, uint32_t *length)
+/* a list's JSON as legacy writes it, kept as the rule's conditions or actions */
+static int ruleKeepList(Rules *rules, Rule *rule, uint32_t which, JsonParse *json, JsonParseRef list)
 {
     static char text[RULE_TEXT_MAX];
     JsonWrite out;
@@ -444,7 +404,7 @@ static int ruleKeepList(Rules *rules, JsonParse *json, JsonParseRef list, uint32
     if (JsonCanon_Write(json, list, 0, 0, &out) != DC_OK || JsonWrite_Finish(&out, &written) != DC_OK)
         return 0;
 
-    return ruleKeepText(rules, written, at, length);
+    return ruleKeepText(rules, rule, which, written);
 }
 
 static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
@@ -568,10 +528,10 @@ uint16_t Rules_Make(Rules *rules, const char *body, uint32_t length, DcStr owner
     Dc_memset(rule, 0, sizeof(*rule));
     rule->id = (uint16_t)(id - 1);
 
-    if (!ruleKeepList(rules, &json, conditionList, &rule->conditionsAt, &rule->conditionsLength) ||
-        !ruleKeepList(rules, &json, actionList, &rule->actionsAt, &rule->actionsLength))
+    if (!ruleKeepList(rules, rule, RULE_SLOT_CONDITIONS, &json, conditionList) ||
+        !ruleKeepList(rules, rule, RULE_SLOT_ACTIONS, &json, actionList))
     {
-        Dc_memset(rule, 0, sizeof(*rule));
+        ruleFree(rules, rule);
         ruleFault(fault, 400, 601, "/rules/", "The Rule Engine has reached its maximum capacity of 500 rules", "", "");
         return 0;
     }
@@ -586,7 +546,7 @@ uint16_t Rules_Make(Rules *rules, const char *body, uint32_t length, DcStr owner
     rule->periodicMs = (int32_t)periodic;
     rule->isNew = 1;
     rule->isSaveDue = 1;
-    ruleEtag(rule, nowS, rules->poolUsed);
+    ruleEtag(rule, nowS, rules->texts.used);
     return rule->id;
 }
 
@@ -639,10 +599,10 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
         rule->isUnreadable = 1;
     }
 
-    if (!ruleKeepText(rules, conditions, &rule->conditionsAt, &rule->conditionsLength) ||
-        !ruleKeepText(rules, actions, &rule->actionsAt, &rule->actionsLength))
+    if (!ruleKeepText(rules, rule, RULE_SLOT_CONDITIONS, conditions) ||
+        !ruleKeepText(rules, rule, RULE_SLOT_ACTIONS, actions))
     {
-        Dc_memset(rule, 0, sizeof(*rule));
+        ruleFree(rules, rule);
         return 0;
     }
 
@@ -667,6 +627,15 @@ int Rules_Delete(Rules *rules, uint16_t id)
     rule->isSaveDue = 1;
     rule->isPending = 0;
     return 1;
+}
+
+void Rules_Saved(Rules *rules, Rule *rule)
+{
+    rule->isSaveDue = 0;
+    rule->isNew = 0;
+
+    if (rule->isDeleted)
+        ruleFree(rules, rule);
 }
 
 uint16_t Rules_Set(Rules *rules, uint16_t id, const char *body, uint32_t length, int64_t nowS, JsonWrite *out)
@@ -787,11 +756,11 @@ uint16_t Rules_Set(Rules *rules, uint16_t id, const char *body, uint32_t length,
 
     /* every key good: each set, one success holding them in legacy's order */
     if (actionList != JSON_PARSE_NONE &&
-        !ruleKeepList(rules, &json, actionList, &rule->actionsAt, &rule->actionsLength))
+        !ruleKeepList(rules, rule, RULE_SLOT_ACTIONS, &json, actionList))
         return 503;
 
     if (conditionList != JSON_PARSE_NONE &&
-        !ruleKeepList(rules, &json, conditionList, &rule->conditionsAt, &rule->conditionsLength))
+        !ruleKeepList(rules, rule, RULE_SLOT_CONDITIONS, &json, conditionList))
         return 503;
 
     if (conditionList != JSON_PARSE_NONE)
@@ -842,7 +811,7 @@ uint16_t Rules_Set(Rules *rules, uint16_t id, const char *body, uint32_t length,
     JsonWrite_ObjectEnd(out);
     JsonWrite_ArrayEnd(out);
     rule->isSaveDue = 1;
-    ruleEtag(rule, nowS, rules->poolUsed);
+    ruleEtag(rule, nowS, rules->texts.used);
     return 200;
 }
 
@@ -1056,14 +1025,16 @@ static void ruleFire(Rules *rules, Rule *rule, int64_t nowS)
     JsonParseRef action;
     JsonParse json;
     JsonWrite out;
+    DcStr actions;
     DcStr written;
     U_SStream ss;
     uint32_t i;
     int isTriggered = 0;
 
-    Dc_memcpy(copy, rules->pool + rule->actionsAt, rule->actionsLength);
+    actions = Rules_Actions(rules, rule);
+    Dc_memcpy(copy, actions.text, actions.length);
 
-    if (JsonParse_Document(&json, copy, rule->actionsLength, tokens, RULE_TOKENS) != DC_OK || !rules->sink.act)
+    if (JsonParse_Document(&json, copy, actions.length, tokens, RULE_TOKENS) != DC_OK || !rules->sink.act)
         return;
 
     for (i = 0; i < JsonParse_Count(&json, 0); i++)
@@ -1110,7 +1081,7 @@ static void ruleFire(Rules *rules, Rule *rule, int64_t nowS)
     rule->lastTriggeredS = nowS;
     rule->timesTriggered++;
     rule->isSaveDue = 1;
-    ruleEtag(rule, nowS, rules->poolUsed);
+    ruleEtag(rule, nowS, rules->texts.used);
 }
 
 void Rules_Turn(Rules *rules, int64_t nowS)

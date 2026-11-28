@@ -293,6 +293,10 @@ static void testActionsEnd(void)
               strstr(s_answer, "\"type\":6"),
           "a key legacy has not: not available (6)");
     CHECK(Rules_Delete(&s_rules, id) && !Rules_Find(&s_rules, id), "DELETE: gone");
+    CHECK(s_rules.entries[0].id == id && s_rules.entries[0].isSaveDue, "its entry held for its row's delete");
+    Rules_Saved(&s_rules, &s_rules.entries[0]);
+    CHECK(s_rules.entries[0].id == 0 && Rules_Actions(&s_rules, &s_rules.entries[0]).length == 0,
+          "its row with the store: the entry free, its texts too");
 }
 
 /* a kept rule: a condition by a uniqueid read through the sink; one p4 cannot read never fires

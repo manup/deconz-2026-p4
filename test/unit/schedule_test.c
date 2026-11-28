@@ -213,6 +213,10 @@ static void testSet(void)
           "a status of neither: invalid value, 400");
     CHECK(Schedules_Delete(&s_schedules, id) && !Schedules_Find(&s_schedules, id) && !Schedules_Delete(&s_schedules, 9),
           "DELETE: gone; one there is not, none");
+    CHECK(s_schedules.entries[0].id == id && s_schedules.entries[0].isSaveDue, "its entry held for its row's delete");
+    Schedules_Saved(&s_schedules, &s_schedules.entries[0]);
+    CHECK(s_schedules.entries[0].id == 0 && Schedules_Text(&s_schedules, &s_schedules.entries[0]).length == 0,
+          "its row with the store: the entry free, its text too");
 }
 
 static void testRestore(void)

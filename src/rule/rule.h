@@ -34,6 +34,7 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "dc_str.h"
+#include "dc_text_pool.h"
 #include "dc_time.h"
 #include "json_write.h"
 
@@ -120,10 +121,6 @@ typedef struct Rule
     char owner[RULE_OWNER_MAX];             /* this run's: a kept row's is never read */
     char created[DC_TIME_TEXT_LENGTH + 1];
     char etag[33];
-    uint32_t conditionsAt;                  /* the conditions' JSON in the pool */
-    uint32_t conditionsLength;
-    uint32_t actionsAt;                     /* the actions' JSON */
-    uint32_t actionsLength;
 } Rule;
 
 /* What a call refused, as legacy's errorToMap names it. */
@@ -161,7 +158,8 @@ typedef struct Rules
 {
     Rule entries[RULE_MAX];
     char pool[RULE_POOL_BYTES];
-    uint32_t poolUsed;
+    DcTextSlot slots[RULE_MAX * 2];         /* each rule's conditions and actions as JSON, by its entry */
+    DcTextPool texts;
     int64_t tickS;                          /* the last tick's, of ddx, in and not in */
     RuleSink sink;
     RuleStats stats;
@@ -186,6 +184,9 @@ uint16_t Rules_Set(Rules *rules, uint16_t id, const char *body, uint32_t length,
 
 /* DELETE /rules/<id>: its row to be deleted. 0 for none. */
 int Rules_Delete(Rules *rules, uint16_t id);
+
+/* The rule's row with the store: none due; a deleted one's entry free. */
+void Rules_Saved(Rules *rules, Rule *rule);
 
 /* A row of legacy's rules table taken back: its columns but the owner, which is never read. */
 int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr status, int32_t periodicMs,

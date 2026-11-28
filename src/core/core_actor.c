@@ -919,12 +919,8 @@ static void coreActorSaveVirtual(void)
 
         if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
         {
-            rule->isSaveDue = 0;
-            rule->isNew = 0;
+            Rules_Saved(&s_coreActor.rules, rule);
             s_coreActor.isSaving = 1;
-
-            if (rule->isDeleted)
-                Dc_memset(rule, 0, sizeof(*rule));
         }
 
         return;
@@ -948,11 +944,8 @@ static void coreActorSaveVirtual(void)
 
         if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
         {
-            schedule->isSaveDue = 0;
+            Schedules_Saved(&s_coreActor.schedules, schedule);
             s_coreActor.isSaving = 1;
-
-            if (schedule->isDeleted)
-                Dc_memset(schedule, 0, sizeof(*schedule));
         }
 
         return;
