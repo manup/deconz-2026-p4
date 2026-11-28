@@ -14,7 +14,7 @@
 /* What a new device is asked, in order: its node descriptor, its active endpoints,
    each endpoint's simple descriptor, then the Basic cluster's manufacturer name and
    model on the first endpoint that serves Basic, then each item its DDFs' matchexprs
-   read, as many as the Basic answer's event says (docs/internal/interview-parity.md).
+   read, as many as the Basic answer's event says.
    A pure state machine, one per
    device, the caller's struct; the model sends what it asks for and hands back what
    came of it.

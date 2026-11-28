@@ -126,7 +126,7 @@ static void deviceAddMatchRead(Devices *devices, ModelDevice *device, DcAtom nam
         read->mf = fn->mf;
 }
 
-/* What the interview reads before the match (docs/internal/interview-parity.md): the
+/* What the interview reads before the match: the
    device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
    it, where it serves IAS Zone. Its OTA version is not read: it comes with its Query Next
    Image Request (DeviceMatch_OtaFrame). */

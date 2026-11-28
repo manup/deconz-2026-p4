@@ -11,7 +11,7 @@
 #ifndef DEVICE_H
 #define DEVICE_H
 
-/* The devices' behaviour, on the model's data (layers-plan.md): a device that announces,
+/* The devices' behaviour, on the model's data: a device that announces,
    or is first heard, interviewed and matched to its DDF; its bindings made in rounds,
    its items read as legacy's device tick polls them, its frames through its items' DDF
    functions, its requests' state changes and commands. Turned by its caller with the
@@ -69,7 +69,7 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
     DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
     DEVICE_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
-    DEVICE_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided (ddf-commands.md §9) */
+    DEVICE_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided */
     DEVICE_REFUSED_NO_SEND = 12,     /* its send is no zcl:cmd with a cluster and a command */
     DEVICE_REFUSED_NOT_SENT = 13     /* a group's command the network did not take */
 } DeviceRefusal;
@@ -82,7 +82,7 @@ typedef struct DeviceCommandIn
     const DeviceTarget *params;      /* each a parameter's name and its value */
 } DeviceCommandIn;
 
-/* A command's frame, made when it was asked for (ddf-commands.md §3). */
+/* A command's frame, made when it was asked for. */
 typedef struct DeviceCommandFrame
 {
     uint16_t cluster;
@@ -146,7 +146,7 @@ typedef struct DeviceEvent
 } DeviceEvent;
 
 /* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
-   by its generic item's read function (docs/internal/interview-parity.md). */
+   by its generic item's read function. */
 typedef struct DeviceMatchRead
 {
     DcAtom name;                    /* attr/zonetype or attr/otaversion */
@@ -186,7 +186,7 @@ typedef struct DeviceSink
     void *context;
 } DeviceSink;
 
-/* The round of neighbour tables (docs/internal/network-map-plan.md): the coordinator's and
+/* The round of neighbour tables: the coordinator's and
    each reachable router's in turn, by Mgmt_Lqi_req, page by page, a table replaced in the
    model once read whole (model_neighbor.h); the coordinator's by its APS loopback. */
 typedef struct DeviceNeighborRound
@@ -285,8 +285,7 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
    outlives the model and does not change while it is used. */
 void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask);
 
-/* The generic commands a sub-device is offered, with its DDF's changes (ddf-commands.md
-   §6), and the generic items whose reads the interview takes before the match, each
+/* The generic commands a sub-device is offered, with its DDF's changes, and the generic items whose reads the interview takes before the match, each
    item defined in the model (Model_DefineItem), and the device's own resource's
    (Model_DefineDevice); generic outlives the model and does not change while it is used;
    set before a device is added. */
@@ -302,7 +301,7 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs);
    item's parse ran on it, else NOT_TAKEN. */
 ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
 
-/* A device deleted (docs/internal/delete-plan.md): asked to leave by a ZDP Mgmt_Leave_req,
+/* A device deleted: asked to leave by a ZDP Mgmt_Leave_req,
    then released as one that leaves, its resources and requests ended, but not kept as known
    for the rest of the run; DC_ERR_NOT_FOUND for one the model does not hold. Its rows and the
    network's link key of it are the caller's to have deleted and forgotten. */
@@ -361,7 +360,7 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
                        uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
 /* A request of the device's sub-device of index resource: count commands, each with its
-   parameters, run in order (ddf-commands.md §7). Every command checked before any is
+   parameters, run in order. Every command checked before any is
    sent: offered to the sub-device, its parameters known, given or defaulted and in range,
    its targets' values computed, each from the items as they are to be, and its send's
    payload. Their targets make one state change, a later command's target of an item

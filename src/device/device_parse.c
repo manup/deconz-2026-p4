@@ -221,7 +221,7 @@ static DcStatus deviceItemGet(void *context, Arena *arena, const char *name, JsV
 {
     const DeviceRun *run = (const DeviceRun *)context;
 
-    /* a reference's value its device's (item-definitions.md §7) */
+    /* a reference's value its device's */
     return DeviceParse_Get(Model_Value(run->model, deviceRunItem(run, name)), arena, out);
 }
 
@@ -772,7 +772,7 @@ static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
     (void)deviceItemSet(run, 0, &value);     /* no name: the run's own item */
 }
 
-/* A scripted function (docs/internal/ddf-function-scripts.md): its file's parse script finds the item's value
+/* A scripted function: its file's parse script finds the item's value
    in the frame, Param the function's fields, and sets Attr; the item's own eval then runs on that Attr, as
    legacy's evalZclAttribute. */
 static void deviceParseScripted(DeviceRun *run, const DdfFunction *fn)

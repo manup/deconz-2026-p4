@@ -52,7 +52,7 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device);
    the function's fc in its place when it has one. */
 uint8_t Device_CommandControl(const DdfFunction *fn);
 /* What reads or writes for fn: its function file's frame for a scripted function
-   (docs/internal/ddf-function-scripts.md), fn itself else; 0 when the file has none. */
+, fn itself else; 0 when the file has none. */
 const DdfFunction *Device_FrameFunction(const Devices *devices, const DdfFunction *fn, int isWrite);
 
 /* device_interview.c */
@@ -73,7 +73,7 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 /* The DDFs asked for the device's manufacturer and model, when it named both, each
    matchexpr evaluated against the device as it is now. */
 void DeviceMatch_Match(Devices *devices, ModelDevice *device);
-/* What the interview reads before the match (docs/internal/interview-parity.md): the
+/* What the interview reads before the match: the
    device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
    it, where it serves IAS Zone. Its OTA version is not read: it comes with its Query Next
    Image Request (DeviceMatch_OtaFrame). */

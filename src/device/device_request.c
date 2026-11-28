@@ -618,7 +618,7 @@ static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, M
 
 #define DEVICE_SUB_ITEMS_MAX 128         /* a sub-device's items a command's expressions see as they are to be */
 
-/* Commands: the generic ones a sub-device is offered, as its DDF changes them (ddf-commands.md §6). */
+/* Commands: the generic ones a sub-device is offered, as its DDF changes them. */
 
 static const DdfCommand *deviceEntryOf(const DdfSubDevice *sub, DcAtom name)
 {

@@ -14,7 +14,7 @@
 /* A ZCL frame from a device with resources, through each of its items' parse function,
    as legacy deCONZ's parseZclAttribute takes one: zcl:attr and zcl:cmd (legacy parses it
    as zcl:attr), ias:zonestatus, and every scripted function, the vendors' among them
-   (docs/internal/ddf-function-scripts.md); the other functions are skipped.
+; the other functions are skipped.
 
    A zcl:attr item takes a first frame through a stricter gate (its command, or a Read Attributes
    Response or a Report; its manufacturer code; its endpoint resolved) and from then on
@@ -74,7 +74,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
    failure else. */
 DcStatus DeviceParse_CommandText(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                  const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
-/* A scripted function's payloads (docs/internal/ddf-function-scripts.md §2). A write's: the
+/* A scripted function's payloads. A write's: the
    item's own eval or script on Item, the copy at its target, as legacy's write functions run
    it; then its function file's write script, Param the function's fields, value that result
    and sequence the frame's ZCL sequence number, its result read as hex. A read's: its file's
@@ -89,7 +89,7 @@ DcStatus DeviceParse_ScriptedRead(Devices *devices, ModelDevice *device, ModelRe
 DcStatus DeviceParse_WriteValue(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *target,
                                const DdfFunction *fn, uint8_t *out, uint32_t cap, uint32_t *length);
 
-/* What a command's expressions see (docs/internal/ddf-commands.md §4): its parameters,
+/* What a command's expressions see: its parameters,
    and each item of the sub-device as it is to be, an open request's target for it where
    one is, this request's where it has computed one; its send's Item is its first
    target, the state change's copy at its value. A run that reads an item
