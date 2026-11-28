@@ -303,7 +303,7 @@ static void testRouterJoinsAndAnswers(void)
           Net_Stats(&s_test.net)->apsReceived >= 1, "every indication passed on counted");
     testCheckOneConfirmEach();
 
-    /* a device deleted (docs/internal/delete-plan.md): its own link key forgotten at the trust centre */
+    /* a device deleted: its own link key forgotten at the trust centre */
     CHECK(Net_Forget(&s_test.net, TEST_ROUTER_IEEE) == DC_OK, "the router's own link key forgotten");
     CHECK(Net_Forget(&s_test.net, 0x00124B0000ABCDEFu) == DC_ERR_NOT_FOUND, "a device it holds no key of: not found");
 }

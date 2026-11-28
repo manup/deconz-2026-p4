@@ -8,7 +8,7 @@
  *
  */
 
-/* Who a request's client is (src/http/http_view.h, http-plan.md §4): the loopback's own
+/* Who a request's client is (src/http/http_view.h): the loopback's own
    requests local, curl's and a browser's; one through nginx or Caddy on this host never,
    by the fields they add; and no other peer. */
 

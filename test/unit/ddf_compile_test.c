@@ -100,7 +100,7 @@ static void testGeneric(void)
     CHECK(on && on->defaultValue.kind == DDF_VALUE_BOOL && on->defaultValue.number == 0, "and their default");
 }
 
-/* A generic command with parameters and a computed payload, as ddf-commands.md §5's bri;
+/* A generic command with parameters and a computed payload, as the generic bri;
    one of the same id later takes its place; and a DDF's entries, which change one, take
    one away and add its own. */
 static const char s_bri[] =
@@ -125,7 +125,7 @@ static const char s_commanded[] =
     "{\"name\": \"vendor/calibrate\", \"description\": \"Calibrates.\", \"targets\": {}, "
     "\"send\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0xfc00\", \"cmd\": \"0x02\", \"mf\": \"0x1234\"}}]}]}";
 
-/* A function file (docs/internal/ddf-function-scripts.md §1): its parse a script, its read
+/* A function file: its parse a script, its read
    a frame alone, its write a frame and a script; the scripts read beside the file. */
 static const char s_vendorFunction[] =
     "{\"fn\": \"vendor:dp\", \"parse\": {\"script\": \"vendor_dp_from_report.js\"}, "

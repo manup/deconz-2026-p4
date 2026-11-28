@@ -249,7 +249,7 @@ static uint32_t testHex(const char *hex, uint8_t *out, uint32_t max)
     return count;
 }
 
-/* every case of test/fixtures/zcl as legacy deCONZ on Qt 6 answers it (its README.md) */
+/* every case of test/fixtures/zcl as legacy deCONZ on Qt 6 answers it */
 /* The header of a frame received: its frame control, manufacturer code, sequence and command. */
 static ZclCodecHeader testReceived(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command)
 {
@@ -398,7 +398,7 @@ static void testStringTexts(const char *casesPath, const char *expectedPath, int
         CHECK(total > 400 && agreed == total, "every character string becomes the text legacy's Attr.val holds");
 }
 
-/* every case of test/fixtures/zcl/xiaomi.txt as legacy's parseXiaomiZclTag answers it (its README.md) */
+/* every case of test/fixtures/zcl/xiaomi.txt as legacy's parseXiaomiZclTag answers it */
 int main(int argc, char **argv)
 {
     testHeader();

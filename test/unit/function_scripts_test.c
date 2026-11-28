@@ -8,7 +8,7 @@
  *
  */
 
-/* devices/generic/functions/ (docs/internal/ddf-function-scripts.md): every built-in function
+/* devices/generic/functions/: every built-in function
    file compiles; xiaomi:special's script finds, in each special report of
    test/fixtures/zcl, the tag legacy's parseXiaomiZclTag finds, or none where it does, its
    Attr.val that of the value legacy's walk took. The scripts run here with a host of the

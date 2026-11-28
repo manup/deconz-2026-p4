@@ -143,7 +143,7 @@ static void testQuirks(void)
     ZclServer_SetQuirks(&s_server, &s_quirks);
 }
 
-/* A frame's quirk (docs/internal/ddf-quirks.md): command 0x24 of cluster 0xEF00 answered with the request's
+/* A frame's quirk: command 0x24 of cluster 0xEF00 answered with the request's
    second octet, then the zone's offset at now in hours, from Param's local and utc. */
 static uint8_t s_replyStorage[8192];
 static Arena s_replyArena;

@@ -11,7 +11,7 @@
 #ifndef HARNESS_H
 #define HARNESS_H
 
-/* The checks every suite uses (docs/internal/testing.md §2). A failed check is
+/* The checks every suite uses. A failed check is
    printed with its place and the suite goes on, so one run shows every failure. */
 
 #define CHECK(cond, what) Harness_Check((cond) != 0, (what), __FILE__, __LINE__)

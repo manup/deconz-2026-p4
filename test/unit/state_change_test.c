@@ -9,7 +9,7 @@
  */
 
 /* A state change (src/device/state_change.h), as legacy's StateChange sets and verifies
-   items (docs/internal/state-change-parity.md): its targets written in turn, the values
+   items: its targets written in turn, the values
    waited for, one heard not at its value written again, one not heard read, the
    change's timeout, a write the device refuses, a target only its write's answer can
    verify, a change that verifies first, and one ended from outside. */

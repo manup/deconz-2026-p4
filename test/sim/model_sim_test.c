@@ -745,7 +745,7 @@ static void testReportsReachItems(void)
           "a Read Attributes of 0x0B04 sets state/voltage and state/current");
     CHECK(power && divisor && divisor->number == 10 && power->number == 0,
           "and state/power: the power script divides 40 by the divisor already reported, 10, and the divisor's own "
-          "divides the power again, to 0 W, as legacy does (docs/internal/ddf-fixes.md)");
+          "divides the power again, to 0 W, as legacy does");
     CHECK(consumption && consumption->type == MODEL_ITEM_INTEGER64 && consumption->number == 1234,
           "a Read Attributes of metering sets the UInt64 state/consumption");
     CHECK(s_test.model.stats.scriptErrors == 0, "and no script failed");
@@ -1096,7 +1096,7 @@ static const ModelItem *testItemOf(const ModelDevice *device, const char *name)
     return item;
 }
 
-/* A restart, as legacy's device tick reads a device (docs/internal/read-parity.md): the
+/* A restart, as legacy's device tick reads a device: the
    kept plug's items, none heard in the new run, are read once the network has been up
    8 s; the attribute it has not is not read again; nothing is read again before its
    interval. Then it falls silent: its reads rest longer after each visit that nothing
@@ -1830,7 +1830,7 @@ static uint32_t testKeptIs(const ModelKeptItems *items, const char *name, const 
     return count;
 }
 
-/* The device's own rows of name and value one save writes (item-definitions.md §7). */
+/* The device's own rows of name and value one save writes. */
 static uint32_t testOwnIs(const ModelKeptItems *items, const char *name, const char *value)
 {
     uint32_t count = 0;
@@ -1852,7 +1852,7 @@ static int testTimeIs(const ModelItem *item, int64_t epochMs)
 }
 
 /* The plug's time items stamped with the wall clock on the events their item files name
-   (docs/internal/item-definitions.md §4): attr/lastseen on a frame, at most once a
+: attr/lastseen on a frame, at most once a
    minute; state/lastupdated on a frame that sets a state/ item of its sub-device, every
    such frame; attr/lastannounced on a Device_annce, on every sub-device. GET /devices
    shows lastseen and lastannounced at its top, in their formats. */
@@ -1949,7 +1949,7 @@ static void testPlugStamped(void)
           "a lastseen stamped alone is not kept on its own, as legacy's is not, but at the stop, the device's row");
 }
 
-/* A request (docs/internal/state-change-parity.md): the plug's StartUpOnOff written as
+/* A request: the plug's StartUpOnOff written as
    legacy writes a DDF item, its generic write function's, and seen to get there: no
    report comes of it, so it is read back after the state timeout; handled, it is told
    once and forgotten. What is refused at once, what the plug refuses, one that gives
@@ -2287,7 +2287,7 @@ static uint32_t testCommand(const char *name, DeviceRefusal *refusal)
     return testCommands(&command, 1, refusal);
 }
 
-/* Commands (docs/internal/ddf-commands.md), the program's own on, off and toggle: offered
+/* Commands, the program's own on, off and toggle: offered
    to the plug's switch by the item they set, to its sensors not; each its On/Off frame,
    seen to take by the plug's report; two in one request sent in order; one unknown, or a
    parameter none has, refused at once. A toggle's target is the item as it is to be:

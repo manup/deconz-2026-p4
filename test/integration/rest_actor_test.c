@@ -509,7 +509,7 @@ static void testNotAvailable(uint16_t port)
           "OPTIONS: legacy's preflight, the request's origin echoed");
 }
 
-/* PUT /config's permitjoin (http-parity.md): with no network up here, its values checked
+/* PUT /config's permitjoin: with no network up here, its values checked
    and then refused for the network; every other way of asking answered as legacy's. */
 static void testConfig(uint16_t port)
 {

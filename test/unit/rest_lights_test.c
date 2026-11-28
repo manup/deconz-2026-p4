@@ -248,7 +248,7 @@ static const ModelItemDef *testDefine(Model *model, uint32_t i, const char *name
     return Model_DefineItem(model, &s_cascadeDefs[i]);
 }
 
-/* The cascade (item-definitions.md §7): a light's state/reachable and a sensor's
+/* The cascade: a light's state/reachable and a sensor's
    config/reachable, listed with no source of their own, read the device's; a sensor's
    attr/swversion with a parse of its own sets the device's, which the light reads; a
    light's kept row seeds the device's item, due to be kept as the device's own. */
