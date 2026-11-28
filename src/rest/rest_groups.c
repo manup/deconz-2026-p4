@@ -16,7 +16,7 @@
 #include "json_keys.h"
 #include "rest_groups.h"
 #include "rest_resource_json.h"
-#include "rule_action.h"
+#include "api_write.h"
 
 #define REST_GROUPS_SCRATCH_MAX 4096    /* a group's JSON, its etag hashed from it */
 

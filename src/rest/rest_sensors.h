@@ -22,7 +22,7 @@
 #include "json_write.h"
 #include "model.h"
 #include "rest_api.h"
-#include "rule_action.h"
+#include "api_write.h"
 #include "rest_route.h"
 
 #define REST_SENSORS_FOUND_MAX 64       /* sensors a search tells as new */

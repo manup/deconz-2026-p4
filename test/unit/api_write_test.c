@@ -8,7 +8,7 @@
  *
  */
 
-/* src/rule_action/rule_action: a write as legacy has one made a typed action: its address read
+/* src/api_write/api_write: a write as legacy has one made a typed action: its address read
    with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, its
    answers as legacy's, a write of no resource the API has legacy's not available, a light there
    is not too. A light's state is unit.model's, on its light with its commands. */
@@ -19,10 +19,10 @@
 #include "harness_atoms.h"
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
-#include "rule_action.h"
+#include "api_write.h"
 
 static Model s_model;
-static RuleActionWrite s_write;
+static ApiWrite s_write;
 static char s_acted[64];
 static uint32_t s_actedMs;
 static ModelGroupAction s_actedAction;
@@ -97,12 +97,12 @@ static DcStatus testSearch(uint8_t seconds)
     return DC_OK;
 }
 
-static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
+static const ApiWriteSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
                                        .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
-static const RuleActionInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
+static const ApiWriteInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 
-/* method on path with body, routed and carried out as RuleAction_Write takes a write */
-static int testWrite(RuleActionWrite *write, const RuleActionInputs *in, HttpMethod method, const char *path,
+/* method on path with body, routed and carried out as ApiWrite_Call takes a write */
+static int testWrite(ApiWrite *write, const ApiWriteInputs *in, HttpMethod method, const char *path,
                      const char *body)
 {
     ApiPath parsed;
@@ -110,26 +110,26 @@ static int testWrite(RuleActionWrite *write, const RuleActionInputs *in, HttpMet
 
     (void)ApiPath_Parse(DcStr_Bounded(path, 128), &parsed);
     ApiRoute_Of(&parsed, method, &route);
-    return RuleAction_Write(write, in, &route, method, parsed.key, DcStr_Bounded(body, 8192));
+    return ApiWrite_Call(write, in, &route, method, parsed.key, DcStr_Bounded(body, 8192));
 }
 
 /* a GET of address as a schedule's command: 1 when answered 200 */
 static int testIsGot(const char *address)
 {
-    return RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("GET"), DC_STR(""));
+    return ApiWrite_Action(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("GET"), DC_STR(""));
 }
 
 /* PUT /config of body: its status, and its answer at index of address, its type or its value */
 static int testConfig(const char *body, uint16_t status, uint32_t index, const char *address, uint32_t type,
                       const char *text)
 {
-    const RuleActionAnswer *answer = &s_write.answers[index];
+    const ApiWriteAnswer *answer = &s_write.answers[index];
     DcStr value;
 
     s_permitS = -1;
     s_unlockS = -1;
     (void)testWrite(&s_write, &s_in, HTTP_METHOD_PUT, "/config", body);
-    value = RuleAction_AnswerValue(answer);
+    value = ApiWrite_AnswerValue(answer);
 
     return s_write.status == status && index < s_write.answerCount && Dc_streq(answer->address, address) &&
            answer->type == type && DcStr_EqualText(value, text);
@@ -192,26 +192,26 @@ static int testIsRun(const char *address, const char *method)
     uint32_t lights = s_lightCount;
 
     s_acted[0] = '\0';
-    return !RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
+    return !ApiWrite_Action(&s_write, &s_in, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
                            DC_STR("{\"on\": true}")) &&
            s_lightCount == lights && s_acted[0] == '\0';
 }
 
 static int testAct(const char *address, const char *body)
 {
-    return RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("PUT"),
+    return ApiWrite_Action(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("PUT"),
                           DcStr_Bounded(body, 128));
 }
 
-/* Rules and schedules behind the sink, each one's action run through rule_action as the core runs
+/* Rules and schedules behind the sink, each one's action run through api_write as the core runs
    it, so an action that writes rules or schedules runs while they are turned. */
 #define TEST_NOW 1795764000
 
 static Rules s_rules;
 static Schedules s_schedules;
-static RuleActionWrite s_turnWrite;
-static const RuleActionSink s_turnSink;     /* defined below, beside its calls */
-static const RuleActionInputs s_turnIn = { .state = { .model = &s_model, .rules = &s_rules },
+static ApiWrite s_turnWrite;
+static const ApiWriteSink s_turnSink;     /* defined below, beside its calls */
+static const ApiWriteInputs s_turnIn = { .state = { .model = &s_model, .rules = &s_rules },
                                            .sink = &s_turnSink };
 
 static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
@@ -231,7 +231,7 @@ static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
 static int testTurnAct(void *context, DcStr address, DcStr method, DcStr body)
 {
     (void)context;
-    return RuleAction_Run(&s_turnWrite, &s_turnIn, address, method, body);
+    return ApiWrite_Action(&s_turnWrite, &s_turnIn, address, method, body);
 }
 
 
@@ -265,14 +265,14 @@ static int testDeleteSchedule(uint16_t id)
     return Schedules_Delete(&s_schedules, id);
 }
 
-static const RuleActionSink s_turnSink = { .makeRule = testMakeRule,
+static const ApiWriteSink s_turnSink = { .makeRule = testMakeRule,
                                            .setRule = testSetRule,
                                            .deleteRule = testDeleteRule,
                                            .makeSchedule = testMakeSchedule,
                                            .setSchedule = testSetSchedule,
                                            .deleteSchedule = testDeleteSchedule };
 
-/* a rule on sensor 9's flag made through rule_action, its one action of method at address with body */
+/* a rule on sensor 9's flag made through api_write, its one action of method at address with body */
 static uint16_t testRule(const char *name, const char *method, const char *address, const char *body)
 {
     char text[512];
@@ -335,7 +335,7 @@ static void testReentry(void)
     CHECK(testRule("Self", "PUT", "/rules/1", "{\"status\": \"disabled\"}") == 1 &&
               testRule("Other", "PUT", "/rules/3", "{\"status\": \"disabled\"}") == 2 &&
               testRule("Target", "PUT", "/sensors/9/state", "{\"flag\": true}") == 3,
-          "three rules on one flag, made through rule_action");
+          "three rules on one flag, made through api_write");
     testFire();
     CHECK(!Rules_Find(&s_rules, 1)->isEnabled && Rules_Find(&s_rules, 1)->timesTriggered == 1 &&
               !Rules_Find(&s_rules, 3)->isEnabled && Rules_Find(&s_rules, 2)->isEnabled,
@@ -400,10 +400,10 @@ int main(void)
     CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
           "no such group, and the All group not kept: none");
 
-    CHECK(RuleAction_Run(&s_write, &s_in, DC_STR("/api/KEY/groups/3"), DC_STR("GET"), DC_STR("")) &&
-              RuleAction_Run(&s_write, &s_in, DC_STR("/config"), DC_STR("GET"), DC_STR("")) &&
-              !RuleAction_Run(&s_write, &s_in, DC_STR("/groups/9"), DC_STR("GET"), DC_STR("")) &&
-              !RuleAction_Run(&s_write, &s_in, DC_STR("/lights/9"), DC_STR("GET"), DC_STR("")),
+    CHECK(ApiWrite_Action(&s_write, &s_in, DC_STR("/api/KEY/groups/3"), DC_STR("GET"), DC_STR("")) &&
+              ApiWrite_Action(&s_write, &s_in, DC_STR("/config"), DC_STR("GET"), DC_STR("")) &&
+              !ApiWrite_Action(&s_write, &s_in, DC_STR("/groups/9"), DC_STR("GET"), DC_STR("")) &&
+              !ApiWrite_Action(&s_write, &s_in, DC_STR("/lights/9"), DC_STR("GET"), DC_STR("")),
           "a GET as a schedule's command: 200 of an object there is, nothing changed; else not");
     (void)ModelScenes_Add(&s_model.scenes, 3, 1);
     CHECK(testIsGot("/sensors/new") && testIsGot("/groups/3/scenes") && testIsGot("/groups/3/scenes/1") &&
@@ -428,5 +428,5 @@ int main(void)
     testLargeBody();
     testConfigs();
     testReentry();
-    return Harness_Finish("unit.rule_action");
+    return Harness_Finish("unit.api_write");
 }

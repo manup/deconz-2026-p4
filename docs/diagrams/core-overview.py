@@ -21,13 +21,13 @@ RX0 = RX1 - 148
 CX1 = RX0 - 112
 
 PATHS = ['src/core/core_actor.c', 'src/core/core_actor.h', 'src/model/model.h', 'src/device/device.h',
-         'src/zcl_server/zcl_server.h', 'src/group/group.h', 'src/schedule/schedule.h', 'src/rule/rule.h', 'src/rule_action/rule_action.h',
+         'src/zcl_server/zcl_server.h', 'src/group/group.h', 'src/schedule/schedule.h', 'src/rule/rule.h', 'src/api_write/api_write.h',
          'src/net/net_msg.h',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_MODEL', 'RT_ACTOR_NET0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
            'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'CoreActor_RequestCommands',
-           'ZclServer_OnIndication', 'Group_OnIndication', 'Schedules_Turn', 'Rules_OnItem', 'RuleAction_Run', 'Device_SendAnswer', 'NET_M_FORGET']
+           'ZclServer_OnIndication', 'Group_OnIndication', 'Schedules_Turn', 'Rules_OnItem', 'ApiWrite_Action', 'Device_SendAnswer', 'NET_M_FORGET']
 
 
 def vpair(f, x, y0, y1, down, up):
@@ -43,7 +43,7 @@ def vpair(f, x, y0, y1, down, up):
 
 def build():
     f = figure.Fig(W, 700, 'THE CORE ACTOR',
-                   'the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, rule_action, model')
+                   'the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, api_write, model')
 
     # ---- outside, above: the actors on threads of their own
     ty = f.top + 4
@@ -95,7 +95,7 @@ def build():
     f.block(ix0, sy, iw, ih, 'schedule', 'behaviour: commands at their time')
     f.block(ix0, ry, iw, ih, 'rule', "behaviour: actions on items' events")
     ay = ry + ih + ivg
-    f.block(ix0, ay, iw, ih, 'rule_action', "legacy's writes, through one sink")
+    f.block(ix0, ay, iw, ih, 'api_write', "legacy's writes, through one sink")
     f.block(ix0 + iw + gap, iy, iw, 6 * ih + 5 * ivg, 'model', 'data: devices, resources, items')
     for y in (iy + ih / 2.0, zy + ih / 2.0, gy + ih / 2.0):
         f.arrow([(ix0 + iw + 2, y), (ix0 + iw + gap - 2, y)])

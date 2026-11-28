@@ -9,7 +9,7 @@
  */
 
 /* POST /schedules' refusals and PUT /schedules/<id>'s and DELETE's answers as legacy's
-   createSchedule and setScheduleAttributes write them (src/rule_action/rule_action_schedule.c),
+   createSchedule and setScheduleAttributes write them (src/api_write/api_write_schedule.c),
    each error's whole answer as the REST API writes it. */
 
 #include <string.h>
@@ -23,7 +23,7 @@
 #define TEST_NOW 1795764000                 /* 2026-11-27 07:20:00 UTC */
 
 static Schedules s_schedules;
-static RuleActionWrite s_write;
+static ApiWrite s_write;
 
 static int testAct(void *context, DcStr address, DcStr method, DcStr body)
 {
@@ -59,10 +59,10 @@ static int testDeleteSchedule(uint16_t id)
     return Schedules_Delete(&s_schedules, id);
 }
 
-static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
+static const ApiWriteSink s_sink = { .makeSchedule = testMakeSchedule,
                                        .setSchedule = testSetSchedule,
                                        .deleteSchedule = testDeleteSchedule };
-static const RuleActionInputs s_in = { .state = { .schedules = &s_schedules }, .sink = &s_sink };
+static const ApiWriteInputs s_in = { .state = { .schedules = &s_schedules }, .sink = &s_sink };
 
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSchedulesApi_Get, .write = &s_write };

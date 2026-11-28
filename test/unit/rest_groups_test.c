@@ -23,7 +23,7 @@
 #include "u_sstream_ex.h"
 
 static Model s_model;
-static RuleActionWrite s_action;    /* a call's write, its answers */
+static ApiWrite s_action;    /* a call's write, its answers */
 static char s_json[8192];
 
 static void testNoEvent(void *context, const ModelEvent *event)
@@ -335,7 +335,7 @@ static int testSceneDelete(uint16_t address, uint8_t id)
     return 1;
 }
 
-static const RuleActionSink s_sink = { .makeGroup = testMake,
+static const ApiWriteSink s_sink = { .makeGroup = testMake,
                                          .setGroupText = testSetText,
                                          .setGroupHidden = testSetHidden,
                                          .addLight = testAddLight,
@@ -347,7 +347,7 @@ static const RuleActionSink s_sink = { .makeGroup = testMake,
                                          .recallScene = testSceneRecall,
                                          .nameScene = testSceneName,
                                          .deleteScene = testSceneDelete };
-static const RuleActionInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
+static const ApiWriteInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestGroupsApi_Get, .write = &s_action };

@@ -11,9 +11,9 @@
 #include "dc_mem.h"
 #include "json_write.h"
 #include "u_sstream_ex.h"
-#include "rule_action_inner.h"
+#include "api_write_inner.h"
 
-void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
+void ApiWriteInner_Begin(ApiWrite *write, const ApiWriteInputs *in)
 {
     write->in = in;
     write->status = 200;
@@ -23,20 +23,20 @@ void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
     Dc_memset(&write->object, 0, sizeof(write->object));
 }
 
-static RuleActionAnswerKind ruleActionSuccessKind(int isAlso)
+static ApiWriteAnswerKind apiWriteSuccessKind(int isAlso)
 {
     if (isAlso)
-        return RULE_ACTION_ANSWER_ALSO;
+        return API_WRITE_ANSWER_ALSO;
 
-    return RULE_ACTION_ANSWER_SUCCESS;
+    return API_WRITE_ANSWER_SUCCESS;
 }
 
-static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, RuleActionAnswerKind kind, DcStr address)
+static ApiWriteAnswer *apiWriteAnswer(ApiWrite *write, ApiWriteAnswerKind kind, DcStr address)
 {
-    RuleActionAnswer *answer;
+    ApiWriteAnswer *answer;
     U_SStream ss;
 
-    if (write->answerCount == RULE_ACTION_ANSWERS_MAX)
+    if (write->answerCount == API_WRITE_ANSWERS_MAX)
         return 0;
 
     answer = &write->answers[write->answerCount];
@@ -48,10 +48,10 @@ static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, RuleActionAnsw
     return answer;
 }
 
-void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *part1,
+void ApiWriteInner_Error(ApiWrite *write, uint32_t type, DcStr address, const char *part1,
                            const char *part2, const char *part3, const char *part4)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, RULE_ACTION_ANSWER_ERROR, address);
+    ApiWriteAnswer *answer = apiWriteAnswer(write, API_WRITE_ANSWER_ERROR, address);
     U_SStream ss;
 
     if (!answer)
@@ -65,17 +65,17 @@ void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address,
     U_sstream_put_str(&ss, part4);
 }
 
-void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address,
+void ApiWriteInner_Fault(ApiWrite *write, uint16_t status, uint32_t type, DcStr address,
                            const char *part1, const char *part2, const char *part3, const char *part4)
 {
     write->answerCount = 0;
     write->status = status;
-    RuleActionInner_Error(write, type, address, part1, part2, part3, part4);
+    ApiWriteInner_Error(write, type, address, part1, part2, part3, part4);
 }
 
-void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isAlso)
+void ApiWriteInner_Success(ApiWrite *write, DcStr address, DcStr value, int isAlso)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, ruleActionSuccessKind(isAlso), address);
+    ApiWriteAnswer *answer = apiWriteAnswer(write, apiWriteSuccessKind(isAlso), address);
     U_SStream ss;
 
     if (!answer)
@@ -85,9 +85,9 @@ void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value,
     U_sstream_put_strn(&ss, value.text, value.length);
 }
 
-void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isAlso)
+void ApiWriteInner_SuccessOf(ApiWrite *write, DcStr address, DcStr value, int isAlso)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, ruleActionSuccessKind(isAlso), address);
+    ApiWriteAnswer *answer = apiWriteAnswer(write, apiWriteSuccessKind(isAlso), address);
 
     if (!answer)
         return;
@@ -95,27 +95,27 @@ void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr valu
     answer->valueView = value;
 }
 
-void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int value)
+void ApiWriteInner_SuccessBool(ApiWrite *write, DcStr address, int value)
 {
     if (value)
-        RuleActionInner_Success(write, address, DC_STR("true"), 0);
+        ApiWriteInner_Success(write, address, DC_STR("true"), 0);
     else
-        RuleActionInner_Success(write, address, DC_STR("false"), 0);
+        ApiWriteInner_Success(write, address, DC_STR("false"), 0);
 }
 
-void RuleActionInner_SuccessInt(RuleActionWrite *write, DcStr address, int64_t value)
+void ApiWriteInner_SuccessInt(ApiWrite *write, DcStr address, int64_t value)
 {
     char text[DC_INT_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_longlong(&ss, value);
-    RuleActionInner_Success(write, address, DcStr_Make(text, U_sstream_pos(&ss)), 0);
+    ApiWriteInner_Success(write, address, DcStr_Make(text, U_sstream_pos(&ss)), 0);
 }
 
-void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr text)
+void ApiWriteInner_SuccessText(ApiWrite *write, DcStr address, DcStr text)
 {
-    char json[RULE_ACTION_TEXT_MAX];
+    char json[API_WRITE_TEXT_MAX];
     JsonWrite out;
     DcStr written;
 
@@ -125,10 +125,10 @@ void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr te
     if (JsonWrite_Finish(&out, &written) != DC_OK)
         written = DC_STR("\"\"");
 
-    RuleActionInner_Success(write, address, written, 0);
+    ApiWriteInner_Success(write, address, written, 0);
 }
 
-void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id)
+void ApiWriteInner_SuccessId(ApiWrite *write, uint32_t id)
 {
     char text[DC_INT_TEXT_MAX];
     U_SStream ss;
@@ -137,35 +137,35 @@ void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id)
     U_sstream_put_char(&ss, '"');
     U_sstream_put_ulonglong(&ss, id);
     U_sstream_put_char(&ss, '"');
-    RuleActionInner_Success(write, DC_STR("id"), DcStr_Make(text, U_sstream_pos(&ss)), 0);
+    ApiWriteInner_Success(write, DC_STR("id"), DcStr_Make(text, U_sstream_pos(&ss)), 0);
 }
 
-void RuleActionInner_NoneSet(RuleActionWrite *write)
+void ApiWriteInner_NoneSet(ApiWrite *write)
 {
-    (void)ruleActionAnswer(write, RULE_ACTION_ANSWER_NONE_SET, DC_STR(""));
+    (void)apiWriteAnswer(write, API_WRITE_ANSWER_NONE_SET, DC_STR(""));
 }
 
-void RuleActionInner_NoneTaken(RuleActionWrite *write)
+void ApiWriteInner_NoneTaken(ApiWrite *write)
 {
-    (void)ruleActionAnswer(write, RULE_ACTION_ANSWER_NONE_TAKEN, DC_STR(""));
+    (void)apiWriteAnswer(write, API_WRITE_ANSWER_NONE_TAKEN, DC_STR(""));
 }
 
-void RuleActionInner_Busy(RuleActionWrite *write, DcStr address)
+void ApiWriteInner_Busy(ApiWrite *write, DcStr address)
 {
-    RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL, address, RULE_ACTION_BUSY_TEXT, "", "", "");
+    ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL, address, API_WRITE_BUSY_TEXT, "", "", "");
 }
 
-void RuleActionInner_BusyAt(RuleActionWrite *write, uint32_t index)
+void ApiWriteInner_BusyAt(ApiWrite *write, uint32_t index)
 {
-    RuleActionAnswer *busy = &write->answers[index];
+    ApiWriteAnswer *busy = &write->answers[index];
 
-    busy->kind = RULE_ACTION_ANSWER_ERROR;
-    busy->type = RULE_ACTION_ERR_INTERNAL;
+    busy->kind = API_WRITE_ANSWER_ERROR;
+    busy->type = API_WRITE_ERR_INTERNAL;
     Dc_memset(busy->text, 0, sizeof(busy->text));
-    Dc_memcpy(busy->text, RULE_ACTION_BUSY_TEXT, sizeof(RULE_ACTION_BUSY_TEXT) - 1);
+    Dc_memcpy(busy->text, API_WRITE_BUSY_TEXT, sizeof(API_WRITE_BUSY_TEXT) - 1);
 }
 
-DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
+DcStr ApiWriteInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
                               uint32_t cap)
 {
     U_SStream ss;
@@ -184,7 +184,7 @@ DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest,
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max)
+int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max)
 {
     if (value < min)
         return min;
@@ -195,11 +195,11 @@ int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max)
     return value;
 }
 
-void RuleActionInner_Command(RuleActionWrite *write, const char *name, const char *param, int64_t value)
+void ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param, int64_t value)
 {
     DeviceCommandIn *command;
 
-    if (write->commandCount == RULE_ACTION_COMMANDS_MAX)
+    if (write->commandCount == API_WRITE_COMMANDS_MAX)
         return;
 
     command = &write->commands[write->commandCount];
@@ -218,7 +218,7 @@ void RuleActionInner_Command(RuleActionWrite *write, const char *name, const cha
     write->commandCount++;
 }
 
-void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
+void ApiWriteInner_Transition(ApiWrite *write, int64_t tt)
 {
     if (write->commandCount == 0)
         return;
@@ -229,7 +229,7 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr address, DcStr method, DcStr body)
+int ApiWrite_Action(ApiWrite *write, const ApiWriteInputs *in, DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = Http_Method(method);
     ApiStateFound found;
@@ -244,10 +244,10 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
     if (verb == HTTP_METHOD_GET)
         return route.isMethodKnown && ApiState_Find(&in->state, &route, &found);
 
-    return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
+    return ApiWrite_Call(write, in, &route, verb, path.key, body) && write->status == 200;
 }
 
-DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer)
+DcStr ApiWrite_AnswerValue(const ApiWriteAnswer *answer)
 {
     if (answer->valueView.text)
         return answer->valueView;

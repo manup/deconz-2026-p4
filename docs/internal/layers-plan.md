@@ -23,10 +23,10 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | `api_path` | legacy's API paths: a path split as legacy splits a request's, and what it names for a method, the one table a client's call and a rule's action are routed by | the model's data, behaviour |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
 | `api_state` | what the API reads of the core, and the object a route names found in it: a GET's, a client's and a rule's | REST |
-| `rule_action` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
+| `api_write` | a write as legacy has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
 | `core` | the core thread's actor: owns the model and turns the behaviours; one deadline for all | |
 | `keep` | the model and zll.db, every table, on the store's thread | behaviour |
-| `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `rule_action` | the model's insides |
+| `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `api_write` | the model's insides |
 | `http_client` | the HTTP requests p4 makes of other hosts, on the io thread: webhooks, the OTA index, discovery (SSDP's UDP is `gateway`'s) | |
 
 Named as the owner asked, 2026-11-23: "if it is about rules /act should have something
@@ -36,13 +36,14 @@ to be about web requests, here 'client' would tell me nothing about that". So
 rule's action is a REST write in legacy), `aps_scheduler`, `aps_router` beside it,
 `zcl_server`, `http_client`; `core` is the owner's to veto.
 
-`api_path` taken out of `rule_action`, which had come to route REST's GETs too, below it and REST
+`api_path` taken out of `rule_action` (now `api_write`), which had come to route REST's GETs too, below it and REST
 both, as a review asked (the owner, 2026-11-28: "good points yes proceed with all of that").
 
 `api_state` taken out of `rule_action`, which had come to find what a GET names too, between
-the behaviours, whose rules and schedules it reads, and `rule_action`, whose rule's GET action
-asks it (the owner, 2026-11-28: "yes if it makes more sense to what happens in the code lets do
-this").
+the behaviours, whose rules and schedules it reads, and the writes, whose rule's GET action asks
+it; and `rule_action` named `api_write`, for every client's write it carries, a rule's action
+being one: `api_path`, `api_state`, `api_write` in rank order (the owner, 2026-11-28: "yes if it
+makes more sense to what happens in the code lets do this").
 
 `zdp` taken out of `zcl`, its peer: the device profile and the Cluster Library are two things
 (the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").
@@ -118,8 +119,8 @@ documents that cite paths, the figures in `docs/diagrams/`.
 8. **`core`**: `model_actor` moved and renamed. Done when nothing above `core` names the
    model's actor.
 
-**Later, each a module where its seam already is:** `rule_action` where REST's writes now
-call the model's actor, one function an intent (built 2026-11-28: `src/rule_action/`, a rank
+**Later, each a module where its seam already is:** `api_write` where REST's writes now
+call the model's actor, one function an intent (built 2026-11-28: `src/api_write/`, a rank
 between the behaviours and `core`, every write of the REST API's but `/devices`, a client's and a
 rule's or schedule's alike, through one sink the core gives; the runner gone, `rules-plan.md` §6;
 the paths of both routed by `api_path`'s one table, as legacy's rule actions are requests to the

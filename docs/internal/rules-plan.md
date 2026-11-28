@@ -45,9 +45,9 @@ its file's rules and schedules with it, which p4 has to run as legacy ran them.
 
 As `layers-plan.md` §1 lays it out:
 
-- **`rule_action`** makes a legacy write, an address, a method and a body, a typed action
+- **`api_write`** makes a legacy write, an address, a method and a body, a typed action
   once, and gives it to the behaviour that owns it. REST's own writes go through it too
-  ("Read the view; write through `rule_action`"), so a rule's action and a client's PUT of
+  ("Read the view; write through `api_write`"), so a rule's action and a client's PUT of
   the same address are one path: `PUT /lights/<id>/state` today, sensors' and groups'
   writes as they come.
 - **`rule` and `schedule`** are behaviours on the model's events, peers of `device` and
@@ -106,8 +106,8 @@ The owner's answers, 2026-11-27: of 1, "groups rest api should also be a part of
 yes" (`groups-plan.md`); of 2 and 3, "yes lets start with that".
 
 Of a rule's and a schedule's actions run through the REST API's routes (the runner) or
-through a typed `rule_action`, the owner, 2026-11-28: "Ok let's do as you suggest", to the
-proposal: `rule_action` built step by step, lights' state and groups' action first, as
+through a typed `api_write`, the owner, 2026-11-28: "Ok let's do as you suggest", to the
+proposal: `api_write` built step by step, lights' state and groups' action first, as
 Phoscon's switch rules use them, a client's `PUT` of the same address through it too; the
 runner kept for every other address until its write is mapped.
 
@@ -120,21 +120,21 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    set; legacy's `config/localtime` and `config/timezone` (`unit.model`). *Built 2026-11-27*:
    `ModelEvent.previous`, `ModelItem.setAtS`; `/config`'s `UTC`, `localtime` and `timezone`
    from the system's zone.
-2. **`rule_action`**: an address, a method and a body a typed action; `PUT /lights/<id>/state`
-   through it, unchanged on the wire (`unit.rule_action`, `unit.rest_lights`). *Begun 2026-11-28*,
-   as the owner chose: `src/rule_action/` reads `PUT /lights/<id>/state` and
+2. **`api_write`**: an address, a method and a body a typed action; `PUT /lights/<id>/state`
+   through it, unchanged on the wire (`unit.api_write`, `unit.rest_lights`). *Begun 2026-11-28*,
+   as the owner chose: `src/api_write/` reads `PUT /lights/<id>/state` and
    `PUT /groups/<id>/action`, with legacy's `/api/<key>` or without, into a light's or a group's
    commands, which REST's calls and a rule's or a schedule's action both take; a light not
    reachable or a request refused answers 200 as legacy's, so a rule's next action runs.
    *Built 2026-11-28*: every write of the API's but `/devices` mapped (§6), the runner and its
    placeholder key removed; each write's effects through one sink the core gives
    (`core_action.c`), the REST API's calls and a rule's or a schedule's action alike
-   (`unit.rule_action`, `unit.model`, the REST suites, `integration.rest_actor`).
+   (`unit.api_write`, `unit.model`, the REST suites, `integration.rest_actor`).
 3. **Schedules**: `schedules` kept; the calls; the times and their next firing, local and
-   UTC, across a change of offset; firing through `rule_action` (`unit.schedule`,
+   UTC, across a change of offset; firing through `api_write` (`unit.schedule`,
    `unit.rest_schedules`, `sim.model` a timer that switches a plug). *Built 2026-11-27*,
    before step 1 and step 2, which schedules do not need, its command first run through the
-   REST API's routes, now through `rule_action` (step 2). The `schedule` module (`src/schedule/schedule.h`) beside
+   REST API's routes, now through `api_write` (step 2). The `schedule` module (`src/schedule/schedule.h`) beside
    `group`; `unit.schedule`, `unit.model_keep`, `integration.rest_actor` a timer that sets a
    CLIP flag. On the bench (1c2a67b): two timers on bulb 5, bri 200 after 5 s and 254 after
    12 s, each run at its time and deleted after, as `autodelete` asks.
@@ -142,7 +142,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    schedule's typed refusals and each key's outcome; reading its times stays the schedule's,
    whose JSON is its row (2026-11-28).
 4. **Rules**: `rules` kept; the calls and their validation; the conditions and triggers,
-   every operator; the actions through `rule_action` (`unit.rule`, `unit.rest_rules`,
+   every operator; the actions through `api_write` (`unit.rule`, `unit.rest_rules`,
    `sim.model` a RODRET's `buttonevent` switching a light). *Built 2026-11-27*, the actions
    run through the REST actor's routes as a schedule's command is (step 3), after the event,
    never within it. The `rule` module (`src/rule/rule.h`) beside `schedule`; the owner column,
@@ -155,9 +155,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 5. **Later**: webhooks with `http_client`; `/alarmsystems`. Actions on `/rules`,
    `/schedules` and `/config` are no longer later: the owner, 2026-11-28, "Let's implement
    the remaining so we get clean rules and schedules code", every write the runner reaches
-   mapped by `rule_action` and the runner removed (§6).
+   mapped by `api_write` and the runner removed (§6).
 
-## 6. `rule_action`'s writes
+## 6. `api_write`'s writes
 
 Every write a rule's or a schedule's action can reach: each of the REST API's but `/devices`, a
 rule's of the resources `Rules_CheckActions` takes, a schedule's of any. PATCH is PUT where p4's
@@ -165,27 +165,27 @@ REST API takes it. `/alarmsystems` and a top-level `/scenes` have no route in p4
 way. A path is routed by `api_path`'s one table of legacy's paths, the REST API's calls and a
 rule's or a schedule's action alike. A GET changes nothing and answers 200 for a path that has GET
 and its object there, a scene its own; a rule never runs one, as legacy's `triggerRule` runs PUT
-and POST alone, and a schedule's answer is only counted. Each write's answers are given by `rule_action`
+and POST alone, and a schedule's answer is only counted. Each write's answers are given by `api_write`
 as legacy's list, its errors and its successes with their values, and the status legacy answers
 with, which a rule's next action depends on; the REST API writes them out.
 
 | Write | Made by | Pinned by |
 | --- | --- | --- |
-| `PUT /lights/<id>/state` | `rule_action_light.c` | `unit.model` |
-| `PUT /groups/<id>/action`; `POST /groups`, `PUT` and `DELETE /groups/<id>` | `rule_action_group.c` | `unit.rest_groups`, `unit.rule_action` |
-| `POST /groups/<id>/scenes`, `PUT` and `DELETE …/scenes/<sid>`, `…/store`, `…/recall` | `rule_action_scene.c` | `unit.rest_groups`, `unit.rule_action` |
-| `POST /sensors`, `PUT` and `DELETE /sensors/<id>`, `…/config`, `…/state` | `rule_action_sensor.c` | `unit.rest_sensors`, `integration.rest_actor` |
-| `POST /rules`, `PUT` and `DELETE /rules/<id>` | `rule_action_rule.c` | `unit.rest_rules`, `unit.rule_action` |
-| `POST /schedules`, `PUT` and `DELETE /schedules/<id>` | `rule_action_schedule.c`, the schedule's own reading | `unit.rest_schedules`, `unit.rule_action` |
-| `PUT /config` | `rule_action_config.c` | `integration.rest_actor` |
+| `PUT /lights/<id>/state` | `api_write_light.c` | `unit.model` |
+| `PUT /groups/<id>/action`; `POST /groups`, `PUT` and `DELETE /groups/<id>` | `api_write_group.c` | `unit.rest_groups`, `unit.api_write` |
+| `POST /groups/<id>/scenes`, `PUT` and `DELETE …/scenes/<sid>`, `…/store`, `…/recall` | `api_write_scene.c` | `unit.rest_groups`, `unit.api_write` |
+| `POST /sensors`, `PUT` and `DELETE /sensors/<id>`, `…/config`, `…/state` | `api_write_sensor.c` | `unit.rest_sensors`, `integration.rest_actor` |
+| `POST /rules`, `PUT` and `DELETE /rules/<id>` | `api_write_rule.c` | `unit.rest_rules`, `unit.api_write` |
+| `POST /schedules`, `PUT` and `DELETE /schedules/<id>` | `api_write_schedule.c`, the schedule's own reading | `unit.rest_schedules`, `unit.api_write` |
+| `PUT /config` | `api_write_config.c` | `integration.rest_actor` |
 
 A rule's or a schedule's action that writes rules or schedules runs while they are turned
-(`unit.rule_action`): a rule's action disabling the rule itself or another, each counted once; a
+(`unit.api_write`): a rule's action disabling the rule itself or another, each counted once; a
 schedule's command making a rule, its owner the key in the command's address; one deleting its
 own schedule, gone; one giving its own timer a new time, ended with the run as a timer's last
 run is. A rule's action of `/rules` alone is refused, as legacy's address of fewer than two
 parts, so a rule makes no rule.
 
-Schedules come first: one command, no conditions, and the time and `rule_action` they need
+Schedules come first: one command, no conditions, and the time and `api_write` they need
 are the rules'. A gateway moved from legacy runs its rules and schedules once steps 1 to 4
 and `/groups` are built.

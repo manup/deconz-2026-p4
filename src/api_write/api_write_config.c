@@ -10,14 +10,14 @@
 
 #include "json_parse.h"
 #include "u_sstream_ex.h"
-#include "rule_action_inner.h"
+#include "api_write_inner.h"
 
-#define RULE_ACTION_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest; legacy opens again past it */
-#define RULE_ACTION_UNLOCK_MAX 600          /* legacy's MAX_UNLOCK_GATEWAY_TIME */
+#define API_WRITE_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest; legacy opens again past it */
+#define API_WRITE_UNLOCK_MAX 600          /* legacy's MAX_UNLOCK_GATEWAY_TIME */
 
 /* A key's seconds, 0 to max; else legacy's invalid value, the value as it was given, its first
    octets, the fault: 0. */
-static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, JsonParseRef ref, const char *key, long max,
+static int apiWriteConfigSeconds(ApiWrite *write, JsonParse *json, JsonParseRef ref, const char *key, long max,
                                    long *seconds)
 {
     DcStr written = JsonParse_Raw(json, ref);
@@ -39,25 +39,25 @@ static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, Json
     U_sstream_put_str(&ss, key);
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_strn(&ss, written.text, length);
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
                           "invalid value, ", text, ", for parameter, ", key);
     return 0;
 }
 
-void RuleActionConfig_Put(RuleActionWrite *write, DcStr body)
+void ApiWriteConfig_Put(ApiWrite *write, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     JsonParseRef permit;
     JsonParseRef unlock;
     long permitS = -1;
     long unlockS = -1;
     JsonParse json;
 
-    if (JsonParse_Document(&json, body.text, body.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/config"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/config"),
                               "body contains invalid JSON", "", "", "");
         return;
     }
@@ -67,33 +67,33 @@ void RuleActionConfig_Put(RuleActionWrite *write, DcStr body)
 
     if (permit == JSON_PARSE_NONE && unlock == JSON_PARSE_NONE)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/config"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, DC_STR("/config"),
                               "missing parameters in body", "", "", "");
         return;
     }
 
     /* legacy's toInt and >= 0; 254 at most here, which one permit holds */
     if (permit != JSON_PARSE_NONE &&
-        !ruleActionConfigSeconds(write, &json, permit, "permitjoin", RULE_ACTION_PERMIT_MAX, &permitS))
+        !apiWriteConfigSeconds(write, &json, permit, "permitjoin", API_WRITE_PERMIT_MAX, &permitS))
         return;
 
     if (permit != JSON_PARSE_NONE && sink->permitJoin((uint8_t)permitS) != DC_OK)
     {
-        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, DC_STR("/config/permitjoin"),
+        ApiWriteInner_Fault(write, 503, API_WRITE_ERR_BRIDGE_BUSY, DC_STR("/config/permitjoin"),
                               "the network is not up, or busy", "", "", "");
         return;
     }
 
     if (unlock != JSON_PARSE_NONE &&
-        !ruleActionConfigSeconds(write, &json, unlock, "unlock", RULE_ACTION_UNLOCK_MAX, &unlockS))
+        !apiWriteConfigSeconds(write, &json, unlock, "unlock", API_WRITE_UNLOCK_MAX, &unlockS))
         return;
 
     if (unlock != JSON_PARSE_NONE)
         sink->unlock((uint32_t)unlockS);
 
     if (permit != JSON_PARSE_NONE)
-        RuleActionInner_SuccessInt(write, DC_STR("/config/permitjoin"), permitS);
+        ApiWriteInner_SuccessInt(write, DC_STR("/config/permitjoin"), permitS);
 
     if (unlock != JSON_PARSE_NONE)
-        RuleActionInner_SuccessInt(write, DC_STR("/config/unlock"), unlockS);
+        ApiWriteInner_SuccessInt(write, DC_STR("/config/unlock"), unlockS);
 }

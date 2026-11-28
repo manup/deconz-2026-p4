@@ -165,7 +165,7 @@ typedef struct Test
 } Test;
 
 static Test s_test;
-static RuleActionWrite s_action;    /* a call's write, its answers */
+static ApiWrite s_action;    /* a call's write, its answers */
 #define TEST_DDF_ARENA_BYTES (8 * 1024 * 1024)
 
 static DdfIndex s_ddf;
@@ -2210,10 +2210,10 @@ static uint32_t testLightRequest(uint64_t ieee, uint32_t resource, const DeviceC
     return s_lightRequest;
 }
 
-static const RuleActionSink s_lightSink = { .requestLight = testLightRequest };
+static const ApiWriteSink s_lightSink = { .requestLight = testLightRequest };
 
 /* PUT /lights/<id>/state's answer to body, its JSON in s_lightRest.json; its status. */
-static const RuleActionInputs s_lightIn = { .state = { .model = &s_test.model, .devices = &s_test.devices },
+static const ApiWriteInputs s_lightIn = { .state = { .model = &s_test.model, .devices = &s_test.devices },
                                             .sink = &s_lightSink };
 static const RestReads s_lightReads = { .state = &s_lightIn.state };
 static HarnessRest s_lightRest = { .in = &s_lightIn, .reads = &s_lightReads, .get = HarnessRest_NoGet,

@@ -1,6 +1,6 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="832" viewBox="-24 0 1120 832"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">THE CORE ACTOR</text>
-<text class="f-lead" x="24" y="54">the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, rule_action, model</text>
+<text class="f-lead" x="24" y="54">the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, api_write, model</text>
 <rect class="f-band" x="24" y="216" width="1024" height="560" rx="3"/>
 <text class="f-cap" x="32" y="230">CORE QUEUE · ONE THREAD</text>
 <rect class="f-tag" x="256" y="82" width="161.333" height="50" rx="2"/>
@@ -54,7 +54,7 @@
 <text class="f-id" x="284" y="611">rule</text>
 <text class="f-sub" x="284" y="627">behaviour: actions on items' events</text>
 <rect class="f-blk" x="272" y="656" width="218" height="56" rx="2"/>
-<text class="f-id" x="284" y="681">rule_action</text>
+<text class="f-id" x="284" y="681">api_write</text>
 <text class="f-sub" x="284" y="697">legacy's writes, through one sink</text>
 <rect class="f-blk" x="538" y="306" width="218" height="406" rx="2"/>
 <text class="f-id" x="550" y="506">model</text>

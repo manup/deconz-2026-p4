@@ -13,7 +13,7 @@
 #include "rest_lights.h"
 #include "rest_groups.h"
 #include "rest_resource_json.h"
-#include "rule_action.h"
+#include "api_write.h"
 
 /* legacy's cap/color/capabilities bits (rest_lights.cpp) */
 #define REST_LIGHTS_CC_HS 0x01

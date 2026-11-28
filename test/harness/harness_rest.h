@@ -19,10 +19,10 @@
 
 typedef struct HarnessRest
 {
-    const RuleActionInputs *in;
+    const ApiWriteInputs *in;
     const RestReads *reads;             /* a GET's: the suite's core, and the clocks */
     RestApiGet get;                     /* the resource's GETs; HarnessRest_NoGet for a suite of writes */
-    RuleActionWrite *write;
+    ApiWrite *write;
     RestAnswer answer;
     char json[HARNESS_REST_JSON_MAX];
     RestCallResult result;

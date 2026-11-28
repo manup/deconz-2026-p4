@@ -9,7 +9,7 @@
  */
 
 /* POST /rules' and PUT /rules/<id>'s bodies read as legacy's createRule and updateRule check them
-   (src/rule_action/rule_action_rule.c), each error as legacy's first in its order, the lists as
+   (src/api_write/api_write_rule.c), each error as legacy's first in its order, the lists as
    legacy writes them; a PUT's success; the answers as the REST API writes them. */
 
 #include <string.h>
@@ -23,7 +23,7 @@
 #define TEST_NOW 1795764000                 /* 2026-11-27 07:20:00 UTC */
 
 static Rules s_rules;
-static RuleActionWrite s_write;
+static ApiWrite s_write;
 
 /* sensors 4 and 9 are there, each with every item but state/humidity */
 static int testItemOf(void *context, const RuleItemRef *ref, RuleItem *out)
@@ -64,10 +64,10 @@ static int testDeleteRule(uint16_t id)
     return Rules_Delete(&s_rules, id);
 }
 
-static const RuleActionSink s_sink = { .makeRule = testMakeRule,
+static const ApiWriteSink s_sink = { .makeRule = testMakeRule,
                                        .setRule = testSetRule,
                                        .deleteRule = testDeleteRule };
-static const RuleActionInputs s_in = { .state = { .rules = &s_rules }, .sink = &s_sink };
+static const ApiWriteInputs s_in = { .state = { .rules = &s_rules }, .sink = &s_sink };
 
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestRulesApi_Get, .write = &s_write };

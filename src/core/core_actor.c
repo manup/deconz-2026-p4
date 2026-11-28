@@ -69,8 +69,8 @@ typedef struct CoreActor
     Devices devices;
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     Groups groups;                  /* lights' groups kept on the lights, beside the device layer */
-    RuleActionWrite actionWrite;    /* a rule's or a schedule's action while it is made */
-    RuleActionInputs actionInputs;
+    ApiWrite actionWrite;    /* a rule's or a schedule's action while it is made */
+    ApiWriteInputs actionInputs;
     CoreGateway gateway;            /* the unlock of PUT /config, a sensor search's rounds */
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
@@ -181,11 +181,11 @@ static uint32_t coreActorRandom(void *context)
     return value;
 }
 
-/* a rule's or a schedule's action, as rule_action makes it and gives it to its behaviour */
+/* a rule's or a schedule's action, as api_write makes it and gives it to its behaviour */
 static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
 {
     (void)context;
-    return RuleAction_Run(&s_coreActor.actionWrite, CoreActor_ActionInputs(), address, method, body);
+    return ApiWrite_Action(&s_coreActor.actionWrite, CoreActor_ActionInputs(), address, method, body);
 }
 
 static void coreActorRuleValue(const ModelItem *item, RuleItem *out)
@@ -460,7 +460,7 @@ static void coreActorRestoreRules(void)
     }
 }
 
-const RuleActionInputs *CoreActor_ActionInputs(void)
+const ApiWriteInputs *CoreActor_ActionInputs(void)
 {
     return &s_coreActor.actionInputs;
 }

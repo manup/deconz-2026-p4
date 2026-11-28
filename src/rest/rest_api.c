@@ -101,9 +101,9 @@ void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
     DcFnv1a_Hex(json.text, json.length, out);
 }
 
-void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
+void RestApi_WriteAnswers(RestAnswer *answer, const ApiWrite *write)
 {
-    const RuleActionAnswer *entry;
+    const ApiWriteAnswer *entry;
     uint32_t i;
 
     answer->status = write->status;
@@ -114,11 +114,11 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
         entry = &write->answers[i];
 
         /* legacy's empty entry, and its success of none */
-        if (entry->kind == RULE_ACTION_ANSWER_NONE_TAKEN || entry->kind == RULE_ACTION_ANSWER_NONE_SET)
+        if (entry->kind == API_WRITE_ANSWER_NONE_TAKEN || entry->kind == API_WRITE_ANSWER_NONE_SET)
         {
             JsonWrite_ObjectBegin(&answer->json);
 
-            if (entry->kind == RULE_ACTION_ANSWER_NONE_SET)
+            if (entry->kind == API_WRITE_ANSWER_NONE_SET)
             {
                 JsonWrite_Key(&answer->json, DC_STR("success"));
                 JsonWrite_ObjectBegin(&answer->json);
@@ -129,7 +129,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
             continue;
         }
 
-        if (entry->kind == RULE_ACTION_ANSWER_ERROR)
+        if (entry->kind == API_WRITE_ANSWER_ERROR)
         {
             RestApi_ErrorEntry(&answer->json, entry->type, DcStr_Bounded(entry->address, sizeof(entry->address)),
                                DcStr_Bounded(entry->text, sizeof(entry->text)));
@@ -141,20 +141,20 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
 
         if (entry->address[0] == '\0')
         {
-            JsonWrite_Raw(&answer->json, RuleAction_AnswerValue(entry));
+            JsonWrite_Raw(&answer->json, ApiWrite_AnswerValue(entry));
             JsonWrite_ObjectEnd(&answer->json);
             continue;
         }
 
         JsonWrite_ObjectBegin(&answer->json);
         JsonWrite_Key(&answer->json, DcStr_Bounded(entry->address, sizeof(entry->address)));
-        JsonWrite_Raw(&answer->json, RuleAction_AnswerValue(entry));
+        JsonWrite_Raw(&answer->json, ApiWrite_AnswerValue(entry));
 
         /* the successes legacy writes into this one */
-        for (; i + 1 < write->answerCount && write->answers[i + 1].kind == RULE_ACTION_ANSWER_ALSO; i++)
+        for (; i + 1 < write->answerCount && write->answers[i + 1].kind == API_WRITE_ANSWER_ALSO; i++)
         {
             JsonWrite_Key(&answer->json, DcStr_Bounded(write->answers[i + 1].address, sizeof(entry->address)));
-            JsonWrite_Raw(&answer->json, RuleAction_AnswerValue(&write->answers[i + 1]));
+            JsonWrite_Raw(&answer->json, ApiWrite_AnswerValue(&write->answers[i + 1]));
         }
 
         JsonWrite_ObjectEnd(&answer->json);
@@ -179,7 +179,7 @@ RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
 
     if (!Http_IsGet(call->method))
     {
-        if (RuleAction_Write(call->write, call->in, &apiRoute, call->method, call->route->path.key,
+        if (ApiWrite_Call(call->write, call->in, &apiRoute, call->method, call->route->path.key,
                              call->body))
             RestApi_WriteAnswers(call->answer, call->write);
         else

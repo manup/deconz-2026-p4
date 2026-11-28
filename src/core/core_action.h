@@ -11,11 +11,11 @@
 #ifndef CORE_ACTION_H
 #define CORE_ACTION_H
 
-/* The core actor's calls as rule_action's sink, every entry set: where a REST write's and a rule's
+/* The core actor's calls as api_write's sink, every entry set: where a REST write's and a rule's
    or a schedule's effects go. */
 
-#include "rule_action.h"
+#include "api_write.h"
 
-const RuleActionSink *CoreAction_Sink(void);
+const ApiWriteSink *CoreAction_Sink(void);
 
 #endif /* CORE_ACTION_H */

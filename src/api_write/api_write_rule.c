@@ -12,11 +12,11 @@
 #include "json_canon.h"
 #include "json_parse.h"
 #include "u_sstream_ex.h"
-#include "rule_action_inner.h"
+#include "api_write_inner.h"
 
 
 /* a list's JSON as legacy writes it into text; 0 when it does not fit */
-static int ruleActionRuleList(JsonParse *json, JsonParseRef list, char *text, DcStr *out)
+static int apiWriteRuleList(JsonParse *json, JsonParseRef list, char *text, DcStr *out)
 {
     JsonWrite write;
 
@@ -25,13 +25,13 @@ static int ruleActionRuleList(JsonParse *json, JsonParseRef list, char *text, Dc
 }
 
 /* a value's JSON as the call wrote it into raw */
-static void ruleActionRuleRaw(JsonParse *json, JsonParseRef ref, char *raw, uint32_t *length)
+static void apiWriteRuleRaw(JsonParse *json, JsonParseRef ref, char *raw, uint32_t *length)
 {
     DcStr extent = JsonParse_Extent(json, ref);
 
     *length = 0;
 
-    if (extent.length <= RULE_ACTION_RULE_RAW_MAX)
+    if (extent.length <= API_WRITE_RULE_RAW_MAX)
     {
         Dc_memcpy(raw, extent.text, extent.length);
         *length = extent.length;
@@ -39,8 +39,8 @@ static void ruleActionRuleRaw(JsonParse *json, JsonParseRef ref, char *raw, uint
 }
 
 /* the first condition or action refused, as legacy's errorToMap names it; 1 when none is */
-static int ruleActionRuleCheck(const Rules *rules, JsonParse *json, JsonParseRef actions, JsonParseRef conditions,
-                               RuleActionWrite *write)
+static int apiWriteRuleCheck(const Rules *rules, JsonParse *json, JsonParseRef actions, JsonParseRef conditions,
+                               ApiWrite *write)
 {
     char address[96];
     char method[16];
@@ -66,16 +66,16 @@ static int ruleActionRuleCheck(const Rules *rules, JsonParse *json, JsonParseRef
     }
 
     if (refusal == RULE_REFUSED_ACTION_RESOURCE)
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_ACTION, DcStr_Bounded(address, sizeof(address)),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_ACTION, DcStr_Bounded(address, sizeof(address)),
                               "Rule actions contain errors or an action on a unsupported resource", "", "", "");
     else if (refusal == RULE_REFUSED_ACTION_METHOD)
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("rules/method"), "invalid value, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("rules/method"), "invalid value, ",
                               method, ", for parameter, method", "");
     else if (refusal == RULE_REFUSED_ACTION_BODY)
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules/"), "body contains invalid JSON",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/rules/"), "body contains invalid JSON",
                               "", "", "");
     else if (refusal == RULE_REFUSED_ACTION_BODY_LONG)
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/rules/actions"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/rules/actions"),
                               "invalid value, body, for parameter, actions", "", "", "");
 
     if (refusal != RULE_REFUSED_NONE)
@@ -92,43 +92,43 @@ static int ruleActionRuleCheck(const Rules *rules, JsonParse *json, JsonParseRef
     if (element != JSON_PARSE_NONE)
         (void)JsonParse_String(json, element, address, sizeof(address));
 
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_CONDITION, DcStr_Bounded(address, sizeof(address)),
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_CONDITION, DcStr_Bounded(address, sizeof(address)),
                           "Condition error", "", "", "");
     return 0;
 }
 
 /* 1 when list is an array of at least one; else 0, the answer its error */
-static int ruleActionRuleHasList(JsonParse *json, JsonParseRef list, DcStr address, RuleActionWrite *write)
+static int apiWriteRuleHasList(JsonParse *json, JsonParseRef list, DcStr address, ApiWrite *write)
 {
     if (list != JSON_PARSE_NONE && JsonParse_IsArray(json, list) && JsonParse_Count(json, list) >= 1)
         return 1;
 
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, address,
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, address,
                           "invalid/missing parameters in body", "", "", "");
     return 0;
 }
 
 /* 1 when list holds max at most; else 0, the answer its error */
-static int ruleActionRuleFits(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max, RuleActionWrite *write)
+static int apiWriteRuleFits(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max, ApiWrite *write)
 {
     if (JsonParse_Count(json, list) <= max)
         return 1;
 
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_TOO_MANY_ITEMS, address,
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_TOO_MANY_ITEMS, address,
                           "too many items in list", "", "", "");
     return 0;
 }
 
 /* a PUT's list: none, or an array of 1 to max */
-static int ruleActionRuleSetList(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max,
-                                 RuleActionWrite *write)
+static int apiWriteRuleSetList(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max,
+                                 ApiWrite *write)
 {
     return list == JSON_PARSE_NONE ||
-           (ruleActionRuleHasList(json, list, address, write) && ruleActionRuleFits(json, list, address, max, write));
+           (apiWriteRuleHasList(json, list, address, write) && apiWriteRuleFits(json, list, address, max, write));
 }
 
 /* status and periodic, of either call; 1 when good, else 0 and the answer its error */
-static int ruleActionRuleStatus(JsonParse *json, RuleActionRuleBody *out, RuleActionWrite *write)
+static int apiWriteRuleStatus(JsonParse *json, ApiWriteRuleBody *out, ApiWrite *write)
 {
     JsonParseRef ref = JsonParse_Member(json, 0, "status");
     char status[12];
@@ -139,7 +139,7 @@ static int ruleActionRuleStatus(JsonParse *json, RuleActionRuleBody *out, RuleAc
     if (ref != JSON_PARSE_NONE && (!JsonParse_String(json, ref, status, sizeof(status)) ||
                                    (!Dc_streq(status, "enabled") && !Dc_streq(status, "disabled"))))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/rules/status"), "invalid value, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/rules/status"), "invalid value, ",
                               status, ", for parameter, status", "");
         return 0;
     }
@@ -148,7 +148,7 @@ static int ruleActionRuleStatus(JsonParse *json, RuleActionRuleBody *out, RuleAc
     {
         out->input.hasStatus = 1;
         out->input.isEnabled = !Dc_streq(status, "disabled");
-        ruleActionRuleRaw(json, ref, out->statusRaw, &out->statusRawLength);
+        apiWriteRuleRaw(json, ref, out->statusRaw, &out->statusRawLength);
     }
 
     ref = JsonParse_Member(json, 0, "periodic");
@@ -156,7 +156,7 @@ static int ruleActionRuleStatus(JsonParse *json, RuleActionRuleBody *out, RuleAc
     /* legacy's misspelt parameter */
     if (ref != JSON_PARSE_NONE && !JsonParse_Long(json, ref, &periodic))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/rules/periodic"), "invalid value, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/rules/periodic"), "invalid value, ",
                               "", ", for parameter, peridoc", "");
         return 0;
     }
@@ -167,28 +167,28 @@ static int ruleActionRuleStatus(JsonParse *json, RuleActionRuleBody *out, RuleAc
 }
 
 /* name, 1 to RULE_NAME_MAX; 0 when it is none of them */
-static int ruleActionRuleName(JsonParse *json, JsonParseRef ref, RuleActionRuleBody *out)
+static int apiWriteRuleName(JsonParse *json, JsonParseRef ref, ApiWriteRuleBody *out)
 {
     if (!JsonParse_IsString(json, ref) || !JsonParse_String(json, ref, out->input.name, sizeof(out->input.name)) ||
         out->input.name[0] == '\0' || Dc_strnlen(out->input.name, sizeof(out->input.name)) > RULE_NAME_MAX)
         return 0;
 
     out->input.hasName = 1;
-    ruleActionRuleRaw(json, ref, out->nameRaw, &out->nameRawLength);
+    apiWriteRuleRaw(json, ref, out->nameRaw, &out->nameRawLength);
     return 1;
 }
 
 /* the lists as legacy writes them into out; 0 when one does not fit */
-static int ruleActionRuleLists(JsonParse *json, JsonParseRef conditions, JsonParseRef actions, RuleActionRuleBody *out)
+static int apiWriteRuleLists(JsonParse *json, JsonParseRef conditions, JsonParseRef actions, ApiWriteRuleBody *out)
 {
-    if (conditions != JSON_PARSE_NONE && !ruleActionRuleList(json, conditions, out->conditions, &out->input.conditions))
+    if (conditions != JSON_PARSE_NONE && !apiWriteRuleList(json, conditions, out->conditions, &out->input.conditions))
         return 0;
 
-    return actions == JSON_PARSE_NONE || ruleActionRuleList(json, actions, out->actions, &out->input.actions);
+    return actions == JSON_PARSE_NONE || apiWriteRuleList(json, actions, out->actions, &out->input.actions);
 }
 
-static int ruleActionRuleReadMake(const Rules *rules, DcStr body, RuleActionRuleBody *out,
-                                  RuleActionWrite *write)
+static int apiWriteRuleReadMake(const Rules *rules, DcStr body, ApiWriteRuleBody *out,
+                                  ApiWrite *write)
 {
     JsonParseRef conditions;
     JsonParseRef actions;
@@ -196,10 +196,10 @@ static int ruleActionRuleReadMake(const Rules *rules, DcStr body, RuleActionRule
 
     Dc_memset(out, 0, sizeof(*out));
 
-    if (JsonParse_Document(&json, body.text, body.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
                               "", "", "");
         return 0;
     }
@@ -210,31 +210,31 @@ static int ruleActionRuleReadMake(const Rules *rules, DcStr body, RuleActionRule
     /* legacy's first errors, in its order */
     if (JsonParse_Member(&json, 0, "name") == JSON_PARSE_NONE)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/rules/name"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, DC_STR("/rules/name"),
                               "invalid/missing parameters in body", "", "", "");
         return 0;
     }
 
-    if (!ruleActionRuleHasList(&json, conditions, DC_STR("/rules/conditions"), write) ||
-        !ruleActionRuleHasList(&json, actions, DC_STR("/rules/actions"), write) ||
-        !ruleActionRuleFits(&json, conditions, DC_STR("/rules/conditions"), RULE_CONDITIONS_MAX, write) ||
-        !ruleActionRuleFits(&json, actions, DC_STR("/rules/actions"), RULE_ACTIONS_MAX, write) ||
-        !ruleActionRuleStatus(&json, out, write))
+    if (!apiWriteRuleHasList(&json, conditions, DC_STR("/rules/conditions"), write) ||
+        !apiWriteRuleHasList(&json, actions, DC_STR("/rules/actions"), write) ||
+        !apiWriteRuleFits(&json, conditions, DC_STR("/rules/conditions"), RULE_CONDITIONS_MAX, write) ||
+        !apiWriteRuleFits(&json, actions, DC_STR("/rules/actions"), RULE_ACTIONS_MAX, write) ||
+        !apiWriteRuleStatus(&json, out, write))
         return 0;
 
-    if (!ruleActionRuleName(&json, JsonParse_Member(&json, 0, "name"), out))
+    if (!apiWriteRuleName(&json, JsonParse_Member(&json, 0, "name"), out))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/rules/name"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/rules/name"),
                               "invalid/missing parameters in body", "", "", "");
         return 0;
     }
 
-    if (!ruleActionRuleCheck(rules, &json, actions, conditions, write))
+    if (!apiWriteRuleCheck(rules, &json, actions, conditions, write))
         return 0;
 
-    if (!ruleActionRuleLists(&json, conditions, actions, out))
+    if (!apiWriteRuleLists(&json, conditions, actions, out))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_RULES_FULL, DC_STR("/rules/"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_RULES_FULL, DC_STR("/rules/"),
                               "The Rule Engine has reached its maximum capacity of 500 rules", "", "", "");
         return 0;
     }
@@ -242,8 +242,8 @@ static int ruleActionRuleReadMake(const Rules *rules, DcStr body, RuleActionRule
     return 1;
 }
 
-static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, DcStr body, RuleActionRuleBody *out,
-                                 RuleActionWrite *write)
+static int apiWriteRuleReadSet(const Rules *rules, uint16_t id, DcStr body, ApiWriteRuleBody *out,
+                                 ApiWrite *write)
 {
     static const char *const known[] = { "name", "status", "actions", "conditions", "periodic" };
     char address[32];
@@ -256,12 +256,12 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, DcStr body, Ru
     uint32_t i;
 
     Dc_memset(out, 0, sizeof(*out));
-    at = RuleActionInner_Address("/rules/", id, "", 0, address, sizeof(address));
+    at = ApiWriteInner_Address("/rules/", id, "", 0, address, sizeof(address));
 
-    if (JsonParse_Document(&json, body.text, body.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
                               "", "", "");
         return 0;
     }
@@ -276,7 +276,7 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, DcStr body, Ru
 
         if (i == sizeof(known) / sizeof(known[0]))
         {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE,
+            ApiWriteInner_Fault(write, 400, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE,
                                   at, "parameter, ", "", " not available", "");
             return 0;
         }
@@ -285,27 +285,27 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, DcStr body, Ru
     conditions = JsonParse_Member(&json, 0, "conditions");
     actions = JsonParse_Member(&json, 0, "actions");
 
-    if (!ruleActionRuleSetList(&json, conditions, DC_STR("/rules/conditions"), RULE_CONDITIONS_MAX, write) ||
-        !ruleActionRuleSetList(&json, actions, DC_STR("/rules/actions"), RULE_ACTIONS_MAX, write) ||
-        !ruleActionRuleStatus(&json, out, write))
+    if (!apiWriteRuleSetList(&json, conditions, DC_STR("/rules/conditions"), RULE_CONDITIONS_MAX, write) ||
+        !apiWriteRuleSetList(&json, actions, DC_STR("/rules/actions"), RULE_ACTIONS_MAX, write) ||
+        !apiWriteRuleStatus(&json, out, write))
         return 0;
 
     name = JsonParse_Member(&json, 0, "name");
 
-    if (name != JSON_PARSE_NONE && !ruleActionRuleName(&json, name, out))
+    if (name != JSON_PARSE_NONE && !apiWriteRuleName(&json, name, out))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
-                              RuleActionInner_Address("/rules/", id, "/name", 0, address, sizeof(address)),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE,
+                              ApiWriteInner_Address("/rules/", id, "/name", 0, address, sizeof(address)),
                               "invalid value, ", out->input.name, ", for parameter, name", "");
         return 0;
     }
 
-    if (!ruleActionRuleCheck(rules, &json, actions, conditions, write))
+    if (!apiWriteRuleCheck(rules, &json, actions, conditions, write))
         return 0;
 
-    if (!ruleActionRuleLists(&json, conditions, actions, out))
+    if (!apiWriteRuleLists(&json, conditions, actions, out))
     {
-        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL, at,
+        ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL, at,
                               "Internal error, no room for the rule", "", "", "");
         return 0;
     }
@@ -318,7 +318,7 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, DcStr body, Ru
 
 /* the PUT's success, as legacy's: one holding each key's value as given, in the order of actions,
    conditions, name and status; periodic none */
-static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const RuleActionRuleBody *body)
+static void apiWriteRuleSetAnswer(ApiWrite *write, uint16_t id, const ApiWriteRuleBody *body)
 {
     static const char *const keys[] = { "/actions", "/conditions", "/name", "/status" };
     char address[48];
@@ -336,63 +336,63 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
         if (values[i].length == 0)
             continue;
 
-        RuleActionInner_SuccessOf(write, RuleActionInner_Address("/rules/", id, keys[i], 0, address, sizeof(address)),
+        ApiWriteInner_SuccessOf(write, ApiWriteInner_Address("/rules/", id, keys[i], 0, address, sizeof(address)),
                                   values[i], count > 0);
         count++;
     }
 
     if (count == 0)
-        RuleActionInner_NoneSet(write);
+        ApiWriteInner_NoneSet(write);
 }
 
-void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, DcStr body)
+void ApiWriteRule_Create(ApiWrite *write, DcStr owner, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     uint16_t id;
 
-    if (!ruleActionRuleReadMake(in->state.rules, body, &write->rule, write))
+    if (!apiWriteRuleReadMake(in->state.rules, body, &write->rule, write))
         return;
 
     /* its owner the key of the call that makes it, as legacy's */
     id = sink->makeRule(&write->rule.input, owner);
 
     if (id == 0)
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_RULES_FULL, DC_STR("/rules/"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_RULES_FULL, DC_STR("/rules/"),
                               "The Rule Engine has reached its maximum capacity of 500 rules", "", "", "");
     else
-        RuleActionInner_SuccessId(write, id);
+        ApiWriteInner_SuccessId(write, id);
 }
 
-int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteRule_Set(ApiWrite *write, uint16_t id, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
-    char address[RULE_ACTION_ADDRESS_MAX];
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
+    char address[API_WRITE_ADDRESS_MAX];
 
     if (!Rules_Find(in->state.rules, id))
         return 0;
 
-    if (!ruleActionRuleReadSet(in->state.rules, id, body, &write->rule, write))
+    if (!apiWriteRuleReadSet(in->state.rules, id, body, &write->rule, write))
         return 1;
 
     if (!sink->setRule(id, &write->rule.input))
-        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL,
-                              RuleActionInner_Address("/rules/", id, "", 0, address, sizeof(address)),
+        ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL,
+                              ApiWriteInner_Address("/rules/", id, "", 0, address, sizeof(address)),
                               "Internal error, no room for the rule", "", "", "");
     else
-        ruleActionRuleSetAnswer(write, id, &write->rule);
+        apiWriteRuleSetAnswer(write, id, &write->rule);
 
     return 1;
 }
 
-int RuleActionRule_Delete(RuleActionWrite *write, uint16_t id)
+int ApiWriteRule_Delete(ApiWrite *write, uint16_t id)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     if (!sink->deleteRule(id))
         return 0;
 
-    RuleActionInner_SuccessId(write, id);
+    ApiWriteInner_SuccessId(write, id);
     return 1;
 }

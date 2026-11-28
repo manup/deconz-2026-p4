@@ -19,7 +19,7 @@
 #include "http_msg.h"
 #include "json_write.h"
 #include "rest_route.h"
-#include "rule_action.h"
+#include "api_write.h"
 
 /* legacy's error types */
 #define REST_ERR_UNAUTHORIZED 1
@@ -77,8 +77,8 @@ typedef struct RestCall
     HttpMethod method;
     DcStr body;                     /* the request's, read before the answer is written */
     RestAnswer *answer;
-    RuleActionWrite *write;         /* a write's workspace, the actor's */
-    const RuleActionInputs *in;     /* what a write reads and acts through */
+    ApiWrite *write;         /* a write's workspace, the actor's */
+    const ApiWriteInputs *in;     /* what a write reads and acts through */
     const RestReads *reads;         /* what a GET reads */
 } RestCall;
 
@@ -105,15 +105,15 @@ void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod
 /* [{"success": {"id": id}}], as legacy answers what it made or removed */
 void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
 
-/* A write's answers as rule_action gives them: its status, and its list of errors and successes,
+/* A write's answers as api_write gives them: its status, and its list of errors and successes,
    a success of the same change as the one before written into it, one of no address its value alone. */
-void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
+void RestApi_WriteAnswers(RestAnswer *answer, const ApiWrite *write);
 /* A resource's GET of route written to out, of the object found for it. */
 typedef void (*RestApiGet)(const ApiRoute *route, const ApiStateFound *found, const RestReads *reads,
                            JsonWrite *out);
 
 /* A call of a resource of api_path's table: its path or its method not there, for legacy's not
-   available; a write carried out by rule_action, its answers written; a GET of an object
+   available; a write carried out by api_write, its answers written; a GET of an object
    ApiState_Find finds written by get, else legacy's not available. */
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get);
 

@@ -128,18 +128,18 @@ static int testAnswers(RestAnswer *answer, uint16_t status, const char *expected
     return answer->status == status && testIs(text, expected);
 }
 
-static RuleActionWrite s_write;
+static ApiWrite s_write;
 
-/* an answer of each kind, as rule_action gives them */
+/* an answer of each kind, as api_write gives them */
 static void testWriteAnswers(void)
 {
-    RuleActionAnswer *entry;
+    ApiWriteAnswer *entry;
 
     Dc_memset(&s_write, 0, sizeof(s_write));
     s_write.status = 400;
     s_write.answerCount = 6;
     entry = &s_write.answers[0];
-    entry->kind = RULE_ACTION_ANSWER_ERROR;
+    entry->kind = API_WRITE_ANSWER_ERROR;
     entry->type = 7;
     Dc_memcpy(entry->address, "/sensors", 8);
     Dc_memcpy(entry->text, "invalid value", 13);
@@ -147,15 +147,15 @@ static void testWriteAnswers(void)
     Dc_memcpy(entry->address, "/groups/3/hidden", 16);
     Dc_memcpy(entry->text, "true", 4);
     entry = &s_write.answers[2];
-    entry->kind = RULE_ACTION_ANSWER_ALSO;
+    entry->kind = API_WRITE_ANSWER_ALSO;
     Dc_memcpy(entry->address, "/groups/3/name", 14);
     entry->valueView = DC_STR("\"Hall\"");
     entry = &s_write.answers[3];
     entry->valueView = DC_STR("\"/schedules/1 deleted.\"");
     entry = &s_write.answers[4];
-    entry->kind = RULE_ACTION_ANSWER_NONE_TAKEN;
+    entry->kind = API_WRITE_ANSWER_NONE_TAKEN;
     entry = &s_write.answers[5];
-    entry->kind = RULE_ACTION_ANSWER_NONE_SET;
+    entry->kind = API_WRITE_ANSWER_NONE_SET;
 }
 
 static void testLegacyAnswers(void)

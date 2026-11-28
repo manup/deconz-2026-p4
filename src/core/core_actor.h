@@ -25,7 +25,7 @@
 #include "ddf_quirks.h"
 #include "group.h"
 #include "rule.h"
-#include "rule_action.h"
+#include "api_write.h"
 #include "schedule.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
@@ -93,9 +93,9 @@ int CoreActor_RecallScene(uint16_t address, uint8_t id);
 int CoreActor_NameScene(uint16_t address, uint8_t id, DcStr name);
 int CoreActor_DeleteScene(uint16_t address, uint8_t id);
 
-/* What rule_action's writes read and the sink of the core's calls they act through, the REST API's
+/* What api_write's writes read and the sink of the core's calls they act through, the REST API's
    and a rule's or a schedule's alike; made once at the start. */
-const RuleActionInputs *CoreActor_ActionInputs(void);
+const ApiWriteInputs *CoreActor_ActionInputs(void);
 
 /* The last search's round, 0 before any, and when it began (*startMs), as GET /sensors/new tells
    it. */

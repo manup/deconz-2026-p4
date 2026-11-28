@@ -13,7 +13,7 @@
 #include "model_uid.h"
 #include "json_keys.h"
 #include "rest_resource_json.h"
-#include "rule_action.h"
+#include "api_write.h"
 #include "rest_sensors.h"
 
 /* What a sensor's own member writes, beside rest_resource_json.h's. */

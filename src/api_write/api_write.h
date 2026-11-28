@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef RULE_ACTION_H
-#define RULE_ACTION_H
+#ifndef API_WRITE_H
+#define API_WRITE_H
 
 /* What a call of the REST API does, for a client and for a rule's or a schedule's action alike:
    every write but /devices', as legacy makes it, its effects through a sink and its answers given
@@ -25,53 +25,53 @@
 #include "rule.h"
 #include "schedule.h"
 
-#define RULE_ACTION_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
-#define RULE_ACTION_ADDRESS_MAX 96
-#define RULE_ACTION_TEXT_MAX 320       /* an error's description, a success's value of a key's text escaped */
-#define RULE_ACTION_COMMANDS_MAX 4     /* on, bri, ct, off */
-#define RULE_ACTION_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
-#define RULE_ACTION_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
+#define API_WRITE_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
+#define API_WRITE_ADDRESS_MAX 96
+#define API_WRITE_TEXT_MAX 320       /* an error's description, a success's value of a key's text escaped */
+#define API_WRITE_COMMANDS_MAX 4     /* on, bri, ct, off */
+#define API_WRITE_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
+#define API_WRITE_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
 
 /* What one answer of a write tells. */
-typedef enum RuleActionAnswerKind
+typedef enum ApiWriteAnswerKind
 {
-    RULE_ACTION_ANSWER_SUCCESS = 0,   /* a key set, its address and value; of no address, its value alone */
-    RULE_ACTION_ANSWER_ALSO,          /* a key set of the same change as the success before it, which legacy
+    API_WRITE_ANSWER_SUCCESS = 0,   /* a key set, its address and value; of no address, its value alone */
+    API_WRITE_ANSWER_ALSO,          /* a key set of the same change as the success before it, which legacy
                                          tells in that one */
-    RULE_ACTION_ANSWER_ERROR,         /* a key or the write refused, its type and description */
-    RULE_ACTION_ANSWER_NONE_SET,      /* a rule's PUT that set no key: legacy's success of none */
-    RULE_ACTION_ANSWER_NONE_TAKEN     /* a sensor's state of which no key was set: legacy's empty entry */
-} RuleActionAnswerKind;
+    API_WRITE_ANSWER_ERROR,         /* a key or the write refused, its type and description */
+    API_WRITE_ANSWER_NONE_SET,      /* a rule's PUT that set no key: legacy's success of none */
+    API_WRITE_ANSWER_NONE_TAKEN     /* a sensor's state of which no key was set: legacy's empty entry */
+} ApiWriteAnswerKind;
 
 /* One answer of a write, in legacy's order. */
-typedef struct RuleActionAnswer
+typedef struct ApiWriteAnswer
 {
-    uint8_t kind;                           /* RuleActionAnswerKind */
+    uint8_t kind;                           /* ApiWriteAnswerKind */
     uint32_t type;                          /* an error's, as legacy's errorToMap names it */
-    char address[RULE_ACTION_ADDRESS_MAX];  /* empty for a success of its value alone */
-    char text[RULE_ACTION_TEXT_MAX];        /* an error's description; a success's value as JSON */
+    char address[API_WRITE_ADDRESS_MAX];  /* empty for a success of its value alone */
+    char text[API_WRITE_TEXT_MAX];        /* an error's description; a success's value as JSON */
     DcStr valueView;                        /* a success's value held in the write or the body, in
                                                place of text */
-} RuleActionAnswer;
+} ApiWriteAnswer;
 
-#define RULE_ACTION_RULE_RAW_MAX 400        /* a rule's name or status as the call wrote it */
+#define API_WRITE_RULE_RAW_MAX 400        /* a rule's name or status as the call wrote it */
 
 /* A rule call's body read: the rule it gives, its lists as legacy writes them, and a PUT's name and
    status as written, of its success. */
-typedef struct RuleActionRuleBody
+typedef struct ApiWriteRuleBody
 {
     RuleInput input;
     char conditions[RULE_TEXT_MAX];
     char actions[RULE_TEXT_MAX];
-    char nameRaw[RULE_ACTION_RULE_RAW_MAX];
+    char nameRaw[API_WRITE_RULE_RAW_MAX];
     uint32_t nameRawLength;
-    char statusRaw[RULE_ACTION_RULE_RAW_MAX];
+    char statusRaw[API_WRITE_RULE_RAW_MAX];
     uint32_t statusRawLength;
-} RuleActionRuleBody;
+} ApiWriteRuleBody;
 
 /* Where a write's effects go: the core's calls, the same for the REST API and for a rule's or a
    schedule's action. Every entry a write reaches is required. */
-typedef struct RuleActionSink
+typedef struct ApiWriteSink
 {
     /* the light's commands in one request: the request's id, 0 when refused */
     uint32_t (*requestLight)(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
@@ -125,49 +125,49 @@ typedef struct RuleActionSink
     uint16_t (*makeSchedule)(DcStr body, ScheduleFault *fault);
     int (*setSchedule)(uint16_t id, DcStr body, ScheduleSetResult *out);
     int (*deleteSchedule)(uint16_t id);
-} RuleActionSink;
+} ApiWriteSink;
 
 /* What a write reads and where its effects go: the core's, the same for the REST API and for a
    rule's or a schedule's action. */
-typedef struct RuleActionInputs
+typedef struct ApiWriteInputs
 {
     ApiState state;
-    const RuleActionSink *sink;
-} RuleActionInputs;
+    const ApiWriteSink *sink;
+} ApiWriteInputs;
 
 /* One write: what it takes and makes, the caller's. */
-typedef struct RuleActionWrite
+typedef struct ApiWrite
 {
-    const RuleActionInputs *in;
+    const ApiWriteInputs *in;
     uint16_t status;                        /* legacy's answer's */
     uint32_t answerCount;
-    RuleActionAnswer answers[RULE_ACTION_ANSWERS_MAX];
+    ApiWriteAnswer answers[API_WRITE_ANSWERS_MAX];
     JsonKeys keys;
     JsonKeys inner;                         /* an object of the body's, a sensor's config or state */
-    JsonParseToken tokens[RULE_ACTION_TOKENS];  /* a body read whole, or a list of its */
+    JsonParseToken tokens[API_WRITE_TOKENS];  /* a body read whole, or a list of its */
     uint32_t commandCount;
-    DeviceCommandIn commands[RULE_ACTION_COMMANDS_MAX];
-    DeviceTarget params[RULE_ACTION_COMMANDS_MAX * 2];
+    DeviceCommandIn commands[API_WRITE_COMMANDS_MAX];
+    DeviceTarget params[API_WRITE_COMMANDS_MAX * 2];
     uint32_t paramCount;
-    uint32_t successes[RULE_ACTION_COMMANDS_MAX];  /* each command's success, its index in answers */
+    uint32_t successes[API_WRITE_COMMANDS_MAX];  /* each command's success, its index in answers */
     ModelRestObject object;                 /* the light or the sensor written */
     uint16_t id;                            /* the light's, sensor's or group's REST id */
-    RuleActionRuleBody rule;
+    ApiWriteRuleBody rule;
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */
-} RuleActionWrite;
+} ApiWrite;
 
 /* The write of route by method carried out: 1, its answers and status in write. 0, nothing done,
    for a GET, a method the path does not take, or an object not there. key: the owner of a rule
    POST /rules makes. */
-int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
+int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in,
                      const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
 /* An answer's value as JSON, or an error's description: its view when it has one, else its text. */
-DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer);
+DcStr ApiWrite_AnswerValue(const ApiWriteAnswer *answer);
 
 /* A rule's or a schedule's action, its address with /api/<key> or none, routed as REST routes a
    call: 1 when legacy answers it 200, as its triggerRule asks to go on. */
-int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
+int ApiWrite_Action(ApiWrite *write, const ApiWriteInputs *in,
                    DcStr address, DcStr method, DcStr body);
 
-#endif /* RULE_ACTION_H */
+#endif /* API_WRITE_H */

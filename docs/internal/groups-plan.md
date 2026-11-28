@@ -46,7 +46,7 @@ Legacy learns no scene from a device: `readSceneMembership` has no caller.
   device layer's requests take a group address, which `net` already carries.
 - **`any_on` and `all_on`** from the members' items, at their events.
 - **REST**: `rest_groups.c`, a face of the model's groups as `/lights` is of its lights;
-  a write through `rule_action` once it exists (`rules-plan.md`).
+  a write through `api_write` once it exists (`rules-plan.md`).
 
 ## 3. Legacy's bugs: kept or not
 

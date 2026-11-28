@@ -13,39 +13,39 @@
 #include "json_parse.h"
 #include "json_write.h"
 #include "u_sstream_ex.h"
-#include "rule_action_inner.h"
+#include "api_write_inner.h"
 
-#define RULE_ACTION_GROUP_NAME_MAX 32       /* legacy's longest name of a group */
+#define API_WRITE_GROUP_NAME_MAX 32       /* legacy's longest name of a group */
 
 static const char *const s_types[] = { "LightGroup", "Luminaire", "Lightsource", "Room" };
 
-static DcStr ruleActionGroupAddress(uint16_t id, const char *key, char *out, uint32_t cap)
+static DcStr apiWriteGroupAddress(uint16_t id, const char *key, char *out, uint32_t cap)
 {
-    return RuleActionInner_Address("/groups/", id, "/action", key, out, cap);
+    return ApiWriteInner_Address("/groups/", id, "/action", key, out, cap);
 }
 
 /* a group's command, transitiontime a parameter of bri and ct */
-static void ruleActionGroupCommand(RuleActionWrite *write, const char *name, const char *param, int64_t value,
+static void apiWriteGroupCommand(ApiWrite *write, const char *name, const char *param, int64_t value,
                                    int hasTt, int64_t tt)
 {
-    RuleActionInner_Command(write, name, param, value);
+    ApiWriteInner_Command(write, name, param, value);
 
     if (param && hasTt)
-        RuleActionInner_Transition(write, tt);
+        ApiWriteInner_Transition(write, tt);
 }
 
 /* a key's fault alone, 400, at its address */
-static void ruleActionGroupFault(RuleActionWrite *write, uint16_t id, uint32_t type, const JsonKey *key, const char *a,
+static void apiWriteGroupFault(ApiWrite *write, uint16_t id, uint32_t type, const JsonKey *key, const char *a,
                                  const char *b, const char *c, const char *d)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
 
-    RuleActionInner_Fault(write, 400, type, ruleActionGroupAddress(id, key->name, address, sizeof(address)), a, b, c,
+    ApiWriteInner_Fault(write, 400, type, apiWriteGroupAddress(id, key->name, address, sizeof(address)), a, b, c,
                           d);
 }
 
 /* a group action's keys, read and checked */
-typedef struct RuleActionGroupKeys
+typedef struct ApiWriteGroupKeys
 {
     int hasOn;
     int isOn;
@@ -55,19 +55,19 @@ typedef struct RuleActionGroupKeys
     int64_t bri;
     int64_t ct;
     int64_t tt;
-} RuleActionGroupKeys;
+} ApiWriteGroupKeys;
 
 /* key, on or toggle: 0 and its fault when it is no bool; toggle on when none of the group's lights
    is, as legacy's any_on decides */
-static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, uint16_t id, const JsonKey *key,
-                             RuleActionGroupKeys *out)
+static int apiWriteGroupOn(ApiWrite *write, const ModelGroup *group, uint16_t id, const JsonKey *key,
+                             ApiWriteGroupKeys *out)
 {
     int anyOn;
     int allOn;
 
     if (key->value != JSON_KEY_BOOL)
     {
-        ruleActionGroupFault(write, id, RULE_ACTION_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
+        apiWriteGroupFault(write, id, API_WRITE_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
                              ", for parameter, ", key->name);
         return 0;
     }
@@ -88,16 +88,16 @@ static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, ui
 }
 
 /* key, bri, ct or transitiontime, in legacy's bounds; 0 and its fault outside them */
-static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const JsonKey *key, RuleActionGroupKeys *out)
+static int apiWriteGroupNumber(ApiWrite *write, uint16_t id, const JsonKey *key, ApiWriteGroupKeys *out)
 {
     double max = UINT16_MAX;
 
     if (Dc_streq(key->name, "bri"))
-        max = RULE_ACTION_BRI_MAX;
+        max = API_WRITE_BRI_MAX;
 
     if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
     {
-        ruleActionGroupFault(write, id, RULE_ACTION_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
+        apiWriteGroupFault(write, id, API_WRITE_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
                              ", for parameter, ", key->name);
         return 0;
     }
@@ -105,7 +105,7 @@ static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const Json
     if (Dc_streq(key->name, "bri"))
     {
         out->hasBri = 1;
-        out->bri = RuleActionInner_Clamp((int64_t)key->number, RULE_ACTION_GROUP_BRI_MIN, RULE_ACTION_BRI_LEVEL_MAX);
+        out->bri = ApiWriteInner_Clamp((int64_t)key->number, API_WRITE_GROUP_BRI_MIN, API_WRITE_BRI_LEVEL_MAX);
     }
     else if (Dc_streq(key->name, "ct"))
     {
@@ -115,15 +115,15 @@ static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const Json
     else
     {
         out->hasTt = 1;
-        out->tt = RuleActionInner_Clamp((int64_t)key->number, 0, RULE_ACTION_TT_MAX);
+        out->tt = ApiWriteInner_Clamp((int64_t)key->number, 0, API_WRITE_TT_MAX);
     }
 
     return 1;
 }
 
 /* every key checked first, the first fault alone, as /lights: 1 when all are good */
-static int ruleActionGroupKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
-                               RuleActionGroupKeys *out)
+static int apiWriteGroupKeys(ApiWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
+                               ApiWriteGroupKeys *out)
 {
     const JsonKey *key;
     uint32_t i;
@@ -136,17 +136,17 @@ static int ruleActionGroupKeys(RuleActionWrite *write, const ModelGroup *group, 
 
         if (Dc_streq(key->name, "on") || Dc_streq(key->name, "toggle"))
         {
-            if (!ruleActionGroupOn(write, group, id, key, out))
+            if (!apiWriteGroupOn(write, group, id, key, out))
                 return 0;
         }
         else if (Dc_streq(key->name, "bri") || Dc_streq(key->name, "ct") || Dc_streq(key->name, "transitiontime"))
         {
-            if (!ruleActionGroupNumber(write, id, key, out))
+            if (!apiWriteGroupNumber(write, id, key, out))
                 return 0;
         }
         else
         {
-            ruleActionGroupFault(write, id, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, key, "parameter, ", key->name,
+            apiWriteGroupFault(write, id, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, key, "parameter, ", key->name,
                                  ", not available", "");
             return 0;
         }
@@ -154,7 +154,7 @@ static int ruleActionGroupKeys(RuleActionWrite *write, const ModelGroup *group, 
 
     if (!out->hasOn && !out->hasBri && !out->hasCt)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, at,
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, at,
                               "missing parameter to set group action", "", "", "");
         return 0;
     }
@@ -163,22 +163,22 @@ static int ruleActionGroupKeys(RuleActionWrite *write, const ModelGroup *group, 
 }
 
 /* the commands in /lights' order, on, bri, ct, off, and the group's action they leave */
-static void ruleActionGroupCommands(RuleActionWrite *write, const ModelGroup *group, const RuleActionGroupKeys *keys,
+static void apiWriteGroupCommands(ApiWrite *write, const ModelGroup *group, const ApiWriteGroupKeys *keys,
                                     ModelGroupAction *set)
 {
     int isOff = keys->hasOn && !keys->isOn;
 
     if (keys->hasOn && keys->isOn && !keys->hasBri)
-        ruleActionGroupCommand(write, "on", 0, 0, 0, 0);
+        apiWriteGroupCommand(write, "on", 0, 0, 0, 0);
 
     if (keys->hasBri && !isOff)
-        ruleActionGroupCommand(write, "bri", "bri", keys->bri, keys->hasTt, keys->tt);
+        apiWriteGroupCommand(write, "bri", "bri", keys->bri, keys->hasTt, keys->tt);
 
     if (keys->hasCt)
-        ruleActionGroupCommand(write, "ct", "ct", keys->ct, keys->hasTt, keys->tt);
+        apiWriteGroupCommand(write, "ct", "ct", keys->ct, keys->hasTt, keys->tt);
 
     if (isOff)
-        ruleActionGroupCommand(write, "off", 0, 0, 0, 0);
+        apiWriteGroupCommand(write, "off", 0, 0, 0, 0);
 
     *set = group->action;
     set->isSet = 1;
@@ -200,32 +200,32 @@ static void ruleActionGroupCommands(RuleActionWrite *write, const ModelGroup *gr
 }
 
 /* each key's success, in legacy's order */
-static void ruleActionGroupActed(RuleActionWrite *write, uint16_t id, const RuleActionGroupKeys *keys)
+static void apiWriteGroupActed(ApiWrite *write, uint16_t id, const ApiWriteGroupKeys *keys)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
 
     if (keys->hasOn)
-        RuleActionInner_SuccessBool(write, ruleActionGroupAddress(id, "on", address, sizeof(address)), keys->isOn);
+        ApiWriteInner_SuccessBool(write, apiWriteGroupAddress(id, "on", address, sizeof(address)), keys->isOn);
 
     if (keys->hasBri && !(keys->hasOn && !keys->isOn))
-        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "bri", address, sizeof(address)), keys->bri);
+        ApiWriteInner_SuccessInt(write, apiWriteGroupAddress(id, "bri", address, sizeof(address)), keys->bri);
 
     if (keys->hasCt)
-        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "ct", address, sizeof(address)), keys->ct);
+        ApiWriteInner_SuccessInt(write, apiWriteGroupAddress(id, "ct", address, sizeof(address)), keys->ct);
 
     if (keys->hasTt)
-        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "transitiontime", address, sizeof(address)),
+        ApiWriteInner_SuccessInt(write, apiWriteGroupAddress(id, "transitiontime", address, sizeof(address)),
                                    keys->tt);
 }
 
-int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
+    const ApiWriteInputs *in = write->in;
     const Model *model = in->state.model;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
-    char action[RULE_ACTION_ADDRESS_MAX];
-    DcStr at = ruleActionGroupAddress(id, 0, action, sizeof(action));
-    RuleActionGroupKeys keys;
+    char action[API_WRITE_ADDRESS_MAX];
+    DcStr at = apiWriteGroupAddress(id, 0, action, sizeof(action));
+    ApiWriteGroupKeys keys;
     ModelGroupAction set;
 
     /* legacy's All group switched only when it is kept (--all-group) */
@@ -234,47 +234,47 @@ int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, DcStr body)
 
     if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, at, "body contains invalid JSON", "", "", "");
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, at, "body contains invalid JSON", "", "", "");
         return 1;
     }
 
-    if (!ruleActionGroupKeys(write, group, id, at, &keys))
+    if (!apiWriteGroupKeys(write, group, id, at, &keys))
         return 1;
 
-    ruleActionGroupCommands(write, group, &keys, &set);
+    apiWriteGroupCommands(write, group, &keys, &set);
 
     /* its lights read back once its transition, and the time a groupcast takes, have passed */
     if (in->sink->actGroup(group->address, write->commands, write->commandCount,
                            (uint32_t)keys.tt * 100u + 4u * 100u, &set) != DEVICE_REFUSED_NONE)
     {
-        RuleActionInner_Busy(write, at);
+        ApiWriteInner_Busy(write, at);
         return 1;
     }
 
-    ruleActionGroupActed(write, id, &keys);
+    apiWriteGroupActed(write, id, &keys);
     return 1;
 }
 
 /* a new group's keys, checked */
-typedef struct RuleActionNewGroup
+typedef struct ApiWriteNewGroup
 {
     DcStr name;
     DcStr type;
     DcStr className;
     DcStr uniqueId;
-} RuleActionNewGroup;
+} ApiWriteNewGroup;
 
 /* a new group's key of a value legacy's createGroup takes not */
-static int ruleActionNewGroupRefused(RuleActionWrite *write, const JsonKey *key)
+static int apiWriteNewGroupRefused(ApiWrite *write, const JsonKey *key)
 {
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
                           ", for parameter, ", key->name);
     return 0;
 }
 
 /* type, a Room's class, uniqueid and the name required, each checked in legacy's order: 1, or 0
    and the first fault */
-static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *out)
+static int apiWriteNewGroupKeys(ApiWrite *write, ApiWriteNewGroup *out)
 {
     const JsonKey *key = JsonKeys_Find(&write->keys, "type");
     uint32_t length;
@@ -289,7 +289,7 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
         isType = isType || (key->value == JSON_KEY_STRING && Dc_streq(key->text, s_types[i]));
 
     if (key && !isType)
-        return ruleActionNewGroupRefused(write, key);
+        return apiWriteNewGroupRefused(write, key);
 
     if (key)
         out->type = JsonKey_Text(key);
@@ -300,7 +300,7 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
     {
         if (key->value != JSON_KEY_STRING || key->text[0] == '\0' ||
             Dc_strnlen(key->text, sizeof(key->text)) > MODEL_GROUP_TYPE_MAX)
-            return ruleActionNewGroupRefused(write, key);
+            return apiWriteNewGroupRefused(write, key);
 
         out->className = JsonKey_Text(key);
     }
@@ -312,8 +312,8 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
         length = Dc_strnlen(key->text, sizeof(key->text));
 
     if (key && (key->value != JSON_KEY_STRING ||
-                (length != RULE_ACTION_GROUP_UID_SHORT && length != RULE_ACTION_GROUP_UID_LONG)))
-        return ruleActionNewGroupRefused(write, key);
+                (length != API_WRITE_GROUP_UID_SHORT && length != API_WRITE_GROUP_UID_LONG)))
+        return apiWriteNewGroupRefused(write, key);
 
     if (key)
         out->uniqueId = JsonKey_Text(key);
@@ -322,50 +322,50 @@ static int ruleActionNewGroupKeys(RuleActionWrite *write, RuleActionNewGroup *ou
 
     if (!key)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/groups"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, DC_STR("/groups"),
                               "missing parameters in body", "", "", "");
         return 0;
     }
 
     out->name = DcStr_Trimmed(JsonKey_Text(key));
 
-    if (key->value != JSON_KEY_STRING || out->name.length == 0 || out->name.length > RULE_ACTION_GROUP_NAME_MAX)
-        return ruleActionNewGroupRefused(write, key);
+    if (key->value != JSON_KEY_STRING || out->name.length == 0 || out->name.length > API_WRITE_GROUP_NAME_MAX)
+        return apiWriteNewGroupRefused(write, key);
 
     return 1;
 }
 
-void RuleActionGroup_Create(RuleActionWrite *write, DcStr body)
+void ApiWriteGroup_Create(ApiWrite *write, DcStr body)
 {
-    RuleActionNewGroup group;
+    ApiWriteNewGroup group;
     uint16_t made;
 
     if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/groups"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/groups"),
                               "body contains invalid JSON", "", "", "");
         return;
     }
 
-    if (!ruleActionNewGroupKeys(write, &group))
+    if (!apiWriteNewGroupKeys(write, &group))
         return;
 
     made = write->in->sink->makeGroup(group.name, group.type, group.className, group.uniqueId);
 
     if (made == 0)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_GROUP_TABLE_FULL, DC_STR("/groups"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_GROUP_TABLE_FULL, DC_STR("/groups"),
                               "group could not be created. Group table is full.", "", "", "");
         return;
     }
 
-    RuleActionInner_SuccessId(write, made);
+    ApiWriteInner_SuccessId(write, made);
 }
 
 /* a JSON list of strings, as text "a,b"; 0 when it is no such list, or does not fit */
-static int ruleActionGroupListText(RuleActionWrite *write, DcStr raw, char *out, uint32_t cap)
+static int apiWriteGroupListText(ApiWrite *write, DcStr raw, char *out, uint32_t cap)
 {
-    char item[RULE_ACTION_ID_TEXT_MAX + 32];
+    char item[API_WRITE_ID_TEXT_MAX + 32];
     JsonParse parse;
     uint32_t used = 0;
     uint32_t length;
@@ -373,7 +373,7 @@ static int ruleActionGroupListText(RuleActionWrite *write, DcStr raw, char *out,
 
     out[0] = '\0';
 
-    if (JsonParse_Document(&parse, raw.text, raw.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&parse, raw.text, raw.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
         !JsonParse_IsArray(&parse, 0))
         return 0;
 
@@ -402,22 +402,22 @@ static int ruleActionGroupListText(RuleActionWrite *write, DcStr raw, char *out,
 }
 
 /* What a PUT's lights did, as legacy's setGroupAttributes tells it. */
-typedef enum RuleActionLights
+typedef enum ApiWriteLights
 {
-    RULE_ACTION_LIGHTS_DONE = 0,            /* its success told */
-    RULE_ACTION_LIGHTS_UNKNOWN = 1,         /* a light not known: its error, no success, none removed */
-    RULE_ACTION_LIGHTS_BAD = 2              /* no list of texts: 400, no success, none removed */
-} RuleActionLights;
+    API_WRITE_LIGHTS_DONE = 0,            /* its success told */
+    API_WRITE_LIGHTS_UNKNOWN = 1,         /* a light not known: its error, no success, none removed */
+    API_WRITE_LIGHTS_BAD = 2              /* no list of texts: 400, no success, none removed */
+} ApiWriteLights;
 
 /* lights: the group's lights after the call; each listed added (one at its groups' limit an error
    302, the success told all the same), each other removed once every one is known. */
-static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr raw)
+static ApiWriteLights apiWriteGroupLights(ApiWrite *write, const ModelGroup *group, uint16_t id, DcStr raw)
 {
-    const RuleActionSink *sink = write->in->sink;
+    const ApiWriteSink *sink = write->in->sink;
     const Model *model = write->in->state.model;
     const ModelRestId *light;
-    char item[RULE_ACTION_ID_TEXT_MAX + 32];
-    char address[RULE_ACTION_ADDRESS_MAX];
+    char item[API_WRITE_ID_TEXT_MAX + 32];
+    char address[API_WRITE_ADDRESS_MAX];
     uint16_t listed[MODEL_REST_ID_MAX];
     uint32_t count = 0;
     JsonParse parse;
@@ -427,14 +427,14 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
     int isListed;
     int isAll = 1;
 
-    if (JsonParse_Document(&parse, raw.text, raw.length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&parse, raw.text, raw.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
         !JsonParse_IsArray(&parse, 0))
-        return RULE_ACTION_LIGHTS_BAD;
+        return API_WRITE_LIGHTS_BAD;
 
     for (i = 0; i < JsonParse_Count(&parse, 0); i++)
     {
         if (!JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item)))
-            return RULE_ACTION_LIGHTS_BAD;
+            return API_WRITE_LIGHTS_BAD;
     }
 
     for (i = 0; i < JsonParse_Count(&parse, 0) && count < MODEL_REST_ID_MAX; i++)
@@ -448,8 +448,8 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
 
         if (!light)
         {
-            RuleActionInner_Error(write, RULE_ACTION_ERR_INVALID_VALUE,
-                                  RuleActionInner_Address("/groups/", id, "/lights", 0, address, sizeof(address)),
+            ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE,
+                                  ApiWriteInner_Address("/groups/", id, "/lights", 0, address, sizeof(address)),
                                   " device, ", item, ", could not be added to group. Device does not exist.", "");
             isAll = 0;
             continue;
@@ -460,15 +460,15 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
 
         if (!sink->addLight(lightId, group->address))
         {
-            RuleActionInner_Error(write, RULE_ACTION_ERR_DEVICE_GROUP_TABLE_FULL,
-                                  RuleActionInner_Address("/groups/", id, "/lights", item, address, sizeof(address)),
+            ApiWriteInner_Error(write, API_WRITE_ERR_DEVICE_GROUP_TABLE_FULL,
+                                  ApiWriteInner_Address("/groups/", id, "/lights", item, address, sizeof(address)),
                                   " Could not add ", DC_TEXT_GET(light->name).text,
                                   " to group. Group capacity of the device is reached.", "");
         }
     }
 
     if (!isAll)
-        return RULE_ACTION_LIGHTS_UNKNOWN;
+        return API_WRITE_LIGHTS_UNKNOWN;
 
     /* the lights it had and the list does not name */
     for (i = 0; i < model->lights.count; i++)
@@ -482,40 +482,40 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
             (void)sink->removeLight(model->lights.entries[i].id, group->address);
     }
 
-    return RULE_ACTION_LIGHTS_DONE;
+    return API_WRITE_LIGHTS_DONE;
 }
 
 /* one key's success at /groups/<id>/<key>, its value as the body wrote it, of any length */
-static void ruleActionGroupSuccess(RuleActionWrite *write, uint16_t id, const char *key, DcStr value)
+static void apiWriteGroupSuccess(ApiWrite *write, uint16_t id, const char *key, DcStr value)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
 
-    RuleActionInner_SuccessOf(write, RuleActionInner_Address("/groups/", id, "", key, address, sizeof(address)), value,
+    ApiWriteInner_SuccessOf(write, ApiWriteInner_Address("/groups/", id, "", key, address, sizeof(address)), value,
                               0);
 }
 
 /* class (a Room's), name and hidden, every value checked first: 1, or 0 and the first fault alone */
-static int ruleActionGroupSetChecked(RuleActionWrite *write, const ModelGroup *group, uint16_t id)
+static int apiWriteGroupSetChecked(ApiWrite *write, const ModelGroup *group, uint16_t id)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
-    char parameter[RULE_ACTION_ADDRESS_MAX];
-    DcStr at = RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address));
+    char address[API_WRITE_ADDRESS_MAX];
+    char parameter[API_WRITE_ADDRESS_MAX];
+    DcStr at = ApiWriteInner_Address("/groups/", id, "", 0, address, sizeof(address));
     const JsonKey *key = JsonKeys_Find(&write->keys, "class");
 
     if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != JSON_KEY_STRING ||
                 key->text[0] == '\0'))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ",
                               key->text, ", for parameter, class", "");
         return 0;
     }
 
     key = JsonKeys_Find(&write->keys, "name");
 
-    if (key && (key->value != JSON_KEY_STRING || DcStr_Trimmed(JsonKey_Text(key)).length > RULE_ACTION_GROUP_NAME_MAX))
+    if (key && (key->value != JSON_KEY_STRING || DcStr_Trimmed(JsonKey_Text(key)).length > API_WRITE_GROUP_NAME_MAX))
     {
-        (void)RuleActionInner_Address("/groups/", id, "/name", 0, parameter, sizeof(parameter));
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, at, "invalid value, ", key->text,
+        (void)ApiWriteInner_Address("/groups/", id, "/name", 0, parameter, sizeof(parameter));
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, at, "invalid value, ", key->text,
                               ", for parameter, ", parameter);
         return 0;
     }
@@ -524,8 +524,8 @@ static int ruleActionGroupSetChecked(RuleActionWrite *write, const ModelGroup *g
 
     if (key && key->value != JSON_KEY_BOOL)
     {
-        (void)RuleActionInner_Address("/groups/", id, "/hidden", 0, parameter, sizeof(parameter));
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, at, "invalid value for parameter, ",
+        (void)ApiWriteInner_Address("/groups/", id, "/hidden", 0, parameter, sizeof(parameter));
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, at, "invalid value for parameter, ",
                               parameter, "", "");
         return 0;
     }
@@ -534,23 +534,23 @@ static int ruleActionGroupSetChecked(RuleActionWrite *write, const ModelGroup *g
 }
 
 /* a list key of Phoscon's, multideviceids or lightsequence, set as text "a,b" and its success */
-static void ruleActionGroupSetList(RuleActionWrite *write, const ModelGroup *group, uint16_t id, const char *name,
+static void apiWriteGroupSetList(ApiWrite *write, const ModelGroup *group, uint16_t id, const char *name,
                                    ModelGroupField field)
 {
     const JsonKey *key = JsonKeys_Find(&write->keys, name);
     char list[MODEL_GROUP_LIST_TEXT_MAX];
 
-    if (key && ruleActionGroupListText(write, key->raw, list, sizeof(list)) &&
+    if (key && apiWriteGroupListText(write, key->raw, list, sizeof(list)) &&
         write->in->sink->setGroupText(group->address, field, DcStr_Bounded(list, sizeof(list))))
-        ruleActionGroupSuccess(write, id, name, key->raw);
+        apiWriteGroupSuccess(write, id, name, key->raw);
 }
 
-int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteGroup_Set(ApiWrite *write, uint16_t id, DcStr body)
 {
-    const RuleActionSink *sink = write->in->sink;
+    const ApiWriteSink *sink = write->in->sink;
     const ModelGroup *group = ModelGroups_ById(&write->in->state.model->groups, id);
-    char address[RULE_ACTION_ADDRESS_MAX];
-    RuleActionLights lights;
+    char address[API_WRITE_ADDRESS_MAX];
+    ApiWriteLights lights;
     const JsonKey *key;
 
     if (!group)
@@ -558,55 +558,55 @@ int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, DcStr body)
 
     if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON,
-                              RuleActionInner_Address("/groups/", id, "", 0, address, sizeof(address)),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON,
+                              ApiWriteInner_Address("/groups/", id, "", 0, address, sizeof(address)),
                               "body contains invalid JSON", "", "", "");
         return 1;
     }
 
-    if (!ruleActionGroupSetChecked(write, group, id))
+    if (!apiWriteGroupSetChecked(write, group, id))
         return 1;
 
     key = JsonKeys_Find(&write->keys, "class");
 
     if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_CLASS, JsonKey_Text(key)))
-        ruleActionGroupSuccess(write, id, "class", key->raw);
+        apiWriteGroupSuccess(write, id, "class", key->raw);
 
     key = JsonKeys_Find(&write->keys, "name");
 
     /* legacy's success tells the name trimmed, as it is set */
     if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_NAME, DcStr_Trimmed(JsonKey_Text(key))))
-        RuleActionInner_SuccessText(write,
-                                    RuleActionInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),
+        ApiWriteInner_SuccessText(write,
+                                    ApiWriteInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),
                                     DcStr_Trimmed(JsonKey_Text(key)));
 
     key = JsonKeys_Find(&write->keys, "hidden");
 
     if (key && sink->setGroupHidden(group->address, key->number != 0))
-        ruleActionGroupSuccess(write, id, "hidden", key->raw);
+        apiWriteGroupSuccess(write, id, "hidden", key->raw);
 
     key = JsonKeys_Find(&write->keys, "lights");
-    lights = RULE_ACTION_LIGHTS_DONE;
+    lights = API_WRITE_LIGHTS_DONE;
 
     if (key)
-        lights = ruleActionGroupLights(write, group, id, key->raw);
+        lights = apiWriteGroupLights(write, group, id, key->raw);
 
-    if (lights == RULE_ACTION_LIGHTS_BAD)
+    if (lights == API_WRITE_LIGHTS_BAD)
         write->status = 400;
 
-    if (key && lights == RULE_ACTION_LIGHTS_DONE)
-        ruleActionGroupSuccess(write, id, "lights", key->raw);
+    if (key && lights == API_WRITE_LIGHTS_DONE)
+        apiWriteGroupSuccess(write, id, "lights", key->raw);
 
-    ruleActionGroupSetList(write, group, id, "multideviceids", MODEL_GROUP_FIELD_MULTI_DEVICE_IDS);
-    ruleActionGroupSetList(write, group, id, "lightsequence", MODEL_GROUP_FIELD_LIGHT_SEQUENCE);
+    apiWriteGroupSetList(write, group, id, "multideviceids", MODEL_GROUP_FIELD_MULTI_DEVICE_IDS);
+    apiWriteGroupSetList(write, group, id, "lightsequence", MODEL_GROUP_FIELD_LIGHT_SEQUENCE);
     return 1;
 }
 
-int RuleActionGroup_Delete(RuleActionWrite *write, uint16_t id)
+int ApiWriteGroup_Delete(ApiWrite *write, uint16_t id)
 {
-    const RuleActionInputs *in = write->in;
+    const ApiWriteInputs *in = write->in;
     const Model *model = in->state.model;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
 
     if (!group || id == 0 || group->address == model->groups.allAddress)
@@ -614,10 +614,10 @@ int RuleActionGroup_Delete(RuleActionWrite *write, uint16_t id)
 
     if (sink->deleteGroup(group->address) != DC_OK)
     {
-        RuleActionInner_Busy(write, DC_STR("/groups"));
+        ApiWriteInner_Busy(write, DC_STR("/groups"));
         return 1;
     }
 
-    RuleActionInner_SuccessId(write, id);
+    ApiWriteInner_SuccessId(write, id);
     return 1;
 }

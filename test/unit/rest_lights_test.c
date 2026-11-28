@@ -353,7 +353,7 @@ static void testCascade(void)
 
 static const ApiState s_state = { .model = &s_model };
 static const RestReads s_reads = { .state = &s_state };
-static RuleActionWrite s_write;
+static ApiWrite s_write;
 static HarnessRest s_rest = { .reads = &s_reads, .get = RestLightsApi_Get, .write = &s_write };
 
 static void testDispatch(void)

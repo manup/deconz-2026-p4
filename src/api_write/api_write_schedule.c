@@ -10,69 +10,69 @@
 
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
-#include "rule_action_inner.h"
+#include "api_write_inner.h"
 
 /* POST's refusal as legacy's errorToMap names it */
-static void ruleActionScheduleFault(RuleActionWrite *write, const ScheduleFault *fault)
+static void apiWriteScheduleFault(ApiWrite *write, const ScheduleFault *fault)
 {
     DcStr address = DC_STR("/schedules");
-    uint32_t type = RULE_ACTION_ERR_INVALID_JSON;
+    uint32_t type = API_WRITE_ERR_INVALID_JSON;
     const char *a = "body contains invalid JSON";
     const char *b = "";
     const char *c = "";
 
     if (fault->refusal == SCHEDULE_REFUSED_MISSING)
     {
-        type = RULE_ACTION_ERR_MISSING_PARAMETER;
+        type = API_WRITE_ERR_MISSING_PARAMETER;
         a = "missing parameters in body";
     }
     else if (fault->refusal == SCHEDULE_REFUSED_COMMAND)
     {
-        type = RULE_ACTION_ERR_INVALID_VALUE;
+        type = API_WRITE_ERR_INVALID_VALUE;
         a = "invalid value for parameter command";
     }
     else if (fault->refusal == SCHEDULE_REFUSED_NO_TIME)
     {
-        type = RULE_ACTION_ERR_MISSING_PARAMETER;
+        type = API_WRITE_ERR_MISSING_PARAMETER;
         a = "missing parameter time or localtime";
     }
     else if (fault->refusal == SCHEDULE_REFUSED_TIME)
     {
-        type = RULE_ACTION_ERR_INVALID_VALUE;
+        type = API_WRITE_ERR_INVALID_VALUE;
         a = "invalid value, ";
         b = fault->text;
         c = ", for parameter time";
     }
     else if (fault->refusal == SCHEDULE_REFUSED_FULL)
     {
-        type = RULE_ACTION_ERR_SCHEDULES_FULL;
+        type = API_WRITE_ERR_SCHEDULES_FULL;
         a = "list full";
     }
 
-    RuleActionInner_Fault(write, 400, type, address, a, b, c, "");
+    ApiWriteInner_Fault(write, 400, type, address, a, b, c, "");
 }
 
-void RuleActionSchedule_Create(RuleActionWrite *write, DcStr body)
+void ApiWriteSchedule_Create(ApiWrite *write, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     ScheduleFault fault;
     uint16_t id;
 
     id = sink->makeSchedule(body, &fault);
 
     if (id == 0)
-        ruleActionScheduleFault(write, &fault);
+        apiWriteScheduleFault(write, &fault);
     else
-        RuleActionInner_SuccessId(write, id);
+        ApiWriteInner_SuccessId(write, id);
 }
 
 /* one key's error of a PUT, as legacy writes it */
-static void ruleActionScheduleKeyError(RuleActionWrite *write, const ScheduleKeyResult *result, DcStr address)
+static void apiWriteScheduleKeyError(ApiWrite *write, const ScheduleKeyResult *result, DcStr address)
 {
     if (result->fault.refusal == SCHEDULE_REFUSED_JSON)
     {
-        RuleActionInner_Error(write, RULE_ACTION_ERR_INVALID_JSON, address, "body contains invalid JSON", "", "", "");
+        ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_JSON, address, "body contains invalid JSON", "", "", "");
         return;
     }
 
@@ -81,28 +81,28 @@ static void ruleActionScheduleKeyError(RuleActionWrite *write, const ScheduleKey
         address = DC_STR("/schedules");
 
     if (result->fault.refusal == SCHEDULE_REFUSED_COMMAND || Dc_streq(result->key, "autodelete"))
-        RuleActionInner_Error(write, RULE_ACTION_ERR_INVALID_VALUE, address, "invalid value for parameter ",
+        ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, address, "invalid value for parameter ",
                               result->key, "", "");
     else
-        RuleActionInner_Error(write, RULE_ACTION_ERR_INVALID_VALUE, address, "invalid value, ", result->fault.text,
+        ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, address, "invalid value, ", result->fault.text,
                               ", for parameter ", result->key);
 }
 
-int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteSchedule_Set(ApiWrite *write, uint16_t id, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     const ScheduleSetResult *result = &write->schedule;
     const ScheduleKeyResult *key;
-    char address[RULE_ACTION_ADDRESS_MAX];
-    char keyAddress[RULE_ACTION_ADDRESS_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
+    char keyAddress[API_WRITE_ADDRESS_MAX];
     DcStr at;
     uint32_t i;
 
     if (!sink->setSchedule(id, body, &write->schedule))
         return 0;
 
-    at = RuleActionInner_Address("/schedules/", id, "", 0, address, sizeof(address));
+    at = ApiWriteInner_Address("/schedules/", id, "", 0, address, sizeof(address));
 
     for (i = 0; i < result->count; i++)
     {
@@ -110,12 +110,12 @@ int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
 
         if (key->fault.refusal != SCHEDULE_REFUSED_NONE)
         {
-            ruleActionScheduleKeyError(write, key, at);
+            apiWriteScheduleKeyError(write, key, at);
             write->status = 400;
             continue;
         }
 
-        RuleActionInner_SuccessOf(write, RuleActionInner_Address("/schedules/", id, "", key->key, keyAddress,
+        ApiWriteInner_SuccessOf(write, ApiWriteInner_Address("/schedules/", id, "", key->key, keyAddress,
                                                                  sizeof(keyAddress)),
                                   key->raw, 0);
     }
@@ -126,10 +126,10 @@ int RuleActionSchedule_Set(RuleActionWrite *write, uint16_t id, DcStr body)
     return 1;
 }
 
-int RuleActionSchedule_Delete(RuleActionWrite *write, uint16_t id)
+int ApiWriteSchedule_Delete(ApiWrite *write, uint16_t id)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     char text[48];
     U_SStream ss;
 
@@ -141,6 +141,6 @@ int RuleActionSchedule_Delete(RuleActionWrite *write, uint16_t id)
     U_sstream_put_str(&ss, "/schedules/");
     U_sstream_put_ulonglong(&ss, id);
     U_sstream_put_str(&ss, " deleted.");
-    RuleActionInner_SuccessText(write, DC_STR(""), DcStr_Make(text, U_sstream_pos(&ss)));
+    ApiWriteInner_SuccessText(write, DC_STR(""), DcStr_Make(text, U_sstream_pos(&ss)));
     return 1;
 }

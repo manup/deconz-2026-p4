@@ -26,7 +26,7 @@ ROWS = [
     ([('app', 'the process: its options, its setup, the supervisor')], []),
     ([('rest', 'the REST API'), ('webapp', 'the web app\'s page and stats')], []),
     ([('core', 'the model\'s actor')], []),
-    ([('rule_action', 'legacy\'s writes: a client\'s, a rule\'s, a schedule\'s')], []),
+    ([('api_write', 'legacy\'s writes: a client\'s, a rule\'s, a schedule\'s')], []),
     ([('api_state', 'what the API reads: the object a path names')], []),
     ([('device', 'what devices do: interview, bind, read, ask')], []),
     ([('api_path', 'legacy\'s API paths: what a path names for a method')], []),

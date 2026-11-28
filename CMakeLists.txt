@@ -200,20 +200,20 @@ target_include_directories(deconz_api_state PUBLIC src/api_state)
 target_link_libraries(deconz_api_state PUBLIC deconz_device deconz_rule deconz_schedule deconz_model deconz_api_path)
 deconz_target_rules(deconz_api_state)
 
-add_library(deconz_rule_action STATIC src/rule_action/rule_action.c src/rule_action/rule_action_light.c
-            src/rule_action/rule_action_group.c src/rule_action/rule_action_scene.c
-            src/rule_action/rule_action_sensor.c src/rule_action/rule_action_rule.c
-            src/rule_action/rule_action_schedule.c src/rule_action/rule_action_config.c
-            src/rule_action/rule_action_route.c)
-target_include_directories(deconz_rule_action PUBLIC src/rule_action)
-target_link_libraries(deconz_rule_action PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_model
+add_library(deconz_api_write STATIC src/api_write/api_write.c src/api_write/api_write_light.c
+            src/api_write/api_write_group.c src/api_write/api_write_scene.c
+            src/api_write/api_write_sensor.c src/api_write/api_write_rule.c
+            src/api_write/api_write_schedule.c src/api_write/api_write_config.c
+            src/api_write/api_write_route.c)
+target_include_directories(deconz_api_write PUBLIC src/api_write)
+target_link_libraries(deconz_api_write PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_model
                       deconz_json deconz_api_path deconz_api_state)
-deconz_target_rules(deconz_rule_action)
+deconz_target_rules(deconz_api_write)
 
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
 target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_rule
-                      deconz_rule_action)
+                      deconz_api_write)
 deconz_target_rules(deconz_core)
 
 # the web app's page, built into the program (cmake/embed_files.cmake); its suites left out

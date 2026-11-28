@@ -12,13 +12,13 @@
 #include "json_write.h"
 #include "model_uid.h"
 #include "u_sstream_ex.h"
-#include "rule_action_inner.h"
+#include "api_write_inner.h"
 
-#define RULE_ACTION_SENSOR_NAME_MAX 32      /* legacy's longest name of a sensor */
-#define RULE_ACTION_SENSOR_KEY_MAX (JSON_KEY_NAME_MAX + 8)
+#define API_WRITE_SENSOR_NAME_MAX 32      /* legacy's longest name of a sensor */
+#define API_WRITE_SENSOR_KEY_MAX (JSON_KEY_NAME_MAX + 8)
 
 /* "/sensors/<id>/<a><b>" into out */
-static DcStr ruleActionSensorAddress(const RuleActionWrite *write, const char *a, const char *b, char *out,
+static DcStr apiWriteSensorAddress(const ApiWrite *write, const char *a, const char *b, char *out,
                                      uint32_t cap)
 {
     U_SStream ss;
@@ -33,33 +33,33 @@ static DcStr ruleActionSensorAddress(const RuleActionWrite *write, const char *a
 }
 
 /* One error: type at "/sensors/<id>/<prefix><key>", its description legacy's. */
-static void ruleActionSensorError(RuleActionWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
+static void apiWriteSensorError(ApiWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
-    DcStr at = ruleActionSensorAddress(write, prefix, key->name, address, sizeof(address));
+    char address[API_WRITE_ADDRESS_MAX];
+    DcStr at = apiWriteSensorAddress(write, prefix, key->name, address, sizeof(address));
 
-    if (type == RULE_ACTION_ERR_INVALID_VALUE)
-        RuleActionInner_Error(write, type, at, "invalid value, ", key->text, ", for parameter, ", key->name);
-    else if (type == RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE)
-        RuleActionInner_Error(write, type, at, "parameter, ", key->name, ", not modifiable", "");
-    else if (type == RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE)
-        RuleActionInner_Error(write, type, at, "parameter, ", key->name, ", not available", "");
-    else if (type == RULE_ACTION_ERR_ACTION)
-        RuleActionInner_Error(write, type, at, "Could not set attribute", "", "", "");
+    if (type == API_WRITE_ERR_INVALID_VALUE)
+        ApiWriteInner_Error(write, type, at, "invalid value, ", key->text, ", for parameter, ", key->name);
+    else if (type == API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE)
+        ApiWriteInner_Error(write, type, at, "parameter, ", key->name, ", not modifiable", "");
+    else if (type == API_WRITE_ERR_PARAMETER_NOT_AVAILABLE)
+        ApiWriteInner_Error(write, type, at, "parameter, ", key->name, ", not available", "");
+    else if (type == API_WRITE_ERR_ACTION)
+        ApiWriteInner_Error(write, type, at, "Could not set attribute", "", "", "");
     else
-        RuleActionInner_Error(write, type, at, RULE_ACTION_BUSY_TEXT, "", "", "");
+        ApiWriteInner_Error(write, type, at, API_WRITE_BUSY_TEXT, "", "", "");
 }
 
 /* One error alone, 400. */
-static void ruleActionSensorFault(RuleActionWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
+static void apiWriteSensorFault(ApiWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
 {
     write->answerCount = 0;
     write->status = 400;
-    ruleActionSensorError(write, type, prefix, key);
+    apiWriteSensorError(write, type, prefix, key);
 }
 
 /* key's value as JSON, as the body wrote it in kind */
-static DcStr ruleActionSensorValueJson(const JsonKey *key, char *out, uint32_t cap)
+static DcStr apiWriteSensorValueJson(const JsonKey *key, char *out, uint32_t cap)
 {
     JsonWrite json;
     DcStr written;
@@ -82,20 +82,20 @@ static DcStr ruleActionSensorValueJson(const JsonKey *key, char *out, uint32_t c
 }
 
 /* One success: {"/sensors/<id>/<prefix><key>": its value as written}, joined into the one before. */
-static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, const JsonKey *key, int isAlso)
+static void apiWriteSensorSuccess(ApiWrite *write, const char *prefix, const JsonKey *key, int isAlso)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
-    char value[RULE_ACTION_TEXT_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
+    char value[API_WRITE_TEXT_MAX];
 
-    RuleActionInner_Success(write, ruleActionSensorAddress(write, prefix, key->name, address, sizeof(address)),
-                            ruleActionSensorValueJson(key, value, sizeof(value)), isAlso);
+    ApiWriteInner_Success(write, apiWriteSensorAddress(write, prefix, key->name, address, sizeof(address)),
+                            apiWriteSensorValueJson(key, value, sizeof(value)), isAlso);
 }
 
-static const ModelItem *ruleActionSensorItem(const RuleActionWrite *write, const char *name)
+static const ModelItem *apiWriteSensorItem(const ApiWrite *write, const char *name)
 {
     return Model_ObjectItem(write->in->state.model, &write->object, name);
 }/* key's value as the model takes it: 0 for a list, an object or null. */
-static int ruleActionSensorValue(const JsonKey *key, ModelValue *out)
+static int apiWriteSensorValue(const JsonKey *key, ModelValue *out)
 {
     Dc_memset(out, 0, sizeof(*out));
 
@@ -113,7 +113,7 @@ static int ruleActionSensorValue(const JsonKey *key, ModelValue *out)
     return 1;
 }
 
-static DcStr ruleActionSensorName(const char *prefix, const JsonKey *key, char *out, uint32_t cap)
+static DcStr apiWriteSensorName(const char *prefix, const JsonKey *key, char *out, uint32_t cap)
 {
     U_SStream ss;
 
@@ -124,28 +124,28 @@ static DcStr ruleActionSensorName(const char *prefix, const JsonKey *key, char *
 }
 
 /* One config key, its success or error. */
-static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key)
+static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
 {
-    const RuleActionSink *sink = write->in->sink;
-    char name[RULE_ACTION_SENSOR_KEY_MAX];
+    const ApiWriteSink *sink = write->in->sink;
+    char name[API_WRITE_SENSOR_KEY_MAX];
     const ModelItem *item;
     ModelValue value;
     DeviceTarget target;
     DeviceRefusal refusal = DEVICE_REFUSED_NONE;
 
-    (void)ruleActionSensorName("config/", key, name, sizeof(name));
-    item = ruleActionSensorItem(write, name);
+    (void)apiWriteSensorName("config/", key, name, sizeof(name));
+    item = apiWriteSensorItem(write, name);
 
     /* a virtual sensor's hidden one too, as the Daylight sensor's lat and long are set */
     if (!item || (!item->isPublic && !write->object.virtual))
     {
-        ruleActionSensorError(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "config/", key);
+        apiWriteSensorError(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, "config/", key);
         return;
     }
 
-    if (!ruleActionSensorValue(key, &value))
+    if (!apiWriteSensorValue(key, &value))
     {
-        ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
+        apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
         return;
     }
 
@@ -153,9 +153,9 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
     if (write->object.virtual)
     {
         if (sink->setVirtual(write->id, name, &value) == MODEL_ITEM_REFUSED)
-            ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
+            apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
         else
-            ruleActionSensorSuccess(write, "config/", key, 0);
+            apiWriteSensorSuccess(write, "config/", key, 0);
 
         return;
     }
@@ -172,60 +172,60 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
             target.value = Js_StaticString(key->text, Dc_strnlen(key->text, sizeof(key->text)));
 
         if (sink->requestItems(write->object.device->ieee, write->object.resource, &target, 1, &refusal) != 0)
-            ruleActionSensorSuccess(write, "config/", key, 0);
+            apiWriteSensorSuccess(write, "config/", key, 0);
         else if (refusal == DEVICE_REFUSED_INVALID_VALUE)
-            ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
+            apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
         else if (refusal == DEVICE_REFUSED_FULL)
-            ruleActionSensorError(write, RULE_ACTION_ERR_INTERNAL, "config/", key);
+            apiWriteSensorError(write, API_WRITE_ERR_INTERNAL, "config/", key);
         else
-            ruleActionSensorError(write, RULE_ACTION_ERR_ACTION, "config/", key);
+            apiWriteSensorError(write, API_WRITE_ERR_ACTION, "config/", key);
 
         return;
     }
 
     if (item->def->access == 'R' || Device_IsItemFromDevice(write->in->state.devices, item))
     {
-        ruleActionSensorError(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, "config/", key);
+        apiWriteSensorError(write, API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE, "config/", key);
         return;
     }
 
     if (sink->setItem(write->object.device->ieee, write->object.resource, name, &value) == MODEL_ITEM_REFUSED)
-        ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "config/", key);
+        apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
     else
-        ruleActionSensorSuccess(write, "config/", key, 0);
+        apiWriteSensorSuccess(write, "config/", key, 0);
 }
 
 /* the sensor of id, a device's or a virtual one, kept in write: 0 for no such sensor */
-static int ruleActionSensorFind(RuleActionWrite *write, uint16_t id)
+static int apiWriteSensorFind(ApiWrite *write, uint16_t id)
 {
     write->id = id;
     return Model_SensorOf(write->in->state.model, id, &write->object);
 }
 /* legacy's invalid JSON (2) at the call's address, 400 */
-static void ruleActionSensorInvalidJson(RuleActionWrite *write, const char *part)
+static void apiWriteSensorInvalidJson(ApiWrite *write, const char *part)
 {
-    char address[RULE_ACTION_ADDRESS_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
 
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON,
-                          RuleActionInner_Address("/sensors/", write->id, part, 0, address, sizeof(address)),
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON,
+                          ApiWriteInner_Address("/sensors/", write->id, part, 0, address, sizeof(address)),
                           "body contains invalid JSON", "", "", "");
 }
 
-int RuleActionSensor_Config(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteSensor_Config(ApiWrite *write, uint16_t id, DcStr body)
 {
     uint32_t i;
 
-    if (!ruleActionSensorFind(write, id))
+    if (!apiWriteSensorFind(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, &write->inner) != DC_OK)
     {
-        ruleActionSensorInvalidJson(write, "/config");
+        apiWriteSensorInvalidJson(write, "/config");
         return 1;
     }
 
     for (i = 0; i < write->inner.count; i++)
-        ruleActionSensorConfigKey(write, &write->inner.keys[i]);
+        apiWriteSensorConfigKey(write, &write->inner.keys[i]);
 
     return 1;
 }
@@ -233,9 +233,9 @@ int RuleActionSensor_Config(RuleActionWrite *write, uint16_t id, DcStr body)
 /* PUT /sensors/<id>'s keys checked first, the first fault answered alone: a name of legacy's
    length and config; mode and an attribute the sensor has not modifiable, any other not
    available. 1, its config in *config, or 0 */
-static int ruleActionSensorSetChecked(RuleActionWrite *write, const JsonKey **config)
+static int apiWriteSensorSetChecked(ApiWrite *write, const JsonKey **config)
 {
-    char attr[RULE_ACTION_SENSOR_KEY_MAX];
+    char attr[API_WRITE_SENSOR_KEY_MAX];
     const JsonKey *key;
     uint32_t i;
 
@@ -244,7 +244,7 @@ static int ruleActionSensorSetChecked(RuleActionWrite *write, const JsonKey **co
     for (i = 0; i < write->keys.count; i++)
     {
         key = &write->keys.keys[i];
-        (void)ruleActionSensorName("attr/", key, attr, sizeof(attr));
+        (void)apiWriteSensorName("attr/", key, attr, sizeof(attr));
 
         if (Dc_streq(key->name, "config"))
         {
@@ -254,19 +254,19 @@ static int ruleActionSensorSetChecked(RuleActionWrite *write, const JsonKey **co
 
         if (Dc_streq(key->name, "name") &&
             (key->value != JSON_KEY_STRING || key->text[0] == '\0' ||
-             Dc_strnlen(key->text, sizeof(key->text)) > RULE_ACTION_SENSOR_NAME_MAX))
+             Dc_strnlen(key->text, sizeof(key->text)) > API_WRITE_SENSOR_NAME_MAX))
         {
-            ruleActionSensorFault(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
+            apiWriteSensorFault(write, API_WRITE_ERR_INVALID_VALUE, "", key);
             return 0;
         }
 
         if (Dc_streq(key->name, "name"))
             continue;
 
-        if (Dc_streq(key->name, "mode") || ruleActionSensorItem(write, attr))
-            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, "", key);
+        if (Dc_streq(key->name, "mode") || apiWriteSensorItem(write, attr))
+            apiWriteSensorFault(write, API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE, "", key);
         else
-            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "", key);
+            apiWriteSensorFault(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, "", key);
 
         return 0;
     }
@@ -275,49 +275,49 @@ static int ruleActionSensorSetChecked(RuleActionWrite *write, const JsonKey **co
 }
 
 /* the sensor of id named as the body says, its success or its error */
-static void ruleActionSensorNamed(RuleActionWrite *write, uint16_t id)
+static void apiWriteSensorNamed(ApiWrite *write, uint16_t id)
 {
-    const RuleActionSink *sink = write->in->sink;
+    const ApiWriteSink *sink = write->in->sink;
     const JsonKey *key = JsonKeys_Find(&write->keys, "name");
     ModelValue value;
 
     if (!key)
         return;
 
-    (void)ruleActionSensorValue(key, &value);
+    (void)apiWriteSensorValue(key, &value);
 
     if ((write->object.virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
         (!write->object.virtual &&
          sink->setItem(write->object.device->ieee, write->object.resource, "attr/name", &value) == MODEL_ITEM_REFUSED))
-        ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
+        apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "", key);
     else
-        ruleActionSensorSuccess(write, "", key, 0);
+        apiWriteSensorSuccess(write, "", key, 0);
 }
 
-int RuleActionSensor_Set(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteSensor_Set(ApiWrite *write, uint16_t id, DcStr body)
 {
     const JsonKey *config;
     uint32_t i;
 
-    if (!ruleActionSensorFind(write, id))
+    if (!apiWriteSensorFind(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
-        ruleActionSensorInvalidJson(write, "");
+        apiWriteSensorInvalidJson(write, "");
         return 1;
     }
 
-    if (!ruleActionSensorSetChecked(write, &config))
+    if (!apiWriteSensorSetChecked(write, &config))
         return 1;
 
-    ruleActionSensorNamed(write, id);
+    apiWriteSensorNamed(write, id);
 
     /* config's keys, as PUT …/config takes them */
     if (config && JsonKeys_Parse(config->raw, &write->inner) == DC_OK)
     {
         for (i = 0; i < write->inner.count; i++)
-            ruleActionSensorConfigKey(write, &write->inner.keys[i]);
+            apiWriteSensorConfigKey(write, &write->inner.keys[i]);
     }
 
     return 1;
@@ -325,10 +325,10 @@ int RuleActionSensor_Set(RuleActionWrite *write, uint16_t id, DcStr body)
 
 /* PUT …/state's keys checked first, the first fault answered alone: of a virtual sensor its
    every state item, of a device's buttonevent an integer and any other an item there is. 1, or 0 */
-static int ruleActionSensorStateChecked(RuleActionWrite *write)
+static int apiWriteSensorStateChecked(ApiWrite *write)
 {
     const Model *model = write->in->state.model;
-    char name[RULE_ACTION_SENSOR_KEY_MAX];
+    char name[API_WRITE_SENSOR_KEY_MAX];
     const JsonKey *key;
     DcAtom atom;
     DcStr text;
@@ -337,29 +337,29 @@ static int ruleActionSensorStateChecked(RuleActionWrite *write)
     for (i = 0; i < write->keys.count; i++)
     {
         key = &write->keys.keys[i];
-        text = ruleActionSensorName("state/", key, name, sizeof(name));
+        text = apiWriteSensorName("state/", key, name, sizeof(name));
         atom = 0;
 
-        if (write->object.virtual && !ruleActionSensorItem(write, name))
+        if (write->object.virtual && !apiWriteSensorItem(write, name))
         {
-            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
+            apiWriteSensorFault(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
             return 0;
         }
 
         if (write->object.virtual)
             continue;
 
-        if ((Dc_streq(key->name, "buttonevent") && !ruleActionSensorItem(write, name)) ||
+        if ((Dc_streq(key->name, "buttonevent") && !apiWriteSensorItem(write, name)) ||
             (!Dc_streq(key->name, "buttonevent") &&
              (DcAtoms_Find(model->atoms, text, &atom) != DC_OK || !Model_ItemDef(model, atom))))
         {
-            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
+            apiWriteSensorFault(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
             return 0;
         }
 
         if (Dc_streq(key->name, "buttonevent") && (key->value != JSON_KEY_NUMBER || !key->isInteger))
         {
-            ruleActionSensorFault(write, RULE_ACTION_ERR_INVALID_VALUE, "state/", key);
+            apiWriteSensorFault(write, API_WRITE_ERR_INVALID_VALUE, "state/", key);
             return 0;
         }
     }
@@ -369,10 +369,10 @@ static int ruleActionSensorStateChecked(RuleActionWrite *write)
 
 /* the state keys set, of a virtual sensor each, of a device's buttonevent: one success holding each
    set, as legacy writes it; the count set */
-static uint32_t ruleActionSensorStateSet(RuleActionWrite *write, uint16_t id)
+static uint32_t apiWriteSensorStateSet(ApiWrite *write, uint16_t id)
 {
-    const RuleActionSink *sink = write->in->sink;
-    char name[RULE_ACTION_SENSOR_KEY_MAX];
+    const ApiWriteSink *sink = write->in->sink;
+    char name[API_WRITE_SENSOR_KEY_MAX];
     const JsonKey *key;
     ModelValue value;
     uint32_t setCount = 0;
@@ -385,38 +385,38 @@ static uint32_t ruleActionSensorStateSet(RuleActionWrite *write, uint16_t id)
         if (!write->object.virtual && !Dc_streq(key->name, "buttonevent"))
             continue;
 
-        (void)ruleActionSensorName("state/", key, name, sizeof(name));
+        (void)apiWriteSensorName("state/", key, name, sizeof(name));
 
-        if (!ruleActionSensorValue(key, &value) ||
+        if (!apiWriteSensorValue(key, &value) ||
             (write->object.virtual && sink->setVirtual(id, name, &value) == MODEL_ITEM_REFUSED) ||
             (!write->object.virtual &&
              sink->setItem(write->object.device->ieee, write->object.resource, name, &value) == MODEL_ITEM_REFUSED))
             continue;
 
-        ruleActionSensorSuccess(write, "state/", key, setCount > 0);
+        apiWriteSensorSuccess(write, "state/", key, setCount > 0);
         setCount++;
     }
 
     return setCount;
 }
 
-int RuleActionSensor_State(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteSensor_State(ApiWrite *write, uint16_t id, DcStr body)
 {
-    if (!ruleActionSensorFind(write, id))
+    if (!apiWriteSensorFind(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, &write->keys) != DC_OK)
     {
-        ruleActionSensorInvalidJson(write, "/state");
+        apiWriteSensorInvalidJson(write, "/state");
         return 1;
     }
 
-    if (!ruleActionSensorStateChecked(write))
+    if (!apiWriteSensorStateChecked(write))
         return 1;
 
     /* none set: legacy's empty object */
-    if (ruleActionSensorStateSet(write, id) == 0)
-        RuleActionInner_NoneTaken(write);
+    if (apiWriteSensorStateSet(write, id) == 0)
+        ApiWriteInner_NoneTaken(write);
 
     return 1;
 }
@@ -434,7 +434,7 @@ static const char *const s_createState[] = { "alarm", "battery", "buttonevent", 
 static const char *const s_createConfig[] = { "battery", "duration", "delay", "mode", "offset", "on", "reachable",
                                               "url" };
 
-static int ruleActionSensorIsOneOf(const char *name, const char *const *names, uint32_t count)
+static int apiWriteSensorIsOneOf(const char *name, const char *const *names, uint32_t count)
 {
     uint32_t i;
 
@@ -449,11 +449,11 @@ static int ruleActionSensorIsOneOf(const char *name, const char *const *names, u
 
 /* A new sensor's state or config keys checked against legacy's and the type's items: 0 and the
    fault when one is refused. */
-static int ruleActionSensorCheckKeys(RuleActionWrite *write, const ModelVirtualSpec *spec, const char *prefix,
+static int apiWriteSensorCheckKeys(ApiWrite *write, const ModelVirtualSpec *spec, const char *prefix,
                                      const char *const *allowed, uint32_t allowedCount)
 {
-    char name[RULE_ACTION_SENSOR_KEY_MAX];
-    char address[RULE_ACTION_SENSOR_KEY_MAX + 12];
+    char name[API_WRITE_SENSOR_KEY_MAX];
+    char address[API_WRITE_SENSOR_KEY_MAX + 12];
     const JsonKeys *body = &write->inner;
     DcAtom atom;
     U_SStream ss;
@@ -467,9 +467,9 @@ static int ruleActionSensorCheckKeys(RuleActionWrite *write, const ModelVirtualS
         U_sstream_put_str(&ss, "/sensors/");
         U_sstream_put_str(&ss, body->keys[i].name);
 
-        if (!ruleActionSensorIsOneOf(body->keys[i].name, allowed, allowedCount))
+        if (!apiWriteSensorIsOneOf(body->keys[i].name, allowed, allowedCount))
         {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE,
+            ApiWriteInner_Fault(write, 400, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE,
                                   DcStr_Make(address, U_sstream_pos(&ss)),
                                   "parameter, ", body->keys[i].name, ", not available", "");
             return 0;
@@ -478,14 +478,14 @@ static int ruleActionSensorCheckKeys(RuleActionWrite *write, const ModelVirtualS
         atom = 0;
         isItem = 0;
         (void)DcAtoms_Find(write->in->state.model->atoms,
-                           ruleActionSensorName(prefix, &body->keys[i], name, sizeof(name)), &atom);
+                           apiWriteSensorName(prefix, &body->keys[i], name, sizeof(name)), &atom);
 
         for (k = 0; atom != 0 && k < spec->itemCount; k++)
             isItem = isItem || spec->items[k].def->name == atom;
 
         if (!isItem)
         {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/sensors"), "parameter, ",
+            ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/sensors"), "parameter, ",
                                   body->keys[i].name, ", not available", "");
             return 0;
         }
@@ -496,11 +496,11 @@ static int ruleActionSensorCheckKeys(RuleActionWrite *write, const ModelVirtualS
 
 /* A new sensor's state or config keys set, section "state" or "config"; 0 and the fault for a
    value not taken, at /sensors/<section>. */
-static int ruleActionSensorSetKeys(RuleActionWrite *write, uint16_t id, const char *section)
+static int apiWriteSensorSetKeys(ApiWrite *write, uint16_t id, const char *section)
 {
     char address[24];
     char prefix[8];
-    char name[RULE_ACTION_SENSOR_KEY_MAX];
+    char name[API_WRITE_SENSOR_KEY_MAX];
     const JsonKeys *body = &write->inner;
     ModelValue value;
     U_SStream ss;
@@ -512,15 +512,15 @@ static int ruleActionSensorSetKeys(RuleActionWrite *write, uint16_t id, const ch
 
     for (i = 0; i < body->count; i++)
     {
-        (void)ruleActionSensorName(prefix, &body->keys[i], name, sizeof(name));
+        (void)apiWriteSensorName(prefix, &body->keys[i], name, sizeof(name));
 
-        if (!ruleActionSensorValue(&body->keys[i], &value) ||
+        if (!apiWriteSensorValue(&body->keys[i], &value) ||
             write->in->sink->setVirtual(id, name, &value) == MODEL_ITEM_REFUSED)
         {
             U_sstream_init(&ss, address, sizeof(address));
             U_sstream_put_str(&ss, "/sensors/");
             U_sstream_put_str(&ss, section);
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Make(address, U_sstream_pos(&ss)),
+            ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DcStr_Make(address, U_sstream_pos(&ss)),
                                   "invalid value, ", body->keys[i].text, "", "");
             return 0;
         }
@@ -530,7 +530,7 @@ static int ruleActionSensorSetKeys(RuleActionWrite *write, uint16_t id, const ch
 }
 
 /* the body's object of key read into write->inner: 1, or 1 when it has none; 0 for one of no JSON */
-static int ruleActionSensorInner(RuleActionWrite *write, const char *key, int *has)
+static int apiWriteSensorInner(ApiWrite *write, const char *key, int *has)
 {
     const JsonKey *inner = JsonKeys_Find(&write->keys, key);
 
@@ -540,27 +540,27 @@ static int ruleActionSensorInner(RuleActionWrite *write, const char *key, int *h
 
 
 /* the search of legacy's searchNewSensors: joining opened, its answer */
-static void ruleActionSensorSearch(RuleActionWrite *write)
+static void apiWriteSensorSearch(ApiWrite *write)
 {
     char duration[16];
     U_SStream ss;
 
-    if (write->in->sink->search(RULE_ACTION_SEARCH_S) != DC_OK)
+    if (write->in->sink->search(API_WRITE_SEARCH_S) != DC_OK)
     {
-        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_NOT_CONNECTED, DC_STR("/sensors"), "Not connected", "", "",
+        ApiWriteInner_Fault(write, 503, API_WRITE_ERR_NOT_CONNECTED, DC_STR("/sensors"), "Not connected", "", "",
                               "");
         return;
     }
 
     U_sstream_init(&ss, duration, sizeof(duration));
-    U_sstream_put_ulonglong(&ss, RULE_ACTION_SEARCH_S);
-    RuleActionInner_Success(write, DC_STR("/sensors"), DC_STR("\"Searching for new devices\""), 0);
-    RuleActionInner_Success(write, DC_STR("/sensors/duration"), DcStr_Make(duration, U_sstream_pos(&ss)), 1);
+    U_sstream_put_ulonglong(&ss, API_WRITE_SEARCH_S);
+    ApiWriteInner_Success(write, DC_STR("/sensors"), DC_STR("\"Searching for new devices\""), 0);
+    ApiWriteInner_Success(write, DC_STR("/sensors/duration"), DcStr_Make(duration, U_sstream_pos(&ss)), 1);
 }
 
 /* a new sensor's keys: those required, none legacy's createSensor has not, a CLIP type the model
    knows and a uniqueid no sensor has; its type's spec, or 0 and the fault */
-static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
+static const ModelVirtualSpec *apiWriteSensorNewSpec(ApiWrite *write)
 {
     const Model *model = write->in->state.model;
     const ModelVirtualSpec *spec;
@@ -574,7 +574,7 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 
         if (!key || key->value != JSON_KEY_STRING)
         {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/sensors"),
+            ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, DC_STR("/sensors"),
                                   "invalid/missing parameters in body", "", "", "");
             return 0;
         }
@@ -582,10 +582,10 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 
     for (i = 0; i < write->keys.count; i++)
     {
-        if (!ruleActionSensorIsOneOf(write->keys.keys[i].name, s_createKeys,
+        if (!apiWriteSensorIsOneOf(write->keys.keys[i].name, s_createKeys,
                                      sizeof(s_createKeys) / sizeof(s_createKeys[0])))
         {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, DC_STR("/sensors"),
+            ApiWriteInner_Fault(write, 400, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, DC_STR("/sensors"),
                                   "parameter, ", write->keys.keys[i].name, ", not available", "");
             return 0;
         }
@@ -595,7 +595,7 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 
     if (!DcStr_StartsWith(JsonKey_Text(key), DC_STR("CLIP")))
     {
-        RuleActionInner_Fault(write, 501, RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE, DC_STR("/sensors"),
+        ApiWriteInner_Fault(write, 501, API_WRITE_ERR_NOT_ALLOWED_SENSOR_TYPE, DC_STR("/sensors"),
                               "Not allowed to create sensor type", "", "", "");
         return 0;
     }
@@ -605,7 +605,7 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 
     if (!spec)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ",
                               key->text, ", for parameter, type", "");
         return 0;
     }
@@ -615,7 +615,7 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
     /* by uniqueid alone: a short one is no id */
     if (Model_HasSensorUid(model, JsonKey_Text(key)))
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_DUPLICATE, DC_STR("/sensors"), "sensor with uniqueid, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_DUPLICATE, DC_STR("/sensors"), "sensor with uniqueid, ",
                               key->text, ", already exists", "");
         return 0;
     }
@@ -624,42 +624,42 @@ static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 }
 
 /* a new sensor's state and config checked before anything is made: 1, or 0 and the fault */
-static int ruleActionSensorNewItems(RuleActionWrite *write, const ModelVirtualSpec *spec)
+static int apiWriteSensorNewItems(ApiWrite *write, const ModelVirtualSpec *spec)
 {
     int hasState;
     int hasConfig;
 
-    if ((ruleActionSensorInner(write, "state", &hasState) &&
-         (!hasState || ruleActionSensorCheckKeys(write, spec, "state/", s_createState,
+    if ((apiWriteSensorInner(write, "state", &hasState) &&
+         (!hasState || apiWriteSensorCheckKeys(write, spec, "state/", s_createState,
                                                  sizeof(s_createState) / sizeof(s_createState[0])))) &&
-        (ruleActionSensorInner(write, "config", &hasConfig) &&
-         (!hasConfig || ruleActionSensorCheckKeys(write, spec, "config/", s_createConfig,
+        (apiWriteSensorInner(write, "config", &hasConfig) &&
+         (!hasConfig || apiWriteSensorCheckKeys(write, spec, "config/", s_createConfig,
                                                   sizeof(s_createConfig) / sizeof(s_createConfig[0])))))
         return 1;
 
     if (write->answerCount == 0)
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/sensors"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/sensors"),
                               "body contains invalid JSON", "", "", "");
 
     return 0;
 }
 
 /* the new sensor of id's state and config set: 1, or 0 and the fault of a value not taken */
-static int ruleActionSensorNewSet(RuleActionWrite *write, uint16_t id)
+static int apiWriteSensorNewSet(ApiWrite *write, uint16_t id)
 {
     int hasState;
     int hasConfig;
 
-    return !((ruleActionSensorInner(write, "state", &hasState) && hasState &&
-              !ruleActionSensorSetKeys(write, id, "state")) ||
-             (ruleActionSensorInner(write, "config", &hasConfig) && hasConfig &&
-              !ruleActionSensorSetKeys(write, id, "config")));
+    return !((apiWriteSensorInner(write, "state", &hasState) && hasState &&
+              !apiWriteSensorSetKeys(write, id, "state")) ||
+             (apiWriteSensorInner(write, "config", &hasConfig) && hasConfig &&
+              !apiWriteSensorSetKeys(write, id, "config")));
 }
 
-void RuleActionSensor_Create(RuleActionWrite *write, DcStr body)
+void ApiWriteSensor_Create(ApiWrite *write, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     const ModelVirtualSpec *spec;
     uint16_t made;
     DcStatus status;
@@ -669,20 +669,20 @@ void RuleActionSensor_Create(RuleActionWrite *write, DcStr body)
     /* legacy searches when the body is no object of a key, whatever it is; a sensor of one */
     if (status == DC_ERR_INVALID)
     {
-        ruleActionSensorSearch(write);
+        apiWriteSensorSearch(write);
         return;
     }
 
     if (status != DC_OK)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/sensors"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/sensors"),
                               "body contains invalid JSON", "", "", "");
         return;
     }
 
-    spec = ruleActionSensorNewSpec(write);
+    spec = apiWriteSensorNewSpec(write);
 
-    if (!spec || !ruleActionSensorNewItems(write, spec))
+    if (!spec || !apiWriteSensorNewItems(write, spec))
         return;
 
     made = sink->addVirtual(JsonKey_Text(JsonKeys_Find(&write->keys, "type")),
@@ -694,29 +694,29 @@ void RuleActionSensor_Create(RuleActionWrite *write, DcStr body)
 
     if (made == 0)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_SENSOR_LIST_FULL, DC_STR("/sensors/"),
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_SENSOR_LIST_FULL, DC_STR("/sensors/"),
                               "The Sensor List has reached its maximum capacity of 1000 sensors", "", "", "");
         return;
     }
 
-    if (!ruleActionSensorNewSet(write, made))
+    if (!apiWriteSensorNewSet(write, made))
     {
         (void)sink->deleteVirtual(made);
         return;
     }
 
-    RuleActionInner_SuccessId(write, made);
+    ApiWriteInner_SuccessId(write, made);
 }
 
-int RuleActionSensor_Delete(RuleActionWrite *write, uint16_t id, DcStr body)
+int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
+    const ApiWriteInputs *in = write->in;
+    const ApiWriteSink *sink = in->sink;
     char address[32];
     const JsonKey *reset = 0;
     DcStatus status;
 
-    if (!ruleActionSensorFind(write, id))
+    if (!apiWriteSensorFind(write, id))
         return 0;
 
     /* the body checked before anything is deleted, where legacy deletes first */
@@ -725,7 +725,7 @@ int RuleActionSensor_Delete(RuleActionWrite *write, uint16_t id, DcStr body)
 
     if (reset && reset->value != JSON_KEY_BOOL)
     {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ",
+        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ",
                               reset->text, ", for parameter, reset", "");
         return 1;
     }
@@ -739,17 +739,17 @@ int RuleActionSensor_Delete(RuleActionWrite *write, uint16_t id, DcStr body)
 
     if (status != DC_OK)
     {
-        RuleActionInner_Busy(write, DC_STR("/sensors"));
+        ApiWriteInner_Busy(write, DC_STR("/sensors"));
         return 1;
     }
 
     /* its whole device's reset tells the reset, else the sensor's id */
     if (write->object.device && reset && reset->number != 0)
-        RuleActionInner_SuccessBool(write, RuleActionInner_Address("/sensors/", id, "/reset", 0, address,
+        ApiWriteInner_SuccessBool(write, ApiWriteInner_Address("/sensors/", id, "/reset", 0, address,
                                                                    sizeof(address)),
                                     1);
     else
-        RuleActionInner_SuccessId(write, id);
+        ApiWriteInner_SuccessId(write, id);
 
     return 1;
 }

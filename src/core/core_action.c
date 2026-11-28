@@ -28,7 +28,7 @@ static uint32_t coreActionItems(uint64_t ieee, uint32_t resource, const DeviceTa
     return CoreActor_Request(ieee, resource, targets, count, refusal, &refused);
 }
 
-static const RuleActionSink s_sink = {
+static const ApiWriteSink s_sink = {
     .requestLight = coreActionLight,
     .actGroup = CoreActor_ActGroup,
     .makeGroup = CoreActor_MakeGroup,
@@ -61,7 +61,7 @@ static const RuleActionSink s_sink = {
     .deleteSchedule = CoreActor_DeleteSchedule,
 };
 
-const RuleActionSink *CoreAction_Sink(void)
+const ApiWriteSink *CoreAction_Sink(void)
 {
     return &s_sink;
 }

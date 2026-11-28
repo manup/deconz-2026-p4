@@ -20,7 +20,7 @@ typedef void (*TestEntry)(void);
 
 static void testEverySet(void)
 {
-    const RuleActionSink *sink = CoreAction_Sink();
+    const ApiWriteSink *sink = CoreAction_Sink();
     const char *bytes = (const char *)(const void *)sink;
     TestEntry entry;
     uint32_t empty = 0;

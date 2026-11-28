@@ -32,7 +32,7 @@ Each module is a library that links only the modules below it.
 
 **rule** runs a client's actions when items change as its conditions say.
 
-**rule_action** carries out every write of the REST API, such as `PUT /lights/5/state`, for a client's call and a rule's or schedule's action alike.
+**api_write** carries out every write of the REST API, such as `PUT /lights/5/state`, for a client's call and a rule's or schedule's action alike.
 
 **api_state** is what the API reads of the core, and finds in it the light, sensor, group, scene, rule or schedule a path names, for REST's GETs and the rules alike.
 

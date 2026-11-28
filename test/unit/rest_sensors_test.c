@@ -53,7 +53,7 @@ static const TestItem s_switch[] = {
 };
 
 static Model s_model;
-static RuleActionWrite s_action;    /* a call's write, its answers */
+static ApiWrite s_action;    /* a call's write, its answers */
 static ModelItemDef s_defs[2][TEST_ITEM_MAX];
 static ModelItemSpec s_specs[2][TEST_ITEM_MAX];
 static char s_json[8192];
@@ -438,7 +438,7 @@ static DcStatus testDeleteDevice(uint64_t ieee)
     return DC_OK;
 }
 
-static const RuleActionSink s_sink = { .requestItems = testRequest,
+static const ApiWriteSink s_sink = { .requestItems = testRequest,
                                          .setItem = testWriterSet,
                                          .setVirtual = testSetVirtual,
                                          .nameVirtual = testNameVirtual,
@@ -446,7 +446,7 @@ static const RuleActionSink s_sink = { .requestItems = testRequest,
                                          .deleteVirtual = testDeleteVirtual,
                                          .hideSensor = testHideSensor,
                                          .deleteDevice = testDeleteDevice };
-static const RuleActionInputs s_in = { .state = { .model = &s_model, .devices = &s_devices },
+static const ApiWriteInputs s_in = { .state = { .model = &s_model, .devices = &s_devices },
                                        .sink = &s_sink };
 
 static RestAnswer s_answer;

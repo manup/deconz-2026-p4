@@ -72,7 +72,7 @@ typedef struct RestActor
     RestKey writing;                /* lent to the store */
     uint32_t writeCount;
     RestKey writes[REST_WRITES_MAX];
-    RuleActionWrite actionWrite;    /* a call's write, its answers */
+    ApiWrite actionWrite;    /* a call's write, its answers */
     RestReads reads;                /* a call's GET's */
     uint32_t keysMade;
     uint32_t writesLost;
