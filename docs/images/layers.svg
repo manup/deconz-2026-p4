@@ -17,7 +17,7 @@
 <text class="f-sub" x="92" y="241">the model's actor</text>
 <rect class="f-blk" x="80" y="258" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="277">rule_action</text>
-<text class="f-sub" x="92" y="293">a write made commands</text>
+<text class="f-sub" x="92" y="293">legacy's writes: a client's, a rule's, a schedule's</text>
 <rect class="f-blk" x="80" y="310" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="329">device</text>
 <text class="f-sub" x="92" y="345">what devices do: interview, bind, read, ask</text>

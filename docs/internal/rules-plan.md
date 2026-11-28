@@ -125,16 +125,16 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    as the owner chose: `src/rule_action/` reads `PUT /lights/<id>/state` and
    `PUT /groups/<id>/action`, with legacy's `/api/<key>` or without, into a light's or a group's
    commands, which REST's calls and a rule's or a schedule's action both take; a light not
-   reachable or a request refused answers 200 as legacy's, so a rule's next action runs. Every
-   other write still goes through the runner, its placeholder key `rule` with it, until it is
-   mapped (`unit.rule_action`, `unit.model`, `unit.rest_groups`).
+   reachable or a request refused answers 200 as legacy's, so a rule's next action runs.
+   *Built 2026-11-28*: every write of the API's but `/devices` mapped (§6), the runner and its
+   placeholder key removed; each write's effects through one sink the core gives
+   (`core_action.c`), the REST API's calls and a rule's or a schedule's action alike
+   (`unit.rule_action`, `unit.model`, the REST suites, `integration.rest_actor`).
 3. **Schedules**: `schedules` kept; the calls; the times and their next firing, local and
    UTC, across a change of offset; firing through `rule_action` (`unit.schedule`,
    `unit.rest_schedules`, `sim.model` a timer that switches a plug). *Built 2026-11-27*,
-   before step 1 and step 2, which schedules do not need, with one departure: a schedule's
-   command runs through the REST API's routes, as legacy's runs through its handlers, the
-   REST actor its runner (`CoreActor_SetRunner`), not through a typed `rule_action`; that is
-   the owner's to choose for rules. The `schedule` module (`src/schedule/schedule.h`) beside
+   before step 1 and step 2, which schedules do not need, its command first run through the
+   REST API's routes, now through `rule_action` (step 2). The `schedule` module (`src/schedule/schedule.h`) beside
    `group`; `unit.schedule`, `unit.model_keep`, `integration.rest_actor` a timer that sets a
    CLIP flag. On the bench (1c2a67b): two timers on bulb 5, bri 200 after 5 s and 254 after
    12 s, each run at its time and deleted after, as `autodelete` asks.
@@ -159,27 +159,30 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 
 ## 6. `rule_action`'s writes
 
-Every write a rule's or a schedule's action reaches through the runner today: each route of
-the REST actor but `/devices`, which the runner leaves out, a rule's of the resources
-`Rules_CheckActions` takes, a schedule's of any. Legacy answers PATCH as PUT where p4's REST
-API does. `/alarmsystems` and a top-level `/scenes` have no route in p4: a 404 either way.
-Each write's answers are given by `rule_action` as legacy's list, its errors and its successes
-with their values, and the status legacy answers with, which a rule's next action depends on;
-the REST API writes them out.
+Every write a rule's or a schedule's action can reach: each of the REST API's but `/devices`, a
+rule's of the resources `Rules_CheckActions` takes, a schedule's of any. PATCH is PUT where p4's
+REST API takes it. `/alarmsystems` and a top-level `/scenes` have no route in p4: a 404 either
+way. A GET changes nothing and answers 200 of an object there is; a rule never runs one, as
+legacy's `triggerRule` runs PUT and POST alone. Each write's answers are given by `rule_action`
+as legacy's list, its errors and its successes with their values, and the status legacy answers
+with, which a rule's next action depends on; the REST API writes them out.
 
-| Write | Its translation now | Lines | Pinned by |
-| --- | --- | --- | --- |
-| `PUT /lights/<id>/state` | `rule_action.c`, mapped | 200 | `unit.model` |
-| `PUT /groups/<id>/action` | `rule_action.c`, mapped | 150 | `unit.rest_groups` |
-| `POST /groups`, `PUT` and `DELETE /groups/<id>` | `rest_groups.c` | 220 | `unit.rest_groups` |
-| `POST /groups/<id>/scenes`, `PUT` and `DELETE …/scenes/<sid>`, `…/store`, `…/recall` | `rest_groups.c` | 200 | `unit.rest_groups` |
-| `POST /sensors`, `PUT` and `DELETE /sensors/<id>`, `…/config`, `…/state` | `rest_sensors.c` | 380 | `unit.rest_sensors` |
-| `POST /rules`, `PUT` and `DELETE /rules/<id>` | `rest_rules.c` | 130 | `unit.rest_rules` |
-| `POST /schedules`, `PUT` and `DELETE /schedules/<id>` | `schedule.c` already | 0 | `unit.rest_schedules` |
-| `PUT /config` | `rest_config_api.c` | 120 | `unit.rest` |
+| Write | Made by | Pinned by |
+| --- | --- | --- |
+| `PUT /lights/<id>/state` | `rule_action_light.c` | `unit.model` |
+| `PUT /groups/<id>/action`; `POST /groups`, `PUT` and `DELETE /groups/<id>` | `rule_action_group.c` | `unit.rest_groups`, `unit.rule_action` |
+| `POST /groups/<id>/scenes`, `PUT` and `DELETE …/scenes/<sid>`, `…/store`, `…/recall` | `rule_action_scene.c` | `unit.rest_groups`, `unit.rule_action` |
+| `POST /sensors`, `PUT` and `DELETE /sensors/<id>`, `…/config`, `…/state` | `rule_action_sensor.c` | `unit.rest_sensors`, `integration.rest_actor` |
+| `POST /rules`, `PUT` and `DELETE /rules/<id>` | `rule_action_rule.c` | `unit.rest_rules`, `unit.rule_action` |
+| `POST /schedules`, `PUT` and `DELETE /schedules/<id>` | `rule_action_schedule.c`, the schedule's own reading | `unit.rest_schedules`, `unit.rule_action` |
+| `PUT /config` | `rule_action_config.c` | `integration.rest_actor` |
 
-A rule's or a schedule's action that writes rules or schedules runs while they are turned;
-what that does is held by `unit.rule_action`.
+A rule's or a schedule's action that writes rules or schedules runs while they are turned
+(`unit.rule_action`): a rule's action disabling the rule itself or another, each counted once; a
+schedule's command making a rule, its owner the key in the command's address; one deleting its
+own schedule, gone; one giving its own timer a new time, ended with the run as a timer's last
+run is. A rule's action of `/rules` alone is refused, as legacy's address of fewer than two
+parts, so a rule makes no rule.
 
 Schedules come first: one command, no conditions, and the time and `rule_action` they need
 are the rules'. A gateway moved from legacy runs its rules and schedules once steps 1 to 4

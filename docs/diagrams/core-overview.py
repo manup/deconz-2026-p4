@@ -95,7 +95,7 @@ def build():
     f.block(ix0, sy, iw, ih, 'schedule', 'behaviour: commands at their time')
     f.block(ix0, ry, iw, ih, 'rule', "behaviour: actions on items' events")
     ay = ry + ih + ivg
-    f.block(ix0, ay, iw, ih, 'rule_action', 'a write made commands')
+    f.block(ix0, ay, iw, ih, 'rule_action', "legacy's writes, through one sink")
     f.block(ix0 + iw + gap, iy, iw, 6 * ih + 5 * ivg, 'model', 'data: devices, resources, items')
     for y in (iy + ih / 2.0, zy + ih / 2.0, gy + ih / 2.0):
         f.arrow([(ix0 + iw + 2, y), (ix0 + iw + gap - 2, y)])
@@ -119,8 +119,7 @@ def build():
     f.arrow([(CX1 + 2, ya + 10), (RX0 - 2, ya + 10)], back=True)
     f.text(xm, ya - 18, 'plain calls', 'f-sub', 'middle')
     f.text(xm, ya + 26, 'its watch:', 'f-sub', 'middle')
-    f.text(xm, ya + 39, 'device events,', 'f-sub', 'middle')
-    f.text(xm, ya + 52, 'actions not mapped', 'f-sub', 'middle')
+    f.text(xm, ya + 39, 'device events', 'f-sub', 'middle')
     yb = ry1 + rh / 2.0
     f.arrow([(RX0 - 2, yb), (CX1 + 2, yb)])
     f.text(xm, yb - 8, 'reads', 'f-sub', 'middle')

@@ -4,7 +4,7 @@
 
 The core actor runs the model, the device layer, zcl_server, group, schedule and rule. They have no thread and no clock of their own. The core actor gives them the network's messages and the current time, sends their requests out to the network, and saves what they learn to zll.db.
 
-![The core actor in the middle of a band marked as the core queue's one thread. The supervisor sits on its left, the REST and stats actors on its right, and the device layer, zcl_server, group, schedule, rule, rule_action and the model are drawn inside it. Above the band, on threads of their own, are network 0, the timer and the store. Each of these three exchanges messages with the core actor in both directions. The supervisor sends start and stop and gets started and stopped back. The REST and stats actors call the core actor directly, and the REST actor gets device events and the schedules' and rules' actions that rule_action has not mapped. The point: other threads reach the model only through messages to the core actor, the actors that share its thread call it directly, and the layers inside it never see a thread or a clock.](../images/core-overview.png)
+![The core actor in the middle of a band marked as the core queue's one thread. The supervisor sits on its left, the REST and stats actors on its right, and the device layer, zcl_server, group, schedule, rule, rule_action and the model are drawn inside it. Above the band, on threads of their own, are network 0, the timer and the store. Each of these three exchanges messages with the core actor in both directions. The supervisor sends start and stop and gets started and stopped back. The REST and stats actors call the core actor directly, and the REST actor gets device events. The point: other threads reach the model only through messages to the core actor, the actors that share its thread call it directly, and the layers inside it never see a thread or a clock.](../images/core-overview.png)
 
 The REST and stats actors share the core thread, so they call in directly, without a lock. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
 
@@ -18,7 +18,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **rule**: legacy's rules. The model's item events trigger them, and a tick each second while one waits on time. When every condition holds, its actions run after the event.
 
-**rule_action**: turns a write in legacy's form, an address, a method and a body, into commands. A light's state and a group's action go straight to the device layer and group, the same way a client's PUT does. Any other write still goes through the REST actor's routes.
+**rule_action**: carries out a write in legacy's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_action.c`), and it gives back legacy's answers, which the REST actor writes out.
 
 **time**: the core actor reads the clock once per message and passes that time into every call it makes. The layers never read a clock, so the tests can run them on any time they like.
 
