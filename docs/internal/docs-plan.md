@@ -35,16 +35,13 @@ GitHub Actions.
 
 ## 2. Decided
 
-The pages under `internal/` keep the owner's decisions as `plan.md` §2 says, leaner as the
-code takes them over; the published pages beside them say the current fact only
-(2026-11-25).
+The guides' rule that a page is no ledger of decisions holds for the published pages, not
+for `internal/`, which keeps the owner's decisions as `plan.md` §2 says (the owner,
+2026-11-25); leaner as the code takes them over (2026-11-28). The published pages say the
+current fact only.
 
-The owner, 2026-11-25, on moving `docs/internals/` to `docs/internal/` with `plan.md` and
-`status.md`, as the system groups the project's own pages: "Rename now".
-
-The owner, 2026-11-25, on the architecture's module figure taking the place of
-`docs/module-map.html`: "Replace it". The rule of AGENTS.md that a change rewiring modules
-updates the map then holds for the figure's script, and its check.
+The project's own pages are `docs/internal/`, `plan.md` and `status.md` among them, and the
+architecture's module figure is the map of the modules (2026-11-25).
 
 The owner, 2026-11-25, on contributions: "its a prototype, no contribution but open
 source". The README says so.

@@ -56,11 +56,8 @@ rules, its RCPs and what is under way, outside the tracked tree.
   map of the documentation site (`docs/internal/docs-plan.md`): a change that adds,
   removes or rewires a module, an actor or a message updates the figure's script in
   `docs/diagrams/` and its page in the same change, and `python3 docs/diagrams/all.py
-  --check` passes. The published pages say the current fact only, never a log of
-  changes, which is git's (the owner, 2026-11-23: "I'd expect one or two VERY LEAN
-  sentences max").
+  --check` passes. The published pages say the current fact only, in a lean sentence or
+  two, never a log of changes, which is git's (2026-11-23).
 - Small commits, one concern each, with the documents they change, made freely once
-  green (the owner, 2026-11-18: "you can always commit freely doesn't need my
-  approval"). Push only when the owner asks. A commit message carries no
-  Co-Authored-By line, here nor in the owner's libraries (the owner, 2026-11-18: "drop
-  them too in future commits").
+  green, without asking (2026-11-18). Push only when the owner asks. A commit message
+  carries no Co-Authored-By line, here nor in the owner's libraries (2026-11-18).
