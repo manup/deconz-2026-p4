@@ -212,7 +212,8 @@ void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
         apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, 0, 0));
 }
 
-int ApiRoute_IsNamed(const ApiRoute *route)
+/* the route's id, of a kind that takes one */
+static int apiRouteIdNamed(const ApiRoute *route)
 {
     switch (route->kind)
     {
@@ -227,6 +228,33 @@ int ApiRoute_IsNamed(const ApiRoute *route)
     case API_ROUTE_RULE:
     case API_ROUTE_SCHEDULE:
         return route->hasId;
+
+    default:
+        return 1;
+    }
+}
+
+/* a scene's id, or for a recall next or prev */
+static int apiRouteSceneNamed(const ApiRoute *route)
+{
+    if (route->kind == API_ROUTE_SCENE_RECALL &&
+        (DcStr_EqualText(route->sceneText, "next") || DcStr_EqualText(route->sceneText, "prev")))
+        return 1;
+
+    return route->hasScene;
+}
+
+int ApiRoute_IsNamed(const ApiRoute *route)
+{
+    if (!apiRouteIdNamed(route))
+        return 0;
+
+    switch (route->kind)
+    {
+    case API_ROUTE_SCENE:
+    case API_ROUTE_SCENE_STORE:
+    case API_ROUTE_SCENE_RECALL:
+        return apiRouteSceneNamed(route);
 
     default:
         return 1;

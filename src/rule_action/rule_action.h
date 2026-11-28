@@ -171,6 +171,10 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
 /* An answer's value as JSON, or an error's description: its view when it has one, else its text. */
 DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer);
 
+/* 1 when the object route names is there: its light, sensor, group, scene, rule or schedule; of a
+   list or the config, 1. The REST API's GETs and a rule's alike. */
+int RuleAction_Found(const RuleActionState *state, const ApiRoute *route);
+
 /* A rule's or a schedule's action, its address with /api/<key> or none, routed as REST routes a
    call: 1 when legacy answers it 200, as its triggerRule asks to go on. */
 int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,

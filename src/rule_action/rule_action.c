@@ -229,11 +229,9 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-/* 1 when route's object is there: its light, sensor, group, scene, rule or schedule; of a list or
-   the config, 1 */
-static int ruleActionIsThere(const RuleActionInputs *in, const ApiRoute *route)
+int RuleAction_Found(const RuleActionState *state, const ApiRoute *route)
 {
-    const Model *model = in->state.model;
+    const Model *model = state->model;
     const ModelGroup *group;
     const ModelScene *scene;
     ModelRestObject sensor;
@@ -258,16 +256,16 @@ static int ruleActionIsThere(const RuleActionInputs *in, const ApiRoute *route)
         group = ModelGroups_ById(&model->groups, route->id);
         scene = 0;
 
-        if (group && route->hasScene)
+        if (group)
             scene = ModelScenes_FindConst(&model->scenes, group->address, route->scene);
 
         return scene && !scene->isDeleted;
 
     case API_ROUTE_RULE:
-        return Rules_Find(in->state.rules, route->id) != 0;
+        return Rules_Find(state->rules, route->id) != 0;
 
     case API_ROUTE_SCHEDULE:
-        return Schedules_Find(in->state.schedules, route->id) != 0;
+        return Schedules_Find(state->schedules, route->id) != 0;
 
     default:
         return route->kind != API_ROUTE_NONE;
@@ -287,7 +285,7 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
 
     /* a GET changes nothing: 200 for a path with GET and its object there */
     if (verb == HTTP_METHOD_GET)
-        return route.isMethodKnown && ruleActionIsThere(in, &route);
+        return route.isMethodKnown && RuleAction_Found(&in->state, &route);
 
     /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;

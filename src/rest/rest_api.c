@@ -191,7 +191,7 @@ RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
         return REST_CALL_ANSWERED;
     }
 
-    if (!get(&apiRoute, call->reads, &call->answer->json))
+    if (!RuleAction_Found(call->reads->core, &apiRoute) || !get(&apiRoute, call->reads, &call->answer->json))
     {
         RestApi_NotAvailableResource(call->answer, call->route);
         return REST_CALL_ANSWERED;

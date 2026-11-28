@@ -20,10 +20,6 @@ int RestGroupsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *
         return 1;
     }
 
-    /* a scene that is none, next or prev among them, is no scene 0 */
-    if (route->kind == API_ROUTE_SCENE && !route->hasScene)
-        return 0;
-
     if (route->kind == API_ROUTE_SCENES)
         return RestGroups_Scenes(reads->core->model, route->id, out);
 

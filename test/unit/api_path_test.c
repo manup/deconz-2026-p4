@@ -536,6 +536,15 @@ static void testNamed(void)
     (void)ApiPath_Parse(DC_STR("/api/KEY/lights"), &path);
     ApiRoute_Of(&path, HTTP_METHOD_GET, &route);
     CHECK(ApiRoute_IsNamed(&route), "a list names no object: named");
+    (void)ApiPath_Parse(DC_STR("/api/KEY/groups/5/scenes/next"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_GET, &route);
+    CHECK(!ApiRoute_IsNamed(&route), "a scene of next, but for a recall: not named");
+    (void)ApiPath_Parse(DC_STR("/api/KEY/groups/5/scenes/next/recall"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_PUT, &route);
+    CHECK(ApiRoute_IsNamed(&route), "a recall of next: named");
+    (void)ApiPath_Parse(DC_STR("/api/KEY/groups/5/scenes/256/store"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_PUT, &route);
+    CHECK(!ApiRoute_IsNamed(&route), "a scene id past the range: not named");
 }
 
 int main(void)
