@@ -19,8 +19,9 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
     RestAnswer *answer = call->answer;
     const RestRoute *route = call->route;
     int isGet = call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD;
-    RuleFault fault;
-    uint16_t status;
+    static RestRulesBody body;
+    char address[32];
+    U_SStream ss;
     uint16_t id;
 
     if (route->partCount == 3)
@@ -35,17 +36,18 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
         if (call->method != HTTP_METHOD_POST)
             return REST_CALL_NO_METHOD;
 
+        if (!RestRules_ReadMake(CoreActor_Rules(), call->body, call->bodyLength, &body, answer))
+            return REST_CALL_ANSWERED;
+
         /* its owner the key of the call that makes it, as legacy's */
-        id = CoreActor_RuleMake(call->body, call->bodyLength, route->key, &fault);
+        id = CoreActor_RuleMake(&body.input, route->key);
 
         if (id == 0)
-        {
-            RestApi_Error(answer, fault.status, fault.type, DcStr_Bounded(fault.address, sizeof(fault.address)),
-                          DcStr_Bounded(fault.description, sizeof(fault.description)));
-            return REST_CALL_ANSWERED;
-        }
+            RestApi_ErrorOf(answer, 400, REST_ERR_RULES_FULL, DC_STR("/rules/"),
+                            "The Rule Engine has reached its maximum capacity of 500 rules", "", "", "");
+        else
+            RestApi_SuccessIdText(answer, id);
 
-        RestApi_SuccessIdText(answer, id);
         return REST_CALL_ANSWERED;
     }
 
@@ -70,15 +72,23 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH)
+    if ((call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH) && Rules_Find(CoreActor_Rules(), id))
     {
-        status = CoreActor_RuleSet(id, call->body, call->bodyLength, &answer->json);
+        if (!RestRules_ReadSet(CoreActor_Rules(), id, call->body, call->bodyLength, &body, answer))
+            return REST_CALL_ANSWERED;
 
-        if (status != 0)
+        if (CoreActor_RuleSet(id, &body.input))
         {
-            answer->status = status;
+            RestRules_SetAnswer(id, &body, answer);
             return REST_CALL_ANSWERED;
         }
+
+        U_sstream_init(&ss, address, sizeof(address));
+        U_sstream_put_str(&ss, "/rules/");
+        U_sstream_put_ulonglong(&ss, id);
+        RestApi_ErrorOf(answer, 503, REST_ERR_INTERNAL, DcStr_Make(address, U_sstream_pos(&ss)),
+                        "Internal error, no room for the rule", "", "", "");
+        return REST_CALL_ANSWERED;
     }
 
     RestApi_NotAvailableResource(answer, route);

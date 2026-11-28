@@ -80,21 +80,6 @@ DcStr Rules_Actions(const Rules *rules, const Rule *rule)
     return DcTextPool_Text(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_ACTIONS));
 }
 
-static void ruleFault(RuleFault *fault, uint16_t status, uint32_t type, const char *address, const char *a,
-                      const char *b, const char *c)
-{
-    U_SStream ss;
-
-    fault->status = status;
-    fault->type = type;
-    U_sstream_init(&ss, fault->address, sizeof(fault->address));
-    U_sstream_put_str(&ss, address);
-    U_sstream_init(&ss, fault->description, sizeof(fault->description));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
-}
-
 /* text kept as the rule's conditions or actions; 0 when the pool has no room for it */
 static int ruleKeepText(Rules *rules, Rule *rule, uint32_t which, DcStr text)
 {
@@ -279,7 +264,7 @@ static int ruleCondition(JsonParse *json, JsonParseRef object, RuleCondition *ou
 }
 
 /* a condition named by a uniqueid given its REST id; 0 when no sensor or light has it */
-static int ruleResolve(Rules *rules, RuleItemRef *ref)
+static int ruleResolve(const Rules *rules, RuleItemRef *ref)
 {
     if (ref->uniqueId[0] == '\0')
         return 1;
@@ -290,43 +275,27 @@ static int ruleResolve(Rules *rules, RuleItemRef *ref)
     return ref->id != 0;
 }
 
-/* conditions and actions checked as legacy's createRule checks them, into out; the canonical
-   JSON of each kept by the caller. 1 when good, else 0 and *fault */
-static int ruleConditions(Rules *rules, JsonParse *json, JsonParseRef list, RuleCondition *out, uint8_t *count,
-                          RuleFault *fault)
+RuleRefusal Rules_CheckConditions(const Rules *rules, JsonParse *json, JsonParseRef list, uint32_t *index)
 {
-    char address[96];
+    RuleCondition condition;
     RuleItem item;
     uint32_t i;
 
-    *count = 0;
-
     for (i = 0; i < JsonParse_Count(json, list); i++)
     {
-        JsonParseRef object = JsonParse_Element(json, list, i);
-        JsonParseRef ref = JsonParse_Member(json, object, "address");
+        *index = i;
 
-        address[0] = '\0';
-
-        if (ref != JSON_PARSE_NONE)
-            (void)JsonParse_String(json, ref, address, sizeof(address));
-
-        /* a resource there is, of its item: legacy's checkConditions */
-        if (!ruleCondition(json, object, &out[i]) || !ruleResolve(rules, &out[i].ref) ||
-            (out[i].ref.resource != RULE_RESOURCE_CONFIG &&
-             (!rules->sink.item || !rules->sink.item(rules->sink.context, &out[i].ref, &item) || !item.hasItem)))
-        {
-            ruleFault(fault, 400, 607, address, "Condition error", "", "");
-            return 0;
-        }
-
-        (*count)++;
+        if (!ruleCondition(json, JsonParse_Element(json, list, i), &condition) ||
+            !ruleResolve(rules, &condition.ref) ||
+            (condition.ref.resource != RULE_RESOURCE_CONFIG &&
+             (!rules->sink.item || !rules->sink.item(rules->sink.context, &condition.ref, &item) || !item.hasItem)))
+            return RULE_REFUSED_CONDITION;
     }
 
-    return 1;
+    return RULE_REFUSED_NONE;
 }
 
-static int ruleActions(JsonParse *json, JsonParseRef list, RuleFault *fault)
+RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *index)
 {
     static const char *const resources[] = { "groups", "lights", "schedules", "scenes", "sensors", "rules",
                                              "alarmsystems" };
@@ -341,6 +310,7 @@ static int ruleActions(JsonParse *json, JsonParseRef list, RuleFault *fault)
 
     for (i = 0; i < JsonParse_Count(json, list); i++)
     {
+        *index = i;
         object = JsonParse_Element(json, list, i);
         address[0] = '\0';
         method[0] = '\0';
@@ -361,50 +331,57 @@ static int ruleActions(JsonParse *json, JsonParseRef list, RuleFault *fault)
         }
 
         if (!isKnown)
-        {
-            ruleFault(fault, 400, 608, address, "Rule actions contain errors or an action on a unsupported resource", "",
-                      "");
-            return 0;
-        }
+            return RULE_REFUSED_ACTION_RESOURCE;
 
         if (!Dc_streq(method, "PUT") && !Dc_streq(method, "POST") && !Dc_streq(method, "DELETE") &&
             !Dc_streq(method, "GET"))
-        {
-            ruleFault(fault, 400, 7, "rules/method", "invalid value, ", method, ", for parameter, method");
-            return 0;
-        }
+            return RULE_REFUSED_ACTION_METHOD;
 
         body = JsonParse_Member(json, object, "body");
 
         if (body == JSON_PARSE_NONE || !JsonParse_IsObject(json, body))
-        {
-            ruleFault(fault, 400, 2, "/rules/", "body contains invalid JSON", "", "");
-            return 0;
-        }
+            return RULE_REFUSED_ACTION_BODY;
 
         if (JsonParse_Extent(json, body).length > RULE_BODY_MAX)
-        {
-            ruleFault(fault, 400, 7, "/rules/actions", "invalid value, body, for parameter, actions", "", "");
-            return 0;
-        }
+            return RULE_REFUSED_ACTION_BODY_LONG;
     }
 
-    return 1;
+    return RULE_REFUSED_NONE;
 }
 
-/* a list's JSON as legacy writes it, kept as the rule's conditions or actions */
-static int ruleKeepList(Rules *rules, Rule *rule, uint32_t which, JsonParse *json, JsonParseRef list)
+/* The rule's conditions read from text as legacy's load reads them, one it marks invalid left
+   out and the rule unreadable; text kept as its conditions. 0 when the pool has no room. */
+static int ruleReadConditions(Rules *rules, Rule *rule, DcStr text)
 {
-    static char text[RULE_TEXT_MAX];
-    JsonWrite out;
-    DcStr written;
+    static char copy[RULE_TEXT_MAX];
+    JsonParseToken tokens[RULE_TOKENS];
+    JsonParse json;
+    uint32_t i;
 
-    JsonWrite_Init(&out, text, sizeof(text));
+    rule->conditionCount = 0;
+    rule->isUnreadable = 0;
 
-    if (JsonCanon_Write(json, list, 0, 0, &out) != DC_OK || JsonWrite_Finish(&out, &written) != DC_OK)
-        return 0;
+    if (text.length < sizeof(copy))
+        Dc_memcpy(copy, text.text, text.length);
 
-    return ruleKeepText(rules, rule, which, written);
+    if (text.length >= sizeof(copy) || JsonParse_Document(&json, copy, text.length, tokens, RULE_TOKENS) != DC_OK ||
+        !JsonParse_IsArray(&json, 0))
+    {
+        rule->isUnreadable = 1;
+        return ruleKeepText(rules, rule, RULE_SLOT_CONDITIONS, text);
+    }
+
+    for (i = 0; i < JsonParse_Count(&json, 0) && rule->conditionCount < RULE_CONDITIONS_MAX; i++)
+    {
+        if (ruleCondition(&json, JsonParse_Element(&json, 0, i), &rule->conditions[rule->conditionCount]) &&
+            ruleResolve(rules, &rule->conditions[rule->conditionCount].ref))
+            rule->conditionCount++;
+        else
+            rule->isUnreadable = 1;
+    }
+
+    rule->isUnreadable = rule->isUnreadable || i < JsonParse_Count(&json, 0);
+    return ruleKeepText(rules, rule, RULE_SLOT_CONDITIONS, text);
 }
 
 static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
@@ -427,81 +404,12 @@ static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
     U_sstream_put_hex_u64(&ss, b, 16, 0);
 }
 
-uint16_t Rules_Make(Rules *rules, const char *body, uint32_t length, DcStr owner, int64_t nowS, RuleFault *fault)
+uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS)
 {
-    JsonParseToken tokens[RULE_TOKENS];
-    RuleCondition conditions[RULE_CONDITIONS_MAX];
-    char status[12];
-    char name[RULE_NAME_MAX * 2 + 1];
-    JsonParseRef conditionList;
-    JsonParseRef actionList;
-    JsonParseRef ref;
-    JsonParse json;
     Rule *rule = 0;
-    uint8_t count;
     uint32_t id;
     uint32_t i;
-    long periodic = 0;
     int isTaken;
-
-    Dc_memset(fault, 0, sizeof(*fault));
-
-    if (JsonParse_Document(&json, body, length, tokens, RULE_TOKENS) != DC_OK || !JsonParse_IsObject(&json, 0))
-    {
-        ruleFault(fault, 400, 2, "/rules", "body contains invalid JSON", "", "");
-        return 0;
-    }
-
-    conditionList = JsonParse_Member(&json, 0, "conditions");
-    actionList = JsonParse_Member(&json, 0, "actions");
-
-    /* legacy's first errors, the first of them here */
-    if (JsonParse_Member(&json, 0, "name") == JSON_PARSE_NONE)
-        ruleFault(fault, 400, 5, "/rules/name", "invalid/missing parameters in body", "", "");
-    else if (conditionList == JSON_PARSE_NONE || !JsonParse_IsArray(&json, conditionList) ||
-             JsonParse_Count(&json, conditionList) < 1)
-        ruleFault(fault, 400, 5, "/rules/conditions", "invalid/missing parameters in body", "", "");
-    else if (actionList == JSON_PARSE_NONE || !JsonParse_IsArray(&json, actionList) ||
-             JsonParse_Count(&json, actionList) < 1)
-        ruleFault(fault, 400, 5, "/rules/actions", "invalid/missing parameters in body", "", "");
-    else if (JsonParse_Count(&json, conditionList) > RULE_CONDITIONS_MAX)
-        ruleFault(fault, 400, 11, "/rules/conditions", "too many items in list", "", "");
-    else if (JsonParse_Count(&json, actionList) > RULE_ACTIONS_MAX)
-        ruleFault(fault, 400, 11, "/rules/actions", "too many items in list", "", "");
-
-    if (fault->type != 0)
-        return 0;
-
-    status[0] = '\0';
-    ref = JsonParse_Member(&json, 0, "status");
-
-    if (ref != JSON_PARSE_NONE && (!JsonParse_String(&json, ref, status, sizeof(status)) ||
-                                   (!Dc_streq(status, "enabled") && !Dc_streq(status, "disabled"))))
-    {
-        ruleFault(fault, 400, 7, "/rules/status", "invalid value, ", status, ", for parameter, status");
-        return 0;
-    }
-
-    ref = JsonParse_Member(&json, 0, "periodic");
-
-    if (ref != JSON_PARSE_NONE && !JsonParse_Long(&json, ref, &periodic))
-    {
-        ruleFault(fault, 400, 7, "/rules/periodic", "invalid value, ", "", ", for parameter, peridoc");
-        return 0;
-    }
-
-    ref = JsonParse_Member(&json, 0, "name");
-
-    if (!JsonParse_IsString(&json, ref) || !JsonParse_String(&json, ref, name, sizeof(name)) || name[0] == '\0' ||
-        Dc_strnlen(name, sizeof(name)) > RULE_NAME_MAX)
-    {
-        ruleFault(fault, 400, 7, "/rules/name", "invalid/missing parameters in body", "", "");
-        return 0;
-    }
-
-    if (!ruleActions(&json, actionList, fault) ||
-        !ruleConditions(rules, &json, conditionList, conditions, &count, fault))
-        return 0;
 
     for (i = 0; i < RULE_MAX && !rule; i++)
     {
@@ -521,29 +429,27 @@ uint16_t Rules_Make(Rules *rules, const char *body, uint32_t length, DcStr owner
     if (!rule || isTaken)
     {
         rules->stats.full++;
-        ruleFault(fault, 400, 601, "/rules/", "The Rule Engine has reached its maximum capacity of 500 rules", "", "");
         return 0;
     }
 
     Dc_memset(rule, 0, sizeof(*rule));
     rule->id = (uint16_t)(id - 1);
 
-    if (!ruleKeepList(rules, rule, RULE_SLOT_CONDITIONS, &json, conditionList) ||
-        !ruleKeepList(rules, rule, RULE_SLOT_ACTIONS, &json, actionList))
+    if (!ruleReadConditions(rules, rule, input->conditions) ||
+        !ruleKeepText(rules, rule, RULE_SLOT_ACTIONS, input->actions))
     {
         ruleFree(rules, rule);
-        ruleFault(fault, 400, 601, "/rules/", "The Rule Engine has reached its maximum capacity of 500 rules", "", "");
         return 0;
     }
 
-    Dc_memcpy(rule->name, name, Dc_strnlen(name, sizeof(name)));
+    Dc_memcpy(rule->name, input->name, sizeof(rule->name));
+
     if (owner.length < sizeof(rule->owner))
         Dc_memcpy(rule->owner, owner.text, owner.length);
+
     DcTime_UtcText((uint64_t)nowS * 1000u, rule->created);
-    Dc_memcpy(rule->conditions, conditions, sizeof(conditions));
-    rule->conditionCount = count;
-    rule->isEnabled = !Dc_streq(status, "disabled");
-    rule->periodicMs = (int32_t)periodic;
+    rule->isEnabled = !input->hasStatus || input->isEnabled;
+    rule->periodicMs = input->periodicMs;
     rule->isNew = 1;
     rule->isSaveDue = 1;
     ruleEtag(rule, nowS, rules->texts.used);
@@ -553,15 +459,11 @@ uint16_t Rules_Make(Rules *rules, const char *body, uint32_t length, DcStr owner
 int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr status, int32_t periodicMs,
                   uint32_t timesTriggered, DcStr conditions, DcStr actions)
 {
-    static char copy[RULE_TEXT_MAX];
-    JsonParseToken tokens[RULE_TOKENS];
-    RuleFault fault;
-    JsonParse json;
     Rule *rule = 0;
     uint32_t i;
 
     if (id == 0 || ruleFind(rules, id) || name.length > RULE_NAME_MAX * 2 || created.length > DC_TIME_TEXT_LENGTH ||
-        conditions.length >= sizeof(copy))
+        conditions.length >= RULE_TEXT_MAX)
         return 0;
 
     for (i = 0; i < RULE_MAX && !rule; i++)
@@ -578,29 +480,8 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
 
     Dc_memset(rule, 0, sizeof(*rule));
     rule->id = id;
-    Dc_memcpy(copy, conditions.text, conditions.length);
 
-    /* its conditions read as legacy's load reads them: one it marks invalid left out */
-    if (JsonParse_Document(&json, copy, conditions.length, tokens, RULE_TOKENS) == DC_OK && JsonParse_IsArray(&json, 0))
-    {
-        for (i = 0; i < JsonParse_Count(&json, 0) && rule->conditionCount < RULE_CONDITIONS_MAX; i++)
-        {
-            if (ruleCondition(&json, JsonParse_Element(&json, 0, i), &rule->conditions[rule->conditionCount]) &&
-                ruleResolve(rules, &rule->conditions[rule->conditionCount].ref))
-                rule->conditionCount++;
-            else
-                rule->isUnreadable = 1;
-        }
-
-        rule->isUnreadable = rule->isUnreadable || i < JsonParse_Count(&json, 0);
-    }
-    else
-    {
-        rule->isUnreadable = 1;
-    }
-
-    if (!ruleKeepText(rules, rule, RULE_SLOT_CONDITIONS, conditions) ||
-        !ruleKeepText(rules, rule, RULE_SLOT_ACTIONS, actions))
+    if (!ruleReadConditions(rules, rule, conditions) || !ruleKeepText(rules, rule, RULE_SLOT_ACTIONS, actions))
     {
         ruleFree(rules, rule);
         return 0;
@@ -611,7 +492,6 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
     rule->isEnabled = !DcStr_EqualText(status, "disabled");
     rule->periodicMs = periodicMs;
     rule->timesTriggered = timesTriggered;
-    (void)fault;
     ruleEtag(rule, 0, (uint32_t)id);
     return 1;
 }
@@ -638,181 +518,31 @@ void Rules_Saved(Rules *rules, Rule *rule)
         ruleFree(rules, rule);
 }
 
-uint16_t Rules_Set(Rules *rules, uint16_t id, const char *body, uint32_t length, int64_t nowS, JsonWrite *out)
+int Rules_Set(Rules *rules, uint16_t id, const RuleInput *input, int64_t nowS)
 {
-    static const char *const known[] = { "name", "status", "actions", "conditions", "periodic" };
-    JsonParseToken tokens[RULE_TOKENS];
-    RuleCondition conditions[RULE_CONDITIONS_MAX];
-    char text[RULE_NAME_MAX * 2 + 1];
-    char address[64];
     Rule *rule = ruleFind(rules, id);
-    JsonParseRef conditionList;
-    JsonParseRef actionList;
-    JsonParseRef name = JSON_PARSE_NONE;
-    JsonParseRef value;
-    JsonParseRef ref;
-    JsonParse json;
-    RuleFault fault;
-    U_SStream ss;
-    uint8_t count = 0;
-    uint32_t i;
-    long periodic;
 
     if (!rule)
         return 0;
 
-    JsonWrite_ArrayBegin(out);
-    Dc_memset(&fault, 0, sizeof(fault));
+    if (input->actions.length > 0 && !ruleKeepText(rules, rule, RULE_SLOT_ACTIONS, input->actions))
+        return 0;
 
-    if (JsonParse_Document(&json, body, length, tokens, RULE_TOKENS) != DC_OK || !JsonParse_IsObject(&json, 0))
-    {
-        ruleFault(&fault, 400, 2, "/rules", "body contains invalid JSON", "", "");
-    }
-    else
-    {
-        /* a key legacy has not: not available */
-        for (name = JsonParse_NextMember(&json, 0, JSON_PARSE_NONE, &value); name != JSON_PARSE_NONE && fault.type == 0;
-             name = JsonParse_NextMember(&json, 0, name, &value))
-        {
-            for (i = 0; i < sizeof(known) / sizeof(known[0]) && !DcStr_EqualText(JsonParse_Raw(&json, name), known[i]);
-                 i++)
-            {
-            }
+    if (input->conditions.length > 0 && !ruleReadConditions(rules, rule, input->conditions))
+        return 0;
 
-            if (i == sizeof(known) / sizeof(known[0]))
-            {
-                U_sstream_init(&ss, address, sizeof(address));
-                U_sstream_put_str(&ss, "/rules/");
-                U_sstream_put_ulonglong(&ss, id);
-                ruleFault(&fault, 400, 6, address, "parameter, ", "", " not available");
-            }
-        }
-    }
+    if (input->hasName)
+        Dc_memcpy(rule->name, input->name, sizeof(rule->name));
 
-    conditionList = JsonParse_Member(&json, 0, "conditions");
-    actionList = JsonParse_Member(&json, 0, "actions");
+    if (input->hasStatus)
+        rule->isEnabled = input->isEnabled;
 
-    if (fault.type == 0 && conditionList != JSON_PARSE_NONE &&
-        (!JsonParse_IsArray(&json, conditionList) || JsonParse_Count(&json, conditionList) < 1))
-        ruleFault(&fault, 400, 5, "/rules/conditions", "invalid/missing parameters in body", "", "");
+    if (input->hasPeriodic)
+        rule->periodicMs = input->periodicMs;
 
-    if (fault.type == 0 && conditionList != JSON_PARSE_NONE && JsonParse_Count(&json, conditionList) > RULE_CONDITIONS_MAX)
-        ruleFault(&fault, 400, 11, "/rules/conditions", "too many items in list", "", "");
-
-    if (fault.type == 0 && actionList != JSON_PARSE_NONE &&
-        (!JsonParse_IsArray(&json, actionList) || JsonParse_Count(&json, actionList) < 1))
-        ruleFault(&fault, 400, 5, "/rules/actions", "invalid/missing parameters in body", "", "");
-
-    if (fault.type == 0 && actionList != JSON_PARSE_NONE && JsonParse_Count(&json, actionList) > RULE_ACTIONS_MAX)
-        ruleFault(&fault, 400, 11, "/rules/actions", "too many items in list", "", "");
-
-    ref = JsonParse_Member(&json, 0, "status");
-    text[0] = '\0';
-
-    if (fault.type == 0 && ref != JSON_PARSE_NONE &&
-        (!JsonParse_String(&json, ref, text, sizeof(text)) || (!Dc_streq(text, "enabled") && !Dc_streq(text, "disabled"))))
-        ruleFault(&fault, 400, 7, "/rules/status", "invalid value, ", text, ", for parameter, status");
-
-    ref = JsonParse_Member(&json, 0, "periodic");
-
-    if (fault.type == 0 && ref != JSON_PARSE_NONE && !JsonParse_Long(&json, ref, &periodic))
-        ruleFault(&fault, 400, 7, "/rules/periodic", "invalid value, ", "", ", for parameter, peridoc");
-
-    ref = JsonParse_Member(&json, 0, "name");
-
-    if (fault.type == 0 && ref != JSON_PARSE_NONE &&
-        (!JsonParse_IsString(&json, ref) || !JsonParse_String(&json, ref, text, sizeof(text)) || text[0] == '\0' ||
-         Dc_strnlen(text, sizeof(text)) > RULE_NAME_MAX))
-    {
-        U_sstream_init(&ss, address, sizeof(address));
-        U_sstream_put_str(&ss, "/rules/");
-        U_sstream_put_ulonglong(&ss, id);
-        U_sstream_put_str(&ss, "/name");
-        ruleFault(&fault, 400, 7, address, "invalid value, ", text, ", for parameter, name");
-    }
-
-    if (fault.type == 0 && actionList != JSON_PARSE_NONE)
-        (void)ruleActions(&json, actionList, &fault);
-
-    if (fault.type == 0 && conditionList != JSON_PARSE_NONE)
-        (void)ruleConditions(rules, &json, conditionList, conditions, &count, &fault);
-
-    if (fault.type != 0)
-    {
-        JsonWrite_ObjectBegin(out);
-        JsonWrite_Key(out, DC_STR("error"));
-        JsonWrite_ObjectBegin(out);
-        JsonWrite_Key(out, DC_STR("address"));
-        JsonWrite_String(out, DcStr_Bounded(fault.address, sizeof(fault.address)));
-        JsonWrite_Key(out, DC_STR("description"));
-        JsonWrite_String(out, DcStr_Bounded(fault.description, sizeof(fault.description)));
-        JsonWrite_Key(out, DC_STR("type"));
-        JsonWrite_Int(out, fault.type);
-        JsonWrite_ObjectEnd(out);
-        JsonWrite_ObjectEnd(out);
-        JsonWrite_ArrayEnd(out);
-        return fault.status;
-    }
-
-    /* every key good: each set, one success holding them in legacy's order */
-    if (actionList != JSON_PARSE_NONE &&
-        !ruleKeepList(rules, rule, RULE_SLOT_ACTIONS, &json, actionList))
-        return 503;
-
-    if (conditionList != JSON_PARSE_NONE &&
-        !ruleKeepList(rules, rule, RULE_SLOT_CONDITIONS, &json, conditionList))
-        return 503;
-
-    if (conditionList != JSON_PARSE_NONE)
-    {
-        Dc_memcpy(rule->conditions, conditions, sizeof(conditions));
-        rule->conditionCount = count;
-    }
-
-    ref = JsonParse_Member(&json, 0, "name");
-
-    if (ref != JSON_PARSE_NONE)
-    {
-        Dc_memset(rule->name, 0, sizeof(rule->name));
-        (void)JsonParse_String(&json, ref, rule->name, sizeof(rule->name));
-    }
-
-    /* legacy's: a PUT without status enables the rule */
-    ref = JsonParse_Member(&json, 0, "status");
-    rule->isEnabled = ref == JSON_PARSE_NONE || !DcStr_EqualText(JsonParse_Raw(&json, ref), "disabled");
-
-    if (JsonParse_Member(&json, 0, "periodic") != JSON_PARSE_NONE &&
-        JsonParse_Long(&json, JsonParse_Member(&json, 0, "periodic"), &periodic))
-        rule->periodicMs = (int32_t)periodic;
-
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("success"));
-    JsonWrite_ObjectBegin(out);
-
-    for (i = 0; i < 4; i++)
-    {
-        static const char *const ordered[] = { "actions", "conditions", "name", "status" };
-
-        ref = JsonParse_Member(&json, 0, ordered[i]);
-
-        if (ref == JSON_PARSE_NONE)
-            continue;
-
-        U_sstream_init(&ss, address, sizeof(address));
-        U_sstream_put_str(&ss, "/rules/");
-        U_sstream_put_ulonglong(&ss, id);
-        U_sstream_put_str(&ss, "/");
-        U_sstream_put_str(&ss, ordered[i]);
-        JsonWrite_Key(out, DcStr_Make(address, U_sstream_pos(&ss)));
-        (void)JsonCanon_Write(&json, ref, 0, 0, out);
-    }
-
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ArrayEnd(out);
     rule->isSaveDue = 1;
     ruleEtag(rule, nowS, rules->texts.used);
-    return 200;
+    return 1;
 }
 
 /* 1 when the rule waits on time: a ddx, or in or not in of config/localtime */

@@ -106,8 +106,8 @@ int CoreActor_ScheduleDelete(uint16_t id);
 /* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the
    key of the call that made it. */
 const Rules *CoreActor_Rules(void);
-uint16_t CoreActor_RuleMake(const char *body, uint32_t length, DcStr owner, RuleFault *fault);
-uint16_t CoreActor_RuleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out);
+uint16_t CoreActor_RuleMake(const RuleInput *input, DcStr owner);
+int CoreActor_RuleSet(uint16_t id, const RuleInput *input);
 int CoreActor_RuleDelete(uint16_t id);
 
 /* A group deleted by a client: its lights removed from it, its row marked deleted. */

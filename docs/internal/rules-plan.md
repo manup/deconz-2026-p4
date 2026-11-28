@@ -132,7 +132,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    run through the REST actor's routes as a schedule's command is (step 3), after the event,
    never within it. The `rule` module (`src/rule/rule.h`) beside `schedule`; the owner column,
    which holds a key, never read; `unit.rule`, `unit.model_keep`, `integration.rest_actor` a
-   rule that sets one CLIP flag when another turns true. On the bench (d7398eb): a rule on
+   rule that sets one CLIP flag when another turns true. A call's body is read and answered by
+   `rest_rules.c` (`unit.rest_rules`), the rule taking a typed `RuleInput`, its conditions and
+   actions checked by `rule` (2026-11-28). On the bench (d7398eb): a rule on
    bulb 5's `bri` eq 200 set bulb 6 to 200 as bulb 5 reported 200, counted once; then
    deleted, both bulbs back at 254, its row gone.
 5. **Later**: webhooks with `http_client`; `/alarmsystems`; actions on `/rules`,

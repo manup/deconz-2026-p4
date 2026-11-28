@@ -8,14 +8,15 @@
  *
  */
 
-/* src/rule/rule: rules as legacy's createRule checks them and its evaluateRule and
-   triggerRule run them: a switch's buttonevent with lastupdated dx, eq and gt as they become
-   so, ddx after a change, a window of the day, periodic; actions run after the event, a GET
-   ending them. */
+/* src/rule/rule: rules as legacy's evaluateRule and triggerRule run them: a switch's
+   buttonevent with lastupdated dx, eq and gt as they become so, ddx after a change, a window of
+   the day, periodic; actions run after the event, a GET ending them; a kept rule's conditions.
+   A call's body is unit.rest_rules'. */
 
 #include <string.h>
 #include "harness.h"
 #include "dc_mem.h"
+#include "json_parse.h"
 #include "rule.h"
 
 #define TEST_NOW 1795764000                 /* 2026-11-27 07:20:00 UTC, a Friday */
@@ -31,7 +32,6 @@ static TestItem s_items[8];
 static uint32_t s_itemCount;
 static char s_acted[256];
 static uint32_t s_actCount;
-static char s_answer[1024];
 
 static int testRef(const RuleItemRef *a, const RuleItemRef *b)
 {
@@ -124,9 +124,25 @@ static void testInit(void)
     testItem(RULE_RESOURCE_SENSOR, 9, "state/flag", 0);
 }
 
-static uint16_t testMake(const char *body, RuleFault *fault)
+/* a rule made of a body's name, periodic and lists, as a call checked gives them */
+static uint16_t testMake(const char *body)
 {
-    return Rules_Make(&s_rules, body, (uint32_t)strlen(body), DC_STR("KEY"), TEST_NOW, fault);
+    static JsonParseToken tokens[256];
+    RuleInput input;
+    JsonParse json;
+    long periodic = 0;
+
+    Dc_memset(&input, 0, sizeof(input));
+
+    if (JsonParse_Document(&json, body, (uint32_t)strlen(body), tokens, 256) != DC_OK)
+        return 0;
+
+    input.hasName = JsonParse_String(&json, JsonParse_Member(&json, 0, "name"), input.name, sizeof(input.name));
+    input.hasPeriodic = JsonParse_Long(&json, JsonParse_Member(&json, 0, "periodic"), &periodic);
+    input.periodicMs = (int32_t)periodic;
+    input.conditions = JsonParse_Extent(&json, JsonParse_Member(&json, 0, "conditions"));
+    input.actions = JsonParse_Extent(&json, JsonParse_Member(&json, 0, "actions"));
+    return Rules_Make(&s_rules, &input, DC_STR("KEY"), TEST_NOW);
 }
 
 static void testEvent(uint16_t id, const char *name, int64_t number, int64_t previous, int64_t nowS)
@@ -140,53 +156,16 @@ static void testEvent(uint16_t id, const char *name, int64_t number, int64_t pre
     Rules_OnItem(&s_rules, &ref, number, previous, nowS);
 }
 
-static void testRefused(void)
-{
-    RuleFault fault;
-
-    testInit();
-    CHECK(testMake("{\"conditions\": [], \"actions\": []}", &fault) == 0 && fault.type == 5 &&
-              strcmp(fault.address, "/rules/name") == 0,
-          "no name: invalid/missing parameters (5)");
-    CHECK(testMake("{\"name\": \"x\", \"conditions\": [{\"address\": \"/sensors/4/state/buttonevent\", \"operator\": \"eq\", "
-                   "\"value\": \"1002\"}], \"actions\": [{\"address\": \"/dev/x\", \"method\": \"PUT\", \"body\": {}}]}",
-                   &fault) == 0 &&
-              fault.type == 608,
-          "an action on a resource legacy takes not: 608");
-    CHECK(testMake("{\"name\": \"x\", \"conditions\": [{\"address\": \"/sensors/4/state/buttonevent\", \"operator\": \"eq\", "
-                   "\"value\": \"1002\"}], \"actions\": [{\"address\": \"http://x/y\", \"method\": \"POST\", \"body\": {}}]}",
-                   &fault) == 0 &&
-              fault.type == 608,
-          "a webhook: 608 until http_client exists");
-    CHECK(testMake("{\"name\": \"x\", \"conditions\": [{\"address\": \"/sensors/4/state/buttonevent\", \"operator\": \"eq\", "
-                   "\"value\": \"1002\"}], \"actions\": [{\"address\": \"/groups/1/action\", \"method\": \"PATCH\", "
-                   "\"body\": {}}]}",
-                   &fault) == 0 &&
-              fault.type == 7,
-          "a method of neither PUT, POST, DELETE nor GET: invalid value (7)");
-    CHECK(testMake("{\"name\": \"x\", \"conditions\": [{\"address\": \"/sensors/99/state/flag\", \"operator\": \"eq\", "
-                   "\"value\": \"1\"}], \"actions\": [{\"address\": \"/groups/1/action\", \"method\": \"PUT\", \"body\": {}}]}",
-                   &fault) == 0 &&
-              fault.type == 607 && strcmp(fault.address, "/sensors/99/state/flag") == 0,
-          "a condition of a sensor there is not: condition error (607)");
-}
-
 static void testSwitch(void)
 {
-    RuleFault fault;
     uint16_t id;
 
     testInit();
     id = testMake("{\"name\": \"Switch\", \"conditions\": [{\"address\": \"/sensors/4/state/buttonevent\", \"operator\": "
                   "\"eq\", \"value\": \"1002\"}, {\"address\": \"/sensors/4/state/lastupdated\", \"operator\": \"dx\"}], "
-                  "\"actions\": [{\"address\": \"/groups/1/action\", \"method\": \"PUT\", \"body\": {\"on\": true}}]}",
-                  &fault);
+                  "\"actions\": [{\"address\": \"/groups/1/action\", \"method\": \"PUT\", \"body\": {\"on\": true}}]}");
     CHECK(id == 1 && Rules_Find(&s_rules, id)->conditionCount == 2 && Rules_Find(&s_rules, id)->isEnabled,
           "Phoscon's switch rule: buttonevent eq 1002, lastupdated dx");
-    CHECK(Rules_Actions(&s_rules, Rules_Find(&s_rules, id)).length > 0 &&
-              strncmp(Rules_Actions(&s_rules, Rules_Find(&s_rules, id)).text,
-                      "[{\"address\":\"/groups/1/action\",\"body\":{\"on\":true},\"method\":\"PUT\"}]", 66) == 0,
-          "its actions as legacy writes them");
     testEvent(4, "state/buttonevent", 1002, 1002, TEST_NOW);
     Rules_Turn(&s_rules, TEST_NOW);
     CHECK(s_actCount == 0, "buttonevent's own event no trigger: dx names the one");
@@ -203,13 +182,11 @@ static void testSwitch(void)
 
 static void testOperators(void)
 {
-    RuleFault fault;
 
     testInit();
     (void)testMake("{\"name\": \"Warm\", \"conditions\": [{\"address\": \"/sensors/7/state/temperature\", \"operator\": "
                    "\"gt\", \"value\": \"2500\"}], \"actions\": [{\"address\": \"/lights/1/state\", \"method\": \"PUT\", "
-                   "\"body\": {\"on\": true}}]}",
-                   &fault);
+                   "\"body\": {\"on\": true}}]}");
     s_items[2].item.number = 2600;
     testEvent(7, "state/temperature", 2600, 2400, TEST_NOW);
     Rules_Turn(&s_rules, TEST_NOW);
@@ -222,8 +199,7 @@ static void testOperators(void)
     testInit();
     (void)testMake("{\"name\": \"Flag\", \"conditions\": [{\"address\": \"/sensors/9/state/flag\", \"operator\": \"eq\", "
                    "\"value\": \"true\"}], \"actions\": [{\"address\": \"/lights/1/state\", \"method\": \"PUT\", "
-                   "\"body\": {\"on\": false}}]}",
-                   &fault);
+                   "\"body\": {\"on\": false}}]}");
     s_items[4].item.number = 1;
     testEvent(9, "state/flag", 1, 0, TEST_NOW);
     testEvent(9, "state/flag", 1, 1, TEST_NOW);
@@ -233,15 +209,13 @@ static void testOperators(void)
 
 static void testTime(void)
 {
-    RuleFault fault;
     int64_t atS = 0;
     uint32_t s;
 
     testInit();
     (void)testMake("{\"name\": \"Away\", \"conditions\": [{\"address\": \"/sensors/8/state/presence\", \"operator\": "
                    "\"ddx\", \"value\": \"PT00:00:05\"}], \"actions\": [{\"address\": \"/lights/1/state\", \"method\": "
-                   "\"PUT\", \"body\": {\"on\": false}}]}",
-                   &fault);
+                   "\"PUT\", \"body\": {\"on\": false}}]}");
     s_items[3].item.changedAtS = TEST_NOW;
     CHECK(Rules_NextDeadline(&s_rules, TEST_NOW, &atS) && atS == TEST_NOW + 1, "a ddx rule: a tick each second");
 
@@ -254,8 +228,7 @@ static void testTime(void)
     /* 08:20 local; the window from 08:21 local */
     (void)testMake("{\"name\": \"Morning\", \"conditions\": [{\"address\": \"/config/localtime\", \"operator\": \"in\", "
                    "\"value\": \"W127/T08:21:00/T09:00:00\"}], \"actions\": [{\"address\": \"/lights/1/state\", "
-                   "\"method\": \"PUT\", \"body\": {\"on\": true}}]}",
-                   &fault);
+                   "\"method\": \"PUT\", \"body\": {\"on\": true}}]}");
 
     for (s = 0; s <= 120; s += 10)
         Rules_Turn(&s_rules, TEST_NOW + s);
@@ -265,33 +238,26 @@ static void testTime(void)
 
 static void testActionsEnd(void)
 {
-    RuleFault fault;
-    JsonWrite out;
-    DcStr text;
+    RuleInput input;
     uint16_t id;
 
     testInit();
     id = testMake("{\"name\": \"Get\", \"periodic\": 60000, \"conditions\": [{\"address\": \"/sensors/9/state/flag\", "
                   "\"operator\": \"dx\"}], \"actions\": [{\"address\": \"/lights/1\", \"method\": \"GET\", \"body\": {}}, "
-                  "{\"address\": \"/lights/1/state\", \"method\": \"PUT\", \"body\": {}}]}",
-                  &fault);
+                  "{\"address\": \"/lights/1/state\", \"method\": \"PUT\", \"body\": {}}]}");
     testEvent(9, "state/flag", 1, 0, TEST_NOW);
     Rules_Turn(&s_rules, TEST_NOW);
     CHECK(id && s_actCount == 0, "a GET action ends the actions, as legacy's: none run");
 
-    JsonWrite_Init(&out, s_answer, sizeof(s_answer));
-    CHECK(Rules_Set(&s_rules, id, "{\"name\": \"Got\", \"status\": \"disabled\"}", 37, TEST_NOW, &out) == 200 &&
-              JsonWrite_Finish(&out, &text) == DC_OK &&
-              strcmp(s_answer, "[{\"success\":{\"/rules/1/name\":\"Got\",\"/rules/1/status\":\"disabled\"}}]") == 0 &&
-              !Rules_Find(&s_rules, id)->isEnabled,
-          "PUT: one success holding each key's");
-    JsonWrite_Init(&out, s_answer, sizeof(s_answer));
-    CHECK(Rules_Set(&s_rules, id, "{\"name\": \"Again\"}", 17, TEST_NOW, &out) == 200 && Rules_Find(&s_rules, id)->isEnabled,
-          "a PUT without status enables it, as legacy's");
-    JsonWrite_Init(&out, s_answer, sizeof(s_answer));
-    CHECK(Rules_Set(&s_rules, id, "{\"owner\": \"x\"}", 14, TEST_NOW, &out) == 400 && JsonWrite_Finish(&out, &text) == DC_OK &&
-              strstr(s_answer, "\"type\":6"),
-          "a key legacy has not: not available (6)");
+    Dc_memset(&input, 0, sizeof(input));
+    input.hasName = 1;
+    Dc_memcpy(input.name, "Got", 4);
+    input.hasStatus = 1;
+    CHECK(Rules_Set(&s_rules, id, &input, TEST_NOW) && Dc_streq(Rules_Find(&s_rules, id)->name, "Got") &&
+              !Rules_Find(&s_rules, id)->isEnabled && Rules_Find(&s_rules, id)->periodicMs == 60000 &&
+              Rules_Find(&s_rules, id)->isSaveDue,
+          "set: the keys given, the others as they were, its row to write");
+    CHECK(!Rules_Set(&s_rules, 9, &input, TEST_NOW), "no such rule: none");
     CHECK(Rules_Delete(&s_rules, id) && !Rules_Find(&s_rules, id), "DELETE: gone");
     CHECK(s_rules.entries[0].id == id && s_rules.entries[0].isSaveDue, "its entry held for its row's delete");
     Rules_Saved(&s_rules, &s_rules.entries[0]);
@@ -349,7 +315,6 @@ static void testKept(void)
 
 int main(void)
 {
-    testRefused();
     testSwitch();
     testOperators();
     testTime();

@@ -36,7 +36,7 @@
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "dc_time.h"
-#include "json_write.h"
+#include "json_parse.h"
 
 #define RULE_MAX 500                        /* legacy's cap, which it never enforces */
 #define RULE_CONDITIONS_MAX 8
@@ -123,14 +123,31 @@ typedef struct Rule
     char etag[33];
 } Rule;
 
-/* What a call refused, as legacy's errorToMap names it. */
-typedef struct RuleFault
+/* A rule as a call gives it, each key the call has: its conditions and actions as legacy's
+   Json::serialize writes them, each condition and action checked (Rules_CheckConditions,
+   Rules_CheckActions). */
+typedef struct RuleInput
 {
-    uint16_t status;
-    uint32_t type;
-    char address[64];
-    char description[160];
-} RuleFault;
+    uint8_t hasName;
+    char name[RULE_NAME_MAX * 2 + 1];
+    uint8_t hasStatus;
+    uint8_t isEnabled;
+    uint8_t hasPeriodic;
+    int32_t periodicMs;
+    DcStr conditions;                       /* none: length 0 */
+    DcStr actions;
+} RuleInput;
+
+/* Why a condition or an action was refused. */
+typedef enum RuleRefusal
+{
+    RULE_REFUSED_NONE = 0,
+    RULE_REFUSED_CONDITION = 1,             /* one legacy marks invalid, or of a resource or item there is not */
+    RULE_REFUSED_ACTION_RESOURCE = 2,       /* of a resource legacy takes not, a webhook's among them */
+    RULE_REFUSED_ACTION_METHOD = 3,         /* neither PUT, POST, DELETE nor GET */
+    RULE_REFUSED_ACTION_BODY = 4,           /* no object */
+    RULE_REFUSED_ACTION_BODY_LONG = 5       /* longer than RULE_BODY_MAX */
+} RuleRefusal;
 
 typedef struct RuleSink
 {
@@ -171,16 +188,24 @@ const Rule *Rules_Find(const Rules *rules, uint16_t id);
 DcStr Rules_Conditions(const Rules *rules, const Rule *rule);
 DcStr Rules_Actions(const Rules *rules, const Rule *rule);
 
-/* POST /rules as legacy's createRule: name (1 to 64), 1 to 8 conditions and actions (5, 11),
-   status, periodic; actions of a resource legacy takes (608), a method of PUT, POST, DELETE
-   or GET (7), a body of JSON (2), no webhook (608); conditions of an item there is (607); the
-   lowest id from 1 none holds; owner the key. Its id, or 0 and *fault. */
-uint16_t Rules_Make(Rules *rules, const char *body, uint32_t length, DcStr owner, int64_t nowS, RuleFault *fault);
+/* A call's list of conditions checked as legacy's createRule checks them: each one it reads as
+   a RuleCondition, of a resource there is with its item (checkConditions). RULE_REFUSED_NONE,
+   or the refusal and *index the condition's. */
+RuleRefusal Rules_CheckConditions(const Rules *rules, JsonParse *json, JsonParseRef list, uint32_t *index);
 
-/* PUT /rules/<id> as legacy's updateRule: name, status (enabled without it, as legacy's),
-   periodic, actions, conditions; one success holding each key's, periodic none. 0 for no
-   such rule; else the HTTP status, out the answer's list. */
-uint16_t Rules_Set(Rules *rules, uint16_t id, const char *body, uint32_t length, int64_t nowS, JsonWrite *out);
+/* A call's list of actions checked as legacy's createRule checks them: each of a resource it
+   takes, but a webhook until http_client exists, a method of PUT, POST, DELETE or GET, and a body
+   of an object. RULE_REFUSED_NONE, or the refusal and *index the action's. */
+RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *index);
+
+/* A rule made of input, which has every key but status and periodic, its id the lowest from 1
+   none holds, as legacy's createRule draws it; owner the key that made it. Its id, or 0 when
+   there is no entry, no id or no room for its texts. */
+uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS);
+
+/* The rule's keys input has set, as legacy's updateRule sets them. 0 for no such rule, or no
+   room for its texts. */
+int Rules_Set(Rules *rules, uint16_t id, const RuleInput *input, int64_t nowS);
 
 /* DELETE /rules/<id>: its row to be deleted. 0 for none. */
 int Rules_Delete(Rules *rules, uint16_t id);

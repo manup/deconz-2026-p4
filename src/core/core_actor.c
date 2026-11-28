@@ -462,20 +462,20 @@ const Rules *CoreActor_Rules(void)
     return &s_coreActor.rules;
 }
 
-uint16_t CoreActor_RuleMake(const char *body, uint32_t length, DcStr owner, RuleFault *fault)
+uint16_t CoreActor_RuleMake(const RuleInput *input, DcStr owner)
 {
-    uint16_t id = Rules_Make(&s_coreActor.rules, body, length, owner, (int64_t)(Pl_WallClockMs() / 1000u), fault);
+    uint16_t id = Rules_Make(&s_coreActor.rules, input, owner, (int64_t)(Pl_WallClockMs() / 1000u));
 
     coreActorArm(coreActorNowMs());
     return id;
 }
 
-uint16_t CoreActor_RuleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out)
+int CoreActor_RuleSet(uint16_t id, const RuleInput *input)
 {
-    uint16_t status = Rules_Set(&s_coreActor.rules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
+    int isSet = Rules_Set(&s_coreActor.rules, id, input, (int64_t)(Pl_WallClockMs() / 1000u));
 
     coreActorArm(coreActorNowMs());
-    return status;
+    return isSet;
 }
 
 int CoreActor_RuleDelete(uint16_t id)
