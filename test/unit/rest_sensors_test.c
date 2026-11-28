@@ -15,7 +15,6 @@
    etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every sensor by its id's
    text, none of a device with no model id; the paths of /sensors. */
 
-#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
@@ -461,29 +460,14 @@ static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSensors
 /* GET /sensors/<uniqueid> of sensor 4, a device's: 1 when it answers as GET /sensors/4 does */
 static int testByUniqueId(void)
 {
-    static char byId[4096];
-    char path[64] = "/sensors/";
-    const char *at;
-    const char *end;
+    static char byId[HARNESS_REST_JSON_MAX];
 
     if (!HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/4", "", 200, 0))
         return 0;
 
-    at = strstr(s_rest.json, "\"uniqueid\":\"");
-
-    if (!at)
-        return 0;
-
-    at += 12;
-    end = strchr(at, '"');
-
-    if (!end || (size_t)(end - at) + 10 > sizeof(path))
-        return 0;
-
-    memcpy(path + 9, at, (size_t)(end - at));
-    path[9 + (end - at)] = '\0';
-    snprintf(byId, sizeof(byId), "%s", s_rest.json);
-    return HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, path, "", 200, 0) && strcmp(s_rest.json, byId) == 0;
+    Dc_memcpy(byId, s_rest.json, sizeof(byId));
+    return HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/00:15:8d:00:01:71:f3:ac-01-0402", "", 200, 0) &&
+           strcmp(s_rest.json, byId) == 0;
 }
 
 /* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
