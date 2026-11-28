@@ -106,7 +106,7 @@ The owner's answers, 2026-11-27: of 1, "groups rest api should also be a part of
 yes" (`groups-plan.md`); of 2 and 3, "yes lets start with that".
 
 Of a rule's and a schedule's actions run through the REST API's routes (the runner) or
-through a typed `api_write`, the owner, 2026-11-28: "Ok let's do as you suggest", to the
+through a typed `api_write` (then named `rule_action`), the owner, 2026-11-28: "Ok let's do as you suggest", to the
 proposal: `api_write` built step by step, lights' state and groups' action first, as
 Phoscon's switch rules use them, a client's `PUT` of the same address through it too; the
 runner kept for every other address until its write is mapped.
