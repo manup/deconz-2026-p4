@@ -58,7 +58,9 @@ architecture gets in better shape. so coding rules could be made lean."
 
 ## 4. Memory
 
-- No heap. Memory is static, sized by named constants: tables, rings, arenas.
+- No heap. Memory is static, sized by named constants: tables, rings, arenas. The actor
+  service allocates from an arena, SQLite from a static heap; OpenSSL's own heap is the
+  one exception, bounded by a fixed number of TLS connections.
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
 - The whole application takes 32 MiB, 64 at most (the owner, 2026-11-15); a small target
