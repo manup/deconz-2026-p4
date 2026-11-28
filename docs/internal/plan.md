@@ -124,7 +124,8 @@ firmware protocol.
 ## 2. Where decisions are kept
 
 A decision the owner takes is written, with its date and the owner's words where they say
-more than the rule, into the document it concerns, not into a list here (2026-11-18).
+more than the rule, into the document it concerns, unnumbered: there is no index of
+decisions (2026-11-18).
 Decisions grow and lose their value once the code holds them, so a record is made leaner
 or dropped over time (2026-11-28). Where to look:
 
