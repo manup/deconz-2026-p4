@@ -89,39 +89,11 @@ void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRou
 
 uint16_t RestSensors_Id(const Model *model, DcStr text)
 {
-    char uniqueId[MODEL_UID_MAX];
-    const ModelResource *sub;
-    const ModelDevice *device;
-    uint32_t i;
-    uint32_t r;
-
     if (text.length < REST_SENSORS_UNIQUEID_MIN)
         return RestId_Parse(text);
 
-    if (ModelVirtuals_ByUniqueId(&model->virtuals, text))
-        return ModelVirtuals_ByUniqueId(&model->virtuals, text)->id;
-
-    for (i = 0; i < MODEL_DEVICE_MAX; i++)
-    {
-        device = &model->devices[i];
-
-        for (r = 0; device->isUsed && r < device->resourceCount; r++)
-        {
-            sub = &model->resources[device->firstResource + r];
-
-            if (sub->isLight || sub->restId == 0)
-                continue;
-
-            ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
-
-            if (DcStr_EqualCaseless(text, DcStr_Bounded(uniqueId, sizeof(uniqueId))))
-                return sub->restId;
-        }
-    }
-
-    return 0;
+    return Model_RestIdOf(model, 0, text);
 }
-
 /* When item was last heard, by the wall clock, as /devices tells it; 0 when never. */
 static uint64_t restSensorHeardMs(const ModelItem *item, uint32_t nowMs, uint64_t wallMs)
 {

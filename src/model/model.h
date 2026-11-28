@@ -347,6 +347,10 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
    a hidden one's id being 0. */
 const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, uint32_t *resource);
 
+/* The REST id of the light or the sensor of uniqueId, in either case, a virtual sensor's among
+   them, as legacy's getSensorNodeForId finds one; 0 for none. */
+uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId);
+
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
 

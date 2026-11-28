@@ -9,6 +9,7 @@
  */
 
 #include "model.h"
+#include "model_uid.h"
 #include "dc_mem.h"
 #include "model_inner.h"
 #include "u_sstream_ex.h"
@@ -474,6 +475,38 @@ const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, 
                 *resource = r;
                 return device;
             }
+        }
+    }
+
+    return 0;
+}
+
+uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
+{
+    char text[MODEL_UID_MAX];
+    const ModelResource *sub;
+    const ModelDevice *device;
+    uint32_t i;
+    uint32_t r;
+
+    if (!isLight && ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
+        return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId)->id;
+
+    for (i = 0; i < MODEL_DEVICE_MAX; i++)
+    {
+        device = &model->devices[i];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            sub = &model->resources[device->firstResource + r];
+
+            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0)
+                continue;
+
+            ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, text);
+
+            if (DcStr_EqualCaseless(uniqueId, DcStr_Bounded(text, sizeof(text))))
+                return sub->restId;
         }
     }
 
