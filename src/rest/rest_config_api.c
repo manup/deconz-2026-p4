@@ -102,58 +102,31 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
+/* an empty object of a resource p4 has not */
+static void restConfigEmpty(JsonWrite *out, DcStr name)
+{
+    JsonWrite_Key(out, name);
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_ObjectEnd(out);
+}
+
 void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
 {
-    static const char *const empty[] = { 0, 0, "resourcelinks", 0, 0, 0 };
-    uint32_t i;
-
+    /* in a QMap's order of the resources */
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("config"));
     restConfig(reads, out);
-
-    for (i = 0; i < sizeof(empty) / sizeof(empty[0]); i++)
-    {
-        /* in a QMap's order, the groups first, the lights second and the sensors last */
-        if (i == 0)
-        {
-            JsonWrite_Key(out, DC_STR("groups"));
-            RestGroups_List(reads->model, out);
-            continue;
-        }
-
-        if (i == 1)
-        {
-            JsonWrite_Key(out, DC_STR("lights"));
-            RestLights_List(reads->model, out);
-            continue;
-        }
-
-        if (i == 3)
-        {
-            JsonWrite_Key(out, DC_STR("rules"));
-            RestRules_List(reads->rules, out);
-            continue;
-        }
-
-        if (i == 4)
-        {
-            JsonWrite_Key(out, DC_STR("schedules"));
-            RestSchedules_List(reads->schedules, out);
-            continue;
-        }
-
-        if (i == 5)
-        {
-            JsonWrite_Key(out, DC_STR("sensors"));
-            RestSensors_List(reads->model, reads->nowMs, reads->wallMs, out);
-            continue;
-        }
-
-        JsonWrite_Key(out, DcStr_Bounded(empty[i], 16));
-        JsonWrite_ObjectBegin(out);
-        JsonWrite_ObjectEnd(out);
-    }
-
+    JsonWrite_Key(out, DC_STR("groups"));
+    RestGroups_List(reads->model, out);
+    JsonWrite_Key(out, DC_STR("lights"));
+    RestLights_List(reads->model, out);
+    restConfigEmpty(out, DC_STR("resourcelinks"));
+    JsonWrite_Key(out, DC_STR("rules"));
+    RestRules_List(reads->rules, out);
+    JsonWrite_Key(out, DC_STR("schedules"));
+    RestSchedules_List(reads->schedules, out);
+    JsonWrite_Key(out, DC_STR("sensors"));
+    RestSensors_List(reads->model, reads->nowMs, reads->wallMs, out);
     JsonWrite_ObjectEnd(out);
 }
 
