@@ -79,7 +79,7 @@ static int64_t s_permitS = -1;
 static int64_t s_unlockS = -1;
 static DcStatus s_permitStatus;
 
-static DcStatus testPermitJoin(uint32_t seconds)
+static DcStatus testPermitJoin(uint8_t seconds)
 {
     s_permitS = seconds;
     return s_permitStatus;
@@ -90,7 +90,7 @@ static void testUnlock(uint32_t seconds)
     s_unlockS = seconds;
 }
 
-static DcStatus testSearch(uint32_t seconds)
+static DcStatus testSearch(uint8_t seconds)
 {
     (void)seconds;
     s_searches++;

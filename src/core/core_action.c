@@ -28,11 +28,6 @@ static uint32_t coreActionItems(uint64_t ieee, uint32_t resource, const DeviceTa
     return CoreActor_Request(ieee, resource, targets, count, refusal, &refused);
 }
 
-static DcStatus coreActionPermitJoin(uint32_t seconds)
-{
-    return CoreActor_PermitJoin((uint8_t)seconds);
-}
-
 static const RuleActionSink s_sink = {
     .requestLight = coreActionLight,
     .actGroup = CoreActor_ActGroup,
@@ -55,7 +50,7 @@ static const RuleActionSink s_sink = {
     .deleteVirtual = CoreActor_DeleteVirtual,
     .hideSensor = CoreActor_HideSensor,
     .deleteDevice = CoreActor_Delete,
-    .permitJoin = coreActionPermitJoin,
+    .permitJoin = CoreActor_PermitJoin,
     .unlock = CoreActor_Unlock,
     .search = CoreActor_Search,
     .makeRule = CoreActor_MakeRule,

@@ -109,7 +109,7 @@ void CoreActor_Unlock(uint32_t seconds);
 
 /* Joining opened for a sensor search of seconds, as legacy's searchNewSensors: a new round begun,
    unless one is still open. */
-DcStatus CoreActor_Search(uint32_t seconds);
+DcStatus CoreActor_Search(uint8_t seconds);
 
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
 const Schedules *CoreActor_Schedules(void);

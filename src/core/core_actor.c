@@ -1804,10 +1804,10 @@ int CoreActor_IsUnlocked(void)
     return CoreGateway_IsUnlocked(&s_coreActor.gateway, (uint32_t)Pl_MonotonicMs());
 }
 
-DcStatus CoreActor_Search(uint32_t seconds)
+DcStatus CoreActor_Search(uint8_t seconds)
 {
     int wasOpen = CoreActor_PermitLeft() > 0;
-    DcStatus status = CoreActor_PermitJoin((uint8_t)seconds);
+    DcStatus status = CoreActor_PermitJoin(seconds);
 
     if (status == DC_OK)
         CoreGateway_Searched(&s_coreActor.gateway, wasOpen, Pl_WallClockMs());

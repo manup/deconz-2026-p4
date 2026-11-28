@@ -110,11 +110,11 @@ typedef struct RuleActionSink
     DcStatus (*hideSensor)(uint64_t ieee, uint32_t resource);
     DcStatus (*deleteDevice)(uint64_t ieee);
     /* joining opened for seconds, 0 closing it */
-    DcStatus (*permitJoin)(uint32_t seconds);
+    DcStatus (*permitJoin)(uint8_t seconds);
     /* keys made from any host for seconds */
     void (*unlock)(uint32_t seconds);
     /* joining opened for a search of seconds, as legacy's searchNewSensors */
-    DcStatus (*search)(uint32_t seconds);
+    DcStatus (*search)(uint8_t seconds);
     /* a rule made: its id, 0 when refused */
     uint16_t (*makeRule)(const RuleInput *input, DcStr owner);
     /* 0 for no such rule, or no room */

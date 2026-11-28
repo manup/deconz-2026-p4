@@ -77,7 +77,7 @@ void RuleActionConfig_Put(RuleActionWrite *write, DcStr body)
         !ruleActionConfigSeconds(write, &json, permit, "permitjoin", RULE_ACTION_PERMIT_MAX, &permitS))
         return;
 
-    if (permit != JSON_PARSE_NONE && sink->permitJoin((uint32_t)permitS) != DC_OK)
+    if (permit != JSON_PARSE_NONE && sink->permitJoin((uint8_t)permitS) != DC_OK)
     {
         RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, DC_STR("/config/permitjoin"),
                               "the network is not up, or busy", "", "", "");
