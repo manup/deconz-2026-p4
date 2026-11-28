@@ -321,7 +321,7 @@ RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *ind
         if (JsonParse_Member(json, object, "method") != JSON_PARSE_NONE)
             (void)JsonParse_String(json, JsonParse_Member(json, object, "method"), method, sizeof(method));
 
-        /* a webhook needs http_client, which is not built (rules-plan.md §4.3) */
+        /* a webhook needs http_client, which is not built */
         isKnown = 0;
 
         for (r = 0; r < sizeof(resources) / sizeof(resources[0]) && address[0] == '/'; r++)

@@ -11,7 +11,7 @@
 #ifndef RULE_H
 #define RULE_H
 
-/* Rules as legacy's rest_rules.cpp and rule.cpp keep and run them (docs/internal/rules-plan.md):
+/* Rules as legacy's rest_rules.cpp and rule.cpp keep and run them:
    up to RULE_CONDITIONS_MAX conditions on items, each an address (/sensors/<id>/state/…,
    /lights/<id>/state/…, /groups/<id>/state/…, /config/localtime), an operator and a value;
    up to RULE_ACTIONS_MAX actions, each a REST call, run in order when every condition holds
@@ -27,7 +27,7 @@
    resource there is not is disabled, as legacy disables it. A rule's actions run after the
    event, at the next turn, never within it; a GET or DELETE action, or an answer other than
    200, ends the actions after it, as legacy's do. A tick each second while a rule waits on
-   time (ddx, in, not in), none otherwise (rules-plan.md §3). Webhooks (http…) are refused
+   time (ddx, in, not in), none otherwise. Webhooks (http…) are refused
    until http_client exists. Each rule's conditions and actions are kept as the JSON legacy
    writes in its rules table. Pure: the time is the caller's, seconds since 1970. */
 
