@@ -12,7 +12,7 @@
 #define MODEL_NEIGHBOR_H
 
 /* The neighbour tables of the network's routers and of the coordinator, as their
-   Mgmt_Lqi_rsp pages gave them (docs/internal/network-map-plan.md), pure; the caller's
+   Mgmt_Lqi_rsp pages gave them, pure; the caller's
    struct. A table is replaced whole once its read is complete, so a read cut short keeps
    the one before. Kept in memory only. */
 

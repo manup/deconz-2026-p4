@@ -159,7 +159,7 @@ static void modelSetBool(ModelItem *item, int isTrue)
 }
 
 /* A sub-device's item of a cascaded name with a source of its own: its value the device's
-   too, so that its other sub-devices read it (item-definitions.md §7); not over one the
+   too, so that its other sub-devices read it; not over one the
    device fills from a field of its own. */
 static void modelWriteThrough(Model *model, ModelDevice *device)
 {

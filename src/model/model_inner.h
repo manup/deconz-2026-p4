@@ -16,7 +16,7 @@
    files, each of one concern:
    - model.c: the tables, devices, resources and their items, and the names;
    - model_restore.c: the items and groups kept in zll.db given back, and what is due to
-     be kept chosen (keep-parity.md);
+     be kept chosen;
    - model_device.c: the device's own resource, its items mirroring the device's fields.
    Each part's functions carry its file's name (ModelRestore_), the table's ModelInner_. */
 

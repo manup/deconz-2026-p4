@@ -11,7 +11,7 @@
 #ifndef MODEL_H
 #define MODEL_H
 
-/* The model: the data, passive (layers-plan.md). The devices of a network and what they
+/* The model: the data, passive. The devices of a network and what they
    are, as far as p4 knows them: each one's addresses, descriptors and names, the DDF
    chosen for it, its resources, one a sub-device, and their items (model_item.h), and the
    groups its config/group names; what is kept of them in zll.db (model_keep.h). Its
@@ -37,7 +37,7 @@
 #define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
 #define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot: legacy's Device has 11 */
-#define MODEL_CASCADE_MAX 4             /* the device's items its sub-devices read (item-definitions.md §7) */
+#define MODEL_CASCADE_MAX 4             /* the device's items its sub-devices read */
 
 /* The groups a config/group names, as its first sub-device's are the groupcast bindings'. */
 typedef struct ModelGroupList
@@ -271,7 +271,7 @@ void Model_SetWallClock(Model *model, uint64_t wallMs);
    each then not due: one set since it was kept that has no row yet or whose row holds
    another value, but a state/ item only when it changed its store delay or more after its
    row's time, unless isFlush (the stop); a String, a number or a bool, of the items legacy
-   keeps (docs/internal/keep-parity.md). Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
+   keeps. Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
    at most, the rest still due. */
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
 
@@ -360,11 +360,11 @@ uint16_t Model_SensorRestId(const Model *model, DcStr text);
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
 
 /* The item whose value item shows: its device's when it is a reference of a cascaded item
-   (item-definitions.md §7), else itself. */
+, else itself. */
 const ModelItem *Model_Value(const Model *model, const ModelItem *item);
 
 /* model_device.c: the device's own resource, its sub-devices' resources nested in it
-   (item-definitions.md §6). Its items are made with the device, each mirroring the source
+. Its items are made with the device, each mirroring the source
    its resource file names, the device's fields the truth while the model holds them. */
 
 /* A source's name as the device's resource file gives it; -1 for none known. */

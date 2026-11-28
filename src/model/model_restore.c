@@ -99,7 +99,7 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
                     continue;
 
                 /* a reference's row seeds its device's item, while that has none, which then
-                   keeps it in its own row (item-definitions.md §7) */
+                   keeps it in its own row */
                 isSeed = item->isReference;
 
                 if (isSeed)

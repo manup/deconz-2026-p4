@@ -40,7 +40,7 @@
    - dev_resource_items: the device's own items, attr/otaversion and attr/zonetype, which
      its matchexprs read (ddf_index.h), a row each, written when one was read in the run;
      and its own cascaded ones, attr/lastseen, attr/lastannounced and attr/swversion, which
-     its sub-devices read (item-definitions.md §7), with the items' saves.
+     its sub-devices read, with the items' saves.
    - device_gui: legacy's GUI's place of each node, scene_x and scene_y, which its load
      joins the devices by. p4 keeps a node's place on the web app's map there, marked
      by a bit of flags of its own (MODEL_KEEP_GUI_PINNED), which legacy neither reads
@@ -86,7 +86,7 @@
 #define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name: the corpus's longest is 35 */
 #define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */
 #define MODEL_KEEP_ITEMS_WRITE_MAX 64       /* items one save writes; the rest the next */
-#define MODEL_KEEP_OWN_MAX 4                /* the device's own cascaded items kept (item-definitions.md §7) */
+#define MODEL_KEEP_OWN_MAX 4                /* the device's own cascaded items kept */
 #define MODEL_KEEP_GUI_PINNED 0x01          /* device_gui.flags: the node placed on the web app's map */
 #define MODEL_KEEP_PIN_MAX 100000           /* a place's farthest from the coordinator, each way */
 
@@ -102,7 +102,7 @@ typedef struct ModelKeptItem
 } ModelKeptItem;
 
 /* The items one save writes, of one device: its sub-devices', and its own cascaded ones,
-   which its sub-devices read (item-definitions.md §7), endpoint 0, into dev_resource_items. */
+   which its sub-devices read, endpoint 0, into dev_resource_items. */
 typedef struct ModelKeptItems
 {
     uint64_t ieee;

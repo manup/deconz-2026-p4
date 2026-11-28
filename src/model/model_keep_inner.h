@@ -56,7 +56,7 @@ DcStatus ModelKeepInner_ReadRuleSensors(SqlDb *db, ModelKept *kept);
 
 /* A sensor's sensors row as legacy's saveDb writes one, where none of deletedState "normal" is:
    one there is never replaced, as legacy keeps more in it than p4 does. Its state and config
-   are legacy's older keeping, the items' rows holding them now (keep-parity.md), and mode
+   are legacy's older keeping, the items' rows holding them now, and mode
    legacy's default, 1. */
 DcStatus ModelKeepInner_WriteSensor(SqlDb *db, const ModelKeptDevice *device, const ModelKeptRestId *sensor);
 

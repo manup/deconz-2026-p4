@@ -183,7 +183,7 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
     }
 }
 
-/* The device's items its sub-devices read (item-definitions.md §7): the device's name, what
+/* The device's items its sub-devices read: the device's name, what
    a /lights sub-device calls it, what a /sensors one does, as legacy's DEV_CheckReachable
    writes reachable into a sensor's config/reachable. */
 static const char *const s_cascades[MODEL_CASCADE_MAX][3] = {

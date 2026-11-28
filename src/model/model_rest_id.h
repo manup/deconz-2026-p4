@@ -12,8 +12,7 @@
 #define MODEL_REST_ID_H
 
 /* Legacy deCONZ's ids of its REST resources, /lights/<id> and /sensors/<id>, as its tables of
-   zll.db keep them, pure; the caller's struct (docs/internal/lights-plan.md,
-   docs/internal/sensors-plan.md). A table holds one kind.
+   zll.db keep them, pure; the caller's struct. A table holds one kind.
 
    A light or a sensor is a sub-device whose DDF says restapi /lights or /sensors. Its id is
    its row's, found by its uniqueid; one with no row gets an id no row holds, every row

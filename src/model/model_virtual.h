@@ -12,7 +12,7 @@
 #define MODEL_VIRTUAL_H
 
 /* Virtual sensors: sensors of no device, legacy's CLIP sensors a client makes and the gateway's
-   Daylight sensor (docs/internal/sensors-plan.md). Each a type of the virtual resource files
+   Daylight sensor. Each a type of the virtual resource files
    (devices/generic/resources/), its items made from the type's specs, its legacy id one of
    /sensors/<id>. The caller's struct, pure. */
 

@@ -353,7 +353,7 @@ static DcStatus modelKeepReadDeviceItems(SqlDb *db, ModelKeptDevice *device, int
     return DC_OK;
 }
 
-/* Its own cascaded items (item-definitions.md §7), their values as text and their times. */
+/* Its own cascaded items, their values as text and their times. */
 static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
 {
     char name[MODEL_KEEP_ITEM_NAME_MAX];
