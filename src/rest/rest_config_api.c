@@ -42,8 +42,8 @@ void RestConfigApi_Init(uint16_t httpPort, DcStr version)
    both on one; the whitelist without its keys, which legacy lists to any key's holder. */
 static void restConfig(const RestReads *reads, JsonWrite *out)
 {
-    const Model *model = reads->model;
-    const NetInfo *network = &reads->devices->network;
+    const Model *model = reads->core->model;
+    const NetInfo *network = &reads->core->devices->network;
     char bridgeId[17];
     char utc[DC_TIME_TEXT_LENGTH + 1];
     char local[DC_TIME_TEXT_LENGTH + 1];
@@ -116,16 +116,16 @@ void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
     JsonWrite_Key(out, DC_STR("config"));
     restConfig(reads, out);
     JsonWrite_Key(out, DC_STR("groups"));
-    RestGroups_List(reads->model, out);
+    RestGroups_List(reads->core->model, out);
     JsonWrite_Key(out, DC_STR("lights"));
-    RestLights_List(reads->model, out);
+    RestLights_List(reads->core->model, out);
     restConfigEmpty(out, DC_STR("resourcelinks"));
     JsonWrite_Key(out, DC_STR("rules"));
-    RestRules_List(reads->rules, out);
+    RestRules_List(reads->core->rules, out);
     JsonWrite_Key(out, DC_STR("schedules"));
-    RestSchedules_List(reads->schedules, out);
+    RestSchedules_List(reads->core->schedules, out);
     JsonWrite_Key(out, DC_STR("sensors"));
-    RestSensors_List(reads->model, reads->nowMs, reads->wallMs, out);
+    RestSensors_List(reads->core->model, reads->nowMs, reads->wallMs, out);
     JsonWrite_ObjectEnd(out);
 }
 

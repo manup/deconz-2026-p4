@@ -1386,8 +1386,8 @@ static const RuleActionInputs s_actionIn = { .model = &s_test.model, .devices = 
 static RuleActionWrite s_actionWrite;
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
-static const RestReads s_lightReads = { .model = &s_test.model };
-static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = RestLightsApi_Get,
+static const RestReads s_lightReads = { .core = &s_actionIn };
+static HarnessRest s_lightRest = { .reads = &s_lightReads, .get = RestLightsApi_Get,
                                    .write = &s_actionWrite };
 
 static uint16_t testPutState(const char *body)

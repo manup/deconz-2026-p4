@@ -18,11 +18,11 @@ int RestSchedulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrit
 {
     if (route->kind == API_ROUTE_SCHEDULES)
     {
-        RestSchedules_List(reads->schedules, out);
+        RestSchedules_List(reads->core->schedules, out);
         return 1;
     }
 
-    return RestSchedules_Schedule(reads->schedules, route->id, out);
+    return RestSchedules_Schedule(reads->core->schedules, route->id, out);
 }
 
 RestCallResult RestSchedulesApi_Call(const RestCall *call)

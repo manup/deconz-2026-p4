@@ -18,11 +18,11 @@ int RestRulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *o
 {
     if (route->kind == API_ROUTE_RULES)
     {
-        RestRules_List(reads->rules, out);
+        RestRules_List(reads->core->rules, out);
         return 1;
     }
 
-    return RestRules_Rule(reads->rules, route->id, out);
+    return RestRules_Rule(reads->core->rules, route->id, out);
 }
 
 RestCallResult RestRulesApi_Call(const RestCall *call)

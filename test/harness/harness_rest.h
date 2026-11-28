@@ -19,8 +19,7 @@
 
 typedef struct HarnessRest
 {
-    const RuleActionInputs *in;
-    const RestReads *reads;             /* a GET's; 0 for a suite of writes */
+    const RestReads *reads;             /* the core's of a suite, and a GET's clocks */
     RestApiGet get;                     /* the resource's GETs; HarnessRest_NoGet for a suite of writes */
     RuleActionWrite *write;
     RestAnswer answer;

@@ -2214,7 +2214,8 @@ static const RuleActionSink s_lightSink = { .requestLight = testLightRequest };
 /* PUT /lights/<id>/state's answer to body, its JSON in s_lightRest.json; its status. */
 static const RuleActionInputs s_lightIn = { .model = &s_test.model, .devices = &s_test.devices,
                                             .sink = &s_lightSink };
-static HarnessRest s_lightRest = { .in = &s_lightIn, .get = HarnessRest_NoGet, .write = &s_action };
+static const RestReads s_lightReads = { .core = &s_lightIn };
+static HarnessRest s_lightRest = { .reads = &s_lightReads, .get = HarnessRest_NoGet, .write = &s_action };
 
 static uint16_t testLightState(uint16_t id, const char *body)
 {

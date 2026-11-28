@@ -17,7 +17,7 @@ int RestGroupsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *
 {
     if (route->kind == API_ROUTE_GROUPS)
     {
-        RestGroups_List(reads->model, out);
+        RestGroups_List(reads->core->model, out);
         return 1;
     }
 
@@ -26,12 +26,12 @@ int RestGroupsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *
         return 0;
 
     if (route->kind == API_ROUTE_SCENES)
-        return RestGroups_Scenes(reads->model, route->id, out);
+        return RestGroups_Scenes(reads->core->model, route->id, out);
 
     if (route->kind == API_ROUTE_SCENE)
-        return RestGroups_Scene(reads->model, route->id, route->scene, out);
+        return RestGroups_Scene(reads->core->model, route->id, route->scene, out);
 
-    return RestGroups_Group(reads->model, route->id, out);
+    return RestGroups_Group(reads->core->model, route->id, out);
 }
 
 RestCallResult RestGroupsApi_Call(const RestCall *call)

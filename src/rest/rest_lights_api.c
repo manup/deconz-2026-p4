@@ -17,11 +17,11 @@ int RestLightsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *
 {
     if (route->kind == API_ROUTE_LIGHTS)
     {
-        RestLights_List(reads->model, out);
+        RestLights_List(reads->core->model, out);
         return 1;
     }
 
-    return RestLights_Light(reads->model, route->id, out);
+    return RestLights_Light(reads->core->model, route->id, out);
 }
 
 RestCallResult RestLightsApi_Call(const RestCall *call)

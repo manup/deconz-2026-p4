@@ -182,7 +182,7 @@ RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
 
     if (!Http_IsGet(call->method))
     {
-        if (RuleAction_Write(call->write, call->in, &apiRoute, call->method, call->route->path.key,
+        if (RuleAction_Write(call->write, call->reads->core, &apiRoute, call->method, call->route->path.key,
                              DcStr_Make(call->body, call->bodyLength)))
             RestApi_WriteAnswers(call->answer, call->write);
         else

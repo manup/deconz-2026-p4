@@ -62,10 +62,10 @@ static int testDeleteSchedule(uint16_t id)
 static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
                                        .setSchedule = testSetSchedule,
                                        .deleteSchedule = testDeleteSchedule };
-static const RuleActionInputs s_in = { .sink = &s_sink };
+static const RuleActionInputs s_in = { .schedules = &s_schedules, .sink = &s_sink };
 
-static const RestReads s_reads = { .schedules = &s_schedules };
-static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSchedulesApi_Get, .write = &s_write };
+static const RestReads s_reads = { .core = &s_in };
+static HarnessRest s_rest = { .reads = &s_reads, .get = RestSchedulesApi_Get, .write = &s_write };
 
 /* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)

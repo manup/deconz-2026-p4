@@ -306,10 +306,6 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
 
 static void restReadsNow(RestReads *out)
 {
-    out->model = CoreActor_Model();
-    out->devices = CoreActor_Devices();
-    out->rules = CoreActor_Rules();
-    out->schedules = CoreActor_Schedules();
     out->nowMs = (uint32_t)Pl_MonotonicMs();
     out->wallMs = Pl_WallClockMs();
     out->utcOffsetS = 0;
@@ -355,6 +351,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
     if (route.path.resource.length == 0 && Http_IsGet(request->method))
     {
         answer->status = 200;
+        s_rest.reads.core = CoreActor_ActionInputs();
         restReadsNow(&s_rest.reads);
         RestConfigApi_FullState(&s_rest.reads, &answer->json);
         return;
@@ -364,14 +361,13 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
 
     if (resource)
     {
-        call.request = request;
         call.route = &route;
         call.method = (HttpMethod)request->method;
         call.body = s_body;
         call.bodyLength = bodyLength;
         call.answer = answer;
         call.write = &s_rest.actionWrite;
-        call.in = CoreActor_ActionInputs();
+        s_rest.reads.core = CoreActor_ActionInputs();
         call.reads = &s_rest.reads;
 
         if (Http_IsGet(request->method))

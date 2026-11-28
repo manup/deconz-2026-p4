@@ -56,14 +56,11 @@ typedef struct RestAnswer
 
 #define REST_READS_ZONE_MAX 64
 
-/* What a GET reads: the core's state, and the clocks, the time zone and the gateway's windows at
-   the call. */
+/* What a call reads: the core's state and calls, a write's and a GET's; and for a GET the clocks,
+   the time zone and the gateway's windows at the call. */
 typedef struct RestReads
 {
-    const Model *model;
-    const Devices *devices;
-    const Rules *rules;
-    const Schedules *schedules;
+    const RuleActionInputs *core;
     uint32_t nowMs;
     uint64_t wallMs;
     int32_t utcOffsetS;
@@ -76,15 +73,13 @@ typedef struct RestReads
 
 typedef struct RestCall
 {
-    const HttpMsgRequest *request;
     const RestRoute *route;
     HttpMethod method;
     const char *body;               /* the request's, read before the answer is written */
     uint32_t bodyLength;
     RestAnswer *answer;
     RuleActionWrite *write;         /* a write's workspace, the actor's */
-    const RuleActionInputs *in;     /* what a write reads and acts through */
-    const RestReads *reads;         /* what a GET reads */
+    const RestReads *reads;
 } RestCall;
 
 /* What a resource made of a call. */

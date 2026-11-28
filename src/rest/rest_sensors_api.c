@@ -17,17 +17,17 @@ int RestSensorsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite 
 {
     if (route->kind == API_ROUTE_SENSORS_NEW)
     {
-        RestSensors_New(reads->model, reads->permitLeftS > 0, reads->searchRound, reads->searchStartMs, out);
+        RestSensors_New(reads->core->model, reads->permitLeftS > 0, reads->searchRound, reads->searchStartMs, out);
         return 1;
     }
 
     if (route->kind == API_ROUTE_SENSORS)
     {
-        RestSensors_List(reads->model, reads->nowMs, reads->wallMs, out);
+        RestSensors_List(reads->core->model, reads->nowMs, reads->wallMs, out);
         return 1;
     }
 
-    return RestSensors_Sensor(reads->model, Model_SensorRestId(reads->model, route->idText), reads->nowMs,
+    return RestSensors_Sensor(reads->core->model, Model_SensorRestId(reads->core->model, route->idText), reads->nowMs,
                               reads->wallMs, out);
 }
 
