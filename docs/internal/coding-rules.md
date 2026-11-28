@@ -38,7 +38,9 @@ reader's review.
 - A thing of a specification or of legacy is named as they name it: the radio
   co-processor is the RCP (2026-11-16); the Cluster Library's identifiers
   live once, in `zcl/zcl_spec.h`, the device profile's in `zdp/zdp_spec.h`, under their
-  names, never a raw number (2026-11-28, the owner leaving it to the review's suggestion).
+  names, never a raw number (2026-11-28).
+- A name says what the code does now: one a module, a type or a function has outgrown is
+  changed, an earlier choice of it no reason to keep it (2026-11-28).
 - A module of several files has one header for its users and `<module>_inner.h` for its
   files; a function one file gives the others carries that file's name.
 

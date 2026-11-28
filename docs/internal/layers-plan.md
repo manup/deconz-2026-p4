@@ -48,10 +48,6 @@ makes more sense to what happens in the code lets do this").
 `zdp` taken out of `zcl`, its peer: the device profile and the Cluster Library are two things
 (the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").
 
-These names hold only while none is clearer: a module that has outgrown its name is named
-again (the owner, 2026-11-28, of `rule_action`: "we don't have to naively stick to it if
-something different would be more clear").
-
 ## 2. Rules
 
 - **The audit holds the shape.** Layers of one rank (the behaviours) include none of
