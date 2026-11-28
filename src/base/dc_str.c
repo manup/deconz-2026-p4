@@ -119,6 +119,26 @@ int DcStr_EqualCaseless(DcStr a, DcStr b)
     return 1;
 }
 
+/* 1 for the white space QString::trimmed takes off, of ASCII */
+static int dcStrIsSpace(char c)
+{
+    return c == ' ' || (c >= 0x09 && c <= 0x0d);
+}
+
+DcStr DcStr_Trimmed(DcStr text)
+{
+    while (text.length > 0 && dcStrIsSpace(text.text[0]))
+    {
+        text.text++;
+        text.length--;
+    }
+
+    while (text.length > 0 && dcStrIsSpace(text.text[text.length - 1]))
+        text.length--;
+
+    return text;
+}
+
 int DcStr_StartsWith(DcStr text, DcStr prefix)
 {
     return prefix.length <= text.length && Dc_memcmp(text.text, prefix.text, prefix.length) == 0;

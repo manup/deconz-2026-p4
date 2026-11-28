@@ -31,6 +31,7 @@
 #define RULE_ACTION_ADDRESS_MAX 96     /* an answer's address */
 #define RULE_ACTION_TEXT_MAX 320    /* an error's description, a success's value of a key's text escaped */
 #define RULE_ACTION_COMMANDS_MAX 4     /* on, bri, ct, off */
+#define RULE_ACTION_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
 #define RULE_ACTION_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
 
 /* One answer of a write, in legacy's order: an error, or a success of an address and its value. */
@@ -80,13 +81,13 @@ typedef struct RuleActionSink
     int (*setGroupHidden)(void *context, uint16_t address, int isHidden);
     int (*addLight)(void *context, uint16_t lightId, uint16_t address);
     int (*removeLight)(void *context, uint16_t lightId, uint16_t address);
-    DcStatus (*removeGroup)(void *context, uint16_t address);
+    DcStatus (*deleteGroup)(void *context, uint16_t address);
     /* a group's scenes (Group_Scene*): made, its id or 0; stored again; recalled; named; deleted */
-    uint8_t (*sceneMake)(void *context, uint16_t address, uint8_t id, DcStr name);
-    int (*sceneStore)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
-    int (*sceneRecall)(void *context, uint16_t address, uint8_t id);
-    int (*sceneName)(void *context, uint16_t address, uint8_t id, DcStr name);
-    int (*sceneDelete)(void *context, uint16_t address, uint8_t id);
+    uint8_t (*makeScene)(void *context, uint16_t address, uint8_t id, DcStr name);
+    int (*storeScene)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
+    int (*recallScene)(void *context, uint16_t address, uint8_t id);
+    int (*nameScene)(void *context, uint16_t address, uint8_t id, DcStr name);
+    int (*deleteScene)(void *context, uint16_t address, uint8_t id);
     /* a sensor's: the device layer's word on an item, a request of its items, the client's set */
     int (*isWritten)(void *context, const ModelItem *item);
     int (*isFromDevice)(void *context, const ModelItem *item);
@@ -143,6 +144,7 @@ typedef struct RuleActionWrite
     RuleActionAnswer answers[RULE_ACTION_ANSWERS_MAX];
     JsonKeys keys;
     JsonKeys inner;                         /* an object of the body's, a sensor's config or state */
+    JsonParseToken tokens[RULE_ACTION_TOKENS];  /* a body read whole, or a list of its */
     uint32_t commandCount;
     DeviceCommandIn commands[RULE_ACTION_COMMANDS_MAX];
     DeviceTarget params[RULE_ACTION_COMMANDS_MAX * 2];
@@ -251,7 +253,7 @@ int RuleAction_SensorConfig(RuleActionWrite *write, const Model *model, const Ru
 /* PUT /sensors/<id> as legacy's changeSensor: name (1 to 32), config's keys as PUT …/config's;
    any other key refused alone, 400, mode and a key the sensor has not modifiable. 0 for no such
    sensor. */
-int RuleAction_Sensor(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_SensorSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
                       const char *body, uint32_t length);
 
 /* PUT /sensors/<id>/state as legacy's changeSensorState: a virtual sensor's every state item, a

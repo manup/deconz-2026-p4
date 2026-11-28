@@ -60,6 +60,8 @@ DcStatus DcStr_HexOctets(DcStr text, uint8_t *out, uint32_t cap, uint32_t *writt
    name that is all ASCII (DDF_AtomLowerCaseStringHash); that rule is the index's. */
 int DcStr_EqualCaseless(DcStr a, DcStr b);
 int DcStr_StartsWith(DcStr text, DcStr prefix);
+/* text without the white space at both ends, as QString::trimmed takes it: space and \t to \r. */
+DcStr DcStr_Trimmed(DcStr text);
 int DcStr_EndsWith(DcStr text, DcStr suffix);
 /* 1 when word is in text, as QString::contains finds it; the empty word is everywhere. */
 int DcStr_Contains(DcStr text, DcStr word);

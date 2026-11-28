@@ -127,6 +127,35 @@ static int testAnswers(RestAnswer *answer, uint16_t status, const char *expected
     return answer->status == status && testIs(text, expected);
 }
 
+static RuleActionWrite s_write;
+
+/* an answer of each kind, as rule_action gives them */
+static void testWriteAnswers(void)
+{
+    RuleActionAnswer *entry;
+
+    Dc_memset(&s_write, 0, sizeof(s_write));
+    s_write.status = 400;
+    s_write.answerCount = 5;
+    entry = &s_write.answers[0];
+    entry->isError = 1;
+    entry->type = 7;
+    Dc_memcpy(entry->address, "/sensors", 8);
+    Dc_memcpy(entry->text, "invalid value", 13);
+    entry = &s_write.answers[1];
+    Dc_memcpy(entry->address, "/groups/3/hidden", 16);
+    Dc_memcpy(entry->text, "true", 4);
+    entry = &s_write.answers[2];
+    entry->isJoined = 1;
+    Dc_memcpy(entry->address, "/groups/3/name", 14);
+    entry->value = DC_STR("\"Hall\"");
+    entry = &s_write.answers[3];
+    entry->value = DC_STR("\"/schedules/1 deleted.\"");
+    entry = &s_write.answers[4];
+    entry->isRaw = 1;
+    Dc_memcpy(entry->text, "{}", 2);
+}
+
 static void testLegacyAnswers(void)
 {
     char room[512];
@@ -161,30 +190,12 @@ static void testLegacyAnswers(void)
 
     Dc_memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, room, sizeof(room));
-    RestApi_SuccessIdText(&answer, 12);
-    CHECK(testAnswers(&answer, 200, "[{\"success\":{\"id\":\"12\"}}]"),
-          "a success of an id as text, as of a group made");
-
-    Dc_memset(&answer, 0, sizeof(answer));
-    JsonWrite_Init(&answer.json, room, sizeof(room));
-    answer.status = 200;
-    JsonWrite_ArrayBegin(&answer.json);
-    RestApi_SuccessRaw(&answer.json, DC_STR("/groups/3/name"), DC_STR("\"Hall\""));
-    RestApi_SuccessBegin(&answer.json, DC_STR("/groups/3/action/on"));
-    JsonWrite_Bool(&answer.json, 1);
-    RestApi_SuccessEnd(&answer.json);
-    JsonWrite_ArrayEnd(&answer.json);
-    CHECK(testAnswers(&answer, 200, "[{\"success\":{\"/groups/3/name\":\"Hall\"}},"
-                                    "{\"success\":{\"/groups/3/action/on\":true}}]"),
-          "one success a key, its value raw or the caller's");
-
-    Dc_memset(&answer, 0, sizeof(answer));
-    JsonWrite_Init(&answer.json, room, sizeof(room));
-    RestApi_ErrorOf(&answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ", "x",
-                    ", for parameter, ", "type");
-    CHECK(testAnswers(&answer, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value, x, "
-                                    "for parameter, type\",\"type\":7}}]"),
-          "an error alone, its description of four parts");
+    testWriteAnswers();
+    RestApi_WriteAnswers(&answer, &s_write);
+    CHECK(testAnswers(&answer, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value\","
+                                    "\"type\":7}},{\"success\":{\"/groups/3/hidden\":true,"
+                                    "\"/groups/3/name\":\"Hall\"}},{\"success\":\"/schedules/1 deleted.\"},{}]"),
+          "a write's answers: an error, two successes joined, a value alone and an entry as written");
 }
 
 static void testEtag(void)

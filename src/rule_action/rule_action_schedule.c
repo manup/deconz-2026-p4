@@ -45,8 +45,7 @@ static void ruleActionScheduleFault(RuleActionWrite *write, const ScheduleFault 
     }
     else if (fault->refusal == SCHEDULE_REFUSED_FULL)
     {
-        /* p4's list full, which legacy has not */
-        type = RULE_ACTION_ERR_SENSOR_LIST_FULL;
+        type = RULE_ACTION_ERR_SCHEDULES_FULL;
         a = "list full";
     }
 

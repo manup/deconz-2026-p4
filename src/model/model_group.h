@@ -106,6 +106,9 @@ void ModelGroups_Init(ModelGroups *groups);
 ModelGroup *ModelGroups_ByAddress(ModelGroups *groups, uint16_t address);
 /* The group of address, deleted ones too, for a reader; 0 for none. */
 const ModelGroup *ModelGroups_Of(const ModelGroups *groups, uint16_t address);
+/* The group of legacy's /groups/<id>: its address, legacy's All group at 0; 0 for none, or a
+   deleted one. */
+const ModelGroup *ModelGroups_ById(const ModelGroups *groups, uint16_t id);
 
 /* The lowest address from 1 no group holds, a deleted one's included, nor the All group's, as
    legacy's createGroup draws one; 0 when the table is full. */

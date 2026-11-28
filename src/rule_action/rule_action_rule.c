@@ -14,7 +14,6 @@
 #include "u_sstream_ex.h"
 #include "rule_action_inner.h"
 
-#define RULE_ACTION_RULE_TOKENS 256         /* a body's conditions and actions */
 
 /* a list's JSON as legacy writes it into text; 0 when it does not fit */
 static int ruleActionRuleList(JsonParse *json, JsonParseRef list, char *text, DcStr *out)
@@ -99,30 +98,30 @@ static int ruleActionRuleCheck(const Rules *rules, JsonParse *json, JsonParseRef
 }
 
 /* 1 when list is an array of at least one; else 0, the answer its error */
-static int ruleActionRuleHasList(JsonParse *json, JsonParseRef list, const char *address, RuleActionWrite *write)
+static int ruleActionRuleHasList(JsonParse *json, JsonParseRef list, DcStr address, RuleActionWrite *write)
 {
     if (list != JSON_PARSE_NONE && JsonParse_IsArray(json, list) && JsonParse_Count(json, list) >= 1)
         return 1;
 
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DcStr_Bounded(address, 32),
+    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, address,
                           "invalid/missing parameters in body", "", "", "");
     return 0;
 }
 
 /* 1 when list holds max at most; else 0, the answer its error */
-static int ruleActionRuleFits(JsonParse *json, JsonParseRef list, const char *address, uint32_t max,
+static int ruleActionRuleFits(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max,
                               RuleActionWrite *write)
 {
     if (JsonParse_Count(json, list) <= max)
         return 1;
 
-    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_TOO_MANY_ITEMS, DcStr_Bounded(address, 32),
+    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_TOO_MANY_ITEMS, address,
                           "too many items in list", "", "", "");
     return 0;
 }
 
 /* a PUT's list: none, or an array of 1 to max */
-static int ruleActionRuleSetList(JsonParse *json, JsonParseRef list, const char *address, uint32_t max,
+static int ruleActionRuleSetList(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max,
                                  RuleActionWrite *write)
 {
     return list == JSON_PARSE_NONE ||
@@ -192,14 +191,13 @@ static int ruleActionRuleLists(JsonParse *json, JsonParseRef conditions, JsonPar
 static int ruleActionRuleReadMake(const Rules *rules, const char *body, uint32_t length, RuleActionRuleBody *out,
                                   RuleActionWrite *write)
 {
-    static JsonParseToken tokens[RULE_ACTION_RULE_TOKENS];
     JsonParseRef conditions;
     JsonParseRef actions;
     JsonParse json;
 
     Dc_memset(out, 0, sizeof(*out));
 
-    if (JsonParse_Document(&json, body, length, tokens, RULE_ACTION_RULE_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
@@ -218,10 +216,10 @@ static int ruleActionRuleReadMake(const Rules *rules, const char *body, uint32_t
         return 0;
     }
 
-    if (!ruleActionRuleHasList(&json, conditions, "/rules/conditions", write) ||
-        !ruleActionRuleHasList(&json, actions, "/rules/actions", write) ||
-        !ruleActionRuleFits(&json, conditions, "/rules/conditions", RULE_CONDITIONS_MAX, write) ||
-        !ruleActionRuleFits(&json, actions, "/rules/actions", RULE_ACTIONS_MAX, write) ||
+    if (!ruleActionRuleHasList(&json, conditions, DC_STR("/rules/conditions"), write) ||
+        !ruleActionRuleHasList(&json, actions, DC_STR("/rules/actions"), write) ||
+        !ruleActionRuleFits(&json, conditions, DC_STR("/rules/conditions"), RULE_CONDITIONS_MAX, write) ||
+        !ruleActionRuleFits(&json, actions, DC_STR("/rules/actions"), RULE_ACTIONS_MAX, write) ||
         !ruleActionRuleStatus(&json, out, write))
         return 0;
 
@@ -249,22 +247,19 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *bo
                                  RuleActionRuleBody *out, RuleActionWrite *write)
 {
     static const char *const known[] = { "name", "status", "actions", "conditions", "periodic" };
-    static JsonParseToken tokens[RULE_ACTION_RULE_TOKENS];
     char address[32];
+    DcStr at;
     JsonParseRef conditions;
     JsonParseRef actions;
     JsonParseRef name;
     JsonParseRef value;
     JsonParse json;
-    U_SStream ss;
     uint32_t i;
 
     Dc_memset(out, 0, sizeof(*out));
-    U_sstream_init(&ss, address, sizeof(address));
-    U_sstream_put_str(&ss, "/rules/");
-    U_sstream_put_ulonglong(&ss, id);
+    at = RuleActionInner_Address("/rules/", id, "", 0, address, sizeof(address));
 
-    if (JsonParse_Document(&json, body, length, tokens, RULE_ACTION_RULE_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/rules"), "body contains invalid JSON",
@@ -283,7 +278,7 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *bo
         if (i == sizeof(known) / sizeof(known[0]))
         {
             RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE,
-                                  DcStr_Make(address, U_sstream_pos(&ss)), "parameter, ", "", " not available", "");
+                                  at, "parameter, ", "", " not available", "");
             return 0;
         }
     }
@@ -291,8 +286,8 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *bo
     conditions = JsonParse_Member(&json, 0, "conditions");
     actions = JsonParse_Member(&json, 0, "actions");
 
-    if (!ruleActionRuleSetList(&json, conditions, "/rules/conditions", RULE_CONDITIONS_MAX, write) ||
-        !ruleActionRuleSetList(&json, actions, "/rules/actions", RULE_ACTIONS_MAX, write) ||
+    if (!ruleActionRuleSetList(&json, conditions, DC_STR("/rules/conditions"), RULE_CONDITIONS_MAX, write) ||
+        !ruleActionRuleSetList(&json, actions, DC_STR("/rules/actions"), RULE_ACTIONS_MAX, write) ||
         !ruleActionRuleStatus(&json, out, write))
         return 0;
 
@@ -300,8 +295,8 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *bo
 
     if (name != JSON_PARSE_NONE && !ruleActionRuleName(&json, name, out))
     {
-        U_sstream_put_str(&ss, "/name");
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Make(address, U_sstream_pos(&ss)),
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
+                              RuleActionInner_Address("/rules/", id, "/name", 0, address, sizeof(address)),
                               "invalid value, ", out->input.name, ", for parameter, name", "");
         return 0;
     }
@@ -311,7 +306,7 @@ static int ruleActionRuleReadSet(const Rules *rules, uint16_t id, const char *bo
 
     if (!ruleActionRuleLists(&json, conditions, actions, out))
     {
-        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL, DcStr_Make(address, U_sstream_pos(&ss)),
+        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL, at,
                               "Internal error, no room for the rule", "", "", "");
         return 0;
     }
@@ -329,7 +324,6 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
     static const char *const keys[] = { "/actions", "/conditions", "/name", "/status" };
     char address[48];
     DcStr values[4];
-    U_SStream ss;
     uint32_t count = 0;
     uint32_t i;
 
@@ -343,11 +337,8 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
         if (values[i].length == 0)
             continue;
 
-        U_sstream_init(&ss, address, sizeof(address));
-        U_sstream_put_str(&ss, "/rules/");
-        U_sstream_put_ulonglong(&ss, id);
-        U_sstream_put_str(&ss, keys[i]);
-        RuleActionInner_SuccessOf(write, DcStr_Make(address, U_sstream_pos(&ss)), values[i], count > 0);
+        RuleActionInner_SuccessOf(write, RuleActionInner_Address("/rules/", id, keys[i], 0, address, sizeof(address)),
+                                  values[i], count > 0);
         count++;
     }
 

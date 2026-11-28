@@ -378,7 +378,7 @@ int RestSensors_SetConfig(const Model *model, uint16_t id, const char *body, uin
 int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uint32_t length,
                           const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restSensorAnswer(RuleAction_Sensor(RestApi_Write(), model, sink, id, body, length), answer);
+    return restSensorAnswer(RuleAction_SensorSet(RestApi_Write(), model, sink, id, body, length), answer);
 }
 
 int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,

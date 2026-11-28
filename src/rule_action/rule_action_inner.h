@@ -16,11 +16,12 @@
 
 #include "rule_action.h"
 
-/* legacy's errorToMap types */
 /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
 #define RULE_ACTION_UNIQUEID_MIN 26
 #define RULE_ACTION_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
+#define RULE_ACTION_BUSY_TEXT "Internal error, 951"   /* legacy's text of ERR_BRIDGE_BUSY in an internal error */
 
+/* legacy's errorToMap types */
 #define RULE_ACTION_ERR_INVALID_JSON 2
 #define RULE_ACTION_ERR_RESOURCE_NOT_AVAILABLE 3
 #define RULE_ACTION_ERR_MISSING_PARAMETER 5
@@ -35,6 +36,7 @@
 #define RULE_ACTION_ERR_DEVICE_GROUP_TABLE_FULL 302
 #define RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE 501
 #define RULE_ACTION_ERR_SENSOR_LIST_FULL 502
+#define RULE_ACTION_ERR_SCHEDULES_FULL 502      /* p4's, which legacy has not: its sensor list's type */
 #define RULE_ACTION_ERR_RULES_FULL 601
 #define RULE_ACTION_ERR_CONDITION 607
 #define RULE_ACTION_ERR_ACTION 608
@@ -69,24 +71,21 @@ void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id);
 /* An entry of the list as JSON as it is, as legacy writes an empty object. */
 void RuleActionInner_Raw(RuleActionWrite *write, DcStr json);
 
-/* The answer at index made legacy's bridge busy, an error in its place. */
-void RuleActionInner_Busy(RuleActionWrite *write, uint32_t index);
+/* legacy's refusal of a command its queue does not take, internal error (901) "Internal error, 951",
+   status 503: the write answered by it alone, or the answer at index replaced by it. */
+void RuleActionInner_Busy(RuleActionWrite *write, DcStr address);
+void RuleActionInner_BusyAt(RuleActionWrite *write, uint32_t index);
 
 /* address of prefix, id and rest ("/lights/", 5, "/state/on") into out. */
 DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
                               uint32_t cap);
 
-const JsonKey *RuleActionInner_Key(const JsonKeys *keys, const char *name);
 
 /* An id's text as REST's routes read one: 1 and *id, no leading zero but 0 alone; 0 for none, or
    one too large. */
 int RuleActionInner_Id(DcStr text, uint16_t *id);
 
-/* A key's text without the white space around it, as legacy's trimmed(). */
-DcStr RuleActionInner_Trimmed(const JsonKey *key);
 
-/* The group of id, legacy's All group at 0; 0 for none, or a deleted one. */
-const ModelGroup *RuleActionInner_Group(const Model *model, uint16_t id);
 int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max);
 
 /* A command with its parameter when it has one; transitiontime, a parameter of the last. */

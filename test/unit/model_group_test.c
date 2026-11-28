@@ -170,6 +170,20 @@ static void testParse(void)
           out[1].address == 20002, "a device's own groups are those of its mac, a deleted one left out");
 }
 
+static void testById(void)
+{
+    ModelGroups_Init(&s_groups);
+    s_groups.allAddress = 0xfff0;
+    testGroupRow(0xfff0, "", 0);
+    testGroupRow(5, "", 0);
+    testGroupRow(6, "", 1);
+    CHECK(ModelGroups_ById(&s_groups, 0) && ModelGroups_ById(&s_groups, 0)->address == 0xfff0 &&
+          ModelGroups_ById(&s_groups, 5) && ModelGroups_ById(&s_groups, 5)->address == 5,
+          "a group by legacy's id: 0 the All group, another its address");
+    CHECK(!ModelGroups_ById(&s_groups, 6) && !ModelGroups_ById(&s_groups, 7),
+          "none for a deleted one, nor one unknown");
+}
+
 int main(void)
 {
     testAuto();
@@ -177,5 +191,6 @@ int main(void)
     testLongName();
     testDeletedAndFull();
     testParse();
+    testById();
     return Harness_Finish("unit.model_group");
 }

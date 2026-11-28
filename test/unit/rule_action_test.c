@@ -13,6 +13,8 @@
    answers as legacy's, a write of no resource the API has legacy's 404, a light there is not
    too. A light's state is unit.model's, on its light with its commands. */
 
+#include <stdlib.h>
+
 #include "harness.h"
 #include "harness_atoms.h"
 #include "dc_mem.h"
@@ -75,7 +77,27 @@ static int testRecall(void *context, uint16_t address, uint8_t id)
     return 1;
 }
 
-static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .sceneRecall = testRecall };
+static uint32_t s_searches;
+
+static DcStatus testSearch(void *context, uint32_t seconds)
+{
+    (void)context;
+    (void)seconds;
+    s_searches++;
+    return DC_OK;
+}
+
+static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
+                                       .search = testSearch };
+
+/* POST /sensors of body: 1 when it searched */
+static int testSearched(const char *body)
+{
+    uint32_t searches = s_searches;
+
+    RuleAction_SensorCreate(&s_write, &s_model, &s_sink, body, (uint32_t)Dc_strnlen(body, 64));
+    return s_searches == searches + 1 && s_write.status == 200;
+}
 
 /* the action of address and method: 1 when it is no write of the API's, nothing asked */
 static int testIsRun(const char *address, const char *method)
@@ -195,7 +217,8 @@ static uint16_t testRule(const char *name, const char *method, const char *addre
     if (s_turnWrite.status != 200)
         return 0;
 
-    return (uint16_t)(s_turnWrite.answers[0].text[1] - '0');
+    /* its success's id, "<id>" as text */
+    return (uint16_t)strtoul(s_turnWrite.answers[0].text + 1, 0, 10);
 }
 
 /* sensor 9's flag set: the rules it triggers fired at the turn */
@@ -311,6 +334,9 @@ int main(void)
           "a light there is not: not 200, nothing asked");
     CHECK(!testAct("/api/KEY/sensors/7/state", "{\"flag\": true}"),
           "a sensor's state mapped: a sensor there is not, not 200, nothing run");
+    CHECK(testSearched("") && testSearched(" \r\n") && testSearched("{}") && testSearched(" { } ") &&
+              testSearched("}{") && testSearched("[1]"),
+          "POST /sensors of a body that is no object of a key, JSON or not: legacy's search");
     testReentry();
     return Harness_Finish("unit.rule_action");
 }

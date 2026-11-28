@@ -164,8 +164,6 @@ ModelItemResult ModelItem_SetTime(ModelItem *item, int64_t epochMs);
    String's text, a time's text in any form a time takes; then as ModelItem_Set. */
 ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text);
 
-/* text with ASCII spaces off both ends, as a String item takes it. */
-DcStr ModelItem_Trimmed(DcStr text);
 
 /* The value as the log shows it and a kept row holds it, terminated; its length. A time
    in its format; a time not served "?". */

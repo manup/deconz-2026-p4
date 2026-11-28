@@ -121,3 +121,21 @@ DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out)
 
     return DC_OK;
 }
+
+const JsonKey *JsonKeys_Find(const JsonKeys *keys, const char *name)
+{
+    uint32_t i;
+
+    for (i = 0; i < keys->count; i++)
+    {
+        if (Dc_streq(keys->keys[i].name, name))
+            return &keys->keys[i];
+    }
+
+    return 0;
+}
+
+DcStr JsonKey_Text(const JsonKey *key)
+{
+    return DcStr_Bounded(key->text, sizeof(key->text));
+}

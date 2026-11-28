@@ -55,4 +55,10 @@ typedef struct JsonKeys
    invalid JSON; DC_ERR_NO_SPACE for more keys than it holds, or a name too long. */
 DcStatus JsonKeys_Parse(const char *body, uint32_t length, JsonKeys *out);
 
+/* A key's text, a string's unescaped or a value's as written. */
+DcStr JsonKey_Text(const JsonKey *key);
+
+/* The key of name; 0 for none. */
+const JsonKey *JsonKeys_Find(const JsonKeys *keys, const char *name);
+
 #endif /* JSON_KEYS_H */

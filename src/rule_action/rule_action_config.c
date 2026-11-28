@@ -12,7 +12,6 @@
 #include "u_sstream_ex.h"
 #include "rule_action_inner.h"
 
-#define RULE_ACTION_CONFIG_TOKENS 128
 #define RULE_ACTION_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest; legacy opens again past it */
 #define RULE_ACTION_UNLOCK_MAX 600          /* legacy's MAX_UNLOCK_GATEWAY_TIME */
 
@@ -48,7 +47,6 @@ static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, Json
 void RuleAction_Config(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, const char *body,
                        uint32_t length)
 {
-    JsonParseToken tokens[RULE_ACTION_CONFIG_TOKENS];
     JsonParseRef permit;
     JsonParseRef unlock;
     long permitS = -1;
@@ -57,7 +55,7 @@ void RuleAction_Config(RuleActionWrite *write, const Model *model, const RuleAct
 
     RuleActionInner_Begin(write, model, 0, sink);
 
-    if (JsonParse_Document(&json, body, length, tokens, RULE_ACTION_CONFIG_TOKENS) != DC_OK ||
+    if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/config"),

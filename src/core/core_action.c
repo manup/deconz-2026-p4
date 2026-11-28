@@ -64,37 +64,37 @@ static int coreActionRemoveLight(void *context, uint16_t lightId, uint16_t addre
     return CoreActor_GroupRemoveLight(lightId, address);
 }
 
-static DcStatus coreActionRemoveGroup(void *context, uint16_t address)
+static DcStatus coreActionDeleteGroup(void *context, uint16_t address)
 {
     (void)context;
     return CoreActor_DeleteGroup(address);
 }
 
-static uint8_t coreActionSceneMake(void *context, uint16_t address, uint8_t id, DcStr name)
+static uint8_t coreActionMakeScene(void *context, uint16_t address, uint8_t id, DcStr name)
 {
     (void)context;
     return CoreActor_SceneMake(address, id, name);
 }
 
-static int coreActionSceneStore(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+static int coreActionStoreScene(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
 {
     (void)context;
     return CoreActor_SceneStore(address, id, hasTt, tt);
 }
 
-static int coreActionSceneRecall(void *context, uint16_t address, uint8_t id)
+static int coreActionRecallScene(void *context, uint16_t address, uint8_t id)
 {
     (void)context;
     return CoreActor_SceneRecall(address, id);
 }
 
-static int coreActionSceneName(void *context, uint16_t address, uint8_t id, DcStr name)
+static int coreActionNameScene(void *context, uint16_t address, uint8_t id, DcStr name)
 {
     (void)context;
     return CoreActor_SceneName(address, id, name);
 }
 
-static int coreActionSceneDelete(void *context, uint16_t address, uint8_t id)
+static int coreActionDeleteScene(void *context, uint16_t address, uint8_t id)
 {
     (void)context;
     return CoreActor_SceneDelete(address, id);
@@ -273,12 +273,12 @@ static const RuleActionSink s_sink = {
     .setGroupHidden = coreActionSetGroupHidden,
     .addLight = coreActionAddLight,
     .removeLight = coreActionRemoveLight,
-    .removeGroup = coreActionRemoveGroup,
-    .sceneMake = coreActionSceneMake,
-    .sceneStore = coreActionSceneStore,
-    .sceneRecall = coreActionSceneRecall,
-    .sceneName = coreActionSceneName,
-    .sceneDelete = coreActionSceneDelete,
+    .deleteGroup = coreActionDeleteGroup,
+    .makeScene = coreActionMakeScene,
+    .storeScene = coreActionStoreScene,
+    .recallScene = coreActionRecallScene,
+    .nameScene = coreActionNameScene,
+    .deleteScene = coreActionDeleteScene,
     .isWritten = coreActionIsWritten,
     .isFromDevice = coreActionIsFromDevice,
     .requestItems = coreActionItems,

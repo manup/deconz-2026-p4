@@ -150,25 +150,6 @@ DcStatus ModelItem_DefineStamp(ModelItemDef *def, const char *stamp, uint32_t in
     return DC_ERR_INVALID;
 }
 
-static int modelIsSpace(char c)
-{
-    return c == ' ' || (c >= 0x09 && c <= 0x0d);
-}
-
-DcStr ModelItem_Trimmed(DcStr text)
-{
-    while (text.length > 0 && modelIsSpace(text.text[0]))
-    {
-        text.text++;
-        text.length--;
-    }
-
-    while (text.length > 0 && modelIsSpace(text.text[text.length - 1]))
-        text.length--;
-
-    return text;
-}
-
 /* The nearest integer, a half away from zero; 0 when d is not finite or is out of an int64. */
 static int modelRound(double d, int64_t *out)
 {
@@ -206,7 +187,7 @@ static int modelTextOf(const ModelValue *value, char *storage, uint32_t cap, DcS
     switch (value->kind)
     {
     case MODEL_VALUE_STRING:
-        *out = ModelItem_Trimmed(value->text);
+        *out = DcStr_Trimmed(value->text);
         return 1;
 
     case MODEL_VALUE_BOOL:
@@ -278,7 +259,7 @@ ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value)
             return MODEL_ITEM_REFUSED;
 
         /* a time with no zone is UTC, as every time served is */
-        text = ModelItem_Trimmed(value->text);
+        text = DcStr_Trimmed(value->text);
 
         if (DcTime_Parse(text.text, text.length, &n, &hasZone) != DC_OK || n <= 0)
             return MODEL_ITEM_REFUSED;
@@ -357,7 +338,7 @@ ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text)
 
     Dc_memset(&value, 0, sizeof(value));
     value.kind = MODEL_VALUE_NUMBER;
-    text = ModelItem_Trimmed(text);
+    text = DcStr_Trimmed(text);
 
     switch (item->type)
     {

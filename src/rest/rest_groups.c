@@ -19,8 +19,6 @@
 #include "rule_action.h"
 
 #define REST_GROUPS_SCRATCH_MAX 4096    /* a group's JSON, its etag hashed from it */
-#define REST_GROUPS_NAME_MAX 32         /* legacy's longest name of a group */
-#define REST_GROUPS_LIST_TOKENS 160     /* a list of ids in a body */
 
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
 /* the write's answers, or for no such group or scene not found: 0 */
@@ -95,22 +93,6 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
         out->id = RestId_Parse(route->parts[3]);
         out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
     }
-}
-
-const ModelGroup *RestGroups_Find(const Model *model, uint16_t id)
-{
-    const ModelGroup *group;
-    uint16_t address = id;
-
-    if (id == 0)
-        address = model->groups.allAddress;
-
-    group = ModelGroups_Of(&model->groups, address);
-
-    if (group && group->isDeleted)
-        return 0;
-
-    return group;
 }
 
 /* a light's item of name, its value's; 0 when it has none */
@@ -313,7 +295,7 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
 int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
 {
     char etag[REST_API_ETAG_LENGTH + 1];
-    const ModelGroup *group = RestGroups_Find(model, id);
+    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     JsonWrite scratch;
     DcStr text;
 
@@ -416,7 +398,7 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
     if (address == model->groups.allAddress)
         id = 0;
 
-    if (!RestGroups_Find(model, id))
+    if (!ModelGroups_ById(&model->groups, id))
         return 0;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -459,7 +441,7 @@ static int restGroupsTextBefore(uint32_t a, uint32_t b)
 
 int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
 {
-    const ModelGroup *group = RestGroups_Find(model, id);
+    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     const ModelScene *scene;
     char text[REST_ID_TEXT_MAX];
     uint8_t ids[256];
@@ -524,7 +506,7 @@ int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
 
 int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite *out)
 {
-    const ModelGroup *group = RestGroups_Find(model, id);
+    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     const ModelScene *scene = 0;
     const ModelSceneLight *light;
     char text[REST_ID_TEXT_MAX];

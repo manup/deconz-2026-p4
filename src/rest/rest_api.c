@@ -80,35 +80,6 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id)
     JsonWrite_ArrayEnd(&answer->json);
 }
 
-void RestApi_ErrorOf(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, const char *a, const char *b,
-                     const char *c, const char *d)
-{
-    char text[160];
-    U_SStream ss;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
-    U_sstream_put_str(&ss, d);
-    RestApi_Error(answer, status, type, address, DcStr_Make(text, U_sstream_pos(&ss)));
-}
-
-void RestApi_SuccessIdText(RestAnswer *answer, uint32_t id)
-{
-    char text[12];
-    U_SStream ss;
-
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_ulonglong(&ss, id);
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-    RestApi_SuccessBegin(&answer->json, DC_STR("id"));
-    JsonWrite_String(&answer->json, DcStr_Make(text, U_sstream_pos(&ss)));
-    RestApi_SuccessEnd(&answer->json);
-    JsonWrite_ArrayEnd(&answer->json);
-}
-
 void RestApi_SuccessBegin(JsonWrite *out, DcStr address)
 {
     JsonWrite_ObjectBegin(out);
@@ -121,13 +92,6 @@ void RestApi_SuccessEnd(JsonWrite *out)
 {
     JsonWrite_ObjectEnd(out);
     JsonWrite_ObjectEnd(out);
-}
-
-void RestApi_SuccessRaw(JsonWrite *out, DcStr address, DcStr raw)
-{
-    RestApi_SuccessBegin(out, address);
-    JsonWrite_Raw(out, raw);
-    RestApi_SuccessEnd(out);
 }
 
 void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])

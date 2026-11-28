@@ -162,7 +162,12 @@ void RuleActionInner_Raw(RuleActionWrite *write, DcStr json)
     U_sstream_put_strn(&ss, json.text, json.length);
 }
 
-void RuleActionInner_Busy(RuleActionWrite *write, uint32_t index)
+void RuleActionInner_Busy(RuleActionWrite *write, DcStr address)
+{
+    RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL, address, RULE_ACTION_BUSY_TEXT, "", "", "");
+}
+
+void RuleActionInner_BusyAt(RuleActionWrite *write, uint32_t index)
 {
     RuleActionAnswer *busy = &write->answers[index];
 
@@ -170,7 +175,7 @@ void RuleActionInner_Busy(RuleActionWrite *write, uint32_t index)
     busy->isJoined = 0;
     busy->type = RULE_ACTION_ERR_INTERNAL;
     Dc_memset(busy->text, 0, sizeof(busy->text));
-    Dc_memcpy(busy->text, "Internal error, 951", 19);
+    Dc_memcpy(busy->text, RULE_ACTION_BUSY_TEXT, sizeof(RULE_ACTION_BUSY_TEXT) - 1);
 }
 
 DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
@@ -190,19 +195,6 @@ DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest,
     }
 
     return DcStr_Make(out, U_sstream_pos(&ss));
-}
-
-const JsonKey *RuleActionInner_Key(const JsonKeys *keys, const char *name)
-{
-    uint32_t i;
-
-    for (i = 0; i < keys->count; i++)
-    {
-        if (Dc_streq(keys->keys[i].name, name))
-            return &keys->keys[i];
-    }
-
-    return 0;
 }
 
 int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max)
@@ -450,7 +442,7 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
         id = ruleActionSensorId(model, path->parts[0]);
 
     if (path->partCount == 1 && isPut)
-        return RuleAction_Sensor(write, model, sink, id, body.text, body.length);
+        return RuleAction_SensorSet(write, model, sink, id, body.text, body.length);
 
     if (path->partCount == 1 && DcStr_EqualText(method, "DELETE"))
         return RuleAction_SensorDelete(write, model, sink, id, body.text, body.length);
@@ -494,7 +486,7 @@ static int ruleActionGet(const Model *model, const RuleActionSink *sink, const R
         return Model_ByRestId(model, 0, id, &resource) != 0 || ModelVirtuals_ByIdConst(&model->virtuals, id);
 
     if (DcStr_EqualText(path->resource, "groups"))
-        return RuleActionInner_Group(model, id) != 0;
+        return ModelGroups_ById(&model->groups, id) != 0;
 
     if (DcStr_EqualText(path->resource, "rules"))
         return Rules_Find(sink->rules(sink->context), id) != 0;

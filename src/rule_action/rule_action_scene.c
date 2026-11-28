@@ -9,7 +9,6 @@
  */
 
 #include "dc_mem.h"
-#include "json_write.h"
 #include "u_sstream_ex.h"
 #include "rule_action_inner.h"
 
@@ -40,10 +39,16 @@ static void ruleActionSceneDuplicate(RuleActionWrite *write, DcStr address, cons
     RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_DUPLICATE, address, "resource, ", path, ", already exists", "");
 }
 
+/* legacy's storeScene's refusal: bridge busy (951) "gateway busy" */
+static void ruleActionSceneBusy(RuleActionWrite *write, DcStr address)
+{
+    RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, address, "gateway busy", "", "", "");
+}
+
 int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
                            const char *body, uint32_t length)
 {
-    const ModelGroup *group = RuleActionInner_Group(model, id);
+    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     const ModelScene *other;
     const JsonKey *key;
     char scenes[RULE_ACTION_ADDRESS_MAX];
@@ -69,11 +74,11 @@ int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const Rul
         return 1;
     }
 
-    key = RuleActionInner_Key(&write->keys, "name");
+    key = JsonKeys_Find(&write->keys, "name");
 
     if (key)
     {
-        name = RuleActionInner_Trimmed(key);
+        name = DcStr_Trimmed(JsonKey_Text(key));
 
         if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
         {
@@ -96,7 +101,7 @@ int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const Rul
         }
     }
 
-    key = RuleActionInner_Key(&write->keys, "id");
+    key = JsonKeys_Find(&write->keys, "id");
 
     if (key)
     {
@@ -118,11 +123,11 @@ int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const Rul
         }
     }
 
-    made = sink->sceneMake(sink->context, group->address, sceneId, name);
+    made = sink->makeScene(sink->context, group->address, sceneId, name);
 
     if (made == 0)
     {
-        RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, at, "gateway busy", "", "", "");
+        ruleActionSceneBusy(write, at);
         return 1;
     }
 
@@ -199,13 +204,11 @@ static int ruleActionSceneOf(const Model *model, const ModelGroup *group, DcStr 
 int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
                      DcStr sceneText, RuleActionSceneCall call, const char *body, uint32_t length)
 {
-    const ModelGroup *group = RuleActionInner_Group(model, id);
+    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     const JsonKey *key;
     char sceneAddress[RULE_ACTION_ADDRESS_MAX];
     char parameter[RULE_ACTION_ADDRESS_MAX];
-    char name[RULE_ACTION_TEXT_MAX];
-    JsonWrite json;
-    DcStr written;
+    DcStr name;
     DcStr at;
     uint8_t sceneId = 0;
     uint16_t tt = 0;
@@ -220,15 +223,15 @@ int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActio
 
     if (call == RULE_ACTION_SCENE_DELETE)
     {
-        (void)sink->sceneDelete(sink->context, group->address, sceneId);
+        (void)sink->deleteScene(sink->context, group->address, sceneId);
         RuleActionInner_SuccessId(write, sceneId);
         return 1;
     }
 
     if (call == RULE_ACTION_SCENE_RECALL)
     {
-        if (!sink->sceneRecall(sink->context, group->address, sceneId))
-            RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, at, "gateway busy", "", "", "");
+        if (!sink->recallScene(sink->context, group->address, sceneId))
+            ruleActionSceneBusy(write, at);
         else
             RuleActionInner_SuccessId(write, sceneId);
 
@@ -245,7 +248,7 @@ int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActio
 
     if (call == RULE_ACTION_SCENE_STORE)
     {
-        key = RuleActionInner_Key(&write->keys, "transitiontime");
+        key = JsonKeys_Find(&write->keys, "transitiontime");
 
         if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
         {
@@ -261,8 +264,8 @@ int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActio
             tt = (uint16_t)key->number;
         }
 
-        if (!sink->sceneStore(sink->context, group->address, sceneId, hasTt, tt))
-            RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, at, "gateway busy", "", "", "");
+        if (!sink->storeScene(sink->context, group->address, sceneId, hasTt, tt))
+            ruleActionSceneBusy(write, at);
         else
             RuleActionInner_SuccessId(write, sceneId);
 
@@ -270,25 +273,23 @@ int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActio
     }
 
     /* PUT …/scenes/<sid>: its name */
-    key = RuleActionInner_Key(&write->keys, "name");
+    key = JsonKeys_Find(&write->keys, "name");
     (void)ruleActionSceneAddress(id, sceneId, "/name", parameter, sizeof(parameter));
 
-    if (key && (key->value != JSON_KEY_STRING || RuleActionInner_Trimmed(key).length > MODEL_SCENE_NAME_MAX))
+    if (!key)
+        return 1;
+
+    name = DcStr_Trimmed(JsonKey_Text(key));
+
+    if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
                               "invalid value, ", key->text, ", for parameter, ", parameter);
         return 1;
     }
 
-    if (key && RuleActionInner_Trimmed(key).length > 0 &&
-        sink->sceneName(sink->context, group->address, sceneId, RuleActionInner_Trimmed(key)))
-    {
-        JsonWrite_Init(&json, name, sizeof(name));
-        JsonWrite_String(&json, RuleActionInner_Trimmed(key));
-
-        if (JsonWrite_Finish(&json, &written) == DC_OK)
-            RuleActionInner_Success(write, DcStr_Bounded(parameter, sizeof(parameter)), written, 0);
-    }
+    if (name.length > 0 && sink->nameScene(sink->context, group->address, sceneId, name))
+        RuleActionInner_SuccessText(write, DcStr_Bounded(parameter, sizeof(parameter)), name);
 
     return 1;
 }

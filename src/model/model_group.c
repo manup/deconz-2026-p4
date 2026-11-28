@@ -423,6 +423,22 @@ const ModelGroup *ModelGroups_Of(const ModelGroups *groups, uint16_t address)
     return &groups->groups[i];
 }
 
+const ModelGroup *ModelGroups_ById(const ModelGroups *groups, uint16_t id)
+{
+    const ModelGroup *group;
+    uint16_t address = id;
+
+    if (id == 0)
+        address = groups->allAddress;
+
+    group = ModelGroups_Of(groups, address);
+
+    if (group && group->isDeleted)
+        return 0;
+
+    return group;
+}
+
 uint16_t ModelGroups_FreeAddress(const ModelGroups *groups)
 {
     uint32_t address;

@@ -325,13 +325,13 @@ static const RuleActionSink s_writer = { .makeGroup = testMake,
                                          .setGroupHidden = testSetHidden,
                                          .addLight = testAddLight,
                                          .removeLight = testRemoveLight,
-                                         .removeGroup = testRemove,
+                                         .deleteGroup = testRemove,
                                          .actGroup = testAct,
-                                         .sceneMake = testSceneMake,
-                                         .sceneStore = testSceneStore,
-                                         .sceneRecall = testSceneRecall,
-                                         .sceneName = testSceneName,
-                                         .sceneDelete = testSceneDelete };
+                                         .makeScene = testSceneMake,
+                                         .storeScene = testSceneStore,
+                                         .recallScene = testSceneRecall,
+                                         .nameScene = testSceneName,
+                                         .deleteScene = testSceneDelete };
 
 /* a scene call on group 5: 0 the list, 1 one, 2 make, 3 set (path), as the router names it */
 static int testScene(int which, const char *path, HttpMethod method, const char *body, uint16_t status,
@@ -552,7 +552,7 @@ static void testWrites(void)
     CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),
           "kept (--all-group): /groups/0 switched");
     s_model.groups.isAllKept = 0;
-    CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !RestGroups_Find(&s_model, 1),
+    CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
     CHECK(!RestGroups_Delete(&s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");
 }

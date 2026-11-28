@@ -38,6 +38,12 @@ int main(void)
           "a bool, 1 for true");
     CHECK(s_keys.keys[5].value == JSON_KEY_OTHER && DcStr_EqualText(s_keys.keys[5].raw, "[0.1, 0.2]"),
           "a list: other, its JSON as written");
+    CHECK(JsonKeys_Find(&s_keys, "ct") == &s_keys.keys[2] && !JsonKeys_Find(&s_keys, "c") &&
+              DcStr_EqualText(JsonKey_Text(JsonKeys_Find(&s_keys, "alert")), "select"),
+          "a key found by its name, its text a view");
+    CHECK(DcStr_EqualText(DcStr_Trimmed(DC_STR(" \t\v\f\r\nHall \n")), "Hall") &&
+              DcStr_Trimmed(DC_STR(" \t ")).length == 0,
+          "trimmed as QString::trimmed: space and \\t to \\r at both ends");
     CHECK(JsonKeys_Parse("{}", 2, &s_keys) == DC_ERR_INVALID && JsonKeys_Parse("[1]", 3, &s_keys) == DC_ERR_INVALID &&
               JsonKeys_Parse("{\"on\":", 6, &s_keys) == DC_ERR_INVALID,
           "no key, no object, no JSON: invalid, legacy's invalid JSON");

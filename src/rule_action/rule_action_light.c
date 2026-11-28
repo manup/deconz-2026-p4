@@ -230,7 +230,7 @@ int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devi
              Device_CommandOf(devices, write->device, write->resource, "bri", &command))
     {
         /* legacy's 255 is 254; below the command's range its least */
-        value = RuleActionInner_Clamp((int64_t)RuleActionInner_Key(&write->keys, "bri")->number, 0, 0xfe);
+        value = RuleActionInner_Clamp((int64_t)JsonKeys_Find(&write->keys, "bri")->number, 0, 0xfe);
 
         if (ruleActionLightParam(write, &command, "bri", &min, &max) == 1)
             value = RuleActionInner_Clamp(value, min, max);
@@ -242,7 +242,7 @@ int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devi
     if (hasCt && Device_CommandOf(devices, write->device, write->resource, "ct", &command))
     {
         /* legacy's clamp to the light's own range, then the command's */
-        value = (int64_t)RuleActionInner_Key(&write->keys, "ct")->number;
+        value = (int64_t)JsonKeys_Find(&write->keys, "ct")->number;
         min = ruleActionLightNumber(write, "cap/color/ct/min", 0);
         max = ruleActionLightNumber(write, "cap/color/ct/max", 0);
 
@@ -267,7 +267,7 @@ int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devi
                                        write->commandCount);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->commandCount; i++)
-        RuleActionInner_Busy(write, write->successes[i]);
+        RuleActionInner_BusyAt(write, write->successes[i]);
 
     return 1;
 }

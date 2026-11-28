@@ -262,7 +262,7 @@ static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
     if (!ZclCodec_StringOf(record, text, sizeof(text)))
         return 0;
 
-    return Model_Name(model, ModelItem_Trimmed(DcStr_Bounded(text, sizeof(text))));
+    return Model_Name(model, DcStr_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
@@ -335,8 +335,8 @@ static void deviceTakeKept(Devices *devices, ModelDevice *device, const ModelKep
     }
 
     /* trimmed as Basic's are: p4 kept names untrimmed before 2026-11-16, legacy never did */
-    device->manufacturer = Model_Name(model, ModelItem_Trimmed(DC_TEXT_GET(kept->manufacturer)));
-    device->model = Model_Name(model, ModelItem_Trimmed(DC_TEXT_GET(kept->model)));
+    device->manufacturer = Model_Name(model, DcStr_Trimmed(DC_TEXT_GET(kept->manufacturer)));
+    device->model = Model_Name(model, DcStr_Trimmed(DC_TEXT_GET(kept->model)));
     device->otaVersion = kept->otaVersion;
     device->zoneType = kept->zoneType;
     device->hasZoneType = kept->zoneType != 0;

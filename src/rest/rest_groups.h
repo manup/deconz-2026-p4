@@ -50,9 +50,6 @@ typedef struct RestGroupsRoute
 /* What route, a path of /groups, names for method; *out always written. */
 void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute *out);
 
-/* The group of id: its address, 0 legacy's All group; 0 for none or a deleted one. */
-const ModelGroup *RestGroups_Find(const Model *model, uint16_t id);
-
 /* GET /groups/<id> as legacy's groupToMap: action, the last command's values (legacy's
    defaults before one), class of a Room, devicemembership, etag, id, lights (each light that
    lists the group), name, scenes, state (any_on and all_on of its reachable lights), type,
