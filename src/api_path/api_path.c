@@ -10,6 +10,7 @@
 
 #include "dc_mem.h"
 #include "model_rest_id.h"
+#include "model_scene.h"
 #include "api_path.h"
 
 int ApiPath_Parse(DcStr path, ApiPath *out)
@@ -148,7 +149,7 @@ static void apiRouteScenes(const DcStr *parts, uint32_t count, HttpMethod method
     }
 
     out->sceneText = parts[2];
-    out->hasScene = ModelRestId_Parse(parts[2], &scene) && scene < 256;
+    out->hasScene = ModelRestId_Parse(parts[2], &scene) && scene < MODEL_SCENE_IDS;
     out->scene = (uint8_t)scene;
 
     if (count == 3)

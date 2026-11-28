@@ -20,6 +20,7 @@
 #include "dc_str.h"
 
 #define MODEL_SCENE_MAX 128                 /* the scenes of every group */
+#define MODEL_SCENE_IDS 256                 /* a group's scene ids, 0 to 255 */
 #define MODEL_SCENE_LIGHTS_MAX 16           /* a scene's lights */
 #define MODEL_SCENE_NAME_MAX 32             /* legacy's MAX_SCENE_NAME_LENGTH */
 #define MODEL_SCENE_TT_DEFAULT 10           /* legacy's transition time of a new scene, 1 s */

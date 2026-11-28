@@ -75,7 +75,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     if (key && (key->value != JSON_KEY_STRING || name->length > MODEL_SCENE_NAME_MAX))
         return ruleActionNewSceneRefused(write, id, key);
 
-    for (i = 0; key && i < RULE_ACTION_SCENE_IDS; i++)
+    for (i = 0; key && i < MODEL_SCENE_IDS; i++)
     {
         other = ModelScenes_FindConst(scenes, group->address, (uint8_t)i);
 
@@ -91,7 +91,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
     if (!key)
         return 1;
 
-    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number >= RULE_ACTION_SCENE_IDS)
+    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number >= MODEL_SCENE_IDS)
         return ruleActionNewSceneRefused(write, id, key);
 
     *sceneId = (uint8_t)key->number;
@@ -146,13 +146,13 @@ int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body
    legacy's recallScene steps; 0 when it has none */
 static int ruleActionSceneStep(const Model *model, const ModelGroup *group, int step, uint8_t *out)
 {
-    uint8_t ids[RULE_ACTION_SCENE_IDS];
+    uint8_t ids[MODEL_SCENE_IDS];
     uint32_t count = 0;
     uint32_t i;
     int index = -1;
     const ModelScene *scene;
 
-    for (i = 0; i < RULE_ACTION_SCENE_IDS; i++)
+    for (i = 0; i < MODEL_SCENE_IDS; i++)
     {
         scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
 

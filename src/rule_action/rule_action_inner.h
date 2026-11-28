@@ -17,7 +17,6 @@
 #include "rule_action.h"
 
 #define RULE_ACTION_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
-#define RULE_ACTION_SCENE_IDS 256           /* a group's scene ids, 0 to 255 */
 #define RULE_ACTION_BRI_MAX 255             /* legacy's highest bri of a body */
 #define RULE_ACTION_UINT16_MAX 0xffff       /* a colour temperature's and a transition time's bound */
 #define RULE_ACTION_GROUP_UID_SHORT 11      /* legacy's two lengths of a group's uniqueid */
