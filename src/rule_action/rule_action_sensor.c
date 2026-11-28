@@ -348,40 +348,27 @@ int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *b
     return 1;
 }
 
-int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+/* PUT …/state's keys checked first, the first fault answered alone: of a virtual sensor its
+   every state item, of a device's buttonevent an integer and any other an item there is. 1, or 0 */
+static int ruleActionSensorStateChecked(RuleActionWrite *write)
 {
-    const RuleActionInputs *in = write->in;
-    const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
+    const Model *model = write->in->model;
     char name[RULE_ACTION_SENSOR_KEY_MAX];
     const JsonKey *key;
-    ModelValue value;
     DcAtom atom;
     DcStr text;
-    uint32_t setCount = 0;
     uint32_t i;
 
-    if (!ruleActionSensorBegin(write, id))
-        return 0;
-
-    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
-    {
-        ruleActionSensorInvalidJson(write, "/state");
-        return 1;
-    }
-
-    /* every key checked first, the first fault answered alone */
     for (i = 0; i < write->keys.count; i++)
     {
         key = &write->keys.keys[i];
         text = ruleActionSensorName("state/", key, name, sizeof(name));
         atom = 0;
 
-        /* a virtual sensor's every state item the client's to set */
         if (write->virtual && !ruleActionSensorItem(write, name))
         {
             ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
-            return 1;
+            return 0;
         }
 
         if (write->virtual)
@@ -392,17 +379,30 @@ int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char 
              (DcAtoms_Find(model->atoms, text, &atom) != DC_OK || !Model_ItemDef(model, atom))))
         {
             ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "state/", key);
-            return 1;
+            return 0;
         }
 
         if (Dc_streq(key->name, "buttonevent") && (key->value != JSON_KEY_NUMBER || !key->isInteger))
         {
             ruleActionSensorFault(write, RULE_ACTION_ERR_INVALID_VALUE, "state/", key);
-            return 1;
+            return 0;
         }
     }
 
-    /* one success holding each key set, as legacy writes it */
+    return 1;
+}
+
+/* the state keys set, of a virtual sensor each, of a device's buttonevent: one success holding each
+   set, as legacy writes it; the count set */
+static uint32_t ruleActionSensorStateSet(RuleActionWrite *write, uint16_t id)
+{
+    const RuleActionSink *sink = write->in->sink;
+    char name[RULE_ACTION_SENSOR_KEY_MAX];
+    const JsonKey *key;
+    ModelValue value;
+    uint32_t setCount = 0;
+    uint32_t i;
+
     for (i = 0; i < write->keys.count; i++)
     {
         key = &write->keys.keys[i];
@@ -422,8 +422,25 @@ int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char 
         setCount++;
     }
 
+    return setCount;
+}
+
+int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+{
+    if (!ruleActionSensorBegin(write, id))
+        return 0;
+
+    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    {
+        ruleActionSensorInvalidJson(write, "/state");
+        return 1;
+    }
+
+    if (!ruleActionSensorStateChecked(write))
+        return 1;
+
     /* none set: legacy's empty object */
-    if (setCount == 0)
+    if (ruleActionSensorStateSet(write, id) == 0)
         RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_TAKEN);
 
     return 1;
