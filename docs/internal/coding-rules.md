@@ -1,10 +1,8 @@
 # Coding rules
 
-Binding for every C source in `src/` and `test/`, phoscon_zbstack's rules the model.
-`test/audit/source_audit.py` checks the includes, the calls, the conditional operator,
-the license block, the layer order and the walk of text. The rest is a reader's review.
-Made lean by the owner's word, 2026-11-28: "overall I like our code style and
-architecture gets in better shape. so coding rules could be made lean."
+Binding for every C source in `src/` and `test/`, modelled on phoscon_zbstack's rules.
+`test/audit/source_audit.py` checks what a machine can and lists it; the rest is a
+reader's review.
 
 ## 1. Language and build
 
@@ -13,7 +11,7 @@ architecture gets in better shape. so coding rules could be made lean."
 - Only the platform layer (`src/platform/`) calls the system or the C library; elsewhere
   the one system header is `<stdint.h>`. A platform is chosen by the file the build
   links; one not built is a stub answering `DC_ERR_UNSUPPORTED`.
-- `vendor/` is used as it is, never edited (the owner, 2026-11-15). A u_* library is
+- `vendor/` is used as it is, never edited (2026-11-15). A u_* library is
   extended in an `_ex` module here; a feature branch of it is the last resort. What
   phoscon_zbstack lacks is asked of that project. Known deviation: `u_threads.h` gives
   its includers the platform's thread types; only the log, the runtime and `main.c`
@@ -38,7 +36,7 @@ architecture gets in better shape. so coding rules could be made lean."
   libraries', the stack's prefixes the stack's; the tree's substrate is `Dc_`, the
   platform `Pl_`. No name of `src/` copies one of `vendor/`.
 - A thing of a specification or of legacy is named as they name it: the radio
-  co-processor is the RCP (the owner, 2026-11-16); the Cluster Library's identifiers
+  co-processor is the RCP (2026-11-16); the Cluster Library's identifiers
   live once, in `zcl/zcl_spec.h`, under its names, never a raw number.
 - A module of several files has one header for its users and `<module>_inner.h` for its
   files; a function one file gives the others carries that file's name.
@@ -58,17 +56,16 @@ architecture gets in better shape. so coding rules could be made lean."
 
 ## 4. Memory
 
-- No allocation from the system: memory is static, sized by named constants, as tables,
-  rings and arenas. The actor service and SQLite allocate from static memory of their own;
+- No allocation from the system: memory is static, as tables, rings and arenas. The actor service and SQLite allocate from static memory of their own;
   OpenSSL's heap is the one exception, bounded by a fixed number of TLS connections.
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
-- The whole application takes 32 MiB, 64 at most (the owner, 2026-11-15); a small target
-  takes sizes of its own (the owner, 2026-11-25), so a size stays one named constant.
+- The whole application takes 32 MiB, 64 at most (2026-11-15); a small target takes sizes
+  of its own (2026-11-25), so a size or a limit is one named constant.
 
 ## 5. Style
 
-Clean, rather boring code (the owner, 2026-11-15).
+Clean, rather boring code (2026-11-15).
 
 - Allman braces, 4 spaces, lines kept short enough to read whole.
 - A single statement takes no braces, on its own line; an `if` chain where one branch
@@ -79,21 +76,20 @@ Clean, rather boring code (the owner, 2026-11-15).
 - One expression does one thing: no assignment in a condition, no `++` in an index or an
   argument.
 - Errors are `DcStatus` returns, checked by the caller.
-- Sizes and limits are named constants.
 
 ## 6. Comments
 
-Code says what it does; a comment is the exception, where the code cannot say it (the
-owner's golden rules). A comment is judged by a reader, not counted (the owner, 2026-11-28:
-"this should be more a general way for a llm to check, like is this a comment as we want
-it or is is long or misleading").
+Code says what it does; a comment is the exception, where the code cannot say it. It is
+judged by a reader, never counted (2026-11-28).
 
-- The exceptions: a header saying what a module is for and who owns what, and a
-  function's promise its name cannot carry. Lean, no restatement of the code, no number a
-  constant holds, nothing it does not know.
-- No document, section or plan index named (the owner, 2026-11-18 and 2026-11-28: "In
-  code reference comments like (`docs/x.md §4`, `coding rules §7`) are not allowed.").
-  The reason, in words.
+- A header says what its module is for and who owns what; a function's comment, the
+  promise its name cannot carry; a field's or a constant's, only what its name in its
+  context does not tell (the owner, 2026-11-28: "only if a constants name isn't enough to
+  figure out what it is for via context").
+- Lean: no restatement of the code, no number a constant holds, no claim the code does
+  not keep.
+- No document, section or plan index named, the reason in words (2026-11-18). A
+  specification's section, an RFC's or a FIPS's, may be named, for now (2026-11-28).
 
 ## 7. Diagnostics
 
@@ -104,7 +100,7 @@ it or is is long or misleading").
 
 ## 8. Text
 
-Settled by the owner, 2026-11-16 and 2026-11-17.
+Settled 2026-11-16 and 2026-11-17.
 
 - Text is UTF-8. A ZCL string becomes text only through `ZclCodec_StringText`, as
   legacy's reader makes it.
