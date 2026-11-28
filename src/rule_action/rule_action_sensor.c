@@ -589,18 +589,110 @@ static void ruleActionSensorSearch(RuleActionWrite *write)
     RuleActionInner_Success(write, DC_STR("/sensors/duration"), DcStr_Make(duration, U_sstream_pos(&ss)), 1);
 }
 
-void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
-                             const char *body, uint32_t length)
+/* a new sensor's keys: those required, none legacy's createSensor has not, a CLIP type the model
+   knows and a uniqueid no sensor has; its type's spec, or 0 and the fault */
+static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 {
-    const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
+    const Model *model = write->in->model;
     const ModelVirtualSpec *spec;
     const JsonKey *key;
     DcAtom type = 0;
-    uint16_t made;
     uint32_t i;
+
+    for (i = 0; i < sizeof(s_createRequired) / sizeof(s_createRequired[0]); i++)
+    {
+        key = JsonKeys_Find(&write->keys, s_createRequired[i]);
+
+        if (!key || key->value != JSON_KEY_STRING)
+        {
+            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/sensors"),
+                                  "invalid/missing parameters in body", "", "", "");
+            return 0;
+        }
+    }
+
+    for (i = 0; i < write->keys.count; i++)
+    {
+        if (!ruleActionSensorIsOneOf(write->keys.keys[i].name, s_createKeys,
+                                     sizeof(s_createKeys) / sizeof(s_createKeys[0])))
+        {
+            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, DC_STR("/sensors"),
+                                  "parameter, ", write->keys.keys[i].name, ", not available", "");
+            return 0;
+        }
+    }
+
+    key = JsonKeys_Find(&write->keys, "type");
+
+    if (!DcStr_StartsWith(JsonKey_Text(key), DC_STR("CLIP")))
+    {
+        RuleActionInner_Fault(write, 501, RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE, DC_STR("/sensors"),
+                              "Not allowed to create sensor type", "", "", "");
+        return 0;
+    }
+
+    (void)DcAtoms_Find(model->atoms, JsonKey_Text(key), &type);
+    spec = ModelVirtuals_Spec(&model->virtuals, type);
+
+    if (!spec)
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ",
+                              key->text, ", for parameter, type", "");
+        return 0;
+    }
+
+    key = JsonKeys_Find(&write->keys, "uniqueid");
+
+    /* by uniqueid alone: a short one is no id */
+    if (ruleActionSensorHasUniqueId(model, JsonKey_Text(key)))
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_DUPLICATE, DC_STR("/sensors"), "sensor with uniqueid, ",
+                              key->text, ", already exists", "");
+        return 0;
+    }
+
+    return spec;
+}
+
+/* a new sensor's state and config checked before anything is made: 1, or 0 and the fault */
+static int ruleActionSensorNewItems(RuleActionWrite *write, const ModelVirtualSpec *spec)
+{
     int hasState;
     int hasConfig;
+
+    if ((ruleActionSensorInner(write, "state", &hasState) &&
+         (!hasState || ruleActionSensorCheckKeys(write, spec, "state/", s_createState,
+                                                 sizeof(s_createState) / sizeof(s_createState[0])))) &&
+        (ruleActionSensorInner(write, "config", &hasConfig) &&
+         (!hasConfig || ruleActionSensorCheckKeys(write, spec, "config/", s_createConfig,
+                                                  sizeof(s_createConfig) / sizeof(s_createConfig[0])))))
+        return 1;
+
+    if (write->answerCount == 0)
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/sensors"),
+                              "body contains invalid JSON", "", "", "");
+
+    return 0;
+}
+
+/* the new sensor of id's state and config set: 1, or 0 and the fault of a value not taken */
+static int ruleActionSensorNewSet(RuleActionWrite *write, uint16_t id)
+{
+    int hasState;
+    int hasConfig;
+
+    return !((ruleActionSensorInner(write, "state", &hasState) && hasState &&
+              !ruleActionSensorSetKeys(write, id, "state")) ||
+             (ruleActionSensorInner(write, "config", &hasConfig) && hasConfig &&
+              !ruleActionSensorSetKeys(write, id, "config")));
+}
+
+void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
+                             const char *body, uint32_t length)
+{
+    const RuleActionSink *sink = in->sink;
+    const ModelVirtualSpec *spec;
+    uint16_t made;
     DcStatus status;
 
     RuleActionInner_Begin(write, in);
@@ -620,72 +712,10 @@ void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
         return;
     }
 
-    for (i = 0; i < sizeof(s_createRequired) / sizeof(s_createRequired[0]); i++)
-    {
-        key = JsonKeys_Find(&write->keys, s_createRequired[i]);
+    spec = ruleActionSensorNewSpec(write);
 
-        if (!key || key->value != JSON_KEY_STRING)
-        {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, DC_STR("/sensors"),
-                                  "invalid/missing parameters in body", "", "", "");
-            return;
-        }
-    }
-
-    for (i = 0; i < write->keys.count; i++)
-    {
-        if (!ruleActionSensorIsOneOf(write->keys.keys[i].name, s_createKeys,
-                                     sizeof(s_createKeys) / sizeof(s_createKeys[0])))
-        {
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, DC_STR("/sensors"),
-                                  "parameter, ", write->keys.keys[i].name, ", not available", "");
-            return;
-        }
-    }
-
-    key = JsonKeys_Find(&write->keys, "type");
-
-    if (!DcStr_StartsWith(JsonKey_Text(key), DC_STR("CLIP")))
-    {
-        RuleActionInner_Fault(write, 501, RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE, DC_STR("/sensors"),
-                              "Not allowed to create sensor type", "", "", "");
+    if (!spec || !ruleActionSensorNewItems(write, spec))
         return;
-    }
-
-    (void)DcAtoms_Find(model->atoms, JsonKey_Text(key), &type);
-    spec = ModelVirtuals_Spec(&model->virtuals, type);
-
-    if (!spec)
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DC_STR("/sensors"), "invalid value, ",
-                              key->text, ", for parameter, type", "");
-        return;
-    }
-
-    key = JsonKeys_Find(&write->keys, "uniqueid");
-
-    /* by uniqueid alone: a short one is no id */
-    if (ruleActionSensorHasUniqueId(model, JsonKey_Text(key)))
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_DUPLICATE, DC_STR("/sensors"), "sensor with uniqueid, ",
-                              key->text, ", already exists", "");
-        return;
-    }
-
-    /* state and config checked before anything is made */
-    if ((!ruleActionSensorInner(write, "state", &hasState) ||
-         (hasState && !ruleActionSensorCheckKeys(write, spec, "state/", s_createState,
-                                                 sizeof(s_createState) / sizeof(s_createState[0])))) ||
-        (!ruleActionSensorInner(write, "config", &hasConfig) ||
-         (hasConfig && !ruleActionSensorCheckKeys(write, spec, "config/", s_createConfig,
-                                                  sizeof(s_createConfig) / sizeof(s_createConfig[0])))))
-    {
-        if (write->answerCount == 0)
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, DC_STR("/sensors"),
-                                  "body contains invalid JSON", "", "", "");
-
-        return;
-    }
 
     made = sink->addVirtual(JsonKey_Text(JsonKeys_Find(&write->keys, "type")),
                             JsonKey_Text(JsonKeys_Find(&write->keys, "uniqueid")),
@@ -701,10 +731,7 @@ void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
         return;
     }
 
-    if ((ruleActionSensorInner(write, "state", &hasState) && hasState &&
-         !ruleActionSensorSetKeys(write, made, "state")) ||
-        (ruleActionSensorInner(write, "config", &hasConfig) && hasConfig &&
-         !ruleActionSensorSetKeys(write, made, "config")))
+    if (!ruleActionSensorNewSet(write, made))
     {
         (void)sink->deleteVirtual(made);
         return;
