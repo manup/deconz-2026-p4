@@ -17,7 +17,6 @@
 
 #define SCHEDULE_TOKENS 160                 /* a schedule's JSON, its command's body among it */
 #define SCHEDULE_TIME_TEXT_MAX 40           /* "R05/PT00:30:00A00:10:00" and its like */
-#define SCHEDULE_DAY_S 86400
 
 /* What a schedule's time says, read before it is set. */
 typedef struct ScheduleTime
@@ -140,24 +139,6 @@ static int scheduleKeepText(Schedules *schedules, Schedule *schedule, DcStr text
     return 1;
 }
 
-/* "hh:mm:ss", all of text: its seconds; -1 for anything else */
-static int32_t scheduleClock(const char *text, uint32_t length)
-{
-    uint32_t i;
-
-    if (length != 8 || text[2] != ':' || text[5] != ':')
-        return -1;
-
-    for (i = 0; i < 8; i++)
-    {
-        if (i != 2 && i != 5 && (text[i] < '0' || text[i] > '9'))
-            return -1;
-    }
-
-    return ((text[0] - '0') * 10 + (text[1] - '0')) * 3600 + ((text[3] - '0') * 10 + (text[4] - '0')) * 60 +
-           (text[6] - '0') * 10 + (text[7] - '0');
-}
-
 static uint32_t scheduleDigits(const char *text, uint32_t length, uint32_t *value)
 {
     uint32_t i;
@@ -198,7 +179,7 @@ static int scheduleParseTime(const char *text, uint32_t length, int isLocal, Sch
 
     if (random)
     {
-        seconds = scheduleClock(random, length - clockLength - 1);
+        seconds = DcTime_ClockSeconds(random, length - clockLength - 1);
 
         if (seconds < 0)
             return 0;
@@ -215,7 +196,7 @@ static int scheduleParseTime(const char *text, uint32_t length, int isLocal, Sch
             text[3 + digits] != 'T')
             return 0;
 
-        seconds = scheduleClock(text + 4 + digits, clockLength - 4 - digits);
+        seconds = DcTime_ClockSeconds(text + 4 + digits, clockLength - 4 - digits);
 
         if (seconds <= 0 && out->randomMaxS == 0)
             return 0;
@@ -229,7 +210,7 @@ static int scheduleParseTime(const char *text, uint32_t length, int isLocal, Sch
     /* PThh:mm:ss */
     if (clockLength > 2 && text[0] == 'P' && text[1] == 'T')
     {
-        seconds = scheduleClock(text + 2, clockLength - 2);
+        seconds = DcTime_ClockSeconds(text + 2, clockLength - 2);
 
         if (seconds <= 0 && out->randomMaxS == 0)
             return 0;
@@ -249,7 +230,7 @@ static int scheduleParseTime(const char *text, uint32_t length, int isLocal, Sch
             text[2 + digits] != 'T')
             return 0;
 
-        seconds = scheduleClock(text + 3 + digits, clockLength - 3 - digits);
+        seconds = DcTime_ClockSeconds(text + 3 + digits, clockLength - 3 - digits);
 
         if (seconds < 0)
             return 0;
@@ -308,14 +289,14 @@ static int64_t scheduleNextWeekly(const Schedules *schedules, const Schedule *sc
     if (schedule->isLocal)
         offset = scheduleOffset(schedules, afterS);
 
-    dayStart = (afterS + offset) / SCHEDULE_DAY_S * SCHEDULE_DAY_S;
+    dayStart = (afterS + offset) / DC_TIME_DAY_S * DC_TIME_DAY_S;
 
     for (d = 0; d <= 7; d++)
     {
-        days = (dayStart + (int64_t)d * SCHEDULE_DAY_S) / SCHEDULE_DAY_S;
-        /* 1970-01-01 a Thursday; Monday 1 to Sunday 7, legacy's bit 1 << (7 - day) */
-        weekday = (uint32_t)((days + 3) % 7) + 1;
-        atS = dayStart + (int64_t)d * SCHEDULE_DAY_S + schedule->daySeconds + delayS;
+        days = (dayStart + (int64_t)d * DC_TIME_DAY_S) / DC_TIME_DAY_S;
+        /* legacy's bit 1 << (7 - day) */
+        weekday = DcTime_Weekday(days);
+        atS = dayStart + (int64_t)d * DC_TIME_DAY_S + schedule->daySeconds + delayS;
 
         if (schedule->isLocal)
             atS = scheduleFromLocal(schedules, atS);

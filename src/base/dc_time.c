@@ -259,6 +259,26 @@ uint64_t DcTime_YearStartMs(uint64_t epochMs)
     return (uint64_t)dcTimeDays(year, 1, 1) * 86400000u;
 }
 
+int32_t DcTime_ClockSeconds(const char *text, uint32_t length)
+{
+    uint32_t at = 0;
+    uint32_t hours;
+    uint32_t minutes;
+    uint32_t seconds;
+
+    if (length != 8 || !dcTimeNumber(text, length, &at, 2, &hours) || !dcTimeIs(text, length, at++, ':') ||
+        !dcTimeNumber(text, length, &at, 2, &minutes) || !dcTimeIs(text, length, at++, ':') ||
+        !dcTimeNumber(text, length, &at, 2, &seconds))
+        return -1;
+
+    return (int32_t)(hours * 3600 + minutes * 60 + seconds);
+}
+
+uint32_t DcTime_Weekday(int64_t days)
+{
+    return (uint32_t)((days + 3) % 7) + 1;
+}
+
 int32_t DcTime_OffsetAt(DcTimeUtcOffset offset, void *context, int64_t utcS)
 {
     int32_t out = 0;

@@ -101,5 +101,12 @@ int main(void)
     CHECK(DcTime_NextOffsetChange(testZone, 0, 1767225600) == s_changeS &&
               DcTime_NextOffsetChange(testZone, 0, s_changeS) == 0 && DcTime_NextOffsetChange(testNoZone, 0, 1767225600) == 0,
           "its next change to the second, none within a year after it, none without a zone");
+    CHECK(DcTime_ClockSeconds("07:30:15", 8) == 27015 && DcTime_ClockSeconds("99:59:59", 8) == 359999,
+          "hh:mm:ss its seconds, an hour of any two digits as a duration's");
+    CHECK(DcTime_ClockSeconds("7:30:15", 7) == -1 && DcTime_ClockSeconds("07:30:1x", 8) == -1 &&
+              DcTime_ClockSeconds("07-30-15", 8) == -1 && DcTime_ClockSeconds("07:30:150", 9) == -1,
+          "anything else -1");
+    CHECK(DcTime_Weekday(0) == 4 && DcTime_Weekday(4) == 1 && DcTime_Weekday(20785) == 6,
+          "1970-01-01 a Thursday, 01-05 a Monday, 2026-11-28 a Saturday");
     return Harness_Finish("unit.dc_time");
 }

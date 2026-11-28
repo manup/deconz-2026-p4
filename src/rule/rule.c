@@ -17,7 +17,6 @@
 #include "rule.h"
 
 #define RULE_TOKENS 256                     /* a body's conditions and actions */
-#define RULE_DAY_S 86400
 #define RULE_TICK_S 1                       /* legacy's config/localtime tick */
 
 void Rules_Init(Rules *rules, const RuleSink *sink)
@@ -150,19 +149,11 @@ static int ruleKeepText(Rules *rules, DcStr text, uint32_t *at, uint32_t *length
 static int32_t ruleClock(const char *text, uint32_t length, const char *prefix)
 {
     uint32_t p = Dc_strnlen(prefix, 4);
-    uint32_t i;
 
-    if (length != p + 8 || Dc_memcmp(text, prefix, p) != 0 || text[p + 2] != ':' || text[p + 5] != ':')
+    if (length < p || Dc_memcmp(text, prefix, p) != 0)
         return -1;
 
-    for (i = p; i < p + 8; i++)
-    {
-        if (i != p + 2 && i != p + 5 && (text[i] < '0' || text[i] > '9'))
-            return -1;
-    }
-
-    return ((text[p] - '0') * 10 + (text[p + 1] - '0')) * 3600 + ((text[p + 3] - '0') * 10 + (text[p + 4] - '0')) * 60 +
-           (text[p + 6] - '0') * 10 + (text[p + 7] - '0');
+    return DcTime_ClockSeconds(text + p, length - p);
 }
 
 /* an address as legacy's RuleCondition reads it: /sensors/<id>/<item>, /lights/…, /groups/…,
@@ -908,8 +899,8 @@ static void ruleLocal(const Rules *rules, int64_t utcS, uint32_t *daySeconds, ui
 {
     int64_t localS = utcS + DcTime_OffsetAt(rules->sink.offset, rules->sink.offsetContext, utcS);
 
-    *daySeconds = (uint32_t)(localS % RULE_DAY_S);
-    *weekday = (uint32_t)((localS / RULE_DAY_S + 3) % 7) + 1;
+    *daySeconds = (uint32_t)(localS % DC_TIME_DAY_S);
+    *weekday = DcTime_Weekday(localS / DC_TIME_DAY_S);
 }
 
 /* 1 when the window holds t: start to end, or past midnight from start to end */
