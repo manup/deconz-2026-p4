@@ -55,7 +55,6 @@
 #define REST_PART_STATE 0x01
 #define REST_PART_CONFIG 0x02
 #define REST_PART_ATTR 0x04
-#define REST_TOLD_GROUP 2               /* RestTold of a group's state */
 #define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
 #define REST_APS_OBJECTS_MAX (HTTP_STORE_OBJECTS_MAX / 2)  /* the store's objects an APS event may be made beside */
 #define REST_APS_ROOM_MIN (HTTP_ACTOR_STORE_BYTES / 4)     /* the room it leaves the answers and the other events */
@@ -97,10 +96,18 @@ typedef struct RestChange
     uint16_t id;
 } RestChange;
 
+/* The resource an event told is of. */
+typedef enum RestToldKind
+{
+    REST_TOLD_SENSOR = 0,
+    REST_TOLD_LIGHT = 1,
+    REST_TOLD_GROUP = 2                 /* its id its address */
+} RestToldKind;
+
 /* The last event told of a light's, a sensor's or a group's part, as a hash of its text. */
 typedef struct RestTold
 {
-    uint8_t isLight;                /* REST_TOLD_GROUP of a group's, its id its address */
+    uint8_t kind;                   /* RestToldKind */
     uint8_t part;                   /* REST_PART_* */
     uint16_t id;
     uint64_t hash;
@@ -661,10 +668,10 @@ static void restOnDeviceEvent(void *context, const DeviceEvent *event)
     restQueueEvent(entry, &out);
 }
 
-/* 1 when hash is the last event told of the light's or sensor's part, which is then left
-   out: nothing it shows changed, a sensor's lastupdated to the millisecond among it; else
-   hash remembered as its last. */
-static int restIsLastTold(int isLight, uint16_t id, uint8_t part, uint64_t hash)
+/* 1 when hash is the last event told of the resource's part, which is then left out: nothing
+   it shows changed, a sensor's lastupdated to the millisecond among it; else hash remembered as
+   its last. */
+static int restIsLastTold(RestToldKind kind, uint16_t id, uint8_t part, uint64_t hash)
 {
     RestTold *told;
     uint32_t i;
@@ -673,7 +680,7 @@ static int restIsLastTold(int isLight, uint16_t id, uint8_t part, uint64_t hash)
     {
         told = &s_told[i];
 
-        if (told->isLight == (uint8_t)isLight && told->id == id && told->part == part)
+        if (told->kind == (uint8_t)kind && told->id == id && told->part == part)
         {
             if (told->hash == hash)
                 return 1;
@@ -694,7 +701,7 @@ static int restIsLastTold(int isLight, uint16_t id, uint8_t part, uint64_t hash)
         s_toldNext = (s_toldNext + 1) % REST_TOLD_MAX;
     }
 
-    told->isLight = (uint8_t)isLight;
+    told->kind = (uint8_t)kind;
     told->id = id;
     told->part = part;
     told->hash = hash;
@@ -707,6 +714,7 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
 {
     RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
     const char *name = "attr";
+    RestToldKind kind;
     DcStr text;
     int isWritten;
 
@@ -730,7 +738,12 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
         return;
     }
 
-    if (!restIsLastTold(isLight != 0, id, part, DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length)))
+    kind = REST_TOLD_SENSOR;
+
+    if (isLight)
+        kind = REST_TOLD_LIGHT;
+
+    if (!restIsLastTold(kind, id, part, DcFnv1a_64(DC_FNV1A_64_OFFSET, text.text, text.length)))
         restQueueText(entry, text);
 }
 

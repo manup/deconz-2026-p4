@@ -87,13 +87,13 @@ void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute
     }
 }
 
-static double restRound(double value)
+static double restLightsRound(double value)
 {
     return (double)(int64_t)(value + 0.5);
 }
 
 /* legacy's toXy: a colour point of 0 to 0xfeff as a fraction of 1, four decimals */
-static void restXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
+static void restLightsXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
 {
     double vx = (double)x->number;
     double vy = (double)y->number;
@@ -105,21 +105,21 @@ static void restXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
         vy = 0xfeff;
 
     JsonWrite_ArrayBegin(out);
-    JsonWrite_Double(out, restRound(vx / 6.5535) / 10000.0);
-    JsonWrite_Double(out, restRound(vy / 6.5535) / 10000.0);
+    JsonWrite_Double(out, restLightsRound(vx / 6.5535) / 10000.0);
+    JsonWrite_Double(out, restLightsRound(vy / 6.5535) / 10000.0);
     JsonWrite_ArrayEnd(out);
 }
 
 /* An item's value as legacy's toVariant writes it, and its own forms of a few: the dim level
    in a hundredth, a startup value of all ones "previous". */
-static void restLightValue(const ModelItem *item, DcStr name, JsonWrite *out)
+static void restLightsValue(const ModelItem *item, DcStr name, JsonWrite *out)
 {
     int64_t n = item->number;
 
     if (!item->isSet)
         RestResource_Value(item, out);
     else if (DcStr_EqualText(name, "cap/bri/min_dim_level"))
-        JsonWrite_Double(out, restRound((double)n / 10.0) / 100.0);
+        JsonWrite_Double(out, restLightsRound((double)n / 10.0) / 100.0);
     else if ((DcStr_EqualText(name, "config/bri/onlevel") || DcStr_EqualText(name, "config/bri/startup")) && n == 0xff)
         JsonWrite_String(out, DC_STR("previous"));
     else if (DcStr_EqualText(name, "config/color/ct/startup") && n == 0xffff)
@@ -133,7 +133,7 @@ static void restLightValue(const ModelItem *item, DcStr name, JsonWrite *out)
 }
 
 /* An item of the light's: one legacy writes in a form of its own is held for it. */
-static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
+static void restLightsAddItem(RestLight *light, const ModelItem *slot, int isDevice)
 {
     const Model *model = light->base.model;
     DcStr name = DcAtoms_Text(model->atoms, slot->def->name);
@@ -192,7 +192,7 @@ static void restAddItem(RestLight *light, const ModelItem *slot, int isDevice)
 }
 
 /* legacy's own members beside the items */
-static void restAddOwn(RestLight *light)
+static void restLightsAddOwn(RestLight *light)
 {
     RestResource *base = &light->base;
     uint32_t i;
@@ -250,7 +250,7 @@ static void restAddOwn(RestLight *light)
     }
 }
 
-static void restStrings(const char *const *values, uint32_t count, JsonWrite *out)
+static void restLightsStrings(const char *const *values, uint32_t count, JsonWrite *out)
 {
     uint32_t i;
 
@@ -262,7 +262,7 @@ static void restStrings(const char *const *values, uint32_t count, JsonWrite *ou
     JsonWrite_ArrayEnd(out);
 }
 
-static void restModes(const ModelItem *caps, JsonWrite *out)
+static void restLightsModes(const ModelItem *caps, JsonWrite *out)
 {
     int64_t cc = caps->number;
 
@@ -284,13 +284,13 @@ static void restModes(const ModelItem *caps, JsonWrite *out)
 }
 
 /* A light's item and its own members (RestResourceMember). */
-static void restMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
+static void restLightsMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
 {
     const RestLight *light = (const RestLight *)resource->face;
 
     if (entry->kind == REST_RESOURCE_ITEM || entry->kind == REST_LIGHT_CT_LIMIT)
     {
-        restLightValue(entry->item, DcAtoms_Text(resource->model->atoms, entry->item->def->name), out);
+        restLightsValue(entry->item, DcAtoms_Text(resource->model->atoms, entry->item->def->name), out);
     }
     else if (entry->kind == REST_LIGHT_ALERT)
     {
@@ -298,15 +298,15 @@ static void restMember(const RestResource *resource, const RestResourceEntry *en
     }
     else if (entry->kind == REST_LIGHT_ALERTS && light->hasTriggerEffect)
     {
-        restStrings(s_alertsTriggerEffect, sizeof(s_alertsTriggerEffect) / sizeof(s_alertsTriggerEffect[0]), out);
+        restLightsStrings(s_alertsTriggerEffect, sizeof(s_alertsTriggerEffect) / sizeof(s_alertsTriggerEffect[0]), out);
     }
     else if (entry->kind == REST_LIGHT_ALERTS)
     {
-        restStrings(s_alerts, sizeof(s_alerts) / sizeof(s_alerts[0]), out);
+        restLightsStrings(s_alerts, sizeof(s_alerts) / sizeof(s_alerts[0]), out);
     }
     else if (entry->kind == REST_LIGHT_XY)
     {
-        restXy(entry->item, entry->second, out);
+        restLightsXy(entry->item, entry->second, out);
     }
     else if (entry->kind == REST_LIGHT_STARTUP_XY && entry->item->number == 0xffff && entry->second->number == 0xffff)
     {
@@ -314,7 +314,7 @@ static void restMember(const RestResource *resource, const RestResourceEntry *en
     }
     else if (entry->kind == REST_LIGHT_STARTUP_XY)
     {
-        restXy(entry->item, entry->second, out);
+        restLightsXy(entry->item, entry->second, out);
     }
     else if (entry->kind == REST_LIGHT_COLOR_CAPS && entry->item->isSet)
     {
@@ -326,7 +326,7 @@ static void restMember(const RestResource *resource, const RestResourceEntry *en
     }
     else if (entry->kind == REST_LIGHT_MODES)
     {
-        restModes(entry->item, out);
+        restLightsModes(entry->item, out);
     }
     else if (entry->kind == REST_LIGHT_EFFECTS)
     {
@@ -346,7 +346,7 @@ static void restMember(const RestResource *resource, const RestResourceEntry *en
 }
 
 /* The light of id built, its members sorted and its etag hashed: 0 for no such light. */
-static int restBuild(RestLight *light, const Model *model, uint16_t id)
+static int restLightsBuild(RestLight *light, const Model *model, uint16_t id)
 {
     const ModelItem *items;
     uint32_t index;
@@ -355,26 +355,26 @@ static int restBuild(RestLight *light, const Model *model, uint16_t id)
     Dc_memset(light, 0, sizeof(*light));
     light->hasGroups = 1;
 
-    if (!RestResource_Begin(&light->base, model, 1, id, restMember, light))
+    if (!RestResource_Begin(&light->base, model, 1, id, restLightsMember, light))
         return 0;
 
     for (i = 0; i < light->base.itemCount; i++)
-        restAddItem(light, &light->base.items[i], 0);
+        restLightsAddItem(light, &light->base.items[i], 0);
 
     index = Model_IndexOf(model, light->base.device);
     items = &model->deviceItems[index * MODEL_DEVICE_ITEM_MAX];
 
     for (i = 0; i < model->deviceItemCount; i++)
-        restAddItem(light, &items[i], 1);
+        restLightsAddItem(light, &items[i], 1);
 
-    restAddOwn(light);
+    restLightsAddOwn(light);
     RestResource_Finish(&light->base);
     return 1;
 }
 
 int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out)
 {
-    if (!restBuild(&s_light, model, id))
+    if (!restLightsBuild(&s_light, model, id))
         return 0;
 
     RestResource_Write(&s_light.base, 0, 0, out);
@@ -383,7 +383,7 @@ int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out)
 
 int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrite *out)
 {
-    if (!restBuild(&s_light, model, id))
+    if (!restLightsBuild(&s_light, model, id))
         return 0;
 
     RestResource_Event(&s_light.base, "lights", part, out);
@@ -392,7 +392,7 @@ int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrit
 
 int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out)
 {
-    if (!restBuild(&s_light, model, id))
+    if (!restLightsBuild(&s_light, model, id))
         return 0;
 
     RestResource_Added(&s_light.base, "lights", "light", out);
@@ -400,7 +400,7 @@ int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out)
 }
 
 /* a light of the list (RestResourceWriter) */
-static int restListLight(const Model *model, uint16_t id, void *context, JsonWrite *out)
+static int restLightsListOne(const Model *model, uint16_t id, void *context, JsonWrite *out)
 {
     (void)context;
     return RestLights_Light(model, id, out);
@@ -408,7 +408,7 @@ static int restListLight(const Model *model, uint16_t id, void *context, JsonWri
 
 void RestLights_List(const Model *model, JsonWrite *out)
 {
-    RestResource_List(model, 1, 0, restListLight, 0, out);
+    RestResource_List(model, 1, 0, restLightsListOne, 0, out);
 }
 
 
@@ -445,7 +445,7 @@ static RestLightCall s_call;
 static const Model *s_stateModel;       /* the call's, while it runs */
 static const Devices *s_stateDevices;
 
-static RestLightAnswer *restAddAnswer(RestLightCall *call, int isError, const char *key)
+static RestLightAnswer *restLightsAddAnswer(RestLightCall *call, int isError, const char *key)
 {
     RestLightAnswer *answer;
 
@@ -461,10 +461,10 @@ static RestLightAnswer *restAddAnswer(RestLightCall *call, int isError, const ch
 }
 
 /* An error of a key's, or of the state's with key 0, its description from four parts. */
-static void restError(RestLightCall *call, uint32_t type, const char *key, const char *a, const char *b, const char *c,
-                      const char *d)
+static void restLightsError(RestLightCall *call, uint32_t type, const char *key, const char *a, const char *b,
+                            const char *c, const char *d)
 {
-    RestLightAnswer *answer = restAddAnswer(call, 1, key);
+    RestLightAnswer *answer = restLightsAddAnswer(call, 1, key);
     U_SStream ss;
 
     if (!answer)
@@ -478,7 +478,7 @@ static void restError(RestLightCall *call, uint32_t type, const char *key, const
     U_sstream_put_str(&ss, d);
 }
 
-static const RestBodyKey *restKey(const RestLightCall *call, const char *name)
+static const RestBodyKey *restLightsKey(const RestLightCall *call, const char *name)
 {
     uint32_t i;
 
@@ -492,14 +492,14 @@ static const RestBodyKey *restKey(const RestLightCall *call, const char *name)
 }
 
 /* The light's item of name, 0 when it has none. */
-static const ModelItem *restItem(const ModelDevice *device, uint32_t resource, const char *name)
+static const ModelItem *restLightsItem(const ModelDevice *device, uint32_t resource, const char *name)
 {
     return Model_Value(s_stateModel, Model_ItemOf(s_stateModel, device, resource, name));
 }
 
-static int64_t restNumber(const ModelDevice *device, uint32_t resource, const char *name, int64_t fallback)
+static int64_t restLightsNumber(const ModelDevice *device, uint32_t resource, const char *name, int64_t fallback)
 {
-    const ModelItem *item = restItem(device, resource, name);
+    const ModelItem *item = restLightsItem(device, resource, name);
 
     if (!item || !item->isSet)
         return fallback;
@@ -508,7 +508,7 @@ static int64_t restNumber(const ModelDevice *device, uint32_t resource, const ch
 }
 
 /* The range the command's parameter of name takes: 1 and its bounds, or 0 when it has none. */
-static int restParamRange(const DdfCommand *command, const char *name, int64_t *min, int64_t *max)
+static int restLightsParamRange(const DdfCommand *command, const char *name, int64_t *min, int64_t *max)
 {
     uint32_t i;
 
@@ -525,7 +525,7 @@ static int restParamRange(const DdfCommand *command, const char *name, int64_t *
     return 0;
 }
 
-static int restHasParam(const DdfCommand *command, const char *name)
+static int restLightsHasParam(const DdfCommand *command, const char *name)
 {
     uint32_t i;
 
@@ -538,7 +538,7 @@ static int restHasParam(const DdfCommand *command, const char *name)
     return 0;
 }
 
-static int64_t restClamp(int64_t value, int64_t min, int64_t max)
+static int64_t restLightsClamp(int64_t value, int64_t min, int64_t max)
 {
     if (value < min)
         return min;
@@ -550,11 +550,11 @@ static int64_t restClamp(int64_t value, int64_t min, int64_t max)
 }
 
 /* A command of the request, with its parameter when it has one, and its key's success. */
-static void restAddCommand(RestLightCall *call, const char *name, const char *key, int64_t value, int isBool,
-                           const char *param, int64_t paramValue)
+static void restLightsAddCommand(RestLightCall *call, const char *name, const char *key, int64_t value, int isBool,
+                                 const char *param, int64_t paramValue)
 {
     DeviceCommandIn *command = &call->commands[call->commandCount];
-    RestLightAnswer *answer = restAddAnswer(call, 0, key);
+    RestLightAnswer *answer = restLightsAddAnswer(call, 0, key);
 
     if (!answer || call->commandCount == REST_LIGHTS_COMMANDS_MAX)
         return;
@@ -578,9 +578,9 @@ static void restAddCommand(RestLightCall *call, const char *name, const char *ke
 }
 
 /* transitiontime, a parameter of the last command when it takes one */
-static void restTransition(RestLightCall *call, const DdfCommand *command, int hasTt, int64_t tt)
+static void restLightsTransition(RestLightCall *call, const DdfCommand *command, int hasTt, int64_t tt)
 {
-    if (!hasTt || call->commandCount == 0 || !restHasParam(command, "transitiontime"))
+    if (!hasTt || call->commandCount == 0 || !restLightsHasParam(command, "transitiontime"))
         return;
 
     call->params[call->paramCount].name = "transitiontime";
@@ -591,8 +591,8 @@ static void restTransition(RestLightCall *call, const DdfCommand *command, int h
 
 /* A key's verdict as legacy's parameter check gives it: 1 when it is good and does
    something, its errors in its place otherwise. */
-static int restCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const RestBodyKey *key,
-                     int *hasCommand)
+static int restLightsCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const RestBodyKey *key,
+                           int *hasCommand)
 {
     DdfCommand command;
     const char *name = key->name;
@@ -606,16 +606,17 @@ static int restCheck(RestLightCall *call, const ModelDevice *device, uint32_t re
     else if (isCommand)
         isOffered = Device_CommandOf(s_stateDevices, device, resource, name, &command);
 
-    if (Dc_streq(name, "colormode") && restItem(device, resource, "state/colormode"))
+    if (Dc_streq(name, "colormode") && restLightsItem(device, resource, "state/colormode"))
     {
-        restError(call, REST_ERR_PARAMETER_NOT_MODIFIABLE, name, "parameter, colormode, is not modifiable.", "", "", "");
+        restLightsError(call, REST_ERR_PARAMETER_NOT_MODIFIABLE, name, "parameter, colormode, is not modifiable.", "",
+                        "", "");
         return 0;
     }
 
     /* a key of legacy's that p4 has no command for yet is not available */
     if (!Dc_streq(name, "transitiontime") && !isOffered)
     {
-        restError(call, REST_ERR_PARAMETER_NOT_AVAILABLE, name, "parameter, ", name, ", not available", "");
+        restLightsError(call, REST_ERR_PARAMETER_NOT_AVAILABLE, name, "parameter, ", name, ", not available", "");
         return 0;
     }
 
@@ -631,11 +632,11 @@ static int restCheck(RestLightCall *call, const ModelDevice *device, uint32_t re
          key->number <= (double)max))
         return 1;
 
-    restError(call, REST_ERR_INVALID_VALUE, name, "invalid value, ", key->text, ", for parameter, ", name);
+    restLightsError(call, REST_ERR_INVALID_VALUE, name, "invalid value, ", key->text, ", for parameter, ", name);
     return 0;
 }
 
-static void restAddress(char *out, uint32_t cap, uint16_t id, const char *key)
+static void restLightsAddress(char *out, uint32_t cap, uint16_t id, const char *key)
 {
     U_SStream ss;
 
@@ -651,7 +652,7 @@ static void restAddress(char *out, uint32_t cap, uint16_t id, const char *key)
     }
 }
 
-static void restWriteAnswers(const RestLightCall *call, uint16_t id, JsonWrite *out)
+static void restLightsWriteAnswers(const RestLightCall *call, uint16_t id, JsonWrite *out)
 {
     char address[REST_LIGHTS_TEXT_MAX];
     const RestLightAnswer *answer;
@@ -662,7 +663,7 @@ static void restWriteAnswers(const RestLightCall *call, uint16_t id, JsonWrite *
     for (i = 0; i < call->answerCount; i++)
     {
         answer = &call->answers[i];
-        restAddress(address, sizeof(address), id, answer->key);
+        restLightsAddress(address, sizeof(address), id, answer->key);
 
         if (answer->isError)
         {
@@ -720,15 +721,15 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
     }
 
     Dc_memset(light, 0, sizeof(*light));
-    restAddress(address, sizeof(address), id, 0);
-    reachable = restItem(device, resource, "state/reachable");
+    restLightsAddress(address, sizeof(address), id, 0);
+    reachable = restLightsItem(device, resource, "state/reachable");
 
     if (device->isUnreachable || (reachable && reachable->isSet && reachable->number == 0))
     {
         answer->status = 200;
-        restError(light, REST_ERR_DEVICE_NOT_REACHABLE, 0, "resource, ", address,
-                  ", is not modifiable. Device is not reachable.", "");
-        restWriteAnswers(light, id, &answer->json);
+        restLightsError(light, REST_ERR_DEVICE_NOT_REACHABLE, 0, "resource, ", address,
+                        ", is not modifiable. Device is not reachable.", "");
+        restLightsWriteAnswers(light, id, &answer->json);
         return;
     }
 
@@ -743,7 +744,7 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
     {
         key = &light->state.keys[i];
 
-        if (!restCheck(light, device, resource, key, &hasCommand))
+        if (!restLightsCheck(light, device, resource, key, &hasCommand))
             continue;
 
         if (Dc_streq(key->name, "on"))
@@ -762,60 +763,60 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
         else
         {
             hasTt = 1;
-            tt = restClamp((int64_t)key->number, 0, 0xfffe);
+            tt = restLightsClamp((int64_t)key->number, 0, 0xfffe);
         }
     }
 
     if (!hasCommand)
-        restError(light, REST_ERR_MISSING_PARAMETER, 0, "missing parameter to set light state", "", "", "");
+        restLightsError(light, REST_ERR_MISSING_PARAMETER, 0, "missing parameter to set light state", "", "", "");
 
-    isOn = restNumber(device, resource, "state/on", 0) != 0;
+    isOn = restLightsNumber(device, resource, "state/on", 0) != 0;
 
     if (hasOn && isTargetOn)
     {
-        restAddCommand(light, "on", "on", 1, 1, 0, 0);
+        restLightsAddCommand(light, "on", "on", 1, 1, 0, 0);
         isOn = 1;
     }
 
-    if (hasBri && !isOn && restNumber(device, resource, "config/bri/execute_if_off", 0) == 0)
+    if (hasBri && !isOn && restLightsNumber(device, resource, "config/bri/execute_if_off", 0) == 0)
     {
-        restError(light, REST_ERR_DEVICE_OFF, "bri", "parameter, bri, is not modifiable. Device is set to off.", "", "",
-                  "");
+        restLightsError(light, REST_ERR_DEVICE_OFF, "bri", "parameter, bri, is not modifiable. Device is set to off.",
+                        "", "", "");
     }
     else if (hasBri && !(hasOn && !isTargetOn && hasTt) &&
              Device_CommandOf(s_stateDevices, device, resource, "bri", &command))
     {
         /* legacy's 255 is 254; below the command's range its least */
-        value = restClamp((int64_t)restKey(light, "bri")->number, 0, 0xfe);
+        value = restLightsClamp((int64_t)restLightsKey(light, "bri")->number, 0, 0xfe);
 
-        if (restParamRange(&command, "bri", &min, &max))
-            value = restClamp(value, min, max);
+        if (restLightsParamRange(&command, "bri", &min, &max))
+            value = restLightsClamp(value, min, max);
 
-        restAddCommand(light, "bri", "bri", value, 0, "bri", value);
-        restTransition(light, &command, hasTt, tt);
+        restLightsAddCommand(light, "bri", "bri", value, 0, "bri", value);
+        restLightsTransition(light, &command, hasTt, tt);
     }
 
     if (hasCt && Device_CommandOf(s_stateDevices, device, resource, "ct", &command))
     {
         /* legacy's clamp to the light's own range, then the command's */
-        value = (int64_t)restKey(light, "ct")->number;
-        min = restNumber(device, resource, "cap/color/ct/min", 0);
-        max = restNumber(device, resource, "cap/color/ct/max", 0);
+        value = (int64_t)restLightsKey(light, "ct")->number;
+        min = restLightsNumber(device, resource, "cap/color/ct/min", 0);
+        max = restLightsNumber(device, resource, "cap/color/ct/max", 0);
 
         if (min < 500 && value < min)
             value = min;
         else if (max > min && value > max)
             value = max;
 
-        if (restParamRange(&command, "ct", &min, &max))
-            value = restClamp(value, min, max);
+        if (restLightsParamRange(&command, "ct", &min, &max))
+            value = restLightsClamp(value, min, max);
 
-        restAddCommand(light, "ct", "ct", value, 0, "ct", value);
-        restTransition(light, &command, hasTt, tt);
+        restLightsAddCommand(light, "ct", "ct", value, 0, "ct", value);
+        restLightsTransition(light, &command, hasTt, tt);
     }
 
     if (hasOn && !isTargetOn)
-        restAddCommand(light, "off", "on", 0, 1, 0, 0);
+        restLightsAddCommand(light, "off", "on", 0, 1, 0, 0);
 
     /* every good key's command in one request; refused, each is legacy's bridge busy */
     if (light->commandCount > 0)
@@ -835,5 +836,5 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
     }
 
     answer->status = 200;
-    restWriteAnswers(light, id, &answer->json);
+    restLightsWriteAnswers(light, id, &answer->json);
 }
