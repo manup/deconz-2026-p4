@@ -83,17 +83,18 @@ Clean, rather boring code (2026-11-15).
 
 ## 6. Comments
 
-Code says what it does; a comment is the exception, where the code cannot say it. It is
-judged by a reader, never counted (2026-11-28).
+Code says what it does; a comment is the exception, where the code cannot say it, a
+module's header aside. It is judged by a reader, never counted (2026-11-28).
 
-- A module's header says what it is for and who owns what (a fuzz target's, its
-  invariants; a message id's, its fields); a function's comment, the promise its name
-  cannot carry; a field's or a constant's, what its name in its context does not tell
+- A module's header says what it is for and who owns what; a fuzz target's, the
+  invariants it holds.
+- A function's comment, the promise its name cannot carry; a message id's, the fields its
+  message carries; a field's or a constant's, what its name in its context does not tell
   (2026-11-28).
 - Lean: no restatement of the code, no number a constant holds, no claim the code does
   not keep.
-- No document of this tree or its sections named, nor an index of the plan (its
-  decisions, goals, the actor layout, open needs, milestones): the reason in words
+- No document of this tree or its sections named, nor a number the plan once gave a
+  decision, a goal, an actor, an open need or a milestone: the reason in words
   (2026-11-18). A specification's section, an RFC's or a FIPS's, may be named, for now
   (2026-11-28).
 

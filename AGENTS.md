@@ -42,7 +42,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 - A decision the owner takes goes the same day into the document it concerns:
   `docs/internal/plan.md` §2 says which, and how a record is kept. A lesson a milestone
   teaches goes into `docs/internal/plan.md` §5.
-- Code comments name no document of this tree, nor any index of the plan
+- Code comments name no document of this tree, nor a number the plan once gave
   (`coding-rules.md` §6).
 - `vendor/` is never edited. A u_* library is extended in an `_ex` module of this
   tree, a feature branch of the library being the last resort (`coding-rules.md` §1);
