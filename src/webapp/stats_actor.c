@@ -186,7 +186,7 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("functionScriptRuns"), model->stats.functionScriptRuns);
     Stats_Counter(report, DC_STR("scriptErrors"), model->stats.scriptErrors);
     Stats_Counter(report, DC_STR("scriptsOutOfSpace"), model->stats.scriptsOutOfSpace);
-    Stats_Counter(report, DC_STR("bindingRounds"), model->stats.bindingRounds);
+    Stats_Counter(report, DC_STR("bindingRounds"), model->stats.bindingRoundsDone);
     Stats_Counter(report, DC_STR("bindingRoundsFailed"), model->stats.bindingRoundsFailed);
     Stats_Counter(report, DC_STR("bindingsMade"), model->stats.bindingsMade);
     Stats_Counter(report, DC_STR("reportsConfigured"), model->stats.reportsConfigured);

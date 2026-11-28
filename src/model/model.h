@@ -199,7 +199,7 @@ typedef struct ModelStats
     uint32_t scriptErrors;          /* a run that threw, a setter's refusal among them */
     uint32_t scriptsOutOfSpace;     /* a run whose scratch ran out: DEVICE_SCRATCH_BYTES too small */
     uint32_t scriptsMissing;        /* a parse function whose script did not compile */
-    uint32_t bindingRounds;         /* done */
+    uint32_t bindingRoundsDone;
     uint32_t bindingRoundsFailed;
     uint32_t bindingsMade;          /* Bind_rsp SUCCESS */
     uint32_t reportsConfigured;     /* records a Configure Reporting Response took */

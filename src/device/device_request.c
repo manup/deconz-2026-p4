@@ -1069,8 +1069,8 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
         }
 
         /* the longest timeouts of its commands, as of a request's items */
-        if (command.hasStateTimeout && command.stateTimeout * 1000u > spec->stateMs)
-            spec->stateMs = command.stateTimeout * 1000u;
+        if (command.hasStateTimeout && command.stateTimeout * 1000u > spec->stateTimeoutMs)
+            spec->stateTimeoutMs = command.stateTimeout * 1000u;
 
         if (command.hasChangeTimeout && command.changeTimeout * 1000u > spec->changeMs)
             spec->changeMs = command.changeTimeout * 1000u;
@@ -1160,19 +1160,19 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
                               (ddfItem->read.fn == DDF_FN_ZCL_CMD ||
                                (ddfItem->read.fn == DDF_FN_ZCL_ATTR && ddfItem->read.atCount > 0)));
 
-        if (!spec.isBySend[t] && ddfItem->write.stateTimeout * 1000u > spec.stateMs)
-            spec.stateMs = ddfItem->write.stateTimeout * 1000u;
+        if (!spec.isBySend[t] && ddfItem->write.stateTimeout * 1000u > spec.stateTimeoutMs)
+            spec.stateTimeoutMs = ddfItem->write.stateTimeout * 1000u;
 
         if (!spec.isBySend[t] && ddfItem->write.changeTimeout * 1000u > spec.changeMs)
             spec.changeMs = ddfItem->write.changeTimeout * 1000u;
     }
 
-    devices->requestId++;
+    devices->lastRequestId++;
 
-    if (devices->requestId == 0)
-        devices->requestId++;
+    if (devices->lastRequestId == 0)
+        devices->lastRequestId++;
 
-    made.id = devices->requestId;
+    made.id = devices->lastRequestId;
     made.madeMs = nowMs;
     spec.targetCount = made.count;
     spec.isVerifyFirst = ask->isVerifyFirst;

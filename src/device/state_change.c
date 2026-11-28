@@ -19,7 +19,7 @@ static int stateChangeIsDue(uint32_t deadlineMs, uint32_t nowMs)
 void StateChange_Start(StateChange *change, const StateChangeSpec *spec, uint32_t nowMs)
 {
     uint32_t count = spec->targetCount;
-    uint32_t stateMs = spec->stateMs;
+    uint32_t stateTimeoutMs = spec->stateTimeoutMs;
     uint32_t changeMs = spec->changeMs;
     uint32_t i;
 
@@ -33,14 +33,14 @@ void StateChange_Start(StateChange *change, const StateChangeSpec *spec, uint32_
     if (change->sendCount > STATE_CHANGE_SEND_MAX)
         change->sendCount = STATE_CHANGE_SEND_MAX;
 
-    if (stateMs == 0)
-        stateMs = STATE_CHANGE_STATE_MS;
+    if (stateTimeoutMs == 0)
+        stateTimeoutMs = STATE_CHANGE_STATE_MS;
 
     if (changeMs == 0)
         changeMs = STATE_CHANGE_TIMEOUT_MS;
 
     change->targetCount = count;
-    change->stateMs = stateMs;
+    change->stateTimeoutMs = stateTimeoutMs;
     change->endMs = nowMs + changeMs;
     change->result = STATE_CHANGE_OPEN;
 
@@ -55,7 +55,7 @@ void StateChange_Start(StateChange *change, const StateChangeSpec *spec, uint32_
     if (spec->isVerifyFirst)
     {
         change->state = STATE_CHANGE_SYNC;
-        change->deadlineMs = nowMs + stateMs;
+        change->deadlineMs = nowMs + stateTimeoutMs;
     }
 }
 
@@ -123,7 +123,7 @@ static int stateChangeIsSynced(const StateChange *change)
 static void stateChangeSync(StateChange *change, uint32_t nowMs)
 {
     change->state = STATE_CHANGE_SYNC;
-    change->deadlineMs = nowMs + change->stateMs;
+    change->deadlineMs = nowMs + change->stateTimeoutMs;
 }
 
 /* The values' wait is over: a target heard not at its value, or written and neither heard
@@ -187,7 +187,7 @@ static void stateChangeTurn(StateChange *change, uint32_t nowMs, StateChangeActi
         change->head = next;
         change->state = STATE_CHANGE_SENDING;
         change->deadlineMs = nowMs + STATE_CHANGE_CONFIRM_WITHIN_MS;
-        change->sent++;
+        change->sendsSent++;
         action->type = STATE_CHANGE_ACT_SEND;
         action->target = next;
         return;
@@ -206,7 +206,7 @@ static void stateChangeTurn(StateChange *change, uint32_t nowMs, StateChangeActi
         change->head = next;
         change->state = STATE_CHANGE_WRITING;
         change->deadlineMs = nowMs + STATE_CHANGE_CONFIRM_WITHIN_MS;
-        change->writes++;
+        change->writesSent++;
         action->type = STATE_CHANGE_ACT_WRITE;
         action->target = next;
         return;

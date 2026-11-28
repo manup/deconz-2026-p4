@@ -651,7 +651,7 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
     else if (!devices->hasReadTick)
     {
         devices->hasReadTick = 1;
-        devices->readAtMs = nowMs + DEVICE_READ_BOOT_MS;
+        devices->nextVisitMs = nowMs + DEVICE_READ_BOOT_MS;
         DeviceNeighbors_Start(devices, nowMs);
     }
 
@@ -1215,9 +1215,9 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
         hasOne = 1;
     }
 
-    if (devices->hasReadTick && (!hasOne || (int32_t)(devices->readAtMs - nowMs) < (int32_t)(earliest - nowMs)))
+    if (devices->hasReadTick && (!hasOne || (int32_t)(devices->nextVisitMs - nowMs) < (int32_t)(earliest - nowMs)))
     {
-        earliest = devices->readAtMs;
+        earliest = devices->nextVisitMs;
         hasOne = 1;
     }
 

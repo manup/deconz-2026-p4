@@ -79,7 +79,7 @@
 #define HTTP_ACTOR_TEXT_MS 250u             /* a socket's texts passed at most so often, the latest kept */
 #define HTTP_ACTOR_QUEUE_MAX 32u            /* a socket's events that must arrive, not sent yet */
 #define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default, as many as its slow readers need */
-#define HTTP_ACTOR_EVENTS_MAX 5u            /* every site's: the web app's HTTP_ACTOR_EVENT_SLOTS and the REST API's one */
+#define HTTP_ACTOR_EVENTS_MAX (HTTP_ACTOR_EVENT_SLOTS + 1u)  /* every site's: the web app's and the REST API's one */
 #define HTTP_ACTOR_BACKLOG 16
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 
@@ -97,8 +97,8 @@ typedef struct HttpActorSite
     DcStr path;                     /* the one its handler takes; empty: every path no other site takes */
     DcStr securityPolicy;           /* empty: none; must outlive the actor */
     int isApi;                      /* every method to the handler, with legacy's CORS headers */
-    uint32_t eventSlots;            /* its latest events' places at most, never above
-                                       HTTP_ACTOR_EVENT_SLOTS; 0: that; 1 is enough when all are queued */
+    uint32_t eventSlots;            /* its latest events' places, at most HTTP_ACTOR_EVENT_SLOTS, which 0
+                                       stands for; 1 is enough when all are queued */
 } HttpActorSite;
 
 typedef struct HttpActorConfig

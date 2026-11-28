@@ -56,7 +56,7 @@ static void testWritten(uint32_t target, uint8_t status)
     StateChange_Handle(&s_change, &event, &s_action);
 }
 
-static void testStartAs(uint32_t count, int isReadable, int isVerifyFirst, uint32_t stateMs, uint32_t changeMs)
+static void testStartAs(uint32_t count, int isReadable, int isVerifyFirst, uint32_t stateTimeoutMs, uint32_t changeMs)
 {
     StateChangeSpec spec;
     uint32_t i;
@@ -64,7 +64,7 @@ static void testStartAs(uint32_t count, int isReadable, int isVerifyFirst, uint3
     memset(&spec, 0, sizeof(spec));
     spec.targetCount = count;
     spec.isVerifyFirst = isVerifyFirst;
-    spec.stateMs = stateMs;
+    spec.stateTimeoutMs = stateTimeoutMs;
     spec.changeMs = changeMs;
 
     for (i = 0; i < STATE_CHANGE_TARGET_MAX; i++)
@@ -125,7 +125,7 @@ static void testAgain(void)
     CHECK(StateChange_WantsTurn(&s_change) && s_change.state == STATE_CHANGE_CALL,
           "the wait over: written again, as legacy calls its function again");
     testEvent(STATE_CHANGE_EV_TURN);
-    CHECK(s_action.type == STATE_CHANGE_ACT_WRITE && s_change.writes == 2, "a second write");
+    CHECK(s_action.type == STATE_CHANGE_ACT_WRITE && s_change.writesSent == 2, "a second write");
     testEvent(STATE_CHANGE_EV_CONFIRMED);
     CHECK(s_change.targets[0].verified == STATE_CHANGE_UNKNOWN, "what was heard before it is no verdict");
 
@@ -185,7 +185,7 @@ static void testVerifyFirst(void)
     testStart(1, 1);
     CHECK(s_change.state == STATE_CHANGE_SYNC && !StateChange_WantsTurn(&s_change), "verify first: nothing sent");
     testHeard(0, 1);
-    CHECK(s_change.result == STATE_CHANGE_FINISHED && s_change.writes == 0, "at its value already: never written");
+    CHECK(s_change.result == STATE_CHANGE_FINISHED && s_change.writesSent == 0, "at its value already: never written");
 
     testStart(1, 1);
     testHeard(0, 0);
@@ -240,14 +240,14 @@ static void testSends(void)
     testEvent(STATE_CHANGE_EV_TURN);
     CHECK(s_action.type == STATE_CHANGE_ACT_SEND && s_action.target == 1, "then the second");
     testEvent(STATE_CHANGE_EV_CONFIRMED);
-    CHECK(s_change.state == STATE_CHANGE_SYNC && s_change.writes == 0 && s_change.sent == 2,
+    CHECK(s_change.state == STATE_CHANGE_SYNC && s_change.writesSent == 0 && s_change.sendsSent == 2,
           "both sent, its target never written: the value waited for");
 
     testHeard(0, 0);
     s_nowMs += STATE_CHANGE_STATE_MS;
     testEvent(STATE_CHANGE_EV_DEADLINE);
     testEvent(STATE_CHANGE_EV_TURN);
-    CHECK(s_action.type == STATE_CHANGE_ACT_READ && s_change.sent == 2,
+    CHECK(s_action.type == STATE_CHANGE_ACT_READ && s_change.sendsSent == 2,
           "heard not at its value, a report that may be stale: read back, not sent again");
     testEvent(STATE_CHANGE_EV_CONFIRMED);
     testHeard(0, 0);
@@ -261,7 +261,7 @@ static void testSends(void)
     testEvent(STATE_CHANGE_EV_CONFIRMED);
     s_nowMs += STATE_CHANGE_STATE_MS;
     testEvent(STATE_CHANGE_EV_DEADLINE);
-    CHECK(s_change.state == STATE_CHANGE_READ && s_change.sent == 4, "not heard since: read, not sent again");
+    CHECK(s_change.state == STATE_CHANGE_READ && s_change.sendsSent == 4, "not heard since: read, not sent again");
     testEvent(STATE_CHANGE_EV_TURN);
     testEvent(STATE_CHANGE_EV_CONFIRMED);
     testHeard(0, 1);

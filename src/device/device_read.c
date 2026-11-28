@@ -297,10 +297,10 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
     ModelDevice *device;
     uint32_t i;
 
-    if (!devices->hasReadTick || !Device_IsDue(devices->readAtMs, nowMs))
+    if (!devices->hasReadTick || !Device_IsDue(devices->nextVisitMs, nowMs))
         return;
 
-    devices->readAtMs = nowMs + DEVICE_READ_TICK_MS;
+    devices->nextVisitMs = nowMs + DEVICE_READ_TICK_MS;
 
     if (devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX ||
         (devices->visiting != 0 && nowMs - devices->visitStartMs < DEVICE_READ_VISIT_MS))

@@ -456,7 +456,7 @@ static void testScan(void)
           "a new network forms on the quietest primary channel, never on a quieter channel that is no candidate");
     CHECK(testHasState(NET_STATE_SCANNING), "after scanning");
     scan = testLast(NET_EVENT_SCAN);
-    CHECK(scan && scan->scan.count == 4 && scan->scan.channel == 20, "the scan reports the four candidates and its choice");
+    CHECK(scan && scan->scan.count == 4 && scan->scan.chosenChannel == 20, "the scan reports the four candidates and its choice");
     CHECK(testScanAndStart(tie11, 16, 1) == 25, "within 3 dB 25 is preferred to 11");
     CHECK(testScanAndStart(0, 0, 1) == NET_CHANNEL_DEFAULT, "a scan that measured nothing leaves channel 15");
     CHECK(testScanAndStart(quiet20, 16, 0) == NET_CHANNEL_DEFAULT, "and so does a radio without an energy scan");

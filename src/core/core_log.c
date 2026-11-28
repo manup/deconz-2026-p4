@@ -188,9 +188,9 @@ static void coreLogRequest(const DeviceEvent *event)
     }
 
     U_sstream_put_str(&line.ss, ", sends ");
-    U_sstream_put_ulonglong(&line.ss, change->sent);
+    U_sstream_put_ulonglong(&line.ss, change->sendsSent);
     U_sstream_put_str(&line.ss, ", writes ");
-    U_sstream_put_ulonglong(&line.ss, change->writes);
+    U_sstream_put_ulonglong(&line.ss, change->writesSent);
     U_sstream_put_str(&line.ss, ", reads ");
     U_sstream_put_ulonglong(&line.ss, change->reads);
     DcLog_LineEnd(&line);

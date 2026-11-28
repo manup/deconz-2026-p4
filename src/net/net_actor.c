@@ -118,7 +118,7 @@ static void netActorLogScan(const NetScan *scan)
         U_sstream_put_str(&line.ss, " nothing measured");
 
     U_sstream_put_str(&line.ss, ", new network on channel ");
-    U_sstream_put_longlong(&line.ss, scan->channel);
+    U_sstream_put_longlong(&line.ss, scan->chosenChannel);
     DcLog_LineEnd(&line);
 }
 

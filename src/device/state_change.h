@@ -99,7 +99,7 @@ typedef enum StateChangeActionType
     STATE_CHANGE_ACT_NONE = 0,
     STATE_CHANGE_ACT_WRITE = 1,     /* send `target`'s write */
     STATE_CHANGE_ACT_READ = 2,      /* send `target`'s read */
-    STATE_CHANGE_ACT_SEND = 3       /* send the send at `target` */
+    STATE_CHANGE_ACT_SEND = 3       /* send `target`'s entry of the sends */
 } StateChangeActionType;
 
 typedef struct StateChangeAction
@@ -133,7 +133,7 @@ typedef struct StateChangeSpec
     uint8_t isBySend[STATE_CHANGE_TARGET_MAX];
     uint32_t sendCount;
     int isVerifyFirst;              /* legacy's StateWaitSync; else StateCallFunction */
-    uint32_t stateMs;               /* 0: legacy's */
+    uint32_t stateTimeoutMs;        /* 0: legacy's */
     uint32_t changeMs;
 } StateChangeSpec;
 
@@ -146,12 +146,12 @@ typedef struct StateChange
     uint32_t sendCount;
     StateChangeSend sends[STATE_CHANGE_SEND_MAX];
     uint32_t head;                  /* the target written or read now, or the send sent */
-    uint32_t stateMs;               /* the state timeout */
+    uint32_t stateTimeoutMs;
     uint32_t endMs;                 /* the change's deadline */
     uint32_t deadlineMs;            /* the state's: a confirm's, or the values' */
-    uint32_t writes;                /* sent */
+    uint32_t writesSent;
     uint32_t reads;
-    uint32_t sent;                  /* sends sent */
+    uint32_t sendsSent;
 } StateChange;
 
 /* A change as spec has it, started at nowMs; at most STATE_CHANGE_TARGET_MAX targets and

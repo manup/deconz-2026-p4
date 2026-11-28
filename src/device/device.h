@@ -38,7 +38,7 @@
 #define DEVICE_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
 #define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
 #define DEVICE_NEIGHBORS_FIRST_MS 30000  /* the first neighbour table read after the network is up */
-#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read, the owner's "slow, always" */
+#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read: slow, and never stopping */
 #define DEVICE_NEIGHBORS_ANSWER_MS 10000 /* a page's answer awaited */
 #define DEVICE_NEIGHBORS_RECORD_MAX 64   /* one table's records gathered; a router lists up to some 30 */
 #define DEVICE_NEIGHBORS_PAGES_MAX 24    /* one table's pages asked */
@@ -62,7 +62,8 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_DEVICE = 1,    /* none of the ieee, or one without resources */
     DEVICE_REFUSED_NO_RESOURCE = 2,  /* the device has no sub-device of the index */
     DEVICE_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
-    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is none p4 sends: zcl:attr of one attribute, a dt and an eval; zcl:cmd; scripted */
+    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is of a kind p4 does not send; it sends zcl:attr of one
+                                        attribute with a dt and an eval, zcl:cmd, and scripted ones */
     DEVICE_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
     DEVICE_REFUSED_COUNT = 6,        /* none asked, or more targets or commands than a request holds */
     DEVICE_REFUSED_FULL = 7,         /* DEVICE_REQUEST_MAX open */
@@ -225,11 +226,11 @@ typedef struct Devices
     uint64_t scratchStorage[DEVICE_SCRATCH_BYTES / 8];
     uint32_t requestsOut;           /* sent, not confirmed yet */
     int hasReadTick;                /* the network is up: devices are visited */
-    uint32_t readAtMs;              /* the next visit */
+    uint32_t nextVisitMs;
     uint32_t readIter;              /* the device the tick visits next */
     uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
     uint32_t visitStartMs;
-    uint32_t requestId;             /* the last given */
+    uint32_t lastRequestId;
     uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
                                        zclNextSequenceNumber, so no answer is taken for another's */
     DeviceRequest requests[DEVICE_REQUEST_MAX];

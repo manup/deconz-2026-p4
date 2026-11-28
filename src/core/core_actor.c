@@ -31,8 +31,7 @@
 #define CORE_ACTOR_TAG_SAVE 2
 #define CORE_ACTOR_TAG_DELETE 3
 #define CORE_ACTOR_READ_BACK_MS 1000u      /* a group's lights read back this long after its transition */
-#define CORE_ACTOR_DELETES_MAX 8           /* deleted devices whose rows wait for the store, in turn;
-                                              as many sensors deleted alone */
+#define CORE_ACTOR_DELETES_MAX 8           /* devices, and sensors, whose rows wait for the store, in turn */
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
 typedef struct CoreActorSave
@@ -98,8 +97,8 @@ typedef struct CoreActor
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
     int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
     uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
-    uint32_t virtualDeleteCount;    /* sensors deleted alone, virtual or a device's, whose rows wait for the store */
-    uint16_t virtualDeletes[CORE_ACTOR_DELETES_MAX];
+    uint32_t sensorDeleteCount;     /* deleted alone, virtual or a device's, whose rows wait for the store */
+    uint16_t sensorDeletes[CORE_ACTOR_DELETES_MAX];
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
     uint16_t stopTag;
     uint32_t saves;
@@ -1016,12 +1015,12 @@ static void coreActorSaveVirtual(CoreActorSave *save)
     ModelVirtual *virtual;
     uint32_t i;
 
-    if (s_coreActor.virtualDeleteCount > 0)
+    if (s_coreActor.sensorDeleteCount > 0)
     {
-        save->deleteVirtual = s_coreActor.virtualDeletes[0];
-        s_coreActor.virtualDeleteCount--;
-        Dc_memmove(&s_coreActor.virtualDeletes[0], &s_coreActor.virtualDeletes[1],
-                   s_coreActor.virtualDeleteCount * sizeof(uint16_t));
+        save->deleteVirtual = s_coreActor.sensorDeletes[0];
+        s_coreActor.sensorDeleteCount--;
+        Dc_memmove(&s_coreActor.sensorDeletes[0], &s_coreActor.sensorDeletes[1],
+                   s_coreActor.sensorDeleteCount * sizeof(uint16_t));
     }
 
     for (i = 0; save->deleteVirtual == 0 && i < MODEL_VIRTUAL_MAX && !save->hasVirtual; i++)
@@ -1047,8 +1046,8 @@ static void coreActorSaveVirtual(CoreActorSave *save)
 
     if (save->hasVirtual)
         ModelVirtuals_ById(&s_coreActor.model.virtuals, save->virtual.id)->isSaveDue = 1;
-    else if (s_coreActor.virtualDeleteCount < CORE_ACTOR_DELETES_MAX)
-        s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = save->deleteVirtual;
+    else if (s_coreActor.sensorDeleteCount < CORE_ACTOR_DELETES_MAX)
+        s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount++] = save->deleteVirtual;
 }
 
 /* The next row due of those not a device's, one a turn, lent to the store once no device is
@@ -1495,7 +1494,7 @@ DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource)
     if (!device)
         return DC_ERR_NOT_FOUND;
 
-    if (s_coreActor.virtualDeleteCount >= CORE_ACTOR_DELETES_MAX)
+    if (s_coreActor.sensorDeleteCount >= CORE_ACTOR_DELETES_MAX)
         return DC_ERR_NO_SPACE;
 
     id = Model_HideSensor(&s_coreActor.model, device, resource);
@@ -1503,7 +1502,7 @@ DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource)
     if (id == 0)
         return DC_ERR_NOT_FOUND;
 
-    s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = id;
+    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount++] = id;
     return DC_OK;
 }
 
@@ -1512,11 +1511,11 @@ DcStatus CoreActor_DeleteVirtual(uint16_t id)
     if (!ModelVirtuals_ById(&s_coreActor.model.virtuals, id))
         return DC_ERR_NOT_FOUND;
 
-    if (s_coreActor.virtualDeleteCount >= CORE_ACTOR_DELETES_MAX)
+    if (s_coreActor.sensorDeleteCount >= CORE_ACTOR_DELETES_MAX)
         return DC_ERR_NO_SPACE;
 
     Model_DeleteVirtual(&s_coreActor.model, id);
-    s_coreActor.virtualDeletes[s_coreActor.virtualDeleteCount++] = id;
+    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount++] = id;
     return DC_OK;
 }
 

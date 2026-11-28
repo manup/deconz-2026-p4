@@ -106,7 +106,7 @@ static void netOnEnergy(Net *net, const Zb_StackEvent *event)
         net->scan.count++;
     }
 
-    net->scan.channel = NetChannel_Choose(net->scan.levels, net->scan.count);
+    net->scan.chosenChannel = NetChannel_Choose(net->scan.levels, net->scan.count);
     out.type = NET_EVENT_SCAN;
     out.scan = net->scan;
     net->sink(net->sinkContext, &out);
@@ -115,8 +115,8 @@ static void netOnEnergy(Net *net, const Zb_StackEvent *event)
 /* The scan's RCP stopped: the new network forms on the channel chosen. */
 static void netStartChosen(Net *net)
 {
-    net->pending.channel = net->scan.channel;
-    net->channel = net->scan.channel;
+    net->pending.channel = net->scan.chosenChannel;
+    net->channel = net->scan.chosenChannel;
 
     if (Zb_StackStart(&net->stack, &net->pending) == ZB_OK)
     {
@@ -521,7 +521,7 @@ DcStatus Net_Start(Net *net, const NetConfig *config, uint32_t nowMs)
     if (!config->saved && config->channel == 0)
     {
         net->pending = cfg;
-        net->scan.channel = NET_CHANNEL_DEFAULT;
+        net->scan.chosenChannel = NET_CHANNEL_DEFAULT;
         net->scan.count = 0;
 
         if (Zb_StackEnergyScan(&net->stack, &net->pending, NET_CHANNEL_MASK, NET_SCAN_DURATION) == ZB_OK)

@@ -59,7 +59,7 @@ typedef enum NetEventType
 typedef struct NetScan
 {
     uint32_t stackStatus;       /* ZB_ERR_UNSUPPORTED for a radio that measures nothing */
-    uint8_t channel;            /* chosen */
+    uint8_t chosenChannel;
     uint32_t count;
     NetChannelLevel levels[NET_CHANNEL_CANDIDATES];
 } NetScan;

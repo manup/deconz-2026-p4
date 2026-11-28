@@ -88,7 +88,7 @@ static void deviceBindNotes(Devices *devices, ModelDevice *device, const BindRou
 
     if (notes->isRoundDone)
     {
-        model->stats.bindingRounds++;
+        model->stats.bindingRoundsDone++;
         state->bindFailures = 0;
         event.type = DEVICE_EVENT_BINDINGS_CHECKED;
         event.count = BindRound_CheckedInRound(&state->bind);
