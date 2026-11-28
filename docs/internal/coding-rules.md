@@ -2,7 +2,8 @@
 
 Binding for every C source in `src/` and `test/`, phoscon_zbstack's rules the model.
 `test/audit/source_audit.py` checks the includes, the calls, the conditional operator,
-the license block, the layer order and the walk of text. The rest is a reader's review. Made lean by the owner's word, 2026-11-28: "overall I like our code style and
+the license block, the layer order and the walk of text. The rest is a reader's review.
+Made lean by the owner's word, 2026-11-28: "overall I like our code style and
 architecture gets in better shape. so coding rules could be made lean."
 
 ## 1. Language and build
