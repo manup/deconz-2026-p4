@@ -35,10 +35,9 @@ GitHub Actions.
 
 ## 2. Decided
 
-The owner, 2026-11-25, on the guides' rule that a doc is no ledger of decisions, against
-this tree's rule that a decision goes into its document with the owner's words and date:
-"internal/ keeps it". The pages under `internal/` keep the owner's words and dates; the
-published pages beside them say the current fact only.
+The pages under `internal/` keep the owner's decisions as `plan.md` §2 says, leaner as the
+code takes them over; the published pages beside them say the current fact only
+(2026-11-25).
 
 The owner, 2026-11-25, on moving `docs/internals/` to `docs/internal/` with `plan.md` and
 `status.md`, as the system groups the project's own pages: "Rename now".

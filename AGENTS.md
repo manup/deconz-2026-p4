@@ -39,16 +39,11 @@ rules, its RCPs and what is under way, outside the tracked tree.
 
 - Every suite green and both audits clean before a change is done, in the plain
   build and the `address` and `thread` sanitizer builds for a milestone.
-- A decision the owner takes goes the same day into the document it concerns, with its
-  date and the owner's words where they say more than the rule, unnumbered: there is no
-  index of decisions (`docs/internal/plan.md` §2 says which document holds what). Once
-  the code holds a decision, its record is made leaner or dropped. A lesson a milestone teaches
-  goes into `docs/internal/plan.md` §5.
-- Code comments cite no index of the plan (decisions, goals, the actor layout, open
-  needs, milestones): a comment says the reason in words and names no document
-  (the owner's golden rules, 2026-11-28: "In code reference comments like
-  (`docs/x.md §4`, `coding rules §7`) are not allowed."). A specification's section, an
-  RFC's or a FIPS's, may be named, for now (2026-11-28).
+- A decision the owner takes goes the same day into the document it concerns:
+  `docs/internal/plan.md` §2 says which, and how a record is kept. A lesson a milestone
+  teaches goes into `docs/internal/plan.md` §5.
+- Code comments name no document of this tree, nor any index of the plan
+  (`coding-rules.md` §6).
 - `vendor/` is never edited. A u_* library is extended in an `_ex` module of this
   tree, a feature branch of the library being the last resort (`coding-rules.md` §1);
   what phoscon_zbstack lacks is asked of that project. Open needs are

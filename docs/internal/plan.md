@@ -126,9 +126,7 @@ firmware protocol.
 A decision the owner takes is written, with its date and the owner's words where they say
 more than the rule, into the document it concerns, not into a list here (2026-11-18).
 Decisions grow and lose their value once the code holds them, so a record is made leaner
-or dropped over time (the owner, 2026-11-28: "decitions often grow and loose their value
-when manifested in code, so it might be woth to make them leaner or even remove them over
-time"). Where to look:
+or dropped over time (2026-11-28). Where to look:
 
 | Subject | Document |
 | --- | --- |

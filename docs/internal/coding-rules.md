@@ -57,8 +57,9 @@ reader's review.
 
 ## 4. Memory
 
-- No allocation from the system: memory is static, as tables, rings and arenas. The actor service and SQLite allocate from static memory of their own;
-  OpenSSL's heap is the one exception, bounded by a fixed number of TLS connections.
+- No allocation from the system: memory is static, as tables, rings and arenas. The actor
+  service and SQLite allocate from static memory of their own; OpenSSL's heap is the one
+  exception, bounded by a fixed number of TLS connections.
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
 - The whole application takes 32 MiB, 64 at most (2026-11-15); a small target takes sizes
@@ -83,14 +84,14 @@ Clean, rather boring code (2026-11-15).
 Code says what it does; a comment is the exception, where the code cannot say it. It is
 judged by a reader, never counted (2026-11-28).
 
-- A header says what its module is for and who owns what; a function's comment, the
-  promise its name cannot carry; a field's or a constant's, only what its name in its
-  context does not tell (the owner, 2026-11-28: "only if a constants name isn't enough to
-  figure out what it is for via context").
+- Where the code cannot say it, a header may say what its module is for and who owns
+  what; a function's comment, the promise its name cannot carry; a field's or a
+  constant's, what its name in its context does not tell (2026-11-28).
 - Lean: no restatement of the code, no number a constant holds, no claim the code does
   not keep.
-- No document, section or plan index named, the reason in words (2026-11-18). A
-  specification's section, an RFC's or a FIPS's, may be named, for now (2026-11-28).
+- No document of this tree, its sections or the plan's indexes named, the reason in words
+  (2026-11-18). A specification's section, an RFC's or a FIPS's, may be named, for now
+  (2026-11-28).
 
 ## 7. Diagnostics
 
