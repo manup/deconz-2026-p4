@@ -2354,6 +2354,7 @@ static void testSensorLookups(const ModelDevice *device)
               !Model_RestIdOf(&s_test.model, MODEL_REST_KIND_GROUPS, DcStr_Bounded(uid, sizeof(uid))) &&
               !Model_RestIdOf(&s_test.model, MODEL_REST_KIND_NONE, DcStr_Bounded(uid, sizeof(uid))) &&
               !Model_ByRestId(&s_test.model, MODEL_REST_KIND_NONE, 5, &resource) &&
+              !Model_ByRestId(&s_test.model, MODEL_REST_KIND_GROUPS, 5, &resource) &&
               Model_ByRestId(&s_test.model, MODEL_REST_KIND_SENSORS, 5, &resource) == device,
           "a sensor's id and uniqueid of the sensors' kind; of no kind or the groups', none");
     CHECK(Model_SensorOf(&s_test.model, 5, &object) && object.device == device && !object.virtual &&

@@ -358,9 +358,21 @@ static HarnessRest s_rest = { .reads = &s_reads, .get = RestLightsApi_Get, .writ
 
 static void testDispatch(void)
 {
+    RuleActionObject found;
+    ApiPath path;
+    ApiRoute route;
+    uint32_t resource = 0;
+
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/lights/2", "", 200, 0) &&
               HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/lights/9", "", 404, 0),
           "GET of a light, and of one there is not, through the REST API's dispatch");
+
+    (void)ApiPath_Parse(DC_STR("/lights/2"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_GET, &route);
+    CHECK(RuleAction_Found(&s_state, &route, &found) && found.id == 2 &&
+              found.object.device == Model_ByRestId(&s_model, MODEL_REST_KIND_LIGHTS, 2, &resource) &&
+              found.object.resource == resource && !found.object.virtual,
+          "a light there found, its sub-device the one GET writes");
 }
 
 int main(void)
