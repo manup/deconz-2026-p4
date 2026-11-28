@@ -188,7 +188,7 @@ deconz_target_rules(deconz_zcl_server)
 add_library(deconz_rule_action STATIC src/rule_action/rule_action.c src/rule_action/rule_action_light.c
             src/rule_action/rule_action_group.c src/rule_action/rule_action_scene.c
             src/rule_action/rule_action_sensor.c src/rule_action/rule_action_rule.c
-            src/rule_action/rule_action_schedule.c)
+            src/rule_action/rule_action_schedule.c src/rule_action/rule_action_config.c)
 target_include_directories(deconz_rule_action PUBLIC src/rule_action)
 target_link_libraries(deconz_rule_action PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_model
                       deconz_json)

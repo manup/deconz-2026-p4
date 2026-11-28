@@ -106,6 +106,9 @@ const RuleActionSink *CoreActor_ActionSink(void);
    it. */
 uint32_t CoreActor_SearchRound(uint64_t *startMs);
 
+/* 1 while PUT /config's unlock holds: POST /api makes a key for a request from any host. */
+int CoreActor_IsUnlocked(uint32_t nowMs);
+
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
 const Schedules *CoreActor_Schedules(void);
 uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault);

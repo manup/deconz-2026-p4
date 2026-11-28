@@ -20,13 +20,7 @@
 
 #include "rest_api.h"
 
-#define REST_CONFIG_PERMIT_MAX 254      /* one Mgmt_Permit_Joining_req's longest; legacy opens again past it */
-#define REST_CONFIG_UNLOCK_MAX 600      /* legacy's MAX_UNLOCK_GATEWAY_TIME */
-
 RestCallResult RestConfigApi_Call(const RestCall *call);
-
-/* 1 while PUT /config's unlock holds: POST /api makes a key for a request from any host. */
-int RestConfigApi_IsUnlocked(uint32_t nowMs);
 
 /* What GET /config tells of the process: the port its WebSocket is on, its version. */
 void RestConfigApi_Init(uint16_t httpPort, DcStr version);

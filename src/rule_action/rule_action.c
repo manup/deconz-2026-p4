@@ -428,6 +428,12 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
     if (DcStr_EqualText(path->resource, "groups"))
         return ruleActionGroupWrite(write, model, sink, path, method, body);
 
+    if (DcStr_EqualText(path->resource, "config") && path->partCount == 0 && DcStr_EqualText(method, "PUT"))
+    {
+        RuleAction_Config(write, model, sink, body.text, body.length);
+        return 1;
+    }
+
     if (DcStr_EqualText(path->resource, "rules") || DcStr_EqualText(path->resource, "schedules"))
         return ruleActionRuleWrite(write, model, sink, path, method, body);
 

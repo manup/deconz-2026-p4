@@ -13,6 +13,8 @@
 
 static CoreActorRunner s_runner;
 static void *s_runnerContext;
+static uint8_t s_isUnlocked;            /* PUT /config's unlock: keys made from any host until */
+static uint32_t s_unlockedUntilMs;
 static uint32_t s_searchRound;          /* 0 before any search */
 static uint64_t s_searchStartMs;
 
@@ -212,6 +214,24 @@ static DcStatus coreActionDeleteDevice(void *context, uint64_t ieee)
     return CoreActor_Delete(ieee);
 }
 
+static DcStatus coreActionPermitJoin(void *context, uint32_t seconds)
+{
+    (void)context;
+    return CoreActor_PermitJoin((uint8_t)seconds);
+}
+
+static void coreActionUnlock(void *context, uint32_t seconds)
+{
+    (void)context;
+    s_isUnlocked = seconds > 0;
+    s_unlockedUntilMs = (uint32_t)Pl_MonotonicMs() + seconds * 1000u;
+}
+
+int CoreActor_IsUnlocked(uint32_t nowMs)
+{
+    return s_isUnlocked && (int32_t)(s_unlockedUntilMs - nowMs) > 0;
+}
+
 /* joining opened for a search, as legacy's searchNewSensors: a new one begun, its time kept,
    unless one is still open */
 static DcStatus coreActionSearch(void *context, uint32_t seconds)
@@ -272,6 +292,8 @@ static const RuleActionSink s_sink = {
     .deleteVirtual = coreActionDeleteVirtual,
     .hideSensor = coreActionHideSensor,
     .deleteDevice = coreActionDeleteDevice,
+    .permitJoin = coreActionPermitJoin,
+    .unlock = coreActionUnlock,
     .search = coreActionSearch,
     .rules = coreActionRules,
     .makeRule = coreActionMakeRule,

@@ -291,7 +291,7 @@ int main(void)
     CHECK(testIsRun("/lights/5/state", "PATCH") && testIsRun("/lights/5", "PUT") &&
               testIsRun("/lights/0/state", "PUT") &&
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
-              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/config", "PUT") &&
+              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/alarmsystems/1", "PUT") &&
               testIsRun("/api/", "PUT"),
           "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
     s_runCount = 0;

@@ -23,121 +23,14 @@
 #include "dc_time.h"
 #include "rest_config_api.h"
 
-#define REST_CONFIG_TOKENS_MAX 128
-
-static JsonParseToken s_tokens[REST_CONFIG_TOKENS_MAX];   /* a PUT's, read on the core thread */
-
 #define REST_CONFIG_VERSION_MAX 32
 #define REST_CONFIG_NAME "Phoscon-GW"   /* legacy's gateway name until one is set */
 
 static uint16_t s_httpPort;
 static char s_version[REST_CONFIG_VERSION_MAX];
-static uint8_t s_isUnlocked;            /* PUT /config's unlock: keys made from any host until */
-static uint32_t s_unlockedUntilMs;
 
-/* One {"success": {address: seconds}} of the list. */
-static void restSuccess(JsonWrite *out, const char *address, long seconds)
-{
-    RestApi_SuccessBegin(out, DcStr_Bounded(address, 32));
-    JsonWrite_UInt(out, (uint32_t)seconds);
-    RestApi_SuccessEnd(out);
-}
-
-/* A key's seconds, 0 to max; else legacy's invalid value, the value as it was given, its
-   first octets, answered: 0. */
-static int restSeconds(RestAnswer *answer, JsonParse *json, JsonParseRef ref, const char *key, long max,
-                       long *seconds)
-{
-    DcStr written = JsonParse_Raw(json, ref);
-    char address[32];
-    char text[64];
-    uint32_t length = written.length;
-    U_SStream ss;
-
-    *seconds = -1;
-
-    if (JsonParse_Long(json, ref, seconds) && *seconds >= 0 && *seconds <= max)
-        return 1;
-
-    if (length > 16)
-        length = 16;
-
-    U_sstream_init(&ss, address, sizeof(address));
-    U_sstream_put_str(&ss, "/config/");
-    U_sstream_put_str(&ss, key);
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_str(&ss, "invalid value, ");
-    U_sstream_put_strn(&ss, written.text, length);
-    U_sstream_put_str(&ss, ", for parameter, ");
-    U_sstream_put_str(&ss, key);
-    RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
-                  DcStr_Make(text, U_sstream_pos(&ss)));
-    return 0;
-}
-
-int RestConfigApi_IsUnlocked(uint32_t nowMs)
-{
-    return s_isUnlocked && (int32_t)(s_unlockedUntilMs - nowMs) > 0;
-}
-
-/* PUT /config as legacy's putConfig takes permitjoin and unlock: each checked in its turn,
-   the first fault answered alone; else a success of each, permitjoin's first. */
-static void restPut(const RestCall *call)
-{
-    RestAnswer *answer = call->answer;
-    JsonParseRef permit;
-    JsonParseRef unlock;
-    long permitS = -1;
-    long unlockS = -1;
-    JsonParse json;
-
-    if (JsonParse_Document(&json, call->body, call->bodyLength, s_tokens, REST_CONFIG_TOKENS_MAX) != DC_OK ||
-        !JsonParse_IsObject(&json, 0))
-    {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DC_STR("/config"), DC_STR("body contains invalid JSON"));
-        return;
-    }
-
-    permit = JsonParse_Member(&json, 0, "permitjoin");
-    unlock = JsonParse_Member(&json, 0, "unlock");
-
-    if (permit == JSON_PARSE_NONE && unlock == JSON_PARSE_NONE)
-    {
-        RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, DC_STR("/config"), DC_STR("missing parameters in body"));
-        return;
-    }
-
-    /* legacy's toInt and >= 0; 254 at most here, which one permit holds */
-    if (permit != JSON_PARSE_NONE && !restSeconds(answer, &json, permit, "permitjoin", REST_CONFIG_PERMIT_MAX, &permitS))
-        return;
-
-    if (permit != JSON_PARSE_NONE && CoreActor_PermitJoin((uint8_t)permitS) != DC_OK)
-    {
-        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DC_STR("/config/permitjoin"),
-                      DC_STR("the network is not up, or busy"));
-        return;
-    }
-
-    if (unlock != JSON_PARSE_NONE && !restSeconds(answer, &json, unlock, "unlock", REST_CONFIG_UNLOCK_MAX, &unlockS))
-        return;
-
-    if (unlock != JSON_PARSE_NONE)
-    {
-        s_isUnlocked = unlockS > 0;
-        s_unlockedUntilMs = (uint32_t)Pl_MonotonicMs() + (uint32_t)unlockS * 1000u;
-    }
-
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-
-    if (permit != JSON_PARSE_NONE)
-        restSuccess(&answer->json, "/config/permitjoin", permitS);
-
-    if (unlock != JSON_PARSE_NONE)
-        restSuccess(&answer->json, "/config/unlock", unlockS);
-
-    JsonWrite_ArrayEnd(&answer->json);
-}
+/* What one PUT takes and answers; the REST thread's alone. */
+static RuleActionWrite s_write;
 
 void RestConfigApi_Init(uint16_t httpPort, DcStr version)
 {
@@ -187,7 +80,7 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Key(out, DC_STR("factorynew"));
     JsonWrite_Bool(out, 0);
     JsonWrite_Key(out, DC_STR("linkbutton"));
-    JsonWrite_Bool(out, RestConfigApi_IsUnlocked((uint32_t)Pl_MonotonicMs()));
+    JsonWrite_Bool(out, CoreActor_IsUnlocked((uint32_t)Pl_MonotonicMs()));
     JsonWrite_Key(out, DC_STR("localtime"));
     JsonWrite_String(out, DcStr_Bounded(local, sizeof(local)));
     JsonWrite_Key(out, DC_STR("modelid"));
@@ -288,6 +181,7 @@ RestCallResult RestConfigApi_Call(const RestCall *call)
     if (call->method != HTTP_METHOD_PUT)
         return REST_CALL_NO_METHOD;
 
-    restPut(call);
+    RuleAction_Config(&s_write, CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
+    RestApi_WriteAnswers(call->answer, &s_write);
     return REST_CALL_ANSWERED;
 }

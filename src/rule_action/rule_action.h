@@ -103,6 +103,10 @@ typedef struct RuleActionSink
     /* a device's sensor deleted alone, or its whole device */
     DcStatus (*hideSensor)(void *context, uint64_t ieee, uint32_t resource);
     DcStatus (*deleteDevice)(void *context, uint64_t ieee);
+    /* joining opened for seconds, 0 closing it; the gateway unlocked for seconds, keys made from any
+       host until */
+    DcStatus (*permitJoin)(void *context, uint32_t seconds);
+    void (*unlock)(void *context, uint32_t seconds);
     /* joining opened for a search of seconds, as legacy's searchNewSensors */
     DcStatus (*search)(void *context, uint32_t seconds);
     /* the rules (rule.h): read; made, its id or 0; set, 0 for none or no room; deleted, 0 for none */
@@ -229,6 +233,12 @@ int RuleAction_ScheduleSet(RuleActionWrite *write, const Model *model, const Rul
 /* DELETE /schedules/<id>: its row to be deleted; legacy's success of "/schedules/<id> deleted.". 0
    for no such schedule. */
 int RuleAction_ScheduleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
+
+/* PUT /config as legacy's putConfig takes permitjoin (0 to 254) and unlock (0 to 600): each
+   checked in its turn, the first fault answered alone; joining refused, 503; else a success of
+   each, permitjoin's first. */
+void RuleAction_Config(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, const char *body,
+                       uint32_t length);
 
 /* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key in a QMap's order its success
    or its error, 200 all the same: config/<key> not on the sensor not available; a key the
