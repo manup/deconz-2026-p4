@@ -272,21 +272,6 @@ static int ruleActionPath(DcStr address, RuleActionPath *out)
     return !rest.text;
 }
 
-/* a method's text as legacy's rule action writes it; HTTP_METHOD_OTHER for another */
-static HttpMethod ruleActionMethod(DcStr method)
-{
-    static const char *const names[] = { "GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH" };
-    uint32_t i;
-
-    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++)
-    {
-        if (DcStr_EqualText(method, names[i]))
-            return (HttpMethod)(HTTP_METHOD_GET + i);
-    }
-
-    return HTTP_METHOD_OTHER;
-}
-
 /* a GET as legacy's handlers answer one: 200 for a path of the API's with the method and its
    object there, or the config; nothing changed */
 static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *route)
@@ -335,7 +320,7 @@ static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *rout
 int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
                    DcStr address, DcStr method, DcStr body)
 {
-    HttpMethod verb = ruleActionMethod(method);
+    HttpMethod verb = Http_Method(method);
     RuleActionRoute route;
     RuleActionPath path;
 

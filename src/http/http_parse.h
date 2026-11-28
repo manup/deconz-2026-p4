@@ -83,6 +83,12 @@ typedef struct HttpRequest
 /* The head at the start of data, length octets of it read so far. */
 HttpParse Http_ParseHead(const uint8_t *data, uint32_t length, HttpRequest *out);
 
+/* The method of its token; HTTP_METHOD_OTHER for one not listed. */
+HttpMethod Http_Method(DcStr text);
+
+/* A method's token; "OTHER" for HTTP_METHOD_OTHER. */
+const char *Http_MethodName(HttpMethod method);
+
 /* A field's value by its name, case-insensitive; the first when given more than once.
    1 when found. */
 int Http_Header(const HttpRequest *request, DcStr name, DcStr *value);

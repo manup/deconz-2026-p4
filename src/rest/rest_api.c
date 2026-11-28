@@ -49,7 +49,6 @@ void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route)
 
 void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result)
 {
-    static const char *const methods[] = { "OTHER", "GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH" };
     char text[HTTP_MSG_PATH_MAX + 64];
     U_SStream ss;
 
@@ -62,8 +61,7 @@ void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_str(&ss, "method, ");
 
-    if ((uint32_t)method < sizeof(methods) / sizeof(methods[0]))
-        U_sstream_put_str(&ss, methods[method]);
+    U_sstream_put_str(&ss, Http_MethodName(method));
 
     U_sstream_put_str(&ss, ", not available for resource, ");
     U_sstream_put_strn(&ss, route->resource.text, route->resource.length);

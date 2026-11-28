@@ -13,6 +13,7 @@
 
 #include <string.h>
 #include "harness.h"
+#include "dc_mem.h"
 #include "http_parse.h"
 #include "http_answer.h"
 
@@ -55,6 +56,10 @@ static void testRequestLine(void)
     CHECK(testParse("OPTIONS * HTTP/1.1\r\nHost: a\r\n\r\n") == HTTP_PARSE_DONE && testIs(s_request.path, "*"),
           "asterisk-form for OPTIONS");
     CHECK(testParse("GET * HTTP/1.1\r\nHost: a\r\n\r\n") == HTTP_PARSE_BAD, "and for nothing else");
+    CHECK(Http_Method(DC_STR("PATCH")) == HTTP_METHOD_PATCH && Http_Method(DC_STR("patch")) == HTTP_METHOD_OTHER &&
+              Http_Method(DC_STR("OTHER")) == HTTP_METHOD_OTHER &&
+              Dc_streq(Http_MethodName(HTTP_METHOD_DELETE), "DELETE") && Dc_streq(Http_MethodName((HttpMethod)99), "OTHER"),
+          "a method of its token and back, case-sensitive; OTHER for any other");
     CHECK(testParse("BREW /pot HTTP/1.1\r\nHost: a\r\n\r\n") == HTTP_PARSE_DONE && s_request.method == HTTP_METHOD_OTHER,
           "a method not known is a request still, for its route to refuse");
     CHECK(testParse("get / HTTP/1.1\r\nHost: a\r\n\r\n") == HTTP_PARSE_DONE && s_request.method == HTTP_METHOD_OTHER,

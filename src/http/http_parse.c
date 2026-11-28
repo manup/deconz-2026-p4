@@ -87,28 +87,29 @@ static DcStr httpTrim(DcStr text)
     return text;
 }
 
-static HttpMethod httpMethod(DcStr text)
+static const char *const s_methodNames[] = { "OTHER", "GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS",
+                                             "PATCH" };
+
+HttpMethod Http_Method(DcStr text)
 {
-    static const struct
-    {
-        const char *name;
-        uint32_t length;
-        HttpMethod method;
-    } methods[] = {
-        {"GET", 3, HTTP_METHOD_GET},     {"HEAD", 4, HTTP_METHOD_HEAD},       {"POST", 4, HTTP_METHOD_POST},
-        {"PUT", 3, HTTP_METHOD_PUT},     {"DELETE", 6, HTTP_METHOD_DELETE},   {"OPTIONS", 7, HTTP_METHOD_OPTIONS},
-        {"PATCH", 5, HTTP_METHOD_PATCH},
-    };
     uint32_t i;
 
     /* methods are case-sensitive (RFC 9110 §9.1) */
-    for (i = 0; i < sizeof(methods) / sizeof(methods[0]); i++)
+    for (i = HTTP_METHOD_GET; i < sizeof(s_methodNames) / sizeof(s_methodNames[0]); i++)
     {
-        if (DcStr_Equal(text, DcStr_Make(methods[i].name, methods[i].length)))
-            return methods[i].method;
+        if (DcStr_EqualText(text, s_methodNames[i]))
+            return (HttpMethod)i;
     }
 
     return HTTP_METHOD_OTHER;
+}
+
+const char *Http_MethodName(HttpMethod method)
+{
+    if ((uint32_t)method >= sizeof(s_methodNames) / sizeof(s_methodNames[0]))
+        return s_methodNames[HTTP_METHOD_OTHER];
+
+    return s_methodNames[method];
 }
 
 /* The target's path and query: origin-form, absolute-form, or "*". */
@@ -194,7 +195,7 @@ static HttpParse httpRequestLine(DcStr line, HttpRequest *out)
         return HTTP_PARSE_BAD;
 
     version = rest;
-    out->method = httpMethod(out->methodText);
+    out->method = Http_Method(out->methodText);
 
     if (version.length != 8 || !DcStr_StartsWith(version, DC_STR("HTTP/")) || version.text[6] != '.' ||
         version.text[5] < '0' || version.text[5] > '9' || version.text[7] < '0' || version.text[7] > '9')
