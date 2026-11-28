@@ -31,7 +31,7 @@
 #define CORE_ACTOR_TAG_SAVE 2
 #define CORE_ACTOR_TAG_DELETE 3
 #define CORE_ACTOR_READ_BACK_MS 1000u      /* a group's lights read back this long after its transition */
-#define CORE_ACTOR_DELETES_MAX 8           /* devices, and sensors, whose rows wait for the store, in turn */
+#define CORE_ACTOR_DELETES_MAX 8           /* each delete queue's: rows that wait for the store, in turn */
 
 /* What one save writes: a device's rows, when they are due, and its items due. */
 typedef struct CoreActorSave
@@ -59,7 +59,7 @@ typedef struct CoreActorSave
     char scheduleText[SCHEDULE_TEXT_MAX];
     int hasVirtual;
     ModelKeptVirtualWrite virtual;
-    uint16_t deleteVirtual;         /* a virtual sensor's row to delete; 0: none */
+    uint16_t deleteSensor;          /* a sensor deleted alone, its row to delete; 0: none */
 } CoreActorSave;
 
 typedef struct CoreActor
@@ -83,9 +83,9 @@ typedef struct CoreActor
     uint32_t sendsFailed;
     StoreJob loadJob;
     StoreJob saveJob;
-    StoreJob deleteJob;             /* one device's rows deleted, deletes[0]'s */
-    uint64_t deletes[CORE_ACTOR_DELETES_MAX];
-    uint32_t deleteCount;
+    StoreJob deleteJob;             /* one device's rows deleted, deviceDeletes[0]'s */
+    uint64_t deviceDeletes[CORE_ACTOR_DELETES_MAX];
+    uint32_t deviceDeleteCount;
     int isDeleting;                 /* deleteJob is the store's */
     ModelKept kept;                 /* the load's, the store's until it answers */
     CoreActorSave lent;            /* the save's, likewise */
@@ -97,7 +97,7 @@ typedef struct CoreActor
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
     int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
     uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
-    uint32_t sensorDeleteCount;     /* deleted alone, virtual or a device's, whose rows wait for the store */
+    uint32_t sensorDeleteCount;     /* deleted alone, virtual or a device's */
     uint16_t sensorDeletes[CORE_ACTOR_DELETES_MAX];
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
     uint16_t stopTag;
@@ -853,10 +853,10 @@ static DcStatus coreActorDeleteJob(SqlDb *db, void *context)
 /* The next deleted device's rows to the store, one at a time. */
 static void coreActorDeleteNext(void)
 {
-    if (s_coreActor.isDeleting || s_coreActor.deleteCount == 0 || !s_coreActor.isKeeping)
+    if (s_coreActor.isDeleting || s_coreActor.deviceDeleteCount == 0 || !s_coreActor.isKeeping)
         return;
 
-    s_coreActor.deleteJob.context = &s_coreActor.deletes[0];
+    s_coreActor.deleteJob.context = &s_coreActor.deviceDeletes[0];
 
     if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_DELETE, &s_coreActor.deleteJob) == DC_OK)
         s_coreActor.isDeleting = 1;
@@ -889,8 +889,8 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && save->hasVirtual)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
-    if (status == DC_OK && save->deleteVirtual != 0)
-        status = ModelKeep_DeleteSensor(db, save->deleteVirtual);
+    if (status == DC_OK && save->deleteSensor != 0)
+        status = ModelKeep_DeleteSensor(db, save->deleteSensor);
 
     return status;
 }
@@ -1008,22 +1008,22 @@ static int coreActorSaveGroup(CoreActorSave *save)
     return 0;
 }
 
-/* a virtual sensor's row, or a deleted one's delete; tried again at the next turn when the store
-   takes none */
-static void coreActorSaveVirtual(CoreActorSave *save)
+/* a virtual sensor's row, or the row of a sensor deleted alone; tried again at the next turn when
+   the store takes none */
+static void coreActorSaveSensor(CoreActorSave *save)
 {
     ModelVirtual *virtual;
     uint32_t i;
 
     if (s_coreActor.sensorDeleteCount > 0)
     {
-        save->deleteVirtual = s_coreActor.sensorDeletes[0];
+        save->deleteSensor = s_coreActor.sensorDeletes[0];
         s_coreActor.sensorDeleteCount--;
         Dc_memmove(&s_coreActor.sensorDeletes[0], &s_coreActor.sensorDeletes[1],
                    s_coreActor.sensorDeleteCount * sizeof(uint16_t));
     }
 
-    for (i = 0; save->deleteVirtual == 0 && i < MODEL_VIRTUAL_MAX && !save->hasVirtual; i++)
+    for (i = 0; save->deleteSensor == 0 && i < MODEL_VIRTUAL_MAX && !save->hasVirtual; i++)
     {
         virtual = &s_coreActor.model.virtuals.entries[i];
 
@@ -1035,7 +1035,7 @@ static void coreActorSaveVirtual(CoreActorSave *save)
         virtual->isSaveDue = 0;
     }
 
-    if (save->deleteVirtual == 0 && !save->hasVirtual)
+    if (save->deleteSensor == 0 && !save->hasVirtual)
         return;
 
     if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
@@ -1045,9 +1045,14 @@ static void coreActorSaveVirtual(CoreActorSave *save)
     }
 
     if (save->hasVirtual)
+    {
         ModelVirtuals_ById(&s_coreActor.model.virtuals, save->virtual.id)->isSaveDue = 1;
+    }
     else if (s_coreActor.sensorDeleteCount < CORE_ACTOR_DELETES_MAX)
-        s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount++] = save->deleteVirtual;
+    {
+        s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = save->deleteSensor;
+        s_coreActor.sensorDeleteCount++;
+    }
 }
 
 /* The next row due of those not a device's, one a turn, lent to the store once no device is
@@ -1064,12 +1069,12 @@ static void coreActorSaveRows(void)
     save->hasScene = 0;
     save->hasSchedule = 0;
     save->hasRule = 0;
-    save->deleteVirtual = 0;
+    save->deleteSensor = 0;
 
     if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveScene(save) || coreActorSaveGroup(save))
         return;
 
-    coreActorSaveVirtual(save);
+    coreActorSaveSensor(save);
 }
 
 /* The next device due, its rows or its items, lent to the store; one at a time. */
@@ -1095,7 +1100,7 @@ static void coreActorSaveNext(void)
         save->hasScene = 0;
         save->hasSchedule = 0;
         save->hasRule = 0;
-        save->deleteVirtual = 0;
+        save->deleteSensor = 0;
 
         if (s_coreActor.isItemsDue[i])
             (void)Model_StoreItems(&s_coreActor.model, device, s_coreActor.isFlushing, &save->items);
@@ -1173,8 +1178,8 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's rows could not be deleted from zll.db");
 
         s_coreActor.isDeleting = 0;
-        s_coreActor.deleteCount--;
-        Dc_memmove(&s_coreActor.deletes[0], &s_coreActor.deletes[1], s_coreActor.deleteCount * sizeof(uint64_t));
+        s_coreActor.deviceDeleteCount--;
+        Dc_memmove(&s_coreActor.deviceDeletes[0], &s_coreActor.deviceDeletes[1], s_coreActor.deviceDeleteCount * sizeof(uint64_t));
         coreActorDeleteNext();
         return;
     }
@@ -1502,7 +1507,8 @@ DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource)
     if (id == 0)
         return DC_ERR_NOT_FOUND;
 
-    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount++] = id;
+    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = id;
+    s_coreActor.sensorDeleteCount++;
     return DC_OK;
 }
 
@@ -1515,7 +1521,8 @@ DcStatus CoreActor_DeleteVirtual(uint16_t id)
         return DC_ERR_NO_SPACE;
 
     Model_DeleteVirtual(&s_coreActor.model, id);
-    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount++] = id;
+    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = id;
+    s_coreActor.sensorDeleteCount++;
     return DC_OK;
 }
 
@@ -1696,7 +1703,7 @@ DcStatus CoreActor_Delete(uint64_t ieee)
     if (!device && !Device_IsLearned(&s_coreActor.devices, ieee))
         return DC_ERR_NOT_FOUND;
 
-    if (device && s_coreActor.deleteCount >= CORE_ACTOR_DELETES_MAX)
+    if (device && s_coreActor.deviceDeleteCount >= CORE_ACTOR_DELETES_MAX)
         return DC_ERR_NO_SPACE;
 
     CoreLog_Deleted(device, ieee);
@@ -1708,7 +1715,8 @@ DcStatus CoreActor_Delete(uint64_t ieee)
         ZclServer_Forget(&s_coreActor.zclServer, index);
         s_coreActor.isSaveDue[index] = 0;
         s_coreActor.isItemsDue[index] = 0;
-        s_coreActor.deletes[s_coreActor.deleteCount++] = ieee;
+        s_coreActor.deviceDeletes[s_coreActor.deviceDeleteCount] = ieee;
+        s_coreActor.deviceDeleteCount++;
         coreActorDeleteNext();
     }
     else
