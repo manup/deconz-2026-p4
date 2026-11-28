@@ -27,7 +27,7 @@
 
 #define RULE_ACTION_ANSWERS_MAX (JSON_KEYS_MAX + 4)   /* a write's answers: its keys' and one more */
 #define RULE_ACTION_ADDRESS_MAX 96                     /* an answer's address */
-#define RULE_ACTION_TEXT_MAX 192                       /* an error's description, a success's value */
+#define RULE_ACTION_TEXT_MAX 384                       /* an error's description, a success's value */
 #define RULE_ACTION_COMMANDS_MAX 4                     /* on, bri, ct, off */
 #define RULE_ACTION_SEARCH_S 60                        /* legacy's gwNetworkOpenDuration: a search's joining */
 
@@ -54,6 +54,20 @@ typedef struct RuleActionSink
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*actGroup)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                               uint32_t transitionMs, const ModelGroupAction *action);
+    /* a group's (model_group.h, Group_*): made, its address or 0; a text or hidden set; a light added
+       (0 at its groups' limit) or removed; deleted with its scenes */
+    uint16_t (*makeGroup)(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId);
+    int (*setGroupText)(void *context, uint16_t address, ModelGroupField field, DcStr text);
+    int (*setGroupHidden)(void *context, uint16_t address, int isHidden);
+    int (*addLight)(void *context, uint16_t lightId, uint16_t address);
+    int (*removeLight)(void *context, uint16_t lightId, uint16_t address);
+    DcStatus (*removeGroup)(void *context, uint16_t address);
+    /* a group's scenes (Group_Scene*): made, its id or 0; stored again; recalled; named; deleted */
+    uint8_t (*sceneMake)(void *context, uint16_t address, uint8_t id, DcStr name);
+    int (*sceneStore)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
+    int (*sceneRecall)(void *context, uint16_t address, uint8_t id);
+    int (*sceneName)(void *context, uint16_t address, uint8_t id, DcStr name);
+    int (*sceneDelete)(void *context, uint16_t address, uint8_t id);
     /* a sensor's: the device layer's word on an item, a request of its items, the client's set */
     int (*isWritten)(void *context, const ModelItem *item);
     int (*isFromDevice)(void *context, const ModelItem *item);
@@ -76,6 +90,15 @@ typedef struct RuleActionSink
     int (*run)(void *context, DcStr address, DcStr method, DcStr body);
     void *context;
 } RuleActionSink;
+
+/* What a write of a scene does. */
+typedef enum RuleActionSceneCall
+{
+    RULE_ACTION_SCENE_NAME = 0,             /* PUT …/scenes/<sid> */
+    RULE_ACTION_SCENE_STORE = 1,            /* PUT …/store */
+    RULE_ACTION_SCENE_RECALL = 2,           /* PUT …/recall */
+    RULE_ACTION_SCENE_DELETE = 3            /* DELETE …/scenes/<sid> */
+} RuleActionSceneCall;
 
 /* One write: what it takes and makes, the caller's. */
 typedef struct RuleActionWrite
@@ -114,6 +137,36 @@ int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devi
    such group, legacy's All group at 0 among them unless it is kept (--all-group). */
 int RuleAction_GroupAction(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
                            const char *body, uint32_t length);
+
+/* POST /groups as legacy's createGroup: a group named name (required, 5; a string of 1 to 32
+   characters, else 7), of type LightGroup, Luminaire, Lightsource or Room (7 for another), a
+   Room's class, a uniqueid of 11 or 14 characters (7 for another), at the lowest address no group
+   holds; its id; the table full 301. */
+void RuleAction_GroupCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, const char *body,
+                            uint32_t length);
+
+/* PUT /groups/<id> as legacy's setGroupAttributes: name (at most 32, trimmed), hidden, class (a
+   Room's), lights (its lights after the call: those listed added, others removed), Phoscon's
+   lists, each key's success; a light not known its error and no success of lights, none removed;
+   a light at its groups' limit 302 beside the success; a bad value the first fault alone, 400. 0
+   for no such group, a deleted one among them. */
+int RuleAction_GroupSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                        const char *body, uint32_t length);
+
+/* DELETE /groups/<id> as legacy's deleteGroup: deleted, its lights removed from it. 0 for no such
+   group, legacy's All group among them. */
+int RuleAction_GroupDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
+
+/* POST /groups/<id>/scenes as legacy's createScene: a scene of its lights, named (at most 32, not
+   another's of the group), at id or the lowest free; its id. 0 for no such group. */
+int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                           const char *body, uint32_t length);
+
+/* A scene of the group of id, of sceneText, its id, or for a recall next or prev among its scenes
+   after the last recalled: named, stored again (transitiontime), recalled or deleted, each as
+   legacy's. 0 for no such group or scene. */
+int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+                     DcStr sceneText, RuleActionSceneCall call, const char *body, uint32_t length);
 
 /* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key in a QMap's order its success
    or its error, 200 all the same: config/<key> not on the sensor not available; a key the

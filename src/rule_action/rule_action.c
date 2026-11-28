@@ -271,8 +271,7 @@ static int ruleActionPath(DcStr address, RuleActionPath *out)
     return !rest.text;
 }
 
-/* an id's text as REST's routes read one: no leading zero but 0 alone; 0 for none, or one too large */
-static int ruleActionId(DcStr text, uint16_t *id)
+int RuleActionInner_Id(DcStr text, uint16_t *id)
 {
     uint32_t value = 0;
     uint32_t i;
@@ -304,10 +303,61 @@ static uint16_t ruleActionSensorId(const Model *model, DcStr text)
     if (text.length >= RULE_ACTION_UNIQUEID_MIN)
         return Model_RestIdOf(model, 0, text);
 
-    if (!ruleActionId(text, &id))
+    if (!RuleActionInner_Id(text, &id))
         return 0;
 
     return id;
+}
+
+/* a write of /groups run; -1 when it is no write of this module's */
+static int ruleActionGroupWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+                                const RuleActionPath *path, DcStr method, DcStr body)
+{
+    int isPut = DcStr_EqualText(method, "PUT") || DcStr_EqualText(method, "PATCH");
+    int isDelete = DcStr_EqualText(method, "DELETE");
+    uint16_t id = 0;
+
+    if (path->partCount == 0 && DcStr_EqualText(method, "POST"))
+    {
+        RuleAction_GroupCreate(write, model, sink, body.text, body.length);
+        return 1;
+    }
+
+    if (path->partCount == 0 || !RuleActionInner_Id(path->parts[0], &id))
+        return -1;
+
+    if (path->partCount == 1 && isPut)
+        return RuleAction_GroupSet(write, model, sink, id, body.text, body.length);
+
+    if (path->partCount == 1 && isDelete)
+        return RuleAction_GroupDelete(write, model, sink, id);
+
+    if (path->partCount == 2 && isPut && DcStr_EqualText(path->parts[1], "action"))
+        return RuleAction_GroupAction(write, model, sink, id, body.text, body.length);
+
+    if (!DcStr_EqualText(path->parts[1], "scenes"))
+        return -1;
+
+    if (path->partCount == 2 && DcStr_EqualText(method, "POST"))
+        return RuleAction_SceneCreate(write, model, sink, id, body.text, body.length);
+
+    if (path->partCount == 3 && isPut)
+        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_NAME, body.text,
+                                body.length);
+
+    if (path->partCount == 3 && isDelete)
+        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_DELETE, body.text,
+                                body.length);
+
+    if (path->partCount == 4 && isPut && DcStr_EqualText(path->parts[3], "store"))
+        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_STORE, body.text,
+                                body.length);
+
+    if (path->partCount == 4 && isPut && DcStr_EqualText(path->parts[3], "recall"))
+        return RuleAction_Scene(write, model, sink, id, path->parts[2], RULE_ACTION_SCENE_RECALL, body.text,
+                                body.length);
+
+    return -1;
 }
 
 /* the write of path and method run; -1 when it is no write of this module's */
@@ -319,12 +369,11 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
 
     /* PUT alone, as /lights' route takes it */
     if (DcStr_EqualText(path->resource, "lights") && path->partCount == 2 && DcStr_EqualText(method, "PUT") &&
-        ruleActionId(path->parts[0], &id) && id != 0 && DcStr_EqualText(path->parts[1], "state"))
+        RuleActionInner_Id(path->parts[0], &id) && id != 0 && DcStr_EqualText(path->parts[1], "state"))
         return RuleAction_LightState(write, model, devices, sink, id, body.text, body.length);
 
-    if (DcStr_EqualText(path->resource, "groups") && path->partCount == 2 && isPut &&
-        ruleActionId(path->parts[0], &id) && DcStr_EqualText(path->parts[1], "action"))
-        return RuleAction_GroupAction(write, model, sink, id, body.text, body.length);
+    if (DcStr_EqualText(path->resource, "groups"))
+        return ruleActionGroupWrite(write, model, sink, path, method, body);
 
     if (!DcStr_EqualText(path->resource, "sensors"))
         return -1;

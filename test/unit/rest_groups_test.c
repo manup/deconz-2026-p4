@@ -317,10 +317,18 @@ static int testSceneDelete(void *context, uint16_t address, uint8_t id)
     return 1;
 }
 
-static const RuleActionSink s_sink = { .actGroup = testAct };
-static const RestGroupsWriter s_writer = { testMake, testSetText, testSetHidden, testAddLight, testRemoveLight,
-                                           testRemove, testAct, testSceneMake, testSceneStore, testSceneRecall,
-                                           testSceneName, testSceneDelete, 0 };
+static const RuleActionSink s_writer = { .makeGroup = testMake,
+                                         .setGroupText = testSetText,
+                                         .setGroupHidden = testSetHidden,
+                                         .addLight = testAddLight,
+                                         .removeLight = testRemoveLight,
+                                         .removeGroup = testRemove,
+                                         .actGroup = testAct,
+                                         .sceneMake = testSceneMake,
+                                         .sceneStore = testSceneStore,
+                                         .sceneRecall = testSceneRecall,
+                                         .sceneName = testSceneName,
+                                         .sceneDelete = testSceneDelete };
 
 /* a scene call on group 5: 0 the list, 1 one, 2 make, 3 set (path), as the router names it */
 static int testScene(int which, const char *path, HttpMethod method, const char *body, uint16_t status,
@@ -419,7 +427,7 @@ static int testCall(int which, uint16_t id, const char *body, uint16_t status, c
     else if (which == 2)
         isFound = RestGroups_Delete(&s_model, id, &s_writer, &s_answer);
     else
-        isFound = RestGroups_Act(&s_model, id, body, (uint32_t)strlen(body), &s_sink, &s_answer);
+        isFound = RestGroups_Act(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
 
     return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            (!expected || strcmp(s_json, expected) == 0);
@@ -499,7 +507,7 @@ static void testWrites(void)
                    "\"type\":901}}]"),
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
-    CHECK(!RestGroups_Act(&s_model, 0, "{\"on\": true}", 12, &s_sink, &s_answer),
+    CHECK(!RestGroups_Act(&s_model, 0, "{\"on\": true}", 12, &s_writer, &s_answer),
           "legacy's All group: not switched unless it is kept");
     s_model.groups.isAllKept = 1;
     CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),

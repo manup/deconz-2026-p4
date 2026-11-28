@@ -33,6 +33,73 @@ static DeviceRefusal coreActionGroup(void *context, uint16_t address, const Devi
     return CoreActor_GroupAction(address, commands, count, transitionMs, action);
 }
 
+/* the core actor's calls of a group and its scenes */
+static uint16_t coreActionMakeGroup(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+{
+    (void)context;
+    return CoreActor_MakeGroup(name, type, className, uniqueId);
+}
+
+static int coreActionSetGroupText(void *context, uint16_t address, ModelGroupField field, DcStr text)
+{
+    (void)context;
+    return CoreActor_SetGroupText(address, field, text);
+}
+
+static int coreActionSetGroupHidden(void *context, uint16_t address, int isHidden)
+{
+    (void)context;
+    return CoreActor_SetGroupHidden(address, isHidden);
+}
+
+static int coreActionAddLight(void *context, uint16_t lightId, uint16_t address)
+{
+    (void)context;
+    return CoreActor_GroupAddLight(lightId, address);
+}
+
+static int coreActionRemoveLight(void *context, uint16_t lightId, uint16_t address)
+{
+    (void)context;
+    return CoreActor_GroupRemoveLight(lightId, address);
+}
+
+static DcStatus coreActionRemoveGroup(void *context, uint16_t address)
+{
+    (void)context;
+    return CoreActor_DeleteGroup(address);
+}
+
+static uint8_t coreActionSceneMake(void *context, uint16_t address, uint8_t id, DcStr name)
+{
+    (void)context;
+    return CoreActor_SceneMake(address, id, name);
+}
+
+static int coreActionSceneStore(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+{
+    (void)context;
+    return CoreActor_SceneStore(address, id, hasTt, tt);
+}
+
+static int coreActionSceneRecall(void *context, uint16_t address, uint8_t id)
+{
+    (void)context;
+    return CoreActor_SceneRecall(address, id);
+}
+
+static int coreActionSceneName(void *context, uint16_t address, uint8_t id, DcStr name)
+{
+    (void)context;
+    return CoreActor_SceneName(address, id, name);
+}
+
+static int coreActionSceneDelete(void *context, uint16_t address, uint8_t id)
+{
+    (void)context;
+    return CoreActor_SceneDelete(address, id);
+}
+
 /* the core actor's request of a sensor's items, its set of one by the client */
 static uint32_t coreActionItems(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                                 uint32_t count, DeviceRefusal *refusal)
@@ -140,6 +207,17 @@ static int coreActionRun(void *context, DcStr address, DcStr method, DcStr body)
 static const RuleActionSink s_sink = {
     .requestLight = coreActionLight,
     .actGroup = coreActionGroup,
+    .makeGroup = coreActionMakeGroup,
+    .setGroupText = coreActionSetGroupText,
+    .setGroupHidden = coreActionSetGroupHidden,
+    .addLight = coreActionAddLight,
+    .removeLight = coreActionRemoveLight,
+    .removeGroup = coreActionRemoveGroup,
+    .sceneMake = coreActionSceneMake,
+    .sceneStore = coreActionSceneStore,
+    .sceneRecall = coreActionSceneRecall,
+    .sceneName = coreActionSceneName,
+    .sceneDelete = coreActionSceneDelete,
     .isWritten = coreActionIsWritten,
     .isFromDevice = coreActionIsFromDevice,
     .requestItems = coreActionItems,

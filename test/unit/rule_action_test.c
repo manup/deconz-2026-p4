@@ -67,6 +67,15 @@ static DeviceRefusal testGroup(void *context, uint16_t address, const DeviceComm
     return s_groupRefusal;
 }
 
+static uint32_t s_recalled;
+
+static int testRecall(void *context, uint16_t address, uint8_t id)
+{
+    (void)context;
+    s_recalled = (uint32_t)address << 8 | id;
+    return 1;
+}
+
 static int testRun(void *context, DcStr address, DcStr method, DcStr body)
 {
     (void)context;
@@ -77,7 +86,10 @@ static int testRun(void *context, DcStr address, DcStr method, DcStr body)
     return 1;
 }
 
-static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .run = testRun };
+static const RuleActionSink s_sink = { .requestLight = testLight,
+                                       .actGroup = testGroup,
+                                       .sceneRecall = testRecall,
+                                       .run = testRun };
 
 /* the action of address and method: 1 when the runner took it */
 static int testIsRun(const char *address, const char *method)
@@ -132,6 +144,13 @@ int main(void)
     CHECK(!testAct("/groups/3/action", "{\"hue\": 5}") && s_write.answers[0].type == 6, "a key not served: refused");
     CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
           "no such group, and the All group not kept: none");
+
+    (void)ModelScenes_Add(&s_model.scenes, 3, 1);
+    CHECK(testAct("/api/KEY/groups/3/scenes/1/recall", "{}") && s_recalled == (3u << 8 | 1u) &&
+              Dc_streq(s_write.answers[0].text, "\"1\""),
+          "a scene recalled through the sink, as Phoscon's switch rules recall one");
+    CHECK(testAct("/groups/3/scenes/next/recall", "") && s_recalled == (3u << 8 | 1u), "next among the group's scenes");
+    CHECK(!testAct("/groups/3/scenes/9/recall", "") && s_runCount == 0, "a scene there is not: not 200");
 
     CHECK(!testAct("/lights/7/state", "{\"on\": true}") && s_lightCount == 0 && s_runCount == 0,
           "a light there is not: not 200, nothing asked");

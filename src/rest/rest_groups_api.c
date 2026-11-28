@@ -12,83 +12,6 @@
 #include "rest_groups.h"
 #include "rest_groups_api.h"
 
-/* the core actor's calls of a group */
-static uint16_t restMake(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
-{
-    (void)context;
-    return CoreActor_MakeGroup(name, type, className, uniqueId);
-}
-
-static int restSetText(void *context, uint16_t address, ModelGroupField field, DcStr text)
-{
-    (void)context;
-    return CoreActor_SetGroupText(address, field, text);
-}
-
-static int restSetHidden(void *context, uint16_t address, int isHidden)
-{
-    (void)context;
-    return CoreActor_SetGroupHidden(address, isHidden);
-}
-
-static int restAddLight(void *context, uint16_t lightId, uint16_t address)
-{
-    (void)context;
-    return CoreActor_GroupAddLight(lightId, address);
-}
-
-static int restRemoveLight(void *context, uint16_t lightId, uint16_t address)
-{
-    (void)context;
-    return CoreActor_GroupRemoveLight(lightId, address);
-}
-
-static DcStatus restRemove(void *context, uint16_t address)
-{
-    (void)context;
-    return CoreActor_DeleteGroup(address);
-}
-
-static DeviceRefusal restAct(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
-                             uint32_t transitionMs, const ModelGroupAction *action)
-{
-    (void)context;
-    return CoreActor_GroupAction(address, commands, count, transitionMs, action);
-}
-
-static uint8_t restSceneMake(void *context, uint16_t address, uint8_t id, DcStr name)
-{
-    (void)context;
-    return CoreActor_SceneMake(address, id, name);
-}
-
-static int restSceneStore(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
-{
-    (void)context;
-    return CoreActor_SceneStore(address, id, hasTt, tt);
-}
-
-static int restSceneRecall(void *context, uint16_t address, uint8_t id)
-{
-    (void)context;
-    return CoreActor_SceneRecall(address, id);
-}
-
-static int restSceneName(void *context, uint16_t address, uint8_t id, DcStr name)
-{
-    (void)context;
-    return CoreActor_SceneName(address, id, name);
-}
-
-static int restSceneDelete(void *context, uint16_t address, uint8_t id)
-{
-    (void)context;
-    return CoreActor_SceneDelete(address, id);
-}
-
-static const RestGroupsWriter s_writer = { restMake, restSetText, restSetHidden, restAddLight, restRemoveLight,
-                                           restRemove, restAct, restSceneMake, restSceneStore, restSceneRecall,
-                                           restSceneName, restSceneDelete, 0 };
 
 RestCallResult RestGroupsApi_Call(const RestCall *call)
 {
@@ -106,7 +29,8 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_SCENES && call->method == HTTP_METHOD_POST)
     {
         if (!path.hasId ||
-            !RestGroups_SceneCreate(CoreActor_Model(), path.id, call->body, call->bodyLength, &s_writer, answer))
+            !RestGroups_SceneCreate(CoreActor_Model(), path.id, call->body, call->bodyLength, CoreActor_ActionSink(),
+                                    answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -139,7 +63,7 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_SCENE || path.kind == REST_GROUPS_SCENE_STORE || path.kind == REST_GROUPS_SCENE_RECALL)
     {
         if (!path.hasId || !RestGroups_SceneSet(CoreActor_Model(), &path, call->method, call->body, call->bodyLength,
-                                                &s_writer, answer))
+                                                CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -156,13 +80,13 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
 
     if (path.kind == REST_GROUPS_LIST && call->method == HTTP_METHOD_POST)
     {
-        RestGroups_Create(CoreActor_Model(), call->body, call->bodyLength, &s_writer, answer);
+        RestGroups_Create(CoreActor_Model(), call->body, call->bodyLength, CoreActor_ActionSink(), answer);
         return REST_CALL_ANSWERED;
     }
 
     if (path.kind == REST_GROUPS_GROUP && call->method == HTTP_METHOD_DELETE)
     {
-        if (!path.hasId || !RestGroups_Delete(CoreActor_Model(), path.id, &s_writer, answer))
+        if (!path.hasId || !RestGroups_Delete(CoreActor_Model(), path.id, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -171,7 +95,7 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_GROUP && (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH))
     {
         if (!path.hasId ||
-            !RestGroups_Set(CoreActor_Model(), path.id, call->body, call->bodyLength, &s_writer, answer))
+            !RestGroups_Set(CoreActor_Model(), path.id, call->body, call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;

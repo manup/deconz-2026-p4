@@ -23,10 +23,17 @@
 #define REST_GROUPS_LIST_TOKENS 160     /* a list of ids in a body */
 
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
-static JsonKeys s_body;
+/* What one write takes and answers; the REST thread's alone. */
+static RuleActionWrite s_action;
 
-/* legacy's group types */
-static const char *const s_types[] = { "LightGroup", "Luminaire", "Lightsource", "Room" };
+/* the write's answers, or for no such group or scene not found: 0 */
+static int restGroupsAnswer(int isFound, RestAnswer *answer)
+{
+    if (isFound)
+        RestApi_WriteAnswers(answer, &s_action);
+
+    return isFound;
+}
 
 void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute *out)
 {
@@ -50,6 +57,7 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
         {
             uint16_t scene = RestId_Parse(route->parts[5]);
 
+            out->sceneText = route->parts[5];
             out->hasScene = (scene != 0 && scene < 256) || DcStr_EqualText(route->parts[5], "0");
             out->scene = (uint8_t)scene;
             out->kind = REST_GROUPS_SCENE;
@@ -382,423 +390,25 @@ void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-static const JsonKey *restGroupsKey(const JsonKeys *body, const char *name)
-{
-    uint32_t i;
-
-    for (i = 0; i < body->count; i++)
-    {
-        if (Dc_streq(body->keys[i].name, name))
-            return &body->keys[i];
-    }
-
-    return 0;
-}
-
-/* a key's text without the white space around it, as legacy's trimmed() */
-static DcStr restGroupsTrimmed(const JsonKey *key)
-{
-    uint32_t length = Dc_strnlen(key->text, sizeof(key->text));
-    uint32_t start = 0;
-
-    while (start < length && (key->text[start] == ' ' || key->text[start] == '\t' || key->text[start] == '\n' ||
-                              key->text[start] == '\r'))
-        start++;
-
-    while (length > start && (key->text[length - 1] == ' ' || key->text[length - 1] == '\t' ||
-                              key->text[length - 1] == '\n' || key->text[length - 1] == '\r'))
-        length--;
-
-    return DcStr_Make(key->text + start, length - start);
-}
-
-/* "/groups/<id><rest>" into out */
-static DcStr restGroupsAddress(uint16_t id, const char *rest, char *out, uint32_t cap)
-{
-    U_SStream ss;
-
-    U_sstream_init(&ss, out, cap);
-    U_sstream_put_str(&ss, "/groups/");
-    U_sstream_put_ulonglong(&ss, id);
-    U_sstream_put_str(&ss, rest);
-    return DcStr_Make(out, U_sstream_pos(&ss));
-}
-
-void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RestGroupsWriter *writer,
+void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RuleActionSink *sink,
                        RestAnswer *answer)
 {
-    const JsonKey *name;
-    const JsonKey *type;
-    const JsonKey *className;
-    const JsonKey *uniqueId;
-    DcStr typeText = DC_STR("LightGroup");
-    DcStr classText = DC_STR("Other");
-    DcStr uniqueText = DC_STR("");
-    uint16_t made;
-    uint32_t i;
-    int isType = 0;
-
-    (void)model;
-
-    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
-    {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DC_STR("/groups"), DC_STR("body contains invalid JSON"));
-        return;
-    }
-
-    type = restGroupsKey(&s_body, "type");
-
-    if (type)
-    {
-        for (i = 0; i < sizeof(s_types) / sizeof(s_types[0]); i++)
-            isType = isType || (type->value == JSON_KEY_STRING && Dc_streq(type->text, s_types[i]));
-
-        if (!isType)
-        {
-            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", type->text,
-                            ", for parameter, type", "");
-            return;
-        }
-
-        typeText = DcStr_Bounded(type->text, sizeof(type->text));
-    }
-
-    className = restGroupsKey(&s_body, "class");
-
-    if (className && DcStr_EqualText(typeText, "Room"))
-    {
-        if (className->value != JSON_KEY_STRING || className->text[0] == '\0' ||
-            Dc_strnlen(className->text, sizeof(className->text)) > MODEL_GROUP_TYPE_MAX)
-        {
-            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", className->text,
-                            ", for parameter, class", "");
-            return;
-        }
-
-        classText = DcStr_Bounded(className->text, sizeof(className->text));
-    }
-
-    uniqueId = restGroupsKey(&s_body, "uniqueid");
-
-    if (uniqueId)
-    {
-        i = Dc_strnlen(uniqueId->text, sizeof(uniqueId->text));
-
-        if (uniqueId->value != JSON_KEY_STRING || (i != 11 && i != 14))
-        {
-            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", uniqueId->text,
-                            ", for parameter, uniqueid", "");
-            return;
-        }
-
-        uniqueText = DcStr_Bounded(uniqueId->text, sizeof(uniqueId->text));
-    }
-
-    name = restGroupsKey(&s_body, "name");
-
-    if (!name)
-    {
-        RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, DC_STR("/groups"), DC_STR("missing parameters in body"));
-        return;
-    }
-
-    if (name->value != JSON_KEY_STRING || restGroupsTrimmed(name).length == 0 ||
-        restGroupsTrimmed(name).length > REST_GROUPS_NAME_MAX)
-    {
-        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", name->text,
-                        ", for parameter, name", "");
-        return;
-    }
-
-    made = writer->make(writer->context, restGroupsTrimmed(name), typeText, classText,
-                        uniqueText);
-
-    if (made == 0)
-    {
-        RestApi_Error(answer, 400, REST_ERR_GROUP_TABLE_FULL, DC_STR("/groups"),
-                      DC_STR("group could not be created. Group table is full."));
-        return;
-    }
-
-    RestApi_SuccessIdText(answer, made);
+    RuleAction_GroupCreate(&s_action, model, sink, body, length);
+    RestApi_WriteAnswers(answer, &s_action);
 }
-
-/* a JSON list of strings, as text "a,b"; 0 when it is no such list, or does not fit */
-static int restGroupsListText(DcStr raw, char *out, uint32_t cap)
+int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
+                   RestAnswer *answer)
 {
-    JsonParseToken tokens[REST_GROUPS_LIST_TOKENS];
-    char item[REST_ID_TEXT_MAX + 32];
-    JsonParse parse;
-    uint32_t used = 0;
-    uint32_t length;
-    uint32_t i;
-
-    out[0] = '\0';
-
-    if (JsonParse_Document(&parse, raw.text, raw.length, tokens, REST_GROUPS_LIST_TOKENS) != DC_OK ||
-        !JsonParse_IsArray(&parse, 0))
-        return 0;
-
-    for (i = 0; i < JsonParse_Count(&parse, 0); i++)
-    {
-        if (!JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item)))
-            return 0;
-
-        length = Dc_strnlen(item, sizeof(item));
-
-        if (used + length + 2 > cap)
-            return 0;
-
-        if (used > 0)
-            out[used++] = ',';
-
-        Dc_memcpy(out + used, item, length);
-        used += length;
-        out[used] = '\0';
-    }
-
-    return 1;
+    return restGroupsAnswer(RuleAction_GroupSet(&s_action, model, sink, id, body, length), answer);
 }
-
-/* What a PUT's lights did, as legacy's setGroupAttributes tells it. */
-typedef enum RestGroupsLightsResult
+int RestGroups_Delete(const Model *model, uint16_t id, const RuleActionSink *sink, RestAnswer *answer)
 {
-    REST_GROUPS_LIGHTS_DONE = 0,            /* its success told */
-    REST_GROUPS_LIGHTS_UNKNOWN = 1,         /* a light not known: its error, no success, none removed */
-    REST_GROUPS_LIGHTS_BAD = 2              /* no list of texts: 400, no success, none removed */
-} RestGroupsLightsResult;
-
-/* lights: the group's lights after the call; each listed added (one at its groups' limit an
-   error 302, the success told all the same), each other removed once every one is known. */
-static RestGroupsLightsResult restGroupsLights(const Model *model, const ModelGroup *group, uint16_t id, DcStr raw,
-                                               const RestGroupsWriter *writer, JsonWrite *out)
-{
-    const ModelRestId *light;
-    JsonParseToken tokens[REST_GROUPS_LIST_TOKENS];
-    char item[REST_ID_TEXT_MAX + 32];
-    char address[48];
-    char text[160];
-    uint16_t listed[MODEL_REST_ID_MAX];
-    uint32_t count = 0;
-    JsonParse parse;
-    U_SStream ss;
-    uint16_t lightId;
-    uint32_t i;
-    uint32_t j;
-    int isListed;
-    int isAll = 1;
-
-    if (JsonParse_Document(&parse, raw.text, raw.length, tokens, REST_GROUPS_LIST_TOKENS) != DC_OK ||
-        !JsonParse_IsArray(&parse, 0))
-        return REST_GROUPS_LIGHTS_BAD;
-
-    for (i = 0; i < JsonParse_Count(&parse, 0); i++)
-    {
-        if (!JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item)))
-            return REST_GROUPS_LIGHTS_BAD;
-    }
-
-    for (i = 0; i < JsonParse_Count(&parse, 0) && count < MODEL_REST_ID_MAX; i++)
-    {
-        (void)JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item));
-        lightId = RestId_Parse(DcStr_Bounded(item, sizeof(item)));
-        light = 0;
-
-        if (lightId != 0)
-            light = ModelRestIds_ById(&model->lights, lightId);
-
-        if (!light)
-        {
-            U_sstream_init(&ss, text, sizeof(text));
-            U_sstream_put_str(&ss, " device, ");
-            U_sstream_put_str(&ss, item);
-            U_sstream_put_str(&ss, ", could not be added to group. Device does not exist.");
-            RestApi_ErrorEntry(out, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "/lights", address, sizeof(address)),
-                               DcStr_Make(text, U_sstream_pos(&ss)));
-            isAll = 0;
-            continue;
-        }
-
-        listed[count++] = lightId;
-
-        if (!writer->addLight(writer->context, lightId, group->address))
-        {
-            char lightAddress[64];
-
-            U_sstream_init(&ss, lightAddress, sizeof(lightAddress));
-            U_sstream_put_str(&ss, "/lights/");
-            U_sstream_put_str(&ss, item);
-            U_sstream_init(&ss, text, sizeof(text));
-            U_sstream_put_str(&ss, " Could not add ");
-            U_sstream_put_str(&ss, DC_TEXT_GET(light->name).text);
-            U_sstream_put_str(&ss, " to group. Group capacity of the device is reached.");
-            RestApi_ErrorEntry(out, REST_ERR_DEVICE_GROUP_TABLE_FULL,
-                               restGroupsAddress(id, lightAddress, address, sizeof(address)),
-                               DcStr_Make(text, U_sstream_pos(&ss)));
-        }
-    }
-
-    if (!isAll)
-        return REST_GROUPS_LIGHTS_UNKNOWN;
-
-    /* the lights it had and the list does not name */
-    for (i = 0; i < model->lights.count; i++)
-    {
-        isListed = 0;
-
-        for (j = 0; j < count; j++)
-            isListed = isListed || listed[j] == model->lights.entries[i].id;
-
-        for (j = 0; !isListed && j < model->lights.entries[i].groupCount; j++)
-        {
-            if (model->lights.entries[i].groups[j] == group->address)
-            {
-                (void)writer->removeLight(writer->context, model->lights.entries[i].id, group->address);
-                break;
-            }
-        }
-    }
-
-    return REST_GROUPS_LIGHTS_DONE;
+    return restGroupsAnswer(RuleAction_GroupDelete(&s_action, model, sink, id), answer);
 }
-
-int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length,
-                   const RestGroupsWriter *writer, RestAnswer *answer)
-{
-    const ModelGroup *group = RestGroups_Find(model, id);
-    const JsonKey *key;
-    RestGroupsLightsResult lights;
-    char address[48];
-    char list[MODEL_GROUP_LIST_TEXT_MAX];
-
-    if (!group)
-        return 0;
-
-    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
-    {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, restGroupsAddress(id, "", address, sizeof(address)),
-                      DC_STR("body contains invalid JSON"));
-        return 1;
-    }
-
-    /* every value checked first, the first fault alone */
-    key = restGroupsKey(&s_body, "class");
-
-    if (key && (!DcStr_EqualText(DC_TEXT_GET(group->type), "Room") || key->value != JSON_KEY_STRING ||
-                key->text[0] == '\0'))
-    {
-        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
-                        ", for parameter, class", "");
-        return 1;
-    }
-
-    key = restGroupsKey(&s_body, "name");
-
-    if (key && (key->value != JSON_KEY_STRING || restGroupsTrimmed(key).length > REST_GROUPS_NAME_MAX))
-    {
-        char parameter[64];
-
-        (void)restGroupsAddress(id, "/name", parameter, sizeof(parameter));
-        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
-                        "invalid value, ", key->text, ", for parameter, ", parameter);
-        return 1;
-    }
-
-    key = restGroupsKey(&s_body, "hidden");
-
-    if (key && key->value != JSON_KEY_BOOL)
-    {
-        char parameter[64];
-
-        (void)restGroupsAddress(id, "/hidden", parameter, sizeof(parameter));
-        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, restGroupsAddress(id, "", address, sizeof(address)),
-                        "invalid value for parameter, ", parameter, "", "");
-        return 1;
-    }
-
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-
-    key = restGroupsKey(&s_body, "class");
-
-    if (key && writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_CLASS,
-                               DcStr_Bounded(key->text, sizeof(key->text))))
-        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/class", address, sizeof(address)), key->raw);
-
-    key = restGroupsKey(&s_body, "name");
-
-    /* legacy's success tells the name trimmed, as it is set */
-    if (key && writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_NAME, restGroupsTrimmed(key)))
-    {
-        RestApi_SuccessBegin(&answer->json, restGroupsAddress(id, "/name", address, sizeof(address)));
-        JsonWrite_String(&answer->json, restGroupsTrimmed(key));
-        RestApi_SuccessEnd(&answer->json);
-    }
-
-    key = restGroupsKey(&s_body, "hidden");
-
-    if (key && writer->setHidden(writer->context, group->address, key->number != 0))
-        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/hidden", address, sizeof(address)), key->raw);
-
-    key = restGroupsKey(&s_body, "lights");
-
-    if (key)
-    {
-        lights = restGroupsLights(model, group, id, key->raw, writer, &answer->json);
-
-        if (lights == REST_GROUPS_LIGHTS_BAD)
-            answer->status = 400;
-
-        if (lights == REST_GROUPS_LIGHTS_DONE)
-            RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/lights", address, sizeof(address)), key->raw);
-    }
-
-    key = restGroupsKey(&s_body, "multideviceids");
-
-    if (key && restGroupsListText(key->raw, list, sizeof(list)) &&
-        writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_MULTI_DEVICE_IDS,
-                        DcStr_Bounded(list, sizeof(list))))
-        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/multideviceids", address, sizeof(address)), key->raw);
-
-    key = restGroupsKey(&s_body, "lightsequence");
-
-    if (key && restGroupsListText(key->raw, list, sizeof(list)) &&
-        writer->setText(writer->context, group->address, MODEL_GROUP_FIELD_LIGHT_SEQUENCE,
-                        DcStr_Bounded(list, sizeof(list))))
-        RestApi_SuccessRaw(&answer->json, restGroupsAddress(id, "/lightsequence", address, sizeof(address)), key->raw);
-
-    JsonWrite_ArrayEnd(&answer->json);
-    return 1;
-}
-
-int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *writer, RestAnswer *answer)
-{
-    const ModelGroup *group = RestGroups_Find(model, id);
-
-    if (!group || id == 0 || group->address == model->groups.allAddress)
-        return 0;
-
-    if (writer->remove(writer->context, group->address) != DC_OK)
-    {
-        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DC_STR("/groups"), DC_STR("Internal error, 951"));
-        return 1;
-    }
-
-    RestApi_SuccessIdText(answer, id);
-    return 1;
-}
-
-/* What one PUT …/action takes and answers; the REST thread's alone. */
-static RuleActionWrite s_action;
-
 int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
                    RestAnswer *answer)
 {
-    if (!RuleAction_GroupAction(&s_action, model, sink, id, body, length))
-        return 0;
-
-    RestApi_WriteAnswers(answer, &s_action);
-    return 1;
+    return restGroupsAnswer(RuleAction_GroupAction(&s_action, model, sink, id, body, length), answer);
 }
 
 int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
@@ -838,20 +448,6 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
     JsonWrite_String(out, DC_STR("event"));
     JsonWrite_ObjectEnd(out);
     return 1;
-}
-
-/* "/groups/<id>/scenes/<sid><rest>" into out */
-static DcStr restGroupsSceneAddress(uint16_t id, uint8_t scene, const char *rest, char *out, uint32_t cap)
-{
-    U_SStream ss;
-
-    U_sstream_init(&ss, out, cap);
-    U_sstream_put_str(&ss, "/groups/");
-    U_sstream_put_ulonglong(&ss, id);
-    U_sstream_put_str(&ss, "/scenes/");
-    U_sstream_put_ulonglong(&ss, scene);
-    U_sstream_put_str(&ss, rest);
-    return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
 /* 1 when a's decimal text comes before b's, as a QVariantMap orders its keys */
@@ -1025,259 +621,23 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite
     return 1;
 }
 
-/* legacy's "resource, /groups/<id>/scenes/<what>, already exists" at /groups/<id>/scenes */
-static void restGroupsDuplicate(RestAnswer *answer, const char *address, const char *what)
-{
-    char path[128];
-    U_SStream ss;
-
-    U_sstream_init(&ss, path, sizeof(path));
-    U_sstream_put_str(&ss, address);
-    U_sstream_put_str(&ss, "/");
-    U_sstream_put_str(&ss, what);
-    RestApi_ErrorOf(answer, 400, REST_ERR_DUPLICATE, DcStr_Bounded(address, 64), "resource, ", path, ", already exists",
-                    "");
-}
-
 int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, uint32_t length,
-                           const RestGroupsWriter *writer, RestAnswer *answer)
+                           const RuleActionSink *sink, RestAnswer *answer)
 {
-    const ModelGroup *group = RestGroups_Find(model, id);
-    const ModelScene *other;
-    const JsonKey *key;
-    char address[64];
-    char parameter[64];
-    DcStr name = DC_STR("");
-    uint8_t sceneId = 0;
-    uint8_t made;
-    uint32_t i;
-
-    if (!group)
-        return 0;
-
-    (void)restGroupsAddress(id, "/scenes", address, sizeof(address));
-
-    if (JsonKeys_Parse(body, length, &s_body) != DC_OK || s_body.count == 0)
-    {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, restGroupsAddress(id, "", parameter, sizeof(parameter)),
-                      DC_STR("body contains invalid JSON"));
-        return 1;
-    }
-
-    (void)restGroupsAddress(id, "/scenes/name", parameter, sizeof(parameter));
-    key = restGroupsKey(&s_body, "name");
-
-    if (key)
-    {
-        name = restGroupsTrimmed(key);
-
-        if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
-        {
-            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                            "invalid value, ", key->text, ", for parameter, ", parameter);
-            return 1;
-        }
-
-        /* a name another scene of the group has */
-        for (i = 0; i < 256; i++)
-        {
-            other = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
-
-            if (other && !other->isDeleted && DcStr_Equal(DC_TEXT_GET(other->name), name))
-            {
-                restGroupsDuplicate(answer, address, key->text);
-                return 1;
-            }
-        }
-    }
-
-    key = restGroupsKey(&s_body, "id");
-
-    if (key)
-    {
-        (void)restGroupsAddress(id, "/scenes/id", parameter, sizeof(parameter));
-
-        if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
-        {
-            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                            "invalid value, ", key->text, ", for parameter, ", parameter);
-            return 1;
-        }
-
-        sceneId = (uint8_t)key->number;
-        other = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
-
-        if (other && !other->isDeleted)
-        {
-            restGroupsDuplicate(answer, address, key->text);
-            return 1;
-        }
-    }
-
-    made = writer->sceneMake(writer->context, group->address, sceneId, name);
-
-    if (made == 0)
-    {
-        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DcStr_Bounded(address, sizeof(address)),
-                      DC_STR("gateway busy"));
-        return 1;
-    }
-
-    RestApi_SuccessIdText(answer, made);
-    return 1;
+    return restGroupsAnswer(RuleAction_SceneCreate(&s_action, model, sink, id, body, length), answer);
 }
-
-/* the scene a recall's next or prev names: after the group's last recalled among its scenes,
-   as legacy's recallScene steps; 0 when it has none */
-static int restGroupsSceneStep(const Model *model, const ModelGroup *group, int step, uint8_t *out)
-{
-    uint8_t ids[256];
-    uint32_t count = 0;
-    uint32_t i;
-    int index = -1;
-    const ModelScene *scene;
-
-    for (i = 0; i < 256; i++)
-    {
-        scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
-
-        if (!scene || scene->isDeleted)
-            continue;
-
-        if (group->action.hasScene && group->action.scene == i)
-            index = (int)count;
-
-        ids[count++] = (uint8_t)i;
-    }
-
-    if (count == 0)
-        return 0;
-
-    if (index == -1 || count == 1)
-        index = 0;
-    else if (step < 0 && index > 0)
-        index--;
-    else if (step < 0)
-        index = (int)count - 1;
-    else if (index < (int)count - 1)
-        index++;
-    else
-        index = 0;
-
-    *out = ids[index];
-    return 1;
-}
-
 int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
-                        uint32_t length, const RestGroupsWriter *writer, RestAnswer *answer)
+                        uint32_t length, const RuleActionSink *sink, RestAnswer *answer)
 {
-    const ModelGroup *group = RestGroups_Find(model, path->id);
-    const ModelScene *scene = 0;
-    const JsonKey *key;
-    char address[64];
-    char parameter[80];
-    uint8_t sceneId = path->scene;
-    uint16_t tt = 0;
-    int hasTt = 0;
-    int isDone;
-
-    if (!group)
-        return 0;
-
-    if (path->kind == REST_GROUPS_SCENE_RECALL && path->step != 0 &&
-        !restGroupsSceneStep(model, group, path->step, &sceneId))
-        return 0;
-
-    if (path->hasScene || path->step != 0)
-        scene = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
-
-    if (!scene || scene->isDeleted)
-        return 0;
-
-    (void)restGroupsSceneAddress(path->id, sceneId, "", address, sizeof(address));
-
-    if (path->kind == REST_GROUPS_SCENE && method == HTTP_METHOD_DELETE)
-    {
-        (void)writer->sceneDelete(writer->context, group->address, sceneId);
-        RestApi_SuccessIdText(answer, sceneId);
-        return 1;
-    }
-
-    if (path->kind == REST_GROUPS_SCENE_RECALL)
-    {
-        if (!writer->sceneRecall(writer->context, group->address, sceneId))
-        {
-            RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DcStr_Bounded(address, sizeof(address)),
-                          DC_STR("gateway busy"));
-            return 1;
-        }
-
-        RestApi_SuccessIdText(answer, sceneId);
-        return 1;
-    }
-
-    if (length > 0 && JsonKeys_Parse(body, length, &s_body) != DC_OK)
-    {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
-                      DC_STR("body contains invalid JSON"));
-        return 1;
-    }
-
-    if (length == 0)
-        s_body.count = 0;
+    RuleActionSceneCall call = RULE_ACTION_SCENE_NAME;
 
     if (path->kind == REST_GROUPS_SCENE_STORE)
-    {
-        key = restGroupsKey(&s_body, "transitiontime");
+        call = RULE_ACTION_SCENE_STORE;
+    else if (path->kind == REST_GROUPS_SCENE_RECALL)
+        call = RULE_ACTION_SCENE_RECALL;
+    else if (method == HTTP_METHOD_DELETE)
+        call = RULE_ACTION_SCENE_DELETE;
 
-        if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 65535))
-        {
-            (void)restGroupsSceneAddress(path->id, sceneId, "/transitiontime", parameter, sizeof(parameter));
-            RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                            "invalid value, ", key->text, ", for parameter transitiontime", "");
-            return 1;
-        }
-
-        if (key)
-        {
-            hasTt = 1;
-            tt = (uint16_t)key->number;
-        }
-
-        if (!writer->sceneStore(writer->context, group->address, sceneId, hasTt, tt))
-        {
-            RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, DcStr_Bounded(address, sizeof(address)),
-                          DC_STR("gateway busy"));
-            return 1;
-        }
-
-        RestApi_SuccessIdText(answer, sceneId);
-        return 1;
-    }
-
-    /* PUT …/scenes/<sid>: its name */
-    key = restGroupsKey(&s_body, "name");
-    (void)restGroupsSceneAddress(path->id, sceneId, "/name", parameter, sizeof(parameter));
-
-    if (key && (key->value != JSON_KEY_STRING || restGroupsTrimmed(key).length > MODEL_SCENE_NAME_MAX))
-    {
-        RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                        "invalid value, ", key->text, ", for parameter, ", parameter);
-        return 1;
-    }
-
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-    isDone = key && restGroupsTrimmed(key).length > 0 &&
-             writer->sceneName(writer->context, group->address, sceneId, restGroupsTrimmed(key));
-
-    if (isDone)
-    {
-        RestApi_SuccessBegin(&answer->json, DcStr_Bounded(parameter, sizeof(parameter)));
-        JsonWrite_String(&answer->json, restGroupsTrimmed(key));
-        RestApi_SuccessEnd(&answer->json);
-    }
-
-    JsonWrite_ArrayEnd(&answer->json);
-    return 1;
+    return restGroupsAnswer(RuleAction_Scene(&s_action, model, sink, path->id, path->sceneText, call, body, length),
+                            answer);
 }

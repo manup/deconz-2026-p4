@@ -19,6 +19,7 @@
 /* legacy's errorToMap types */
 /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
 #define RULE_ACTION_UNIQUEID_MIN 26
+#define RULE_ACTION_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
 
 #define RULE_ACTION_ERR_INVALID_JSON 2
 #define RULE_ACTION_ERR_RESOURCE_NOT_AVAILABLE 3
@@ -29,6 +30,8 @@
 #define RULE_ACTION_ERR_DEVICE_OFF 201
 #define RULE_ACTION_ERR_DEVICE_NOT_REACHABLE 202
 #define RULE_ACTION_ERR_DUPLICATE 100
+#define RULE_ACTION_ERR_GROUP_TABLE_FULL 301
+#define RULE_ACTION_ERR_DEVICE_GROUP_TABLE_FULL 302
 #define RULE_ACTION_ERR_NOT_ALLOWED_SENSOR_TYPE 501
 #define RULE_ACTION_ERR_SENSOR_LIST_FULL 502
 #define RULE_ACTION_ERR_ACTION 608
@@ -69,6 +72,16 @@ DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest,
                               uint32_t cap);
 
 const JsonKey *RuleActionInner_Key(const JsonKeys *keys, const char *name);
+
+/* An id's text as REST's routes read one: 1 and *id, no leading zero but 0 alone; 0 for none, or
+   one too large. */
+int RuleActionInner_Id(DcStr text, uint16_t *id);
+
+/* A key's text without the white space around it, as legacy's trimmed(). */
+DcStr RuleActionInner_Trimmed(const JsonKey *key);
+
+/* The group of id, legacy's All group at 0; 0 for none, or a deleted one. */
+const ModelGroup *RuleActionInner_Group(const Model *model, uint16_t id);
 int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max);
 
 /* A command with its parameter when it has one; transitiontime, a parameter of the last. */

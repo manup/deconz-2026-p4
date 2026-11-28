@@ -45,6 +45,7 @@ typedef struct RestGroupsRoute
     int hasScene;                   /* the path's scene id is one: 0 to 255 */
     uint8_t scene;
     int8_t step;                    /* a recall's next 1, prev -1 */
+    DcStr sceneText;                /* the path's scene as it is written */
 } RestGroupsRoute;
 
 /* What route, a path of /groups, names for method; *out always written. */
@@ -62,29 +63,6 @@ int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out);
 /* GET /groups: every group by its id, but a deleted one and legacy's All group. */
 void RestGroups_List(const Model *model, JsonWrite *out);
 
-/* How a group is written: made, its text and hidden set, its lights added and removed (the
-   group behaviour, group.h), deleted; each through the core actor. */
-typedef struct RestGroupsWriter
-{
-    uint16_t (*make)(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId);
-    int (*setText)(void *context, uint16_t address, ModelGroupField field, DcStr text);
-    int (*setHidden)(void *context, uint16_t address, int isHidden);
-    int (*addLight)(void *context, uint16_t lightId, uint16_t address);
-    int (*removeLight)(void *context, uint16_t lightId, uint16_t address);
-    DcStatus (*remove)(void *context, uint16_t address);
-    /* the commands groupcast through a member, its lights read back after transitionMs, the
-       group's action set to *action; DEVICE_REFUSED_NONE when sent */
-    DeviceRefusal (*act)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
-                         uint32_t transitionMs, const ModelGroupAction *action);
-    /* a group's scenes (Group_Scene*): made, its id or 0; stored again; recalled; named; deleted */
-    uint8_t (*sceneMake)(void *context, uint16_t address, uint8_t id, DcStr name);
-    int (*sceneStore)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
-    int (*sceneRecall)(void *context, uint16_t address, uint8_t id);
-    int (*sceneName)(void *context, uint16_t address, uint8_t id, DcStr name);
-    int (*sceneDelete)(void *context, uint16_t address, uint8_t id);
-    void *context;
-} RestGroupsWriter;
-
 /* GET /groups/<id>/scenes as legacy's getAllScenes: each scene by its id, its name, lights
    and transitiontime; {} for none. 0 for no such group. */
 int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out);
@@ -97,13 +75,13 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t scene, JsonWrite *
    scene of the group has), id (0 to 255, not one held); [{"success": {"id"}}]. 0 for no such
    group. */
 int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, uint32_t length,
-                           const RestGroupsWriter *writer, RestAnswer *answer);
+                           const RuleActionSink *sink, RestAnswer *answer);
 
 /* PUT /groups/<id>/scenes/<sid>: its name; PUT …/store: stored again, transitiontime;
    PUT …/recall: recalled, next and prev among the group's scenes after its last recalled;
    DELETE: deleted. Each as legacy's; 0 for no such group or scene. */
 int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
-                        uint32_t length, const RestGroupsWriter *writer, RestAnswer *answer);
+                        uint32_t length, const RuleActionSink *sink, RestAnswer *answer);
 
 /* A group's changed event as legacy's handleGroupEvent tells it: {"e": "changed", "id" (its
    address, the All group's too),
@@ -122,7 +100,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
    characters, else 7), of type LightGroup, Luminaire, Lightsource or Room (7 for another), a
    Room's class, a uniqueid of 11 or 14 characters (7 for another), at the lowest address no
    group holds; [{"success": {"id"}}]; the table full 301. */
-void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RestGroupsWriter *writer,
+void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RuleActionSink *sink,
                        RestAnswer *answer);
 
 /* PUT /groups/<id> as legacy's setGroupAttributes: name (at most 32 characters, trimmed),
@@ -131,11 +109,11 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
    removed; a light at its groups' limit 302 beside the success; a bad value the first fault
    alone, 400. 0 for no such group, a deleted one among them. */
 int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length,
-                   const RestGroupsWriter *writer, RestAnswer *answer);
+                   const RuleActionSink *sink, RestAnswer *answer);
 
 /* DELETE /groups/<id> as legacy's deleteGroup: deleted, its lights removed from it;
    [{"success": {"id"}}]. 0 for no such group, legacy's All group among them. */
-int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *writer, RestAnswer *answer);
+int RestGroups_Delete(const Model *model, uint16_t id, const RuleActionSink *sink, RestAnswer *answer);
 
 /* A light's config.groups: the ids of the groups it lists, legacy's All group as "0". */
 void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out);
