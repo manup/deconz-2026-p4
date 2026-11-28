@@ -360,14 +360,11 @@ int RestSensors_Added(const Model *model, uint16_t id, uint32_t nowMs, uint64_t 
     return 1;
 }
 
-/* What one write takes and answers; the REST thread's alone. */
-static RuleActionWrite s_write;
-
 /* the write's answers, or for no such sensor not found: 0 */
 static int restSensorAnswer(int isFound, RestAnswer *answer)
 {
     if (isFound)
-        RestApi_WriteAnswers(answer, &s_write);
+        RestApi_WriteAnswers(answer, RestApi_Write());
 
     return isFound;
 }
@@ -375,32 +372,32 @@ static int restSensorAnswer(int isFound, RestAnswer *answer)
 int RestSensors_SetConfig(const Model *model, uint16_t id, const char *body, uint32_t length,
                           const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restSensorAnswer(RuleAction_SensorConfig(&s_write, model, sink, id, body, length), answer);
+    return restSensorAnswer(RuleAction_SensorConfig(RestApi_Write(), model, sink, id, body, length), answer);
 }
 
 int RestSensors_SetSensor(const Model *model, uint16_t id, const char *body, uint32_t length,
                           const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restSensorAnswer(RuleAction_Sensor(&s_write, model, sink, id, body, length), answer);
+    return restSensorAnswer(RuleAction_Sensor(RestApi_Write(), model, sink, id, body, length), answer);
 }
 
 int RestSensors_SetState(const Model *model, uint16_t id, const char *body, uint32_t length,
                          const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restSensorAnswer(RuleAction_SensorState(&s_write, model, sink, id, body, length), answer);
+    return restSensorAnswer(RuleAction_SensorState(RestApi_Write(), model, sink, id, body, length), answer);
 }
 
 void RestSensors_Create(const Model *model, const char *body, uint32_t length, const RuleActionSink *sink,
                         RestAnswer *answer)
 {
-    RuleAction_SensorCreate(&s_write, model, sink, body, length);
-    RestApi_WriteAnswers(answer, &s_write);
+    RuleAction_SensorCreate(RestApi_Write(), model, sink, body, length);
+    RestApi_WriteAnswers(answer, RestApi_Write());
 }
 
 int RestSensors_Delete(const Model *model, uint16_t id, const char *body, uint32_t length,
                        const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restSensorAnswer(RuleAction_SensorDelete(&s_write, model, sink, id, body, length), answer);
+    return restSensorAnswer(RuleAction_SensorDelete(RestApi_Write(), model, sink, id, body, length), answer);
 }
 
 void RestSensors_Found(uint32_t round, uint16_t id)

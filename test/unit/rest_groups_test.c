@@ -13,6 +13,7 @@
    list, its state, its etag; every group by its id but the All group, which is /groups/0; a
    light's config.groups, the All group as "0"; the paths of /groups. */
 
+#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
@@ -171,10 +172,12 @@ static int testAddLight(void *context, uint16_t lightId, uint16_t address)
 
     (void)context;
 
-    if (s_isFull)
+    if (s_isFull || light->groupCount == MODEL_REST_GROUPS_MAX)
         return 0;
 
-    light->groups[light->groupCount++] = address;
+    if (!ModelRestId_HasGroup(light, address))
+        light->groups[light->groupCount++] = address;
+
     return 1;
 }
 
@@ -433,6 +436,41 @@ static int testCall(int which, uint16_t id, const char *body, uint16_t status, c
            (!expected || strcmp(s_json, expected) == 0);
 }
 
+/* a lights list of 60 of the same known light, written over 400 octets, its success the list whole
+   as written; 40 unknown ones, each its error, none removed */
+static void testLongLights(void)
+{
+    static char body[1024];
+    static char expected[2048];
+    static char list[1024];
+    uint32_t used = 0;
+    uint32_t i;
+    const char *at;
+    uint32_t errors = 0;
+
+    used = (uint32_t)snprintf(list, sizeof(list), "\"3\"");
+
+    for (i = 1; i < 60; i++)
+        used += (uint32_t)snprintf(list + used, sizeof(list) - used, ",      \"3\"");
+
+    snprintf(body, sizeof(body), "{\"lights\":[%s]}", list);
+    snprintf(expected, sizeof(expected), "[{\"success\":{\"/groups/1/lights\":[%s]}}]", list);
+    CHECK(testCall(1, 1, body, 200, expected), "a list of 60 lights over 400 octets: its success the list whole as written");
+
+    used = (uint32_t)snprintf(list, sizeof(list), "\"100\"");
+
+    for (i = 1; i < 40; i++)
+        used += (uint32_t)snprintf(list + used, sizeof(list) - used, ",\"%u\"", 100 + i);
+
+    snprintf(body, sizeof(body), "{\"lights\":[%s]}", list);
+    CHECK(testCall(1, 1, body, 200, 0) && !strstr(s_json, "success"), "40 lights not known: no success");
+
+    for (at = strstr(s_json, "could not be added"); at; at = strstr(at + 1, "could not be added"))
+        errors++;
+
+    CHECK(errors == 40 && testLight(3)->groupCount > 0, "each its error, none removed");
+}
+
 static void testWrites(void)
 {
     CHECK(testCall(0, 0, "{\"name\": \"Living\", \"type\": \"Room\", \"class\": \"Living room\"}", 200,
@@ -460,6 +498,7 @@ static void testWrites(void)
                    "\"/groups/1/lights\":[\"3\"]}}]"),
           "a light at its groups' limit: 302, the success told all the same, as legacy");
     s_isFull = 0;
+    testLongLights();
     CHECK(testCall(1, 1, "{\"lights\": []}", 200, "[{\"success\":{\"/groups/1/lights\":[]}}]") &&
               testLight(3)->groupCount == 2,
           "its lights none: the light it had removed");

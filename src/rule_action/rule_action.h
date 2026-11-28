@@ -16,8 +16,8 @@
    client's call and a rule's or a schedule's action alike. Each write gives legacy's answers,
    its errors and its successes with their values, and the status legacy answers it with, which
    a rule's next action depends on; the REST API writes them out. Its writes are every write of
-   the API's but /devices', listed in docs/internal/rules-plan.md §6. Pure: the caller's workspace, the model read through the
-   caller's pointers. */
+   the API's but /devices', listed in docs/internal/rules-plan.md §6. Pure: the caller's
+   workspace, the model read through the caller's pointers. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -27,11 +27,11 @@
 #include "rule.h"
 #include "schedule.h"
 
-#define RULE_ACTION_ANSWERS_MAX (JSON_KEYS_MAX + 4)   /* a write's answers: its keys' and one more */
-#define RULE_ACTION_ADDRESS_MAX 96                     /* an answer's address */
-#define RULE_ACTION_TEXT_MAX 384                       /* an error's description, a success's value */
-#define RULE_ACTION_COMMANDS_MAX 4                     /* on, bri, ct, off */
-#define RULE_ACTION_SEARCH_S 60                        /* legacy's gwNetworkOpenDuration: a search's joining */
+#define RULE_ACTION_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
+#define RULE_ACTION_ADDRESS_MAX 96     /* an answer's address */
+#define RULE_ACTION_TEXT_MAX 320    /* an error's description, a success's value of a key's text escaped */
+#define RULE_ACTION_COMMANDS_MAX 4     /* on, bri, ct, off */
+#define RULE_ACTION_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
 
 /* One answer of a write, in legacy's order: an error, or a success of an address and its value. */
 typedef struct RuleActionAnswer

@@ -44,7 +44,6 @@ typedef struct RestGroupsRoute
     uint16_t id;                    /* 0: legacy's All group */
     int hasScene;                   /* the path's scene id is one: 0 to 255 */
     uint8_t scene;
-    int8_t step;                    /* a recall's next 1, prev -1 */
     DcStr sceneText;                /* the path's scene as it is written */
 } RestGroupsRoute;
 

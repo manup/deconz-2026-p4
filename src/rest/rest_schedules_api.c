@@ -14,9 +14,6 @@
 #include "rest_schedules_api.h"
 #include "u_sstream_ex.h"
 
-/* What one write takes and answers; the REST thread's alone. */
-static RuleActionWrite s_write;
-
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
@@ -37,8 +34,9 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         if (call->method != HTTP_METHOD_POST)
             return REST_CALL_NO_METHOD;
 
-        RuleAction_ScheduleCreate(&s_write, CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
-        RestApi_WriteAnswers(answer, &s_write);
+        RuleAction_ScheduleCreate(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), call->body,
+                                  call->bodyLength);
+        RestApi_WriteAnswers(answer, RestApi_Write());
         return REST_CALL_ANSWERED;
     }
 
@@ -58,13 +56,13 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
     }
 
     if (call->method == HTTP_METHOD_DELETE)
-        isFound = RuleAction_ScheduleDelete(&s_write, CoreActor_Model(), CoreActor_ActionSink(), id);
+        isFound = RuleAction_ScheduleDelete(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id);
     else if (!isGet)
-        isFound = RuleAction_ScheduleSet(&s_write, CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
+        isFound = RuleAction_ScheduleSet(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
                                          call->bodyLength);
 
     if (isFound)
-        RestApi_WriteAnswers(answer, &s_write);
+        RestApi_WriteAnswers(answer, RestApi_Write());
     else
         RestApi_NotAvailableResource(answer, route);
 

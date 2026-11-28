@@ -100,6 +100,9 @@ void RestApi_SuccessIdText(RestAnswer *answer, uint32_t id);
    a joined success written into the one before it, one of no address its value alone. */
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
 
+/* The one write workspace of the REST API's calls, each call's in turn on the core thread. */
+RuleActionWrite *RestApi_Write(void);
+
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */
 void RestApi_SuccessBegin(JsonWrite *out, DcStr address);

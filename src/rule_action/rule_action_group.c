@@ -464,7 +464,7 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
     return RULE_ACTION_LIGHTS_DONE;
 }
 
-/* one key's success at /groups/<id>/<key>, its value as the body wrote it */
+/* one key's success at /groups/<id>/<key>, its value as the body wrote it, of any length */
 static void ruleActionGroupSuccess(RuleActionWrite *write, uint16_t id, const char *key, DcStr value)
 {
     char address[RULE_ACTION_ADDRESS_MAX];
@@ -474,8 +474,8 @@ static void ruleActionGroupSuccess(RuleActionWrite *write, uint16_t id, const ch
     U_sstream_init(&ss, rest, sizeof(rest));
     U_sstream_put_char(&ss, '/');
     U_sstream_put_str(&ss, key);
-    RuleActionInner_Success(write, RuleActionInner_Address("/groups/", id, rest, 0, address, sizeof(address)), value,
-                            0);
+    RuleActionInner_SuccessOf(write, RuleActionInner_Address("/groups/", id, rest, 0, address, sizeof(address)), value,
+                              0);
 }
 
 int RuleAction_GroupSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
@@ -487,9 +487,6 @@ int RuleAction_GroupSet(RuleActionWrite *write, const Model *model, const RuleAc
     char address[RULE_ACTION_ADDRESS_MAX];
     char parameter[RULE_ACTION_ADDRESS_MAX];
     char list[MODEL_GROUP_LIST_TEXT_MAX];
-    char name[RULE_ACTION_TEXT_MAX];
-    JsonWrite json;
-    DcStr written;
 
     RuleActionInner_Begin(write, model, 0, sink);
 
@@ -547,13 +544,9 @@ int RuleAction_GroupSet(RuleActionWrite *write, const Model *model, const RuleAc
 
     /* legacy's success tells the name trimmed, as it is set */
     if (key && sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_NAME, RuleActionInner_Trimmed(key)))
-    {
-        JsonWrite_Init(&json, name, sizeof(name));
-        JsonWrite_String(&json, RuleActionInner_Trimmed(key));
-
-        if (JsonWrite_Finish(&json, &written) == DC_OK)
-            ruleActionGroupSuccess(write, id, "name", written);
-    }
+        RuleActionInner_SuccessText(write,
+                                    RuleActionInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),
+                                    RuleActionInner_Trimmed(key));
 
     key = RuleActionInner_Key(&write->keys, "hidden");
 

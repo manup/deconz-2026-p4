@@ -14,9 +14,6 @@
 #include "rest_rules_api.h"
 #include "u_sstream_ex.h"
 
-/* What one write takes and answers; the REST thread's alone. */
-static RuleActionWrite s_write;
-
 RestCallResult RestRulesApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
@@ -38,9 +35,9 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
             return REST_CALL_NO_METHOD;
 
         /* its owner the key of the call that makes it, as legacy's */
-        RuleAction_RuleCreate(&s_write, CoreActor_Model(), CoreActor_ActionSink(), route->key, call->body,
+        RuleAction_RuleCreate(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), route->key, call->body,
                               call->bodyLength);
-        RestApi_WriteAnswers(answer, &s_write);
+        RestApi_WriteAnswers(answer, RestApi_Write());
         return REST_CALL_ANSWERED;
     }
 
@@ -60,13 +57,13 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
     }
 
     if (call->method == HTTP_METHOD_DELETE)
-        isFound = RuleAction_RuleDelete(&s_write, CoreActor_Model(), CoreActor_ActionSink(), id);
+        isFound = RuleAction_RuleDelete(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id);
     else if (!isGet)
-        isFound = RuleAction_RuleSet(&s_write, CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
+        isFound = RuleAction_RuleSet(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
                                      call->bodyLength);
 
     if (isFound)
-        RestApi_WriteAnswers(answer, &s_write);
+        RestApi_WriteAnswers(answer, RestApi_Write());
     else
         RestApi_NotAvailableResource(answer, route);
 

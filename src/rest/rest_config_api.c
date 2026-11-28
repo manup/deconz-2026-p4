@@ -29,9 +29,6 @@
 static uint16_t s_httpPort;
 static char s_version[REST_CONFIG_VERSION_MAX];
 
-/* What one PUT takes and answers; the REST thread's alone. */
-static RuleActionWrite s_write;
-
 void RestConfigApi_Init(uint16_t httpPort, DcStr version)
 {
     s_httpPort = httpPort;
@@ -181,7 +178,7 @@ RestCallResult RestConfigApi_Call(const RestCall *call)
     if (call->method != HTTP_METHOD_PUT)
         return REST_CALL_NO_METHOD;
 
-    RuleAction_Config(&s_write, CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
-    RestApi_WriteAnswers(call->answer, &s_write);
+    RuleAction_Config(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
+    RestApi_WriteAnswers(call->answer, RestApi_Write());
     return REST_CALL_ANSWERED;
 }

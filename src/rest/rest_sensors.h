@@ -25,9 +25,7 @@
 #include "rule_action.h"
 #include "rest_route.h"
 
-#define REST_SENSORS_SEARCH_S 60         /* legacy's gwNetworkOpenDuration: a search's joining */
 #define REST_SENSORS_FOUND_MAX 64       /* sensors a search tells as new */
-#define REST_SENSORS_NAME_MAX 32        /* legacy's longest name of a sensor */
 #define REST_SENSORS_UNIQUEID_MIN 26    /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
 
 typedef enum RestSensorsKind

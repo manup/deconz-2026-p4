@@ -23,14 +23,11 @@
 #define REST_GROUPS_LIST_TOKENS 160     /* a list of ids in a body */
 
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
-/* What one write takes and answers; the REST thread's alone. */
-static RuleActionWrite s_action;
-
 /* the write's answers, or for no such group or scene not found: 0 */
 static int restGroupsAnswer(int isFound, RestAnswer *answer)
 {
     if (isFound)
-        RestApi_WriteAnswers(answer, &s_action);
+        RestApi_WriteAnswers(answer, RestApi_Write());
 
     return isFound;
 }
@@ -75,10 +72,6 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
             out->kind = REST_GROUPS_SCENE_RECALL;
             out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
 
-            if (DcStr_EqualText(route->parts[5], "next"))
-                out->step = 1;
-            else if (DcStr_EqualText(route->parts[5], "prev"))
-                out->step = -1;
         }
         else if (route->partCount == 7)
         {
@@ -393,22 +386,22 @@ void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out)
 void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RuleActionSink *sink,
                        RestAnswer *answer)
 {
-    RuleAction_GroupCreate(&s_action, model, sink, body, length);
-    RestApi_WriteAnswers(answer, &s_action);
+    RuleAction_GroupCreate(RestApi_Write(), model, sink, body, length);
+    RestApi_WriteAnswers(answer, RestApi_Write());
 }
 int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
                    RestAnswer *answer)
 {
-    return restGroupsAnswer(RuleAction_GroupSet(&s_action, model, sink, id, body, length), answer);
+    return restGroupsAnswer(RuleAction_GroupSet(RestApi_Write(), model, sink, id, body, length), answer);
 }
 int RestGroups_Delete(const Model *model, uint16_t id, const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restGroupsAnswer(RuleAction_GroupDelete(&s_action, model, sink, id), answer);
+    return restGroupsAnswer(RuleAction_GroupDelete(RestApi_Write(), model, sink, id), answer);
 }
 int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
                    RestAnswer *answer)
 {
-    return restGroupsAnswer(RuleAction_GroupAction(&s_action, model, sink, id, body, length), answer);
+    return restGroupsAnswer(RuleAction_GroupAction(RestApi_Write(), model, sink, id, body, length), answer);
 }
 
 int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
@@ -624,7 +617,7 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite
 int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, uint32_t length,
                            const RuleActionSink *sink, RestAnswer *answer)
 {
-    return restGroupsAnswer(RuleAction_SceneCreate(&s_action, model, sink, id, body, length), answer);
+    return restGroupsAnswer(RuleAction_SceneCreate(RestApi_Write(), model, sink, id, body, length), answer);
 }
 int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
                         uint32_t length, const RuleActionSink *sink, RestAnswer *answer)
@@ -638,6 +631,7 @@ int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMet
     else if (method == HTTP_METHOD_DELETE)
         call = RULE_ACTION_SCENE_DELETE;
 
-    return restGroupsAnswer(RuleAction_Scene(&s_action, model, sink, path->id, path->sceneText, call, body, length),
+    return restGroupsAnswer(RuleAction_Scene(RestApi_Write(), model, sink, path->id, path->sceneText, call, body,
+                                             length),
                             answer);
 }
