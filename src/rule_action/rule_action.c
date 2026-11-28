@@ -464,17 +464,58 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
     return -1;
 }
 
+/* a GET as legacy's handlers answer one: 200 for a resource of the API's and its object there, its
+   list, or the config; nothing changed */
+static int ruleActionGet(const Model *model, const RuleActionSink *sink, const RuleActionPath *path)
+{
+    uint32_t resource;
+    uint16_t id = 0;
+
+    if (DcStr_EqualText(path->resource, "config"))
+        return 1;
+
+    if (!DcStr_EqualText(path->resource, "lights") && !DcStr_EqualText(path->resource, "sensors") &&
+        !DcStr_EqualText(path->resource, "groups") && !DcStr_EqualText(path->resource, "rules") &&
+        !DcStr_EqualText(path->resource, "schedules"))
+        return 0;
+
+    if (path->partCount == 0)
+        return 1;
+
+    if (DcStr_EqualText(path->resource, "sensors"))
+        id = ruleActionSensorId(model, path->parts[0]);
+    else if (!RuleActionInner_Id(path->parts[0], &id))
+        return 0;
+
+    if (DcStr_EqualText(path->resource, "lights"))
+        return Model_ByRestId(model, 1, id, &resource) != 0;
+
+    if (DcStr_EqualText(path->resource, "sensors"))
+        return Model_ByRestId(model, 0, id, &resource) != 0 || ModelVirtuals_ByIdConst(&model->virtuals, id);
+
+    if (DcStr_EqualText(path->resource, "groups"))
+        return RuleActionInner_Group(model, id) != 0;
+
+    if (DcStr_EqualText(path->resource, "rules"))
+        return Rules_Find(sink->rules(sink->context), id) != 0;
+
+    return Schedules_Find(sink->schedules(sink->context), id) != 0;
+}
+
 int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
                    DcStr address, DcStr method, DcStr body)
 {
     RuleActionPath path;
     int isFound = -1;
 
-    if (ruleActionPath(address, &path))
-        isFound = ruleActionWrite(write, model, devices, sink, &path, method, body);
+    if (!ruleActionPath(address, &path))
+        return 0;
 
-    if (isFound < 0)
-        return sink->run && sink->run(sink->context, address, method, body);
+    if (DcStr_EqualText(method, "GET"))
+        return ruleActionGet(model, sink, &path);
 
-    return isFound && write->status == 200;
+    isFound = ruleActionWrite(write, model, devices, sink, &path, method, body);
+
+    /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
+    return isFound > 0 && write->status == 200;
 }

@@ -15,8 +15,8 @@
    given to the behaviour that owns it through one sink (docs/internal/layers-plan.md): a
    client's call and a rule's or a schedule's action alike. Each write gives legacy's answers,
    its errors and its successes with their values, and the status legacy answers it with, which
-   a rule's next action depends on; the REST API writes them out. Its writes are listed in
-   docs/internal/rules-plan.md §6. Pure: the caller's workspace, the model read through the
+   a rule's next action depends on; the REST API writes them out. Its writes are every write of
+   the API's but /devices', listed in docs/internal/rules-plan.md §6. Pure: the caller's workspace, the model read through the
    caller's pointers. */
 
 #include <stdint.h>
@@ -114,12 +114,12 @@ typedef struct RuleActionSink
     uint16_t (*makeRule)(void *context, const RuleInput *input, DcStr owner);
     int (*setRule)(void *context, uint16_t id, const RuleInput *input);
     int (*deleteRule)(void *context, uint16_t id);
-    /* the schedules (schedule.h): made of a body, its id or 0 and *fault; set, 0 for none; deleted */
+    /* the schedules (schedule.h): read; made of a body, its id or 0 and *fault; set, 0 for none;
+       deleted */
+    const Schedules *(*schedules)(void *context);
     uint16_t (*makeSchedule)(void *context, const char *body, uint32_t length, ScheduleFault *fault);
     int (*setSchedule)(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
     int (*deleteSchedule)(void *context, uint16_t id);
-    /* any other write, as the REST API answers it: 1 when it answered 200 */
-    int (*run)(void *context, DcStr address, DcStr method, DcStr body);
     void *context;
 } RuleActionSink;
 
@@ -271,8 +271,9 @@ int RuleAction_SensorDelete(RuleActionWrite *write, const Model *model, const Ru
                             const char *body, uint32_t length);
 
 /* A rule's or a schedule's action, its address legacy's /api/<key> before its resource or none:
-   run as the REST API runs the write; 1 when legacy answers it 200, as its triggerRule asks to
-   go on. */
+   run as the REST API runs the write, a GET answered as its handlers answer one; 1 when legacy
+   answers it 200, as its triggerRule asks to go on. A write of no resource the API has, or not of
+   its method, is legacy's 404 or 405: 0. */
 int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
                    DcStr address, DcStr method, DcStr body);
 

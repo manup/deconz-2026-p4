@@ -10,8 +10,8 @@
 
 /* src/rule_action/rule_action: a write as legacy has one made a typed action: its address read
    with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, its
-   answers as legacy's, any write not mapped given to the runner, a light there is not answered
-   as legacy's 404. A light's state is unit.model's, on its light with its commands. */
+   answers as legacy's, a write of no resource the API has legacy's 404, a light there is not
+   too. A light's state is unit.model's, on its light with its commands. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -24,7 +24,6 @@ static RuleActionWrite s_write;
 static char s_acted[64];
 static uint32_t s_actedMs;
 static ModelGroupAction s_actedAction;
-static uint32_t s_runCount;
 static uint32_t s_lightCount;
 static DeviceRefusal s_groupRefusal;
 
@@ -76,29 +75,17 @@ static int testRecall(void *context, uint16_t address, uint8_t id)
     return 1;
 }
 
-static int testRun(void *context, DcStr address, DcStr method, DcStr body)
-{
-    (void)context;
-    (void)address;
-    (void)method;
-    (void)body;
-    s_runCount++;
-    return 1;
-}
+static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .sceneRecall = testRecall };
 
-static const RuleActionSink s_sink = { .requestLight = testLight,
-                                       .actGroup = testGroup,
-                                       .sceneRecall = testRecall,
-                                       .run = testRun };
-
-/* the action of address and method: 1 when the runner took it */
+/* the action of address and method: 1 when it is no write of the API's, nothing asked */
 static int testIsRun(const char *address, const char *method)
 {
-    uint32_t before = s_runCount;
+    uint32_t lights = s_lightCount;
 
-    (void)RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
-                         DC_STR("{\"on\": true}"));
-    return s_runCount == before + 1;
+    s_acted[0] = '\0';
+    return !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
+                           DC_STR("{\"on\": true}")) &&
+           s_lightCount == lights && s_acted[0] == '\0';
 }
 
 static int testAct(const char *address, const char *body)
@@ -285,16 +272,13 @@ int main(void)
     group.address = 3;
     Model_RestoreGroups(&s_model, &group, 1);
 
-    CHECK(!testIsRun("/lights/5/state", "PUT") && !testIsRun("/api/1234567890/lights/5/state", "PUT") &&
-              !testIsRun("/api/rule/groups/3/action", "PUT") && !testIsRun("/groups/0/action", "PUT"),
-          "a light's state and a group's action, with legacy's /api/<key> or without: mapped");
     CHECK(testIsRun("/lights/5/state", "PATCH") && testIsRun("/lights/5", "PUT") &&
               testIsRun("/lights/0/state", "PUT") &&
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
               testIsRun("/lights/5/state/x", "PUT") && testIsRun("/alarmsystems/1", "PUT") &&
               testIsRun("/api/", "PUT"),
-          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
-    s_runCount = 0;
+          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: legacy's 404 "
+          "or 405, nothing asked");
 
     CHECK(testAct("/api/KEY/groups/3/action", "{\"on\": true, \"bri\": 100, \"transitiontime\": 5}") &&
               Dc_streq(s_acted, "3 bri") && s_actedMs == 900 && s_actedAction.on && s_actedAction.bri == 100,
@@ -311,16 +295,21 @@ int main(void)
     CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
           "no such group, and the All group not kept: none");
 
+    CHECK(RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/api/KEY/groups/3"), DC_STR("GET"), DC_STR("")) &&
+              RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/config"), DC_STR("GET"), DC_STR("")) &&
+              !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/groups/9"), DC_STR("GET"), DC_STR("")) &&
+              !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/lights/9"), DC_STR("GET"), DC_STR("")),
+          "a GET as a schedule's command: 200 of an object there is, nothing changed; else not");
     (void)ModelScenes_Add(&s_model.scenes, 3, 1);
     CHECK(testAct("/api/KEY/groups/3/scenes/1/recall", "{}") && s_recalled == (3u << 8 | 1u) &&
               Dc_streq(s_write.answers[0].text, "\"1\""),
           "a scene recalled through the sink, as Phoscon's switch rules recall one");
     CHECK(testAct("/groups/3/scenes/next/recall", "") && s_recalled == (3u << 8 | 1u), "next among the group's scenes");
-    CHECK(!testAct("/groups/3/scenes/9/recall", "") && s_runCount == 0, "a scene there is not: not 200");
+    CHECK(!testAct("/groups/3/scenes/9/recall", ""), "a scene there is not: not 200");
 
-    CHECK(!testAct("/lights/7/state", "{\"on\": true}") && s_lightCount == 0 && s_runCount == 0,
+    CHECK(!testAct("/lights/7/state", "{\"on\": true}") && s_lightCount == 0,
           "a light there is not: not 200, nothing asked");
-    CHECK(!testAct("/api/KEY/sensors/7/state", "{\"flag\": true}") && s_runCount == 0,
+    CHECK(!testAct("/api/KEY/sensors/7/state", "{\"flag\": true}"),
           "a sensor's state mapped: a sensor there is not, not 200, nothing run");
     testReentry();
     return Harness_Finish("unit.rule_action");

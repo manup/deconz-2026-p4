@@ -93,11 +93,6 @@ int CoreActor_SceneRecall(uint16_t address, uint8_t id);
 int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name);
 int CoreActor_SceneDelete(uint16_t address, uint8_t id);
 
-/* How a schedule's or a rule's command is run: by the REST API's routes, as legacy's actions
-   call its handlers; 1 when it was answered 200. The REST actor's, set at its start. */
-typedef int (*CoreActorRunner)(void *context, DcStr address, DcStr method, DcStr body);
-void CoreActor_SetRunner(CoreActorRunner runner, void *context);
-
 /* core_action.c: the sink rule_action's writes take, the REST API's and a rule's or a schedule's
    alike: the core's calls. */
 const RuleActionSink *CoreActor_ActionSink(void);

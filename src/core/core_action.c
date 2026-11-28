@@ -11,8 +11,6 @@
 #include "core_actor.h"
 #include "pl.h"
 
-static CoreActorRunner s_runner;
-static void *s_runnerContext;
 static uint8_t s_isUnlocked;            /* PUT /config's unlock: keys made from any host until */
 static uint32_t s_unlockedUntilMs;
 static uint32_t s_searchRound;          /* 0 before any search */
@@ -125,6 +123,12 @@ static int coreActionDeleteRule(void *context, uint16_t id)
 {
     (void)context;
     return CoreActor_RuleDelete(id);
+}
+
+static const Schedules *coreActionSchedules(void *context)
+{
+    (void)context;
+    return CoreActor_Schedules();
 }
 
 static uint16_t coreActionMakeSchedule(void *context, const char *body, uint32_t length, ScheduleFault *fault)
@@ -261,13 +265,6 @@ uint32_t CoreActor_SearchRound(uint64_t *startMs)
     return s_searchRound;
 }
 
-/* a write rule_action has not mapped, through the REST actor's routes */
-static int coreActionRun(void *context, DcStr address, DcStr method, DcStr body)
-{
-    (void)context;
-    return s_runner && s_runner(s_runnerContext, address, method, body);
-}
-
 static const RuleActionSink s_sink = {
     .requestLight = coreActionLight,
     .actGroup = coreActionGroup,
@@ -299,19 +296,13 @@ static const RuleActionSink s_sink = {
     .makeRule = coreActionMakeRule,
     .setRule = coreActionSetRule,
     .deleteRule = coreActionDeleteRule,
+    .schedules = coreActionSchedules,
     .makeSchedule = coreActionMakeSchedule,
     .setSchedule = coreActionSetSchedule,
     .deleteSchedule = coreActionDeleteSchedule,
-    .run = coreActionRun,
 };
 
 const RuleActionSink *CoreActor_ActionSink(void)
 {
     return &s_sink;
-}
-
-void CoreActor_SetRunner(CoreActorRunner runner, void *context)
-{
-    s_runner = runner;
-    s_runnerContext = context;
 }

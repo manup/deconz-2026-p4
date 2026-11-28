@@ -776,14 +776,15 @@ static void ruleFire(Rules *rules, Rule *rule, int64_t nowS)
             JsonWrite_Finish(&out, &written) != DC_OK)
             break;
 
-        /* its key the owner's, a kept rule's, whose owner is not read, the rule's own */
+        /* its key the owner's, as legacy's, a resource it makes owned by it; a kept rule's owner is
+           not read, its address the action's own */
         U_sstream_init(&ss, address, sizeof(address));
-        U_sstream_put_str(&ss, "/api/");
 
         if (rule->owner[0] != '\0')
+        {
+            U_sstream_put_str(&ss, "/api/");
             U_sstream_put_str(&ss, rule->owner);
-        else
-            U_sstream_put_str(&ss, "rule");
+        }
 
         U_sstream_put_str(&ss, path);
         isTriggered = 1;
