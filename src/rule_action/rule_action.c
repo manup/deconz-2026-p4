@@ -24,7 +24,8 @@
 #define RULE_ACTION_ERR_DEVICE_NOT_REACHABLE 202
 #define RULE_ACTION_ERR_INTERNAL 901
 
-/* the digits of text from *at to its next '/' or end, an id; 0 when there are none or too many */
+/* the digits of text from *at to its next '/' or end, an id, as REST's routes read one: no
+   leading zero but 0 alone, legacy's ids being compared as text; 0 for none, or one too large */
 static int ruleActionId(DcStr text, uint32_t *at, uint16_t *id)
 {
     uint32_t value = 0;
@@ -33,7 +34,8 @@ static int ruleActionId(DcStr text, uint32_t *at, uint16_t *id)
     for (; *at < text.length && text.text[*at] >= '0' && text.text[*at] <= '9' && value <= 0xffff; (*at)++)
         value = value * 10 + (uint32_t)(text.text[*at] - '0');
 
-    if (*at == start || value > 0xffff || (*at < text.length && text.text[*at] != '/'))
+    if (*at == start || value > 0xffff || (*at < text.length && text.text[*at] != '/') ||
+        (text.text[start] == '0' && *at - start > 1))
         return 0;
 
     *id = (uint16_t)value;

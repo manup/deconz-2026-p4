@@ -104,10 +104,12 @@ int main(void)
     CHECK(testKind("/lights/5/state", "PATCH", RULE_ACTION_OTHER, 0) &&
               testKind("/lights/5", "PUT", RULE_ACTION_OTHER, 0) &&
               testKind("/lights/0/state", "PUT", RULE_ACTION_OTHER, 0) &&
+              testKind("/lights/05/state", "PUT", RULE_ACTION_OTHER, 0) &&
+              testKind("/groups/01/action", "PUT", RULE_ACTION_OTHER, 0) &&
               testKind("/lights/5/state/x", "PUT", RULE_ACTION_OTHER, 0) &&
               testKind("/sensors/7/state", "PUT", RULE_ACTION_OTHER, 0) &&
               testKind("/api/", "PUT", RULE_ACTION_OTHER, 0),
-          "any other method, path or resource: the runner's");
+          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
 
     sink.event = testNoEvent;
     sink.context = 0;
