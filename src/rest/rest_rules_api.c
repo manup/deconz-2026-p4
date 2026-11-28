@@ -14,18 +14,18 @@
 #include "rest_rules_api.h"
 #include "u_sstream_ex.h"
 
-static int restRulesGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+static int restRulesGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_RULES)
     {
-        RestRules_List(in->rules, out);
+        RestRules_List(reads->rules, out);
         return 1;
     }
 
-    return RestRules_Rule(in->rules, route->id, out);
+    return RestRules_Rule(reads->rules, route->id, out);
 }
 
 RestCallResult RestRulesApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, CoreActor_ActionInputs(), restRulesGet);
+    return RestApi_Call(call, restRulesGet);
 }

@@ -13,31 +13,25 @@
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 
-/* GET /sensors, /sensors/new and /sensors/<id>, by the clocks of now */
-static int restSensorsGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+static int restSensorsGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
-    uint32_t nowMs = (uint32_t)Pl_MonotonicMs();
-    uint64_t wallMs = Pl_WallClockMs();
-    uint64_t startMs;
-    uint32_t round;
-
     if (route->kind == API_ROUTE_SENSORS_NEW)
     {
-        round = CoreActor_SearchRound(&startMs);
-        RestSensors_New(in->model, CoreActor_PermitLeft() > 0, round, startMs, out);
+        RestSensors_New(reads->model, reads->permitLeftS > 0, reads->searchRound, reads->searchStartMs, out);
         return 1;
     }
 
     if (route->kind == API_ROUTE_SENSORS)
     {
-        RestSensors_List(in->model, nowMs, wallMs, out);
+        RestSensors_List(reads->model, reads->nowMs, reads->wallMs, out);
         return 1;
     }
 
-    return RestSensors_Sensor(in->model, Model_SensorRestId(in->model, route->idText), nowMs, wallMs, out);
+    return RestSensors_Sensor(reads->model, Model_SensorRestId(reads->model, route->idText), reads->nowMs,
+                              reads->wallMs, out);
 }
 
 RestCallResult RestSensorsApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, CoreActor_ActionInputs(), restSensorsGet);
+    return RestApi_Call(call, restSensorsGet);
 }

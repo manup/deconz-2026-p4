@@ -54,6 +54,26 @@ typedef struct RestAnswer
     JsonWrite json;
 } RestAnswer;
 
+#define REST_READS_ZONE_MAX 64
+
+/* What a GET reads: the core's state, and the clocks, the time zone and the gateway's windows at
+   the call. */
+typedef struct RestReads
+{
+    const Model *model;
+    const Devices *devices;
+    const Rules *rules;
+    const Schedules *schedules;
+    uint32_t nowMs;
+    uint64_t wallMs;
+    int32_t utcOffsetS;
+    char timeZone[REST_READS_ZONE_MAX];
+    uint32_t permitLeftS;
+    int isUnlocked;
+    uint32_t searchRound;
+    uint64_t searchStartMs;
+} RestReads;
+
 typedef struct RestCall
 {
     const HttpMsgRequest *request;
@@ -63,6 +83,8 @@ typedef struct RestCall
     uint32_t bodyLength;
     RestAnswer *answer;
     RuleActionWrite *write;         /* a write's workspace, the actor's */
+    const RuleActionInputs *in;     /* what a write reads and acts through */
+    const RestReads *reads;         /* what a GET reads */
 } RestCall;
 
 /* What a resource made of a call. */
@@ -92,12 +114,12 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
    a success of the same change as the one before written into it, one of no address its value alone. */
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
 /* A resource's GET of route written to out: 1, or 0 when its object is not there. */
-typedef int (*RestApiGet)(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out);
+typedef int (*RestApiGet)(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
 
-/* A call of a resource of api_path's table: its path or method not there, for 404 or 405; a write
-   carried out by rule_action on in, its answers written; a GET answered by get, legacy's not
-   available when its object is not there. */
-RestCallResult RestApi_Call(const RestCall *call, const RuleActionInputs *in, RestApiGet get);
+/* A call of a resource of api_path\'s table: its path or method not there, for 404 or 405; a write
+   carried out by rule_action, its answers written; a GET answered by get, legacy\'s not available
+   when it finds no object. */
+RestCallResult RestApi_Call(const RestCall *call, RestApiGet get);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */

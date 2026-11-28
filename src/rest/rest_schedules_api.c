@@ -14,18 +14,18 @@
 #include "rest_schedules_api.h"
 #include "u_sstream_ex.h"
 
-static int restSchedulesGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+static int restSchedulesGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_SCHEDULES)
     {
-        RestSchedules_List(in->schedules, out);
+        RestSchedules_List(reads->schedules, out);
         return 1;
     }
 
-    return RestSchedules_Schedule(in->schedules, route->id, out);
+    return RestSchedules_Schedule(reads->schedules, route->id, out);
 }
 
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, CoreActor_ActionInputs(), restSchedulesGet);
+    return RestApi_Call(call, restSchedulesGet);
 }

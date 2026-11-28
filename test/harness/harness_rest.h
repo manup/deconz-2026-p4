@@ -20,6 +20,7 @@
 typedef struct HarnessRest
 {
     const RuleActionInputs *in;
+    const RestReads *reads;             /* a GET's; 0 for a suite of writes */
     RestApiGet get;                     /* the resource's GETs; HarnessRest_NoGet for a suite of writes */
     RuleActionWrite *write;
     RestAnswer answer;
@@ -35,6 +36,6 @@ RestCallResult HarnessRest_Call(HarnessRest *rest, HttpMethod method, const char
 int HarnessRest_Is(HarnessRest *rest, uint16_t status, const char *expected);
 
 /* A GET of no resource: for a suite that calls only writes. */
-int HarnessRest_NoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out);
+int HarnessRest_NoGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
 
 #endif /* HARNESS_REST_H */

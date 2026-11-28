@@ -349,7 +349,8 @@ static const RuleActionSink s_writer = { .makeGroup = testMake,
                                          .deleteScene = testSceneDelete };
 static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
 
-static HarnessRest s_rest = { .in = &s_in, .get = RestGroupsApi_Get, .write = &s_action };
+static const RestReads s_reads = { .model = &s_model };
+static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestGroupsApi_Get, .write = &s_action };
 
 /* the answer of method on /api/KEY<path>: its status and, unless 0, its JSON whole */
 static int testAnswered(HttpMethod method, const char *path, const char *body, uint16_t status, const char *expected)

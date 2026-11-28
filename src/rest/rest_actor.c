@@ -72,6 +72,7 @@ typedef struct RestActor
     uint32_t writeCount;
     RestKey writes[REST_WRITES_MAX];
     RuleActionWrite actionWrite;    /* a call's write, its answers */
+    RestReads reads;                /* a call's GET's */
     uint32_t keysMade;
     uint32_t writesLost;
     int hasEventPlace;              /* the http actor's place for the next event is held */
@@ -303,6 +304,23 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
     return 0;
 }
 
+/* what a GET reads of the core and the clocks, now */
+static void restReadsNow(RestReads *out)
+{
+    out->model = CoreActor_Model();
+    out->devices = CoreActor_Devices();
+    out->rules = CoreActor_Rules();
+    out->schedules = CoreActor_Schedules();
+    out->nowMs = (uint32_t)Pl_MonotonicMs();
+    out->wallMs = Pl_WallClockMs();
+    out->utcOffsetS = 0;
+    (void)Pl_UtcOffset((int64_t)(out->wallMs / 1000u), &out->utcOffsetS);
+    Pl_TimeZoneName(out->timeZone, sizeof(out->timeZone));
+    out->permitLeftS = CoreActor_PermitLeft();
+    out->isUnlocked = CoreActor_IsUnlocked();
+    out->searchRound = CoreActor_SearchRound(&out->searchStartMs);
+}
+
 static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
 {
     const RestRouteRow *resource;
@@ -338,7 +356,8 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
     if (route.path.resource.length == 0 && (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD))
     {
         answer->status = 200;
-        RestConfigApi_FullState(&answer->json);
+        restReadsNow(&s_rest.reads);
+        RestConfigApi_FullState(&s_rest.reads, &answer->json);
         return;
     }
 
@@ -353,6 +372,9 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         call.bodyLength = bodyLength;
         call.answer = answer;
         call.write = &s_rest.actionWrite;
+        call.in = CoreActor_ActionInputs();
+        restReadsNow(&s_rest.reads);
+        call.reads = &s_rest.reads;
         result = resource->call(&call);
     }
 

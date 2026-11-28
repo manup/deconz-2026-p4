@@ -33,7 +33,9 @@ RestCallResult HarnessRest_Call(HarnessRest *rest, HttpMethod method, const char
     call.bodyLength = length;
     call.answer = &rest->answer;
     call.write = rest->write;
-    rest->result = RestApi_Call(&call, rest->in, rest->get);
+    call.in = rest->in;
+    call.reads = rest->reads;
+    rest->result = RestApi_Call(&call, rest->get);
     return rest->result;
 }
 
@@ -45,10 +47,10 @@ int HarnessRest_Is(HarnessRest *rest, uint16_t status, const char *expected)
            JsonWrite_Finish(&rest->answer.json, &text) == DC_OK && (!expected || DcStr_EqualText(text, expected));
 }
 
-int HarnessRest_NoGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+int HarnessRest_NoGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     (void)route;
-    (void)in;
+    (void)reads;
     (void)out;
     return 0;
 }

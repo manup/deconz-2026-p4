@@ -40,24 +40,19 @@ void RestConfigApi_Init(uint16_t httpPort, DcStr version)
 /* GET /config, its keys in a QMap's order as legacy's: the bridge's id the coordinator's
    IEEE address in hex, as legacy's gwBridgeId; the WebSocket on the HTTP port, as p4 serves
    both on one; the whitelist without its keys, which legacy lists to any key's holder. */
-static void restConfig(JsonWrite *out)
+static void restConfig(const RestReads *reads, JsonWrite *out)
 {
-    const Model *model = CoreActor_Model();
-    const NetInfo *network = &CoreActor_Devices()->network;
+    const Model *model = reads->model;
+    const NetInfo *network = &reads->devices->network;
     char bridgeId[17];
     char utc[DC_TIME_TEXT_LENGTH + 1];
     char local[DC_TIME_TEXT_LENGTH + 1];
-    char zone[64];
-    int32_t offsetS = 0;
-    uint64_t wallMs = Pl_WallClockMs();
     U_SStream ss;
     DcStr version = DcStr_Bounded(s_version, sizeof(s_version));
 
     /* legacy's UTC, localtime and timezone, the wall clock in UTC and in the zone's time */
-    (void)Pl_UtcOffset((int64_t)(wallMs / 1000u), &offsetS);
-    DcTime_UtcText(wallMs, utc);
-    DcTime_UtcText((uint64_t)((int64_t)wallMs + (int64_t)offsetS * 1000), local);
-    Pl_TimeZoneName(zone, sizeof(zone));
+    DcTime_UtcText(reads->wallMs, utc);
+    DcTime_UtcText((uint64_t)((int64_t)reads->wallMs + (int64_t)reads->utcOffsetS * 1000), local);
 
     U_sstream_init(&ss, bridgeId, sizeof(bridgeId));
 
@@ -76,7 +71,7 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Key(out, DC_STR("factorynew"));
     JsonWrite_Bool(out, 0);
     JsonWrite_Key(out, DC_STR("linkbutton"));
-    JsonWrite_Bool(out, CoreActor_IsUnlocked());
+    JsonWrite_Bool(out, reads->isUnlocked);
     JsonWrite_Key(out, DC_STR("localtime"));
     JsonWrite_String(out, DcStr_Bounded(local, sizeof(local)));
     JsonWrite_Key(out, DC_STR("modelid"));
@@ -86,7 +81,7 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Key(out, DC_STR("panid"));
     JsonWrite_UInt(out, network->panId);
     JsonWrite_Key(out, DC_STR("permitjoin"));
-    JsonWrite_UInt(out, CoreActor_PermitLeft());
+    JsonWrite_UInt(out, reads->permitLeftS);
     JsonWrite_Key(out, DC_STR("replacesbridgeid"));
     JsonWrite_Null(out);
     JsonWrite_Key(out, DC_STR("starterkitid"));
@@ -94,7 +89,7 @@ static void restConfig(JsonWrite *out)
     JsonWrite_Key(out, DC_STR("swversion"));
     JsonWrite_String(out, version);
     JsonWrite_Key(out, DC_STR("timezone"));
-    JsonWrite_String(out, DcStr_Bounded(zone, sizeof(zone)));
+    JsonWrite_String(out, DcStr_Bounded(reads->timeZone, sizeof(reads->timeZone)));
     JsonWrite_Key(out, DC_STR("websocketnotifyall"));
     JsonWrite_Bool(out, 1);
     JsonWrite_Key(out, DC_STR("websocketport"));
@@ -107,14 +102,14 @@ static void restConfig(JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-void RestConfigApi_FullState(JsonWrite *out)
+void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
 {
     static const char *const empty[] = { 0, 0, "resourcelinks", 0, 0, 0 };
     uint32_t i;
 
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("config"));
-    restConfig(out);
+    restConfig(reads, out);
 
     for (i = 0; i < sizeof(empty) / sizeof(empty[0]); i++)
     {
@@ -122,35 +117,35 @@ void RestConfigApi_FullState(JsonWrite *out)
         if (i == 0)
         {
             JsonWrite_Key(out, DC_STR("groups"));
-            RestGroups_List(CoreActor_Model(), out);
+            RestGroups_List(reads->model, out);
             continue;
         }
 
         if (i == 1)
         {
             JsonWrite_Key(out, DC_STR("lights"));
-            RestLights_List(CoreActor_Model(), out);
+            RestLights_List(reads->model, out);
             continue;
         }
 
         if (i == 3)
         {
             JsonWrite_Key(out, DC_STR("rules"));
-            RestRules_List(CoreActor_Rules(), out);
+            RestRules_List(reads->rules, out);
             continue;
         }
 
         if (i == 4)
         {
             JsonWrite_Key(out, DC_STR("schedules"));
-            RestSchedules_List(CoreActor_Schedules(), out);
+            RestSchedules_List(reads->schedules, out);
             continue;
         }
 
         if (i == 5)
         {
             JsonWrite_Key(out, DC_STR("sensors"));
-            RestSensors_List(CoreActor_Model(), (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), out);
+            RestSensors_List(reads->model, reads->nowMs, reads->wallMs, out);
             continue;
         }
 
@@ -162,15 +157,14 @@ void RestConfigApi_FullState(JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-static int restConfigGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+static int restConfigGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     (void)route;
-    (void)in;
-    restConfig(out);
+    restConfig(reads, out);
     return 1;
 }
 
 RestCallResult RestConfigApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, CoreActor_ActionInputs(), restConfigGet);
+    return RestApi_Call(call, restConfigGet);
 }

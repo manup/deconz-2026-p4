@@ -14,18 +14,18 @@
 #include "rest_lights_api.h"
 
 /* GET /lights and GET /lights/<id> */
-static int restLightsGet(const ApiRoute *route, const RuleActionInputs *in, JsonWrite *out)
+static int restLightsGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_LIGHTS)
     {
-        RestLights_List(in->model, out);
+        RestLights_List(reads->model, out);
         return 1;
     }
 
-    return RestLights_Light(in->model, route->id, out);
+    return RestLights_Light(reads->model, route->id, out);
 }
 
 RestCallResult RestLightsApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, CoreActor_ActionInputs(), restLightsGet);
+    return RestApi_Call(call, restLightsGet);
 }
