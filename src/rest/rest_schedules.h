@@ -21,8 +21,8 @@
 
 /* GET /schedules/<id> as legacy's getScheduleAttributes: activation, autodelete, command,
    created when it has one, description, etag, localtime when it has one, name, starttime of a
-   timer, status, time. 0 for no such schedule. */
-int RestSchedules_Schedule(const Schedules *schedules, uint16_t id, JsonWrite *out);
+   timer, status, time. */
+void RestSchedules_Write(const Schedules *schedules, const Schedule *schedule, JsonWrite *out);
 
 /* GET /schedules: each schedule by its id, a QMap's order of the ids' text; {} for none. */
 void RestSchedules_List(const Schedules *schedules, JsonWrite *out);

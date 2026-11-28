@@ -253,8 +253,10 @@ static void restSensorMember(const RestResource *resource, const RestResourceEnt
     }
 }
 
-/* The sensor of id built, its members sorted and its etag hashed: 0 for no such sensor. */
-static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs)
+/* The sensor of id, object its sub-device or its virtual sensor, built: its members sorted and
+   its etag hashed. */
+static void restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, const ModelRestObject *object,
+                            uint32_t nowMs, uint64_t wallMs)
 {
     const ModelItem *items;
     DcStr type;
@@ -263,13 +265,8 @@ static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, 
     Dc_memset(sensor, 0, sizeof(*sensor));
     sensor->nowMs = nowMs;
     sensor->wallMs = wallMs;
-
-    if (!RestResource_Begin(&sensor->base, model, MODEL_REST_KIND_SENSORS, id, restSensorMember, sensor) &&
-        !RestResource_BeginVirtual(&sensor->base, model, id, restSensorMember, sensor))
-        return 0;
-
-    if (!sensor->base.device)
-        sensor->virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
+    RestResource_Begin(&sensor->base, model, id, object, restSensorMember, sensor);
+    sensor->virtual = object->virtual;
 
     type = DcAtoms_Text(model->atoms, sensor->base.type);
     sensor->isSwitch = DcStr_EndsWith(type, DC_STR("Switch"));
@@ -285,12 +282,30 @@ static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, 
 
     restSensorAddOwn(sensor);
     RestResource_Finish(&sensor->base);
+}
+
+/* The sensor of id built: 0 for no such sensor. */
+static int restSensorBuildOf(RestSensor *sensor, const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs)
+{
+    ModelRestObject object;
+
+    if (!Model_SensorOf(model, id, &object))
+        return 0;
+
+    restSensorBuild(sensor, model, id, &object, nowMs, wallMs);
     return 1;
+}
+
+void RestSensors_Write(const Model *model, uint16_t id, const ModelRestObject *sensor, uint32_t nowMs,
+                       uint64_t wallMs, JsonWrite *out)
+{
+    restSensorBuild(&s_sensor, model, id, sensor, nowMs, wallMs);
+    RestResource_Write(&s_sensor.base, 0, 0, out);
 }
 
 int RestSensors_Sensor(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
 {
-    if (!restSensorBuild(&s_sensor, model, id, nowMs, wallMs))
+    if (!restSensorBuildOf(&s_sensor, model, id, nowMs, wallMs))
         return 0;
 
     RestResource_Write(&s_sensor.base, 0, 0, out);
@@ -300,7 +315,7 @@ int RestSensors_Sensor(const Model *model, uint16_t id, uint32_t nowMs, uint64_t
 int RestSensors_Event(const Model *model, uint16_t id, const char *part, uint32_t nowMs, uint64_t wallMs,
                       JsonWrite *out)
 {
-    if (!restSensorBuild(&s_sensor, model, id, nowMs, wallMs))
+    if (!restSensorBuildOf(&s_sensor, model, id, nowMs, wallMs))
         return 0;
 
     RestResource_Event(&s_sensor.base, "sensors", part, out);
@@ -309,7 +324,7 @@ int RestSensors_Event(const Model *model, uint16_t id, const char *part, uint32_
 
 int RestSensors_Added(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
 {
-    if (!restSensorBuild(&s_sensor, model, id, nowMs, wallMs))
+    if (!restSensorBuildOf(&s_sensor, model, id, nowMs, wallMs))
         return 0;
 
     RestResource_Added(&s_sensor.base, "sensors", "sensor", out);

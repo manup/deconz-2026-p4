@@ -34,6 +34,10 @@
    gives none), so config is never empty. nowMs and wallMs the clocks lastupdated is told by.
    0 for no such sensor. */
 int RestSensors_Sensor(const Model *model, uint16_t id, uint32_t nowMs, uint64_t wallMs, JsonWrite *out);
+/* The same of the sensor of id that RuleAction_Found found, sensor its sub-device or its virtual
+   sensor. */
+void RestSensors_Write(const Model *model, uint16_t id, const ModelRestObject *sensor, uint32_t nowMs,
+                       uint64_t wallMs, JsonWrite *out);
 
 /* The sensor of id's changed event of legacy's stream, as its sensorToMap with an event:
    {"e": "changed", "id", "r": "sensors", part, "t": "event", "uniqueid"}, part "state" or

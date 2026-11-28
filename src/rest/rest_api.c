@@ -166,6 +166,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
 
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
 {
+    RuleActionObject found;
     ApiRoute apiRoute;
 
     ApiRoute_Of(&call->route->path, call->method, &apiRoute);
@@ -187,13 +188,13 @@ RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
         return REST_CALL_ANSWERED;
     }
 
-    if (!RuleAction_Found(call->reads->core, &apiRoute))
+    if (!RuleAction_Found(call->reads->core, &apiRoute, &found))
     {
         RestApi_NotAvailableResource(call->answer, call->route);
         return REST_CALL_ANSWERED;
     }
 
-    get(&apiRoute, call->reads, &call->answer->json);
+    get(&apiRoute, &found, call->reads, &call->answer->json);
     call->answer->status = 200;
     return REST_CALL_ANSWERED;
 }

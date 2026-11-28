@@ -173,9 +173,20 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
 /* An answer's value as JSON, or an error's description: its view when it has one, else its text. */
 DcStr RuleAction_AnswerValue(const RuleActionAnswer *answer);
 
-/* 1 when the object route names is there: its light, sensor, group, scene, rule or schedule; of a
-   list or the config, 1. The REST API's GETs and a rule's alike. */
-int RuleAction_Found(const RuleActionState *state, const ApiRoute *route);
+/* The object a route names, as RuleAction_Found found it; all 0 for a list or the config. */
+typedef struct RuleActionObject
+{
+    uint16_t id;                            /* a light's or a sensor's REST id, a sensor's of its uniqueid too */
+    ModelRestObject object;                 /* a light's or a sensor's */
+    const ModelGroup *group;                /* a group's, its scenes' or a scene's */
+    const ModelScene *scene;
+    const Rule *rule;
+    const Schedule *schedule;
+} RuleActionObject;
+
+/* 1 and *out when the object route names is there: its light, sensor, group, scene, rule or
+   schedule; of a list or the config, 1. The REST API's GETs and a rule's alike. */
+int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionObject *out);
 
 /* A rule's or a schedule's action, its address with /api/<key> or none, routed as REST routes a
    call: 1 when legacy answers it 200, as its triggerRule asks to go on. */

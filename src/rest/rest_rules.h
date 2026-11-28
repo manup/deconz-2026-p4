@@ -21,8 +21,8 @@
 
 /* GET /rules/<id> as legacy's getRule: actions, conditions (each value as text), created,
    etag, lasttriggered ("none" before one), name, owner (this run's rules': a kept row's is
-   never read), periodic, status, timestriggered. 0 for no such rule. */
-int RestRules_Rule(const Rules *rules, uint16_t id, JsonWrite *out);
+   never read), periodic, status, timestriggered. */
+void RestRules_Write(const Rules *rules, const Rule *rule, JsonWrite *out);
 
 /* GET /rules: each rule by its id, a QMap's order of the ids' text; {} for none. */
 void RestRules_List(const Rules *rules, JsonWrite *out);

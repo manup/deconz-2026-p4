@@ -28,17 +28,19 @@
    lists the group), name, scenes, state (any_on and all_on of its reachable lights), type,
    uniqueid when it has one. 0 for no such group. */
 int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out);
+/* The same of a group RuleAction_Found found. */
+void RestGroups_Write(const Model *model, const ModelGroup *group, JsonWrite *out);
 
 /* GET /groups: every group by its id, but a deleted one and legacy's All group. */
 void RestGroups_List(const Model *model, JsonWrite *out);
 
-/* GET /groups/<id>/scenes as legacy's getAllScenes: each scene by its id, its name, lights
-   and transitiontime; {} for none. 0 for no such group. */
-int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out);
+/* GET /groups/<id>/scenes of group as legacy's getAllScenes: each scene by its id, its name,
+   lights and transitiontime; {} for none. */
+void RestGroups_Scenes(const Model *model, const ModelGroup *group, JsonWrite *out);
 
-/* GET /groups/<id>/scenes/<sid> as legacy's getSceneAttributes: its name, each light's state,
-   its colour of a light that has one, and state 0. 0 for no such group or scene. */
-int RestGroups_Scene(const Model *model, uint16_t id, uint8_t scene, JsonWrite *out);
+/* GET /groups/<id>/scenes/<sid> of scene as legacy's getSceneAttributes: its name, each light's
+   state, its colour of a light that has one, and state 0. */
+void RestGroups_Scene(const Model *model, const ModelScene *scene, JsonWrite *out);
 
 /* A group's changed event as legacy's handleGroupEvent tells it: {"e": "changed", "id" (its
    address, the All group's too),

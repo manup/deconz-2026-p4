@@ -227,15 +227,11 @@ static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_
     JsonWrite_ObjectEnd(out);
 }
 
-int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
+void RestGroups_Write(const Model *model, const ModelGroup *group, JsonWrite *out)
 {
     char etag[REST_API_ETAG_LENGTH + 1];
-    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     JsonWrite scratch;
     DcStr text;
-
-    if (!group)
-        return 0;
 
     /* the etag of all it shows but it, as a light's */
     JsonWrite_Init(&scratch, s_scratch, sizeof(s_scratch));
@@ -246,6 +242,16 @@ int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
 
     RestApi_Etag(text, etag);
     restGroupsWrite(model, group, group->address, etag, out);
+}
+
+int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
+{
+    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
+
+    if (!group)
+        return 0;
+
+    RestGroups_Write(model, group, out);
     return 1;
 }
 
@@ -271,7 +277,7 @@ void RestGroups_List(const Model *model, JsonWrite *out)
     for (i = 0; i < count; i++)
     {
         JsonWrite_Key(out, RestId_Text(ids[i], text));
-        (void)RestGroups_Group(model, ids[i], out);
+        RestGroups_Write(model, ModelGroups_ById(&model->groups, ids[i]), out);
     }
 
     JsonWrite_ObjectEnd(out);
@@ -353,9 +359,8 @@ static int restGroupsTextBefore(uint32_t a, uint32_t b)
     return Dc_memcmp(ta, tb, sizeof(ta)) < 0;
 }
 
-int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
+void RestGroups_Scenes(const Model *model, const ModelGroup *group, JsonWrite *out)
 {
-    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     const ModelScene *scene;
     char text[REST_ID_TEXT_MAX];
     uint8_t ids[MODEL_SCENE_MAX];
@@ -364,9 +369,6 @@ int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
     uint32_t i;
     uint32_t j;
     uint8_t sid;
-
-    if (!group)
-        return 0;
 
     count = ModelScenes_Ids(&model->scenes, group->address, ids);
 
@@ -409,25 +411,16 @@ int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
     }
 
     JsonWrite_ObjectEnd(out);
-    return 1;
 }
 
-int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite *out)
+void RestGroups_Scene(const Model *model, const ModelScene *scene, JsonWrite *out)
 {
-    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
-    const ModelScene *scene = 0;
     const ModelSceneLight *light;
     char text[REST_ID_TEXT_MAX];
     U_SStream ss;
     double x;
     double y;
     uint32_t i;
-
-    if (group)
-        scene = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
-
-    if (!scene || scene->isDeleted)
-        return 0;
 
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("lights"));
@@ -501,6 +494,5 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite
     JsonWrite_Key(out, DC_STR("state"));
     JsonWrite_Int(out, 0);
     JsonWrite_ObjectEnd(out);
-    return 1;
 }
 

@@ -30,6 +30,8 @@
    has none; legacy's own keys beside them (colorcapabilities, ctmin, ctmax, etag, hascolor)
    and its forms of alert, xy and the startup values. 0 for no such light. */
 int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out);
+/* The same of the light of id that RuleAction_Found found, light its sub-device. */
+void RestLights_Write(const Model *model, uint16_t id, const ModelRestObject *light, JsonWrite *out);
 
 /* The light of id's changed event of legacy's stream, as its lightToMap with an event:
    {"e": "changed", "id", "r": "lights", part, "t": "event", "uniqueid"}, part "state" or

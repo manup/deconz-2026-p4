@@ -319,8 +319,8 @@ static void restLightsMember(const RestResource *resource, const RestResourceEnt
     }
 }
 
-/* The light of id built, its members sorted and its etag hashed: 0 for no such light. */
-static int restLightsBuild(RestLight *light, const Model *model, uint16_t id)
+/* The light of id, object its sub-device, built: its members sorted and its etag hashed. */
+static void restLightsBuild(RestLight *light, const Model *model, uint16_t id, const ModelRestObject *object)
 {
     const ModelItem *items;
     uint32_t index;
@@ -328,9 +328,7 @@ static int restLightsBuild(RestLight *light, const Model *model, uint16_t id)
 
     Dc_memset(light, 0, sizeof(*light));
     light->hasGroups = 1;
-
-    if (!RestResource_Begin(&light->base, model, MODEL_REST_KIND_LIGHTS, id, restLightsMember, light))
-        return 0;
+    RestResource_Begin(&light->base, model, id, object, restLightsMember, light);
 
     for (i = 0; i < light->base.itemCount; i++)
         restLightsAddItem(light, &light->base.items[i], 0);
@@ -343,12 +341,32 @@ static int restLightsBuild(RestLight *light, const Model *model, uint16_t id)
 
     restLightsAddOwn(light);
     RestResource_Finish(&light->base);
+}
+
+/* The light of id built: 0 for no such light. */
+static int restLightsBuildOf(RestLight *light, const Model *model, uint16_t id)
+{
+    ModelRestObject object;
+
+    Dc_memset(&object, 0, sizeof(object));
+    object.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, id, &object.resource);
+
+    if (!object.device)
+        return 0;
+
+    restLightsBuild(light, model, id, &object);
     return 1;
+}
+
+void RestLights_Write(const Model *model, uint16_t id, const ModelRestObject *light, JsonWrite *out)
+{
+    restLightsBuild(&s_light, model, id, light);
+    RestResource_Write(&s_light.base, 0, 0, out);
 }
 
 int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out)
 {
-    if (!restLightsBuild(&s_light, model, id))
+    if (!restLightsBuildOf(&s_light, model, id))
         return 0;
 
     RestResource_Write(&s_light.base, 0, 0, out);
@@ -357,7 +375,7 @@ int RestLights_Light(const Model *model, uint16_t id, JsonWrite *out)
 
 int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrite *out)
 {
-    if (!restLightsBuild(&s_light, model, id))
+    if (!restLightsBuildOf(&s_light, model, id))
         return 0;
 
     RestResource_Event(&s_light.base, "lights", part, out);
@@ -366,7 +384,7 @@ int RestLights_Event(const Model *model, uint16_t id, const char *part, JsonWrit
 
 int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out)
 {
-    if (!restLightsBuild(&s_light, model, id))
+    if (!restLightsBuildOf(&s_light, model, id))
         return 0;
 
     RestResource_Added(&s_light.base, "lights", "light", out);

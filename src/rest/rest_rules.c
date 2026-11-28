@@ -61,7 +61,7 @@ static void restRulesConditions(const Rules *rules, const Rule *rule, JsonWrite 
     JsonWrite_ArrayEnd(out);
 }
 
-static void restRulesWrite(const Rules *rules, const Rule *rule, JsonWrite *out)
+void RestRules_Write(const Rules *rules, const Rule *rule, JsonWrite *out)
 {
     char time[DC_TIME_TEXT_LENGTH + 1];
     DcStr actions = Rules_Actions(rules, rule);
@@ -105,17 +105,6 @@ static void restRulesWrite(const Rules *rules, const Rule *rule, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-int RestRules_Rule(const Rules *rules, uint16_t id, JsonWrite *out)
-{
-    const Rule *rule = Rules_Find(rules, id);
-
-    if (!rule)
-        return 0;
-
-    restRulesWrite(rules, rule, out);
-    return 1;
-}
-
 void RestRules_List(const Rules *rules, JsonWrite *out)
 {
     static uint16_t ids[RULE_MAX];
@@ -135,7 +124,7 @@ void RestRules_List(const Rules *rules, JsonWrite *out)
     for (i = 0; i < count; i++)
     {
         JsonWrite_Key(out, RestId_Text(ids[i], text));
-        restRulesWrite(rules, Rules_Find(rules, ids[i]), out);
+        RestRules_Write(rules, Rules_Find(rules, ids[i]), out);
     }
 
     JsonWrite_ObjectEnd(out);

@@ -11,12 +11,13 @@
 #include "rest_schedules.h"
 #include "rest_schedules_api.h"
 
-void RestSchedulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void RestSchedulesApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads,
+                          JsonWrite *out)
 {
     if (route->kind == API_ROUTE_SCHEDULES)
         RestSchedules_List(reads->core->schedules, out);
     else
-        (void)RestSchedules_Schedule(reads->core->schedules, route->id, out);
+        RestSchedules_Write(reads->core->schedules, found->schedule, out);
 }
 
 RestCallResult RestSchedulesApi_Call(const RestCall *call)

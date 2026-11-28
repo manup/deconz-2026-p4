@@ -364,12 +364,29 @@ static void testReentry(void)
 /* 1 when RuleAction_Found finds what path names, of the GET's route */
 static int testFound(const RuleActionState *state, const char *path)
 {
+    RuleActionObject found;
     ApiPath parsed;
     ApiRoute route;
 
     (void)ApiPath_Parse(DcStr_Bounded(path, 128), &parsed);
     ApiRoute_Of(&parsed, HTTP_METHOD_GET, &route);
-    return RuleAction_Found(state, &route);
+    return RuleAction_Found(state, &route, &found);
+}
+
+/* the REST id RuleAction_Found finds for path, 0 for none */
+static uint16_t testFoundId(const RuleActionState *state, const char *path)
+{
+    RuleActionObject found;
+    ApiPath parsed;
+    ApiRoute route;
+
+    (void)ApiPath_Parse(DcStr_Bounded(path, 128), &parsed);
+    ApiRoute_Of(&parsed, HTTP_METHOD_GET, &route);
+
+    if (!RuleAction_Found(state, &route, &found))
+        return 0;
+
+    return found.id;
 }
 
 /* each route's kind, its object there and not; the rules and schedules testReentry left */
@@ -384,7 +401,7 @@ static void testFounds(void)
     Dc_memset(&spec, 0, sizeof(spec));
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("CLIPGenericFlag"), &spec.type);
     (void)ModelVirtuals_Define(&s_model.virtuals, &spec);
-    sensor = Model_AddVirtual(&s_model, spec.type, DC_STR("found-1"), DC_STR("Found"), DC_STR("PHDL00"),
+    sensor = Model_AddVirtual(&s_model, spec.type, DC_STR("00:11:22:33:44:55:66:77-01"), DC_STR("Found"), DC_STR("PHDL00"),
                               DC_STR("Philips"), DC_STR("1.0"));
     U_sstream_init(&ss, path, sizeof(path));
     U_sstream_put_str(&ss, "/sensors/");
@@ -394,12 +411,14 @@ static void testFounds(void)
     CHECK(testFound(&state, "/lights") && testFound(&state, "/sensors/new") && testFound(&state, "/config") &&
               testFound(&state, "/rules") && testFound(&state, "/schedules"),
           "a list or the config: found");
-    CHECK(!testFound(&state, "/lights/5"), "a light there is not: not found");
+    CHECK(!testFound(&state, "/lights/5") && !testFound(&state, "/lights/abc"),
+          "a light there is not, and an id that is none: not found");
     CHECK(sensor != 0 && testFound(&state, path) && !testFound(&state, "/sensors/99"),
           "a sensor there, and one not");
+    CHECK(testFoundId(&state, "/sensors/00:11:22:33:44:55:66:77-01") == sensor, "a sensor of its uniqueid found at its id");
     CHECK(testFound(&state, "/groups/3") && testFound(&state, "/groups/3/scenes") && !testFound(&state, "/groups/9") &&
-              !testFound(&state, "/groups/9/scenes"),
-          "a group and its scenes, and a group there is not");
+              !testFound(&state, "/groups/9/scenes") && !testFound(&state, "/groups/0"),
+          "a group and its scenes; a group there is not, and the All group while none is kept");
     CHECK(testFound(&state, "/groups/3/scenes/1") && !testFound(&state, "/groups/3/scenes/2") &&
               !testFound(&state, "/groups/9/scenes/1") && !testFound(&state, "/groups/3/scenes/next"),
           "a scene there; one not, one of a group not there, and next, which names one only for a recall");

@@ -11,7 +11,7 @@
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 
-void RestSensorsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+void RestSensorsApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads, JsonWrite *out)
 {
     const Model *model = reads->core->model;
 
@@ -20,7 +20,7 @@ void RestSensorsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite
     else if (route->kind == API_ROUTE_SENSORS)
         RestSensors_List(model, reads->nowMs, reads->wallMs, out);
     else
-        (void)RestSensors_Sensor(model, Model_SensorRestId(model, route->idText), reads->nowMs, reads->wallMs, out);
+        RestSensors_Write(model, found->id, &found->object, reads->nowMs, reads->wallMs, out);
 }
 
 RestCallResult RestSensorsApi_Call(const RestCall *call)

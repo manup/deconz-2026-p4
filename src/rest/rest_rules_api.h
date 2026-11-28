@@ -19,6 +19,7 @@
 RestCallResult RestRulesApi_Call(const RestCall *call);
 
 /* GET /rules and a rule. */
-void RestRulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
+void RestRulesApi_Get(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads,
+                      JsonWrite *out);
 
 #endif /* REST_RULES_API_H */

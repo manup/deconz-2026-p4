@@ -229,13 +229,11 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-int RuleAction_Found(const RuleActionState *state, const ApiRoute *route)
+int RuleAction_Found(const RuleActionState *state, const ApiRoute *route, RuleActionObject *out)
 {
     const Model *model = state->model;
-    const ModelGroup *group;
-    const ModelScene *scene;
-    ModelRestObject sensor;
-    uint32_t resource;
+
+    Dc_memset(out, 0, sizeof(*out));
 
     if (!ApiRoute_IsNamed(route))
         return 0;
@@ -243,29 +241,34 @@ int RuleAction_Found(const RuleActionState *state, const ApiRoute *route)
     switch (route->kind)
     {
     case API_ROUTE_LIGHT:
-        return Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &resource) != 0;
+        out->id = route->id;
+        out->object.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &out->object.resource);
+        return out->object.device != 0;
 
     case API_ROUTE_SENSOR:
-        return Model_SensorOf(model, Model_SensorRestId(model, route->idText), &sensor);
+        out->id = Model_SensorRestId(model, route->idText);
+        return Model_SensorOf(model, out->id, &out->object);
 
     case API_ROUTE_GROUP:
     case API_ROUTE_SCENES:
-        return ModelGroups_ById(&model->groups, route->id) != 0;
+        out->group = ModelGroups_ById(&model->groups, route->id);
+        return out->group != 0;
 
     case API_ROUTE_SCENE:
-        group = ModelGroups_ById(&model->groups, route->id);
-        scene = 0;
+        out->group = ModelGroups_ById(&model->groups, route->id);
 
-        if (group)
-            scene = ModelScenes_FindConst(&model->scenes, group->address, route->scene);
+        if (out->group)
+            out->scene = ModelScenes_FindConst(&model->scenes, out->group->address, route->scene);
 
-        return scene && !scene->isDeleted;
+        return out->scene && !out->scene->isDeleted;
 
     case API_ROUTE_RULE:
-        return Rules_Find(state->rules, route->id) != 0;
+        out->rule = Rules_Find(state->rules, route->id);
+        return out->rule != 0;
 
     case API_ROUTE_SCHEDULE:
-        return Schedules_Find(state->schedules, route->id) != 0;
+        out->schedule = Schedules_Find(state->schedules, route->id);
+        return out->schedule != 0;
 
     default:
         return route->kind != API_ROUTE_NONE;
@@ -275,6 +278,7 @@ int RuleAction_Found(const RuleActionState *state, const ApiRoute *route)
 int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = Http_Method(method);
+    RuleActionObject found;
     ApiRoute route;
     ApiPath path;
 
@@ -284,7 +288,7 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
     ApiRoute_Of(&path, verb, &route);
 
     if (verb == HTTP_METHOD_GET)
-        return route.isMethodKnown && RuleAction_Found(&in->state, &route);
+        return route.isMethodKnown && RuleAction_Found(&in->state, &route, &found);
 
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
 }

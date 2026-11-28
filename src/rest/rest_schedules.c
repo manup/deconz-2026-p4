@@ -29,7 +29,7 @@ static void restSchedulesString(JsonParse *json, const char *key, const char *fa
         JsonWrite_String(out, DcStr_Bounded(fallback, 64));
 }
 
-static void restSchedulesWrite(const Schedules *schedules, const Schedule *schedule, JsonWrite *out)
+void RestSchedules_Write(const Schedules *schedules, const Schedule *schedule, JsonWrite *out)
 {
     static char copy[SCHEDULE_TEXT_MAX];
     JsonParseToken tokens[REST_SCHEDULES_TOKENS];
@@ -96,17 +96,6 @@ static void restSchedulesWrite(const Schedules *schedules, const Schedule *sched
     JsonWrite_ObjectEnd(out);
 }
 
-int RestSchedules_Schedule(const Schedules *schedules, uint16_t id, JsonWrite *out)
-{
-    const Schedule *schedule = Schedules_Find(schedules, id);
-
-    if (!schedule)
-        return 0;
-
-    restSchedulesWrite(schedules, schedule, out);
-    return 1;
-}
-
 void RestSchedules_List(const Schedules *schedules, JsonWrite *out)
 {
     static uint16_t ids[SCHEDULE_MAX];
@@ -126,7 +115,7 @@ void RestSchedules_List(const Schedules *schedules, JsonWrite *out)
     for (i = 0; i < count; i++)
     {
         JsonWrite_Key(out, RestId_Text(ids[i], text));
-        restSchedulesWrite(schedules, Schedules_Find(schedules, ids[i]), out);
+        RestSchedules_Write(schedules, Schedules_Find(schedules, ids[i]), out);
     }
 
     JsonWrite_ObjectEnd(out);

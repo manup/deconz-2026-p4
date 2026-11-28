@@ -108,8 +108,9 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
 /* A write's answers as rule_action gives them: its status, and its list of errors and successes,
    a success of the same change as the one before written into it, one of no address its value alone. */
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
-/* A resource's GET of route written to out, its object there. */
-typedef void (*RestApiGet)(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
+/* A resource's GET of route written to out: of found, the object RuleAction_Found found. */
+typedef void (*RestApiGet)(const ApiRoute *route, const RuleActionObject *found, const RestReads *reads,
+                           JsonWrite *out);
 
 /* A call of a resource of api_path's table: its path or its method not there, for legacy's not
    available; a write carried out by rule_action, its answers written; a GET of an object

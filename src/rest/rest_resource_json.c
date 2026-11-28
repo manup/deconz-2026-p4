@@ -14,50 +14,34 @@
 #include "u_sstream_ex.h"
 #include "rest_resource_json.h"
 
-int RestResource_Begin(RestResource *resource, const Model *model, ModelRestKind kind, uint16_t id,
-                       RestResourceMember member, void *face)
+void RestResource_Begin(RestResource *resource, const Model *model, uint16_t id, const ModelRestObject *object,
+                        RestResourceMember member, void *face)
 {
-    uint32_t index;
+    const ModelVirtual *virtual = object->virtual;
 
     Dc_memset(resource, 0, sizeof(*resource));
     resource->model = model;
     resource->id = id;
     resource->member = member;
     resource->face = face;
-    resource->device = Model_ByRestId(model, kind, id, &index);
 
-    if (!resource->device)
-        return 0;
+    if (!object->device)
+    {
+        resource->items = virtual->items;
+        resource->itemCount = virtual->itemCount;
+        resource->type = virtual->type;
+        Dc_memcpy(resource->uniqueId, DC_TEXT_GET(virtual->uniqueId).text, DC_TEXT_GET(virtual->uniqueId).length);
+        resource->uniqueId[DC_TEXT_GET(virtual->uniqueId).length] = '\0';
+        return;
+    }
 
-    resource->resource = &model->resources[resource->device->firstResource + index];
+    resource->device = object->device;
+    resource->resource = &model->resources[object->device->firstResource + object->resource];
     resource->items = &model->items[resource->resource->firstItem];
     resource->itemCount = resource->resource->itemCount;
     resource->type = resource->resource->type;
     ModelUid_SubDevice(resource->device->ieee, resource->resource->endpoint, resource->resource->hasCluster,
                        resource->resource->cluster, resource->uniqueId);
-    return 1;
-}
-
-int RestResource_BeginVirtual(RestResource *resource, const Model *model, uint16_t id, RestResourceMember member,
-                              void *face)
-{
-    const ModelVirtual *virtual = ModelVirtuals_ByIdConst(&model->virtuals, id);
-
-    Dc_memset(resource, 0, sizeof(*resource));
-
-    if (!virtual)
-        return 0;
-
-    resource->model = model;
-    resource->id = id;
-    resource->member = member;
-    resource->face = face;
-    resource->items = virtual->items;
-    resource->itemCount = virtual->itemCount;
-    resource->type = virtual->type;
-    Dc_memcpy(resource->uniqueId, DC_TEXT_GET(virtual->uniqueId).text, DC_TEXT_GET(virtual->uniqueId).length);
-    resource->uniqueId[DC_TEXT_GET(virtual->uniqueId).length] = '\0';
-    return 1;
 }
 
 RestResourceEntry *RestResource_Add(RestResource *resource, uint8_t kind, const ModelItem *item)
