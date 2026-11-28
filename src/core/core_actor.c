@@ -1556,7 +1556,7 @@ int CoreActor_SetGroupHidden(uint16_t address, int isHidden)
     return 1;
 }
 
-int CoreActor_GroupAddLight(uint16_t lightId, uint16_t address)
+int CoreActor_AddGroupLight(uint16_t lightId, uint16_t address)
 {
     int isAdded = Group_AddLight(&s_coreActor.groups, lightId, address);
 
@@ -1564,7 +1564,7 @@ int CoreActor_GroupAddLight(uint16_t lightId, uint16_t address)
     return isAdded;
 }
 
-int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address)
+int CoreActor_RemoveGroupLight(uint16_t lightId, uint16_t address)
 {
     int isRemoved = Group_RemoveLight(&s_coreActor.groups, lightId, address);
 
@@ -1572,7 +1572,7 @@ int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address)
     return isRemoved;
 }
 
-DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                                     uint32_t transitionMs, const ModelGroupAction *action)
 {
     ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);

@@ -34,12 +34,12 @@ static DcStatus coreActionPermitJoin(uint32_t seconds)
 
 static const RuleActionSink s_sink = {
     .requestLight = coreActionLight,
-    .actGroup = CoreActor_GroupAction,
+    .actGroup = CoreActor_ActGroup,
     .makeGroup = CoreActor_MakeGroup,
     .setGroupText = CoreActor_SetGroupText,
     .setGroupHidden = CoreActor_SetGroupHidden,
-    .addLight = CoreActor_GroupAddLight,
-    .removeLight = CoreActor_GroupRemoveLight,
+    .addLight = CoreActor_AddGroupLight,
+    .removeLight = CoreActor_RemoveGroupLight,
     .deleteGroup = CoreActor_DeleteGroup,
     .makeScene = CoreActor_MakeScene,
     .storeScene = CoreActor_StoreScene,
