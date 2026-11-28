@@ -125,14 +125,20 @@ typedef struct RuleActionSink
     int (*deleteSchedule)(uint16_t id);
 } RuleActionSink;
 
-/* What a write reads and where its effects go: the core's, the same for the REST API and for a
-   rule's or a schedule's action. */
-typedef struct RuleActionInputs
+/* The core's state, read only: what a write reads, and what the REST API's GETs read. */
+typedef struct RuleActionState
 {
     const Model *model;
     const Devices *devices;
     const Rules *rules;
     const Schedules *schedules;
+} RuleActionState;
+
+/* What a write reads and where its effects go: the core's, the same for the REST API and for a
+   rule's or a schedule's action. */
+typedef struct RuleActionInputs
+{
+    RuleActionState state;
     const RuleActionSink *sink;
 } RuleActionInputs;
 

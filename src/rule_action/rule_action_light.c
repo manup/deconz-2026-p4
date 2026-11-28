@@ -14,13 +14,13 @@
 
 static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
 {
-    return Model_Value(write->in->model, Model_ObjectItem(write->in->model, &write->object, name));
+    return Model_Value(write->in->state.model, Model_ObjectItem(write->in->state.model, &write->object, name));
 }
 
 /* the light's command of name, as the device layer has it for its sub-device */
 static int ruleActionLightOffers(const RuleActionWrite *write, const char *name, DdfCommand *out)
 {
-    return Device_CommandOf(write->in->devices, write->object.device, write->object.resource, name, out);
+    return Device_CommandOf(write->in->state.devices, write->object.device, write->object.resource, name, out);
 }
 
 static int64_t ruleActionLightNumber(const RuleActionWrite *write, const char *name, int64_t fallback)
@@ -42,7 +42,7 @@ static int ruleActionLightParam(const RuleActionWrite *write, const DdfCommand *
 
     for (i = 0; i < command->paramCount; i++)
     {
-        if (!Dc_streq(DcAtoms_Text(write->in->model->atoms, command->params[i].name).text, name))
+        if (!Dc_streq(DcAtoms_Text(write->in->state.model->atoms, command->params[i].name).text, name))
             continue;
 
         *min = command->params[i].rangeMin;
@@ -274,7 +274,7 @@ int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body,
     uint32_t requestId = 0;
     uint32_t i;
 
-    write->object.device = Model_ByRestId(in->model, 1, id, &write->object.resource);
+    write->object.device = Model_ByRestId(in->state.model, 1, id, &write->object.resource);
 
     if (!write->object.device)
         return 0;

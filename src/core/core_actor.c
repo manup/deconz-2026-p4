@@ -1344,10 +1344,10 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     ruleSink.offsetContext = 0;
     ruleSink.context = 0;
     Rules_Init(&s_coreActor.rules, &ruleSink);
-    s_coreActor.actionInputs.model = &s_coreActor.model;
-    s_coreActor.actionInputs.devices = &s_coreActor.devices;
-    s_coreActor.actionInputs.rules = &s_coreActor.rules;
-    s_coreActor.actionInputs.schedules = &s_coreActor.schedules;
+    s_coreActor.actionInputs.state.model = &s_coreActor.model;
+    s_coreActor.actionInputs.state.devices = &s_coreActor.devices;
+    s_coreActor.actionInputs.state.rules = &s_coreActor.rules;
+    s_coreActor.actionInputs.state.schedules = &s_coreActor.schedules;
     s_coreActor.actionInputs.sink = CoreAction_Sink();
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);

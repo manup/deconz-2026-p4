@@ -80,7 +80,7 @@ static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, ui
 
     if (Dc_streq(key->name, "toggle"))
     {
-        Group_State(write->in->model, group->address, &anyOn, &allOn);
+        Group_State(write->in->state.model, group->address, &anyOn, &allOn);
         out->isOn = !anyOn;
     }
 
@@ -221,7 +221,7 @@ static void ruleActionGroupActed(RuleActionWrite *write, uint16_t id, const Rule
 int RuleActionGroup_Action(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionInputs *in = write->in;
-    const Model *model = in->model;
+    const Model *model = in->state.model;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     char action[RULE_ACTION_ADDRESS_MAX];
     DcStr at = ruleActionGroupAddress(id, 0, action, sizeof(action));
@@ -414,7 +414,7 @@ typedef enum RuleActionLights
 static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr raw)
 {
     const RuleActionSink *sink = write->in->sink;
-    const Model *model = write->in->model;
+    const Model *model = write->in->state.model;
     const ModelRestId *light;
     char item[RULE_ACTION_ID_TEXT_MAX + 32];
     char address[RULE_ACTION_ADDRESS_MAX];
@@ -548,7 +548,7 @@ static void ruleActionGroupSetList(RuleActionWrite *write, const ModelGroup *gro
 int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     const RuleActionSink *sink = write->in->sink;
-    const ModelGroup *group = ModelGroups_ById(&write->in->model->groups, id);
+    const ModelGroup *group = ModelGroups_ById(&write->in->state.model->groups, id);
     char address[RULE_ACTION_ADDRESS_MAX];
     RuleActionLights lights;
     const JsonKey *key;
@@ -605,7 +605,7 @@ int RuleActionGroup_Set(RuleActionWrite *write, uint16_t id, const char *body, u
 int RuleActionGroup_Delete(RuleActionWrite *write, uint16_t id)
 {
     const RuleActionInputs *in = write->in;
-    const Model *model = in->model;
+    const Model *model = in->state.model;
     const RuleActionSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
 

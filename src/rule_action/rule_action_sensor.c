@@ -93,7 +93,7 @@ static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, 
 
 static const ModelItem *ruleActionSensorItem(const RuleActionWrite *write, const char *name)
 {
-    return Model_ObjectItem(write->in->model, &write->object, name);
+    return Model_ObjectItem(write->in->state.model, &write->object, name);
 }/* key's value as the model takes it: 0 for a list, an object or null. */
 static int ruleActionSensorValue(const JsonKey *key, ModelValue *out)
 {
@@ -160,7 +160,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         return;
     }
 
-    if (Device_IsItemWritten(write->in->devices, item))
+    if (Device_IsItemWritten(write->in->state.devices, item))
     {
         target.name = name;
 
@@ -183,7 +183,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         return;
     }
 
-    if (item->def->access == 'R' || Device_IsItemFromDevice(write->in->devices, item))
+    if (item->def->access == 'R' || Device_IsItemFromDevice(write->in->state.devices, item))
     {
         ruleActionSensorError(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, "config/", key);
         return;
@@ -199,7 +199,7 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
 static int ruleActionSensorFind(RuleActionWrite *write, uint16_t id)
 {
     write->id = id;
-    return Model_SensorOf(write->in->model, id, &write->object);
+    return Model_SensorOf(write->in->state.model, id, &write->object);
 }
 /* legacy's invalid JSON (2) at the call's address, 400 */
 static void ruleActionSensorInvalidJson(RuleActionWrite *write, const char *part)
@@ -327,7 +327,7 @@ int RuleActionSensor_Set(RuleActionWrite *write, uint16_t id, const char *body, 
    every state item, of a device's buttonevent an integer and any other an item there is. 1, or 0 */
 static int ruleActionSensorStateChecked(RuleActionWrite *write)
 {
-    const Model *model = write->in->model;
+    const Model *model = write->in->state.model;
     char name[RULE_ACTION_SENSOR_KEY_MAX];
     const JsonKey *key;
     DcAtom atom;
@@ -477,7 +477,7 @@ static int ruleActionSensorCheckKeys(RuleActionWrite *write, const ModelVirtualS
 
         atom = 0;
         isItem = 0;
-        (void)DcAtoms_Find(write->in->model->atoms, ruleActionSensorName(prefix, &body->keys[i], name, sizeof(name)),
+        (void)DcAtoms_Find(write->in->state.model->atoms, ruleActionSensorName(prefix, &body->keys[i], name, sizeof(name)),
                            &atom);
 
         for (k = 0; atom != 0 && k < spec->itemCount; k++)
@@ -562,7 +562,7 @@ static void ruleActionSensorSearch(RuleActionWrite *write)
    knows and a uniqueid no sensor has; its type's spec, or 0 and the fault */
 static const ModelVirtualSpec *ruleActionSensorNewSpec(RuleActionWrite *write)
 {
-    const Model *model = write->in->model;
+    const Model *model = write->in->state.model;
     const ModelVirtualSpec *spec;
     const JsonKey *key;
     DcAtom type = 0;

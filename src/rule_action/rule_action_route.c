@@ -50,7 +50,7 @@ static int ruleActionRouteGroupWrite(RuleActionWrite *write, const ApiRoute *rou
 
 static int ruleActionRouteSensorWrite(RuleActionWrite *write, const ApiRoute *route, HttpMethod method, DcStr body)
 {
-    const Model *model = write->in->model;
+    const Model *model = write->in->state.model;
     uint16_t id = Model_SensorRestId(model, route->idText);
 
     if (route->kind == API_ROUTE_SENSORS)

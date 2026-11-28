@@ -33,6 +33,7 @@ RestCallResult HarnessRest_Call(HarnessRest *rest, HttpMethod method, const char
     call.bodyLength = length;
     call.answer = &rest->answer;
     call.write = rest->write;
+    call.in = rest->in;
     call.reads = rest->reads;
     rest->result = RestApi_Call(&call, rest->get);
     return rest->result;

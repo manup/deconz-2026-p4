@@ -61,7 +61,7 @@ static int ruleActionNewSceneRefused(RuleActionWrite *write, uint16_t id, const 
 static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at, DcStr *name,
                                   uint8_t *sceneId)
 {
-    const ModelScenes *scenes = &write->in->model->scenes;
+    const ModelScenes *scenes = &write->in->state.model->scenes;
     const ModelScene *other;
     const JsonKey *key = JsonKeys_Find(&write->keys, "name");
     uint32_t i;
@@ -108,7 +108,7 @@ static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *grou
 
 int RuleActionScene_Create(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
-    const ModelGroup *group = ModelGroups_ById(&write->in->model->groups, id);
+    const ModelGroup *group = ModelGroups_ById(&write->in->state.model->groups, id);
     char scenes[RULE_ACTION_ADDRESS_MAX];
     char address[RULE_ACTION_ADDRESS_MAX];
     DcStr at;
@@ -262,7 +262,7 @@ int RuleActionScene_Write(RuleActionWrite *write, const ApiRoute *route, RuleAct
                           uint32_t length)
 {
     uint16_t id = route->id;
-    const Model *model = write->in->model;
+    const Model *model = write->in->state.model;
     const RuleActionSink *sink = write->in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     char sceneAddress[RULE_ACTION_ADDRESS_MAX];

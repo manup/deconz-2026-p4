@@ -351,7 +351,7 @@ void RuleActionRule_Create(RuleActionWrite *write, DcStr owner, const char *body
     const RuleActionSink *sink = in->sink;
     uint16_t id;
 
-    if (!ruleActionRuleReadMake(in->rules, body, length, &write->rule, write))
+    if (!ruleActionRuleReadMake(in->state.rules, body, length, &write->rule, write))
         return;
 
     /* its owner the key of the call that makes it, as legacy's */
@@ -370,10 +370,10 @@ int RuleActionRule_Set(RuleActionWrite *write, uint16_t id, const char *body, ui
     const RuleActionSink *sink = in->sink;
     char address[RULE_ACTION_ADDRESS_MAX];
 
-    if (!Rules_Find(in->rules, id))
+    if (!Rules_Find(in->state.rules, id))
         return 0;
 
-    if (!ruleActionRuleReadSet(in->rules, id, body, length, &write->rule, write))
+    if (!ruleActionRuleReadSet(in->state.rules, id, body, length, &write->rule, write))
         return 1;
 
     if (!sink->setRule(id, &write->rule.input))

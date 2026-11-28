@@ -1381,13 +1381,13 @@ static uint32_t testActionLight(uint64_t ieee, uint32_t resource, const DeviceCo
 }
 
 static const RuleActionSink s_actionSink = { .requestLight = testActionLight };
-static const RuleActionInputs s_actionIn = { .model = &s_test.model, .devices = &s_test.devices,
+static const RuleActionInputs s_actionIn = { .state = { .model = &s_test.model, .devices = &s_test.devices },
                                              .sink = &s_actionSink };
 static RuleActionWrite s_actionWrite;
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
-static const RestReads s_lightReads = { .core = &s_actionIn };
-static HarnessRest s_lightRest = { .reads = &s_lightReads, .get = RestLightsApi_Get,
+static const RestReads s_lightReads = { .core = &s_actionIn.state };
+static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = RestLightsApi_Get,
                                    .write = &s_actionWrite };
 
 static uint16_t testPutState(const char *body)

@@ -67,10 +67,10 @@ static int testDeleteRule(uint16_t id)
 static const RuleActionSink s_sink = { .makeRule = testMakeRule,
                                        .setRule = testSetRule,
                                        .deleteRule = testDeleteRule };
-static const RuleActionInputs s_in = { .rules = &s_rules, .sink = &s_sink };
+static const RuleActionInputs s_in = { .state = { .rules = &s_rules }, .sink = &s_sink };
 
-static const RestReads s_reads = { .core = &s_in };
-static HarnessRest s_rest = { .reads = &s_reads, .get = RestRulesApi_Get, .write = &s_write };
+static const RestReads s_reads = { .core = &s_in.state };
+static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestRulesApi_Get, .write = &s_write };
 
 /* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)

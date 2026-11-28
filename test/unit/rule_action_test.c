@@ -99,7 +99,7 @@ static DcStatus testSearch(uint32_t seconds)
 
 static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
                                        .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
-static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_sink };
+static const RuleActionInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 
 /* method on path with body, routed and carried out as RuleAction_Write takes a write */
 static int testWrite(RuleActionWrite *write, const RuleActionInputs *in, HttpMethod method, const char *path,
@@ -211,7 +211,8 @@ static Rules s_rules;
 static Schedules s_schedules;
 static RuleActionWrite s_turnWrite;
 static const RuleActionSink s_turnSink;     /* defined below, beside its calls */
-static const RuleActionInputs s_turnIn = { .model = &s_model, .rules = &s_rules, .sink = &s_turnSink };
+static const RuleActionInputs s_turnIn = { .state = { .model = &s_model, .rules = &s_rules },
+                                           .sink = &s_turnSink };
 
 static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
 {

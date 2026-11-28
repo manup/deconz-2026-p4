@@ -233,7 +233,7 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
    the config, 1 */
 static int ruleActionIsThere(const RuleActionInputs *in, const ApiRoute *route)
 {
-    const Model *model = in->model;
+    const Model *model = in->state.model;
     const ModelGroup *group;
     const ModelScene *scene;
     ModelRestObject sensor;
@@ -264,10 +264,10 @@ static int ruleActionIsThere(const RuleActionInputs *in, const ApiRoute *route)
         return scene && !scene->isDeleted;
 
     case API_ROUTE_RULE:
-        return Rules_Find(in->rules, route->id) != 0;
+        return Rules_Find(in->state.rules, route->id) != 0;
 
     case API_ROUTE_SCHEDULE:
-        return Schedules_Find(in->schedules, route->id) != 0;
+        return Schedules_Find(in->state.schedules, route->id) != 0;
 
     default:
         return route->kind != API_ROUTE_NONE;
