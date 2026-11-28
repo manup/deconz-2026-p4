@@ -66,7 +66,7 @@ typedef struct CoreActor
     Model model;
     Devices devices;
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
-    Group group;                    /* lights' groups kept on the lights, beside the device layer */
+    Groups groups;                  /* lights' groups kept on the lights, beside the device layer */
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
@@ -660,7 +660,7 @@ static void coreActorArm(uint32_t nowMs)
     int hasDeadline = Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs);
 
     /* the group behaviour's next command among the deadlines */
-    if (s_coreActor.isRestored && Group_NextDeadline(&s_coreActor.group, nowMs, &groupAtMs) &&
+    if (s_coreActor.isRestored && Group_NextDeadline(&s_coreActor.groups, nowMs, &groupAtMs) &&
         (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
     {
         atMs = groupAtMs;
@@ -754,7 +754,7 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
         if (status == DC_OK)
             ZclServer_OnIndication(&s_coreActor.zclServer, &indication,
-                                   Group_OnIndication(&s_coreActor.group, &indication,
+                                   Group_OnIndication(&s_coreActor.groups, &indication,
                                                       Device_OnIndication(&s_coreActor.devices, &indication, nowMs)),
                                    nowMs);
     }
@@ -1244,7 +1244,7 @@ static int coreActorOnMessage(struct am_message *msg)
     Device_Turn(&s_coreActor.devices, nowMs);
 
     if (s_coreActor.isRestored)
-        Group_Turn(&s_coreActor.group, nowMs);
+        Group_Turn(&s_coreActor.groups, nowMs);
 
     if (s_coreActor.isRestored)
         Schedules_Turn(&s_coreActor.schedules, (int64_t)(Pl_WallClockMs() / 1000u));
@@ -1295,7 +1295,7 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     groupSink.groupMade = coreActorGroupChanged;
     groupSink.readBack = coreActorReadBack;
     groupSink.context = 0;
-    Group_Init(&s_coreActor.group, &s_coreActor.model, &groupSink);
+    Group_Init(&s_coreActor.groups, &s_coreActor.model, &groupSink);
     scheduleSink.act = coreActorRun;
     scheduleSink.offset = coreActorUtcOffset;
     scheduleSink.offsetContext = 0;
@@ -1326,9 +1326,9 @@ const Model *CoreActor_Model(void)
     return &s_coreActor.model;
 }
 
-const Group *CoreActor_Group(void)
+const Groups *CoreActor_Groups(void)
 {
-    return &s_coreActor.group;
+    return &s_coreActor.groups;
 }
 
 const Devices *CoreActor_Devices(void)
@@ -1518,7 +1518,7 @@ int CoreActor_SetGroupHidden(uint16_t address, int isHidden)
 
 int CoreActor_GroupAddLight(uint16_t lightId, uint16_t address)
 {
-    int isAdded = Group_AddLight(&s_coreActor.group, lightId, address);
+    int isAdded = Group_AddLight(&s_coreActor.groups, lightId, address);
 
     coreActorArm(coreActorNowMs());
     return isAdded;
@@ -1526,7 +1526,7 @@ int CoreActor_GroupAddLight(uint16_t lightId, uint16_t address)
 
 int CoreActor_GroupRemoveLight(uint16_t lightId, uint16_t address)
 {
-    int isRemoved = Group_RemoveLight(&s_coreActor.group, lightId, address);
+    int isRemoved = Group_RemoveLight(&s_coreActor.groups, lightId, address);
 
     coreActorArm(coreActorNowMs());
     return isRemoved;
@@ -1568,7 +1568,7 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
     if (refusal == DEVICE_REFUSED_NONE)
     {
         group->action = *action;
-        Group_ReadBack(&s_coreActor.group, address, transitionMs + CORE_ACTOR_READ_BACK_MS, nowMs);
+        Group_ReadBack(&s_coreActor.groups, address, transitionMs + CORE_ACTOR_READ_BACK_MS, nowMs);
     }
 
     coreActorArm(nowMs);
@@ -1578,7 +1578,7 @@ DeviceRefusal CoreActor_GroupAction(uint16_t address, const DeviceCommandIn *com
 uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name)
 {
     uint32_t nowMs = coreActorNowMs();
-    uint8_t made = Group_SceneMake(&s_coreActor.group, address, id, name, nowMs);
+    uint8_t made = Group_SceneMake(&s_coreActor.groups, address, id, name, nowMs);
 
     coreActorArm(nowMs);
     return made;
@@ -1587,7 +1587,7 @@ uint8_t CoreActor_SceneMake(uint16_t address, uint8_t id, DcStr name)
 int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
 {
     uint32_t nowMs = coreActorNowMs();
-    int isStored = Group_SceneStore(&s_coreActor.group, address, id, hasTt, tt, nowMs);
+    int isStored = Group_SceneStore(&s_coreActor.groups, address, id, hasTt, tt, nowMs);
 
     coreActorArm(nowMs);
     return isStored;
@@ -1596,7 +1596,7 @@ int CoreActor_SceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
 int CoreActor_SceneRecall(uint16_t address, uint8_t id)
 {
     uint32_t nowMs = coreActorNowMs();
-    int isRecalled = Group_SceneRecall(&s_coreActor.group, address, id, nowMs);
+    int isRecalled = Group_SceneRecall(&s_coreActor.groups, address, id, nowMs);
 
     coreActorArm(nowMs);
     return isRecalled;
@@ -1616,7 +1616,7 @@ int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name)
 
 int CoreActor_SceneDelete(uint16_t address, uint8_t id)
 {
-    int isDeleted = Group_SceneDelete(&s_coreActor.group, address, id);
+    int isDeleted = Group_SceneDelete(&s_coreActor.groups, address, id);
 
     coreActorArm(coreActorNowMs());
     return isDeleted;
@@ -1629,7 +1629,7 @@ DcStatus CoreActor_DeleteGroup(uint16_t address)
     if (!group || group->isDeleted)
         return DC_ERR_NOT_FOUND;
 
-    Group_RemoveGroup(&s_coreActor.group, address);
+    Group_RemoveGroup(&s_coreActor.groups, address);
     group->isDeleted = 1;
     coreActorGroupChanged(0, address);
     coreActorArm(coreActorNowMs());

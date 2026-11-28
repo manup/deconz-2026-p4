@@ -38,7 +38,7 @@ const Model *CoreActor_Model(void);
 
 /* The device layer's state beside it, likewise. */
 const Devices *CoreActor_Devices(void);
-const Group *CoreActor_Group(void);
+const Groups *CoreActor_Groups(void);
 
 /* On the core queue, for the REST API's actor: Device_RequestCommands and Device_Cancel
    on the actor's model, its timer armed again for what they changed. */

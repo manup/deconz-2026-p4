@@ -27,42 +27,42 @@
 
 #define GROUP_HELD_MAX 255                  /* a membership answer's count, one octet */
 
-void Group_Init(Group *group, Model *model, const GroupSink *sink)
+void Group_Init(Groups *groups, Model *model, const GroupSink *sink)
 {
-    Dc_memset(group, 0, sizeof(*group));
-    group->model = model;
-    group->sink = *sink;
+    Dc_memset(groups, 0, sizeof(*groups));
+    groups->model = model;
+    groups->sink = *sink;
 }
 
-static ModelRestId *groupLight(Group *group, uint16_t lightId)
+static ModelRestId *groupLight(Groups *groups, uint16_t lightId)
 {
     uint32_t i;
 
-    for (i = 0; lightId != 0 && i < group->model->lights.count; i++)
+    for (i = 0; lightId != 0 && i < groups->model->lights.count; i++)
     {
-        if (group->model->lights.entries[i].id == lightId)
-            return &group->model->lights.entries[i];
+        if (groups->model->lights.entries[i].id == lightId)
+            return &groups->model->lights.entries[i];
     }
 
     return 0;
 }
 
 /* the light of a device's endpoint */
-static ModelRestId *groupLightAt(Group *group, uint64_t ieee, uint8_t endpoint)
+static ModelRestId *groupLightAt(Groups *groups, uint64_t ieee, uint8_t endpoint)
 {
     uint32_t i;
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        if (group->model->lights.entries[i].ieee == ieee && group->model->lights.entries[i].endpoint == endpoint)
-            return &group->model->lights.entries[i];
+        if (groups->model->lights.entries[i].ieee == ieee && groups->model->lights.entries[i].endpoint == endpoint)
+            return &groups->model->lights.entries[i];
     }
 
     return 0;
 }
 
 /* address listed by the light, told; 0 when it lists as many as it may */
-static int groupList(Group *group, ModelRestId *light, uint16_t address)
+static int groupList(Groups *groups, ModelRestId *light, uint16_t address)
 {
     if (ModelRestId_HasGroup(light, address))
         return 1;
@@ -73,13 +73,13 @@ static int groupList(Group *group, ModelRestId *light, uint16_t address)
     light->groups[light->groupCount++] = address;
     light->isGroupsChanged = 1;
 
-    if (group->sink.lightChanged)
-        group->sink.lightChanged(group->sink.context, light->id);
+    if (groups->sink.lightChanged)
+        groups->sink.lightChanged(groups->sink.context, light->id);
 
     return 1;
 }
 
-static int groupUnlist(Group *group, ModelRestId *light, uint16_t address)
+static int groupUnlist(Groups *groups, ModelRestId *light, uint16_t address)
 {
     uint32_t i;
 
@@ -92,8 +92,8 @@ static int groupUnlist(Group *group, ModelRestId *light, uint16_t address)
         Dc_memmove(&light->groups[i], &light->groups[i + 1], (light->groupCount - i) * sizeof(light->groups[0]));
         light->isGroupsChanged = 1;
 
-        if (group->sink.lightChanged)
-            group->sink.lightChanged(group->sink.context, light->id);
+        if (groups->sink.lightChanged)
+            groups->sink.lightChanged(groups->sink.context, light->id);
 
         return 1;
     }
@@ -101,44 +101,44 @@ static int groupUnlist(Group *group, ModelRestId *light, uint16_t address)
     return 0;
 }
 
-static GroupOp *groupFind(Group *group, uint8_t kind, uint16_t lightId, uint16_t address)
+static GroupOp *groupFind(Groups *groups, uint8_t kind, uint16_t lightId, uint16_t address)
 {
     uint32_t i;
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
-        if (group->ops[i].kind == kind && group->ops[i].lightId == lightId && group->ops[i].address == address)
-            return &group->ops[i];
+        if (groups->ops[i].kind == kind && groups->ops[i].lightId == lightId && groups->ops[i].address == address)
+            return &groups->ops[i];
     }
 
     return 0;
 }
 
-static GroupOp *groupFindScene(Group *group, uint16_t lightId, uint16_t address, uint8_t scene)
+static GroupOp *groupFindScene(Groups *groups, uint16_t lightId, uint16_t address, uint8_t scene)
 {
     uint32_t i;
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
-        if (group->ops[i].kind == GROUP_OP_REMOVE_SCENE && group->ops[i].lightId == lightId &&
-            group->ops[i].address == address && group->ops[i].scene == scene)
-            return &group->ops[i];
+        if (groups->ops[i].kind == GROUP_OP_REMOVE_SCENE && groups->ops[i].lightId == lightId &&
+            groups->ops[i].address == address && groups->ops[i].scene == scene)
+            return &groups->ops[i];
     }
 
     return 0;
 }
 
 /* a Remove Scene queued, once a light and a scene */
-static void groupQueueScene(Group *group, uint16_t lightId, uint16_t address, uint8_t scene)
+static void groupQueueScene(Groups *groups, uint16_t lightId, uint16_t address, uint8_t scene)
 {
-    GroupOp *free = groupFind(group, 0, 0, 0);
+    GroupOp *free = groupFind(groups, 0, 0, 0);
 
-    if (groupFindScene(group, lightId, address, scene))
+    if (groupFindScene(groups, lightId, address, scene))
         return;
 
     if (!free)
     {
-        group->stats.full++;
+        groups->stats.full++;
         return;
     }
 
@@ -149,60 +149,60 @@ static void groupQueueScene(Group *group, uint16_t lightId, uint16_t address, ui
 }
 
 /* A command queued, the other of the same light and group taken back: the later stands. */
-static void groupQueue(Group *group, uint8_t kind, uint16_t lightId, uint16_t address)
+static void groupQueue(Groups *groups, uint8_t kind, uint16_t lightId, uint16_t address)
 {
     GroupOp *other = 0;
     uint32_t i;
 
     if (kind == GROUP_OP_ADD)
-        other = groupFind(group, GROUP_OP_REMOVE, lightId, address);
+        other = groupFind(groups, GROUP_OP_REMOVE, lightId, address);
     else if (kind == GROUP_OP_REMOVE)
-        other = groupFind(group, GROUP_OP_ADD, lightId, address);
+        other = groupFind(groups, GROUP_OP_ADD, lightId, address);
 
     if (other)
         Dc_memset(other, 0, sizeof(*other));
 
-    if (groupFind(group, kind, lightId, address))
+    if (groupFind(groups, kind, lightId, address))
         return;
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
-        if (group->ops[i].kind == 0)
+        if (groups->ops[i].kind == 0)
         {
-            group->ops[i].kind = kind;
-            group->ops[i].lightId = lightId;
-            group->ops[i].address = address;
+            groups->ops[i].kind = kind;
+            groups->ops[i].lightId = lightId;
+            groups->ops[i].address = address;
             return;
         }
     }
 
-    group->stats.full++;
+    groups->stats.full++;
 }
 
-static GroupRemoved *groupRemoved(Group *group, uint16_t lightId, uint16_t address)
+static GroupRemoved *groupRemoved(Groups *groups, uint16_t lightId, uint16_t address)
 {
     uint32_t i;
 
     for (i = 0; i < GROUP_REMOVED_MAX; i++)
     {
-        if (group->removed[i].lightId == lightId && group->removed[i].address == address)
-            return &group->removed[i];
+        if (groups->removed[i].lightId == lightId && groups->removed[i].address == address)
+            return &groups->removed[i];
     }
 
     return 0;
 }
 
 /* a client's removal kept until the light is seen not to hold the group */
-static void groupRemember(Group *group, uint16_t lightId, uint16_t address)
+static void groupRemember(Groups *groups, uint16_t lightId, uint16_t address)
 {
-    GroupRemoved *free = groupRemoved(group, 0, 0);
+    GroupRemoved *free = groupRemoved(groups, 0, 0);
 
-    if (groupRemoved(group, lightId, address))
+    if (groupRemoved(groups, lightId, address))
         return;
 
     if (!free)
     {
-        group->stats.full++;
+        groups->stats.full++;
         return;
     }
 
@@ -210,40 +210,40 @@ static void groupRemember(Group *group, uint16_t lightId, uint16_t address)
     free->address = address;
 }
 
-static void groupForget(Group *group, uint16_t lightId, uint16_t address)
+static void groupForget(Groups *groups, uint16_t lightId, uint16_t address)
 {
-    GroupRemoved *removed = groupRemoved(group, lightId, address);
+    GroupRemoved *removed = groupRemoved(groups, lightId, address);
 
     if (removed)
         Dc_memset(removed, 0, sizeof(*removed));
 }
 
-int Group_AddLight(Group *group, uint16_t lightId, uint16_t address)
+int Group_AddLight(Groups *groups, uint16_t lightId, uint16_t address)
 {
-    ModelRestId *light = groupLight(group, lightId);
+    ModelRestId *light = groupLight(groups, lightId);
 
-    if (!light || !groupList(group, light, address))
+    if (!light || !groupList(groups, light, address))
         return 0;
 
-    groupForget(group, lightId, address);
-    groupQueue(group, GROUP_OP_ADD, lightId, address);
+    groupForget(groups, lightId, address);
+    groupQueue(groups, GROUP_OP_ADD, lightId, address);
     return 1;
 }
 
-int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
+int Group_RemoveLight(Groups *groups, uint16_t lightId, uint16_t address)
 {
-    ModelRestId *light = groupLight(group, lightId);
+    ModelRestId *light = groupLight(groups, lightId);
     uint32_t i;
     uint32_t j;
 
-    if (!light || !groupUnlist(group, light, address))
+    if (!light || !groupUnlist(groups, light, address))
         return 0;
 
     /* it leaves the group's scenes, as legacy's deleteLightFromScenes; its Remove Group removes
        them on the light */
     for (i = 0; i < MODEL_SCENE_MAX; i++)
     {
-        ModelScene *scene = &group->model->scenes.scenes[i];
+        ModelScene *scene = &groups->model->scenes.scenes[i];
 
         if (scene->group != address || scene->isDeleted)
             continue;
@@ -256,10 +256,10 @@ int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address)
             scene->isSaveDue = 1;
     }
 
-    (void)ModelScenes_RemoveLight(&group->model->scenes, address, lightId);
+    (void)ModelScenes_RemoveLight(&groups->model->scenes, address, lightId);
 
-    groupRemember(group, lightId, address);
-    groupQueue(group, GROUP_OP_REMOVE, lightId, address);
+    groupRemember(groups, lightId, address);
+    groupQueue(groups, GROUP_OP_REMOVE, lightId, address);
     return 1;
 }
 
@@ -306,18 +306,18 @@ int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
     return 1;
 }
 
-void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs)
+void Group_ReadBack(Groups *groups, uint16_t address, uint32_t delayMs, uint32_t nowMs)
 {
     GroupOp *op;
     uint32_t i;
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        if (!ModelRestId_HasGroup(&group->model->lights.entries[i], address))
+        if (!ModelRestId_HasGroup(&groups->model->lights.entries[i], address))
             continue;
 
-        groupQueue(group, GROUP_OP_READ_BACK, group->model->lights.entries[i].id, 0);
-        op = groupFind(group, GROUP_OP_READ_BACK, group->model->lights.entries[i].id, 0);
+        groupQueue(groups, GROUP_OP_READ_BACK, groups->model->lights.entries[i].id, 0);
+        op = groupFind(groups, GROUP_OP_READ_BACK, groups->model->lights.entries[i].id, 0);
 
         /* a later action's read back is due after its own transition */
         if (op)
@@ -328,66 +328,66 @@ void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t n
     }
 }
 
-void Group_RemoveGroup(Group *group, uint16_t address)
+void Group_RemoveGroup(Groups *groups, uint16_t address)
 {
     uint32_t i;
 
     /* its scenes gone with it, their rows deleted with its row */
     for (i = 0; i < MODEL_SCENE_MAX; i++)
     {
-        if (group->model->scenes.scenes[i].group == address)
-            Dc_memset(&group->model->scenes.scenes[i], 0, sizeof(group->model->scenes.scenes[i]));
+        if (groups->model->scenes.scenes[i].group == address)
+            Dc_memset(&groups->model->scenes.scenes[i], 0, sizeof(groups->model->scenes.scenes[i]));
     }
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        if (ModelRestId_HasGroup(&group->model->lights.entries[i], address))
-            (void)Group_RemoveLight(group, group->model->lights.entries[i].id, address);
+        if (ModelRestId_HasGroup(&groups->model->lights.entries[i], address))
+            (void)Group_RemoveLight(groups, groups->model->lights.entries[i].id, address);
     }
 }
 
 /* A group the behaviour keeps on lights: not the All group, kept off until it is built
    (docs/internal/groups-plan.md). */
-static int groupIsKept(const Group *group, uint16_t address)
+static int groupIsKept(const Groups *groups, uint16_t address)
 {
-    return address != 0 && (address != group->model->groups.allAddress || group->model->groups.isAllKept);
+    return address != 0 && (address != groups->model->groups.allAddress || groups->model->groups.isAllKept);
 }
 
 /* With the All group kept, a light that does not list it added, as legacy adds each light. */
-static void groupKeepAll(Group *group)
+static void groupKeepAll(Groups *groups)
 {
-    uint16_t all = group->model->groups.allAddress;
+    uint16_t all = groups->model->groups.allAddress;
     uint32_t i;
 
-    if (!group->model->groups.isAllKept || all == 0 || !ModelGroups_ByAddress(&group->model->groups, all))
+    if (!groups->model->groups.isAllKept || all == 0 || !ModelGroups_ByAddress(&groups->model->groups, all))
         return;
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        if (!ModelRestId_HasGroup(&group->model->lights.entries[i], all))
-            (void)Group_AddLight(group, group->model->lights.entries[i].id, all);
+        if (!ModelRestId_HasGroup(&groups->model->lights.entries[i], all))
+            (void)Group_AddLight(groups, groups->model->lights.entries[i].id, all);
     }
 }
 
 /* A group to add again to a light that lost it: one there is, not deleted. */
-static int groupIsLive(Group *group, uint16_t address)
+static int groupIsLive(Groups *groups, uint16_t address)
 {
-    const ModelGroup *found = ModelGroups_ByAddress(&group->model->groups, address);
+    const ModelGroup *found = ModelGroups_ByAddress(&groups->model->groups, address);
 
-    return groupIsKept(group, address) && found && !found->isDeleted;
+    return groupIsKept(groups, address) && found && !found->isDeleted;
 }
 
 /* A group a light has, which no row holds, made as legacy's foundGroup makes it. */
-static void groupFound(Group *group, uint16_t address)
+static void groupFound(Groups *groups, uint16_t address)
 {
     ModelGroup made;
     char name[16];
     U_SStream ss;
     uint32_t i;
 
-    for (i = 0; i < group->model->groups.count; i++)
+    for (i = 0; i < groups->model->groups.count; i++)
     {
-        if (group->model->groups.groups[i].address == address)
+        if (groups->model->groups.groups[i].address == address)
             return;
     }
 
@@ -399,12 +399,12 @@ static void groupFound(Group *group, uint16_t address)
     (void)DC_TEXT_SET(made.name, DcStr_Make(name, U_sstream_pos(&ss)));
     (void)DC_TEXT_SET(made.type, DC_STR("LightGroup"));
 
-    if (ModelGroups_Add(&group->model->groups, &made) && group->sink.groupMade)
-        group->sink.groupMade(group->sink.context, address);
+    if (ModelGroups_Add(&groups->model->groups, &made) && groups->sink.groupMade)
+        groups->sink.groupMade(groups->sink.context, address);
 }
 
 /* A Get Group Membership Response: what the light has learnt, what it lost added again. */
-static void groupMembership(Group *group, ModelRestId *light, const uint8_t *payload, uint32_t length)
+static void groupMembership(Groups *groups, ModelRestId *light, const uint8_t *payload, uint32_t length)
 {
     uint16_t held[GROUP_HELD_MAX];
     const ModelGroup *row;
@@ -427,37 +427,37 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
         if (heldCount < GROUP_HELD_MAX)
             held[heldCount++] = address;
 
-        if (!groupIsKept(group, address) || ModelRestId_HasGroup(light, address))
+        if (!groupIsKept(groups, address) || ModelRestId_HasGroup(light, address))
             continue;
 
         /* removed by a client, or deleted: removed again, not learnt */
-        row = ModelGroups_ByAddress(&group->model->groups, address);
+        row = ModelGroups_ByAddress(&groups->model->groups, address);
 
-        if (groupRemoved(group, light->id, address) || (row && row->isDeleted))
+        if (groupRemoved(groups, light->id, address) || (row && row->isDeleted))
         {
-            groupQueue(group, GROUP_OP_REMOVE, light->id, address);
+            groupQueue(groups, GROUP_OP_REMOVE, light->id, address);
             continue;
         }
 
-        groupFound(group, address);
+        groupFound(groups, address);
 
-        if (groupList(group, light, address))
-            group->stats.learnt++;
+        if (groupList(groups, light, address))
+            groups->stats.learnt++;
     }
 
     /* a removal the light is seen done */
     for (i = 0; i < GROUP_REMOVED_MAX; i++)
     {
-        if (group->removed[i].lightId != light->id)
+        if (groups->removed[i].lightId != light->id)
             continue;
 
         isHeld = 0;
 
         for (j = 0; j < heldCount; j++)
-            isHeld = isHeld || held[j] == group->removed[i].address;
+            isHeld = isHeld || held[j] == groups->removed[i].address;
 
         if (!isHeld)
-            Dc_memset(&group->removed[i], 0, sizeof(group->removed[i]));
+            Dc_memset(&groups->removed[i], 0, sizeof(groups->removed[i]));
     }
 
     /* a group it lists that the light does not hold: added again, as legacy re-adds it */
@@ -468,15 +468,15 @@ static void groupMembership(Group *group, ModelRestId *light, const uint8_t *pay
         for (j = 0; j < heldCount; j++)
             isHeld = isHeld || held[j] == light->groups[i];
 
-        if (!isHeld && groupIsLive(group, light->groups[i]) &&
-            !groupFind(group, GROUP_OP_ADD, light->id, light->groups[i]))
-            groupQueue(group, GROUP_OP_ADD, light->id, light->groups[i]);
+        if (!isHeld && groupIsLive(groups, light->groups[i]) &&
+            !groupFind(groups, GROUP_OP_ADD, light->id, light->groups[i]))
+            groupQueue(groups, GROUP_OP_ADD, light->id, light->groups[i]);
     }
 }
 
 /* A Default Response to the command a light was sent: SUCCESS done; another status refused,
    the command not sent again (a light that has no Get Group Membership, say). */
-static void groupDefaultResponse(Group *group, const ModelRestId *light, uint16_t cluster, const uint8_t *payload,
+static void groupDefaultResponse(Groups *groups, const ModelRestId *light, uint16_t cluster, const uint8_t *payload,
                                  uint32_t length)
 {
     uint8_t kind = GROUP_OP_READ;
@@ -499,20 +499,20 @@ static void groupDefaultResponse(Group *group, const ModelRestId *light, uint16_
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
-        if (group->ops[i].kind != kind || group->ops[i].lightId != light->id || !group->ops[i].isSent)
+        if (groups->ops[i].kind != kind || groups->ops[i].lightId != light->id || !groups->ops[i].isSent)
             continue;
 
         if (payload[1] == ZCL_STATUS_SUCCESS)
-            group->stats.done++;
+            groups->stats.done++;
         else
-            group->stats.refused++;
+            groups->stats.refused++;
 
-        Dc_memset(&group->ops[i], 0, sizeof(group->ops[i]));
+        Dc_memset(&groups->ops[i], 0, sizeof(groups->ops[i]));
         return;
     }
 }
 
-ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indication, ZclCodecTaken taken)
+ZclCodecTaken Group_OnIndication(Groups *groups, const NetDataIndication *indication, ZclCodecTaken taken)
 {
     ZclCodecHeader header;
     const uint8_t *payload;
@@ -530,11 +530,11 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
         (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
         return taken;
 
-    device = Model_ByAddress(group->model, indication->srcAddress);
+    device = Model_ByAddress(groups->model, indication->srcAddress);
     light = 0;
 
     if (device)
-        light = groupLightAt(group, device->ieee, indication->srcEndpoint);
+        light = groupLightAt(groups, device->ieee, indication->srcEndpoint);
 
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
@@ -543,7 +543,7 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
     if ((header.frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC)
     {
         if (light && header.command == ZCL_CMD_DEFAULT_RESPONSE)
-            groupDefaultResponse(group, light, indication->clusterId, payload, length);
+            groupDefaultResponse(groups, light, indication->clusterId, payload, length);
 
         return taken;
     }
@@ -554,12 +554,12 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
         if (light && header.command == GROUP_SCENE_REMOVE && length >= 4 &&
             (payload[0] == ZCL_STATUS_SUCCESS || payload[0] == ZCL_STATUS_NOT_FOUND))
         {
-            op = groupFindScene(group, light->id, (uint16_t)(payload[1] | payload[2] << 8), payload[3]);
+            op = groupFindScene(groups, light->id, (uint16_t)(payload[1] | payload[2] << 8), payload[3]);
 
             if (op)
             {
                 Dc_memset(op, 0, sizeof(*op));
-                group->stats.done++;
+                groups->stats.done++;
             }
         }
 
@@ -571,13 +571,13 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
     if (header.command == GROUP_CMD_GET_MEMBERSHIP)
     {
-        groupMembership(group, light, payload, length);
-        op = groupFind(group, GROUP_OP_READ, light->id, 0);
+        groupMembership(groups, light, payload, length);
+        op = groupFind(groups, GROUP_OP_READ, light->id, 0);
 
         if (op)
         {
             Dc_memset(op, 0, sizeof(*op));
-            group->stats.done++;
+            groups->stats.done++;
         }
 
         return ZCL_CODEC_TAKEN;
@@ -591,13 +591,13 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
     if (header.command == GROUP_CMD_ADD)
     {
-        op = groupFind(group, GROUP_OP_ADD, light->id, address);
+        op = groupFind(groups, GROUP_OP_ADD, light->id, address);
 
         /* no room in the light's table: it does not list it after all */
         if (op && status == ZCL_STATUS_INSUFFICIENT_SPACE)
         {
-            (void)groupUnlist(group, light, address);
-            group->stats.refused++;
+            (void)groupUnlist(groups, light, address);
+            groups->stats.refused++;
         }
         else if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_DUPLICATE_EXISTS)
         {
@@ -606,19 +606,19 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
     }
     else
     {
-        op = groupFind(group, GROUP_OP_REMOVE, light->id, address);
+        op = groupFind(groups, GROUP_OP_REMOVE, light->id, address);
 
         if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_NOT_FOUND)
             return ZCL_CODEC_TAKEN;
 
         if (status == ZCL_STATUS_SUCCESS || status == ZCL_STATUS_NOT_FOUND)
-            groupForget(group, light->id, address);
+            groupForget(groups, light->id, address);
     }
 
     if (op)
     {
         Dc_memset(op, 0, sizeof(*op));
-        group->stats.done++;
+        groups->stats.done++;
     }
 
     return ZCL_CODEC_TAKEN;
@@ -626,7 +626,7 @@ ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indicati
 
 /* The command's frame to the light, its group, as legacy's addTaskAddToGroup and its others
    make it: Add Group with no name, Remove Group, Get Group Membership of every group. */
-static int groupSend(Group *group, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)
+static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)
 {
     NetDataRequest request;
     uint8_t payload[3];
@@ -659,8 +659,8 @@ static int groupSend(Group *group, const GroupOp *op, const ModelRestId *light, 
         command = GROUP_SCENE_REMOVE;
     }
 
-    if (group->sink.nextSequence)
-        sequence = group->sink.nextSequence(group->sink.context);
+    if (groups->sink.nextSequence)
+        sequence = groups->sink.nextSequence(groups->sink.context);
 
     Dc_memset(&request, 0, sizeof(request));
     request.dstAddrMode = NET_ADDR_MODE_NWK;
@@ -676,74 +676,74 @@ static int groupSend(Group *group, const GroupOp *op, const ModelRestId *light, 
 
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, sequence, command, payload, length,
                                                     request.asdu, NET_ASDU_MAX);
-    return request.asduLength > 0 && group->sink.send &&
-           group->sink.send(group->sink.context, device, &request) == DC_OK;
+    return request.asduLength > 0 && groups->sink.send &&
+           groups->sink.send(groups->sink.context, device, &request) == DC_OK;
 }
 
 /* A membership read queued for one light due: heard lately, not read for a while. */
-static void groupReadDue(Group *group, uint32_t nowMs)
+static void groupReadDue(Groups *groups, uint32_t nowMs)
 {
     const ModelRestId *light;
     const ModelDevice *device;
     uint32_t i;
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        light = &group->model->lights.entries[i];
-        device = Model_ByIeee(group->model, light->ieee);
+        light = &groups->model->lights.entries[i];
+        device = Model_ByIeee(groups->model, light->ieee);
 
         if (!device || !device->isHeard || device->isUnreachable || light->id >= MODEL_REST_ID_LIMIT ||
             nowMs - device->heardMs > GROUP_READ_HEARD_MS ||
-            (group->readAtMs[light->id] != 0 && nowMs - group->readAtMs[light->id] < GROUP_READ_EVERY_MS))
+            (groups->readAtMs[light->id] != 0 && nowMs - groups->readAtMs[light->id] < GROUP_READ_EVERY_MS))
             continue;
 
-        group->readAtMs[light->id] = nowMs | 1u;
-        groupQueue(group, GROUP_OP_READ, light->id, 0);
+        groups->readAtMs[light->id] = nowMs | 1u;
+        groupQueue(groups, GROUP_OP_READ, light->id, 0);
         return;
     }
 }
 
-void Group_Turn(Group *group, uint32_t nowMs)
+void Group_Turn(Groups *groups, uint32_t nowMs)
 {
     const ModelRestId *light;
     const ModelDevice *device;
     GroupOp *op;
     uint32_t i;
 
-    if (group->hasSent && nowMs - group->lastSentMs < GROUP_PACE_MS)
+    if (groups->hasSent && nowMs - groups->lastSentMs < GROUP_PACE_MS)
         return;
 
-    groupKeepAll(group);
-    groupReadDue(group, nowMs);
+    groupKeepAll(groups);
+    groupReadDue(groups, nowMs);
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
-        op = &group->ops[i];
+        op = &groups->ops[i];
 
         if (op->kind == GROUP_OP_READ_BACK)
         {
             if ((int32_t)(nowMs - op->sentAtMs) < 0)
                 continue;
 
-            light = groupLight(group, op->lightId);
+            light = groupLight(groups, op->lightId);
             device = 0;
 
             if (light)
-                device = Model_ByIeee(group->model, light->ieee);
+                device = Model_ByIeee(groups->model, light->ieee);
 
             if (device && device->isUnreachable)
                 continue;
 
-            if (device && group->sink.readBack)
-                group->sink.readBack(group->sink.context, op->lightId);
+            if (device && groups->sink.readBack)
+                groups->sink.readBack(groups->sink.context, op->lightId);
 
             Dc_memset(op, 0, sizeof(*op));
 
             if (!device)
                 continue;
 
-            group->lastSentMs = nowMs;
-            group->hasSent = 1;
+            groups->lastSentMs = nowMs;
+            groups->hasSent = 1;
             return;
         }
 
@@ -753,15 +753,15 @@ void Group_Turn(Group *group, uint32_t nowMs)
         if (op->tries >= GROUP_TRIES_MAX)
         {
             Dc_memset(op, 0, sizeof(*op));
-            group->stats.givenUp++;
+            groups->stats.givenUp++;
             continue;
         }
 
-        light = groupLight(group, op->lightId);
+        light = groupLight(groups, op->lightId);
         device = 0;
 
         if (light)
-            device = Model_ByIeee(group->model, light->ieee);
+            device = Model_ByIeee(groups->model, light->ieee);
 
         /* a light gone is given up; one not reachable left until it is */
         if (!light || !device)
@@ -776,57 +776,57 @@ void Group_Turn(Group *group, uint32_t nowMs)
         op->tries++;
         op->isSent = 1;
         op->sentAtMs = nowMs;
-        group->lastSentMs = nowMs;
-        group->hasSent = 1;
+        groups->lastSentMs = nowMs;
+        groups->hasSent = 1;
 
-        if (groupSend(group, op, light, device))
-            group->stats.sent++;
+        if (groupSend(groups, op, light, device))
+            groups->stats.sent++;
 
         return;
     }
 }
 
 /* an op Group_Turn would send: its light known and reachable */
-static int groupIsSendable(const Group *group, const GroupOp *op)
+static int groupIsSendable(const Groups *groups, const GroupOp *op)
 {
     const ModelDevice *device;
     uint32_t i;
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        if (group->model->lights.entries[i].id != op->lightId)
+        if (groups->model->lights.entries[i].id != op->lightId)
             continue;
 
-        device = Model_DeviceOf(group->model, group->model->lights.entries[i].ieee);
+        device = Model_DeviceOf(groups->model, groups->model->lights.entries[i].ieee);
         return !device || !device->isUnreachable;
     }
 
     return 1;                               /* a light gone: Group_Turn gives it up */
 }
 
-int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
+int Group_NextDeadline(const Groups *groups, uint32_t nowMs, uint32_t *atMs)
 {
     uint32_t pace = nowMs;
     uint32_t at;
     uint32_t i;
     int has = 0;
 
-    if (group->hasSent && nowMs - group->lastSentMs < GROUP_PACE_MS)
-        pace = group->lastSentMs + GROUP_PACE_MS;
+    if (groups->hasSent && nowMs - groups->lastSentMs < GROUP_PACE_MS)
+        pace = groups->lastSentMs + GROUP_PACE_MS;
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
     {
         /* a light not reachable is left out: its frames wake the core when it is heard again */
-        if (group->ops[i].kind == 0 || !groupIsSendable(group, &group->ops[i]))
+        if (groups->ops[i].kind == 0 || !groupIsSendable(groups, &groups->ops[i]))
             continue;
 
         at = pace;
 
-        if (group->ops[i].kind == GROUP_OP_READ_BACK && (int32_t)(group->ops[i].sentAtMs - pace) > 0)
-            at = group->ops[i].sentAtMs;
-        else if (group->ops[i].kind != GROUP_OP_READ_BACK && group->ops[i].isSent &&
-                 (int32_t)(group->ops[i].sentAtMs + GROUP_RETRY_MS - pace) > 0)
-            at = group->ops[i].sentAtMs + GROUP_RETRY_MS;
+        if (groups->ops[i].kind == GROUP_OP_READ_BACK && (int32_t)(groups->ops[i].sentAtMs - pace) > 0)
+            at = groups->ops[i].sentAtMs;
+        else if (groups->ops[i].kind != GROUP_OP_READ_BACK && groups->ops[i].isSent &&
+                 (int32_t)(groups->ops[i].sentAtMs + GROUP_RETRY_MS - pace) > 0)
+            at = groups->ops[i].sentAtMs + GROUP_RETRY_MS;
 
         if (!has || (int32_t)(at - *atMs) < 0)
             *atMs = at;
@@ -837,10 +837,10 @@ int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs)
     return has;
 }
 
-static int64_t groupItem(const Group *group, const ModelDevice *device, uint32_t resource, const char *name,
+static int64_t groupItem(const Groups *groups, const ModelDevice *device, uint32_t resource, const char *name,
                          int *isSet)
 {
-    const ModelItem *item = Model_ItemOf(group->model, device, resource, name);
+    const ModelItem *item = Model_ItemOf(groups->model, device, resource, name);
 
     *isSet = item && item->isSet;
 
@@ -851,17 +851,17 @@ static int64_t groupItem(const Group *group, const ModelDevice *device, uint32_t
 }
 
 /* a light reachable: its device known and not unreachable, its state/reachable not false */
-static int groupIsReachable(const Group *group, const ModelDevice *device, uint32_t resource)
+static int groupIsReachable(const Groups *groups, const ModelDevice *device, uint32_t resource)
 {
     int isSet;
-    int64_t reachable = groupItem(group, device, resource, "state/reachable", &isSet);
+    int64_t reachable = groupItem(groups, device, resource, "state/reachable", &isSet);
 
     return !device->isUnreachable && (!isSet || reachable != 0);
 }
 
 /* Each reachable member's state taken into the scene, as legacy's createScene and storeScene
    take it; a member not reachable keeps what the scene had of it. */
-static void groupSceneTake(Group *group, ModelScene *scene)
+static void groupSceneTake(Groups *groups, ModelScene *scene)
 {
     const ModelRestId *light;
     const ModelDevice *device;
@@ -872,15 +872,15 @@ static void groupSceneTake(Group *group, ModelScene *scene)
     int64_t value;
     int isSet;
 
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        light = &group->model->lights.entries[i];
+        light = &groups->model->lights.entries[i];
         device = 0;
 
         if (ModelRestId_HasGroup(light, scene->group))
-            device = Model_ByRestId(group->model, 1, light->id, &resource);
+            device = Model_ByRestId(groups->model, 1, light->id, &resource);
 
-        if (!device || !groupIsReachable(group, device, resource))
+        if (!device || !groupIsReachable(groups, device, resource))
             continue;
 
         state = ModelScene_Light(scene, light->id);
@@ -889,15 +889,15 @@ static void groupSceneTake(Group *group, ModelScene *scene)
             continue;
 
         state->tt = scene->tt;
-        state->on = (uint8_t)(groupItem(group, device, resource, "state/on", &isSet) != 0);
-        value = groupItem(group, device, resource, "state/bri", &isSet);
+        state->on = (uint8_t)(groupItem(groups, device, resource, "state/on", &isSet) != 0);
+        value = groupItem(groups, device, resource, "state/bri", &isSet);
 
         /* legacy's qMin(bri, 254) */
         if (value > 254)
             value = 254;
 
         state->bri = (uint8_t)value;
-        colormode = Model_ItemOf(group->model, device, resource, "state/colormode");
+        colormode = Model_ItemOf(groups->model, device, resource, "state/colormode");
         Dc_memcpy(state->colormode, "none", 5);
 
         if (!colormode || !colormode->isSet || DC_TEXT_GET(colormode->text).length >= sizeof(state->colormode))
@@ -908,21 +908,21 @@ static void groupSceneTake(Group *group, ModelScene *scene)
 
         if (Dc_streq(state->colormode, "xy") || Dc_streq(state->colormode, "hs"))
         {
-            state->x = (uint16_t)groupItem(group, device, resource, "state/x", &isSet);
-            state->y = (uint16_t)groupItem(group, device, resource, "state/y", &isSet);
-            state->ehue = (uint16_t)groupItem(group, device, resource, "state/hue", &isSet);
-            state->sat = (uint8_t)groupItem(group, device, resource, "state/sat", &isSet);
+            state->x = (uint16_t)groupItem(groups, device, resource, "state/x", &isSet);
+            state->y = (uint16_t)groupItem(groups, device, resource, "state/y", &isSet);
+            state->ehue = (uint16_t)groupItem(groups, device, resource, "state/hue", &isSet);
+            state->sat = (uint8_t)groupItem(groups, device, resource, "state/sat", &isSet);
         }
         else if (Dc_streq(state->colormode, "ct"))
         {
-            state->ct = (uint16_t)groupItem(group, device, resource, "state/ct", &isSet);
+            state->ct = (uint16_t)groupItem(groups, device, resource, "state/ct", &isSet);
         }
     }
 }
 
 /* A Scenes cluster command groupcast to the group of address, by a member's device; 1 when
    the network took it. */
-static int groupSceneCast(Group *group, uint16_t address, uint8_t command, const uint8_t *payload, uint32_t length)
+static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, const uint8_t *payload, uint32_t length)
 {
     const ModelDevice *device = 0;
     NetDataRequest request;
@@ -930,17 +930,17 @@ static int groupSceneCast(Group *group, uint16_t address, uint8_t command, const
     uint8_t sequence = 0;
 
     /* a member's device, for the request's tag alone */
-    for (i = 0; !device && i < group->model->lights.count; i++)
+    for (i = 0; !device && i < groups->model->lights.count; i++)
     {
-        if (ModelRestId_HasGroup(&group->model->lights.entries[i], address))
-            device = Model_ByIeee(group->model, group->model->lights.entries[i].ieee);
+        if (ModelRestId_HasGroup(&groups->model->lights.entries[i], address))
+            device = Model_ByIeee(groups->model, groups->model->lights.entries[i].ieee);
     }
 
-    if (!device || !group->sink.send)
+    if (!device || !groups->sink.send)
         return 0;
 
-    if (group->sink.nextSequence)
-        sequence = group->sink.nextSequence(group->sink.context);
+    if (groups->sink.nextSequence)
+        sequence = groups->sink.nextSequence(groups->sink.context);
 
     Dc_memset(&request, 0, sizeof(request));
     request.dstAddrMode = NET_ADDR_MODE_GROUP;
@@ -952,16 +952,16 @@ static int groupSceneCast(Group *group, uint16_t address, uint8_t command, const
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0, sequence,
                                                     command, payload, length, request.asdu, NET_ASDU_MAX);
 
-    if (request.asduLength == 0 || group->sink.send(group->sink.context, device, &request) != DC_OK)
+    if (request.asduLength == 0 || groups->sink.send(groups->sink.context, device, &request) != DC_OK)
         return 0;
 
-    group->stats.sent++;
+    groups->stats.sent++;
     return 1;
 }
 
 /* legacy's storeScene: an empty Add Scene for its transition time, in seconds from 1 s (Add
    Scene), else in tenths (Enhanced Add Scene), then Store Scene */
-static int groupSceneSend(Group *group, const ModelScene *scene)
+static int groupSceneSend(Groups *groups, const ModelScene *scene)
 {
     uint8_t payload[6];
     uint16_t tt = scene->tt;
@@ -980,11 +980,11 @@ static int groupSceneSend(Group *group, const ModelScene *scene)
     payload[4] = (uint8_t)(tt >> 8);
     payload[5] = 0;                         /* no name */
 
-    return groupSceneCast(group, scene->group, command, payload, sizeof(payload)) &&
-           groupSceneCast(group, scene->group, GROUP_SCENE_STORE, payload, 3);
+    return groupSceneCast(groups, scene->group, command, payload, sizeof(payload)) &&
+           groupSceneCast(groups, scene->group, GROUP_SCENE_STORE, payload, 3);
 }
 
-uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs)
+uint8_t Group_SceneMake(Groups *groups, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs)
 {
     char text[16];
     ModelScene *scene;
@@ -993,12 +993,12 @@ uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, 
     (void)nowMs;
 
     if (id == 0)
-        id = ModelScenes_FreeId(&group->model->scenes, address);
+        id = ModelScenes_FreeId(&groups->model->scenes, address);
 
     if (id == 0)
         return 0;
 
-    scene = ModelScenes_Add(&group->model->scenes, address, id);
+    scene = ModelScenes_Add(&groups->model->scenes, address, id);
 
     if (!scene)
         return 0;
@@ -1013,10 +1013,10 @@ uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, 
     }
 
     (void)DC_TEXT_SET(scene->name, name);
-    groupSceneTake(group, scene);
+    groupSceneTake(groups, scene);
     scene->isSaveDue = 1;
 
-    if (!groupSceneSend(group, scene))
+    if (!groupSceneSend(groups, scene))
     {
         Dc_memset(scene, 0, sizeof(*scene));
         return 0;
@@ -1025,9 +1025,9 @@ uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, 
     return id;
 }
 
-int Group_SceneStore(Group *group, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs)
+int Group_SceneStore(Groups *groups, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs)
 {
-    ModelScene *scene = ModelScenes_Find(&group->model->scenes, address, id);
+    ModelScene *scene = ModelScenes_Find(&groups->model->scenes, address, id);
     uint32_t i;
 
     (void)nowMs;
@@ -1038,20 +1038,20 @@ int Group_SceneStore(Group *group, uint16_t address, uint8_t id, int hasTt, uint
     if (hasTt)
         scene->tt = tt;
 
-    groupSceneTake(group, scene);
+    groupSceneTake(groups, scene);
 
     /* legacy's: every light's transition time the scene's */
     for (i = 0; i < scene->lightCount; i++)
         scene->lights[i].tt = scene->tt;
 
     scene->isSaveDue = 1;
-    return groupSceneSend(group, scene);
+    return groupSceneSend(groups, scene);
 }
 
-int Group_SceneRecall(Group *group, uint16_t address, uint8_t id, uint32_t nowMs)
+int Group_SceneRecall(Groups *groups, uint16_t address, uint8_t id, uint32_t nowMs)
 {
-    const ModelScene *scene = ModelScenes_FindConst(&group->model->scenes, address, id);
-    ModelGroup *row = ModelGroups_ByAddress(&group->model->groups, address);
+    const ModelScene *scene = ModelScenes_FindConst(&groups->model->scenes, address, id);
+    ModelGroup *row = ModelGroups_ByAddress(&groups->model->groups, address);
     uint8_t payload[3];
 
     if (!scene || scene->isDeleted || !row)
@@ -1061,18 +1061,18 @@ int Group_SceneRecall(Group *group, uint16_t address, uint8_t id, uint32_t nowMs
     payload[1] = (uint8_t)(address >> 8);
     payload[2] = id;
 
-    if (!groupSceneCast(group, address, GROUP_SCENE_RECALL, payload, sizeof(payload)))
+    if (!groupSceneCast(groups, address, GROUP_SCENE_RECALL, payload, sizeof(payload)))
         return 0;
 
     row->action.hasScene = 1;
     row->action.scene = id;
-    Group_ReadBack(group, address, (uint32_t)scene->tt * 100u + 1000u, nowMs);
+    Group_ReadBack(groups, address, (uint32_t)scene->tt * 100u + 1000u, nowMs);
     return 1;
 }
 
-int Group_SceneDelete(Group *group, uint16_t address, uint8_t id)
+int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id)
 {
-    ModelScene *scene = ModelScenes_Find(&group->model->scenes, address, id);
+    ModelScene *scene = ModelScenes_Find(&groups->model->scenes, address, id);
     uint32_t i;
 
     if (!scene || scene->isDeleted)
@@ -1082,12 +1082,12 @@ int Group_SceneDelete(Group *group, uint16_t address, uint8_t id)
     scene->isSaveDue = 1;
 
     /* legacy's removeScene: queued to every member, reachable or not */
-    for (i = 0; i < group->model->lights.count; i++)
+    for (i = 0; i < groups->model->lights.count; i++)
     {
-        if (!ModelRestId_HasGroup(&group->model->lights.entries[i], address))
+        if (!ModelRestId_HasGroup(&groups->model->lights.entries[i], address))
             continue;
 
-        groupQueueScene(group, group->model->lights.entries[i].id, address, id);
+        groupQueueScene(groups, groups->model->lights.entries[i].id, address, id);
     }
 
     return 1;

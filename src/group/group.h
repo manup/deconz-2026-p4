@@ -103,7 +103,7 @@ typedef struct GroupStats
     uint32_t full;                          /* a command to send and no room for it */
 } GroupStats;
 
-typedef struct Group
+typedef struct Groups
 {
     Model *model;
     GroupSink sink;
@@ -113,53 +113,53 @@ typedef struct Group
     uint8_t hasSent;
     uint32_t readAtMs[MODEL_REST_ID_LIMIT]; /* a light's last membership read, by its id; 0: none */
     GroupStats stats;
-} Group;
+} Groups;
 
-void Group_Init(Group *group, Model *model, const GroupSink *sink);
+void Group_Init(Groups *groups, Model *model, const GroupSink *sink);
 
 /* The light of lightId added to the group of address: listed at once, Add Group to be sent;
    0 when the light is not known or lists as many groups as it may. */
-int Group_AddLight(Group *group, uint16_t lightId, uint16_t address);
+int Group_AddLight(Groups *groups, uint16_t lightId, uint16_t address);
 
 /* The light of lightId removed from the group of address by a client: no longer listed, Remove
    Group to be sent; 0 when it did not list it. */
-int Group_RemoveLight(Group *group, uint16_t lightId, uint16_t address);
+int Group_RemoveLight(Groups *groups, uint16_t lightId, uint16_t address);
 
 /* Every light removed from the group of address, as a group deleted is. */
-void Group_RemoveGroup(Group *group, uint16_t address);
+void Group_RemoveGroup(Groups *groups, uint16_t address);
 
 /* any_on and all_on of the group of address: of its reachable lights, as legacy's
    handleGroupEvent counts them. 0, and neither, for no such group. */
 int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn);
 
 /* Each light listing the group of address read back once delayMs have passed. */
-void Group_ReadBack(Group *group, uint16_t address, uint32_t delayMs, uint32_t nowMs);
+void Group_ReadBack(Groups *groups, uint16_t address, uint32_t delayMs, uint32_t nowMs);
 
 /* A scene of the group of address made at id, or the lowest free one when id is 0, named
    name, or legacy's "Scene <id>" when it is empty: each reachable member's state taken into
    it, and stored on the lights. Its id, or 0 when there is no room, or no member to send by. */
-uint8_t Group_SceneMake(Group *group, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs);
+uint8_t Group_SceneMake(Groups *groups, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs);
 
 /* The scene stored again: each reachable member's state taken into it anew, its transition time
    tt when hasTt. 0 for no such scene, or no member to send by. */
-int Group_SceneStore(Group *group, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs);
+int Group_SceneStore(Groups *groups, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs);
 
 /* The scene recalled, the group's action.scene set, its members read back after its
    transition. 0 for no such scene, or no member to send by. */
-int Group_SceneRecall(Group *group, uint16_t address, uint8_t id, uint32_t nowMs);
+int Group_SceneRecall(Groups *groups, uint16_t address, uint8_t id, uint32_t nowMs);
 
 /* The scene deleted: its row to be deleted, Remove Scene sent to each member. 0 for none. */
-int Group_SceneDelete(Group *group, uint16_t address, uint8_t id);
+int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id);
 
 /* A frame from a device: a Groups cluster's answer taken, what it says applied; else taken as
    the core had it. */
-ZclCodecTaken Group_OnIndication(Group *group, const NetDataIndication *indication, ZclCodecTaken taken);
+ZclCodecTaken Group_OnIndication(Groups *groups, const NetDataIndication *indication, ZclCodecTaken taken);
 
 /* The next command sent, when its pace allows; a membership read asked of a light due. */
-void Group_Turn(Group *group, uint32_t nowMs);
+void Group_Turn(Groups *groups, uint32_t nowMs);
 
 /* 1 and *atMs when the behaviour has a deadline: its next command's pace or retry; a command
    to a light not reachable has none, its frames waking the core when it is heard again. */
-int Group_NextDeadline(const Group *group, uint32_t nowMs, uint32_t *atMs);
+int Group_NextDeadline(const Groups *groups, uint32_t nowMs, uint32_t *atMs);
 
 #endif /* GROUP_H */

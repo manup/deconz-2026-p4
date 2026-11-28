@@ -23,7 +23,7 @@
 #define TEST_BULB 0x000B57FFFE265680u
 
 static Model s_model;
-static Group s_group;
+static Groups s_groups;
 static NetDataRequest s_sent[12];
 static uint32_t s_sentCount;
 static uint32_t s_changed;
@@ -137,7 +137,7 @@ static void testInit(int isHeard, const char *groups)
     sink.readBack = testReadBack;
     s_readBackCount = 0;
     sink.context = 0;
-    Group_Init(&s_group, &s_model, &sink);
+    Group_Init(&s_groups, &s_model, &sink);
     s_sentCount = 0;
     s_changed = 0;
     s_made = 0;
@@ -158,7 +158,7 @@ static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_
     indication.clusterId = ZCL_CLUSTER_GROUPS;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
                                                        command, payload, length, indication.asdu, NET_ASDU_MAX);
-    return Group_OnIndication(&s_group, &indication, ZCL_CODEC_NOT_TAKEN);
+    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN);
 }
 
 static const ModelRestId *testLight(void)
@@ -173,27 +173,27 @@ static void testAddRemove(void)
     const NetDataRequest *sent;
 
     testInit(0, "");
-    CHECK(Group_AddLight(&s_group, 3, 5) && testLight()->groupCount == 1 && testLight()->groups[0] == 5 &&
+    CHECK(Group_AddLight(&s_groups, 3, 5) && testLight()->groupCount == 1 && testLight()->groups[0] == 5 &&
               testLight()->isGroupsChanged && s_changed == 1,
           "a light added: listed at once, its row to be written");
-    Group_Turn(&s_group, 900);
+    Group_Turn(&s_groups, 900);
     sent = &s_sent[0];
     CHECK(s_sentCount == 1 && sent->clusterId == ZCL_CLUSTER_GROUPS && sent->dstAddress == 0xef51 &&
               sent->dstEndpoint == 1 && sent->asdu[0] == ZCL_FC_CLUSTER_SPECIFIC && sent->asdu[1] == 0x42 &&
               sent->asdu[2] == 0x00 && sent->asdu[3] == 0x05 && sent->asdu[4] == 0x00 && sent->asdu[5] == 0x00 &&
               sent->asduLength == 6,
           "Add Group sent: the group, no name");
-    CHECK(testAnswer(0x00, added, sizeof(added)) == ZCL_CODEC_TAKEN && s_group.stats.done == 1,
+    CHECK(testAnswer(0x00, added, sizeof(added)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 1,
           "its answer SUCCESS: done, taken");
-    Group_Turn(&s_group, 900 + GROUP_RETRY_MS + GROUP_PACE_MS);
+    Group_Turn(&s_groups, 900 + GROUP_RETRY_MS + GROUP_PACE_MS);
     CHECK(s_sentCount == 1, "not sent again");
 
-    CHECK(Group_RemoveLight(&s_group, 3, 5) && testLight()->groupCount == 0, "removed by a client: no longer listed");
-    Group_Turn(&s_group, 20000);
+    CHECK(Group_RemoveLight(&s_groups, 3, 5) && testLight()->groupCount == 0, "removed by a client: no longer listed");
+    Group_Turn(&s_groups, 20000);
     CHECK(s_sentCount == 2 && s_sent[1].asdu[2] == 0x03 && s_sent[1].asduLength == 5, "Remove Group sent");
-    CHECK(testAnswer(0x03, notFound, sizeof(notFound)) == ZCL_CODEC_TAKEN && s_group.stats.done == 2,
+    CHECK(testAnswer(0x03, notFound, sizeof(notFound)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 2,
           "its answer NOT_FOUND: done, as the light holds it not");
-    CHECK(!Group_RemoveLight(&s_group, 3, 5), "a group it does not list: nothing to remove");
+    CHECK(!Group_RemoveLight(&s_groups, 3, 5), "a group it does not list: nothing to remove");
 }
 
 static void testRetries(void)
@@ -201,12 +201,12 @@ static void testRetries(void)
     uint32_t i;
 
     testInit(0, "");
-    (void)Group_AddLight(&s_group, 3, 7);
+    (void)Group_AddLight(&s_groups, 3, 7);
 
     for (i = 0; i < 5; i++)
-        Group_Turn(&s_group, 900 + i * (GROUP_RETRY_MS + GROUP_PACE_MS));
+        Group_Turn(&s_groups, 900 + i * (GROUP_RETRY_MS + GROUP_PACE_MS));
 
-    CHECK(s_sentCount == GROUP_TRIES_MAX && s_group.stats.givenUp == 1,
+    CHECK(s_sentCount == GROUP_TRIES_MAX && s_groups.stats.givenUp == 1,
           "no answer: sent again after its wait, given up after its tries");
 }
 
@@ -221,14 +221,14 @@ static void testMembership(void)
     (void)DC_TEXT_SET(groups[0].name, DC_STR("Kitchen"));
     groups[1].address = 12;
     Model_RestoreGroups(&s_model, groups, 2);
-    Group_Turn(&s_group, 2000);
+    Group_Turn(&s_groups, 2000);
     CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x02 && s_sent[0].asdu[3] == 0x00,
           "a light heard lately: asked its membership first, of every group");
     CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 3 &&
-              s_group.stats.learnt == 2 && s_made == 9 && ModelGroups_ByAddress(&s_model.groups, 9) &&
+              s_groups.stats.learnt == 2 && s_made == 9 && ModelGroups_ByAddress(&s_model.groups, 9) &&
               DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 9)->name), "Group 9"),
           "its answer: the groups it has learnt, one no row has made as legacy's Group 9");
-    Group_Turn(&s_group, 2000 + GROUP_PACE_MS);
+    Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
     CHECK(s_sentCount == 2 && s_sent[1].asdu[2] == 0x00 && s_sent[1].asdu[3] == 12,
           "the group it lists and does not hold: added again");
 }
@@ -242,14 +242,14 @@ static void testUnreachable(void)
     testInit(0, "");
     device = Model_ByIeee(&s_model, TEST_BULB);
     device->isUnreachable = 1;
-    (void)Group_AddLight(&s_group, 3, 7);
-    Group_Turn(&s_group, 900);
-    CHECK(s_sentCount == 0 && !Group_NextDeadline(&s_group, 900, &atMs) &&
-              !Group_NextDeadline(&s_group, 900 + GROUP_RETRY_MS, &atMs),
+    (void)Group_AddLight(&s_groups, 3, 7);
+    Group_Turn(&s_groups, 900);
+    CHECK(s_sentCount == 0 && !Group_NextDeadline(&s_groups, 900, &atMs) &&
+              !Group_NextDeadline(&s_groups, 900 + GROUP_RETRY_MS, &atMs),
           "a light not reachable: nothing sent, no deadline to wake the core for");
     device->isUnreachable = 0;
-    CHECK(Group_NextDeadline(&s_group, 1000, &atMs) && atMs == 1000, "reachable again: its command due");
-    Group_Turn(&s_group, 1000);
+    CHECK(Group_NextDeadline(&s_groups, 1000, &atMs) && atMs == 1000, "reachable again: its command due");
+    Group_Turn(&s_groups, 1000);
     CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x00, "and sent");
 }
 
@@ -260,7 +260,7 @@ static void testDefaultResponse(void)
     NetDataIndication indication;
 
     testInit(1, "");
-    Group_Turn(&s_group, 2000);
+    Group_Turn(&s_groups, 2000);
     Dc_memset(&indication, 0, sizeof(indication));
     indication.srcAddrMode = NET_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
     indication.srcAddress = 0xef51;
@@ -271,10 +271,10 @@ static void testDefaultResponse(void)
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_SERVER_TO_CLIENT, 0, 0x42, ZCL_CMD_DEFAULT_RESPONSE,
                                                        unsupported, sizeof(unsupported), indication.asdu, NET_ASDU_MAX);
     CHECK(s_sentCount == 1 &&
-              Group_OnIndication(&s_group, &indication, ZCL_CODEC_NOT_TAKEN) == ZCL_CODEC_NOT_TAKEN &&
-              s_group.stats.refused == 1,
+              Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN) == ZCL_CODEC_NOT_TAKEN &&
+              s_groups.stats.refused == 1,
           "UNSUP_COMMAND to Get Group Membership: refused, left to zcl_server");
-    Group_Turn(&s_group, 2000 + GROUP_RETRY_MS + GROUP_PACE_MS);
+    Group_Turn(&s_groups, 2000 + GROUP_RETRY_MS + GROUP_PACE_MS);
     CHECK(s_sentCount == 1, "not asked again");
 }
 
@@ -294,22 +294,22 @@ static void testLostRemove(void)
     groups[1].address = 8;
     groups[1].isDeleted = 1;
     Model_RestoreGroups(&s_model, groups, 2);
-    (void)Group_RemoveLight(&s_group, 3, 5);
+    (void)Group_RemoveLight(&s_groups, 3, 5);
 
     for (i = 0; i < GROUP_TRIES_MAX + 1; i++, nowMs += GROUP_RETRY_MS + GROUP_PACE_MS)
-        Group_Turn(&s_group, nowMs);
+        Group_Turn(&s_groups, nowMs);
 
-    CHECK(s_sentCount == GROUP_TRIES_MAX && s_group.stats.givenUp == 1, "Remove Group lost: given up after its tries");
+    CHECK(s_sentCount == GROUP_TRIES_MAX && s_groups.stats.givenUp == 1, "Remove Group lost: given up after its tries");
     CHECK(testAnswer(0x02, holds, sizeof(holds)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 0 &&
-              s_group.stats.learnt == 0,
+              s_groups.stats.learnt == 0,
           "a read shows it holds the group, and a deleted one: neither learnt");
-    Group_Turn(&s_group, nowMs);
-    Group_Turn(&s_group, nowMs + GROUP_PACE_MS);
+    Group_Turn(&s_groups, nowMs);
+    Group_Turn(&s_groups, nowMs + GROUP_PACE_MS);
     CHECK(s_sentCount == GROUP_TRIES_MAX + 2 && s_sent[GROUP_TRIES_MAX].asdu[2] == 0x03 &&
               s_sent[GROUP_TRIES_MAX + 1].asdu[2] == 0x03,
           "both removed");
     (void)testAnswer(0x02, none, sizeof(none));
-    CHECK(s_group.removed[0].lightId == 0, "a read shows it gone: the removal forgotten");
+    CHECK(s_groups.removed[0].lightId == 0, "a read shows it gone: the removal forgotten");
 }
 
 /* after a group's action its members read back once its transition has passed */
@@ -318,15 +318,15 @@ static void testReadBackAfterAction(void)
     uint32_t atMs = 0;
 
     testInit(0, "5");
-    Group_ReadBack(&s_group, 5, 1400, 1000);
-    Group_ReadBack(&s_group, 6, 1400, 1000);
-    Group_Turn(&s_group, 1500);
-    CHECK(s_readBackCount == 0 && Group_NextDeadline(&s_group, 1500, &atMs) && atMs == 2401,
+    Group_ReadBack(&s_groups, 5, 1400, 1000);
+    Group_ReadBack(&s_groups, 6, 1400, 1000);
+    Group_Turn(&s_groups, 1500);
+    CHECK(s_readBackCount == 0 && Group_NextDeadline(&s_groups, 1500, &atMs) && atMs == 2401,
           "its transition not passed: none read, the deadline its end");
-    Group_Turn(&s_group, 2401);
+    Group_Turn(&s_groups, 2401);
     CHECK(s_readBackCount == 1 && s_readBack[0] == 3, "then the member read back, a light of another group not");
-    Group_Turn(&s_group, 5000);
-    CHECK(s_readBackCount == 1 && !Group_NextDeadline(&s_group, 5000, &atMs), "once");
+    Group_Turn(&s_groups, 5000);
+    CHECK(s_readBackCount == 1 && !Group_NextDeadline(&s_groups, 5000, &atMs), "once");
 }
 
 /* --all-group: each light added to legacy's All group, and it kept as any other */
@@ -339,10 +339,10 @@ static void testAllKept(void)
     all.address = 0xfff0;
     Model_RestoreGroups(&s_model, &all, 1);
     s_model.groups.allAddress = 0xfff0;
-    Group_Turn(&s_group, 900);
+    Group_Turn(&s_groups, 900);
     CHECK(s_sentCount == 0 && testLight()->groupCount == 0, "not kept: left alone");
     s_model.groups.isAllKept = 1;
-    Group_Turn(&s_group, 2000);
+    Group_Turn(&s_groups, 2000);
     CHECK(testLight()->groupCount == 1 && testLight()->groups[0] == 0xfff0 && s_sentCount == 1 &&
               s_sent[0].asdu[2] == 0x00 && s_sent[0].asdu[3] == 0xf0 && s_sent[0].asdu[4] == 0xff,
           "kept: the light added to it, Add Group sent");
@@ -362,7 +362,7 @@ static ZclCodecTaken testSceneAnswer(uint8_t command, const uint8_t *payload, ui
     indication.clusterId = ZCL_CLUSTER_SCENES;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
                                                        command, payload, length, indication.asdu, NET_ASDU_MAX);
-    return Group_OnIndication(&s_group, &indication, ZCL_CODEC_NOT_TAKEN);
+    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN);
 }
 
 /* a group's scenes: made and stored as two groupcasts, recalled as one and read back, deleted
@@ -378,7 +378,7 @@ static void testScenes(void)
     Dc_memset(&group, 0, sizeof(group));
     group.address = 5;
     Model_RestoreGroups(&s_model, &group, 1);
-    id = Group_SceneMake(&s_group, 5, 0, DC_STR(""), 1000);
+    id = Group_SceneMake(&s_groups, 5, 0, DC_STR(""), 1000);
     scene = ModelScenes_FindConst(&s_model.scenes, 5, 1);
     CHECK(id == 1 && scene && Dc_streq(DC_TEXT_GET(scene->name).text, "Scene 1") && scene->tt == 10 &&
               scene->isSaveDue,
@@ -388,27 +388,27 @@ static void testScenes(void)
               s_sent[0].asdu[5] == 1 && s_sent[0].asdu[6] == 1 && s_sent[0].asduLength == 9 &&
               s_sent[1].asdu[2] == 0x04 && s_sent[1].asduLength == 6,
           "stored: an empty Add Scene of 1 s, then Store Scene, both groupcast");
-    CHECK(Group_SceneStore(&s_group, 5, 1, 1, 5, 2000) && scene->tt == 5 && s_sentCount == 4 &&
+    CHECK(Group_SceneStore(&s_groups, 5, 1, 1, 5, 2000) && scene->tt == 5 && s_sentCount == 4 &&
               s_sent[2].asdu[2] == 0x40 && s_sent[2].asdu[6] == 5,
           "stored again at half a second: Enhanced Add Scene, in tenths");
-    CHECK(Group_SceneRecall(&s_group, 5, 1, 3000) && s_sentCount == 5 && s_sent[4].asdu[2] == 0x05 &&
+    CHECK(Group_SceneRecall(&s_groups, 5, 1, 3000) && s_sentCount == 5 && s_sent[4].asdu[2] == 0x05 &&
               ModelGroups_ByAddress(&s_model.groups, 5)->action.hasScene &&
               ModelGroups_ByAddress(&s_model.groups, 5)->action.scene == 1,
           "recalled: Recall Scene groupcast, the group's action.scene");
-    Group_Turn(&s_group, 3000 + 500 + 1000 + 1);
+    Group_Turn(&s_groups, 3000 + 500 + 1000 + 1);
     CHECK(s_readBackCount == 1, "its member read back after its transition");
-    CHECK(!Group_SceneRecall(&s_group, 5, 9, 3000), "a scene there is not: not recalled");
+    CHECK(!Group_SceneRecall(&s_groups, 5, 9, 3000), "a scene there is not: not recalled");
 
-    CHECK(Group_SceneDelete(&s_group, 5, 1) && scene->isDeleted, "deleted");
-    Group_Turn(&s_group, 6000);
+    CHECK(Group_SceneDelete(&s_groups, 5, 1) && scene->isDeleted, "deleted");
+    Group_Turn(&s_groups, 6000);
     CHECK(s_sentCount == 6 && s_sent[5].dstAddrMode == NET_ADDR_MODE_NWK && s_sent[5].clusterId == ZCL_CLUSTER_SCENES &&
               s_sent[5].asdu[2] == 0x02 && s_sent[5].asdu[5] == 1,
           "Remove Scene to the member");
-    CHECK(testSceneAnswer(0x02, removed, sizeof(removed)) == ZCL_CODEC_TAKEN && s_group.stats.done == 1,
+    CHECK(testSceneAnswer(0x02, removed, sizeof(removed)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 1,
           "its answer taken, done");
-    CHECK(Group_SceneMake(&s_group, 5, 0, DC_STR("Evening"), 7000) == 1, "the deleted scene's id given again");
+    CHECK(Group_SceneMake(&s_groups, 5, 0, DC_STR("Evening"), 7000) == 1, "the deleted scene's id given again");
 
-    (void)Group_RemoveLight(&s_group, 3, 5);
+    (void)Group_RemoveLight(&s_groups, 3, 5);
     CHECK(scene->lightCount == 0, "a light taken out of the group leaves its scenes");
 }
 
@@ -467,11 +467,11 @@ static void testAllGroup(void)
     groups[1].address = 9;
     Model_RestoreGroups(&s_model, groups, 2);
     s_model.groups.allAddress = 0xfff0;
-    Group_Turn(&s_group, 2000);
-    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && s_group.stats.learnt == 0 &&
+    Group_Turn(&s_groups, 2000);
+    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 &&
               s_made == 0 && !ModelGroups_ByAddress(&s_model.groups, 0xfff0),
           "the All group held: not learnt, no row made");
-    Group_Turn(&s_group, 2000 + GROUP_PACE_MS);
+    Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
     CHECK(s_sentCount == 1, "the All group and a deleted group listed, not held: neither added again");
 }
 
