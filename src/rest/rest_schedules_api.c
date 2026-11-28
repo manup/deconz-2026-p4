@@ -34,9 +34,9 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         if (call->method != HTTP_METHOD_POST)
             return REST_CALL_NO_METHOD;
 
-        RuleAction_ScheduleCreate(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), call->body,
+        RuleAction_ScheduleCreate(call->write, CoreActor_Model(), CoreActor_ActionSink(), call->body,
                                   call->bodyLength);
-        RestApi_WriteAnswers(answer, RestApi_Write());
+        RestApi_WriteAnswers(answer, call->write);
         return REST_CALL_ANSWERED;
     }
 
@@ -56,13 +56,13 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
     }
 
     if (call->method == HTTP_METHOD_DELETE)
-        isFound = RuleAction_ScheduleDelete(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id);
+        isFound = RuleAction_ScheduleDelete(call->write, CoreActor_Model(), CoreActor_ActionSink(), id);
     else if (!isGet)
-        isFound = RuleAction_ScheduleSet(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
+        isFound = RuleAction_ScheduleSet(call->write, CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
                                          call->bodyLength);
 
     if (isFound)
-        RestApi_WriteAnswers(answer, RestApi_Write());
+        RestApi_WriteAnswers(answer, call->write);
     else
         RestApi_NotAvailableResource(answer, route);
 

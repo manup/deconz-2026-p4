@@ -50,6 +50,7 @@ static const TestItem s_switch[] = {
 };
 
 static Model s_model;
+static RuleActionWrite s_action;    /* a call's write, its answers */
 static ModelItemDef s_defs[2][TEST_ITEM_MAX];
 static ModelItemSpec s_specs[2][TEST_ITEM_MAX];
 static char s_json[8192];
@@ -448,15 +449,15 @@ static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t statu
 
     if (isConfig == 3)
     {
-        RestSensors_Create(&s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        RestSensors_Create(&s_action, &s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
         isFound = 1;
     }
     else if (isConfig == 2)
-        isFound = RestSensors_SetState(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestSensors_SetState(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else if (isConfig)
-        isFound = RestSensors_SetConfig(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestSensors_SetConfig(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else
-        isFound = RestSensors_SetSensor(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestSensors_SetSensor(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
 
     return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            strcmp(s_json, expected) == 0;
@@ -501,7 +502,7 @@ static void testWrites(void)
                     "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
               testItem(0, "config/offset")->number == -20,
           "config as PUT …/config takes it");
-    CHECK(!RestSensors_SetConfig(&s_model, 9, "{}", 2, &s_writer, &s_answer), "no such sensor");
+    CHECK(!RestSensors_SetConfig(&s_action, &s_model, 9, "{}", 2, &s_writer, &s_answer), "no such sensor");
     (void)testWrite(0, 4, "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
 }
 
@@ -580,7 +581,7 @@ static void testVirtualWrites(void)
           "a uniqueid that reads as a sensor's id is no duplicate: uniqueids alone compared");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    (void)RestSensors_Delete(&s_model, 22, "", 0, &s_writer, &s_answer);
+    (void)RestSensors_Delete(&s_action, &s_model, 22, "", 0, &s_writer, &s_answer);
     CHECK(testWrite(3, 0, "{\"name\": \"x\"}", 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":"
                                                     "\"invalid/missing parameters in body\",\"type\":5}}]"),
           "a required key missing");
@@ -602,7 +603,8 @@ static void testVirtualWrites(void)
           "a state key legacy does not take: not available, nothing made");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_model, 21, "", 0, &s_writer, &s_answer) && s_answer.status == 200 && !testSensor(21),
+    CHECK(RestSensors_Delete(&s_action, &s_model, 21, "", 0, &s_writer, &s_answer) && s_answer.status == 200 &&
+              !testSensor(21),
           "DELETE /sensors/<id> of a virtual sensor: gone");
     (void)testWrite(0, 20, "{\"name\": \"Away\"}", 200, "");
     (void)testWrite(1, 20, "{\"on\": false}", 200, "");
@@ -647,18 +649,18 @@ static void testDeviceSensorDelete(void)
 
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_model, 5, badReset, sizeof(badReset) - 1, &s_writer, &s_answer) &&
+    CHECK(RestSensors_Delete(&s_action, &s_model, 5, badReset, sizeof(badReset) - 1, &s_writer, &s_answer) &&
               s_answer.status == 400 && s_hidden == 0 && s_devicesDeleted == 0,
           "a reset of no bool: invalid value, nothing deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_model, 5, reset, sizeof(reset) - 1, &s_writer, &s_answer) && s_answer.status == 200 &&
-              s_devicesDeleted == 1 && s_hidden == 0,
+    CHECK(RestSensors_Delete(&s_action, &s_model, 5, reset, sizeof(reset) - 1, &s_writer, &s_answer) &&
+              s_answer.status == 200 && s_devicesDeleted == 1 && s_hidden == 0,
           "a reset: its whole device deleted");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
-    CHECK(RestSensors_Delete(&s_model, 5, "", 0, &s_writer, &s_answer) && s_answer.status == 200 && s_hidden == 1 &&
-              !testSensor(5) && testSensor(4),
+    CHECK(RestSensors_Delete(&s_action, &s_model, 5, "", 0, &s_writer, &s_answer) && s_answer.status == 200 &&
+              s_hidden == 1 && !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");
     CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&
               testSensor(23) && strstr(s_json, "\"type\":\"ZHASwitch\""),

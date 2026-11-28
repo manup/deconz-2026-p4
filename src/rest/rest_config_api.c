@@ -178,7 +178,7 @@ RestCallResult RestConfigApi_Call(const RestCall *call)
     if (call->method != HTTP_METHOD_PUT)
         return REST_CALL_NO_METHOD;
 
-    RuleAction_Config(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
-    RestApi_WriteAnswers(call->answer, RestApi_Write());
+    RuleAction_Config(call->write, CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
+    RestApi_WriteAnswers(call->answer, call->write);
     return REST_CALL_ANSWERED;
 }

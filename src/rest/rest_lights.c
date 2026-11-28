@@ -411,11 +411,11 @@ void RestLights_List(const Model *model, JsonWrite *out)
 }
 
 
-void RestLights_SetState(const Model *model, const Devices *devices, const RuleActionSink *sink, uint16_t id,
-                         const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer)
+void RestLights_SetState(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
+                         uint16_t id, const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer)
 {
-    if (!RuleAction_LightState(RestApi_Write(), model, devices, sink, id, body, length))
+    if (!RuleAction_LightState(write, model, devices, sink, id, body, length))
         RestApi_NotAvailableResource(answer, route);
     else
-        RestApi_WriteAnswers(answer, RestApi_Write());
+        RestApi_WriteAnswers(answer, write);
 }

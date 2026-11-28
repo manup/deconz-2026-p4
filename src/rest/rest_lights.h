@@ -63,7 +63,7 @@ void RestLights_List(const Model *model, JsonWrite *out);
 
 /* PUT /lights/<id>/state as legacy's setLightState (RuleAction_LightState), its effects through
    sink, into answer; a light not known not available. */
-void RestLights_SetState(const Model *model, const Devices *devices, const RuleActionSink *sink, uint16_t id,
-                         const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer);
+void RestLights_SetState(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
+                         uint16_t id, const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer);
 
 #endif /* REST_LIGHTS_H */

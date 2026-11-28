@@ -82,13 +82,13 @@ static DcStr ruleActionSensorValueJson(const JsonKey *key, char *out, uint32_t c
 }
 
 /* One success: {"/sensors/<id>/<prefix><key>": its value as written}, joined into the one before. */
-static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, const JsonKey *key, int isJoined)
+static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, const JsonKey *key, int isAlso)
 {
     char address[RULE_ACTION_ADDRESS_MAX];
     char value[RULE_ACTION_TEXT_MAX];
 
     RuleActionInner_Success(write, ruleActionSensorAddress(write, prefix, key->name, address, sizeof(address)),
-                            ruleActionSensorValueJson(key, value, sizeof(value)), isJoined);
+                            ruleActionSensorValueJson(key, value, sizeof(value)), isAlso);
 }
 
 /* The sensor's item of name; 0 when it has none. */
@@ -415,7 +415,7 @@ int RuleAction_SensorState(RuleActionWrite *write, const Model *model, const Rul
 
     /* none set: legacy's empty object */
     if (setCount == 0)
-        RuleActionInner_Raw(write, DC_STR("{}"));
+        RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_TAKEN);
 
     return 1;
 }

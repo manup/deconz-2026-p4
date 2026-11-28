@@ -71,6 +71,7 @@ typedef struct RestActor
     RestKey writing;                /* lent to the store */
     uint32_t writeCount;
     RestKey writes[REST_WRITES_MAX];
+    RuleActionWrite actionWrite;    /* a call's write, its answers */
     uint32_t keysMade;
     uint32_t writesLost;
     int hasEventPlace;              /* the http actor's place for the next event is held */
@@ -351,6 +352,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         call.body = s_body;
         call.bodyLength = bodyLength;
         call.answer = answer;
+        call.write = &s_rest.actionWrite;
         result = resource->call(&call);
     }
 

@@ -38,7 +38,16 @@ void RuleActionInner_Begin(RuleActionWrite *write, const Model *model, const Dev
     write->resource = 0;
 }
 
-static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, int isError, DcStr address)
+/* a success's kind: one more of the success before it, or one of its own */
+static RuleActionAnswerKind ruleActionSuccessKind(int isAlso)
+{
+    if (isAlso)
+        return RULE_ACTION_ANSWER_ALSO;
+
+    return RULE_ACTION_ANSWER_SUCCESS;
+}
+
+static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, RuleActionAnswerKind kind, DcStr address)
 {
     RuleActionAnswer *answer;
     U_SStream ss;
@@ -49,7 +58,7 @@ static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, int isError, D
     answer = &write->answers[write->answerCount];
     write->answerCount++;
     Dc_memset(answer, 0, sizeof(*answer));
-    answer->isError = (uint8_t)(isError != 0);
+    answer->kind = (uint8_t)kind;
     U_sstream_init(&ss, answer->address, sizeof(answer->address));
     U_sstream_put_strn(&ss, address.text, address.length);
     return answer;
@@ -58,7 +67,7 @@ static RuleActionAnswer *ruleActionAnswer(RuleActionWrite *write, int isError, D
 void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *a, const char *b,
                            const char *c, const char *d)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, 1, address);
+    RuleActionAnswer *answer = ruleActionAnswer(write, RULE_ACTION_ANSWER_ERROR, address);
     U_SStream ss;
 
     if (!answer)
@@ -80,27 +89,25 @@ void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t typ
     RuleActionInner_Error(write, type, address, a, b, c, d);
 }
 
-void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isJoined)
+void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isAlso)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, 0, address);
+    RuleActionAnswer *answer = ruleActionAnswer(write, ruleActionSuccessKind(isAlso), address);
     U_SStream ss;
 
     if (!answer)
         return;
 
-    answer->isJoined = (uint8_t)(isJoined != 0);
     U_sstream_init(&ss, answer->text, sizeof(answer->text));
     U_sstream_put_strn(&ss, value.text, value.length);
 }
 
-void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isJoined)
+void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isAlso)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, 0, address);
+    RuleActionAnswer *answer = ruleActionAnswer(write, ruleActionSuccessKind(isAlso), address);
 
     if (!answer)
         return;
 
-    answer->isJoined = (uint8_t)(isJoined != 0);
     answer->value = value;
 }
 
@@ -149,17 +156,9 @@ void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id)
     RuleActionInner_Success(write, DC_STR("id"), DcStr_Make(text, U_sstream_pos(&ss)), 0);
 }
 
-void RuleActionInner_Raw(RuleActionWrite *write, DcStr json)
+void RuleActionInner_NoneSet(RuleActionWrite *write, RuleActionAnswerKind kind)
 {
-    RuleActionAnswer *answer = ruleActionAnswer(write, 0, DC_STR(""));
-    U_SStream ss;
-
-    if (!answer)
-        return;
-
-    answer->isRaw = 1;
-    U_sstream_init(&ss, answer->text, sizeof(answer->text));
-    U_sstream_put_strn(&ss, json.text, json.length);
+    (void)ruleActionAnswer(write, kind, DC_STR(""));
 }
 
 void RuleActionInner_Busy(RuleActionWrite *write, DcStr address)
@@ -171,8 +170,7 @@ void RuleActionInner_BusyAt(RuleActionWrite *write, uint32_t index)
 {
     RuleActionAnswer *busy = &write->answers[index];
 
-    busy->isError = 1;
-    busy->isJoined = 0;
+    busy->kind = RULE_ACTION_ANSWER_ERROR;
     busy->type = RULE_ACTION_ERR_INTERNAL;
     Dc_memset(busy->text, 0, sizeof(busy->text));
     Dc_memcpy(busy->text, RULE_ACTION_BUSY_TEXT, sizeof(RULE_ACTION_BUSY_TEXT) - 1);

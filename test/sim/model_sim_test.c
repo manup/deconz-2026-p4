@@ -164,6 +164,7 @@ typedef struct Test
 } Test;
 
 static Test s_test;
+static RuleActionWrite s_action;    /* a call's write, its answers */
 #define TEST_DDF_ARENA_BYTES (8 * 1024 * 1024)
 
 static DdfIndex s_ddf;
@@ -2223,8 +2224,8 @@ static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32
     memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, json, size);
     s_lightRequest = 0;
-    RestLights_SetState(&s_test.model, &s_test.devices, &s_lightSink, id, &route, body, (uint32_t)strlen(body),
-                        &answer);
+    RestLights_SetState(&s_action, &s_test.model, &s_test.devices, &s_lightSink, id, &route, body,
+                        (uint32_t)strlen(body), &answer);
 
     if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
         json[0] = '\0';

@@ -70,14 +70,14 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t scene, JsonWrite *
 /* POST /groups/<id>/scenes as legacy's createScene: name (at most 32, trimmed, not one another
    scene of the group has), id (0 to 255, not one held); [{"success": {"id"}}]. 0 for no such
    group. */
-int RestGroups_SceneCreate(const Model *model, uint16_t id, const char *body, uint32_t length,
+int RestGroups_SceneCreate(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
                            const RuleActionSink *sink, RestAnswer *answer);
 
 /* PUT /groups/<id>/scenes/<sid>: its name; PUT …/store: stored again, transitiontime;
    PUT …/recall: recalled, next and prev among the group's scenes after its last recalled;
    DELETE: deleted. Each as legacy's; 0 for no such group or scene. */
-int RestGroups_SceneSet(const Model *model, const RestGroupsRoute *path, HttpMethod method, const char *body,
-                        uint32_t length, const RuleActionSink *sink, RestAnswer *answer);
+int RestGroups_SceneSet(RuleActionWrite *write, const Model *model, const RestGroupsRoute *path, HttpMethod method,
+                        const char *body, uint32_t length, const RuleActionSink *sink, RestAnswer *answer);
 
 /* A group's changed event as legacy's handleGroupEvent tells it: {"e": "changed", "id" (its
    address, the All group's too),
@@ -89,27 +89,28 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out);
    /groups/<id>/action/<key>; a key not served "not available" (6), a bad value its error;
    every key checked first, as /lights (groups-plan.md §3). 0 for no such group, legacy's All
    group among them unless it is kept (--all-group). */
-int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
-                   RestAnswer *answer);
+int RestGroups_Act(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
+                   const RuleActionSink *sink, RestAnswer *answer);
 
 /* POST /groups as legacy's createGroup: a group named name (required, 5; a string of 1 to 32
    characters, else 7), of type LightGroup, Luminaire, Lightsource or Room (7 for another), a
    Room's class, a uniqueid of 11 or 14 characters (7 for another), at the lowest address no
    group holds; [{"success": {"id"}}]; the table full 301. */
-void RestGroups_Create(const Model *model, const char *body, uint32_t length, const RuleActionSink *sink,
-                       RestAnswer *answer);
+void RestGroups_Create(RuleActionWrite *write, const Model *model, const char *body, uint32_t length,
+                       const RuleActionSink *sink, RestAnswer *answer);
 
 /* PUT /groups/<id> as legacy's setGroupAttributes: name (at most 32 characters, trimmed),
    hidden, class (a Room's), lights (its lights after the call: those listed added, others
    removed), each key's success; a light not known its error and no success of lights, none
    removed; a light at its groups' limit 302 beside the success; a bad value the first fault
    alone, 400. 0 for no such group, a deleted one among them. */
-int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t length,
+int RestGroups_Set(RuleActionWrite *write, const Model *model, uint16_t id, const char *body, uint32_t length,
                    const RuleActionSink *sink, RestAnswer *answer);
 
 /* DELETE /groups/<id> as legacy's deleteGroup: deleted, its lights removed from it;
    [{"success": {"id"}}]. 0 for no such group, legacy's All group among them. */
-int RestGroups_Delete(const Model *model, uint16_t id, const RuleActionSink *sink, RestAnswer *answer);
+int RestGroups_Delete(RuleActionWrite *write, const Model *model, uint16_t id, const RuleActionSink *sink,
+                      RestAnswer *answer);
 
 /* A light's config.groups: the ids of the groups it lists, legacy's All group as "0". */
 void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out);

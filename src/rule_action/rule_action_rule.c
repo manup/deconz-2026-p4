@@ -343,7 +343,7 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
     }
 
     if (count == 0)
-        RuleActionInner_Raw(write, DC_STR("{\"success\":{}}"));
+        RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_SET);
 }
 
 void RuleAction_RuleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, DcStr owner,

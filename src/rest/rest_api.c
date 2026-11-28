@@ -99,13 +99,6 @@ void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
     DcFnv1a_Hex(json.text, json.length, out);
 }
 
-static RuleActionWrite s_write;
-
-RuleActionWrite *RestApi_Write(void)
-{
-    return &s_write;
-}
-
 /* a success's value as JSON: the one it refers to, or its own text */
 static DcStr restApiAnswerValue(const RuleActionAnswer *entry)
 {
@@ -127,13 +120,23 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
     {
         entry = &write->answers[i];
 
-        if (entry->isRaw)
+        /* legacy's empty entry, and its success of none */
+        if (entry->kind == RULE_ACTION_ANSWER_NONE_TAKEN || entry->kind == RULE_ACTION_ANSWER_NONE_SET)
         {
-            JsonWrite_Raw(&answer->json, DcStr_Bounded(entry->text, sizeof(entry->text)));
+            JsonWrite_ObjectBegin(&answer->json);
+
+            if (entry->kind == RULE_ACTION_ANSWER_NONE_SET)
+            {
+                JsonWrite_Key(&answer->json, DC_STR("success"));
+                JsonWrite_ObjectBegin(&answer->json);
+                JsonWrite_ObjectEnd(&answer->json);
+            }
+
+            JsonWrite_ObjectEnd(&answer->json);
             continue;
         }
 
-        if (entry->isError)
+        if (entry->kind == RULE_ACTION_ANSWER_ERROR)
         {
             RestApi_ErrorEntry(&answer->json, entry->type, DcStr_Bounded(entry->address, sizeof(entry->address)),
                                DcStr_Bounded(entry->text, sizeof(entry->text)));
@@ -155,7 +158,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
         JsonWrite_Raw(&answer->json, restApiAnswerValue(entry));
 
         /* the successes legacy writes into this one */
-        for (; i + 1 < write->answerCount && write->answers[i + 1].isJoined; i++)
+        for (; i + 1 < write->answerCount && write->answers[i + 1].kind == RULE_ACTION_ANSWER_ALSO; i++)
         {
             JsonWrite_Key(&answer->json, DcStr_Bounded(write->answers[i + 1].address, sizeof(entry->address)));
             JsonWrite_Raw(&answer->json, restApiAnswerValue(&write->answers[i + 1]));
@@ -166,4 +169,12 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
     }
 
     JsonWrite_ArrayEnd(&answer->json);
+}
+
+int RestApi_WriteFound(const RuleActionWrite *write, int isFound, RestAnswer *answer)
+{
+    if (isFound)
+        RestApi_WriteAnswers(answer, write);
+
+    return isFound;
 }

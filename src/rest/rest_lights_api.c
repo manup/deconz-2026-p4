@@ -35,8 +35,8 @@ RestCallResult RestLightsApi_Call(const RestCall *call)
 
     if (path.kind == REST_LIGHTS_STATE)
     {
-        RestLights_SetState(CoreActor_Model(), CoreActor_Devices(), CoreActor_ActionSink(), path.id, call->route,
-                            call->body, call->bodyLength, answer);
+        RestLights_SetState(call->write, CoreActor_Model(), CoreActor_Devices(), CoreActor_ActionSink(), path.id,
+                            call->route, call->body, call->bodyLength, answer);
         return REST_CALL_ANSWERED;
     }
 

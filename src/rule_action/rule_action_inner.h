@@ -56,20 +56,20 @@ void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address,
 void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address, const char *a,
                            const char *b, const char *c, const char *d);
 
-/* A success at address, its value as JSON; a joined one written into the success before it. */
-void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isJoined);
+/* A success at address, its value as JSON; isAlso, one more of the change of the success before it. */
+void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isAlso);
 void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int value);
 void RuleActionInner_SuccessInt(RuleActionWrite *write, DcStr address, int64_t value);
 /* a success whose value is JSON in the write or the call's body, which lives as long as the answer */
-void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isJoined);
+void RuleActionInner_SuccessOf(RuleActionWrite *write, DcStr address, DcStr value, int isAlso);
 /* a success whose value is text, written as a JSON string */
 void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr text);
 
 /* [{"success": {"id": "<id>"}}]'s entry, as legacy answers what it made or removed. */
 void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id);
 
-/* An entry of the list as JSON as it is, as legacy writes an empty object. */
-void RuleActionInner_Raw(RuleActionWrite *write, DcStr json);
+/* The answer of a write that set no key: RULE_ACTION_ANSWER_NONE_SET or _NONE_TAKEN. */
+void RuleActionInner_NoneSet(RuleActionWrite *write, RuleActionAnswerKind kind);
 
 /* legacy's refusal of a command its queue does not take, internal error (901) "Internal error, 951",
    status 503: the write answered by it alone, or the answer at index replaced by it. */

@@ -29,8 +29,8 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_SCENES && call->method == HTTP_METHOD_POST)
     {
         if (!path.hasId ||
-            !RestGroups_SceneCreate(CoreActor_Model(), path.id, call->body, call->bodyLength, CoreActor_ActionSink(),
-                                    answer))
+            !RestGroups_SceneCreate(call->write, CoreActor_Model(), path.id, call->body, call->bodyLength,
+                                    CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -62,8 +62,8 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
 
     if (path.kind == REST_GROUPS_SCENE || path.kind == REST_GROUPS_SCENE_STORE || path.kind == REST_GROUPS_SCENE_RECALL)
     {
-        if (!path.hasId || !RestGroups_SceneSet(CoreActor_Model(), &path, call->method, call->body, call->bodyLength,
-                                                CoreActor_ActionSink(), answer))
+        if (!path.hasId || !RestGroups_SceneSet(call->write, CoreActor_Model(), &path, call->method, call->body,
+                                                call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -72,7 +72,8 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_ACTION)
     {
         if (!path.hasId ||
-            !RestGroups_Act(CoreActor_Model(), path.id, call->body, call->bodyLength, CoreActor_ActionSink(), answer))
+            !RestGroups_Act(call->write, CoreActor_Model(), path.id, call->body, call->bodyLength,
+                            CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -80,13 +81,13 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
 
     if (path.kind == REST_GROUPS_LIST && call->method == HTTP_METHOD_POST)
     {
-        RestGroups_Create(CoreActor_Model(), call->body, call->bodyLength, CoreActor_ActionSink(), answer);
+        RestGroups_Create(call->write, CoreActor_Model(), call->body, call->bodyLength, CoreActor_ActionSink(), answer);
         return REST_CALL_ANSWERED;
     }
 
     if (path.kind == REST_GROUPS_GROUP && call->method == HTTP_METHOD_DELETE)
     {
-        if (!path.hasId || !RestGroups_Delete(CoreActor_Model(), path.id, CoreActor_ActionSink(), answer))
+        if (!path.hasId || !RestGroups_Delete(call->write, CoreActor_Model(), path.id, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -95,7 +96,8 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_GROUP && (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH))
     {
         if (!path.hasId ||
-            !RestGroups_Set(CoreActor_Model(), path.id, call->body, call->bodyLength, CoreActor_ActionSink(), answer))
+            !RestGroups_Set(call->write, CoreActor_Model(), path.id, call->body, call->bodyLength,
+                            CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;

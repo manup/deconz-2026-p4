@@ -34,13 +34,21 @@
 #define RULE_ACTION_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
 #define RULE_ACTION_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
 
-/* One answer of a write, in legacy's order: an error, or a success of an address and its value. */
+/* What one answer of a write tells. */
+typedef enum RuleActionAnswerKind
+{
+    RULE_ACTION_ANSWER_SUCCESS = 0,   /* a key set, its address and value; of no address, its value alone */
+    RULE_ACTION_ANSWER_ALSO,          /* a key set of the same change as the success before it, which legacy
+                                         tells in that one */
+    RULE_ACTION_ANSWER_ERROR,         /* a key or the write refused, its type and description */
+    RULE_ACTION_ANSWER_NONE_SET,      /* a rule's PUT that set no key: legacy's success of none */
+    RULE_ACTION_ANSWER_NONE_TAKEN     /* a sensor's state of which no key was set: legacy's empty entry */
+} RuleActionAnswerKind;
+
+/* One answer of a write, in legacy's order. */
 typedef struct RuleActionAnswer
 {
-    uint8_t isError;
-    uint8_t isJoined;                       /* a success written into the one before it, as legacy
-                                               writes several keys' in one */
-    uint8_t isRaw;                          /* an entry of the list as its text writes it */
+    uint8_t kind;                           /* RuleActionAnswerKind */
     uint32_t type;                          /* an error's, as legacy's errorToMap names it */
     char address[RULE_ACTION_ADDRESS_MAX];  /* a success of none: its value alone */
     char text[RULE_ACTION_TEXT_MAX];        /* an error's description; a success's value as JSON */

@@ -35,9 +35,9 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
             return REST_CALL_NO_METHOD;
 
         /* its owner the key of the call that makes it, as legacy's */
-        RuleAction_RuleCreate(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), route->key, call->body,
+        RuleAction_RuleCreate(call->write, CoreActor_Model(), CoreActor_ActionSink(), route->key, call->body,
                               call->bodyLength);
-        RestApi_WriteAnswers(answer, RestApi_Write());
+        RestApi_WriteAnswers(answer, call->write);
         return REST_CALL_ANSWERED;
     }
 
@@ -57,13 +57,13 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
     }
 
     if (call->method == HTTP_METHOD_DELETE)
-        isFound = RuleAction_RuleDelete(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id);
+        isFound = RuleAction_RuleDelete(call->write, CoreActor_Model(), CoreActor_ActionSink(), id);
     else if (!isGet)
-        isFound = RuleAction_RuleSet(RestApi_Write(), CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
+        isFound = RuleAction_RuleSet(call->write, CoreActor_Model(), CoreActor_ActionSink(), id, call->body,
                                      call->bodyLength);
 
     if (isFound)
-        RestApi_WriteAnswers(answer, RestApi_Write());
+        RestApi_WriteAnswers(answer, call->write);
     else
         RestApi_NotAvailableResource(answer, route);
 

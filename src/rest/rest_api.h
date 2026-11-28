@@ -64,6 +64,7 @@ typedef struct RestCall
     const char *body;               /* the request's, read before the answer is written */
     uint32_t bodyLength;
     RestAnswer *answer;
+    RuleActionWrite *write;         /* a write's workspace, the actor's */
 } RestCall;
 
 /* What a resource made of a call. */
@@ -90,11 +91,11 @@ void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod
 void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
 
 /* A write's answers as rule_action gives them: its status, and its list of errors and successes,
-   a joined success written into the one before it, one of no address its value alone. */
+   a success of the same change as the one before written into it, one of no address its value alone. */
 void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
-
-/* The one write workspace of the REST API's calls, each call's in turn on the core thread. */
-RuleActionWrite *RestApi_Write(void);
+/* The write's answers when it found its resource, isFound; 0 when not, for the route's not
+   available. */
+int RestApi_WriteFound(const RuleActionWrite *write, int isFound, RestAnswer *answer);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */

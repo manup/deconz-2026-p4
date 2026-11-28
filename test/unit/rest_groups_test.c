@@ -22,6 +22,7 @@
 #include "u_sstream_ex.h"
 
 static Model s_model;
+static RuleActionWrite s_action;    /* a call's write, its answers */
 static char s_json[8192];
 
 static void testNoEvent(void *context, const ModelEvent *event)
@@ -352,9 +353,11 @@ static int testScene(int which, const char *path, HttpMethod method, const char 
     else if (which == 1)
         isFound = RestGroups_Scene(&s_model, route.id, route.scene, &s_answer.json);
     else if (which == 2)
-        isFound = RestGroups_SceneCreate(&s_model, route.id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestGroups_SceneCreate(&s_action, &s_model, route.id, body, (uint32_t)strlen(body), &s_writer,
+                                         &s_answer);
     else
-        isFound = RestGroups_SceneSet(&s_model, &route, method, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestGroups_SceneSet(&s_action, &s_model, &route, method, body, (uint32_t)strlen(body), &s_writer,
+                                      &s_answer);
 
     if (which < 2)
         s_answer.status = 200;
@@ -424,13 +427,13 @@ static int testCall(int which, uint16_t id, const char *body, uint16_t status, c
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
 
     if (which == 0)
-        RestGroups_Create(&s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        RestGroups_Create(&s_action, &s_model, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else if (which == 1)
-        isFound = RestGroups_Set(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestGroups_Set(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
     else if (which == 2)
-        isFound = RestGroups_Delete(&s_model, id, &s_writer, &s_answer);
+        isFound = RestGroups_Delete(&s_action, &s_model, id, &s_writer, &s_answer);
     else
-        isFound = RestGroups_Act(&s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
+        isFound = RestGroups_Act(&s_action, &s_model, id, body, (uint32_t)strlen(body), &s_writer, &s_answer);
 
     return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
            (!expected || strcmp(s_json, expected) == 0);
@@ -546,7 +549,7 @@ static void testWrites(void)
                    "\"type\":901}}]"),
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
-    CHECK(!RestGroups_Act(&s_model, 0, "{\"on\": true}", 12, &s_writer, &s_answer),
+    CHECK(!RestGroups_Act(&s_action, &s_model, 0, "{\"on\": true}", 12, &s_writer, &s_answer),
           "legacy's All group: not switched unless it is kept");
     s_model.groups.isAllKept = 1;
     CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),
@@ -554,7 +557,7 @@ static void testWrites(void)
     s_model.groups.isAllKept = 0;
     CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
-    CHECK(!RestGroups_Delete(&s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");
+    CHECK(!RestGroups_Delete(&s_action, &s_model, 0, &s_writer, &s_answer), "legacy's All group is not deleted");
 }
 
 static void testRoute(const char *path, HttpMethod method, RestGroupsKind kind, int hasId, uint16_t id,

@@ -32,7 +32,8 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (path.kind == REST_SENSORS_LIST && call->method == HTTP_METHOD_POST)
     {
-        RestSensors_Create(CoreActor_Model(), call->body, call->bodyLength, CoreActor_ActionSink(), answer);
+        RestSensors_Create(call->write, CoreActor_Model(), call->body, call->bodyLength, CoreActor_ActionSink(),
+                           answer);
         return REST_CALL_ANSWERED;
     }
 
@@ -46,8 +47,8 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (path.kind == REST_SENSORS_STATE)
     {
-        if (!RestSensors_SetState(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), call->body,
-                                  call->bodyLength, CoreActor_ActionSink(), answer))
+        if (!RestSensors_SetState(call->write, CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id),
+                                  call->body, call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;
@@ -62,7 +63,7 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (path.kind == REST_SENSORS_CONFIG)
     {
-        if (!RestSensors_SetConfig(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id),
+        if (!RestSensors_SetConfig(call->write, CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id),
                                    call->body, call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
@@ -71,7 +72,7 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (call->method == HTTP_METHOD_DELETE)
     {
-        if (!RestSensors_Delete(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), call->body,
+        if (!RestSensors_Delete(call->write, CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id), call->body,
                                 call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
@@ -80,7 +81,7 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     if (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH)
     {
-        if (!RestSensors_SetSensor(CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id),
+        if (!RestSensors_SetSensor(call->write, CoreActor_Model(), RestSensors_Id(CoreActor_Model(), path.id),
                                    call->body, call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 

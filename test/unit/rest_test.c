@@ -136,9 +136,9 @@ static void testWriteAnswers(void)
 
     Dc_memset(&s_write, 0, sizeof(s_write));
     s_write.status = 400;
-    s_write.answerCount = 5;
+    s_write.answerCount = 6;
     entry = &s_write.answers[0];
-    entry->isError = 1;
+    entry->kind = RULE_ACTION_ANSWER_ERROR;
     entry->type = 7;
     Dc_memcpy(entry->address, "/sensors", 8);
     Dc_memcpy(entry->text, "invalid value", 13);
@@ -146,14 +146,15 @@ static void testWriteAnswers(void)
     Dc_memcpy(entry->address, "/groups/3/hidden", 16);
     Dc_memcpy(entry->text, "true", 4);
     entry = &s_write.answers[2];
-    entry->isJoined = 1;
+    entry->kind = RULE_ACTION_ANSWER_ALSO;
     Dc_memcpy(entry->address, "/groups/3/name", 14);
     entry->value = DC_STR("\"Hall\"");
     entry = &s_write.answers[3];
     entry->value = DC_STR("\"/schedules/1 deleted.\"");
     entry = &s_write.answers[4];
-    entry->isRaw = 1;
-    Dc_memcpy(entry->text, "{}", 2);
+    entry->kind = RULE_ACTION_ANSWER_NONE_TAKEN;
+    entry = &s_write.answers[5];
+    entry->kind = RULE_ACTION_ANSWER_NONE_SET;
 }
 
 static void testLegacyAnswers(void)
@@ -194,8 +195,9 @@ static void testLegacyAnswers(void)
     RestApi_WriteAnswers(&answer, &s_write);
     CHECK(testAnswers(&answer, 400, "[{\"error\":{\"address\":\"/sensors\",\"description\":\"invalid value\","
                                     "\"type\":7}},{\"success\":{\"/groups/3/hidden\":true,"
-                                    "\"/groups/3/name\":\"Hall\"}},{\"success\":\"/schedules/1 deleted.\"},{}]"),
-          "a write's answers: an error, two successes joined, a value alone and an entry as written");
+                                    "\"/groups/3/name\":\"Hall\"}},{\"success\":\"/schedules/1 deleted.\"},{},"
+                                    "{\"success\":{}}]"),
+          "a write's answers: an error, two successes of one change, a value alone, and none set of each kind");
 }
 
 static void testEtag(void)
