@@ -11,7 +11,7 @@
 #ifndef CORE_DAYLIGHT_H
 #define CORE_DAYLIGHT_H
 
-/* The gateway's Daylight sensor (docs/internal/sensors-plan.md), as legacy's
+/* The gateway's Daylight sensor, as legacy's
    rest_configuration.cpp keeps it: made when none is, its uniqueid the coordinator's mac and
    -01; every CORE_DAYLIGHT_EVERY_MS, while config/lat and config/long read as numbers
    (config/configured), its state/sunrise and state/sunset of the day, state/daylight between

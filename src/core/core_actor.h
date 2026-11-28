@@ -134,7 +134,7 @@ DcStatus CoreActor_DeleteGroup(uint16_t address);
    result, MODEL_ITEM_REFUSED for no such item too. */
 ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);
 
-/* On the core queue, for the REST API's actor: a device deleted (docs/internal/delete-plan.md):
+/* On the core queue, for the REST API's actor: a device deleted:
    asked to leave, released, its rows deleted from zll.db in turn, and network 0 told to
    forget its link key; one the network alone knows only forgotten there. DC_ERR_NOT_FOUND
    for an IEEE address neither knows, DC_ERR_NO_SPACE while CORE_ACTOR_DELETES_MAX deletes
@@ -180,7 +180,7 @@ void CoreActor_WatchModel(CoreActorModelWatch watch, void *context);
 
 /* The APS indications the model receives and the requests it sends (core_aps.h), told to
    watch on the core queue while they are wanted: for the REST API's actor, whose sockets
-   may ask for them (docs/internal/network-map-plan.md). None is made while they are not.
+   may ask for them. None is made while they are not.
    One watcher; set before the runtime runs. */
 typedef void (*CoreActorApsWatch)(void *context, const CoreAps *aps);
 void CoreActor_WatchAps(CoreActorApsWatch watch, void *context);
