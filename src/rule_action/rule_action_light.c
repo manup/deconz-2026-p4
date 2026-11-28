@@ -1,0 +1,273 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "dc_mem.h"
+#include "rule_action_inner.h"
+
+#define RULE_ACTION_LIGHT_UINT16_MAX 0xffff
+
+/* The light's item of name, 0 when it has none. */
+static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
+{
+    return Model_Value(write->model, Model_ItemOf(write->model, write->device, write->resource, name));
+}
+
+static int64_t ruleActionLightNumber(const RuleActionWrite *write, const char *name, int64_t fallback)
+{
+    const ModelItem *item = ruleActionLightItem(write, name);
+
+    if (!item || !item->isSet)
+        return fallback;
+
+    return item->number;
+}
+
+/* The command's parameter of name: 1 and its range in *min, *max when it has one, 2 when it has
+   none; 0 for no such parameter. */
+static int ruleActionLightParam(const RuleActionWrite *write, const DdfCommand *command, const char *name,
+                                int64_t *min, int64_t *max)
+{
+    uint32_t i;
+
+    for (i = 0; i < command->paramCount; i++)
+    {
+        if (!Dc_streq(DcAtoms_Text(write->model->atoms, command->params[i].name).text, name))
+            continue;
+
+        *min = command->params[i].rangeMin;
+        *max = command->params[i].rangeMax;
+
+        if (command->params[i].hasRange)
+            return 1;
+
+        return 2;
+    }
+
+    return 0;
+}
+
+static DcStr ruleActionLightAddress(uint16_t id, const char *key, char *out, uint32_t cap)
+{
+    return RuleActionInner_Address("/lights/", id, "/state", key, out, cap);
+}
+
+/* A light's command and its key's success. */
+static void ruleActionLightCommand(RuleActionWrite *write, uint16_t id, const char *name, const char *key,
+                                   int64_t value, int isBool, const char *param)
+{
+    char address[RULE_ACTION_ADDRESS_MAX];
+
+    if (write->commandCount == RULE_ACTION_COMMANDS_MAX)
+        return;
+
+    if (isBool)
+        RuleActionInner_SuccessBool(write, ruleActionLightAddress(id, key, address, sizeof(address)), value != 0);
+    else
+        RuleActionInner_SuccessInt(write, ruleActionLightAddress(id, key, address, sizeof(address)), value);
+
+    RuleActionInner_Command(write, name, param, value);
+    write->successes[write->commandCount - 1] = write->answerCount - 1;
+}
+
+/* transitiontime, a parameter of the light's last command when it takes one */
+static void ruleActionLightTransition(RuleActionWrite *write, const DdfCommand *command, int hasTt, int64_t tt)
+{
+    int64_t min;
+    int64_t max;
+
+    if (hasTt && ruleActionLightParam(write, command, "transitiontime", &min, &max))
+        RuleActionInner_Transition(write, tt);
+}
+
+/* A key's verdict as legacy's parameter check gives it: 1 when it is good and does something,
+   its errors in its place otherwise. */
+static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonKey *key, int *hasCommand)
+{
+    char address[RULE_ACTION_ADDRESS_MAX];
+    DdfCommand command;
+    const char *name = key->name;
+    DcStr at = ruleActionLightAddress(id, name, address, sizeof(address));
+    int64_t max = RULE_ACTION_LIGHT_UINT16_MAX;
+    int isCommand = Dc_streq(name, "on") || Dc_streq(name, "bri") || Dc_streq(name, "ct");
+    int isOffered = 0;
+
+    if (Dc_streq(name, "on"))
+        isOffered = Device_CommandOf(write->devices, write->device, write->resource, "on", &command) &&
+                    Device_CommandOf(write->devices, write->device, write->resource, "off", &command);
+    else if (isCommand)
+        isOffered = Device_CommandOf(write->devices, write->device, write->resource, name, &command);
+
+    if (Dc_streq(name, "colormode") && ruleActionLightItem(write, "state/colormode"))
+    {
+        RuleActionInner_Error(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, at,
+                              "parameter, colormode, is not modifiable.", "", "", "");
+        return 0;
+    }
+
+    /* a key of legacy's that p4 has no command for yet is not available */
+    if (!Dc_streq(name, "transitiontime") && !isOffered)
+    {
+        RuleActionInner_Error(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, at, "parameter, ", name,
+                              ", not available", "");
+        return 0;
+    }
+
+    if (isCommand)
+        *hasCommand = 1;
+
+    /* legacy's bounds: bri at most 255, a colour temperature and a transition time 65535 */
+    if (Dc_streq(name, "bri"))
+        max = 0xff;
+
+    if ((Dc_streq(name, "on") && key->value == JSON_KEY_BOOL) ||
+        (!Dc_streq(name, "on") && key->value == JSON_KEY_NUMBER && key->isInteger && key->number >= 0 &&
+         key->number <= (double)max))
+        return 1;
+
+    RuleActionInner_Error(write, RULE_ACTION_ERR_INVALID_VALUE, at, "invalid value, ", key->text, ", for parameter, ",
+                          name);
+    return 0;
+}
+
+int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devices *devices,
+                          const RuleActionSink *sink, uint16_t id, const char *body, uint32_t length)
+{
+    char stateText[RULE_ACTION_ADDRESS_MAX];
+    char address[RULE_ACTION_ADDRESS_MAX];
+    DcStr state = ruleActionLightAddress(id, 0, stateText, sizeof(stateText));
+    const JsonKey *key;
+    const ModelItem *reachable;
+    DdfCommand command;
+    uint32_t i;
+    int64_t min;
+    int64_t max;
+    int64_t value;
+    int64_t tt = 0;
+    uint32_t requestId = 0;
+    int hasCommand = 0;
+    int hasOn = 0;
+    int isTargetOn = 0;
+    int hasBri = 0;
+    int hasCt = 0;
+    int hasTt = 0;
+    int isOn;
+
+    RuleActionInner_Begin(write, model, devices, sink);
+    write->device = Model_ByRestId(model, 1, id, &write->resource);
+
+    if (!write->device)
+        return 0;
+
+    reachable = ruleActionLightItem(write, "state/reachable");
+
+    if (write->device->isUnreachable || (reachable && reachable->isSet && reachable->number == 0))
+    {
+        RuleActionInner_Error(write, RULE_ACTION_ERR_DEVICE_NOT_REACHABLE, state, "resource, ", stateText,
+                              ", is not modifiable. Device is not reachable.", "");
+        return 1;
+    }
+
+    if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_JSON, state, "body contains invalid JSON", "", "",
+                              "");
+        return 1;
+    }
+
+    for (i = 0; i < write->keys.count; i++)
+    {
+        key = &write->keys.keys[i];
+
+        if (!ruleActionLightCheck(write, id, key, &hasCommand))
+            continue;
+
+        if (Dc_streq(key->name, "on"))
+        {
+            hasOn = 1;
+            isTargetOn = key->number != 0;
+        }
+        else if (Dc_streq(key->name, "bri"))
+        {
+            hasBri = 1;
+        }
+        else if (Dc_streq(key->name, "ct"))
+        {
+            hasCt = 1;
+        }
+        else
+        {
+            hasTt = 1;
+            tt = RuleActionInner_Clamp((int64_t)key->number, 0, 0xfffe);
+        }
+    }
+
+    if (!hasCommand)
+        RuleActionInner_Error(write, RULE_ACTION_ERR_MISSING_PARAMETER, state, "missing parameter to set light state",
+                              "", "", "");
+
+    isOn = ruleActionLightNumber(write, "state/on", 0) != 0;
+
+    if (hasOn && isTargetOn)
+    {
+        ruleActionLightCommand(write, id, "on", "on", 1, 1, 0);
+        isOn = 1;
+    }
+
+    if (hasBri && !isOn && ruleActionLightNumber(write, "config/bri/execute_if_off", 0) == 0)
+    {
+        RuleActionInner_Error(write, RULE_ACTION_ERR_DEVICE_OFF, ruleActionLightAddress(id, "bri", address,
+                                                                                       sizeof(address)),
+                              "parameter, bri, is not modifiable. Device is set to off.", "", "", "");
+    }
+    else if (hasBri && !(hasOn && !isTargetOn && hasTt) &&
+             Device_CommandOf(devices, write->device, write->resource, "bri", &command))
+    {
+        /* legacy's 255 is 254; below the command's range its least */
+        value = RuleActionInner_Clamp((int64_t)RuleActionInner_Key(&write->keys, "bri")->number, 0, 0xfe);
+
+        if (ruleActionLightParam(write, &command, "bri", &min, &max) == 1)
+            value = RuleActionInner_Clamp(value, min, max);
+
+        ruleActionLightCommand(write, id, "bri", "bri", value, 0, "bri");
+        ruleActionLightTransition(write, &command, hasTt, tt);
+    }
+
+    if (hasCt && Device_CommandOf(devices, write->device, write->resource, "ct", &command))
+    {
+        /* legacy's clamp to the light's own range, then the command's */
+        value = (int64_t)RuleActionInner_Key(&write->keys, "ct")->number;
+        min = ruleActionLightNumber(write, "cap/color/ct/min", 0);
+        max = ruleActionLightNumber(write, "cap/color/ct/max", 0);
+
+        if (min < 500 && value < min)
+            value = min;
+        else if (max > min && value > max)
+            value = max;
+
+        if (ruleActionLightParam(write, &command, "ct", &min, &max) == 1)
+            value = RuleActionInner_Clamp(value, min, max);
+
+        ruleActionLightCommand(write, id, "ct", "ct", value, 0, "ct");
+        ruleActionLightTransition(write, &command, hasTt, tt);
+    }
+
+    if (hasOn && !isTargetOn)
+        ruleActionLightCommand(write, id, "off", "on", 0, 1, 0);
+
+    /* every good key's command in one request; refused, each is legacy's bridge busy */
+    if (write->commandCount > 0 && sink->requestLight)
+        requestId = sink->requestLight(sink->context, write->device->ieee, write->resource, write->commands,
+                                       write->commandCount);
+
+    for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->commandCount; i++)
+        RuleActionInner_Busy(write, write->successes[i]);
+
+    return 1;
+}

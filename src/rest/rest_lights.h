@@ -61,19 +61,9 @@ int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out);
 /* GET /lights: every light by its id. */
 void RestLights_List(const Model *model, JsonWrite *out);
 
-/* A request of a light's commands, as CoreActor_RequestCommands makes one: *id its id, or 0
-   when it is refused whole. */
-typedef void (*RestLightsRequest)(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *in,
-                                  uint32_t count, uint32_t *id);
-
-/* PUT /lights/<id>/state as legacy's setLightState, into answer: a light not known, one not
-   reachable and a body of no keys answered as legacy's; else each key checked, its error in
-   a QMap's order of the keys, then the light's commands of the good ones (on, bri, ct, off,
-   transitiontime a parameter of bri and ct) asked for in one request, each key's success in
-   legacy's order, or its bridge busy when the request is refused. Legacy's keys p4 has no
-   command for yet are not available. */
-void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id, const RestRoute *route,
-                         const char *body, uint32_t length, RestLightsRequest request, void *context,
-                         RestAnswer *answer);
+/* PUT /lights/<id>/state as legacy's setLightState (RuleAction_LightState), its effects through
+   sink, into answer; a light not known not available. */
+void RestLights_SetState(const Model *model, const Devices *devices, const RuleActionSink *sink, uint16_t id,
+                         const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer);
 
 #endif /* REST_LIGHTS_H */

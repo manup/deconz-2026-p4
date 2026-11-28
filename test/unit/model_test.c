@@ -1395,8 +1395,8 @@ static uint16_t testPutState(const char *body)
     Dc_memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, s_lightJson, sizeof(s_lightJson));
     s_lightRequest = 0;
-    RestLights_SetState(&s_test.model, &s_test.devices, 1, &route, body, (uint32_t)Dc_strnlen(body, 256),
-                        testLightRequest, 0, &answer);
+    RestLights_SetState(&s_test.model, &s_test.devices, &s_actionSink, 1, &route, body,
+                        (uint32_t)Dc_strnlen(body, 256), &answer);
 
     if (JsonWrite_Finish(&answer.json, &text) != DC_OK)
         s_lightJson[0] = '\0';

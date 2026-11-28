@@ -2196,16 +2196,19 @@ static void testLightJson(const ModelDevice *device)
 
 static uint32_t s_lightRequest;
 
-static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                             uint32_t count, uint32_t *id)
+static uint32_t testLightRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                                 uint32_t count)
 {
     DeviceRefusal refusal;
     uint32_t refused;
 
     (void)context;
-    *id = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal, &refused);
-    s_lightRequest = *id;
+    s_lightRequest = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal,
+                                            &refused);
+    return s_lightRequest;
 }
+
+static const RuleActionSink s_lightSink = { testLightRequest, 0, 0, 0 };
 
 /* PUT /lights/<id>/state's answer to body, into json; its status. */
 static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32_t size)
@@ -2220,7 +2223,7 @@ static uint16_t testLightState(uint16_t id, const char *body, char *json, uint32
     memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, json, size);
     s_lightRequest = 0;
-    RestLights_SetState(&s_test.model, &s_test.devices, id, &route, body, (uint32_t)strlen(body), testLightRequest, 0,
+    RestLights_SetState(&s_test.model, &s_test.devices, &s_lightSink, id, &route, body, (uint32_t)strlen(body),
                         &answer);
 
     if (JsonWrite_Finish(&answer.json, &text) != DC_OK)

@@ -71,8 +71,6 @@ typedef struct CoreActor
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
-    CoreActorRunner runner;         /* a schedule's command run by the REST API's routes */
-    void *runnerContext;
     uint8_t isAllGroup;             /* --all-group, set again on the groups when they are restored */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];   /* a group's row to write */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
@@ -180,42 +178,12 @@ static uint32_t coreActorRandom(void *context)
 }
 
 /* a schedule's command, run by the REST actor's routes */
-static uint32_t coreActorActLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                  uint32_t count)
-{
-    DeviceRefusal refusal;
-    uint32_t refused;
-
-    (void)context;
-    return CoreActor_RequestCommands(ieee, resource, commands, count, &refusal, &refused);
-}
-
-static DeviceRefusal coreActorActGroup(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
-                                       uint32_t transitionMs, const ModelGroupAction *action)
-{
-    (void)context;
-    return CoreActor_GroupAction(address, commands, count, transitionMs, action);
-}
-
-/* a write rule_action has not mapped, through the REST actor's routes */
-static int coreActorRunner(void *context, DcStr address, DcStr method, DcStr body)
-{
-    (void)context;
-
-    if (!s_coreActor.runner)
-        return 0;
-
-    return s_coreActor.runner(s_coreActor.runnerContext, address, method, body);
-}
-
 /* a rule's or a schedule's action, as rule_action makes it and gives it to its behaviour */
 static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
 {
-    static const RuleActionSink sink = { coreActorActLight, coreActorActGroup, coreActorRunner, 0 };
-
     (void)context;
-    return RuleAction_Run(&s_coreActor.actionWrite, &s_coreActor.model, &s_coreActor.devices, &sink, address, method,
-                          body);
+    return RuleAction_Run(&s_coreActor.actionWrite, &s_coreActor.model, &s_coreActor.devices, CoreActor_ActionSink(),
+                          address, method, body);
 }
 
 static void coreActorRuleValue(const ModelItem *item, RuleItem *out)
@@ -524,12 +492,6 @@ static void coreActorRestoreSchedules(void)
 
     for (i = 0; i < kept->count; i++)
         (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], kept->pool + kept->at[i], kept->length[i], nowS);
-}
-
-void CoreActor_SetRunner(CoreActorRunner runner, void *context)
-{
-    s_coreActor.runner = runner;
-    s_coreActor.runnerContext = context;
 }
 
 const Schedules *CoreActor_Schedules(void)

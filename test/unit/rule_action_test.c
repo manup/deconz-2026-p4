@@ -9,9 +9,9 @@
  */
 
 /* src/rule_action/rule_action: a write as legacy has one made a typed action: its address read
-   with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, any
-   write not mapped given to the runner, a light there is not answered as legacy's 404. A light's
-   state is unit.model's, on its light with its commands. */
+   with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, its
+   answers as legacy's, any write not mapped given to the runner, a light there is not answered
+   as legacy's 404. A light's state is unit.model's, on its light with its commands. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -23,6 +23,7 @@ static Model s_model;
 static RuleActionWrite s_write;
 static char s_acted[64];
 static uint32_t s_actedMs;
+static ModelGroupAction s_actedAction;
 static uint32_t s_runCount;
 static uint32_t s_lightCount;
 static DeviceRefusal s_groupRefusal;
@@ -52,7 +53,7 @@ static DeviceRefusal testGroup(void *context, uint16_t address, const DeviceComm
     uint32_t i;
 
     (void)context;
-    (void)action;
+    s_actedAction = *action;
     U_sstream_init(&ss, s_acted, sizeof(s_acted));
     U_sstream_put_ulonglong(&ss, address);
 
@@ -78,11 +79,14 @@ static int testRun(void *context, DcStr address, DcStr method, DcStr body)
 
 static const RuleActionSink s_sink = { testLight, testGroup, testRun, 0 };
 
-static int testKind(const char *address, const char *method, RuleActionKind kind, uint16_t id)
+/* the action of address and method: 1 when the runner took it */
+static int testIsRun(const char *address, const char *method)
 {
-    uint16_t got = 9;
+    uint32_t before = s_runCount;
 
-    return RuleAction_Kind(DcStr_Bounded(address, 64), DcStr_Bounded(method, 8), &got) == kind && got == id;
+    (void)RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
+                         DC_STR("{\"on\": true}"));
+    return s_runCount == before + 1;
 }
 
 static int testAct(const char *address, const char *body)
@@ -96,21 +100,6 @@ int main(void)
     ModelSink sink;
     ModelGroup group;
 
-    CHECK(testKind("/lights/5/state", "PUT", RULE_ACTION_LIGHT_STATE, 5) &&
-              testKind("/api/1234567890/lights/5/state", "PUT", RULE_ACTION_LIGHT_STATE, 5) &&
-              testKind("/api/rule/groups/3/action", "PUT", RULE_ACTION_GROUP, 3) &&
-              testKind("/groups/0/action", "PUT", RULE_ACTION_GROUP, 0),
-          "a light's state and a group's action, with legacy's /api/<key> or without");
-    CHECK(testKind("/lights/5/state", "PATCH", RULE_ACTION_OTHER, 0) &&
-              testKind("/lights/5", "PUT", RULE_ACTION_OTHER, 0) &&
-              testKind("/lights/0/state", "PUT", RULE_ACTION_OTHER, 0) &&
-              testKind("/lights/05/state", "PUT", RULE_ACTION_OTHER, 0) &&
-              testKind("/groups/01/action", "PUT", RULE_ACTION_OTHER, 0) &&
-              testKind("/lights/5/state/x", "PUT", RULE_ACTION_OTHER, 0) &&
-              testKind("/sensors/7/state", "PUT", RULE_ACTION_OTHER, 0) &&
-              testKind("/api/", "PUT", RULE_ACTION_OTHER, 0),
-          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
-
     sink.event = testNoEvent;
     sink.context = 0;
     Model_Init(&s_model, &sink, Harness_Atoms());
@@ -118,11 +107,24 @@ int main(void)
     group.address = 3;
     Model_RestoreGroups(&s_model, &group, 1);
 
+    CHECK(!testIsRun("/lights/5/state", "PUT") && !testIsRun("/api/1234567890/lights/5/state", "PUT") &&
+              !testIsRun("/api/rule/groups/3/action", "PUT") && !testIsRun("/groups/0/action", "PUT"),
+          "a light's state and a group's action, with legacy's /api/<key> or without: mapped");
+    CHECK(testIsRun("/lights/5/state", "PATCH") && testIsRun("/lights/5", "PUT") &&
+              testIsRun("/lights/0/state", "PUT") &&
+              testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
+              testIsRun("/lights/5/state/x", "PUT") && testIsRun("/sensors/7/state", "PUT") &&
+              testIsRun("/api/", "PUT"),
+          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: the runner's");
+    s_runCount = 0;
+
     CHECK(testAct("/api/KEY/groups/3/action", "{\"on\": true, \"bri\": 100, \"transitiontime\": 5}") &&
-              Dc_streq(s_acted, "3 bri") && s_actedMs == 900 && s_write.action.on && s_write.action.bri == 100,
+              Dc_streq(s_acted, "3 bri") && s_actedMs == 900 && s_actedAction.on && s_actedAction.bri == 100,
           "a group's action: bri, on with it, groupcast; its lights read back after its transition");
-    CHECK(s_write.answerCount == 3 && Dc_streq(s_write.answers[0].key, "on") && s_write.answers[0].isBool &&
-              Dc_streq(s_write.answers[2].key, "transitiontime") && s_write.answers[2].value == 5,
+    CHECK(s_write.answerCount == 3 && Dc_streq(s_write.answers[0].address, "/groups/3/action/on") &&
+              Dc_streq(s_write.answers[0].text, "true") &&
+              Dc_streq(s_write.answers[2].address, "/groups/3/action/transitiontime") &&
+              Dc_streq(s_write.answers[2].text, "5"),
           "each key's success, in legacy's order");
     s_groupRefusal = DEVICE_REFUSED_FULL;
     CHECK(!testAct("/groups/3/action", "{\"on\": false}"), "the groupcast refused: not 200, the actions end");

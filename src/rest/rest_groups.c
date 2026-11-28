@@ -791,86 +791,13 @@ int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *w
 /* What one PUT …/action takes and answers; the REST thread's alone. */
 static RuleActionWrite s_action;
 
-/* a key's success at /groups/<id>/action/<key> */
-static void restGroupsActionSuccess(JsonWrite *out, uint16_t id, const char *key, int isBool, int64_t value)
-{
-    char address[64];
-    char rest[32];
-    U_SStream ss;
-
-    U_sstream_init(&ss, rest, sizeof(rest));
-    U_sstream_put_str(&ss, "/action/");
-    U_sstream_put_str(&ss, key);
-    RestApi_SuccessBegin(out, restGroupsAddress(id, rest, address, sizeof(address)));
-
-    if (isBool)
-        JsonWrite_Bool(out, value != 0);
-    else
-        JsonWrite_Int(out, value);
-
-    RestApi_SuccessEnd(out);
-}
-
-int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
+int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
                    RestAnswer *answer)
 {
-    RuleActionWrite *write = &s_action;
-    RuleActionResult result = RuleAction_GroupAction(write, model, id, body, length);
-    const RuleActionAnswer *fault = &write->answers[0];
-    char address[64];
-    char parameter[64];
-    char rest[32];
-    U_SStream ss;
-    uint32_t i;
-
-    if (result == RULE_ACTION_NOT_FOUND)
+    if (!RuleAction_GroupAction(&s_action, model, sink, id, body, length))
         return 0;
 
-    (void)restGroupsAddress(id, "/action", address, sizeof(address));
-
-    if (result == RULE_ACTION_INVALID_JSON)
-    {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
-                      DC_STR("body contains invalid JSON"));
-        return 1;
-    }
-
-    /* the first fault alone, at its key's address or the action's */
-    if (result == RULE_ACTION_REFUSED)
-    {
-        if (fault->key)
-        {
-            U_sstream_init(&ss, rest, sizeof(rest));
-            U_sstream_put_str(&ss, "/action/");
-            U_sstream_put_str(&ss, fault->key);
-            (void)restGroupsAddress(id, rest, parameter, sizeof(parameter));
-        }
-        else
-        {
-            (void)restGroupsAddress(id, "/action", parameter, sizeof(parameter));
-        }
-
-        RestApi_Error(answer, 400, fault->type, DcStr_Bounded(parameter, sizeof(parameter)),
-                      DcStr_Bounded(fault->description, sizeof(fault->description)));
-        return 1;
-    }
-
-    if (writer->act(writer->context, write->address, write->commands, write->commandCount, write->transitionMs,
-                    &write->action) != DEVICE_REFUSED_NONE)
-    {
-        RestApi_Error(answer, 503, REST_ERR_INTERNAL, DcStr_Bounded(address, sizeof(address)),
-                      DC_STR("Internal error, 951"));
-        return 1;
-    }
-
-    answer->status = 200;
-    JsonWrite_ArrayBegin(&answer->json);
-
-    for (i = 0; i < write->answerCount; i++)
-        restGroupsActionSuccess(&answer->json, id, write->answers[i].key, write->answers[i].isBool,
-                                write->answers[i].value);
-
-    JsonWrite_ArrayEnd(&answer->json);
+    RestApi_WriteAnswers(answer, &s_action);
     return 1;
 }
 

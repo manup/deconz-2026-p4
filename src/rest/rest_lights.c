@@ -411,92 +411,14 @@ void RestLights_List(const Model *model, JsonWrite *out)
 }
 
 
-#define REST_LIGHTS_TEXT_MAX 160            /* an address */
-
 /* What one call of PUT …/state takes and answers; the REST thread's alone. */
 static RuleActionWrite s_write;
 
-static void restLightsAddress(char *out, uint32_t cap, uint16_t id, const char *key)
+void RestLights_SetState(const Model *model, const Devices *devices, const RuleActionSink *sink, uint16_t id,
+                         const RestRoute *route, const char *body, uint32_t length, RestAnswer *answer)
 {
-    U_SStream ss;
-
-    U_sstream_init(&ss, out, cap);
-    U_sstream_put_str(&ss, "/lights/");
-    U_sstream_put_ulonglong(&ss, id);
-    U_sstream_put_str(&ss, "/state");
-
-    if (key)
-    {
-        U_sstream_put_char(&ss, '/');
-        U_sstream_put_str(&ss, key);
-    }
-}
-
-static void restLightsWriteAnswers(const RuleActionWrite *call, uint16_t id, JsonWrite *out)
-{
-    char address[REST_LIGHTS_TEXT_MAX];
-    const RuleActionAnswer *answer;
-    uint32_t i;
-
-    JsonWrite_ArrayBegin(out);
-
-    for (i = 0; i < call->answerCount; i++)
-    {
-        answer = &call->answers[i];
-        restLightsAddress(address, sizeof(address), id, answer->key);
-
-        if (answer->isError)
-        {
-            RestApi_ErrorEntry(out, answer->type, DcStr_Bounded(address, sizeof(address)),
-                               DcStr_Bounded(answer->description, sizeof(answer->description)));
-            continue;
-        }
-
-        RestApi_SuccessBegin(out, DcStr_Bounded(address, sizeof(address)));
-
-        if (answer->isBool)
-            JsonWrite_Bool(out, answer->value != 0);
-        else
-            JsonWrite_Int(out, answer->value);
-
-        RestApi_SuccessEnd(out);
-    }
-
-    JsonWrite_ArrayEnd(out);
-}
-
-void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id, const RestRoute *route,
-                         const char *body, uint32_t length, RestLightsRequest request, void *context,
-                         RestAnswer *answer)
-{
-    RuleActionWrite *write = &s_write;
-    RuleActionResult result = RuleAction_LightState(write, model, devices, id, body, length);
-    char address[REST_LIGHTS_TEXT_MAX];
-    uint32_t requestId = 0;
-
-    if (result == RULE_ACTION_NOT_FOUND)
-    {
+    if (!RuleAction_LightState(&s_write, model, devices, sink, id, body, length))
         RestApi_NotAvailableResource(answer, route);
-        return;
-    }
-
-    if (result == RULE_ACTION_INVALID_JSON)
-    {
-        restLightsAddress(address, sizeof(address), id, 0);
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
-                      DC_STR("body contains invalid JSON"));
-        return;
-    }
-
-    /* every good key's command in one request; refused, each is legacy's bridge busy */
-    if (result == RULE_ACTION_MADE && write->commandCount > 0)
-    {
-        request(context, write->device->ieee, write->resource, write->commands, write->commandCount, &requestId);
-
-        if (requestId == 0)
-            RuleAction_LightBusy(write);
-    }
-
-    answer->status = 200;
-    restLightsWriteAnswers(write, id, &answer->json);
+    else
+        RestApi_WriteAnswers(answer, &s_write);
 }

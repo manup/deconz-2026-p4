@@ -21,6 +21,7 @@
 #include "http_msg.h"
 #include "json_write.h"
 #include "rest_route.h"
+#include "rule_action.h"
 
 /* legacy's error types (rest_api.h) */
 #define REST_ERR_UNAUTHORIZED 1
@@ -94,6 +95,10 @@ void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
 /* [{"success": {"id": "<id>"}}], its id as text, as legacy answers the group, scene, sensor,
    rule or schedule it made */
 void RestApi_SuccessIdText(RestAnswer *answer, uint32_t id);
+
+/* A write's answers as rule_action gives them: its status, and its list of errors and successes,
+   a joined success written into the one before it, one of no address its value alone. */
+void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */

@@ -115,7 +115,7 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out);
    /groups/<id>/action/<key>; a key not served "not available" (6), a bad value its error;
    every key checked first, as /lights (groups-plan.md §3). 0 for no such group, legacy's All
    group among them unless it is kept (--all-group). */
-int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
+int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RuleActionSink *sink,
                    RestAnswer *answer);
 
 /* POST /groups as legacy's createGroup: a group named name (required, 5; a string of 1 to 32

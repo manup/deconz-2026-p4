@@ -1,0 +1,63 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef RULE_ACTION_INNER_H
+#define RULE_ACTION_INNER_H
+
+/* What the files of rule_action share: a write begun, its answers as legacy writes them, a
+   body's keys and a command's parameters. Not for another module. */
+
+#include "rule_action.h"
+
+/* legacy's errorToMap types */
+#define RULE_ACTION_ERR_INVALID_JSON 2
+#define RULE_ACTION_ERR_RESOURCE_NOT_AVAILABLE 3
+#define RULE_ACTION_ERR_MISSING_PARAMETER 5
+#define RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE 6
+#define RULE_ACTION_ERR_INVALID_VALUE 7
+#define RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE 8
+#define RULE_ACTION_ERR_DEVICE_OFF 201
+#define RULE_ACTION_ERR_DEVICE_NOT_REACHABLE 202
+#define RULE_ACTION_ERR_INTERNAL 901
+
+/* The write begun: no answer, status 200. */
+void RuleActionInner_Begin(RuleActionWrite *write, const Model *model, const Devices *devices,
+                           const RuleActionSink *sink);
+
+/* An error at address, its description of the parts a, b, c and d. */
+void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *a, const char *b,
+                           const char *c, const char *d);
+
+/* The write answered by one error alone, status its status. */
+void RuleActionInner_Fault(RuleActionWrite *write, uint16_t status, uint32_t type, DcStr address, const char *a,
+                           const char *b, const char *c, const char *d);
+
+/* A success at address, its value as JSON; a joined one written into the success before it. */
+void RuleActionInner_Success(RuleActionWrite *write, DcStr address, DcStr value, int isJoined);
+void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int value);
+void RuleActionInner_SuccessInt(RuleActionWrite *write, DcStr address, int64_t value);
+/* a success whose value is text, written as a JSON string */
+void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr text);
+
+/* The answer at index made legacy's bridge busy, an error in its place. */
+void RuleActionInner_Busy(RuleActionWrite *write, uint32_t index);
+
+/* address of prefix, id and rest ("/lights/", 5, "/state/on") into out. */
+DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
+                              uint32_t cap);
+
+const JsonKey *RuleActionInner_Key(const JsonKeys *keys, const char *name);
+int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max);
+
+/* A command with its parameter when it has one; transitiontime, a parameter of the last. */
+void RuleActionInner_Command(RuleActionWrite *write, const char *name, const char *param, int64_t value);
+void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt);
+
+#endif /* RULE_ACTION_INNER_H */

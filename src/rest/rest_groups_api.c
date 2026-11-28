@@ -148,7 +148,7 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
     if (path.kind == REST_GROUPS_ACTION)
     {
         if (!path.hasId ||
-            !RestGroups_Act(CoreActor_Model(), path.id, call->body, call->bodyLength, &s_writer, answer))
+            !RestGroups_Act(CoreActor_Model(), path.id, call->body, call->bodyLength, CoreActor_ActionSink(), answer))
             RestApi_NotAvailableResource(answer, call->route);
 
         return REST_CALL_ANSWERED;

@@ -134,3 +134,50 @@ void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1])
 {
     DcFnv1a_Hex(json.text, json.length, out);
 }
+
+void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write)
+{
+    const RuleActionAnswer *entry;
+    uint32_t i;
+
+    answer->status = write->status;
+    JsonWrite_ArrayBegin(&answer->json);
+
+    for (i = 0; i < write->answerCount; i++)
+    {
+        entry = &write->answers[i];
+
+        if (entry->isError)
+        {
+            RestApi_ErrorEntry(&answer->json, entry->type, DcStr_Bounded(entry->address, sizeof(entry->address)),
+                               DcStr_Bounded(entry->text, sizeof(entry->text)));
+            continue;
+        }
+
+        JsonWrite_ObjectBegin(&answer->json);
+        JsonWrite_Key(&answer->json, DC_STR("success"));
+
+        if (entry->address[0] == '\0')
+        {
+            JsonWrite_Raw(&answer->json, DcStr_Bounded(entry->text, sizeof(entry->text)));
+            JsonWrite_ObjectEnd(&answer->json);
+            continue;
+        }
+
+        JsonWrite_ObjectBegin(&answer->json);
+        JsonWrite_Key(&answer->json, DcStr_Bounded(entry->address, sizeof(entry->address)));
+        JsonWrite_Raw(&answer->json, DcStr_Bounded(entry->text, sizeof(entry->text)));
+
+        /* the successes legacy writes into this one */
+        for (; i + 1 < write->answerCount && !write->answers[i + 1].isError && write->answers[i + 1].isJoined; i++)
+        {
+            JsonWrite_Key(&answer->json, DcStr_Bounded(write->answers[i + 1].address, sizeof(entry->address)));
+            JsonWrite_Raw(&answer->json, DcStr_Bounded(write->answers[i + 1].text, sizeof(entry->text)));
+        }
+
+        JsonWrite_ObjectEnd(&answer->json);
+        JsonWrite_ObjectEnd(&answer->json);
+    }
+
+    JsonWrite_ArrayEnd(&answer->json);
+}

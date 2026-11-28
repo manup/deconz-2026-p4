@@ -98,6 +98,10 @@ int CoreActor_SceneDelete(uint16_t address, uint8_t id);
 typedef int (*CoreActorRunner)(void *context, DcStr address, DcStr method, DcStr body);
 void CoreActor_SetRunner(CoreActorRunner runner, void *context);
 
+/* core_action.c: the sink rule_action's writes take, the REST API's and a rule's or a schedule's
+   alike: the core's calls. */
+const RuleActionSink *CoreActor_ActionSink(void);
+
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
 const Schedules *CoreActor_Schedules(void);
 uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault);
