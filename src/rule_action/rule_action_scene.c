@@ -45,21 +45,76 @@ static void ruleActionSceneBusy(RuleActionWrite *write, DcStr address)
     RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, address, "gateway busy", "", "", "");
 }
 
+/* a new scene's key refused: invalid value at /groups/<id>/scenes/<key> */
+static int ruleActionNewSceneRefused(RuleActionWrite *write, uint16_t id, const JsonKey *key)
+{
+    char address[RULE_ACTION_ADDRESS_MAX];
+
+    (void)RuleActionInner_Address("/groups/", id, "/scenes", key->name, address, sizeof(address));
+    RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
+                          "invalid value, ", key->text, ", for parameter, ", address);
+    return 0;
+}
+
+/* a new scene's name, trimmed, of 32 characters at most and no other's of the group, and its id,
+   none another scene has: 1, or 0 and the fault */
+static int ruleActionNewSceneKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
+                                  DcStr *name, uint8_t *sceneId)
+{
+    const ModelScenes *scenes = &write->in->model->scenes;
+    const ModelScene *other;
+    const JsonKey *key = JsonKeys_Find(&write->keys, "name");
+    uint32_t i;
+
+    *name = DC_STR("");
+    *sceneId = 0;
+
+    if (key)
+        *name = DcStr_Trimmed(JsonKey_Text(key));
+
+    if (key && (key->value != JSON_KEY_STRING || name->length > MODEL_SCENE_NAME_MAX))
+        return ruleActionNewSceneRefused(write, id, key);
+
+    for (i = 0; key && i < 256; i++)
+    {
+        other = ModelScenes_FindConst(scenes, group->address, (uint8_t)i);
+
+        if (other && !other->isDeleted && DcStr_Equal(DC_TEXT_GET(other->name), *name))
+        {
+            ruleActionSceneDuplicate(write, at, key->text);
+            return 0;
+        }
+    }
+
+    key = JsonKeys_Find(&write->keys, "id");
+
+    if (!key)
+        return 1;
+
+    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
+        return ruleActionNewSceneRefused(write, id, key);
+
+    *sceneId = (uint8_t)key->number;
+    other = ModelScenes_FindConst(scenes, group->address, *sceneId);
+
+    if (other && !other->isDeleted)
+    {
+        ruleActionSceneDuplicate(write, at, key->text);
+        return 0;
+    }
+
+    return 1;
+}
+
 int RuleActionInner_SceneCreate(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
-    const RuleActionInputs *in = write->in;
-    const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
-    const ModelGroup *group = ModelGroups_ById(&model->groups, id);
-    const ModelScene *other;
-    const JsonKey *key;
+    const ModelGroup *group = ModelGroups_ById(&write->in->model->groups, id);
     char scenes[RULE_ACTION_ADDRESS_MAX];
     char address[RULE_ACTION_ADDRESS_MAX];
     DcStr at;
-    DcStr name = DC_STR("");
-    uint8_t sceneId = 0;
+    DcStr name;
+    uint8_t sceneId;
     uint8_t made;
-    uint32_t i;
 
     if (!group)
         return 0;
@@ -74,64 +129,16 @@ int RuleActionInner_SceneCreate(RuleActionWrite *write, uint16_t id, const char 
         return 1;
     }
 
-    key = JsonKeys_Find(&write->keys, "name");
+    if (!ruleActionNewSceneKeys(write, group, id, at, &name, &sceneId))
+        return 1;
 
-    if (key)
-    {
-        name = DcStr_Trimmed(JsonKey_Text(key));
-
-        if (key->value != JSON_KEY_STRING || name.length > MODEL_SCENE_NAME_MAX)
-        {
-            (void)RuleActionInner_Address("/groups/", id, "/scenes/name", 0, address, sizeof(address));
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
-                                  "invalid value, ", key->text, ", for parameter, ", address);
-            return 1;
-        }
-
-        /* a name another scene of the group has */
-        for (i = 0; i < 256; i++)
-        {
-            other = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)i);
-
-            if (other && !other->isDeleted && DcStr_Equal(DC_TEXT_GET(other->name), name))
-            {
-                ruleActionSceneDuplicate(write, at, key->text);
-                return 1;
-            }
-        }
-    }
-
-    key = JsonKeys_Find(&write->keys, "id");
-
-    if (key)
-    {
-        if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > 255)
-        {
-            (void)RuleActionInner_Address("/groups/", id, "/scenes/id", 0, address, sizeof(address));
-            RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE, DcStr_Bounded(address, sizeof(address)),
-                                  "invalid value, ", key->text, ", for parameter, ", address);
-            return 1;
-        }
-
-        sceneId = (uint8_t)key->number;
-        other = ModelScenes_FindConst(&model->scenes, group->address, sceneId);
-
-        if (other && !other->isDeleted)
-        {
-            ruleActionSceneDuplicate(write, at, key->text);
-            return 1;
-        }
-    }
-
-    made = sink->makeScene(group->address, sceneId, name);
+    made = write->in->sink->makeScene(group->address, sceneId, name);
 
     if (made == 0)
-    {
         ruleActionSceneBusy(write, at);
-        return 1;
-    }
+    else
+        RuleActionInner_SuccessId(write, made);
 
-    RuleActionInner_SuccessId(write, made);
     return 1;
 }
 
