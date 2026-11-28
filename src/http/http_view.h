@@ -11,7 +11,7 @@
 #ifndef HTTP_VIEW_H
 #define HTTP_VIEW_H
 
-/* Who a request's client is, as http-plan.md §4 decides it: local only when its peer is
+/* Who a request's client is: local only when its peer is
    the loopback and it names no proxy's forwarding, so a client behind a proxy on this
    host is never taken for this host's own (legacy takes it so: authorisation.cpp, its
    peerAddress). No proxy is trusted yet, so forwarding fields are never read for the

@@ -12,7 +12,7 @@
 #define HTTP_EVENTS_H
 
 /* Which WebSocket client holds which slot of an event that replaces the last, the web
-   app's snapshot (http-plan.md §2). Pure: the http actor's slots and clients by index,
+   app's snapshot. Pure: the http actor's slots and clients by index,
    no socket and no message; the caller's struct.
 
    A client holds at most two: the one it is sending, and the newest, waiting. A newer

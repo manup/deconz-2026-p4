@@ -11,7 +11,7 @@
 #ifndef HTTP_CONN_H
 #define HTTP_CONN_H
 
-/* One HTTP connection as a pure state machine (docs/internal/http-plan.md §3): octets
+/* One HTTP connection as a pure state machine: octets
    and the time in, requests and octets to send out. It knows no socket, so its caller
    reads and writes them, and the suites drive it by hand.
 

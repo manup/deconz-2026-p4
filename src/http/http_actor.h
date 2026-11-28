@@ -11,7 +11,7 @@
 #ifndef HTTP_ACTOR_H
 #define HTTP_ACTOR_H
 
-/* The http actor (docs/internal/http-plan.md §2, webapp-plan.md §3): HTTP/1.1 on a
+/* The http actor: HTTP/1.1 on a
    thread and queue of its own, the io thread, a component of the supervisor
    (lifecycle.h). The thread polls its sockets for HTTP_ACTOR_POLL_MS, then serves its
    queue, so a message waits at most that long.
@@ -44,13 +44,13 @@
    socket that takes no frame in HTTP_CONN_FRAME_MS is gone.
 
    A site is a handler with its files, its policy and its paths; a listener serves one
-   or more sites, so the web app and the REST API share one port (http-plan.md §3).
+   or more sites, so the web app and the REST API share one port.
    Each request is a site's, by its path: a GET or HEAD of a file of a site's table;
    else the site whose own path it is; else the one that takes every path no other
    does, the REST API's, as legacy's port serves any path not a file. A WebSocket's
    handshake is so too, its files left out: on the web app's path its, on any other
    the REST API's, as legacy upgrades on any path. A path no site takes is 404. Every
-   answer carries its site's Content-Security-Policy. An API site's (http-plan.md §1)
+   answer carries its site's Content-Security-Policy. An API site's
    every method goes to its handler with its body in the slot, OPTIONS is answered here
    as legacy answers it, and every answer carries legacy's Access-Control-Allow-Origin;
    a request is local only when its peer is the loopback and it names no proxy's
@@ -84,7 +84,7 @@
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 
 /* The store of the answers' bodies and the events (http_store.h): for 1 to 2 clients of a network of up
-   to 350 devices, whose full state is some 1 MB (http-plan.md §9); a build may set it
+   to 350 devices, whose full state is some 1 MB; a build may set it
    larger (DECONZ_HTTP_STORE_BYTES). */
 #ifndef HTTP_ACTOR_STORE_BYTES
 #define HTTP_ACTOR_STORE_BYTES (2u * 1024 * 1024)

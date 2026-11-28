@@ -11,7 +11,7 @@
 #ifndef HTTP_MSG_H
 #define HTTP_MSG_H
 
-/* What the http actor and the actor that answers its requests say (http-plan.md §2).
+/* What the http actor and the actor that answers its requests say.
    Both are notifications: an answer may take longer than the service lets a request
    wait, and the http actor keeps its own deadline (a 504).
 
