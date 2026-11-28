@@ -322,6 +322,8 @@ int main(void)
               Dc_streq(s_write.answers[2].address, "/groups/3/action/transitiontime") &&
               Dc_streq(s_write.answers[2].text, "5"),
           "each key's success, in legacy's order");
+    CHECK(testAct("//groups//3/action/", "{\"on\": true}") && Dc_streq(s_acted, "3 on"),
+          "an address of empty parts: skipped, as legacy's request handler splits a path");
     s_groupRefusal = DEVICE_REFUSED_FULL;
     CHECK(!testAct("/groups/3/action", "{\"on\": false}"), "the groupcast refused: not 200, the actions end");
     s_groupRefusal = DEVICE_REFUSED_NONE;

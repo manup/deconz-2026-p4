@@ -17,11 +17,11 @@
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
-    RuleActionRoute path;
+    ApiRoute path;
 
     RestApi_Route(call, &path);
 
-    if (path.kind == RULE_ACTION_ROUTE_NONE)
+    if (path.kind == API_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)
@@ -33,7 +33,7 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (path.kind == RULE_ACTION_ROUTE_SCHEDULES)
+    if (path.kind == API_ROUTE_SCHEDULES)
     {
         answer->status = 200;
         RestSchedules_List(CoreActor_Schedules(), &answer->json);

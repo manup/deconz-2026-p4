@@ -16,7 +16,7 @@
 RestCallResult RestSensorsApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
-    RuleActionRoute path;
+    ApiRoute path;
     uint32_t nowMs = (uint32_t)Pl_MonotonicMs();
     uint64_t wallMs = Pl_WallClockMs();
     uint64_t startMs;
@@ -24,7 +24,7 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
 
     RestApi_Route(call, &path);
 
-    if (path.kind == RULE_ACTION_ROUTE_NONE)
+    if (path.kind == API_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)
@@ -36,7 +36,7 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (path.kind == RULE_ACTION_ROUTE_SENSORS_NEW)
+    if (path.kind == API_ROUTE_SENSORS_NEW)
     {
         answer->status = 200;
         round = CoreActor_SearchRound(&startMs);
@@ -44,7 +44,7 @@ RestCallResult RestSensorsApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (path.kind == RULE_ACTION_ROUTE_SENSORS)
+    if (path.kind == API_ROUTE_SENSORS)
     {
         answer->status = 200;
         RestSensors_List(CoreActor_Model(), nowMs, wallMs, &answer->json);

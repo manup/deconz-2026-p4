@@ -162,7 +162,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 Every write a rule's or a schedule's action can reach: each of the REST API's but `/devices`, a
 rule's of the resources `Rules_CheckActions` takes, a schedule's of any. PATCH is PUT where p4's
 REST API takes it. `/alarmsystems` and a top-level `/scenes` have no route in p4: a 404 either
-way. A path is routed by `rule_action`'s one table of legacy's paths, the REST API's calls and a
+way. A path is routed by `api_path`'s one table of legacy's paths, the REST API's calls and a
 rule's or a schedule's action alike. A GET changes nothing and answers 200 for a path that has GET
 and its object there, a scene its own; a rule never runs one, as legacy's `triggerRule` runs PUT
 and POST alone, and a schedule's answer is only counted. Each write's answers are given by `rule_action`

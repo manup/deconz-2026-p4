@@ -2216,7 +2216,7 @@ static void testPut(const RestRoute *route, const char *body, uint32_t length, c
                     RestAnswer *answer)
 {
     RuleActionInputs in = { .model = &s_test.model, .devices = &s_test.devices, .sink = sink };
-    RuleActionRoute path;
+    ApiRoute path;
     RestCall call;
 
     memset(&call, 0, sizeof(call));

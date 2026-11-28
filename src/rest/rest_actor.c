@@ -296,7 +296,7 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
 
     for (i = 0; i < sizeof(s_resources) / sizeof(s_resources[0]); i++)
     {
-        if (DcStr_Equal(route->name, DcStr_Bounded(s_resources[i].name, 32)))
+        if (DcStr_Equal(route->path.resource, DcStr_Bounded(s_resources[i].name, 32)))
             return &s_resources[i];
     }
 
@@ -328,14 +328,14 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         return;
     }
 
-    if (!RestKeys_Has(&s_rest.keys, route.key))
+    if (!RestKeys_Has(&s_rest.keys, route.path.key))
     {
-        RestApi_Error(answer, 403, REST_ERR_UNAUTHORIZED, route.resource, DC_STR("unauthorized user"));
+        RestApi_Error(answer, 403, REST_ERR_UNAUTHORIZED, route.path.address, DC_STR("unauthorized user"));
         return;
     }
 
     /* GET /api/<key>: the whole state, as legacy's getFullState */
-    if (route.name.length == 0 && (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD))
+    if (route.path.resource.length == 0 && (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD))
     {
         answer->status = 200;
         RestConfigApi_FullState(&answer->json);
@@ -412,7 +412,7 @@ static void restUpgrade(const HttpMsgRequest *request)
     /* any other path, as legacy's on its WebSocket port, its event stream, needing no key */
     if (stream == 0)
         restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_LEGACY);
-    else if (!RestKeys_Has(&s_rest.keys, route.key))
+    else if (!RestKeys_Has(&s_rest.keys, route.path.key))
         restAnswerSite(request, 403, HTTP_STORE_NONE);
     else
         restAnswerOf(request, 101, HTTP_STORE_NONE, stream);

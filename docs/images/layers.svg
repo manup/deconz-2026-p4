@@ -1,4 +1,4 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="818" viewBox="-10 0 1120 818"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="870" viewBox="-10 0 1120 870"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">MODULES: ONE LIBRARY EACH, LINKED DOWNWARDS</text>
 <text class="f-lead" x="24" y="54">a module links only the rows below it; the platform layer alone touches the system</text>
 <text class="f-lab" x="80" y="94">src/</text>
@@ -17,80 +17,83 @@
 <text class="f-sub" x="92" y="241">the model's actor</text>
 <rect class="f-blk" x="80" y="258" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="277">rule_action</text>
-<text class="f-sub" x="92" y="293">legacy's paths and writes: a client's, a rule's, a schedule's</text>
+<text class="f-sub" x="92" y="293">legacy's writes: a client's, a rule's, a schedule's</text>
 <rect class="f-blk" x="80" y="310" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="329">device</text>
 <text class="f-sub" x="92" y="345">what devices do: interview, bind, read, ask</text>
 <rect class="f-blk" x="80" y="362" width="660" height="44" rx="2"/>
-<text class="f-id" x="92" y="381">model</text>
-<text class="f-sub" x="92" y="397">what devices are, and what is kept of them</text>
-<rect class="f-blk" x="80" y="414" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="92" y="433">net</text>
-<text class="f-sub" x="92" y="449">one Zigbee network</text>
-<rect class="f-blk" x="302.667" y="414" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="314.667" y="433">ddf</text>
-<text class="f-sub" x="314.667" y="449">device descriptions</text>
-<rect class="f-blk" x="525.333" y="414" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="537.333" y="433">zcl</text>
-<text class="f-sub" x="537.333" y="449">ZCL and ZDP codecs</text>
-<rect class="f-keep" x="768" y="414" width="150" height="44" rx="2"/>
-<text class="f-id" x="780" y="433">phoscon_zbstack</text>
-<text class="f-sub" x="780" y="449">the Zigbee stack</text>
-<rect class="f-keep" x="926" y="414" width="150" height="44" rx="2"/>
-<text class="f-id" x="938" y="433">cj</text>
-<text class="f-sub" x="938" y="449">JSON reader</text>
+<text class="f-id" x="92" y="381">api_path</text>
+<text class="f-sub" x="92" y="397">legacy's API paths: what a path names for a method</text>
+<rect class="f-blk" x="80" y="414" width="660" height="44" rx="2"/>
+<text class="f-id" x="92" y="433">model</text>
+<text class="f-sub" x="92" y="449">what devices are, and what is kept of them</text>
 <rect class="f-blk" x="80" y="466" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="92" y="485">store</text>
-<text class="f-sub" x="92" y="501">the database</text>
+<text class="f-id" x="92" y="485">net</text>
+<text class="f-sub" x="92" y="501">one Zigbee network</text>
 <rect class="f-blk" x="302.667" y="466" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="314.667" y="485">http</text>
-<text class="f-sub" x="314.667" y="501">HTTP and WebSockets</text>
+<text class="f-id" x="314.667" y="485">ddf</text>
+<text class="f-sub" x="314.667" y="501">device descriptions</text>
 <rect class="f-blk" x="525.333" y="466" width="214.667" height="44" rx="2"/>
-<text class="f-id" x="537.333" y="485">js</text>
-<text class="f-sub" x="537.333" y="501">the DDFs' JavaScript</text>
-<rect class="f-keep" x="768" y="466" width="308" height="44" rx="2"/>
-<text class="f-id" x="780" y="492.5">sqlite3</text>
-<rect class="f-blk" x="80" y="518" width="326" height="44" rx="2"/>
-<text class="f-id" x="92" y="537">runtime</text>
-<text class="f-sub" x="92" y="553">actors, threads, timers</text>
-<rect class="f-blk" x="414" y="518" width="326" height="44" rx="2"/>
-<text class="f-id" x="426" y="537">json</text>
-<text class="f-sub" x="426" y="553">JSON out</text>
+<text class="f-id" x="537.333" y="485">zcl</text>
+<text class="f-sub" x="537.333" y="501">ZCL and ZDP codecs</text>
+<rect class="f-keep" x="768" y="466" width="150" height="44" rx="2"/>
+<text class="f-id" x="780" y="485">phoscon_zbstack</text>
+<text class="f-sub" x="780" y="501">the Zigbee stack</text>
+<rect class="f-keep" x="926" y="466" width="150" height="44" rx="2"/>
+<text class="f-id" x="938" y="485">cj</text>
+<text class="f-sub" x="938" y="501">JSON reader</text>
+<rect class="f-blk" x="80" y="518" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="92" y="537">store</text>
+<text class="f-sub" x="92" y="553">the database</text>
+<rect class="f-blk" x="302.667" y="518" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="314.667" y="537">http</text>
+<text class="f-sub" x="314.667" y="553">HTTP and WebSockets</text>
+<rect class="f-blk" x="525.333" y="518" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="537.333" y="537">js</text>
+<text class="f-sub" x="537.333" y="553">the DDFs' JavaScript</text>
 <rect class="f-keep" x="768" y="518" width="308" height="44" rx="2"/>
-<text class="f-id" x="780" y="537">actor_model</text>
-<text class="f-sub" x="780" y="553">the actor service</text>
-<rect class="f-blk" x="80" y="570" width="660" height="44" rx="2"/>
-<text class="f-id" x="92" y="589">log</text>
-<text class="f-sub" x="92" y="605">the process log</text>
-<rect class="f-tag" x="80" y="630" width="47.304" height="24" rx="1"/>
-<text class="f-id" x="88" y="646.5">pl.h</text>
-<rect class="f-tag" x="131.304" y="630" width="78.608" height="24" rx="1"/>
-<text class="f-id" x="139.304" y="646.5">pl_net.h</text>
-<path class="f-out" d="M217.912 642 L740 642"/>
-<text class="f-sub" x="740" y="634" text-anchor="end">src/ above reaches the system and the C library only through these</text>
-<rect class="f-blk" x="80" y="670" width="326" height="44" rx="2"/>
-<text class="f-id" x="92" y="689">pl_posix</text>
-<text class="f-sub" x="92" y="705">Linux · macOS · the BSDs</text>
-<rect class="f-owe" x="414.75" y="670.75" width="324.5" height="42.5" rx="2"/>
-<text class="f-id" x="426" y="689">pl_win32</text>
-<text class="f-sub" x="426" y="705">Windows: a stub</text>
-<rect class="f-keep" x="768" y="670" width="308" height="44" rx="2"/>
-<text class="f-id" x="780" y="689">u_threads</text>
-<text class="f-sub" x="780" y="705">pthreads · Win32</text>
-<rect class="f-blk" x="80" y="722" width="660" height="44" rx="2"/>
-<text class="f-id" x="92" y="741">base</text>
-<text class="f-sub" x="92" y="757">text, atoms, arenas, digests</text>
+<text class="f-id" x="780" y="544.5">sqlite3</text>
+<rect class="f-blk" x="80" y="570" width="326" height="44" rx="2"/>
+<text class="f-id" x="92" y="589">runtime</text>
+<text class="f-sub" x="92" y="605">actors, threads, timers</text>
+<rect class="f-blk" x="414" y="570" width="326" height="44" rx="2"/>
+<text class="f-id" x="426" y="589">json</text>
+<text class="f-sub" x="426" y="605">JSON out</text>
+<rect class="f-keep" x="768" y="570" width="308" height="44" rx="2"/>
+<text class="f-id" x="780" y="589">actor_model</text>
+<text class="f-sub" x="780" y="605">the actor service</text>
+<rect class="f-blk" x="80" y="622" width="660" height="44" rx="2"/>
+<text class="f-id" x="92" y="641">log</text>
+<text class="f-sub" x="92" y="657">the process log</text>
+<rect class="f-tag" x="80" y="682" width="47.304" height="24" rx="1"/>
+<text class="f-id" x="88" y="698.5">pl.h</text>
+<rect class="f-tag" x="131.304" y="682" width="78.608" height="24" rx="1"/>
+<text class="f-id" x="139.304" y="698.5">pl_net.h</text>
+<path class="f-out" d="M217.912 694 L740 694"/>
+<text class="f-sub" x="740" y="686" text-anchor="end">src/ above reaches the system and the C library only through these</text>
+<rect class="f-blk" x="80" y="722" width="326" height="44" rx="2"/>
+<text class="f-id" x="92" y="741">pl_posix</text>
+<text class="f-sub" x="92" y="757">Linux · macOS · the BSDs</text>
+<rect class="f-owe" x="414.75" y="722.75" width="324.5" height="42.5" rx="2"/>
+<text class="f-id" x="426" y="741">pl_win32</text>
+<text class="f-sub" x="426" y="757">Windows: a stub</text>
 <rect class="f-keep" x="768" y="722" width="308" height="44" rx="2"/>
-<text class="f-id" x="780" y="741">u_bstream · u_sstream</text>
-<text class="f-sub" x="780" y="757">u_base64 too</text>
-<path class="f-out" d="M38 102 L38 766" marker-end="url(#a-ink)"/>
-<text class="f-cap" x="34" y="434" text-anchor="middle" transform="rotate(-90 34 434)">EACH LINKS ONLY WHAT IS BELOW</text>
-<rect class="f-blk" x="24" y="793" width="18" height="12" rx="1"/>
-<text class="f-sub" x="50" y="802">a module of src/, one library</text>
-<rect class="f-keep" x="227.12" y="793" width="18" height="12" rx="1"/>
-<text class="f-sub" x="253.12" y="802">vendored, compiled as it is</text>
-<rect class="f-owe" x="420.43" y="793.75" width="16.5" height="10.5" rx="1"/>
-<text class="f-sub" x="445.68" y="802">a stub</text>
-<rect class="f-tag" x="501.36" y="793" width="18" height="12" rx="1"/>
-<text class="f-sub" x="527.36" y="802">the platform's interface</text>
+<text class="f-id" x="780" y="741">u_threads</text>
+<text class="f-sub" x="780" y="757">pthreads · Win32</text>
+<rect class="f-blk" x="80" y="774" width="660" height="44" rx="2"/>
+<text class="f-id" x="92" y="793">base</text>
+<text class="f-sub" x="92" y="809">text, atoms, arenas, digests</text>
+<rect class="f-keep" x="768" y="774" width="308" height="44" rx="2"/>
+<text class="f-id" x="780" y="793">u_bstream · u_sstream</text>
+<text class="f-sub" x="780" y="809">u_base64 too</text>
+<path class="f-out" d="M38 102 L38 818" marker-end="url(#a-ink)"/>
+<text class="f-cap" x="34" y="460" text-anchor="middle" transform="rotate(-90 34 460)">EACH LINKS ONLY WHAT IS BELOW</text>
+<rect class="f-blk" x="24" y="845" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="854">a module of src/, one library</text>
+<rect class="f-keep" x="227.12" y="845" width="18" height="12" rx="1"/>
+<text class="f-sub" x="253.12" y="854">vendored, compiled as it is</text>
+<rect class="f-owe" x="420.43" y="845.75" width="16.5" height="10.5" rx="1"/>
+<text class="f-sub" x="445.68" y="854">a stub</text>
+<rect class="f-tag" x="501.36" y="845" width="18" height="12" rx="1"/>
+<text class="f-sub" x="527.36" y="854">the platform's interface</text>
 </svg>

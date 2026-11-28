@@ -13,16 +13,8 @@
 #include "u_sstream_ex.h"
 #include "rule_action_inner.h"
 
-#define RULE_ACTION_PATH_PARTS 4            /* /groups/<id>/scenes/<sid>/recall after its resource */
 
 /* A write's path: its resource and the parts after it, legacy's /api/<key> left out. */
-typedef struct RuleActionPath
-{
-    DcStr key;                              /* legacy's /api/<key>'s, a rule's owner */
-    DcStr resource;
-    uint32_t partCount;
-    DcStr parts[RULE_ACTION_PATH_PARTS];
-} RuleActionPath;
 
 void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
 {
@@ -237,44 +229,9 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-/* address read into *out, legacy's /api/<key> before its resource or none; 0 for another path */
-static int ruleActionPath(DcStr address, RuleActionPath *out)
-{
-    DcStr rest = address;
-    DcStr part;
-
-    Dc_memset(out, 0, sizeof(*out));
-
-    if (!DcStr_StartsWith(rest, DC_STR("/")))
-        return 0;
-
-    rest = DcStr_Make(rest.text + 1, rest.length - 1);
-
-    if (DcStr_StartsWith(rest, DC_STR("api/")))
-    {
-        rest = DcStr_Make(rest.text + 4, rest.length - 4);
-
-        if (!DcStr_Split(&rest, '/', &part) || part.length == 0 || !rest.text)
-            return 0;
-
-        out->key = part;
-    }
-
-    if (!DcStr_Split(&rest, '/', &out->resource) || out->resource.length == 0)
-        return 0;
-
-    while (rest.text && out->partCount < RULE_ACTION_PATH_PARTS)
-    {
-        (void)DcStr_Split(&rest, '/', &out->parts[out->partCount]);
-        out->partCount++;
-    }
-
-    return !rest.text;
-}
-
 /* a GET as legacy's handlers answer one: 200 for a path of the API's with the method and its
    object there, or the config; nothing changed */
-static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *route)
+static int ruleActionGet(const RuleActionInputs *in, const ApiRoute *route)
 {
     const Model *model = in->model;
     const ModelGroup *group;
@@ -286,18 +243,18 @@ static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *rout
 
     switch (route->kind)
     {
-    case RULE_ACTION_ROUTE_LIGHT:
+    case API_ROUTE_LIGHT:
         return Model_ByRestId(model, 1, route->id, &resource) != 0;
 
-    case RULE_ACTION_ROUTE_SENSOR:
+    case API_ROUTE_SENSOR:
         return Model_ByRestId(model, 0, Model_SensorRestId(model, route->idText), &resource) != 0 ||
                ModelVirtuals_ByIdConst(&model->virtuals, Model_SensorRestId(model, route->idText));
 
-    case RULE_ACTION_ROUTE_GROUP:
-    case RULE_ACTION_ROUTE_SCENES:
+    case API_ROUTE_GROUP:
+    case API_ROUTE_SCENES:
         return route->hasId && ModelGroups_ById(&model->groups, route->id) != 0;
 
-    case RULE_ACTION_ROUTE_SCENE:
+    case API_ROUTE_SCENE:
         group = ModelGroups_ById(&model->groups, route->id);
         scene = 0;
 
@@ -306,14 +263,14 @@ static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *rout
 
         return scene && !scene->isDeleted;
 
-    case RULE_ACTION_ROUTE_RULE:
+    case API_ROUTE_RULE:
         return route->hasId && Rules_Find(in->rules, route->id) != 0;
 
-    case RULE_ACTION_ROUTE_SCHEDULE:
+    case API_ROUTE_SCHEDULE:
         return route->hasId && Schedules_Find(in->schedules, route->id) != 0;
 
     default:
-        return route->kind != RULE_ACTION_ROUTE_NONE;
+        return route->kind != API_ROUTE_NONE;
     }
 }
 
@@ -321,13 +278,13 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
                    DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = Http_Method(method);
-    RuleActionRoute route;
-    RuleActionPath path;
+    ApiRoute route;
+    ApiPath path;
 
-    if (!ruleActionPath(address, &path))
+    if (!ApiPath_Parse(address, &path) || path.resource.length == 0 || (path.hasApi && path.key.length == 0))
         return 0;
 
-    RuleAction_Route(path.resource, path.parts, path.partCount, verb, &route);
+    ApiRoute_Of(&path, verb, &route);
 
     if (verb == HTTP_METHOD_GET)
         return ruleActionGet(in, &route);

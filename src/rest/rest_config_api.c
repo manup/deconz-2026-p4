@@ -164,11 +164,11 @@ void RestConfigApi_FullState(JsonWrite *out)
 
 RestCallResult RestConfigApi_Call(const RestCall *call)
 {
-    RuleActionRoute path;
+    ApiRoute path;
 
     RestApi_Route(call, &path);
 
-    if (path.kind == RULE_ACTION_ROUTE_NONE)
+    if (path.kind == API_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)

@@ -42,9 +42,10 @@ void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route)
 
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_str(&ss, "resource, ");
-    U_sstream_put_strn(&ss, route->resource.text, route->resource.length);
+    U_sstream_put_strn(&ss, route->path.address.text, route->path.address.length);
     U_sstream_put_str(&ss, ", not available");
-    RestApi_Error(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+    RestApi_Error(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, route->path.address,
+                  DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
 void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result)
@@ -64,8 +65,9 @@ void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod
     U_sstream_put_str(&ss, Http_MethodName(method));
 
     U_sstream_put_str(&ss, ", not available for resource, ");
-    U_sstream_put_strn(&ss, route->resource.text, route->resource.length);
-    RestApi_Error(answer, 404, REST_ERR_METHOD_NOT_AVAILABLE, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+    U_sstream_put_strn(&ss, route->path.address.text, route->path.address.length);
+    RestApi_Error(answer, 404, REST_ERR_METHOD_NOT_AVAILABLE, route->path.address,
+                  DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
 void RestApi_SuccessId(RestAnswer *answer, uint32_t id)
@@ -177,16 +179,14 @@ int RestApi_WriteFound(const RuleActionWrite *write, int isFound, RestAnswer *an
     return isFound;
 }
 
-void RestApi_Route(const RestCall *call, RuleActionRoute *out)
+void RestApi_Route(const RestCall *call, ApiRoute *out)
 {
-    const RestRoute *route = call->route;
-
-    RuleAction_Route(route->name, route->parts + 3, route->partCount - 3, call->method, out);
+    ApiRoute_Of(&call->route->path, call->method, out);
 }
 
-void RestApi_Write(const RestCall *call, const RuleActionRoute *route, const RuleActionInputs *in)
+void RestApi_Write(const RestCall *call, const ApiRoute *route, const RuleActionInputs *in)
 {
-    if (RuleAction_Write(call->write, in, route, call->method, call->route->key,
+    if (RuleAction_Write(call->write, in, route, call->method, call->route->path.key,
                          DcStr_Make(call->body, call->bodyLength)))
         RestApi_WriteAnswers(call->answer, call->write);
     else

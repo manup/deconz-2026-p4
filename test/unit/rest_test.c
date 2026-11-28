@@ -48,15 +48,16 @@ static void testRoutes(void)
     testParse("/description.xml", HTTP_METHOD_GET);
     CHECK(s_route.kind == REST_ROUTE_NONE, "a path not under /api: none");
     testParse("/api/KEY", HTTP_METHOD_GET);
-    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.key, "KEY") && s_route.name.length == 0 &&
-          testIs(s_route.resource, "/"), "/api/<key>: its key, no resource, the address /");
+    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.path.key, "KEY") && s_route.path.resource.length == 0 &&
+          testIs(s_route.path.address, "/"), "/api/<key>: its key, no resource, the address /");
 
     testParse("/api/KEY/devices", HTTP_METHOD_GET);
-    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.key, "KEY") && testIs(s_route.name, "devices") &&
-          testIs(s_route.resource, "/devices"), "GET /api/<key>/devices, its key, its resource's name and address");
+    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.path.key, "KEY") &&
+              testIs(s_route.path.resource, "devices") && testIs(s_route.path.address, "/devices"),
+          "GET /api/<key>/devices, its key, its resource's name and address");
     CHECK(s_devices.kind == REST_DEVICES_LIST && s_devices.isMethodKnown, "the listing of /devices");
     testParse("//api//KEY//devices/", HTTP_METHOD_GET);
-    CHECK(s_devices.kind == REST_DEVICES_LIST && testIs(s_route.resource, "/devices"),
+    CHECK(s_devices.kind == REST_DEVICES_LIST && testIs(s_route.path.address, "/devices"),
           "empty parts skipped, as legacy's split skips them");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_GET);
     CHECK(s_devices.kind == REST_DEVICES_DEVICE && testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"), "a device");
@@ -78,8 +79,8 @@ static void testRoutes(void)
     testParse("/api/KEY/devices/a/b", HTTP_METHOD_GET);
     CHECK(s_devices.kind == REST_DEVICES_NONE, "a path of /devices it has not: none");
     testParse("/api/KEY/lights/1/state", HTTP_METHOD_PUT);
-    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.name, "lights") &&
-          testIs(s_route.resource, "/lights/1/state"),
+    CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.path.resource, "lights") &&
+          testIs(s_route.path.address, "/lights/1/state"),
           "a legacy resource not built: its name, its address the path after the key");
 }
 

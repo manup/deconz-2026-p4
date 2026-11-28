@@ -98,11 +98,11 @@ void RestApi_WriteAnswers(RestAnswer *answer, const RuleActionWrite *write);
 int RestApi_WriteFound(const RuleActionWrite *write, int isFound, RestAnswer *answer);
 
 /* The call's path in rule_action's table of legacy's paths, after the key; *out always written. */
-void RestApi_Route(const RestCall *call, RuleActionRoute *out);
+void RestApi_Route(const RestCall *call, ApiRoute *out);
 
 /* A write of the call, routed, carried out by rule_action and its answers written; legacy's
    "resource, <path>, not available" for an object not there. */
-void RestApi_Write(const RestCall *call, const RuleActionRoute *route, const RuleActionInputs *in);
+void RestApi_Write(const RestCall *call, const ApiRoute *route, const RuleActionInputs *in);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */

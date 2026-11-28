@@ -333,7 +333,7 @@ static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
 static int testScene(int which, const char *path, HttpMethod method, const char *body, uint16_t status,
                      const char *expected)
 {
-    RuleActionRoute route;
+    ApiRoute route;
     RestRoute parsed;
     DcStr text;
     int isFound = 1;
@@ -341,7 +341,7 @@ static int testScene(int which, const char *path, HttpMethod method, const char 
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     RestRoute_Parse(DcStr_Bounded(path, 128), method, &parsed);
-    RuleAction_Route(parsed.name, parsed.parts + 3, parsed.partCount - 3, method, &route);
+    ApiRoute_Of(&parsed.path, method, &route);
 
     if (which == 0)
         isFound = RestGroups_Scenes(&s_model, route.id, &s_answer.json);

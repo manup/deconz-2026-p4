@@ -22,7 +22,7 @@
 #include <stdint.h>
 #include "dc_str.h"
 #include "device.h"
-#include "http_parse.h"
+#include "api_path.h"
 #include "json_keys.h"
 #include "model.h"
 #include "rule.h"
@@ -284,56 +284,11 @@ void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
 int RuleAction_SensorDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                             const char *body, uint32_t length);
 
-/* What a path of legacy's API names, lights, sensors, groups and their scenes, rules, schedules and
-   the config, in the one table of its paths a client's call and a rule's action are routed by, as
-   legacy's rule actions are requests to the same handlers. */
-typedef enum RuleActionRouteKind
-{
-    RULE_ACTION_ROUTE_NONE = 0,         /* no path of these */
-    RULE_ACTION_ROUTE_LIGHTS,           /* GET /lights */
-    RULE_ACTION_ROUTE_LIGHT,            /* GET /lights/<id> */
-    RULE_ACTION_ROUTE_LIGHT_STATE,      /* PUT /lights/<id>/state */
-    RULE_ACTION_ROUTE_SENSORS,          /* GET and POST /sensors */
-    RULE_ACTION_ROUTE_SENSORS_NEW,      /* GET /sensors/new */
-    RULE_ACTION_ROUTE_SENSOR,           /* GET, PUT and DELETE /sensors/<id> */
-    RULE_ACTION_ROUTE_SENSOR_STATE,     /* PUT /sensors/<id>/state */
-    RULE_ACTION_ROUTE_SENSOR_CONFIG,    /* PUT /sensors/<id>/config */
-    RULE_ACTION_ROUTE_GROUPS,           /* GET and POST /groups */
-    RULE_ACTION_ROUTE_GROUP,            /* GET, PUT and DELETE /groups/<id> */
-    RULE_ACTION_ROUTE_GROUP_ACTION,     /* PUT /groups/<id>/action */
-    RULE_ACTION_ROUTE_SCENES,           /* GET and POST /groups/<id>/scenes */
-    RULE_ACTION_ROUTE_SCENE,            /* GET, PUT and DELETE …/scenes/<sid> */
-    RULE_ACTION_ROUTE_SCENE_STORE,      /* PUT …/scenes/<sid>/store */
-    RULE_ACTION_ROUTE_SCENE_RECALL,     /* PUT …/scenes/<sid>/recall, <sid> next and prev too */
-    RULE_ACTION_ROUTE_RULES,            /* GET and POST /rules */
-    RULE_ACTION_ROUTE_RULE,             /* GET, PUT and DELETE /rules/<id> */
-    RULE_ACTION_ROUTE_SCHEDULES,        /* GET and POST /schedules */
-    RULE_ACTION_ROUTE_SCHEDULE,         /* GET, PUT and DELETE /schedules/<id> */
-    RULE_ACTION_ROUTE_CONFIG            /* GET and PUT /config */
-} RuleActionRouteKind;
-
-/* A path routed: what it names, whether the method is the path's (PATCH as PUT where legacy takes
-   it), and its ids as written and read. */
-typedef struct RuleActionRoute
-{
-    RuleActionRouteKind kind;
-    int isMethodKnown;
-    DcStr idText;                       /* the path's id as written; a sensor's, its id or uniqueid */
-    int hasId;                          /* idText an id, 0 to 65535 */
-    uint16_t id;                        /* 0 for none: legacy's All group */
-    DcStr sceneText;                    /* the path's scene as written: an id, next or prev */
-    int hasScene;                       /* sceneText a scene's id, 0 to 255 */
-    uint8_t scene;
-} RuleActionRoute;
-
-/* What the path of resource and the count parts after it names for method; *out always written. */
-void RuleAction_Route(DcStr resource, const DcStr *parts, uint32_t count, HttpMethod method, RuleActionRoute *out);
-
 /* The write route names for method carried out: 1, write its answers and status; 0 for a GET, a
    method not the path's, or an object not there, legacy's not available. key: the owner of a rule
    POST /rules makes. */
 int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
-                     const RuleActionRoute *route, HttpMethod method, DcStr key, DcStr body);
+                     const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
 /* A rule's or a schedule's action, its address legacy's /api/<key> before its resource or none:
    run as the REST API runs the write, a GET answered as its handlers answer one; 1 when legacy

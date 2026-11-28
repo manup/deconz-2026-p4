@@ -16,12 +16,12 @@
 RestCallResult RestGroupsApi_Call(const RestCall *call)
 {
     RestAnswer *answer = call->answer;
-    RuleActionRoute path;
+    ApiRoute path;
     int isFound;
 
     RestApi_Route(call, &path);
 
-    if (path.kind == RULE_ACTION_ROUTE_NONE)
+    if (path.kind == API_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
     if (!path.isMethodKnown)
@@ -33,7 +33,7 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (path.kind == RULE_ACTION_ROUTE_GROUPS)
+    if (path.kind == API_ROUTE_GROUPS)
     {
         answer->status = 200;
         RestGroups_List(CoreActor_Model(), &answer->json);
@@ -42,9 +42,9 @@ RestCallResult RestGroupsApi_Call(const RestCall *call)
 
     /* legacy's getGroupAttributes, getAllScenes and getSceneAttributes: a group or scene not
        known is "resource, <path>, not available" */
-    if (path.kind == RULE_ACTION_ROUTE_SCENES)
+    if (path.kind == API_ROUTE_SCENES)
         isFound = path.hasId && RestGroups_Scenes(CoreActor_Model(), path.id, &answer->json);
-    else if (path.kind == RULE_ACTION_ROUTE_SCENE)
+    else if (path.kind == API_ROUTE_SCENE)
         isFound = path.hasId && path.hasScene &&
                   RestGroups_Scene(CoreActor_Model(), path.id, path.scene, &answer->json);
     else

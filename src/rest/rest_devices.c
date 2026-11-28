@@ -46,50 +46,51 @@ static int restIsTop(DcStr name)
 
 void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRoute *out)
 {
-    const DcStr *parts = route->parts;
+    const DcStr *parts = route->path.parts;
     int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
 
     Dc_memset(out, 0, sizeof(*out));
 
-    if (route->partCount == 3)
+    if (route->path.partCount == 0)
     {
         out->kind = REST_DEVICES_LIST;
         out->isMethodKnown = isGet;
     }
-    else if (route->partCount == 5 && DcStr_EqualText(parts[3], "requests"))
+    else if (route->path.partCount == 2 && DcStr_EqualText(parts[0], "requests"))
     {
         out->kind = REST_DEVICES_REQUEST;
-        out->requestId = parts[4];
+        out->requestId = parts[1];
         out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
     }
-    else if (route->partCount == 4 && DcStr_EqualText(parts[3], "requests"))
+    else if (route->path.partCount == 1 && DcStr_EqualText(parts[0], "requests"))
     {
         out->kind = REST_DEVICES_REQUESTS;
         out->isMethodKnown = method == HTTP_METHOD_GET;
     }
-    else if (route->partCount == 4)
+    else if (route->path.partCount == 1)
     {
         out->kind = REST_DEVICES_DEVICE;
-        out->device = parts[3];
+        out->device = parts[0];
         out->isMethodKnown = isGet || method == HTTP_METHOD_DELETE;
     }
-    else if (route->partCount == 5 && DcStr_EqualText(parts[4], "neighbors"))
+    else if (route->path.partCount == 2 && DcStr_EqualText(parts[1], "neighbors"))
     {
         out->kind = REST_DEVICES_NEIGHBORS;
-        out->device = parts[3];
+        out->device = parts[0];
         out->isMethodKnown = isGet;
     }
-    else if (route->partCount == 5 && DcStr_EqualText(parts[4], "position"))
+    else if (route->path.partCount == 2 && DcStr_EqualText(parts[1], "position"))
     {
         out->kind = REST_DEVICES_POSITION;
-        out->device = parts[3];
+        out->device = parts[0];
         out->isMethodKnown = isGet || method == HTTP_METHOD_PUT;
     }
-    else if (route->partCount == 7 && DcStr_EqualText(parts[4], "subdevices") && DcStr_EqualText(parts[6], "commands"))
+    else if (route->path.partCount == 4 && DcStr_EqualText(parts[1], "subdevices") &&
+             DcStr_EqualText(parts[3], "commands"))
     {
         out->kind = REST_DEVICES_COMMANDS;
-        out->device = parts[3];
-        out->subDevice = parts[5];
+        out->device = parts[0];
+        out->subDevice = parts[2];
         out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
     }
 }

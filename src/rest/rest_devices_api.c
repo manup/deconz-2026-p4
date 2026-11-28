@@ -51,7 +51,7 @@ static void restRefused(RestAnswer *answer, const RestRoute *route, DeviceRefusa
     if ((uint32_t)refusal < sizeof(why) / sizeof(why[0]))
         U_sstream_put_str(&ss, why[refusal]);
 
-    RestApi_Error(answer, status, type, route->resource, DcStr_Make(text, U_sstream_pos(&ss)));
+    RestApi_Error(answer, status, type, route->path.address, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
 /* …/subdevices/<uniqueid>/commands: its listing, or a request of the POST's commands */
@@ -80,7 +80,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
 
     if (RestDevices_ParseCommands(call->body, call->bodyLength, &s_commands, &refused) != DC_OK)
     {
-        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->resource,
+        RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->path.address,
                       DC_STR("body contains invalid JSON: a list of {\"command\", \"params\"} is due"));
         return;
     }
@@ -121,14 +121,15 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     }
 
     U_sstream_init(&ss, address, sizeof(address));
-    U_sstream_put_strn(&ss, call->route->resource.text, call->route->resource.length);
+    U_sstream_put_strn(&ss, call->route->path.address.text, call->route->path.address.length);
 
     if (!RestDevices_ParsePosition(call->body, call->bodyLength, &position, &fault))
     {
         if (!fault)
-            RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->resource, DC_STR("body contains invalid JSON"));
+            RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->path.address,
+                          DC_STR("body contains invalid JSON"));
         else if (fault[0] == '\0')
-            RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, call->route->resource,
+            RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, call->route->path.address,
                           DC_STR("missing parameters in body"));
         else
         {
@@ -146,7 +147,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
 
     if (CoreActor_Pin(device->ieee, position.isPinned, position.x, position.y) != DC_OK)
     {
-        RestApi_Error(answer, 500, REST_ERR_INTERNAL, call->route->resource, DC_STR("the place was not taken"));
+        RestApi_Error(answer, 500, REST_ERR_INTERNAL, call->route->path.address, DC_STR("the place was not taken"));
         return;
     }
 
@@ -185,7 +186,7 @@ static void restDelete(const RestCall *call, const RestDevicesRoute *path)
 
     if (status != DC_OK)
     {
-        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, call->route->resource, DC_STR("too many deletes at once"));
+        RestApi_Error(answer, 503, REST_ERR_BRIDGE_BUSY, call->route->path.address, DC_STR("too many deletes at once"));
         return;
     }
 
