@@ -8,6 +8,7 @@
  *
  */
 
+#include "core_action.h"
 #include "core_actor.h"
 
 static uint32_t coreActionLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,

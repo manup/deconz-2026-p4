@@ -9,6 +9,7 @@
  */
 
 #include "core_actor.h"
+#include "core_action.h"
 #include "core_gateway.h"
 #include "core_daylight.h"
 #include "group.h"
