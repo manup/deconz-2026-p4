@@ -11,8 +11,7 @@
 #ifndef DDF_FUNCTIONS_H
 #define DDF_FUNCTIONS_H
 
-/* The function files of this tree (devices/generic/functions/,
-   docs/internal/ddf-function-scripts.md), each a scripted DDF function and its scripts,
+/* The function files of this tree (devices/generic/functions/), each a scripted DDF function and its scripts,
    built into the program by cmake/embed_files.cmake as the generic commands are. */
 
 #include <stdint.h>

@@ -12,7 +12,7 @@
 #define DDF_QUIRKS_H
 
 /* What the coordinator answers a device differently from every other, as this tree's
-   files say (devices/quirks/, docs/internal/ddf-quirks.md), so that no vendor is named
+   files say (devices/quirks/), so that no vendor is named
    in the C code. A file matches as a DDF does, by manufacturername and modelid, or by
    the node descriptor's manufacturercode, the most specific match a device's; or it
    matches a frame, a cluster command of any device, and answers it with a script's

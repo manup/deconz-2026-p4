@@ -11,7 +11,7 @@
 #ifndef DDF_ITEMS_H
 #define DDF_ITEMS_H
 
-/* The generic items of this tree (devices/generic/items/, docs/internal/item-definitions.md),
+/* The generic items of this tree (devices/generic/items/),
    p4's own copy of legacy's, built into the program by cmake/embed_files.cmake as the
    generic commands are. */
 

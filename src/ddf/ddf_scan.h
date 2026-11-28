@@ -79,7 +79,7 @@ DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
    any request is taken; DC_ERR_NOT_FOUND only for a root too long. */
 DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
 /* The user's function files, each .json of root's generic/functions/, taking the place of the
-   built-in one of its function's name (docs/internal/ddf-function-scripts.md §1), its
+   built-in one of its function's name, its
    scripts read beside it. */
 DcStatus DdfScan_Functions(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
 

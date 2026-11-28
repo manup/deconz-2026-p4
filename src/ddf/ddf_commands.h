@@ -11,8 +11,7 @@
 #ifndef DDF_COMMANDS_H
 #define DDF_COMMANDS_H
 
-/* The generic commands of this tree (devices/generic/commands/,
-   docs/internal/ddf-commands.md §8), built into the program by cmake/embed_files.cmake
+/* The generic commands of this tree (devices/generic/commands/), built into the program by cmake/embed_files.cmake
    as the web app's files are. */
 
 #include <stdint.h>

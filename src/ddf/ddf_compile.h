@@ -62,7 +62,7 @@ typedef enum DdfFn
     DDF_FN_IAS_ZONESTATUS = 4,
     DDF_FN_NUMTOSTR = 5,
     DDF_FN_TIME = 6,
-    DDF_FN_SCRIPTED = 7             /* any other name: a function file's (docs/internal/ddf-function-scripts.md) */
+    DDF_FN_SCRIPTED = 7             /* any other name: a function file's */
 } DdfFn;
 
 /* A member of a scripted function as its DDF writes it, but its fn, for the script's Param: a JSON
@@ -171,7 +171,7 @@ typedef struct DdfFingerprint
     uint16_t out[DDF_FINGERPRINT_CLUSTER_MAX];
 } DdfFingerprint;
 
-/* A command's parameter (docs/internal/ddf-commands.md §2). */
+/* A command's parameter. */
 typedef struct DdfParam
 {
     DcAtom name;
@@ -191,7 +191,7 @@ typedef struct DdfTarget
 } DdfTarget;
 
 /* A command: a generic one, or a DDF's entry, which changes the generic one of its name
-   by the fields it has, takes it away, or is the DDF's own (ddf-commands.md §6). */
+   by the fields it has, takes it away, or is the DDF's own. */
 typedef struct DdfCommand
 {
     DcAtom name;
@@ -360,7 +360,7 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
                             const DdfScriptReader *scripts, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                             DdfCompileReport *report);
 const DdfItem *DdfGeneric_Item(const DdfGeneric *generic, DcAtom name);
-/* One generic command file (resourcecommand1, docs/internal/ddf-commands.md §2) into
+/* One generic command file (resourcecommand1) into
    generic, its strings and programs in arena; one of an id generic has takes its place,
    so a later location's file of the same id stands. Scripts are read relative to the
    file, by scripts when it is given. */
@@ -368,14 +368,14 @@ DcStatus DdfGeneric_AddCommandFile(DdfGeneric *generic, const char *text, uint32
                                    const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
                                    uint32_t tokenMax, DdfCompileReport *report);
 const DdfCommand *DdfGeneric_Command(const DdfGeneric *generic, DcAtom name);
-/* One function file (docs/internal/ddf-function-scripts.md §1) into generic, its scripts
+/* One function file into generic, its scripts
    read relative to it by scripts; one of a name generic has takes its place. */
 DcStatus DdfGeneric_AddFunctionFile(DdfGeneric *generic, const char *text, uint32_t length, const char *path,
                                     const DdfScriptReader *scripts, Arena *arena, cj_token *tokens,
                                     uint32_t tokenMax, DdfCompileReport *report);
 const DdfFunctionFile *DdfGeneric_Function(const DdfGeneric *generic, DcAtom name);
 /* The device's own resource file (p4-resource1: "items", each a "name" of an item generic
-   has and the "source" it mirrors, docs/internal/item-definitions.md) into generic, in
+   has and the "source" it mirrors) into generic, in
    the place of one it had; refused for an item no file of generic defines, or more than
    DDF_DEVICE_ITEM_MAX. */
 /* A virtual sensor's type from its resource file into generic, of its items (DdfGeneric_AddFile
