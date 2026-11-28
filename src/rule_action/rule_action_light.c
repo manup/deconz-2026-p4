@@ -31,8 +31,8 @@ static int64_t ruleActionLightNumber(const RuleActionWrite *write, const char *n
 
 /* The command's parameter of name: 1 and its range in *min, *max when it has one, 2 when it has
    none; 0 for no such parameter. */
-static int ruleActionLightParam(const RuleActionWrite *write, const DdfCommand *command, const char *name,
-                                int64_t *min, int64_t *max)
+static int ruleActionLightParam(const RuleActionWrite *write, const DdfCommand *command, const char *name, int64_t *min,
+                                int64_t *max)
 {
     uint32_t i;
 
@@ -241,9 +241,9 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     ruleActionLightTransition(write, &command, keys->hasTt, keys->tt);
 }
 
-int RuleAction_LightState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id, const char *body,
-                          uint32_t length)
+int RuleActionInner_LightState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     char stateText[RULE_ACTION_ADDRESS_MAX];
     DcStr state = ruleActionLightAddress(id, 0, stateText, sizeof(stateText));
     const ModelItem *reachable;
@@ -252,7 +252,6 @@ int RuleAction_LightState(RuleActionWrite *write, const RuleActionInputs *in, ui
     uint32_t i;
     int isOn;
 
-    RuleActionInner_Begin(write, in);
     write->device = Model_ByRestId(in->model, 1, id, &write->resource);
 
     if (!write->device)

@@ -16,48 +16,48 @@
 <path class="f-rule" d="M681.825 154 L24 224"/>
 <path class="f-rule" d="M931.544 154 L1096 224"/>
 <text class="f-lab" x="683.342" y="193" text-anchor="middle">the rest, to its own scale</text>
-<rect class="f-blk" x="24" y="264" width="391.611" height="46" rx="0"/>
-<text class="f-id" x="219.805" y="285" text-anchor="middle">model and devices</text>
-<text class="f-sub" x="219.805" y="300" text-anchor="middle">4.4 MiB</text>
-<rect class="f-amb" x="415.611" y="264" width="5.51547" height="46" rx="0"/>
-<rect class="f-blk" x="421.126" y="264" width="68.7711" height="46" rx="0"/>
-<rect class="f-band" x="489.897" y="264" width="5.51547" height="46" rx="0"/>
-<rect class="f-tag" x="489.897" y="264" width="5.51547" height="46" rx="0"/>
-<rect class="f-band" x="495.413" y="264" width="176.495" height="46" rx="0"/>
-<rect class="f-tag" x="495.413" y="264" width="176.495" height="46" rx="0"/>
-<text class="f-id" x="583.66" y="285" text-anchor="middle">answer store</text>
-<text class="f-sub" x="583.66" y="300" text-anchor="middle">2.0 MiB</text>
-<rect class="f-amb" x="671.908" y="264" width="176.495" height="46" rx="0"/>
-<text class="f-aid" x="760.156" y="285" text-anchor="middle">queues, messages</text>
-<text class="f-asub" x="760.156" y="300" text-anchor="middle">2.0 MiB</text>
-<rect class="f-blk" x="848.403" y="264" width="110.309" height="46" rx="0"/>
-<text class="f-id" x="903.558" y="285" text-anchor="middle">atoms</text>
-<text class="f-sub" x="903.558" y="300" text-anchor="middle">1.2 MiB</text>
-<rect class="f-blk" x="958.713" y="264" width="84.2605" height="46" rx="0"/>
-<rect class="f-blk" x="1042.97" y="264" width="53.0268" height="46" rx="0"/>
-<path class="f-rule" d="M418.369 310 L418.369 386"/>
-<text class="f-lab" x="422.369" y="398">script scratch</text>
-<text class="f-sub" x="422.369" y="412">64 KiB</text>
-<path class="f-rule" d="M455.512 310 L455.512 352"/>
-<text class="f-lab" x="459.512" y="364">connections</text>
-<text class="f-sub" x="459.512" y="378">798 KiB</text>
-<path class="f-rule" d="M492.655 310 L492.655 318"/>
-<text class="f-lab" x="496.655" y="330">body slots</text>
-<text class="f-sub" x="496.655" y="344">64 KiB</text>
-<path class="f-rule" d="M1000.84 310 L1000.84 318"/>
-<text class="f-lab" x="996.843" y="330" text-anchor="end">DDF index</text>
-<text class="f-sub" x="996.843" y="344" text-anchor="end">978 KiB</text>
+<rect class="f-blk" x="24" y="264" width="391.614" height="46" rx="0"/>
+<text class="f-id" x="219.807" y="285" text-anchor="middle">model and devices</text>
+<text class="f-sub" x="219.807" y="300" text-anchor="middle">4.4 MiB</text>
+<rect class="f-amb" x="415.614" y="264" width="5.51547" height="46" rx="0"/>
+<rect class="f-blk" x="421.13" y="264" width="68.7711" height="46" rx="0"/>
+<rect class="f-band" x="489.901" y="264" width="5.51547" height="46" rx="0"/>
+<rect class="f-tag" x="489.901" y="264" width="5.51547" height="46" rx="0"/>
+<rect class="f-band" x="495.416" y="264" width="176.495" height="46" rx="0"/>
+<rect class="f-tag" x="495.416" y="264" width="176.495" height="46" rx="0"/>
+<text class="f-id" x="583.664" y="285" text-anchor="middle">answer store</text>
+<text class="f-sub" x="583.664" y="300" text-anchor="middle">2.0 MiB</text>
+<rect class="f-amb" x="671.911" y="264" width="176.495" height="46" rx="0"/>
+<text class="f-aid" x="760.159" y="285" text-anchor="middle">queues, messages</text>
+<text class="f-asub" x="760.159" y="300" text-anchor="middle">2.0 MiB</text>
+<rect class="f-blk" x="848.407" y="264" width="110.309" height="46" rx="0"/>
+<text class="f-id" x="903.561" y="285" text-anchor="middle">atoms</text>
+<text class="f-sub" x="903.561" y="300" text-anchor="middle">1.2 MiB</text>
+<rect class="f-blk" x="958.716" y="264" width="84.2605" height="46" rx="0"/>
+<rect class="f-blk" x="1042.98" y="264" width="53.0234" height="46" rx="0"/>
+<path class="f-rule" d="M418.372 310 L418.372 386"/>
+<text class="f-lab" x="422.372" y="398">script scratch</text>
+<text class="f-sub" x="422.372" y="412">64 KiB</text>
+<path class="f-rule" d="M455.515 310 L455.515 352"/>
+<text class="f-lab" x="459.515" y="364">connections</text>
+<text class="f-sub" x="459.515" y="378">798 KiB</text>
+<path class="f-rule" d="M492.658 310 L492.658 318"/>
+<text class="f-lab" x="496.658" y="330">body slots</text>
+<text class="f-sub" x="496.658" y="344">64 KiB</text>
+<path class="f-rule" d="M1000.85 310 L1000.85 318"/>
+<text class="f-lab" x="996.846" y="330" text-anchor="end">DDF index</text>
+<text class="f-sub" x="996.846" y="344" text-anchor="end">978 KiB</text>
 <path class="f-rule" d="M1069.49 310 L1069.49 352"/>
 <text class="f-lab" x="1065.49" y="364" text-anchor="end">everything else</text>
 <text class="f-sub" x="1065.49" y="378" text-anchor="end">rest, net, log, ...</text>
-<path class="f-br" d="M26 258 V252 H419.126 V258"/>
-<text class="f-sub" x="222.563" y="248" text-anchor="middle">core thread</text>
-<path class="f-br" d="M423.126 258 V252 H669.908 V258"/>
-<text class="f-sub" x="546.517" y="248" text-anchor="middle">io thread</text>
-<path class="f-br" d="M960.713 258 V252 H1040.97 V258"/>
-<text class="f-sub" x="1000.84" y="248" text-anchor="middle">start-up</text>
-<path class="f-br" d="M673.908 258 V252 H956.713 V258"/>
-<text class="f-sub" x="815.31" y="248" text-anchor="middle">every thread</text>
+<path class="f-br" d="M26 258 V252 H419.13 V258"/>
+<text class="f-sub" x="222.565" y="248" text-anchor="middle">core thread</text>
+<path class="f-br" d="M423.13 258 V252 H669.911 V258"/>
+<text class="f-sub" x="546.521" y="248" text-anchor="middle">io thread</text>
+<path class="f-br" d="M960.716 258 V252 H1040.98 V258"/>
+<text class="f-sub" x="1000.85" y="248" text-anchor="middle">start-up</text>
+<path class="f-br" d="M673.911 258 V252 H956.716 V258"/>
+<text class="f-sub" x="815.314" y="248" text-anchor="middle">every thread</text>
 <rect class="f-amb" x="24" y="447" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="456">an arena: taken front to back, given back by rewinding</text>
 <rect class="f-blk" x="359.12" y="447" width="18" height="12" rx="1"/>

@@ -45,9 +45,9 @@ static void ruleActionSceneBusy(RuleActionWrite *write, DcStr address)
     RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_BRIDGE_BUSY, address, "gateway busy", "", "", "");
 }
 
-int RuleAction_SceneCreate(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length)
+int RuleActionInner_SceneCreate(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const Model *model = in->model;
     const RuleActionSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
@@ -60,8 +60,6 @@ int RuleAction_SceneCreate(RuleActionWrite *write, const RuleActionInputs *in, u
     uint8_t sceneId = 0;
     uint8_t made;
     uint32_t i;
-
-    RuleActionInner_Begin(write, in);
 
     if (!group)
         return 0;
@@ -203,9 +201,10 @@ static int ruleActionSceneOf(const Model *model, const ModelGroup *group, DcStr 
     return 1;
 }
 
-int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                     DcStr sceneText, RuleActionSceneCall call, const char *body, uint32_t length)
+int RuleActionInner_Scene(RuleActionWrite *write, uint16_t id, DcStr sceneText, RuleActionSceneCall call,
+                          const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const Model *model = in->model;
     const RuleActionSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
@@ -217,8 +216,6 @@ int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_
     uint8_t sceneId = 0;
     uint16_t tt = 0;
     int hasTt = 0;
-
-    RuleActionInner_Begin(write, in);
 
     if (!group || !ruleActionSceneOf(model, group, sceneText, call, &sceneId))
         return 0;

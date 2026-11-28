@@ -109,8 +109,7 @@ static int ruleActionRuleHasList(JsonParse *json, JsonParseRef list, DcStr addre
 }
 
 /* 1 when list holds max at most; else 0, the answer its error */
-static int ruleActionRuleFits(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max,
-                              RuleActionWrite *write)
+static int ruleActionRuleFits(JsonParse *json, JsonParseRef list, DcStr address, uint32_t max, RuleActionWrite *write)
 {
     if (JsonParse_Count(json, list) <= max)
         return 1;
@@ -346,13 +345,11 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
         RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_SET);
 }
 
-void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, DcStr owner,
-                           const char *body, uint32_t length)
+void RuleActionInner_RuleCreate(RuleActionWrite *write, DcStr owner, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     uint16_t id;
-
-    RuleActionInner_Begin(write, in);
 
     if (!ruleActionRuleReadMake(in->rules, body, length, &write->rule, write))
         return;
@@ -367,13 +364,11 @@ void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, D
         RuleActionInner_SuccessId(write, id);
 }
 
-int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                       const char *body, uint32_t length)
+int RuleActionInner_RuleSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     char address[RULE_ACTION_ADDRESS_MAX];
-
-    RuleActionInner_Begin(write, in);
 
     if (!Rules_Find(in->rules, id))
         return 0;
@@ -391,11 +386,10 @@ int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint1
     return 1;
 }
 
-int RuleAction_RuleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id)
+int RuleActionInner_RuleDelete(RuleActionWrite *write, uint16_t id)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
-    RuleActionInner_Begin(write, in);
-
     if (!sink->deleteRule(id))
         return 0;
 

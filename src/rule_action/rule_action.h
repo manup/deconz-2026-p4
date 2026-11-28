@@ -134,15 +134,6 @@ typedef struct RuleActionInputs
     const RuleActionSink *sink;
 } RuleActionInputs;
 
-/* What a write of a scene does. */
-typedef enum RuleActionSceneCall
-{
-    RULE_ACTION_SCENE_NAME = 0,             /* PUT …/scenes/<sid> */
-    RULE_ACTION_SCENE_STORE = 1,            /* PUT …/store */
-    RULE_ACTION_SCENE_RECALL = 2,           /* PUT …/recall */
-    RULE_ACTION_SCENE_DELETE = 3            /* DELETE …/scenes/<sid> */
-} RuleActionSceneCall;
-
 /* One write: what it takes and makes, the caller's. */
 typedef struct RuleActionWrite
 {
@@ -165,86 +156,6 @@ typedef struct RuleActionWrite
     RuleActionRuleBody rule;                /* a rule call's */
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */
 } RuleActionWrite;
-
-/* PUT /lights/<id>/state as legacy's setLightState (http-parity.md): the good keys' commands in one
-   request. 0 for no such light. */
-int RuleAction_LightState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id, const char *body,
-                          uint32_t length);
-
-/* PUT /groups/<id>/action as legacy's setGroupState (http-parity.md): one groupcast, the group's
-   action set. 0 for no such group, or legacy's All group when it is not kept. */
-int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length);
-
-/* POST /groups as legacy's createGroup (http-parity.md): its id. */
-void RuleAction_GroupCreate(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
-                            uint32_t length);
-
-/* PUT /groups/<id> as legacy's setGroupAttributes (http-parity.md). 0 for no such group. */
-int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                        const char *body, uint32_t length);
-
-/* DELETE /groups/<id> as legacy's deleteGroup: its lights removed from it. 0 for no such group,
-   legacy's All group among them. */
-int RuleAction_GroupDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id);
-
-/* POST /groups/<id>/scenes as legacy's createScene (http-parity.md): its id. 0 for no such group. */
-int RuleAction_SceneCreate(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length);
-
-/* The scene of sceneText, its id, or for a recall next or prev, named, stored, recalled or
-   deleted as legacy's (http-parity.md). 0 for no such group or scene. */
-int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                     DcStr sceneText, RuleActionSceneCall call, const char *body, uint32_t length);
-
-/* POST /rules as legacy's createRule (http-parity.md), owner the key that makes it: its id. */
-void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, DcStr owner,
-                           const char *body, uint32_t length);
-
-/* PUT /rules/<id> as legacy's updateRule (http-parity.md). 0 for no such rule. */
-int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                       const char *body, uint32_t length);
-
-/* DELETE /rules/<id>: its id. 0 for no such rule. */
-int RuleAction_RuleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id);
-
-/* POST /schedules as legacy's createSchedule (http-parity.md): its id, or its refusal. */
-void RuleAction_ScheduleCreate(RuleActionWrite *write, const RuleActionInputs *in,
-                               const char *body, uint32_t length);
-
-/* PUT /schedules/<id> as legacy's setScheduleAttributes (http-parity.md). 0 for no such
-   schedule. */
-int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length);
-
-/* DELETE /schedules/<id>: legacy's success of "/schedules/<id> deleted.". 0 for no such schedule. */
-int RuleAction_ScheduleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id);
-
-/* PUT /config's permitjoin and unlock as legacy's putConfig takes them (http-parity.md). */
-void RuleAction_Config(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
-                       uint32_t length);
-
-/* PUT /sensors/<id>/config as legacy's changeSensorConfig (http-parity.md): each key its success or
-   its error. 0 for no such sensor. */
-int RuleAction_SensorConfig(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                            const char *body, uint32_t length);
-
-/* PUT /sensors/<id> as legacy's changeSensor (http-parity.md). 0 for no such sensor. */
-int RuleAction_SensorSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                      const char *body, uint32_t length);
-
-/* PUT /sensors/<id>/state as legacy's changeSensorState (http-parity.md). 0 for no such sensor. */
-int RuleAction_SensorState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length);
-
-/* POST /sensors as legacy's createSensor, a CLIP sensor made, or of a body of no key its
-   searchNewSensors (http-parity.md). */
-void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
-                             const char *body, uint32_t length);
-
-/* DELETE /sensors/<id> as legacy's deleteSensor (http-parity.md). 0 for no such sensor. */
-int RuleAction_SensorDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                            const char *body, uint32_t length);
 
 /* The write route names for method carried out: 1, its answers and status in write; 0 for a GET, a
    method not the path's, or an object not there. key: the owner of a rule POST /rules makes. */

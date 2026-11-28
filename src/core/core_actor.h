@@ -93,9 +93,12 @@ int CoreActor_SceneRecall(uint16_t address, uint8_t id);
 int CoreActor_SceneName(uint16_t address, uint8_t id, DcStr name);
 int CoreActor_SceneDelete(uint16_t address, uint8_t id);
 
-/* core_action.c: what rule_action's writes read and the sink of the core's calls they act through,
-   the REST API's and a rule's or a schedule's alike. */
+/* What rule_action's writes read and the sink of the core's calls they act through, the REST API's
+   and a rule's or a schedule's alike; made once at the start. */
 const RuleActionInputs *CoreActor_ActionInputs(void);
+
+/* core_action.c: the core's calls as rule_action's sink. */
+const RuleActionSink *CoreActor_ActionSink(void);
 
 /* The last search's round, 0 before any, and when it began (*startMs), as GET /sensors/new tells
    it. */

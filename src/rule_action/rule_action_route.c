@@ -25,12 +25,11 @@ static RuleActionSceneCall ruleActionRouteSceneCall(ApiRouteKind kind, HttpMetho
     return RULE_ACTION_SCENE_NAME;
 }
 
-static int ruleActionRouteGroupWrite(RuleActionWrite *write, const RuleActionInputs *in,
-                                     const ApiRoute *route, HttpMethod method, DcStr body)
+static int ruleActionRouteGroupWrite(RuleActionWrite *write, const ApiRoute *route, HttpMethod method, DcStr body)
 {
     if (route->kind == API_ROUTE_GROUPS)
     {
-        RuleAction_GroupCreate(write, in, body.text, body.length);
+        RuleActionInner_GroupCreate(write, body.text, body.length);
         return 1;
     }
 
@@ -38,74 +37,73 @@ static int ruleActionRouteGroupWrite(RuleActionWrite *write, const RuleActionInp
         return 0;
 
     if (route->kind == API_ROUTE_GROUP && method == HTTP_METHOD_DELETE)
-        return RuleAction_GroupDelete(write, in, route->id);
+        return RuleActionInner_GroupDelete(write, route->id);
 
     if (route->kind == API_ROUTE_GROUP)
-        return RuleAction_GroupSet(write, in, route->id, body.text, body.length);
+        return RuleActionInner_GroupSet(write, route->id, body.text, body.length);
 
     if (route->kind == API_ROUTE_GROUP_ACTION)
-        return RuleAction_GroupAction(write, in, route->id, body.text, body.length);
+        return RuleActionInner_GroupAction(write, route->id, body.text, body.length);
 
     if (route->kind == API_ROUTE_SCENES)
-        return RuleAction_SceneCreate(write, in, route->id, body.text, body.length);
+        return RuleActionInner_SceneCreate(write, route->id, body.text, body.length);
 
-    return RuleAction_Scene(write, in, route->id, route->sceneText,
+    return RuleActionInner_Scene(write, route->id, route->sceneText,
                             ruleActionRouteSceneCall(route->kind, method), body.text, body.length);
 }
 
-static int ruleActionRouteSensorWrite(RuleActionWrite *write, const RuleActionInputs *in,
-                                      const ApiRoute *route, HttpMethod method, DcStr body)
+static int ruleActionRouteSensorWrite(RuleActionWrite *write, const ApiRoute *route, HttpMethod method, DcStr body)
 {
-    const Model *model = in->model;
+    const Model *model = write->in->model;
     uint16_t id = Model_SensorRestId(model, route->idText);
 
     if (route->kind == API_ROUTE_SENSORS)
     {
-        RuleAction_SensorCreate(write, in, body.text, body.length);
+        RuleActionInner_SensorCreate(write, body.text, body.length);
         return 1;
     }
 
     if (route->kind == API_ROUTE_SENSOR_STATE)
-        return RuleAction_SensorState(write, in, id, body.text, body.length);
+        return RuleActionInner_SensorState(write, id, body.text, body.length);
 
     if (route->kind == API_ROUTE_SENSOR_CONFIG)
-        return RuleAction_SensorConfig(write, in, id, body.text, body.length);
+        return RuleActionInner_SensorConfig(write, id, body.text, body.length);
 
     if (method == HTTP_METHOD_DELETE)
-        return RuleAction_SensorDelete(write, in, id, body.text, body.length);
+        return RuleActionInner_SensorDelete(write, id, body.text, body.length);
 
-    return RuleAction_SensorSet(write, in, id, body.text, body.length);
+    return RuleActionInner_SensorSet(write, id, body.text, body.length);
 }
 
-static int ruleActionRouteRuleWrite(RuleActionWrite *write, const RuleActionInputs *in,
-                                    const ApiRoute *route, HttpMethod method, DcStr owner, DcStr body)
+static int ruleActionRouteRuleWrite(RuleActionWrite *write, const ApiRoute *route, HttpMethod method, DcStr owner,
+                                    DcStr body)
 {
     if (route->kind == API_ROUTE_RULES)
     {
-        RuleAction_RuleCreate(write, in, owner, body.text, body.length);
+        RuleActionInner_RuleCreate(write, owner, body.text, body.length);
         return 1;
     }
 
     if (route->kind == API_ROUTE_SCHEDULES)
     {
-        RuleAction_ScheduleCreate(write, in, body.text, body.length);
+        RuleActionInner_ScheduleCreate(write, body.text, body.length);
         return 1;
     }
 
     if (route->kind == API_ROUTE_RULE && method == HTTP_METHOD_DELETE)
-        return RuleAction_RuleDelete(write, in, route->id);
+        return RuleActionInner_RuleDelete(write, route->id);
 
     if (route->kind == API_ROUTE_RULE)
-        return RuleAction_RuleSet(write, in, route->id, body.text, body.length);
+        return RuleActionInner_RuleSet(write, route->id, body.text, body.length);
 
     if (method == HTTP_METHOD_DELETE)
-        return RuleAction_ScheduleDelete(write, in, route->id);
+        return RuleActionInner_ScheduleDelete(write, route->id);
 
-    return RuleAction_ScheduleSet(write, in, route->id, body.text, body.length);
+    return RuleActionInner_ScheduleSet(write, route->id, body.text, body.length);
 }
 
-int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
-                     const ApiRoute *route, HttpMethod method, DcStr key, DcStr body)
+int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in, const ApiRoute *route, HttpMethod method,
+                     DcStr key, DcStr body)
 {
     RuleActionInner_Begin(write, in);
 
@@ -116,13 +114,13 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
     {
     case API_ROUTE_LIGHT_STATE:
         return route->hasId &&
-               RuleAction_LightState(write, in, route->id, body.text, body.length);
+               RuleActionInner_LightState(write, route->id, body.text, body.length);
 
     case API_ROUTE_SENSORS:
     case API_ROUTE_SENSOR:
     case API_ROUTE_SENSOR_STATE:
     case API_ROUTE_SENSOR_CONFIG:
-        return ruleActionRouteSensorWrite(write, in, route, method, body);
+        return ruleActionRouteSensorWrite(write, route, method, body);
 
     case API_ROUTE_GROUPS:
     case API_ROUTE_GROUP:
@@ -131,7 +129,7 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
     case API_ROUTE_SCENE:
     case API_ROUTE_SCENE_STORE:
     case API_ROUTE_SCENE_RECALL:
-        return ruleActionRouteGroupWrite(write, in, route, method, body);
+        return ruleActionRouteGroupWrite(write, route, method, body);
 
     case API_ROUTE_RULES:
     case API_ROUTE_RULE:
@@ -140,10 +138,10 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
         if (route->kind != API_ROUTE_RULES && route->kind != API_ROUTE_SCHEDULES && !route->hasId)
             return 0;
 
-        return ruleActionRouteRuleWrite(write, in, route, method, key, body);
+        return ruleActionRouteRuleWrite(write, route, method, key, body);
 
     case API_ROUTE_CONFIG:
-        RuleAction_Config(write, in, body.text, body.length);
+        RuleActionInner_Config(write, body.text, body.length);
         return 1;
 
     default:

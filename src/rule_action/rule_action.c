@@ -269,8 +269,7 @@ int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
     }
 }
 
-int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
-                   DcStr address, DcStr method, DcStr body)
+int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = Http_Method(method);
     ApiRoute route;

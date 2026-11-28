@@ -222,10 +222,10 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
 }
 
 /* write begun for the sensor of id: 0 for no such sensor. */
-static int ruleActionSensorBegin(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id)
+static int ruleActionSensorBegin(RuleActionWrite *write, uint16_t id)
 {
-    const Model *model = in->model;
-    RuleActionInner_Begin(write, in);
+    const Model *model = write->in->model;
+
     write->id = id;
     write->device = Model_ByRestId(model, 0, id, &write->resource);
     write->virtual = 0;
@@ -246,12 +246,11 @@ static void ruleActionSensorInvalidJson(RuleActionWrite *write, const char *part
                           "body contains invalid JSON", "", "", "");
 }
 
-int RuleAction_SensorConfig(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                            const char *body, uint32_t length)
+int RuleActionInner_SensorConfig(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
     uint32_t i;
 
-    if (!ruleActionSensorBegin(write, in, id))
+    if (!ruleActionSensorBegin(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, length, &write->inner) != DC_OK)
@@ -266,9 +265,9 @@ int RuleAction_SensorConfig(RuleActionWrite *write, const RuleActionInputs *in, 
     return 1;
 }
 
-int RuleAction_SensorSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                      const char *body, uint32_t length)
+int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     char attr[RULE_ACTION_SENSOR_KEY_MAX];
     const JsonKey *key;
@@ -276,7 +275,7 @@ int RuleAction_SensorSet(RuleActionWrite *write, const RuleActionInputs *in, uin
     ModelValue value;
     uint32_t i;
 
-    if (!ruleActionSensorBegin(write, in, id))
+    if (!ruleActionSensorBegin(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
@@ -343,9 +342,9 @@ int RuleAction_SensorSet(RuleActionWrite *write, const RuleActionInputs *in, uin
     return 1;
 }
 
-int RuleAction_SensorState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length)
+int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const Model *model = in->model;
     const RuleActionSink *sink = in->sink;
     char name[RULE_ACTION_SENSOR_KEY_MAX];
@@ -356,7 +355,7 @@ int RuleAction_SensorState(RuleActionWrite *write, const RuleActionInputs *in, u
     uint32_t setCount = 0;
     uint32_t i;
 
-    if (!ruleActionSensorBegin(write, in, id))
+    if (!ruleActionSensorBegin(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
@@ -687,15 +686,14 @@ static int ruleActionSensorNewSet(RuleActionWrite *write, uint16_t id)
               !ruleActionSensorSetKeys(write, id, "config")));
 }
 
-void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
-                             const char *body, uint32_t length)
+void RuleActionInner_SensorCreate(RuleActionWrite *write, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     const ModelVirtualSpec *spec;
     uint16_t made;
     DcStatus status;
 
-    RuleActionInner_Begin(write, in);
     status = JsonKeys_Parse(body, length, &write->keys);
 
     /* legacy searches when the body is no object of a key, whatever it is; a sensor of one */
@@ -740,15 +738,15 @@ void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
     RuleActionInner_SuccessId(write, made);
 }
 
-int RuleAction_SensorDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                            const char *body, uint32_t length)
+int RuleActionInner_SensorDelete(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     char address[32];
     const JsonKey *reset = 0;
     DcStatus status;
 
-    if (!ruleActionSensorBegin(write, in, id))
+    if (!ruleActionSensorBegin(write, id))
         return 0;
 
     /* the body checked before anything is deleted, where legacy deletes first */

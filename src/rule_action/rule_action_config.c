@@ -17,8 +17,8 @@
 
 /* A key's seconds, 0 to max; else legacy's invalid value, the value as it was given, its first
    octets, the fault: 0. */
-static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, JsonParseRef ref, const char *key,
-                                   long max, long *seconds)
+static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, JsonParseRef ref, const char *key, long max,
+                                   long *seconds)
 {
     DcStr written = JsonParse_Raw(json, ref);
     char address[32];
@@ -44,17 +44,15 @@ static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, Json
     return 0;
 }
 
-void RuleAction_Config(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
-                       uint32_t length)
+void RuleActionInner_Config(RuleActionWrite *write, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     JsonParseRef permit;
     JsonParseRef unlock;
     long permitS = -1;
     long unlockS = -1;
     JsonParse json;
-
-    RuleActionInner_Begin(write, in);
 
     if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))

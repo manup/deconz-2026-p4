@@ -36,8 +36,8 @@ static void ruleActionGroupCommand(RuleActionWrite *write, const char *name, con
 }
 
 /* a key's fault alone, 400, at its address */
-static void ruleActionGroupFault(RuleActionWrite *write, uint16_t id, uint32_t type, const JsonKey *key,
-                                 const char *a, const char *b, const char *c, const char *d)
+static void ruleActionGroupFault(RuleActionWrite *write, uint16_t id, uint32_t type, const JsonKey *key, const char *a,
+                                 const char *b, const char *c, const char *d)
 {
     char address[RULE_ACTION_ADDRESS_MAX];
 
@@ -220,17 +220,15 @@ static void ruleActionGroupActed(RuleActionWrite *write, uint16_t id, const Rule
                                    keys->tt);
 }
 
-int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length)
+int RuleActionInner_GroupAction(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const Model *model = in->model;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     char action[RULE_ACTION_ADDRESS_MAX];
     DcStr at = ruleActionGroupAddress(id, 0, action, sizeof(action));
     RuleActionGroupKeys keys;
     ModelGroupAction set;
-
-    RuleActionInner_Begin(write, in);
 
     /* legacy's All group switched only when it is kept (--all-group) */
     if (!group || (id == 0 && !model->groups.isAllKept))
@@ -259,9 +257,9 @@ int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, u
     return 1;
 }
 
-void RuleAction_GroupCreate(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
-                            uint32_t length)
+void RuleActionInner_GroupCreate(RuleActionWrite *write, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     const JsonKey *name;
     DcStr nameText;
@@ -274,8 +272,6 @@ void RuleAction_GroupCreate(RuleActionWrite *write, const RuleActionInputs *in, 
     uint16_t made;
     uint32_t i;
     int isType = 0;
-
-    RuleActionInner_Begin(write, in);
 
     if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
     {
@@ -490,9 +486,9 @@ static void ruleActionGroupSuccess(RuleActionWrite *write, uint16_t id, const ch
                               0);
 }
 
-int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                        const char *body, uint32_t length)
+int RuleActionInner_GroupSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const Model *model = in->model;
     const RuleActionSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
@@ -501,8 +497,6 @@ int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint
     char address[RULE_ACTION_ADDRESS_MAX];
     char parameter[RULE_ACTION_ADDRESS_MAX];
     char list[MODEL_GROUP_LIST_TEXT_MAX];
-
-    RuleActionInner_Begin(write, in);
 
     if (!group)
         return 0;
@@ -597,13 +591,12 @@ int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint
     return 1;
 }
 
-int RuleAction_GroupDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id)
+int RuleActionInner_GroupDelete(RuleActionWrite *write, uint16_t id)
 {
+    const RuleActionInputs *in = write->in;
     const Model *model = in->model;
     const RuleActionSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
-
-    RuleActionInner_Begin(write, in);
 
     if (!group || id == 0 || group->address == model->groups.allAddress)
         return 0;

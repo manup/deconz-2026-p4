@@ -52,14 +52,13 @@ static void ruleActionScheduleFault(RuleActionWrite *write, const ScheduleFault 
     RuleActionInner_Fault(write, 400, type, address, a, b, c, "");
 }
 
-void RuleAction_ScheduleCreate(RuleActionWrite *write, const RuleActionInputs *in,
-                               const char *body, uint32_t length)
+void RuleActionInner_ScheduleCreate(RuleActionWrite *write, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     ScheduleFault fault;
     uint16_t id;
 
-    RuleActionInner_Begin(write, in);
     id = sink->makeSchedule(body, length, &fault);
 
     if (id == 0)
@@ -89,9 +88,9 @@ static void ruleActionScheduleKeyError(RuleActionWrite *write, const ScheduleKey
                               ", for parameter ", result->key);
 }
 
-int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
-                           const char *body, uint32_t length)
+int RuleActionInner_ScheduleSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     const ScheduleSetResult *result = &write->schedule;
     const ScheduleKeyResult *key;
@@ -99,8 +98,6 @@ int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, u
     char keyAddress[RULE_ACTION_ADDRESS_MAX];
     DcStr at;
     uint32_t i;
-
-    RuleActionInner_Begin(write, in);
 
     if (!sink->setSchedule(id, body, length, &write->schedule))
         return 0;
@@ -129,13 +126,12 @@ int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, u
     return 1;
 }
 
-int RuleAction_ScheduleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id)
+int RuleActionInner_ScheduleDelete(RuleActionWrite *write, uint16_t id)
 {
+    const RuleActionInputs *in = write->in;
     const RuleActionSink *sink = in->sink;
     char text[48];
     U_SStream ss;
-
-    RuleActionInner_Begin(write, in);
 
     if (!sink->deleteSchedule(id))
         return 0;

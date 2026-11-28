@@ -69,6 +69,7 @@ typedef struct CoreActor
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer */
     Groups groups;                  /* lights' groups kept on the lights, beside the device layer */
     RuleActionWrite actionWrite;    /* a rule's or a schedule's action while it is made */
+    RuleActionInputs actionInputs;
     CoreGateway gateway;            /* the unlock of PUT /config, a sensor search's rounds */
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
@@ -452,6 +453,11 @@ static void coreActorRestoreRules(void)
                             DcStr_Make(kept->pool + row->conditionsAt, row->conditionsLength),
                             DcStr_Make(kept->pool + row->actionsAt, row->actionsLength));
     }
+}
+
+const RuleActionInputs *CoreActor_ActionInputs(void)
+{
+    return &s_coreActor.actionInputs;
 }
 
 const Rules *CoreActor_Rules(void)
@@ -1338,6 +1344,11 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     ruleSink.offsetContext = 0;
     ruleSink.context = 0;
     Rules_Init(&s_coreActor.rules, &ruleSink);
+    s_coreActor.actionInputs.model = &s_coreActor.model;
+    s_coreActor.actionInputs.devices = &s_coreActor.devices;
+    s_coreActor.actionInputs.rules = &s_coreActor.rules;
+    s_coreActor.actionInputs.schedules = &s_coreActor.schedules;
+    s_coreActor.actionInputs.sink = CoreActor_ActionSink();
     Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;
