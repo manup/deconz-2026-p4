@@ -44,7 +44,9 @@ rules, its RCPs and what is under way, outside the tracked tree.
   (`docs/internal/plan.md` §2 says which document holds what). A lesson a milestone teaches
   goes into `docs/internal/plan.md` §5.
 - Code comments cite no index of the plan (decisions, goals, the actor layout, open
-  needs, milestones): a comment says the reason in words, or names a document.
+  needs, milestones): a comment says the reason in words and names no document
+  (the owner's golden rules, 2026-11-28: "In code reference comments like
+  (`docs/x.md §4`, `coding rules §7`) are not allowed.").
 - `vendor/` is never edited. A u_* library is extended in an `_ex` module of this
   tree, a feature branch of the library being the last resort (`coding-rules.md` §1);
   what phoscon_zbstack lacks is asked of that project. Open needs are
