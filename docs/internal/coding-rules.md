@@ -151,9 +151,13 @@ Any component with more than two meaningful modes is an explicit state machine (
 - Errors are `DcStatus` returns, checked by the caller; a vendored function's own
   convention (u_threads returns 1 on success) is translated at the call.
 - Sizes and limits are named constants.
-- **Comments say why or point to where the rule lives**: one line, three at most.
-  A header says what a module is for and who owns what; a function's comment says
-  what it promises when the name does not. No restatement of the code.
+- **Comments say why**: one line, three at most. A header says what a module is for
+  and who owns what; a function's comment says what it promises when the name does
+  not. No restatement of the code.
+- **No reference to a document in a comment** (the owner's golden rules, 2026-11-28:
+  "In code reference comments like (`docs/x.md §4`, `coding rules §7`) are not
+  allowed. A reader or reviewer that has read the related documents has this
+  "connection" in his mind/context.").
 - **No index of the plan in a comment** (the owner, 2026-11-18: "code comments also
   shouldn't carry any decision references, since its hard to follow with no
   benefit"): no decision, goal, layout, open-need or milestone number; the reason in

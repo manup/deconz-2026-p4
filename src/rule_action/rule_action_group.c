@@ -17,7 +17,6 @@
 
 #define RULE_ACTION_GROUP_NAME_MAX 32       /* legacy's longest name of a group */
 
-/* legacy's group types */
 static const char *const s_types[] = { "LightGroup", "Luminaire", "Lightsource", "Room" };
 
 static DcStr ruleActionGroupAddress(uint16_t id, const char *key, char *out, uint32_t cap)

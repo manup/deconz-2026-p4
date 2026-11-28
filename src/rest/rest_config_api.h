@@ -11,12 +11,9 @@
 #ifndef REST_CONFIG_API_H
 #define REST_CONFIG_API_H
 
-/* The /config resource's calls, on the core thread, the rest actor's: GET /config, the
-   keys a client needs of legacy's configToMap (Home Assistant's bridgeid and websocketport
-   among them, lights-plan.md §5), and PUT /config's
-   permitjoin and unlock, as legacy's putConfig takes them, joining opened or closed by the
-   core actor, key making opened to any host for the seconds unlock names, as the Phoscon
-   App's "unlock gateway" does (http-parity.md). Its other keys are not built. */
+/* The /config resource's calls: GET /config, the keys a client needs of legacy's configToMap,
+   Home Assistant's bridgeid and websocketport among them, and PUT /config's permitjoin and
+   unlock, as legacy's putConfig takes them; its other keys are not built. */
 
 #include "rest_api.h"
 

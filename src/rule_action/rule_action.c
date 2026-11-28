@@ -13,9 +13,6 @@
 #include "u_sstream_ex.h"
 #include "rule_action_inner.h"
 
-
-/* A write's path: its resource and the parts after it, legacy's /api/<key> left out. */
-
 void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
 {
     write->in = in;

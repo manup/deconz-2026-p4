@@ -12,8 +12,7 @@
 #define RULE_ACTION_H
 
 /* Every write of the REST API's but /devices', as legacy makes it, for a client's call and a rule's
-   or a schedule's action alike (docs/internal/rules-plan.md §6): its effects through a sink, its
-   answers given back. Pure. */
+   or a schedule's action alike: its effects through a sink, its answers given back. Pure. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -47,7 +46,7 @@ typedef struct RuleActionAnswer
 {
     uint8_t kind;                           /* RuleActionAnswerKind */
     uint32_t type;                          /* an error's, as legacy's errorToMap names it */
-    char address[RULE_ACTION_ADDRESS_MAX];  /* a success of none: its value alone */
+    char address[RULE_ACTION_ADDRESS_MAX];  /* empty for a success of its value alone */
     char text[RULE_ACTION_TEXT_MAX];        /* an error's description; a success's value as JSON */
     DcStr valueView;                        /* a success's value held in the write or the body, in
                                                place of text */
@@ -72,52 +71,55 @@ typedef struct RuleActionRuleBody
    schedule's action. Every entry a write reaches is required. */
 typedef struct RuleActionSink
 {
-    /* the light's commands asked in one request: its id, 0 when refused */
+    /* the light's commands in one request: the request's id, 0 when refused */
     uint32_t (*requestLight)(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                              uint32_t count);
     /* the commands groupcast through a member, its lights read back after transitionMs, the
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*actGroup)(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                               uint32_t transitionMs, const ModelGroupAction *action);
-    /* a group's: made, its address or 0; a text or hidden set; a light added (0 at its groups'
-       limit) or removed; deleted with its scenes */
+    /* a group made: its address, 0 when the table is full */
     uint16_t (*makeGroup)(DcStr name, DcStr type, DcStr className, DcStr uniqueId);
     int (*setGroupText)(uint16_t address, ModelGroupField field, DcStr text);
     int (*setGroupHidden)(uint16_t address, int isHidden);
+    /* 0 at the light's groups' limit */
     int (*addLight)(uint16_t lightId, uint16_t address);
     int (*removeLight)(uint16_t lightId, uint16_t address);
+    /* the group deleted, its scenes with it */
     DcStatus (*deleteGroup)(uint16_t address);
-    /* a group's scenes: made, its id or 0; stored again; recalled; named; deleted */
+    /* a group's scene made: its id, 0 when refused */
     uint8_t (*makeScene)(uint16_t address, uint8_t id, DcStr name);
     int (*storeScene)(uint16_t address, uint8_t id, int hasTt, uint16_t tt);
     int (*recallScene)(uint16_t address, uint8_t id);
     int (*nameScene)(uint16_t address, uint8_t id, DcStr name);
     int (*deleteScene)(uint16_t address, uint8_t id);
-    /* a sensor's: a request of its items, the client's set */
+    /* a sensor's items asked of its device: the request's id, or 0 and *refusal */
     uint32_t (*requestItems)(uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                              uint32_t count, DeviceRefusal *refusal);
+    /* a sensor's item set as the client's */
     ModelItemResult (*setItem)(uint64_t ieee, uint32_t resource, const char *name,
                                const ModelValue *value);
-    /* a virtual sensor's (model_virtual.h) */
     ModelItemResult (*setVirtual)(uint16_t id, const char *name, const ModelValue *value);
     ModelItemResult (*nameVirtual)(uint16_t id, DcStr name);
+    /* a virtual sensor made: its id, 0 when none fits */
     uint16_t (*addVirtual)(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
                            DcStr swVersion);
     DcStatus (*deleteVirtual)(uint16_t id);
-    /* a device's sensor deleted alone, or its whole device */
+    /* a device's sensor deleted alone */
     DcStatus (*hideSensor)(uint64_t ieee, uint32_t resource);
     DcStatus (*deleteDevice)(uint64_t ieee);
-    /* joining opened for seconds, 0 closing it; the gateway unlocked for seconds, keys made from any
-       host until */
+    /* joining opened for seconds, 0 closing it */
     DcStatus (*permitJoin)(uint32_t seconds);
+    /* keys made from any host for seconds */
     void (*unlock)(uint32_t seconds);
     /* joining opened for a search of seconds, as legacy's searchNewSensors */
     DcStatus (*search)(uint32_t seconds);
-    /* the rules: made, its id or 0; set, 0 for none or no room; deleted, 0 for none */
+    /* a rule made: its id, 0 when refused */
     uint16_t (*makeRule)(const RuleInput *input, DcStr owner);
+    /* 0 for no such rule, or no room */
     int (*setRule)(uint16_t id, const RuleInput *input);
     int (*deleteRule)(uint16_t id);
-    /* the schedules: made of a body, its id or 0 and *fault; set, 0 for none; deleted */
+    /* a schedule made of a body: its id, or 0 and *fault */
     uint16_t (*makeSchedule)(const char *body, uint32_t length, ScheduleFault *fault);
     int (*setSchedule)(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
     int (*deleteSchedule)(uint16_t id);

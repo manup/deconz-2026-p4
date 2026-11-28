@@ -13,7 +13,6 @@
 
 #define RULE_ACTION_LIGHT_UINT16_MAX 0xffff
 
-/* The light's item of name, 0 when it has none. */
 static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
 {
     return Model_Value(write->in->model, Model_ItemOf(write->in->model, write->device, write->resource, name));

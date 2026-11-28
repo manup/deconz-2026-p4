@@ -91,7 +91,6 @@ static void ruleActionSensorSuccess(RuleActionWrite *write, const char *prefix, 
                             ruleActionSensorValueJson(key, value, sizeof(value)), isAlso);
 }
 
-/* The sensor's item of name; 0 when it has none. */
 static const ModelItem *ruleActionSensorItem(const RuleActionWrite *write, const char *name)
 {
     const Model *model = write->in->model;
@@ -211,8 +210,8 @@ static void ruleActionSensorConfigKey(RuleActionWrite *write, const JsonKey *key
         ruleActionSensorSuccess(write, "config/", key, 0);
 }
 
-/* write begun for the sensor of id: 0 for no such sensor. */
-static int ruleActionSensorBegin(RuleActionWrite *write, uint16_t id)
+/* the sensor of id, a device's or a virtual one, kept in write: 0 for no such sensor */
+static int ruleActionSensorFind(RuleActionWrite *write, uint16_t id)
 {
     const Model *model = write->in->model;
 
@@ -240,7 +239,7 @@ int RuleActionInner_SensorConfig(RuleActionWrite *write, uint16_t id, const char
 {
     uint32_t i;
 
-    if (!ruleActionSensorBegin(write, id))
+    if (!ruleActionSensorFind(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, length, &write->inner) != DC_OK)
@@ -324,7 +323,7 @@ int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *b
     const JsonKey *config;
     uint32_t i;
 
-    if (!ruleActionSensorBegin(write, id))
+    if (!ruleActionSensorFind(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
@@ -427,7 +426,7 @@ static uint32_t ruleActionSensorStateSet(RuleActionWrite *write, uint16_t id)
 
 int RuleActionInner_SensorState(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
 {
-    if (!ruleActionSensorBegin(write, id))
+    if (!ruleActionSensorFind(write, id))
         return 0;
 
     if (JsonKeys_Parse(body, length, &write->keys) != DC_OK)
@@ -741,7 +740,7 @@ int RuleActionInner_SensorDelete(RuleActionWrite *write, uint16_t id, const char
     const JsonKey *reset = 0;
     DcStatus status;
 
-    if (!ruleActionSensorBegin(write, id))
+    if (!ruleActionSensorFind(write, id))
         return 0;
 
     /* the body checked before anything is deleted, where legacy deletes first */

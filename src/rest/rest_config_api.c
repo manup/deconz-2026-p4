@@ -102,7 +102,6 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-/* an empty object of a resource p4 has not */
 static void restConfigEmpty(JsonWrite *out, DcStr name)
 {
     JsonWrite_Key(out, name);

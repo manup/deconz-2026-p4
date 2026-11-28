@@ -13,7 +13,6 @@
 #include "rest_lights.h"
 #include "rest_lights_api.h"
 
-/* GET /lights and GET /lights/<id> */
 static int restLightsGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_LIGHTS)
