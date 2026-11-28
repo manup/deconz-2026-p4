@@ -33,9 +33,6 @@ static int ruleActionRouteGroupWrite(RuleActionWrite *write, const ApiRoute *rou
         return 1;
     }
 
-    if (!route->hasId)
-        return 0;
-
     if (route->kind == API_ROUTE_GROUP && method == HTTP_METHOD_DELETE)
         return RuleActionInner_GroupDelete(write, route->id);
 
@@ -110,14 +107,13 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in, const A
 {
     RuleActionInner_Begin(write, in);
 
-    if (!route->isMethodKnown || method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD)
+    if (!route->isMethodKnown || Http_IsGet(method) || !ApiRoute_IsNamed(route))
         return 0;
 
     switch (route->kind)
     {
     case API_ROUTE_LIGHT_STATE:
-        return route->hasId &&
-               RuleActionInner_LightState(write, route->id, body.text, body.length);
+        return RuleActionInner_LightState(write, route->id, body.text, body.length);
 
     case API_ROUTE_SENSORS:
     case API_ROUTE_SENSOR:
@@ -135,16 +131,12 @@ int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in, const A
         return ruleActionRouteGroupWrite(write, route, method, body);
 
     case API_ROUTE_RULES:
+    case API_ROUTE_RULE:
         return ruleActionRouteRuleWrite(write, route, method, key, body);
 
-    case API_ROUTE_RULE:
-        return route->hasId && ruleActionRouteRuleWrite(write, route, method, key, body);
-
     case API_ROUTE_SCHEDULES:
-        return ruleActionRouteScheduleWrite(write, route, method, body);
-
     case API_ROUTE_SCHEDULE:
-        return route->hasId && ruleActionRouteScheduleWrite(write, route, method, body);
+        return ruleActionRouteScheduleWrite(write, route, method, body);
 
     case API_ROUTE_CONFIG:
         RuleActionInner_Config(write, body.text, body.length);

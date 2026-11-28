@@ -518,12 +518,33 @@ static void testParse(void)
           "seven parts after the resource held, one more refused, never cut to a shorter path");
 }
 
+/* a route names its object by an id that parses, or names none */
+static void testNamed(void)
+{
+    ApiPath path;
+    ApiRoute route;
+
+    (void)ApiPath_Parse(DC_STR("/api/KEY/groups/x/action"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_PUT, &route);
+    CHECK(!ApiRoute_IsNamed(&route), "a group's action of an id that is none: not named");
+    (void)ApiPath_Parse(DC_STR("/api/KEY/groups/0/action"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_PUT, &route);
+    CHECK(ApiRoute_IsNamed(&route), "of the All group's id 0: named");
+    (void)ApiPath_Parse(DC_STR("/api/KEY/sensors/00:15:8d:00:01:71:f3:ac-02-0006"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_GET, &route);
+    CHECK(ApiRoute_IsNamed(&route), "a sensor, of its id or its uniqueid, named either way");
+    (void)ApiPath_Parse(DC_STR("/api/KEY/lights"), &path);
+    ApiRoute_Of(&path, HTTP_METHOD_GET, &route);
+    CHECK(ApiRoute_IsNamed(&route), "a list names no object: named");
+}
+
 int main(void)
 {
     char routed[96];
     uint32_t i;
 
     testParse();
+    testNamed();
 
     for (i = 0; i < sizeof(s_rows) / sizeof(s_rows[0]); i++)
     {

@@ -696,6 +696,9 @@ static void testDeviceSensorDelete(void)
     CHECK(testDelete(5, "", 0) && s_rest.answer.status == 200 &&
               s_hidden == 1 && !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");
+    CHECK(Model_SensorRestId(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-02-0006")) == 0 &&
+              Model_HasSensorUid(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-02-0006")),
+          "a hidden sensor's uniqueid: no REST id of it, though a sensor has it");
     CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&
               testSensor(23) && strstr(s_json, "\"type\":\"ZHASwitch\""),
           "its device announced again: back at a new id, its old one never given again");

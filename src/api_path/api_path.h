@@ -71,6 +71,10 @@ typedef struct ApiRoute
    them, a leading slash among them; 0 for more parts than it holds. */
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
+/* 0 when route names its object by an id that is none: a light's, a group's, a rule's or a
+   schedule's; else 1. */
+int ApiRoute_IsNamed(const ApiRoute *route);
+
 /* What path names for method, of the resources of the route kinds; *out always written. */
 void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out);
 

@@ -219,6 +219,10 @@ static void testSet(void)
     CHECK(testOne(HTTP_METHOD_DELETE, 1, "", 0) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
               !testOne(HTTP_METHOD_DELETE, 1, "", 0),
           "DELETE: its id; again, none");
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/rules/x", "", 0);
+    CHECK(testAnswerIs(404, "[{\"error\":{\"address\":\"/rules/x\",\"description\":\"resource, /rules/x, not "
+                            "available\",\"type\":3}}]"),
+          "a GET of an id that is none: not available, no rule 0");
 }
 
 int main(void)

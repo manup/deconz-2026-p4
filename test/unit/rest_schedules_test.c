@@ -152,6 +152,10 @@ static void testSets(void)
               testAnswerIs(200, "[{\"success\":\"/schedules/1 deleted.\"}]") &&
               !testOne(HTTP_METHOD_DELETE, 1, "", 0),
           "DELETE: legacy's success of a text; again, none");
+    (void)HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/schedules/x", "", 0);
+    CHECK(testAnswerIs(404, "[{\"error\":{\"address\":\"/schedules/x\",\"description\":\"resource, /schedules/x, not "
+                            "available\",\"type\":3}}]"),
+          "a GET of an id that is none: not available, no schedule 0");
 }
 
 int main(void)

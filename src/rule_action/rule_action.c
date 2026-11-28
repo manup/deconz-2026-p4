@@ -238,6 +238,9 @@ int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
     uint32_t resource;
     uint16_t id;
 
+    if (!ApiRoute_IsNamed(route))
+        return 0;
+
     switch (route->kind)
     {
     case API_ROUTE_LIGHT:
@@ -249,22 +252,22 @@ int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
 
     case API_ROUTE_GROUP:
     case API_ROUTE_SCENES:
-        return route->hasId && ModelGroups_ById(&model->groups, route->id) != 0;
+        return ModelGroups_ById(&model->groups, route->id) != 0;
 
     case API_ROUTE_SCENE:
         group = ModelGroups_ById(&model->groups, route->id);
         scene = 0;
 
-        if (group && route->hasId && route->hasScene)
+        if (group && route->hasScene)
             scene = ModelScenes_FindConst(&model->scenes, group->address, route->scene);
 
         return scene && !scene->isDeleted;
 
     case API_ROUTE_RULE:
-        return route->hasId && Rules_Find(in->rules, route->id) != 0;
+        return Rules_Find(in->rules, route->id) != 0;
 
     case API_ROUTE_SCHEDULE:
-        return route->hasId && Schedules_Find(in->schedules, route->id) != 0;
+        return Schedules_Find(in->schedules, route->id) != 0;
 
     default:
         return route->kind != API_ROUTE_NONE;

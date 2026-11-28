@@ -204,3 +204,24 @@ void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
     else if (DcStr_EqualText(resource, "config") && count == 0)
         apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, 0, 0));
 }
+
+int ApiRoute_IsNamed(const ApiRoute *route)
+{
+    switch (route->kind)
+    {
+    case API_ROUTE_LIGHT:
+    case API_ROUTE_LIGHT_STATE:
+    case API_ROUTE_GROUP:
+    case API_ROUTE_GROUP_ACTION:
+    case API_ROUTE_SCENES:
+    case API_ROUTE_SCENE:
+    case API_ROUTE_SCENE_STORE:
+    case API_ROUTE_SCENE_RECALL:
+    case API_ROUTE_RULE:
+    case API_ROUTE_SCHEDULE:
+        return route->hasId;
+
+    default:
+        return 1;
+    }
+}

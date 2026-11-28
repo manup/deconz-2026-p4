@@ -174,7 +174,13 @@ RestCallResult RestApi_Call(const RestCall *call, RestApiGet get)
     if (!apiRoute.isMethodKnown)
         return REST_CALL_NO_METHOD;
 
-    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
+    if (!ApiRoute_IsNamed(&apiRoute))
+    {
+        RestApi_NotAvailableResource(call->answer, call->route);
+        return REST_CALL_ANSWERED;
+    }
+
+    if (!Http_IsGet(call->method))
     {
         if (RuleAction_Write(call->write, call->in, &apiRoute, call->method, call->route->path.key,
                              DcStr_Make(call->body, call->bodyLength)))
