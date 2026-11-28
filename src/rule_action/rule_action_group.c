@@ -90,7 +90,7 @@ static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, ui
 /* key, bri, ct or transitiontime, in legacy's bounds; 0 and its fault outside them */
 static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const JsonKey *key, RuleActionGroupKeys *out)
 {
-    double max = RULE_ACTION_UINT16_MAX;
+    double max = UINT16_MAX;
 
     if (Dc_streq(key->name, "bri"))
         max = RULE_ACTION_BRI_MAX;
@@ -105,7 +105,7 @@ static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const Json
     if (Dc_streq(key->name, "bri"))
     {
         out->hasBri = 1;
-        out->bri = RuleActionInner_Clamp((int64_t)key->number, 1, 254);
+        out->bri = RuleActionInner_Clamp((int64_t)key->number, RULE_ACTION_GROUP_BRI_MIN, RULE_ACTION_BRI_LEVEL_MAX);
     }
     else if (Dc_streq(key->name, "ct"))
     {
@@ -115,7 +115,7 @@ static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const Json
     else
     {
         out->hasTt = 1;
-        out->tt = RuleActionInner_Clamp((int64_t)key->number, 0, 0xfffe);
+        out->tt = RuleActionInner_Clamp((int64_t)key->number, 0, RULE_ACTION_TT_MAX);
     }
 
     return 1;

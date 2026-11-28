@@ -820,7 +820,7 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
 static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char *item, int64_t value)
 {
     SqlStatement *statement;
-    char text[24];
+    char text[DC_INT_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));

@@ -18,7 +18,10 @@
 
 #define RULE_ACTION_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
 #define RULE_ACTION_BRI_MAX 255             /* legacy's highest bri of a body */
-#define RULE_ACTION_UINT16_MAX 0xffff       /* a colour temperature's and a transition time's bound */
+#define RULE_ACTION_BRI_LEVEL_MAX 254       /* a bri's command at most, legacy's 255 as 254 */
+#define RULE_ACTION_GROUP_BRI_MIN 1         /* a group's bri command at least, as legacy's */
+#define RULE_ACTION_TT_MAX 0xfffe           /* a transitiontime at most, as legacy's */
+#define RULE_ACTION_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as legacy's */
 #define RULE_ACTION_GROUP_UID_SHORT 11      /* legacy's two lengths of a group's uniqueid */
 #define RULE_ACTION_GROUP_UID_LONG 14
 #define RULE_ACTION_BUSY_TEXT "Internal error, 951"   /* legacy's text of ERR_BRIDGE_BUSY in an internal error */

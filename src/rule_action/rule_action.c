@@ -105,7 +105,7 @@ void RuleActionInner_SuccessBool(RuleActionWrite *write, DcStr address, int valu
 
 void RuleActionInner_SuccessInt(RuleActionWrite *write, DcStr address, int64_t value)
 {
-    char text[24];
+    char text[DC_INT_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -130,7 +130,7 @@ void RuleActionInner_SuccessText(RuleActionWrite *write, DcStr address, DcStr te
 
 void RuleActionInner_SuccessId(RuleActionWrite *write, uint32_t id)
 {
-    char text[16];
+    char text[DC_INT_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));

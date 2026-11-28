@@ -33,6 +33,8 @@ typedef struct DcStr
     uint32_t length;
 } DcStr;
 
+#define DC_INT_TEXT_MAX 24      /* a 64-bit integer's decimal text, its sign among it */
+
 /* A view of a string literal. */
 #define DC_STR(literal) DcStr_Make((literal), (uint32_t)(sizeof(literal) - 1))
 

@@ -98,7 +98,7 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     DdfCommand command;
     const char *name = key->name;
     DcStr at = ruleActionLightAddress(id, name, address, sizeof(address));
-    int64_t max = RULE_ACTION_UINT16_MAX;
+    int64_t max = UINT16_MAX;
     int isCommand = Dc_streq(name, "on") || Dc_streq(name, "bri") || Dc_streq(name, "ct");
     int isOffered = 0;
 
@@ -180,7 +180,7 @@ static void ruleActionLightKeys(RuleActionWrite *write, uint16_t id, RuleActionL
         else
         {
             out->hasTt = 1;
-            out->tt = RuleActionInner_Clamp((int64_t)key->number, 0, 0xfffe);
+            out->tt = RuleActionInner_Clamp((int64_t)key->number, 0, RULE_ACTION_TT_MAX);
         }
     }
 }
@@ -207,7 +207,7 @@ static void ruleActionLightBri(RuleActionWrite *write, uint16_t id, const RuleAc
         !ruleActionLightOffers(write, "bri", &command))
         return;
 
-    value = RuleActionInner_Clamp((int64_t)JsonKeys_Find(&write->keys, "bri")->number, 0, 0xfe);
+    value = RuleActionInner_Clamp((int64_t)JsonKeys_Find(&write->keys, "bri")->number, 0, RULE_ACTION_BRI_LEVEL_MAX);
 
     if (ruleActionLightParam(write, &command, "bri", &min, &max) == 1)
         value = RuleActionInner_Clamp(value, min, max);
@@ -231,7 +231,7 @@ static void ruleActionLightCt(RuleActionWrite *write, uint16_t id, const RuleAct
     min = ruleActionLightNumber(write, "cap/color/ct/min", 0);
     max = ruleActionLightNumber(write, "cap/color/ct/max", 0);
 
-    if (min < 500 && value < min)
+    if (min < RULE_ACTION_CT_MIN_CREDIBLE && value < min)
         value = min;
     else if (max > min && value > max)
         value = max;

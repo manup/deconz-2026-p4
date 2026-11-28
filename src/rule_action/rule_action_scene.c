@@ -217,7 +217,7 @@ static void ruleActionSceneStore(RuleActionWrite *write, const ModelGroup *group
     uint16_t tt = 0;
 
     if (key && (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 ||
-                key->number > RULE_ACTION_UINT16_MAX))
+                key->number > UINT16_MAX))
     {
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_INVALID_VALUE,
                               ruleActionSceneAddress(id, sceneId, "/transitiontime", parameter, sizeof(parameter)),

@@ -67,7 +67,7 @@ static int64_t deviceSigned(const uint8_t *value, uint32_t length)
 
 static DcStatus deviceDecimal(Arena *arena, int64_t n, JsValue *out)
 {
-    char text[24];
+    char text[DC_INT_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));

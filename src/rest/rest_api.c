@@ -12,6 +12,8 @@
 #include "u_sstream_ex.h"
 #include "rest_api.h"
 
+#define REST_ERROR_TEXT_MAX (HTTP_MSG_PATH_MAX + 64)  /* an error's description, a path among its words */
+
 void RestApi_ErrorEntry(JsonWrite *out, uint32_t type, DcStr address, DcStr description)
 {
     JsonWrite_ObjectBegin(out);
@@ -37,7 +39,7 @@ void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr add
 
 void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route)
 {
-    char text[HTTP_MSG_PATH_MAX + 64];
+    char text[REST_ERROR_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -50,7 +52,7 @@ void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route)
 
 void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result)
 {
-    char text[HTTP_MSG_PATH_MAX + 64];
+    char text[REST_ERROR_TEXT_MAX];
     U_SStream ss;
 
     if (method == HTTP_METHOD_GET && result == REST_CALL_NO_PATH)
