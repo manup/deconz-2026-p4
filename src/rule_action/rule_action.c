@@ -229,7 +229,9 @@ void RuleActionInner_Transition(RuleActionWrite *write, int64_t tt)
     write->commands[write->commandCount - 1].paramCount++;
 }
 
-int RuleAction_IsThere(const RuleActionInputs *in, const ApiRoute *route)
+/* 1 when route's object is there: its light, sensor, group, scene, rule or schedule; of a list or
+   the config, 1 */
+static int ruleActionIsThere(const RuleActionInputs *in, const ApiRoute *route)
 {
     const Model *model = in->model;
     const ModelGroup *group;
@@ -285,7 +287,7 @@ int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in, DcStr add
 
     /* a GET changes nothing: 200 for a path with GET and its object there */
     if (verb == HTTP_METHOD_GET)
-        return route.isMethodKnown && RuleAction_IsThere(in, &route);
+        return route.isMethodKnown && ruleActionIsThere(in, &route);
 
     /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
     return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
