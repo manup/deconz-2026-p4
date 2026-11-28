@@ -373,8 +373,12 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         call.answer = answer;
         call.write = &s_rest.actionWrite;
         call.in = CoreActor_ActionInputs();
-        restReadsNow(&s_rest.reads);
         call.reads = &s_rest.reads;
+
+        /* a write reads none of them */
+        if (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD)
+            restReadsNow(&s_rest.reads);
+
         result = resource->call(&call);
     }
 
