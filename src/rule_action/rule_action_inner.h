@@ -16,8 +16,6 @@
 
 #include "rule_action.h"
 
-/* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
-#define RULE_ACTION_UNIQUEID_MIN 26
 #define RULE_ACTION_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
 #define RULE_ACTION_BUSY_TEXT "Internal error, 951"   /* legacy's text of ERR_BRIDGE_BUSY in an internal error */
 
@@ -79,12 +77,6 @@ void RuleActionInner_BusyAt(RuleActionWrite *write, uint32_t index);
 /* address of prefix, id and rest ("/lights/", 5, "/state/on") into out. */
 DcStr RuleActionInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
                               uint32_t cap);
-
-
-/* An id's text as REST's routes read one: 1 and *id, no leading zero but 0 alone; 0 for none, or
-   one too large. */
-int RuleActionInner_Id(DcStr text, uint16_t *id);
-
 
 int64_t RuleActionInner_Clamp(int64_t value, int64_t min, int64_t max);
 

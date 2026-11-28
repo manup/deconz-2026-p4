@@ -513,6 +513,19 @@ uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
     return 0;
 }
 
+uint16_t Model_SensorRestId(const Model *model, DcStr text)
+{
+    uint16_t id = 0;
+
+    if (text.length >= MODEL_REST_UNIQUEID_MIN)
+        return Model_RestIdOf(model, 0, text);
+
+    if (!ModelRestId_Parse(text, &id))
+        return 0;
+
+    return id;
+}
+
 const ModelItem *Model_Value(const Model *model, const ModelItem *item)
 {
     if (item && item->isReference && item->cascadeFrom != 0)

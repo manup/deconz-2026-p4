@@ -275,44 +275,6 @@ static int ruleActionPath(DcStr address, RuleActionPath *out)
     return !rest.text;
 }
 
-int RuleActionInner_Id(DcStr text, uint16_t *id)
-{
-    uint32_t value = 0;
-    uint32_t i;
-
-    if (text.length == 0 || text.length > 5 || (text.text[0] == '0' && text.length > 1))
-        return 0;
-
-    for (i = 0; i < text.length; i++)
-    {
-        if (text.text[i] < '0' || text.text[i] > '9')
-            return 0;
-
-        value = value * 10 + (uint32_t)(text.text[i] - '0');
-    }
-
-    if (value > 0xffff)
-        return 0;
-
-    *id = (uint16_t)value;
-    return 1;
-}
-
-/* a sensor's id of a path: its id, or of a uniqueid's length its uniqueid, as legacy's getSensor
-   takes either; 0 for none */
-static uint16_t ruleActionSensorId(const Model *model, DcStr text)
-{
-    uint16_t id = 0;
-
-    if (text.length >= RULE_ACTION_UNIQUEID_MIN)
-        return Model_RestIdOf(model, 0, text);
-
-    if (!RuleActionInner_Id(text, &id))
-        return 0;
-
-    return id;
-}
-
 /* a write of /groups run; -1 when it is no write of this module's */
 static int ruleActionGroupWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
                                 const RuleActionPath *path, DcStr method, DcStr body)
@@ -327,7 +289,7 @@ static int ruleActionGroupWrite(RuleActionWrite *write, const Model *model, cons
         return 1;
     }
 
-    if (path->partCount == 0 || !RuleActionInner_Id(path->parts[0], &id))
+    if (path->partCount == 0 || !ModelRestId_Parse(path->parts[0], &id))
         return -1;
 
     if (path->partCount == 1 && isPut)
@@ -385,7 +347,7 @@ static int ruleActionRuleWrite(RuleActionWrite *write, const Model *model, const
         return 1;
     }
 
-    if (path->partCount != 1 || !RuleActionInner_Id(path->parts[0], &id))
+    if (path->partCount != 1 || !ModelRestId_Parse(path->parts[0], &id))
         return -1;
 
     if (isPut && isRules)
@@ -412,7 +374,7 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
 
     /* PUT alone, as /lights' route takes it */
     if (DcStr_EqualText(path->resource, "lights") && path->partCount == 2 && DcStr_EqualText(method, "PUT") &&
-        RuleActionInner_Id(path->parts[0], &id) && id != 0 && DcStr_EqualText(path->parts[1], "state"))
+        ModelRestId_Parse(path->parts[0], &id) && id != 0 && DcStr_EqualText(path->parts[1], "state"))
         return RuleAction_LightState(write, model, devices, sink, id, body.text, body.length);
 
     if (DcStr_EqualText(path->resource, "groups"))
@@ -437,7 +399,7 @@ static int ruleActionWrite(RuleActionWrite *write, const Model *model, const Dev
     }
 
     if (path->partCount >= 1)
-        id = ruleActionSensorId(model, path->parts[0]);
+        id = Model_SensorRestId(model, path->parts[0]);
 
     if (path->partCount == 1 && isPut)
         return RuleAction_SensorSet(write, model, sink, id, body.text, body.length);
@@ -473,8 +435,8 @@ static int ruleActionGet(const Model *model, const RuleActionSink *sink, const R
         return 1;
 
     if (DcStr_EqualText(path->resource, "sensors"))
-        id = ruleActionSensorId(model, path->parts[0]);
-    else if (!RuleActionInner_Id(path->parts[0], &id))
+        id = Model_SensorRestId(model, path->parts[0]);
+    else if (!ModelRestId_Parse(path->parts[0], &id))
         return 0;
 
     if (DcStr_EqualText(path->resource, "lights"))

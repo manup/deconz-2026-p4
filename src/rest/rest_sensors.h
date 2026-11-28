@@ -26,7 +26,6 @@
 #include "rest_route.h"
 
 #define REST_SENSORS_FOUND_MAX 64       /* sensors a search tells as new */
-#define REST_SENSORS_UNIQUEID_MIN 26    /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
 
 typedef enum RestSensorsKind
 {
@@ -47,11 +46,6 @@ typedef struct RestSensorsRoute
 
 /* What route, a path of /sensors, names for method; *out always written. */
 void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRoute *out);
-
-/* The sensor id a path's id names: its decimal text, or a sensor's uniqueid of
-   REST_SENSORS_UNIQUEID_MIN or more characters, as legacy's getSensor takes either; 0 for
-   none. */
-uint16_t RestSensors_Id(const Model *model, DcStr text);
 
 /* GET /sensors/<id> as legacy's sensorToMap: the sensor's public items, attr/ ones at the
    top and the rest under their prefixes, cap/ as capabilities, the device's own set ones

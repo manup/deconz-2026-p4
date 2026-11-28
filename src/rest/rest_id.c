@@ -11,28 +11,6 @@
 #include "u_sstream_ex.h"
 #include "rest_id.h"
 
-uint16_t RestId_Parse(DcStr text)
-{
-    uint32_t id = 0;
-    uint32_t i;
-
-    if (text.length == 0 || text.length > 5 || text.text[0] == '0')
-        return 0;
-
-    for (i = 0; i < text.length; i++)
-    {
-        if (text.text[i] < '0' || text.text[i] > '9')
-            return 0;
-
-        id = id * 10 + (uint32_t)(text.text[i] - '0');
-    }
-
-    if (id > 0xffff)
-        return 0;
-
-    return (uint16_t)id;
-}
-
 DcStr RestId_Text(uint16_t id, char out[REST_ID_TEXT_MAX])
 {
     U_SStream ss;

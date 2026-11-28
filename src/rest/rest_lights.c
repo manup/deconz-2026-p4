@@ -75,13 +75,13 @@ void RestLights_Route(const RestRoute *route, HttpMethod method, RestLightsRoute
     else if (route->partCount == 4 && !DcStr_EqualText(route->parts[3], "new"))
     {
         out->kind = REST_LIGHTS_LIGHT;
-        out->id = RestId_Parse(route->parts[3]);
+        (void)ModelRestId_Parse(route->parts[3], &out->id);
         out->isMethodKnown = isGet;
     }
     else if (route->partCount == 5 && DcStr_EqualText(route->parts[4], "state"))
     {
         out->kind = REST_LIGHTS_STATE;
-        out->id = RestId_Parse(route->parts[3]);
+        (void)ModelRestId_Parse(route->parts[3], &out->id);
         out->isMethodKnown = method == HTTP_METHOD_PUT;
     }
 }

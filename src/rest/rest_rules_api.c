@@ -20,7 +20,7 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
     const RestRoute *route = call->route;
     int isGet = call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD;
     int isFound = 0;
-    uint16_t id;
+    uint16_t id = 0;
 
     if (route->partCount == 3)
     {
@@ -48,7 +48,7 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
         call->method != HTTP_METHOD_DELETE)
         return REST_CALL_NO_METHOD;
 
-    id = RestId_Parse(route->parts[3]);
+    (void)ModelRestId_Parse(route->parts[3], &id);
 
     if (isGet && RestRules_Rule(CoreActor_Rules(), id, &answer->json))
     {

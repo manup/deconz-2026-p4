@@ -19,10 +19,6 @@
 
 #define REST_ID_TEXT_MAX 6              /* an id's decimal text, 65535 at most */
 
-/* The decimal text of an id, 1 to 65535, with no leading zero, as legacy's ids are compared
-   as text; 0 for any other. */
-uint16_t RestId_Parse(DcStr text);
-
 /* id's decimal text, in out. */
 DcStr RestId_Text(uint16_t id, char out[REST_ID_TEXT_MAX]);
 

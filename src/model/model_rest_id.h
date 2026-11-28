@@ -107,6 +107,12 @@ void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
 
+#define MODEL_REST_UNIQUEID_MIN 26    /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
+
+/* An id as legacy's paths name one: 1 and *id for its decimal text, 0 alone or of no leading
+   zero, 65535 at most; 0 for any other text, *id left. */
+int ModelRestId_Parse(DcStr text, uint16_t *id);
+
 /* address read into *out; 0 for another resource's, an id of 0 or beyond 0xffff, or a group's
    not by its id. */
 int ModelRestId_ParseAddress(DcStr address, ModelRestAddress *out);

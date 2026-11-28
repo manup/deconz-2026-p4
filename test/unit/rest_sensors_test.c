@@ -229,8 +229,8 @@ static void testVirtualSensor(void)
                                        "\"state\":{\"flag\":true,\"lastupdated\":\"none\"},\"swversion\":\"1.0\","
                                        "\"type\":\"CLIPGenericFlag\",\"uniqueid\":\"clip-away-flag\"}"),
           "a virtual sensor: its row's values, its own names, no ep, a key of no item of its type left");
-    CHECK(RestSensors_Id(&s_model, DC_STR("CLIP-AWAY-FLAG")) == 0 &&
-              RestSensors_Id(&s_model, DC_STR("clip-away-flag-of-26-chars")) == 0,
+    CHECK(Model_SensorRestId(&s_model, DC_STR("CLIP-AWAY-FLAG")) == 0 &&
+              Model_SensorRestId(&s_model, DC_STR("clip-away-flag-of-26-chars")) == 0,
           "a uniqueid shorter than legacy's least is no uniqueid, as legacy's getSensor reads it");
 }
 
@@ -622,10 +622,10 @@ static void testVirtualWrites(void)
 
 static void testIds(void)
 {
-    CHECK(RestSensors_Id(&s_model, DC_STR("4")) == 4 && RestSensors_Id(&s_model, DC_STR("04")) == 0,
+    CHECK(Model_SensorRestId(&s_model, DC_STR("4")) == 4 && Model_SensorRestId(&s_model, DC_STR("04")) == 0,
           "a decimal id, no leading zero");
-    CHECK(RestSensors_Id(&s_model, DC_STR("00:15:8D:00:01:71:F3:AC-02-0006")) == 5 &&
-              RestSensors_Id(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")) == 0,
+    CHECK(Model_SensorRestId(&s_model, DC_STR("00:15:8D:00:01:71:F3:AC-02-0006")) == 5 &&
+              Model_SensorRestId(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-03-0006")) == 0,
           "a uniqueid of 26 characters or more, in either case, as legacy's getSensor takes one");
 }
 

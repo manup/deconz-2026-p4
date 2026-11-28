@@ -87,13 +87,6 @@ void RestSensors_Route(const RestRoute *route, HttpMethod method, RestSensorsRou
     }
 }
 
-uint16_t RestSensors_Id(const Model *model, DcStr text)
-{
-    if (text.length < REST_SENSORS_UNIQUEID_MIN)
-        return RestId_Parse(text);
-
-    return Model_RestIdOf(model, 0, text);
-}
 /* When item was last heard, by the wall clock, as /devices tells it; 0 when never. */
 static uint64_t restSensorHeardMs(const ModelItem *item, uint32_t nowMs, uint64_t wallMs)
 {

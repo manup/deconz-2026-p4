@@ -385,7 +385,7 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
         lightId = 0;
         light = 0;
 
-        if (RuleActionInner_Id(DcStr_Bounded(item, sizeof(item)), &lightId) && lightId != 0)
+        if (ModelRestId_Parse(DcStr_Bounded(item, sizeof(item)), &lightId) && lightId != 0)
             light = ModelRestIds_ById(&model->lights, lightId);
 
         if (!light)

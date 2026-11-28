@@ -35,17 +35,16 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
     }
     else if (route->partCount >= 5 && route->partCount <= 7 && DcStr_EqualText(route->parts[4], "scenes"))
     {
-        out->id = RestId_Parse(route->parts[3]);
-        out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
+        out->hasId = ModelRestId_Parse(route->parts[3], &out->id);
         out->kind = REST_GROUPS_SCENES;
         out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
 
         if (route->partCount >= 6)
         {
-            uint16_t scene = RestId_Parse(route->parts[5]);
+            uint16_t scene = 0;
 
             out->sceneText = route->parts[5];
-            out->hasScene = (scene != 0 && scene < 256) || DcStr_EqualText(route->parts[5], "0");
+            out->hasScene = ModelRestId_Parse(route->parts[5], &scene) && scene < 256;
             out->scene = (uint8_t)scene;
             out->kind = REST_GROUPS_SCENE;
             out->isMethodKnown = isGet || method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH ||
@@ -72,8 +71,7 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
     {
         out->kind = REST_GROUPS_ACTION;
         out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-        out->id = RestId_Parse(route->parts[3]);
-        out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
+        out->hasId = ModelRestId_Parse(route->parts[3], &out->id);
     }
     else if (route->partCount == 4)
     {
@@ -82,8 +80,7 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
                              method == HTTP_METHOD_DELETE;
 
         /* legacy's All group is /groups/0 */
-        out->id = RestId_Parse(route->parts[3]);
-        out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
+        out->hasId = ModelRestId_Parse(route->parts[3], &out->id);
     }
 }
 

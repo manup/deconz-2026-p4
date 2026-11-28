@@ -120,8 +120,24 @@ static void testAddresses(void)
           "no id, or another resource: none");
 }
 
+/* an id read as legacy's paths name one */
+static void testParse(void)
+{
+    uint16_t id = 9;
+
+    CHECK(ModelRestId_Parse(DC_STR("7"), &id) && id == 7 && ModelRestId_Parse(DC_STR("65535"), &id) &&
+              id == 65535 && ModelRestId_Parse(DC_STR("0"), &id) && id == 0,
+          "an id's text read, 0 alone among them, legacy's All group and scene 0");
+    id = 9;
+    CHECK(!ModelRestId_Parse(DC_STR(""), &id) && !ModelRestId_Parse(DC_STR("07"), &id) &&
+              !ModelRestId_Parse(DC_STR("65536"), &id) && !ModelRestId_Parse(DC_STR("123456"), &id) &&
+              !ModelRestId_Parse(DC_STR("1a"), &id) && id == 9,
+          "none, a leading zero, beyond 65535 or a letter: none, the id left");
+}
+
 int main(void)
 {
+    testParse();
     testKeptAndNew();
     testBounds();
     testSensorDraw();

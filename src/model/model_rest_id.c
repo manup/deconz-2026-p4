@@ -246,6 +246,29 @@ int ModelRestId_HasGroup(const ModelRestId *entry, uint16_t address)
     return 0;
 }
 
+int ModelRestId_Parse(DcStr text, uint16_t *id)
+{
+    uint32_t value = 0;
+    uint32_t i;
+
+    if (text.length == 0 || text.length > 5 || (text.text[0] == '0' && text.length > 1))
+        return 0;
+
+    for (i = 0; i < text.length; i++)
+    {
+        if (text.text[i] < '0' || text.text[i] > '9')
+            return 0;
+
+        value = value * 10 + (uint32_t)(text.text[i] - '0');
+    }
+
+    if (value > 0xffff)
+        return 0;
+
+    *id = (uint16_t)value;
+    return 1;
+}
+
 int ModelRestId_ParseAddress(DcStr address, ModelRestAddress *out)
 {
     static const char *const prefixes[] = { "/sensors/", "/lights/", "/groups/" };

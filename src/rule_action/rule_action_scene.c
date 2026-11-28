@@ -189,7 +189,7 @@ static int ruleActionSceneOf(const Model *model, const ModelGroup *group, DcStr 
     if (call == RULE_ACTION_SCENE_RECALL && DcStr_EqualText(text, "prev"))
         return ruleActionSceneStep(model, group, -1, out);
 
-    if (!RuleActionInner_Id(text, &id) || id > 255)
+    if (!ModelRestId_Parse(text, &id) || id > 255)
         return 0;
 
     scene = ModelScenes_FindConst(&model->scenes, group->address, (uint8_t)id);
