@@ -76,7 +76,7 @@ struct RestResource
 
 
 /* resource begun for the sub-device of id: 0 for no such light or sensor. */
-int RestResource_Begin(RestResource *resource, const Model *model, int isLight, uint16_t id,
+int RestResource_Begin(RestResource *resource, const Model *model, ModelRestKind kind, uint16_t id,
                        RestResourceMember member, void *face);
 
 /* resource begun for the virtual sensor of id (model_virtual.h): 0 for none. */
@@ -119,20 +119,20 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
    the keys in a QMap's order. */
 void RestResource_Added(const RestResource *resource, const char *r, const char *key, JsonWrite *out);
 
-/* The deleted event of the light or sensor (isLight) of id, r "lights" or "sensors", while
+/* The deleted event of the light or sensor, of kind, of id, r "lights" or "sensors", while
    its sub-device is still there: {"e": "deleted", "id", "r", "t": "event", "uniqueid"}. 0
    for no such one. */
-int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out);
+int RestResource_Deleted(const Model *model, ModelRestKind kind, uint16_t id, const char *r, JsonWrite *out);
 
 /* A list's test of one of its kind, of id: 1 to list it. device 0 for a virtual sensor. */
 typedef int (*RestResourceKeep)(const Model *model, const ModelDevice *device, uint16_t id, void *context);
 /* A list's writer of one of its kind, by its id. */
 typedef int (*RestResourceWriter)(const Model *model, uint16_t id, void *context, JsonWrite *out);
 
-/* Every one of its kind, isLight, that keep takes (every one for no keep), by its id, as a
+/* Every one of kind, lights or sensors, that keep takes (every one for no keep), by its id, as a
    QMap orders legacy's keys (10 before 2), each written by write with context; the virtual
    sensors among the sensors. */
-void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, RestResourceWriter write,
+void RestResource_List(const Model *model, ModelRestKind kind, RestResourceKeep keep, RestResourceWriter write,
                        void *context, JsonWrite *out);
 
 #endif /* REST_RESOURCE_JSON_H */

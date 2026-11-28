@@ -286,7 +286,7 @@ int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
         device = 0;
 
         if (ModelRestId_HasGroup(light, address))
-            device = Model_ByRestId(model, 1, light->id, &resource);
+            device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
 
         if (!device)
             continue;
@@ -877,7 +877,7 @@ static void groupSceneTake(Groups *groups, ModelScene *scene)
         device = 0;
 
         if (ModelRestId_HasGroup(light, scene->group))
-            device = Model_ByRestId(groups->model, 1, light->id, &resource);
+            device = Model_ByRestId(groups->model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
 
         if (!device || !groupIsReachable(groups, device, resource))
             continue;

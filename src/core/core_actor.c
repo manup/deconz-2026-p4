@@ -208,6 +208,7 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
     int anyOn;
     int allOn;
     uint16_t address = ref->id;
+    ModelRestKind kind = MODEL_REST_KIND_SENSORS;
 
     (void)context;
     Dc_memset(out, 0, sizeof(*out));
@@ -233,7 +234,10 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
         return 1;
     }
 
-    device = Model_ByRestId(&s_coreActor.model, ref->resource == RULE_RESOURCE_LIGHT, ref->id, &resource);
+    if (ref->resource == RULE_RESOURCE_LIGHT)
+        kind = MODEL_REST_KIND_LIGHTS;
+
+    device = Model_ByRestId(&s_coreActor.model, kind, ref->id, &resource);
 
     virtual = 0;
 
@@ -536,7 +540,7 @@ static void coreActorReadBack(void *context, uint16_t lightId)
     static const char *const names[] = { "state/on", "state/bri", "state/ct", "state/x", "state/y", "state/hue",
                                          "state/sat" };
     uint32_t resource = 0;
-    const ModelDevice *device = Model_ByRestId(&s_coreActor.model, 1, lightId, &resource);
+    const ModelDevice *device = Model_ByRestId(&s_coreActor.model, MODEL_REST_KIND_LIGHTS, lightId, &resource);
     uint32_t i;
 
     (void)context;
@@ -1594,7 +1598,7 @@ DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *comman
         device = 0;
 
         if (ModelRestId_HasGroup(light, address))
-            device = Model_ByRestId(&s_coreActor.model, 1, light->id, &resource);
+            device = Model_ByRestId(&s_coreActor.model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
 
         if (!device)
             continue;

@@ -295,12 +295,13 @@ static void testPresence(void)
           "added: e, id, r, then the sensor's whole object, then t and its uniqueid");
 
     JsonWrite_Init(&out, s_json, sizeof(s_json));
-    CHECK(RestResource_Deleted(&s_model, 0, 4, "sensors", &out) && JsonWrite_Finish(&out, &text) == DC_OK &&
-              strcmp(s_json, "{\"e\":\"deleted\",\"id\":\"4\",\"r\":\"sensors\",\"t\":\"event\","
-                             "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}") == 0,
+    CHECK(RestResource_Deleted(&s_model, MODEL_REST_KIND_SENSORS, 4, "sensors", &out) &&
+          JsonWrite_Finish(&out, &text) == DC_OK &&
+          strcmp(s_json, "{\"e\":\"deleted\",\"id\":\"4\",\"r\":\"sensors\",\"t\":\"event\","
+                         "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}") == 0,
           "deleted: its id and uniqueid");
     JsonWrite_Init(&out, s_json, sizeof(s_json));
-    CHECK(!RestResource_Deleted(&s_model, 1, 4, "lights", &out), "no light of a sensor's id");
+    CHECK(!RestResource_Deleted(&s_model, MODEL_REST_KIND_LIGHTS, 4, "lights", &out), "no light of a sensor's id");
 }
 
 /* the device layer of the writes' tests: config/delay its DDF writes to the device, config/battery

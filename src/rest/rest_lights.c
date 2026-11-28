@@ -329,7 +329,7 @@ static int restLightsBuild(RestLight *light, const Model *model, uint16_t id)
     Dc_memset(light, 0, sizeof(*light));
     light->hasGroups = 1;
 
-    if (!RestResource_Begin(&light->base, model, 1, id, restLightsMember, light))
+    if (!RestResource_Begin(&light->base, model, MODEL_REST_KIND_LIGHTS, id, restLightsMember, light))
         return 0;
 
     for (i = 0; i < light->base.itemCount; i++)
@@ -382,7 +382,7 @@ static int restLightsListOne(const Model *model, uint16_t id, void *context, Jso
 
 void RestLights_List(const Model *model, JsonWrite *out)
 {
-    RestResource_List(model, 1, 0, restLightsListOne, 0, out);
+    RestResource_List(model, MODEL_REST_KIND_LIGHTS, 0, restLightsListOne, 0, out);
 }
 
 

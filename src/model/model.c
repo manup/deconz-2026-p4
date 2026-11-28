@@ -455,12 +455,15 @@ const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee)
     return 0;
 }
 
-const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, uint32_t *resource)
+const ModelDevice *Model_ByRestId(const Model *model, ModelRestKind kind, uint16_t id, uint32_t *resource)
 {
     const ModelDevice *device;
     const ModelResource *sub;
     uint32_t i;
     uint32_t r;
+
+    if (kind != MODEL_REST_KIND_LIGHTS && kind != MODEL_REST_KIND_SENSORS)
+        return 0;
 
     for (i = 0; id != 0 && i < MODEL_DEVICE_MAX; i++)
     {
@@ -470,7 +473,7 @@ const ModelDevice *Model_ByRestId(const Model *model, int isLight, uint16_t id, 
         {
             sub = &model->resources[device->firstResource + r];
 
-            if ((sub->isLight != 0) == (isLight != 0) && sub->restId == id && !sub->isRestHidden)
+            if ((sub->isLight != 0) == (kind == MODEL_REST_KIND_LIGHTS) && sub->restId == id && !sub->isRestHidden)
             {
                 *resource = r;
                 return device;
@@ -520,14 +523,17 @@ static const ModelResource *modelResourceOfUid(const Model *model, ModelUidScope
     return 0;
 }
 
-uint16_t Model_RestIdOf(const Model *model, int isLight, DcStr uniqueId)
+uint16_t Model_RestIdOf(const Model *model, ModelRestKind kind, DcStr uniqueId)
 {
     const ModelResource *sub;
 
-    if (!isLight && ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
+    if (kind != MODEL_REST_KIND_LIGHTS && kind != MODEL_REST_KIND_SENSORS)
+        return 0;
+
+    if (kind == MODEL_REST_KIND_SENSORS && ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId))
         return ModelVirtuals_ByUniqueId(&model->virtuals, uniqueId)->id;
 
-    if (isLight)
+    if (kind == MODEL_REST_KIND_LIGHTS)
         sub = modelResourceOfUid(model, MODEL_UID_REST_LIGHT, uniqueId);
     else
         sub = modelResourceOfUid(model, MODEL_UID_REST_SENSOR, uniqueId);
@@ -549,7 +555,7 @@ uint16_t Model_SensorRestId(const Model *model, DcStr text)
     uint16_t id = 0;
 
     if (text.length >= MODEL_REST_UNIQUEID_MIN)
-        return Model_RestIdOf(model, 0, text);
+        return Model_RestIdOf(model, MODEL_REST_KIND_SENSORS, text);
 
     if (!ModelRestId_Parse(text, &id))
         return 0;
@@ -738,7 +744,7 @@ uint32_t Model_UnhideSensors(Model *model, ModelDevice *device)
 
 int Model_SensorOf(const Model *model, uint16_t id, ModelRestObject *out)
 {
-    out->device = Model_ByRestId(model, 0, id, &out->resource);
+    out->device = Model_ByRestId(model, MODEL_REST_KIND_SENSORS, id, &out->resource);
     out->virtual = 0;
 
     if (!out->device)

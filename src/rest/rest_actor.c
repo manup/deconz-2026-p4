@@ -848,13 +848,17 @@ static void restTellPresence(const ModelResource *resource, int isAdded)
     RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
     const Model *model = CoreActor_Model();
     const char *r = "sensors";
+    ModelRestKind kind = MODEL_REST_KIND_SENSORS;
     int isWritten;
 
     if (resource->isLight)
+    {
         r = "lights";
+        kind = MODEL_REST_KIND_LIGHTS;
+    }
 
     if (!isAdded)
-        isWritten = RestResource_Deleted(model, resource->isLight, resource->restId, r, &s_eventOut);
+        isWritten = RestResource_Deleted(model, kind, resource->restId, r, &s_eventOut);
     else if (resource->isLight)
         isWritten = RestLights_Added(model, resource->restId, &s_eventOut);
     else
@@ -898,7 +902,8 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     {
         entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
 
-        if (RestResource_Deleted(CoreActor_Model(), 0, event->virtualId, "sensors", &s_eventOut))
+        if (RestResource_Deleted(CoreActor_Model(), MODEL_REST_KIND_SENSORS, event->virtualId, "sensors",
+                                 &s_eventOut))
             restQueueEvent(entry, &s_eventOut);
 
         return;

@@ -274,7 +274,7 @@ int RuleActionLight_State(RuleActionWrite *write, uint16_t id, const char *body,
     uint32_t requestId = 0;
     uint32_t i;
 
-    write->object.device = Model_ByRestId(in->state.model, 1, id, &write->object.resource);
+    write->object.device = Model_ByRestId(in->state.model, MODEL_REST_KIND_LIGHTS, id, &write->object.resource);
 
     if (!write->object.device)
         return 0;

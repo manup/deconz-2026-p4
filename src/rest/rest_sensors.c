@@ -264,7 +264,7 @@ static int restSensorBuild(RestSensor *sensor, const Model *model, uint16_t id, 
     sensor->nowMs = nowMs;
     sensor->wallMs = wallMs;
 
-    if (!RestResource_Begin(&sensor->base, model, 0, id, restSensorMember, sensor) &&
+    if (!RestResource_Begin(&sensor->base, model, MODEL_REST_KIND_SENSORS, id, restSensorMember, sensor) &&
         !RestResource_BeginVirtual(&sensor->base, model, id, restSensorMember, sensor))
         return 0;
 
@@ -362,7 +362,7 @@ void RestSensors_New(const Model *model, int isOpen, uint32_t round, uint64_t st
 
     for (i = 0; i < s_search.count; i++)
     {
-        device = Model_ByRestId(model, 0, ids[i], &resource);
+        device = Model_ByRestId(model, MODEL_REST_KIND_SENSORS, ids[i], &resource);
 
         if (!device)
             continue;
@@ -437,5 +437,5 @@ void RestSensors_List(const Model *model, uint32_t nowMs, uint64_t wallMs, JsonW
 
     clocks.nowMs = nowMs;
     clocks.wallMs = wallMs;
-    RestResource_List(model, 0, restSensorsKeep, restSensorsWrite, &clocks, out);
+    RestResource_List(model, MODEL_REST_KIND_SENSORS, restSensorsKeep, restSensorsWrite, &clocks, out);
 }

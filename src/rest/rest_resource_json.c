@@ -14,7 +14,7 @@
 #include "u_sstream_ex.h"
 #include "rest_resource_json.h"
 
-int RestResource_Begin(RestResource *resource, const Model *model, int isLight, uint16_t id,
+int RestResource_Begin(RestResource *resource, const Model *model, ModelRestKind kind, uint16_t id,
                        RestResourceMember member, void *face)
 {
     uint32_t index;
@@ -24,7 +24,7 @@ int RestResource_Begin(RestResource *resource, const Model *model, int isLight, 
     resource->id = id;
     resource->member = member;
     resource->face = face;
-    resource->device = Model_ByRestId(model, isLight, id, &index);
+    resource->device = Model_ByRestId(model, kind, id, &index);
 
     if (!resource->device)
         return 0;
@@ -436,7 +436,7 @@ void RestResource_Added(const RestResource *resource, const char *r, const char 
     restResourceEventEnd(DcStr_Bounded(resource->uniqueId, sizeof(resource->uniqueId)), out);
 }
 
-int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const char *r, JsonWrite *out)
+int RestResource_Deleted(const Model *model, ModelRestKind kind, uint16_t id, const char *r, JsonWrite *out)
 {
     char uniqueId[REST_RESOURCE_UNIQUEID_MAX];
     DcStr text;
@@ -444,14 +444,14 @@ int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const cha
     const ModelDevice *device;
     uint32_t index;
 
-    device = Model_ByRestId(model, isLight, id, &index);
+    device = Model_ByRestId(model, kind, id, &index);
 
     if (device)
     {
         sub = &model->resources[device->firstResource + index];
         ModelUid_SubDevice(device->ieee, sub->endpoint, sub->hasCluster, sub->cluster, uniqueId);
     }
-    else if (!isLight && ModelVirtuals_ByIdConst(&model->virtuals, id))
+    else if (kind == MODEL_REST_KIND_SENSORS && ModelVirtuals_ByIdConst(&model->virtuals, id))
     {
         text = DC_TEXT_GET(ModelVirtuals_ByIdConst(&model->virtuals, id)->uniqueId);
         Dc_memcpy(uniqueId, text.text, text.length);
@@ -472,7 +472,7 @@ int RestResource_Deleted(const Model *model, int isLight, uint16_t id, const cha
     return 1;
 }
 
-void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, RestResourceWriter write,
+void RestResource_List(const Model *model, ModelRestKind kind, RestResourceKeep keep, RestResourceWriter write,
                        void *context, JsonWrite *out)
 {
     uint16_t ids[MODEL_RESOURCE_MAX];
@@ -491,7 +491,7 @@ void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, R
         {
             sub = &model->resources[device->firstResource + r];
 
-            if ((sub->isLight != 0) != (isLight != 0) || sub->restId == 0 ||
+            if ((sub->isLight != 0) != (kind == MODEL_REST_KIND_LIGHTS) || sub->restId == 0 ||
                 (keep && !keep(model, device, sub->restId, context)))
                 continue;
 
@@ -500,7 +500,7 @@ void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, R
         }
     }
 
-    for (i = 0; !isLight && i < MODEL_VIRTUAL_MAX && count < MODEL_RESOURCE_MAX; i++)
+    for (i = 0; kind == MODEL_REST_KIND_SENSORS && i < MODEL_VIRTUAL_MAX && count < MODEL_RESOURCE_MAX; i++)
     {
         if (!model->virtuals.entries[i].isUsed ||
             (keep && !keep(model, 0, model->virtuals.entries[i].id, context)))

@@ -168,7 +168,7 @@ static void testEtag(void)
     CHECK(testLight(2), "read");
     Dc_memcpy(before, s_json + sizeof(s_before) - 1, 32);
     before[32] = '\0';
-    device = Model_ByRestId(&s_model, 1, 2, &resource);
+    device = Model_ByRestId(&s_model, MODEL_REST_KIND_LIGHTS, 2, &resource);
     CHECK(device && resource == 0, "light 2 is the lamp's first");
     (void)ModelItem_SetText(&s_model.items[s_model.resources[device->firstResource].firstItem + 4], DC_STR("10"));
     CHECK(testLight(2) && strncmp(before, s_json + sizeof(s_before) - 1, 32) != 0, "its etag changes with it");

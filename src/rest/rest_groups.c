@@ -30,7 +30,7 @@ static const ModelItem *restGroupsLightItem(const Model *model, uint16_t id, con
     uint32_t resource;
     uint32_t i;
 
-    device = Model_ByRestId(model, 1, id, &resource);
+    device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, id, &resource);
 
     if (!device)
         return 0;

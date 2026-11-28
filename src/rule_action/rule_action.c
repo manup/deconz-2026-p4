@@ -243,7 +243,7 @@ int RuleAction_Found(const RuleActionState *state, const ApiRoute *route)
     switch (route->kind)
     {
     case API_ROUTE_LIGHT:
-        return Model_ByRestId(model, 1, route->id, &resource) != 0;
+        return Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &resource) != 0;
 
     case API_ROUTE_SENSOR:
         return Model_SensorOf(model, Model_SensorRestId(model, route->idText), &sensor);
