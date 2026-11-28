@@ -26,6 +26,7 @@ ROWS = [
     ([('app', 'the process: its options, its setup, the supervisor')], []),
     ([('rest', 'the REST API'), ('webapp', 'the web app\'s page and stats')], []),
     ([('core', 'the model\'s actor')], []),
+    ([('rule_action', 'a write made commands')], []),
     ([('device', 'what devices do: interview, bind, read, ask')], []),
     ([('model', 'what devices are, and what is kept of them')], []),
     ([('net', 'one Zigbee network'), ('ddf', 'device descriptions'), ('zcl', 'ZCL and ZDP codecs')],

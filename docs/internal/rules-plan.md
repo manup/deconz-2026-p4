@@ -121,7 +121,13 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    `ModelEvent.previous`, `ModelItem.setAtS`; `/config`'s `UTC`, `localtime` and `timezone`
    from the system's zone.
 2. **`rule_action`**: an address, a method and a body a typed action; `PUT /lights/<id>/state`
-   through it, unchanged on the wire (`unit.rule_action`, `unit.rest_lights`).
+   through it, unchanged on the wire (`unit.rule_action`, `unit.rest_lights`). *Begun 2026-11-28*,
+   as the owner chose: `src/rule_action/` reads `PUT /lights/<id>/state` and
+   `PUT /groups/<id>/action`, with legacy's `/api/<key>` or without, into a light's or a group's
+   commands, which REST's calls and a rule's or a schedule's action both take; a light not
+   reachable or a request refused answers 200 as legacy's, so a rule's next action runs. Every
+   other write still goes through the runner, its placeholder key `rule` with it, until it is
+   mapped (`unit.rule_action`, `unit.model`, `unit.rest_groups`).
 3. **Schedules**: `schedules` kept; the calls; the times and their next firing, local and
    UTC, across a change of offset; firing through `rule_action` (`unit.schedule`,
    `unit.rest_schedules`, `sim.model` a timer that switches a plug). *Built 2026-11-27*,

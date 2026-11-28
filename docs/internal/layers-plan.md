@@ -102,7 +102,8 @@ documents that cite paths, the figures in `docs/diagrams/`.
    model's actor.
 
 **Later, each a module where its seam already is:** `rule_action` where REST's writes now
-call the model's actor, one function an intent; `group`, `alarm`, `rule`, `schedule`,
+call the model's actor, one function an intent (begun 2026-11-28: `src/rule_action/`, a rank
+between the behaviours and `core`, a light's state and a group's action, `rules-plan.md`); `group`, `alarm`, `rule`, `schedule`,
 `gateway` as behaviours on the model's events; `http_client` beside the http actor. Legacy's
 couplings to keep in sight when they come (the survey of 2026-11-23): a set item's
 `lastupdated`, ETags and save; `config/group`'s bindings and groups; a group's

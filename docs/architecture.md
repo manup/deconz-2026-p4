@@ -32,6 +32,8 @@ Each module is a library that links only the modules below it.
 
 **rule** runs a client's actions when items change as its conditions say.
 
+**rule_action** turns a write such as `PUT /lights/5/state` into a light's or a group's commands, for a client's call and a rule's or schedule's action alike.
+
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.
 
 **net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart.
