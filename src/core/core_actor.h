@@ -100,7 +100,7 @@ void CoreActor_SetRunner(CoreActorRunner runner, void *context);
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
 const Schedules *CoreActor_Schedules(void);
 uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault *fault);
-uint16_t CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out);
+int CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
 int CoreActor_ScheduleDelete(uint16_t id);
 
 /* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the

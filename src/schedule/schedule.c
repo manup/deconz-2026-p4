@@ -17,7 +17,6 @@
 #include "schedule.h"
 
 #define SCHEDULE_TOKENS 160                 /* a schedule's JSON, its command's body among it */
-#define SCHEDULE_TIME_TEXT_MAX 40           /* "R05/PT00:30:00A00:10:00" and its like */
 
 /* What a schedule's time says, read before it is set. */
 typedef struct ScheduleTime
@@ -82,19 +81,13 @@ DcStr Schedules_Text(const Schedules *schedules, const Schedule *schedule)
     return DcTextPool_Text(&schedules->texts, scheduleSlot(schedules, schedule));
 }
 
-static void scheduleFault(ScheduleFault *fault, uint32_t type, const char *address, const char *a, const char *b,
-                          const char *c)
+static void scheduleRefuse(ScheduleFault *fault, ScheduleRefusal refusal, const char *text)
 {
     U_SStream ss;
 
-    fault->status = 400;
-    fault->type = type;
-    U_sstream_init(&ss, fault->address, sizeof(fault->address));
-    U_sstream_put_str(&ss, address);
-    U_sstream_init(&ss, fault->description, sizeof(fault->description));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
+    fault->refusal = (uint8_t)refusal;
+    U_sstream_init(&ss, fault->text, sizeof(fault->text));
+    U_sstream_put_str(&ss, text);
 }
 
 /* text kept as the schedule's JSON; 0 when the pool has no room for it */
@@ -421,13 +414,13 @@ static int scheduleRead(Schedules *schedules, JsonParse *json, ScheduleTime *tim
     if (JsonParse_Member(json, 0, "command") == JSON_PARSE_NONE ||
         (JsonParse_Member(json, 0, "time") == JSON_PARSE_NONE && JsonParse_Member(json, 0, "localtime") == JSON_PARSE_NONE))
     {
-        scheduleFault(fault, 5, "/schedules", "missing parameters in body", "", "");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_MISSING, "");
         return 0;
     }
 
     if (!scheduleIsCommand(json, JsonParse_Member(json, 0, "command")))
     {
-        scheduleFault(fault, 7, "/schedules", "invalid value for parameter command", "", "");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_COMMAND, "");
         return 0;
     }
 
@@ -453,13 +446,13 @@ static int scheduleRead(Schedules *schedules, JsonParse *json, ScheduleTime *tim
 
     if (text[0] == '\0')
     {
-        scheduleFault(fault, 5, "/schedules", "missing parameter time or localtime", "", "");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_NO_TIME, "");
         return 0;
     }
 
     if (!scheduleParseTime(text, Dc_strnlen(text, sizeof(text)), isLocal, time))
     {
-        scheduleFault(fault, 7, "/schedules", "invalid value, ", text, ", for parameter time");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_TIME, text);
         return 0;
     }
 
@@ -514,7 +507,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
     if (length == 0 || JsonParse_Document(&json, body, length, tokens, SCHEDULE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0) || JsonParse_NextMember(&json, 0, JSON_PARSE_NONE, &first) == JSON_PARSE_NONE)
     {
-        scheduleFault(fault, 2, "/schedules", "body contains invalid JSON", "", "");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_JSON, "");
         return 0;
     }
 
@@ -532,7 +525,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
     if (!schedule || id == 0)
     {
         schedules->stats.full++;
-        scheduleFault(fault, 502, "/schedules", "list full", "", "");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_FULL, "");
         return 0;
     }
 
@@ -593,7 +586,7 @@ uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length,
     if (!scheduleRewrite(schedules, schedule, &json, members, count))
     {
         scheduleFree(schedules, schedule);
-        scheduleFault(fault, 502, "/schedules", "list full", "", "");
+        scheduleRefuse(fault, SCHEDULE_REFUSED_FULL, "");
         return 0;
     }
 
@@ -676,39 +669,19 @@ void Schedules_Saved(Schedules *schedules, Schedule *schedule)
         scheduleFree(schedules, schedule);
 }
 
-/* its success at /schedules/<id>/<key>, the value as the body wrote it */
-static void scheduleSuccess(JsonWrite *out, uint16_t id, const char *key, DcStr raw)
+/* a key's outcome added to out: set, its value raw; or refused, text its value */
+static void scheduleKeyResult(ScheduleSetResult *out, const char *key, DcStr raw, ScheduleRefusal refusal,
+                              const char *text)
 {
-    char address[64];
-    U_SStream ss;
+    ScheduleKeyResult *result;
 
-    U_sstream_init(&ss, address, sizeof(address));
-    U_sstream_put_str(&ss, "/schedules/");
-    U_sstream_put_ulonglong(&ss, id);
-    U_sstream_put_str(&ss, "/");
-    U_sstream_put_str(&ss, key);
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("success"));
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DcStr_Make(address, U_sstream_pos(&ss)));
-    JsonWrite_Raw(out, raw);
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
-}
+    if (out->count == SCHEDULE_SET_KEYS_MAX)
+        return;
 
-static void scheduleError(JsonWrite *out, uint32_t type, const char *address, const char *description)
-{
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("error"));
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_Key(out, DC_STR("address"));
-    JsonWrite_String(out, DcStr_Bounded(address, 64));
-    JsonWrite_Key(out, DC_STR("description"));
-    JsonWrite_String(out, DcStr_Bounded(description, 200));
-    JsonWrite_Key(out, DC_STR("type"));
-    JsonWrite_Int(out, type);
-    JsonWrite_ObjectEnd(out);
-    JsonWrite_ObjectEnd(out);
+    result = &out->keys[out->count++];
+    result->key = key;
+    result->raw = raw;
+    scheduleRefuse(&result->fault, refusal, text);
 }
 
 /* a schedule enabled again without a new time: its next firing from nowS, where legacy's fires
@@ -728,26 +701,22 @@ static void scheduleRestart(Schedules *schedules, Schedule *schedule, int64_t no
         scheduleSetTime(schedules, schedule, &time, nowS);
 }
 
-uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t length, int64_t nowS,
-                       JsonWrite *out)
+int Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t length, int64_t nowS,
+                  ScheduleSetResult *out)
 {
     static const char *const strings[] = { "name", "description", "status", "activation" };
     static const uint32_t limits[] = { SCHEDULE_NAME_MAX, SCHEDULE_DESCRIPTION_MAX, 8, 5 };
     static const char *const timeKeys[] = { "time", "localtime" };
     JsonParseToken tokens[SCHEDULE_TOKENS];
     JsonCanonMember members[10];
-    char address[48];
-    char description[200];
     char text[SCHEDULE_DESCRIPTION_MAX * 2 + 4];
     char etag[36];
     Schedule *schedule = scheduleFind(schedules, id);
     ScheduleTime time;
     JsonParseRef ref;
     JsonParse json;
-    U_SStream ss;
     uint32_t count = 0;
     uint32_t i;
-    uint16_t status = 200;
     int isGood;
     int hasTime = 0;
     int isLocal = 0;
@@ -756,17 +725,14 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
     if (!schedule)
         return 0;
 
-    U_sstream_init(&ss, address, sizeof(address));
-    U_sstream_put_str(&ss, "/schedules/");
-    U_sstream_put_ulonglong(&ss, id);
-    JsonWrite_ArrayBegin(out);
+    Dc_memset(out, 0, sizeof(*out));
 
     if (length == 0 || JsonParse_Document(&json, body, length, tokens, SCHEDULE_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))
     {
-        scheduleError(out, 2, address, "body contains invalid JSON");
-        JsonWrite_ArrayEnd(out);
-        return 400;
+        out->isRefused = 1;
+        scheduleKeyResult(out, "", DC_STR(""), SCHEDULE_REFUSED_JSON, "");
+        return 1;
     }
 
     /* name, description, status, activation: strings of their limits */
@@ -787,19 +753,13 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
 
         if (!isGood)
         {
-            U_sstream_init(&ss, description, sizeof(description));
-            U_sstream_put_str(&ss, "invalid value, ");
-            U_sstream_put_str(&ss, text);
-            U_sstream_put_str(&ss, ", for parameter ");
-            U_sstream_put_str(&ss, strings[i]);
-            scheduleError(out, 7, address, description);
-            status = 400;
+            scheduleKeyResult(out, strings[i], DC_STR(""), SCHEDULE_REFUSED_VALUE, text);
             continue;
         }
 
         members[count].name = strings[i];
         members[count++].raw = JsonParse_Extent(&json, ref);
-        scheduleSuccess(out, id, strings[i], JsonParse_Extent(&json, ref));
+        scheduleKeyResult(out, strings[i], JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
 
         if (i == 2)
             schedule->isEnabled = Dc_streq(text, "enabled");
@@ -809,29 +769,27 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
 
     if (ref != JSON_PARSE_NONE && !scheduleIsCommand(&json, ref))
     {
-        scheduleError(out, 7, address, "invalid value for parameter command");
-        status = 400;
+        scheduleKeyResult(out, "command", DC_STR(""), SCHEDULE_REFUSED_COMMAND, "");
     }
     else if (ref != JSON_PARSE_NONE)
     {
         members[count].name = "command";
         members[count++].raw = JsonParse_Extent(&json, ref);
-        scheduleSuccess(out, id, "command", JsonParse_Extent(&json, ref));
+        scheduleKeyResult(out, "command", JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
     }
 
     ref = JsonParse_Member(&json, 0, "autodelete");
 
     if (ref != JSON_PARSE_NONE && !JsonParse_Bool(&json, ref, &flag))
     {
-        scheduleError(out, 7, address, "invalid value for parameter autodelete");
-        status = 400;
+        scheduleKeyResult(out, "autodelete", DC_STR(""), SCHEDULE_REFUSED_VALUE, "");
     }
     else if (ref != JSON_PARSE_NONE)
     {
         schedule->isAutodelete = (uint8_t)(flag != 0);
         members[count].name = "autodelete";
         members[count++].raw = JsonParse_Extent(&json, ref);
-        scheduleSuccess(out, id, "autodelete", JsonParse_Extent(&json, ref));
+        scheduleKeyResult(out, "autodelete", JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
     }
 
     /* its time anew, localtime in place of time */
@@ -849,14 +807,9 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
 
         if (!isGood)
         {
-            U_sstream_init(&ss, description, sizeof(description));
-            U_sstream_put_str(&ss, "invalid value, ");
-            U_sstream_put_str(&ss, text);
-            U_sstream_put_str(&ss, ", for parameter ");
-            U_sstream_put_str(&ss, timeKeys[isLocal]);
-            scheduleError(out, 7, "/schedules", description);
-            JsonWrite_ArrayEnd(out);
-            return 400;
+            out->isRefused = 1;
+            scheduleKeyResult(out, timeKeys[isLocal], DC_STR(""), SCHEDULE_REFUSED_TIME, text);
+            return 1;
         }
 
         /* the other of the two taken out: the one given is the schedule's time */
@@ -864,10 +817,8 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
         members[count++].raw = JsonParse_Extent(&json, ref);
         members[count].name = timeKeys[!isLocal];
         members[count++].raw = DC_STR("");
-        scheduleSuccess(out, id, timeKeys[isLocal], JsonParse_Extent(&json, ref));
+        scheduleKeyResult(out, timeKeys[isLocal], JsonParse_Extent(&json, ref), SCHEDULE_REFUSED_NONE, "");
     }
-
-    JsonWrite_ArrayEnd(out);
 
     etag[0] = '"';
     scheduleEtag(id, nowS, schedules->texts.used + 1, etag + 1);
@@ -877,7 +828,10 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
     members[count++].raw = DcStr_Make(etag, 34);
 
     if (!scheduleUpdate(schedules, schedule, members, count))
-        return 503;
+    {
+        out->isFull = 1;
+        return 1;
+    }
 
     /* a new time, or enabled again: its next firing from now, as legacy sets it */
     if (hasTime)
@@ -889,7 +843,7 @@ uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint
         schedule->dueS = 0;
 
     schedule->isSaveDue = 1;
-    return status;
+    return 1;
 }
 
 /* the schedule disabled, or deleted when it deletes itself, as legacy's last firing leaves it */

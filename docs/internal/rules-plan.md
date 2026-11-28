@@ -126,6 +126,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    `group`; `unit.schedule`, `unit.model_keep`, `integration.rest_actor` a timer that sets a
    CLIP flag. On the bench (1c2a67b): two timers on bulb 5, bri 200 after 5 s and 254 after
    12 s, each run at its time and deleted after, as `autodelete` asks.
+   A call's answers are written by `rest_schedules.c` (`unit.rest_schedules`) from the
+   schedule's typed refusals and each key's outcome; reading its times stays the schedule's,
+   whose JSON is its row (2026-11-28).
 4. **Rules**: `rules` kept; the calls and their validation; the conditions and triggers,
    every operator; the actions through `rule_action` (`unit.rule`, `unit.rest_rules`,
    `sim.model` a RODRET's `buttonevent` switching a light). *Built 2026-11-27*, the actions

@@ -30,7 +30,6 @@
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "dc_time.h"
-#include "json_write.h"
 
 #define SCHEDULE_MAX 500                    /* legacy's cap, which it never enforces */
 #define SCHEDULE_POOL_BYTES (128u * 1024u)  /* every schedule's JSON */
@@ -70,14 +69,47 @@ typedef struct Schedule
     int64_t firedS;                         /* its last firing, a weekly one's day */
 } Schedule;
 
-/* What a call refused, as legacy's errorToMap names it. */
+#define SCHEDULE_TIME_TEXT_MAX 40           /* "R05/PT00:30:00A00:10:00" and its like */
+#define SCHEDULE_SET_KEYS_MAX 8             /* a PUT's keys: name, description, status, activation,
+                                               command, autodelete, time or localtime */
+
+/* Why a call's body, or one of its keys, was refused. */
+typedef enum ScheduleRefusal
+{
+    SCHEDULE_REFUSED_NONE = 0,
+    SCHEDULE_REFUSED_JSON = 1,              /* no object, or POST's an empty one */
+    SCHEDULE_REFUSED_MISSING = 2,           /* no command, or neither time nor localtime */
+    SCHEDULE_REFUSED_COMMAND = 3,           /* a command of no address, method and body */
+    SCHEDULE_REFUSED_NO_TIME = 4,           /* time and localtime of no text */
+    SCHEDULE_REFUSED_TIME = 5,              /* a time jsonToSchedule takes not */
+    SCHEDULE_REFUSED_FULL = 6,              /* no entry, no id or no room for its JSON */
+    SCHEDULE_REFUSED_VALUE = 7              /* a PUT's key of a bad value */
+} ScheduleRefusal;
+
+/* What a call refused: why, and the time or value refused as text. */
 typedef struct ScheduleFault
 {
-    uint16_t status;                        /* 400 */
-    uint32_t type;                          /* legacy's error number */
-    char address[48];
-    char description[160];
+    uint8_t refusal;                        /* ScheduleRefusal */
+    char text[SCHEDULE_DESCRIPTION_MAX * 2 + 4];
 } ScheduleFault;
+
+/* One key of a PUT: set, its value as the body wrote it; or refused, and why. */
+typedef struct ScheduleKeyResult
+{
+    const char *key;
+    DcStr raw;
+    ScheduleFault fault;                    /* refusal SCHEDULE_REFUSED_NONE: set */
+} ScheduleKeyResult;
+
+/* A PUT's outcome: each key's in legacy's order; a body refused, or a time refused, which ends
+   the call there and sets nothing more; no room for the schedule's JSON. */
+typedef struct ScheduleSetResult
+{
+    uint8_t isRefused;                      /* the body, or its time: the last key's fault */
+    uint8_t isFull;
+    uint32_t count;
+    ScheduleKeyResult keys[SCHEDULE_SET_KEYS_MAX];
+} ScheduleSetResult;
 
 typedef struct ScheduleSink
 {
@@ -115,18 +147,18 @@ const Schedule *Schedules_Find(const Schedules *schedules, uint16_t id);
 /* The schedule's JSON as legacy's schedules table keeps it. */
 DcStr Schedules_Text(const Schedules *schedules, const Schedule *schedule);
 
-/* POST /schedules as legacy's createSchedule: the body checked as jsonToSchedule checks it,
-   name (at most 32, "Schedule <id>" without one, a name another has given a suffix that is
-   kept), description (at most 64), command, status, activation, autodelete, time or
-   localtime; its id the lowest from 1 that none holds, as legacy draws it. Its id, or 0 and
-   *fault. */
+/* POST /schedules' body made a schedule as legacy's createSchedule makes one: the body checked
+   as jsonToSchedule checks it, name (at most 32, "Schedule <id>" without one, a name another
+   has given a suffix that is kept), description (at most 64), command, status, activation,
+   autodelete, time or localtime; its id the lowest from 1 that none holds, as legacy draws it.
+   Its id, or 0 and *fault. */
 uint16_t Schedules_Make(Schedules *schedules, const char *body, uint32_t length, int64_t nowS, ScheduleFault *fault);
 
-/* PUT /schedules/<id> as legacy's setScheduleAttributes: each key set, its success written
-   into out, a key of a bad value its error there (400); a time refused ends the call. 0 for
-   no such schedule; else the HTTP status, out the answer's list. */
-uint16_t Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t length, int64_t nowS,
-                       JsonWrite *out);
+/* PUT /schedules/<id>'s body set as legacy's setScheduleAttributes sets it: each key good set,
+   a key of a bad value refused; a time refused ends the call. 0 for no such schedule; else 1
+   and *out each key's outcome. */
+int Schedules_Set(Schedules *schedules, uint16_t id, const char *body, uint32_t length, int64_t nowS,
+                  ScheduleSetResult *out);
 
 /* DELETE /schedules/<id>: its row to be deleted. 0 for none. */
 int Schedules_Delete(Schedules *schedules, uint16_t id);

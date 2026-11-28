@@ -516,12 +516,12 @@ uint16_t CoreActor_ScheduleMake(const char *body, uint32_t length, ScheduleFault
     return id;
 }
 
-uint16_t CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, JsonWrite *out)
+int CoreActor_ScheduleSet(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
 {
-    uint16_t status = Schedules_Set(&s_coreActor.schedules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
+    int isFound = Schedules_Set(&s_coreActor.schedules, id, body, length, (int64_t)(Pl_WallClockMs() / 1000u), out);
 
     coreActorArm(coreActorNowMs());
-    return status;
+    return isFound;
 }
 
 int CoreActor_ScheduleDelete(uint16_t id)

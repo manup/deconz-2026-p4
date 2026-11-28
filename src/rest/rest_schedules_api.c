@@ -19,10 +19,10 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
     RestAnswer *answer = call->answer;
     const RestRoute *route = call->route;
     int isGet = call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD;
+    static ScheduleSetResult result;
     ScheduleFault fault;
     char text[48];
     U_SStream ss;
-    uint16_t status;
     uint16_t id = 0;
 
     if (route->partCount == 3)
@@ -40,13 +40,10 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         id = CoreActor_ScheduleMake(call->body, call->bodyLength, &fault);
 
         if (id == 0)
-        {
-            RestApi_Error(answer, fault.status, fault.type, DcStr_Bounded(fault.address, sizeof(fault.address)),
-                          DcStr_Bounded(fault.description, sizeof(fault.description)));
-            return REST_CALL_ANSWERED;
-        }
+            RestSchedules_MakeError(&fault, answer);
+        else
+            RestApi_SuccessIdText(answer, id);
 
-        RestApi_SuccessIdText(answer, id);
         return REST_CALL_ANSWERED;
     }
 
@@ -83,11 +80,9 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
 
     if (call->method == HTTP_METHOD_PUT || call->method == HTTP_METHOD_PATCH)
     {
-        status = CoreActor_ScheduleSet(id, call->body, call->bodyLength, &answer->json);
-
-        if (status != 0)
+        if (CoreActor_ScheduleSet(id, call->body, call->bodyLength, &result))
         {
-            answer->status = status;
+            RestSchedules_SetAnswer(id, &result, answer);
             return REST_CALL_ANSWERED;
         }
     }

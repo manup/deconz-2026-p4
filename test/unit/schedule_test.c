@@ -22,7 +22,6 @@
 static Schedules s_schedules;
 static char s_acted[256];
 static uint32_t s_actCount;
-static char s_answer[1024];
 
 static int testAct(void *context, DcStr address, DcStr method, DcStr body)
 {
@@ -90,16 +89,16 @@ static void testRefused(void)
     ScheduleFault fault;
 
     testInit();
-    CHECK(testMake("{", &fault) == 0 && fault.type == 2, "a body that is no JSON: 2");
-    CHECK(testMake("{\"name\": \"x\"}", &fault) == 0 && fault.type == 5 &&
-              strcmp(fault.description, "missing parameters in body") == 0,
-          "no command or no time: missing parameters (5)");
-    CHECK(testMake("{\"command\": {\"address\": \"/x\"}, \"time\": \"PT00:00:10\"}", &fault) == 0 && fault.type == 7,
-          "a command without its method and body: invalid value (7)");
+    CHECK(testMake("{", &fault) == 0 && fault.refusal == SCHEDULE_REFUSED_JSON, "a body that is no JSON");
+    CHECK(testMake("{\"name\": \"x\"}", &fault) == 0 && fault.refusal == SCHEDULE_REFUSED_MISSING,
+          "no command or no time: missing");
+    CHECK(testMake("{\"command\": {\"address\": \"/x\"}, \"time\": \"PT00:00:10\"}", &fault) == 0 &&
+              fault.refusal == SCHEDULE_REFUSED_COMMAND,
+          "a command without its method and body");
     CHECK(testMake("{\"command\": {\"address\": \"/x\", \"method\": \"PUT\", \"body\": {}}, \"time\": \"PT00:00\"}",
                    &fault) == 0 &&
-              fault.type == 7 && strstr(fault.description, "PT00:00, for parameter time"),
-          "a time legacy does not read: invalid value");
+              fault.refusal == SCHEDULE_REFUSED_TIME && strcmp(fault.text, "PT00:00") == 0,
+          "a time legacy does not read: refused, its text");
 }
 
 static void testTimer(void)
@@ -186,31 +185,27 @@ static void testSet(void)
 {
     static const char body[] = "{\"name\": \"Morning\", \"command\": {\"address\": \"/a\", \"method\": \"PUT\", "
                                "\"body\": {}}, \"time\": \"PT00:01:00\"}";
+    ScheduleSetResult result;
     ScheduleFault fault;
-    JsonWrite out;
-    DcStr text;
     uint16_t id;
 
     testInit();
     id = testMake(body, &fault);
     CHECK(testMake(body, &fault) == 2 && testHas(2, "\"name\":\"Morning 2\""),
           "a name another has: legacy's suffix, kept");
-    JsonWrite_Init(&out, s_answer, sizeof(s_answer));
-    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"disabled\", \"name\": \"Evening\"}", 41, TEST_NOW, &out) ==
-                  200 &&
-              JsonWrite_Finish(&out, &text) == DC_OK &&
-              strcmp(s_answer, "[{\"success\":{\"/schedules/1/name\":\"Evening\"}},{\"success\":{\"/schedules/1/status\":"
-                               "\"disabled\"}}]") == 0 &&
+    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"disabled\", \"name\": \"Evening\"}", 41, TEST_NOW, &result) &&
+              result.count == 2 && Dc_streq(result.keys[0].key, "name") &&
+              DcStr_EqualText(result.keys[0].raw, "\"Evening\"") && Dc_streq(result.keys[1].key, "status") &&
+              result.keys[1].fault.refusal == SCHEDULE_REFUSED_NONE && !result.isRefused &&
               Schedules_Find(&s_schedules, id)->dueS == 0 && testHas(id, "\"name\":\"Evening\""),
-          "PUT: each key's success; disabled, no firing; its JSON written again");
-    JsonWrite_Init(&out, s_answer, sizeof(s_answer));
-    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"enabled\"}", 21, TEST_NOW + 100, &out) == 200 &&
+          "PUT: each key set in legacy's order; disabled, no firing; its JSON written again");
+    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"enabled\"}", 21, TEST_NOW + 100, &result) &&
               Schedules_Find(&s_schedules, id)->dueS == TEST_NOW + 160,
           "enabled again: its next firing from then, where legacy's fires at once");
-    JsonWrite_Init(&out, s_answer, sizeof(s_answer));
-    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"later\"}", 19, TEST_NOW, &out) == 400 &&
-              JsonWrite_Finish(&out, &text) == DC_OK && strstr(s_answer, "invalid value, later, for parameter status"),
-          "a status of neither: invalid value, 400");
+    CHECK(Schedules_Set(&s_schedules, id, "{\"status\": \"later\"}", 19, TEST_NOW, &result) && result.count == 1 &&
+              result.keys[0].fault.refusal == SCHEDULE_REFUSED_VALUE && strcmp(result.keys[0].fault.text, "later") == 0,
+          "a status of neither: refused, its text");
+    CHECK(!Schedules_Set(&s_schedules, 9, "{}", 2, TEST_NOW, &result), "no such schedule: none");
     CHECK(Schedules_Delete(&s_schedules, id) && !Schedules_Find(&s_schedules, id) && !Schedules_Delete(&s_schedules, 9),
           "DELETE: gone; one there is not, none");
     CHECK(s_schedules.entries[0].id == id && s_schedules.entries[0].isSaveDue, "its entry held for its row's delete");
