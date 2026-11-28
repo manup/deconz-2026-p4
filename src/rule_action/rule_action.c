@@ -294,6 +294,8 @@ static HttpMethod ruleActionMethod(DcStr method)
    object there, or the config; nothing changed */
 static int ruleActionGet(const Model *model, const RuleActionSink *sink, const RuleActionRoute *route)
 {
+    const ModelGroup *group;
+    const ModelScene *scene;
     uint32_t resource;
 
     if (!route->isMethodKnown)
@@ -310,8 +312,16 @@ static int ruleActionGet(const Model *model, const RuleActionSink *sink, const R
 
     case RULE_ACTION_ROUTE_GROUP:
     case RULE_ACTION_ROUTE_SCENES:
-    case RULE_ACTION_ROUTE_SCENE:
         return route->hasId && ModelGroups_ById(&model->groups, route->id) != 0;
+
+    case RULE_ACTION_ROUTE_SCENE:
+        group = ModelGroups_ById(&model->groups, route->id);
+        scene = 0;
+
+        if (group && route->hasId && route->hasScene)
+            scene = ModelScenes_FindConst(&model->scenes, group->address, route->scene);
+
+        return scene && !scene->isDeleted;
 
     case RULE_ACTION_ROUTE_RULE:
         return route->hasId && Rules_Find(sink->rules(sink->context), route->id) != 0;

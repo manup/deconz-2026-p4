@@ -8,9 +8,10 @@
  *
  */
 
-/* The routes of /lights, /sensors and /groups in rule_action's one table of legacy's paths, each
-   path's shape for each method: what it names, its id and whether the method is the path's. A row
-   a path, a method and what it is told, as REST's own routes told it before they were the table. */
+/* The routes of /lights, /sensors, /groups, /rules, /schedules and /config in rule_action's one
+   table of legacy's paths, each path's shape for each method: what it names, its id and whether
+   the method is the path's. A row a path, a method and what it is told, as REST's own routes told
+   it before they were the table. */
 
 #include <string.h>
 
@@ -27,7 +28,7 @@ typedef struct TestRow
 } TestRow;
 
 /* each path's shape, for each method: what the routes told of it before they were one table; of
-   /rules and /schedules, as their calls routed them inline */
+   /rules, /schedules and /config, as their calls routed them inline */
 static const TestRow s_rows[] = {
     { "/lights", HTTP_METHOD_OTHER, "lights 0 not" },
     { "/lights", HTTP_METHOD_GET, "lights 0 known" },
@@ -374,6 +375,22 @@ static const TestRow s_rows[] = {
     { "/schedules/1/x", HTTP_METHOD_DELETE, "none" },
     { "/schedules/1/x", HTTP_METHOD_OPTIONS, "none" },
     { "/schedules/1/x", HTTP_METHOD_PATCH, "none" },
+    { "/config", HTTP_METHOD_OTHER, "config - not" },
+    { "/config", HTTP_METHOD_GET, "config - known" },
+    { "/config", HTTP_METHOD_HEAD, "config - known" },
+    { "/config", HTTP_METHOD_POST, "config - not" },
+    { "/config", HTTP_METHOD_PUT, "config - known" },
+    { "/config", HTTP_METHOD_DELETE, "config - not" },
+    { "/config", HTTP_METHOD_OPTIONS, "config - not" },
+    { "/config", HTTP_METHOD_PATCH, "config - not" },
+    { "/config/x", HTTP_METHOD_OTHER, "none" },
+    { "/config/x", HTTP_METHOD_GET, "none" },
+    { "/config/x", HTTP_METHOD_HEAD, "none" },
+    { "/config/x", HTTP_METHOD_POST, "none" },
+    { "/config/x", HTTP_METHOD_PUT, "none" },
+    { "/config/x", HTTP_METHOD_DELETE, "none" },
+    { "/config/x", HTTP_METHOD_OPTIONS, "none" },
+    { "/config/x", HTTP_METHOD_PATCH, "none" },
 };
 
 /* whether the method is the path's */

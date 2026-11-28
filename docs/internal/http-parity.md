@@ -57,7 +57,7 @@ dispatch of `de_web_plugin.cpp`; p4's `src/rest/`. 2026-11-20.
 | The same devicetype again within 30 s: the key made then, given again (Amazon Echo's glitch) | **open** | |
 | A key's `lastusedate` written on every request, the table saved every 30 minutes | **deviation**: written with the key only, as it was made; nothing written per request | |
 | A key inserted into `auth` | the same, the table made with legacy's columns when zll.db has none | `integration.rest_actor` |
-| A resource it has not: 404, resource not available (3); a method one has not: method not available (4), their texts | the same | `integration.rest_actor` |
+| A resource it has not: 404, resource not available (3); a method one has not: method not available (4), their texts | the same | `integration.rest_actor`; each path's shape of `/lights`, `/sensors`, `/groups`, `/rules`, `/schedules` and `/config` for each method, `unit.rest_routes` |
 | OPTIONS on any path: 200, the request's Origin or `*`, its methods and headers, `Gateway-Name` and `Gateway-Uuid`, the connection closed | the same, **open** `Gateway-Name` and `Gateway-Uuid`: p4 has no gateway name yet | `integration.rest_actor` |
 | Every answer `Access-Control-Allow-Origin: *`, JSON `application/json; charset=utf-8` | the same | `integration.rest_actor` |
 | An ETag on every answer | **open** | |

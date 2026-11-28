@@ -90,6 +90,12 @@ static DcStatus testSearch(void *context, uint32_t seconds)
 static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
                                        .search = testSearch };
 
+/* a GET of address as a schedule's command: 1 when answered 200 */
+static int testIsGot(const char *address)
+{
+    return RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DC_STR("GET"), DC_STR(""));
+}
+
 /* POST /sensors of body: 1 when it searched */
 static int testSearched(const char *body)
 {
@@ -343,6 +349,12 @@ int main(void)
               !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/lights/9"), DC_STR("GET"), DC_STR("")),
           "a GET as a schedule's command: 200 of an object there is, nothing changed; else not");
     (void)ModelScenes_Add(&s_model.scenes, 3, 1);
+    CHECK(testIsGot("/sensors/new") && testIsGot("/groups/3/scenes") && testIsGot("/groups/3/scenes/1") &&
+              !testIsGot("/groups/3/scenes/2") && !testIsGot("/groups/3/action") &&
+              !testIsGot("/groups/3/scenes/1/recall") && !testIsGot("/lights/5/x") && !testIsGot("/rules/1/x") &&
+              !testIsGot("/config/x"),
+          "a GET of each path's shape as legacy's handlers answer it: a path with GET and its object there; a "
+          "scene not there, a path without GET, or none, not");
     CHECK(testAct("/api/KEY/groups/3/scenes/1/recall", "{}") && s_recalled == (3u << 8 | 1u) &&
               Dc_streq(s_write.answers[0].text, "\"1\""),
           "a scene recalled through the sink, as Phoscon's switch rules recall one");

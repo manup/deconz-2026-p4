@@ -40,8 +40,8 @@ beside a running `deconz`.
 and fails without one. CMake registers it once more for each major it finds,
 `unit.tls.openssl3` and `unit.tls.openssl4`, each given its libssl and libcrypto by
 path, so both are tested where both are (on the bench, Homebrew's `openssl@3` and
-`openssl@4`): the suite count is 76 where none is found beside the one `unit.tls`
-opens, 78 on the bench. Each makes its certificates in its own directory under the
+`openssl@4`): two suites fewer where none is found beside the one `unit.tls`
+opens than on the bench. Each makes its certificates in its own directory under the
 build tree.
 
 **Simulated devices** (the owner, 2026-11-15) imitate real ones: small, throwaway

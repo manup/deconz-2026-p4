@@ -165,20 +165,23 @@ void RestConfigApi_FullState(JsonWrite *out)
 
 RestCallResult RestConfigApi_Call(const RestCall *call)
 {
-    if (call->route->partCount != 3)
+    RuleActionRoute path;
+
+    RestApi_Route(call, &path);
+
+    if (path.kind == RULE_ACTION_ROUTE_NONE)
         return REST_CALL_NO_PATH;
 
-    if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
+    if (!path.isMethodKnown)
+        return REST_CALL_NO_METHOD;
+
+    if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
     {
-        call->answer->status = 200;
-        restConfig(&call->answer->json);
+        RestApi_Write(call, &path, CoreActor_Model(), 0, CoreActor_ActionSink());
         return REST_CALL_ANSWERED;
     }
 
-    if (call->method != HTTP_METHOD_PUT)
-        return REST_CALL_NO_METHOD;
-
-    RuleAction_Config(call->write, CoreActor_Model(), CoreActor_ActionSink(), call->body, call->bodyLength);
-    RestApi_WriteAnswers(call->answer, call->write);
+    call->answer->status = 200;
+    restConfig(&call->answer->json);
     return REST_CALL_ANSWERED;
 }
