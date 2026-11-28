@@ -255,14 +255,73 @@ int RuleActionInner_SensorConfig(RuleActionWrite *write, uint16_t id, const char
     return 1;
 }
 
-int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+/* PUT /sensors/<id>'s keys checked first, the first fault answered alone: name of 1 to 32
+   characters and config; mode and an attribute the sensor has not modifiable, any other not
+   available. 1, its config in *config, or 0 */
+static int ruleActionSensorSetChecked(RuleActionWrite *write, const JsonKey **config)
 {
-    const RuleActionInputs *in = write->in;
-    const RuleActionSink *sink = in->sink;
     char attr[RULE_ACTION_SENSOR_KEY_MAX];
     const JsonKey *key;
-    const JsonKey *config = 0;
+    uint32_t i;
+
+    *config = 0;
+
+    for (i = 0; i < write->keys.count; i++)
+    {
+        key = &write->keys.keys[i];
+        (void)ruleActionSensorName("attr/", key, attr, sizeof(attr));
+
+        if (Dc_streq(key->name, "config"))
+        {
+            *config = key;
+            continue;
+        }
+
+        if (Dc_streq(key->name, "name") &&
+            (key->value != JSON_KEY_STRING || key->text[0] == '\0' ||
+             Dc_strnlen(key->text, sizeof(key->text)) > RULE_ACTION_SENSOR_NAME_MAX))
+        {
+            ruleActionSensorFault(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
+            return 0;
+        }
+
+        if (Dc_streq(key->name, "name"))
+            continue;
+
+        if (Dc_streq(key->name, "mode") || ruleActionSensorItem(write, attr))
+            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, "", key);
+        else
+            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "", key);
+
+        return 0;
+    }
+
+    return 1;
+}
+
+/* the sensor of id named as the body says, its success or its error */
+static void ruleActionSensorNamed(RuleActionWrite *write, uint16_t id)
+{
+    const RuleActionSink *sink = write->in->sink;
+    const JsonKey *key = JsonKeys_Find(&write->keys, "name");
     ModelValue value;
+
+    if (!key)
+        return;
+
+    (void)ruleActionSensorValue(key, &value);
+
+    if ((write->virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
+        (!write->virtual && sink->setItem(write->device->ieee, write->resource, "attr/name", &value) ==
+                                MODEL_ITEM_REFUSED))
+        ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
+    else
+        ruleActionSensorSuccess(write, "", key, 0);
+}
+
+int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *body, uint32_t length)
+{
+    const JsonKey *config;
     uint32_t i;
 
     if (!ruleActionSensorBegin(write, id))
@@ -274,53 +333,10 @@ int RuleActionInner_SensorSet(RuleActionWrite *write, uint16_t id, const char *b
         return 1;
     }
 
-    /* every key checked first, the first fault answered alone */
-    for (i = 0; i < write->keys.count; i++)
-    {
-        key = &write->keys.keys[i];
-        (void)ruleActionSensorName("attr/", key, attr, sizeof(attr));
-
-        if (Dc_streq(key->name, "config"))
-        {
-            config = key;
-            continue;
-        }
-
-        if (Dc_streq(key->name, "name") &&
-            (key->value != JSON_KEY_STRING || key->text[0] == '\0' ||
-             Dc_strnlen(key->text, sizeof(key->text)) > RULE_ACTION_SENSOR_NAME_MAX))
-        {
-            ruleActionSensorFault(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
-            return 1;
-        }
-
-        if (Dc_streq(key->name, "name"))
-            continue;
-
-        if (Dc_streq(key->name, "mode") || ruleActionSensorItem(write, attr))
-            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_MODIFIABLE, "", key);
-        else
-            ruleActionSensorFault(write, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, "", key);
-
+    if (!ruleActionSensorSetChecked(write, &config))
         return 1;
-    }
 
-    for (i = 0; i < write->keys.count; i++)
-    {
-        key = &write->keys.keys[i];
-
-        if (!Dc_streq(key->name, "name"))
-            continue;
-
-        (void)ruleActionSensorValue(key, &value);
-
-        if ((write->virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
-            (!write->virtual && sink->setItem(write->device->ieee, write->resource, "attr/name",
-                                              &value) == MODEL_ITEM_REFUSED))
-            ruleActionSensorError(write, RULE_ACTION_ERR_INVALID_VALUE, "", key);
-        else
-            ruleActionSensorSuccess(write, "", key, 0);
-    }
+    ruleActionSensorNamed(write, id);
 
     /* config's keys, as PUT …/config takes them */
     if (config && JsonKeys_Parse(config->raw.text, config->raw.length, &write->inner) == DC_OK)
