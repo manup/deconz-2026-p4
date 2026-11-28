@@ -68,7 +68,7 @@ RestCallResult RestSchedulesApi_Call(const RestCall *call)
         call->method != HTTP_METHOD_DELETE)
         return REST_CALL_NO_METHOD;
 
-    id = RestResource_Id(route->parts[3]);
+    id = RestId_Parse(route->parts[3]);
 
     if (isGet && RestSchedules_Schedule(CoreActor_Schedules(), id, &answer->json))
     {

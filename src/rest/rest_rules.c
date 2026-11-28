@@ -11,6 +11,7 @@
 #include "dc_mem.h"
 #include "json_parse.h"
 #include "u_sstream_ex.h"
+#include "rest_id.h"
 #include "rest_rules.h"
 
 #define REST_RULES_TOKENS 160
@@ -114,28 +115,12 @@ int RestRules_Rule(const Rules *rules, uint16_t id, JsonWrite *out)
     return 1;
 }
 
-static int restRulesBefore(uint16_t a, uint16_t b)
-{
-    char ta[6] = { 0, 0, 0, 0, 0, 0 };
-    char tb[6] = { 0, 0, 0, 0, 0, 0 };
-    U_SStream ss;
-
-    U_sstream_init(&ss, ta, sizeof(ta));
-    U_sstream_put_ulonglong(&ss, a);
-    U_sstream_init(&ss, tb, sizeof(tb));
-    U_sstream_put_ulonglong(&ss, b);
-    return Dc_memcmp(ta, tb, sizeof(ta)) < 0;
-}
-
 void RestRules_List(const Rules *rules, JsonWrite *out)
 {
     static uint16_t ids[RULE_MAX];
-    char text[8];
+    char text[REST_ID_TEXT_MAX];
     uint32_t count = 0;
-    U_SStream ss;
-    uint16_t swap;
     uint32_t i;
-    uint32_t j;
 
     for (i = 0; i < RULE_MAX; i++)
     {
@@ -143,23 +128,12 @@ void RestRules_List(const Rules *rules, JsonWrite *out)
             ids[count++] = rules->entries[i].id;
     }
 
-    for (i = 1; i < count; i++)
-    {
-        for (j = i; j > 0 && restRulesBefore(ids[j], ids[j - 1]); j--)
-        {
-            swap = ids[j];
-            ids[j] = ids[j - 1];
-            ids[j - 1] = swap;
-        }
-    }
-
+    RestId_Sort(ids, count);
     JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < count; i++)
     {
-        U_sstream_init(&ss, text, sizeof(text));
-        U_sstream_put_ulonglong(&ss, ids[i]);
-        JsonWrite_Key(out, DcStr_Make(text, U_sstream_pos(&ss)));
+        JsonWrite_Key(out, RestId_Text(ids[i], text));
         restRulesWrite(rules, Rules_Find(rules, ids[i]), out);
     }
 

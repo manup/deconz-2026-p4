@@ -14,28 +14,6 @@
 #include "u_sstream_ex.h"
 #include "rest_resource_json.h"
 
-uint16_t RestResource_Id(DcStr text)
-{
-    uint32_t id = 0;
-    uint32_t i;
-
-    if (text.length == 0 || text.length > 5 || text.text[0] == '0')
-        return 0;
-
-    for (i = 0; i < text.length; i++)
-    {
-        if (text.text[i] < '0' || text.text[i] > '9')
-            return 0;
-
-        id = id * 10 + (uint32_t)(text.text[i] - '0');
-    }
-
-    if (id > 0xffff)
-        return 0;
-
-    return (uint16_t)id;
-}
-
 int RestResource_Begin(RestResource *resource, const Model *model, int isLight, uint16_t id,
                        RestResourceMember member, void *face)
 {
@@ -383,7 +361,7 @@ void RestResource_Finish(RestResource *resource)
 
 void RestResource_Event(const RestResource *resource, const char *r, const char *part, JsonWrite *out)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     U_SStream ss;
     int isAttr = Dc_streq(part, "attr");
 
@@ -422,7 +400,7 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
 /* "id" and its text, of id */
 static void restResourceIdKey(uint16_t id, JsonWrite *out)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -509,14 +487,11 @@ void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, R
                        void *context, JsonWrite *out)
 {
     uint16_t ids[MODEL_RESOURCE_MAX];
-    char texts[MODEL_RESOURCE_MAX][REST_RESOURCE_ID_TEXT_MAX];
-    uint32_t lengths[MODEL_RESOURCE_MAX];
+    char text[REST_ID_TEXT_MAX];
     const ModelResource *sub;
     const ModelDevice *device;
-    U_SStream ss;
     uint32_t count = 0;
     uint32_t i;
-    uint32_t j;
     uint32_t r;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
@@ -547,37 +522,12 @@ void RestResource_List(const Model *model, int isLight, RestResourceKeep keep, R
     }
 
     /* by the id's text, as a QMap orders legacy's keys: 10 before 2 */
-    for (i = 0; i < count; i++)
-    {
-        U_sstream_init(&ss, texts[i], REST_RESOURCE_ID_TEXT_MAX);
-        U_sstream_put_ulonglong(&ss, ids[i]);
-        lengths[i] = U_sstream_pos(&ss);
-    }
-
-    for (i = 1; i < count; i++)
-    {
-        for (j = i; j > 0 && JsonWrite_KeyCompare(DcStr_Make(texts[j - 1], lengths[j - 1]),
-                                                  DcStr_Make(texts[j], lengths[j])) > 0; j--)
-        {
-            char text[REST_RESOURCE_ID_TEXT_MAX];
-            uint32_t length = lengths[j];
-            uint16_t id = ids[j];
-
-            Dc_memcpy(text, texts[j], REST_RESOURCE_ID_TEXT_MAX);
-            Dc_memcpy(texts[j], texts[j - 1], REST_RESOURCE_ID_TEXT_MAX);
-            Dc_memcpy(texts[j - 1], text, REST_RESOURCE_ID_TEXT_MAX);
-            lengths[j] = lengths[j - 1];
-            lengths[j - 1] = length;
-            ids[j] = ids[j - 1];
-            ids[j - 1] = id;
-        }
-    }
-
+    RestId_Sort(ids, count);
     JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < count; i++)
     {
-        JsonWrite_Key(out, DcStr_Make(texts[i], lengths[i]));
+        JsonWrite_Key(out, RestId_Text(ids[i], text));
         (void)write(model, ids[i], context, out);
     }
 

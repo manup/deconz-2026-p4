@@ -75,7 +75,7 @@ RestCallResult RestRulesApi_Call(const RestCall *call)
         call->method != HTTP_METHOD_DELETE)
         return REST_CALL_NO_METHOD;
 
-    id = RestResource_Id(route->parts[3]);
+    id = RestId_Parse(route->parts[3]);
 
     if (isGet && RestRules_Rule(CoreActor_Rules(), id, &answer->json))
     {

@@ -96,7 +96,7 @@ uint16_t RestSensors_Id(const Model *model, DcStr text)
     uint32_t r;
 
     if (text.length < REST_SENSORS_UNIQUEID_MIN)
-        return RestResource_Id(text);
+        return RestId_Parse(text);
 
     if (ModelVirtuals_ByUniqueId(&model->virtuals, text))
         return ModelVirtuals_ByUniqueId(&model->virtuals, text)->id;
@@ -1032,7 +1032,7 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
 {
     const ModelVirtualSpec *spec;
     const RestBodyKey *key;
-    char id[REST_RESOURCE_ID_TEXT_MAX];
+    char id[REST_ID_TEXT_MAX];
     DcAtom type = 0;
     U_SStream ss;
     uint16_t made;
@@ -1157,7 +1157,7 @@ void RestSensors_Create(const Model *model, const char *body, uint32_t length, c
 /* [{"success": {key: value}}], value the id's text or true */
 static void restSensorDeleted(RestAnswer *answer, uint16_t id, int isReset)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     char address[32];
     U_SStream ss;
 
@@ -1261,48 +1261,29 @@ void RestSensors_Found(uint16_t id)
 
 void RestSensors_New(const Model *model, int isOpen, JsonWrite *out)
 {
-    char texts[REST_SENSORS_FOUND_MAX][REST_RESOURCE_ID_TEXT_MAX];
-    uint32_t order[REST_SENSORS_FOUND_MAX];
+    char text[REST_ID_TEXT_MAX];
+    uint16_t ids[REST_SENSORS_FOUND_MAX];
     const ModelDevice *device;
     const ModelResource *sub;
     const ModelItem *item;
     uint32_t resource;
-    uint32_t swap;
-    U_SStream ss;
     uint32_t i;
-    uint32_t j;
     uint32_t k;
 
     /* by the id's text, as a QMap orders legacy's keys; lastscan after every id */
-    for (i = 0; i < s_search.count; i++)
-    {
-        U_sstream_init(&ss, texts[i], REST_RESOURCE_ID_TEXT_MAX);
-        U_sstream_put_ulonglong(&ss, s_search.ids[i]);
-        order[i] = i;
-    }
-
-    for (i = 1; i < s_search.count; i++)
-    {
-        for (j = i; j > 0 && JsonWrite_KeyCompare(DcStr_Bounded(texts[order[j - 1]], REST_RESOURCE_ID_TEXT_MAX),
-                                                  DcStr_Bounded(texts[order[j]], REST_RESOURCE_ID_TEXT_MAX)) > 0; j--)
-        {
-            swap = order[j];
-            order[j] = order[j - 1];
-            order[j - 1] = swap;
-        }
-    }
-
+    Dc_memcpy(ids, s_search.ids, s_search.count * sizeof(ids[0]));
+    RestId_Sort(ids, s_search.count);
     JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < s_search.count; i++)
     {
-        device = Model_ByRestId(model, 0, s_search.ids[order[i]], &resource);
+        device = Model_ByRestId(model, 0, ids[i], &resource);
 
         if (!device)
             continue;
 
         sub = &model->resources[device->firstResource + resource];
-        JsonWrite_Key(out, DcStr_Bounded(texts[order[i]], REST_RESOURCE_ID_TEXT_MAX));
+        JsonWrite_Key(out, RestId_Text(ids[i], text));
         JsonWrite_ObjectBegin(out);
         JsonWrite_Key(out, DC_STR("name"));
 

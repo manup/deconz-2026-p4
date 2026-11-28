@@ -20,12 +20,12 @@
 
 #include <stdint.h>
 #include "json_write.h"
+#include "rest_id.h"
 #include "model.h"
 
 #define REST_RESOURCE_DEPTH_MAX 5       /* a key's parts: cap/color/xy/blue_x is four */
 #define REST_RESOURCE_ENTRY_MAX 160     /* a resource's members: its items, the device's, legacy's own */
 #define REST_RESOURCE_UNIQUEID_MAX 64   /* a uniqueid's text: a sub-device's, or a client's of a virtual sensor */
-#define REST_RESOURCE_ID_TEXT_MAX 6     /* an id's decimal text, 65535 at most */
 #define REST_RESOURCE_ETAG_LENGTH 32    /* two FNV-1a hashes in hex */
 #define REST_RESOURCE_SCRATCH_MAX 8192  /* a resource's JSON, its etag hashed from it */
 
@@ -74,10 +74,6 @@ struct RestResource
     char scratch[REST_RESOURCE_SCRATCH_MAX];
 };
 
-
-/* The decimal text of an id, 1 to 65535, with no leading zero, as legacy's ids are compared
-   as text; 0 for any other. */
-uint16_t RestResource_Id(DcStr text);
 
 /* resource begun for the sub-device of id: 0 for no such light or sensor. */
 int RestResource_Begin(RestResource *resource, const Model *model, int isLight, uint16_t id,

@@ -51,14 +51,14 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
     }
     else if (route->partCount >= 5 && route->partCount <= 7 && DcStr_EqualText(route->parts[4], "scenes"))
     {
-        out->id = RestResource_Id(route->parts[3]);
+        out->id = RestId_Parse(route->parts[3]);
         out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
         out->kind = REST_GROUPS_SCENES;
         out->isMethodKnown = isGet || method == HTTP_METHOD_POST;
 
         if (route->partCount >= 6)
         {
-            uint16_t scene = RestResource_Id(route->parts[5]);
+            uint16_t scene = RestId_Parse(route->parts[5]);
 
             out->hasScene = (scene != 0 && scene < 256) || DcStr_EqualText(route->parts[5], "0");
             out->scene = (uint8_t)scene;
@@ -91,7 +91,7 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
     {
         out->kind = REST_GROUPS_ACTION;
         out->isMethodKnown = method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
-        out->id = RestResource_Id(route->parts[3]);
+        out->id = RestId_Parse(route->parts[3]);
         out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
     }
     else if (route->partCount == 4)
@@ -101,7 +101,7 @@ void RestGroups_Route(const RestRoute *route, HttpMethod method, RestGroupsRoute
                              method == HTTP_METHOD_DELETE;
 
         /* legacy's All group is /groups/0 */
-        out->id = RestResource_Id(route->parts[3]);
+        out->id = RestId_Parse(route->parts[3]);
         out->hasId = out->id != 0 || DcStr_EqualText(route->parts[3], "0");
     }
 }
@@ -171,7 +171,7 @@ static void restGroupsIdList(DcStr text, JsonWrite *out)
 /* The group's object, its etag included when etag is given. */
 static void restGroupsWrite(const Model *model, const ModelGroup *group, uint16_t id, const char *etag, JsonWrite *out)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     const ModelGroupAction *action = &group->action;
     const ModelRestId *light;
     U_SStream ss;
@@ -346,56 +346,34 @@ int RestGroups_Group(const Model *model, uint16_t id, JsonWrite *out)
 
 void RestGroups_List(const Model *model, JsonWrite *out)
 {
-    char texts[MODEL_GROUP_MAX][REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     uint16_t ids[MODEL_GROUP_MAX];
-    uint32_t order[MODEL_GROUP_MAX];
     const ModelGroup *group;
-    U_SStream ss;
     uint32_t count = 0;
-    uint32_t swap;
     uint32_t i;
-    uint32_t j;
 
     for (i = 0; i < model->groups.count; i++)
     {
         group = &model->groups.groups[i];
 
-        if (group->isDeleted || group->address == model->groups.allAddress)
-            continue;
-
-        ids[count] = group->address;
-        U_sstream_init(&ss, texts[count], REST_RESOURCE_ID_TEXT_MAX);
-        U_sstream_put_ulonglong(&ss, group->address);
-        order[count] = count;
-        count++;
+        if (!group->isDeleted && group->address != model->groups.allAddress)
+            ids[count++] = group->address;
     }
 
-    /* by the id's text, as a QMap orders legacy's keys */
-    for (i = 1; i < count; i++)
-    {
-        for (j = i; j > 0 && JsonWrite_KeyCompare(DcStr_Bounded(texts[order[j - 1]], REST_RESOURCE_ID_TEXT_MAX),
-                                                  DcStr_Bounded(texts[order[j]], REST_RESOURCE_ID_TEXT_MAX)) > 0; j--)
-        {
-            swap = order[j];
-            order[j] = order[j - 1];
-            order[j - 1] = swap;
-        }
-    }
-
+    RestId_Sort(ids, count);
     JsonWrite_ObjectBegin(out);
 
     for (i = 0; i < count; i++)
     {
-        JsonWrite_Key(out, DcStr_Bounded(texts[order[i]], REST_RESOURCE_ID_TEXT_MAX));
-        (void)RestGroups_Group(model, ids[order[i]], out);
+        JsonWrite_Key(out, RestId_Text(ids[i], text));
+        (void)RestGroups_Group(model, ids[i], out);
     }
 
     JsonWrite_ObjectEnd(out);
 }
-
 void RestGroups_OfLight(const Model *model, uint16_t lightId, JsonWrite *out)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     const ModelRestId *light = ModelRestIds_ById(&model->lights, lightId);
     U_SStream ss;
     uint32_t i;
@@ -492,7 +470,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
     const RestBodyKey *type;
     const RestBodyKey *className;
     const RestBodyKey *uniqueId;
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     DcStr typeText = DC_STR("LightGroup");
     DcStr classText = DC_STR("Other");
     DcStr uniqueText = DC_STR("");
@@ -601,7 +579,7 @@ void RestGroups_Create(const Model *model, const char *body, uint32_t length, co
 static int restGroupsListText(DcStr raw, char *out, uint32_t cap)
 {
     JsonParseToken tokens[REST_GROUPS_LIST_TOKENS];
-    char item[REST_RESOURCE_ID_TEXT_MAX + 32];
+    char item[REST_ID_TEXT_MAX + 32];
     JsonParse parse;
     uint32_t used = 0;
     uint32_t length;
@@ -649,7 +627,7 @@ static RestGroupsLightsResult restGroupsLights(const Model *model, const ModelGr
 {
     const ModelRestId *light;
     JsonParseToken tokens[REST_GROUPS_LIST_TOKENS];
-    char item[REST_RESOURCE_ID_TEXT_MAX + 32];
+    char item[REST_ID_TEXT_MAX + 32];
     char address[48];
     char text[160];
     uint16_t listed[MODEL_REST_ID_MAX];
@@ -675,7 +653,7 @@ static RestGroupsLightsResult restGroupsLights(const Model *model, const ModelGr
     for (i = 0; i < JsonParse_Count(&parse, 0) && count < MODEL_REST_ID_MAX; i++)
     {
         (void)JsonParse_String(&parse, JsonParse_Element(&parse, 0, i), item, sizeof(item));
-        lightId = RestResource_Id(DcStr_Bounded(item, sizeof(item)));
+        lightId = RestId_Parse(DcStr_Bounded(item, sizeof(item)));
         light = 0;
 
         if (lightId != 0)
@@ -852,7 +830,7 @@ int RestGroups_Set(const Model *model, uint16_t id, const char *body, uint32_t l
 int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *writer, RestAnswer *answer)
 {
     const ModelGroup *group = RestGroups_Find(model, id);
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     U_SStream ss;
 
     if (!group || id == 0 || group->address == model->groups.allAddress)
@@ -1114,7 +1092,7 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
 
 int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     U_SStream ss;
     uint16_t id = address;
     int anyOn;
@@ -1167,7 +1145,7 @@ static DcStr restGroupsSceneAddress(uint16_t id, uint8_t scene, const char *rest
 
 static void restGroupsSceneId(JsonWrite *out, uint8_t scene)
 {
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -1201,7 +1179,7 @@ int RestGroups_Scenes(const Model *model, uint16_t id, JsonWrite *out)
 {
     const ModelGroup *group = RestGroups_Find(model, id);
     const ModelScene *scene;
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     uint8_t ids[256];
     uint32_t count = 0;
     U_SStream ss;
@@ -1267,7 +1245,7 @@ int RestGroups_Scene(const Model *model, uint16_t id, uint8_t sceneId, JsonWrite
     const ModelGroup *group = RestGroups_Find(model, id);
     const ModelScene *scene = 0;
     const ModelSceneLight *light;
-    char text[REST_RESOURCE_ID_TEXT_MAX];
+    char text[REST_ID_TEXT_MAX];
     U_SStream ss;
     double x;
     double y;
