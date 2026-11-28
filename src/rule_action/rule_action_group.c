@@ -45,28 +45,190 @@ static void ruleActionGroupFault(RuleActionWrite *write, uint16_t id, uint32_t t
                           d);
 }
 
+/* a group action's keys, read and checked */
+typedef struct RuleActionGroupKeys
+{
+    int hasOn;
+    int isOn;
+    int hasBri;
+    int hasCt;
+    int hasTt;
+    int64_t bri;
+    int64_t ct;
+    int64_t tt;
+} RuleActionGroupKeys;
+
+/* key, on or toggle: 0 and its fault when it is no bool; toggle on when none of the group's lights
+   is, as legacy's any_on decides */
+static int ruleActionGroupOn(RuleActionWrite *write, const ModelGroup *group, uint16_t id, const JsonKey *key,
+                             RuleActionGroupKeys *out)
+{
+    int anyOn;
+    int allOn;
+
+    if (key->value != JSON_KEY_BOOL)
+    {
+        ruleActionGroupFault(write, id, RULE_ACTION_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
+                             ", for parameter, ", key->name);
+        return 0;
+    }
+
+    if (Dc_streq(key->name, "toggle") && key->number == 0)
+        return 1;
+
+    out->hasOn = 1;
+    out->isOn = key->number != 0;
+
+    if (Dc_streq(key->name, "toggle"))
+    {
+        Group_State(write->in->model, group->address, &anyOn, &allOn);
+        out->isOn = !anyOn;
+    }
+
+    return 1;
+}
+
+/* key, bri, ct or transitiontime, in legacy's bounds: bri below 256, the others 65535; 0 and its
+   fault outside them */
+static int ruleActionGroupNumber(RuleActionWrite *write, uint16_t id, const JsonKey *key, RuleActionGroupKeys *out)
+{
+    double max = 65535.0;
+
+    if (Dc_streq(key->name, "bri"))
+        max = 255.0;
+
+    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
+    {
+        ruleActionGroupFault(write, id, RULE_ACTION_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
+                             ", for parameter, ", key->name);
+        return 0;
+    }
+
+    if (Dc_streq(key->name, "bri"))
+    {
+        out->hasBri = 1;
+        out->bri = RuleActionInner_Clamp((int64_t)key->number, 1, 254);
+    }
+    else if (Dc_streq(key->name, "ct"))
+    {
+        out->hasCt = 1;
+        out->ct = (int64_t)key->number;
+    }
+    else
+    {
+        out->hasTt = 1;
+        out->tt = RuleActionInner_Clamp((int64_t)key->number, 0, 0xfffe);
+    }
+
+    return 1;
+}
+
+/* every key checked first, the first fault alone, as /lights: 1 when all are good */
+static int ruleActionGroupKeys(RuleActionWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
+                               RuleActionGroupKeys *out)
+{
+    const JsonKey *key;
+    uint32_t i;
+
+    Dc_memset(out, 0, sizeof(*out));
+
+    for (i = 0; i < write->keys.count; i++)
+    {
+        key = &write->keys.keys[i];
+
+        if (Dc_streq(key->name, "on") || Dc_streq(key->name, "toggle"))
+        {
+            if (!ruleActionGroupOn(write, group, id, key, out))
+                return 0;
+        }
+        else if (Dc_streq(key->name, "bri") || Dc_streq(key->name, "ct") || Dc_streq(key->name, "transitiontime"))
+        {
+            if (!ruleActionGroupNumber(write, id, key, out))
+                return 0;
+        }
+        else
+        {
+            ruleActionGroupFault(write, id, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, key, "parameter, ", key->name,
+                                 ", not available", "");
+            return 0;
+        }
+    }
+
+    if (!out->hasOn && !out->hasBri && !out->hasCt)
+    {
+        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, at,
+                              "missing parameter to set group action", "", "", "");
+        return 0;
+    }
+
+    return 1;
+}
+
+/* the commands in /lights' order, on, bri, ct, off, and the group's action they leave */
+static void ruleActionGroupCommands(RuleActionWrite *write, const ModelGroup *group, const RuleActionGroupKeys *keys,
+                                    ModelGroupAction *set)
+{
+    int isOff = keys->hasOn && !keys->isOn;
+
+    if (keys->hasOn && keys->isOn && !keys->hasBri)
+        ruleActionGroupCommand(write, "on", 0, 0, 0, 0);
+
+    if (keys->hasBri && !isOff)
+        ruleActionGroupCommand(write, "bri", "bri", keys->bri, keys->hasTt, keys->tt);
+
+    if (keys->hasCt)
+        ruleActionGroupCommand(write, "ct", "ct", keys->ct, keys->hasTt, keys->tt);
+
+    if (isOff)
+        ruleActionGroupCommand(write, "off", 0, 0, 0, 0);
+
+    *set = group->action;
+    set->isSet = 1;
+
+    if (keys->hasOn)
+        set->on = (uint8_t)keys->isOn;
+
+    if (keys->hasBri && !isOff)
+    {
+        set->on = 1;
+        set->bri = (uint8_t)keys->bri;
+    }
+
+    if (keys->hasCt)
+    {
+        set->ct = (uint16_t)keys->ct;
+        Dc_memcpy(set->colormode, "ct", 3);
+    }
+}
+
+/* each key's success, in legacy's order */
+static void ruleActionGroupActed(RuleActionWrite *write, uint16_t id, const RuleActionGroupKeys *keys)
+{
+    char address[RULE_ACTION_ADDRESS_MAX];
+
+    if (keys->hasOn)
+        RuleActionInner_SuccessBool(write, ruleActionGroupAddress(id, "on", address, sizeof(address)), keys->isOn);
+
+    if (keys->hasBri && !(keys->hasOn && !keys->isOn))
+        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "bri", address, sizeof(address)), keys->bri);
+
+    if (keys->hasCt)
+        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "ct", address, sizeof(address)), keys->ct);
+
+    if (keys->hasTt)
+        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "transitiontime", address, sizeof(address)),
+                                   keys->tt);
+}
+
 int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                            const char *body, uint32_t length)
 {
     const Model *model = in->model;
-    const RuleActionSink *sink = in->sink;
     const ModelGroup *group = ModelGroups_ById(&model->groups, id);
     char action[RULE_ACTION_ADDRESS_MAX];
-    char address[RULE_ACTION_ADDRESS_MAX];
     DcStr at = ruleActionGroupAddress(id, 0, action, sizeof(action));
+    RuleActionGroupKeys keys;
     ModelGroupAction set;
-    const JsonKey *key;
-    int64_t bri = 0;
-    int64_t ct = 0;
-    int64_t tt = 0;
-    uint32_t i;
-    int hasOn = 0;
-    int isOn = 0;
-    int hasBri = 0;
-    int hasCt = 0;
-    int hasTt = 0;
-    int anyOn;
-    int allOn;
 
     RuleActionInner_Begin(write, in);
 
@@ -80,130 +242,20 @@ int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, u
         return 1;
     }
 
-    /* every key checked first, the first fault alone, as /lights */
-    for (i = 0; i < write->keys.count; i++)
-    {
-        key = &write->keys.keys[i];
-
-        if (Dc_streq(key->name, "on") || Dc_streq(key->name, "toggle"))
-        {
-            if (key->value != JSON_KEY_BOOL)
-            {
-                ruleActionGroupFault(write, id, RULE_ACTION_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
-                                     ", for parameter, ", key->name);
-                return 1;
-            }
-
-            /* toggle: on when none of its lights is, as legacy's any_on decides */
-            if (Dc_streq(key->name, "toggle") && key->number == 0)
-                continue;
-
-            hasOn = 1;
-            isOn = key->number != 0;
-
-            if (Dc_streq(key->name, "toggle"))
-            {
-                Group_State(model, group->address, &anyOn, &allOn);
-                isOn = !anyOn;
-            }
-        }
-        else if (Dc_streq(key->name, "bri") || Dc_streq(key->name, "ct") || Dc_streq(key->name, "transitiontime"))
-        {
-            /* legacy's bounds: bri below 256, a colour temperature and a transition time 65535 */
-            double max = 65535.0;
-
-            if (Dc_streq(key->name, "bri"))
-                max = 255.0;
-
-            if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
-            {
-                ruleActionGroupFault(write, id, RULE_ACTION_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
-                                     ", for parameter, ", key->name);
-                return 1;
-            }
-
-            if (Dc_streq(key->name, "bri"))
-            {
-                hasBri = 1;
-                bri = RuleActionInner_Clamp((int64_t)key->number, 1, 254);
-            }
-            else if (Dc_streq(key->name, "ct"))
-            {
-                hasCt = 1;
-                ct = (int64_t)key->number;
-            }
-            else
-            {
-                hasTt = 1;
-                tt = RuleActionInner_Clamp((int64_t)key->number, 0, 0xfffe);
-            }
-        }
-        else
-        {
-            ruleActionGroupFault(write, id, RULE_ACTION_ERR_PARAMETER_NOT_AVAILABLE, key, "parameter, ", key->name,
-                                 ", not available", "");
-            return 1;
-        }
-    }
-
-    if (!hasOn && !hasBri && !hasCt)
-    {
-        RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_MISSING_PARAMETER, at,
-                              "missing parameter to set group action", "", "", "");
+    if (!ruleActionGroupKeys(write, group, id, at, &keys))
         return 1;
-    }
 
-    /* the commands in /lights' order: on, bri, ct, off */
-    if (hasOn && isOn && !hasBri)
-        ruleActionGroupCommand(write, "on", 0, 0, 0, 0);
-
-    if (hasBri && !(hasOn && !isOn))
-        ruleActionGroupCommand(write, "bri", "bri", bri, hasTt, tt);
-
-    if (hasCt)
-        ruleActionGroupCommand(write, "ct", "ct", ct, hasTt, tt);
-
-    if (hasOn && !isOn)
-        ruleActionGroupCommand(write, "off", 0, 0, 0, 0);
-
-    set = group->action;
-    set.isSet = 1;
-
-    if (hasOn)
-        set.on = (uint8_t)isOn;
-
-    if (hasBri && !(hasOn && !isOn))
-    {
-        set.on = 1;
-        set.bri = (uint8_t)bri;
-    }
-
-    if (hasCt)
-    {
-        set.ct = (uint16_t)ct;
-        Dc_memcpy(set.colormode, "ct", 3);
-    }
+    ruleActionGroupCommands(write, group, &keys, &set);
 
     /* its lights read back once its transition, and the time a groupcast takes, have passed */
-    if (sink->actGroup(group->address, write->commands, write->commandCount, (uint32_t)tt * 100u + 4u * 100u,
-                       &set) != DEVICE_REFUSED_NONE)
+    if (in->sink->actGroup(group->address, write->commands, write->commandCount,
+                           (uint32_t)keys.tt * 100u + 4u * 100u, &set) != DEVICE_REFUSED_NONE)
     {
         RuleActionInner_Busy(write, at);
         return 1;
     }
 
-    if (hasOn)
-        RuleActionInner_SuccessBool(write, ruleActionGroupAddress(id, "on", address, sizeof(address)), isOn);
-
-    if (hasBri && !(hasOn && !isOn))
-        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "bri", address, sizeof(address)), bri);
-
-    if (hasCt)
-        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "ct", address, sizeof(address)), ct);
-
-    if (hasTt)
-        RuleActionInner_SuccessInt(write, ruleActionGroupAddress(id, "transitiontime", address, sizeof(address)), tt);
-
+    ruleActionGroupActed(write, id, &keys);
     return 1;
 }
 
