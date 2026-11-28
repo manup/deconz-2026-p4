@@ -16,6 +16,7 @@
 #include "json_keys.h"
 #include "rest_groups.h"
 #include "rest_resource_json.h"
+#include "rule_action.h"
 
 #define REST_GROUPS_SCRATCH_MAX 4096    /* a group's JSON, its etag hashed from it */
 #define REST_GROUPS_NAME_MAX 32         /* legacy's longest name of a group */
@@ -23,17 +24,6 @@
 
 static char s_scratch[REST_GROUPS_SCRATCH_MAX];
 static JsonKeys s_body;
-
-static int64_t restGroupsClamp(int64_t value, int64_t min, int64_t max)
-{
-    if (value < min)
-        return min;
-
-    if (value > max)
-        return max;
-
-    return value;
-}
 
 /* legacy's group types */
 static const char *const s_types[] = { "LightGroup", "Luminaire", "Lightsource", "Room" };
@@ -798,42 +788,8 @@ int RestGroups_Delete(const Model *model, uint16_t id, const RestGroupsWriter *w
     return 1;
 }
 
-#define REST_GROUPS_ACTION_MAX 4            /* on, bri, ct, off */
-
-/* What one PUT …/action takes and answers; the core thread's alone. */
-typedef struct RestGroupsActionCall
-{
-    DeviceCommandIn commands[REST_GROUPS_ACTION_MAX];
-    DeviceTarget params[REST_GROUPS_ACTION_MAX * 2];
-    uint32_t commandCount;
-    uint32_t paramCount;
-} RestGroupsActionCall;
-
-static RestGroupsActionCall s_action;
-
-static void restGroupsCommand(RestGroupsActionCall *call, const char *name, const char *param, int64_t value,
-                              int hasTt, int64_t tt)
-{
-    DeviceCommandIn *command = &call->commands[call->commandCount++];
-
-    command->name = name;
-    command->params = &call->params[call->paramCount];
-    command->paramCount = 0;
-
-    if (param)
-    {
-        call->params[call->paramCount].name = param;
-        call->params[call->paramCount++].value = Js_Number((double)value);
-        command->paramCount++;
-    }
-
-    if (param && hasTt)
-    {
-        call->params[call->paramCount].name = "transitiontime";
-        call->params[call->paramCount++].value = Js_Number((double)tt);
-        command->paramCount++;
-    }
-}
+/* What one PUT …/action takes and answers; the REST thread's alone. */
+static RuleActionWrite s_action;
 
 /* a key's success at /groups/<id>/action/<key> */
 static void restGroupsActionSuccess(JsonWrite *out, uint16_t id, const char *key, int isBool, int64_t value)
@@ -858,150 +814,49 @@ static void restGroupsActionSuccess(JsonWrite *out, uint16_t id, const char *key
 int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t length, const RestGroupsWriter *writer,
                    RestAnswer *answer)
 {
-    const ModelGroup *group = RestGroups_Find(model, id);
-    RestGroupsActionCall *call = &s_action;
-    ModelGroupAction action;
-    const JsonKey *key;
+    RuleActionWrite *write = &s_action;
+    RuleActionResult result = RuleAction_GroupAction(write, model, id, body, length);
+    const RuleActionAnswer *fault = &write->answers[0];
     char address[64];
     char parameter[64];
     char rest[32];
     U_SStream ss;
-    int64_t bri = 0;
-    int64_t ct = 0;
-    int64_t tt = 0;
     uint32_t i;
-    int hasOn = 0;
-    int isOn = 0;
-    int hasBri = 0;
-    int hasCt = 0;
-    int hasTt = 0;
-    int anyOn;
-    int allOn;
 
-    /* legacy's All group switched only when it is kept (--all-group) */
-    if (!group || (id == 0 && !model->groups.isAllKept))
+    if (result == RULE_ACTION_NOT_FOUND)
         return 0;
 
-    Dc_memset(call, 0, sizeof(*call));
     (void)restGroupsAddress(id, "/action", address, sizeof(address));
 
-    if (JsonKeys_Parse(body, length, &s_body) != DC_OK)
+    if (result == RULE_ACTION_INVALID_JSON)
     {
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));
         return 1;
     }
 
-    /* every key checked first, the first fault alone, as /lights */
-    for (i = 0; i < s_body.count; i++)
+    /* the first fault alone, at its key's address or the action's */
+    if (result == RULE_ACTION_REFUSED)
     {
-        key = &s_body.keys[i];
-        U_sstream_init(&ss, rest, sizeof(rest));
-        U_sstream_put_str(&ss, "/action/");
-        U_sstream_put_str(&ss, key->name);
-        (void)restGroupsAddress(id, rest, parameter, sizeof(parameter));
-
-        if (Dc_streq(key->name, "on") || Dc_streq(key->name, "toggle"))
+        if (fault->key)
         {
-            if (key->value != JSON_KEY_BOOL)
-            {
-                RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                                "invalid value, ", key->text, ", for parameter, ", key->name);
-                return 1;
-            }
-
-            /* toggle: on when none of its lights is, as legacy's any_on decides */
-            if (Dc_streq(key->name, "toggle") && key->number == 0)
-                continue;
-
-            hasOn = 1;
-            isOn = key->number != 0;
-
-            if (Dc_streq(key->name, "toggle"))
-            {
-                Group_State(model, group->address, &anyOn, &allOn);
-                isOn = !anyOn;
-            }
-        }
-        else if (Dc_streq(key->name, "bri") || Dc_streq(key->name, "ct") || Dc_streq(key->name, "transitiontime"))
-        {
-            /* legacy's bounds: bri below 256, a colour temperature and a transition time 65535 */
-            double max = 65535.0;
-
-            if (Dc_streq(key->name, "bri"))
-                max = 255.0;
-
-            if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
-            {
-                RestApi_ErrorOf(answer, 400, REST_ERR_INVALID_VALUE, DcStr_Bounded(parameter, sizeof(parameter)),
-                                "invalid value, ", key->text, ", for parameter, ", key->name);
-                return 1;
-            }
-
-            if (Dc_streq(key->name, "bri"))
-            {
-                hasBri = 1;
-                bri = restGroupsClamp((int64_t)key->number, 1, 254);
-            }
-            else if (Dc_streq(key->name, "ct"))
-            {
-                hasCt = 1;
-                ct = (int64_t)key->number;
-            }
-            else
-            {
-                hasTt = 1;
-                tt = restGroupsClamp((int64_t)key->number, 0, 0xfffe);
-            }
+            U_sstream_init(&ss, rest, sizeof(rest));
+            U_sstream_put_str(&ss, "/action/");
+            U_sstream_put_str(&ss, fault->key);
+            (void)restGroupsAddress(id, rest, parameter, sizeof(parameter));
         }
         else
         {
-            RestApi_ErrorOf(answer, 400, REST_ERR_PARAMETER_NOT_AVAILABLE, DcStr_Bounded(parameter, sizeof(parameter)),
-                            "parameter, ", key->name, ", not available", "");
-            return 1;
+            (void)restGroupsAddress(id, "/action", parameter, sizeof(parameter));
         }
-    }
 
-    if (!hasOn && !hasBri && !hasCt)
-    {
-        RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, DcStr_Bounded(address, sizeof(address)),
-                      DC_STR("missing parameter to set group action"));
+        RestApi_Error(answer, 400, fault->type, DcStr_Bounded(parameter, sizeof(parameter)),
+                      DcStr_Bounded(fault->description, sizeof(fault->description)));
         return 1;
     }
 
-    /* the commands in /lights' order: on, bri, ct, off */
-    if (hasOn && isOn && !hasBri)
-        restGroupsCommand(call, "on", 0, 0, 0, 0);
-
-    if (hasBri && !(hasOn && !isOn))
-        restGroupsCommand(call, "bri", "bri", bri, hasTt, tt);
-
-    if (hasCt)
-        restGroupsCommand(call, "ct", "ct", ct, hasTt, tt);
-
-    if (hasOn && !isOn)
-        restGroupsCommand(call, "off", 0, 0, 0, 0);
-
-    action = group->action;
-    action.isSet = 1;
-
-    if (hasOn)
-        action.on = (uint8_t)isOn;
-
-    if (hasBri && !(hasOn && !isOn))
-    {
-        action.on = 1;
-        action.bri = (uint8_t)bri;
-    }
-
-    if (hasCt)
-    {
-        action.ct = (uint16_t)ct;
-        Dc_memcpy(action.colormode, "ct", 3);
-    }
-
-    if (writer->act(writer->context, group->address, call->commands, call->commandCount, (uint32_t)tt * 100u + 4u * 100u,
-                    &action) != DEVICE_REFUSED_NONE)
+    if (writer->act(writer->context, write->address, write->commands, write->commandCount, write->transitionMs,
+                    &write->action) != DEVICE_REFUSED_NONE)
     {
         RestApi_Error(answer, 503, REST_ERR_INTERNAL, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("Internal error, 951"));
@@ -1011,17 +866,9 @@ int RestGroups_Act(const Model *model, uint16_t id, const char *body, uint32_t l
     answer->status = 200;
     JsonWrite_ArrayBegin(&answer->json);
 
-    if (hasOn)
-        restGroupsActionSuccess(&answer->json, id, "on", 1, isOn);
-
-    if (hasBri && !(hasOn && !isOn))
-        restGroupsActionSuccess(&answer->json, id, "bri", 0, bri);
-
-    if (hasCt)
-        restGroupsActionSuccess(&answer->json, id, "ct", 0, ct);
-
-    if (hasTt)
-        restGroupsActionSuccess(&answer->json, id, "transitiontime", 0, tt);
+    for (i = 0; i < write->answerCount; i++)
+        restGroupsActionSuccess(&answer->json, id, write->answers[i].key, write->answers[i].isBool,
+                                write->answers[i].value);
 
     JsonWrite_ArrayEnd(&answer->json);
     return 1;

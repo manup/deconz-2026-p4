@@ -9,12 +9,11 @@
  */
 
 #include "dc_mem.h"
-#include "json_parse.h"
-#include "pl.h"
 #include "u_sstream_ex.h"
 #include "rest_lights.h"
 #include "rest_groups.h"
 #include "rest_resource_json.h"
+#include "rule_action.h"
 
 /* legacy's cap/color/capabilities bits (rest_lights.cpp) */
 #define REST_LIGHTS_CC_HS 0x01
@@ -412,229 +411,10 @@ void RestLights_List(const Model *model, JsonWrite *out)
 }
 
 
-#define REST_LIGHTS_ANSWER_MAX (JSON_KEYS_MAX + 4)  /* a state's answers: its keys' and one more */
-#define REST_LIGHTS_TEXT_MAX 160                            /* an address or a description */
-#define REST_LIGHTS_COMMANDS_MAX 4                          /* on, bri, ct, off */
-#define REST_LIGHTS_UINT16_MAX 0xffff
+#define REST_LIGHTS_TEXT_MAX 160            /* an address */
 
-/* A PUT …/state answer, in legacy's order: a key's error, or the success of what it set. */
-typedef struct RestLightAnswer
-{
-    uint8_t isError;
-    uint8_t isBool;                 /* a success's value a bool, else a number */
-    uint32_t type;                  /* an error's */
-    const char *key;
-    int64_t value;
-    char description[REST_LIGHTS_TEXT_MAX];
-} RestLightAnswer;
-
-/* What one call of PUT …/state takes and answers; the core thread's alone. */
-typedef struct RestLightCall
-{
-    JsonKeys state;
-    uint32_t answerCount;
-    RestLightAnswer answers[REST_LIGHTS_ANSWER_MAX];
-    uint32_t commandCount;
-    DeviceCommandIn commands[REST_LIGHTS_COMMANDS_MAX];
-    DeviceTarget params[REST_LIGHTS_COMMANDS_MAX * 2];
-    uint32_t paramCount;
-    uint32_t successes[REST_LIGHTS_COMMANDS_MAX];  /* each command's answer */
-} RestLightCall;
-
-static RestLightCall s_call;
-static const Model *s_stateModel;       /* the call's, while it runs */
-static const Devices *s_stateDevices;
-
-static RestLightAnswer *restLightsAddAnswer(RestLightCall *call, int isError, const char *key)
-{
-    RestLightAnswer *answer;
-
-    if (call->answerCount == REST_LIGHTS_ANSWER_MAX)
-        return 0;
-
-    answer = &call->answers[call->answerCount];
-    call->answerCount++;
-    Dc_memset(answer, 0, sizeof(*answer));
-    answer->isError = (uint8_t)(isError != 0);
-    answer->key = key;
-    return answer;
-}
-
-/* An error of a key's, or of the state's with key 0, its description from four parts. */
-static void restLightsError(RestLightCall *call, uint32_t type, const char *key, const char *a, const char *b,
-                            const char *c, const char *d)
-{
-    RestLightAnswer *answer = restLightsAddAnswer(call, 1, key);
-    U_SStream ss;
-
-    if (!answer)
-        return;
-
-    answer->type = type;
-    U_sstream_init(&ss, answer->description, sizeof(answer->description));
-    U_sstream_put_str(&ss, a);
-    U_sstream_put_str(&ss, b);
-    U_sstream_put_str(&ss, c);
-    U_sstream_put_str(&ss, d);
-}
-
-static const JsonKey *restLightsKey(const RestLightCall *call, const char *name)
-{
-    uint32_t i;
-
-    for (i = 0; i < call->state.count; i++)
-    {
-        if (Dc_streq(call->state.keys[i].name, name))
-            return &call->state.keys[i];
-    }
-
-    return 0;
-}
-
-/* The light's item of name, 0 when it has none. */
-static const ModelItem *restLightsItem(const ModelDevice *device, uint32_t resource, const char *name)
-{
-    return Model_Value(s_stateModel, Model_ItemOf(s_stateModel, device, resource, name));
-}
-
-static int64_t restLightsNumber(const ModelDevice *device, uint32_t resource, const char *name, int64_t fallback)
-{
-    const ModelItem *item = restLightsItem(device, resource, name);
-
-    if (!item || !item->isSet)
-        return fallback;
-
-    return item->number;
-}
-
-/* The range the command's parameter of name takes: 1 and its bounds, or 0 when it has none. */
-static int restLightsParamRange(const DdfCommand *command, const char *name, int64_t *min, int64_t *max)
-{
-    uint32_t i;
-
-    for (i = 0; i < command->paramCount; i++)
-    {
-        if (Dc_streq(DcAtoms_Text(s_stateModel->atoms, command->params[i].name).text, name))
-        {
-            *min = command->params[i].rangeMin;
-            *max = command->params[i].rangeMax;
-            return command->params[i].hasRange;
-        }
-    }
-
-    return 0;
-}
-
-static int restLightsHasParam(const DdfCommand *command, const char *name)
-{
-    uint32_t i;
-
-    for (i = 0; i < command->paramCount; i++)
-    {
-        if (Dc_streq(DcAtoms_Text(s_stateModel->atoms, command->params[i].name).text, name))
-            return 1;
-    }
-
-    return 0;
-}
-
-static int64_t restLightsClamp(int64_t value, int64_t min, int64_t max)
-{
-    if (value < min)
-        return min;
-
-    if (value > max)
-        return max;
-
-    return value;
-}
-
-/* A command of the request, with its parameter when it has one, and its key's success. */
-static void restLightsAddCommand(RestLightCall *call, const char *name, const char *key, int64_t value, int isBool,
-                                 const char *param, int64_t paramValue)
-{
-    DeviceCommandIn *command = &call->commands[call->commandCount];
-    RestLightAnswer *answer = restLightsAddAnswer(call, 0, key);
-
-    if (!answer || call->commandCount == REST_LIGHTS_COMMANDS_MAX)
-        return;
-
-    answer->value = value;
-    answer->isBool = (uint8_t)(isBool != 0);
-    command->name = name;
-    command->paramCount = 0;
-    command->params = &call->params[call->paramCount];
-
-    if (param)
-    {
-        call->params[call->paramCount].name = param;
-        call->params[call->paramCount].value = Js_Number((double)paramValue);
-        call->paramCount++;
-        command->paramCount++;
-    }
-
-    call->successes[call->commandCount] = call->answerCount - 1;
-    call->commandCount++;
-}
-
-/* transitiontime, a parameter of the last command when it takes one */
-static void restLightsTransition(RestLightCall *call, const DdfCommand *command, int hasTt, int64_t tt)
-{
-    if (!hasTt || call->commandCount == 0 || !restLightsHasParam(command, "transitiontime"))
-        return;
-
-    call->params[call->paramCount].name = "transitiontime";
-    call->params[call->paramCount].value = Js_Number((double)tt);
-    call->paramCount++;
-    call->commands[call->commandCount - 1].paramCount++;
-}
-
-/* A key's verdict as legacy's parameter check gives it: 1 when it is good and does
-   something, its errors in its place otherwise. */
-static int restLightsCheck(RestLightCall *call, const ModelDevice *device, uint32_t resource, const JsonKey *key,
-                           int *hasCommand)
-{
-    DdfCommand command;
-    const char *name = key->name;
-    int64_t max = REST_LIGHTS_UINT16_MAX;
-    int isCommand = Dc_streq(name, "on") || Dc_streq(name, "bri") || Dc_streq(name, "ct");
-    int isOffered = 0;
-
-    if (Dc_streq(name, "on"))
-        isOffered = Device_CommandOf(s_stateDevices, device, resource, "on", &command) &&
-                    Device_CommandOf(s_stateDevices, device, resource, "off", &command);
-    else if (isCommand)
-        isOffered = Device_CommandOf(s_stateDevices, device, resource, name, &command);
-
-    if (Dc_streq(name, "colormode") && restLightsItem(device, resource, "state/colormode"))
-    {
-        restLightsError(call, REST_ERR_PARAMETER_NOT_MODIFIABLE, name, "parameter, colormode, is not modifiable.", "",
-                        "", "");
-        return 0;
-    }
-
-    /* a key of legacy's that p4 has no command for yet is not available */
-    if (!Dc_streq(name, "transitiontime") && !isOffered)
-    {
-        restLightsError(call, REST_ERR_PARAMETER_NOT_AVAILABLE, name, "parameter, ", name, ", not available", "");
-        return 0;
-    }
-
-    if (isCommand)
-        *hasCommand = 1;
-
-    /* legacy's bounds: bri at most 255, a colour temperature and a transition time 65535 */
-    if (Dc_streq(name, "bri"))
-        max = 0xff;
-
-    if ((Dc_streq(name, "on") && key->value == JSON_KEY_BOOL) ||
-        (!Dc_streq(name, "on") && key->value == JSON_KEY_NUMBER && key->isInteger && key->number >= 0 &&
-         key->number <= (double)max))
-        return 1;
-
-    restLightsError(call, REST_ERR_INVALID_VALUE, name, "invalid value, ", key->text, ", for parameter, ", name);
-    return 0;
-}
+/* What one call of PUT …/state takes and answers; the REST thread's alone. */
+static RuleActionWrite s_write;
 
 static void restLightsAddress(char *out, uint32_t cap, uint16_t id, const char *key)
 {
@@ -652,10 +432,10 @@ static void restLightsAddress(char *out, uint32_t cap, uint16_t id, const char *
     }
 }
 
-static void restLightsWriteAnswers(const RestLightCall *call, uint16_t id, JsonWrite *out)
+static void restLightsWriteAnswers(const RuleActionWrite *call, uint16_t id, JsonWrite *out)
 {
     char address[REST_LIGHTS_TEXT_MAX];
-    const RestLightAnswer *answer;
+    const RuleActionAnswer *answer;
     uint32_t i;
 
     JsonWrite_ArrayBegin(out);
@@ -689,152 +469,34 @@ void RestLights_SetState(const Model *model, const Devices *devices, uint16_t id
                          const char *body, uint32_t length, RestLightsRequest request, void *context,
                          RestAnswer *answer)
 {
-    RestLightCall *light = &s_call;
+    RuleActionWrite *write = &s_write;
+    RuleActionResult result = RuleAction_LightState(write, model, devices, id, body, length);
     char address[REST_LIGHTS_TEXT_MAX];
-    const JsonKey *key;
-    const ModelDevice *device;
-    const ModelItem *reachable;
-    DdfCommand command;
-    uint32_t resource;
-    uint32_t i;
-    int64_t min;
-    int64_t max;
-    int64_t value;
-    int64_t tt = 0;
     uint32_t requestId = 0;
-    int hasCommand = 0;
-    int hasOn = 0;
-    int isTargetOn = 0;
-    int hasBri = 0;
-    int hasCt = 0;
-    int hasTt = 0;
-    int isOn;
 
-    s_stateModel = model;
-    s_stateDevices = devices;
-    device = Model_ByRestId(model, 1, id, &resource);
-
-    if (!device)
+    if (result == RULE_ACTION_NOT_FOUND)
     {
         RestApi_NotAvailableResource(answer, route);
         return;
     }
 
-    Dc_memset(light, 0, sizeof(*light));
-    restLightsAddress(address, sizeof(address), id, 0);
-    reachable = restLightsItem(device, resource, "state/reachable");
-
-    if (device->isUnreachable || (reachable && reachable->isSet && reachable->number == 0))
+    if (result == RULE_ACTION_INVALID_JSON)
     {
-        answer->status = 200;
-        restLightsError(light, REST_ERR_DEVICE_NOT_REACHABLE, 0, "resource, ", address,
-                        ", is not modifiable. Device is not reachable.", "");
-        restLightsWriteAnswers(light, id, &answer->json);
-        return;
-    }
-
-    if (JsonKeys_Parse(body, length, &light->state) != DC_OK)
-    {
+        restLightsAddress(address, sizeof(address), id, 0);
         RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, DcStr_Bounded(address, sizeof(address)),
                       DC_STR("body contains invalid JSON"));
         return;
     }
 
-    for (i = 0; i < light->state.count; i++)
-    {
-        key = &light->state.keys[i];
-
-        if (!restLightsCheck(light, device, resource, key, &hasCommand))
-            continue;
-
-        if (Dc_streq(key->name, "on"))
-        {
-            hasOn = 1;
-            isTargetOn = key->number != 0;
-        }
-        else if (Dc_streq(key->name, "bri"))
-        {
-            hasBri = 1;
-        }
-        else if (Dc_streq(key->name, "ct"))
-        {
-            hasCt = 1;
-        }
-        else
-        {
-            hasTt = 1;
-            tt = restLightsClamp((int64_t)key->number, 0, 0xfffe);
-        }
-    }
-
-    if (!hasCommand)
-        restLightsError(light, REST_ERR_MISSING_PARAMETER, 0, "missing parameter to set light state", "", "", "");
-
-    isOn = restLightsNumber(device, resource, "state/on", 0) != 0;
-
-    if (hasOn && isTargetOn)
-    {
-        restLightsAddCommand(light, "on", "on", 1, 1, 0, 0);
-        isOn = 1;
-    }
-
-    if (hasBri && !isOn && restLightsNumber(device, resource, "config/bri/execute_if_off", 0) == 0)
-    {
-        restLightsError(light, REST_ERR_DEVICE_OFF, "bri", "parameter, bri, is not modifiable. Device is set to off.",
-                        "", "", "");
-    }
-    else if (hasBri && !(hasOn && !isTargetOn && hasTt) &&
-             Device_CommandOf(s_stateDevices, device, resource, "bri", &command))
-    {
-        /* legacy's 255 is 254; below the command's range its least */
-        value = restLightsClamp((int64_t)restLightsKey(light, "bri")->number, 0, 0xfe);
-
-        if (restLightsParamRange(&command, "bri", &min, &max))
-            value = restLightsClamp(value, min, max);
-
-        restLightsAddCommand(light, "bri", "bri", value, 0, "bri", value);
-        restLightsTransition(light, &command, hasTt, tt);
-    }
-
-    if (hasCt && Device_CommandOf(s_stateDevices, device, resource, "ct", &command))
-    {
-        /* legacy's clamp to the light's own range, then the command's */
-        value = (int64_t)restLightsKey(light, "ct")->number;
-        min = restLightsNumber(device, resource, "cap/color/ct/min", 0);
-        max = restLightsNumber(device, resource, "cap/color/ct/max", 0);
-
-        if (min < 500 && value < min)
-            value = min;
-        else if (max > min && value > max)
-            value = max;
-
-        if (restLightsParamRange(&command, "ct", &min, &max))
-            value = restLightsClamp(value, min, max);
-
-        restLightsAddCommand(light, "ct", "ct", value, 0, "ct", value);
-        restLightsTransition(light, &command, hasTt, tt);
-    }
-
-    if (hasOn && !isTargetOn)
-        restLightsAddCommand(light, "off", "on", 0, 1, 0, 0);
-
     /* every good key's command in one request; refused, each is legacy's bridge busy */
-    if (light->commandCount > 0)
-        request(context, device->ieee, resource, light->commands, light->commandCount, &requestId);
-
-    if (light->commandCount > 0 && requestId == 0)
+    if (result == RULE_ACTION_MADE && write->commandCount > 0)
     {
-        for (i = 0; i < light->commandCount; i++)
-        {
-            RestLightAnswer *busy = &light->answers[light->successes[i]];
+        request(context, write->device->ieee, write->resource, write->commands, write->commandCount, &requestId);
 
-            busy->isError = 1;
-            busy->type = REST_ERR_INTERNAL;
-            Dc_memset(busy->description, 0, sizeof(busy->description));
-            Dc_memcpy(busy->description, "Internal error, 951", 19);
-        }
+        if (requestId == 0)
+            RuleAction_LightBusy(write);
     }
 
     answer->status = 200;
-    restLightsWriteAnswers(light, id, &answer->json);
+    restLightsWriteAnswers(write, id, &answer->json);
 }

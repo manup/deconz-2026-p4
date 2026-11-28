@@ -185,9 +185,15 @@ target_include_directories(deconz_zcl_server PUBLIC src/zcl_server)
 target_link_libraries(deconz_zcl_server PUBLIC deconz_model deconz_net deconz_ddf)
 deconz_target_rules(deconz_zcl_server)
 
+add_library(deconz_rule_action STATIC src/rule_action/rule_action.c)
+target_include_directories(deconz_rule_action PUBLIC src/rule_action)
+target_link_libraries(deconz_rule_action PUBLIC deconz_device deconz_group deconz_model deconz_json)
+deconz_target_rules(deconz_rule_action)
+
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core_aps.c src/core/core_daylight.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
-target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_rule)
+target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_rule
+                      deconz_rule_action)
 deconz_target_rules(deconz_core)
 
 # the web app's page, built into the program (cmake/embed_files.cmake); its suites left out

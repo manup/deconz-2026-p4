@@ -1,0 +1,136 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* src/rule_action/rule_action: a write as legacy has one made a typed action: its address read
+   with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, any
+   write not mapped given to the runner, a light there is not answered as legacy's 404. A light's
+   state is unit.model's, on its light with its commands. */
+
+#include "harness.h"
+#include "harness_atoms.h"
+#include "dc_mem.h"
+#include "u_sstream_ex.h"
+#include "rule_action.h"
+
+static Model s_model;
+static RuleActionWrite s_write;
+static char s_acted[64];
+static uint32_t s_actedMs;
+static uint32_t s_runCount;
+static uint32_t s_lightCount;
+static DeviceRefusal s_groupRefusal;
+
+static void testNoEvent(void *context, const ModelEvent *event)
+{
+    (void)context;
+    (void)event;
+}
+
+static uint32_t testLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                          uint32_t count)
+{
+    (void)context;
+    (void)ieee;
+    (void)resource;
+    (void)commands;
+    (void)count;
+    s_lightCount++;
+    return 1;
+}
+
+static DeviceRefusal testGroup(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+                               uint32_t transitionMs, const ModelGroupAction *action)
+{
+    U_SStream ss;
+    uint32_t i;
+
+    (void)context;
+    (void)action;
+    U_sstream_init(&ss, s_acted, sizeof(s_acted));
+    U_sstream_put_ulonglong(&ss, address);
+
+    for (i = 0; i < count; i++)
+    {
+        U_sstream_put_char(&ss, ' ');
+        U_sstream_put_str(&ss, commands[i].name);
+    }
+
+    s_actedMs = transitionMs;
+    return s_groupRefusal;
+}
+
+static int testRun(void *context, DcStr address, DcStr method, DcStr body)
+{
+    (void)context;
+    (void)address;
+    (void)method;
+    (void)body;
+    s_runCount++;
+    return 1;
+}
+
+static const RuleActionSink s_sink = { testLight, testGroup, testRun, 0 };
+
+static int testKind(const char *address, const char *method, RuleActionKind kind, uint16_t id)
+{
+    uint16_t got = 9;
+
+    return RuleAction_Kind(DcStr_Bounded(address, 64), DcStr_Bounded(method, 8), &got) == kind && got == id;
+}
+
+static int testAct(const char *address, const char *body)
+{
+    return RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DC_STR("PUT"),
+                          DcStr_Bounded(body, 128));
+}
+
+int main(void)
+{
+    ModelSink sink;
+    ModelGroup group;
+
+    CHECK(testKind("/lights/5/state", "PUT", RULE_ACTION_LIGHT_STATE, 5) &&
+              testKind("/api/1234567890/lights/5/state", "PUT", RULE_ACTION_LIGHT_STATE, 5) &&
+              testKind("/api/rule/groups/3/action", "PUT", RULE_ACTION_GROUP, 3) &&
+              testKind("/groups/0/action", "PUT", RULE_ACTION_GROUP, 0),
+          "a light's state and a group's action, with legacy's /api/<key> or without");
+    CHECK(testKind("/lights/5/state", "PATCH", RULE_ACTION_OTHER, 0) &&
+              testKind("/lights/5", "PUT", RULE_ACTION_OTHER, 0) &&
+              testKind("/lights/0/state", "PUT", RULE_ACTION_OTHER, 0) &&
+              testKind("/lights/5/state/x", "PUT", RULE_ACTION_OTHER, 0) &&
+              testKind("/sensors/7/state", "PUT", RULE_ACTION_OTHER, 0) &&
+              testKind("/api/", "PUT", RULE_ACTION_OTHER, 0),
+          "any other method, path or resource: the runner's");
+
+    sink.event = testNoEvent;
+    sink.context = 0;
+    Model_Init(&s_model, &sink, Harness_Atoms());
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = 3;
+    Model_RestoreGroups(&s_model, &group, 1);
+
+    CHECK(testAct("/api/KEY/groups/3/action", "{\"on\": true, \"bri\": 100, \"transitiontime\": 5}") &&
+              Dc_streq(s_acted, "3 bri") && s_actedMs == 900 && s_write.action.on && s_write.action.bri == 100,
+          "a group's action: bri, on with it, groupcast; its lights read back after its transition");
+    CHECK(s_write.answerCount == 3 && Dc_streq(s_write.answers[0].key, "on") && s_write.answers[0].isBool &&
+              Dc_streq(s_write.answers[2].key, "transitiontime") && s_write.answers[2].value == 5,
+          "each key's success, in legacy's order");
+    s_groupRefusal = DEVICE_REFUSED_FULL;
+    CHECK(!testAct("/groups/3/action", "{\"on\": false}"), "the groupcast refused: not 200, the actions end");
+    s_groupRefusal = DEVICE_REFUSED_NONE;
+    CHECK(!testAct("/groups/3/action", "{\"hue\": 5}") && s_write.answers[0].type == 6, "a key not served: refused");
+    CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
+          "no such group, and the All group not kept: none");
+
+    CHECK(!testAct("/lights/7/state", "{\"on\": true}") && s_lightCount == 0 && s_runCount == 0,
+          "a light there is not: not 200, nothing asked");
+    CHECK(testAct("/api/KEY/sensors/7/state", "{\"flag\": true}") && s_runCount == 1, "a sensor's state: the runner's");
+    return Harness_Finish("unit.rule_action");
+}

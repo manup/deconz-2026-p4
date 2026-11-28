@@ -25,6 +25,7 @@
 #include "ddf_quirks.h"
 #include "group.h"
 #include "rule.h"
+#include "rule_action.h"
 #include "schedule.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for

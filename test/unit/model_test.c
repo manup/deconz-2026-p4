@@ -25,6 +25,7 @@
 #include "harness_atoms.h"
 #include "harness_device.h"
 #include "rest_lights.h"
+#include "rule_action.h"
 #include "ddf_items.h"
 #include "ddf_commands.h"
 #include "ddf_functions.h"
@@ -1367,6 +1368,20 @@ static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, co
     s_lightRequest = *id;
 }
 
+/* a rule's action asks the light's commands as the REST API's PUT does */
+static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                                uint32_t count)
+{
+    uint32_t id = 0;
+
+    s_lightRequest = 0;
+    testLightRequest(context, ieee, resource, commands, count, &id);
+    return id;
+}
+
+static const RuleActionSink s_actionSink = { testActionLight, 0, 0, 0 };
+static RuleActionWrite s_actionWrite;
+
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */
 static char s_lightJson[2048];
 
@@ -1466,12 +1481,22 @@ static void testLightState(void)
           "the request refused: each key's bridge busy");
     s_isLightBusy = 0;
 
+    CHECK(RuleAction_Run(&s_actionWrite, &s_test.model, &s_test.devices, &s_actionSink,
+                         DC_STR("/api/rule/lights/1/state"), DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
+              s_lightRequest != 0 && Device_RequestOf(&s_test.devices, s_lightRequest)->sends[0].cluster == 0x0006,
+          "a rule's action on the light: its commands asked through rule_action, as a client's PUT");
+
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 1;
     CHECK(testPutState("{\"on\": true}") == 200 &&
               Dc_streq(s_lightJson, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"resource, "
                                     "/lights/1/state, is not modifiable. Device is not reachable.\",\"type\":202}}]") &&
               s_lightRequest == 0,
           "a light not reachable: legacy's not reachable, nothing asked");
+    s_lightRequest = 0;
+    CHECK(RuleAction_Run(&s_actionWrite, &s_test.model, &s_test.devices, &s_actionSink, DC_STR("/lights/1/state"),
+                         DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
+              s_lightRequest == 0,
+          "and a rule's action on it answered 200 all the same, as legacy's: the rule's next action runs");
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 0;
 }
 
