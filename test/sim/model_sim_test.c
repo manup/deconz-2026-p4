@@ -1851,8 +1851,8 @@ static int testTimeIs(const ModelItem *item, int64_t epochMs)
     return item && item->isSet && item->number == epochMs;
 }
 
-/* The plug's time items stamped with the wall clock on the events their item files name
-: attr/lastseen on a frame, at most once a
+/* The plug's time items stamped with the wall clock on the events their item files name:
+   attr/lastseen on a frame, at most once a
    minute; state/lastupdated on a frame that sets a state/ item of its sub-device, every
    such frame; attr/lastannounced on a Device_annce, on every sub-device. GET /devices
    shows lastseen and lastannounced at its top, in their formats. */

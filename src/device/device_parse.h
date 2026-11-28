@@ -13,8 +13,7 @@
 
 /* A ZCL frame from a device with resources, through each of its items' parse function,
    as legacy deCONZ's parseZclAttribute takes one: zcl:attr and zcl:cmd (legacy parses it
-   as zcl:attr), ias:zonestatus, and every scripted function, the vendors' among them
-; the other functions are skipped.
+   as zcl:attr), ias:zonestatus, and every scripted function, the vendors' among them; the other functions are skipped.
 
    A zcl:attr item takes a first frame through a stricter gate (its command, or a Read Attributes
    Response or a Report; its manufacturer code; its endpoint resolved) and from then on

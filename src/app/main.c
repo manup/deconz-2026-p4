@@ -10,8 +10,7 @@
 
 /* The process: reads its options, brings up the log, the runtime and the
    supervisor with the components app_setup.h settles, then waits on the main thread
-   for a stop signal or the supervisor's end, and takes everything down in reverse
-. */
+   for a stop signal or the supervisor's end, and takes everything down in reverse. */
 
 #include "actor/service.h"
 #include "u_threads.h"

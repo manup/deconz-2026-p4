@@ -346,8 +346,7 @@ void Group_RemoveGroup(Groups *groups, uint16_t address)
     }
 }
 
-/* A group the behaviour keeps on lights: not the All group, kept off until it is built
-. */
+/* A group the behaviour keeps on lights: not the All group, kept off until it is built. */
 static int groupIsKept(const Groups *groups, uint16_t address)
 {
     return address != 0 && (address != groups->model->groups.allAddress || groups->model->groups.isAllKept);

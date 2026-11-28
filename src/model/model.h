@@ -373,12 +373,12 @@ uint16_t Model_SensorRestId(const Model *model, DcStr text);
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);
 
-/* The item whose value item shows: its device's when it is a reference of a cascaded item
-, else itself. */
+/* The item whose value item shows: its device's when it is a reference of a cascaded item,
+   else itself. */
 const ModelItem *Model_Value(const Model *model, const ModelItem *item);
 
-/* model_device.c: the device's own resource, its sub-devices' resources nested in it
-. Its items are made with the device, each mirroring the source
+/* model_device.c: the device's own resource, its sub-devices' resources nested in it.
+   Its items are made with the device, each mirroring the source
    its resource file names, the device's fields the truth while the model holds them. */
 
 /* A source's name as the device's resource file gives it; -1 for none known. */

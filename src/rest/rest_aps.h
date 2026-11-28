@@ -11,8 +11,7 @@
 #ifndef REST_APS_H
 #define REST_APS_H
 
-/* The APS events of legacy's stream, p4's own and a draft for comment
-: a socket asks for them with {"aps": true}, and
+/* The APS events of legacy's stream, p4's own and a draft for comment: a socket asks for them with {"aps": true}, and
    only it gets them, at most REST_APS_PER_S a second, the rest dropped and counted.
    Pure; the caller's struct. */
 
