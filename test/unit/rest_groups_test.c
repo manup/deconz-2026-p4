@@ -359,12 +359,14 @@ static void testScenes(void)
                     "[{\"success\":{\"id\":\"1\"}}]") &&
               Dc_streq(DC_TEXT_GET(ModelScenes_Find(&s_model.scenes, 5, 1)->name).text, "Evening"),
           "POST …/scenes: made at the lowest id, its name trimmed");
-    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"name\": \"Evening\"}", 400, 0) &&
-              strstr(s_json, "resource, /groups/5/scenes/Evening, already exists") && strstr(s_json, "\"type\":100"),
+    CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"name\": \"Evening\"}", 400,
+                    "[{\"error\":{\"address\":\"/groups/5/scenes\",\"description\":\"resource, "
+                    "/groups/5/scenes/Evening, already exists\",\"type\":100}}]"),
           "a name the group has: already exists");
     CHECK(testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 10}", 200,
                     "[{\"success\":{\"id\":\"10\"}}]") &&
-              testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 2}", 200, 0),
+              testScene(2, "/api/KEY/groups/5/scenes", HTTP_METHOD_POST, "{\"id\": 2}", 200,
+                        "[{\"success\":{\"id\":\"2\"}}]"),
           "at the ids asked");
     CHECK(testScene(0, "/api/KEY/groups/5/scenes", HTTP_METHOD_GET, "", 200, 0) &&
               strstr(s_json, "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},\"10\":") ==
@@ -384,9 +386,11 @@ static void testScenes(void)
           "PUT …/store: stored again at its transition time");
     CHECK(testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200,
                     "[{\"success\":{\"id\":\"1\"}}]") &&
-              testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200, 0) &&
+              testScene(3, "/api/KEY/groups/5/scenes/next/recall", HTTP_METHOD_PUT, "", 200,
+                        "[{\"success\":{\"id\":\"2\"}}]") &&
               strcmp(s_sceneAsked, "recall 2") == 0 &&
-              testScene(3, "/api/KEY/groups/5/scenes/prev/recall", HTTP_METHOD_PUT, "", 200, 0) &&
+              testScene(3, "/api/KEY/groups/5/scenes/prev/recall", HTTP_METHOD_PUT, "", 200,
+                        "[{\"success\":{\"id\":\"1\"}}]") &&
               strcmp(s_sceneAsked, "recall 1") == 0 && testWrite(0, 5) && strstr(s_json, "\"scene\":\"1\""),
           "PUT …/recall next and prev: the first, then on from the last recalled; the group's action.scene");
     CHECK(testScene(3, "/api/KEY/groups/5/scenes/1", HTTP_METHOD_PUT, "{\"name\": \"Night\"}", 200,
@@ -434,27 +438,30 @@ static void testWrites(void)
                    "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for parameter, "
                    "type\",\"type\":7}}]"),
           "a type legacy has not: invalid value");
-    CHECK(testCall(1, 1, "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 200, 0) &&
-              strstr(s_json, "{\"success\":{\"/groups/1/name\":\"Lounge\"}}") &&
-              strstr(s_json, "{\"success\":{\"/groups/1/hidden\":true}}") &&
-              strstr(s_json, "device, 9, could not be added to group. Device does not exist.") &&
-              !strstr(s_json, "/groups/1/lights\":[") &&
+    CHECK(testCall(1, 1, "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 200,
+                   "[{\"success\":{\"/groups/1/name\":\"Lounge\"}},{\"success\":{\"/groups/1/hidden\":true}},"
+                   "{\"error\":{\"address\":\"/groups/1/lights\",\"description\":\" device, 9, could not be added "
+                   "to group. Device does not exist.\",\"type\":7}}]") &&
               ModelGroups_ByAddress(&s_model.groups, 1)->isHidden && testLight(3)->groupCount == 3,
           "PUT /groups/<id>: its name, hidden; a light not known its error and no success of lights, the known one added");
     CHECK(testCall(1, 1, "{\"lights\": [3]}", 400, "[]"), "a light not named by a text: 400, nothing told");
     s_isFull = 1;
-    CHECK(testCall(1, 1, "{\"lights\": [\"3\"]}", 200, 0) && strstr(s_json, "\"type\":302") &&
-              strstr(s_json, "\"address\":\"/groups/1/lights/3\"") &&
-              strstr(s_json, "Group capacity of the device is reached.") &&
-              strstr(s_json, "{\"success\":{\"/groups/1/lights\":[\"3\"]}}"),
+    CHECK(testCall(1, 1, "{\"lights\": [\"3\"]}", 200,
+                   "[{\"error\":{\"address\":\"/groups/1/lights/3\",\"description\":\" Could not add Desk to "
+                   "group. Group capacity of the device is reached.\",\"type\":302}},{\"success\":{"
+                   "\"/groups/1/lights\":[\"3\"]}}]"),
           "a light at its groups' limit: 302, the success told all the same, as legacy");
     s_isFull = 0;
     CHECK(testCall(1, 1, "{\"lights\": []}", 200, "[{\"success\":{\"/groups/1/lights\":[]}}]") &&
               testLight(3)->groupCount == 2,
           "its lights none: the light it had removed");
-    CHECK(testCall(1, 5, "{\"name\": 5}", 400, 0) && strstr(s_json, "invalid value, 5, for parameter, /groups/5/name"),
+    CHECK(testCall(1, 5, "{\"name\": 5}", 400,
+                   "[{\"error\":{\"address\":\"/groups/5\",\"description\":\"invalid value, 5, for parameter, "
+                   "/groups/5/name\",\"type\":7}}]"),
           "a name of no text: invalid value, alone");
-    CHECK(testCall(1, 5, "{\"hidden\": 1}", 400, 0) && strstr(s_json, "invalid value for parameter, /groups/5/hidden"),
+    CHECK(testCall(1, 5, "{\"hidden\": 1}", 400,
+                   "[{\"error\":{\"address\":\"/groups/5\",\"description\":\"invalid value for parameter, "
+                   "/groups/5/hidden\",\"type\":7}}]"),
           "hidden not a bool: invalid value");
     CHECK(testCall(3, 1, "{\"on\": true, \"bri\": 255, \"transitiontime\": 10}", 200,
                    "[{\"success\":{\"/groups/1/action/on\":true}},{\"success\":{\"/groups/1/action/bri\":254}},"
