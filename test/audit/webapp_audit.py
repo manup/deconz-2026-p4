@@ -6,8 +6,8 @@
 # style license a copy of which has been included with this distribution in
 # the LICENSE.txt file.
 
-"""The web app's audit (docs/internal/webapp-plan.md §7): the rules of webapp/ that a
-machine can check. Fails with one line per finding.
+"""The web app's audit: the rules of webapp/ that a machine can check. Fails with one
+line per finding.
 
   markup    a script makes elements from text: innerHTML, outerHTML,
             insertAdjacentHTML, document.write; text from p4 is set only as text

@@ -1,4 +1,4 @@
-# The suites (docs/internal/testing.md). Each level is a directory, each suite one
+# The suites. Each level is a directory, each suite one
 # executable registered with ctest under its level's label.
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -188,13 +188,13 @@ deconz_target_rules(sim_net)
 add_test(NAME sim.net COMMAND sim_net)
 set_tests_properties(sim.net PROPERTIES LABELS sim TIMEOUT 120)
 
-# the simulated devices (docs/internal/testing.md §2), on a loopback radio or an RCP
+# the simulated devices, on a loopback radio or an RCP
 add_library(deconz_devices STATIC devices/dev_device.c devices/dev_ledvance_plug.c devices/dev_ikea_rodret.c)
 target_include_directories(deconz_devices PUBLIC devices)
 target_link_libraries(deconz_devices PUBLIC zb_stack deconz_base)
 deconz_target_rules(deconz_devices)
 
-# a DDF directory read as deconz reads it, for the corpus (docs/internal/testing.md)
+# a DDF directory read as deconz reads it, for the corpus
 add_executable(ddfscan tools/ddfscan_main.c)
 target_link_libraries(ddfscan PRIVATE deconz_harness deconz_ddf_builtin)
 deconz_target_rules(ddfscan)

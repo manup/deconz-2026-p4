@@ -6,7 +6,7 @@
 # style license a copy of which has been included with this distribution in
 # the LICENSE.txt file.
 
-"""The web app's page with sample values, before p4 serves it (docs/internal/webapp-plan.md).
+"""The web app's page with sample values, before p4 serves it.
 
   python3 -I test/tools/webapp_preview.py [--port 3701] [--bind 127.0.0.1]
 
