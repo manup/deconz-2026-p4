@@ -185,8 +185,8 @@ int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, u
     }
 
     /* its lights read back once its transition, and the time a groupcast takes, have passed */
-    if (!sink->actGroup || sink->actGroup(sink->context, group->address, write->commands, write->commandCount,
-                                          (uint32_t)tt * 100u + 4u * 100u, &set) != DEVICE_REFUSED_NONE)
+    if (sink->actGroup(group->address, write->commands, write->commandCount, (uint32_t)tt * 100u + 4u * 100u,
+                       &set) != DEVICE_REFUSED_NONE)
     {
         RuleActionInner_Busy(write, at);
         return 1;
@@ -298,7 +298,7 @@ void RuleAction_GroupCreate(RuleActionWrite *write, const RuleActionInputs *in, 
         return;
     }
 
-    made = sink->makeGroup(sink->context, nameText, typeText, classText, uniqueText);
+    made = sink->makeGroup(nameText, typeText, classText, uniqueText);
 
     if (made == 0)
     {
@@ -402,7 +402,7 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
 
         listed[count++] = lightId;
 
-        if (!sink->addLight(sink->context, lightId, group->address))
+        if (!sink->addLight(lightId, group->address))
         {
             RuleActionInner_Error(write, RULE_ACTION_ERR_DEVICE_GROUP_TABLE_FULL,
                                   RuleActionInner_Address("/groups/", id, "/lights", item, address, sizeof(address)),
@@ -423,7 +423,7 @@ static RuleActionLights ruleActionGroupLights(RuleActionWrite *write, const Mode
             isListed = isListed || listed[j] == model->lights.entries[i].id;
 
         if (!isListed && ModelRestId_HasGroup(&model->lights.entries[i], group->address))
-            (void)sink->removeLight(sink->context, model->lights.entries[i].id, group->address);
+            (void)sink->removeLight(model->lights.entries[i].id, group->address);
     }
 
     return RULE_ACTION_LIGHTS_DONE;
@@ -498,13 +498,13 @@ int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint
 
     key = JsonKeys_Find(&write->keys, "class");
 
-    if (key && sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_CLASS, JsonKey_Text(key)))
+    if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_CLASS, JsonKey_Text(key)))
         ruleActionGroupSuccess(write, id, "class", key->raw);
 
     key = JsonKeys_Find(&write->keys, "name");
 
     /* legacy's success tells the name trimmed, as it is set */
-    if (key && sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_NAME,
+    if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_NAME,
                                   DcStr_Trimmed(JsonKey_Text(key))))
         RuleActionInner_SuccessText(write,
                                     RuleActionInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),
@@ -512,7 +512,7 @@ int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint
 
     key = JsonKeys_Find(&write->keys, "hidden");
 
-    if (key && sink->setGroupHidden(sink->context, group->address, key->number != 0))
+    if (key && sink->setGroupHidden(group->address, key->number != 0))
         ruleActionGroupSuccess(write, id, "hidden", key->raw);
 
     key = JsonKeys_Find(&write->keys, "lights");
@@ -531,14 +531,14 @@ int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint
     key = JsonKeys_Find(&write->keys, "multideviceids");
 
     if (key && ruleActionGroupListText(write, key->raw, list, sizeof(list)) &&
-        sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_MULTI_DEVICE_IDS,
+        sink->setGroupText(group->address, MODEL_GROUP_FIELD_MULTI_DEVICE_IDS,
                            DcStr_Bounded(list, sizeof(list))))
         ruleActionGroupSuccess(write, id, "multideviceids", key->raw);
 
     key = JsonKeys_Find(&write->keys, "lightsequence");
 
     if (key && ruleActionGroupListText(write, key->raw, list, sizeof(list)) &&
-        sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_LIGHT_SEQUENCE,
+        sink->setGroupText(group->address, MODEL_GROUP_FIELD_LIGHT_SEQUENCE,
                            DcStr_Bounded(list, sizeof(list))))
         ruleActionGroupSuccess(write, id, "lightsequence", key->raw);
 
@@ -556,7 +556,7 @@ int RuleAction_GroupDelete(RuleActionWrite *write, const RuleActionInputs *in, u
     if (!group || id == 0 || group->address == model->groups.allAddress)
         return 0;
 
-    if (sink->deleteGroup(sink->context, group->address) != DC_OK)
+    if (sink->deleteGroup(group->address) != DC_OK)
     {
         RuleActionInner_Busy(write, DC_STR("/groups"));
         return 1;

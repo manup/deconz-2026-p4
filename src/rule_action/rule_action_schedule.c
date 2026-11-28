@@ -60,7 +60,7 @@ void RuleAction_ScheduleCreate(RuleActionWrite *write, const RuleActionInputs *i
     uint16_t id;
 
     RuleActionInner_Begin(write, in);
-    id = sink->makeSchedule(sink->context, body, length, &fault);
+    id = sink->makeSchedule(body, length, &fault);
 
     if (id == 0)
         ruleActionScheduleFault(write, &fault);
@@ -102,7 +102,7 @@ int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, u
 
     RuleActionInner_Begin(write, in);
 
-    if (!sink->setSchedule(sink->context, id, body, length, &write->schedule))
+    if (!sink->setSchedule(id, body, length, &write->schedule))
         return 0;
 
     at = RuleActionInner_Address("/schedules/", id, "", 0, address, sizeof(address));
@@ -137,7 +137,7 @@ int RuleAction_ScheduleDelete(RuleActionWrite *write, const RuleActionInputs *in
 
     RuleActionInner_Begin(write, in);
 
-    if (!sink->deleteSchedule(sink->context, id))
+    if (!sink->deleteSchedule(id))
         return 0;
 
     /* legacy's success of a text alone */

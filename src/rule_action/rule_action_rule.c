@@ -358,7 +358,7 @@ void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, D
         return;
 
     /* its owner the key of the call that makes it, as legacy's */
-    id = sink->makeRule(sink->context, &write->rule.input, owner);
+    id = sink->makeRule(&write->rule.input, owner);
 
     if (id == 0)
         RuleActionInner_Fault(write, 400, RULE_ACTION_ERR_RULES_FULL, DC_STR("/rules/"),
@@ -381,7 +381,7 @@ int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint1
     if (!ruleActionRuleReadSet(in->rules, id, body, length, &write->rule, write))
         return 1;
 
-    if (!sink->setRule(sink->context, id, &write->rule.input))
+    if (!sink->setRule(id, &write->rule.input))
         RuleActionInner_Fault(write, 503, RULE_ACTION_ERR_INTERNAL,
                               RuleActionInner_Address("/rules/", id, "", 0, address, sizeof(address)),
                               "Internal error, no room for the rule", "", "", "");
@@ -396,7 +396,7 @@ int RuleAction_RuleDelete(RuleActionWrite *write, const RuleActionInputs *in, ui
     const RuleActionSink *sink = in->sink;
     RuleActionInner_Begin(write, in);
 
-    if (!sink->deleteRule(sink->context, id))
+    if (!sink->deleteRule(id))
         return 0;
 
     RuleActionInner_SuccessId(write, id);

@@ -35,10 +35,9 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static uint32_t testLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+static uint32_t testLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                           uint32_t count)
 {
-    (void)context;
     (void)ieee;
     (void)resource;
     (void)commands;
@@ -47,13 +46,12 @@ static uint32_t testLight(void *context, uint64_t ieee, uint32_t resource, const
     return 1;
 }
 
-static DeviceRefusal testGroup(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+static DeviceRefusal testGroup(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                                uint32_t transitionMs, const ModelGroupAction *action)
 {
     U_SStream ss;
     uint32_t i;
 
-    (void)context;
     s_actedAction = *action;
     U_sstream_init(&ss, s_acted, sizeof(s_acted));
     U_sstream_put_ulonglong(&ss, address);
@@ -70,18 +68,16 @@ static DeviceRefusal testGroup(void *context, uint16_t address, const DeviceComm
 
 static uint32_t s_recalled;
 
-static int testRecall(void *context, uint16_t address, uint8_t id)
+static int testRecall(uint16_t address, uint8_t id)
 {
-    (void)context;
     s_recalled = (uint32_t)address << 8 | id;
     return 1;
 }
 
 static uint32_t s_searches;
 
-static DcStatus testSearch(void *context, uint32_t seconds)
+static DcStatus testSearch(uint32_t seconds)
 {
-    (void)context;
     (void)seconds;
     s_searches++;
     return DC_OK;
@@ -173,39 +169,33 @@ static int testTurnAct(void *context, DcStr address, DcStr method, DcStr body)
 }
 
 
-static uint16_t testMakeRule(void *context, const RuleInput *input, DcStr owner)
+static uint16_t testMakeRule(const RuleInput *input, DcStr owner)
 {
-    (void)context;
     return Rules_Make(&s_rules, input, owner, TEST_NOW);
 }
 
-static int testSetRule(void *context, uint16_t id, const RuleInput *input)
+static int testSetRule(uint16_t id, const RuleInput *input)
 {
-    (void)context;
     return Rules_Set(&s_rules, id, input, TEST_NOW);
 }
 
-static int testDeleteRule(void *context, uint16_t id)
+static int testDeleteRule(uint16_t id)
 {
-    (void)context;
     return Rules_Delete(&s_rules, id);
 }
 
-static uint16_t testMakeSchedule(void *context, const char *body, uint32_t length, ScheduleFault *fault)
+static uint16_t testMakeSchedule(const char *body, uint32_t length, ScheduleFault *fault)
 {
-    (void)context;
     return Schedules_Make(&s_schedules, body, length, TEST_NOW, fault);
 }
 
-static int testSetSchedule(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
+static int testSetSchedule(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out)
 {
-    (void)context;
     return Schedules_Set(&s_schedules, id, body, length, TEST_NOW, out);
 }
 
-static int testDeleteSchedule(void *context, uint16_t id)
+static int testDeleteSchedule(uint16_t id)
 {
-    (void)context;
     return Schedules_Delete(&s_schedules, id);
 }
 

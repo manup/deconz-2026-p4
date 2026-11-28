@@ -265,9 +265,8 @@ int RuleAction_LightState(RuleActionWrite *write, const RuleActionInputs *in, ui
         ruleActionLightCommand(write, id, "off", "on", 0, 1, 0);
 
     /* every good key's command in one request; refused, each is legacy's bridge busy */
-    if (write->commandCount > 0 && sink->requestLight)
-        requestId = sink->requestLight(sink->context, write->device->ieee, write->resource, write->commands,
-                                       write->commandCount);
+    if (write->commandCount > 0)
+        requestId = sink->requestLight(write->device->ieee, write->resource, write->commands, write->commandCount);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->commandCount; i++)
         RuleActionInner_BusyAt(write, write->successes[i]);

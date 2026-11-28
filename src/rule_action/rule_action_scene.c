@@ -125,7 +125,7 @@ int RuleAction_SceneCreate(RuleActionWrite *write, const RuleActionInputs *in, u
         }
     }
 
-    made = sink->makeScene(sink->context, group->address, sceneId, name);
+    made = sink->makeScene(group->address, sceneId, name);
 
     if (made == 0)
     {
@@ -227,14 +227,14 @@ int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_
 
     if (call == RULE_ACTION_SCENE_DELETE)
     {
-        (void)sink->deleteScene(sink->context, group->address, sceneId);
+        (void)sink->deleteScene(group->address, sceneId);
         RuleActionInner_SuccessId(write, sceneId);
         return 1;
     }
 
     if (call == RULE_ACTION_SCENE_RECALL)
     {
-        if (!sink->recallScene(sink->context, group->address, sceneId))
+        if (!sink->recallScene(group->address, sceneId))
             ruleActionSceneBusy(write, at);
         else
             RuleActionInner_SuccessId(write, sceneId);
@@ -268,7 +268,7 @@ int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_
             tt = (uint16_t)key->number;
         }
 
-        if (!sink->storeScene(sink->context, group->address, sceneId, hasTt, tt))
+        if (!sink->storeScene(group->address, sceneId, hasTt, tt))
             ruleActionSceneBusy(write, at);
         else
             RuleActionInner_SuccessId(write, sceneId);
@@ -292,7 +292,7 @@ int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_
         return 1;
     }
 
-    if (name.length > 0 && sink->nameScene(sink->context, group->address, sceneId, name))
+    if (name.length > 0 && sink->nameScene(group->address, sceneId, name))
         RuleActionInner_SuccessText(write, DcStr_Bounded(parameter, sizeof(parameter)), name);
 
     return 1;

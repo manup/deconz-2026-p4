@@ -329,10 +329,9 @@ static void testDevices(void)
     }
 }
 
-static uint32_t testRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                             uint32_t count, DeviceRefusal *refusal)
 {
-    (void)context;
     (void)ieee;
     (void)resource;
     (void)refusal;
@@ -360,12 +359,11 @@ static ModelItem *testItem(uint32_t r, const char *name)
     return 0;
 }
 
-static ModelItemResult testWriterSet(void *context, uint64_t ieee, uint32_t resource, const char *name,
+static ModelItemResult testWriterSet(uint64_t ieee, uint32_t resource, const char *name,
                                const ModelValue *value)
 {
     ModelItem *item = testItem(resource, name);
 
-    (void)context;
     (void)ieee;
 
     if (!item)
@@ -374,11 +372,10 @@ static ModelItemResult testWriterSet(void *context, uint64_t ieee, uint32_t reso
     return ModelItem_Set(item, value);
 }
 
-static ModelItemResult testSetVirtual(void *context, uint16_t id, const char *name, const ModelValue *value)
+static ModelItemResult testSetVirtual(uint16_t id, const char *name, const ModelValue *value)
 {
     DcAtom atom = 0;
 
-    (void)context;
 
     if (DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(name, 40), &atom) != DC_OK)
         return MODEL_ITEM_REFUSED;
@@ -386,11 +383,10 @@ static ModelItemResult testSetVirtual(void *context, uint16_t id, const char *na
     return Model_SetVirtualItem(&s_model, id, atom, value);
 }
 
-static ModelItemResult testNameVirtual(void *context, uint16_t id, DcStr name)
+static ModelItemResult testNameVirtual(uint16_t id, DcStr name)
 {
     ModelVirtual *virtual = ModelVirtuals_ById(&s_model.virtuals, id);
 
-    (void)context;
 
     if (!virtual || DC_TEXT_SET(virtual->name, name) != DC_OK)
         return MODEL_ITEM_REFUSED;
@@ -398,19 +394,17 @@ static ModelItemResult testNameVirtual(void *context, uint16_t id, DcStr name)
     return MODEL_ITEM_CHANGED;
 }
 
-static uint16_t testAddVirtual(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+static uint16_t testAddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
                                DcStr swVersion)
 {
     DcAtom atom = 0;
 
-    (void)context;
     (void)DcAtoms_Find(Harness_Atoms(), type, &atom);
     return Model_AddVirtual(&s_model, atom, uniqueId, name, modelId, manufacturer, swVersion);
 }
 
-static DcStatus testDeleteVirtual(void *context, uint16_t id)
+static DcStatus testDeleteVirtual(uint16_t id)
 {
-    (void)context;
     Model_DeleteVirtual(&s_model, id);
     return DC_OK;
 }
@@ -420,9 +414,8 @@ static int s_devicesDeleted;
 
 static int s_isHideBusy;            /* the writer's hide refused */
 
-static DcStatus testHideSensor(void *context, uint64_t ieee, uint32_t resource)
+static DcStatus testHideSensor(uint64_t ieee, uint32_t resource)
 {
-    (void)context;
 
     if (s_isHideBusy)
         return DC_ERR_NO_SPACE;
@@ -434,9 +427,8 @@ static DcStatus testHideSensor(void *context, uint64_t ieee, uint32_t resource)
     return DC_OK;
 }
 
-static DcStatus testDeleteDevice(void *context, uint64_t ieee)
+static DcStatus testDeleteDevice(uint64_t ieee)
 {
-    (void)context;
     (void)ieee;
     s_devicesDeleted++;
     return DC_OK;

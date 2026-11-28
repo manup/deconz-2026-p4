@@ -1369,13 +1369,12 @@ static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, co
 }
 
 /* a rule's action asks the light's commands as the REST API's PUT does */
-static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                uint32_t count)
+static uint32_t testActionLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count)
 {
     uint32_t id = 0;
 
     s_lightRequest = 0;
-    testLightRequest(context, ieee, resource, commands, count, &id);
+    testLightRequest(0, ieee, resource, commands, count, &id);
     return id;
 }
 

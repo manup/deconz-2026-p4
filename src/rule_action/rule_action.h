@@ -73,59 +73,58 @@ typedef struct RuleActionRuleBody
 } RuleActionRuleBody;
 
 /* Where a write's effects go: the core's calls, the same for the REST API and for a rule's or a
-   schedule's action. */
+   schedule's action. Every entry a write reaches is required. */
 typedef struct RuleActionSink
 {
     /* the light's commands asked in one request: its id, 0 when refused */
-    uint32_t (*requestLight)(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+    uint32_t (*requestLight)(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                              uint32_t count);
     /* the commands groupcast through a member, its lights read back after transitionMs, the
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
-    DeviceRefusal (*actGroup)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+    DeviceRefusal (*actGroup)(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                               uint32_t transitionMs, const ModelGroupAction *action);
     /* a group's: made, its address or 0; a text or hidden set; a light added (0 at its groups'
        limit) or removed; deleted with its scenes */
-    uint16_t (*makeGroup)(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId);
-    int (*setGroupText)(void *context, uint16_t address, ModelGroupField field, DcStr text);
-    int (*setGroupHidden)(void *context, uint16_t address, int isHidden);
-    int (*addLight)(void *context, uint16_t lightId, uint16_t address);
-    int (*removeLight)(void *context, uint16_t lightId, uint16_t address);
-    DcStatus (*deleteGroup)(void *context, uint16_t address);
+    uint16_t (*makeGroup)(DcStr name, DcStr type, DcStr className, DcStr uniqueId);
+    int (*setGroupText)(uint16_t address, ModelGroupField field, DcStr text);
+    int (*setGroupHidden)(uint16_t address, int isHidden);
+    int (*addLight)(uint16_t lightId, uint16_t address);
+    int (*removeLight)(uint16_t lightId, uint16_t address);
+    DcStatus (*deleteGroup)(uint16_t address);
     /* a group's scenes: made, its id or 0; stored again; recalled; named; deleted */
-    uint8_t (*makeScene)(void *context, uint16_t address, uint8_t id, DcStr name);
-    int (*storeScene)(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt);
-    int (*recallScene)(void *context, uint16_t address, uint8_t id);
-    int (*nameScene)(void *context, uint16_t address, uint8_t id, DcStr name);
-    int (*deleteScene)(void *context, uint16_t address, uint8_t id);
+    uint8_t (*makeScene)(uint16_t address, uint8_t id, DcStr name);
+    int (*storeScene)(uint16_t address, uint8_t id, int hasTt, uint16_t tt);
+    int (*recallScene)(uint16_t address, uint8_t id);
+    int (*nameScene)(uint16_t address, uint8_t id, DcStr name);
+    int (*deleteScene)(uint16_t address, uint8_t id);
     /* a sensor's: a request of its items, the client's set */
-    uint32_t (*requestItems)(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+    uint32_t (*requestItems)(uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                              uint32_t count, DeviceRefusal *refusal);
-    ModelItemResult (*setItem)(void *context, uint64_t ieee, uint32_t resource, const char *name,
+    ModelItemResult (*setItem)(uint64_t ieee, uint32_t resource, const char *name,
                                const ModelValue *value);
     /* a virtual sensor's (model_virtual.h) */
-    ModelItemResult (*setVirtual)(void *context, uint16_t id, const char *name, const ModelValue *value);
-    ModelItemResult (*nameVirtual)(void *context, uint16_t id, DcStr name);
-    uint16_t (*addVirtual)(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+    ModelItemResult (*setVirtual)(uint16_t id, const char *name, const ModelValue *value);
+    ModelItemResult (*nameVirtual)(uint16_t id, DcStr name);
+    uint16_t (*addVirtual)(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
                            DcStr swVersion);
-    DcStatus (*deleteVirtual)(void *context, uint16_t id);
+    DcStatus (*deleteVirtual)(uint16_t id);
     /* a device's sensor deleted alone, or its whole device */
-    DcStatus (*hideSensor)(void *context, uint64_t ieee, uint32_t resource);
-    DcStatus (*deleteDevice)(void *context, uint64_t ieee);
+    DcStatus (*hideSensor)(uint64_t ieee, uint32_t resource);
+    DcStatus (*deleteDevice)(uint64_t ieee);
     /* joining opened for seconds, 0 closing it; the gateway unlocked for seconds, keys made from any
        host until */
-    DcStatus (*permitJoin)(void *context, uint32_t seconds);
-    void (*unlock)(void *context, uint32_t seconds);
+    DcStatus (*permitJoin)(uint32_t seconds);
+    void (*unlock)(uint32_t seconds);
     /* joining opened for a search of seconds, as legacy's searchNewSensors */
-    DcStatus (*search)(void *context, uint32_t seconds);
+    DcStatus (*search)(uint32_t seconds);
     /* the rules: made, its id or 0; set, 0 for none or no room; deleted, 0 for none */
-    uint16_t (*makeRule)(void *context, const RuleInput *input, DcStr owner);
-    int (*setRule)(void *context, uint16_t id, const RuleInput *input);
-    int (*deleteRule)(void *context, uint16_t id);
+    uint16_t (*makeRule)(const RuleInput *input, DcStr owner);
+    int (*setRule)(uint16_t id, const RuleInput *input);
+    int (*deleteRule)(uint16_t id);
     /* the schedules: made of a body, its id or 0 and *fault; set, 0 for none; deleted */
-    uint16_t (*makeSchedule)(void *context, const char *body, uint32_t length, ScheduleFault *fault);
-    int (*setSchedule)(void *context, uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
-    int (*deleteSchedule)(void *context, uint16_t id);
-    void *context;
+    uint16_t (*makeSchedule)(const char *body, uint32_t length, ScheduleFault *fault);
+    int (*setSchedule)(uint16_t id, const char *body, uint32_t length, ScheduleSetResult *out);
+    int (*deleteSchedule)(uint16_t id);
 } RuleActionSink;
 
 /* What a write reads and where its effects go: the core's, the same for the REST API and for a
