@@ -13,7 +13,7 @@
 #include "rest_sensors.h"
 #include "rest_sensors_api.h"
 
-static int restSensorsGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+int RestSensorsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_SENSORS_NEW)
     {
@@ -33,5 +33,5 @@ static int restSensorsGet(const ApiRoute *route, const RestReads *reads, JsonWri
 
 RestCallResult RestSensorsApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, restSensorsGet);
+    return RestApi_Call(call, RestSensorsApi_Get);
 }

@@ -13,7 +13,7 @@
 #include "rest_lights.h"
 #include "rest_lights_api.h"
 
-static int restLightsGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+int RestLightsApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_LIGHTS)
     {
@@ -26,5 +26,5 @@ static int restLightsGet(const ApiRoute *route, const RestReads *reads, JsonWrit
 
 RestCallResult RestLightsApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, restLightsGet);
+    return RestApi_Call(call, RestLightsApi_Get);
 }

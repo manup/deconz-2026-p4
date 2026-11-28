@@ -18,4 +18,7 @@
 
 RestCallResult RestSchedulesApi_Call(const RestCall *call);
 
+/* GET /schedules and a schedule. */
+int RestSchedulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out);
+
 #endif /* REST_SCHEDULES_API_H */

@@ -129,7 +129,7 @@ void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-static int restConfigGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+int RestConfigApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     (void)route;
     restConfig(reads, out);
@@ -138,5 +138,5 @@ static int restConfigGet(const ApiRoute *route, const RestReads *reads, JsonWrit
 
 RestCallResult RestConfigApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, restConfigGet);
+    return RestApi_Call(call, RestConfigApi_Get);
 }

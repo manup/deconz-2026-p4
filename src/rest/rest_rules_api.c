@@ -14,7 +14,7 @@
 #include "rest_rules_api.h"
 #include "u_sstream_ex.h"
 
-static int restRulesGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+int RestRulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_RULES)
     {
@@ -27,5 +27,5 @@ static int restRulesGet(const ApiRoute *route, const RestReads *reads, JsonWrite
 
 RestCallResult RestRulesApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, restRulesGet);
+    return RestApi_Call(call, RestRulesApi_Get);
 }

@@ -14,7 +14,7 @@
 #include "rest_schedules_api.h"
 #include "u_sstream_ex.h"
 
-static int restSchedulesGet(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
+int RestSchedulesApi_Get(const ApiRoute *route, const RestReads *reads, JsonWrite *out)
 {
     if (route->kind == API_ROUTE_SCHEDULES)
     {
@@ -27,5 +27,5 @@ static int restSchedulesGet(const ApiRoute *route, const RestReads *reads, JsonW
 
 RestCallResult RestSchedulesApi_Call(const RestCall *call)
 {
-    return RestApi_Call(call, restSchedulesGet);
+    return RestApi_Call(call, RestSchedulesApi_Get);
 }
