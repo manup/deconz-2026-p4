@@ -73,15 +73,16 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 /* The device of a uniqueid's text, a mac; 0 for none. */
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
 
-/* GET /devices/<uniqueid>/neighbors, p4's own and a draft for comment: the neighbour table
-   the device's last read gave, {"lastread", "neighbors": [{"uniqueid", "nwk", "type", "relationship", "rxonwhenidle",
-   "lqi"}]}, lastread null and the list empty before the first read. The coordinator's by
-   its uniqueid, which /devices does not list. 0 when uniqueId is neither. */
+/* GET /devices/<uniqueid>/neighbors, p4's own and a draft for comment: the neighbour table the
+   device's last read gave, {"lastread", "neighbors": [{"uniqueid", "nwk", "type",
+   "relationship", "rxonwhenidle", "lqi"}]}, lastread null and the list empty before the first
+   read. The coordinator's by its uniqueid, which /devices does not list. 0 when uniqueId is
+   neither. */
 int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out);
 
 /* GET /devices/<uniqueid>/position, p4's own and a draft for comment: the device's place on
-   the web app's map, kept in zll.db's device_gui, {"pinned": true, "x", "y"} in the map's units with the coordinator
-   at 0, 0, or {"pinned": false} where the map places it itself. */
+   the web app's map, kept in zll.db's device_gui, {"pinned": true, "x", "y"} in the map's
+   units with the coordinator at 0, 0, or {"pinned": false} where the map places it itself. */
 void RestDevices_Position(const ModelDevice *device, JsonWrite *out);
 
 /* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
