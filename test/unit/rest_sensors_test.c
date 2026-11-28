@@ -441,13 +441,14 @@ static const RuleActionSink s_writer = { .isWritten = testIsWritten,
                                          .deleteVirtual = testDeleteVirtual,
                                          .hideSensor = testHideSensor,
                                          .deleteDevice = testDeleteDevice };
+static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
 
 static RestAnswer s_answer;
 
 /* DELETE /sensors/<id> of body, its answers in s_answer; 0 for no such sensor */
 static int testDelete(uint16_t id, const char *body, uint32_t length)
 {
-    return RestApi_WriteFound(&s_action, RuleAction_SensorDelete(&s_action, &s_model, &s_writer, id, body, length),
+    return RestApi_WriteFound(&s_action, RuleAction_SensorDelete(&s_action, &s_in, id, body, length),
                               &s_answer);
 }
 
@@ -460,18 +461,18 @@ static int testWrite(int isConfig, uint16_t id, const char *body, uint16_t statu
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
 
     if (isConfig == 4)
-        isFound = RuleAction_SensorDelete(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
+        isFound = RuleAction_SensorDelete(&s_action, &s_in, id, body, (uint32_t)strlen(body));
     else if (isConfig == 3)
     {
-        RuleAction_SensorCreate(&s_action, &s_model, &s_writer, body, (uint32_t)strlen(body));
+        RuleAction_SensorCreate(&s_action, &s_in, body, (uint32_t)strlen(body));
         isFound = 1;
     }
     else if (isConfig == 2)
-        isFound = RuleAction_SensorState(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
+        isFound = RuleAction_SensorState(&s_action, &s_in, id, body, (uint32_t)strlen(body));
     else if (isConfig)
-        isFound = RuleAction_SensorConfig(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
+        isFound = RuleAction_SensorConfig(&s_action, &s_in, id, body, (uint32_t)strlen(body));
     else
-        isFound = RuleAction_SensorSet(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
+        isFound = RuleAction_SensorSet(&s_action, &s_in, id, body, (uint32_t)strlen(body));
 
     isFound = RestApi_WriteFound(&s_action, isFound, &s_answer);
     return isFound && s_answer.status == status && JsonWrite_Finish(&s_answer.json, &text) == DC_OK &&
@@ -517,7 +518,7 @@ static void testWrites(void)
                     "[{\"success\":{\"/sensors/4/config/offset\":-20}}]") &&
               testItem(0, "config/offset")->number == -20,
           "config as PUT …/config takes it");
-    CHECK(!RuleAction_SensorConfig(&s_action, &s_model, &s_writer, 9, "{}", 2), "no such sensor");
+    CHECK(!RuleAction_SensorConfig(&s_action, &s_in, 9, "{}", 2), "no such sensor");
     (void)testWrite(0, 4, "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, "");
 }
 

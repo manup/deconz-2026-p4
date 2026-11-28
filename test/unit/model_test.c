@@ -1380,6 +1380,8 @@ static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource,
 }
 
 static const RuleActionSink s_actionSink = { .requestLight = testActionLight };
+static const RuleActionInputs s_actionIn = { .model = &s_test.model, .devices = &s_test.devices,
+                                             .sink = &s_actionSink };
 static RuleActionWrite s_actionWrite;
 
 /* PUT of route and body as REST writes it: routed by rule_action's table, written by it, its
@@ -1387,6 +1389,7 @@ static RuleActionWrite s_actionWrite;
 static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
                     RestAnswer *answer)
 {
+    RuleActionInputs in = { .model = &s_test.model, .devices = &s_test.devices, .sink = sink };
     RuleActionRoute path;
     RestCall call;
 
@@ -1398,7 +1401,7 @@ static void testPut(const RestRoute *route, const char *body, uint32_t length, c
     call.answer = answer;
     call.write = &s_actionWrite;
     RestApi_Route(&call, &path);
-    RestApi_Write(&call, &path, &s_test.model, &s_test.devices, sink);
+    RestApi_Write(&call, &path, &in);
 }
 
 /* PUT /lights/1/state's answer to body: its status, the JSON in s_lightJson. */
@@ -1499,7 +1502,7 @@ static void testLightState(void)
           "the request refused: each key's bridge busy");
     s_isLightBusy = 0;
 
-    CHECK(RuleAction_Run(&s_actionWrite, &s_test.model, &s_test.devices, &s_actionSink,
+    CHECK(RuleAction_Run(&s_actionWrite, &s_actionIn,
                          DC_STR("/api/rule/lights/1/state"), DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
               s_lightRequest != 0 && Device_RequestOf(&s_test.devices, s_lightRequest)->sends[0].cluster == 0x0006,
           "a rule's action on the light: its commands asked through rule_action, as a client's PUT");
@@ -1511,7 +1514,7 @@ static void testLightState(void)
               s_lightRequest == 0,
           "a light not reachable: legacy's not reachable, nothing asked");
     s_lightRequest = 0;
-    CHECK(RuleAction_Run(&s_actionWrite, &s_test.model, &s_test.devices, &s_actionSink, DC_STR("/lights/1/state"),
+    CHECK(RuleAction_Run(&s_actionWrite, &s_actionIn, DC_STR("/lights/1/state"),
                          DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
               s_lightRequest == 0,
           "and a rule's action on it answered 200 all the same, as legacy's: the rule's next action runs");

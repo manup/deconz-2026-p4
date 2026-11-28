@@ -16,7 +16,7 @@
 /* The light's item of name, 0 when it has none. */
 static const ModelItem *ruleActionLightItem(const RuleActionWrite *write, const char *name)
 {
-    return Model_Value(write->model, Model_ItemOf(write->model, write->device, write->resource, name));
+    return Model_Value(write->in->model, Model_ItemOf(write->in->model, write->device, write->resource, name));
 }
 
 static int64_t ruleActionLightNumber(const RuleActionWrite *write, const char *name, int64_t fallback)
@@ -38,7 +38,7 @@ static int ruleActionLightParam(const RuleActionWrite *write, const DdfCommand *
 
     for (i = 0; i < command->paramCount; i++)
     {
-        if (!Dc_streq(DcAtoms_Text(write->model->atoms, command->params[i].name).text, name))
+        if (!Dc_streq(DcAtoms_Text(write->in->model->atoms, command->params[i].name).text, name))
             continue;
 
         *min = command->params[i].rangeMin;
@@ -99,10 +99,10 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     int isOffered = 0;
 
     if (Dc_streq(name, "on"))
-        isOffered = Device_CommandOf(write->devices, write->device, write->resource, "on", &command) &&
-                    Device_CommandOf(write->devices, write->device, write->resource, "off", &command);
+        isOffered = Device_CommandOf(write->in->devices, write->device, write->resource, "on", &command) &&
+                    Device_CommandOf(write->in->devices, write->device, write->resource, "off", &command);
     else if (isCommand)
-        isOffered = Device_CommandOf(write->devices, write->device, write->resource, name, &command);
+        isOffered = Device_CommandOf(write->in->devices, write->device, write->resource, name, &command);
 
     if (Dc_streq(name, "colormode") && ruleActionLightItem(write, "state/colormode"))
     {
@@ -136,9 +136,12 @@ static int ruleActionLightCheck(RuleActionWrite *write, uint16_t id, const JsonK
     return 0;
 }
 
-int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devices *devices,
-                          const RuleActionSink *sink, uint16_t id, const char *body, uint32_t length)
+int RuleAction_LightState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id, const char *body,
+                          uint32_t length)
 {
+    const Model *model = in->model;
+    const Devices *devices = in->devices;
+    const RuleActionSink *sink = in->sink;
     char stateText[RULE_ACTION_ADDRESS_MAX];
     char address[RULE_ACTION_ADDRESS_MAX];
     DcStr state = ruleActionLightAddress(id, 0, stateText, sizeof(stateText));
@@ -159,7 +162,7 @@ int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devi
     int hasTt = 0;
     int isOn;
 
-    RuleActionInner_Begin(write, model, devices, sink);
+    RuleActionInner_Begin(write, in);
     write->device = Model_ByRestId(model, 1, id, &write->resource);
 
     if (!write->device)

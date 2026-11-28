@@ -75,6 +75,7 @@ static const RuleActionSink s_sink = { .rules = testRules,
                                        .makeRule = testMakeRule,
                                        .setRule = testSetRule,
                                        .deleteRule = testDeleteRule };
+static const RuleActionInputs s_in = { .sink = &s_sink };
 
 static void testAnswerInit(void)
 {
@@ -95,7 +96,7 @@ static int testAnswerIs(uint16_t status, const char *expected)
 static int testMakeRefused(const char *body, const char *expected)
 {
     testAnswerInit();
-    RuleAction_RuleCreate(&s_write, 0, &s_sink, DC_STR("KEY"), body, (uint32_t)strlen(body));
+    RuleAction_RuleCreate(&s_write, &s_in, DC_STR("KEY"), body, (uint32_t)strlen(body));
     return testAnswerIs(400, expected);
 }
 
@@ -110,7 +111,7 @@ static void testMake(void)
 
     testInit();
     testAnswerInit();
-    RuleAction_RuleCreate(&s_write, 0, &s_sink, DC_STR("KEY"), good, sizeof(good) - 1);
+    RuleAction_RuleCreate(&s_write, &s_in, DC_STR("KEY"), good, sizeof(good) - 1);
     CHECK(s_write.rule.input.hasName && Dc_streq(s_write.rule.input.name, "Switch") && !s_write.rule.input.hasStatus &&
               s_write.rule.input.periodicMs == 500 &&
               DcStr_EqualText(s_write.rule.input.actions,
@@ -198,35 +199,35 @@ static void testSet(void)
     static const char lists[] = "{\"actions\": [" TEST_ACTION "], \"conditions\": [" TEST_CONDITION "]}";
 
     testInit();
-    RuleAction_RuleCreate(&s_write, 0, &s_sink, DC_STR("KEY"), make, sizeof(make) - 1);
+    RuleAction_RuleCreate(&s_write, &s_in, DC_STR("KEY"), make, sizeof(make) - 1);
 
     testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, set, sizeof(set) - 1), "PUT: read and set");
+    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, set, sizeof(set) - 1), "PUT: read and set");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Got\",\"/rules/1/status\":\"disabled\"}}]") &&
               !Rules_Find(&s_rules, 1)->isEnabled && Rules_Find(&s_rules, 1)->periodicMs == 500,
           "one success holding each key's, the others as they were");
 
     testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, again, sizeof(again) - 1) && Rules_Find(&s_rules, 1)->isEnabled,
+    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, again, sizeof(again) - 1) && Rules_Find(&s_rules, 1)->isEnabled,
           "a PUT without status enables it, as legacy's");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Again\"}}]"), "and tells no status");
 
     testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, lists, sizeof(lists) - 1), "both lists");
+    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, lists, sizeof(lists) - 1), "both lists");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/actions\":[{\"address\":\"/groups/1/action\",\"body\":{\"on\":"
                             "true},\"method\":\"PUT\"}],\"/rules/1/conditions\":[{\"address\":\"/sensors/4/state/"
                             "buttonevent\",\"operator\":\"eq\",\"value\":\"1002\"}]}}]"),
           "their success as legacy writes them, actions first");
 
     testAnswerInit();
-    CHECK(RuleAction_RuleSet(&s_write, 0, &s_sink, 1, owner, sizeof(owner) - 1) &&
+    CHECK(RuleAction_RuleSet(&s_write, &s_in, 1, owner, sizeof(owner) - 1) &&
               testAnswerIs(400, "[{\"error\":{\"address\":\"/rules/1\",\"description\":\"parameter,  not "
                                 "available\",\"type\":6}}]"),
           "a key legacy has not: not available (6)");
-    CHECK(!RuleAction_RuleSet(&s_write, 0, &s_sink, 9, set, sizeof(set) - 1), "no such rule: none");
+    CHECK(!RuleAction_RuleSet(&s_write, &s_in, 9, set, sizeof(set) - 1), "no such rule: none");
     testAnswerInit();
-    CHECK(RuleAction_RuleDelete(&s_write, 0, &s_sink, 1) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
-              !RuleAction_RuleDelete(&s_write, 0, &s_sink, 1),
+    CHECK(RuleAction_RuleDelete(&s_write, &s_in, 1) && testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&
+              !RuleAction_RuleDelete(&s_write, &s_in, 1),
           "DELETE: its id; again, none");
 }
 

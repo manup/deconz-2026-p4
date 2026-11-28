@@ -2216,6 +2216,7 @@ static const RuleActionSink s_lightSink = { .requestLight = testLightRequest };
 static void testPut(const RestRoute *route, const char *body, uint32_t length, const RuleActionSink *sink,
                     RestAnswer *answer)
 {
+    RuleActionInputs in = { .model = &s_test.model, .devices = &s_test.devices, .sink = sink };
     RuleActionRoute path;
     RestCall call;
 
@@ -2227,7 +2228,7 @@ static void testPut(const RestRoute *route, const char *body, uint32_t length, c
     call.answer = answer;
     call.write = &s_action;
     RestApi_Route(&call, &path);
-    RestApi_Write(&call, &path, &s_test.model, &s_test.devices, sink);
+    RestApi_Write(&call, &path, &in);
 }
 
 /* PUT /lights/<id>/state's answer to body, into json; its status. */

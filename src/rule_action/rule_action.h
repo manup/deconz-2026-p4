@@ -133,6 +133,15 @@ typedef struct RuleActionSink
     void *context;
 } RuleActionSink;
 
+/* What a write reads and where its effects go: the core's, the same for the REST API and for a
+   rule's or a schedule's action. */
+typedef struct RuleActionInputs
+{
+    const Model *model;
+    const Devices *devices;
+    const RuleActionSink *sink;
+} RuleActionInputs;
+
 /* What a write of a scene does. */
 typedef enum RuleActionSceneCall
 {
@@ -145,9 +154,7 @@ typedef enum RuleActionSceneCall
 /* One write: what it takes and makes, the caller's. */
 typedef struct RuleActionWrite
 {
-    const Model *model;
-    const Devices *devices;
-    const RuleActionSink *sink;
+    const RuleActionInputs *in;
     uint16_t status;                        /* legacy's answer's */
     uint32_t answerCount;
     RuleActionAnswer answers[RULE_ACTION_ANSWERS_MAX];
@@ -173,21 +180,21 @@ typedef struct RuleActionWrite
    bri and ct) asked in one request, each key's success in legacy's order, or its bridge busy
    when the request is refused. Legacy's keys p4 has no command for yet are not available. 0 for
    no such light. */
-int RuleAction_LightState(RuleActionWrite *write, const Model *model, const Devices *devices,
-                          const RuleActionSink *sink, uint16_t id, const char *body, uint32_t length);
+int RuleAction_LightState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id, const char *body,
+                          uint32_t length);
 
 /* PUT /groups/<id>/action as legacy's setGroupState, for the keys /lights serves (on, bri, ct,
    transitiontime) and toggle: each key checked first, the first fault alone, 400; else one
    groupcast of each command, the group's action set, each key's success; refused, 503. 0 for no
    such group, legacy's All group at 0 among them unless it is kept (--all-group). */
-int RuleAction_GroupAction(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_GroupAction(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                            const char *body, uint32_t length);
 
 /* POST /groups as legacy's createGroup: a group named name (required, 5; a string of 1 to 32
    characters, else 7), of type LightGroup, Luminaire, Lightsource or Room (7 for another), a
    Room's class, a uniqueid of 11 or 14 characters (7 for another), at the lowest address no group
    holds; its id; the table full 301. */
-void RuleAction_GroupCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, const char *body,
+void RuleAction_GroupCreate(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
                             uint32_t length);
 
 /* PUT /groups/<id> as legacy's setGroupAttributes: name (at most 32, trimmed), hidden, class (a
@@ -195,60 +202,60 @@ void RuleAction_GroupCreate(RuleActionWrite *write, const Model *model, const Ru
    lists, each key's success; a light not known its error and no success of lights, none removed;
    a light at its groups' limit 302 beside the success; a bad value the first fault alone, 400. 0
    for no such group, a deleted one among them. */
-int RuleAction_GroupSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_GroupSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                         const char *body, uint32_t length);
 
 /* DELETE /groups/<id> as legacy's deleteGroup: deleted, its lights removed from it. 0 for no such
    group, legacy's All group among them. */
-int RuleAction_GroupDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
+int RuleAction_GroupDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id);
 
 /* POST /groups/<id>/scenes as legacy's createScene: a scene of its lights, named (at most 32, not
    another's of the group), at id or the lowest free; its id. 0 for no such group. */
-int RuleAction_SceneCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_SceneCreate(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                            const char *body, uint32_t length);
 
 /* A scene of the group of id, of sceneText, its id, or for a recall next or prev among its scenes
    after the last recalled: named, stored again (transitiontime), recalled or deleted, each as
    legacy's. 0 for no such group or scene. */
-int RuleAction_Scene(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_Scene(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                      DcStr sceneText, RuleActionSceneCall call, const char *body, uint32_t length);
 
 /* POST /rules as legacy's createRule: name (1 to 64), 1 to 8 conditions and actions (5, 11),
    status, periodic; actions of a resource legacy takes (608), a method of PUT, POST, DELETE or
    GET (7), a body of JSON (2), no webhook (608); conditions of an item there is (607); owner the
    key that makes it; each error legacy's first in its order; its id, the engine full 601. */
-void RuleAction_RuleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, DcStr owner,
+void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, DcStr owner,
                            const char *body, uint32_t length);
 
 /* PUT /rules/<id> as legacy's updateRule: a key it has not (6), then POST's checks of each key
    given; status enabled without it, as legacy's; one success holding each key's value as given,
    periodic none. 0 for no such rule. */
-int RuleAction_RuleSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                        const char *body, uint32_t length);
 
 /* DELETE /rules/<id>: its row to be deleted, its id. 0 for no such rule. */
-int RuleAction_RuleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
+int RuleAction_RuleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id);
 
 /* POST /schedules as legacy's createSchedule (Schedules_Make): its id, or its refusal as legacy's
    errorToMap names it: invalid JSON (2), a command or time missing (5), a bad command or time (7);
    p4's list full, which legacy has not, 502. */
-void RuleAction_ScheduleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+void RuleAction_ScheduleCreate(RuleActionWrite *write, const RuleActionInputs *in,
                                const char *body, uint32_t length);
 
 /* PUT /schedules/<id> as legacy's setScheduleAttributes (Schedules_Set): each key's success at
    /schedules/<id>/<key>, its value as given, or its error (7), 400 with one; a time refused last,
    at /schedules; 503 when the schedule had no room. 0 for no such schedule. */
-int RuleAction_ScheduleSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                            const char *body, uint32_t length);
 
 /* DELETE /schedules/<id>: its row to be deleted; legacy's success of "/schedules/<id> deleted.". 0
    for no such schedule. */
-int RuleAction_ScheduleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id);
+int RuleAction_ScheduleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id);
 
 /* PUT /config as legacy's putConfig takes permitjoin (0 to 254) and unlock (0 to 600): each
    checked in its turn, the first fault answered alone; joining refused, 503; else a success of
    each, permitjoin's first. */
-void RuleAction_Config(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, const char *body,
+void RuleAction_Config(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
                        uint32_t length);
 
 /* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key in a QMap's order its success
@@ -256,29 +263,29 @@ void RuleAction_Config(RuleActionWrite *write, const Model *model, const RuleAct
    device's DDF writes asked of the device; one the device reports, or read only, not
    modifiable; any other set as the client's. A virtual sensor's every config item set. 0 for no
    such sensor. */
-int RuleAction_SensorConfig(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_SensorConfig(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                             const char *body, uint32_t length);
 
 /* PUT /sensors/<id> as legacy's changeSensor: name (1 to 32), config's keys as PUT …/config's;
    any other key refused alone, 400, mode and a key the sensor has not modifiable. 0 for no such
    sensor. */
-int RuleAction_SensorSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_SensorSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                       const char *body, uint32_t length);
 
 /* PUT /sensors/<id>/state as legacy's changeSensorState: a virtual sensor's every state item, a
    device's buttonevent; a key not taken refused alone, 400; else one success of each key set. 0
    for no such sensor. */
-int RuleAction_SensorState(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_SensorState(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                            const char *body, uint32_t length);
 
 /* POST /sensors as legacy's createSensor and, of no body, its searchNewSensors: a CLIP sensor
    made of its keys, its state and config checked first and set, or joining opened for a search. */
-void RuleAction_SensorCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+void RuleAction_SensorCreate(RuleActionWrite *write, const RuleActionInputs *in,
                              const char *body, uint32_t length);
 
 /* DELETE /sensors/<id> as legacy's deleteSensor: a virtual sensor deleted, a device's hidden
    alone, or with reset its whole device. 0 for no such sensor. */
-int RuleAction_SensorDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_SensorDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                             const char *body, uint32_t length);
 
 /* What a path of legacy's API names, lights, sensors, groups and their scenes, rules, schedules and
@@ -329,14 +336,14 @@ void RuleAction_Route(DcStr resource, const DcStr *parts, uint32_t count, HttpMe
 /* The write route names for method carried out: 1, write its answers and status; 0 for a GET, a
    method not the path's, or an object not there, legacy's not available. key: the owner of a rule
    POST /rules makes. */
-int RuleAction_Write(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
+int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
                      const RuleActionRoute *route, HttpMethod method, DcStr key, DcStr body);
 
 /* A rule's or a schedule's action, its address legacy's /api/<key> before its resource or none:
    run as the REST API runs the write, a GET answered as its handlers answer one; 1 when legacy
    answers it 200, as its triggerRule asks to go on. A write of no resource the API has, or not of
    its method, is legacy's 404 or 405: 0. */
-int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
+int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
                    DcStr address, DcStr method, DcStr body);
 
 #endif /* RULE_ACTION_H */

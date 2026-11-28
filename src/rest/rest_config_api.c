@@ -176,7 +176,7 @@ RestCallResult RestConfigApi_Call(const RestCall *call)
 
     if (call->method != HTTP_METHOD_GET && call->method != HTTP_METHOD_HEAD)
     {
-        RestApi_Write(call, &path, CoreActor_Model(), 0, CoreActor_ActionSink());
+        RestApi_Write(call, &path, CoreActor_ActionInputs());
         return REST_CALL_ANSWERED;
     }
 

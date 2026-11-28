@@ -28,7 +28,7 @@ RestCallResult RestLightsApi_Call(const RestCall *call)
 
     if (path.kind == RULE_ACTION_ROUTE_LIGHT_STATE)
     {
-        RestApi_Write(call, &path, CoreActor_Model(), CoreActor_Devices(), CoreActor_ActionSink());
+        RestApi_Write(call, &path, CoreActor_ActionInputs());
         return REST_CALL_ANSWERED;
     }
 

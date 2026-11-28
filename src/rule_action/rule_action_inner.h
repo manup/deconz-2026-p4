@@ -43,8 +43,7 @@
 #define RULE_ACTION_ERR_BRIDGE_BUSY 951
 
 /* The write begun: no answer, status 200. */
-void RuleActionInner_Begin(RuleActionWrite *write, const Model *model, const Devices *devices,
-                           const RuleActionSink *sink);
+void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in);
 
 /* An error at address, its description of the parts a, b, c and d. */
 void RuleActionInner_Error(RuleActionWrite *write, uint32_t type, DcStr address, const char *a, const char *b,

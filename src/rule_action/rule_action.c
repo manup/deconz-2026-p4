@@ -24,12 +24,9 @@ typedef struct RuleActionPath
     DcStr parts[RULE_ACTION_PATH_PARTS];
 } RuleActionPath;
 
-void RuleActionInner_Begin(RuleActionWrite *write, const Model *model, const Devices *devices,
-                           const RuleActionSink *sink)
+void RuleActionInner_Begin(RuleActionWrite *write, const RuleActionInputs *in)
 {
-    write->model = model;
-    write->devices = devices;
-    write->sink = sink;
+    write->in = in;
     write->status = 200;
     write->answerCount = 0;
     write->commandCount = 0;
@@ -292,8 +289,10 @@ static HttpMethod ruleActionMethod(DcStr method)
 
 /* a GET as legacy's handlers answer one: 200 for a path of the API's with the method and its
    object there, or the config; nothing changed */
-static int ruleActionGet(const Model *model, const RuleActionSink *sink, const RuleActionRoute *route)
+static int ruleActionGet(const RuleActionInputs *in, const RuleActionRoute *route)
 {
+    const Model *model = in->model;
+    const RuleActionSink *sink = in->sink;
     const ModelGroup *group;
     const ModelScene *scene;
     uint32_t resource;
@@ -334,7 +333,7 @@ static int ruleActionGet(const Model *model, const RuleActionSink *sink, const R
     }
 }
 
-int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
+int RuleAction_Run(RuleActionWrite *write, const RuleActionInputs *in,
                    DcStr address, DcStr method, DcStr body)
 {
     HttpMethod verb = ruleActionMethod(method);
@@ -347,8 +346,8 @@ int RuleAction_Run(RuleActionWrite *write, const Model *model, const Devices *de
     RuleAction_Route(path.resource, path.parts, path.partCount, verb, &route);
 
     if (verb == HTTP_METHOD_GET)
-        return ruleActionGet(model, sink, &route);
+        return ruleActionGet(in, &route);
 
     /* a write of no resource the API has, or not of its method: legacy's 404 or 405 */
-    return RuleAction_Write(write, model, devices, sink, &route, verb, path.key, body) && write->status == 200;
+    return RuleAction_Write(write, in, &route, verb, path.key, body) && write->status == 200;
 }

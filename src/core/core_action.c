@@ -267,7 +267,12 @@ static const RuleActionSink s_sink = {
     .deleteSchedule = coreActionDeleteSchedule,
 };
 
-const RuleActionSink *CoreActor_ActionSink(void)
+const RuleActionInputs *CoreActor_ActionInputs(void)
 {
-    return &s_sink;
+    static RuleActionInputs inputs;
+
+    inputs.model = CoreActor_Model();
+    inputs.devices = CoreActor_Devices();
+    inputs.sink = &s_sink;
+    return &inputs;
 }

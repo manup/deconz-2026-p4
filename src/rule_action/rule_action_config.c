@@ -44,16 +44,17 @@ static int ruleActionConfigSeconds(RuleActionWrite *write, JsonParse *json, Json
     return 0;
 }
 
-void RuleAction_Config(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, const char *body,
+void RuleAction_Config(RuleActionWrite *write, const RuleActionInputs *in, const char *body,
                        uint32_t length)
 {
+    const RuleActionSink *sink = in->sink;
     JsonParseRef permit;
     JsonParseRef unlock;
     long permitS = -1;
     long unlockS = -1;
     JsonParse json;
 
-    RuleActionInner_Begin(write, model, 0, sink);
+    RuleActionInner_Begin(write, in);
 
     if (JsonParse_Document(&json, body, length, write->tokens, RULE_ACTION_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&json, 0))

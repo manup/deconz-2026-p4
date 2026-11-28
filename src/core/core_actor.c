@@ -179,13 +179,11 @@ static uint32_t coreActorRandom(void *context)
     return value;
 }
 
-/* a schedule's command, run by the REST actor's routes */
 /* a rule's or a schedule's action, as rule_action makes it and gives it to its behaviour */
 static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
 {
     (void)context;
-    return RuleAction_Run(&s_coreActor.actionWrite, &s_coreActor.model, &s_coreActor.devices, CoreActor_ActionSink(),
-                          address, method, body);
+    return RuleAction_Run(&s_coreActor.actionWrite, CoreActor_ActionInputs(), address, method, body);
 }
 
 static void coreActorRuleValue(const ModelItem *item, RuleItem *out)

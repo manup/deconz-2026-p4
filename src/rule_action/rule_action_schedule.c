@@ -52,13 +52,14 @@ static void ruleActionScheduleFault(RuleActionWrite *write, const ScheduleFault 
     RuleActionInner_Fault(write, 400, type, address, a, b, c, "");
 }
 
-void RuleAction_ScheduleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+void RuleAction_ScheduleCreate(RuleActionWrite *write, const RuleActionInputs *in,
                                const char *body, uint32_t length)
 {
+    const RuleActionSink *sink = in->sink;
     ScheduleFault fault;
     uint16_t id;
 
-    RuleActionInner_Begin(write, model, 0, sink);
+    RuleActionInner_Begin(write, in);
     id = sink->makeSchedule(sink->context, body, length, &fault);
 
     if (id == 0)
@@ -88,9 +89,10 @@ static void ruleActionScheduleKeyError(RuleActionWrite *write, const ScheduleKey
                               ", for parameter ", result->key);
 }
 
-int RuleAction_ScheduleSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_ScheduleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                            const char *body, uint32_t length)
 {
+    const RuleActionSink *sink = in->sink;
     const ScheduleSetResult *result = &write->schedule;
     const ScheduleKeyResult *key;
     char address[RULE_ACTION_ADDRESS_MAX];
@@ -98,7 +100,7 @@ int RuleAction_ScheduleSet(RuleActionWrite *write, const Model *model, const Rul
     DcStr at;
     uint32_t i;
 
-    RuleActionInner_Begin(write, model, 0, sink);
+    RuleActionInner_Begin(write, in);
 
     if (!sink->setSchedule(sink->context, id, body, length, &write->schedule))
         return 0;
@@ -127,12 +129,13 @@ int RuleAction_ScheduleSet(RuleActionWrite *write, const Model *model, const Rul
     return 1;
 }
 
-int RuleAction_ScheduleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id)
+int RuleAction_ScheduleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id)
 {
+    const RuleActionSink *sink = in->sink;
     char text[48];
     U_SStream ss;
 
-    RuleActionInner_Begin(write, model, 0, sink);
+    RuleActionInner_Begin(write, in);
 
     if (!sink->deleteSchedule(sink->context, id))
         return 0;

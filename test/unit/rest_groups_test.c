@@ -339,6 +339,7 @@ static const RuleActionSink s_writer = { .makeGroup = testMake,
                                          .recallScene = testSceneRecall,
                                          .nameScene = testSceneName,
                                          .deleteScene = testSceneDelete };
+static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_writer };
 
 /* a scene call on group 5: 0 the list, 1 one, else a write of path, as the one table routes it */
 static int testScene(int which, const char *path, HttpMethod method, const char *body, uint16_t status,
@@ -360,7 +361,7 @@ static int testScene(int which, const char *path, HttpMethod method, const char 
         isFound = RestGroups_Scene(&s_model, route.id, route.scene, &s_answer.json);
     else
         isFound = RestApi_WriteFound(&s_action,
-                                     RuleAction_Write(&s_action, &s_model, 0, &s_writer, &route, method, DC_STR(""),
+                                     RuleAction_Write(&s_action, &s_in, &route, method, DC_STR(""),
                                                       DcStr_Bounded(body, 4096)),
                                      &s_answer);
 
@@ -433,15 +434,15 @@ static int testCall(int which, uint16_t id, const char *body, uint16_t status, c
 
     if (which == 0)
     {
-        RuleAction_GroupCreate(&s_action, &s_model, &s_writer, body, (uint32_t)strlen(body));
+        RuleAction_GroupCreate(&s_action, &s_in, body, (uint32_t)strlen(body));
         RestApi_WriteAnswers(&s_answer, &s_action);
     }
     else if (which == 1)
-        isFound = RuleAction_GroupSet(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
+        isFound = RuleAction_GroupSet(&s_action, &s_in, id, body, (uint32_t)strlen(body));
     else if (which == 2)
-        isFound = RuleAction_GroupDelete(&s_action, &s_model, &s_writer, id);
+        isFound = RuleAction_GroupDelete(&s_action, &s_in, id);
     else
-        isFound = RuleAction_GroupAction(&s_action, &s_model, &s_writer, id, body, (uint32_t)strlen(body));
+        isFound = RuleAction_GroupAction(&s_action, &s_in, id, body, (uint32_t)strlen(body));
 
     if (which > 0)
         isFound = RestApi_WriteFound(&s_action, isFound, &s_answer);
@@ -560,7 +561,7 @@ static void testWrites(void)
                    "\"type\":901}}]"),
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
-    CHECK(!RuleAction_GroupAction(&s_action, &s_model, &s_writer, 0, "{\"on\": true}", 12),
+    CHECK(!RuleAction_GroupAction(&s_action, &s_in, 0, "{\"on\": true}", 12),
           "legacy's All group: not switched unless it is kept");
     s_model.groups.isAllKept = 1;
     CHECK(testCall(3, 0, "{\"on\": true}", 200, "[{\"success\":{\"/groups/0/action/on\":true}}]"),
@@ -573,7 +574,7 @@ static void testWrites(void)
     s_isRemoveBusy = 0;
     CHECK(testCall(2, 1, 0, 200, "[{\"success\":{\"id\":\"1\"}}]") && !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
-    CHECK(!RuleAction_GroupDelete(&s_action, &s_model, &s_writer, 0), "legacy's All group is not deleted");
+    CHECK(!RuleAction_GroupDelete(&s_action, &s_in, 0), "legacy's All group is not deleted");
 }
 
 int main(void)

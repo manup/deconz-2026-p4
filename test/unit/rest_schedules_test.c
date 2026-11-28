@@ -64,6 +64,7 @@ static int testDeleteSchedule(void *context, uint16_t id)
 static const RuleActionSink s_sink = { .makeSchedule = testMakeSchedule,
                                        .setSchedule = testSetSchedule,
                                        .deleteSchedule = testDeleteSchedule };
+static const RuleActionInputs s_in = { .sink = &s_sink };
 
 static void testAnswerInit(void)
 {
@@ -84,7 +85,7 @@ static int testAnswerIs(uint16_t status, const char *expected)
 static int testMakeRefused(const char *body, const char *expected)
 {
     testAnswerInit();
-    RuleAction_ScheduleCreate(&s_write, 0, &s_sink, body, (uint32_t)strlen(body));
+    RuleAction_ScheduleCreate(&s_write, &s_in, body, (uint32_t)strlen(body));
     return testAnswerIs(400, expected);
 }
 
@@ -93,7 +94,7 @@ static int testSet(const char *body, uint16_t status, const char *expected)
 {
     testAnswerInit();
 
-    if (!RuleAction_ScheduleSet(&s_write, 0, &s_sink, 1, body, (uint32_t)strlen(body)))
+    if (!RuleAction_ScheduleSet(&s_write, &s_in, 1, body, (uint32_t)strlen(body)))
         return 0;
 
     return testAnswerIs(status, expected);
@@ -129,7 +130,7 @@ static void testSets(void)
     static const char body[] = "{\"name\": \"Morning\", " TEST_COMMAND ", \"time\": \"PT00:01:00\"}";
     testInit();
     testAnswerInit();
-    RuleAction_ScheduleCreate(&s_write, 0, &s_sink, body, sizeof(body) - 1);
+    RuleAction_ScheduleCreate(&s_write, &s_in, body, sizeof(body) - 1);
     CHECK(testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]"), "a schedule made: its id");
     CHECK(testSet("{\"status\": \"disabled\", \"name\": \"Evening\"}", 200,
                   "[{\"success\":{\"/schedules/1/name\":\"Evening\"}},{\"success\":{\"/schedules/1/status\":"
@@ -148,9 +149,9 @@ static void testSets(void)
                              "JSON\",\"type\":2}}]"),
           "a body of no object (2)");
     testAnswerInit();
-    CHECK(RuleAction_ScheduleDelete(&s_write, 0, &s_sink, 1) &&
+    CHECK(RuleAction_ScheduleDelete(&s_write, &s_in, 1) &&
               testAnswerIs(200, "[{\"success\":\"/schedules/1 deleted.\"}]") &&
-              !RuleAction_ScheduleDelete(&s_write, 0, &s_sink, 1),
+              !RuleAction_ScheduleDelete(&s_write, &s_in, 1),
           "DELETE: legacy's success of a text; again, none");
 }
 

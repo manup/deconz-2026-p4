@@ -102,8 +102,7 @@ void RestApi_Route(const RestCall *call, RuleActionRoute *out);
 
 /* A write of the call, routed, carried out by rule_action and its answers written; legacy's
    "resource, <path>, not available" for an object not there. */
-void RestApi_Write(const RestCall *call, const RuleActionRoute *route, const Model *model, const Devices *devices,
-                   const RuleActionSink *sink);
+void RestApi_Write(const RestCall *call, const RuleActionRoute *route, const RuleActionInputs *in);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
    the two. */

@@ -186,10 +186,9 @@ void RestApi_Route(const RestCall *call, RuleActionRoute *out)
     RuleAction_Route(route->name, route->parts + 3, route->partCount - 3, call->method, out);
 }
 
-void RestApi_Write(const RestCall *call, const RuleActionRoute *route, const Model *model, const Devices *devices,
-                   const RuleActionSink *sink)
+void RestApi_Write(const RestCall *call, const RuleActionRoute *route, const RuleActionInputs *in)
 {
-    if (RuleAction_Write(call->write, model, devices, sink, route, call->method, call->route->key,
+    if (RuleAction_Write(call->write, in, route, call->method, call->route->key,
                          DcStr_Make(call->body, call->bodyLength)))
         RestApi_WriteAnswers(call->answer, call->write);
     else

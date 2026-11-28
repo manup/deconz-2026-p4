@@ -89,11 +89,12 @@ static DcStatus testSearch(void *context, uint32_t seconds)
 
 static const RuleActionSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
                                        .search = testSearch };
+static const RuleActionInputs s_in = { .model = &s_model, .sink = &s_sink };
 
 /* a GET of address as a schedule's command: 1 when answered 200 */
 static int testIsGot(const char *address)
 {
-    return RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DC_STR("GET"), DC_STR(""));
+    return RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("GET"), DC_STR(""));
 }
 
 /* POST /sensors of body: 1 when it searched */
@@ -101,7 +102,7 @@ static int testSearched(const char *body)
 {
     uint32_t searches = s_searches;
 
-    RuleAction_SensorCreate(&s_write, &s_model, &s_sink, body, (uint32_t)Dc_strnlen(body, 8192));
+    RuleAction_SensorCreate(&s_write, &s_in, body, (uint32_t)Dc_strnlen(body, 8192));
     return s_searches == searches + 1 && s_write.status == 200;
 }
 
@@ -130,14 +131,14 @@ static int testIsRun(const char *address, const char *method)
     uint32_t lights = s_lightCount;
 
     s_acted[0] = '\0';
-    return !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
+    return !RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DcStr_Bounded(method, 8),
                            DC_STR("{\"on\": true}")) &&
            s_lightCount == lights && s_acted[0] == '\0';
 }
 
 static int testAct(const char *address, const char *body)
 {
-    return RuleAction_Run(&s_write, &s_model, 0, &s_sink, DcStr_Bounded(address, 64), DC_STR("PUT"),
+    return RuleAction_Run(&s_write, &s_in, DcStr_Bounded(address, 64), DC_STR("PUT"),
                           DcStr_Bounded(body, 128));
 }
 
@@ -149,6 +150,7 @@ static Rules s_rules;
 static Schedules s_schedules;
 static RuleActionWrite s_turnWrite;
 static const RuleActionSink s_turnSink;     /* defined below, beside its calls */
+static const RuleActionInputs s_turnIn = { .model = &s_model, .sink = &s_turnSink };
 
 static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
 {
@@ -167,7 +169,7 @@ static int testFlag(void *context, const RuleItemRef *ref, RuleItem *out)
 static int testTurnAct(void *context, DcStr address, DcStr method, DcStr body)
 {
     (void)context;
-    return RuleAction_Run(&s_turnWrite, &s_model, 0, &s_turnSink, address, method, body);
+    return RuleAction_Run(&s_turnWrite, &s_turnIn, address, method, body);
 }
 
 static const Rules *testRules(void *context)
@@ -237,7 +239,7 @@ static uint16_t testRule(const char *name, const char *method, const char *addre
     U_sstream_put_str(&ss, "\", \"body\": ");
     U_sstream_put_str(&ss, body);
     U_sstream_put_str(&ss, "}]}");
-    RuleAction_RuleCreate(&s_turnWrite, &s_model, &s_turnSink, DC_STR("KEY"), text, U_sstream_pos(&ss));
+    RuleAction_RuleCreate(&s_turnWrite, &s_turnIn, DC_STR("KEY"), text, U_sstream_pos(&ss));
 
     if (s_turnWrite.status != 200)
         return 0;
@@ -343,10 +345,10 @@ int main(void)
     CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
           "no such group, and the All group not kept: none");
 
-    CHECK(RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/api/KEY/groups/3"), DC_STR("GET"), DC_STR("")) &&
-              RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/config"), DC_STR("GET"), DC_STR("")) &&
-              !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/groups/9"), DC_STR("GET"), DC_STR("")) &&
-              !RuleAction_Run(&s_write, &s_model, 0, &s_sink, DC_STR("/lights/9"), DC_STR("GET"), DC_STR("")),
+    CHECK(RuleAction_Run(&s_write, &s_in, DC_STR("/api/KEY/groups/3"), DC_STR("GET"), DC_STR("")) &&
+              RuleAction_Run(&s_write, &s_in, DC_STR("/config"), DC_STR("GET"), DC_STR("")) &&
+              !RuleAction_Run(&s_write, &s_in, DC_STR("/groups/9"), DC_STR("GET"), DC_STR("")) &&
+              !RuleAction_Run(&s_write, &s_in, DC_STR("/lights/9"), DC_STR("GET"), DC_STR("")),
           "a GET as a schedule's command: 200 of an object there is, nothing changed; else not");
     (void)ModelScenes_Add(&s_model.scenes, 3, 1);
     CHECK(testIsGot("/sensors/new") && testIsGot("/groups/3/scenes") && testIsGot("/groups/3/scenes/1") &&

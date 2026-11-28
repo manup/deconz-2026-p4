@@ -162,12 +162,12 @@ static RuleActionSceneCall ruleActionRouteSceneCall(RuleActionRouteKind kind, Ht
 }
 
 /* a write of /groups and its scenes */
-static int ruleActionRouteGroupWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+static int ruleActionRouteGroupWrite(RuleActionWrite *write, const RuleActionInputs *in,
                                      const RuleActionRoute *route, HttpMethod method, DcStr body)
 {
     if (route->kind == RULE_ACTION_ROUTE_GROUPS)
     {
-        RuleAction_GroupCreate(write, model, sink, body.text, body.length);
+        RuleAction_GroupCreate(write, in, body.text, body.length);
         return 1;
     }
 
@@ -175,77 +175,78 @@ static int ruleActionRouteGroupWrite(RuleActionWrite *write, const Model *model,
         return 0;
 
     if (route->kind == RULE_ACTION_ROUTE_GROUP && method == HTTP_METHOD_DELETE)
-        return RuleAction_GroupDelete(write, model, sink, route->id);
+        return RuleAction_GroupDelete(write, in, route->id);
 
     if (route->kind == RULE_ACTION_ROUTE_GROUP)
-        return RuleAction_GroupSet(write, model, sink, route->id, body.text, body.length);
+        return RuleAction_GroupSet(write, in, route->id, body.text, body.length);
 
     if (route->kind == RULE_ACTION_ROUTE_GROUP_ACTION)
-        return RuleAction_GroupAction(write, model, sink, route->id, body.text, body.length);
+        return RuleAction_GroupAction(write, in, route->id, body.text, body.length);
 
     if (route->kind == RULE_ACTION_ROUTE_SCENES)
-        return RuleAction_SceneCreate(write, model, sink, route->id, body.text, body.length);
+        return RuleAction_SceneCreate(write, in, route->id, body.text, body.length);
 
-    return RuleAction_Scene(write, model, sink, route->id, route->sceneText,
+    return RuleAction_Scene(write, in, route->id, route->sceneText,
                             ruleActionRouteSceneCall(route->kind, method), body.text, body.length);
 }
 
 /* a write of /sensors */
-static int ruleActionRouteSensorWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+static int ruleActionRouteSensorWrite(RuleActionWrite *write, const RuleActionInputs *in,
                                       const RuleActionRoute *route, HttpMethod method, DcStr body)
 {
+    const Model *model = in->model;
     uint16_t id = Model_SensorRestId(model, route->idText);
 
     if (route->kind == RULE_ACTION_ROUTE_SENSORS)
     {
-        RuleAction_SensorCreate(write, model, sink, body.text, body.length);
+        RuleAction_SensorCreate(write, in, body.text, body.length);
         return 1;
     }
 
     if (route->kind == RULE_ACTION_ROUTE_SENSOR_STATE)
-        return RuleAction_SensorState(write, model, sink, id, body.text, body.length);
+        return RuleAction_SensorState(write, in, id, body.text, body.length);
 
     if (route->kind == RULE_ACTION_ROUTE_SENSOR_CONFIG)
-        return RuleAction_SensorConfig(write, model, sink, id, body.text, body.length);
+        return RuleAction_SensorConfig(write, in, id, body.text, body.length);
 
     if (method == HTTP_METHOD_DELETE)
-        return RuleAction_SensorDelete(write, model, sink, id, body.text, body.length);
+        return RuleAction_SensorDelete(write, in, id, body.text, body.length);
 
-    return RuleAction_SensorSet(write, model, sink, id, body.text, body.length);
+    return RuleAction_SensorSet(write, in, id, body.text, body.length);
 }
 
 /* a write of /rules or /schedules; key the owner of a rule made */
-static int ruleActionRouteRuleWrite(RuleActionWrite *write, const Model *model, const RuleActionSink *sink,
+static int ruleActionRouteRuleWrite(RuleActionWrite *write, const RuleActionInputs *in,
                                     const RuleActionRoute *route, HttpMethod method, DcStr key, DcStr body)
 {
     if (route->kind == RULE_ACTION_ROUTE_RULES)
     {
-        RuleAction_RuleCreate(write, model, sink, key, body.text, body.length);
+        RuleAction_RuleCreate(write, in, key, body.text, body.length);
         return 1;
     }
 
     if (route->kind == RULE_ACTION_ROUTE_SCHEDULES)
     {
-        RuleAction_ScheduleCreate(write, model, sink, body.text, body.length);
+        RuleAction_ScheduleCreate(write, in, body.text, body.length);
         return 1;
     }
 
     if (route->kind == RULE_ACTION_ROUTE_RULE && method == HTTP_METHOD_DELETE)
-        return RuleAction_RuleDelete(write, model, sink, route->id);
+        return RuleAction_RuleDelete(write, in, route->id);
 
     if (route->kind == RULE_ACTION_ROUTE_RULE)
-        return RuleAction_RuleSet(write, model, sink, route->id, body.text, body.length);
+        return RuleAction_RuleSet(write, in, route->id, body.text, body.length);
 
     if (method == HTTP_METHOD_DELETE)
-        return RuleAction_ScheduleDelete(write, model, sink, route->id);
+        return RuleAction_ScheduleDelete(write, in, route->id);
 
-    return RuleAction_ScheduleSet(write, model, sink, route->id, body.text, body.length);
+    return RuleAction_ScheduleSet(write, in, route->id, body.text, body.length);
 }
 
-int RuleAction_Write(RuleActionWrite *write, const Model *model, const Devices *devices, const RuleActionSink *sink,
+int RuleAction_Write(RuleActionWrite *write, const RuleActionInputs *in,
                      const RuleActionRoute *route, HttpMethod method, DcStr key, DcStr body)
 {
-    RuleActionInner_Begin(write, model, devices, sink);
+    RuleActionInner_Begin(write, in);
 
     if (!route->isMethodKnown || method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD)
         return 0;
@@ -254,13 +255,13 @@ int RuleAction_Write(RuleActionWrite *write, const Model *model, const Devices *
     {
     case RULE_ACTION_ROUTE_LIGHT_STATE:
         return route->hasId &&
-               RuleAction_LightState(write, model, devices, sink, route->id, body.text, body.length);
+               RuleAction_LightState(write, in, route->id, body.text, body.length);
 
     case RULE_ACTION_ROUTE_SENSORS:
     case RULE_ACTION_ROUTE_SENSOR:
     case RULE_ACTION_ROUTE_SENSOR_STATE:
     case RULE_ACTION_ROUTE_SENSOR_CONFIG:
-        return ruleActionRouteSensorWrite(write, model, sink, route, method, body);
+        return ruleActionRouteSensorWrite(write, in, route, method, body);
 
     case RULE_ACTION_ROUTE_GROUPS:
     case RULE_ACTION_ROUTE_GROUP:
@@ -269,7 +270,7 @@ int RuleAction_Write(RuleActionWrite *write, const Model *model, const Devices *
     case RULE_ACTION_ROUTE_SCENE:
     case RULE_ACTION_ROUTE_SCENE_STORE:
     case RULE_ACTION_ROUTE_SCENE_RECALL:
-        return ruleActionRouteGroupWrite(write, model, sink, route, method, body);
+        return ruleActionRouteGroupWrite(write, in, route, method, body);
 
     case RULE_ACTION_ROUTE_RULES:
     case RULE_ACTION_ROUTE_RULE:
@@ -278,10 +279,10 @@ int RuleAction_Write(RuleActionWrite *write, const Model *model, const Devices *
         if (route->kind != RULE_ACTION_ROUTE_RULES && route->kind != RULE_ACTION_ROUTE_SCHEDULES && !route->hasId)
             return 0;
 
-        return ruleActionRouteRuleWrite(write, model, sink, route, method, key, body);
+        return ruleActionRouteRuleWrite(write, in, route, method, key, body);
 
     case RULE_ACTION_ROUTE_CONFIG:
-        RuleAction_Config(write, model, sink, body.text, body.length);
+        RuleAction_Config(write, in, body.text, body.length);
         return 1;
 
     default:

@@ -346,12 +346,13 @@ static void ruleActionRuleSetAnswer(RuleActionWrite *write, uint16_t id, const R
         RuleActionInner_NoneSet(write, RULE_ACTION_ANSWER_NONE_SET);
 }
 
-void RuleAction_RuleCreate(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, DcStr owner,
+void RuleAction_RuleCreate(RuleActionWrite *write, const RuleActionInputs *in, DcStr owner,
                            const char *body, uint32_t length)
 {
+    const RuleActionSink *sink = in->sink;
     uint16_t id;
 
-    RuleActionInner_Begin(write, model, 0, sink);
+    RuleActionInner_Begin(write, in);
 
     if (!ruleActionRuleReadMake(sink->rules(sink->context), body, length, &write->rule, write))
         return;
@@ -366,12 +367,13 @@ void RuleAction_RuleCreate(RuleActionWrite *write, const Model *model, const Rul
         RuleActionInner_SuccessId(write, id);
 }
 
-int RuleAction_RuleSet(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id,
+int RuleAction_RuleSet(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id,
                        const char *body, uint32_t length)
 {
+    const RuleActionSink *sink = in->sink;
     char address[RULE_ACTION_ADDRESS_MAX];
 
-    RuleActionInner_Begin(write, model, 0, sink);
+    RuleActionInner_Begin(write, in);
 
     if (!Rules_Find(sink->rules(sink->context), id))
         return 0;
@@ -389,9 +391,10 @@ int RuleAction_RuleSet(RuleActionWrite *write, const Model *model, const RuleAct
     return 1;
 }
 
-int RuleAction_RuleDelete(RuleActionWrite *write, const Model *model, const RuleActionSink *sink, uint16_t id)
+int RuleAction_RuleDelete(RuleActionWrite *write, const RuleActionInputs *in, uint16_t id)
 {
-    RuleActionInner_Begin(write, model, 0, sink);
+    const RuleActionSink *sink = in->sink;
+    RuleActionInner_Begin(write, in);
 
     if (!sink->deleteRule(sink->context, id))
         return 0;
