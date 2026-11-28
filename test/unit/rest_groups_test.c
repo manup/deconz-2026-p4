@@ -362,6 +362,9 @@ static void testScenes(void)
               HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/groups/9/scenes", "", 404, 0),
           "GETs through the REST API's dispatch: the list and a group there; a deleted one, one not there and its "
           "scenes not available");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/groups/0", "", 200, 0) &&
+              strstr(s_rest.json, "\"id\":\"65520\"") && strstr(s_rest.json, "\"name\":\"All\""),
+          "/groups/0 through the dispatch: the All group kept, found and written by its address");
     CHECK(HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/groups/5/x", "", 0) == REST_CALL_NO_PATH &&
               HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/groups/5", "", 0) == REST_CALL_NO_METHOD &&
               HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/groups/9", "", 0) == REST_CALL_ANSWERED,

@@ -15,6 +15,7 @@
    etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every sensor by its id's
    text, none of a device with no model id; the paths of /sensors. */
 
+#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
@@ -457,6 +458,34 @@ static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSensors
 
 
 
+/* GET /sensors/<uniqueid> of sensor 4, a device's: 1 when it answers as GET /sensors/4 does */
+static int testByUniqueId(void)
+{
+    static char byId[4096];
+    char path[64] = "/sensors/";
+    const char *at;
+    const char *end;
+
+    if (!HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/4", "", 200, 0))
+        return 0;
+
+    at = strstr(s_rest.json, "\"uniqueid\":\"");
+
+    if (!at)
+        return 0;
+
+    at += 12;
+    end = strchr(at, '"');
+
+    if (!end || (size_t)(end - at) + 10 > sizeof(path))
+        return 0;
+
+    memcpy(path + 9, at, (size_t)(end - at));
+    path[9 + (end - at)] = '\0';
+    snprintf(byId, sizeof(byId), "%s", s_rest.json);
+    return HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, path, "", 200, 0) && strcmp(s_rest.json, byId) == 0;
+}
+
 /* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
 static void testWrites(void)
 {
@@ -464,6 +493,7 @@ static void testWrites(void)
               strstr(s_rest.json, "\"config\":") &&
               HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/99", "", 404, 0),
           "GET of a sensor, and of one there is not, through the REST API's dispatch");
+    CHECK(testByUniqueId(), "a device's sensor by its uniqueid: the same answer as by its id");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/4/config",
                               "{\"offset\": 50, \"battery\": 10, \"nokey\": 1, \"on\": false}", 200,
                               "[{\"error\":{\"address\":\"/sensors/4/config/battery\",\"description\":\"parameter, "
