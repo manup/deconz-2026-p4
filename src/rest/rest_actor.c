@@ -352,7 +352,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
     }
 
     /* GET /api/<key>: the whole state, as legacy's getFullState */
-    if (route.path.resource.length == 0 && (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD))
+    if (route.path.resource.length == 0 && Http_IsGet(request->method))
     {
         answer->status = 200;
         restReadsNow(&s_rest.reads);
@@ -374,7 +374,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         call.in = CoreActor_ActionInputs();
         call.reads = &s_rest.reads;
 
-        if (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD)
+        if (Http_IsGet(request->method))
             restReadsNow(&s_rest.reads);
 
         result = resource->call(&call);

@@ -85,6 +85,9 @@ HttpParse Http_ParseHead(const uint8_t *data, uint32_t length, HttpRequest *out)
 /* The method of its token; HTTP_METHOD_OTHER for one not listed. */
 HttpMethod Http_Method(DcStr text);
 
+/* 1 for a GET or a HEAD, which change nothing. */
+int Http_IsGet(HttpMethod method);
+
 /* A method's token; "OTHER" for HTTP_METHOD_OTHER. */
 const char *Http_MethodName(HttpMethod method);
 

@@ -71,7 +71,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
+    if (Http_IsGet(call->method))
     {
         answer->status = 200;
         RestDevices_Commands(CoreActor_Devices(), device, resource, &answer->json);
@@ -113,7 +113,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    if (call->method == HTTP_METHOD_GET || call->method == HTTP_METHOD_HEAD)
+    if (Http_IsGet(call->method))
     {
         answer->status = 200;
         RestDevices_Position(device, &answer->json);

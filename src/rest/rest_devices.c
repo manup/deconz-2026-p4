@@ -47,7 +47,7 @@ static int restIsTop(DcStr name)
 void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRoute *out)
 {
     const DcStr *parts = route->path.parts;
-    int isGet = method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
+    int isGet = Http_IsGet(method);
 
     Dc_memset(out, 0, sizeof(*out));
 

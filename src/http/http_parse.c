@@ -104,6 +104,11 @@ HttpMethod Http_Method(DcStr text)
     return HTTP_METHOD_OTHER;
 }
 
+int Http_IsGet(HttpMethod method)
+{
+    return method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD;
+}
+
 const char *Http_MethodName(HttpMethod method)
 {
     if ((uint32_t)method >= sizeof(s_methodNames) / sizeof(s_methodNames[0]))

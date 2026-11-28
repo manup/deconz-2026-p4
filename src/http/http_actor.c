@@ -609,8 +609,7 @@ static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, int 
     const HttpActorSite *site;
     uint32_t pass;
     uint32_t i;
-    int isRead = !request->wantsWebSocket &&
-                 (request->method == HTTP_METHOD_GET || request->method == HTTP_METHOD_HEAD);
+    int isRead = !request->wantsWebSocket && Http_IsGet(request->method);
 
     *file = 0;
     *isTaken = 0;
@@ -670,7 +669,7 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         return;
     }
 
-    if (!site->isApi && request->method != HTTP_METHOD_GET && request->method != HTTP_METHOD_HEAD)
+    if (!site->isApi && !Http_IsGet(request->method))
     {
         httpAnswerEmpty(client, 405, nowMs);
         return;

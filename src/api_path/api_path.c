@@ -77,7 +77,7 @@ static int apiRouteHas(HttpMethod method, int isGet, HttpMethod a, HttpMethod b,
     if (method == HTTP_METHOD_OTHER)
         return 0;
 
-    return (isGet && (method == HTTP_METHOD_GET || method == HTTP_METHOD_HEAD)) || method == a || method == b ||
+    return (isGet && Http_IsGet(method)) || method == a || method == b ||
            method == c;
 }
 

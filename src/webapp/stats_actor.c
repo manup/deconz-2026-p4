@@ -350,8 +350,7 @@ static void statsOnRequest(struct am_message *msg)
         return;
     }
 
-    if (!DcStr_Equal(request.path, DC_STR("/stats")) ||
-        (request.method != HTTP_METHOD_GET && request.method != HTTP_METHOD_HEAD))
+    if (!DcStr_Equal(request.path, DC_STR("/stats")) || !Http_IsGet(request.method))
     {
         statsAnswer(request.tag, request.slot, 404, HTTP_STORE_NONE);
         return;
