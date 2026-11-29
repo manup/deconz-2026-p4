@@ -84,7 +84,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
 | `GET /lights`: every light by its id, a QMap's order of the ids' text | the same (`rest_lights.c`) | `unit.rest_lights` list; `sim.model` plug |
-| `/lights/<id>` and its state of the id or a uniqueid of 26 characters or more (`getLightNodeForId`); a state's answers at the path's id as written | the same, a uniqueid in either case; **deviation**: the answers at the light's id, and a uniqueid no light has not available at the path's whole address | `unit.model` light state |
+| `/lights/<id>` and its state of the id or a uniqueid of 26 characters or more (`getLightNodeForId`); a state's answers at the path's id as written | the same, a uniqueid in either case (`ApiWrite.pathId`) | `unit.model` light state |
 | `GET /lights/<id>` (`lightToMap`): the light's public items, attr/ ones at the top, cap/ as `capabilities`, the rest under their prefix; the device's public items set, where the light has none, but `ddf_hash` and `ddf_policy` | the same | `unit.rest_lights`; `sim.model` plug |
 | An item never set: `""` for a string, else `null` | the same | `unit.rest_lights` |
 | `state.alert` always `"none"`, `capabilities.alerts` its values (with `cap/alert/trigger_effect` the long list); `state.xy` and the `xy` startup and primaries as `[x, y]` of four decimals; `cap/bri/min_dim_level` in hundredths; a startup value of all ones `"previous"`; `ctmin` and `ctmax` beside `capabilities.color.ct` | the same | `unit.rest_lights` |
@@ -139,7 +139,7 @@ found by its legacy id (`keep-parity.md`, a sensor's id and name). 2026-11-27.
 | Legacy | p4 | Held by |
 | --- | --- | --- |
 | `GET /sensors`: every sensor by its id, a QMap's order of the ids' text, none deleted and none of an empty modelid | the same, none of a device with no model id (`rest_sensors.c`) | `unit.rest_sensors` list; `integration.rest_actor` |
-| `GET /sensors/<id>`, the id or a uniqueid of 26 characters or more | the same, a uniqueid in either case | `unit.rest_sensors` |
+| `GET /sensors/<id>`, the id or a uniqueid of 26 characters or more; a write's answers at the path's id as written | the same, a uniqueid in either case | `unit.rest_sensors` |
 | `sensorToMap`: the sensor's public items, attr/ ones at the top, cap/ as `capabilities`, the rest under their prefixes; the device's set ones merged, not its `state/reachable`, `ddf_hash` or `ddf_policy`; an item never set `null` (`""` a string) | the same, the merge as `/lights`' | `unit.rest_sensors` |
 | `ep` of a valid endpoint; `mode` of a type that ends in `Switch` alone, legacy's default 1; `etag` | the same; `etag` p4's, as a light's | `unit.rest_sensors` |
 | `state.lastupdated`: `"none"`, or when a state item was last set, `yyyy-MM-ddTHH:mm:ss.zzz` in UTC | the same, of its state items last heard, by the wall clock less the time since, as `/devices` tells it | `unit.rest_sensors` lastupdated |

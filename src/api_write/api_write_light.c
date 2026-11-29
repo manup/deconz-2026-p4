@@ -105,9 +105,9 @@ static int apiWriteLightParam(const ApiWrite *write, const DdfCommand *command, 
     return 0;
 }
 
-static DcStr apiWriteLightAddress(uint16_t id, const char *key, char *out, uint32_t cap)
+static DcStr apiWriteLightAddress(const ApiWrite *write, uint16_t id, const char *key, char *out, uint32_t cap)
 {
-    return ApiWriteInner_Address("/lights/", id, "/state", key, out, cap);
+    return ApiWriteInner_ObjectAddress(write, "/lights/", id, "/state", key, out, cap);
 }
 
 /* a key's error of legacy's description "parameter, <key>, is not modifiable. <why>" */
@@ -115,7 +115,7 @@ static void apiWriteLightNotModifiable(ApiWrite *write, uint16_t id, uint32_t ty
 {
     char address[API_WRITE_ADDRESS_MAX];
 
-    ApiWriteInner_Error(write, type, apiWriteLightAddress(id, key, address, sizeof(address)), "parameter, ", key,
+    ApiWriteInner_Error(write, type, apiWriteLightAddress(write, id, key, address, sizeof(address)), "parameter, ", key,
                           ", is not modifiable. ", why);
 }
 
@@ -123,7 +123,7 @@ static void apiWriteLightBusy(ApiWrite *write, uint16_t id, const char *key)
 {
     char address[API_WRITE_ADDRESS_MAX];
 
-    ApiWriteInner_Error(write, API_WRITE_ERR_INTERNAL, apiWriteLightAddress(id, key, address, sizeof(address)),
+    ApiWriteInner_Error(write, API_WRITE_ERR_INTERNAL, apiWriteLightAddress(write, id, key, address, sizeof(address)),
                           API_WRITE_BUSY_TEXT, "", "", "");
 }
 
@@ -205,7 +205,7 @@ static int apiWriteLightXy(ApiWrite *write, uint16_t id, const JsonKey *key, Api
         U_sstream_put_char(&ss, ',');
         U_sstream_put_strn(&ss, raw[1].text, raw[1].length);
         U_sstream_put_char(&ss, ']');
-        ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, apiWriteLightAddress(id, "xy", address, sizeof(address)),
+        ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, apiWriteLightAddress(write, id, "xy", address, sizeof(address)),
                               "invalid value, ", text, ", for parameter, xy", "");
         return 1;
     }
@@ -265,7 +265,7 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
     char address[API_WRITE_ADDRESS_MAX];
     const char *name = key->name;
     const char *needs = apiWriteLightNeeds(name);
-    DcStr at = apiWriteLightAddress(id, name, address, sizeof(address));
+    DcStr at = apiWriteLightAddress(write, id, name, address, sizeof(address));
     int isTaken = Dc_streq(name, "transitiontime") || Dc_streq(name, "wrap");
     int isGood = 0;
 
@@ -376,7 +376,7 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
 static void apiWriteLightKeys(ApiWrite *write, uint16_t id, ApiWriteLightKeys *out)
 {
     char address[API_WRITE_ADDRESS_MAX];
-    DcStr state = apiWriteLightAddress(id, 0, address, sizeof(address));
+    DcStr state = apiWriteLightAddress(write, id, 0, address, sizeof(address));
     uint32_t i;
 
     Dc_memset(out, 0, sizeof(*out));
@@ -423,7 +423,7 @@ static void apiWriteLightBri(ApiWrite *write, uint16_t id, const ApiWriteLightKe
     if (apiWriteLightParam(write, &command, "bri", &min, &max) == 1)
         value = ApiWriteInner_Clamp(value, min, max);
 
-    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(id, "bri", address, sizeof(address)), value);
+    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(write, id, "bri", address, sizeof(address)), value);
     ApiWriteInner_Command(write, "bri", "bri", value);
     apiWriteLightTransition(write, "bri", keys->hasTt, keys->tt);
 }
@@ -453,7 +453,7 @@ static void apiWriteLightBriInc(ApiWrite *write, uint16_t id, const ApiWriteLigh
         return;
     }
 
-    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(id, "bri", address, sizeof(address)),
+    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(write, id, "bri", address, sizeof(address)),
                              ApiWriteInner_Clamp(bri + step, 0, API_WRITE_BRI_LEVEL_MAX));
 
     if (step == 0)
@@ -506,7 +506,7 @@ static void apiWriteLightXyCommand(ApiWrite *write, uint16_t id, const ApiWriteL
     length = JsonWrite_DoubleText(keys->y, &text[U_sstream_pos(&ss)], sizeof(text) - U_sstream_pos(&ss));
     ss.pos += length;
     U_sstream_put_char(&ss, ']');
-    ApiWriteInner_Success(write, apiWriteLightAddress(id, "xy", address, sizeof(address)),
+    ApiWriteInner_Success(write, apiWriteLightAddress(write, id, "xy", address, sizeof(address)),
                           DcStr_Make(text, U_sstream_pos(&ss)), 0);
     ApiWriteInner_Command(write, "xy", "x", apiWriteLightXyLevel(keys->x));
     ApiWriteInner_Param(write, "y", Js_Number((double)apiWriteLightXyLevel(keys->y)));
@@ -537,7 +537,7 @@ static void apiWriteLightCt(ApiWrite *write, uint16_t id, const ApiWriteLightKey
     if (apiWriteLightParam(write, &command, "ct", &min, &max) == 1)
         value = ApiWriteInner_Clamp(value, min, max);
 
-    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(id, "ct", address, sizeof(address)), value);
+    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(write, id, "ct", address, sizeof(address)), value);
     ApiWriteInner_Command(write, "ct", "ct", value);
     apiWriteLightTransition(write, "ct", keys->hasTt, keys->tt);
 }
@@ -562,7 +562,7 @@ static void apiWriteLightCtInc(ApiWrite *write, uint16_t id, const ApiWriteLight
         return;
     }
 
-    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(id, "ct", address, sizeof(address)), ct);
+    ApiWriteInner_SuccessInt(write, apiWriteLightAddress(write, id, "ct", address, sizeof(address)), ct);
 
     if (keys->ctInc == 0)
     {
@@ -598,10 +598,10 @@ static void apiWriteLightHs(ApiWrite *write, uint16_t id, const ApiWriteLightKey
     }
 
     if (keys->hasHue)
-        ApiWriteInner_SuccessInt(write, apiWriteLightAddress(id, "hue", address, sizeof(address)), keys->hue);
+        ApiWriteInner_SuccessInt(write, apiWriteLightAddress(write, id, "hue", address, sizeof(address)), keys->hue);
 
     if (keys->hasSat)
-        ApiWriteInner_SuccessInt(write, apiWriteLightAddress(id, "sat", address, sizeof(address)), keys->sat);
+        ApiWriteInner_SuccessInt(write, apiWriteLightAddress(write, id, "sat", address, sizeof(address)), keys->sat);
 
     if (!keys->hasSat)
     {
@@ -682,7 +682,7 @@ static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLight
         return 0;
     }
 
-    ApiWriteInner_SuccessText(write, apiWriteLightAddress(id, "effect", address, sizeof(address)),
+    ApiWriteInner_SuccessText(write, apiWriteLightAddress(write, id, "effect", address, sizeof(address)),
                               DcStr_Bounded(keys->effect, 16));
 
     if (!canLoop)
@@ -708,7 +708,7 @@ static void apiWriteLightAlertCommand(ApiWrite *write, uint16_t id, const ApiWri
         return;
     }
 
-    ApiWriteInner_SuccessText(write, apiWriteLightAddress(id, "alert", address, sizeof(address)),
+    ApiWriteInner_SuccessText(write, apiWriteLightAddress(write, id, "alert", address, sizeof(address)),
                               DcStr_Bounded(s_alerts[keys->alert].name, 16));
 
     if (s_alerts[keys->alert].isEffect)
@@ -724,7 +724,7 @@ static void apiWriteLightSwitch(ApiWrite *write, uint16_t id, const ApiWriteLigh
 {
     char address[API_WRITE_ADDRESS_MAX];
 
-    ApiWriteInner_SuccessBool(write, apiWriteLightAddress(id, "on", address, sizeof(address)), isOn);
+    ApiWriteInner_SuccessBool(write, apiWriteLightAddress(write, id, "on", address, sizeof(address)), isOn);
 
     if (isOn && keys->hasBri && !wasOn && apiWriteLightNumber(write, "cap/bri/move_with_onoff", 0) != 0 &&
         apiWriteLightHas(write, "bri/on"))
@@ -755,16 +755,16 @@ static void apiWriteLightBusyAt(ApiWrite *write, uint16_t id, const ApiWriteLigh
     const char *key = 0;
 
     if (keys->hasBriInc && !keys->hasBri &&
-        Dc_streq(answer->address, apiWriteLightAddress(id, "bri", address, sizeof(address)).text))
+        Dc_streq(answer->address, apiWriteLightAddress(write, id, "bri", address, sizeof(address)).text))
         key = "bri_inc";
     else if (keys->hasCtInc && !keys->hasXy && !keys->hasCt &&
-             Dc_streq(answer->address, apiWriteLightAddress(id, "ct", address, sizeof(address)).text))
+             Dc_streq(answer->address, apiWriteLightAddress(write, id, "ct", address, sizeof(address)).text))
         key = "ct_inc";
 
     ApiWriteInner_BusyAt(write, index);
 
     if (key)
-        (void)apiWriteLightAddress(id, key, answer->address, sizeof(answer->address));
+        (void)apiWriteLightAddress(write, id, key, answer->address, sizeof(answer->address));
 }
 
 /* The good keys' commands in legacy's order: on, bri or bri_inc, effect none, a colour, effect
@@ -814,8 +814,8 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     const ApiWriteInputs *in = write->in;
     char stateText[API_WRITE_ADDRESS_MAX];
     char lightText[API_WRITE_ADDRESS_MAX];
-    DcStr state = apiWriteLightAddress(id, 0, stateText, sizeof(stateText));
-    DcStr light = ApiWriteInner_Address("/lights/", id, "", 0, lightText, sizeof(lightText));
+    DcStr state = apiWriteLightAddress(write, id, 0, stateText, sizeof(stateText));
+    DcStr light = ApiWriteInner_ObjectAddress(write, "/lights/", id, "", 0, lightText, sizeof(lightText));
     const ModelItem *reachable;
     ApiWriteLightKeys keys;
     uint32_t requestId = 0;

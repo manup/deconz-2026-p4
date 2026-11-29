@@ -492,6 +492,10 @@ static void testWrites(void)
                               "[{\"error\":{\"address\":\"/sensors/4/config/offset\",\"description\":\"invalid "
                               "value, warm, for parameter, offset\",\"type\":7}}]"),
           "a value the item does not take: invalid value");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/00:15:8d:00:01:71:f3:ac-01-0402/config",
+                              "{\"offset\": 40}", 200,
+                              "[{\"success\":{\"/sensors/00:15:8d:00:01:71:f3:ac-01-0402/config/offset\":40}}]"),
+          "written by its uniqueid: answered at it, as legacy writes the path's id");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/5/config", "{\"delay\": 30}", 200,
                               "[{\"success\":{\"/sensors/5/config/delay\":30}}]") &&
               Dc_streq(s_target, "config/delay") && s_targetValue == 30,

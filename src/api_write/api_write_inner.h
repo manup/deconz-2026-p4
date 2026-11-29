@@ -84,6 +84,10 @@ void ApiWriteInner_BusyAt(ApiWrite *write, uint32_t index);
 /* address of prefix, id and rest ("/lights/", 5, "/state/on") into out. */
 DcStr ApiWriteInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
                               uint32_t cap);
+/* The same of the object written: its id as the path writes it, an id or a uniqueid, as legacy's
+   answers write req.path[3]; id when the write has no path. */
+DcStr ApiWriteInner_ObjectAddress(const ApiWrite *write, const char *prefix, uint32_t id, const char *rest,
+                                  const char *key, char *out, uint32_t cap);
 
 int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max);
 

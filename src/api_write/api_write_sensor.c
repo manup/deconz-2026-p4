@@ -17,7 +17,7 @@
 #define API_WRITE_SENSOR_NAME_MAX 32      /* legacy's longest name of a sensor */
 #define API_WRITE_SENSOR_KEY_MAX (JSON_KEY_NAME_MAX + 8)
 
-/* "/sensors/<id>/<a><b>" into out */
+/* "/sensors/<id>/<a><b>" into out, the id as the path writes it */
 static DcStr apiWriteSensorAddress(const ApiWrite *write, const char *a, const char *b, char *out,
                                      uint32_t cap)
 {
@@ -25,7 +25,12 @@ static DcStr apiWriteSensorAddress(const ApiWrite *write, const char *a, const c
 
     U_sstream_init(&ss, out, cap);
     U_sstream_put_str(&ss, "/sensors/");
-    U_sstream_put_ulonglong(&ss, write->id);
+
+    if (write->pathId.length > 0)
+        U_sstream_put_strn(&ss, write->pathId.text, write->pathId.length);
+    else
+        U_sstream_put_ulonglong(&ss, write->id);
+
     U_sstream_put_str(&ss, "/");
     U_sstream_put_str(&ss, a);
     U_sstream_put_str(&ss, b);
@@ -207,7 +212,7 @@ static void apiWriteSensorInvalidJson(ApiWrite *write, const char *part)
     char address[API_WRITE_ADDRESS_MAX];
 
     ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON,
-                          ApiWriteInner_Address("/sensors/", write->id, part, 0, address, sizeof(address)),
+                          ApiWriteInner_ObjectAddress(write, "/sensors/", write->id, part, 0, address, sizeof(address)),
                           "body contains invalid JSON", "", "", "");
 }
 
@@ -745,8 +750,8 @@ int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body)
 
     /* its whole device's reset tells the reset, else the sensor's id */
     if (write->object.device && reset && reset->number != 0)
-        ApiWriteInner_SuccessBool(write, ApiWriteInner_Address("/sensors/", id, "/reset", 0, address,
-                                                                   sizeof(address)),
+        ApiWriteInner_SuccessBool(write, ApiWriteInner_ObjectAddress(write, "/sensors/", id, "/reset", 0, address,
+                                                                         sizeof(address)),
                                     1);
     else
         ApiWriteInner_SuccessId(write, id);

@@ -155,6 +155,8 @@ typedef struct ApiWrite
                                                commands are not sent */
     ModelRestObject object;                 /* the light or the sensor written */
     uint16_t id;                            /* the light's, sensor's or group's REST id */
+    DcStr pathId;                           /* the object's id as the path writes it, its id or its
+                                               uniqueid: a light's or a sensor's answers name it so */
     ApiWriteRuleBody rule;
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */
 } ApiWrite;

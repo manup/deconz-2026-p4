@@ -16,6 +16,7 @@
    from it, packed in the pools and released when a device leaves; and Attr.val of each
    ZCL type as legacy's script host gives it. */
 
+#include <string.h>
 #include "device.h"
 #include "harness.h"
 #include "model.h"
@@ -1390,6 +1391,19 @@ static const RestReads s_lightReads = { .state = &s_actionIn.state };
 static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = HarnessRest_NoGet,
                                    .write = &s_actionWrite };
 
+static uint16_t testPutStateAt(const char *path, const char *body)
+{
+    DcStr text;
+
+    s_lightRequest = 0;
+    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, (uint32_t)Dc_strnlen(body, 256));
+
+    if (JsonWrite_Finish(&s_lightRest.answer.json, &text) != DC_OK)
+        s_lightRest.json[0] = '\0';
+
+    return s_lightRest.answer.status;
+}
+
 /* PUT /lights/<its uniqueid>/state, as legacy's getLightNodeForId takes a uniqueid for an id */
 static void testLightByUid(void)
 {
@@ -1406,9 +1420,9 @@ static void testLightByUid(void)
     Dc_memcpy(path, "/lights/", 8);
     Dc_memcpy(path + 8, uid, length);
     Dc_memcpy(path + 8 + length, "/state", 7);
-    s_lightRequest = 0;
-    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, sizeof(body) - 1);
-    CHECK(s_lightRest.answer.status == 200 && s_lightRequest != 0, "a light named by its uniqueid: its state set");
+    CHECK(testPutStateAt(path, body) == 200 && s_lightRequest != 0 && strstr(s_lightRest.json, uid) &&
+              strstr(s_lightRest.json, "/state/on\":true"),
+          "a light named by its uniqueid: its state set, answered at its uniqueid, as legacy writes the path's id");
     Dc_memset(&apiPath, 0, sizeof(apiPath));
     (void)ApiPath_Parse(DcStr_Make(path, 8 + length), &apiPath);
     ApiRoute_Of(&apiPath, HTTP_METHOD_GET, &route);
@@ -1418,9 +1432,9 @@ static void testLightByUid(void)
     /* another device's: its first octet's second digit changed */
     uid[1] = (char)(uid[1] ^ 1);
     Dc_memcpy(path + 8, uid, length);
-    s_lightRequest = 0;
-    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, sizeof(body) - 1);
-    CHECK(s_lightRest.answer.status == 404 && s_lightRequest == 0, "a uniqueid no light has: not available");
+    CHECK(testPutStateAt(path, body) == 404 && s_lightRequest == 0 && strstr(s_lightRest.json, uid) &&
+              !strstr(s_lightRest.json, "/state\""),
+          "a uniqueid no light has: not available, at the light's address of it");
 }
 
 static uint16_t testPutState(const char *body)

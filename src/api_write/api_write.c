@@ -22,6 +22,7 @@ void ApiWriteInner_Begin(ApiWrite *write, const ApiWriteInputs *in)
     write->commandCount = 0;
     write->paramCount = 0;
     write->isFull = 0;
+    write->pathId = DcStr_Make("", 0);
     Dc_memset(&write->object, 0, sizeof(write->object));
 }
 
@@ -178,6 +179,28 @@ DcStr ApiWriteInner_Address(const char *prefix, uint32_t id, const char *rest, c
     U_sstream_init(&ss, out, cap);
     U_sstream_put_str(&ss, prefix);
     U_sstream_put_ulonglong(&ss, id);
+    U_sstream_put_str(&ss, rest);
+
+    if (key)
+    {
+        U_sstream_put_char(&ss, '/');
+        U_sstream_put_str(&ss, key);
+    }
+
+    return DcStr_Make(out, U_sstream_pos(&ss));
+}
+
+DcStr ApiWriteInner_ObjectAddress(const ApiWrite *write, const char *prefix, uint32_t id, const char *rest,
+                                  const char *key, char *out, uint32_t cap)
+{
+    U_SStream ss;
+
+    if (write->pathId.length == 0)
+        return ApiWriteInner_Address(prefix, id, rest, key, out, cap);
+
+    U_sstream_init(&ss, out, cap);
+    U_sstream_put_str(&ss, prefix);
+    U_sstream_put_strn(&ss, write->pathId.text, write->pathId.length);
     U_sstream_put_str(&ss, rest);
 
     if (key)
