@@ -116,16 +116,9 @@ void RestDevices_List(const Model *model, JsonWrite *out)
 
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
 {
-    char text[MODEL_UID_MAC_MAX];
     uint64_t ieee;
 
-    if (!model || uniqueId.length >= sizeof(text))
-        return 0;
-
-    Dc_memcpy(text, uniqueId.text, uniqueId.length);
-    text[uniqueId.length] = '\0';
-
-    if (ModelUid_ParseMac(text, &ieee) != DC_OK)
+    if (!model || ModelUid_DeviceOf(uniqueId, &ieee) != DC_OK)
         return 0;
 
     return Model_DeviceOf(model, ieee);
@@ -269,7 +262,6 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
     const ModelDevice *device = RestDevices_Find(model, uniqueId);
     const ModelNeighbors *neighbors;
     char text[DC_TIME_TEXT_LENGTH + 2];
-    char mac[MODEL_UID_MAC_MAX];
     uint64_t readAtMs = 0;
     uint64_t ieee = 0;
     uint32_t owner;
@@ -283,16 +275,8 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
 
     if (device)
         owner = Model_IndexOf(model, device);
-    else if (uniqueId.length >= sizeof(mac) || uniqueId.length == 0)
+    else if (ModelUid_DeviceOf(uniqueId, &ieee) != DC_OK || model->coordinator == 0 || ieee != model->coordinator)
         return 0;
-    else
-    {
-        Dc_memcpy(mac, uniqueId.text, uniqueId.length);
-        mac[uniqueId.length] = '\0';
-
-        if (ModelUid_ParseMac(mac, &ieee) != DC_OK || model->coordinator == 0 || ieee != model->coordinator)
-            return 0;
-    }
 
     for (i = 0; i < neighbors->count; i++)
     {
@@ -600,6 +584,34 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
     return 1;
 }
 
+/* Two uniqueids the same, their hex of either case, as legacy reads a device's */
+static int restIsSameUid(DcStr a, DcStr b)
+{
+    uint32_t i;
+    char x;
+    char y;
+
+    if (a.length != b.length)
+        return 0;
+
+    for (i = 0; i < a.length; i++)
+    {
+        x = a.text[i];
+        y = b.text[i];
+
+        if (x >= 'A' && x <= 'F')
+            x = (char)(x - 'A' + 'a');
+
+        if (y >= 'A' && y <= 'F')
+            y = (char)(y - 'A' + 'a');
+
+        if (x != y)
+            return 0;
+    }
+
+    return 1;
+}
+
 int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr subDevice, uint32_t *index)
 {
     const ModelResource *resource;
@@ -612,7 +624,7 @@ int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr s
         ModelUid_SubDevice(device->ieee, resource->endpoint, resource->hasCluster, resource->cluster,
                            uniqueId);
 
-        if (DcStr_Equal(DcStr_Bounded(uniqueId, sizeof(uniqueId)), subDevice))
+        if (restIsSameUid(DcStr_Bounded(uniqueId, sizeof(uniqueId)), subDevice))
         {
             *index = r;
             return 1;

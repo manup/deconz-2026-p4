@@ -74,6 +74,37 @@ DcStatus ModelUid_ParseMac(const char *mac, uint64_t *ieee)
     return DC_OK;
 }
 
+DcStatus ModelUid_DeviceOf(DcStr uniqueId, uint64_t *ieee)
+{
+    uint64_t value = 0;
+    uint32_t digits = 0;
+    uint32_t i;
+    int digit;
+
+    if (uniqueId.length < MODEL_UID_MAC_MAX - 1)
+        return DC_ERR_INVALID;
+
+    for (i = 0; i < uniqueId.length && digits < 16; i++)
+    {
+        if (uniqueId.text[i] == ':')
+            continue;
+
+        digit = U_digit_value(uniqueId.text[i], 16);
+
+        if (digit < 0)
+            return DC_ERR_INVALID;
+
+        value = value << 4 | (uint64_t)digit;
+        digits++;
+    }
+
+    if (digits < 16)
+        return DC_ERR_INVALID;
+
+    *ieee = value;
+    return DC_OK;
+}
+
 void ModelUid_SubDevice(uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster, char out[MODEL_UID_MAX])
 {
     U_SStream ss;

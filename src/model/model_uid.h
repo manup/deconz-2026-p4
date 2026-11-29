@@ -20,6 +20,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "dc_str.h"
 
 #define MODEL_UID_MAC_MAX 24                /* eight octets in hex, seven colons, the terminator */
 #define MODEL_UID_MAX 32                    /* a sub-device's longest and its terminator */
@@ -27,6 +28,10 @@
 void ModelUid_Mac(uint64_t ieee, char out[MODEL_UID_MAC_MAX]);
 /* A mac in either case: DC_OK and the IEEE address, or DC_ERR_INVALID. */
 DcStatus ModelUid_ParseMac(const char *mac, uint64_t *ieee);
+/* The device a uniqueid names, as legacy's extAddressFromUniqueId reads it: 23 characters at
+   least, colons skipped, the first 16 hex digits of either case its address, what follows,
+   a sub-device's endpoint and cluster, not read. DC_OK and the address, or DC_ERR_INVALID. */
+DcStatus ModelUid_DeviceOf(DcStr uniqueId, uint64_t *ieee);
 void ModelUid_SubDevice(uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster, char out[MODEL_UID_MAX]);
 /* A sub-device's back: DC_OK with its endpoint, and its cluster when it names one. */
 DcStatus ModelUid_ParseSubDevice(const char *uniqueId, uint64_t *ieee, uint8_t *endpoint, int *hasCluster,

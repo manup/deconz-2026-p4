@@ -165,18 +165,11 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
 static void restDelete(const RestCall *call, const RestDevicesRoute *path)
 {
     RestAnswer *answer = call->answer;
-    char text[MODEL_UID_MAC_MAX];
     DcStatus status = DC_ERR_NOT_FOUND;
     uint64_t ieee;
 
-    if (path->device.length < sizeof(text))
-    {
-        Dc_memcpy(text, path->device.text, path->device.length);
-        text[path->device.length] = '\0';
-
-        if (ModelUid_ParseMac(text, &ieee) == DC_OK && ieee != CoreActor_Model()->coordinator)
-            status = CoreActor_Delete(ieee);
-    }
+    if (ModelUid_DeviceOf(path->device, &ieee) == DC_OK && ieee != CoreActor_Model()->coordinator)
+        status = CoreActor_Delete(ieee);
 
     if (status == DC_ERR_NOT_FOUND)
     {
@@ -203,18 +196,13 @@ static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
 {
     const DeviceRequest *request = 0;
     RestAnswer *answer = call->answer;
-    uint64_t id = 0;
-    uint32_t i;
+    unsigned long long id;
+    U_SStream ss;
 
-    for (i = 0; i < path->requestId.length && path->requestId.length <= 10; i++)
-    {
-        if (path->requestId.text[i] < '0' || path->requestId.text[i] > '9')
-            break;
+    U_sstream_init_read(&ss, path->requestId.text, path->requestId.length);
+    id = U_sstream_get_u64(&ss, 10);
 
-        id = id * 10 + (uint64_t)(path->requestId.text[i] - '0');
-    }
-
-    if (i == path->requestId.length && id > 0 && id <= 0xffffffffu)
+    if (ss.status == U_SSTREAM_OK && U_sstream_at_end(&ss) && id > 0 && id <= 0xffffffffu)
         request = Device_RequestOf(CoreActor_Devices(), (uint32_t)id);
 
     /* forgotten once handled: an id not open is no resource */

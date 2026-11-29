@@ -49,6 +49,16 @@ static void testRead(void)
     CHECK(ModelUid_ParseMac("f0:d1:b8:be:24:0a:d5:6g", &ieee) != DC_OK, "nor one with a digit that is no hex");
     CHECK(ModelUid_ParseMac("f0-d1:b8:be:24:0a:d5:6a", &ieee) != DC_OK, "nor one with another separator");
 
+    CHECK(ModelUid_DeviceOf(DC_STR("F0:D1:B8:BE:24:0A:D5:6A"), &ieee) == DC_OK && ieee == TEST_PLUG &&
+              ModelUid_DeviceOf(DC_STR("f0:d1:b8:be:24:0a:d5:6a-01-0702"), &ieee) == DC_OK && ieee == TEST_PLUG,
+          "the device a uniqueid names, as legacy reads it: either case, a sub-device's its device");
+    CHECK(ModelUid_DeviceOf(DC_STR("f0d1b8be240ad56a:::::::"), &ieee) == DC_OK && ieee == TEST_PLUG,
+          "colons skipped wherever they are");
+    CHECK(ModelUid_DeviceOf(DC_STR("f0d1b8be240ad56a"), &ieee) != DC_OK &&
+              ModelUid_DeviceOf(DC_STR("f0:d1:b8:be:24:0a:d5:6g"), &ieee) != DC_OK &&
+              ModelUid_DeviceOf(DC_STR("f0:d1:b8:be:24:0a:d5:-01-0702"), &ieee) != DC_OK,
+          "none of fewer than 23 characters, nor of a digit that is no hex before the sixteenth");
+
     CHECK(ModelUid_ParseSubDevice("f0:d1:b8:be:24:0a:d5:6a-01-0702", &ieee, &endpoint, &hasCluster, &cluster) == DC_OK &&
           ieee == TEST_PLUG && endpoint == 0x01 && hasCluster && cluster == 0x0702, "a sub-device's, its cluster too");
     CHECK(ModelUid_ParseSubDevice("f0:d1:b8:be:24:0a:d5:6a-f2", &ieee, &endpoint, &hasCluster, &cluster) == DC_OK &&

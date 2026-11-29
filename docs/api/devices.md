@@ -6,7 +6,7 @@
 
 ![A tree of seven paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, and a single device, where GET is legacy deCONZ's and DELETE deletes it, are legacy deCONZ's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
-Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
+Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. A `<uniqueid>` in a path is read as legacy reads it: either case, and a sub-device's uniqueid names its device. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
 
 The new calls and their event are a draft, open for comment: their paths and answers may still change.
 
