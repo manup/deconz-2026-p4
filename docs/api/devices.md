@@ -4,7 +4,7 @@
 
 `/devices` lists the devices the gateway knows and shows each one with its sub-devices. A client can also send commands to a sub-device and follow them until the device has carried them out. Every path starts with `/api/<apikey>`.
 
-![A tree of six paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices and a single device, both GET, are legacy deCONZ's. The four highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
+![A tree of seven paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, and a single device, where GET is legacy deCONZ's and DELETE deletes it, are legacy deCONZ's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
 Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
 
@@ -365,6 +365,48 @@ Host: localhost
 | --- | --- | --- |
 | 404 | none, an empty body | No device and not the coordinator has this uniqueid. |
 
+### Get or set a device's place
+
+`GET /api/<apikey>/devices/<uniqueid>/position`<br>
+`PUT /api/<apikey>/devices/<uniqueid>/position`
+
+A device's place on the network map. A GET returns it; a PUT pins the device at a place, or lets it go so the map places it. The gateway keeps the place across restarts.
+
+**Origin**: new
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | The device's uniqueid. |
+| `x`, `y` | number | With PUT: the place to pin it at, whole numbers from -100000 to 100000, both given. |
+| `pinned` | bool | With PUT: `false` lets the device go; `x` and `y` are then not needed. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/devices/f0:d1:b8:ff:fe:00:00:01/position HTTP/1.1
+Host: localhost
+Content-Type: application/json
+
+{"x": 120, "y": -40}
+```
+
+```json
+[{"success": {"/devices/f0:d1:b8:ff:fe:00:00:01/position": {"pinned": true, "x": 120, "y": -40}}}]
+```
+
+A GET returns the same object alone, `{"pinned": true, "x": 120, "y": -40}`, or `{"pinned": false}` for a device that isn't pinned.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object. |
+| 400 | 5, `missing parameters in body` | Neither `pinned: false` nor both `x` and `y`. |
+| 400 | 7, `invalid value for parameter, <name>` | `pinned` isn't a bool, or `x` or `y` isn't a whole number within ±100000. |
+| 404 | 3, `resource, <path>, not available` | No device has this uniqueid. |
+
 ### Delete a device
 
 `DELETE /api/<apikey>/devices/<uniqueid>`
@@ -475,7 +517,7 @@ Errors come as a list with one error:
 [{"error": {"address": "/devices", "description": "unauthorized user", "type": 1}}]
 ```
 
-`address` is the path after the key. `type` is legacy deCONZ's error number. Two errors have no body: the 404 of Get a device, and the 503 with `Retry-After` below.
+`address` is the path after the key. `type` is legacy deCONZ's error number. Three errors have no body: the 404 of Get a device, the 404 of Get a device's neighbours, and the 503 with `Retry-After` below.
 
 Any call can give:
 

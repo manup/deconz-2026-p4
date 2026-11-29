@@ -195,17 +195,18 @@ int RestDevices_ParsePosition(DcStr body, RestDevicesPosition *out, const char *
             return 1;
     }
 
-    if (x == JSON_PARSE_NONE && y == JSON_PARSE_NONE)
+    /* a place is both: one without the other is missing */
+    if (x == JSON_PARSE_NONE || y == JSON_PARSE_NONE)
         return 0;
 
     *fault = "x";
 
-    if (x == JSON_PARSE_NONE || !restCoordinate(&json, x, &out->x))
+    if (!restCoordinate(&json, x, &out->x))
         return 0;
 
     *fault = "y";
 
-    if (y == JSON_PARSE_NONE || !restCoordinate(&json, y, &out->y))
+    if (!restCoordinate(&json, y, &out->y))
         return 0;
 
     *fault = "";

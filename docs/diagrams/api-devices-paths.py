@@ -22,16 +22,17 @@ TCOL = MCOL + 102        # what each method does
 # (depth, path, methods, what, new)
 ROWS = [
     (0, '/api/<apikey>/devices', ['GET'], ['every device\'s uniqueid'], False),
-    (1, '/<uniqueid>', ['GET'], ['a device and its sub-devices'], False),
+    (1, '/<uniqueid>', ['GET', 'DELETE'], ['a device and its sub-devices', 'delete it'], False),
     (2, '/subdevices/<subdevice>/commands', ['GET', 'POST'],
      ['the commands it is offered', 'send commands as one request'], True),
     (2, '/neighbors', ['GET'], ['its neighbour table'], True),
+    (2, '/position', ['GET', 'PUT'], ['its place on the map', 'pin it, or let it go'], True),
     (1, '/requests', ['WebSocket'], ['each request\'s handled event'], True),
     (2, '/<id>', ['GET', 'DELETE'], ['an open request', 'cancel it'], True),
 ]
 
 PATHS = ['src/rest/rest_devices.c', 'src/rest/rest_devices_api.c']
-SYMBOLS = ['devices', 'subdevices', 'commands', 'neighbors', 'requests', 'handled']
+SYMBOLS = ['devices', 'subdevices', 'commands', 'neighbors', 'position', 'requests', 'handled']
 
 
 def build():

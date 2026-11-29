@@ -152,7 +152,7 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 | `capabilities.color.ct.min`, `.max` | number | The lowest and highest colour temperature the light takes, in mired. Only on a light with a colour temperature. |
 | `capabilities.color.modes` | list | The light's colour modes: `ct`, `hs` and `xy`, those it has. |
 | `colorcapabilities` | number | The same modes as a bit mask, as the light reports it. `0` until the light has been read. |
-| `config.groups` | list | Always `[]`; legacy deCONZ lists the light's group ids here. Missing on a light that can't be in a group. |
+| `config.groups` | list | The ids of the groups the light is in, the All group as `"0"`. Missing on a light that can't be in a group. |
 | `config.on.startup` and other `config` fields | any | The light's settings. A startup value of `"previous"` means the light comes back as it was before power was lost. |
 | `ctmin`, `ctmax` | number | The same as `capabilities.color.ct.min` and `.max`, as legacy deCONZ also writes them. |
 | `etag` | string | 32 hex digits that change whenever the light's values change. |
@@ -278,7 +278,7 @@ An error with status 200 is an entry of the answer's list. Its address is its ke
 | 200 | 5, `missing parameter to set light state` | The body has no key the light can do, such as a body of only `transitiontime`. |
 | 200 | 5, `missing parameter, bri_inc, for parameter, wrap` | `wrap` without `bri_inc`. `colorloopspeed` without `"effect": "colorloop"` gets the same, of `effect`. The other keys are still carried out. |
 | 200 | 201, `parameter, <key>, is not modifiable. Device is set to off.` | `bri`, `bri_inc`, a colour or `effect` while the light is off, without `"on": true` in the same body, unless its `config.bri.execute_if_off` or `config.color.execute_if_off` is `true`. It comes in the key's place among the successes. |
-| 200 | 901, `Internal error, 951` | The gateway couldn't take the commands just now. It comes in the place of every success, and nothing is sent. Ask again. |
+| 200 | 901, `Internal error, 951` | Of the whole body, the gateway couldn't take the commands just now: it comes in the place of every success, and nothing is sent. Ask again. Of one key, the light can't do it, such as `effect` on a light without a colour loop: it comes in that key's place, and the other keys are still carried out. |
 
 ## Errors
 

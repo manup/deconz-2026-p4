@@ -327,7 +327,8 @@ static void testPositions(void)
           "a coordinate not whole: x at fault");
     CHECK(!testPosition("{\"x\": 1, \"y\": -100001}", &position, &fault) && fault && strcmp(fault, "y") == 0,
           "beyond the farthest: y at fault");
-    CHECK(!testPosition("{\"x\": 1}", &position, &fault) && fault && strcmp(fault, "y") == 0, "one missing");
+    CHECK(!testPosition("{\"x\": 1}", &position, &fault) && fault && fault[0] == '\0',
+          "one missing: missing, as none of them is");
     CHECK(!testPosition("{\"pinned\": 1, \"x\": 1, \"y\": 1}", &position, &fault) && fault &&
               strcmp(fault, "pinned") == 0,
           "pinned not true or false");
