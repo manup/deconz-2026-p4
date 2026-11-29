@@ -187,7 +187,7 @@ Switches a light, dims it, sets its colour or makes it alert, in one go.
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `id` | number | The light's id, in the path. |
-| `on` | bool | `true` switches the light on, before everything else. `false` switches it off, after everything else, a colour loop stopped first. |
+| `on` | bool | `true` switches the light on, before everything else; a light that can fades in from its lowest brightness when `bri` comes too. `false` switches it off, after everything else, a colour loop stopped first, with the light's own fade where it has one. |
 | `bri` | number | Brightness, a whole number from 0 to 255. 0 is sent as 1, and 255 as 254. Ignored when the body has `"on": false` and a `transitiontime`. |
 | `bri_inc` | number | A step of the brightness, a whole number from -255 to 255, taken to -254 to 254; 0 stops a move. Not with `bri`, which wins. |
 | `wrap` | bool | With `bri_inc`: a step past either end comes round from the other. |

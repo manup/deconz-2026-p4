@@ -1,0 +1,17 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "off/effect",
+  "description": "Switches it off with its own fade, the Off with Effect of effect 0, variant 0.",
+  "params": [],
+  "targets": {
+    "state/on": "false"
+  },
+  "requires": [ "state/on", "cap/on/off_with_effect" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0006",
+    "cmd": "0x40",
+    "eval": "'0000'"
+  }
+}

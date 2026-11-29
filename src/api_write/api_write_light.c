@@ -19,6 +19,7 @@
 #define API_WRITE_XY_MAX 0.9961           /* legacy's highest x or y of a body taken */
 #define API_WRITE_XY_SCALE 65535.0        /* x as the Color cluster's CurrentX, as legacy scales it */
 #define API_WRITE_LOOP_SPEED 25           /* legacy's colour loop speed when none is given */
+#define API_WRITE_BRI_FROM_OFF 2          /* a light that moves with on/off switched on at it, legacy's */
 #define API_WRITE_SELECT_S 2              /* alert select's identify time: Hue lights take no 1 */
 #define API_WRITE_LSELECT_S 15            /* lselect's, the Hue bridge's */
 #define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
@@ -722,17 +723,33 @@ static void apiWriteLightAlertCommand(ApiWrite *write, uint16_t id, const ApiWri
         ApiWriteInner_Command(write, name, "time", s_alerts[keys->alert].value);
 }
 
-/* the on or the off command, and its success */
-static void apiWriteLightSwitch(ApiWrite *write, uint16_t id, int isOn)
+/* the on or the off command, and its success, as legacy's: a light off that moves with on/off
+   and is given a brightness is switched on at its least, 2 at once, for bri to rise from;
+   one that switches off with an effect is given Off with Effect */
+static void apiWriteLightSwitch(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn, int wasOn)
 {
     char address[API_WRITE_ADDRESS_MAX];
-    const char *name = "off";
-
-    if (isOn)
-        name = "on";
 
     ApiWriteInner_SuccessBool(write, apiWriteLightAddress(id, "on", address, sizeof(address)), isOn);
-    ApiWriteInner_Command(write, name, 0, 0);
+
+    if (isOn && keys->hasBri && !wasOn && apiWriteLightNumber(write, "cap/bri/move_with_onoff", 0) != 0 &&
+        apiWriteLightHas(write, "bri/on"))
+    {
+        ApiWriteInner_Command(write, "bri/on", "bri", API_WRITE_BRI_FROM_OFF);
+        ApiWriteInner_Transition(write, 0);
+    }
+    else if (isOn)
+    {
+        ApiWriteInner_Command(write, "on", 0, 0);
+    }
+    else if (apiWriteLightNumber(write, "cap/on/off_with_effect", 0) != 0 && apiWriteLightHas(write, "off/effect"))
+    {
+        ApiWriteInner_Command(write, "off/effect", 0, 0);
+    }
+    else
+    {
+        ApiWriteInner_Command(write, "off", 0, 0);
+    }
 }
 
 /* The good keys' commands in legacy's order: on, bri or bri_inc, effect none, a colour, effect
@@ -747,7 +764,7 @@ static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLi
 
     if (keys->hasOn && keys->isTargetOn)
     {
-        apiWriteLightSwitch(write, id, 1);
+        apiWriteLightSwitch(write, id, keys, 1, isOn);
         isOn = 1;
     }
 
@@ -773,7 +790,7 @@ static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLi
         if (isLoop && apiWriteLightHas(write, "colorloop"))
             apiWriteLightLoop(write, 0, keys->speed);
 
-        apiWriteLightSwitch(write, id, 0);
+        apiWriteLightSwitch(write, id, keys, 0, isOn);
     }
 }
 

@@ -1598,7 +1598,7 @@ static void testLevelCommands(void)
     testInit();
     testLoadDdf();
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 17 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM) == DC_OK &&
               Ddf_Compile(s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
                           &ddf, &report) == DC_OK,
@@ -1662,7 +1662,8 @@ static const char s_ddfX10[] =
     "{\"name\": \"state/x\"}, {\"name\": \"state/y\"}, {\"name\": \"state/hue\"}, {\"name\": \"state/sat\"}, "
     "{\"name\": \"state/effect\"}, {\"name\": \"state/colormode\"}, {\"name\": \"state/alert\"}, "
     "{\"name\": \"cap/color/capabilities\", \"static\": 31}, {\"name\": \"cap/color/ct/min\", \"static\": 153}, "
-    "{\"name\": \"cap/color/ct/max\", \"static\": 454}, {\"name\": \"config/color/execute_if_off\"}]}]}";
+    "{\"name\": \"cap/color/ct/max\", \"static\": 454}, {\"name\": \"config/color/execute_if_off\"}, "
+    "{\"name\": \"cap/bri/move_with_onoff\", \"static\": false}, {\"name\": \"cap/on/off_with_effect\", \"static\": false}]}]}";
 
 /* the colour light's item of name set to text, heard from it */
 static void testColorItem(const char *name, const char *text)
@@ -1777,6 +1778,21 @@ static void testColorState(void)
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1, "no loop to stop before it, as legacy's flag is set only by a loop sent");
     testColorItem("cap/color/capabilities", "31");
+
+    testColorItem("state/on", "false");
+    testColorItem("cap/bri/move_with_onoff", "true");
+    testColorItem("cap/on/off_with_effect", "true");
+    CHECK(testPutState("{\"on\": true, \"bri\": 100}") == 200 &&
+              testColorSend(0, 0x0008, 0x04, (const uint8_t *)"\x02\x00\x00", 3) &&
+              testColorSend(1, 0x0008, 0x00, (const uint8_t *)"\x64\x04\x00", 3),
+          "on and bri of a light off that moves with on/off: on at 2 at once, then the brightness, as legacy's");
+    CHECK(testPutState("{\"on\": false}") == 200 && testColorSend(0, 0x0006, 0x40, (const uint8_t *)"\x00\x00", 2),
+          "off of one that switches off with an effect: Off with Effect, effect 0 variant 0");
+    testColorItem("state/on", "true");
+    CHECK(testPutState("{\"on\": true, \"bri\": 100}") == 200 && testColorSend(0, 0x0006, 0x01, 0, 0),
+          "on and bri of one already on: On, as legacy's");
+    testColorItem("cap/bri/move_with_onoff", "false");
+    testColorItem("cap/on/off_with_effect", "false");
     CHECK(testPutState("{\"colorloopspeed\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
                                     "\"missing parameter, effect, for parameter, colorloopspeed\",\"type\":5}},"
@@ -1970,7 +1986,8 @@ static void testColorCommands(void)
                                          "/state_sat_item.json", "/state_effect_item.json",
                                          "/state_colormode_item.json", "/state_alert_item.json",
                                          "/cap_color_capabilities_item.json", "/cap_color_ct_min_item.json",
-                                         "/cap_color_ct_max_item.json", "/config_color_execute_if_off_item.json" };
+                                         "/cap_color_ct_max_item.json", "/config_color_execute_if_off_item.json",
+                                         "/cap_bri_move_with_onoff_item.json", "/cap_on_off_with_effect_item.json" };
     const char *refusal = 0;
     DdfCompileReport report;
     const DdfDevice *ddf = 0;
@@ -1984,7 +2001,7 @@ static void testColorCommands(void)
         loaded += (uint32_t)testBuiltInItem(items[i]);
 
     CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 17 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM) == DC_OK &&
               Ddf_Compile(s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
                           512, &ddf, &report) == DC_OK,
