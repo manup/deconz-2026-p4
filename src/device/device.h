@@ -16,7 +16,7 @@
    its items read as legacy's device tick polls them, its frames through its items' DDF
    functions, its requests' state changes and commands. Turned by its caller with the
    time, like Net: the network's events go in through the Device_On* calls, its requests
-   come out through the model's sink. Pure: no actor, no thread, no clock. */
+   come out through its sink, Devices.sink. Pure: no actor, no thread, no clock. */
 
 #include <stdint.h>
 #include "zcl_codec.h"
@@ -100,7 +100,7 @@ typedef struct DeviceCommandFrame
 /* An open request: its targets, as copies of their items set to the target, and its change. */
 typedef struct DeviceRequest
 {
-    uint32_t id;                    /* the model's, never 0, never again in the run; 0: the slot is free */
+    uint32_t id;                    /* the device layer's, never 0, never again in the run; 0: the slot is free */
     uint32_t device;                /* the device's slot in the table */
     uint32_t resource;              /* its sub-device, by its index among the device's */
     uint32_t count;

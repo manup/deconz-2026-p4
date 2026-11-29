@@ -13,8 +13,8 @@
 
 /* A state change: a sub-device's items set to their targets and seen to get there, as
    legacy deCONZ's StateChange does it (state_change.cpp). A pure state machine, the
-   caller's struct; the model holds one for each request, sends what it asks for when
-   the device may be sent to, and hands back what came of it.
+   caller's struct; the device layer holds one for each request, sends what it asks for
+   when the device may be sent to, and hands back what came of it.
 
    Started to write (CALL), or to verify first (SYNC), as legacy's StateCallFunction and
    StateWaitSync. A target's write sent, its confirm waited for, then the next; all

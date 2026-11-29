@@ -600,8 +600,8 @@ static int deviceIsOverlapping(const DeviceRequest *a, const DeviceRequest *b)
     return 0;
 }
 
-/* The request's targets checked, each against its item and its write; *refusal when one
-   is refused. */
+/* The request's targets checked, each against its item and its write; the refusal, with
+   the target refused in *refused, when one is. */
 static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
                                       const DeviceTarget *targets, uint32_t count, DeviceRequest *made,
                                       uint32_t *refused)
