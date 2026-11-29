@@ -8,7 +8,8 @@
  *
  */
 
-/* A state change over any sequence of events, at any time, with sends or without.
+/* A state change over any sequence of events, at any time, with sends or without, its
+   targets given up before its sends are out as a later request takes them over.
 
    Held: a send names a send of the change, a write or a read a target of it, a write
    never a target its sends set, and each leaves it sending; a change that ended
@@ -98,6 +99,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     {
         choice = Fuzz_Byte(&in);
         nowMs += (uint32_t)Fuzz_Byte(&in) * 100u;
+        before = change.result;
+
+        if (choice % 9 == 8)
+        {
+            if (!StateChange_IsSentOnce(&change))
+                StateChange_DropTargets(&change);
+
+            memset(&action, 0, sizeof(action));
+            fuzzCheck(&change, &action, before, STATE_CHANGE_EV_TURN);
+            continue;
+        }
+
         memset(&event, 0, sizeof(event));
         event.type = (StateChangeEventType)(1 + choice % 8);
         event.nowMs = nowMs;

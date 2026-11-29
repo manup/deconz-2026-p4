@@ -1740,18 +1740,16 @@ static void testColorState(void)
               testColorSend(0, 0x0008, 0x02, briUp, sizeof(briUp)),
           "bri_inc: Step up, its success the brightness it gives, at state/bri as legacy's");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->count == 1 && request->targets[0].number == 150 &&
-              request->change.stateTimeoutMs == STATE_CHANGE_STATE_MS,
-          "its target the step from the brightness heard; a second's transition within legacy's 5 s");
+    CHECK(request && request->count == 0 && request->sendCount == 1,
+          "nothing to verify, as legacy's step: a step sent again would step again from where the light is");
     CHECK(testPutState("{\"bri_inc\": -255}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":0}}]") &&
               testColorSend(0, 0x0008, 0x02, briDown, sizeof(briDown)),
           "-255 as -254, the success legacy's 0, the step down");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->targets[0].number == 1, "its target the lowest a level takes");
+    testColorItem("state/bri", "1");
     CHECK(testPutState("{\"bri_inc\": -100, \"wrap\": true}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":155}}]"),
-          "wrap: from the 1 the last step is to give, below 1 round to the top, as legacy's");
+          "wrap: from 1, below 1 round to the top, as legacy's");
     CHECK(testPutState("{\"bri_inc\": 0}") == 200 && testColorSend(0, 0x0008, 0x03, 0, 0),
           "bri_inc 0: Stop");
     CHECK(testPutState("{\"wrap\": true}") == 200 &&
@@ -1768,7 +1766,7 @@ static void testColorState(void)
           "ct_inc: Step Color Temperature down from the 300 the open request is to give, the success "
           "within the light's range");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->targets[0].number == 153, "its target within cap/color/ct");
+    CHECK(request && request->count == 0, "nothing to verify");
     CHECK(testPutState("{\"ct_inc\": 0}") == 200 && testColorSend(0, 0x0300, 0x47, 0, 0), "ct_inc 0: Stop Move Step");
 
     CHECK(testPutState("{\"alert\": \"select\"}") == 200 &&
@@ -1794,33 +1792,118 @@ static void testColorState(void)
           "the change's timeout as much longer, so it is not failed before its read");
 }
 
-/* Two requests that move the same state: the later takes the earlier's place, or the earlier,
-   seeing its target undone, would send again over it. */
+/* the network's turns until the light's open frames are out, each confirmed */
+static uint32_t s_colorConfirmed;   /* the frame log's entries confirmed */
+
+static void testColorSendAll(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < 16; i++)
+    {
+        s_test.nowMs += 10;
+        Device_Turn(&s_test.devices, s_test.nowMs);
+
+        /* a confirm sends the next frame at once */
+        while (s_colorConfirmed < s_test.requestCount)
+        {
+            testConfirm(&s_test.requests[s_colorConfirmed], NET_CONFIRM_SUCCESS);
+            s_colorConfirmed++;
+        }
+    }
+}
+
+/* the frames of cluster and command sent since the frame log's entry from */
+static uint32_t testColorSentSince(uint32_t from, uint16_t cluster, uint8_t command)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = from; i < s_test.requestCount; i++)
+    {
+        if (s_test.requests[i].clusterId == cluster && s_test.requests[i].asdu[2] == command)
+            count++;
+    }
+
+    return count;
+}
+
+/* Two requests that move the same state. The earlier, seeing its target undone, would send
+   again over the later: once its frames are out it gives way; before that they still go, in
+   order as legacy's tasks, but it verifies nothing. */
 static void testColorOverlap(void)
 {
+    ModelDevice *device = Model_ByIeee(&s_test.model, testIeee(0));
+    const DeviceRequest *request;
+    NetInfo info;
     uint32_t first;
+    uint32_t from;
+    uint32_t i;
 
+    if (device)
+        device->capability |= MODEL_CAPABILITY_RX_ON;
+
+    for (i = 0; i < s_test.requestCount; i++)
+        testConfirm(&s_test.requests[i], NET_CONFIRM_SUCCESS);
+
+    s_colorConfirmed = s_test.requestCount;
+
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
     testColorItem("state/on", "true");
     testColorItem("state/bri", "100");
+    testColorSendAll();
+    from = s_test.requestCount;
     CHECK(testPutState("{\"bri_inc\": 20}") == 200 && s_lightRequest != 0, "a step of the brightness");
     first = s_lightRequest;
-    CHECK(testPutState("{\"bri\": 50}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
-          "then a move of it: the step gives way");
+    CHECK(testPutState("{\"bri_inc\": 20}") == 200 && s_lightRequest != 0 && Device_RequestOf(&s_test.devices, first),
+          "a second at once: the first, not yet out, still open");
+    testColorSendAll();
+    CHECK(testColorSentSince(from, 0x0008, 0x02) == 2 && !Device_RequestOf(&s_test.devices, first) &&
+              !Device_RequestOf(&s_test.devices, s_lightRequest),
+          "both steps sent, as legacy's two tasks, each done once confirmed");
+
+    from = s_test.requestCount;
+    CHECK(testPutState("{\"bri\": 200}") == 200 && s_lightRequest != 0, "a move of the brightness");
+    first = s_lightRequest;
+    CHECK(testPutState("{\"bri_inc\": 20}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":220}}]"),
+          "then a step before the move is out: from the 200 the move is to give");
+    request = Device_RequestOf(&s_test.devices, first);
+    CHECK(request && request->count == 0 && request->sendCount == 1,
+          "the move still to be sent or confirmed, its targets given up: the step would undo them");
+    testColorSendAll();
+    CHECK(testColorSentSince(from, 0x0008, 0x04) == 1 && testColorSentSince(from, 0x0008, 0x02) == 1 &&
+              !Device_RequestOf(&s_test.devices, first),
+          "the move then the step, both done once confirmed");
+
+    CHECK(testPutState("{\"bri\": 50, \"transitiontime\": 100}") == 200 && s_lightRequest != 0, "a slow move");
+    first = s_lightRequest;
+    testColorSendAll();
+    CHECK(Device_RequestOf(&s_test.devices, first), "sent, its target waited for");
+    CHECK(testPutState("{\"bri_inc\": 0}") == 200 && !Device_RequestOf(&s_test.devices, first),
+          "then a stop: the move, out, gives way, so it is not sent again over the stop");
 
     CHECK(testPutState("{\"xy\": [0.4, 0.4]}") == 200 && s_lightRequest != 0, "a colour by xy");
     first = s_lightRequest;
+    testColorSendAll();
     CHECK(testPutState("{\"ct\": 300}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
-          "then a colour temperature, of the same cluster: the xy gives way, its colormode not to be sent for again");
+          "then a colour temperature, of the same cluster: the xy, out, gives way, its colormode not sent for again");
 
-    CHECK(testPutState("{\"bri\": 120}") == 200 && s_lightRequest != 0, "a move, which also targets on");
+    CHECK(testPutState("{\"bri\": 120}") == 200 && s_lightRequest != 0, "a move");
     first = s_lightRequest;
-    CHECK(testPutState("{\"on\": false}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
-          "then off: the move gives way, so it does not switch the light on again");
+    CHECK(testPutState("{\"on\": false}") == 200 && s_lightRequest != 0, "then off before the move is out");
+    request = Device_RequestOf(&s_test.devices, first);
+    CHECK(request && request->count == 0, "the move verifies nothing more, so it does not switch the light on again");
+    testColorSendAll();
 
     CHECK(testPutState("{\"alert\": \"select\"}") == 200 && s_lightRequest != 0, "an identify");
     first = s_lightRequest;
     CHECK(testPutState("{\"ct\": 350}") == 200 && Device_RequestOf(&s_test.devices, first),
           "a colour temperature beside it: nothing shared, both open");
+    testColorSendAll();
 }
 
 static void testColorCommands(void)

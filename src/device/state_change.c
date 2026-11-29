@@ -260,6 +260,9 @@ static void stateChangeConfirmed(StateChange *change, uint32_t nowMs, StateChang
                 change->targets[i].verified = STATE_CHANGE_UNKNOWN;
         }
 
+        if (stateChangeNextSend(change) == change->sendCount)
+            change->isSentOnce = 1;
+
         if (stateChangeNextSend(change) < change->sendCount ||
             stateChangeNextWrite(change, 0) < change->targetCount)
         {
@@ -426,6 +429,23 @@ int StateChange_IsSending(const StateChange *change)
     return StateChange_IsOpen(change) && (change->state == STATE_CHANGE_WRITING ||
                                           change->state == STATE_CHANGE_READING ||
                                           change->state == STATE_CHANGE_SENDING);
+}
+
+int StateChange_IsSentOnce(const StateChange *change)
+{
+    return change->isSentOnce;
+}
+
+void StateChange_DropTargets(StateChange *change)
+{
+    if (change->sendCount == 0)
+        return;
+
+    change->targetCount = 0;
+
+    /* a read or a write in flight is no longer this change's: its sends are next */
+    if (change->state != STATE_CHANGE_SENDING && change->state != STATE_CHANGE_IDLE)
+        change->state = STATE_CHANGE_CALL;
 }
 
 int StateChange_Deadline(const StateChange *change, uint32_t *atMs)

@@ -209,9 +209,11 @@ an item taking an earlier one's; their sends go in the request's order, each aga
 its targets are not at their values after the state timeout. One request id, one event
 when it is handled (`state-change-parity.md` §7).
 
-A request replaces an open one of the same sub-device whose targets it shares an item of, or
-whose sends a cluster of: the earlier, its targets undone by the later, would otherwise send
-again over it (`state-change-parity.md`).
+A request takes over from an open one of the same sub-device whose targets it shares an item
+of, or whose sends a cluster of: the earlier, its targets undone by the later, would otherwise
+send again over it. The earlier is replaced once its sends are out; before that they still
+go, in order, and it ends once they are confirmed, verifying nothing (`state-change-parity.md`).
+A step has no target: sent again it would step again from where the light is.
 
 What a sub-device offers, as a GET gives it (its path with the REST face):
 
@@ -242,7 +244,7 @@ request asks for them, so a user's file reaches every DDF.
 | Question | Answer |
 | --- | --- |
 | 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval", and "what I mean is that the payload might be a static value or a computed one": a string of hex octets, static in `payload` or computed by an `eval`, as legacy's; no typed fields (§3) |
-| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants. Built 2026-11-29 as done once confirmed, as legacy's tasks, for `alert` and the steps' stop, pending the owner |
+| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants. Built 2026-11-29 as done once confirmed, as legacy's tasks, for `alert`, the steps and their stop, pending the owner |
 | 3. Where the files are | "this tree": §8 |
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
 | 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |

@@ -366,7 +366,10 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
    sent: offered to the sub-device, its parameters known, given or defaulted and in range,
    its targets' values computed, each from the items as they are to be, and its send's
    payload. Their targets make one state change, a later command's target of an item
-   taking an earlier one's place; their sends go in order. As Device_Request otherwise. */
+   taking an earlier one's place; their sends go in order. An open request of commands
+   that shares a target item or a send's cluster with it gives up its targets: replaced
+   once its sends are out, else they still go and it ends once they are confirmed. As
+   Device_Request otherwise. */
 uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 

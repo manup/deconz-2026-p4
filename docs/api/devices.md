@@ -203,7 +203,7 @@ Host: localhost
 
 `POST /api/<apikey>/devices/<uniqueid>/subdevices/<subdevice>/commands`
 
-Sends one or more commands to the sub-device, in order, as one request, and answers at once with the request's id. The device hasn't carried them out yet: follow the request with Get a request or on the WebSocket. A new request for the same items replaces an open one, which ends `replaced`.
+Sends one or more commands to the sub-device, in order, as one request, and answers at once with the request's id. The device hasn't carried them out yet: follow the request with Get a request or on the WebSocket. A new request for the same items replaces an open one, which ends `replaced`. So does one that moves the same state, a shared item or cluster, once the open one's commands are sent; until then they are still sent, in order, and it ends `finished` once they are.
 
 **Origin**: new
 
@@ -463,7 +463,7 @@ Only the indications and requests of the gateway's own application show up; thos
 
 ## Lifecycle
 
-![Four columns read left to right. On the left, a POST of commands either gets an id, which opens a request, or is refused at once with an error and makes no request. The open request is a shaded band holding the four states a GET can show: queued, sending, verifying and reading, with no order drawn between them; in the band, GET of the request reads it and DELETE cancels it. From the band, six arrows lead to the six results: finished, when every target is heard at its value; failed, when its timeout passes first; refused, when the device answers with an error; cancelled, by DELETE; replaced, by a later request of the same items; and gone, when the device leaves. All six lead to one highlighted box, the handled event, which comes once on the WebSocket. After it the request is forgotten, and GET and DELETE of it answer 404.](../images/api-devices-request.png)
+![Four columns read left to right. On the left, a POST of commands either gets an id, which opens a request, or is refused at once with an error and makes no request. The open request is a shaded band holding the four states a GET can show: queued, sending, verifying and reading, with no order drawn between them; in the band, GET of the request reads it and DELETE cancels it. From the band, six arrows lead to the six results: finished, when every target is heard at its value; failed, when its timeout passes first; refused, when the device answers with an error; cancelled, by DELETE; replaced, by a later request of the same items or one that moves the same state; and gone, when the device leaves. All six lead to one highlighted box, the handled event, which comes once on the WebSocket. After it the request is forgotten, and GET and DELETE of it answer 404.](../images/api-devices-request.png)
 
 The open states come in no fixed order. A request goes back to `queued` when the device hasn't reached the value yet and something must be sent or read again.
 

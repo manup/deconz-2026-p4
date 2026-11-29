@@ -62,7 +62,7 @@ typedef enum StateChangeResult
     STATE_CHANGE_FAILED = 2,        /* not so within the change's timeout */
     STATE_CHANGE_REFUSED = 3,       /* the device answered a write or a send with another status than SUCCESS */
     STATE_CHANGE_CANCELLED = 4,
-    STATE_CHANGE_REPLACED = 5,      /* by a later change of the same items */
+    STATE_CHANGE_REPLACED = 5,      /* by a later change of the same items, or one moving the same state */
     STATE_CHANGE_GONE = 6           /* the device left, or its resources were made anew */
 } StateChangeResult;
 
@@ -146,6 +146,7 @@ typedef struct StateChange
     StateChangeTarget targets[STATE_CHANGE_TARGET_MAX];
     uint32_t sendCount;
     StateChangeSend sends[STATE_CHANGE_SEND_MAX];
+    uint8_t isSentOnce;             /* every send confirmed at least once */
     uint32_t head;                  /* the target written or read now, or the send sent */
     uint32_t stateTimeoutMs;
     uint32_t endMs;                 /* the change's deadline */
@@ -170,6 +171,13 @@ int StateChange_WantsTurn(const StateChange *change);
 
 /* 1 while a send's confirm is waited for. */
 int StateChange_IsSending(const StateChange *change);
+
+/* 1 once every send was confirmed at least once; 0 for a change without sends. */
+int StateChange_IsSentOnce(const StateChange *change);
+
+/* Its targets given up, as a later change undoes them: its sends not yet out still go,
+   and it is FINISHED once the last is confirmed. Nothing for a change without sends. */
+void StateChange_DropTargets(StateChange *change);
 
 /* When to call with STATE_CHANGE_EV_DEADLINE: the state's or the change's, the earlier;
    0 once it ended. */

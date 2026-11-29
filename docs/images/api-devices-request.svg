@@ -48,7 +48,7 @@
 <path class="f-out" d="M500 250 L522 250" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="524" y="278" width="224" height="40" rx="2"/>
 <text class="f-id" x="536" y="295">replaced</text>
-<text class="f-sub" x="536" y="311">a later request, same items</text>
+<text class="f-sub" x="536" y="311">a later request, same state</text>
 <path class="f-out" d="M500 298 L522 298" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="524" y="326" width="224" height="40" rx="2"/>
 <text class="f-id" x="536" y="343">gone</text>

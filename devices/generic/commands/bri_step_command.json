@@ -6,9 +6,6 @@
     { "name": "step", "datatype": "Int16", "range": [-254, 254], "description": "The step, below 0 down." },
     { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
   ],
-  "targets": {
-    "state/bri": "Math.max(1, Math.min(254, Item.val + Param.step))"
-  },
   "requires": [ "state/bri" ],
   "send": {
     "fn": "zcl:cmd",

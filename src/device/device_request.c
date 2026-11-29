@@ -1191,12 +1191,25 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
     }
 
     /* an open request of the same items in the same order gives way, as legacy's equal state change;
-       of commands, one that moves the same state, as legacy's tasks verify nothing to fight over */
+       of commands, one that moves the same state gives up what it would verify, as legacy's tasks
+       verify nothing to fight over: once its frames are out it is replaced, before that they
+       still go, in order, as legacy's queued tasks do */
     for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
-        if (devices->requests[i].id != 0 && (deviceIsSameRequest(&devices->requests[i], &made) ||
-                                             deviceIsOverlapping(&devices->requests[i], &made)))
+        if (devices->requests[i].id == 0)
+            continue;
+
+        if (deviceIsSameRequest(&devices->requests[i], &made) ||
+            (deviceIsOverlapping(&devices->requests[i], &made) &&
+             StateChange_IsSentOnce(&devices->requests[i].change)))
+        {
             deviceChangeEnd(devices, &devices->requests[i], STATE_CHANGE_REPLACED, nowMs);
+        }
+        else if (deviceIsOverlapping(&devices->requests[i], &made))
+        {
+            devices->requests[i].count = 0;
+            StateChange_DropTargets(&devices->requests[i].change);
+        }
     }
 
     for (i = 0; i < DEVICE_REQUEST_MAX && slot == DEVICE_REQUEST_MAX; i++)

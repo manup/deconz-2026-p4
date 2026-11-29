@@ -23,7 +23,7 @@ RESULTS = [
     ('failed', 'its timeout passed first'),
     ('refused', 'the device answered an error'),
     ('cancelled', 'by DELETE'),
-    ('replaced', 'a later request, same items'),
+    ('replaced', 'a later request, same state'),
     ('gone', 'the device left'),
 ]
 
