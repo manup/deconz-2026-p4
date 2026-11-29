@@ -247,7 +247,9 @@ static void restNeighbor(const ModelNeighbor *entry, JsonWrite *out)
 
     /* a neighbour whose IEEE address its owner never learnt */
     if (entry->ieee == 0 || entry->ieee == 0xffffffffffffffffu)
+    {
         JsonWrite_Null(out);
+    }
     else
     {
         ModelUid_Mac(entry->ieee, mac);
@@ -291,7 +293,9 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
     JsonWrite_Key(out, DC_STR("lastread"));
 
     if (readAtMs == 0)
+    {
         JsonWrite_Null(out);
+    }
     else
     {
         DcTime_UtcText(readAtMs, text);
@@ -359,6 +363,8 @@ static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wall
 static void restSortEntries(RestEntry *entries, uint32_t count, int byName)
 {
     RestEntry entry;
+    DcStr a;
+    DcStr b;
     uint32_t i;
     uint32_t j;
 
@@ -368,8 +374,8 @@ static void restSortEntries(RestEntry *entries, uint32_t count, int byName)
 
         for (j = i; j > 0; j--)
         {
-            DcStr a = entries[j - 1].key;
-            DcStr b = entry.key;
+            a = entries[j - 1].key;
+            b = entry.key;
 
             if (byName)
             {
@@ -955,7 +961,10 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
         /* each parameter a member of params: its name, then its value */
         name = JSON_PARSE_NONE;
 
-        while (field != JSON_PARSE_NONE && (name = JsonParse_NextMember(&json, field, name, &value)) != JSON_PARSE_NONE)
+        if (field != JSON_PARSE_NONE)
+            name = JsonParse_NextMember(&json, field, JSON_PARSE_NONE, &value);
+
+        while (name != JSON_PARSE_NONE)
         {
             if (out->paramCount == DEVICE_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
                 !JsonParse_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
@@ -969,6 +978,7 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
 
             out->paramCount++;
             command->paramCount++;
+            name = JsonParse_NextMember(&json, field, name, &value);
         }
     }
 

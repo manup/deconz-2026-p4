@@ -178,8 +178,10 @@ static int apiWriteLightWhole(const JsonKey *key, double min, double max)
 static int apiWriteLightXy(ApiWrite *write, uint16_t id, const JsonKey *key, ApiWriteLightKeys *out)
 {
     char address[API_WRITE_ADDRESS_MAX];
+    char text[JSON_KEY_TEXT_MAX];
     JsonParseToken tokens[8];
     JsonParse json;
+    U_SStream ss;
     DcStr raw[2];
     double value[2];
     uint32_t used;
@@ -200,9 +202,6 @@ static int apiWriteLightXy(ApiWrite *write, uint16_t id, const JsonKey *key, Api
 
     if (value[0] < 0.0 || value[0] > 1.0 || value[1] < 0.0 || value[1] > 1.0)
     {
-        char text[JSON_KEY_TEXT_MAX];
-        U_SStream ss;
-
         U_sstream_init(&ss, text, sizeof(text));
         U_sstream_put_char(&ss, '[');
         U_sstream_put_strn(&ss, raw[0].text, raw[0].length);
@@ -299,16 +298,19 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
 
     if (Dc_streq(name, "on") && key->value == JSON_KEY_BOOL)
     {
-        isGood = out->hasOn = 1;
+        isGood = 1;
+        out->hasOn = 1;
         out->isTargetOn = key->number != 0;
     }
     else if (Dc_streq(name, "bri") && apiWriteLightWhole(key, 0, API_WRITE_BRI_MAX))
     {
-        isGood = out->hasBri = 1;
+        isGood = 1;
+        out->hasBri = 1;
     }
     else if (Dc_streq(name, "bri_inc") && apiWriteLightWhole(key, -API_WRITE_BRI_MAX, API_WRITE_BRI_MAX))
     {
-        isGood = out->hasBriInc = 1;
+        isGood = 1;
+        out->hasBriInc = 1;
         out->briInc = ApiWriteInner_Clamp((int64_t)key->number, -API_WRITE_BRI_LEVEL_MAX, API_WRITE_BRI_LEVEL_MAX);
     }
     else if (Dc_streq(name, "xy"))
@@ -317,21 +319,25 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
     }
     else if (Dc_streq(name, "ct") && apiWriteLightWhole(key, 0, UINT16_MAX))
     {
-        isGood = out->hasCt = 1;
+        isGood = 1;
+        out->hasCt = 1;
     }
     else if (Dc_streq(name, "ct_inc") && apiWriteLightWhole(key, -UINT16_MAX, UINT16_MAX))
     {
-        isGood = out->hasCtInc = 1;
+        isGood = 1;
+        out->hasCtInc = 1;
         out->ctInc = (int64_t)key->number;
     }
     else if (Dc_streq(name, "hue") && apiWriteLightWhole(key, 0, UINT16_MAX))
     {
-        isGood = out->hasHue = 1;
+        isGood = 1;
+        out->hasHue = 1;
         out->hue = (int64_t)key->number;
     }
     else if (Dc_streq(name, "sat") && apiWriteLightWhole(key, 0, API_WRITE_BRI_MAX))
     {
-        isGood = out->hasSat = 1;
+        isGood = 1;
+        out->hasSat = 1;
         out->sat = ApiWriteInner_Clamp((int64_t)key->number, 0, API_WRITE_SAT_MAX);
     }
     else if (Dc_streq(name, "effect") && key->value == JSON_KEY_STRING &&
@@ -345,7 +351,8 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
     }
     else if (Dc_streq(name, "colorloopspeed") && apiWriteLightWhole(key, 0, UINT16_MAX))
     {
-        isGood = out->hasSpeed = 1;
+        isGood = 1;
+        out->hasSpeed = 1;
         out->speed = ApiWriteInner_Clamp((int64_t)key->number, 1, UINT16_MAX);
     }
     else if (Dc_streq(name, "alert") && key->value == JSON_KEY_STRING && apiWriteLightAlert(key->text) >= 0)
@@ -355,12 +362,14 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
     }
     else if (Dc_streq(name, "wrap") && key->value == JSON_KEY_BOOL)
     {
-        isGood = out->hasWrap = 1;
+        isGood = 1;
+        out->hasWrap = 1;
         out->isWrap = key->number != 0;
     }
     else if (Dc_streq(name, "transitiontime") && apiWriteLightWhole(key, 0, UINT16_MAX))
     {
-        isGood = out->hasTt = 1;
+        isGood = 1;
+        out->hasTt = 1;
         out->tt = ApiWriteInner_Clamp((int64_t)key->number, 0, API_WRITE_TT_MAX);
     }
 

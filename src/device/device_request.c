@@ -60,6 +60,7 @@ static void deviceRequestDone(Devices *devices, DeviceRequest *request)
     DeviceState *state;
 
     state = Device_StateOf(devices, device);
+
     if (state->changeSending == deviceSlotOf(devices, request) + 1)
         state->changeSending = 0;
 
@@ -280,6 +281,7 @@ static void deviceChangeApply(Devices *devices, DeviceRequest *request, const St
 
     /* a send's confirm no longer waited for: by its deadline, or its change's end */
     state = Device_StateOf(devices, device);
+
     if (!StateChange_IsSending(&request->change) && state->changeSending == deviceSlotOf(devices, request) + 1)
         state->changeSending = 0;
 

@@ -126,11 +126,15 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     if (!RestDevices_ParsePosition(call->body, &position, &fault))
     {
         if (!fault)
+        {
             RestApi_Error(answer, 400, REST_ERR_INVALID_JSON, call->route->path.address,
                           DC_STR("body contains invalid JSON"));
+        }
         else if (fault[0] == '\0')
+        {
             RestApi_Error(answer, 400, REST_ERR_MISSING_PARAMETER, call->route->path.address,
                           DC_STR("missing parameters in body"));
+        }
         else
         {
             U_sstream_put_str(&ss, "/");
@@ -245,7 +249,9 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
         RestDevices_List(CoreActor_Model(), &answer->json);
     }
     else if (path.kind == REST_DEVICES_DEVICE && call->method == HTTP_METHOD_DELETE)
+    {
         restDelete(call, &path);
+    }
     else if (path.kind == REST_DEVICES_DEVICE)
     {
         /* legacy's getDevice: a device not known is a 404 of no body */
@@ -265,11 +271,17 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
             answer->status = 200;
     }
     else if (path.kind == REST_DEVICES_POSITION)
+    {
         restPosition(call, &path);
+    }
     else if (path.kind == REST_DEVICES_COMMANDS)
+    {
         restCommands(call, &path);
+    }
     else if (path.kind == REST_DEVICES_REQUEST)
+    {
         restGetRequest(call, &path);
+    }
     else
     {
         /* /devices/requests, its WebSocket's path: a list of the open requests is not built */

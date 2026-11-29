@@ -140,13 +140,14 @@ static void stateChangeSync(StateChange *change, uint32_t nowMs)
    heard not at its value, has them all sent again, and one not heard is only read. */
 static void stateChangeAfterSync(StateChange *change, uint32_t nowMs)
 {
+    StateChangeTarget *target;
     int isWriteDue = 0;
     int isSendDue = 0;
     uint32_t i;
 
     for (i = 0; i < change->targetCount; i++)
     {
-        StateChangeTarget *target = &change->targets[i];
+        target = &change->targets[i];
 
         /* a report heard not at its value may be stale: read back first */
         if (target->isBySend && target->verified == STATE_CHANGE_NOT_SYNCED && target->isReadable &&
