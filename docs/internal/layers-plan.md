@@ -132,3 +132,14 @@ The C code knows no vendor: a vendor's quirk is data in its DDF, never a name or
 (at least as general rule) so ideally vendor specific quirks are part of the DDFs"). The
 three zcl_server held (TRADFRI's application version, Legrand's 0xF000, Busch-Jaeger's OTA
 ABORT) are `devices/quirks/`'s (`ddf-quirks.md`).
+
+**Left of the refactoring, 2026-11-29** (paused there for the release plan,
+`release-plan.md`): `core_action` and `CoreAction_Sink` named for the writes they carry;
+REST's reads given the state by a `CoreActor_ApiState()` of their own rather than
+through `CoreActor_ActionInputs()`, the writes' (`rest_actor.c`); `RT_ACTOR_MODEL` and
+"the model's actor" named for the core actor; `api_path`'s `ApiRoute_` prefix beside
+`ApiState_` and `ApiWrite_`; `RestGroups_Group`, which only a suite calls; the sims'
+raw 0x0104; `api_state` in the core's figure and `core.md`. Open for the owner: whether
+a module's header comment stays required (`coding-rules.md` §6), and whether the `++`
+rule stays as wide as the audit holds it, a condition, a return and an assignment too
+(§5).
