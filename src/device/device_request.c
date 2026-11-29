@@ -1231,6 +1231,47 @@ uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resour
     return deviceRequestMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
+const ModelItem *Device_ItemToBe(const Devices *devices, const ModelDevice *device, uint32_t resource,
+                                 const ModelItem *item)
+{
+    const Model *model = devices->model;
+    const ModelItem *toBe = item;
+    const ModelResource *sub;
+    const DeviceRequest *request;
+    uint32_t newest = 0;
+    uint32_t index;
+    uint32_t i;
+    uint32_t t;
+
+    if (!device || !item || resource >= device->resourceCount)
+        return item;
+
+    sub = &model->resources[device->firstResource + resource];
+
+    /* an item the sub-device reads from its device, the cascade's, is none of its requests' */
+    if (item < &model->items[sub->firstItem] || item >= &model->items[sub->firstItem + sub->itemCount])
+        return item;
+
+    index = (uint32_t)(item - &model->items[sub->firstItem]);
+
+    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    {
+        request = &devices->requests[i];
+
+        for (t = 0; request->id != 0 && request->device == Model_IndexOf(model, device) &&
+                    request->resource == resource && t < request->count; t++)
+        {
+            if (request->items[t] == index && request->id > newest)
+            {
+                newest = request->id;
+                toBe = &request->targets[t];
+            }
+        }
+    }
+
+    return toBe;
+}
+
 const DeviceRequest *Device_RequestOf(const Devices *devices, uint32_t id)
 {
     uint32_t i;

@@ -396,6 +396,11 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
 /* The open request of id; 0 when none is open of it, its event told. */
 const DeviceRequest *Device_RequestOf(const Devices *devices, uint32_t id);
 
+/* item of the device's sub-device as it is to be: the target of its newest open request, else
+   itself, as a command's run sees it. */
+const ModelItem *Device_ItemToBe(const Devices *devices, const ModelDevice *device, uint32_t resource,
+                                 const ModelItem *item);
+
 /* The open request of id ended as cancelled, and told; what was sent of it stays sent.
    DC_ERR_NOT_FOUND when none is open of it. */
 DcStatus Device_Cancel(Devices *devices, uint32_t id, uint32_t nowMs);
