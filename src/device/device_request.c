@@ -569,6 +569,37 @@ static int deviceIsSameRequest(const DeviceRequest *a, const DeviceRequest *b)
     return 1;
 }
 
+/* Two requests of commands that move the same state: a target item or a send's cluster in
+   common. The earlier, its target undone by the later, would send again over it. */
+static int deviceIsOverlapping(const DeviceRequest *a, const DeviceRequest *b)
+{
+    uint32_t i;
+    uint32_t j;
+
+    if (a->device != b->device || a->resource != b->resource || a->sendCount == 0 || b->sendCount == 0)
+        return 0;
+
+    for (i = 0; i < a->count; i++)
+    {
+        for (j = 0; j < b->count; j++)
+        {
+            if (a->items[i] == b->items[j])
+                return 1;
+        }
+    }
+
+    for (i = 0; i < a->sendCount; i++)
+    {
+        for (j = 0; j < b->sendCount; j++)
+        {
+            if (a->sends[i].cluster == b->sends[j].cluster)
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
 /* The request's targets checked, each against its item and its write; *refusal when one
    is refused. */
 static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
@@ -1156,10 +1187,12 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
         return 0;
     }
 
-    /* an open request of the same items in the same order gives way, as legacy's equal state change */
+    /* an open request of the same items in the same order gives way, as legacy's equal state change;
+       of commands, one that moves the same state, as legacy's tasks verify nothing to fight over */
     for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
-        if (devices->requests[i].id != 0 && deviceIsSameRequest(&devices->requests[i], &made))
+        if (devices->requests[i].id != 0 && (deviceIsSameRequest(&devices->requests[i], &made) ||
+                                             deviceIsOverlapping(&devices->requests[i], &made)))
             deviceChangeEnd(devices, &devices->requests[i], STATE_CHANGE_REPLACED, nowMs);
     }
 

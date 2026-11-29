@@ -1790,6 +1790,35 @@ static void testColorState(void)
           "its targets judged once the transition is over, a second after it");
 }
 
+/* Two requests that move the same state: the later takes the earlier's place, or the earlier,
+   seeing its target undone, would send again over it. */
+static void testColorOverlap(void)
+{
+    uint32_t first;
+
+    testColorItem("state/on", "true");
+    testColorItem("state/bri", "100");
+    CHECK(testPutState("{\"bri_inc\": 20}") == 200 && s_lightRequest != 0, "a step of the brightness");
+    first = s_lightRequest;
+    CHECK(testPutState("{\"bri\": 50}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
+          "then a move of it: the step gives way");
+
+    CHECK(testPutState("{\"xy\": [0.4, 0.4]}") == 200 && s_lightRequest != 0, "a colour by xy");
+    first = s_lightRequest;
+    CHECK(testPutState("{\"ct\": 300}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
+          "then a colour temperature, of the same cluster: the xy gives way, its colormode not to be sent for again");
+
+    CHECK(testPutState("{\"bri\": 120}") == 200 && s_lightRequest != 0, "a move, which also targets on");
+    first = s_lightRequest;
+    CHECK(testPutState("{\"on\": false}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
+          "then off: the move gives way, so it does not switch the light on again");
+
+    CHECK(testPutState("{\"alert\": \"select\"}") == 200 && s_lightRequest != 0, "an identify");
+    first = s_lightRequest;
+    CHECK(testPutState("{\"ct\": 350}") == 200 && Device_RequestOf(&s_test.devices, first),
+          "a colour temperature beside it: nothing shared, both open");
+}
+
 static void testColorCommands(void)
 {
     static const char *const items[] = { "/state_on_item.json", "/state_bri_item.json", "/state_ct_item.json",
@@ -1821,6 +1850,7 @@ static void testColorCommands(void)
     testSetCommands();
     testInterviewNamed(0, "M", "X10");
     testColorState();
+    testColorOverlap();
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with

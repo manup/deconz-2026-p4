@@ -209,6 +209,10 @@ its targets are not at their values after the state timeout. One request id, one
 when it is handled (`state-change-parity.md` §7).
 
 What a sub-device offers, as a GET gives it (its path with the REST face):
+A request replaces an open one of the same sub-device whose targets it shares an item of, or
+whose sends a cluster of: the earlier, its targets undone by the later, would otherwise send
+again over it (`state-change-parity.md`).
+
 
 ```json
 { "toggle": { "description": "Switches it to the other of on and off.",
