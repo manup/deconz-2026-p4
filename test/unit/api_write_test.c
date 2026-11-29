@@ -382,7 +382,7 @@ int main(void)
           "available, nothing asked");
 
     CHECK(testAct("/api/KEY/groups/3/action", "{\"on\": true, \"bri\": 100, \"transitiontime\": 5}") &&
-              Dc_streq(s_acted, "3 bri") && s_actedMs == 900 && s_actedAction.on && s_actedAction.bri == 100,
+              Dc_streq(s_acted, "3 bri/on") && s_actedMs == 900 && s_actedAction.on && s_actedAction.bri == 100,
           "a group's action: bri, on with it, groupcast; its lights read back after its transition");
     CHECK(s_write.answerCount == 3 && Dc_streq(s_write.answers[0].address, "/groups/3/action/on") &&
               Dc_streq(s_write.answers[0].text, "true") &&

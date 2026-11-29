@@ -523,10 +523,14 @@ static void testWrites(void)
                               "[{\"success\":{\"/groups/1/action/on\":true}},"
                               "{\"success\":{\"/groups/1/action/bri\":254}},"
                               "{\"success\":{\"/groups/1/action/transitiontime\":10}}]") &&
-              strcmp(s_acted, "bri=254") == 0 && s_actedMs == 1400 &&
+              strcmp(s_acted, "bri/on=254") == 0 && s_actedMs == 1400 &&
               ModelGroups_ByAddress(&s_model.groups, 1)->action.bri == 254 &&
               ModelGroups_ByAddress(&s_model.groups, 1)->action.on == 1,
           "PUT …/action: bri with on one Move to Level with On/Off, legacy's 255 as 254; its action kept");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 100}", 200,
+                              "[{\"success\":{\"/groups/1/action/bri\":100}}]") &&
+              strcmp(s_acted, "bri=100") == 0,
+          "bri alone: Move to Level, the lights not switched on, as legacy's");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": false, \"ct\": 300}", 200, 0) &&
               strcmp(s_acted, "ct=300 off") == 0 &&
               Dc_streq(ModelGroups_ByAddress(&s_model.groups, 1)->action.colormode, "ct"),

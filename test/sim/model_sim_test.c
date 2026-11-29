@@ -2514,7 +2514,7 @@ int main(int argc, char **argv)
     DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_ddfGeneric, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
-    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 16 && !refusal,
+    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 17 && !refusal,
           "the program's commands are read as it builds them in");
     CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,
           "and its function files, xiaomi:special's among them");

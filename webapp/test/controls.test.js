@@ -18,14 +18,22 @@ const light = {
     off: {params: {}, targets: ['state/on'], from: 'generic'},
     toggle: {params: {}, targets: ['state/on'], from: 'generic'},
     bri: {params: {bri: {datatype: 'UInt8', range: [1, 254]}, transitiontime: {datatype: 'UInt16', default: 4}},
-          targets: ['state/bri', 'state/on'], from: 'generic'},
+          targets: ['state/bri'], from: 'generic'},
+    'bri/on': {params: {bri: {datatype: 'UInt8', range: [1, 254]}, transitiontime: {datatype: 'UInt16', default: 4}},
+               targets: ['state/bri', 'state/on'], from: 'generic'},
     ct: {params: {ct: {datatype: 'UInt16', range: [153, 500]}}, targets: ['state/ct'], from: 'generic'},
 };
 
 test('a light offered on, off, bri and ct has a switch and both sliders, their ranges the commands\'', () => {
     assert.deepEqual(subControls('aa-01', 'Color temperature light', light),
-                     {uniqueid: 'aa-01', type: 'Color temperature light', onoff: true, bri: {min: 1, max: 254},
-                      ct: {min: 153, max: 500}});
+                     {uniqueid: 'aa-01', type: 'Color temperature light', onoff: true,
+                      bri: {min: 1, max: 254, command: 'bri/on'}, ct: {min: 153, max: 500}});
+});
+
+test('the slider switches a light on through bri/on; offered bri alone, it moves the brightness alone', () => {
+    const {'bri/on': _, ...plain} = light;
+
+    assert.deepEqual(subControls('aa-01', 'Dimmable light', plain).bri, {min: 1, max: 254, command: 'bri'});
 });
 
 test('a plug offered on and off alone has the switch; a sensor offered none has no control', () => {

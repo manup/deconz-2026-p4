@@ -21,17 +21,19 @@ function rangeOf(listing, command, param, fallback) {
     return Array.isArray(range) && range.length === 2 ? {min: range[0], max: range[1]} : fallback;
 }
 
-/* A sub-device's controls: on and off when it is offered both, brightness and colour
-   temperature when it is offered bri and ct. None: null. */
+/* A sub-device's controls: on and off when it is offered both, brightness when it is
+   offered bri/on, which switches it on as the slider moves, or else bri, and colour
+   temperature when it is offered ct; the brightness's command named. None: null. */
 export function subControls(uniqueid, type, listing) {
     if (!listing || typeof listing !== 'object')
         return null;
 
+    const briCommand = ['bri/on', 'bri'].find((name) => listing[name]) || null;
     const control = {
         uniqueid,
         type: type || '',
         onoff: Boolean(listing.on && listing.off),
-        bri: listing.bri ? rangeOf(listing, 'bri', 'bri', {min: 1, max: 254}) : null,
+        bri: briCommand ? {...rangeOf(listing, briCommand, 'bri', {min: 1, max: 254}), command: briCommand} : null,
         ct: listing.ct ? rangeOf(listing, 'ct', 'ct', {min: 153, max: 500}) : null,
     };
 

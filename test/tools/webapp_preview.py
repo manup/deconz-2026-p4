@@ -79,7 +79,10 @@ DELETED = set()                         # devices deleted by DELETE /devices/<un
 COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
 LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
                             "transitiontime": {"datatype": "UInt16", "default": 4}},
-                 "targets": ["state/bri", "state/on"], "from": "generic"}}
+                 "targets": ["state/bri"], "from": "generic"},
+         "bri/on": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
+                               "transitiontime": {"datatype": "UInt16", "default": 4}},
+                    "targets": ["state/bri", "state/on"], "from": "generic"}}
 COLOUR = {"ct": {"params": {"ct": {"datatype": "UInt16", "range": [153, 500]},
                             "transitiontime": {"datatype": "UInt16", "default": 4}},
                  "targets": ["state/ct"], "from": "generic"}}
@@ -259,9 +262,10 @@ def rest(method, parts, body):
                     state = LIGHTS[k]
                     if name in ("on", "off", "toggle"):
                         move(k, "state/on", {"on": True, "off": False}.get(name, not state["state/on"]))
-                    elif name == "bri":
+                    elif name in ("bri", "bri/on"):
                         move(k, "state/bri", int(params["bri"]))
-                        move(k, "state/on", True)
+                        if name == "bri/on":
+                            move(k, "state/on", True)
                     elif name == "ct":
                         move(k, "state/ct", int(params["ct"]))
                 return 200, [{"success": {"id": int(time.monotonic() * 1000) % 100000 + 1}}]

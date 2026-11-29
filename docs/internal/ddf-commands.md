@@ -151,7 +151,7 @@ is read, never sent for.
 `toggle` is §2's. And one with parameters, to show them, not among the first:
 
 ```json
-{ "schema": "resourcecommand1.schema.json", "id": "bri",
+{ "schema": "resourcecommand1.schema.json", "id": "bri/on",
   "description": "Moves to a brightness, switching it on.",
   "params": [
     { "name": "bri", "datatype": "UInt8", "range": [1, 254],
@@ -163,10 +163,14 @@ is read, never sent for.
     "state/bri": "Param.bri",
     "state/on": "true"
   },
-  "requires": [ "state/bri" ],
+  "requires": [ "state/bri", "state/on" ],
   "send": { "fn": "zcl:cmd", "ep": 0, "cl": "0x0008", "cmd": "0x04",
             "eval": "('00' + Param.bri.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)" } }
 ```
+
+`bri` is the same without `state/on`: Move to Level (0x00), which leaves a light off as legacy's
+`bri` does, so `config/bri/execute_if_off` only sets the level. A group's `bri` beside `on`, as
+legacy's, and the web app's slider are `bri/on`.
 
 ## 6. A DDF's changes
 
@@ -220,10 +224,10 @@ What a sub-device offers, as a GET gives it (its path with the REST face):
 ```json
 { "toggle": { "description": "Switches it to the other of on and off.",
               "params": {}, "targets": [ "state/on" ], "from": "generic" },
-  "bri": { "description": "Moves to a brightness, switching it on.",
-           "params": { "bri": { "datatype": "UInt8", "range": [1, 254] },
-                       "transitiontime": { "datatype": "UInt16", "default": 4 } },
-           "targets": [ "state/bri", "state/on" ], "from": "generic" } }
+  "bri/on": { "description": "Moves to a brightness, switching it on.",
+              "params": { "bri": { "datatype": "UInt8", "range": [1, 254] },
+                          "transitiontime": { "datatype": "UInt16", "default": 4 } },
+              "targets": [ "state/bri", "state/on" ], "from": "generic" } }
 ```
 
 `from` is `generic`, `ddf` (a generic one the DDF changed) or `own` (the DDF's own). All
@@ -260,7 +264,7 @@ for comment.
 | --- | --- | --- |
 | A generic command's file, and a DDF's `commands` | `DdfGeneric_AddCommandFile`, `ddf_compile.c` | `unit.ddf_compile` |
 | `on`, `off`, `toggle`, built in; a user's of the same id in its place | `devices/generic/commands/`, `DdfCommands_Load`, `DdfScan_Commands` | `sim.model` commands |
-| `bri` (§5's, 1 to 254, Move to Level with On/Off) and `ct` (153 to 500 mired, Move to Color Temperature), each with legacy's `transitiontime`, 4 by default, built in 2026-11-24 for the web app's controls | `devices/generic/commands/` | `unit.model` level commands |
+| `bri` (1 to 254, Move to Level), `bri/on` (§5's, Move to Level with On/Off) and `ct` (153 to 500 mired, Move to Color Temperature), each with legacy's `transitiontime`, 4 by default, built in 2026-11-24 for the web app's controls | `devices/generic/commands/` | `unit.model` level commands |
 | What a sub-device is offered: by `requires`, a DDF's changes field by field, `disabled`, its own | `Device_CommandAt`, `Device_CommandOf` | `unit.model` commands; `sim.model` commands |
 | `Param`; a send's `Item` its first target, `R.item()` its others, at their values | `js_run.h`, `device_parse.c` | `unit.js`; `unit.model` commands |
 | A request of commands: each checked, its targets from the items as they are to be, its frames | `Device_RequestCommands` | `sim.model` commands |

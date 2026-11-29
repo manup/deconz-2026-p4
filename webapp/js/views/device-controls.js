@@ -184,7 +184,7 @@ function createControl(api, ieee, control, note) {
 
     if (control.bri) {
         const bri = slider('Brightness', control.bri, {figureOf: (v) => percentOf(v) + ' %', near: 1, kind: 'bri'},
-                           (v) => send('bri', {bri: v}));
+                           (v) => send(control.bri.command, {bri: v}));
         parts.push(['state/bri', bri]);
         element.append(bri.element);
     }

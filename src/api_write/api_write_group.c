@@ -171,7 +171,10 @@ static void apiWriteGroupCommands(ApiWrite *write, const ModelGroup *group, cons
     if (keys->hasOn && keys->isOn && !keys->hasBri)
         apiWriteGroupCommand(write, "on", 0, 0, 0, 0);
 
-    if (keys->hasBri && !isOff)
+    /* with on, Move to Level with On/Off, else Move to Level, as legacy's */
+    if (keys->hasBri && !isOff && keys->hasOn)
+        apiWriteGroupCommand(write, "bri/on", "bri", keys->bri, keys->hasTt, keys->tt);
+    else if (keys->hasBri && !isOff)
         apiWriteGroupCommand(write, "bri", "bri", keys->bri, keys->hasTt, keys->tt);
 
     if (keys->hasCt)

@@ -1518,7 +1518,7 @@ static void testGroupCommands(void)
     params[1].name = "transitiontime";
     params[1].value = Js_Number(10);
     commands[0].name = "on";
-    commands[1].name = "bri";
+    commands[1].name = "bri/on";
     commands[1].params = params;
     commands[1].paramCount = 2;
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
@@ -1564,7 +1564,7 @@ static void testLevelCommands(void)
     testInit();
     testLoadDdf();
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 16 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 17 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM) == DC_OK &&
               Ddf_Compile(s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
                           &ddf, &report) == DC_OK,
@@ -1583,9 +1583,14 @@ static void testLevelCommands(void)
     id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
     request = Device_RequestOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0008 &&
-              request->sends[0].command == 0x04 && request->sends[0].length == 3 && request->sends[0].payload[0] == 200 &&
-              request->sends[0].payload[1] == 4 && request->sends[0].payload[2] == 0,
-          "bri 200: Move to Level with On/Off to 200 over 0.4 s");
+              request->sends[0].command == 0x00 && request->sends[0].length == 3 && request->sends[0].payload[0] == 200 &&
+              request->sends[0].payload[1] == 4 && request->sends[0].payload[2] == 0 && request->count == 1,
+          "bri 200: Move to Level to 200 over 0.4 s, as legacy's light: the light not switched on");
+    command.name = "bri/on";
+    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
+    request = Device_RequestOf(&s_test.devices, id);
+    CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x04 && request->count == 2,
+          "bri/on: Move to Level with On/Off, its targets the brightness and on");
 
     params[0].name = "ct";
     params[0].value = Js_Number(370);
@@ -1875,7 +1880,7 @@ static void testColorOverlap(void)
     CHECK(request && request->count == 0 && request->sendCount == 1,
           "the move still to be sent or confirmed, its targets given up: the step would undo them");
     testColorSendAll();
-    CHECK(testColorSentSince(from, 0x0008, 0x04) == 1 && testColorSentSince(from, 0x0008, 0x02) == 1 &&
+    CHECK(testColorSentSince(from, 0x0008, 0x00) == 1 && testColorSentSince(from, 0x0008, 0x02) == 1 &&
               !Device_RequestOf(&s_test.devices, first),
           "the move then the step, both done once confirmed");
 
@@ -1892,11 +1897,11 @@ static void testColorOverlap(void)
     CHECK(testPutState("{\"ct\": 300}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
           "then a colour temperature, of the same cluster: the xy, out, gives way, its colormode not sent for again");
 
-    CHECK(testPutState("{\"bri\": 120}") == 200 && s_lightRequest != 0, "a move");
+    CHECK(testPutState("{\"ct\": 400}") == 200 && s_lightRequest != 0, "a colour temperature");
     first = s_lightRequest;
-    CHECK(testPutState("{\"on\": false}") == 200 && s_lightRequest != 0, "then off before the move is out");
+    CHECK(testPutState("{\"xy\": [0.3, 0.3]}") == 200 && s_lightRequest != 0, "then xy before it is out");
     request = Device_RequestOf(&s_test.devices, first);
-    CHECK(request && request->count == 0, "the move verifies nothing more, so it does not switch the light on again");
+    CHECK(request && request->count == 0, "the colour temperature verifies nothing more, so it does not undo the xy");
     testColorSendAll();
 
     CHECK(testPutState("{\"alert\": \"select\"}") == 200 && s_lightRequest != 0, "an identify");
@@ -1927,7 +1932,7 @@ static void testColorCommands(void)
         loaded += (uint32_t)testBuiltInItem(items[i]);
 
     CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 16 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 17 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM) == DC_OK &&
               Ddf_Compile(s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
                           512, &ddf, &report) == DC_OK,
