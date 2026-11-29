@@ -269,7 +269,7 @@ An error with status 200 is an entry of the answer's list. Its address is its ke
 | Status | Error | When |
 | --- | --- | --- |
 | 400 | 2, `body contains invalid JSON` | The body isn't a JSON object, or it has no keys. |
-| 404 | 3, `resource, /lights/<id>/state, not available` | No light has this id. |
+| 404 | 3, `resource, /lights/<id>, not available` | No light has this id. The address is the light's, `/lights/<id>`. |
 | 200 | 202, `resource, /lights/<id>/state, is not modifiable. Device is not reachable.` | The light isn't reachable. This is the whole answer, and nothing is sent. |
 | 200 | 6, `parameter, <key>, not available` | The light can't do the key, or it is none of the keys above. |
 | 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range, such as `"on": "yes"`, `"bri": 300` or `"xy": [1.2, 0.3]`. |

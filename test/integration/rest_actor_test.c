@@ -494,9 +494,9 @@ static void testNotAvailable(uint16_t port)
           "a light not known: legacy's resource not available");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/lights/1/state HTTP/1.1\r\nHost: localhost\r\n"
                                       "Content-Length: 11\r\n\r\n{\"on\":true}");
-    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1/state\","
-                                      "\"description\":\"resource, /lights/1/state, not available\",\"type\":3}}]"),
-          "a state of a light not known: resource not available");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1\","
+                                      "\"description\":\"resource, /lights/1, not available\",\"type\":3}}]"),
+          "a state of a light not known: resource not available, of the light, as legacy's");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
     CHECK(testIs(body, "HTTP/1.1 404",
                  "[{\"error\":{\"address\":\"/devices\",\"description\":\"method, PUT, not available for resource, /devices\",\"type\":4}}]"),

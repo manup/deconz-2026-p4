@@ -2284,7 +2284,8 @@ static void testPlugLightState(const DevAttribute *onOff)
                                    "invalid JSON\",\"type\":2}}]") == 0,
           "a body that is no object: invalid JSON");
     CHECK(testLightState(9, "{\"on\": true}") == 404 &&
-          strstr(s_lightRest.json, "\"resource, /lights/9/state, not available\"") != 0, "a light not known");
+          strstr(s_lightRest.json, "{\"address\":\"/lights/9\",\"description\":\"resource, /lights/9, not available\"") != 0,
+          "a light not known: legacy's not available, of the light's address");
 }
 
 static uint32_t testCommands(const DeviceCommandIn *commands, uint32_t count, DeviceRefusal *refusal)

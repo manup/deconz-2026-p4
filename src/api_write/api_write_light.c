@@ -819,7 +819,9 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
 {
     const ApiWriteInputs *in = write->in;
     char stateText[API_WRITE_ADDRESS_MAX];
+    char lightText[API_WRITE_ADDRESS_MAX];
     DcStr state = apiWriteLightAddress(id, 0, stateText, sizeof(stateText));
+    DcStr light = ApiWriteInner_Address("/lights/", id, "", 0, lightText, sizeof(lightText));
     const ModelItem *reachable;
     ApiWriteLightKeys keys;
     uint32_t requestId = 0;
@@ -827,8 +829,13 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
 
     write->object.device = Model_ByRestId(in->state.model, MODEL_REST_KIND_LIGHTS, id, &write->object.resource);
 
+    /* no such light: legacy's not available, of the light's address */
     if (!write->object.device)
-        return 0;
+    {
+        ApiWriteInner_Fault(write, 404, API_WRITE_ERR_RESOURCE_NOT_AVAILABLE, light, "resource, ", lightText,
+                            ", not available", "");
+        return 1;
+    }
 
     reachable = apiWriteLightItem(write, "state/reachable");
 
