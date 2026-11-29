@@ -181,9 +181,10 @@ static void testLegacyAnswers(void)
     Dc_memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, room, sizeof(room));
     RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_GET, REST_CALL_NO_METHOD);
-    CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"method, GET, not "
-                                    "available for resource, /lights/1\",\"type\":4}}]"),
-          "a GET of a path known without it: method not available");
+    CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"resource, /lights/1, "
+                                    "not available\",\"type\":3}}]"),
+          "a GET of a path known without it: resource not available too, as legacy answers any GET its "
+          "module leaves");
 
     Dc_memset(&answer, 0, sizeof(answer));
     JsonWrite_Init(&answer.json, room, sizeof(room));

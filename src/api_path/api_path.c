@@ -113,7 +113,7 @@ static void apiRouteLights(const DcStr *parts, uint32_t count, HttpMethod method
     else if (count == 1 && !DcStr_EqualText(parts[0], "new"))
         apiRouteIs(out, API_ROUTE_LIGHT, apiRouteHas(method, 1, 0, 0, 0));
     else if (count == 2 && DcStr_EqualText(parts[1], "state"))
-        apiRouteIs(out, API_ROUTE_LIGHT_STATE, method == HTTP_METHOD_PUT);
+        apiRouteIs(out, API_ROUTE_LIGHT_STATE, apiRouteIsPut(method));
 
     if (out->kind != API_ROUTE_NONE && count > 0)
         apiRouteId(parts, out);
@@ -209,7 +209,7 @@ void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
     else if (DcStr_EqualText(resource, "schedules"))
         apiRouteList(API_ROUTE_SCHEDULES, API_ROUTE_SCHEDULE, parts, count, method, out);
     else if (DcStr_EqualText(resource, "config") && count == 0)
-        apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, 0, 0));
+        apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, 0));
 }
 
 /* the route's id, of a kind that takes one */

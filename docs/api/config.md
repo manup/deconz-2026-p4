@@ -121,7 +121,7 @@ Besides a call's own errors:
 | Status | Error | When |
 | --- | --- | --- |
 | 403 | 1, `unauthorized user` | The key isn't known. `GET /api/config`, without a key, gives this too. |
-| 404 | 4, `method, <method>, not available for resource, <path>` | A method other than PUT on `/config`, such as `GET /api/<apikey>/config`, or other than GET on a path below it. |
+| 404 | 4, `method, <method>, not available for resource, <path>` | A method other than GET, PUT or PATCH on `/config`, such as `POST`, or other than GET on a path below it. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path below `/config`, such as `/config/whitelist`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
 

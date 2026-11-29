@@ -295,8 +295,8 @@ Besides a call's own errors:
 | Status | Error | When |
 | --- | --- | --- |
 | 403 | 1, `unauthorized user` | The key isn't known. |
-| 404 | 3, `resource, <path>, not available` | A GET of a path `/lights` doesn't have, such as `/lights/new`. |
-| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/lights` doesn't have, or a method a path doesn't take, such as `PUT /lights` or `GET /lights/5/state`. |
+| 404 | 3, `resource, <path>, not available` | A GET of a path `/lights` doesn't have or doesn't read, such as `/lights/new` or `/lights/5/state`. |
+| 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/lights` doesn't have, or a method a path doesn't take, such as `PUT /lights`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
 
 ## Related docs

@@ -55,7 +55,7 @@ void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod
     char text[REST_ERROR_TEXT_MAX];
     U_SStream ss;
 
-    if (method == HTTP_METHOD_GET && result == REST_CALL_NO_PATH)
+    if (method == HTTP_METHOD_GET && result != REST_CALL_ANSWERED)
     {
         RestApi_NotAvailableResource(answer, route);
         return;

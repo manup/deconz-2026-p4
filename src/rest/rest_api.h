@@ -98,8 +98,9 @@ void RestApi_ErrorEntry(JsonWrite *out, uint32_t type, DcStr address, DcStr desc
 /* "resource, <r>, not available" */
 void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route);
 
-/* A call no resource answered, as legacy's: "resource, <r>, not available" for a GET of a
-   path not known, else "method, <m>, not available for resource, <r>". */
+/* A call no resource answered, as legacy's: "resource, <r>, not available" for a GET, of a
+   path not known or one of other methods alone, else "method, <m>, not available for
+   resource, <r>". */
 void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result);
 
 /* [{"success": {"id": id}}], as legacy answers what it made or removed */
