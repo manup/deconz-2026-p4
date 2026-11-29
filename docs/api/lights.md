@@ -201,6 +201,8 @@ Switches a light, dims it, sets its colour or makes it alert, in one go.
 | `alert` | string | `select` blinks for 2 seconds, `lselect` for 15, `none` stops; `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are the light's own effects. |
 | `transitiontime` | number | How long a change of brightness or colour takes, in tenths of a second, a whole number from 0 to 65535. Without it, 4. It has no effect on `on`. |
 
+A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number, as legacy deCONZ rounds it.
+
 One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
 
 A key works only on a light that can do it: `bri` and `bri_inc` on a light with `state.bri`, `xy` on one with `state.x`, `hue` and `sat` on one with both, `ct` on one with `state.ct`, `effect` on one with `state.effect`, `alert` on one with `state.alert`. Any other key gets error 6.

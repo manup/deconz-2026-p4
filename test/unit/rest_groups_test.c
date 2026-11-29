@@ -531,6 +531,10 @@ static void testWrites(void)
                               "[{\"success\":{\"/groups/1/action/bri\":100}}]") &&
               strcmp(s_acted, "bri=100") == 0,
           "bri alone: Move to Level, the lights not switched on, as legacy's");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 99.6}", 200,
+                              "[{\"success\":{\"/groups/1/action/bri\":100}}]") &&
+              strcmp(s_acted, "bri=100") == 0,
+          "a fraction rounded, as legacy's toUInt rounds a double; its success the brightness sent, as 255's is 254");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": false, \"ct\": 300}", 200, 0) &&
               strcmp(s_acted, "ct=300 off") == 0 &&
               Dc_streq(ModelGroups_ByAddress(&s_model.groups, 1)->action.colormode, "ct"),

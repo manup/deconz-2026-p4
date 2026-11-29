@@ -90,12 +90,14 @@ static int apiWriteGroupOn(ApiWrite *write, const ModelGroup *group, uint16_t id
 /* key, bri, ct or transitiontime, in legacy's bounds; 0 and its fault outside them */
 static int apiWriteGroupNumber(ApiWrite *write, uint16_t id, const JsonKey *key, ApiWriteGroupKeys *out)
 {
-    double max = UINT16_MAX;
+    int64_t max = UINT16_MAX;
+    int64_t value = 0;
 
     if (Dc_streq(key->name, "bri"))
         max = API_WRITE_BRI_MAX;
 
-    if (key->value != JSON_KEY_NUMBER || !key->isInteger || key->number < 0 || key->number > max)
+    /* a fraction rounded, as legacy's toUInt rounds a double */
+    if (!ApiWriteInner_Whole(key, 0, max, &value))
     {
         apiWriteGroupFault(write, id, API_WRITE_ERR_INVALID_VALUE, key, "invalid value, ", key->text,
                              ", for parameter, ", key->name);
@@ -105,17 +107,17 @@ static int apiWriteGroupNumber(ApiWrite *write, uint16_t id, const JsonKey *key,
     if (Dc_streq(key->name, "bri"))
     {
         out->hasBri = 1;
-        out->bri = ApiWriteInner_Clamp((int64_t)key->number, API_WRITE_GROUP_BRI_MIN, API_WRITE_BRI_LEVEL_MAX);
+        out->bri = ApiWriteInner_Clamp(value, API_WRITE_GROUP_BRI_MIN, API_WRITE_BRI_LEVEL_MAX);
     }
     else if (Dc_streq(key->name, "ct"))
     {
         out->hasCt = 1;
-        out->ct = (int64_t)key->number;
+        out->ct = value;
     }
     else
     {
         out->hasTt = 1;
-        out->tt = ApiWriteInner_Clamp((int64_t)key->number, 0, API_WRITE_TT_MAX);
+        out->tt = ApiWriteInner_Clamp(value, 0, API_WRITE_TT_MAX);
     }
 
     return 1;

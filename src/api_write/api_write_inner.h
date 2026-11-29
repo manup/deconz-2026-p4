@@ -87,6 +87,10 @@ DcStr ApiWriteInner_Address(const char *prefix, uint32_t id, const char *rest, c
 
 int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max);
 
+/* A key's number rounded as legacy's toInt or toUInt of a JSON number rounds it, Qt's qRound64:
+   1 and it in *value when that is in min to max; 0 for any other value. */
+int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *value);
+
 /* A command with its parameter when it has one; another parameter of the last, transitiontime
    one. DC_ERR_NO_SPACE, and the write marked full, when its pool is: the caller's handler then
    sends none of the write's commands. */

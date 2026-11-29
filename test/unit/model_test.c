@@ -1449,6 +1449,12 @@ static void testLightState(void)
                                     "\"type\":201}}]") && s_lightRequest == 0,
           "bri while the light is off: legacy's device off, nothing asked");
 
+    CHECK(testPutState("{\"on\": true, \"bri\": 99.6, \"transitiontime\": 9.5}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
+                                    "{\"success\":{\"/lights/1/state/bri\":100}}]") &&
+              Device_RequestOf(&s_test.devices, s_lightRequest) &&
+              Device_RequestOf(&s_test.devices, s_lightRequest)->sends[1].payload[1] == 10,
+          "a fraction rounded, as legacy's toUInt rounds a double with qRound64: bri 100, 1 s");
     CHECK(testPutState("{\"transitiontime\": 20, \"bri\": 255, \"on\": true}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":254}}]"),

@@ -12,6 +12,7 @@
 #include "json_write.h"
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
+#include "pl.h"
 
 void ApiWriteInner_Begin(ApiWrite *write, const ApiWriteInputs *in)
 {
@@ -197,6 +198,22 @@ int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max)
         return max;
 
     return value;
+}
+
+int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *value)
+{
+    double rounded;
+
+    if (key->value != JSON_KEY_NUMBER)
+        return 0;
+
+    rounded = Pl_Floor(key->number + 0.5);
+
+    if (rounded < (double)min || rounded > (double)max)
+        return 0;
+
+    *value = (int64_t)rounded;
+    return 1;
 }
 
 DcStatus ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param, int64_t value)
