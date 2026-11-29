@@ -492,16 +492,22 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
     JsonWrite_ObjectEnd(out);
 }
 
-/* the top's attr/ item of name: the first sub-device's that has it */
+/* the top's attr/ item of name: the first sub-device's that has it public */
 static const ModelItem *restTopItem(const Model *model, const ModelDevice *device, const char *name)
 {
     const ModelItem *item = 0;
     uint32_t r;
 
-    for (r = 0; !item && r < device->resourceCount; r++)
+    /* the first sub-device whose item is public, as legacy looks past one that is not */
+    for (r = 0; r < device->resourceCount; r++)
+    {
         item = Model_ItemOf(model, device, r, name);
 
-    return Model_Value(model, item);
+        if (item && item->isPublic)
+            return Model_Value(model, item);
+    }
+
+    return 0;
 }
 
 /* The top's keys, in a QMap's order as legacy's: of the device's own resource, of its first
