@@ -52,7 +52,8 @@ void StateChange_Start(StateChange *change, const StateChangeSpec *spec, uint32_
 
     change->state = STATE_CHANGE_CALL;
 
-    if (spec->isVerifyFirst)
+    /* sends alone have nothing to verify first */
+    if (spec->isVerifyFirst && count > 0)
     {
         change->state = STATE_CHANGE_SYNC;
         change->deadlineMs = nowMs + stateTimeoutMs;
@@ -231,7 +232,7 @@ static void stateChangeTurn(StateChange *change, uint32_t nowMs, StateChangeActi
     }
 }
 
-static void stateChangeConfirmed(StateChange *change, uint32_t nowMs)
+static void stateChangeConfirmed(StateChange *change, uint32_t nowMs, StateChangeAction *action)
 {
     StateChangeTarget *target = &change->targets[change->head];
     uint32_t i;
@@ -263,6 +264,13 @@ static void stateChangeConfirmed(StateChange *change, uint32_t nowMs)
             stateChangeNextWrite(change, 0) < change->targetCount)
         {
             change->state = STATE_CHANGE_CALL;
+            return;
+        }
+
+        /* sends alone, nothing to hear: done once confirmed, as legacy's tasks are */
+        if (change->targetCount == 0)
+        {
+            stateChangeEnd(change, STATE_CHANGE_FINISHED, action);
             return;
         }
 
@@ -337,7 +345,7 @@ void StateChange_Handle(StateChange *change, const StateChangeEvent *event, Stat
         break;
 
     case STATE_CHANGE_EV_CONFIRMED:
-        stateChangeConfirmed(change, event->nowMs);
+        stateChangeConfirmed(change, event->nowMs, action);
         break;
 
     case STATE_CHANGE_EV_NOT_SENT:
@@ -404,7 +412,7 @@ void StateChange_Handle(StateChange *change, const StateChangeEvent *event, Stat
 
 int StateChange_IsOpen(const StateChange *change)
 {
-    return change->result == STATE_CHANGE_OPEN && change->targetCount > 0;
+    return change->result == STATE_CHANGE_OPEN && (change->targetCount > 0 || change->sendCount > 0);
 }
 
 int StateChange_WantsTurn(const StateChange *change)

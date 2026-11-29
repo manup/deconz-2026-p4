@@ -70,7 +70,7 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
     DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
     DEVICE_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
-    DEVICE_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify: how it ends is not decided */
+    DEVICE_REFUSED_NO_TARGETS = 11,  /* a command with nothing to verify and nothing to send */
     DEVICE_REFUSED_NO_SEND = 12,     /* its send is no zcl:cmd with a cluster and a command */
     DEVICE_REFUSED_NOT_SENT = 13     /* a group's command the network did not take */
 } DeviceRefusal;

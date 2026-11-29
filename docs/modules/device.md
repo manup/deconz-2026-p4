@@ -22,7 +22,7 @@ The core actor turns the layer, and everything the layer wants sent leaves throu
 
 **device_request** carries out a REST command. It checks the whole request before it sends anything, so a request is either taken whole or refused with a reason.
 
-**state_change** sees a request through. It sends the frames and watches the items until the device shows the new values; if they don't arrive, it reads them back or sends again.
+**state_change** sees a request through. It sends the frames and watches the items until the device shows the new values; if they don't arrive, it reads them back or sends again. A request with nothing to watch, such as an identify, is done once its frames are sent.
 
 **device_neighbors** reads the coordinator's and each reachable router's neighbour table in turn, one a minute, page by page with ZDP's Mgmt_Lqi_req. The coordinator answers its own through the stack's loopback. A table replaces the old one in the model only once it is read whole.
 

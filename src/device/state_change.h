@@ -27,7 +27,8 @@
    lost or late, and a toggle sent twice undoes itself: a target heard not at its value
    is read back first, and only when the read's answer disagrees too are the sends sent
    again, all of them, as legacy calls its function again; one not heard is read, never
-   sent for.
+   sent for. A change of sends and no target, an identify or a stop, is FINISHED once its
+   last send is confirmed, as legacy's task is done once sent.
 
    Where legacy does otherwise: a change has a deadline of its own, where legacy's is
    seen at the device's next event; a target with no read function is verified by its
@@ -57,7 +58,7 @@ typedef enum StateChangeState
 typedef enum StateChangeResult
 {
     STATE_CHANGE_OPEN = 0,
-    STATE_CHANGE_FINISHED = 1,      /* every target heard at its value */
+    STATE_CHANGE_FINISHED = 1,      /* every target heard at its value, or with none every send confirmed */
     STATE_CHANGE_FAILED = 2,        /* not so within the change's timeout */
     STATE_CHANGE_REFUSED = 3,       /* the device answered a write or a send with another status than SUCCESS */
     STATE_CHANGE_CANCELLED = 4,

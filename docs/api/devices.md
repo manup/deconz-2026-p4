@@ -189,7 +189,7 @@ Host: localhost
 | `description` | string | What the command does; `""` if it has no description. |
 | `from` | string | Where the command comes from. `generic`: a gateway command, offered because the sub-device has the item it sets. `ddf`: a gateway command that the device's DDF names. `own`: a command the device's DDF defines itself. |
 | `params` | object | Each parameter by name: its `datatype`, its `default` if it has one, and its `range` as `[min, max]` if it has one. |
-| `targets` | list | The items the command sets. Get a request reports on these. |
+| `targets` | list | The items the command sets. Get a request reports on these. A command of none, such as `identify`, is done once the device has its frame. |
 
 **Errors**
 
@@ -241,7 +241,7 @@ A refused POST makes no request. In a refusal, `n` is the position of the refuse
 | 400 | 6, `command n: a parameter it has not, or one missing or out of range` | A parameter is unknown, missing, of the wrong type, or out of range. |
 | 400 | 11, `command n: no command, or more than one request takes` | The list is empty, or the commands set more items than one request can hold. |
 | 400 | 7, `command n: a value it reads is not known yet` | The command needs a value the device hasn't reported since the gateway started, such as `toggle` on a plug not heard from yet. |
-| 400 | 7, `command n: an item it has not`, `an item that is not writable`, `a value it does not take`, `a command with nothing to verify` or `a command that cannot be sent` | The command doesn't fit this sub-device; the text says why. |
+| 400 | 7, `command n: an item it has not`, `an item that is not writable`, `a value it does not take`, `a command with nothing to do` or `a command that cannot be sent` | The command doesn't fit this sub-device; the text says why. |
 | 503 | 951, `command n: too many requests open` | The gateway has no room for another open request. Try again once one has ended. |
 
 ### Get a request

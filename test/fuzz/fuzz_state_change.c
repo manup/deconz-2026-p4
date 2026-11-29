@@ -22,9 +22,11 @@
 
 #define FUZZ_CHANGE_EVENTS 256
 
-static void fuzzCheck(const StateChange *change, const StateChangeAction *action, StateChangeResult before)
+static void fuzzCheck(const StateChange *change, const StateChangeAction *action, StateChangeResult before,
+                      StateChangeEventType type)
 {
     uint32_t atMs;
+    uint32_t i;
 
     FUZZ_REQUIRE(change->targetCount <= STATE_CHANGE_TARGET_MAX);
     FUZZ_REQUIRE(!StateChange_IsOpen(change) || StateChange_Deadline(change, &atMs));
@@ -43,6 +45,14 @@ static void fuzzCheck(const StateChange *change, const StateChangeAction *action
         FUZZ_REQUIRE(!change->targets[action->target].isBySend);
 
     FUZZ_REQUIRE(action->isDone == (before == STATE_CHANGE_OPEN && change->result != STATE_CHANGE_OPEN));
+
+    /* sends alone are done only once each is confirmed, or told they are */
+    if (change->targetCount == 0 && action->isDone && change->result == STATE_CHANGE_FINISHED &&
+        type != STATE_CHANGE_EV_END)
+    {
+        for (i = 0; i < change->sendCount && i < STATE_CHANGE_SEND_MAX; i++)
+            FUZZ_REQUIRE(change->sends[i].isSent);
+    }
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -62,7 +72,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     Fuzz_Begin(&in, data, size);
     memset(&spec, 0, sizeof(spec));
     nowMs = (uint32_t)Fuzz_Byte(&in) << 24;
-    count = 1 + Fuzz_Byte(&in) % STATE_CHANGE_TARGET_MAX;
+    count = Fuzz_Byte(&in) % (STATE_CHANGE_TARGET_MAX + 1);
     spec.targetCount = count;
     choice = Fuzz_Byte(&in);
 
@@ -75,6 +85,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         spec.isBySend[i] = (choice >> i) & 1;
 
     spec.sendCount = Fuzz_Byte(&in) % (STATE_CHANGE_SEND_MAX + 2);
+
+    /* a change of no target is one of sends alone */
+    if (count == 0 && spec.sendCount == 0)
+        spec.sendCount = 1;
     spec.isVerifyFirst = Fuzz_Byte(&in) & 1;
     spec.stateTimeoutMs = (uint32_t)Fuzz_Byte(&in) * 100u;
     spec.changeMs = (uint32_t)Fuzz_Byte(&in) * 1000u;
@@ -93,7 +107,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         event.result = (StateChangeResult)((choice >> 4) % 7);
         before = change.result;
         StateChange_Handle(&change, &event, &action);
-        fuzzCheck(&change, &action, before);
+        fuzzCheck(&change, &action, before, event.type);
     }
 
     /* deadlines alone end it, and by its timeout */
@@ -107,7 +121,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         event.nowMs = change.endMs;
         before = change.result;
         StateChange_Handle(&change, &event, &action);
-        fuzzCheck(&change, &action, before);
+        fuzzCheck(&change, &action, before, event.type);
     }
 
     FUZZ_REQUIRE(!StateChange_IsOpen(&change));

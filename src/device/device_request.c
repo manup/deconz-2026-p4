@@ -556,7 +556,8 @@ static int deviceIsSameRequest(const DeviceRequest *a, const DeviceRequest *b)
 {
     uint32_t t;
 
-    if (a->device != b->device || a->resource != b->resource || a->count != b->count)
+    /* a request of sends alone holds no item another could take over */
+    if (a->device != b->device || a->resource != b->resource || a->count != b->count || a->count == 0)
         return 0;
 
     for (t = 0; t < a->count; t++)
@@ -992,7 +993,8 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
         if (!Device_CommandOf(devices, device, made->resource, ask->commands[i].name, &command))
             return DEVICE_REFUSED_NO_COMMAND;
 
-        if (command.targetCount == 0)
+        /* one of a send alone is done once its frame is confirmed */
+        if (command.targetCount == 0 && !command.hasSend)
             return DEVICE_REFUSED_NO_TARGETS;
 
         refusal = deviceCommandParams(devices, &command, &ask->commands[i], params);

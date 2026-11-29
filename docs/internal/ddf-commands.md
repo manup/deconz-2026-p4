@@ -88,7 +88,8 @@ The functions an item's `write` has, with what a command needs:
 
 A send asks for no default response; a Default Response the device sends anyway, of the
 send's cluster, sequence number and command, with another status than SUCCESS, ends the
-request refused. A command with no targets is refused for now: how it ends is open (§9).
+request refused. A command with a send and no targets, an identify or a stop, is done once its
+frame is confirmed, as legacy's task is (§9); one with neither is refused.
 
 ## 4. Its JavaScript
 
@@ -232,7 +233,7 @@ request asks for them, so a user's file reaches every DDF.
 | Question | Answer |
 | --- | --- |
 | 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval", and "what I mean is that the payload might be a static value or a computed one": a string of hex octets, static in `payload` or computed by an `eval`, as legacy's; no typed fields (§3) |
-| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants |
+| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants. Built 2026-11-29 as done once confirmed, as legacy's tasks, for `alert` and the steps' stop, pending the owner |
 | 3. Where the files are | "this tree": §8 |
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
 | 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |
