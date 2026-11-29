@@ -1,0 +1,13 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "bri/stop",
+  "description": "Stops a move or a step of the brightness.",
+  "params": [],
+  "requires": [ "state/bri" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0008",
+    "cmd": "0x03"
+  }
+}

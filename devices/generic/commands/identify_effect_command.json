@@ -1,0 +1,16 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "identify/effect",
+  "description": "Shows an effect of the Identify cluster.",
+  "params": [
+    { "name": "effect", "datatype": "UInt8", "description": "Its identifier: 0 blink, 1 breathe, 2 okay, 11 channel change, 254 finish, 255 stop." }
+  ],
+  "requires": [ "state/alert" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0003",
+    "cmd": "0x40",
+    "eval": "('00' + (Param.effect).toString(16)).slice(-2) + '00'"
+  }
+}

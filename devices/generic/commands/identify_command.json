@@ -1,0 +1,16 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "identify",
+  "description": "Identifies for a time, or stops identifying.",
+  "params": [
+    { "name": "time", "datatype": "UInt16", "description": "In seconds; 0 stops." }
+  ],
+  "requires": [ "state/alert" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0003",
+    "cmd": "0x00",
+    "eval": "('0000' + (Param.time).toString(16)).slice(-2) + ('0000' + (Param.time).toString(16)).slice(-4, -2)"
+  }
+}

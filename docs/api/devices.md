@@ -176,6 +176,8 @@ Host: localhost
 
 ```json
 {
+  "identify": {"description": "Identifies for a time, or stops identifying.", "from": "generic", "params": {"time": {"datatype": "UInt16"}}, "targets": []},
+  "identify/effect": {"description": "Shows an effect of the Identify cluster.", "from": "generic", "params": {"effect": {"datatype": "UInt8"}}, "targets": []},
   "off": {"description": "Switches it off.", "from": "generic", "params": {}, "targets": ["state/on"]},
   "on": {"description": "Switches it on.", "from": "generic", "params": {}, "targets": ["state/on"]},
   "toggle": {"description": "Switches it to the other of on and off.", "from": "generic", "params": {}, "targets": ["state/on"]}

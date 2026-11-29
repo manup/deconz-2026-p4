@@ -1,0 +1,21 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "xy",
+  "description": "Moves to a colour by its CIE xy coordinates.",
+  "params": [
+    { "name": "x", "datatype": "UInt16", "range": [1, 65279], "description": "x as the Color cluster's CurrentX, x * 65536." },
+    { "name": "y", "datatype": "UInt16", "range": [1, 65279], "description": "y as CurrentY." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/colormode": "'xy'"
+  },
+  "requires": [ "state/x", "state/y" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x07",
+    "eval": "('0000' + (Param.x).toString(16)).slice(-2) + ('0000' + (Param.x).toString(16)).slice(-4, -2) + ('0000' + (Param.y).toString(16)).slice(-2) + ('0000' + (Param.y).toString(16)).slice(-4, -2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)"
+  }
+}

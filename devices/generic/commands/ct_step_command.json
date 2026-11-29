@@ -1,0 +1,20 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "ct/step",
+  "description": "Steps the colour temperature up or down, within the light's range.",
+  "params": [
+    { "name": "step", "datatype": "Int32", "range": [-65535, 65535], "description": "The step in mired, below 0 down." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/ct": "Math.max(R.item('cap/color/ct/min').val, Math.min(R.item('cap/color/ct/max').val, Item.val + Param.step))"
+  },
+  "requires": [ "state/ct", "cap/color/ct/min", "cap/color/ct/max" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x4c",
+    "eval": "(Param.step < 0 ? '03' : '01') + ('0000' + (Math.abs(Param.step)).toString(16)).slice(-2) + ('0000' + (Math.abs(Param.step)).toString(16)).slice(-4, -2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2) + '00000000'"
+  }
+}

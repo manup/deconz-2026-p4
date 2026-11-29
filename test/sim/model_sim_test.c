@@ -2097,7 +2097,11 @@ static void testCommandsJson(const ModelDevice *device)
     JsonWrite_Init(&out, json, sizeof(json));
     RestDevices_Commands(&s_test.devices, device, testResourceOf(device, "state/on"), &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
-          strcmp(json, "{\"off\":{\"description\":\"Switches it off.\",\"from\":\"generic\",\"params\":{},"
+          strcmp(json, "{\"identify\":{\"description\":\"Identifies for a time, or stops identifying.\","
+                       "\"from\":\"generic\",\"params\":{\"time\":{\"datatype\":\"UInt16\"}},\"targets\":[]},"
+                       "\"identify/effect\":{\"description\":\"Shows an effect of the Identify cluster.\","
+                       "\"from\":\"generic\",\"params\":{\"effect\":{\"datatype\":\"UInt8\"}},\"targets\":[]},"
+                       "\"off\":{\"description\":\"Switches it off.\",\"from\":\"generic\",\"params\":{},"
                        "\"targets\":[\"state/on\"]},\"on\":{\"description\":\"Switches it on.\",\"from\":\"generic\","
                        "\"params\":{},\"targets\":[\"state/on\"]},\"toggle\":{\"description\":\"Switches it to the "
                        "other of on and off.\",\"from\":\"generic\",\"params\":{},\"targets\":[\"state/on\"]}}") == 0,
@@ -2318,11 +2322,14 @@ static void testPlugCommanded(void)
     device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     onOff = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, 0x0006, 0x0000);
     CHECK(Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 0, &command) &&
-          Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "off") &&
+          Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "identify") &&
           Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 2, &command) &&
+          Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "off") &&
+          Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 4, &command) &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), command.name).text, "toggle") &&
-          !Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 3, &command),
-          "the switch is offered off, on and toggle, in the order of their files");
+          !Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/on"), 5, &command),
+          "the switch is offered identify, identify/effect, off, on and toggle, in the order of their files: "
+          "its alert asks for the two identifies");
     CHECK(!Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/power"), 0, &command) &&
           !Device_CommandOf(&s_test.devices, device, testResourceOf(device, "state/power"), "on", &command),
           "its power sensor, which has no state/on, none");
@@ -2497,8 +2504,8 @@ int main(int argc, char **argv)
     DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_ddfGeneric, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
-    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 5 && !refusal,
-          "the program's commands, on, off, toggle, bri and ct, are read as it builds them in");
+    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 16 && !refusal,
+          "the program's commands are read as it builds them in");
     CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,
           "and its function files, xiaomi:special's among them");
     s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],

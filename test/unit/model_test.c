@@ -1559,7 +1559,7 @@ static void testLevelCommands(void)
     testInit();
     testLoadDdf();
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 5 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 16 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM) == DC_OK &&
               Ddf_Compile(s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
                           &ddf, &report) == DC_OK,

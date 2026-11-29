@@ -1,0 +1,13 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "ct/stop",
+  "description": "Stops a move or a step of the colour temperature.",
+  "params": [],
+  "requires": [ "state/ct" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x47"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "bri/step",
+  "description": "Steps the brightness up or down, without switching it.",
+  "params": [
+    { "name": "step", "datatype": "Int16", "range": [-254, 254], "description": "The step, below 0 down." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/bri": "Math.max(1, Math.min(254, Item.val + Param.step))"
+  },
+  "requires": [ "state/bri" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0008",
+    "cmd": "0x02",
+    "eval": "(Param.step < 0 ? '01' : '00') + ('00' + (Math.abs(Param.step)).toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)"
+  }
+}

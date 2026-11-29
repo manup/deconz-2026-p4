@@ -1,0 +1,20 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "colorloop",
+  "description": "Starts or stops the colour loop, from the current hue upwards.",
+  "params": [
+    { "name": "active", "datatype": "Bool", "description": "Started, or stopped." },
+    { "name": "speed", "datatype": "UInt8", "default": 25, "description": "Seconds for a whole loop, as legacy's." }
+  ],
+  "targets": {
+    "state/effect": "Param.active ? 'colorloop' : 'none'"
+  },
+  "requires": [ "state/effect" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x44",
+    "eval": "'07' + (Param.active ? '02' : '00') + '01' + ('0000' + (Param.speed).toString(16)).slice(-2) + ('0000' + (Param.speed).toString(16)).slice(-4, -2) + '0000'"
+  }
+}

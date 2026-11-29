@@ -1,0 +1,21 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "hue",
+  "description": "Moves to a hue, the shortest way.",
+  "params": [
+    { "name": "hue", "datatype": "UInt16", "range": [0, 65535], "description": "The hue as the Color cluster's EnhancedCurrentHue." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/hue": "Param.hue",
+    "state/colormode": "'hs'"
+  },
+  "requires": [ "state/hue", "state/sat" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x40",
+    "eval": "('0000' + (Param.hue).toString(16)).slice(-2) + ('0000' + (Param.hue).toString(16)).slice(-4, -2) + '00' + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)"
+  }
+}

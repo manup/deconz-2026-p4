@@ -1,0 +1,22 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "hs",
+  "description": "Moves to a hue of eight bits and a saturation at once.",
+  "params": [
+    { "name": "hue", "datatype": "UInt8", "range": [0, 255], "description": "The hue as the Color cluster's CurrentHue." },
+    { "name": "sat", "datatype": "UInt8", "range": [0, 254], "description": "The saturation." },
+    { "name": "transitiontime", "datatype": "UInt16", "default": 4, "description": "In tenths of a second, as legacy's." }
+  ],
+  "targets": {
+    "state/sat": "Param.sat",
+    "state/colormode": "'hs'"
+  },
+  "requires": [ "state/hue", "state/sat" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0300",
+    "cmd": "0x06",
+    "eval": "('00' + (Param.hue).toString(16)).slice(-2) + ('00' + (Param.sat).toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)"
+  }
+}
