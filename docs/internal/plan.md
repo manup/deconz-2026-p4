@@ -157,6 +157,7 @@ or dropped over time (2026-11-28). Where to look:
 | rules and schedules | `docs/internal/rules-plan.md` |
 | the web app's network map, neighbours, frames | `docs/internal/network-map-plan.md` |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/internal/status.md` §3 |
+| the public release, what parity still lacks | `docs/internal/release-plan.md` |
 
 ## 3. Recommendations: actor layout
 
@@ -374,6 +375,8 @@ updated with what it taught.
   defaults (`docs/internal/architecture.md` §7); the store and network 0 run from them; a new network's channel
   chosen by the stack's energy scan; the first run on the bench's RCP
   (2026-11-15), which took over the network p3 left without a re-pairing.
+- **M7 The public release:** what parity with legacy still lacks, and the release
+  itself, `docs/internal/release-plan.md` (2026-11-29).
 
 ### 5.2 Lessons from M1
 

@@ -1,0 +1,141 @@
+# The public release: what parity still needs
+
+2026-11-29. What p4 lacks before it is made public, measured against legacy deCONZ:
+the REST plugin at `a844cd16`, the app at `654b80e` and `std_otau2`, read from their
+dispatch and handlers, not from their documentation. What p4 has is `status.md` §1 and
+the parity documents. A public release is a tech demo, not open to contribution
+(`AGENTS.local.md`). It keeps G4: existing apps work unchanged on it, and a legacy
+installation's zll.db is used further without a device paired again.
+
+## 1. What a client breaks on
+
+The gaps an app meets in its first hour, in the order they hurt.
+
+1. **Colour and the rest of a light's state** (`lights-plan.md` step 5). `PUT …/state`
+   and a group's `action` take `on`, `bri`, `ct` and `transitiontime` only, and a group
+   `toggle`.
+   Still to come: `xy`, `hue`, `sat`, `bri_inc`, `ct_inc`, `bri: "stop"`, `alert`,
+   `effect`, `colorloopspeed`, each a command file; `PUT /lights/<id>/config`; a light's
+   state in a scene (`…/scenes/<sid>/lights/<lid>/state`).
+2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's
+   `meta` and buttons, which the DDF compiler skips today. Then the
+   switch-to-group bindings, `devicemembership`, and `scene-called` when a switch recalls
+   a scene. The parse already takes `zcl:cmd`. Remotes are the most common sensor, and no
+   remote works without this.
+3. **A device's own items after the interview.** `attr/name`, `swversion`, `lastseen`
+   and `lastannounced` are `""`, and `lastseen` sends no `attr` event. A device's items
+   are not parsed from its frames once it is interviewed, so a change of firmware matches
+   no new DDF. `productid` needs the compiled DDF to keep its product.
+4. **Size.** The device table holds 64 devices (`MODEL_DEVICE_MAX`), the core queue 64
+   messages, and the runtime 2 MiB. A legacy installation with 150 devices does not fit.
+   Size them for a stated network size within the memory budget (`coding-rules.md` §4),
+   then run a full bench network for a day.
+5. **Joining through a router.** `permitjoin` opens the coordinator alone. Legacy also
+   broadcasts Mgmt_Permit_Joining_req to 0xFFFC (`status.md` §2).
+6. **Keys from another host.** p4 has the unlock. It lacks the gateway password's HTTP
+   Basic, the HMAC challenge (`GET /api/challenge`), `DELETE /config/whitelist/<key>`, and
+   `PUT` and `DELETE /config/password` (`http-parity.md`, keys).
+7. **`/config` whole.** p4 gives the keys a client needs to find it. Still to come:
+   `name`, `zigbeechannel`, `panid`, `fwversion`, `rfconnected`, `otauactive`,
+   `networkopenduration`, `groupdelay` and legacy's other read and written keys; the
+   ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
+   headers.
+8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
+   own (`http-plan.md` §7). phoscon.de's internet discovery is §5's question 1.
+
+## 2. Devices: DDF parity
+
+- **Bundles.** `.ddb` files are not read: their signatures, `attr/ddf_policy` beyond its
+  default, `ddf_hash`, `config.ini`'s `ddf-filter`, `POST /ddf/bundles` and
+  `GET /ddf/descriptors`.
+- **A DDF reloaded without a restart** (Q17, `plan.md` §4): open in design.
+- **What the compiler skips**: an item's `values`, `numtostr` and `time` parses, time
+  items, the clock in scripts (`new Date()` reads 0), `R.hasCluster`'s client side, and
+  Latin-1 strings across the host (`status.md` §2).
+- **Per-device C in legacy** that a DDF or a quirk takes over as each device asks:
+  thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), window
+  coverings, warning devices, door locks, fan control, Hue effects and gradients, the
+  LIDL Xmas strip, Tuya's 15 s read throttle (`sensors-plan.md` §5, `ddf-quirks.md`).
+- **A light without a DDF**, which legacy makes from its descriptors.
+- **The corpus measured**: how many of legacy's 484 DDFs a device of each runs end to end
+  in the sim, as `unit.js_corpus` measures the engine.
+
+## 3. The network
+
+- **OTA**: the image server (`std_otau2`): images from `--otau-img-path`, Image Block
+  answers, `otauactive` and `otaustate`, OTA busy holding back polls and saves. p4
+  answers every Query Next Image with no image.
+- **Channel change** (`PUT /config` `zigbeechannel`) and `rfconnected`. Both need
+  phoscon_zbstack's network update.
+- **Touchlink**: scan, identify and reset (`/touchlink`). Needs interpan from
+  phoscon_zbstack.
+- **Green Power**: ZGPSwitch sensors, proxy commissioning, GPD keys. Needs Green Power
+  from phoscon_zbstack.
+- **A device's NWK frame counter forgotten** at its delete (`Zb_CoreForgetDevice`); the
+  leave tried as legacy's 10 times; the `deleted` event (`delete-plan.md` §3).
+- **Install codes** (`PUT /devices/<u>/installcode`).
+
+Each phoscon_zbstack need goes to that project as the clause of the specification it
+needs, and is entered in `status.md` §3.
+
+## 4. The rest of the API
+
+- **Backup**: `POST /config/export`, `/import` and `/reset`, `POST /api/fileupload`, and
+  `deCONZ.tar.gz` served. It holds the network's state, so it sits behind authorisation
+  (`http-plan.md` §8).
+- `/resourcelinks` (answered `{}` today), `/capabilities`, `/info/timezones`,
+  `/userparameter`, `/alarmsystems` with its `changed` events (`zcl-server-plan.md` §4),
+  and webhooks with `http_client` (`rules-plan.md` §5).
+- `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload`, `…/ddf/policy` and `…/introspect`.
+- `GET /lights/<id>/data` and `/sensors/<id>/data`, from `zcl_values`.
+- `PUT /config`'s `timezone` and `localtime`, which legacy writes to the system clock.
+- HTTPS (`--https-port`, `websocketport_wss`). The TLS layer is built; no listener uses it.
+- API versions 2 and 3 and the `Accept: vnd.ddel` fields (`hidden`, `lightsequence`,
+  `multideviceids`); legacy's client modes (Hue, Echo, iConnect), and Echo's repeated
+  `POST /api`.
+- `rules`: `gt` and `lt` of `state/localtime` (`http-parity.md` /rules).
+
+## 5. The release itself
+
+- **Platforms** (the owner, 2026-11-25: Linux, a RaspBee on its UART and Windows
+  "before a public release"). Windows is a stub: `pl_win32.c`, `u_threads_ex_win32.c`,
+  with no toolchain on the bench. Not run yet: an x86_64 Linux, a RaspBee II, and the
+  web app's suite on the Pi.
+- **Measured against legacy**: the compat recordings of `http-plan.md` §7 step 7 need
+  legacy deCONZ on the stick, a switch-over the owner schedules; and Home Assistant's
+  deCONZ integration and the Phoscon App run against p4 on the bench.
+- **Robustness**: the `integration.net_actor` failure not reproduced; fuzz corpora kept
+  and a libFuzzer run on Linux; the queues polled where they could wait (R1).
+- **Packaging**: a version, a build per platform, a Debian package and a systemd unit for
+  the Pi, the documentation site published (`docs-plan.md`), and a page of where p4
+  differs from legacy for a user coming from it.
+
+**Out of scope**, as p4 has no place for them: the stick's firmware update (GCFFlasher),
+`/config/wifi` and homebridge (the Phoscon gateway image's), `/gateways` (compiled out
+in legacy), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart` and
+`/shutdown` of the host.
+
+## 6. Questions for the owner
+
+1. **The Phoscon App.** p4 serves its own page where legacy serves Phoscon's files from
+   `--http-root`. If the release must run the Phoscon App, then `--http-root`, the
+   `vnd.ddel` fields, `/userparameter`, the password login and phoscon.de's discovery
+   come into §1. If not, they stay in §4.
+2. **What blocks the release**: of OTA, Touchlink, Green Power, backup and alarm systems,
+   which must be in the first public build, and which may come after.
+3. **The size of network** the first release promises: it sets §1.4's tables and the
+   memory budget.
+4. **The platforms and packages** of the first release: macOS, Linux on x86_64 and on
+   the Pi, Windows; and whether any is a binary or source only.
+
+## 7. Order
+
+Proposed, each step green in the three builds with its parity rows:
+
+1. §1.1 colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and remotes
+   whole.
+2. §1.4 size and a day on the full bench; §1.5 joining through routers.
+3. §1.6 keys, §1.7 `/config`, §1.8 discovery; the Phoscon App, after question 1.
+4. §2's bundles and reload; OTA; backup.
+5. What question 2 puts before the release from §3 and §4; the rest after it.
+6. §5: platforms, the recordings against legacy, packaging.
