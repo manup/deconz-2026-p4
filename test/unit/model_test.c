@@ -1432,12 +1432,10 @@ static void testLightState(void)
           "a brightness past 255 its error, on run all the same");
 
     CHECK(testPutState("{\"ct\": 600}") == 200 &&
-              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/ct\":500}}]"),
-          "a colour temperature past the command's range taken to its end");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
-              request->sends[0].payload[0] == 0xf4 && request->sends[0].payload[1] == 0x01,
-          "Move to Color Temperature to 500");
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/ct\","
+                                    "\"description\":\"parameter, ct, is not modifiable. Device is set to off.\","
+                                    "\"type\":201}}]") && s_lightRequest == 0,
+          "ct while the light is off: legacy's device off, nothing asked");
 
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
@@ -1448,6 +1446,13 @@ static void testLightState(void)
     on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
     CHECK(on && ModelItem_SetText(&s_test.model.items[on - s_test.model.items], DC_STR("true")) != MODEL_ITEM_REFUSED,
           "the light reported on");
+    CHECK(testPutState("{\"ct\": 600}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/ct\":500}}]"),
+          "a colour temperature past the command's range taken to its end");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
+              request->sends[0].payload[0] == 0xf4 && request->sends[0].payload[1] == 0x01,
+          "Move to Color Temperature to 500");
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":false}}]"),
           "on false with bri and transitiontime: off alone, no bri answer, as legacy's");
@@ -1606,6 +1611,216 @@ static void testLevelCommands(void)
 
     testGroupCommands();
     testLightState();
+}
+
+/* A colour light: xy, hue and saturation, the colour loop, colour temperature in a range, alert. */
+static const char s_ddfX10[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X10\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Extended color light\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/on\"}, {\"name\": \"state/bri\"}, {\"name\": \"state/ct\"}, "
+    "{\"name\": \"state/x\"}, {\"name\": \"state/y\"}, {\"name\": \"state/hue\"}, {\"name\": \"state/sat\"}, "
+    "{\"name\": \"state/effect\"}, {\"name\": \"state/colormode\"}, {\"name\": \"state/alert\"}, "
+    "{\"name\": \"cap/color/capabilities\", \"static\": 31}, {\"name\": \"cap/color/ct/min\", \"static\": 153}, "
+    "{\"name\": \"cap/color/ct/max\", \"static\": 454}, {\"name\": \"config/color/execute_if_off\"}]}]}";
+
+/* the colour light's item of name set to text, heard from it */
+static void testColorItem(const char *name, const char *text)
+{
+    const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(0), 0, name);
+    ModelItem *set;
+
+    if (!item)
+        return;
+
+    set = &s_test.model.items[item - s_test.model.items];
+    (void)ModelItem_SetText(set, DcStr_Bounded(text, 32));
+    set->isHeard = 1;
+}
+
+/* the open request's send at index: its cluster, command and payload as legacy's QDataStream writes it */
+static int testColorSend(uint32_t index, uint16_t cluster, uint8_t command, const uint8_t *payload, uint32_t length)
+{
+    const DeviceRequest *request = Device_RequestOf(&s_test.devices, s_lightRequest);
+
+    return request && index < request->sendCount && request->sends[index].cluster == cluster &&
+           request->sends[index].command == command && request->sends[index].length == length &&
+           Dc_memcmp(request->sends[index].payload, payload, length) == 0;
+}
+
+static void testColorState(void)
+{
+    static const uint8_t xy[] = { 0x7d, 0x4c, 0x99, 0x59, 0x04, 0x00 };       /* 0.2988, 0.35 of 65535 cut; 4 */
+    static const uint8_t xyEnd[] = { 0xff, 0xfe, 0x01, 0x00, 0x0a, 0x00 };    /* 0.9961 cut to 65279; 0.00001 to 1 */
+    static const uint8_t hue[] = { 0x10, 0x27, 0x00, 0x04, 0x00 };           /* 10000, shortest, 4 */
+    static const uint8_t sat[] = { 0xfe, 0x04, 0x00 };                       /* 255 as 254 */
+    static const uint8_t hs[] = { 0x27, 0x80, 0x04, 0x00 };                  /* 10000 / 256, 128 */
+    static const uint8_t loopOn[] = { 0x07, 0x02, 0x01, 0x2c, 0x00, 0x00, 0x00 };   /* speed 300 of 8 bits: 44 */
+    static const uint8_t loopOff[] = { 0x07, 0x00, 0x01, 0x19, 0x00, 0x00, 0x00 };
+    static const uint8_t briUp[] = { 0x00, 0x32, 0x0a, 0x00 };               /* up 50 over 1 s */
+    static const uint8_t briDown[] = { 0x01, 0xfe, 0x04, 0x00 };             /* -255 as down 254 */
+    static const uint8_t ctDown[] = { 0x03, 0xc8, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    static const uint8_t select[] = { 0x02, 0x00 };
+    static const uint8_t breathe[] = { 0x01, 0x00 };
+    const DeviceRequest *request;
+
+    testColorItem("config/color/execute_if_off", "false");
+    CHECK(testPutState("{\"xy\": [0.3, 0.3]}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\","
+                                    "\"description\":\"parameter, xy, is not modifiable. Device is set to off.\","
+                                    "\"type\":201}}]") && s_lightRequest == 0,
+          "a colour while the light is off: legacy's device off, nothing asked");
+    testColorItem("config/color/execute_if_off", "true");
+    CHECK(testPutState("{\"xy\": [0.2988, 0.35]}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/xy\":[0.2988,0.35]}}]") &&
+              testColorSend(0, 0x0300, 0x07, xy, sizeof(xy)),
+          "with config/color/execute_if_off: Move to Color, x and y of 65535 cut, legacy's 4 tenths");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->count == 1, "verified by state/colormode alone, as a light takes a point into its gamut");
+    testColorItem("config/color/execute_if_off", "false");
+
+    testColorItem("state/on", "true");
+    CHECK(testPutState("{\"xy\": [1, 0.00001], \"transitiontime\": 10}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/xy\":[0.9961,0.00001]}}]") &&
+              testColorSend(0, 0x0300, 0x07, xyEnd, sizeof(xyEnd)),
+          "x past 0.9961 taken to it and to 65279 at most, a y of 0 to 1");
+    CHECK(testPutState("{\"xy\": [1.2, 0.3]}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\",\"description\":"
+                                    "\"invalid value, [1.2,0.3], for parameter, xy\",\"type\":7}}]") &&
+              s_lightRequest == 0,
+          "an x past 1: legacy's own error of the pair");
+    CHECK(testPutState("{\"xy\": [0.3]}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\",\"description\":"
+                                    "\"invalid value, , for parameter, xy\",\"type\":7}}]"),
+          "no pair: invalid value, of a list's empty text");
+
+    CHECK(testPutState("{\"hue\": 10000}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/hue\":10000}}]") &&
+              testColorSend(0, 0x0300, 0x40, hue, sizeof(hue)),
+          "hue alone: Enhanced Move to Hue, the shortest way");
+    CHECK(testPutState("{\"sat\": 255}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/sat\":254}}]") &&
+              testColorSend(0, 0x0300, 0x03, sat, sizeof(sat)),
+          "sat alone: Move to Saturation, 255 as 254");
+    CHECK(testPutState("{\"sat\": 128, \"hue\": 10000}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/hue\":10000}},"
+                                    "{\"success\":{\"/lights/1/state/sat\":128}}]") &&
+              testColorSend(0, 0x0300, 0x06, hs, sizeof(hs)),
+          "both: Move to Hue and Saturation of the hue's upper eight bits, as legacy's");
+
+    CHECK(testPutState("{\"effect\": \"colorloop\", \"colorloopspeed\": 300}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/effect\":\"colorloop\"}}]") &&
+              testColorSend(0, 0x0300, 0x44, loopOn, sizeof(loopOn)),
+          "the colour loop: Color Loop Set from the current hue upwards, legacy's speed of eight bits");
+    testColorItem("state/effect", "colorloop");
+    CHECK(testPutState("{\"ct\": 300}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/ct\",\"description\":"
+                                    "\"parameter, ct, is not modifiable. Colorloop is active.\",\"type\":8}}]"),
+          "a colour while the loop runs: legacy's not modifiable");
+    CHECK(testPutState("{\"effect\": \"none\", \"ct\": 300}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/effect\":\"none\"}},"
+                                    "{\"success\":{\"/lights/1/state/ct\":300}}]") &&
+              testColorSend(0, 0x0300, 0x44, loopOff, sizeof(loopOff)) && testColorSend(1, 0x0300, 0x0a,
+                                                                                    (const uint8_t *)"\x2c\x01\x04\x00", 4),
+          "effect none first: the loop stopped, then the colour temperature");
+    CHECK(testPutState("{\"on\": false}") == 200 && testColorSend(0, 0x0300, 0x44, loopOff, sizeof(loopOff)) &&
+              testColorSend(1, 0x0006, 0x00, 0, 0),
+          "off while the loop runs: the loop stopped first, as legacy's");
+    testColorItem("state/effect", "none");
+    CHECK(testPutState("{\"colorloopspeed\": 5}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
+                                    "\"missing parameter, effect, for parameter, colorloopspeed\",\"type\":5}},"
+                                    "{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
+                                    "\"missing parameter to set light state\",\"type\":5}}]"),
+          "colorloopspeed without the loop: legacy's two missing parameters");
+
+    testColorItem("state/bri", "100");
+    CHECK(testPutState("{\"bri_inc\": 50, \"transitiontime\": 10}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":150}}]") &&
+              testColorSend(0, 0x0008, 0x02, briUp, sizeof(briUp)),
+          "bri_inc: Step up, its success the brightness it gives, at state/bri as legacy's");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->count == 1 && request->targets[0].number == 150 &&
+              request->change.stateTimeoutMs == STATE_CHANGE_STATE_MS,
+          "its target the step from the brightness heard; a second's transition within legacy's 5 s");
+    CHECK(testPutState("{\"bri_inc\": -255}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":0}}]") &&
+              testColorSend(0, 0x0008, 0x02, briDown, sizeof(briDown)),
+          "-255 as -254, the success legacy's 0, the step down");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->targets[0].number == 1, "its target the lowest a level takes");
+    CHECK(testPutState("{\"bri_inc\": -100, \"wrap\": true}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":155}}]"),
+          "wrap: from the 1 the last step is to give, below 1 round to the top, as legacy's");
+    CHECK(testPutState("{\"bri_inc\": 0}") == 200 && testColorSend(0, 0x0008, 0x03, 0, 0),
+          "bri_inc 0: Stop");
+    CHECK(testPutState("{\"wrap\": true}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
+                                    "\"missing parameter, bri_inc, for parameter, wrap\",\"type\":5}},"
+                                    "{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
+                                    "\"missing parameter to set light state\",\"type\":5}}]"),
+          "wrap alone: legacy's missing bri_inc");
+
+    testColorItem("state/ct", "250");
+    CHECK(testPutState("{\"ct_inc\": -200}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/ct\":153}}]") &&
+              testColorSend(0, 0x0300, 0x4c, ctDown, sizeof(ctDown)),
+          "ct_inc: Step Color Temperature down from the 300 the open request is to give, the success "
+          "within the light's range");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->targets[0].number == 153, "its target within cap/color/ct");
+    CHECK(testPutState("{\"ct_inc\": 0}") == 200 && testColorSend(0, 0x0300, 0x47, 0, 0), "ct_inc 0: Stop Move Step");
+
+    CHECK(testPutState("{\"alert\": \"select\"}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/alert\":\"select\"}}]") &&
+              testColorSend(0, 0x0003, 0x00, select, sizeof(select)),
+          "alert select: an Identify of 2 s");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->count == 0 && request->sendCount == 1, "a request of its frame alone");
+    CHECK(testPutState("{\"alert\": \"breathe\"}") == 200 && testColorSend(0, 0x0003, 0x40, breathe, sizeof(breathe)),
+          "breathe: Trigger Effect 1");
+    CHECK(testPutState("{\"alert\": \"flash\"}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/alert\",\"description\":"
+                                    "\"invalid value, flash, for parameter, alert\",\"type\":7}}]"),
+          "an alert legacy has not: invalid value");
+
+    CHECK(testPutState("{\"hue\": 1000, \"transitiontime\": 100}") == 200, "a hue over 10 s");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->change.stateTimeoutMs == 11000,
+          "its targets judged once the transition is over, a second after it");
+}
+
+static void testColorCommands(void)
+{
+    static const char *const items[] = { "/state_on_item.json", "/state_bri_item.json", "/state_ct_item.json",
+                                         "/state_x_item.json", "/state_y_item.json", "/state_hue_item.json",
+                                         "/state_sat_item.json", "/state_effect_item.json",
+                                         "/state_colormode_item.json", "/state_alert_item.json",
+                                         "/cap_color_capabilities_item.json", "/cap_color_ct_min_item.json",
+                                         "/cap_color_ct_max_item.json", "/config_color_execute_if_off_item.json" };
+    const char *refusal = 0;
+    DdfCompileReport report;
+    const DdfDevice *ddf = 0;
+    uint32_t loaded = 0;
+    uint32_t i;
+
+    testInit();
+    testLoadDdf();
+
+    for (i = 0; i < sizeof(items) / sizeof(items[0]); i++)
+        loaded += (uint32_t)testBuiltInItem(items[i]);
+
+    CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 16 && !refusal &&
+              DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+              Ddf_Compile(s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
+                          512, &ddf, &report) == DC_OK,
+          "a colour light and the built-in commands read");
+    s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
+    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewNamed(0, "M", "X10");
+    testColorState();
 }
 
 /* legacy's setParseFunction: an item that names a command takes its first frame only with
@@ -2474,6 +2689,7 @@ int main(void)
     testSpecDefaults();
     testKeepRules();
     testLevelCommands();
+    testColorCommands();
     testRestIds();
     return Harness_Finish("unit.model");
 }

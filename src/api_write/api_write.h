@@ -28,7 +28,8 @@
 #define API_WRITE_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
 #define API_WRITE_ADDRESS_MAX 96
 #define API_WRITE_TEXT_MAX 320       /* an error's description, a success's value of a key's text escaped */
-#define API_WRITE_COMMANDS_MAX 4     /* on, bri, ct, off */
+#define API_WRITE_COMMANDS_MAX 8     /* on, bri, a loop stopped, a colour, a loop, an alert, a loop stopped, off */
+#define API_WRITE_PARAMS_MAX (API_WRITE_COMMANDS_MAX * 2)   /* their parameters: xy's three the most */
 #define API_WRITE_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
 #define API_WRITE_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
 
@@ -147,7 +148,7 @@ typedef struct ApiWrite
     JsonParseToken tokens[API_WRITE_TOKENS];  /* a body read whole, or a list of its */
     uint32_t commandCount;
     DeviceCommandIn commands[API_WRITE_COMMANDS_MAX];
-    DeviceTarget params[API_WRITE_COMMANDS_MAX * 2];
+    DeviceTarget params[API_WRITE_PARAMS_MAX];
     uint32_t paramCount;
     uint32_t successes[API_WRITE_COMMANDS_MAX];  /* each command's success, its index in answers */
     ModelRestObject object;                 /* the light or the sensor written */

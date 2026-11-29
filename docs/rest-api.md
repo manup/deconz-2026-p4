@@ -4,7 +4,7 @@
 
 This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Nine amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour temperature; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; and the event stream, which tells lights', sensors' and groups' changes. Under them, nine dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Nine amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; and the event stream, which tells lights', sensors' and groups' changes. Under them, nine dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
 
 A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules and rules, and follow lights', sensors' and groups' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
@@ -43,7 +43,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | --- | --- | --- |
 | `GET /lights`, `GET /lights/<id>` | Read lights | served; its `etag` is p4's own |
 | `POST /lights`, `GET /lights/new` | Search for new lights | not served |
-| `PUT /lights/<id>/state` | Switch, dim, change colour | partly: `on`, `bri`, `ct` and `transitiontime`; legacy's other keys answer error 6 |
+| `PUT /lights/<id>/state` | Switch, dim, change colour | partly: all but Philips' and Müller's effects, `gradient`, `music_sync`, `speed` and `ontime`, which answer error 6 |
 | `PUT /lights/<id>`, `PUT /lights/<id>/config` | Rename, configure | not served |
 | `DELETE /lights/<id>`, `/groups`, `/scenes` | Delete a light, or take it out of all its groups or scenes | not served |
 | `GET /lights/<id>/data` | Read stored values | not served |

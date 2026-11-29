@@ -23,7 +23,7 @@ TCOL = MCOL + 60        # what each method does
 ROWS = [
     (0, '/api/<apikey>/lights', 'GET', 'every light, by its id'),
     (1, '/<id>', 'GET', 'one light'),
-    (2, '/state', 'PUT', 'switch, dim, colour temperature'),
+    (2, '/state', 'PUT', 'switch, dim, colour, alert'),
 ]
 
 PATHS = ['src/rest/rest_lights.c', 'src/rest/rest_lights_api.c']

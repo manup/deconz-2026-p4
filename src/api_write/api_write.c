@@ -207,7 +207,7 @@ void ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param,
     command->paramCount = 0;
     command->params = &write->params[write->paramCount];
 
-    if (param)
+    if (param && write->paramCount < API_WRITE_PARAMS_MAX)
     {
         write->params[write->paramCount].name = param;
         write->params[write->paramCount].value = Js_Number((double)value);
@@ -218,15 +218,20 @@ void ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param,
     write->commandCount++;
 }
 
-void ApiWriteInner_Transition(ApiWrite *write, int64_t tt)
+void ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value)
 {
-    if (write->commandCount == 0)
+    if (write->commandCount == 0 || write->paramCount == API_WRITE_PARAMS_MAX)
         return;
 
-    write->params[write->paramCount].name = "transitiontime";
-    write->params[write->paramCount].value = Js_Number((double)tt);
+    write->params[write->paramCount].name = name;
+    write->params[write->paramCount].value = value;
     write->paramCount++;
     write->commands[write->commandCount - 1].paramCount++;
+}
+
+void ApiWriteInner_Transition(ApiWrite *write, int64_t tt)
+{
+    ApiWriteInner_Param(write, "transitiontime", Js_Number((double)tt));
 }
 
 int ApiWrite_Action(ApiWrite *write, const ApiWriteInputs *in, DcStr address, DcStr method, DcStr body)

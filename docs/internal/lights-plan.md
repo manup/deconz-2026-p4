@@ -115,3 +115,11 @@ So step 4 grows: `GET /api/<key>` and `GET /api/<key>/config` with `bridgeid` an
 `websocketport` (the HTTP port, as p4 serves its WebSocket there), empty `groups` and
 `sensors`, the legacy stream's `changed` events of lights, and a way to unlock key making.
 `state.reachable` comes with the cascade (`item-definitions.md` §7), built 2026-11-26 (80bed60) and run on the bench: an absent plug's light turned unreachable through it.
+
+Step 5 built 2026-11-29 (the owner: "Let's proceed with lights and color modes"): `xy`, `hue`,
+`sat`, `bri_inc` with `wrap`, `ct_inc`, `effect` `none` and `colorloop` with `colorloopspeed`,
+and `alert`, each a generic command (`xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`,
+`bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`) as legacy's tasks send them,
+in legacy's order and with its answers (`http-parity.md` /lights). Left: the vendors' effects,
+`gradient` and `music_sync` (DDF commands of their own), `speed`, `ontime`, and the same keys of
+a group's `action`.

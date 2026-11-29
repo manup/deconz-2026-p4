@@ -2251,12 +2251,22 @@ static void testPlugLightState(const DevAttribute *onOff)
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && onOff && onOff->value[0] == 0,
           "and the plug is off");
 
-    CHECK(testLightState(1, "{\"on\": true, \"alert\": \"select\"}") == 200 &&
-          strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/alert\","
-                                   "\"description\":\"parameter, alert, not available\",\"type\":6}},"
+    CHECK(testLightState(1, "{\"on\": true, \"xy\": [0.3, 0.3]}") == 200 &&
+          strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\","
+                                   "\"description\":\"parameter, xy, not available\",\"type\":6}},"
                                    "{\"success\":{\"/lights/1/state/on\":true}}]") == 0 && s_lightRequest != 0,
           "a key without a command: its error first, the good one run all the same");
     testRunUntilHandled(s_lightRequest, TEST_HANDLED_WITHIN_MS);
+
+    CHECK(testLightState(1, "{\"alert\": \"select\"}") == 200 &&
+          strcmp(s_lightRest.json, "[{\"success\":{\"/lights/1/state/alert\":\"select\"}}]") == 0 &&
+              s_lightRequest != 0,
+          "alert select: an identify of 2 s, legacy's success");
+    testRunUntilHandled(s_lightRequest, TEST_HANDLED_WITHIN_MS);
+    handled = testHandled(s_lightRequest);
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->count == 0 &&
+              handled->sendCount == 1 && handled->sends[0].cluster == 0x0003 && handled->sends[0].payload[0] == 2,
+          "nothing to hear of it: finished once its frame is confirmed");
 
     CHECK(testLightState(1, "{\"on\": \"yes\", \"bri\": 100}") == 200 &&
           strcmp(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","

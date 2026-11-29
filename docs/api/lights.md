@@ -2,11 +2,11 @@
 
 ## Overview
 
-`/lights` lists the gateway's lights by their ids and shows each one. A client can also switch a light, dim it and set its colour temperature. Every path starts with `/api/<apikey>`.
+`/lights` lists the gateway's lights by their ids and shows each one. A client can also switch a light, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`.
 
-![A tree of three paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims or sets the colour temperature. All three paths are legacy deCONZ's.](../images/api-lights-paths.png)
+![A tree of three paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. All three paths are legacy deCONZ's.](../images/api-lights-paths.png)
 
-The three calls answer as legacy deCONZ does; of a light's state, `on`, `bri`, `ct` and `transitiontime` are set. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
+The three calls answer as legacy deCONZ does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -161,8 +161,8 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 | `lastseen` | string | When the gateway last heard from the light, in UTC to the minute: `2026-11-25T01:46Z`. `null` if not known. |
 | `manufacturername`, `modelid`, `productid`, `swversion` | string | The light's own names and firmware version. `""` while not known. |
 | `name` | string | The light's name. A new light's is `<type> <id>`, such as `Color temperature light 5`. |
-| `state.alert` | string | Always `"none"`. Missing on a light that has no alert. |
-| `state.on`, `state.bri`, `state.ct`, `state.colormode` | bool, number, string | The light's state, as it last reported it. `bri` is 0 to 254, `ct` is in mired. |
+| `state.alert` | string | Always `"none"`: an alert is sent, never shown. Missing on a light that has no alert. |
+| `state.on`, `state.bri`, `state.ct`, `state.hue`, `state.sat`, `state.effect`, `state.colormode` | bool, number, string | The light's state, as it last reported it. `bri` is 0 to 254, `ct` is in mired, `hue` 0 to 65535, `sat` 0 to 254, `effect` `none` or `colorloop`, `colormode` `ct`, `hs` or `xy`. |
 | `state.xy` | list | Only on a colour light: its colour point as `[x, y]`, each 0 to 1. |
 | `state.reachable` | bool | `false` when the gateway can't reach the light. |
 | `type` | string | The kind of light, such as `Color temperature light` or `Smart plug`. |
@@ -178,7 +178,7 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 
 `PUT /api/<apikey>/lights/<id>/state`
 
-Switches a light, dims it or sets its colour temperature, in one go.
+Switches a light, dims it, sets its colour or makes it alert, in one go.
 
 **Origin**: legacy
 
@@ -187,12 +187,23 @@ Switches a light, dims it or sets its colour temperature, in one go.
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `id` | number | The light's id, in the path. |
-| `on` | bool | `true` switches the light on, before `bri` and `ct`. `false` switches it off, after them. |
-| `bri` | number | Brightness, a whole number from 0 to 255. 0 is sent as 1, and 255 as 254. Refused while the light is off, unless the body also has `"on": true` (error 201). Ignored when the body has `"on": false` and a `transitiontime`. |
+| `on` | bool | `true` switches the light on, before everything else. `false` switches it off, after everything else, a colour loop stopped first. |
+| `bri` | number | Brightness, a whole number from 0 to 255. 0 is sent as 1, and 255 as 254. Ignored when the body has `"on": false` and a `transitiontime`. |
+| `bri_inc` | number | A step of the brightness, a whole number from -255 to 255, taken to -254 to 254; 0 stops a move. Not with `bri`, which wins. |
+| `wrap` | bool | With `bri_inc`: a step past either end comes round from the other. |
+| `xy` | list | The colour as `[x, y]`, each from 0 to 1. Above 0.9961 is taken as 0.9961. |
 | `ct` | number | Colour temperature in mired, a whole number from 0 to 65535. It is brought into the light's range, `ctmin` to `ctmax`, and into 153 to 500. |
-| `transitiontime` | number | How long `bri` and `ct` take, in tenths of a second, a whole number from 0 to 65535. Without it, 4. It has no effect on `on`. |
+| `ct_inc` | number | A step of the colour temperature, a whole number from -65535 to 65535, kept within the light's range; 0 stops a move. |
+| `hue` | number | Hue, a whole number from 0 to 65535. |
+| `sat` | number | Saturation, a whole number from 0 to 255, 255 sent as 254. With `hue`, both go in one command, the hue at a 256th of its precision, as legacy deCONZ sends them. |
+| `effect` | string | `colorloop` runs through the hues, `none` stops it. |
+| `colorloopspeed` | number | With `effect: colorloop`: seconds for a whole loop, a whole number from 0 to 65535, 0 taken as 1. Without it, 25. The light is sent its lowest eight bits, as legacy deCONZ sends it, so 300 runs as 44. |
+| `alert` | string | `select` blinks for 2 seconds, `lselect` for 15, `none` stops; `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are the light's own effects. |
+| `transitiontime` | number | How long a change of brightness or colour takes, in tenths of a second, a whole number from 0 to 65535. Without it, 4. It has no effect on `on`. |
 
-A key works only on a light that can do it: `bri` on a light with `state.bri`, `ct` on one with `state.ct`. Any other key, such as `xy` or `alert`, gets error 6.
+One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
+
+A key works only on a light that can do it: `bri` and `bri_inc` on a light with `state.bri`, `xy` on one with `state.x`, `hue` and `sat` on one with both, `ct` on one with `state.ct`, `effect` on one with `state.effect`, `alert` on one with `state.alert`. Any other key gets error 6.
 
 **Example**
 
@@ -211,19 +222,19 @@ Content-Length: 46
 [{"success": {"/lights/5/state/on": true}}, {"success": {"/lights/5/state/bri": 254}}]
 ```
 
-Then switch it off:
+Give a colour light a colour, and make it blink:
 
 ```http
-PUT /api/<apikey>/lights/5/state HTTP/1.1
+PUT /api/<apikey>/lights/7/state HTTP/1.1
 Host: localhost:8080
 Content-Type: application/json
-Content-Length: 13
+Content-Length: 38
 
-{"on": false}
+{"xy": [0.6, 0.35], "alert": "select"}
 ```
 
 ```json
-[{"success": {"/lights/5/state/on": false}}]
+[{"success": {"/lights/7/state/xy": [0.6, 0.35]}}, {"success": {"/lights/7/state/alert": "select"}}]
 ```
 
 A key the light can't take gets its error, and the other keys are still carried out:
@@ -234,11 +245,11 @@ Host: localhost:8080
 Content-Type: application/json
 Content-Length: 31
 
-{"on": true, "alert": "select"}
+{"on": true, "xy": [0.6, 0.35]}
 ```
 
 ```json
-[{"error": {"address": "/lights/5/state/alert", "description": "parameter, alert, not available", "type": 6}}, {"success": {"/lights/5/state/on": true}}]
+[{"error": {"address": "/lights/5/state/xy", "description": "parameter, xy, not available", "type": 6}}, {"success": {"/lights/5/state/on": true}}]
 ```
 
 **Fields**
@@ -247,9 +258,9 @@ The answer is a list of entries, in this order:
 
 1. The errors of refused keys, in the keys' alphabetical order.
 2. Error 5, if it comes.
-3. One entry per key that is carried out, in the order it goes to the light: `on` when it is `true`, then `bri`, then `ct`, then `on` when it is `false`.
+3. One entry per key that is carried out, in the order it goes to the light: `on` when it is `true`, `bri` or `bri_inc`, `effect` when it is `none`, the colour, `effect` when it is `colorloop`, `alert`, then `on` when it is `false`.
 
-`transitiontime` gets no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255. It means the gateway has taken the commands, not that the light has carried them out yet.
+`transitiontime`, `wrap` and `colorloopspeed` get no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255; `bri_inc` and `ct_inc` give the brightness or colour temperature they lead to, at `/state/bri` and `/state/ct`. A success means the gateway has taken the commands, not that the light has carried them out yet.
 
 **Errors**
 
@@ -260,11 +271,13 @@ An error with status 200 is an entry of the answer's list. Its address is its ke
 | 400 | 2, `body contains invalid JSON` | The body isn't a JSON object, or it has no keys. |
 | 404 | 3, `resource, /lights/<id>/state, not available` | No light has this id. |
 | 200 | 202, `resource, /lights/<id>/state, is not modifiable. Device is not reachable.` | The light isn't reachable. This is the whole answer, and nothing is sent. |
-| 200 | 6, `parameter, <key>, not available` | The light can't do the key: any key but the four above, or `bri` or `ct` on a light that has no such state, such as `bri` on a plug. |
-| 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range, such as `"on": "yes"` or `"bri": 300`. |
+| 200 | 6, `parameter, <key>, not available` | The light can't do the key, or it is none of the keys above. |
+| 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range, such as `"on": "yes"`, `"bri": 300` or `"xy": [1.2, 0.3]`. |
 | 200 | 8, `parameter, colormode, is not modifiable.` | The body sets `colormode` on a light that has one. On any other light, `colormode` gives error 6. |
-| 200 | 5, `missing parameter to set light state` | The body has no `on`, `bri` or `ct` that the light can do, such as a body of only `transitiontime`. |
-| 200 | 201, `parameter, bri, is not modifiable. Device is set to off.` | `bri` while the light is off, without `"on": true` in the same body, unless the light's `config.bri.execute_if_off` is `true`. It comes in `bri`'s place among the successes. |
+| 200 | 8, `parameter, <key>, is not modifiable. Colorloop is active.` | A colour while the light's colour loop runs, unless the same body has `"effect": "none"`. |
+| 200 | 5, `missing parameter to set light state` | The body has no key the light can do, such as a body of only `transitiontime`. |
+| 200 | 5, `missing parameter, bri_inc, for parameter, wrap` | `wrap` without `bri_inc`. `colorloopspeed` without `"effect": "colorloop"` gets the same, of `effect`. The other keys are still carried out. |
+| 200 | 201, `parameter, <key>, is not modifiable. Device is set to off.` | `bri`, `bri_inc`, a colour or `effect` while the light is off, without `"on": true` in the same body, unless its `config.bri.execute_if_off` or `config.color.execute_if_off` is `true`. It comes in the key's place among the successes. |
 | 200 | 901, `Internal error, 951` | The gateway couldn't take the commands just now. It comes in the place of every success, and nothing is sent. Ask again. |
 
 ## Errors
