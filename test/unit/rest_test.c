@@ -96,10 +96,10 @@ static void testCommands(void)
     CHECK(testRead("[{\"command\": \"on\"}, {\"command\": \"bri\", \"params\": {\"bri\": 120, \"transitiontime\": 4.5, "
                    "\"name\": \"x\", \"fast\": true}}]", &bad) == DC_OK && s_commands.count == 2,
           "two commands, the second with four parameters");
-    CHECK(strcmp(s_commands.commands[0].name, "on") == 0 && s_commands.commands[0].paramCount == 0 &&
-          strcmp(s_commands.commands[1].name, "bri") == 0 && s_commands.commands[1].paramCount == 4,
+    CHECK(DcStr_EqualText(s_commands.commands[0].name, "on") && s_commands.commands[0].paramCount == 0 &&
+          DcStr_EqualText(s_commands.commands[1].name, "bri") && s_commands.commands[1].paramCount == 4,
           "each its name, its parameters with it");
-    CHECK(strcmp(s_commands.commands[1].params[0].name, "bri") == 0 &&
+    CHECK(DcStr_EqualText(s_commands.commands[1].params[0].name, "bri") &&
           s_commands.commands[1].params[0].value.type == JS_NUMBER && s_commands.commands[1].params[0].value.number == 120 &&
           s_commands.commands[1].params[1].value.number == 4.5 &&
           s_commands.commands[1].params[2].value.type == JS_STRING &&

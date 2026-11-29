@@ -251,7 +251,7 @@ static DeviceRefusal testAct(uint16_t address, const DeviceCommandIn *commands, 
         if (i > 0)
             U_sstream_put_char(&ss, ' ');
 
-        U_sstream_put_str(&ss, commands[i].name);
+        U_sstream_put_strn(&ss, commands[i].name.text, commands[i].name.length);
 
         if (commands[i].paramCount > 0)
         {

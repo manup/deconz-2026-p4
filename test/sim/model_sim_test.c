@@ -1792,7 +1792,7 @@ static uint32_t testRequest(const char *name, double value, DeviceRefusal *refus
     DeviceTarget target;
     uint32_t refused;
 
-    target.name = name;
+    target.name = DcStr_Bounded(name, 64);
     target.value = Js_Number(value);
     return Device_Request(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "config/on/startup"), &target, 1,
                          s_test.nowMs, refusal, &refused);
@@ -1995,7 +1995,7 @@ static void testPlugWritten(void)
     CHECK(testRequest("config/nothing", 1, &refusal) == 0 && refusal == DEVICE_REFUSED_NO_ITEM, "nor an item it has not");
     CHECK(testRequest("config/on/startup", 300, &refusal) == 0 && refusal == DEVICE_REFUSED_INVALID_VALUE,
           "nor a value its enum8 cannot hold");
-    target.name = "config/on/startup";
+    target.name = DC_STR("config/on/startup");
     target.value = Js_Number(1);
     CHECK(Device_Request(&s_test.devices, TEST_PLUG_IEEE, 9, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == DEVICE_REFUSED_NO_RESOURCE &&
@@ -2302,7 +2302,7 @@ static uint32_t testCommand(const char *name, DeviceRefusal *refusal)
     DeviceCommandIn command;
 
     memset(&command, 0, sizeof(command));
-    command.name = name;
+    command.name = DcStr_Bounded(name, 64);
     return testCommands(&command, 1, refusal);
 }
 
@@ -2342,7 +2342,7 @@ static void testPlugCommanded(void)
           "the switch is offered identify, identify/effect, off, on and toggle, in the order of their files: "
           "its alert asks for the two identifies");
     CHECK(!Device_CommandAt(&s_test.devices, device, testResourceOf(device, "state/power"), 0, &command) &&
-          !Device_CommandOf(&s_test.devices, device, testResourceOf(device, "state/power"), "on", &command),
+          !Device_CommandOf(&s_test.devices, device, testResourceOf(device, "state/power"), DC_STR("on"), &command),
           "its power sensor, which has no state/on, none");
     testCommandsJson(device);
 
@@ -2358,8 +2358,8 @@ static void testPlugCommanded(void)
     testLightJson(device);
 
     memset(commands, 0, sizeof(commands));
-    commands[0].name = "off";
-    commands[1].name = "on";
+    commands[0].name = DC_STR("off");
+    commands[1].name = DC_STR("on");
     id = testCommands(commands, 2, &refusal);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
@@ -2368,9 +2368,9 @@ static void testPlugCommanded(void)
           "off and on in one request: both sent in order, one target, on, and on it ends");
 
     CHECK(testCommand("dance", &refusal) == 0 && refusal == DEVICE_REFUSED_NO_COMMAND, "a command not offered: refused");
-    param.name = "bri";
+    param.name = DC_STR("bri");
     param.value = Js_Number(1);
-    commands[0].name = "on";
+    commands[0].name = DC_STR("on");
     commands[0].paramCount = 1;
     commands[0].params = &param;
     CHECK(testCommands(commands, 1, &refusal) == 0 && refusal == DEVICE_REFUSED_NO_PARAM,

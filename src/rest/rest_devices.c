@@ -986,8 +986,9 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
             !JsonParse_String(&json, field, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
             return DC_ERR_INVALID;
 
-        command->name = out->text + out->textUsed;
-        out->textUsed += Dc_strnlen(command->name, REST_COMMANDS_TEXT_MAX) + 1;
+        command->name = DcStr_Make(out->text + out->textUsed,
+                                   Dc_strnlen(out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed));
+        out->textUsed += command->name.length + 1;
         command->params = &out->params[out->paramCount];
         field = JsonParse_Member(&json, element, "params");
 
@@ -1009,8 +1010,10 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
                 !JsonParse_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
                 return DC_ERR_NO_SPACE;
 
-            out->params[out->paramCount].name = out->text + out->textUsed;
-            out->textUsed += Dc_strnlen(out->params[out->paramCount].name, REST_COMMANDS_TEXT_MAX) + 1;
+            out->params[out->paramCount].name =
+                DcStr_Make(out->text + out->textUsed,
+                           Dc_strnlen(out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed));
+            out->textUsed += out->params[out->paramCount].name.length + 1;
 
             if (!restJsonValue(&json, value, out, &out->params[out->paramCount].value))
                 return DC_ERR_INVALID;

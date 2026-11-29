@@ -250,13 +250,13 @@ DcStatus ApiWriteInner_Command(ApiWrite *write, const char *name, const char *pa
     }
 
     command = &write->commands[write->commandCount];
-    command->name = name;
+    command->name = DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1);
     command->paramCount = 0;
     command->params = &write->params[write->paramCount];
 
     if (param)
     {
-        write->params[write->paramCount].name = param;
+        write->params[write->paramCount].name = DcStr_Bounded(param, DC_ATOM_LENGTH_MAX + 1);
         write->params[write->paramCount].value = Js_Number((double)value);
         write->paramCount++;
         command->paramCount++;
@@ -274,7 +274,7 @@ DcStatus ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value)
         return DC_ERR_NO_SPACE;
     }
 
-    write->params[write->paramCount].name = name;
+    write->params[write->paramCount].name = DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1);
     write->params[write->paramCount].value = value;
     write->paramCount++;
     write->commands[write->commandCount - 1].paramCount++;

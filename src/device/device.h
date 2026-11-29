@@ -53,7 +53,7 @@
 /* An item's target, by its name, as a request gives it. */
 typedef struct DeviceTarget
 {
-    const char *name;
+    DcStr name;
     JsValue value;
 } DeviceTarget;
 
@@ -79,7 +79,7 @@ typedef enum DeviceRefusal
 /* A command, by its name, with the parameters a request gives it. */
 typedef struct DeviceCommandIn
 {
-    const char *name;
+    DcStr name;
     uint32_t paramCount;
     const DeviceTarget *params;      /* each a parameter's name and its value */
 } DeviceCommandIn;
@@ -393,7 +393,7 @@ int Device_CommandAt(const Devices *devices, const ModelDevice *device, uint32_t
                     DdfCommand *out);
 
 /* The command of name the sub-device is offered, merged into *out; 0 when none. */
-int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t resource, const char *name,
+int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t resource, DcStr name,
                     DdfCommand *out);
 
 /* The open request of id; 0 when none is open of it, its event told. */

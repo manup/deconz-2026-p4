@@ -48,7 +48,8 @@ static const ModelItem *apiWriteLightItem(const ApiWrite *write, const char *nam
 /* the light's command of name, as the device layer has it for its sub-device */
 static int apiWriteLightOffers(const ApiWrite *write, const char *name, DdfCommand *out)
 {
-    return Device_CommandOf(write->in->state.devices, write->object.device, write->object.resource, name, out);
+    return Device_CommandOf(write->in->state.devices, write->object.device, write->object.resource,
+                            DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), out);
 }
 
 static int apiWriteLightHas(const ApiWrite *write, const char *name)

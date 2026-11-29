@@ -167,7 +167,7 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
 
     if (Device_IsItemWritten(write->in->state.devices, item))
     {
-        target.name = name;
+        target.name = DcStr_Bounded(name, sizeof(name));
 
         if (key->value == JSON_KEY_BOOL)
             target.value = Js_Bool(key->number != 0);

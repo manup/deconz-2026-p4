@@ -60,7 +60,7 @@ static DeviceRefusal testGroup(uint16_t address, const DeviceCommandIn *commands
     for (i = 0; i < count; i++)
     {
         U_sstream_put_char(&ss, ' ');
-        U_sstream_put_str(&ss, commands[i].name);
+        U_sstream_put_strn(&ss, commands[i].name.text, commands[i].name.length);
     }
 
     s_actedMs = transitionMs;

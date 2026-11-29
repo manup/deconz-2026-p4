@@ -535,14 +535,13 @@ static DcStatus deviceWriteBytes(Devices *devices, ModelDevice *device, ModelRes
     return DeviceParse_WriteValue(devices, device, resource, item, fn, out, cap, length);
 }
 
-static int deviceItemIndexNamed(const Devices *devices, const ModelResource *resource, const char *name, uint32_t *index)
+static int deviceItemIndexNamed(const Devices *devices, const ModelResource *resource, DcStr name, uint32_t *index)
 {
     const Model *model = devices->model;
     DcAtom atom;
     uint32_t i;
 
-    if (!name || DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK ||
-        atom == 0)
+    if (name.length == 0 || DcAtoms_Find(model->atoms, name, &atom) != DC_OK || atom == 0)
         return 0;
 
     for (i = 0; i < resource->itemCount; i++)
@@ -821,7 +820,7 @@ int Device_CommandAt(const Devices *devices, const ModelDevice *device, uint32_t
     return 0;
 }
 
-int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t resource, const char *name,
+int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t resource, DcStr name,
                     DdfCommand *out)
 {
     const Model *model = devices->model;
@@ -830,8 +829,7 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
     const DdfCommand *entry;
     DcAtom atom;
 
-    if (!sub || !name || DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK ||
-        atom == 0)
+    if (!sub || name.length == 0 || DcAtoms_Find(model->atoms, name, &atom) != DC_OK || atom == 0)
         return 0;
 
     if (devices->generic)
@@ -906,8 +904,7 @@ static DeviceRefusal deviceCommandParams(Devices *devices, const DdfCommand *com
     {
         for (j = 0; j < command->paramCount; j++)
         {
-            if (in->params[i].name &&
-                Dc_streq(DcAtoms_Text(model->atoms, command->params[j].name).text, in->params[i].name))
+            if (DcStr_Equal(DcAtoms_Text(model->atoms, command->params[j].name), in->params[i].name))
                 break;
         }
 
@@ -1403,7 +1400,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t i
         /* the generic command's frame, as every member takes it: a device's own entry may be
            its quirk, no other member's */
         if (!Device_CommandOf(devices, device, resource, commands[i].name, &offered) || !devices->generic ||
-            DcAtoms_Find(model->atoms, DcStr_Bounded(commands[i].name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK)
+            DcAtoms_Find(model->atoms, commands[i].name, &atom) != DC_OK)
             return DEVICE_REFUSED_NO_COMMAND;
 
         generic = DdfGeneric_Command(devices->generic, atom);
@@ -1421,7 +1418,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t i
         scope.params = params;
 
         if (generic->targetCount > 0 &&
-            deviceItemIndexNamed(devices, sub, DcAtoms_Text(model->atoms, generic->targets[0].item).text, &index))
+            deviceItemIndexNamed(devices, sub, DcAtoms_Text(model->atoms, generic->targets[0].item), &index))
             scope.sendItem = index;
 
         refusal = deviceCommandSend(devices, device, sub, generic, &scope, &sends[i]);
@@ -1470,7 +1467,7 @@ int Device_ReadNow(Devices *devices, uint64_t ieee, uint32_t resource, const cha
 
     sub = &model->resources[device->firstResource + resource];
 
-    if (!deviceItemIndexNamed(devices, sub, name, &index))
+    if (!deviceItemIndexNamed(devices, sub, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &index))
         return 0;
 
     beside = &devices->items[sub->firstItem + index];

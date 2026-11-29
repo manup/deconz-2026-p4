@@ -847,10 +847,10 @@ static void testCommandLookup(void)
           Dc_streq(command.description, "Its own.") && Device_CommandAt(&s_test.devices, testDevice(1), 0, 4, &command) &&
           testIsCommand(&command, "vendor/metered") && !Device_CommandAt(&s_test.devices, testDevice(1), 0, 5, &command),
           "then meter, which it has the items of, and its own; off it takes away");
-    CHECK(!Device_CommandOf(&s_test.devices, testDevice(1), 0, "off", &command) &&
-          Device_CommandOf(&s_test.devices, testDevice(0), 0, "off", &command) &&
-          !Device_CommandOf(&s_test.devices, testDevice(0), 0, "nothing", &command) &&
-          !Device_CommandOf(&s_test.devices, testDevice(0), 1, "on", &command), "and by name the same");
+    CHECK(!Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("off"), &command) &&
+          Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("off"), &command) &&
+          !Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("nothing"), &command) &&
+          !Device_CommandOf(&s_test.devices, testDevice(0), 1, DC_STR("on"), &command), "and by name the same");
 }
 
 /* A send's eval: its Item the command's first target at
@@ -870,14 +870,14 @@ static void testCommandSend(void)
     testSetCommands();
     testInterview(0, '2');
     Dc_memset(&command, 0, sizeof(command));
-    command.name = "vendor/pulse";
+    command.name = DC_STR("vendor/pulse");
     id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused);
     request = Device_RequestOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x42 && request->sends[0].length == 2 &&
           request->sends[0].payload[0] == 0x01 && request->sends[0].payload[1] == 0xff,
           "Item is its target, state/on at true: the payload 01ff");
 
-    command.name = "vendor/metered";
+    command.name = DC_STR("vendor/metered");
     CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == DEVICE_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
 }
@@ -1181,7 +1181,7 @@ static void testZclCommandRead(void)
     CHECK(s_test.model.stats.readsAnswered == answered + 1 && open && open->isHeard && open->number == 1,
           "its own, a cluster command server to client, answers it; its parse sets the item");
 
-    target.name = "state/open";
+    target.name = DC_STR("state/open");
     target.value = Js_Bool(0);
     id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refusal, &refused);
     Device_Turn(&s_test.devices, s_test.nowMs);
@@ -1298,7 +1298,7 @@ static void testTuyaPlug(void)
     on = Model_ItemOf(&s_test.model, testDevice(1), 0, "state/on");
     CHECK(on && on->isHeard && on->number == 1, "a report's datapoint 1 sets on through the file's parse script");
 
-    target.name = "state/on";
+    target.name = DC_STR("state/on");
     target.value = Js_Bool(0);
     id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refused, &index);
     Device_Turn(&s_test.devices, s_test.nowMs);
@@ -1576,10 +1576,10 @@ static void testParamBounds(void)
     uint32_t i;
 
     Dc_memset(&command, 0, sizeof(command));
-    params[0].name = "bri";
+    params[0].name = DC_STR("bri");
     params[0].value = Js_Number(100);
-    params[1].name = "transitiontime";
-    command.name = "bri";
+    params[1].name = DC_STR("transitiontime");
+    command.name = DC_STR("bri");
     command.params = params;
     command.paramCount = 2;
 
@@ -1609,12 +1609,12 @@ static void testGroupCommands(void)
     uint32_t bad = 9;
 
     Dc_memset(commands, 0, sizeof(commands));
-    params[0].name = "bri";
+    params[0].name = DC_STR("bri");
     params[0].value = Js_Number(100);
-    params[1].name = "transitiontime";
+    params[1].name = DC_STR("transitiontime");
     params[1].value = Js_Number(10);
-    commands[0].name = "on";
-    commands[1].name = "bri/on";
+    commands[0].name = DC_STR("on");
+    commands[1].name = DC_STR("bri/on");
     commands[1].params = params;
     commands[1].paramCount = 2;
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
@@ -1635,7 +1635,7 @@ static void testGroupCommands(void)
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NO_PARAM &&
               bad == 1 && s_test.requestCount == before,
           "a parameter out of range: refused, the index told, nothing sent");
-    commands[0].name = "nothing";
+    commands[0].name = DC_STR("nothing");
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 1, &bad) == DEVICE_REFUSED_NO_COMMAND,
           "a command the member is not offered: refused");
 
@@ -1671,9 +1671,9 @@ static void testLevelCommands(void)
     testInterviewNamed(0, "M", "X8");
 
     Dc_memset(&command, 0, sizeof(command));
-    params[0].name = "bri";
+    params[0].name = DC_STR("bri");
     params[0].value = Js_Number(200);
-    command.name = "bri";
+    command.name = DC_STR("bri");
     command.params = params;
     command.paramCount = 1;
     id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
@@ -1682,17 +1682,17 @@ static void testLevelCommands(void)
               request->sends[0].command == 0x00 && request->sends[0].length == 3 && request->sends[0].payload[0] == 200 &&
               request->sends[0].payload[1] == 4 && request->sends[0].payload[2] == 0 && request->count == 1,
           "bri 200: Move to Level to 200 over 0.4 s, as legacy's light: the light not switched on");
-    command.name = "bri/on";
+    command.name = DC_STR("bri/on");
     id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
     request = Device_RequestOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x04 && request->count == 2,
           "bri/on: Move to Level with On/Off, its targets the brightness and on");
 
-    params[0].name = "ct";
+    params[0].name = DC_STR("ct");
     params[0].value = Js_Number(370);
-    params[1].name = "transitiontime";
+    params[1].name = DC_STR("transitiontime");
     params[1].value = Js_Number(300);
-    command.name = "ct";
+    command.name = DC_STR("ct");
     command.paramCount = 2;
     id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
     request = Device_RequestOf(&s_test.devices, id);
@@ -1702,9 +1702,9 @@ static void testLevelCommands(void)
               request->sends[0].payload[2] == 0x2c && request->sends[0].payload[3] == 0x01,
           "ct 370 over 30 s: Move to Color Temperature, both little-endian");
 
-    params[0].name = "bri";
+    params[0].name = DC_STR("bri");
     params[0].value = Js_Number(255);
-    command.name = "bri";
+    command.name = DC_STR("bri");
     command.paramCount = 1;
     CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
               refused == DEVICE_REFUSED_NO_PARAM,

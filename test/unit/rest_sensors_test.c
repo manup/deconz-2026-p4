@@ -335,6 +335,8 @@ static void testDevices(void)
 static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
                             uint32_t count, DeviceRefusal *refusal)
 {
+    uint32_t length;
+
     (void)ieee;
     (void)resource;
     (void)refusal;
@@ -342,8 +344,13 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceTarget
     if (count != 1)
         return 0;
 
-    Dc_memcpy(s_target, targets[0].name, Dc_strnlen(targets[0].name, sizeof(s_target) - 1));
-    s_target[Dc_strnlen(targets[0].name, sizeof(s_target) - 1)] = '\0';
+    length = targets[0].name.length;
+
+    if (length > sizeof(s_target) - 1)
+        length = sizeof(s_target) - 1;
+
+    Dc_memcpy(s_target, targets[0].name.text, length);
+    s_target[length] = '\0';
     s_targetValue = targets[0].value.number;
     return 7;
 }
