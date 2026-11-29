@@ -41,7 +41,7 @@ The gaps an app meets in its first hour, in the order they hurt.
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
    headers.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
-   own (`http-plan.md` §7). phoscon.de's internet discovery is §5's question 1.
+   own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1).
 
 ## 2. Devices: DDF parity
 
@@ -83,6 +83,7 @@ needs, and is entered in `status.md` §3.
 - **Backup**: `POST /config/export`, `/import` and `/reset`, `POST /api/fileupload`, and
   `deCONZ.tar.gz` served. It holds the network's state, so it sits behind authorisation
   (`http-plan.md` §8).
+- `--http-root` with Phoscon's files, and phoscon.de's discovery (§6.1).
 - `/resourcelinks` (answered `{}` today), `/capabilities`, `/info/timezones`,
   `/userparameter`, `/alarmsystems` with its `changed` events (`zcl-server-plan.md` §4),
   and webhooks with `http_client` (`rules-plan.md` §5).
@@ -103,7 +104,7 @@ needs, and is entered in `status.md` §3.
   web app's suite on the Pi.
 - **Measured against legacy**: the compat recordings of `http-plan.md` §7 step 7 need
   legacy deCONZ on the stick, a switch-over the owner schedules; and Home Assistant's
-  deCONZ integration and the Phoscon App run against p4 on the bench.
+  deCONZ integration run against p4 on the bench.
 - **Robustness**: the `integration.net_actor` failure not reproduced; fuzz corpora kept
   and a libFuzzer run on Linux; the queues polled where they could wait (R1).
 - **Packaging**: a version, a build per platform, a Debian package and a systemd unit for
@@ -118,9 +119,9 @@ in legacy), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart`
 ## 6. Questions for the owner
 
 1. **The Phoscon App.** p4 serves its own page where legacy serves Phoscon's files from
-   `--http-root`. If the release must run the Phoscon App, then `--http-root`, the
-   `vnd.ddel` fields, `/userparameter`, the password login and phoscon.de's discovery
-   come into §1. If not, they stay in §4.
+   `--http-root`. The owner, 2026-11-29: "The release will just contain our webapp not
+   phoscon app for now", so what only Phoscon's app uses, `--http-root`, the `vnd.ddel`
+   fields, `/userparameter` and phoscon.de's discovery, waits in §4.
 2. **What blocks the release**: of OTA, Touchlink, Green Power, backup and alarm systems,
    which must be in the first public build, and which may come after.
 3. **The size of network** the first release promises: it sets §1.4's tables and the
@@ -135,7 +136,7 @@ Proposed, each step green in the three builds with its parity rows:
 1. §1.1 colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and remotes
    whole.
 2. §1.4 size and a day on the full bench; §1.5 joining through routers.
-3. §1.6 keys, §1.7 `/config`, §1.8 discovery; the Phoscon App, after question 1.
+3. §1.6 keys, §1.7 `/config`, §1.8 discovery.
 4. §2's bundles and reload; OTA; backup.
 5. What question 2 puts before the release from §3 and §4; the rest after it.
 6. §5: platforms, the recordings against legacy, packaging.
