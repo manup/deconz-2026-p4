@@ -80,12 +80,20 @@ static void restLightsXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
 }
 
 /* An item's value as legacy's toVariant writes it, and its own forms of a few: the dim level
-   in a hundredth, a startup value of all ones "previous". */
-static void restLightsValue(const ModelItem *item, DcStr name, JsonWrite *out)
+   in a hundredth, a startup value of all ones "previous". Those, and ctmin and ctmax (isNumber),
+   legacy reads by toNumber or toBool, which give an item not set 0 or false, not null. */
+static void restLightsValue(const ModelItem *item, DcStr name, int isNumber, JsonWrite *out)
 {
     int64_t n = item->number;
 
-    if (!item->isSet)
+    if (!item->isSet && DcStr_EqualText(name, "config/on/startup"))
+        JsonWrite_Bool(out, 0);
+    else if (!item->isSet && (isNumber || DcStr_EqualText(name, "cap/bri/min_dim_level") ||
+                              DcStr_EqualText(name, "config/bri/onlevel") ||
+                              DcStr_EqualText(name, "config/bri/startup") ||
+                              DcStr_EqualText(name, "config/color/ct/startup")))
+        JsonWrite_Int(out, 0);
+    else if (!item->isSet)
         RestResource_Value(item, out);
     else if (DcStr_EqualText(name, "cap/bri/min_dim_level"))
         JsonWrite_Double(out, restLightsRound((double)n / 10.0) / 100.0);
@@ -259,7 +267,8 @@ static void restLightsMember(const RestResource *resource, const RestResourceEnt
 
     if (entry->kind == REST_RESOURCE_ITEM || entry->kind == REST_LIGHT_CT_LIMIT)
     {
-        restLightsValue(entry->item, DcAtoms_Text(resource->model->atoms, entry->item->def->name), out);
+        restLightsValue(entry->item, DcAtoms_Text(resource->model->atoms, entry->item->def->name),
+                        entry->kind == REST_LIGHT_CT_LIMIT, out);
     }
     else if (entry->kind == REST_LIGHT_ALERT)
     {

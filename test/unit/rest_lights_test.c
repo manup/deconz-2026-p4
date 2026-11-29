@@ -187,6 +187,27 @@ static int testLightEvent(uint16_t id, const char *part, const char *expected)
 }
 
 /* legacy's added event of a light: its whole object under "light", before r */
+/* legacy reads a startup value, the dim level and ctmin and ctmax by toNumber or toBool: one
+   not set is 0 or false, not null */
+static void testUnset(void)
+{
+    const ModelDevice *device;
+    ModelItem *startup;
+    uint32_t resource;
+
+    device = Model_ByRestId(&s_model, MODEL_REST_KIND_LIGHTS, 2, &resource);
+
+    if (!device)
+        return;
+
+    startup = &s_model.items[s_model.resources[device->firstResource].firstItem + 14];
+    startup->isSet = 0;
+    CHECK(testLightEvent(2, "config", "{\"config\":{\"groups\":[],\"on\":{\"startup\":false}},\"e\":\"changed\","
+                                 "\"id\":\"2\",\"r\":\"lights\",\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
+          "config/on/startup not set: false, as legacy's toBool");
+    startup->isSet = 1;
+}
+
 static void testAdded(void)
 {
     static const char before[] = "{\"e\":\"added\",\"id\":\"2\",\"light\":{\"capabilities\":";
@@ -381,6 +402,7 @@ int main(void)
     testOneLight();
     testEtag();
     testEvents();
+    testUnset();
     testAdded();
     testList();
     testCascade();
