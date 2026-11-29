@@ -176,8 +176,8 @@ legacy's, and the web app's slider are `bri/on`.
 ## 6. A DDF's changes
 
 A sub-device is offered every generic command whose `requires` items it has: no DDF needs
-to list one. A DDF's sub-device changes them with a `commands` list, beside `items`, its
-entries as an item's are:
+to list one. A DDF's sub-device changes them with a `commands` list, beside `items`, of at
+most 32 entries (a DDF with more is refused), its entries as an item's are:
 
 ```json
 "commands": [

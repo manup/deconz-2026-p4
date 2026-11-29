@@ -39,6 +39,8 @@
 #define DDF_FINGERPRINT_CLUSTER_MAX 32
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
 #define DDF_GENERIC_COMMAND_MAX 64
+#define DDF_SUBDEVICE_COMMAND_MAX 32    /* a sub-device's own command entries in its DDF */
+#define DDF_OFFERED_COMMAND_MAX (DDF_GENERIC_COMMAND_MAX + DDF_SUBDEVICE_COMMAND_MAX) /* a sub-device offered */
 #define DDF_GENERIC_FUNCTION_MAX 16     /* function files (devices/generic/functions/) */
 #define DDF_FIELD_MAX 16                /* a scripted function's fields */
 #define DDF_DEVICE_ITEM_MAX 16          /* the device's own items: legacy's Device has 11 */

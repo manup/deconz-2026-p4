@@ -1243,6 +1243,9 @@ static int ddfCommands(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
     if (sub->commandCount == 0)
         return 1;
 
+    if (sub->commandCount > DDF_SUBDEVICE_COMMAND_MAX)
+        return ddfRefuse(c, "more commands than a sub-device holds");
+
     sub->commands = (DdfCommand *)Arena_Alloc(c->arena, sub->commandCount * (uint32_t)sizeof(DdfCommand),
                                               ARENA_ALIGN_MAX);
 

@@ -746,15 +746,16 @@ void RestDevices_Commands(const Devices *devices, const ModelDevice *device, uin
 {
     const Model *model = devices->model;
     DdfCommand command;
-    DcAtom names[DDF_GENERIC_COMMAND_MAX];
-    uint32_t order[DDF_GENERIC_COMMAND_MAX];
+    DcAtom names[DDF_OFFERED_COMMAND_MAX];
+    uint32_t order[DDF_OFFERED_COMMAND_MAX];
     const DdfSubDevice *sub = Device_SubDeviceOf(devices, &model->resources[device->firstResource + resource]);
     uint32_t count = 0;
     uint32_t i;
     uint32_t j;
 
-    /* every command offered, by name in a QMap's order */
-    while (count < DDF_GENERIC_COMMAND_MAX && Device_CommandAt(devices, device, resource, count, &command))
+    /* every command offered, by name in a QMap's order: the generic ones and the DDF's own, so
+       never more than the arrays hold */
+    while (count < DDF_OFFERED_COMMAND_MAX && Device_CommandAt(devices, device, resource, count, &command))
     {
         names[count] = command.name;
 
