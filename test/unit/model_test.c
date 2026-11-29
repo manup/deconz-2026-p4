@@ -1469,6 +1469,10 @@ static void testLightState(void)
               Device_RequestOf(&s_test.devices, s_lightRequest) &&
               Device_RequestOf(&s_test.devices, s_lightRequest)->sends[1].payload[1] == 10,
           "a fraction rounded, as legacy's toUInt rounds a double with qRound64: bri 100, 1 s");
+    CHECK(testPutState("{\"on\": true, \"bri_inc\": -10.5}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
+                                    "{\"success\":{\"/lights/1/state/bri\":89}}]"),
+          "a negative half away from zero, as Qt 6's qRound64: -11 from the 100 just asked for");
     CHECK(testPutState("{\"transitiontime\": 20, \"bri\": 255, \"on\": true}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":254}}]"),

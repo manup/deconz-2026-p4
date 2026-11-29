@@ -91,7 +91,7 @@ DcStr ApiWriteInner_ObjectAddress(const ApiWrite *write, const char *prefix, uin
 
 int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max);
 
-/* A key's number rounded as legacy's toInt or toUInt of a JSON number rounds it, Qt's qRound64:
+/* A key's number rounded as legacy's toInt or toUInt of a JSON number rounds it, Qt 6's qRound64:
    1 and it in *value when that is in min to max; 0 for any other value. */
 int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *value);
 

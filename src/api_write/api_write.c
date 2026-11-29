@@ -230,7 +230,11 @@ int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *v
     if (key->value != JSON_KEY_NUMBER)
         return 0;
 
+    /* a half away from zero, as Qt 6's qRound64 on every target */
     rounded = Pl_Floor(key->number + 0.5);
+
+    if (key->number < 0.0)
+        rounded = Pl_Ceil(key->number - 0.5);
 
     if (rounded < (double)min || rounded > (double)max)
         return 0;

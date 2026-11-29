@@ -200,6 +200,26 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
         apiWriteSensorSuccess(write, "config/", key, 0);
 }
 
+/* a delete's success, its id as the path writes it, as legacy's req.path[3]: a sensor found by
+   it, so its text is an id or a uniqueid, nothing JSON escapes */
+static void apiWriteSensorSuccessId(ApiWrite *write, uint16_t id)
+{
+    char text[API_WRITE_ADDRESS_MAX];
+    U_SStream ss;
+
+    if (write->pathId.length == 0)
+    {
+        ApiWriteInner_SuccessId(write, id);
+        return;
+    }
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_char(&ss, '"');
+    U_sstream_put_strn(&ss, write->pathId.text, write->pathId.length);
+    U_sstream_put_char(&ss, '"');
+    ApiWriteInner_Success(write, DC_STR("id"), DcStr_Make(text, U_sstream_pos(&ss)), 0);
+}
+
 /* the sensor of id, a device's or a virtual one, kept in write: 0 for no such sensor */
 static int apiWriteSensorFind(ApiWrite *write, uint16_t id)
 {
@@ -754,7 +774,7 @@ int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body)
                                                                          sizeof(address)),
                                     1);
     else
-        ApiWriteInner_SuccessId(write, id);
+        apiWriteSensorSuccessId(write, id);
 
     return 1;
 }

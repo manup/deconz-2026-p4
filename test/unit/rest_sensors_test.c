@@ -711,6 +711,9 @@ static void testDeviceSensorDelete(void)
     CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&
               testSensor(23) && strstr(s_json, "\"type\":\"ZHASwitch\""),
           "its device announced again: back at a new id, its old one never given again");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/sensors/00:15:8d:00:01:71:f3:ac-01-0402", "", 200,
+                              "[{\"success\":{\"id\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}}]") && !testSensor(4),
+          "deleted by its uniqueid: its success that uniqueid, as legacy writes the path's id");
 }
 
 int main(void)

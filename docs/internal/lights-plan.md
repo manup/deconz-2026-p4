@@ -119,7 +119,8 @@ So step 4 grows: `GET /api/<key>` and `GET /api/<key>/config` with `bridgeid` an
 Step 5 built 2026-11-29 (the owner: "Let's proceed with lights and color modes"): `xy`, `hue`,
 `sat`, `bri_inc` with `wrap`, `ct_inc`, `effect` `none` and `colorloop` with `colorloopspeed`,
 and `alert`, each a generic command (`xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`,
-`bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`) as legacy's tasks send them,
-in legacy's order and with its answers (`http-parity.md` /lights). Left: the vendors' effects,
+`bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`; `bri/on` and `off/effect` where
+the light's capabilities ask) as legacy's tasks send them, in legacy's order and with its
+answers (`http-parity.md` /lights); a light named by its uniqueid too. Left: the vendors' effects,
 `gradient` and `music_sync` (DDF commands of their own), `speed`, `ontime`, and the same keys of
 a group's `action`.

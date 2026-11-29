@@ -162,8 +162,8 @@ typedef struct ApiWrite
 } ApiWrite;
 
 /* The write of route by method carried out: 1, its answers and status in write. 0, nothing done,
-   for a GET, a method the path does not take, or an object not there. key: the owner of a rule
-   POST /rules makes. */
+   for a GET, a method the path does not take, or an object not there but a light, whose state's
+   write answers its own 404. key: the owner of a rule POST /rules makes. */
 int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in,
                      const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
