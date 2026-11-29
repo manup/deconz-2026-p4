@@ -1481,6 +1481,13 @@ static void testLightState(void)
                                     "\"Internal error, 951\",\"type\":901}},{\"error\":{\"address\":"
                                     "\"/lights/1/state/ct\",\"description\":\"Internal error, 951\",\"type\":901}}]"),
           "the request refused: each key's bridge busy");
+    CHECK(testPutState("{\"on\": true, \"bri_inc\": 10, \"ct_inc\": 5}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/on\",\"description\":"
+                                    "\"Internal error, 951\",\"type\":901}},{\"error\":{\"address\":"
+                                    "\"/lights/1/state/bri_inc\",\"description\":\"Internal error, 951\",\"type\":901}},"
+                                    "{\"error\":{\"address\":\"/lights/1/state/ct_inc\",\"description\":"
+                                    "\"Internal error, 951\",\"type\":901}}]"),
+          "a step's bridge busy at its own key, not at the brightness its success gives, as legacy's");
     s_isLightBusy = 0;
 
     CHECK(ApiWrite_Action(&s_actionWrite, &s_actionIn,

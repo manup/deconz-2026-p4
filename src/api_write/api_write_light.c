@@ -752,6 +752,27 @@ static void apiWriteLightSwitch(ApiWrite *write, uint16_t id, const ApiWriteLigh
     }
 }
 
+/* a success made busy at its key's address: bri_inc's and ct_inc's are at state/bri and
+   state/ct, their busy at their own, as legacy's */
+static void apiWriteLightBusyAt(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, uint32_t index)
+{
+    ApiWriteAnswer *answer = &write->answers[index];
+    char address[API_WRITE_ADDRESS_MAX];
+    const char *key = 0;
+
+    if (keys->hasBriInc && !keys->hasBri &&
+        Dc_streq(answer->address, apiWriteLightAddress(id, "bri", address, sizeof(address)).text))
+        key = "bri_inc";
+    else if (keys->hasCtInc && !keys->hasXy && !keys->hasCt &&
+             Dc_streq(answer->address, apiWriteLightAddress(id, "ct", address, sizeof(address)).text))
+        key = "ct_inc";
+
+    ApiWriteInner_BusyAt(write, index);
+
+    if (key)
+        (void)apiWriteLightAddress(id, key, answer->address, sizeof(answer->address));
+}
+
 /* The good keys' commands in legacy's order: on, bri or bri_inc, effect none, a colour, effect
    colorloop, alert, off. */
 static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
@@ -837,7 +858,7 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->answerCount; i++)
     {
         if (write->answers[i].kind == API_WRITE_ANSWER_SUCCESS)
-            ApiWriteInner_BusyAt(write, i);
+            apiWriteLightBusyAt(write, id, &keys, i);
     }
 
     return 1;
