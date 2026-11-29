@@ -110,8 +110,11 @@ static void testCommands(void)
           "an element without its command: refused, its index told");
     CHECK(testRead("[{\"command\": \"on\", \"params\": [1]}]", &bad) == DC_ERR_INVALID && bad == 0,
           "params that are no object: refused");
-    CHECK(testRead("[{\"command\": \"on\", \"params\": {\"x\": null}}]", &bad) == DC_ERR_INVALID,
-          "a value that is null: refused");
+    CHECK(testRead("[{\"command\": \"on\", \"params\": {\"x\": null, \"y\": [1], \"z\": {}}}]", &bad) == DC_OK &&
+              s_commands.commands[0].params[0].value.type == JS_NULL &&
+              s_commands.commands[0].params[1].value.type == JS_NULL &&
+              s_commands.commands[0].params[2].value.type == JS_NULL,
+          "a value null, a list or an object: read as null, for the command to refuse as of the wrong type");
     CHECK(testRead("[{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},"
                    "{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"}]", &bad) ==
           DC_ERR_NO_SPACE, "more commands than a request takes: refused");

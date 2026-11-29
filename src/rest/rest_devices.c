@@ -897,7 +897,14 @@ static int restJsonValue(JsonParse *json, JsonParseRef ref, RestDevicesCommands 
         return 1;
     }
 
-    if (!JsonParse_IsPrimitive(json, ref) || written.length == 0 || written.length >= sizeof(number))
+    /* null, an object or a list: a value of no parameter's type, for the command to refuse */
+    if (!JsonParse_IsPrimitive(json, ref) || DcStr_EqualText(written, "null"))
+    {
+        *value = Js_Null();
+        return 1;
+    }
+
+    if (written.length == 0 || written.length >= sizeof(number))
         return 0;
 
     Dc_memcpy(number, written.text, written.length);

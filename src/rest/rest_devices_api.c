@@ -26,7 +26,8 @@ static void restRefused(RestAnswer *answer, const RestRoute *route, DeviceRefusa
         "", "no such device", "no such sub-device", "an item it has not", "an item that is not writable",
         "a value it does not take", "no command, or more than one request takes", "too many requests open",
         "a command it is not offered", "a parameter it has not, or one missing or out of range",
-        "a value it reads is not known yet", "a command with nothing to do", "a command that cannot be sent"
+        "a value it reads is not known yet", "a command with nothing to do", "a command that cannot be sent",
+        "a frame the network did not take"
     };
     uint32_t type = REST_ERR_INVALID_VALUE;
     uint16_t status = 400;
