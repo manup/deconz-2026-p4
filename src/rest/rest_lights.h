@@ -13,8 +13,8 @@
 
 /* /lights' answers as legacy's rest_lights.cpp writes them, from the model: a face of
    /devices, each light a sub-device found by its legacy id
-   (model_rest_id.h). Pure: the
-   model is the caller's, on the thread that owns it. */
+   (model_rest_id.h). No actor nor thread of its own: the model is the caller's, on the
+   thread that owns it, and a light is built in a buffer of the module's, one at a time. */
 
 #include <stdint.h>
 #include "json_parse.h"
