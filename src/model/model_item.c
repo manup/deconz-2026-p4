@@ -68,6 +68,18 @@ ModelItemType ModelItem_TypeOf(const char *datatype)
     return (ModelItemType)found->type;
 }
 
+int ModelItem_BoundsOf(const char *datatype, int64_t *min, int64_t *max)
+{
+    const ModelDatatype *found = modelDatatype(datatype);
+
+    if (!found || (found->type != MODEL_ITEM_INTEGER && found->type != MODEL_ITEM_INTEGER64))
+        return 0;
+
+    *min = found->min;
+    *max = found->max;
+    return 1;
+}
+
 void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype)
 {
     const ModelDatatype *found = modelDatatype(datatype);

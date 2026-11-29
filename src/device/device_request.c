@@ -881,7 +881,7 @@ static void deviceExpected(Devices *devices, const DeviceRequest *made, ModelIte
 }
 
 /* Its parameters' values, in the command's order: the request's, or else their defaults,
-   each of its type and in its range. */
+   each of its type, an integer whole and within its datatype, and in its range. */
 static DeviceRefusal deviceCommandParams(Devices *devices, const DdfCommand *command, const DeviceCommandIn *in,
                                        JsValue *values)
 {
@@ -889,6 +889,9 @@ static DeviceRefusal deviceCommandParams(Devices *devices, const DdfCommand *com
     const DdfParam *param;
     const char *type;
     uint8_t isGiven[DDF_COMMAND_PARAM_MAX];
+    int64_t min;
+    int64_t max;
+    double number;
     uint32_t i;
     uint32_t j;
 
@@ -934,12 +937,20 @@ static DeviceRefusal deviceCommandParams(Devices *devices, const DdfCommand *com
             if (values[j].type != JS_STRING)
                 return DEVICE_REFUSED_NO_PARAM;
         }
-        else if (values[j].type != JS_NUMBER || Js_IsNaN(values[j].number) ||
-                 (!Dc_streq(type, "Double") && values[j].number != (double)(int64_t)values[j].number) ||
-                 (param->hasRange && (values[j].number < (double)param->rangeMin ||
-                                      values[j].number > (double)param->rangeMax)))
+        else
         {
-            return DEVICE_REFUSED_NO_PARAM;
+            number = values[j].number;
+
+            /* not finite, outside its datatype, then not whole: each refused before it is cast */
+            if (values[j].type != JS_NUMBER || Js_IsNaN(number) || Js_IsNaN(number - number))
+                return DEVICE_REFUSED_NO_PARAM;
+
+            if (ModelItem_BoundsOf(type, &min, &max) &&
+                (number < (double)min || number >= (double)max + 1.0 || number != (double)(int64_t)number))
+                return DEVICE_REFUSED_NO_PARAM;
+
+            if (param->hasRange && (number < (double)param->rangeMin || number > (double)param->rangeMax))
+                return DEVICE_REFUSED_NO_PARAM;
         }
     }
 

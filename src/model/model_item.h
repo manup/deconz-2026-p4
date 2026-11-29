@@ -130,6 +130,8 @@ typedef struct ModelItem
 } ModelItem;
 
 ModelItemType ModelItem_TypeOf(const char *datatype);
+/* 1 and an integer datatype's bounds in *min, *max; 0 for any other. */
+int ModelItem_BoundsOf(const char *datatype, int64_t *min, int64_t *max);
 /* A definition of name of the item files' datatype, its type and an integer's bounds;
    the rest of it the caller's. */
 void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype);

@@ -208,8 +208,8 @@ A request names a sub-device and a list of commands, each its name and its param
 ```
 
 Every command is checked before any is sent: offered to the sub-device, every parameter
-known, given or defaulted, within its range, and every target's expression giving a
-value its item takes. Their targets make one state change, a later command's target of
+known, given or defaulted, within its range and its datatype's, and every target's
+expression giving a value its item takes. Their targets make one state change, a later command's target of
 an item taking an earlier one's; their sends go in the request's order, each again when
 its targets are not at their values after the state timeout. One request id, one event
 when it is handled (`state-change-parity.md` §7).

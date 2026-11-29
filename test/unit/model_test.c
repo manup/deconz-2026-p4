@@ -1502,6 +1502,40 @@ static void testLightState(void)
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 0;
 }
 
+/* a parameter of no range kept within its datatype, refused before its value is cast */
+static void testParamBounds(void)
+{
+    static const double outside[] = { 65536, -1, 1e300, 0.5 };
+    DeviceCommandIn command;
+    DeviceTarget params[2];
+    DeviceRefusal refused = DEVICE_REFUSED_NONE;
+    uint32_t bad = 0;
+    int isEach = 1;
+    uint32_t i;
+
+    Dc_memset(&command, 0, sizeof(command));
+    params[0].name = "bri";
+    params[0].value = Js_Number(100);
+    params[1].name = "transitiontime";
+    command.name = "bri";
+    command.params = params;
+    command.paramCount = 2;
+
+    for (i = 0; i < sizeof(outside) / sizeof(outside[0]); i++)
+    {
+        params[1].value = Js_Number(outside[i]);
+        isEach = isEach &&
+                 Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
+                 refused == DEVICE_REFUSED_NO_PARAM;
+    }
+
+    params[1].value = Js_Number(1.0 / 0.0);
+    isEach = isEach && Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0;
+    params[1].value = Js_Number(65535);
+    CHECK(isEach && Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) != 0,
+          "a UInt16 past 65535, below 0, a huge, a half and an infinity refused, 65535 taken");
+}
+
 /* a group's commands: each a groupcast of the generic command's frame, made with a member; a
    member's item read at its next visit when asked */
 static void testGroupCommands(void)
@@ -1614,6 +1648,7 @@ static void testLevelCommands(void)
               refused == DEVICE_REFUSED_NO_PARAM,
           "a brightness past 254 refused, its parameter's range");
 
+    testParamBounds();
     testGroupCommands();
     testLightState();
 }
