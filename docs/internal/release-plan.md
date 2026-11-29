@@ -11,12 +11,11 @@ installation's zll.db is used further without a device paired again.
 
 The gaps an app meets in its first hour, in the order they hurt.
 
-1. **Colour and the rest of a light's state** (`lights-plan.md` step 5). `PUT …/state`
-   and a group's `action` take `on`, `bri`, `ct` and `transitiontime` only, and a group
-   `toggle`.
-   Still to come: `xy`, `hue`, `sat`, `bri_inc`, `ct_inc`, `bri: "stop"`, `alert`,
-   `effect`, `colorloopspeed`, each a command file; `PUT /lights/<id>/config`; a light's
-   state in a scene (`…/scenes/<sid>/lights/<lid>/state`).
+1. **A group's colour.** A light's state is whole but Philips' and Müller's effects,
+   `gradient`, `music_sync`, `speed` and `ontime` (2026-11-29, `lights-plan.md`). A group's
+   `action` takes `on`, `bri`, `ct`, `transitiontime` and `toggle` only; still to come there:
+   legacy's other keys, through the same commands. Then `PUT /lights/<id>/config` and a
+   light's state in a scene (`…/scenes/<sid>/lights/<lid>/state`).
 2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's
    `meta` and buttons, which the DDF compiler skips today. Then the
    switch-to-group bindings, `devicemembership`, and `scene-called` when a switch recalls
@@ -133,8 +132,8 @@ in legacy), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart`
 
 Proposed, each step green in the three builds with its parity rows:
 
-1. §1.1 colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and remotes
-   whole.
+1. §1.1 a group's colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and
+   remotes whole.
 2. §1.4 size and a day on the full bench; §1.5 joining through routers.
 3. §1.6 keys, §1.7 `/config`, §1.8 discovery.
 4. §2's bundles and reload; OTA; backup.
