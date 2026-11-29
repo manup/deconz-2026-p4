@@ -13,17 +13,14 @@
 #include "pl.h"
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
+#include "zcl_spec.h"
 
 #define API_WRITE_SAT_MAX 254             /* a sat of a command at most, legacy's 255 lowered to it */
 #define API_WRITE_XY_MAX 0.9961           /* legacy's highest x or y of a body taken */
 #define API_WRITE_XY_SCALE 65535.0        /* x as the Color cluster's CurrentX, as legacy scales it */
-#define API_WRITE_XY_LEVEL_MAX 65279      /* CurrentX's highest */
-#define API_WRITE_CT_STEP_MAX 0xfeff      /* a ct_inc's colour temperature at most, as legacy's */
 #define API_WRITE_LOOP_SPEED 25           /* legacy's colour loop speed when none is given */
 #define API_WRITE_SELECT_S 2              /* alert select's identify time: Hue lights take no 1 */
 #define API_WRITE_LSELECT_S 15            /* lselect's, the Hue bridge's */
-#define API_WRITE_CAP_ENHANCED_HUE 0x02   /* ColorCapabilities' bits */
-#define API_WRITE_CAP_LOOP 0x04
 #define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
 
 /* legacy's RStateAlertValuesTriggerEffect, each an identify's time or a Trigger Effect's id */
@@ -34,8 +31,12 @@ static const struct
     uint8_t value;
 } s_alerts[] = {
     { "none", 0, 0 },        { "select", 0, API_WRITE_SELECT_S }, { "lselect", 0, API_WRITE_LSELECT_S },
-    { "blink", 1, 0x00 },    { "breathe", 1, 0x01 },               { "okay", 1, 0x02 },
-    { "channelchange", 1, 0x0b }, { "finish", 1, 0xfe },          { "stop", 1, 0xff }
+    { "blink", 1, ZCL_IDENTIFY_EFFECT_BLINK },
+    { "breathe", 1, ZCL_IDENTIFY_EFFECT_BREATHE },
+    { "okay", 1, ZCL_IDENTIFY_EFFECT_OKAY },
+    { "channelchange", 1, ZCL_IDENTIFY_EFFECT_CHANNEL_CHANGE },
+    { "finish", 1, ZCL_IDENTIFY_EFFECT_FINISH },
+    { "stop", 1, ZCL_IDENTIFY_EFFECT_STOP }
 };
 
 static const ModelItem *apiWriteLightItem(const ApiWrite *write, const char *name)
@@ -483,7 +484,7 @@ static int apiWriteLightColorRefused(ApiWrite *write, uint16_t id, const char *k
 /* x or y as CurrentX, as legacy's addTaskSetXyColor: scaled, cut, within 1 to 65279 */
 static int64_t apiWriteLightXyLevel(double value)
 {
-    return ApiWriteInner_Clamp((int64_t)(value * API_WRITE_XY_SCALE), 1, API_WRITE_XY_LEVEL_MAX);
+    return ApiWriteInner_Clamp((int64_t)(value * API_WRITE_XY_SCALE), 1, ZCL_COLOR_XY_MAX);
 }
 
 static void apiWriteLightXyCommand(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
@@ -544,7 +545,7 @@ static void apiWriteLightCtInc(ApiWrite *write, uint16_t id, const ApiWriteLight
     char address[API_WRITE_ADDRESS_MAX];
     int64_t min = apiWriteLightNumber(write, "cap/color/ct/min", 0);
     int64_t max = apiWriteLightNumber(write, "cap/color/ct/max", 0);
-    int64_t ct = ApiWriteInner_Clamp(apiWriteLightToBe(write, "state/ct") + keys->ctInc, 0, API_WRITE_CT_STEP_MAX);
+    int64_t ct = ApiWriteInner_Clamp(apiWriteLightToBe(write, "state/ct") + keys->ctInc, 0, ZCL_COLOR_TEMPERATURE_MAX);
 
     if (min < API_WRITE_CT_MIN_CREDIBLE && ct < min)
         ct = min;
@@ -661,8 +662,8 @@ static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLight
 {
     char address[API_WRITE_ADDRESS_MAX];
     int64_t caps = apiWriteLightNumber(write, "cap/color/capabilities", 0);
-    int canLoop = (caps & (API_WRITE_CAP_ENHANCED_HUE | API_WRITE_CAP_LOOP)) ==
-                  (API_WRITE_CAP_ENHANCED_HUE | API_WRITE_CAP_LOOP);
+    int canLoop = (caps & (ZCL_COLOR_CAPABILITY_ENHANCED_HUE | ZCL_COLOR_CAPABILITY_COLOR_LOOP)) ==
+                  (ZCL_COLOR_CAPABILITY_ENHANCED_HUE | ZCL_COLOR_CAPABILITY_COLOR_LOOP);
 
     if (!isOn && apiWriteLightNumber(write, "config/color/execute_if_off", 0) == 0)
     {
@@ -671,7 +672,7 @@ static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLight
     }
 
     /* none of a light without the loop capability is a success with nothing sent */
-    if ((isLoopOn || (caps & API_WRITE_CAP_LOOP)) && !canLoop)
+    if ((isLoopOn || (caps & ZCL_COLOR_CAPABILITY_COLOR_LOOP)) && !canLoop)
     {
         apiWriteLightBusy(write, id, "effect");
         return 0;

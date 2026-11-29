@@ -14,13 +14,8 @@
 #include "rest_groups.h"
 #include "rest_resource_json.h"
 #include "api_write.h"
+#include "zcl_spec.h"
 
-/* legacy's cap/color/capabilities bits (rest_lights.cpp) */
-#define REST_LIGHTS_CC_HS 0x01
-#define REST_LIGHTS_CC_ENHANCED_HS 0x02
-#define REST_LIGHTS_CC_COLORLOOP 0x04
-#define REST_LIGHTS_CC_XY 0x08
-#define REST_LIGHTS_CC_CT 0x10
 
 /* What a light's own member writes, beside rest_resource_json.h's. */
 typedef enum RestLightKind
@@ -72,11 +67,11 @@ static void restLightsXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
     double vx = (double)x->number;
     double vy = (double)y->number;
 
-    if (vx > 0xfeff)
-        vx = 0xfeff;
+    if (vx > ZCL_COLOR_XY_MAX)
+        vx = ZCL_COLOR_XY_MAX;
 
-    if (vy > 0xfeff)
-        vy = 0xfeff;
+    if (vy > ZCL_COLOR_XY_MAX)
+        vy = ZCL_COLOR_XY_MAX;
 
     JsonWrite_ArrayBegin(out);
     JsonWrite_Double(out, restLightsRound(vx / 6.5535) / 10000.0);
@@ -219,7 +214,7 @@ static void restLightsAddOwn(RestLight *light)
         RestResource_AddAt(base, REST_LIGHT_COLOR_CAPS, light->colorCaps, 1, "colorcapabilities", 0, 0, 0);
         RestResource_AddAt(base, REST_LIGHT_MODES, light->colorCaps, 3, "capabilities", "color", "modes", 0);
 
-        if (light->colorCaps->isSet && (light->colorCaps->number & REST_LIGHTS_CC_COLORLOOP) != 0)
+        if (light->colorCaps->isSet && (light->colorCaps->number & ZCL_COLOR_CAPABILITY_COLOR_LOOP) != 0)
             RestResource_AddAt(base, REST_LIGHT_EFFECTS, light->colorCaps, 3, "capabilities", "color", "effects", 0);
     }
 }
@@ -245,13 +240,13 @@ static void restLightsModes(const ModelItem *caps, JsonWrite *out)
 
     JsonWrite_ArrayBegin(out);
 
-    if ((cc & REST_LIGHTS_CC_CT) != 0)
+    if ((cc & ZCL_COLOR_CAPABILITY_COLOR_TEMPERATURE) != 0)
         JsonWrite_String(out, DC_STR("ct"));
 
-    if ((cc & (REST_LIGHTS_CC_HS | REST_LIGHTS_CC_ENHANCED_HS)) != 0)
+    if ((cc & (ZCL_COLOR_CAPABILITY_HUE_SATURATION | ZCL_COLOR_CAPABILITY_ENHANCED_HUE)) != 0)
         JsonWrite_String(out, DC_STR("hs"));
 
-    if ((cc & REST_LIGHTS_CC_XY) != 0)
+    if ((cc & ZCL_COLOR_CAPABILITY_XY) != 0)
         JsonWrite_String(out, DC_STR("xy"));
 
     JsonWrite_ArrayEnd(out);
