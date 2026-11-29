@@ -1396,6 +1396,9 @@ static void testLightByUid(void)
     static const char body[] = "{\"on\": true}";
     char uid[MODEL_UID_MAX];
     char path[MODEL_UID_MAX + 16];
+    ApiStateFound found;
+    ApiPath apiPath;
+    ApiRoute route;
     uint32_t length;
 
     ModelUid_SubDevice(testIeee(0), 0x01, 0, 0, uid);
@@ -1406,6 +1409,11 @@ static void testLightByUid(void)
     s_lightRequest = 0;
     (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, sizeof(body) - 1);
     CHECK(s_lightRest.answer.status == 200 && s_lightRequest != 0, "a light named by its uniqueid: its state set");
+    Dc_memset(&apiPath, 0, sizeof(apiPath));
+    (void)ApiPath_Parse(DcStr_Make(path, 8 + length), &apiPath);
+    ApiRoute_Of(&apiPath, HTTP_METHOD_GET, &route);
+    CHECK(ApiState_Find(&s_actionIn.state, &route, &found) && found.id == 1 && found.object.device == testDevice(0),
+          "and read by it: the light of id 1, whose id its GET writes");
 
     /* another device's: its first octet's second digit changed */
     uid[1] = (char)(uid[1] ^ 1);

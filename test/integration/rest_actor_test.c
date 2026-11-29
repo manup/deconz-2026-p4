@@ -437,6 +437,10 @@ static void testNotAvailable(uint16_t port)
 {
     const char *body;
 
+    body = testAsk("127.0.0.1", port, "GET /api HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strstr(s_reply, "HTTP/1.1 404") == s_reply && strstr(body, "\"type\":3") != 0,
+          "GET /api, which legacy's handlers leave: resource not available, as any GET left");
+
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "") && strstr(s_reply, "Content-Length: 0\r\n"),
           "a device not known: legacy's 404 of no body");
