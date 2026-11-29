@@ -88,10 +88,11 @@ DcStr ApiWriteInner_Address(const char *prefix, uint32_t id, const char *rest, c
 int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max);
 
 /* A command with its parameter when it has one; another parameter of the last, transitiontime
-   one. */
-void ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param, int64_t value);
-void ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value);
-void ApiWriteInner_Transition(ApiWrite *write, int64_t tt);
+   one. DC_ERR_NO_SPACE, and the write marked full, when its pool is: the caller's handler then
+   sends none of the write's commands. */
+DcStatus ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param, int64_t value);
+DcStatus ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value);
+DcStatus ApiWriteInner_Transition(ApiWrite *write, int64_t tt);
 
 /* What a write of a scene does. */
 typedef enum ApiWriteSceneCall

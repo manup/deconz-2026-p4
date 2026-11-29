@@ -20,6 +20,7 @@
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
 #include "api_write.h"
+#include "api_write_inner.h"
 
 static Model s_model;
 static ApiWrite s_write;
@@ -361,6 +362,30 @@ static void testReentry(void)
           "timer's last run disables it");
 }
 
+/* a pool of the write's that runs out is a status, and marks the write so that none of its
+   commands is sent */
+static void testPools(void)
+{
+    static ApiWrite write;
+    static ApiWriteInputs in;
+    int isEach = 1;
+    uint32_t i;
+
+    ApiWriteInner_Begin(&write, &in);
+
+    for (i = 0; i < API_WRITE_COMMANDS_MAX; i++)
+        isEach = isEach && ApiWriteInner_Command(&write, "on", "a", 1) == DC_OK;
+
+    CHECK(isEach && !write.isFull, "as many commands as the pool holds, each with its parameter");
+    CHECK(ApiWriteInner_Command(&write, "off", 0, 0) == DC_ERR_NO_SPACE && write.isFull &&
+              write.commandCount == API_WRITE_COMMANDS_MAX,
+          "one more: no space, the write full");
+
+    ApiWriteInner_Begin(&write, &in);
+    CHECK(!write.isFull && ApiWriteInner_Param(&write, "a", Js_Number(1)) == DC_ERR_NO_SPACE && write.isFull,
+          "a parameter without a command to take it: refused the same way");
+}
+
 int main(void)
 {
     ModelSink sink;
@@ -372,8 +397,9 @@ int main(void)
     Dc_memset(&group, 0, sizeof(group));
     group.address = 3;
     Model_RestoreGroups(&s_model, &group, 1);
+    testPools();
 
-    CHECK(testIsRun("/lights/5/state", "PATCH") && testIsRun("/lights/5", "PUT") &&
+    CHECK(testIsRun("/lights/5/state", "POST") && testIsRun("/lights/5", "PUT") &&
               testIsRun("/lights/0/state", "PUT") &&
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
               testIsRun("/lights/5/state/x", "PUT") && testIsRun("/alarmsystems/1", "PUT") &&

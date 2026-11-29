@@ -151,6 +151,8 @@ typedef struct ApiWrite
     DeviceTarget params[API_WRITE_PARAMS_MAX];
     uint32_t paramCount;
     uint32_t successes[API_WRITE_COMMANDS_MAX];  /* each command's success, its index in answers */
+    uint8_t isFull;                         /* an answer, a command or a parameter found its pool full: the
+                                               commands are not sent */
     ModelRestObject object;                 /* the light or the sensor written */
     uint16_t id;                            /* the light's, sensor's or group's REST id */
     ApiWriteRuleBody rule;

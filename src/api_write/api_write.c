@@ -20,6 +20,7 @@ void ApiWriteInner_Begin(ApiWrite *write, const ApiWriteInputs *in)
     write->answerCount = 0;
     write->commandCount = 0;
     write->paramCount = 0;
+    write->isFull = 0;
     Dc_memset(&write->object, 0, sizeof(write->object));
 }
 
@@ -37,7 +38,10 @@ static ApiWriteAnswer *apiWriteAnswer(ApiWrite *write, ApiWriteAnswerKind kind, 
     U_SStream ss;
 
     if (write->answerCount == API_WRITE_ANSWERS_MAX)
+    {
+        write->isFull = 1;
         return 0;
+    }
 
     answer = &write->answers[write->answerCount];
     write->answerCount++;
@@ -195,19 +199,22 @@ int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max)
     return value;
 }
 
-void ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param, int64_t value)
+DcStatus ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param, int64_t value)
 {
     DeviceCommandIn *command;
 
-    if (write->commandCount == API_WRITE_COMMANDS_MAX)
-        return;
+    if (write->commandCount == API_WRITE_COMMANDS_MAX || (param && write->paramCount == API_WRITE_PARAMS_MAX))
+    {
+        write->isFull = 1;
+        return DC_ERR_NO_SPACE;
+    }
 
     command = &write->commands[write->commandCount];
     command->name = name;
     command->paramCount = 0;
     command->params = &write->params[write->paramCount];
 
-    if (param && write->paramCount < API_WRITE_PARAMS_MAX)
+    if (param)
     {
         write->params[write->paramCount].name = param;
         write->params[write->paramCount].value = Js_Number((double)value);
@@ -216,22 +223,27 @@ void ApiWriteInner_Command(ApiWrite *write, const char *name, const char *param,
     }
 
     write->commandCount++;
+    return DC_OK;
 }
 
-void ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value)
+DcStatus ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value)
 {
     if (write->commandCount == 0 || write->paramCount == API_WRITE_PARAMS_MAX)
-        return;
+    {
+        write->isFull = 1;
+        return DC_ERR_NO_SPACE;
+    }
 
     write->params[write->paramCount].name = name;
     write->params[write->paramCount].value = value;
     write->paramCount++;
     write->commands[write->commandCount - 1].paramCount++;
+    return DC_OK;
 }
 
-void ApiWriteInner_Transition(ApiWrite *write, int64_t tt)
+DcStatus ApiWriteInner_Transition(ApiWrite *write, int64_t tt)
 {
-    ApiWriteInner_Param(write, "transitiontime", Js_Number((double)tt));
+    return ApiWriteInner_Param(write, "transitiontime", Js_Number((double)tt));
 }
 
 int ApiWrite_Action(ApiWrite *write, const ApiWriteInputs *in, DcStr address, DcStr method, DcStr body)

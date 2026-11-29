@@ -247,8 +247,8 @@ int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body)
     apiWriteGroupCommands(write, group, &keys, &set);
 
     /* its lights read back once its transition, and the time a groupcast takes, have passed */
-    if (in->sink->actGroup(group->address, write->commands, write->commandCount,
-                           (uint32_t)keys.tt * 100u + 4u * 100u, &set) != DEVICE_REFUSED_NONE)
+    if (write->isFull || in->sink->actGroup(group->address, write->commands, write->commandCount,
+                                            (uint32_t)keys.tt * 100u + 4u * 100u, &set) != DEVICE_REFUSED_NONE)
     {
         ApiWriteInner_Busy(write, at);
         return 1;
