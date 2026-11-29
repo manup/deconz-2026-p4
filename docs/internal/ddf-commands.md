@@ -92,8 +92,9 @@ request refused. A command with a send and no targets, an identify or a stop, is
 frame is confirmed, as legacy's task is (§9); one with neither is refused.
 
 A parameter `transitiontime`, in tenths of a second as legacy's, makes the request's state
-timeout the transition and a second, when that is longer than its own: a move's targets are
-judged once it is over, not read halfway and sent again.
+timeout the transition and a second, when that is longer than its own, and its change's
+timeout as much longer: a move's targets are judged once it is over, not read halfway and
+sent again, nor failed before they are read.
 
 ## 4. Its JavaScript
 
@@ -208,11 +209,11 @@ an item taking an earlier one's; their sends go in the request's order, each aga
 its targets are not at their values after the state timeout. One request id, one event
 when it is handled (`state-change-parity.md` §7).
 
-What a sub-device offers, as a GET gives it (its path with the REST face):
 A request replaces an open one of the same sub-device whose targets it shares an item of, or
 whose sends a cluster of: the earlier, its targets undone by the later, would otherwise send
 again over it (`state-change-parity.md`).
 
+What a sub-device offers, as a GET gives it (its path with the REST face):
 
 ```json
 { "toggle": { "description": "Switches it to the other of on and off.",

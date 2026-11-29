@@ -992,7 +992,7 @@ static DeviceRefusal deviceCommandSend(Devices *devices, ModelDevice *device, Mo
 
 /* A move's targets judged once its transition is over: a parameter transitiontime, in
    tenths of a second as legacy's, makes the state timeout the transition and a second
-   when that is longer. */
+   when that is longer, and the change's timeout as much longer as the transition. */
 static void deviceTransitionWait(const Devices *devices, const DdfCommand *command, const JsValue *params,
                                  StateChangeSpec *spec)
 {
@@ -1009,6 +1009,9 @@ static void deviceTransitionWait(const Devices *devices, const DdfCommand *comma
 
         if (ms > STATE_CHANGE_STATE_MS && ms > spec->stateTimeoutMs)
             spec->stateTimeoutMs = ms;
+
+        if (ms + STATE_CHANGE_TIMEOUT_MS > spec->changeMs)
+            spec->changeMs = ms + STATE_CHANGE_TIMEOUT_MS;
     }
 }
 

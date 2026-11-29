@@ -1788,6 +1788,10 @@ static void testColorState(void)
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->change.stateTimeoutMs == 11000,
           "its targets judged once the transition is over, a second after it");
+    CHECK(testPutState("{\"hue\": 2000, \"transitiontime\": 30000}") == 200, "a hue over 50 min");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && (int32_t)(request->change.endMs - s_test.nowMs) == 3001000 + STATE_CHANGE_TIMEOUT_MS,
+          "the change's timeout as much longer, so it is not failed before its read");
 }
 
 /* Two requests that move the same state: the later takes the earlier's place, or the earlier,
