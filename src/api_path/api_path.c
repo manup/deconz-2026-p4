@@ -219,6 +219,8 @@ static int apiRouteIdNamed(const ApiRoute *route)
     {
     case API_ROUTE_LIGHT:
     case API_ROUTE_LIGHT_STATE:
+        return route->hasId || route->idText.length >= MODEL_REST_UNIQUEID_MIN;
+
     case API_ROUTE_GROUP:
     case API_ROUTE_GROUP_ACTION:
     case API_ROUTE_SCENES:

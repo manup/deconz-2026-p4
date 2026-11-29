@@ -23,12 +23,12 @@ int ApiState_Find(const ApiState *state, const ApiRoute *route, ApiStateFound *o
     switch (route->kind)
     {
     case API_ROUTE_LIGHT:
-        out->id = route->id;
-        out->object.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, route->id, &out->object.resource);
-        return out->object.device != 0;
+        out->id = Model_PathRestId(model, MODEL_REST_KIND_LIGHTS, route->idText);
+        out->object.device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, out->id, &out->object.resource);
+        return out->id != 0 && out->object.device != 0;
 
     case API_ROUTE_SENSOR:
-        out->id = Model_SensorRestId(model, route->idText);
+        out->id = Model_PathRestId(model, MODEL_REST_KIND_SENSORS, route->idText);
         return Model_SensorOf(model, out->id, &out->object);
 
     case API_ROUTE_GROUP:

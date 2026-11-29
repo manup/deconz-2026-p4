@@ -84,6 +84,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | Legacy | p4 | Held by |
 | --- | --- | --- |
 | `GET /lights`: every light by its id, a QMap's order of the ids' text | the same (`rest_lights.c`) | `unit.rest_lights` list; `sim.model` plug |
+| `/lights/<id>` and its state of the id or a uniqueid of 26 characters or more (`getLightNodeForId`); a state's answers at the path's id as written | the same, a uniqueid in either case; **deviation**: the answers at the light's id, and a uniqueid no light has not available at the path's whole address | `unit.model` light state |
 | `GET /lights/<id>` (`lightToMap`): the light's public items, attr/ ones at the top, cap/ as `capabilities`, the rest under their prefix; the device's public items set, where the light has none, but `ddf_hash` and `ddf_policy` | the same | `unit.rest_lights`; `sim.model` plug |
 | An item never set: `""` for a string, else `null` | the same | `unit.rest_lights` |
 | `state.alert` always `"none"`, `capabilities.alerts` its values (with `cap/alert/trigger_effect` the long list); `state.xy` and the `xy` startup and primaries as `[x, y]` of four decimals; `cap/bri/min_dim_level` in hundredths; a startup value of all ones `"previous"`; `ctmin` and `ctmax` beside `capabilities.color.ct` | the same | `unit.rest_lights` |

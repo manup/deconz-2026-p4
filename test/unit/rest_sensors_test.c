@@ -231,8 +231,8 @@ static void testVirtualSensor(void)
                                        "\"state\":{\"flag\":true,\"lastupdated\":\"none\"},\"swversion\":\"1.0\","
                                        "\"type\":\"CLIPGenericFlag\",\"uniqueid\":\"clip-away-flag\"}"),
           "a virtual sensor: its row's values, its own names, no ep, a key of no item of its type left");
-    CHECK(Model_SensorRestId(&s_model, DC_STR("CLIP-AWAY-FLAG")) == 0 &&
-              Model_SensorRestId(&s_model, DC_STR("clip-away-flag-of-26-chars")) == 0,
+    CHECK(Model_PathRestId(&s_model, MODEL_REST_KIND_SENSORS, DC_STR("CLIP-AWAY-FLAG")) == 0 &&
+              Model_PathRestId(&s_model, MODEL_REST_KIND_SENSORS, DC_STR("clip-away-flag-of-26-chars")) == 0,
           "a uniqueid shorter than legacy's least is no uniqueid, as legacy's getSensor reads it");
 }
 
@@ -694,7 +694,7 @@ static void testDeviceSensorDelete(void)
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "sensors", 5, "", 0) && s_rest.answer.status == 200 &&
               s_hidden == 1 && !testSensor(5) && testSensor(4),
           "without one: the sensor alone, gone from /sensors, its device's others left");
-    CHECK(Model_SensorRestId(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-02-0006")) == 0 &&
+    CHECK(Model_PathRestId(&s_model, MODEL_REST_KIND_SENSORS, DC_STR("00:15:8d:00:01:71:f3:ac-02-0006")) == 0 &&
               Model_HasSensorUid(&s_model, DC_STR("00:15:8d:00:01:71:f3:ac-02-0006")),
           "a hidden sensor's uniqueid: no REST id of it, though a sensor has it");
     CHECK(Model_UnhideSensors(&s_model, s_device) == 1 && s_model.resources[s_device->firstResource + 1].restId == 23 &&

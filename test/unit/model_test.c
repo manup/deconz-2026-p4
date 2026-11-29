@@ -30,6 +30,7 @@
 #include "ddf_items.h"
 #include "ddf_commands.h"
 #include "ddf_functions.h"
+#include "model_uid.h"
 
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
@@ -1389,6 +1390,31 @@ static const RestReads s_lightReads = { .state = &s_actionIn.state };
 static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = HarnessRest_NoGet,
                                    .write = &s_actionWrite };
 
+/* PUT /lights/<its uniqueid>/state, as legacy's getLightNodeForId takes a uniqueid for an id */
+static void testLightByUid(void)
+{
+    static const char body[] = "{\"on\": true}";
+    char uid[MODEL_UID_MAX];
+    char path[MODEL_UID_MAX + 16];
+    uint32_t length;
+
+    ModelUid_SubDevice(testIeee(0), 0x01, 0, 0, uid);
+    length = (uint32_t)Dc_strnlen(uid, sizeof(uid));
+    Dc_memcpy(path, "/lights/", 8);
+    Dc_memcpy(path + 8, uid, length);
+    Dc_memcpy(path + 8 + length, "/state", 7);
+    s_lightRequest = 0;
+    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, sizeof(body) - 1);
+    CHECK(s_lightRest.answer.status == 200 && s_lightRequest != 0, "a light named by its uniqueid: its state set");
+
+    /* another device's: its first octet's second digit changed */
+    uid[1] = (char)(uid[1] ^ 1);
+    Dc_memcpy(path + 8, uid, length);
+    s_lightRequest = 0;
+    (void)HarnessRest_Call(&s_lightRest, HTTP_METHOD_PUT, path, body, sizeof(body) - 1);
+    CHECK(s_lightRest.answer.status == 404 && s_lightRequest == 0, "a uniqueid no light has: not available");
+}
+
 static uint16_t testPutState(const char *body)
 {
     DcStr text;
@@ -1489,6 +1515,7 @@ static void testLightState(void)
                                     "\"Internal error, 951\",\"type\":901}}]"),
           "a step's bridge busy at its own key, not at the brightness its success gives, as legacy's");
     s_isLightBusy = 0;
+    testLightByUid();
 
     CHECK(ApiWrite_Action(&s_actionWrite, &s_actionIn,
                          DC_STR("/api/rule/lights/1/state"), DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
@@ -2756,10 +2783,10 @@ static void testSensorLookups(const ModelDevice *device)
             upper[i] = (char)(uid[i] - 'a' + 'A');
     }
 
-    CHECK(Model_SensorRestId(&s_test.model, DC_STR("5")) == 5 &&
-              Model_SensorRestId(&s_test.model, DC_STR("05")) == 0,
+    CHECK(Model_PathRestId(&s_test.model, MODEL_REST_KIND_SENSORS, DC_STR("5")) == 5 &&
+              Model_PathRestId(&s_test.model, MODEL_REST_KIND_SENSORS, DC_STR("05")) == 0,
           "a sensor of a decimal id, no leading zero");
-    CHECK(Model_SensorRestId(&s_test.model, DcStr_Bounded(upper, sizeof(upper))) == 5 &&
+    CHECK(Model_PathRestId(&s_test.model, MODEL_REST_KIND_SENSORS, DcStr_Bounded(upper, sizeof(upper))) == 5 &&
               Model_HasSensorUid(&s_test.model, DcStr_Bounded(upper, sizeof(upper))) &&
               !Model_HasSensorUid(&s_test.model, DcStr_Bounded(lightUid, sizeof(lightUid))),
           "a sensor of its uniqueid, in either case; none of a light's");

@@ -51,7 +51,7 @@ static int apiWriteRouteGroupWrite(ApiWrite *write, const ApiRoute *route, HttpM
 static int apiWriteRouteSensorWrite(ApiWrite *write, const ApiRoute *route, HttpMethod method, DcStr body)
 {
     const Model *model = write->in->state.model;
-    uint16_t id = Model_SensorRestId(model, route->idText);
+    uint16_t id = Model_PathRestId(model, MODEL_REST_KIND_SENSORS, route->idText);
 
     if (route->kind == API_ROUTE_SENSORS)
     {
@@ -100,6 +100,17 @@ static int apiWriteRouteScheduleWrite(ApiWrite *write, const ApiRoute *route, Ht
     return ApiWriteSchedule_Set(write, route->id, body);
 }
 
+/* a light's state, the light of its id or its uniqueid; a uniqueid no light has is no light */
+static int apiWriteRouteLightState(ApiWrite *write, const ApiRoute *route, DcStr body)
+{
+    uint16_t id = Model_PathRestId(write->in->state.model, MODEL_REST_KIND_LIGHTS, route->idText);
+
+    if (id == 0)
+        return 0;
+
+    return ApiWriteLight_State(write, id, body);
+}
+
 int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in, const ApiRoute *route, HttpMethod method,
                      DcStr key, DcStr body)
 {
@@ -111,7 +122,7 @@ int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in, const ApiRoute *rou
     switch (route->kind)
     {
     case API_ROUTE_LIGHT_STATE:
-        return ApiWriteLight_State(write, route->id, body);
+        return apiWriteRouteLightState(write, route, body);
 
     case API_ROUTE_SENSORS:
     case API_ROUTE_SENSOR:

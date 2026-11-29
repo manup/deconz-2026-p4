@@ -367,9 +367,10 @@ const ModelItem *Model_ObjectItem(const Model *model, const ModelRestObject *obj
 
 /* 1 when a sensor, a device's or a virtual one, has uniqueId, in either case, its id given or not. */
 int Model_HasSensorUid(const Model *model, DcStr uniqueId);
-/* The sensor id a path's id names: its decimal text, or a sensor's uniqueid of
-   MODEL_REST_UNIQUEID_MIN or more characters, as legacy's getSensor takes either; 0 for none. */
-uint16_t Model_SensorRestId(const Model *model, DcStr text);
+/* The id of kind a path's id names: its decimal text, or a light's or a sensor's uniqueid of
+   MODEL_REST_UNIQUEID_MIN or more characters, as legacy's getLightNodeForId and getSensor take
+   either; 0 for none. */
+uint16_t Model_PathRestId(const Model *model, ModelRestKind kind, DcStr text);
 
 /* A device's item by its sub-device's index and the item's name; 0: none. */
 const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uint32_t resource, const char *name);

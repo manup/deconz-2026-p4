@@ -550,12 +550,12 @@ int Model_HasSensorUid(const Model *model, DcStr uniqueId)
            modelResourceOfUid(model, MODEL_UID_SENSOR, uniqueId) != 0;
 }
 
-uint16_t Model_SensorRestId(const Model *model, DcStr text)
+uint16_t Model_PathRestId(const Model *model, ModelRestKind kind, DcStr text)
 {
     uint16_t id = 0;
 
     if (text.length >= MODEL_REST_UNIQUEID_MIN)
-        return Model_RestIdOf(model, MODEL_REST_KIND_SENSORS, text);
+        return Model_RestIdOf(model, kind, text);
 
     if (!ModelRestId_Parse(text, &id))
         return 0;
