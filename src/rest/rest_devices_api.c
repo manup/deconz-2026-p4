@@ -226,8 +226,11 @@ static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
 
     if (call->method == HTTP_METHOD_DELETE)
     {
-        (void)CoreActor_Cancel((uint32_t)id);
-        RestApi_SuccessId(answer, (uint32_t)id);
+        if (CoreActor_Cancel((uint32_t)id) != DC_OK)
+            RestApi_NotAvailableResource(answer, call->route);
+        else
+            RestApi_SuccessId(answer, (uint32_t)id);
+
         return;
     }
 
