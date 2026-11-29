@@ -923,6 +923,28 @@ static int restJsonValue(JsonParse *json, JsonParseRef ref, RestDevicesCommands 
     return 1;
 }
 
+/* 1 when a JSON string's text, as written, escapes a NUL: a name it holds would end there, so
+   that "on\u0000x" named on */
+static int restHasNul(DcStr written)
+{
+    uint32_t i;
+
+    for (i = 0; i + 1 < written.length; i++)
+    {
+        if (written.text[i] != '\\')
+            continue;
+
+        if (i + 5 < written.length && written.text[i + 1] == 'u' && written.text[i + 2] == '0' &&
+            written.text[i + 3] == '0' && written.text[i + 4] == '0' && written.text[i + 5] == '0')
+            return 1;
+
+        /* the escape's second character is no escape of its own */
+        i++;
+    }
+
+    return 0;
+}
+
 DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_t *bad)
 {
     DeviceCommandIn *command;
@@ -959,7 +981,7 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
         if (JsonParse_IsObject(&json, element))
             field = JsonParse_Member(&json, element, "command");
 
-        if (field == JSON_PARSE_NONE ||
+        if (field == JSON_PARSE_NONE || restHasNul(JsonParse_Raw(&json, field)) ||
             !JsonParse_String(&json, field, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
             return DC_ERR_INVALID;
 
@@ -979,6 +1001,9 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
 
         while (name != JSON_PARSE_NONE)
         {
+            if (restHasNul(JsonParse_Raw(&json, name)))
+                return DC_ERR_INVALID;
+
             if (out->paramCount == DEVICE_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
                 !JsonParse_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
                 return DC_ERR_NO_SPACE;

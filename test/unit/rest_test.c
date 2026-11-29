@@ -115,6 +115,11 @@ static void testCommands(void)
               s_commands.commands[0].params[1].value.type == JS_NULL &&
               s_commands.commands[0].params[2].value.type == JS_NULL,
           "a value null, a list or an object: read as null, for the command to refuse as of the wrong type");
+    CHECK(testRead("[{\"command\": \"on\\u0000x\"}]", &bad) == DC_ERR_INVALID &&
+              testRead("[{\"command\": \"on\", \"params\": {\"a\\u0000b\": 1}}]", &bad) == DC_ERR_INVALID,
+          "a name that escapes a NUL: refused, not cut short to another name");
+    CHECK(testRead("[{\"command\": \"on\\\\u0000\"}]", &bad) == DC_OK,
+          "an escaped backslash before u0000 is no NUL");
     CHECK(testRead("[{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},"
                    "{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"},{\"command\":\"a\"}]", &bad) ==
           DC_ERR_NO_SPACE, "more commands than a request takes: refused");
