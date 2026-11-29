@@ -655,8 +655,9 @@ static void apiWriteLightColor(ApiWrite *write, uint16_t id, const ApiWriteLight
 }
 
 /* effect none or colorloop: the loop stopped or started where the light can loop, legacy's
-   enhanced hue and colour loop capabilities */
-static void apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn, int isLoopOn)
+   enhanced hue and colour loop capabilities; 1 when its command is asked, which alone changes
+   whether the loop runs, as legacy's setColorLoopActive */
+static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn, int isLoopOn)
 {
     char address[API_WRITE_ADDRESS_MAX];
     int64_t caps = apiWriteLightNumber(write, "cap/color/capabilities", 0);
@@ -666,21 +667,24 @@ static void apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLigh
     if (!isOn && apiWriteLightNumber(write, "config/color/execute_if_off", 0) == 0)
     {
         apiWriteLightNotModifiable(write, id, API_WRITE_ERR_DEVICE_OFF, "effect", "Device is set to off.");
-        return;
+        return 0;
     }
 
     /* none of a light without the loop capability is a success with nothing sent */
     if ((isLoopOn || (caps & API_WRITE_CAP_LOOP)) && !canLoop)
     {
         apiWriteLightBusy(write, id, "effect");
-        return;
+        return 0;
     }
 
     ApiWriteInner_SuccessText(write, apiWriteLightAddress(id, "effect", address, sizeof(address)),
                               DcStr_Bounded(keys->effect, 16));
 
-    if (canLoop)
-        apiWriteLightLoop(write, isLoopOn, keys->speed);
+    if (!canLoop)
+        return 0;
+
+    apiWriteLightLoop(write, isLoopOn, keys->speed);
+    return 1;
 }
 
 /* alert: an identify for a time, or a Trigger Effect; nothing to verify, as legacy's state.alert
@@ -742,19 +746,13 @@ static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLi
     else if (keys->hasBriInc)
         apiWriteLightBriInc(write, id, keys, isOn);
 
-    if (keys->effect && Dc_streq(keys->effect, "none"))
-    {
-        apiWriteLightEffect(write, id, keys, isOn, 0);
+    if (keys->effect && Dc_streq(keys->effect, "none") && apiWriteLightEffect(write, id, keys, isOn, 0))
         isLoop = 0;
-    }
 
     apiWriteLightColor(write, id, keys, isOn, isLoop);
 
-    if (keys->effect && Dc_streq(keys->effect, "colorloop"))
-    {
-        apiWriteLightEffect(write, id, keys, isOn, 1);
+    if (keys->effect && Dc_streq(keys->effect, "colorloop") && apiWriteLightEffect(write, id, keys, isOn, 1))
         isLoop = 1;
-    }
 
     if (keys->alert >= 0)
         apiWriteLightAlertCommand(write, id, keys);
@@ -762,7 +760,7 @@ static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLi
     if (keys->hasOn && !keys->isTargetOn)
     {
         /* a running loop stopped before the off, as legacy's */
-        if (isLoop)
+        if (isLoop && apiWriteLightHas(write, "colorloop"))
             apiWriteLightLoop(write, 0, keys->speed);
 
         apiWriteLightSwitch(write, id, 0);

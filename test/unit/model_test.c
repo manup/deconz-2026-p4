@@ -1732,6 +1732,16 @@ static void testColorState(void)
               testColorSend(1, 0x0006, 0x00, 0, 0),
           "off while the loop runs: the loop stopped first, as legacy's");
     testColorItem("state/effect", "none");
+    testColorItem("cap/color/capabilities", "8");
+    CHECK(testPutState("{\"effect\": \"colorloop\", \"on\": false}") == 200 &&
+              Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/effect\",\"description\":"
+                                    "\"Internal error, 951\",\"type\":901}},"
+                                    "{\"success\":{\"/lights/1/state/on\":false}}]") &&
+              testColorSend(0, 0x0006, 0x00, 0, 0),
+          "a loop a light cannot run, then off: its busy, the Off");
+    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->sendCount == 1, "no loop to stop before it, as legacy's flag is set only by a loop sent");
+    testColorItem("cap/color/capabilities", "31");
     CHECK(testPutState("{\"colorloopspeed\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
                                     "\"missing parameter, effect, for parameter, colorloopspeed\",\"type\":5}},"
