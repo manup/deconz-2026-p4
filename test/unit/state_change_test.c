@@ -12,7 +12,8 @@
    items: its targets written in turn, the values
    waited for, one heard not at its value written again, one not heard read, the
    change's timeout, a write the device refuses, a target only its write's answer can
-   verify, a change that verifies first, and one ended from outside. */
+   verify, a change that verifies first, a move's long wait, targets given up, and one
+   ended from outside. */
 
 #include <string.h>
 #include "harness.h"
@@ -278,6 +279,74 @@ static void testSends(void)
           "UNSUP_CLUSTER_COMMAND in a Default Response: refused");
 }
 
+/* A move of 5 min: its value waited for that long after its send, a read back the state's time,
+   and the send again before the change's timeout, which allows two moves. */
+static void testMove(void)
+{
+    StateChangeSpec spec;
+
+    memset(&spec, 0, sizeof(spec));
+    spec.targetCount = 1;
+    spec.isReadable[0] = 1;
+    spec.isBySend[0] = 1;
+    spec.sendCount = 1;
+    spec.moveMs = 301000;
+    spec.changeMs = 2 * 301000 + STATE_CHANGE_TIMEOUT_MS;
+    s_nowMs = 1000;
+    StateChange_Start(&s_change, &spec, s_nowMs);
+    testEvent(STATE_CHANGE_EV_TURN);
+    testEvent(STATE_CHANGE_EV_CONFIRMED);
+    CHECK(s_change.state == STATE_CHANGE_SYNC && s_change.deadlineMs == s_nowMs + 301000,
+          "sent: the value waited for as long as the move");
+    testHeard(0, 0);
+    s_nowMs = s_change.deadlineMs;
+    testEvent(STATE_CHANGE_EV_DEADLINE);
+    testEvent(STATE_CHANGE_EV_TURN);
+    CHECK(s_action.type == STATE_CHANGE_ACT_READ, "heard not at it: read back");
+    testEvent(STATE_CHANGE_EV_CONFIRMED);
+    CHECK(s_change.state == STATE_CHANGE_SYNC && s_change.deadlineMs == s_nowMs + STATE_CHANGE_STATE_MS,
+          "the read's answer waited for the state's time, not the move's again");
+    testHeard(0, 0);
+    s_nowMs = s_change.deadlineMs;
+    testEvent(STATE_CHANGE_EV_DEADLINE);
+    testEvent(STATE_CHANGE_EV_TURN);
+    CHECK(s_action.type == STATE_CHANGE_ACT_SEND && StateChange_IsOpen(&s_change),
+          "not at it either: the move sent again, well before the change's timeout");
+    testEvent(STATE_CHANGE_EV_CONFIRMED);
+    CHECK(s_change.deadlineMs == s_nowMs + 301000 && (int32_t)(s_change.endMs - s_change.deadlineMs) > 0,
+          "and waited for as long again, judged before the change ends");
+}
+
+/* Its targets given up, as a later change undoes them: the sends still go, done once confirmed. */
+static void testDropTargets(void)
+{
+    StateChangeSpec spec;
+
+    memset(&spec, 0, sizeof(spec));
+    spec.targetCount = 2;
+    spec.isBySend[0] = 1;
+    spec.isBySend[1] = 1;
+    spec.sendCount = 2;
+    s_nowMs = 1000;
+    StateChange_Start(&s_change, &spec, s_nowMs);
+    testEvent(STATE_CHANGE_EV_TURN);
+    StateChange_DropTargets(&s_change);
+    CHECK(s_change.targetCount == 0 && StateChange_IsSending(&s_change) && !StateChange_IsSentOnce(&s_change),
+          "given up while its first send is out: that send still waited for");
+    testEvent(STATE_CHANGE_EV_CONFIRMED);
+    testEvent(STATE_CHANGE_EV_TURN);
+    CHECK(s_action.type == STATE_CHANGE_ACT_SEND && s_action.target == 1, "then its second");
+    testEvent(STATE_CHANGE_EV_CONFIRMED);
+    CHECK(s_change.result == STATE_CHANGE_FINISHED && StateChange_IsSentOnce(&s_change),
+          "both out: finished, nothing to verify");
+
+    memset(&spec, 0, sizeof(spec));
+    spec.targetCount = 1;
+    StateChange_Start(&s_change, &spec, s_nowMs);
+    StateChange_DropTargets(&s_change);
+    CHECK(s_change.targetCount == 1, "a change without sends keeps its targets");
+}
+
 static void testEnd(void)
 {
     StateChangeEvent event;
@@ -308,6 +377,8 @@ int main(void)
     testVerifyFirst();
     testRefused();
     testSends();
+    testMove();
+    testDropTargets();
     testEnd();
     return Harness_Finish("state_change");
 }

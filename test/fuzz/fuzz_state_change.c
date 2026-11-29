@@ -92,6 +92,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         spec.sendCount = 1;
     spec.isVerifyFirst = Fuzz_Byte(&in) & 1;
     spec.stateTimeoutMs = (uint32_t)Fuzz_Byte(&in) * 100u;
+    spec.moveMs = (uint32_t)Fuzz_Byte(&in) * 1000u;
     spec.changeMs = (uint32_t)Fuzz_Byte(&in) * 1000u;
     StateChange_Start(&change, &spec, nowMs);
 

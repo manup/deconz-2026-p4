@@ -91,10 +91,11 @@ send's cluster, sequence number and command, with another status than SUCCESS, e
 request refused. A command with a send and no targets, an identify or a stop, is done once its
 frame is confirmed, as legacy's task is (§9); one with neither is refused.
 
-A parameter `transitiontime`, in tenths of a second as legacy's, makes the request's state
-timeout the transition and a second, when that is longer than its own, and its change's
-timeout as much longer: a move's targets are judged once it is over, not read halfway and
-sent again, nor failed before they are read.
+A parameter `transitiontime`, in tenths of a second as legacy's, makes the wait after the
+request's sends the transition and a second, when that is longer than its state timeout, and
+its change's timeout as much longer as two transitions: a move's targets are judged once it is
+over, not read halfway and sent again, and a move sent again is judged too. A read back is
+waited for the state timeout alone.
 
 ## 4. Its JavaScript
 
@@ -273,5 +274,5 @@ for comment.
 | A send's Default Response with another status: refused | `device_request.c` | `unit.state_change` |
 | The REST face (2026-11-20): `GET …/devices/<uniqueid>/subdevices/<uniqueid>/commands`, the listing of §7; `POST` of the same, a list of `{"command", "params"}`, answered `[{"success":{"id":<id>}}]`, a request refused whole answered with legacy's error, the command's index and why in its description; `GET /devices/requests/<id>`, `{"id", "state", "targets": [{"item", "value", "verified"}]}`, its state queued, sending, reading or verifying; `DELETE` of it, `[{"success":{"id":<id>}}]`; an id not open, legacy's resource not available. The answers' shapes are p4's choice, legacy's success and error lists kept, for the owner to confirm | `rest_devices.c`, `rest_actor.c` | `unit.rest`; `sim.model` commands; `integration.rest_actor` |
 | A request's handled event (2026-11-20): on a WebSocket of `/api/<key>/devices/requests`, its key known, a stream of the API's site the legacy stream never has; `{"e": "handled", "id", "r": "requests", "result", "t": "event", "targets", "uniqueid"}`, for the owner to confirm (`state-change-parity.md` §7) | `RestDevices_Handled`, `rest_actor.c`, `CoreActor_Watch`; the streams in `http_msg.h`, `http_actor.c` | `sim.model` commands; `integration.rest_actor`; `integration.http_actor` |
-| Colour and the rest of a light's state (2026-11-29): `xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`, `bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`, each legacy's frame; a command of a send alone done once confirmed; a move's state timeout its transition and a second | `devices/generic/commands/`, `state_change.h`, `Device_RequestCommands` | `unit.model` colour state; `fuzz.state_change`; `sim.model` plug's state |
+| Colour and the rest of a light's state (2026-11-29): `xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`, `bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`, each legacy's frame; a command of a send alone done once confirmed; a move's wait after its sends its transition and a second | `devices/generic/commands/`, `state_change.h`, `Device_RequestCommands` | `unit.model` colour state; `fuzz.state_change`; `sim.model` plug's state |
 | **open** | `zcl:attr` and `tuya` sends; whether a command of a send alone asks for a default response (§9); the interview's and the binding rounds' frames on the same sequence count | |

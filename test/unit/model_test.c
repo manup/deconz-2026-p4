@@ -1799,12 +1799,12 @@ static void testColorState(void)
 
     CHECK(testPutState("{\"hue\": 1000, \"transitiontime\": 100}") == 200, "a hue over 10 s");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->change.stateTimeoutMs == 11000,
-          "its targets judged once the transition is over, a second after it");
+    CHECK(request && request->change.moveMs == 11000 && request->change.stateTimeoutMs == STATE_CHANGE_STATE_MS,
+          "its targets judged once the transition is over, a second after it; a read back waited for as long as legacy's");
     CHECK(testPutState("{\"hue\": 2000, \"transitiontime\": 30000}") == 200, "a hue over 50 min");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && (int32_t)(request->change.endMs - s_test.nowMs) == 3001000 + STATE_CHANGE_TIMEOUT_MS,
-          "the change's timeout as much longer, so it is not failed before its read");
+    CHECK(request && (int32_t)(request->change.endMs - s_test.nowMs) == 2 * 3001000 + STATE_CHANGE_TIMEOUT_MS,
+          "the change's timeout as much longer as two transitions, so a move sent again is judged too");
 }
 
 /* the network's turns until the light's open frames are out, each confirmed */

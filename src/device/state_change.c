@@ -41,6 +41,7 @@ void StateChange_Start(StateChange *change, const StateChangeSpec *spec, uint32_
 
     change->targetCount = count;
     change->stateTimeoutMs = stateTimeoutMs;
+    change->moveMs = spec->moveMs;
     change->endMs = nowMs + changeMs;
     change->result = STATE_CHANGE_OPEN;
 
@@ -121,10 +122,17 @@ static int stateChangeIsSynced(const StateChange *change)
     return 1;
 }
 
+/* The values waited for: after the sends as long as their move takes, else the state's time. */
 static void stateChangeSync(StateChange *change, uint32_t nowMs)
 {
+    uint32_t waitMs = change->stateTimeoutMs;
+
+    if (change->isMoving && change->moveMs > waitMs)
+        waitMs = change->moveMs;
+
+    change->isMoving = 0;
     change->state = STATE_CHANGE_SYNC;
-    change->deadlineMs = nowMs + change->stateTimeoutMs;
+    change->deadlineMs = nowMs + waitMs;
 }
 
 /* The values' wait is over: a target heard not at its value, or written and neither heard
@@ -259,6 +267,8 @@ static void stateChangeConfirmed(StateChange *change, uint32_t nowMs, StateChang
             if (change->targets[i].verified == STATE_CHANGE_NOT_SYNCED)
                 change->targets[i].verified = STATE_CHANGE_UNKNOWN;
         }
+
+        change->isMoving = 1;
 
         if (stateChangeNextSend(change) == change->sendCount)
             change->isSentOnce = 1;
