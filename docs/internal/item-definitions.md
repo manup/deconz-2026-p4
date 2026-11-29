@@ -62,7 +62,8 @@ Each found, with its evidence, by a read of legacy's REST plugin; where it goes:
 | rules | a sensor with `config/on` false triggers none; localtime's comparisons; `ddx` | `rest_rules.cpp:1023,1057,1146` | behaviour: `rule` |
 | the store's pacing | by prefix, 600 or 1800 s | `database.cpp:7308` | behaviour: `keep` |
 | the lights' and groups' shapes | effects, gradient styles as names; groups' fields | `rest_lights.cpp:400-485`, `rest_groups.cpp:1879` | REST's resource modules |
-| legacy only | the history API, polling by name, top-level ctmin/ctmax, Z added on load, `attr/id`'s legacy value | `database.cpp:2693`, `poll_manager.cpp:95-442` | drop |
+| legacy only | the history API, polling by name, Z added on load, `attr/id`'s legacy value | `database.cpp:2693`, `poll_manager.cpp:95-442` | drop |
+| legacy's API version 1 | top-level ctmin and ctmax beside `capabilities.color.ct` | `rest_lights.cpp:374-380` | kept, as G4 asks of version 1 (2026-11-29) |
 
 ## 3. What the scripts set
 
@@ -204,6 +205,8 @@ and where it goes:
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
 | `rest_devices.c` | `attr/id`, `state/lastupdated` skipped; `attr/lastannounced`, `lastseen`, `name`, `swversion` at the top | legacy's `/devices` shape | stays: REST's resource module (§2), finding them |
 | `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
+| `rest_lights.c` | the startup, onlevel and dim level items, `state/x` and `y`, `cap/color/*`, `cap/alert/trigger_effect`, `cap/groups/not_supported` | legacy's forms of `lightToMap` (§2) | stays: REST's resource module, finding them, until the schema holds "previous", the scale and the pair (§2) |
+| `api_write_light.c` | `state/on`, `bri`, `ct`, `effect`, `config/*/execute_if_off`, `cap/color/*`, `cap/bri/move_with_onoff`, `cap/on/off_with_effect` | legacy's checks of `setLightState` before a command is chosen | stays: the light's write, finding them (2026-11-29) |
 | none | the time items | served from their files' `format` and `zone`, stamped on the event their `stamp` names (§4), 2026-11-24 | done |
 
 ## 6. Decided

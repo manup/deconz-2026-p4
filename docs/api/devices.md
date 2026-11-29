@@ -238,7 +238,7 @@ A refused POST makes no request. In a refusal, `n` is the position of the refuse
 | Status | Error | When |
 | --- | --- | --- |
 | 404 | 3, `resource, <path>, not available` | The device or the sub-device isn't known. |
-| 400 | 2, `body contains invalid JSON: a list of {"command", "params"} is due` | The body isn't a list of commands as above, or has more than 8. |
+| 400 | 2, `body contains invalid JSON: a list of {"command", "params"} is due` | The body isn't a list of commands as above, or has more than 8. So is a body larger than one request holds: more than 2048 bytes of names and texts, or more than 512 JSON values, or a name that holds a NUL. |
 | 400 | 6, `command n: a command it is not offered` | The sub-device has no command of that name. |
 | 400 | 6, `command n: a parameter it has not, or one missing or out of range` | A parameter is unknown, missing, of the wrong type, or out of its range or its datatype's, such as a `UInt16` past 65535. |
 | 400 | 11, `command n: no command, or more than one request takes` | The list is empty, or the commands set more items than one request can hold. |

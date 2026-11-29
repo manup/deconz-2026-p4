@@ -139,7 +139,5 @@ REST's reads given the state by a `CoreActor_ApiState()` of their own rather tha
 through `CoreActor_ActionInputs()`, the writes' (`rest_actor.c`); `RT_ACTOR_MODEL` and
 "the model's actor" named for the core actor; `api_path`'s `ApiRoute_` prefix beside
 `ApiState_` and `ApiWrite_`; `RestGroups_Group`, which only a suite calls; the sims'
-raw 0x0104; `api_state` in the core's figure and `core.md`. Open for the owner: whether
-a module's header comment stays required (`coding-rules.md` §6), and whether the `++`
-rule stays as wide as the audit holds it, a condition, a return and an assignment too
-(§5).
+raw 0x0104; `api_state` in the core's figure and `core.md`. Both rules the owner had
+left open stay (2026-11-29, `coding-rules.md` §5 and §6).

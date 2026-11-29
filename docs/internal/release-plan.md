@@ -14,8 +14,9 @@ The gaps an app meets in its first hour, in the order they hurt.
 1. **A group's colour.** A light's state is whole but Philips' and Müller's effects,
    `gradient`, `music_sync`, `speed` and `ontime` (2026-11-29, `lights-plan.md`). A group's
    `action` takes `on`, `bri`, `ct`, `transitiontime` and `toggle` only; still to come there:
-   legacy's other keys, through the same commands. Then `PUT /lights/<id>/config` and a
-   light's state in a scene (`…/scenes/<sid>/lights/<lid>/state`).
+   legacy's other keys, through the same commands. Then a light renamed and deleted
+   (`PUT` and `DELETE /lights/<id>`), `PUT /lights/<id>/config` and a light's state in a
+   scene (`…/scenes/<sid>/lights/<lid>/state`).
 2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's
    `meta` and buttons, which the DDF compiler skips today. Then the
    switch-to-group bindings, `devicemembership`, and `scene-called` when a switch recalls
@@ -121,12 +122,22 @@ in legacy), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart`
    `--http-root`. The owner, 2026-11-29: "The release will just contain our webapp not
    phoscon app for now", so what only Phoscon's app uses, `--http-root`, the `vnd.ddel`
    fields, `/userparameter` and phoscon.de's discovery, waits in §4.
-2. **What blocks the release**: of OTA, Touchlink, Green Power, backup and alarm systems,
-   which must be in the first public build, and which may come after.
-3. **The size of network** the first release promises: it sets §1.4's tables and the
-   memory budget.
-4. **The platforms and packages** of the first release: macOS, Linux on x86_64 and on
-   the Pi, Windows; and whether any is a binary or source only.
+Questions 2 to 4 decided 2026-11-29 at the owner's word, "please judge and decide on your
+own":
+
+2. **What blocks the release**: none of OTA, Touchlink, Green Power, backup and alarm
+   systems. A tech demo is judged by the lights and remotes a client drives (§1); a legacy
+   installation's backup is its zll.db, which p4 takes as it is. OTA and backup come first
+   after it, as §7 has them.
+3. **The size of network**: 150 devices, a legacy installation's size that §1.4 names. The
+   model and devices take 4.4 MiB for 64 today and would take some 10 MiB for 150, about
+   58 MiB in all: within `coding-rules.md` §4's ceiling of 64, above its aim of 32, the
+   DDF arena's 32 MiB the place to win it back. A target until §1.4's sizing and the day
+   on the full bench confirm it.
+4. **The platforms and packages**: the platforms are the owner's of 2026-11-25, Linux
+   (x86_64 and the Pi with a RaspBee on its UART) and Windows, macOS beside them as G3's
+   first tier. Every one is released as source that builds and runs there; a Debian
+   package for the Pi and x86_64 is the one binary, as legacy's users install it so.
 
 ## 7. Order
 

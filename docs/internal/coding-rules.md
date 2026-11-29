@@ -78,7 +78,8 @@ Clean, rather boring code (2026-11-15).
   or the end of a block.
 - No conditional operator. Declarations at a function's top, early returns, no `goto`.
 - One expression does one thing: no assignment in a condition; a `++` or `--` a statement
-  of its own or a for loop's step, never inside an index, an argument or a condition.
+  of its own or a for loop's step, never inside an index, an argument or a condition, nor
+  a return or an assignment, as the audit holds it (kept that wide, 2026-11-29).
 - Errors are `DcStatus` returns, checked by the caller.
 
 ## 6. Comments
@@ -87,7 +88,8 @@ Code says what it does; a comment is the exception, where the code cannot say it
 module's header aside. It is judged by a reader, never counted (2026-11-28).
 
 - A module's header says what it is for and who owns what; a fuzz target's, the
-  invariants it holds.
+  invariants it holds. It stays required (2026-11-29): the review of that day found its
+  claims the ones worth checking.
 - A function's comment, the promise its name cannot carry; a message id's, the fields its
   message carries; a field's or a constant's, what its name in its context does not tell
   (2026-11-28).

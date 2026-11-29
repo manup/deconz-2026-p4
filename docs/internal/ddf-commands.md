@@ -249,7 +249,7 @@ request asks for them, so a user's file reaches every DDF.
 | Question | Answer |
 | --- | --- |
 | 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval", and "what I mean is that the payload might be a static value or a computed one": a string of hex octets, static in `payload` or computed by an `eval`, as legacy's; no typed fields (§3) |
-| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": **open**, to be seen on the bench; a send may then say which it wants. Built 2026-11-29 as done once confirmed, as legacy's tasks, for `alert`, the steps and their stop, pending the owner |
+| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": Decided 2026-11-29, at the owner's word ("please judge and decide on your own"): done once confirmed, as legacy's tasks, for `alert`, the steps and their stop; a Default Response asked for would add a frame each, which legacy never asks. The bench may still show a send that needs one; it would then say so |
 | 3. Where the files are | "this tree": §8 |
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
 | 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |
