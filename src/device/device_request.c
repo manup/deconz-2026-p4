@@ -959,6 +959,28 @@ static DeviceRefusal deviceCommandSend(Devices *devices, ModelDevice *device, Mo
     return DEVICE_REFUSED_NONE;
 }
 
+/* A move's targets judged once its transition is over: a parameter transitiontime, in
+   tenths of a second as legacy's, makes the state timeout the transition and a second
+   when that is longer. */
+static void deviceTransitionWait(const Devices *devices, const DdfCommand *command, const JsValue *params,
+                                 StateChangeSpec *spec)
+{
+    uint32_t ms;
+    uint32_t i;
+
+    for (i = 0; i < command->paramCount; i++)
+    {
+        if (!Dc_streq(DcAtoms_Text(devices->model->atoms, command->params[i].name).text, "transitiontime") ||
+            params[i].type != JS_NUMBER)
+            continue;
+
+        ms = (uint32_t)params[i].number * 100u + DEVICE_TRANSITION_SETTLE_MS;
+
+        if (ms > STATE_CHANGE_STATE_MS && ms > spec->stateTimeoutMs)
+            spec->stateTimeoutMs = ms;
+    }
+}
+
 /* A request's commands checked and made: their targets, from the items as they are to
    be, and their frames; *spec what its change is made of. */
 static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
@@ -1001,6 +1023,8 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
 
         if (refusal != DEVICE_REFUSED_NONE)
             return refusal;
+
+        deviceTransitionWait(devices, &command, params, spec);
 
         Dc_memset(&scope, 0, sizeof(scope));
         scope.command = &command;

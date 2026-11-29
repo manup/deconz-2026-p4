@@ -91,6 +91,10 @@ send's cluster, sequence number and command, with another status than SUCCESS, e
 request refused. A command with a send and no targets, an identify or a stop, is done once its
 frame is confirmed, as legacy's task is (§9); one with neither is refused.
 
+A parameter `transitiontime`, in tenths of a second as legacy's, makes the request's state
+timeout the transition and a second, when that is longer than its own: a move's targets are
+judged once it is over, not read halfway and sent again.
+
 ## 4. Its JavaScript
 
 The engine of the DDFs (`ddf-js-survey.md`), the result an expression's completion value

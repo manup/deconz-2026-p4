@@ -47,6 +47,7 @@
 #define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
 #define DEVICE_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: within an APS frame of 82 octets beside the ZCL head */
 #define DEVICE_REQUEST_COMMAND_MAX 8     /* commands in one request */
+#define DEVICE_TRANSITION_SETTLE_MS 1000 /* a target judged so long after its move's transition */
 #define DEVICE_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
 
 /* An item's target, by its name, as a request gives it. */
