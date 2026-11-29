@@ -1954,6 +1954,13 @@ static void testColorOverlap(void)
     CHECK(testPutState("{\"ct\": 350}") == 200 && Device_RequestOf(&s_test.devices, first),
           "a colour temperature beside it: nothing shared, both open");
     testColorSendAll();
+
+    from = s_test.model.stats.requestConfirmsLate;
+    CHECK(testPutState("{\"ct\": 300}") == 200 && s_test.requestCount > s_colorConfirmed &&
+              Device_Cancel(&s_test.devices, s_lightRequest, s_test.nowMs) == DC_OK,
+          "a colour temperature cancelled while its frame is out");
+    testColorSendAll();
+    CHECK(s_test.model.stats.requestConfirmsLate == from + 1, "its confirm, late, counted and dropped");
 }
 
 static void testColorCommands(void)

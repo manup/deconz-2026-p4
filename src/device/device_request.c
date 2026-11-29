@@ -357,7 +357,10 @@ void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const NetDataC
 
     /* one of a request cancelled, or of a send whose confirm was given up on */
     if (state->changeSending == 0 || !DeviceTag_IsStep(confirm->tag, state->changeStep))
+    {
+        devices->model->stats.requestConfirmsLate++;
         return;
+    }
 
     request = &devices->requests[state->changeSending - 1];
     state->changeSending = 0;

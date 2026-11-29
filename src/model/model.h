@@ -224,6 +224,7 @@ typedef struct ModelStats
     uint32_t requestsFailed;        /* not verified within its timeout, refused by the device, or the device gone */
     uint32_t requestsCancelled;
     uint32_t requestsReplaced;
+    uint32_t requestConfirmsLate;   /* a request's frame confirmed when no longer waited for: it ended, or the wait was given up */
     uint32_t writesSent;            /* a target's Write Attributes the network took */
     uint32_t writesRefused;         /* its value not made when it was to be sent */
     uint32_t commandsSent;          /* a command's frame the network took */
