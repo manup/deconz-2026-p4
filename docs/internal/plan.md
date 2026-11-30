@@ -137,6 +137,7 @@ or dropped over time (2026-11-28). Where to look:
 | the vendored libraries and extending them, style, naming, memory and its budget, text and atoms | `docs/internal/coding-rules.md` |
 | simulated devices, fuzzing | `docs/internal/testing.md` |
 | the DDF interpreter | `docs/internal/ddf-js-survey.md`, `ddf-fixes.md` |
+| when a DDF is compiled, the DDF arena | `docs/internal/ddf-load-plan.md` |
 | bindings and their removal | `docs/internal/binding-parity.md` |
 | the interview, the match of a device to its DDF | `docs/internal/interview-parity.md` |
 | what p4 answers to a device's frames, the ZCL Default Response | `docs/internal/answer-parity.md` |
