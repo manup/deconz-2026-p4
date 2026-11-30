@@ -48,5 +48,19 @@ int main(void)
               JsonKeys_Parse(DC_STR("[1]"), &s_keys) == DC_ERR_INVALID &&
               JsonKeys_Parse(DC_STR("{\"on\":"), &s_keys) == DC_ERR_INVALID,
           "no key, no object, no JSON: invalid, legacy's invalid JSON");
+    {
+        static const char nested[] = "[1, {\"b\": [2], \"a\": 1}]";
+        JsonParseToken tokens[16];
+        JsonParse json;
+
+        CHECK(JsonParse_Document(&json, nested, sizeof(nested) - 1, tokens, 16) == DC_OK &&
+                  JsonKeys_Read(&json, JsonParse_Element(&json, 0, 1), &s_keys) == DC_OK && s_keys.count == 2 &&
+                  Dc_streq(s_keys.keys[0].name, "a") && JsonParse_IsArray(&json, s_keys.keys[1].ref),
+              "an object a caller parsed, inside a list: its keys in their order, each value's token");
+        CHECK(JsonParse_Document(&json, "{}", 2, tokens, 16) == DC_OK && JsonKeys_Read(&json, 0, &s_keys) == DC_OK &&
+                  s_keys.count == 0 && JsonKeys_Parse(DC_STR("{}"), &s_keys) == DC_ERR_INVALID,
+              "an object of no key: read as none, where a body's parse refuses it");
+    }
+
     return Harness_Finish("unit.json_keys");
 }

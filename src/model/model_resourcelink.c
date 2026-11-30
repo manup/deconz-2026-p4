@@ -13,6 +13,8 @@
 #include "json_write.h"
 #include "model_resourcelink.h"
 
+DC_STATIC_ASSERT(model_resourcelinks_ids, MODEL_RESOURCELINKS_MAX >= 1 && MODEL_RESOURCELINKS_MAX < MODEL_RESOURCELINK_IDS);
+
 void ModelResourceLinks_Init(ModelResourceLinks *links)
 {
     Dc_memset(links, 0, sizeof(*links));
@@ -93,31 +95,26 @@ static uint16_t modelResourceLinkFreeId(const ModelResourceLinks *links)
     return 0;
 }
 
-/* text kept as the link's JSON in place of its own; FULL when the pool has no room for it */
+/* text kept as the link's JSON in place of its own; FULL, its own kept, when the pool has no room */
 static ModelResourceLinkRefusal modelResourceLinkKeep(ModelResourceLinks *links, ModelResourceLink *link, DcStr text)
 {
-    uint32_t slot = modelResourceLinkSlot(links, link);
-    uint32_t old = DcTextPool_Text(&links->texts, slot).length;
-
-    if (links->textBytes - old + text.length > MODEL_RESOURCELINK_POOL_BYTES ||
-        !DcTextPool_Keep(&links->texts, slot, text))
+    if (!DcTextPool_Keep(&links->texts, modelResourceLinkSlot(links, link), text))
     {
         links->stats.full++;
         return MODEL_RESOURCELINK_REFUSED_FULL;
     }
 
-    links->textBytes = links->textBytes - old + text.length;
     return MODEL_RESOURCELINK_REFUSED_NONE;
 }
 
-static void modelResourceLinkMember(JsonWrite *out, const char *name, DcStr value, const char *fallback)
+static void modelResourceLinkMember(JsonWrite *out, DcStr name, DcStr value, DcStr fallback)
 {
-    JsonWrite_Key(out, DcStr_Bounded(name, 16));
+    JsonWrite_Key(out, name);
 
     if (value.length > 0)
         JsonWrite_Raw(out, value);
     else
-        JsonWrite_Raw(out, DcStr_Bounded(fallback, 16));
+        JsonWrite_Raw(out, fallback);
 }
 
 uint16_t ModelResourceLinks_Make(ModelResourceLinks *links, const ModelResourceLinkInput *input, DcStr owner,
@@ -138,14 +135,14 @@ uint16_t ModelResourceLinks_Make(ModelResourceLinks *links, const ModelResourceL
     /* deCONZ v2's QVariantMap: its members in their names' order */
     JsonWrite_Init(&out, links->text, sizeof(links->text));
     JsonWrite_ObjectBegin(&out);
-    modelResourceLinkMember(&out, "classid", input->classid, "0");
-    modelResourceLinkMember(&out, "description", input->description, "\"\"");
-    modelResourceLinkMember(&out, "links", input->links, "[]");
-    modelResourceLinkMember(&out, "name", input->name, "\"\"");
+    modelResourceLinkMember(&out, DC_STR("classid"), input->classid, DC_STR("0"));
+    modelResourceLinkMember(&out, DC_STR("description"), input->description, DC_STR("\"\""));
+    modelResourceLinkMember(&out, DC_STR("links"), input->links, DC_STR("[]"));
+    modelResourceLinkMember(&out, DC_STR("name"), input->name, DC_STR("\"\""));
     JsonWrite_Key(&out, DC_STR("owner"));
     JsonWrite_String(&out, owner);
-    modelResourceLinkMember(&out, "recycle", input->recycle, "false");
-    modelResourceLinkMember(&out, "type", DC_STR("\"Link\""), "");
+    modelResourceLinkMember(&out, DC_STR("recycle"), input->recycle, DC_STR("false"));
+    modelResourceLinkMember(&out, DC_STR("type"), DC_STR("\"Link\""), DC_STR(""));
     JsonWrite_ObjectEnd(&out);
 
     if (JsonWrite_Finish(&out, &text) != DC_OK)
@@ -203,7 +200,7 @@ static ModelResourceLinkRefusal modelResourceLinkRewrite(ModelResourceLinks *lin
     if (status == DC_ERR_INVALID)
     {
         links->stats.unreadable++;
-        return MODEL_RESOURCELINK_REFUSED_NOT_FOUND;
+        return MODEL_RESOURCELINK_REFUSED_UNREADABLE;
     }
 
     if (status != DC_OK)
@@ -248,16 +245,14 @@ int ModelResourceLinks_Delete(ModelResourceLinks *links, uint16_t id)
         return 0;
 
     slot = modelResourceLinkSlot(links, link);
-    links->textBytes -= DcTextPool_Text(&links->texts, slot).length;
     DcTextPool_Free(&links->texts, slot);
     link->isDeleted = 1;
     link->isSaveDue = 1;
     return 1;
 }
 
-void ModelResourceLinks_Saved(ModelResourceLinks *links, ModelResourceLink *link)
+void ModelResourceLinks_Saved(ModelResourceLink *link)
 {
-    (void)links;
     link->isSaveDue = 0;
 
     if (link->isDeleted)
@@ -277,19 +272,27 @@ int ModelResourceLinks_Restore(ModelResourceLinks *links, uint16_t id, DcStr jso
 
     modelResourceLinkHold(links, id);
 
-    if (!link || modelResourceLinkFind(links, id))
+    if (modelResourceLinkFind(links, id))
+    {
+        links->stats.unreadable++;
+        return 0;
+    }
+
+    if (!link)
     {
         links->stats.full++;
         return 0;
     }
 
-    /* description "" where it is not text, as deCONZ v2's load sets it */
+    /* description "" where QVariant::toString gives none, as deCONZ v2's load sets it */
     if (JsonParse_Document(&parsed, json.text, json.length, links->tokens, MODEL_RESOURCELINK_TOKENS) == DC_OK &&
         JsonParse_IsObject(&parsed, 0))
     {
         ref = JsonParse_Member(&parsed, 0, "description");
 
-        if (ref == JSON_PARSE_NONE || !JsonParse_IsString(&parsed, ref))
+        if (ref == JSON_PARSE_NONE ||
+            (!JsonParse_IsString(&parsed, ref) &&
+             (!JsonParse_IsPrimitive(&parsed, ref) || DcStr_EqualText(JsonParse_Raw(&parsed, ref), "null"))))
         {
             description.name = "description";
             description.raw = DC_STR("\"\"");

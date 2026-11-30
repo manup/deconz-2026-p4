@@ -224,7 +224,8 @@ typedef struct ModelKeptResourceLinks
     char pool[MODEL_RESOURCELINK_POOL_BYTES];
     uint32_t poolUsed;
     uint8_t held[MODEL_RESOURCELINK_IDS / 8];
-    uint32_t dropped;                   /* beyond the rows or the pool, past a link's length, or an id not a number */
+    uint32_t unreadable;                /* of an id not a number from 1 to 65535, or of no JSON */
+    uint32_t dropped;                   /* beyond the rows or the pool, or past a link's length */
 } ModelKeptResourceLinks;
 
 #define MODEL_KEEP_RULES_MAX 500             /* legacy's rules rows */

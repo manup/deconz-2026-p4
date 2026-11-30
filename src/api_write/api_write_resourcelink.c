@@ -176,7 +176,7 @@ static int apiWriteResourceLinkRead(ApiWrite *write, DcStr body, DcStr at, int i
     write->keys.count = 0;
     status = JsonParse_Document(&json, body.text, body.length, write->tokens, MODEL_RESOURCELINK_TOKENS);
 
-    /* more tokens than a link's longest JSON holds */
+    /* more tokens than a link's longest JSON has, one an octet */
     if (status == DC_ERR_NO_SPACE)
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, at, API_WRITE_RESOURCELINK_TOO_LONG, "", "", "");

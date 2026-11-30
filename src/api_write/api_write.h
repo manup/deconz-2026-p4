@@ -71,7 +71,8 @@ typedef struct ApiWriteRuleBody
     uint32_t statusRawLength;
 } ApiWriteRuleBody;
 
-/* A resource link call's values as deCONZ v2 writes them, each of the body's text or of this. */
+/* A resource link call's values as deCONZ v2 writes them: a name, a description and recycle views
+   into the body, classid and links written again here. */
 typedef struct ApiWriteResourceLinkBody
 {
     ModelResourceLinkInput input;
@@ -160,7 +161,8 @@ typedef struct ApiWrite
     JsonKeys keys;
     JsonKeys inner;                         /* an object of the body's, a sensor's config or state */
     JsonParseToken tokens[MODEL_RESOURCELINK_TOKENS];   /* a body read whole, or a list of its: a resource
-                                                           link's all, any other's API_WRITE_TOKENS */
+                                                           link's body may take them all, any other write's
+                                                           API_WRITE_TOKENS */
     uint32_t commandCount;
     DeviceCommandIn commands[API_WRITE_COMMANDS_MAX];
     DeviceTarget params[API_WRITE_PARAMS_MAX];

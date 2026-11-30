@@ -35,15 +35,11 @@ DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept)
 
         if (length >= sizeof(text) || !ModelRestId_Parse(DcStr_Make(text, length), &id) || id == 0)
         {
-            links->dropped++;
+            links->unreadable++;
             continue;
         }
 
         links->held[id / 8u] |= (uint8_t)(1u << (id % 8u));
-        room = MODEL_RESOURCELINK_POOL_BYTES - links->poolUsed;
-
-        if (room > MODEL_RESOURCELINK_TEXT_MAX + 1)
-            room = MODEL_RESOURCELINK_TEXT_MAX + 1;
 
         if (links->count == MODEL_RESOURCELINKS_MAX)
         {
@@ -51,9 +47,20 @@ DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept)
             continue;
         }
 
+        room = MODEL_RESOURCELINK_POOL_BYTES - links->poolUsed;
+
+        if (room > MODEL_RESOURCELINK_TEXT_MAX + 1)
+            room = MODEL_RESOURCELINK_TEXT_MAX + 1;
+
         length = Sql_ColumnText(statement, 1, links->pool + links->poolUsed, room);
 
-        if (length == 0 || length >= room)
+        if (length == 0)
+        {
+            links->unreadable++;
+            continue;
+        }
+
+        if (length >= room)
         {
             links->dropped++;
             continue;

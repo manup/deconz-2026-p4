@@ -82,7 +82,7 @@ static void testMade(void)
               !ModelResourceLinks_Delete(&s_links, 1) &&
               ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) == 3,
           "deleted: not found, not deleted twice; its id not given again in the run");
-    ModelResourceLinks_Saved(&s_links, &s_links.entries[0]);
+    ModelResourceLinks_Saved(&s_links.entries[0]);
     CHECK(s_links.entries[0].id == 0 && ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) == 4,
           "a deleted link saved: its entry free, its id still not given");
 }
@@ -152,7 +152,9 @@ static void testRestored(void)
 static void testFull(void)
 {
     ModelResourceLinkInput input = testInput("\"n\"", "1", "[]");
+    ModelResourceLinkInput grown;
     ModelResourceLinkRefusal refusal = MODEL_RESOURCELINK_REFUSED_NONE;
+    uint32_t before;
     uint32_t made = 0;
     uint32_t i;
 
@@ -179,12 +181,94 @@ static void testFull(void)
     for (i = 0; i < MODEL_RESOURCELINKS_MAX && refusal == MODEL_RESOURCELINK_REFUSED_NONE; i++)
         made += ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) != 0;
 
-    CHECK(refusal == MODEL_RESOURCELINK_REFUSED_FULL && made < MODEL_RESOURCELINKS_MAX &&
-              s_links.textBytes <= MODEL_RESOURCELINK_POOL_BYTES && s_links.stats.full == 1,
+    CHECK(refusal == MODEL_RESOURCELINK_REFUSED_FULL && made < MODEL_RESOURCELINKS_MAX && s_links.stats.full == 1,
           "links of the longest: refused full once the pool has no room, counted");
+
+    /* the room left filled with short links */
+    input.links = DC_STR("[]");
+    refusal = MODEL_RESOURCELINK_REFUSED_NONE;
+
+    while (refusal == MODEL_RESOURCELINK_REFUSED_NONE)
+        (void)ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal);
+
+    input.links = DcStr_Bounded(testLongLinks(MODEL_RESOURCELINK_TEXT_MAX - 200), sizeof(s_long));
+    Dc_memset(&grown, 0, sizeof(grown));
+    grown.links = DcStr_Bounded(testLongLinks(MODEL_RESOURCELINK_TEXT_MAX - 100), sizeof(s_long));
+    before = ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 2)).length;
+    CHECK(ModelResourceLinks_Set(&s_links, 2, &grown) == MODEL_RESOURCELINK_REFUSED_FULL &&
+              ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 2)).length == before,
+          "a link grown past the pool's room: refused full, the link as it was");
     CHECK(ModelResourceLinks_Delete(&s_links, 1) &&
               ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) != 0,
           "one deleted: its room taken by the next");
+}
+
+/* a list of ones of length octets, length 4 or more: nearly a token an octet */
+static const char *testOnes(uint32_t length)
+{
+    uint32_t at = 1;
+
+    s_long[0] = '[';
+
+    /* an even list a first 11, so the rest is ones and commas */
+    if (length % 2 == 0)
+    {
+        s_long[1] = '1';
+        at = 2;
+    }
+
+    while (at + 2 < length)
+    {
+        s_long[at] = '1';
+        s_long[at + 1] = ',';
+        at += 2;
+    }
+
+    s_long[at] = '1';
+    s_long[at + 1] = ']';
+    s_long[at + 2] = '\0';
+    return s_long;
+}
+
+/* a link at the longest length, and one of a token an octet, made, set again and taken back */
+static void testLongest(void)
+{
+    ModelResourceLinkInput input = testInput("\"n\"", "1", "[]");
+    ModelResourceLinkRefusal refusal;
+    static char row[MODEL_RESOURCELINK_TEXT_MAX + 1];
+    DcStr text;
+    uint32_t rest;
+    uint32_t i;
+
+    ModelResourceLinks_Init(&s_links);
+    (void)ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal);
+    rest = ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 1)).length - 2;
+    ModelResourceLinks_Init(&s_links);
+    input.links = DcStr_Bounded(testOnes(MODEL_RESOURCELINK_TEXT_MAX - rest), sizeof(s_long));
+    CHECK(ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) == 1 &&
+              ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 1)).length ==
+                  MODEL_RESOURCELINK_TEXT_MAX,
+          "a link of the longest length, 4096 octets, nearly a token an octet: made");
+    text = ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 1));
+
+    for (i = 0; i < text.length; i++)
+        row[i] = text.text[i];
+
+    input.links = DC_STR("[]");
+    CHECK(ModelResourceLinks_Set(&s_links, 1, &input) == MODEL_RESOURCELINK_REFUSED_NONE &&
+              ModelResourceLinks_Restore(&s_links, 2, DcStr_Make(row, text.length)),
+          "and set again, and taken back as a row: its tokens within the bound");
+
+    input.links = DcStr_Bounded(testOnes(MODEL_RESOURCELINK_TEXT_MAX - rest + 1), sizeof(s_long));
+    CHECK(ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) == 0 &&
+              refusal == MODEL_RESOURCELINK_REFUSED_TOO_LONG,
+          "one octet more: too long");
+    CHECK(ModelResourceLinks_Restore(&s_links, 9, DC_STR("{\"description\":5,\"name\":\"a\"}")) &&
+              DcStr_EqualText(ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 9)),
+                              "{\"description\":5,\"name\":\"a\"}"),
+          "a description of a number taken back as it is, as deCONZ v2's toString gives it text");
+    CHECK(!ModelResourceLinks_Restore(&s_links, 9, DC_STR("{}")) && s_links.stats.unreadable == 1,
+          "a row of an id another has: refused, counted unreadable");
 }
 
 int main(void)
@@ -193,5 +277,6 @@ int main(void)
     testSet();
     testRestored();
     testFull();
+    testLongest();
     return Harness_Finish("unit.model_resourcelink");
 }

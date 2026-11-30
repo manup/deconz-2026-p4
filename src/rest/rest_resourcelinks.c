@@ -18,7 +18,7 @@ void RestResourceLinks_Write(const ModelResourceLinks *links, const ModelResourc
 
 void RestResourceLinks_List(const ModelResourceLinks *links, JsonWrite *out)
 {
-    uint16_t ids[MODEL_RESOURCELINKS_MAX];
+    static uint16_t ids[MODEL_RESOURCELINKS_MAX];
     char text[REST_ID_TEXT_MAX];
     uint32_t count = 0;
     uint32_t i;

@@ -1031,7 +1031,7 @@ static int coreActorSaveResourceLink(CoreActorSave *save)
 
         if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
         {
-            ModelResourceLinks_Saved(links, link);
+            ModelResourceLinks_Saved(link);
             s_coreActor.isSaving = 1;
         }
 

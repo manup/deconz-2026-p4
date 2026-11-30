@@ -552,8 +552,9 @@ static void testResourceLinkRows(SqlDb *db)
           "rows as deCONZ v2 and Phoscon's app leave them, one written");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && links->count == 3 && links->ids[0] == 2 && links->ids[1] == 3 &&
               links->ids[2] == 10 && links->length[0] == sizeof(phoscon) - 1 &&
-              Dc_memcmp(links->pool + links->at[0], phoscon, sizeof(phoscon) - 1) == 0 && links->dropped == 3,
-          "read by their ids' number, the JSON as written; ids x and 05 and a row of no JSON left out, counted");
+              Dc_memcmp(links->pool + links->at[0], phoscon, sizeof(phoscon) - 1) == 0 && links->unreadable == 3 && links->dropped == 0,
+          "read by their ids' number, the JSON as written; ids x and 05 and a row of no JSON left out, counted "
+          "unreadable");
     CHECK((links->held[0] & 0x8c) == 0x8c && (links->held[1] & 0x04) == 0x04 && (links->held[0] & 0x20) == 0,
           "every id that is a number held, 7's of no JSON among them; 05 not, being no id deCONZ v2 draws");
     CHECK(ModelKeep_WriteResourceLink(db, 2, DcStr_Make(quoted, sizeof(quoted) - 1), 0) == DC_OK &&

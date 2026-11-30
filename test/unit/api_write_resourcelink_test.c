@@ -21,6 +21,7 @@
 #include "api_write.h"
 
 static Model s_model;
+static ModelSink s_modelSink;
 static ApiWrite s_write;
 static char s_body[MODEL_RESOURCELINK_TEXT_MAX * 2];
 
@@ -172,6 +173,7 @@ static const char *testOnes(uint32_t count)
 
 static void testRefused(void)
 {
+    uint32_t before;
     uint32_t i;
 
     CHECK(testWrite(HTTP_METHOD_POST, "/api/KEY/resourcelinks", testLinks(300)) && s_write.status == 200,
@@ -183,20 +185,49 @@ static void testRefused(void)
               testAnswer(0, 7, "/resourcelinks", "resource link too long"),
           "one past the tokens a link's longest takes: refused the same");
 
+    CHECK(testWrite(HTTP_METHOD_PUT, "/api/KEY/resourcelinks/2", testLinks(330)) && s_write.status == 200,
+          "set to a link near its length");
+    before = ModelResourceLinks_Text(&s_model.resourceLinks, ModelResourceLinks_Find(&s_model.resourceLinks, 2)).length;
+    CHECK(testWrite(HTTP_METHOD_PUT, "/api/KEY/resourcelinks/2",
+                    "{\"name\": \"a name long enough to take the whole link past its length\"}") &&
+              s_write.status == 400 && testAnswer(0, 7, "/resourcelinks/2", "resource link too long") &&
+              ModelResourceLinks_Text(&s_model.resourceLinks, ModelResourceLinks_Find(&s_model.resourceLinks, 2)).length ==
+                  before,
+          "a PUT that makes the whole link too long, not its links: refused 7 at the link, the link as it was");
+
+    CHECK(testWrite(HTTP_METHOD_POST, "/api/KEY/resourcelinks", "{\"name\": \"n\", \"classid\": 1, \"links\": []}") &&
+              s_write.status == 200,
+          "a short link made");
+
+    /* the pool's room taken by links near their length, so the next one finds none */
+    for (i = 0; i < MODEL_RESOURCELINKS_MAX; i++)
+    {
+        (void)testWrite(HTTP_METHOD_POST, "/api/KEY/resourcelinks", testLinks(320));
+
+        if (s_write.status != 200)
+            break;
+    }
+
+    CHECK(i < MODEL_RESOURCELINKS_MAX && s_write.status == 400 &&
+              testAnswer(0, 11, "/resourcelinks", "too many items in list"),
+          "the pool full before the count: too many items in list (11)");
+    CHECK(testWrite(HTTP_METHOD_PUT, "/api/KEY/resourcelinks/3", testLinks(320)) && s_write.status == 400 &&
+              testAnswer(0, 11, "/resourcelinks/3", "too many items in list"),
+          "a PUT growing the short link past the pool's room: 11 at the link");
+
+    Model_Init(&s_model, &s_modelSink, Harness_Atoms());
+
     for (i = 0; i < MODEL_RESOURCELINKS_MAX; i++)
         (void)testWrite(HTTP_METHOD_POST, "/api/KEY/resourcelinks", "{\"name\": \"n\", \"classid\": 1, \"links\": []}");
 
-    CHECK(s_write.status == 400 && testAnswer(0, 11, "/resourcelinks", "too many items in list"),
+    CHECK(testWrite(HTTP_METHOD_POST, "/api/KEY/resourcelinks", "{\"name\": \"n\", \"classid\": 1, \"links\": []}") &&
+              s_write.status == 400 && testAnswer(0, 11, "/resourcelinks", "too many items in list"),
           "every entry taken: too many items in list (11)");
 }
 
 static void testScheduled(void)
 {
-    ModelSink sink;
-
-    sink.event = testNoEvent;
-    sink.context = 0;
-    Model_Init(&s_model, &sink, Harness_Atoms());
+    Model_Init(&s_model, &s_modelSink, Harness_Atoms());
     CHECK(ApiWrite_Action(&s_write, &s_in, DC_STR("/api/OWNER/resourcelinks"), DC_STR("POST"),
                           DC_STR("{\"name\": \"s\", \"classid\": 1, \"links\": []}")) &&
               testTextIs(1, "{\"classid\":1,\"description\":\"\",\"links\":[],\"name\":\"s\",\"owner\":\"OWNER\","
@@ -211,11 +242,9 @@ static void testScheduled(void)
 
 int main(void)
 {
-    ModelSink sink;
-
-    sink.event = testNoEvent;
-    sink.context = 0;
-    Model_Init(&s_model, &sink, Harness_Atoms());
+    s_modelSink.event = testNoEvent;
+    s_modelSink.context = 0;
+    Model_Init(&s_model, &s_modelSink, Harness_Atoms());
     testPost();
     testPut();
     testRefused();

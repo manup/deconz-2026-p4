@@ -156,8 +156,8 @@ static void testOnDone(int hasFailed)
     U_thread_semaphore_post(&s_test.done);
 }
 
-/* A zll.db as legacy left one: its auth table, one key in it; a resource link Phoscon's app made, and
-   a row of an id that is none. */
+/* A zll.db as legacy left one: its auth table, one key in it; a resource link Phoscon's app made, a
+   row of an id that is none, and one of no JSON. */
 static int testSeed(const char *path)
 {
     SqlDb *db = 0;
@@ -172,7 +172,7 @@ static int testSeed(const char *path)
                Sql_Exec(db, "CREATE TABLE resourcelinks (id TEXT PRIMARY KEY, json TEXT)") == DC_OK &&
                Sql_Exec(db, "INSERT INTO resourcelinks VALUES ('3', '{\"classid\": 2020, \"links\": "
                             "[\"/groups/1\"], \"name\": \"pir\", \"owner\": \"" TEST_KEY "\", \"recycle\": false, "
-                            "\"type\": \"Link\"}'), ('x', '{}')") == DC_OK;
+                            "\"type\": \"Link\"}'), ('x', '{}'), ('4', '{\"name\":')") == DC_OK;
 
     if (db)
         Sql_Close(db);
@@ -1042,6 +1042,9 @@ static void testResourceLinks(uint16_t port)
     body = testCall(port, "POST", "/resourcelinks", "{\"name\": \"n\", \"classid\": 1, \"links\": []}");
     CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"2\"}}]"),
           "made again: id 2, the deleted one's not given in the run");
+    body = testCall(port, "POST", "/resourcelinks", "{\"name\": \"n\", \"classid\": 1, \"links\": []}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"5\"}}]"),
+          "and again: id 5, as 3 and the row 4 of no JSON hold theirs");
 }
 
 /* /groups through the core: a group made at the lowest free address, read, renamed, listed,
@@ -1108,8 +1111,10 @@ int main(int argc, char **argv)
     CHECK(!s_test.hasFailed, "every component starts and stops");
     CHECK(testGroupKept(argv[1], "0x0001", "Hall", "deleted"),
           "the group's row as legacy writes it: its name, deleted");
-    CHECK(testLinkKept(argv[1], "2", 1) && testLinkKept(argv[1], "1", 0) && testLinkKept(argv[1], "x", 1),
-          "the link made in its row after the run, the deleted one's row deleted, the row of id x left");
+    CHECK(testLinkKept(argv[1], "2", 1) && testLinkKept(argv[1], "5", 1) && testLinkKept(argv[1], "1", 0) &&
+              testLinkKept(argv[1], "x", 1) && testLinkKept(argv[1], "4", 1),
+          "the links made in their rows after the run, the deleted one's row deleted, the rows of id x and of no "
+          "JSON left");
     CHECK(testKeysKept(argv[1]) == 3, "the keys made, from this host and unlocked, are in the auth table after the run, beside legacy's");
     return Harness_Finish("integration.rest_actor");
 }

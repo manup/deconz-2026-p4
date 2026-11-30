@@ -488,9 +488,12 @@ void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status
     U_sstream_put_str(&line.ss, " groups, ");
     U_sstream_put_ulonglong(&line.ss, kept->nodeCount);
     U_sstream_put_str(&line.ss, " network nodes; unreadable ");
-    U_sstream_put_ulonglong(&line.ss, kept->unreadable + kept->rulesUnreadable);
+    U_sstream_put_ulonglong(&line.ss, kept->unreadable + kept->rulesUnreadable + kept->resourceLinks.unreadable +
+                                          devices->model->resourceLinks.stats.unreadable);
     U_sstream_put_str(&line.ss, ", no room ");
-    U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped);
+    U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped +
+                                          kept->resourceLinks.dropped + devices->model->resourceLinks.stats.tooLong +
+                                          devices->model->resourceLinks.stats.full);
 
     if (devices->isNodesListed && !devices->isNodeMissed)
         U_sstream_put_str(&line.ss, "; every node known");
