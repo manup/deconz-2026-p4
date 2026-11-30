@@ -271,6 +271,36 @@ static void testCommands(void)
           "clusters that is no list: refused");
 }
 
+/* a switch's buttonevents: each decimal key once, in the file's order; a key of no number left
+   out; buttonevents of no object skipped, as deCONZ v2 ignores them */
+static void testButtonEvents(void)
+{
+    static const char s_switch[] =
+        "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"sw\", \"status\": \"Gold\", "
+        "\"subdevices\": [{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", \"uuid\": [\"$address.ext\", \"0x01\"], "
+        "\"buttonevents\": {\"2002\": {}, \"1002\": {\"action\": \"SHORT_RELEASE\", \"button\": 1}, \"x1\": {}, "
+        "\"1002\": {}, \"-1\": {}, \"\": {}, \"10002\": {}}, \"items\": [{\"name\": \"state/buttonevent\"}]}, "
+        "{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", \"uuid\": [\"$address.ext\", \"0x02\"], "
+        "\"buttonevents\": [1002], \"items\": [{\"name\": \"state/buttonevent\"}]}]}";
+    const DdfDevice *device = 0;
+    const DdfSubDevice *sub;
+    DdfCompileReport report;
+
+    testInit();
+    CHECK(testCompile(s_switch, &device, &report) == DC_OK && device && device->subDeviceCount == 2,
+          "a switch with buttonevents compiles");
+
+    if (!device)
+        return;
+
+    sub = &device->subDevices[0];
+    CHECK(sub->buttonEventCount == 3 && sub->buttonEvents[0] == 2002 && sub->buttonEvents[1] == 1002 &&
+              sub->buttonEvents[2] == 10002,
+          "its button events, each once, in the file's order; a key of no decimal number left out");
+    CHECK(device->subDevices[1].buttonEventCount == 0 && report.skipped == 1,
+          "buttonevents of no object: none, counted as skipped");
+}
+
 static void testPlug(void)
 {
     const DdfDevice *device = 0;
@@ -393,6 +423,7 @@ int main(int argc, char **argv)
     testFunctionFiles();
     testVirtualTypes();
     testPlug();
+    testButtonEvents();
     testRefusals();
     CHECK(argc == 2, "the suite is given the plug's DDF");
 

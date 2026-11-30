@@ -40,6 +40,7 @@
 #define DDF_GENERIC_MAX 512             /* generic items: legacy has 232 */
 #define DDF_GENERIC_COMMAND_MAX 64
 #define DDF_SUBDEVICE_COMMAND_MAX 32    /* a sub-device's own command entries in its DDF */
+#define DDF_BUTTON_EVENT_MAX 32         /* a sub-device's buttonevents: the corpus's most is 18 */
 #define DDF_OFFERED_COMMAND_MAX (DDF_GENERIC_COMMAND_MAX + DDF_SUBDEVICE_COMMAND_MAX) /* a sub-device offered */
 #define DDF_GENERIC_FUNCTION_MAX 16     /* function files (devices/generic/functions/) */
 #define DDF_FIELD_MAX 16                /* a scripted function's fields */
@@ -233,6 +234,8 @@ typedef struct DdfSubDevice
     DdfItem *items;
     uint32_t commandCount;          /* its DDF's command entries, which a lookup merges with the generic ones */
     DdfCommand *commands;
+    uint32_t buttonEventCount;      /* its buttonevents' keys, each once, in the file's order */
+    uint32_t *buttonEvents;
 } DdfSubDevice;
 
 typedef struct DdfReport

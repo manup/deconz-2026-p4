@@ -38,7 +38,7 @@ static const char *const s_ignoredKeys[] = {
 };
 
 /* known, not used yet */
-static const char *const s_skippedKeys[] = { "values", "meta", "buttons", "buttonevents", "example", "virtual" };
+static const char *const s_skippedKeys[] = { "values", "meta", "buttons", "example", "virtual" };
 
 static int ddfRefuse(DdfCompiler *c, const char *why)
 {
@@ -1313,6 +1313,65 @@ static int ddfType(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
     return 1;
 }
 
+/* buttonevents' keys, as deCONZ v2 takes them: each decimal one once; a value of no object
+   ignored, as it ignores one, and a key past DDF_BUTTON_EVENT_MAX skipped */
+static int ddfButtonEvents(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
+{
+    char text[12];
+    cj_size at = ref + 1;
+    cj_size name;
+    uint64_t event;
+    uint32_t length;
+    uint32_t i;
+    int isKnown;
+
+    if (!JsonParse_IsObject(&c->json, ref))
+    {
+        c->report->skipped++;
+        return 1;
+    }
+
+    sub->buttonEvents = (uint32_t *)Arena_Alloc(c->arena, DDF_BUTTON_EVENT_MAX * (uint32_t)sizeof(uint32_t),
+                                                (uint32_t)sizeof(uint32_t));
+
+    if (!sub->buttonEvents)
+        return ddfRefuse(c, "no room for its button events");
+
+    while (ddfNextMember(c, ref, &at, &name))
+    {
+        event = 0;
+        length = 0;
+
+        if (JsonParse_String(&c->json, name, text, sizeof(text)))
+            length = Dc_strnlen(text, sizeof(text));
+
+        for (i = 0; i < length && text[i] >= '0' && text[i] <= '9'; i++)
+            event = event * 10 + (uint64_t)(text[i] - '0');
+
+        if (length == 0 || i < length || event > 0xffffffffu)
+            continue;
+
+        isKnown = 0;
+
+        for (i = 0; i < sub->buttonEventCount; i++)
+            isKnown |= sub->buttonEvents[i] == (uint32_t)event;
+
+        if (isKnown)
+            continue;
+
+        if (sub->buttonEventCount == DDF_BUTTON_EVENT_MAX)
+        {
+            c->report->skipped++;
+            continue;
+        }
+
+        sub->buttonEvents[sub->buttonEventCount] = (uint32_t)event;
+        sub->buttonEventCount++;
+    }
+
+    return 1;
+}
+
 static int ddfSubDevice(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
     cj_size at = ref + 1;
@@ -1351,6 +1410,10 @@ static int ddfSubDevice(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
         else if (ddfKeyIs(c, name, "commands"))
         {
             isOk = ddfCommands(c, name + 2, sub);
+        }
+        else if (ddfKeyIs(c, name, "buttonevents"))
+        {
+            isOk = ddfButtonEvents(c, name + 2, sub);
         }
         else
         {
