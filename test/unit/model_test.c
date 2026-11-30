@@ -2342,8 +2342,9 @@ static void testRefusedGivesWay(void)
                                                 "m/x12.json", locations[i], s_tokens, 512) == DC_OK;
 
     isLoaded = isLoaded &&
+               DdfLoad_CompileText(&s_ddfLoad, first, "{}", 2, &ddf) == DC_ERR_INVALID &&
                DdfLoad_CompileText(&s_ddfLoad, first + 2, s_refusedDdfs[2], Dc_strnlen(s_refusedDdfs[2], 4096), &ddf) == DC_OK;
-    CHECK(isLoaded, "two DDFs of the user's indexed and not compiled, the system's compiled");
+    CHECK(isLoaded, "the user's plain DDF refused by the compile, its other not compiled, the system's compiled");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
 
     testInterviewNamed(0, "M", "X12");
@@ -2357,9 +2358,9 @@ static void testRefusedGivesWay(void)
     CHECK(state->ddf.hasChoice && state->ddf.chosen == first + 2 && state->ddf.refused == 2 &&
               state->ddf.scriptsFalse == 0 && device->resourceCount == 1,
           "the user's would be chosen, but neither compiles: the system's is, and gives the resources");
-    CHECK(DdfLoad_Entry(&s_ddfLoad, first)->state == DDF_LOAD_UNREADABLE &&
+    CHECK(DdfLoad_Entry(&s_ddfLoad, first)->state == DDF_LOAD_INVALID &&
               DdfLoad_Entry(&s_ddfLoad, first + 1)->state == DDF_LOAD_UNREADABLE,
-          "both tried, and kept as unreadable");
+          "the invalid one kept as it was, the other tried and kept as unreadable");
 }
 
 /* The FireAngel alarm's three DDFs as legacy's, told apart by the zone type, and the

@@ -82,12 +82,14 @@ static DcStatus ddfLoadCompile(DdfLoad *load, uint32_t entry, const char *text, 
     loaded->scriptRefusal = report.scriptRefusal;
     loaded->scriptsRefused = (uint16_t)report.scriptsRefused;
     loaded->functionsUnknown = (uint16_t)report.functionsUnknown;
-    load->stats.scripts += report.scripts;
-    load->stats.scriptsRefused += report.scriptsRefused;
-    load->stats.functionsUnknown += report.functionsUnknown;
 
     if (status == DC_OK)
+    {
+        load->stats.scripts += report.scripts;
+        load->stats.scriptsRefused += report.scriptsRefused;
+        load->stats.functionsUnknown += report.functionsUnknown;
         return ddfLoadTried(load, entry, DDF_LOAD_COMPILED);
+    }
 
     loaded->device = 0;
 

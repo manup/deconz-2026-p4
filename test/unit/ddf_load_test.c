@@ -190,9 +190,10 @@ static void testUsersRoot(void)
 {
     uint32_t sensor = testEntry("xiaomi/xiaomi_wsdcgq11lm_temp_hum_sensor.json", DDF_LOCATION_USER);
     const DdfDevice *device = 0;
+    uint32_t scripts = s_load.stats.scripts;
 
     CHECK(DdfLoad_Device(&s_load, sensor, &device) == DC_OK && DdfLoad_Entry(&s_load, sensor)->scriptsRefused == 0 &&
-              s_load.stats.scripts > 0,
+              s_load.stats.scripts > scripts,
           "a user's DDF is read from the user's directory, its script beside it there");
 }
 

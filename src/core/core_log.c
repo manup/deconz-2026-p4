@@ -569,7 +569,7 @@ static void coreLogCompile(const DdfLoad *load, uint32_t entry)
 
     if (loaded->state != DDF_LOAD_COMPILED)
     {
-        U_sstream_put_str(&line.ss, " not compiled, its devices matched without it: ");
+        U_sstream_put_str(&line.ss, " not compiled, left out of the match: ");
         U_sstream_put_str(&line.ss, coreLogLoadRefusal((DdfLoadState)loaded->state));
 
         if (loaded->refusal)
