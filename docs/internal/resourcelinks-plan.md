@@ -6,7 +6,7 @@ with sub agent and golden rules".
 A resource link is a named list of addresses that a client keeps on the gateway to tie its
 own setups together; the gateway stores it and never acts on it. **After reading** you know
 what deCONZ v2 does, who writes links, where they sit in p4's layers, which of deCONZ v2's
-bugs p4 is proposed to keep, what is the owner's to decide, and the order it is built in.
+bugs p4 is proposed to keep, what the owner decided, and the order it is built in.
 
 ## 1. What deCONZ v2 does
 
@@ -126,7 +126,8 @@ variable `DECONZ_RESOURCELINKS_MAX` (empty: 100), as `DECONZ_HTTP_STORE_BYTES` s
 http actor's store, but defined `PUBLIC` on the model's target, so every module and suite
 that includes the model's header sees one value. The pool is sized from it.
 
-Proposed besides, the owner's to confirm:
+The rest decided 2026-11-30 at the owner's word, "for the open question decide on your own,
+we can always raise the limits later":
 
 1. **A link's size.** Its JSON at most 4096 octets, room for homebridge-deconz's link of
    about 300 resources, ten times the largest of the reference `zll.db`; the pool 1280
@@ -135,9 +136,9 @@ Proposed besides, the owner's to confirm:
    `/resourcelinks/<id>`, the link unchanged; a kept row past it skipped, counted and left.
 2. **Full.** A POST past the count, or with the pool full, refused 11, `too many items in
    list`, at `/resourcelinks`. deCONZ v2 has no code for a full list of links; p4's caps
-   answer 601 for rules, deCONZ v2's, and 502 for schedules, p4's choice; 11 is proposed
-   as the one deCONZ v2 code that names a list too long, schedules' to follow if the owner
-   agrees. A kept table of more rows than the count: the first by id's number served, the
+   answer 601 for rules, deCONZ v2's, and 502 for schedules, p4's choice; 11 is the one
+   deCONZ v2 code that names a list too long. Schedules keep 502: changing an answer a
+   client may already see is no part of this plan. A kept table of more rows than the count: the first by id's number served, the
    rest counted and left.
 
 Ids are those `ModelRestId_Parse` reads, 1 to 65535, an id given in the run marked in a
