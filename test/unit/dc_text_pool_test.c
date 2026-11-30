@@ -43,9 +43,9 @@ int main(void)
               testIs(2, "xy") && testIs(3, "mnopqrs") && testIs(0, ""),
           "a text that does not fit: the live ones moved together in their order, then it kept");
 
-    CHECK(!DcTextPool_Keep(&s_pool, 1, DC_STR("0123456789abc")) && testIs(1, "") && testIs(2, "xy") &&
+    CHECK(!DcTextPool_Keep(&s_pool, 1, DC_STR("0123456789abc")) && testIs(1, "ijkl") && testIs(2, "xy") &&
               testIs(3, "mnopqrs"),
-          "one too long even then: refused, its slot empty, the others kept");
+          "one too long even then: refused, its slot's own text and the others kept");
 
     CHECK(DcTextPool_Keep(&s_pool, 0, DC_STR("")) && testIs(0, ""), "an empty text: the slot empty");
     return Harness_Finish("unit.dc_text_pool");

@@ -62,6 +62,18 @@ static void dcTextPoolCompact(DcTextPool *pool)
 
 int DcTextPool_Keep(DcTextPool *pool, uint32_t slot, DcStr text)
 {
+    uint32_t live = 0;
+    uint32_t i;
+
+    for (i = 0; i < pool->slotCount; i++)
+    {
+        if (i != slot)
+            live += pool->slots[i].length;
+    }
+
+    if (live + text.length > pool->size)
+        return 0;
+
     DcTextPool_Free(pool, slot);
 
     if (pool->used + text.length > pool->size)
