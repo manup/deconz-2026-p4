@@ -368,7 +368,7 @@ static void testScenes(void)
           "scenes not available");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/groups/0", "", 200, 0) &&
               strstr(s_rest.json, "\"id\":\"65520\"") && strstr(s_rest.json, "\"name\":\"All\""),
-          "/groups/0 through the dispatch, --all-group off: the All group read, found and written by its address");
+          "/groups/0 through the dispatch: the All group read, found and written by its address");
     CHECK(HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/groups/5/x", "", 0) == REST_CALL_NO_PATH &&
               HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/groups/5", "", 0) == REST_CALL_NO_METHOD &&
               HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/groups/9", "", 0) == REST_CALL_ANSWERED,
@@ -567,15 +567,7 @@ static void testWrites(void)
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 404, 0),
-          "legacy's All group: not switched without --all-group, not available");
-    s_model.groups.isAllGroup = 1;
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 200,
-                              "[{\"success\":{\"/groups/0/action/on\":true}}]"),
-          "--all-group: /groups/0 switched");
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/groups/0", "", 200, 0) &&
-              strstr(s_rest.json, "\"id\":\"65520\"") && strstr(s_rest.json, "\"name\":\"All\""),
-          "--all-group: /groups/0 through the dispatch, found and written by its address as without it");
-    s_model.groups.isAllGroup = 0;
+          "deCONZ v2's All group: never switched, not available");
     s_isRemoveBusy = 1;
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/groups/1", "", 503,
                               "[{\"error\":{\"address\":\"/groups\",\"description\":\"Internal error, 951\","

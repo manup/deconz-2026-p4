@@ -335,25 +335,6 @@ static void testReadBackAfterAction(void)
     CHECK(s_readBackCount == 1 && !Group_NextDeadline(&s_groups, 5000, &atMs), "once");
 }
 
-/* --all-group: each light added to legacy's All group, and it kept on the lights as any other */
-static void testAllGroupOn(void)
-{
-    ModelGroup all;
-
-    testInit(0, "");
-    Dc_memset(&all, 0, sizeof(all));
-    all.address = 0xfff0;
-    Model_RestoreGroups(&s_model, &all, 1);
-    s_model.groups.allAddress = 0xfff0;
-    Group_Turn(&s_groups, 900);
-    CHECK(s_sentCount == 0 && testLight()->groupCount == 0, "without --all-group: left alone");
-    s_model.groups.isAllGroup = 1;
-    Group_Turn(&s_groups, 2000);
-    CHECK(testLight()->groupCount == 1 && testLight()->groups[0] == 0xfff0 && s_sentCount == 1 &&
-              s_sent[0].asdu[2] == 0x00 && s_sent[0].asdu[3] == 0xf0 && s_sent[0].asdu[4] == 0xff,
-          "kept: the light added to it, Add Group sent");
-}
-
 /* a light's scene answer, server to client, from the stack's IEEE address mode */
 static ZclCodecTaken testSceneAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
 {
@@ -491,7 +472,6 @@ int main(void)
     testDefaultResponse();
     testLostRemove();
     testReadBackAfterAction();
-    testAllGroupOn();
     testScenes();
     testState();
     return Harness_Finish("unit.group");

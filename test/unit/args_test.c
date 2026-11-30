@@ -74,15 +74,6 @@ static void testChannels(void)
     CHECK(isRefused, "anything but a decimal channel of 11 to 26 is refused, naming the argument");
 }
 
-static void testAllGroup(void)
-{
-    static const char *const none[] = { "deconz" };
-    static const char *const on[] = { "deconz", "--all-group" };
-
-    CHECK(testParse(1, none) == DC_OK && !s_args.isAllGroup, "legacy's All group left alone by default");
-    CHECK(testParse(2, on) == DC_OK && s_args.isAllGroup, "--all-group keeps every light in it");
-}
-
 static void testPermitJoin(void)
 {
     static const char *const closed[] = { "deconz", "--permit-join=0" };
@@ -228,7 +219,6 @@ int main(void)
     testOptions();
     testChannels();
     testPermitJoin();
-    testAllGroup();
     testHttp();
     testBaud();
     testPan();

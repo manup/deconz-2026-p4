@@ -206,5 +206,4 @@ one without it; a kept network keeps its own (the owner, 2026-11-25, for the Ras
 skynet11, so a new network forms on channel 11 / PAN 0x4b1d as the bench allows). `--baudrate=<n>`, deCONZ v2's, sets the RCP's serial rate, one the stack's link takes (9600 to
 921600); without it a ConBee I runs at 57600 and every other RCP at 115200, so a RaspBee I on
 its UART needs `--baudrate=57600` (the owner, 2026-11-25: "note the baudrate is 57600"). A port that cannot be bound is logged and
-left out, the rest runs. `--all-group`, off by default, keeps every light in deCONZ v2's All group,
-as deCONZ v2 does, and serves `/groups/0/action` (`groups-plan.md` §4.2).
+left out, the rest runs.

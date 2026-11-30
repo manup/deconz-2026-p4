@@ -80,7 +80,6 @@ typedef struct CoreActor
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
-    uint8_t isAllGroup;             /* --all-group, set again on the groups when they are restored */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
@@ -1247,7 +1246,6 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             coreActorRestoreResourceLinks();
             coreActorRestoreRules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
-            s_coreActor.model.groups.isAllGroup = s_coreActor.isAllGroup;
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
             s_coreActor.isRestored = 1;
@@ -1849,12 +1847,6 @@ void CoreActor_SetQuirks(const DdfQuirks *quirks)
 void CoreActor_SetPermitOnUp(uint8_t seconds)
 {
     s_coreActor.permitOnUp = seconds;
-}
-
-void CoreActor_SetAllGroup(int isOn)
-{
-    s_coreActor.isAllGroup = (uint8_t)(isOn != 0);
-    s_coreActor.model.groups.isAllGroup = s_coreActor.isAllGroup;
 }
 
 DcStatus CoreActor_PermitJoin(uint8_t seconds)

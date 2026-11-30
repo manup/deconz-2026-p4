@@ -77,7 +77,8 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
    /group/0 is actually not Zigbee group zero but some group with a specifiy ID, and for
    the all off functionality devices need to be explicitly put into that group. it's ok
    not to implement this and just have stub which returns an API error". So
-   `/groups/0/action` answers an error.
+   `/groups/0/action` answers 404, 3, and `--all-group` is removed (the owner, 2026-11-30:
+   "yes remove it").
 3. **Phoscon's own keys** (`hidden`, `lightsequence`, `multideviceids`). Proposed: kept and
    answered with `Accept: vnd.ddel.v1` alone, as deCONZ v2.
 
@@ -133,10 +134,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    (0b16575): a group of bulbs 5 and 6 switched on at bri 100 and off, each bulb's reports
    and the group's `any_on` and `all_on` events as they changed; then bri 120 with ct 400 left
    the bulbs at bri 100 and 3, ct 400 (§4.4).
-4. **"All"**, after §4.2. *Built 2026-11-27*, behind `--all-group`, off by default: with it
-   every light is added to the All group as deCONZ v2 adds each, the group is kept as any other,
-   and `/groups/0/action` is served; without it the group is read and left alone, as the
-   bench runs (`unit.group`, `unit.rest_groups`, `unit.args`).
+4. **"All"**, after §4.2: the group read and left alone, `/groups/0/action` 404, 3
+   (`unit.group`, `unit.rest_groups`). Built 2026-11-27 with `--all-group`, which added every
+   light to it; the flag removed 2026-11-30 at the owner's word (§4.2).
 5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`
    for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`). *Built
    2026-11-27*, but a light's state in a scene (`…/lights/<lid>/state`) and `scene-called`:

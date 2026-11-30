@@ -130,7 +130,7 @@ int main(void)
     CHECK(testFoundId(&state, "/sensors/00:11:22:33:44:55:66:77-01") == sensor, "a sensor of its uniqueid found at its id");
     CHECK(testFound(&state, "/groups/3") && testFound(&state, "/groups/3/scenes") && !testFound(&state, "/groups/9") &&
               !testFound(&state, "/groups/9/scenes") && !testFound(&state, "/groups/0"),
-          "a group and its scenes; a group there is not, and the All group while --all-group is off");
+          "a group and its scenes; a group there is not, and /groups/0 with no All group");
     CHECK(testFound(&state, "/groups/3/scenes/1") && !testFound(&state, "/groups/3/scenes/2") &&
               !testFound(&state, "/groups/9/scenes/1") && !testFound(&state, "/groups/3/scenes/next"),
           "a scene there; one not, one of a group not there, and next, which names one only for a recall");

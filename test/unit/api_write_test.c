@@ -424,7 +424,7 @@ int main(void)
     s_groupRefusal = DEVICE_REFUSED_NONE;
     CHECK(!testAct("/groups/3/action", "{\"hue\": 5}") && s_write.answers[0].type == 6, "a key not served: refused");
     CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
-          "no such group, and the All group without --all-group: none");
+          "no such group, and the All group: none");
 
     CHECK(ApiWrite_Action(&s_write, &s_in, DC_STR("/api/KEY/groups/3"), DC_STR("GET"), DC_STR("")) &&
               ApiWrite_Action(&s_write, &s_in, DC_STR("/config"), DC_STR("GET"), DC_STR("")) &&

@@ -169,12 +169,6 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
         return 1;
     }
 
-    if (Dc_streq(arg, "--all-group"))
-    {
-        args->isAllGroup = 1;
-        return 1;
-    }
-
     value = argsValue(arg, "--appdata");
 
     if (value)

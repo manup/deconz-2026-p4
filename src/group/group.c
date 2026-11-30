@@ -347,26 +347,10 @@ void Group_RemoveGroup(Groups *groups, uint16_t address)
     }
 }
 
-/* A group the behaviour keeps on lights: not the All group without --all-group. */
+/* A group the behaviour keeps on lights: not deCONZ v2's All group. */
 static int groupIsKept(const Groups *groups, uint16_t address)
 {
-    return address != 0 && (address != groups->model->groups.allAddress || groups->model->groups.isAllGroup);
-}
-
-/* With --all-group, a light that does not list the All group added, as legacy adds each light. */
-static void groupKeepAll(Groups *groups)
-{
-    uint16_t all = groups->model->groups.allAddress;
-    uint32_t i;
-
-    if (!groups->model->groups.isAllGroup || all == 0 || !ModelGroups_ByAddress(&groups->model->groups, all))
-        return;
-
-    for (i = 0; i < groups->model->lights.count; i++)
-    {
-        if (!ModelRestId_HasGroup(&groups->model->lights.entries[i], all))
-            (void)Group_AddLight(groups, groups->model->lights.entries[i].id, all);
-    }
+    return address != 0 && address != groups->model->groups.allAddress;
 }
 
 /* A group to add again to a light that lost it: one there is, not deleted. */
@@ -722,7 +706,6 @@ void Group_Turn(Groups *groups, uint32_t nowMs)
     if (groups->hasSent && nowMs - groups->lastSentMs < GROUP_PACE_MS)
         return;
 
-    groupKeepAll(groups);
     groupReadDue(groups, nowMs);
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
