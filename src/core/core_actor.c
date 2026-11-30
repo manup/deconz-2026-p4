@@ -1688,29 +1688,19 @@ DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *comman
 {
     ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
     DeviceGroupMember *members = s_coreActor.groupMembers;
-    const ModelRestId *light;
     const ModelDevice *device;
     DeviceRefusal refusal;
     uint32_t nowMs = coreActorNowMs();
     uint32_t memberCount = 0;
     uint32_t resource = 0;
     uint32_t refused;
-    uint32_t i;
+    uint32_t at = 0;
 
     if (!group || group->isDeleted)
         return DEVICE_REFUSED_NO_DEVICE;
 
-    for (i = 0; i < s_coreActor.model.lights.count; i++)
+    while ((device = Group_NextLight(&s_coreActor.model, address, &at, &resource)) != 0)
     {
-        light = &s_coreActor.model.lights.entries[i];
-        device = 0;
-
-        if (ModelRestId_HasGroup(light, address))
-            device = Model_ByRestId(&s_coreActor.model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
-
-        if (!device)
-            continue;
-
         members[memberCount].ieee = device->ieee;
         members[memberCount].resource = resource;
         memberCount++;

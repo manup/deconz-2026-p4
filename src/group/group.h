@@ -128,6 +128,10 @@ int Group_RemoveLight(Groups *groups, uint16_t lightId, uint16_t address);
 /* Every light removed from the group of address, as a group deleted is. */
 void Group_RemoveGroup(Groups *groups, uint16_t address);
 
+/* The next of the group's lights from *at, *at moved past it, its sub-device's index in *resource;
+   0 when there is none more. */
+const ModelDevice *Group_NextLight(const Model *model, uint16_t address, uint32_t *at, uint32_t *resource);
+
 /* any_on and all_on of the group of address: of its reachable lights, as legacy's
    handleGroupEvent counts them. 0, and neither, for no such group. */
 int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn);

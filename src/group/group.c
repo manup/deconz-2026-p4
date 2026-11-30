@@ -264,16 +264,49 @@ int Group_RemoveLight(Groups *groups, uint16_t lightId, uint16_t address)
     return 1;
 }
 
-int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
+const ModelDevice *Group_NextLight(const Model *model, uint16_t address, uint32_t *at, uint32_t *resource)
 {
     const ModelRestId *light;
     const ModelDevice *device;
+
+    while (*at < model->lights.count)
+    {
+        light = &model->lights.entries[*at];
+        *at += 1;
+
+        if (!ModelRestId_HasGroup(light, address))
+            continue;
+
+        device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, light->id, resource);
+
+        if (device)
+            return device;
+    }
+
+    return 0;
+}
+
+/* the light's item of name when the light is reachable and the item told, else 0 */
+static const ModelItem *groupReachableItem(const Model *model, const ModelDevice *device, uint32_t resource,
+                                           const char *name)
+{
+    const ModelItem *item = Model_Value(model, Model_ItemOf(model, device, resource, name));
+    const ModelItem *reachable = Model_Value(model, Model_ItemOf(model, device, resource, "state/reachable"));
+
+    if (!item || !item->isSet || !reachable || !reachable->isSet || reachable->number == 0)
+        return 0;
+
+    return item;
+}
+
+int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
+{
+    const ModelDevice *device;
     const ModelItem *on;
-    const ModelItem *reachable;
     uint32_t resource = 0;
     uint32_t onCount = 0;
     uint32_t reachableCount = 0;
-    uint32_t i;
+    uint32_t at = 0;
 
     *anyOn = 0;
     *allOn = 0;
@@ -281,21 +314,11 @@ int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
     if (!ModelGroups_Of(&model->groups, address))
         return 0;
 
-    for (i = 0; i < model->lights.count; i++)
+    while ((device = Group_NextLight(model, address, &at, &resource)) != 0)
     {
-        light = &model->lights.entries[i];
-        device = 0;
+        on = groupReachableItem(model, device, resource, "state/on");
 
-        if (ModelRestId_HasGroup(light, address))
-            device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
-
-        if (!device)
-            continue;
-
-        on = Model_Value(model, Model_ItemOf(model, device, resource, "state/on"));
-        reachable = Model_Value(model, Model_ItemOf(model, device, resource, "state/reachable"));
-
-        if (on && on->isSet && reachable && reachable->isSet && reachable->number != 0)
+        if (on)
         {
             reachableCount++;
             onCount += on->number != 0;
@@ -309,29 +332,17 @@ int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
 
 int Group_BriRange(const Model *model, uint16_t address, int64_t *lowest, int64_t *highest)
 {
-    const ModelRestId *light;
     const ModelDevice *device;
     const ModelItem *bri;
-    const ModelItem *reachable;
     uint32_t resource = 0;
+    uint32_t at = 0;
     int isFound = 0;
-    uint32_t i;
 
-    for (i = 0; i < model->lights.count; i++)
+    while ((device = Group_NextLight(model, address, &at, &resource)) != 0)
     {
-        light = &model->lights.entries[i];
-        device = 0;
+        bri = groupReachableItem(model, device, resource, "state/bri");
 
-        if (ModelRestId_HasGroup(light, address))
-            device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
-
-        if (!device)
-            continue;
-
-        bri = Model_Value(model, Model_ItemOf(model, device, resource, "state/bri"));
-        reachable = Model_Value(model, Model_ItemOf(model, device, resource, "state/reachable"));
-
-        if (!bri || !bri->isSet || !reachable || !reachable->isSet || reachable->number == 0)
+        if (!bri)
             continue;
 
         if (!isFound || bri->number < *lowest)
