@@ -74,20 +74,21 @@ As `layers-plan.md` §1 lays it out:
 **A link's `owner` is an API key**, inside `json`. p4 holds the keys of `auth` already; what
 the design keeps is that no link's key is served, logged or held beyond its write.
 
-- A row is read as `SELECT id, CASE WHEN json_valid(json) AND json_type(json) = 'object'
-  THEN json_remove(json, '$.owner') END FROM resourcelinks`: a row of bad JSON, of no
-  object or of none comes back NULL, skipped and counted, and the read goes on, where a
-  bare `json_remove` would end it at the first bad row. p4's reading drops any `owner`
-  member left, as a row written by hand may hold two.
-- A kept link's row is written as `UPDATE resourcelinks SET json = json_replace(?2,
-  '$.owner', COALESCE(json_extract(json, '$.owner'), '')) WHERE id = ?1`, `?2` p4's JSON
-  with `"owner":""` in its place: the row is p4's text in deCONZ v2's order, its owner
-  carried over by SQLite, never read by p4.
-- A new link's key is held in its entry until its row is inserted, then dropped; a PUT
-  before then keeps it. It is never logged, a failed write's included.
+JSON is read by p4's own parser alone, never by SQLite's JSON functions (the owner,
+2026-11-30: "lets not use sqlite json functions but our own").
 
-That is SQLite reading JSON in its column, where `coding-rules.md` §1 has JSON read with
-CJ: §4.3 asks for it as a rule's exception.
+- A row is read as `SELECT id, json FROM resourcelinks` into keep's buffer and written
+  again by `json_canon.h` with its `owner` taken out, so the model never has it. A row of
+  bad JSON, of no object or of none is skipped and counted, and the read goes on; so is
+  one holding `owner` twice, which only a hand can write, as `JsonCanon_Write` takes out
+  one member of a name.
+- A kept link's row is written in one transaction: its `json` read by its id, its `owner`
+  member's text taken by `json_parse.h`, p4's JSON written by `json_canon.h` with that
+  `owner` set (`""` where the row had none), the row updated with it, bound. The row is
+  p4's text in deCONZ v2's order, its owner as it was; the key in keep's buffers for that
+  write alone.
+- A new link's key is held in its entry until its row is inserted, then dropped; a PUT
+  before then keeps it. It is never logged, a failed write's included, nor any row's text.
 
 A link's addresses are kept as text: p4 checks none, follows none and changes none when a
 group, a rule or a sensor they name is deleted, as deCONZ v2.
@@ -105,6 +106,7 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
 | An id not given again in a run, given again after a restart | the same: a link naming `/resourcelinks/<id>` of one deleted names no new one in the run; every id of the table marked at the read, a row skipped or past the cap included, so no row is overwritten |
 | A row of an empty, NULL or non-numeric id, or an id past 1023, served by it | **deviation**: skipped, counted, left in the table, its id held; deCONZ v2 draws numbers alone |
 | A row of empty, NULL or non-object `json` served as a link of `description` alone | **deviation**: skipped, counted, left in the table |
+| A row of `owner` twice read as its last | **deviation**: skipped, counted, left in the table |
 | `description` `""` where null, a list or an object | the same |
 | `MAX_RESOURCELINKS` never enforced; no bound on a link | **deviation**: bounds, §4.2 |
 | Numbers written as a double (`classid` `3001.0` as `3001`), a POST's, a PUT's echo and a kept row's | the same for `classid`; **deviation**: a number within `links`, which no client writes, as it was written |
@@ -128,12 +130,11 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
    1024, refused 11, `too many items in list`, at `/resourcelinks`; a POST or a PUT whose
    link would pass 1024 octets refused 7 at `/resourcelinks` or `/resourcelinks/<id>`, the
    link unchanged. Each counted, and checked against the budget with `memory-map.py`. A
-   kept table of more rows: the first 100 by id's number served, the rest counted and left.
+   kept table of more rows: the first 100 by id's number served, the rest counted and left;
+   a kept row past 1024 octets skipped, counted and left.
    deCONZ v2 has no code for a full list of links; p4's caps answer 601 for rules,
    deCONZ v2's, and 502 for schedules, p4's choice; 11 is proposed here as the one
    deCONZ v2 code that names a list too long, schedules' to follow if the owner agrees.
-3. **SQLite's JSON functions on a column**, to keep a key out of p4 (§2), an exception to
-   "JSON is read with CJ" in `coding-rules.md` §1, for keep alone. Proposed: yes.
 
 ## 5. Steps
 
@@ -146,7 +147,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 2. **Keep**: the table made where it is not; read without the owner, a new link inserted,
    a kept one updated, a deleted one's row deleted (`unit.model_keep` resource links: a row
    as Phoscon's app writes it, key `12345`, its owner still in the row after a PUT and
-   never in what p4 read; rows of bad JSON, of no object, of an id `x`, and two `owner`
+   never in the model; rows of bad JSON, of no object, of an id `x`, and two `owner`
    members, each skipped or cleaned, counted, the rows after them read).
 3. **The calls**: `api_path`'s routes, `api_write_resourcelink.c`, the core's sink,
    `api_state`'s find, `rest_resourcelinks.c` and its routes, the full state
