@@ -32,9 +32,11 @@ The gaps an app meets in its first hour, in the order they hurt.
    then run a full bench network for a day. The owner's channel 15 network (a copy of its
    zll.db run with `--dev=none`, 2026-11-30): 79 devices, of which 64 kept and 7 left
    out, so 21 of its 42 lights and 47 of its 101 sensors served; and 3505 API keys in
-   `auth`, of which `REST_KEYS_MAX` 256 taken in the table's own order, the oldest, so
-   the clients in use now are refused. Proposed: the keys read most recently used first
-   (`lastusedate`), as deCONZ v2 keeps every one.
+   `auth`, of which `REST_KEYS_MAX` 256 taken in the table's own order, the oldest. That
+   network is a development one, its keys no installation's measure (the owner, 2026-11-30:
+   "note the channel 15 zll.db from my messy development network it has way too much api
+   keys in it, which are mostly stale"). Still proposed, as a table past 256 drops the newest:
+   the keys read most recently used first (`lastusedate`).
 5. **Joining through a router.** `permitjoin` opens the coordinator alone. deCONZ v2 also
    broadcasts Mgmt_Permit_Joining_req to 0xFFFC (`status.md` §2).
 6. **Keys from another host.** p4 has the unlock. It lacks the gateway password's HTTP
