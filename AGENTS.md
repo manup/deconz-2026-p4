@@ -29,6 +29,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | build `/groups` or scenes | `docs/internal/groups-plan.md` |
 | build rules or schedules | `docs/internal/rules-plan.md` |
 | build `/resourcelinks` | `docs/internal/resourcelinks-plan.md` |
+| make homebridge-deconz work on p4 | `docs/internal/homebridge-plan.md` |
 | build the network map | `docs/internal/network-map-plan.md` |
 | build the web app | `docs/internal/webapp-plan.md` |
 | write or change the documentation | `docs/internal/docs-plan.md` |

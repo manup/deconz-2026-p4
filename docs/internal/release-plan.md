@@ -152,3 +152,6 @@ Proposed, each step green in the three builds with its parity rows:
 4. §2's bundles and reload; OTA; backup.
 5. What question 2 puts before the release from §3 and §4; the rest after it.
 6. §5: platforms, the recordings against deCONZ v2, packaging.
+
+What homebridge-deconz needs of §1, §2 and §4, and the order it is built in, is
+`homebridge-plan.md`'s.

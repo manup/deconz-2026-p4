@@ -157,6 +157,7 @@ or dropped over time (2026-11-28). Where to look:
 | `/groups` and scenes | `docs/internal/groups-plan.md` |
 | rules and schedules | `docs/internal/rules-plan.md` |
 | `/resourcelinks` | `docs/internal/resourcelinks-plan.md` |
+| homebridge-deconz on p4, the order of its gaps | `docs/internal/homebridge-plan.md` |
 | the web app's network map, neighbours, frames | `docs/internal/network-map-plan.md` |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/internal/status.md` §3 |
 | the public release, what parity still lacks | `docs/internal/release-plan.md` |
