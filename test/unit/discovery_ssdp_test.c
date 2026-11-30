@@ -56,47 +56,59 @@ static void testSearch(void)
           "an empty uuid matches no ST");
 }
 
+#define TEST_COMMON "LOCATION: http://192.168.1.5:8080/description.xml\r\n" \
+                    "SERVER: Linux/3.14.0 UPnP/1.0 IpBridge/1.26.0\r\n" \
+                    "GWID.phoscon.de: 00212EFFFF00C5FB\r\n" \
+                    "hue-bridgeid: 00212EFFFF00C5FB\r\n"
+#define TEST_ANSWER "HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=100\r\nEXT:\r\n" TEST_COMMON
+#define TEST_NOTIFY "NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=100\r\n" TEST_COMMON \
+                    "NTS: ssdp:alive\r\n"
+#define TEST_ROOT "upnp:rootdevice\r\nUSN: uuid:" TEST_UUID "::upnp:rootdevice\r\n\r\n"
+#define TEST_OWN "uuid:" TEST_UUID "\r\nUSN: uuid:" TEST_UUID "\r\n\r\n"
+#define TEST_BASIC "urn:schemas-upnp-org:device:basic:1\r\nUSN: uuid:" TEST_UUID \
+                   "::urn:schemas-upnp-org:device:basic:1\r\n\r\n"
+
+/* each answer and NOTIFY, deCONZ v2's to the octet */
 static void testAnswers(void)
 {
-    static const char root[] = "HTTP/1.1 200 OK\r\n"
-                               "CACHE-CONTROL: max-age=100\r\n"
-                               "EXT:\r\n"
-                               "LOCATION: http://192.168.1.5:8080/description.xml\r\n"
-                               "SERVER: Linux/3.14.0 UPnP/1.0 IpBridge/1.26.0\r\n"
-                               "GWID.phoscon.de: 00212EFFFF00C5FB\r\n"
-                               "hue-bridgeid: 00212EFFFF00C5FB\r\n"
-                               "ST: upnp:rootdevice\r\n"
-                               "USN: uuid:" TEST_UUID "::upnp:rootdevice\r\n"
-                               "\r\n";
-    static const char notify[] = "NOTIFY * HTTP/1.1\r\n"
-                                 "HOST: 239.255.255.250:1900\r\n"
-                                 "CACHE-CONTROL: max-age=100\r\n"
-                                 "LOCATION: http://192.168.1.5:8080/description.xml\r\n"
-                                 "SERVER: Linux/3.14.0 UPnP/1.0 IpBridge/1.26.0\r\n"
-                                 "GWID.phoscon.de: 00212EFFFF00C5FB\r\n"
-                                 "hue-bridgeid: 00212EFFFF00C5FB\r\n"
-                                 "NTS: ssdp:alive\r\n"
-                                 "NT: uuid:" TEST_UUID "\r\n"
-                                 "USN: uuid:" TEST_UUID "\r\n"
-                                 "\r\n";
+    static const struct
+    {
+        int isNotify;
+        uint8_t target;
+        const char *text;
+    } texts[] = {
+        { 0, DISCOVERY_SSDP_ROOT, TEST_ANSWER "ST: " TEST_ROOT },
+        { 0, DISCOVERY_SSDP_UUID, TEST_ANSWER "ST: " TEST_OWN },
+        { 0, DISCOVERY_SSDP_BASIC, TEST_ANSWER "ST: " TEST_BASIC },
+        { 1, DISCOVERY_SSDP_ROOT, TEST_NOTIFY "NT: " TEST_ROOT },
+        { 1, DISCOVERY_SSDP_UUID, TEST_NOTIFY "NT: " TEST_OWN },
+        { 1, DISCOVERY_SSDP_BASIC, TEST_NOTIFY "NT: " TEST_BASIC },
+    };
     DiscoveryIdentity identity;
     PlAddress address;
     char out[DISCOVERY_SSDP_DATAGRAM_MAX];
     uint32_t length;
+    uint32_t i;
+    int isSame = 1;
 
     testIdentity(&identity);
     Pl_AddressParse("192.168.1.5", 11, 0, &address);
-    length = DiscoverySsdp_Answer(&identity, &address, DISCOVERY_SSDP_ROOT, out, sizeof(out));
-    CHECK(length == sizeof(root) - 1 && memcmp(out, root, length) == 0, "upnp:rootdevice's answer, deCONZ v2's to the octet");
-    length = DiscoverySsdp_Notify(&identity, &address, DISCOVERY_SSDP_UUID, out, sizeof(out));
-    CHECK(length == sizeof(notify) - 1 && memcmp(out, notify, length) == 0, "the uuid's NOTIFY, deCONZ v2's to the octet");
-    length = DiscoverySsdp_Answer(&identity, &address, DISCOVERY_SSDP_BASIC, out, sizeof(out));
-    out[length] = '\0';
-    CHECK(length > 0 && strstr(out, "\r\nST: urn:schemas-upnp-org:device:basic:1\r\nUSN: uuid:" TEST_UUID
-                                    "::urn:schemas-upnp-org:device:basic:1\r\n\r\n"),
-          "basic:1's target and USN");
-    CHECK(DiscoverySsdp_Answer(&identity, &address, DISCOVERY_SSDP_ROOT, out, sizeof(root) - 1) == 0 &&
-              DiscoverySsdp_Answer(&identity, &address, DISCOVERY_SSDP_ROOT, out, sizeof(root)) == sizeof(root) - 1,
+
+    for (i = 0; i < sizeof(texts) / sizeof(texts[0]); i++)
+    {
+        if (texts[i].isNotify)
+            length = DiscoverySsdp_Notify(&identity, &address, texts[i].target, out, sizeof(out));
+        else
+            length = DiscoverySsdp_Answer(&identity, &address, texts[i].target, out, sizeof(out));
+
+        if (length != strlen(texts[i].text) || memcmp(out, texts[i].text, length) != 0)
+            isSame = 0;
+    }
+
+    CHECK(isSame, "the three answers and the three NOTIFYs, deCONZ v2's to the octet");
+    length = (uint32_t)strlen(texts[0].text);
+    CHECK(DiscoverySsdp_Answer(&identity, &address, DISCOVERY_SSDP_ROOT, out, length) == 0 &&
+              DiscoverySsdp_Answer(&identity, &address, DISCOVERY_SSDP_ROOT, out, length + 1) == length,
           "an answer that does not fit: 0");
 }
 
@@ -136,6 +148,7 @@ static void testInterface(PlInterface *interface, const char *address, uint8_t p
 static void testChoose(void)
 {
     PlInterface interfaces[4];
+    PlAddress routed;
     PlAddress peer;
     PlAddress out;
 
@@ -145,19 +158,26 @@ static void testChoose(void)
     testInterface(&interfaces[3], "192.168.1.5", 24, 0);
 
     Pl_AddressParse("192.168.1.77", 12, 1900, &peer);
-    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, &out) && out.octets[0] == 192 && out.octets[3] == 5,
+    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, 0, &out) && out.octets[0] == 192 && out.octets[3] == 5,
           "the interface on the peer's subnet");
     Pl_AddressParse("127.0.0.1", 9, 1900, &peer);
-    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, &out) && out.octets[0] == 127, "the loopback for a peer on it");
+    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, 0, &out) && out.octets[0] == 127, "the loopback for a peer on it");
     Pl_AddressParse("172.16.0.9", 10, 1900, &peer);
-    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, &out) && out.octets[0] == 10,
+    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, 0, &out) && out.octets[0] == 10,
           "a peer on no subnet of the host's: the first neither loopback nor link-local");
     Pl_AddressParse("::1", 3, 1900, &peer);
-    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, &out) && out.octets[0] == 10 &&
-              DiscoverySsdp_Choose(interfaces, 4, 0, &out) && out.octets[0] == 10,
+    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, 0, &out) && out.octets[0] == 10 &&
+              DiscoverySsdp_Choose(interfaces, 4, 0, 0, &out) && out.octets[0] == 10,
           "an IPv6 peer, or none, the same");
-    CHECK(DiscoverySsdp_Choose(interfaces, 2, 0, &out) && out.octets[0] == 127, "only loopback and link-local: the first");
-    CHECK(!DiscoverySsdp_Choose(interfaces, 0, 0, &out), "no interface: none");
+    Pl_AddressParse("192.168.1.5", 11, 0, &routed);
+    Pl_AddressParse("172.16.0.9", 10, 1900, &peer);
+    CHECK(DiscoverySsdp_Choose(interfaces, 4, &peer, &routed, &out) && out.octets[0] == 192 &&
+              DiscoverySsdp_Choose(interfaces, 4, 0, &routed, &out) && out.octets[0] == 192,
+          "a peer on no subnet, or none: the address the system routes from, before the first");
+    Pl_AddressParse("::1", 3, 0, &routed);
+    CHECK(DiscoverySsdp_Choose(interfaces, 4, 0, &routed, &out) && out.octets[0] == 10, "a routed IPv6 address not taken");
+    CHECK(DiscoverySsdp_Choose(interfaces, 2, 0, 0, &out) && out.octets[0] == 127, "only loopback and link-local: the first");
+    CHECK(!DiscoverySsdp_Choose(interfaces, 0, 0, 0, &out), "no interface: none");
 }
 
 static void testUuid(void)
@@ -165,8 +185,8 @@ static void testUuid(void)
     char uuid[DISCOVERY_SSDP_UUID_SIZE];
 
     DiscoverySsdp_UuidOf(0x00212EFFFF00C5FBu, uuid);
-    CHECK(strcmp(uuid, "00212eff-ff00-4000-8000-00000000c5fb") == 0,
-          "a uuid of the bridge id, version 4, in lower case as deCONZ v2's");
+    CHECK(strcmp(uuid, "00212eff-ff00-8000-8000-00000000c5fb") == 0,
+          "a uuid of the bridge id, version 8, in lower case as deCONZ v2's");
 }
 
 int main(void)

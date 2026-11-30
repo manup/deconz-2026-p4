@@ -267,16 +267,35 @@ static void appDiscovery(const AppArgs *args, AppSetup *setup)
         return;
     }
 
+    /* SSDP tells an IPv4 address, which no IPv6 listener alone takes */
+    if (args->httpListen && setup->http.listeners[0].family != PL_AF_IPV4)
+    {
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no SSDP: the REST API listens on IPv6 alone");
+        return;
+    }
+
+    /* one address named, other than every one: the one told */
+    if (args->httpListen && Dc_memcmp(setup->http.listeners[0].octets, "\0\0\0\0", 4) != 0)
+    {
+        discovery->address = setup->http.listeners[0];
+        discovery->address.port = 0;
+    }
+
     discovery->hasSsdp = 1;
     discovery->hasGroup = 1;
     Pl_AddressParse("0.0.0.0", 7, DISCOVERY_SSDP_PORT, &discovery->bind);
+    Pl_AddressParse(DISCOVERY_SSDP_GROUP, sizeof(DISCOVERY_SSDP_GROUP) - 1, DISCOVERY_SSDP_PORT, &discovery->notifyTo);
     appLogNumber("SSDP on port ", DISCOVERY_SSDP_PORT);
 }
 
 static void appComponent(AppSetup *setup, const char *name, am_actor_id actor, uint32_t startMs, uint32_t stopMs)
 {
-    SupervisorComponent *component = &setup->components[setup->componentCount];
+    SupervisorComponent *component;
 
+    if (setup->componentCount >= APP_COMPONENT_MAX)
+        return;
+
+    component = &setup->components[setup->componentCount];
     component->name = name;
     component->actor = actor;
     component->startDeadlineMs = startMs;

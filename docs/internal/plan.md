@@ -181,7 +181,8 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
         │                                       ▼
   thread io                           thread store
    http actor: HTTP, WebSocket, TLS    store actor: the only zll.db connection
-   discovery actor
+  thread discovery
+   discovery actor: SSDP, description.xml
   thread ddf                          thread log
    ddf actor: loads and checks DDFs    log writer
 ```

@@ -65,12 +65,26 @@ static DcStr restConfigBridgeId(const Model *model, char *out)
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
+DC_STATIC_ASSERT(rest_config_uuid_sizes, MODEL_UUID_SIZE == DISCOVERY_SSDP_UUID_SIZE);
+
+/* the uuid kept in zll.db, else one made of the bridge id */
+static void restConfigUuid(const Model *model, char *out)
+{
+    if (model->keptUuid[0] == '\0')
+    {
+        DiscoverySsdp_UuidOf(restConfigBridgeIdOf(model), out);
+        return;
+    }
+
+    Dc_memcpy(out, model->keptUuid, MODEL_UUID_SIZE);
+    out[MODEL_UUID_SIZE - 1] = '\0';
+}
+
 void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out)
 {
     Dc_memset(out, 0, sizeof(*out));
     out->bridgeId = restConfigBridgeIdOf(model);
-    Dc_memcpy(out->uuid, model->keptUuid, sizeof(out->uuid));
-    out->uuid[sizeof(out->uuid) - 1] = '\0';
+    restConfigUuid(model, out->uuid);
     Dc_memcpy(out->name, REST_CONFIG_NAME, sizeof(REST_CONFIG_NAME));
     out->httpPort = s_httpPort;
 }
@@ -123,6 +137,7 @@ void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out)
 static void restConfig(const RestReads *reads, JsonWrite *out)
 {
     const NetInfo *network = &reads->state->devices->network;
+    char uuid[MODEL_UUID_SIZE];
     char bridgeId[REST_CONFIG_BRIDGE_ID_SIZE];
     char firmware[REST_CONFIG_FIRMWARE_SIZE];
     char utc[DC_TIME_TEXT_LENGTH + 1];
@@ -168,6 +183,9 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
     JsonWrite_String(out, version);
     JsonWrite_Key(out, DC_STR("timezone"));
     JsonWrite_String(out, DcStr_Bounded(reads->timeZone, sizeof(reads->timeZone)));
+    restConfigUuid(reads->state->model, uuid);
+    JsonWrite_Key(out, DC_STR("uuid"));
+    JsonWrite_String(out, DcStr_Bounded(uuid, sizeof(uuid)));
     JsonWrite_Key(out, DC_STR("websocketnotifyall"));
     JsonWrite_Bool(out, 1);
     JsonWrite_Key(out, DC_STR("websocketport"));

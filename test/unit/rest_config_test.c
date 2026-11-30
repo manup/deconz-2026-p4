@@ -150,9 +150,12 @@ static void testIdentity(void)
     s_model.coordinator = 0;
     s_model.keptBridgeId = 0;
     RestConfigApi_Identity(&s_model, &identity);
-    CHECK(identity.bridgeId == 0 && identity.uuid[0] == '\0' && strcmp(identity.name, "Phoscon-GW") == 0 &&
-              identity.httpPort == 8080,
-          "neither coordinator nor id kept: no bridge id, no uuid; the name and the port");
+    CHECK(identity.bridgeId == 0 && strcmp(identity.name, "Phoscon-GW") == 0 && identity.httpPort == 8080,
+          "neither coordinator nor id kept: no bridge id; the name and the port");
+    s_model.coordinator = TEST_COORDINATOR;
+    RestConfigApi_Identity(&s_model, &identity);
+    CHECK(strcmp(identity.uuid, "00212eff-ff00-8000-8000-0000000012ab") == 0, "no uuid kept: one made of the bridge id");
+    s_model.coordinator = 0;
     s_model.keptBridgeId = 0x00212EFFFF0E212Eu;
     memcpy(s_model.keptUuid, "4238efb5-566d-481b-a0db-a9e972c9f4c3", MODEL_UUID_SIZE);
     RestConfigApi_Identity(&s_model, &identity);
@@ -161,6 +164,10 @@ static void testIdentity(void)
     s_model.coordinator = TEST_COORDINATOR;
     RestConfigApi_Identity(&s_model, &identity);
     CHECK(identity.bridgeId == TEST_COORDINATOR, "the coordinator's before the id kept");
+    (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
+    CHECK(strstr(s_rest.json, "\"timezone\":") && strstr(s_rest.json, "\"uuid\":\"4238efb5-566d-481b-a0db-a9e972c9f4c3\","
+                                                            "\"websocketnotifyall\"") != 0,
+          "/config tells the uuid kept, in its key's place");
     s_model.keptBridgeId = 0;
     s_model.keptUuid[0] = '\0';
 }

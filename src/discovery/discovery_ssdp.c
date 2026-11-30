@@ -23,9 +23,11 @@ static DcStr discoverySsdpLine(DcStr line)
     return line;
 }
 
+#define DISCOVERY_SSDP_ST_UUID "ST: uuid:"
+
 uint8_t DiscoverySsdp_Targets(DcStr datagram, DcStr uuid)
 {
-    char wanted[DISCOVERY_SSDP_UUID_SIZE + 12];
+    char wanted[sizeof(DISCOVERY_SSDP_ST_UUID) + DISCOVERY_SSDP_UUID_SIZE];
     U_SStream ss;
     DcStr rest = datagram;
     DcStr line;
@@ -34,7 +36,7 @@ uint8_t DiscoverySsdp_Targets(DcStr datagram, DcStr uuid)
         return 0;
 
     U_sstream_init(&ss, wanted, sizeof(wanted));
-    U_sstream_put_str(&ss, "ST: uuid:");
+    U_sstream_put_str(&ss, DISCOVERY_SSDP_ST_UUID);
     U_sstream_put_strn(&ss, uuid.text, uuid.length);
 
     while (DcStr_Split(&rest, '\n', &line))
@@ -262,7 +264,8 @@ static int discoverySsdpIsSameSubnet(const PlAddress *a, const PlAddress *b, uin
     return prefix > 0 && (x & mask) == (y & mask);
 }
 
-int DiscoverySsdp_Choose(const PlInterface *interfaces, uint32_t count, const PlAddress *peer, PlAddress *out)
+int DiscoverySsdp_Choose(const PlInterface *interfaces, uint32_t count, const PlAddress *peer, const PlAddress *routed,
+                         PlAddress *out)
 {
     const PlInterface *fallback = 0;
     const PlInterface *first = 0;
@@ -289,6 +292,12 @@ int DiscoverySsdp_Choose(const PlInterface *interfaces, uint32_t count, const Pl
             fallback = &interfaces[i];
     }
 
+    if (routed && routed->family == PL_AF_IPV4)
+    {
+        *out = *routed;
+        return 1;
+    }
+
     if (!fallback)
         fallback = first;
 
@@ -307,7 +316,7 @@ void DiscoverySsdp_UuidOf(uint64_t bridgeId, char out[DISCOVERY_SSDP_UUID_SIZE])
     U_sstream_put_hex_u64(&ss, bridgeId >> 32, 8, 0);
     U_sstream_put_char(&ss, '-');
     U_sstream_put_hex_u64(&ss, (bridgeId >> 16) & 0xffffu, 4, 0);
-    U_sstream_put_str(&ss, "-4000-8000-");
+    U_sstream_put_str(&ss, "-8000-8000-");
     U_sstream_put_hex_u64(&ss, bridgeId & 0xffffu, 12, 0);
     out[DISCOVERY_SSDP_UUID_SIZE - 1] = '\0';
 }

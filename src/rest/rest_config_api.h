@@ -28,8 +28,9 @@ void RestConfigApi_Get(const ApiRoute *route, const ApiStateFound *found, const 
    radio's name. */
 void RestConfigApi_Init(uint16_t httpPort, DcStr version, DcStr deviceName);
 
-/* What a client on the LAN finds the gateway by (discovery_actor.h): the bridge id as GET
-   /config tells it, the uuid kept in zll.db, empty when none is, the name and the HTTP port. */
+/* What a client on the LAN finds the gateway by (discovery_actor.h): the bridge id and the uuid
+   as GET /config tells them, the uuid the one kept in zll.db, else one made of the bridge id; the
+   name and the HTTP port. */
 void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out);
 
 /* GET /api/config and GET /api/<any>/config to a caller without a known API key, as deCONZ

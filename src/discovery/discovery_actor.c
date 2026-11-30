@@ -31,19 +31,25 @@ typedef struct DiscoveryActor
     PlSocket socket;
     uint16_t port;
     int isRunning;
+    int isJoined;
+    int isOpenFailing;                      /* its failure logged, its success to be */
+    int isJoinFailing;
+    int isSendFailing;
     DiscoveryIdentity identity;
     uint64_t nextAskMs;
+    uint64_t nextRetryMs;
     uint32_t interfaceCount;
     PlInterface interfaces[DISCOVERY_ACTOR_INTERFACE_MAX];
+    PlAddress routed;                       /* the host's address the system sends to the group from; family 0: none */
     PlAddress told;                         /* the address the NOTIFYs named last, logged when it changes */
-    uint8_t datagram[DISCOVERY_SSDP_DATAGRAM_MAX];
+    uint8_t datagram[DISCOVERY_SSDP_RECEIVE_MAX];
     char out[DISCOVERY_SSDP_DATAGRAM_MAX];
     DiscoveryActorStats stats;
 } DiscoveryActor;
 
 static DiscoveryActor s_discovery;
 
-static void discoveryLogAddress(const char *text, const PlAddress *address)
+static void discoveryLogAddress(DcLogLevel level, const char *text, const PlAddress *address)
 {
     char addressText[PL_ADDRESS_TEXT_MAX];
     DcLogLine line;
@@ -51,58 +57,141 @@ static void discoveryLogAddress(const char *text, const PlAddress *address)
     if (Pl_AddressText(address, addressText, sizeof(addressText)) != DC_OK)
         addressText[0] = '\0';
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_HTTP);
+    DcLog_LineBegin(&line, level, DC_LOG_COMP_HTTP);
     U_sstream_put_str(&line.ss, text);
     U_sstream_put_str(&line.ss, addressText);
     DcLog_LineEnd(&line);
 }
 
+static void discoveryGroup(PlAddress *out)
+{
+    Pl_AddressParse(DISCOVERY_SSDP_GROUP, sizeof(DISCOVERY_SSDP_GROUP) - 1, DISCOVERY_SSDP_PORT, out);
+}
+
+/* the address told a peer, 0 for none: the config's, else the chooser's */
+static int discoveryAddressFor(const PlAddress *peer, PlAddress *out)
+{
+    if (s_discovery.config.address.family == PL_AF_IPV4)
+    {
+        *out = s_discovery.config.address;
+        return 1;
+    }
+
+    return DiscoverySsdp_Choose(s_discovery.interfaces, s_discovery.interfaceCount, peer, &s_discovery.routed, out);
+}
+
+/* a failed send logged once, until one goes out again */
 static void discoverySend(const PlAddress *to, uint32_t length, uint32_t *counter)
 {
     if (length > 0 && Pl_UdpSend(&s_discovery.socket, to, (const uint8_t *)s_discovery.out, length) == DC_OK)
+    {
         (*counter)++;
-    else
-        s_discovery.stats.sendsFailed++;
+
+        if (s_discovery.isSendFailing)
+            discoveryLogAddress(DC_LOG_LEVEL_INFO, "SSDP sends again, to ", to);
+
+        s_discovery.isSendFailing = 0;
+        return;
+    }
+
+    s_discovery.stats.sendsFailed++;
+
+    if (!s_discovery.isSendFailing)
+        discoveryLogAddress(DC_LOG_LEVEL_WARN, "SSDP could not send, told once until it can: to ", to);
+
+    s_discovery.isSendFailing = 1;
 }
 
-/* the three NOTIFYs of ssdp:alive to the group, the address the one the system routes to */
+/* the three NOTIFYs of ssdp:alive */
 static void discoveryNotify(void)
 {
     static const uint8_t targets[] = { DISCOVERY_SSDP_ROOT, DISCOVERY_SSDP_UUID, DISCOVERY_SSDP_BASIC };
-    PlAddress group;
     PlAddress address;
     uint32_t i;
 
-    if (!s_discovery.socket.isOpen || !s_discovery.config.hasGroup ||
-        !DiscoverySsdp_Choose(s_discovery.interfaces, s_discovery.interfaceCount, 0, &address))
+    if (!s_discovery.socket.isOpen || s_discovery.config.notifyTo.family == 0 || !discoveryAddressFor(0, &address))
         return;
 
     if (address.family != s_discovery.told.family || Dc_memcmp(address.octets, s_discovery.told.octets, 4) != 0)
     {
-        address.port = s_discovery.identity.httpPort;
-        discoveryLogAddress("SSDP tells the gateway at ", &address);
         s_discovery.told = address;
+        address.port = s_discovery.identity.httpPort;
+        discoveryLogAddress(DC_LOG_LEVEL_INFO, "SSDP tells the gateway at ", &address);
     }
 
-    Pl_AddressParse(DISCOVERY_SSDP_GROUP, sizeof(DISCOVERY_SSDP_GROUP) - 1, DISCOVERY_SSDP_PORT, &group);
-
     for (i = 0; i < sizeof(targets); i++)
-        discoverySend(&group, DiscoverySsdp_Notify(&s_discovery.identity, &address, targets[i], s_discovery.out,
-                                                   sizeof(s_discovery.out)),
+        discoverySend(&s_discovery.config.notifyTo,
+                      DiscoverySsdp_Notify(&s_discovery.identity, &address, targets[i], s_discovery.out,
+                                           sizeof(s_discovery.out)),
                       &s_discovery.stats.notifies);
+}
+
+/* the socket bound, then joined, whichever is missing; each failure logged once */
+static void discoveryRetry(void)
+{
+    PlAddress group;
+    PlAddress bound;
+
+    if (!s_discovery.config.hasSsdp)
+        return;
+
+    if (!s_discovery.socket.isOpen)
+    {
+        if (Pl_UdpOpen(&s_discovery.socket, &s_discovery.config.bind) != DC_OK)
+        {
+            if (!s_discovery.isOpenFailing)
+                discoveryLogAddress(DC_LOG_LEVEL_WARN, "SSDP could not bind its socket, tried each second: ",
+                                    &s_discovery.config.bind);
+
+            s_discovery.isOpenFailing = 1;
+            return;
+        }
+
+        s_discovery.isOpenFailing = 0;
+        bound = s_discovery.config.bind;
+
+        if (Pl_SocketAddress(&s_discovery.socket, &bound) == DC_OK)
+            s_discovery.port = bound.port;
+
+        discoveryLogAddress(DC_LOG_LEVEL_INFO, "SSDP answers at ", &bound);
+    }
+
+    if (!s_discovery.config.hasGroup || s_discovery.isJoined)
+        return;
+
+    discoveryGroup(&group);
+
+    if (Pl_UdpJoin(&s_discovery.socket, &group) != DC_OK)
+    {
+        if (!s_discovery.isJoinFailing)
+            discoveryLogAddress(DC_LOG_LEVEL_WARN, "SSDP could not join its group, tried each second: ", &group);
+
+        s_discovery.isJoinFailing = 1;
+        return;
+    }
+
+    s_discovery.isJoined = 1;
+    s_discovery.isJoinFailing = 0;
+    discoveryLogAddress(DC_LOG_LEVEL_INFO, "SSDP joined ", &group);
 }
 
 static void discoveryAsk(uint64_t nowMs)
 {
     struct am_message *msg;
+    PlAddress group;
 
     s_discovery.nextAskMs = nowMs + DISCOVERY_ACTOR_ASK_MS;
 
     if (s_discovery.identity.bridgeId != 0)
         s_discovery.nextAskMs = nowMs + DISCOVERY_ACTOR_NOTIFY_MS;
 
-    /* the host's interfaces read again each time, as a lease may change them */
+    /* the host's interfaces and its route read again each time, as a lease may change them */
     s_discovery.interfaceCount = Pl_NetInterfaces(s_discovery.interfaces, DISCOVERY_ACTOR_INTERFACE_MAX);
+    discoveryGroup(&group);
+
+    if (Pl_UdpSource(&group, &s_discovery.routed) != DC_OK)
+        s_discovery.routed.family = 0;
+
     msg = Rt_NewMessage(RT_ACTOR_DISCOVERY, s_discovery.config.identity, DISCOVERY_M_ASK);
 
     if (!msg)
@@ -112,21 +201,25 @@ static void discoveryAsk(uint64_t nowMs)
     (void)Rt_Send(msg);
 }
 
+/* NOTIFYs when the bridge id becomes known, the next ask the period after; then after each
+   periodic ask's answer */
 static void discoveryOnIdentity(struct am_message *msg)
 {
     DiscoveryIdentity identity;
+    int wasKnown = s_discovery.identity.bridgeId != 0;
 
     if (DiscoveryMsg_GetIdentity(msg, &identity) != DC_OK)
         return;
 
-    /* a gateway that keeps no uuid is told one made of its bridge id */
-    if (identity.uuid[0] == '\0')
-        DiscoverySsdp_UuidOf(identity.bridgeId, identity.uuid);
-
     s_discovery.identity = identity;
 
-    if (identity.bridgeId != 0)
-        discoveryNotify();
+    if (identity.bridgeId == 0)
+        return;
+
+    if (!wasKnown)
+        s_discovery.nextAskMs = Pl_MonotonicMs() + DISCOVERY_ACTOR_NOTIFY_MS;
+
+    discoveryNotify();
 }
 
 /* An M-SEARCH answered to its sender, each target it names apart. */
@@ -143,7 +236,7 @@ static void discoveryOnDatagram(uint32_t length, const PlAddress *from)
     wanted = DiscoverySsdp_Targets(DcStr_Make((const char *)s_discovery.datagram, length),
                                    DcStr_Bounded(s_discovery.identity.uuid, sizeof(s_discovery.identity.uuid)));
 
-    if (wanted == 0 || !DiscoverySsdp_Choose(s_discovery.interfaces, s_discovery.interfaceCount, from, &address))
+    if (wanted == 0 || !discoveryAddressFor(from, &address))
         return;
 
     s_discovery.stats.searches++;
@@ -184,7 +277,7 @@ static void discoveryAnswer(const HttpMsgRequest *request, uint16_t status, uint
         HttpStore_Release(HttpActor_Store(), object);
 }
 
-/* /description.xml, the address the one the client reached, else the one on its subnet */
+/* /description.xml, the address the config's, else the one the client reached, else the chooser's */
 static void discoveryOnRequest(struct am_message *msg)
 {
     HttpMsgRequest request;
@@ -193,15 +286,19 @@ static void discoveryOnRequest(struct am_message *msg)
     uint8_t *room;
     uint32_t cap;
     uint32_t length;
+    uint32_t object;
+    int hasAddress;
 
     if (HttpMsg_GetRequest(msg, &request) != DC_OK)
         return;
 
     address = request.local;
+    hasAddress = address.family == PL_AF_IPV4 && s_discovery.config.address.family == 0;
 
-    if (request.isUpgrade || s_discovery.identity.bridgeId == 0 ||
-        (address.family != PL_AF_IPV4 &&
-         !DiscoverySsdp_Choose(s_discovery.interfaces, s_discovery.interfaceCount, 0, &address)))
+    if (!hasAddress)
+        hasAddress = discoveryAddressFor(0, &address);
+
+    if (request.isUpgrade || s_discovery.identity.bridgeId == 0 || !hasAddress)
     {
         discoveryAnswer(&request, 404, HTTP_STORE_NONE);
         return;
@@ -209,44 +306,16 @@ static void discoveryOnRequest(struct am_message *msg)
 
     room = HttpStore_Begin(store, &cap);
     length = DiscoverySsdp_Description(&s_discovery.identity, &address, (char *)room, cap);
+    object = HttpStore_Commit(store, length, 1);
 
-    if (length == 0)
+    if (object == HTTP_STORE_NONE)
     {
-        (void)HttpStore_Commit(store, 0, 1);
         discoveryAnswer(&request, 503, HTTP_STORE_NONE);
         return;
     }
 
     s_discovery.stats.descriptions++;
-    discoveryAnswer(&request, 200, HttpStore_Commit(store, length, 1));
-}
-
-/* the socket opened as the config asks; a failure logged, the actor running on without it */
-static void discoveryOpen(void)
-{
-    PlAddress address;
-    const PlAddress *group = 0;
-    PlAddress bound;
-
-    if (!s_discovery.config.hasSsdp)
-        return;
-
-    if (s_discovery.config.hasGroup)
-    {
-        Pl_AddressParse(DISCOVERY_SSDP_GROUP, sizeof(DISCOVERY_SSDP_GROUP) - 1, DISCOVERY_SSDP_PORT, &address);
-        group = &address;
-    }
-
-    if (Pl_UdpOpen(&s_discovery.socket, &s_discovery.config.bind, group) != DC_OK)
-    {
-        discoveryLogAddress("no SSDP: its socket could not be bound at ", &s_discovery.config.bind);
-        return;
-    }
-
-    if (Pl_SocketAddress(&s_discovery.socket, &bound) == DC_OK)
-        s_discovery.port = bound.port;
-
-    discoveryLogAddress("SSDP answers at ", &bound);
+    discoveryAnswer(&request, 200, object);
 }
 
 static int discoveryOnMessage(struct am_message *msg)
@@ -272,14 +341,16 @@ static int discoveryOnMessage(struct am_message *msg)
 
         if (msg->id == LIFECYCLE_M_START)
         {
-            discoveryOpen();
             s_discovery.isRunning = 1;
+            discoveryRetry();
+            s_discovery.nextRetryMs = Pl_MonotonicMs() + DISCOVERY_ACTOR_RETRY_MS;
             discoveryAsk(Pl_MonotonicMs());
             Lifecycle_Report(RT_ACTOR_DISCOVERY, tag, LIFECYCLE_STARTED);
         }
         else
         {
             s_discovery.isRunning = 0;
+            s_discovery.isJoined = 0;
             Pl_SocketClose(&s_discovery.socket);
             Lifecycle_Report(RT_ACTOR_DISCOVERY, tag, LIFECYCLE_STOPPED);
         }
@@ -290,7 +361,7 @@ static int discoveryOnMessage(struct am_message *msg)
     return AM_CB_STATUS_UNSUPPORTED;
 }
 
-/* every datagram waiting, then the next ask when it is due */
+/* every datagram waiting, then a retry and the next ask when they are due */
 static void discoveryPoll(void)
 {
     PlPoll poll;
@@ -317,6 +388,12 @@ static void discoveryPoll(void)
     }
 
     nowMs = Pl_MonotonicMs();
+
+    if (nowMs >= s_discovery.nextRetryMs)
+    {
+        discoveryRetry();
+        s_discovery.nextRetryMs = nowMs + DISCOVERY_ACTOR_RETRY_MS;
+    }
 
     if (nowMs >= s_discovery.nextAskMs)
         discoveryAsk(nowMs);

@@ -24,6 +24,7 @@
 #define DISCOVERY_SSDP_UUID_SIZE 37         /* 36 characters and the terminator */
 #define DISCOVERY_SSDP_NAME_MAX 32
 #define DISCOVERY_SSDP_DATAGRAM_MAX 512     /* an answer or a NOTIFY, some 330 octets */
+#define DISCOVERY_SSDP_RECEIVE_MAX 1500     /* an M-SEARCH read whole: an Ethernet frame's payload */
 #define DISCOVERY_SSDP_DESCRIPTION_MAX 2048 /* /description.xml, some 1200 octets */
 
 /* the targets an M-SEARCH names, deCONZ v2's three, each answered apart */
@@ -59,13 +60,15 @@ uint32_t DiscoverySsdp_Notify(const DiscoveryIdentity *identity, const PlAddress
 uint32_t DiscoverySsdp_Description(const DiscoveryIdentity *identity, const PlAddress *address, char *out,
                                    uint32_t cap);
 
-/* The IPv4 address of the host's a peer reaches: the interface whose subnet holds it, else the
-   first neither loopback nor link-local, else the first; 0 when there is none. A peer of no
-   IPv4 address, or none, takes the fallback. */
-int DiscoverySsdp_Choose(const PlInterface *interfaces, uint32_t count, const PlAddress *peer, PlAddress *out);
+/* The IPv4 address of the host's a peer reaches: the interface whose subnet holds it, else
+   routed, the one the system sends from, when it is IPv4, else the first neither loopback nor
+   link-local, else the first; 0 when there is none. A peer of no IPv4 address, or none, takes
+   the fallback. */
+int DiscoverySsdp_Choose(const PlInterface *interfaces, uint32_t count, const PlAddress *peer, const PlAddress *routed,
+                         PlAddress *out);
 
 /* A uuid made of the bridge id for a gateway that keeps none, the same every run: the id's 64 bits
-   in the first two groups and the last, version 4. */
+   in the first two groups and the last, version 8, RFC 9562's for a uuid of one's own making. */
 void DiscoverySsdp_UuidOf(uint64_t bridgeId, char out[DISCOVERY_SSDP_UUID_SIZE]);
 
 #endif /* DISCOVERY_SSDP_H */
