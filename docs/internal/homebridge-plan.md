@@ -33,7 +33,7 @@ it in API version 1, as p4 does.
 | A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | built (step 4), not tried on air; Aqara's `lumi.curtain.acn002` serves no Window Covering, so its `lift`, `open` and `stop` are refused and its `lift_inc` steps 400; its `config/speed` written | **degrades**: built, not tried on air; the ubisys and IKEA blinds take every call |
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | 404, caught | **degrades**: a switch whose model is not in the plugin's own table shows no buttons |
-| With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | neither | **degrades**: a host must be configured |
+| With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | SSDP and `/description.xml` (step 5); phoscon.de not | works on a LAN, by SSDP |
 | `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
 | `GET /devices/<mac>/ddf` when an accessory is first added | 404, caught | a log line |
 | `DELETE /config/whitelist/<apikey>` at its reset, every error swallowed; `POST /config/restartapp` when the user asks | error 4 | unused unless asked |
@@ -128,6 +128,12 @@ Steps:
    page, and `all.py --check` passes.
    - Bench: `deconz discover --stealth`, SSDP alone.
    - Passes when it finds the bench's bridge id at its address.
+   - **Built 2026-11-30** (`integration.discovery`, `unit.discovery_ssdp`). On the bench the plugin's
+     own SSDP client, its M-SEARCH sent to p4's address, and its `config()` and `description()` accept
+     p4. The bench Mac gives the p4 binary no multicast (macOS's Local Network permission, per
+     program), so the M-SEARCH to the group was not tried. The owner, 2026-11-30: "if the current
+     state is enough for home bridge-deconz can discover our project with it, that's good enough for
+     the prototype".
 6. **Switches' introspect** (degrades), after `release-plan.md` §1.2 holds a DDF's
    `buttonevents`: `GET /devices/<uniqueid>/<item>/introspect` (`unit.rest_devices`, new,
    and `sim.model` with the simulated RODRET).
