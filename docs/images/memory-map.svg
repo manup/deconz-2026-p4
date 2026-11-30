@@ -2,20 +2,20 @@
 <text class="f-title" x="24" y="34">WHERE THE MEMORY GOES</text>
 <text class="f-lead" x="24" y="54">all of src/'s static memory to scale, each share with one owner; the colour is its form</text>
 <text class="f-lab" x="24" y="96">src/'s static memory</text>
-<text class="f-sub" x="176.48" y="96">52.2 MiB</text>
-<rect class="f-amb" x="24" y="108" width="657.276" height="46" rx="0"/>
-<text class="f-aid" x="352.638" y="129" text-anchor="middle">DDF arena</text>
-<text class="f-asub" x="352.638" y="144" text-anchor="middle">32.0 MiB</text>
-<rect class="f-gap" x="681.276" y="108" width="250.405" height="46" rx="0"/>
-<text class="f-id" x="806.479" y="129" text-anchor="middle">the rest</text>
-<text class="f-sub" x="806.479" y="144" text-anchor="middle">12.2 MiB</text>
-<rect class="f-keep" x="931.681" y="108" width="164.319" height="46" rx="0"/>
-<rect class="f-blk" x="954.971" y="114" width="117.738" height="34" rx="1"/>
-<text class="f-id" x="1013.84" y="129" text-anchor="middle">SQLite's heap</text>
-<text class="f-sub" x="1013.84" y="144" text-anchor="middle">8.0 MiB</text>
-<path class="f-rule" d="M681.276 154 L24 224"/>
-<path class="f-rule" d="M931.681 154 L1096 224"/>
-<text class="f-lab" x="683.239" y="193" text-anchor="middle">the rest, to its own scale</text>
+<text class="f-sub" x="176.48" y="96">28.2 MiB</text>
+<rect class="f-amb" x="24" y="108" width="304.209" height="46" rx="0"/>
+<text class="f-aid" x="176.105" y="129" text-anchor="middle">DDF arena</text>
+<text class="f-asub" x="176.105" y="144" text-anchor="middle">8.0 MiB</text>
+<rect class="f-gap" x="328.209" y="108" width="463.582" height="46" rx="0"/>
+<text class="f-id" x="560" y="129" text-anchor="middle">the rest</text>
+<text class="f-sub" x="560" y="144" text-anchor="middle">12.2 MiB</text>
+<rect class="f-keep" x="791.791" y="108" width="304.209" height="46" rx="0"/>
+<rect class="f-blk" x="885.026" y="114" width="117.738" height="34" rx="1"/>
+<text class="f-id" x="943.895" y="129" text-anchor="middle">SQLite's heap</text>
+<text class="f-sub" x="943.895" y="144" text-anchor="middle">8.0 MiB</text>
+<path class="f-rule" d="M328.209 154 L24 224"/>
+<path class="f-rule" d="M791.791 154 L1096 224"/>
+<text class="f-lab" x="560" y="193" text-anchor="middle">the rest, to its own scale</text>
 <rect class="f-blk" x="24" y="264" width="390.305" height="46" rx="0"/>
 <text class="f-id" x="219.152" y="285" text-anchor="middle">model and devices</text>
 <text class="f-sub" x="219.152" y="300" text-anchor="middle">4.4 MiB</text>

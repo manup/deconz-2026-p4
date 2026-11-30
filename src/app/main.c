@@ -57,7 +57,7 @@ typedef struct Process
 static Process s_process;
 static AppSetup s_setup;
 static uint64_t s_startMs;                      /* the clock at the start, the web app's t counts from it */
-#define MAIN_DDF_ARENA_BYTES (32u * 1024 * 1024)   /* legacy's 484 DDFs and their JavaScript take 10.8 MB, their names atoms */
+#define MAIN_DDF_ARENA_BYTES (8u * 1024 * 1024)    /* the generic part and 150 DDFs of 50 KB, legacy's 90th percentile */
 
 static DdfIndex s_ddf;
 static uint8_t s_atomPool[DC_ATOM_POOL_BYTES];

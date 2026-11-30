@@ -8,15 +8,15 @@ Data that crosses to another thread is copied into a message. Anything too big f
 
 ## Memory sizes
 
-![Two horizontal bars, drawn to scale. The top bar is all of src/'s static memory: the DDF arena, in amber, takes most of it, SQLite's hatched heap takes a smaller part on the right, and a dashed segment between them, the rest, is opened up below. The lower bar shows the rest at its own scale, grouped by owner under brackets. The core thread's model and devices come first, with a thin amber sliver for the script scratch, and the table and reader of the DDFs it compiles. Next are the io thread's connections, its body slots, and the grey answer store. The runtime's queues and messages, in amber, and the atoms sit under a bracket for every thread. The start-up DDF index follows, and last comes everything else: net, rest, log and the smaller parts. Each segment is labelled with its size.](../images/memory-map.png)
+![Two horizontal bars, drawn to scale. The top bar is all of src/'s static memory: the DDF arena, in amber, on the left, SQLite's hatched heap of the same size on the right, and a dashed segment between them, the rest, a little larger than either, opened up below. The lower bar shows the rest at its own scale, grouped by owner under brackets. The core thread's model and devices come first, with a thin amber sliver for the script scratch, and the table and reader of the DDFs it compiles. Next are the io thread's connections, its body slots, and the grey answer store. The runtime's queues and messages, in amber, and the atoms sit under a bracket for every thread. The start-up DDF index follows, and last comes everything else: net, rest, log and the smaller parts. Each segment is labelled with its size.](../images/memory-map.png)
 
-Most of the memory holds the DDFs, filled once and then only read. The shares the threads work in are small beside them. The whole application may take 32 MiB, and 64 MiB at most.
+The DDF arena and SQLite's heap hold most of the memory: the DDFs devices asked for, each compiled once and then only read, and the database's pages. The shares the threads work in are small beside them. The whole application may take 32 MiB, and 64 MiB at most.
 
 ## Forms
 
 **Fixed tables** hold what the program knows: the devices, the network's requests, connections, log lines. A table has a fixed number of entries, set by a constant, and one owner that keeps it for the whole run. The atoms are the one exception: a table of names that every thread adds to, under a lock.
 
-**Arenas** hold memory for work with a clear end. An arena hands out memory front to back and never frees a single piece. Work takes a mark when it starts and rewinds to it when it ends, which gives everything back at once. The DDF arena is filled once at start-up and then only read. The script scratch is rewound after every script run. The runtime's arena holds the queues and messages; messages are recycled, and the arena is kept until shutdown.
+**Arenas** hold memory for work with a clear end. An arena hands out memory front to back and never frees a single piece. Work takes a mark when it starts and rewinds to it when it ends, which gives everything back at once. The DDF arena takes the generic items at start-up, then each DDF the first time a device asks for it, and keeps them until the stop. The script scratch is rewound after every script run. The runtime's arena holds the queues and messages; messages are recycled, and the arena is kept until shutdown.
 
 **A library's own heap** is a static block handed to SQLite at start-up. SQLite allocates and frees in it as it likes. Only the store thread uses it.
 
