@@ -1589,13 +1589,14 @@ static void testParamBounds(void)
           "a UInt16 past 65535, below 0, a huge, a half and an infinity refused, 65535 taken");
 }
 
-/* a group's commands: each a groupcast of the generic command's frame, made with a member; a
-   member's item read at its next visit when asked */
+/* a group's commands: each a groupcast of the generic command's frame, made with the first member
+   offered it, one none is offered left out; a member's item read at its next visit when asked */
 static void testGroupCommands(void)
 {
     DeviceCommandIn commands[2];
     DeviceTarget params[2];
     const NetDataRequest *sent;
+    DeviceGroupMember member = { testIeee(0), 0 };
     uint32_t before = s_test.requestCount;
     uint32_t bad = 9;
 
@@ -1608,7 +1609,7 @@ static void testGroupCommands(void)
     commands[1].name = DC_STR("bri/on");
     commands[1].params = params;
     commands[1].paramCount = 2;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 2,
           "on and bri to group 5: two requests");
     sent = &s_test.requests[before + 1];
@@ -1623,12 +1624,21 @@ static void testGroupCommands(void)
     params[0].value = Js_Number(300);
     commands[1].paramCount = 1;
     before = s_test.requestCount;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 2, &bad) == DEVICE_REFUSED_NO_PARAM &&
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NO_PARAM &&
               bad == 1 && s_test.requestCount == before,
           "a parameter out of range: refused, the index told, nothing sent");
     commands[0].name = DC_STR("nothing");
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, testIeee(0), 0, commands, 1, &bad) == DEVICE_REFUSED_NO_COMMAND,
-          "a command the member is not offered: refused");
+    params[0].value = Js_Number(100);
+    before = s_test.requestCount;
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
+              s_test.requestCount == before + 1 && s_test.requests[before].clusterId == 0x0008,
+          "a command no member is offered: left out, the others sent");
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
+              s_test.requestCount == before + 1,
+          "none offered: nothing sent, as no light would act on it");
+    member.ieee = 0x1234;
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_DEVICE,
+          "no member a device: no device");
 
     CHECK(Device_ReadNow(&s_test.devices, testIeee(0), 0, "state/bri") &&
               Device_ItemOfConst(&s_test.devices, Model_ItemOf(&s_test.model, testDevice(0), 0, "state/bri"))->isReadForced,

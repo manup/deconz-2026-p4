@@ -376,14 +376,24 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
 uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
-/* A group's commands, as legacy's setGroupState sends them: each a groupcast to address,
+/* A light of a group: its device and the index of its sub-device. */
+typedef struct DeviceGroupMember
+{
+    uint64_t ieee;
+    uint32_t resource;
+} DeviceGroupMember;
+
+/* A group's commands, as deCONZ v2's setGroupState sends them: each a groupcast to address,
    endpoint 0xff, the generic command's frame (devices/generic/commands), its parameters
-   checked and its payload made with the device's sub-device of index resource, a member
-   the command is offered to. Nothing is set of any light's items: what each member did is
-   read back (Device_ReadNow). Every command checked before any is sent; the refusal and
-   the index of the command refused, else DEVICE_REFUSED_NONE once each was sent. */
-DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t ieee, uint32_t resource,
-                                  const DeviceCommandIn *commands, uint32_t count, uint32_t *refused);
+   checked and its payload made with the sub-device of the first of members the command is
+   offered to. A command none of them is offered is left out, as deCONZ v2's groupcast of it
+   is one no light acts on. Nothing is set of any light's items: what each member did is read
+   back (Device_ReadNow). Every command checked before any is sent; the refusal and the index
+   of the command refused, else DEVICE_REFUSED_NONE once each was sent; DEVICE_REFUSED_NO_DEVICE
+   when no member is a device with resources. */
+DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const DeviceGroupMember *members,
+                                  uint32_t memberCount, const DeviceCommandIn *commands, uint32_t count,
+                                  uint32_t *refused);
 
 /* The device's sub-device's item of name read at the device's next visit, though its
    interval has not passed: 0 when it has none, or none with a read function. */

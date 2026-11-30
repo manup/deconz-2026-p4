@@ -81,6 +81,7 @@ typedef struct CoreActor
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];
+    DeviceGroupMember groupMembers[MODEL_REST_ID_MAX];  /* a group's lights, as its action is sent */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
     uint32_t armedAtMs;
@@ -1686,10 +1687,12 @@ DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *comman
                                     uint32_t transitionMs, const ModelGroupAction *action)
 {
     ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+    DeviceGroupMember *members = s_coreActor.groupMembers;
     const ModelRestId *light;
     const ModelDevice *device;
-    DeviceRefusal refusal = DEVICE_REFUSED_NO_DEVICE;
+    DeviceRefusal refusal;
     uint32_t nowMs = coreActorNowMs();
+    uint32_t memberCount = 0;
     uint32_t resource = 0;
     uint32_t refused;
     uint32_t i;
@@ -1697,7 +1700,6 @@ DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *comman
     if (!group || group->isDeleted)
         return DEVICE_REFUSED_NO_DEVICE;
 
-    /* the frames made with a light of the group the commands are offered to; any member takes them */
     for (i = 0; i < s_coreActor.model.lights.count; i++)
     {
         light = &s_coreActor.model.lights.entries[i];
@@ -1709,11 +1711,12 @@ DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *comman
         if (!device)
             continue;
 
-        refusal = Device_RequestGroup(&s_coreActor.devices, address, device->ieee, resource, commands, count, &refused);
-
-        if (refusal != DEVICE_REFUSED_NO_COMMAND && refusal != DEVICE_REFUSED_NO_DEVICE)
-            break;
+        members[memberCount].ieee = device->ieee;
+        members[memberCount].resource = resource;
+        memberCount++;
     }
+
+    refusal = Device_RequestGroup(&s_coreActor.devices, address, members, memberCount, commands, count, &refused);
 
     if (refusal == DEVICE_REFUSED_NONE)
     {

@@ -80,8 +80,9 @@ int CoreActor_SetGroupHidden(uint16_t address, int isHidden);
 /* A light added to a group, or removed from it, by a client (the group behaviour, group.h). */
 int CoreActor_AddGroupLight(uint16_t lightId, uint16_t address);
 int CoreActor_RemoveGroupLight(uint16_t lightId, uint16_t address);
-/* A group's action: the commands groupcast through the first of its lights offered them
-   (Device_RequestGroup), its lights read back after transitionMs, its action set to *action. */
+/* A group's action: each command groupcast through the first of its lights offered it, one
+   none is offered left out (Device_RequestGroup), its lights read back after transitionMs, its
+   action set to *action. */
 DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                                     uint32_t transitionMs, const ModelGroupAction *action);
 

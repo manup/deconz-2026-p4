@@ -1366,32 +1366,57 @@ DcStatus Device_Cancel(Devices *devices, uint32_t id, uint32_t nowMs)
     return DC_ERR_NOT_FOUND;
 }
 
-DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t ieee, uint32_t resource,
-                                  const DeviceCommandIn *commands, uint32_t count, uint32_t *refused)
+/* the first of members offered the command of name, its sub-device in *sub; 0 when none is; *anyDevice
+   1 when one of them is a device with resources */
+static ModelDevice *deviceGroupMemberOf(Devices *devices, const DeviceGroupMember *members, uint32_t memberCount,
+                                        DcStr name, ModelResource **sub, int *anyDevice)
 {
     Model *model = devices->model;
-    ModelDevice *device = Model_ByIeee(model, ieee);
+    ModelDevice *device;
+    DdfCommand offered;
+    uint32_t i;
+
+    for (i = 0; i < memberCount; i++)
+    {
+        device = Model_ByIeee(model, members[i].ieee);
+
+        if (!device || members[i].resource >= device->resourceCount)
+            continue;
+
+        *anyDevice = 1;
+
+        if (Device_CommandOf(devices, device, members[i].resource, name, &offered))
+        {
+            *sub = &model->resources[device->firstResource + members[i].resource];
+            return device;
+        }
+    }
+
+    return 0;
+}
+
+DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const DeviceGroupMember *members,
+                                  uint32_t memberCount, const DeviceCommandIn *commands, uint32_t count,
+                                  uint32_t *refused)
+{
+    Model *model = devices->model;
+    ModelDevice *makers[STATE_CHANGE_SEND_MAX];
     DeviceCommandFrame sends[STATE_CHANGE_SEND_MAX];
     JsValue params[DDF_COMMAND_PARAM_MAX];
     DeviceCommandScope scope;
     const DdfCommand *generic;
-    ModelResource *sub;
-    DdfCommand offered;
+    ModelResource *sub = 0;
     NetDataRequest net;
     DeviceRefusal refusal;
+    int anyDevice = 0;
     DcAtom atom;
     uint32_t index;
     uint32_t i;
 
     *refused = 0;
 
-    if (!device || resource >= device->resourceCount)
-        return DEVICE_REFUSED_NO_DEVICE;
-
     if (count > STATE_CHANGE_SEND_MAX)
         return DEVICE_REFUSED_COUNT;
-
-    sub = &model->resources[device->firstResource + resource];
 
     for (i = 0; i < count; i++)
     {
@@ -1399,8 +1424,12 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t i
 
         /* the generic command's frame, as every member takes it: a device's own entry may be
            its quirk, no other member's */
-        if (!Device_CommandOf(devices, device, resource, commands[i].name, &offered) || !devices->generic ||
-            DcAtoms_Find(model->atoms, commands[i].name, &atom) != DC_OK)
+        makers[i] = deviceGroupMemberOf(devices, members, memberCount, commands[i].name, &sub, &anyDevice);
+
+        if (!makers[i])
+            continue;
+
+        if (!devices->generic || DcAtoms_Find(model->atoms, commands[i].name, &atom) != DC_OK)
             return DEVICE_REFUSED_NO_COMMAND;
 
         generic = DdfGeneric_Command(devices->generic, atom);
@@ -1421,17 +1450,23 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, uint64_t i
             deviceItemIndexNamed(devices, sub, DcAtoms_Text(model->atoms, generic->targets[0].item), &index))
             scope.sendItem = index;
 
-        refusal = deviceCommandSend(devices, device, sub, generic, &scope, &sends[i]);
+        refusal = deviceCommandSend(devices, makers[i], sub, generic, &scope, &sends[i]);
 
         if (refusal != DEVICE_REFUSED_NONE)
             return refusal;
     }
 
+    if (!anyDevice)
+        return DEVICE_REFUSED_NO_DEVICE;
+
     for (i = 0; i < count; i++)
     {
+        if (!makers[i])
+            continue;
+
         *refused = i;
         Dc_memset(&net, 0, sizeof(net));
-        net.tag = DeviceTag_Answer(Model_IndexOf(model, device));   /* no machine waits for its confirm */
+        net.tag = DeviceTag_Answer(Model_IndexOf(model, makers[i]));   /* no machine waits for its confirm */
         net.dstAddrMode = NET_ADDR_MODE_GROUP;
         net.dstAddress = address;
         net.dstEndpoint = 0xff;
