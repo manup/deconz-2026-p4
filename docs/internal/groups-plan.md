@@ -72,7 +72,11 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
    said (`state-change-parity.md`). Proposed: each reachable member read back once its
    groupcast is confirmed, paced, its items set from the answers; nothing set at once.
 2. **The "All" group.** deCONZ v2 adds every light to it, a write to every light. Proposed: as
-   deCONZ v2, since Phoscon's app and rules use `/groups/0`.
+   deCONZ v2, since Phoscon's app and rules use `/groups/0`. The owner, 2026-11-30: "the
+   /group/0 is actually not Zigbee group zero but some group with a specifiy ID, and for
+   the all off functionality devices need to be explicitly put into that group. it's ok
+   not to implement this and just have stub which returns an API error". So
+   `/groups/0/action` answers an error.
 3. **Phoscon's own keys** (`hidden`, `lightsequence`, `multideviceids`). Proposed: kept and
    answered with `Accept: vnd.ddel.v1` alone, as deCONZ v2.
 

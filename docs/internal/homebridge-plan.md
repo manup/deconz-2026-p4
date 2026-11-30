@@ -51,7 +51,7 @@ it in API version 1, as p4 does.
 - **`fwversion`.** deCONZ v2 writes its firmware's u32, `"0x26780700"` of a ConBee II.
   The plugin shows it as the third pair of digits in decimal, then the first and second in
   hex. p4 reads no firmware version today; phoscon_zbstack has `RcpRadio_VersionText`, a
-  text (§4, question 1).
+  text (§4.1).
 - **`/description.xml`** must carry no `<deconz:info><httpsPort>` while p4 has no HTTPS
   listener: with one, the plugin turns to HTTPS (`Discovery.js:154`).
 
@@ -72,23 +72,20 @@ it in API version 1, as p4 does.
 | `capabilities` events, `scene-called` | `http-parity.md`, `groups-plan.md` step 5 |
 | HTTPS | `release-plan.md` §4 |
 
-## 4. Questions for the owner
+## 4. The owner's answers
 
-1. **`fwversion`.** How phoscon_rcp's version becomes 8 hex digits. Proposed: asked of
-   phoscon_zbstack as numbers, not parsed from text; written so that the plugin shows it
-   as it is, its major in the third pair and minor and patch in the first two, so 0.3.1 is
-   `"0x03010000"`; `"0x00000000"` until the radio answers, as deCONZ v2's. Step 1 waits for
-   this answer.
-2. **`restartapp`.** deCONZ v2 exits with 41 after 500 ms, unsaved, for its supervisor to
-   start it again; p4 has none. Proposed: the store written, then exit 41, which the
-   systemd unit of `release-plan.md` §5 restarts; run by hand, p4 stops, so it is never
-   asked of the bench's p4.
-3. **The bench's network.** The plugin's client is installed from `npm` into the
-   scratchpad, an outward call of third-party code; step 4 sends SSDP on the LAN; Homebridge
-   itself would announce a HomeKit bridge on the LAN. Proposed: yes to each, unpaired
-   unless the owner pairs it.
-4. **`/groups/0`'s action**, served only with `--all-group`, still pending in
-   `groups-plan.md` §4.2. The plugin's "all lights" accessory switches it only with the flag.
+Answered 2026-11-30; each is recorded in the document that owns it.
+
+1. **`fwversion`** (`release-plan.md` §1.7): phoscon_rcp's version asked of phoscon_zbstack
+   as numbers, its major in the third pair and minor and patch in the first two, so 0.3.1
+   is `"0x03010000"`; `"0x00000000"` until the radio answers. The owner: "yes 0x03010000
+   format is fine".
+2. **`restartapp`** (`release-plan.md` §4): p4 tears its runtime down and starts it again
+   in the same process, without an exit code or a supervisor.
+3. **The bench's network** (`AGENTS.local.md`): the plugin's client from `npm` in the
+   scratchpad, SSDP on the LAN, and Homebridge run unpaired unless the owner pairs it. The
+   owner: "ok".
+4. **`/groups/0`'s action** (`groups-plan.md` §4.2): not built; it answers an error.
 
 ## 5. Steps
 
@@ -117,16 +114,14 @@ build is swapped, a light's state read first and set back after.
    `lift_inc` for the one Aqara model (`ddf-commands.md`, `unit.api_write`, `sim.model`). The
    bench has neither, so suites and the simulated devices of `testing.md` §2 alone.
 4. **Discovery** (degrades). SSDP and `/description.xml` as an actor of their own
-   (`integration.discovery`, new). Bench: `deconz discover --stealth`, SSDP alone, after
-   question 3.
+   (`integration.discovery`, new). Bench: `deconz discover --stealth`, SSDP alone.
 5. **Switches' introspect** (degrades), after `release-plan.md` §1.2 holds a DDF's
    `buttonevents`: `GET /devices/<uniqueid>/<item>/introspect` (`unit.rest_devices`, new).
    Bench: the Hue motion sensor's items, and a switch's if one is paired.
 6. **Alarm systems** (degrades). A plan of their own first, then built as it says.
 7. **What the plugin uses only when asked**, as parity: a light's name and config,
-   `DELETE /config/whitelist/<key>`, `restartapp` after question 2, `/devices/<mac>/ddf`,
+   `DELETE /config/whitelist/<key>`, `restartapp` as §4.2 says, `/devices/<mac>/ddf`,
    `capabilities` and `scene-called` events, HTTPS. Each in its owner's order.
 
 After step 1 the plugin connects and drives lights and sensors; after step 2 groups, after
-step 3 coverings and sirens. Homebridge itself is run against p4 after step 2, if question
-3 allows it.
+step 3 coverings and sirens. Homebridge itself is run against p4 after step 2.

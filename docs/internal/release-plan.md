@@ -41,8 +41,11 @@ The gaps an app meets in its first hour, in the order they hurt.
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
    headers. `devicename` and `fwversion`, in the basic config too, which homebridge-deconz
    needs before anything (`homebridge-plan.md` §2): the stick's name carried from p4's
-   setup to the core, the firmware's version from phoscon_zbstack's radio. `bridgeid` the
-   one kept in zll.db until the coordinator is known, as deCONZ v2's.
+   setup to the core, the firmware's version from phoscon_zbstack's radio, asked of it as
+   numbers. `fwversion` puts the major in the third pair of digits and minor and patch in
+   the first two, so 0.3.1 is `"0x03010000"`, as homebridge-deconz reads it; `"0x00000000"`
+   until the radio answers (the owner, 2026-11-30: "yes 0x03010000 format is fine").
+   `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
    own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1).
 
@@ -90,7 +93,11 @@ needs, and is entered in `status.md` §3.
 - `/capabilities`, `/info/timezones`,
   `/userparameter`, `/alarmsystems` with its `changed` events (`zcl-server-plan.md` §4),
   and webhooks with `http_client` (`rules-plan.md` §5).
-- `POST /config/restartapp` (`homebridge-plan.md` §4, question 2).
+- `POST /config/restartapp`: deCONZ v2 exits with 41 for its supervisor. p4 tears its
+  runtime down as at SIGTERM, the store written, and starts it again in the same process
+  from its setup on. The owner, 2026-11-30: "ideally this wouldn't depend on systemd doing
+  this. code 41 is more a internal thing which we don't need. since we have state machines
+  I think it should be "easy" to tear down the app and let it start fresh again?"
 - `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload`, `…/ddf/policy` and `…/introspect`.
 - `GET /lights/<id>/data` and `/sensors/<id>/data`, from `zcl_values`.
 - `PUT /config`'s `timezone` and `localtime`, which deCONZ v2 writes to the system clock.
