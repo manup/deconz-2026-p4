@@ -23,6 +23,7 @@
 #define API_WRITE_TT_MAX 0xfffe           /* a transitiontime at most, as legacy's */
 #define API_WRITE_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as legacy's */
 #define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
+#define API_WRITE_ITEMS_MAX 2             /* the items one key of a client sets at once: a startup xy's two */
 #define API_WRITE_SAT_MAX 254             /* a sat of a command at most, deCONZ v2's 255 lowered to it */
 #define API_WRITE_GROUP_UID_SHORT 11      /* legacy's two lengths of a group's uniqueid */
 #define API_WRITE_GROUP_UID_LONG 14
@@ -133,6 +134,23 @@ DcStatus ApiWriteInner_Command(ApiWrite *write, const char *name, const char *pa
 DcStatus ApiWriteInner_Param(ApiWrite *write, const char *name, JsValue value);
 DcStatus ApiWriteInner_Transition(ApiWrite *write, int64_t tt);
 
+/* How the write object's items took what a client set them to. */
+typedef enum ApiWriteItemVerdict
+{
+    API_WRITE_ITEM_SET = 0,               /* asked of the device through its DDF's write, or held as asked */
+    API_WRITE_ITEM_NOT_AVAILABLE = 1,     /* no such public item */
+    API_WRITE_ITEM_INVALID = 2,           /* a value it does not take */
+    API_WRITE_ITEM_NOT_MODIFIABLE = 3,    /* read only, or the device's own */
+    API_WRITE_ITEM_BUSY = 4,              /* no request free */
+    API_WRITE_ITEM_REFUSED = 5            /* its write refused for another reason */
+} ApiWriteItemVerdict;
+
+/* The write object's items of targets set as a client asks, each name terminated: by one request
+   through each item's DDF write when the first has one, else each held as asked; a hidden item
+   counts as none, unless isHiddenTaken; API_WRITE_ITEMS_MAX at most. */
+ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTarget *targets, uint32_t count,
+                                                 int isHiddenTaken);
+
 /* What a write of a scene does. */
 typedef enum ApiWriteSceneCall
 {
@@ -147,6 +165,10 @@ typedef enum ApiWriteSceneCall
 /* PUT /lights/<id>/state as legacy's setLightState: the good keys' commands in one
    request. 0 for no such light. */
 int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body);
+
+/* PUT /lights/<id>/config as deCONZ v2's setLightConfig: each leaf of the body an item of the
+   light's, written through its DDF. 0 for no such light. */
+int ApiWriteLight_Config(ApiWrite *write, uint16_t id, DcStr body);
 
 /* PUT /groups/<id>/action as deCONZ v2's setGroupState: one groupcast, the group's
    action set. 0 for no such group, or the All group, which p4 does not switch. */

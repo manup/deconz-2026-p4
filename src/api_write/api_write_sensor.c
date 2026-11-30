@@ -128,6 +128,16 @@ static DcStr apiWriteSensorName(const char *prefix, const JsonKey *key, char *ou
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
+/* each verdict of an item's but its set as deCONZ v2 answers a config key */
+static const uint32_t s_verdictErrors[] = {
+    0,
+    API_WRITE_ERR_PARAMETER_NOT_AVAILABLE,
+    API_WRITE_ERR_INVALID_VALUE,
+    API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE,
+    API_WRITE_ERR_INTERNAL,
+    API_WRITE_ERR_ACTION
+};
+
 /* One config key, its success or error. */
 static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
 {
@@ -136,7 +146,7 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
     const ModelItem *item;
     ModelValue value;
     DeviceTarget target;
-    DeviceRefusal refusal = DEVICE_REFUSED_NONE;
+    ApiWriteItemVerdict verdict;
 
     (void)apiWriteSensorName("config/", key, name, sizeof(name));
     item = apiWriteSensorItem(write, name);
@@ -165,39 +175,21 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
         return;
     }
 
-    if (Device_IsItemWritten(write->in->state.devices, item))
-    {
-        target.name = DcStr_Bounded(name, sizeof(name));
+    target.name = DcStr_Bounded(name, sizeof(name));
 
-        if (key->value == JSON_KEY_BOOL)
-            target.value = Js_Bool(key->number != 0);
-        else if (key->value == JSON_KEY_NUMBER)
-            target.value = Js_Number(key->number);
-        else
-            target.value = Js_StaticString(key->text, Dc_strnlen(key->text, sizeof(key->text)));
-
-        if (sink->requestItems(write->object.device->ieee, write->object.resource, &target, 1, &refusal) != 0)
-            apiWriteSensorSuccess(write, "config/", key, 0);
-        else if (refusal == DEVICE_REFUSED_INVALID_VALUE)
-            apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
-        else if (refusal == DEVICE_REFUSED_FULL)
-            apiWriteSensorError(write, API_WRITE_ERR_INTERNAL, "config/", key);
-        else
-            apiWriteSensorError(write, API_WRITE_ERR_ACTION, "config/", key);
-
-        return;
-    }
-
-    if (item->def->access == 'R' || Device_IsItemFromDevice(write->in->state.devices, item))
-    {
-        apiWriteSensorError(write, API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE, "config/", key);
-        return;
-    }
-
-    if (sink->setItem(write->object.device->ieee, write->object.resource, name, &value) == MODEL_ITEM_REFUSED)
-        apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
+    if (key->value == JSON_KEY_BOOL)
+        target.value = Js_Bool(key->number != 0);
+    else if (key->value == JSON_KEY_NUMBER)
+        target.value = Js_Number(key->number);
     else
+        target.value = Js_StaticString(value.text.text, value.text.length);
+
+    verdict = ApiWriteInner_SetObjectItems(write, &target, 1, 0);
+
+    if (verdict == API_WRITE_ITEM_SET)
         apiWriteSensorSuccess(write, "config/", key, 0);
+    else
+        apiWriteSensorError(write, s_verdictErrors[verdict], "config/", key);
 }
 
 /* a delete's success, its id as the path writes it, as legacy's req.path[3]: a sensor found by

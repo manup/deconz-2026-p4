@@ -315,3 +315,81 @@ DcStr ApiWrite_AnswerValue(const ApiWriteAnswer *answer)
 
     return DcStr_Bounded(answer->text, sizeof(answer->text));
 }
+
+/* a target's value as the model holds one a client set */
+static void apiWriteModelValue(const JsValue *value, ModelValue *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+    out->kind = MODEL_VALUE_NUMBER;
+    out->number = value->number;
+
+    if (value->type == JS_BOOL)
+    {
+        out->kind = MODEL_VALUE_BOOL;
+    }
+    else if (value->type == JS_STRING)
+    {
+        out->kind = MODEL_VALUE_STRING;
+        out->text = DcStr_Make(value->text, value->length);
+    }
+}
+
+/* a request's refusal as a client is told it */
+static ApiWriteItemVerdict apiWriteRefusalVerdict(DeviceRefusal refusal)
+{
+    if (refusal == DEVICE_REFUSED_INVALID_VALUE)
+        return API_WRITE_ITEM_INVALID;
+
+    if (refusal == DEVICE_REFUSED_FULL)
+        return API_WRITE_ITEM_BUSY;
+
+    return API_WRITE_ITEM_REFUSED;
+}
+
+ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTarget *targets, uint32_t count,
+                                                 int isHiddenTaken)
+{
+    const ApiWriteSink *sink = write->in->sink;
+    const Model *model = write->in->state.model;
+    const Devices *devices = write->in->state.devices;
+    const ModelItem *items[API_WRITE_ITEMS_MAX];
+    DeviceRefusal refusal = DEVICE_REFUSED_NONE;
+    ModelValue value;
+    uint32_t i;
+
+    if (count == 0 || count > API_WRITE_ITEMS_MAX)
+        return API_WRITE_ITEM_REFUSED;
+
+    for (i = 0; i < count; i++)
+    {
+        items[i] = Model_ObjectItem(model, &write->object, targets[i].name.text);
+
+        if (!items[i] || (!items[i]->isPublic && !isHiddenTaken))
+            return API_WRITE_ITEM_NOT_AVAILABLE;
+    }
+
+    if (Device_IsItemWritten(devices, items[0]))
+    {
+        if (sink->requestItems(write->object.device->ieee, write->object.resource, targets, count, &refusal) != 0)
+            return API_WRITE_ITEM_SET;
+
+        return apiWriteRefusalVerdict(refusal);
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        if (items[i]->def->access == 'R' || Device_IsItemFromDevice(devices, items[i]))
+            return API_WRITE_ITEM_NOT_MODIFIABLE;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        apiWriteModelValue(&targets[i].value, &value);
+
+        if (sink->setItem(write->object.device->ieee, write->object.resource, targets[i].name.text, &value) ==
+            MODEL_ITEM_REFUSED)
+            return API_WRITE_ITEM_INVALID;
+    }
+
+    return API_WRITE_ITEM_SET;
+}
