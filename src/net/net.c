@@ -10,6 +10,7 @@
 
 #include "dc_mem.h"
 #include "net.h"
+#include "net_rcp.h"
 
 DC_STATIC_ASSERT(net_tag_reserved, NET_FLOW_TAG_RESERVED == ZB_STACK_TAG_DEVICE_OBJECT);
 DC_STATIC_ASSERT(net_asdu_holds_indication, NET_ASDU_MAX >= APS_INDICATION_ASDU_MAX);
@@ -131,6 +132,9 @@ static void netStartChosen(Net *net)
 
 static void netOnUp(Net *net, const Zb_StackNetwork *network)
 {
+    uint8_t version[RCP_RADIO_VERSION_MAX];
+    uint32_t versionLength;
+
     if (net->state != NET_STATE_STARTING)
     {
         net->stats.eventsIgnored++;
@@ -143,6 +147,8 @@ static void netOnUp(Net *net, const Zb_StackNetwork *network)
     net->info.extendedPanId = network->extendedPanId;
     net->info.channel = (uint8_t)network->channel;
     net->info.ieee = network->ieee;
+    versionLength = RcpRadio_VersionText(&net->stack.rcp, version, sizeof(version));
+    (void)NetRcp_Version((const char *)version, versionLength, &net->info.firmware);
     netEmitState(net, NET_STATE_UP);
 }
 

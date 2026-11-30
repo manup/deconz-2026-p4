@@ -67,6 +67,14 @@ typedef enum NetConfirmStatus
     NET_CONFIRM_INVALID = 7     /* the request message did not decode */
 } NetConfirmStatus;
 
+/* phoscon_rcp's version of the radio's firmware; 0.0.0 not known */
+typedef struct NetVersion
+{
+    uint8_t major;
+    uint8_t minor;
+    uint8_t patch;
+} NetVersion;
+
 typedef struct NetInfo
 {
     NetState state;
@@ -77,6 +85,7 @@ typedef struct NetInfo
     uint8_t channel;
     uint64_t ieee;
     uint16_t capacity;          /* requests the network takes at once */
+    NetVersion firmware;        /* the radio's, once the network is up */
 } NetInfo;
 
 typedef struct NetDataRequest

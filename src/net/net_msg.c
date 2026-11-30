@@ -114,6 +114,9 @@ void NetMsg_PutState(struct am_message *msg, const NetInfo *info)
     AM_MessagePutU8(msg, info->channel);
     AM_MessagePutU64(msg, info->ieee);
     AM_MessagePutU16(msg, info->capacity);
+    AM_MessagePutU8(msg, info->firmware.major);
+    AM_MessagePutU8(msg, info->firmware.minor);
+    AM_MessagePutU8(msg, info->firmware.patch);
 }
 
 DcStatus NetMsg_GetState(struct am_message *msg, NetInfo *info)
@@ -128,6 +131,9 @@ DcStatus NetMsg_GetState(struct am_message *msg, NetInfo *info)
     info->channel = AM_MessageGetU8(msg);
     info->ieee = AM_MessageGetU64(msg);
     info->capacity = AM_MessageGetU16(msg);
+    info->firmware.major = AM_MessageGetU8(msg);
+    info->firmware.minor = AM_MessageGetU8(msg);
+    info->firmware.patch = AM_MessageGetU8(msg);
 
     if (state > NET_STATE_SCANNING)
         return DC_ERR_INVALID;

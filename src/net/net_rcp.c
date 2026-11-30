@@ -12,6 +12,7 @@
 #include "dc_mem.h"
 #include "net_rcp.h"
 #include "u_sstream.h"
+#include "u_sstream_ex.h"
 #include "dc_str.h"
 
 #define NET_RCP_BAUD 115200
@@ -20,6 +21,7 @@
 #define NET_RCP_PRODUCT_CONBEE_II 0x0030
 #define NET_RCP_VENDOR_FTDI 0x0403
 #define NET_RCP_PRODUCT_FT230X 0x6015
+#define NET_RCP_VERSION_MARK "phoscon-rcp "
 
 /* out = a then b; 0, out empty, when it does not fit */
 static int netRcpJoin(char *out, uint32_t cap, const char *a, const char *b)
@@ -158,4 +160,61 @@ const char *NetRcp_Name(NetRcpKind kind)
     default:
         return "no RCP";
     }
+}
+
+/* a version's part at text[*at]: decimal, at most 255, *at moved past it; 0 when none is */
+static int netRcpVersionPart(const char *text, uint32_t length, uint32_t *at, uint8_t *part)
+{
+    const char *end;
+    unsigned long long value;
+    int err = 0;
+
+    if (*at >= length || text[*at] < '0' || text[*at] > '9')
+        return 0;
+
+    value = U_strtou64(text + *at, length - *at, 10, &end, &err);
+
+    if (err != 0 || value > 255)
+        return 0;
+
+    *at = (uint32_t)(end - text);
+    *part = (uint8_t)value;
+    return 1;
+}
+
+/* the dot between a version's parts at text[*at], *at moved past it; 0 when there is none */
+static int netRcpVersionDot(const char *text, uint32_t length, uint32_t *at)
+{
+    if (*at >= length || text[*at] != '.')
+        return 0;
+
+    *at += 1;
+    return 1;
+}
+
+DcStatus NetRcp_Version(const char *text, uint32_t length, NetVersion *version)
+{
+    static const uint32_t markLength = sizeof(NET_RCP_VERSION_MARK) - 1;
+    uint32_t at;
+
+    Dc_memset(version, 0, sizeof(*version));
+
+    for (at = 0; at + markLength <= length; at++)
+    {
+        if (Dc_memcmp(text + at, NET_RCP_VERSION_MARK, markLength) == 0)
+            break;
+    }
+
+    if (at + markLength > length)
+        return DC_ERR_NOT_FOUND;
+
+    at += markLength;
+
+    if (netRcpVersionPart(text, length, &at, &version->major) && netRcpVersionDot(text, length, &at) &&
+        netRcpVersionPart(text, length, &at, &version->minor) && netRcpVersionDot(text, length, &at) &&
+        netRcpVersionPart(text, length, &at, &version->patch))
+        return DC_OK;
+
+    Dc_memset(version, 0, sizeof(*version));
+    return DC_ERR_NOT_FOUND;
 }

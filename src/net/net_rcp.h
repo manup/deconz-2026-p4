@@ -21,6 +21,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "net_types.h"
 
 #define NET_RCP_PATH_MAX 96
 
@@ -51,5 +52,10 @@ DcStatus NetRcp_Describe(const char *path, NetRcp *rcp);
 NetRcpKind NetRcp_Classify(uint16_t vendorId, uint16_t productId, const char *product, const char *serial);
 uint32_t NetRcp_Baud(NetRcpKind kind);
 const char *NetRcp_Name(NetRcpKind kind);
+
+/* phoscon_rcp's version in the NCP_VERSION text its firmware answers, after "phoscon-rcp ":
+   "DSPINEL/1.0; AT86RF233; phoscon-rcp 0.3.1", what follows its patch ignored.
+   DC_ERR_NOT_FOUND when the text names none, or a part of it is past 255. */
+DcStatus NetRcp_Version(const char *text, uint32_t length, NetVersion *version);
 
 #endif /* NET_RCP_H */
