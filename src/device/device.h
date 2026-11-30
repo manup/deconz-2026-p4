@@ -387,7 +387,7 @@ typedef struct DeviceGroupMember
    endpoint 0xff, the generic command's frame (devices/generic/commands), its parameters
    checked and its payload made with the sub-device of the first of members the command is
    offered to. A command none of them is offered is left out, as deCONZ v2's groupcast of it
-   is one no light acts on. Nothing is set of any light's items: what each member did is read
+   is one no light acts on; one that is no generic command refused. Nothing is set of any light's items: what each member did is read
    back (Device_ReadNow). Every command checked before any is sent; the refusal and the index
    of the command refused, else DEVICE_REFUSED_NONE once each was sent; DEVICE_REFUSED_NO_DEVICE
    when no member is a device with resources. */

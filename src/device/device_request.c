@@ -1421,20 +1421,22 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
     for (i = 0; i < count; i++)
     {
         *refused = i;
+        generic = 0;
 
-        /* the generic command's frame, as every member takes it: a device's own entry may be
-           its quirk, no other member's */
+        if (devices->generic && DcAtoms_Find(model->atoms, commands[i].name, &atom) == DC_OK)
+            generic = DdfGeneric_Command(devices->generic, atom);
+
+        if (!generic)
+            return DEVICE_REFUSED_NO_COMMAND;
+
         makers[i] = deviceGroupMemberOf(devices, members, memberCount, commands[i].name, &sub, &anyDevice);
 
         if (!makers[i])
             continue;
 
-        if (!devices->generic || DcAtoms_Find(model->atoms, commands[i].name, &atom) != DC_OK)
-            return DEVICE_REFUSED_NO_COMMAND;
-
-        generic = DdfGeneric_Command(devices->generic, atom);
-
-        if (!generic || !generic->hasSend)
+        /* the generic command's frame, as every member takes it: a device's own entry may be
+           its quirk, no other member's */
+        if (!generic->hasSend)
             return DEVICE_REFUSED_NO_SEND;
 
         refusal = deviceCommandParams(devices, generic, &commands[i], params);

@@ -1597,6 +1597,7 @@ static void testGroupCommands(void)
     DeviceTarget params[2];
     const NetDataRequest *sent;
     DeviceGroupMember member = { testIeee(0), 0 };
+    DeviceGroupMember members[3];
     uint32_t before = s_test.requestCount;
     uint32_t bad = 9;
 
@@ -1628,14 +1629,30 @@ static void testGroupCommands(void)
               bad == 1 && s_test.requestCount == before,
           "a parameter out of range: refused, the index told, nothing sent");
     commands[0].name = DC_STR("nothing");
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_COMMAND,
+          "a name that is no generic command: refused");
+
     params[0].value = Js_Number(100);
+    commands[0].name = DC_STR("xy");
     before = s_test.requestCount;
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 1 && s_test.requests[before].clusterId == 0x0008,
-          "a command no member is offered: left out, the others sent");
+          "xy, which no member is offered: left out, the others sent");
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 1,
           "none offered: nothing sent, as no light would act on it");
+
+    members[0].ieee = testIeee(1);
+    members[0].resource = 0;
+    members[1].ieee = testIeee(0);
+    members[1].resource = 9;
+    members[2] = member;
+    commands[0].name = DC_STR("on");
+    before = s_test.requestCount;
+    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, members, 3, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
+              s_test.requestCount == before + 1 && s_test.requests[before].clusterId == 0x0006 &&
+              s_test.requests[before].tag == DeviceTag_Answer(Model_IndexOf(&s_test.model, testDevice(0))),
+          "a member not offered the command, and one of no such sub-device, passed over: the bulb's frame and tag");
     member.ieee = 0x1234;
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_DEVICE,
           "no member a device: no device");
