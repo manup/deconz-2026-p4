@@ -101,6 +101,12 @@ Steps:
    - The plugin's keys: light 8 for `xy`, `hue` and `effect`, bulbs 5 and 6 for `bri_inc`
      and `alert`.
    - Passes when each answer is a success and each bulb reports the value asked.
+   - On the bench (e8231cc, 2026-11-30): group 4 of lights 5, 6 and 8, made and deleted; `xy`
+     made with light 8, the IKEA colour temperature bulbs taking it too; `bri_inc` -40 on all
+     three, 184 to 144; `ct_inc` +30, light 5 383 to 413, light 6 at its 454; `alert`
+     answered; `hue`, `sat` and the colour loop left out, no member offering them. HomeKit's
+     `on`, `bri` and `xy` at once: the colour taken, the brightness not, the xy stopping the
+     level's move (`groups-plan.md` §4.4, open). The lights set back after.
 3. **A light's config** (degrades). `PUT /lights/<id>/config` through each item's DDF
    `write`, as `/sensors`' config is written (`unit.api_write`, `unit.model_keep`).
    - Bench: light 8's `color.execute_if_off` set and set back.

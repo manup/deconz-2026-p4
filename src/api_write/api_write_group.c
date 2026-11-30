@@ -14,10 +14,11 @@
 #include "json_write.h"
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
-#include "zcl_spec.h"
 
 #define API_WRITE_GROUP_NAME_MAX 32       /* legacy's longest name of a group */
 #define API_WRITE_GROUP_CT_INC_MAX 65534  /* deCONZ v2's widest ct_inc of a group */
+#define API_WRITE_GROUP_CT_MIN 153        /* a group's ct after ct_inc, as deCONZ v2 clips it */
+#define API_WRITE_GROUP_CT_MAX 500
 #define API_WRITE_GROUP_LOOP_SPEED 15     /* deCONZ v2's colour loop speed of a group when none is given */
 #define API_WRITE_GROUP_LOOP_SPEED_MAX 255
 
@@ -480,7 +481,7 @@ static void apiWriteGroupCommands(ApiWrite *write, const ModelGroup *group, cons
 
     if (keys->hasCtInc)
     {
-        set->ct = (uint16_t)ApiWriteInner_Clamp(set->ct + keys->ctInc, 0, ZCL_COLOR_TEMPERATURE_MAX);
+        set->ct = (uint16_t)ApiWriteInner_Clamp(set->ct + keys->ctInc, API_WRITE_GROUP_CT_MIN, API_WRITE_GROUP_CT_MAX);
         Dc_memcpy(set->colormode, "ct", 3);
     }
 

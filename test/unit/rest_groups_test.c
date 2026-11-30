@@ -505,6 +505,9 @@ static void testColorKeys(void)
                                   "[{\"success\":{\"/groups/1/action/ct\":320}}]") &&
               strcmp(s_acted, "ct/step=20") == 0,
           "ct_inc: a step, its success at ct with the colour temperature it leaves, as deCONZ v2's");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct_inc\": -1000}", 200,
+                              "[{\"success\":{\"/groups/1/action/ct\":153}}]"),
+          "the colour temperature it leaves clipped to 153 to 500, as deCONZ v2 means to");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct\": 300, \"ct_inc\": 5}", 400,
                               "[{\"error\":{\"address\":\"/groups/1/action/ct_inc\",\"description\":"
                               "\"parameter, ct_inc, is not modifiable. ct was specified.\",\"type\":8}}]"),

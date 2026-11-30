@@ -58,7 +58,7 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
 | An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, as `/lights` |
 | `ct` unchecked; `xy` out of range an error and 200 | **deviation**: `ct` taken into range, `xy` out of 0 to 1 error 7, as `/lights` |
 | `open` of the wrong type: error 7 naming `on` | **deviation**: naming `open` |
-| `ct_inc`'s success at `/action/ct`, with the group's `ct` | the same |
+| `ct_inc`'s success at `/action/ct`, with the group's `ct`, which its update's inverted test leaves as it was | the same address; **deviation**: the `ct` it leaves, clipped to 153 to 500 as deCONZ v2 means to |
 | An unknown key ignored | **deviation**: not available (6), the call refused, as a light's |
 | `ct_inc` beside `ct`: 8 at `/groups/<id>`, naming `/lights/<id>/ct_inc` | **deviation**: 8 at `/groups/<id>/action/ct_inc`, naming `ct_inc` |
 | `POST /groups` takes a name of any length, PUT 32 | **deviation**: 32 both |
