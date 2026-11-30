@@ -32,7 +32,8 @@ typedef struct JsonCanonMember
 
 /* The value at ref of json written into out, each object's members ordered; the top one, an
    object, with each of members set as it says. DC_ERR_NO_SPACE for an object of more than
-   JSON_CANON_MEMBERS_MAX members, or a name past JSON_CANON_NAME_MAX. */
+   JSON_CANON_MEMBERS_MAX members, a name past JSON_CANON_NAME_MAX, or more than JSON_DEPTH_MAX
+   levels. */
 DcStatus JsonCanon_Write(JsonParse *json, JsonParseRef ref, const JsonCanonMember *members, uint32_t count,
                          JsonWrite *out);
 

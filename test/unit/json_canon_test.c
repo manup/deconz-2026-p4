@@ -30,6 +30,29 @@ static int testCanon(const char *in, const JsonCanonMember *members, uint32_t co
            strcmp(s_out, expected) == 0;
 }
 
+/* a list nested depth levels deep, written again: its status */
+static DcStatus testNested(uint32_t depth)
+{
+    static char in[1024];
+    static JsonParseToken tokens[1024];
+    JsonParse json;
+    JsonWrite out;
+    uint32_t i;
+
+    for (i = 0; i < depth; i++)
+    {
+        in[i] = '[';
+        in[2 * depth - 1 - i] = ']';
+    }
+
+    JsonWrite_Init(&out, s_out, sizeof(s_out));
+
+    if (JsonParse_Document(&json, in, 2 * depth, tokens, 1024) != DC_OK)
+        return DC_ERR_INVALID;
+
+    return JsonCanon_Write(&json, 0, 0, 0, &out);
+}
+
 int main(void)
 {
     JsonCanonMember members[3];
@@ -51,5 +74,8 @@ int main(void)
     CHECK(testCanon("{\"status\": \"enabled\", \"name\": \"x\", \"time\": \"t\"}", members, 3,
                     "{\"etag\":\"0123\",\"status\":\"disabled\",\"time\":\"t\"}"),
           "the top object's members set, one added, one taken out");
+    CHECK(testNested(JSON_DEPTH_MAX) == DC_OK && testNested(JSON_DEPTH_MAX + 1) == DC_ERR_NO_SPACE &&
+              testNested(400) == DC_ERR_NO_SPACE,
+          "as deep as the writer writes, and no deeper: no space, however deep the input, its recursion bounded");
     return Harness_Finish("unit.json_canon");
 }

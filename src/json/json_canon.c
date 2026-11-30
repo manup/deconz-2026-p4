@@ -136,6 +136,10 @@ static DcStatus jsonCanonValue(JsonParse *json, JsonParseRef ref, const JsonCano
     uint32_t i;
     DcStatus status;
 
+    /* no deeper than the writer writes, so the recursion is bounded by it */
+    if ((JsonParse_IsObject(json, ref) || JsonParse_IsArray(json, ref)) && out->depth >= JSON_DEPTH_MAX)
+        return DC_ERR_NO_SPACE;
+
     if (JsonParse_IsObject(json, ref))
         return jsonCanonObject(json, ref, members, count, out);
 
