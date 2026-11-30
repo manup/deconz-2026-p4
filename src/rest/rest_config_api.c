@@ -60,8 +60,9 @@ static DcStr restConfigBridgeId(const Model *model, char *out)
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-/* deCONZ v2's fwversion, "0x" and 8 hex digits: phoscon_rcp's minor, patch and major in the
-   first three octets, no platform in the fourth; zeros until the radio's version is known */
+/* deCONZ v2's fwversion, "0x" and 8 hex digits: phoscon_rcp's minor and patch in the first two
+   octets, its major in the third, where deCONZ v2's firmware has its platform, the fourth 0;
+   zeros until the radio's version is known */
 static DcStr restConfigFirmware(const NetVersion *firmware, char *out)
 {
     U_SStream ss;
@@ -102,8 +103,8 @@ void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-/* GET /config, its keys in a QMap's order as legacy's: the WebSocket on the HTTP port, as p4
-   serves both on one; the whitelist without its keys, which legacy lists to any key's holder. */
+/* GET /config, its keys in a QMap's order as deCONZ v2's: the WebSocket on the HTTP port, as p4
+   serves both on one; the whitelist without its keys, which deCONZ v2 lists to any key's holder. */
 static void restConfig(const RestReads *reads, JsonWrite *out)
 {
     const NetInfo *network = &reads->state->devices->network;
@@ -113,7 +114,7 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
     char local[DC_TIME_TEXT_LENGTH + 1];
     DcStr version = DcStr_Bounded(s_version, sizeof(s_version));
 
-    /* legacy's UTC, localtime and timezone, the wall clock in UTC and in the zone's time */
+    /* deCONZ v2's UTC, localtime and timezone, the wall clock in UTC and in the zone's time */
     DcTime_UtcText(reads->wallMs, utc);
     DcTime_UtcText((uint64_t)((int64_t)reads->wallMs + (int64_t)reads->utcOffsetS * 1000), local);
 

@@ -36,18 +36,20 @@ The gaps an app meets in its first hour, in the order they hurt.
    Basic, the HMAC challenge (`GET /api/challenge`), `DELETE /config/whitelist/<key>`, and
    `PUT` and `DELETE /config/password` (`http-parity.md`, keys).
 7. **`/config` whole.** p4 gives the keys a client needs to find it. Still to come:
-   `name`, `zigbeechannel`, `panid`, `fwversion`, `rfconnected`, `otauactive`,
+   `name` set by a client, `zigbeechannel` and `panid` written, `rfconnected`, `otauactive`,
    `networkopenduration`, `groupdelay` and deCONZ v2's other read and written keys; the
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
-   headers. What homebridge-deconz checks before anything:
+   headers. What homebridge-deconz checks before anything, *built 2026-11-30*
+   (`homebridge-plan.md` step 1):
    - The basic config, to a caller without a known API key (`http-plan.md` §7 step 7),
      with no `UTC` and no `whitelist`, which the plugin reads as a key it lost.
-   - `devicename` in it and in `/config`: the radio's name the core already holds for its
-     Basic cluster (`RaspBee` for a UART). **Deviation**: always there, where deCONZ v2
-     leaves it out when its core has no name, as the plugin refuses a gateway without it.
+   - `devicename` in it and in `/config`: the radio's name from p4's setup (`RaspBee` for
+     a UART). **Deviation**: always there, where deCONZ v2 leaves it out when its core has
+     no name, as the plugin refuses a gateway without it.
    - `fwversion` in `/config` alone, as deCONZ v2's: the major in the third pair of digits,
      minor and patch in the first two, so 0.3.1 is `"0x03010000"`; `"0x00000000"` until the
-     radio answers, which the plugin takes for "not ready" at every poll (the owner,
+     radio answers, or when its text names no phoscon-rcp version, which the plugin takes
+     for "not ready" at every poll (the owner,
      2026-11-30: "yes 0x03010000 format is fine"). No platform field, where deCONZ v2's
      own firmware has one in the third pair (the owner, 2026-11-30: "let our firmware
      version not have platform field for now"). The numbers are parsed from the firmware's
@@ -56,7 +58,7 @@ The gaps an app meets in its first hour, in the order they hurt.
      2026-11-30: "the firmware version text from zbstack is actually just forwarded from
      firmware itself, so we need to have a minimal parser to extract the version").
    - `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's,
-     `"0000000000000000"` when none is kept, where p4 writes `""` today.
+     `"0000000000000000"` when none is kept.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
    own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1). SSDP's answers
    carry `GWID.phoscon.de`, which homebridge-deconz keeps an answer by; `/description.xml`

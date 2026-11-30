@@ -326,11 +326,11 @@ static void restReadsNow(RestReads *out)
 }
 
 /* GET /api/config or GET /api/<any>/config, which deCONZ v2 answers without a key */
-static int restIsBasicConfig(const HttpMsgRequest *request, const RestRoute *route)
+static int restIsBasicConfig(uint8_t method, const RestRoute *route)
 {
     const ApiPath *path = &route->path;
 
-    if (!Http_IsGet(request->method))
+    if (!Http_IsGet(method))
         return 0;
 
     if (path->resource.length == 0)
@@ -364,19 +364,17 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         return;
     }
 
+    if (!RestKeys_Has(&s_rest.keys, route.path.key) && restIsBasicConfig(request->method, &route))
+    {
+        answer->status = 200;
+        restReadsNow(&s_rest.reads);
+        RestConfigApi_Basic(&s_rest.reads, &answer->json);
+        return;
+    }
+
     if (!RestKeys_Has(&s_rest.keys, route.path.key))
     {
-        if (restIsBasicConfig(request, &route))
-        {
-            answer->status = 200;
-            restReadsNow(&s_rest.reads);
-            RestConfigApi_Basic(&s_rest.reads, &answer->json);
-        }
-        else
-        {
-            RestApi_Error(answer, 403, REST_ERR_UNAUTHORIZED, route.path.address, DC_STR("unauthorized user"));
-        }
-
+        RestApi_Error(answer, 403, REST_ERR_UNAUTHORIZED, route.path.address, DC_STR("unauthorized user"));
         return;
     }
 

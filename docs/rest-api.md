@@ -10,7 +10,7 @@ A client can make an API key, open the network for joining, read devices, read a
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
-A call with an API key p4 doesn't know answers 403, error 1. A call p4 doesn't serve answers 404: error 3 for a GET, error 4 for any other method.
+A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, which answers the short configuration. A call p4 doesn't serve answers 404: error 3 for a GET, error 4 for any other method.
 
 ## API keys: /api
 

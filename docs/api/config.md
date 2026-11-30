@@ -22,7 +22,7 @@ Host: localhost:8080
 ```
 
 ```json
-{"UTC": "2026-11-28T12:00:00", "apiversion": "0.1.0", "bridgeid": "00212EFFFF00ABCD", "datastoreversion": "93",
+{"UTC": "2026-11-28T12:00:00", "apiversion": "0.1.0", "bridgeid": "00212EFFFF0E212E", "datastoreversion": "93",
  "devicename": "ConBee II", "factorynew": false, "fwversion": "0x03010000", "linkbutton": false,
  "localtime": "2026-11-28T13:00:00", "modelid": "deCONZ", "name": "Phoscon-GW", "panid": 16951, "permitjoin": 0,
  "replacesbridgeid": null, "starterkitid": "", "swversion": "0.1.0", "timezone": "Europe/Berlin",
@@ -35,8 +35,9 @@ Host: localhost:8080
 | --- | --- | --- |
 | `bridgeid` | string | The coordinator's IEEE address in 16 hex digits, as deCONZ v2's. Before the network is up, the id deCONZ v2 kept in zll.db, else 16 zeros. |
 | `devicename` | string | The radio's name: `ConBee I`, `ConBee II`, `ConBee III`, or `RaspBee` for a serial port that is none of them; `""` without a radio. |
-| `fwversion` | string | The radio's phoscon_rcp version as deCONZ v2 writes its firmware's: `0x`, then minor, patch and major in two hex digits each, then `00`. 0.3.1 is `0x03010000`. `0x00000000` until the network is up. |
+| `fwversion` | string | The radio's phoscon_rcp version as deCONZ v2 writes its firmware's: `0x`, then minor, patch and major in two hex digits each, then `00`. 0.3.1 is `0x03010000`. `0x00000000` until the network is up, or when the radio's firmware names no phoscon-rcp version. |
 | `websocketport` | number | The port of the event stream: the REST API's own, as p4 serves both on one. |
+| `datastoreversion`, `factorynew`, `modelid`, `name`, `replacesbridgeid`, `starterkitid` | | deCONZ v2's values for a gateway never renamed: `"93"`, `false`, `"deCONZ"`, `"Phoscon-GW"`, `null`, `""`. |
 | `linkbutton` | bool | Whether the gateway is unlocked for making API keys. |
 | `panid`, `zigbeechannel` | number | The network's PAN id and channel. |
 | `permitjoin` | number | The seconds joining stays open, 0 when closed. |

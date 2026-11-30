@@ -9,8 +9,8 @@
  */
 
 /* The REST API on loopback (src/rest/rest_actor.h): the store, the model, the rest actor
-   and the http actor started by the supervisor, a zll.db with a key of legacy's auth
-   table and deCONZ v2's kept bridge id. A key not known is legacy's unauthorized user but
+   and the http actor started by the supervisor, a zll.db with a key of deCONZ v2's auth
+   table and its kept bridge id. A key not known is deCONZ v2's unauthorized user but
    for GET /config, which answers what homebridge-deconz finds a gateway by; the key known
    lists the devices;
    POST /api from this host with a Host of localhost makes a key, which then lists them
@@ -271,7 +271,8 @@ static int testStart(const char *path)
 
     if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
         DdfItems_Load(&s_generic, &s_genericArena, s_genericTokens, DDF_TOKEN_MAX, &refusal) == 0 ||
-        CoreActor_Init(0, 0, &s_generic, Harness_Atoms()) != DC_OK || RestActor_Init(8080, DC_STR("0.1.0"), DC_STR("ConBee II")) != DC_OK ||
+        CoreActor_Init(0, 0, &s_generic, Harness_Atoms()) != DC_OK ||
+        RestActor_Init(8080, DC_STR("0.1.0"), DC_STR("ConBee II")) != DC_OK ||
         HttpActor_Init(&config) != DC_OK)
         return 0;
 
@@ -426,7 +427,7 @@ static void testKeys(uint16_t port, uint16_t port6)
               strstr(body, "\"linkbutton\":false,\"localtime\":\"") && strstr(body, "\"timezone\":\"") &&
               strstr(body, "\",\"modelid\":\"deCONZ\",\"name\":\"Phoscon-GW\"") &&
               strstr(body, "\"websocketnotifyall\":true,\"websocketport\":8080,\"whitelist\":{},\"zigbeechannel\":0}"),
-          "GET /config: legacy's keys a client needs, in a QMap's order; no network yet, so the bridge id kept and "
+          "GET /config: deCONZ v2's keys a client needs, in a QMap's order; no network yet, so the bridge id kept and "
           "no firmware's version, which homebridge-deconz reads as a string of ten");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY " HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, s_stateFirst, sizeof(s_stateFirst) - 1) == 0 &&

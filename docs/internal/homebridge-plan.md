@@ -18,10 +18,10 @@ it in API version 1, as p4 does.
 
 | The plugin | p4 today | To the plugin |
 | --- | --- | --- |
-| `GET /api/config` with no API key, for a configured host every 60 s until it answers: `apiversion`, `bridgeid` of 16 hex digits starting `00212E`, `devicename`, `name` and `swversion`, all strings (`Discovery.js`) | 403, error 1 | **blocks** |
-| The first poll, `GET /api/<apikey>`: its `config`'s `fwversion` read with `.slice()` before any accessory is made (`Gateway.js:381`) | no `fwversion` | **blocks**: no accessory, no events |
-| Every later poll, `GET /config`: `fwversion` `"0x00000000"` taken for "not ready", the poll stopped; `whitelist` missing taken for error 1 | no `fwversion` | the later polls stop |
-| The later polls' `GET /resourcelinks`, and its migration link's GET, POST, PUT and DELETE, outside any `try` | served on `feature/resourcelinks` | **degrades** until that is on main: every later poll fails |
+| `GET /api/config` with no API key, for a configured host every 60 s until it answers: `apiversion`, `bridgeid` of 16 hex digits starting `00212E`, `devicename`, `name` and `swversion`, all strings (`Discovery.js`) | the basic config (step 1) | works |
+| The first poll, `GET /api/<apikey>`: its `config`'s `fwversion` read with `.slice()` before any accessory is made (`Gateway.js:381`) | `fwversion` (step 1) | works |
+| Every later poll, `GET /config`: `fwversion` `"0x00000000"` taken for "not ready", the poll stopped; `whitelist` missing taken for error 1 | `fwversion` of the radio, `whitelist` `{}` (step 1) | works |
+| The later polls' `GET /resourcelinks`, and its migration link's GET, POST, PUT and DELETE, outside any `try` | served | works |
 | `PUT /config {"unlock": 60}`, `POST /api` | works | |
 | The full state at the first poll and after an `added` or `deleted` event, `/alarmsystems` with it; then `/config`, `/lights`, `/sensors`, `/resourcelinks`, `/groups` when groups are shown, `/schedules` when schedules are | works but `/alarmsystems` (404, caught) | |
 | The WebSocket on `websocketport`: `changed` with `state`, `config` or `attr`, `added`, `deleted` | works | |
@@ -74,13 +74,13 @@ on 5037 with the plugin's own client, hb-deconz-tools' `deconz` command:
 
 Steps:
 
-0. **`feature/resourcelinks` on main**, at the owner's word.
+0. **`feature/resourcelinks` on main**, at the owner's word. *Done 2026-11-30.*
 1. **Connect** (blocks). *Built 2026-11-30.*
-   - The basic config to a caller without a known API key, `devicename` from the core's
-     identity, the kept `bridgeid`.
+   - The basic config to a caller without a known API key, `devicename` the radio's name
+     from p4's setup, the kept `bridgeid`.
    - `fwversion` from the firmware's `NCP_VERSION` text, read by a minimal parser beside
      `net_rcp`'s names of the radio (`unit.net_rcp`: each board's text, a text of no
-     version), carried with the radio's name to the core.
+     version), carried in the network's state; the version logged when the network is up.
    - Suites: `unit.rest_config`, and `integration.rest_actor` with the plugin's checks as
      cases: `Discovery.js`'s fields; no `UTC` and no `whitelist` without a known API key;
      `fwversion` a string of 10 octets; `whitelist` and `websocketport` with one.
@@ -90,6 +90,9 @@ Steps:
      - `deconz config` exits 0 with the bench's bridge id;
      - `get /config` shows the stick's `fwversion` and `devicename`;
      - `eventlog` shows a bulb's `changed` event.
+   - On the bench (6d54e39, 2026-11-30): `deconz config` exits 0 with bridge id
+     `00212EFFFF0E212E` and `ConBee II`; `/config`'s `fwversion` `0x03010000`, phoscon-rcp
+     0.3.1; `eventlog` showed the plug's and the light sensor's `changed` events.
 2. **Groups** (degrades). The action takes deCONZ v2's other keys, each a command p4 has:
    `hue`, `sat`, `xy`, `ct_inc`, `bri_inc`, `alert`, `effect`, `colorloopspeed`
    (`unit.api_write`, `unit.rest_groups`, `sim.model`).

@@ -91,6 +91,11 @@ static void testConfig(void)
     Dc_memset(&s_devices.network.firmware, 0, sizeof(s_devices.network.firmware));
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
     CHECK(strstr(s_rest.json, "\"fwversion\":\"0x00000000\"") != 0, "the firmware's version not known: zeros");
+    s_devices.network.firmware.major = 1;
+    s_devices.network.firmware.minor = 12;
+    (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
+    CHECK(strstr(s_rest.json, "\"fwversion\":\"0x0c000100\"") != 0, "1.12.0: minor, patch, major, each its octet");
+    s_devices.network.firmware.major = 0;
     s_devices.network.firmware.minor = 3;
     s_devices.network.firmware.patch = 1;
 }
