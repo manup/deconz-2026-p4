@@ -139,7 +139,11 @@ static void restGroupsObject(const Model *model, const ModelGroup *group, uint16
     JsonWrite_Key(out, DC_STR("ct"));
     JsonWrite_Int(out, action->ct);
     JsonWrite_Key(out, DC_STR("effect"));
-    JsonWrite_String(out, DC_STR("none"));
+
+    if (action->isColorLoop)
+        JsonWrite_String(out, DC_STR("colorloop"));
+    else
+        JsonWrite_String(out, DC_STR("none"));
     JsonWrite_Key(out, DC_STR("hue"));
     JsonWrite_Int(out, action->hue);
     JsonWrite_Key(out, DC_STR("on"));

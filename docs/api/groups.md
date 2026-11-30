@@ -176,19 +176,19 @@ Switches all the group's lights at once. Each command is one message to the grou
 | `on` | bool | On or off. |
 | `toggle` | bool | `true` switches the group on when none of its lights is on, else off. |
 | `bri` | number | Brightness, 0 to 255; 255 is 254. It switches the lights on. |
-| `bri_inc` | number | A brightness step, -254 to 254; 0 stops a move. Left out beside `bri`. |
-| `wrap` | bool | With `bri_inc`: a step past the brightest or the dimmest light becomes a whole step the other way. |
+| `bri_inc` | number | A brightness step, -254 to 254; 0 stops a move. Not read beside `bri`. |
+| `wrap` | bool | With `bri_inc`: a step past the brightest or the dimmest light becomes a whole step the other way. Ignored without `bri_inc`. |
 | `ct` | number | Colour temperature in mired, taken into the lights' range. |
 | `ct_inc` | number | A colour temperature step, -65534 to 65534; 0 stops a move. Its success is at `ct`, with the colour temperature it leaves. Not beside `ct`. |
-| `hue` | number | Hue, 0 to 65535. |
-| `sat` | number | Saturation, 0 to 255; 255 is 254. |
-| `xy` | list | The CIE colour `[x, y]`, each 0 to 1. |
+| `hue` | number | Hue, 0 to 65535; sent as 65278 at most, the highest every light takes. Not sent beside `xy` or `ct`. |
+| `sat` | number | Saturation, 0 to 255; sent as 254 at most. Not sent beside `xy` or `ct`. |
+| `xy` | list | The CIE colour `[x, y]`, two numbers, each 0 to 1. |
 | `alert` | string | `none`, `select` or `lselect` identify the lights; `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are Trigger Effects. |
 | `effect` | string | `colorloop` starts the colour loop, `none` stops it. |
-| `colorloopspeed` | number | With `effect` `colorloop`: the seconds of one loop, 1 to 255; 15 when not given. |
+| `colorloopspeed` | number | With `effect` `colorloop`: the seconds of one loop, 1 to 255; 15 when not given. Ignored otherwise. |
 | `transitiontime` | number | In tenths of a second, for every key that changes a level or a colour. |
 
-Every key is sent to the group as one message, in deCONZ v2's order: on, bri, hue and sat, xy, ct_inc, bri_inc, ct, alert, effect, with off last. A command none of the group's lights takes, such as `xy` to colour temperature lights, isn't sent; its key is answered as the others.
+The commands go in deCONZ v2's order, on, bri, hue and sat, xy, ct_inc, bri_inc, ct, alert, effect, with off last. A command none of the group's lights takes, such as the colour loop to lights without one, isn't sent; its key is answered as the others. Each success gives the value asked.
 
 **Errors**: 404, 3, for a group not known, or the All group, by `0` or by its own id.
 
@@ -212,7 +212,7 @@ Host: localhost:8080
 | 400 | 6, `parameter, <key>, not available` | A key deCONZ v2 doesn't take either, such as `scene`. Nothing is sent. |
 | 400 | 7, `invalid value, <value>, for parameter, <key>` | A value of the wrong type, or out of range. Nothing is sent. |
 | 400 | 8, `parameter, ct_inc, is not modifiable. ct was specified.` | `ct_inc` beside `ct`. Nothing is sent. |
-| 400 | 5, `missing parameter, …` | `wrap` without `bri_inc`, `colorloopspeed` without `effect` `colorloop`, or no key that sends anything. Nothing is sent. |
+| 400 | 5, `missing parameter to set group action` | No key that sends anything. |
 
 ### List a group's scenes
 

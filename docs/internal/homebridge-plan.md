@@ -28,7 +28,7 @@ it in API version 1, as p4 does.
 | `PUT /lights/<id>/state` with any of `on`, `bri`, `bri_inc`, `ct`, `xy`, `hue`, `sat`, `effect`, `colorloopspeed`, `alert`, `transitiontime` in one call; a scene's recall | works | |
 | `PUT /groups/<id>/action`, a light's keys in one call | every key, each command made with the first light offered it (step 2) | works |
 | `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | error 4 | **degrades**: Adaptive Lighting waits until the light is on |
-| `{bri, ct}` at once, from HomeKit's scenes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
+| `{bri, ct}` or `{bri, xy}` at once, from HomeKit's scenes, colour changes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
 | `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; deCONZ v2's C per device is missing (`release-plan.md` §2) | **degrades** for those devices |
 | A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | no command | **degrades**: no covering works |
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | no command | **degrades**: no siren works |
@@ -95,7 +95,7 @@ Steps:
      0.3.1; `eventlog` showed the plug's and the light sensor's `changed` events.
 2. **Groups** (degrades). *Built 2026-11-30.* The action takes deCONZ v2's other keys, each a command p4 has:
    `hue`, `sat`, `xy`, `ct_inc`, `bri_inc`, `alert`, `effect`, `colorloopspeed`
-   (`unit.api_write`, `unit.rest_groups`, `sim.model`).
+   (`unit.rest_groups`, `unit.model`, `unit.group`).
    - Bench, a group of lights 5, 6 and 8, made and deleted after. Light 8's Add Group is
      checked first, as it answers Get Group Membership with UNSUP_COMMAND.
    - The plugin's keys: light 8 for `xy`, `hue` and `effect`, bulbs 5 and 6 for `bri_inc`

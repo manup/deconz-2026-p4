@@ -55,11 +55,14 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
 | deCONZ v2 | Proposed |
 | --- | --- |
 | `{"on": false, "bri": N}` turns the lights on (Move to Level with On/Off) | **deviation**: off, as `/lights` already is |
-| An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, as `/lights` |
-| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: `ct` taken into range, `xy` out of 0 to 1 error 7, as `/lights` |
+| An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, the first fault refusing the call |
+| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: `ct` taken into range, `xy` out of 0 to 1 error 7, the call refused |
 | `open` of the wrong type: error 7 naming `on` | **deviation**: naming `open` |
 | `ct_inc`'s success at `/action/ct`, with the group's `ct`, which its update's inverted test leaves as it was | the same address; **deviation**: the `ct` it leaves, clipped to 153 to 500 as deCONZ v2 means to |
-| An unknown key ignored | **deviation**: not available (6), the call refused, as a light's |
+| An unknown key ignored | **deviation**: not available (6), the call refused |
+| Off sent first | **deviation**: last, as `/lights` sends it |
+| `on` stops each member's colour loop, by a command to it | **deviation**: not stopped; `effect` `none` stops it |
+| A group of no light: its keys answered, nothing sent | **deviation**: busy (901, 503), as before |
 | `ct_inc` beside `ct`: 8 at `/groups/<id>`, naming `/lights/<id>/ct_inc` | **deviation**: 8 at `/groups/<id>/action/ct_inc`, naming `ct_inc` |
 | `POST /groups` takes a name of any length, PUT 32 | **deviation**: 32 both |
 | A PUT to a deleted group answered | **deviation**: resource not available (3) |
@@ -137,9 +140,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    and the group's `any_on` and `all_on` events as they changed; then bri 120 with ct 400 left
    the bulbs at bri 100 and 3, ct 400 (§4.4). deCONZ v2's other keys *built 2026-11-30*
    (`homebridge-plan.md` step 2): `hue`, `sat`, `xy`, `ct_inc`, `bri_inc` and `wrap`,
-   `alert`, `effect` and `colorloopspeed`, each a generic command; each command made with the
-   first member offered it, one none is offered left out (`unit.rest_groups`, `unit.model`,
-   `unit.group`).
+   `alert`, `effect` and `colorloopspeed`, each a generic command, the colour loop kept in the
+   action; each command made with the first member offered it, one none is offered left out
+   (`unit.rest_groups`, `unit.model`, `unit.group`).
 4. **"All"**, after §4.2. *Built 2026-11-27*: the group read and left alone, its action
    404, 3 by `0` or its own id (`unit.group`, `unit.rest_groups`).
 5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`

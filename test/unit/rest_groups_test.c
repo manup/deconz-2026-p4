@@ -234,9 +234,27 @@ static DcStatus testRemove(uint16_t address)
 
 /* the commands the action groupcast, as names and their first parameter */
 static char s_acted[64];
+static char s_actedParams[64];         /* the last command's parameters, each a number */
 static uint32_t s_actedMs;
 
 static int s_isActBusy;                 /* the groupcast refused */
+
+/* every parameter of a command, a bool's number 1 or 0 */
+static void testActedParams(const DeviceCommandIn *command)
+{
+    U_SStream ss;
+    uint32_t i;
+
+    U_sstream_init(&ss, s_actedParams, sizeof(s_actedParams));
+
+    for (i = 0; i < command->paramCount; i++)
+    {
+        if (i > 0)
+            U_sstream_put_char(&ss, ',');
+
+        U_sstream_put_longlong(&ss, (long long)command->params[i].value.number);
+    }
+}
 
 static DeviceRefusal testAct(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                              uint32_t transitionMs, const ModelGroupAction *action)
@@ -259,6 +277,9 @@ static DeviceRefusal testAct(uint16_t address, const DeviceCommandIn *commands, 
             U_sstream_put_longlong(&ss, (long long)commands[i].params[0].value.number);
         }
     }
+
+    if (count > 0)
+        testActedParams(&commands[count - 1]);
 
     if (s_isActBusy)
         return DEVICE_REFUSED_FULL;
@@ -483,15 +504,26 @@ static void testColorKeys(void)
                               "[{\"success\":{\"/groups/1/action/hue\":300}}]") &&
               strcmp(s_acted, "hue=300") == 0,
           "hue alone: Enhanced Move to Hue");
+    action = &ModelGroups_ByAddress(&s_model.groups, 1)->action;
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"hue\": 65535}", 200,
+                              "[{\"success\":{\"/groups/1/action/hue\":65535}}]") &&
+              strcmp(s_acted, "hue=65278") == 0 && action->hue == 65278,
+          "hue past every device's 65278: sent and kept as 65278, its success the hue asked, as deCONZ v2's group");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
                               "{\"hue\": 65535, \"sat\": 255, \"transitiontime\": 5}", 200,
                               "[{\"success\":{\"/groups/1/action/hue\":65535}},"
-                              "{\"success\":{\"/groups/1/action/sat\":254}},"
+                              "{\"success\":{\"/groups/1/action/sat\":255}},"
                               "{\"success\":{\"/groups/1/action/transitiontime\":5}}]") &&
-              strcmp(s_acted, "hs=255") == 0,
-          "hue and sat: Move to Hue and Saturation of the hue's upper octet, sat's 255 as 254");
-    action = &ModelGroups_ByAddress(&s_model.groups, 1)->action;
-    CHECK(action->hue == 65535 && action->sat == 254 && Dc_streq(action->colormode, "hs"), "its action: hs");
+              strcmp(s_acted, "hs=253") == 0 && strcmp(s_actedParams, "253,254,5") == 0,
+          "hue and sat: Move to Hue and Saturation of the hue in degrees scaled to 254, sat 254, as deCONZ v2's group");
+    CHECK(action->hue == 65278 && action->sat == 254 && Dc_streq(action->colormode, "hs"), "its action: hs");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"hue\": 300, \"ct\": 300}", 200,
+                              "[{\"success\":{\"/groups/1/action/hue\":300}},"
+                              "{\"success\":{\"/groups/1/action/ct\":300}}]") &&
+              strcmp(s_acted, "ct=300") == 0,
+          "hue beside ct: answered, not sent, as deCONZ v2's group");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"xy\": [0.5, 0.4, 0.1]}", 400, 0),
+          "xy of three numbers: invalid value, as deCONZ v2's group takes two alone");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"xy\": [0.5, 0.4]}", 200,
                               "[{\"success\":{\"/groups/1/action/xy\":[0.5,0.4]}}]") &&
               strcmp(s_acted, "xy=32767") == 0 && Dc_streq(action->colormode, "xy") && action->y == 26214,
@@ -499,7 +531,7 @@ static void testColorKeys(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"xy\": [1.5, 0.4]}", 400,
                               "[{\"error\":{\"address\":\"/groups/1/action/xy\",\"description\":\"invalid "
                               "value, [1.5,0.4], for parameter, xy\",\"type\":7}}]"),
-          "xy out of 0 to 1: invalid value and nothing sent, as a light's");
+          "xy out of 0 to 1: invalid value and nothing sent");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct\": 300}", 200, 0) &&
               HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct_inc\": 20}", 200,
                                   "[{\"success\":{\"/groups/1/action/ct\":320}}]") &&
@@ -523,9 +555,15 @@ static void testColorKeys(void)
                               "[{\"success\":{\"/groups/1/action/bri\":50}}]") &&
               strcmp(s_acted, "bri=50") == 0,
           "bri_inc beside bri: left out, as deCONZ v2");
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"wrap\": true}", 400, 0) &&
-              strstr(s_rest.json, "missing parameter, bri_inc, for parameter, wrap"),
-          "wrap without bri_inc: missing parameter");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"wrap\": 5, \"on\": true}", 200,
+                              "[{\"success\":{\"/groups/1/action/on\":true}}]"),
+          "wrap without bri_inc, and of no bool: ignored, as deCONZ v2's group");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 50, \"bri_inc\": 999}", 200,
+                              "[{\"success\":{\"/groups/1/action/bri\":50}}]"),
+          "bri_inc beside bri: not read at all");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct_inc\": 0}", 200, 0) &&
+              strcmp(s_acted, "ct/stop") == 0,
+          "ct_inc 0 stops the move");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"alert\": \"select\"}", 200,
                               "[{\"success\":{\"/groups/1/action/alert\":\"select\"}}]") &&
               strcmp(s_acted, "identify=2") == 0 &&
@@ -535,13 +573,15 @@ static void testColorKeys(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
                               "{\"effect\": \"colorloop\", \"colorloopspeed\": 20}", 200,
                               "[{\"success\":{\"/groups/1/action/effect\":\"colorloop\"}}]") &&
-              strcmp(s_acted, "colorloop=20") == 0 &&
+              strcmp(s_acted, "colorloop=20") == 0 && strcmp(s_actedParams, "20,1") == 0 && action->isColorLoop &&
               HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"effect\": \"none\"}", 200, 0) &&
               strcmp(s_acted, "colorloop=15") == 0,
-          "effect: the colour loop, deCONZ v2's speed of a group 15 when none is given");
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"colorloopspeed\": 20}", 400, 0) &&
-              strstr(s_rest.json, "missing parameter, effect, for parameter, colorloopspeed"),
-          "a loop's speed without the loop: missing parameter, as a light's");
+          "effect: the colour loop, kept in the action, deCONZ v2's speed of a group 15 when none is given");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
+                              "{\"effect\": \"none\", \"colorloopspeed\": 300}", 200,
+                              "[{\"success\":{\"/groups/1/action/effect\":\"none\"}}]") &&
+              strcmp(s_actedParams, "15,0") == 0 && !action->isColorLoop,
+          "the loop stopped, a speed beside it ignored, as homebridge-deconz may merge them: active false");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
                               "{\"on\": true, \"xy\": [0.3, 0.3], \"bri\": 100}", 200, 0) &&
               strcmp(s_acted, "bri/on=100 xy=19660") == 0,
