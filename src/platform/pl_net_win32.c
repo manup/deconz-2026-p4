@@ -99,3 +99,37 @@ DcStatus Pl_Poll(PlPoll *entries, uint32_t count, uint32_t timeoutMs, uint32_t *
     *readyCount = 0;
     return DC_ERR_UNSUPPORTED;
 }
+
+DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *group)
+{
+    (void)address;
+    (void)group;
+    out->isOpen = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_UdpSend(PlSocket *socket, const PlAddress *to, const uint8_t *data, uint32_t length)
+{
+    (void)socket;
+    (void)to;
+    (void)data;
+    (void)length;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_UdpReceive(PlSocket *socket, uint8_t *out, uint32_t cap, uint32_t *got, PlAddress *from)
+{
+    (void)socket;
+    (void)out;
+    (void)cap;
+    (void)from;
+    *got = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
+uint32_t Pl_NetInterfaces(PlInterface *out, uint32_t max)
+{
+    (void)out;
+    (void)max;
+    return 0;
+}

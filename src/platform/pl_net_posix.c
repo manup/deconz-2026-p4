@@ -16,6 +16,8 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
@@ -116,7 +118,7 @@ static DcStatus plPrepare(int fd)
     return DC_OK;
 }
 
-static int plOpen(const PlAddress *address)
+static int plOpen(const PlAddress *address, int type)
 {
     int domain = AF_INET;
     int fd;
@@ -124,7 +126,7 @@ static int plOpen(const PlAddress *address)
     if (address->family == PL_AF_IPV6)
         domain = AF_INET6;
 
-    fd = socket(domain, SOCK_STREAM, 0);
+    fd = socket(domain, type, 0);
 
     if (fd < 0)
         return -1;
@@ -252,7 +254,7 @@ DcStatus Pl_TcpListen(PlSocket *out, const PlAddress *address, uint32_t backlog)
     if (plSockaddr(address, &addr, &length) != DC_OK || backlog == 0)
         return DC_ERR_INVALID;
 
-    fd = plOpen(address);
+    fd = plOpen(address, SOCK_STREAM);
 
     if (fd < 0)
         return DC_ERR_IO;
@@ -325,7 +327,7 @@ DcStatus Pl_TcpConnect(PlSocket *out, const PlAddress *address)
     if (plSockaddr(address, &addr, &length) != DC_OK)
         return DC_ERR_INVALID;
 
-    fd = plOpen(address);
+    fd = plOpen(address, SOCK_STREAM);
 
     if (fd < 0)
         return DC_ERR_IO;
@@ -532,4 +534,137 @@ DcStatus Pl_Poll(PlPoll *entries, uint32_t count, uint32_t timeoutMs, uint32_t *
     }
 
     return DC_OK;
+}
+
+DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *group)
+{
+    struct sockaddr_storage addr;
+    struct ip_mreq membership;
+    socklen_t length;
+    unsigned char loop = 0;
+    int on = 1;
+    int fd;
+
+    out->isOpen = 0;
+
+    if (plSockaddr(address, &addr, &length) != DC_OK || (group && group->family != PL_AF_IPV4))
+        return DC_ERR_INVALID;
+
+    fd = plOpen(address, SOCK_DGRAM);
+
+    if (fd < 0)
+        return DC_ERR_IO;
+
+    memset(&membership, 0, sizeof(membership));
+
+    if (group)
+    {
+        memcpy(&membership.imr_multiaddr.s_addr, group->octets, 4);
+        membership.imr_interface.s_addr = htonl(INADDR_ANY);
+    }
+
+    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) != 0 ||
+#ifdef SO_REUSEPORT
+        setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &on, sizeof(on)) != 0 ||
+#endif
+        bind(fd, (struct sockaddr *)&addr, length) != 0 ||
+        (group && (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &membership, sizeof(membership)) != 0 ||
+                   setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &loop, sizeof(loop)) != 0)))
+    {
+        close(fd);
+        return DC_ERR_IO;
+    }
+
+    plSetOpen(out, fd);
+    return DC_OK;
+}
+
+DcStatus Pl_UdpSend(PlSocket *socket, const PlAddress *to, const uint8_t *data, uint32_t length)
+{
+    struct sockaddr_storage addr;
+    socklen_t addrLength;
+    ssize_t sent;
+
+    if (!socket->isOpen || plSockaddr(to, &addr, &addrLength) != DC_OK)
+        return DC_ERR_INVALID;
+
+    sent = sendto(plFd(socket), data, length, PL_SEND_FLAGS, (struct sockaddr *)&addr, addrLength);
+
+    if (sent == (ssize_t)length)
+        return DC_OK;
+
+    if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
+        return DC_ERR_WOULD_BLOCK;
+
+    return DC_ERR_IO;
+}
+
+DcStatus Pl_UdpReceive(PlSocket *socket, uint8_t *out, uint32_t cap, uint32_t *got, PlAddress *from)
+{
+    struct sockaddr_storage addr;
+    socklen_t addrLength = sizeof(addr);
+    ssize_t received;
+
+    *got = 0;
+
+    if (!socket->isOpen)
+        return DC_ERR_INVALID;
+
+    received = recvfrom(plFd(socket), out, cap, 0, (struct sockaddr *)&addr, &addrLength);
+
+    if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
+        return DC_ERR_WOULD_BLOCK;
+
+    if (received < 0 || plAddress(&addr, from) != DC_OK)
+        return DC_ERR_IO;
+
+    *got = (uint32_t)received;
+    return DC_OK;
+}
+
+/* the length of an IPv4 netmask's run of ones */
+static uint8_t plPrefix(const struct sockaddr *mask)
+{
+    uint32_t bits;
+    uint8_t prefix = 0;
+
+    if (!mask || mask->sa_family != AF_INET)
+        return 0;
+
+    bits = ntohl(((const struct sockaddr_in *)(const void *)mask)->sin_addr.s_addr);
+
+    while (prefix < 32 && (bits & (0x80000000u >> prefix)) != 0)
+        prefix++;
+
+    return prefix;
+}
+
+uint32_t Pl_NetInterfaces(PlInterface *out, uint32_t max)
+{
+    struct ifaddrs *list = 0;
+    struct ifaddrs *entry;
+    struct sockaddr_storage addr;
+    uint32_t count = 0;
+
+    if (getifaddrs(&list) != 0)
+        return 0;
+
+    for (entry = list; entry && count < max; entry = entry->ifa_next)
+    {
+        if (!entry->ifa_addr || entry->ifa_addr->sa_family != AF_INET || (entry->ifa_flags & IFF_UP) == 0)
+            continue;
+
+        memset(&addr, 0, sizeof(addr));
+        memcpy(&addr, entry->ifa_addr, sizeof(struct sockaddr_in));
+
+        if (plAddress(&addr, &out[count].address) != DC_OK)
+            continue;
+
+        out[count].prefix = plPrefix(entry->ifa_netmask);
+        out[count].isLoopback = (entry->ifa_flags & IFF_LOOPBACK) != 0;
+        count++;
+    }
+
+    freeifaddrs(list);
+    return count;
 }

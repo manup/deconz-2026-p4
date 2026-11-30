@@ -229,6 +229,55 @@ static void testPoll(void)
     Pl_SocketClose(&listener);
 }
 
+/* a datagram between two sockets on the loopback, each at a port the system picks; a second
+   socket on the first one's port beside it, as SSDP listeners share 1900 */
+static void testUdp(void)
+{
+    static const uint8_t datagram[] = "M-SEARCH * HTTP/1.1\r\n\r\n";
+    PlAddress address;
+    PlAddress bound;
+    PlAddress from;
+    PlSocket first;
+    PlSocket second;
+    PlSocket beside;
+    PlPoll poll;
+    uint8_t got[64];
+    uint32_t length = 0;
+    uint32_t ready = 0;
+
+    Pl_AddressParse("127.0.0.1", 9, 0, &address);
+    CHECK(Pl_UdpOpen(&first, &address, 0) == DC_OK && Pl_UdpOpen(&second, &address, 0) == DC_OK &&
+              Pl_SocketAddress(&first, &bound) == DC_OK && bound.port != 0,
+          "two UDP sockets at ports the system picks");
+    CHECK(Pl_UdpReceive(&first, got, sizeof(got), &length, &from) == DC_ERR_WOULD_BLOCK, "none waiting: would block");
+    CHECK(Pl_UdpSend(&second, &bound, datagram, sizeof(datagram) - 1) == DC_OK, "a datagram sent whole");
+    poll.socket = &first;
+    poll.wants = PL_POLL_READ;
+    CHECK(Pl_Poll(&poll, 1, 1000, &ready) == DC_OK && ready == 1 && (poll.ready & PL_POLL_READ),
+          "the receiver readable in Pl_Poll");
+    CHECK(Pl_UdpReceive(&first, got, sizeof(got), &length, &from) == DC_OK && length == sizeof(datagram) - 1 &&
+              memcmp(got, datagram, length) == 0 && from.family == PL_AF_IPV4 && from.port != 0,
+          "received whole, with its sender's address");
+    CHECK(Pl_UdpOpen(&beside, &bound, 0) == DC_OK, "another socket bound to the same port beside it");
+    Pl_SocketClose(&beside);
+    Pl_SocketClose(&second);
+    Pl_SocketClose(&first);
+}
+
+/* the host's interfaces: the loopback's among them, 127.0.0.1 of eight bits */
+static void testInterfaces(void)
+{
+    PlInterface interfaces[16];
+    uint32_t count = Pl_NetInterfaces(interfaces, 16);
+    int hasLoopback = 0;
+    uint32_t i;
+
+    for (i = 0; i < count; i++)
+        hasLoopback |= interfaces[i].isLoopback && interfaces[i].address.octets[0] == 127 && interfaces[i].prefix == 8;
+
+    CHECK(count > 0 && hasLoopback, "the interfaces that are up, the loopback's 127.0.0.1/8 among them");
+}
+
 int main(void)
 {
     testAddresses();
@@ -238,5 +287,7 @@ int main(void)
     testRefused();
     testBothFamilies();
     testPoll();
+    testUdp();
+    testInterfaces();
     return Harness_Finish("pl_net");
 }
