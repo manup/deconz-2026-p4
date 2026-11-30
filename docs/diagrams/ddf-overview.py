@@ -44,7 +44,7 @@ def build():
 
     # ---- the sources
     ys = f.top + 8
-    f.block(48, ys, 232, BH, "legacy deCONZ's DDFs", 'its devices/ directory, or --ddf-root', 'keep')
+    f.block(48, ys, 232, BH, "deCONZ v2's DDFs", 'its devices/ directory, or --ddf-root', 'keep')
     f.block(304, ys, 232, BH, "the user's DDFs", '<appdata>/devices/', 'tag')
     f.block(560, ys, 228, BH, 'devices/', "generic/, quirks/: built in", 'tag')
 
@@ -97,7 +97,7 @@ def build():
     f.text(X1 + S4, yr + 38, 'until the program stops', 'f-sub')
 
     ly = f.legend(cb + 34, [('amb', 'the subject: what ddf compiles'), ('blk', 'a part of ddf'),
-                            ('tag', 'a neighbour or a source'), ('keep', "legacy's files, never edited"),
+                            ('tag', 'a neighbour or a source'), ('keep', "deCONZ v2's files, never edited"),
                             ('band', 'when or where it runs')])
     f.h = ly + S4
     return f

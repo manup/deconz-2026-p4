@@ -8,7 +8,7 @@ plan". Built 2026-11-30, as §7 says.
 
 At the start every DDF of both directories is indexed and compiled into the DDF arena,
 `MAIN_DDF_ARENA_BYTES`, 32 MiB of static storage. That reservation is what the budget
-counts (`coding-rules.md` §4). Measured on legacy's corpus, 2026-11-30:
+counts (`coding-rules.md` §4). Measured on deCONZ v2's corpus, 2026-11-30:
 
 | What | Bytes |
 | --- | --- |
@@ -19,10 +19,10 @@ counts (`coding-rules.md` §4). Measured on legacy's corpus, 2026-11-30:
 | the DDFs' text, their scripts | 2 325 551, 25 891 |
 
 Compiling all 484 takes 87 ms. No suite compiles the corpus: `unit.ddf_scan` and
-`sim.model` read 8 fixture DDFs, so the start is the only place where a DDF of legacy's
+`sim.model` read 8 fixture DDFs, so the start is the only place where a DDF of deCONZ v2's
 that no longer compiles shows.
 
-## 2. Legacy
+## 2. deCONZ v2
 
 `DeviceDescriptions::prepare` reads the manufacturer and model pairs of the devices in
 zll.db (`DB_LoadIdentifierPairs`) as load records. `readAllRawJson` reads both locations'
@@ -42,7 +42,7 @@ SHA-256.
    - Every DDF is indexed: its pairs, status, location, matchexpr text, sleeper flag and
      path, and its file's length and FNV-1a hash (`DcFnv1a_64`).
    - Every DDF is therefore merged with the generic items whole and resolves the user's
-     constants, as legacy does. Today a system DDF is compiled before the user's generic
+     constants, as deCONZ v2 does. Today a system DDF is compiled before the user's generic
      items and constants are read.
 2. **The index becomes an identity table, read-only after the start.** `DdfEntry.device`
    and the index's token scratch leave it.
@@ -88,12 +88,12 @@ SHA-256.
    - A full arena is a new failure: first come, first compiled, so the restored devices
      win and a model that joins later is refused.
    - The stats page shows the arena and the counts of item 4.
-   - A DDF of legacy's that no longer compiles shows when a device asks for it, as
+   - A DDF of deCONZ v2's that no longer compiles shows when a device asks for it, as
      item 5's log line (§6.3).
 8. **What waits for the reload** of `release-plan.md` §2:
-   - Unloading. A compiled DDF stays until the stop, as legacy keeps it. Rewinding one
+   - Unloading. A compiled DDF stays until the stop, as deCONZ v2 keeps it. Rewinding one
      means first releasing every pointer into it (items, bind rounds, parse states).
-   - A DDF added to a directory after the start, which legacy finds by reading the
+   - A DDF added to a directory after the start, which deCONZ v2 finds by reading the
      directories again on a miss.
 
 ## 4. Tests
@@ -128,7 +128,7 @@ SHA-256.
   - `webapp-plan.md`'s memory row;
   - `release-plan.md` §1.4 and §6.3;
   - `interview-parity.md`'s match rows: a DDF compiled when its pair is first asked for,
-    as legacy loads it;
+    as deCONZ v2 loads it;
   - `architecture.md`'s ddf row and `docs/architecture.md`;
   - the `ddf-loading` and `memory-map` figures and their page;
   - the headers of `ddf_scan.h` and `ddf_index.h`, and `main.c`'s `mainLoadDdf`.
@@ -162,5 +162,5 @@ Built 2026-11-30 as §3 to §6 say, but for these:
   `DdfMatch.refused`, apart from the false matchexprs.
 - `ddfscan` compiles every DDF of a directory and prints the median, the 90th percentile
   and the largest, not every DDF's bytes.
-- At the start legacy's 484 DDFs are indexed in 75 ms; the arena holds the generic part's
+- At the start deCONZ v2's 484 DDFs are indexed in 75 ms; the arena holds the generic part's
   230 KB until a device asks for a DDF.

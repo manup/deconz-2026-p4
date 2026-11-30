@@ -14,11 +14,11 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **group**: each light's groups, kept on the light. A client's change goes out as Add Group or Remove Group, one command every 250 ms, sent again without an answer. A light heard lately is asked its membership every 30 minutes: a group it holds is learnt, one it lost is added again. Its answers are taken before zcl_server sees them.
 
-**schedule**: legacy's schedules. Each runs its command at its time, on the core's one deadline: once, on weekdays, or after a timer, in UTC or local time. Its command goes through api_write, as a rule's actions do.
+**schedule**: deCONZ v2's schedules. Each runs its command at its time, on the core's one deadline: once, on weekdays, or after a timer, in UTC or local time. Its command goes through api_write, as a rule's actions do.
 
-**rule**: legacy's rules. The model's item events trigger them, and a tick each second while one waits on time. When every condition holds, its actions run after the event.
+**rule**: deCONZ v2's rules. The model's item events trigger them, and a tick each second while one waits on time. When every condition holds, its actions run after the event.
 
-**api_write**: carries out a write in legacy's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_action.c`), and it gives back legacy's answers, which the REST actor writes out.
+**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_action.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
 
 **time**: the core actor reads the clock once per message and passes that time into every call it makes. The layers never read a clock, so the tests can run them on any time they like.
 
@@ -32,7 +32,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended.
 
-**core_daylight**: the gateway's Daylight sensor. The core makes it when legacy left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
+**core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
 
 **core_gateway**: PUT /config's unlock, which lets any host make a key until it ends, and a sensor search's rounds, which GET /sensors/new tells.
 

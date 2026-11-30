@@ -97,7 +97,7 @@ def build():
     f.line([(770, yB + BH + 2), (770, yB + 78)], 'f-out', 'ink')
     f.text(770 + S2, yB + BH + 20, 'runs', 'f-sub')
 
-    f.block(R0, yD, R1 - R0, BH, 'zll.db', 'shared with legacy deCONZ', 'keep')
+    f.block(R0, yD, R1 - R0, BH, 'zll.db', 'shared with deCONZ v2', 'keep')
     vlink(f, 770, yB + 80 + BH, yD, 'read · write', both=True)
 
     # ---- outside, below

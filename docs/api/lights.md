@@ -4,9 +4,9 @@
 
 `/lights` lists the gateway's lights by their ids and shows each one. A client can also switch a light, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`.
 
-![A tree of three paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. All three paths are legacy deCONZ's.](../images/api-lights-paths.png)
+![A tree of three paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. All three paths are deCONZ v2's.](../images/api-lights-paths.png)
 
-The three calls answer as legacy deCONZ does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
+The three calls answer as deCONZ v2 does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -16,7 +16,7 @@ The three calls answer as legacy deCONZ does. Of a light's state, everything is 
 
 Returns every light, by its id.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**: none besides the key.
 
@@ -82,7 +82,7 @@ Host: localhost:8080
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| each key | string | A light's id. It stays the same across restarts. On a gateway that ran legacy deCONZ before, it is the id legacy gave the light. |
+| each key | string | A light's id. It stays the same across restarts. On a gateway that ran deCONZ v2 before, it is the id deCONZ v2 gave the light. |
 | each value | object | The light, as Get a light returns it. |
 
 **Errors**: only the shared ones.
@@ -93,7 +93,7 @@ Host: localhost:8080
 
 Returns one light: its names, what it can do, its settings and its state.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -154,7 +154,7 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 | `colorcapabilities` | number | The same modes as a bit mask, as the light reports it. `0` until the light has been read. |
 | `config.groups` | list | The ids of the groups the light is in, the All group as `"0"`. Missing on a light that can't be in a group. |
 | `config.on.startup` and other `config` fields | any | The light's settings. A startup value of `"previous"` means the light comes back as it was before power was lost. |
-| `ctmin`, `ctmax` | number | The same as `capabilities.color.ct.min` and `.max`, as legacy deCONZ also writes them. |
+| `ctmin`, `ctmax` | number | The same as `capabilities.color.ct.min` and `.max`, as deCONZ v2 also writes them. |
 | `etag` | string | 32 hex digits that change whenever the light's values change. |
 | `hascolor` | bool | `true` when the light has `state.colormode`. |
 | `lastannounced` | string | When the light last joined or was powered on, in UTC to the second: `2026-11-14T17:20:05Z`. `null` if not known. |
@@ -180,7 +180,7 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 
 Switches a light, dims it, sets its colour or makes it alert, in one go.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -195,13 +195,13 @@ Switches a light, dims it, sets its colour or makes it alert, in one go.
 | `ct` | number | Colour temperature in mired, a whole number from 0 to 65535. It is brought into the light's range, `ctmin` to `ctmax`, and into 153 to 500. |
 | `ct_inc` | number | A step of the colour temperature, a whole number from -65535 to 65535, kept within the light's range; 0 stops a move. |
 | `hue` | number | Hue, a whole number from 0 to 65535. |
-| `sat` | number | Saturation, a whole number from 0 to 255, 255 sent as 254. With `hue`, both go in one command, the hue at a 256th of its precision, as legacy deCONZ sends them. |
+| `sat` | number | Saturation, a whole number from 0 to 255, 255 sent as 254. With `hue`, both go in one command, the hue at a 256th of its precision, as deCONZ v2 sends them. |
 | `effect` | string | `colorloop` runs through the hues, `none` stops it. |
-| `colorloopspeed` | number | With `effect: colorloop`: seconds for a whole loop, a whole number from 0 to 65535, 0 taken as 1. Without it, 25. The light is sent its lowest eight bits, as legacy deCONZ sends it, so 300 runs as 44. |
+| `colorloopspeed` | number | With `effect: colorloop`: seconds for a whole loop, a whole number from 0 to 65535, 0 taken as 1. Without it, 25. The light is sent its lowest eight bits, as deCONZ v2 sends it, so 300 runs as 44. |
 | `alert` | string | `select` blinks for 2 seconds, `lselect` for 15, `none` stops; `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are the light's own effects. |
 | `transitiontime` | number | How long a change of brightness or colour takes, in tenths of a second, a whole number from 0 to 65535. Without it, 4. It has no effect on `on`. |
 
-A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number, as legacy deCONZ rounds it.
+A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number, as deCONZ v2 rounds it.
 
 One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
 
@@ -290,7 +290,7 @@ Errors come as a list:
 [{"error": {"address": "/lights/9", "description": "resource, /lights/9, not available", "type": 3}}]
 ```
 
-`address` is the path the error is about. `type` is legacy deCONZ's error number. Set a light's state can give several errors in one answer, beside its successes.
+`address` is the path the error is about. `type` is deCONZ v2's error number. Set a light's state can give several errors in one answer, beside its successes.
 
 Besides a call's own errors:
 
@@ -305,5 +305,5 @@ Besides a call's own errors:
 
 - [/devices](devices.md): each light as a sub-device of its device.
 - [/config](config.md): open the network so a new light can join.
-- [REST API overview](../rest-api.md): what is served of legacy deCONZ's API.
+- [REST API overview](../rest-api.md): what is served of deCONZ v2's API.
 - [rest](../modules/rest.md): how the server answers these calls.

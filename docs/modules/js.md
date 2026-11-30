@@ -2,7 +2,7 @@
 
 ## Overview
 
-The js module runs the JavaScript in DDFs, the files that describe how to read and drive each kind of device. It is a small interpreter for just the part of the language the DDFs use. It gives the same answers as Duktape, the engine legacy deCONZ uses, so a DDF works the same in both.
+The js module runs the JavaScript in DDFs, the files that describe how to read and drive each kind of device. It is a small interpreter for just the part of the language the DDFs use. It gives the same answers as Duktape, the engine deCONZ v2 uses, so a DDF works the same in both.
 
 ![Two paths side by side. On the left, the DDF loader compiles each script once into the highlighted compiled program, a tree that stays read-only once made. On the right, the device layer starts a run; js_run walks that same tree and asks js_native for built-ins and host objects, and js_native calls back up into the device layer for every Item, Attr or ZclFrame access. What a run makes goes into the caller's scratch arena. js_value sits under both paths.](../images/js-overview.png)
 
@@ -44,7 +44,7 @@ cd build
 ctest -R '^(unit\.js|unit\.js_corpus|fuzz\.js)$'
 ```
 
-`unit.js` runs short cases, and `unit.js_corpus` runs every script from legacy deCONZ's DDFs. Both compare the results with Duktape's. `fuzz.js` feeds the compiler and the interpreter random and broken scripts, the same ones on every run. Configured with `-DDECONZ_FUZZ=ON` and LLVM clang, the same target builds for libFuzzer.
+`unit.js` runs short cases, and `unit.js_corpus` runs every script from deCONZ v2's DDFs. Both compare the results with Duktape's. `fuzz.js` feeds the compiler and the interpreter random and broken scripts, the same ones on every run. Configured with `-DDECONZ_FUZZ=ON` and LLVM clang, the same target builds for libFuzzer.
 
 ## Related docs
 

@@ -58,28 +58,28 @@ the network key. Their ZCL is written as octets from the Cluster Library's table
 shares no code with `src/`, so a codec bug cannot cancel out between the two sides.
 
 **Fixtures** are real data a suite reads, under `test/fixtures/`, each with a README
-saying where it came from: `test/fixtures/ddf/` holds legacy DDFs, unchanged, for
+saying where it came from: `test/fixtures/ddf/` holds deCONZ v2 DDFs, unchanged, for
 `unit.ddf_scan`, `unit.ddf_load` and `sim.model`; `test/fixtures/js/` holds one-line programs and what
-legacy's own Duktape gives for them, the expected values of `unit.js`, and every
-distinct script of legacy's DDFs with what Duktape gives for each against 18 scripted
+deCONZ v2's own Duktape gives for them, the expected values of `unit.js`, and every
+distinct script of deCONZ v2's DDFs with what Duktape gives for each against 18 scripted
 hosts, those of `unit.js_corpus`; `test/fixtures/items/` the values a script sets on
 an item with what p4's rules make of them (`item-definitions.md` §4), written by
 `test/tools/item_rules.py`, the rules stated apart from the C, those of
 `unit.model_item`; `test/fixtures/zcl/` ZCL character and octet strings with the text a
-script's `Attr.val` holds of them in legacy under Qt, those of `unit.zcl_codec`, and
-Xiaomi special reports with the element legacy's walk finds in each, those of
+script's `Attr.val` holds of them in deCONZ v2 under Qt, those of `unit.zcl_codec`, and
+Xiaomi special reports with the element deCONZ v2's walk finds in each, those of
 `unit.function_scripts`; `test/fixtures/json/` values,
-texts and keys with the octets legacy's `Json::serialize` writes for them under Qt, those
+texts and keys with the octets deCONZ v2's `Json::serialize` writes for them under Qt, those
 of `unit.json_write`; all made by throwaway programs outside the tree. `test/fixtures/webapp/`
 holds the snapshot p4 writes for `GET /stats` from fixed inputs, which `unit.stats_json`
 requires octet for octet and the page's own suite reads. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
-whole legacy corpus; `webapp_preview.py` serves the web app's page with made-up values
+whole deCONZ v2 corpus; `webapp_preview.py` serves the web app's page with made-up values
 until p4 serves it, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,
 dark and at 375 px, each of its pages by its address.
 
 Planned, added with the milestone that needs them (`docs/internal/plan.md` §5.1):
-**compat**, REST and WebSocket answers compared with legacy deCONZ (M5); **hil**,
+**compat**, REST and WebSocket answers compared with deCONZ v2 (M5); **hil**,
 the bench with an RCP (M6). No directory exists before its first suite.
 
 ## 3. Rules for a suite
@@ -135,7 +135,7 @@ header comment. The targets today:
 | `fuzz_bind_round` | the binding rounds over any events and answers, of the current step or older ones, a groupcast binding with a group or none, records marked to unknown devices or not: one request out at a time, a stale event changes nothing but its count, the iterators within the bindings and reports, a frame of at most six records of the binding at hand and one manufacturer code, a deadline while a round runs, and deadlines alone end a round |
 | `fuzz_item_read` | a device's reads over any visits and events, of the current step or older ones, at any time: a send comes with a new step and names an item of the visit, a running visit has a deadline, a stale event changes nothing but its count, and deadlines alone end a visit |
 | `fuzz_state_change` | a state change over any events at any time, with sends or without: a send names one of its sends, a write or a read one of its targets, a write never a target the sends set, and each leaves it sending; an ended change sends nothing and stays ended; an open one always has a deadline, never past its end; deadlines alone end it by its timeout |
-| `fuzz_model_group` | `config/group`'s allocation over any text, default and groups there: the text terminated within 64 octets, at most 8 entries, no two live groups at one address, a group made at 20000 to 24999 or at an id the text names, a second allocation changing nothing unless an id is named twice; legacy's uniqueids and gids read back as written |
+| `fuzz_model_group` | `config/group`'s allocation over any text, default and groups there: the text terminated within 64 octets, at most 8 entries, no two live groups at one address, a group made at 20000 to 24999 or at an id the text names, a second allocation changing nothing unless an id is named twice; deCONZ v2's uniqueids and gids read back as written |
 | `fuzz_ddf_index` | a DDF's identity from any text, half of it a real one damaged: a file not added leaves the index as it was; one added has its pairs and strings inside the pool, is found by its first pair, and a DDF with a matchexpr is never chosen |
 | `fuzz_ddf_compile` | a DDF compiled from any text, half of it a real one damaged: a refusal says why and leaves the arena as it was; a device made lies in the arena, every sub-device with a type and named items, every function within its limits |
 | `fuzz_device_parse` | any frames from a device whose resources a small DDF made, three in four a real one damaged: the resources stay as made, every item keeps a value of its type, every run's scratch is rewound, and every item event names an item of the device |

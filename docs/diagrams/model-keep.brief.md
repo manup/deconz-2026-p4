@@ -1,7 +1,7 @@
 # keep
 
 Question:  How does what the model knows get into zll.db and back?
-Point:     The tables never leave the core queue. At the start, model_keep reads legacy's rows on the
+Point:     The tables never leave the core queue. At the start, model_keep reads deCONZ v2's rows on the
            store's thread into one copy, which the core queue turns back into devices and item
            values. While p4 runs, what is due is copied out one device at a time and written there.
 Boxes:     zll.db (left), the tables (right); store thread: model_keep reading, model_keep writing;

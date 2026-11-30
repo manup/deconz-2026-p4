@@ -16,11 +16,11 @@ W = 1120
 BH = 52
 G = 24
 SW = (W - 2 * MX - 4 * G) / 5.0
-STEPS = [('1 constants', "legacy's, then the user's", 'blk'),
+STEPS = [('1 constants', "deCONZ v2's, then the user's", 'blk'),
          ('2 generic items', "built in, then the user's", 'blk'),
          ('3 commands, functions', "built in, then the user's", 'blk'),
          ('4 quirks', 'built in', 'blk'),
-         ('5 the DDFs indexed', "legacy's, then the user's", 'blk')]
+         ('5 the DDFs indexed', "deCONZ v2's, then the user's", 'blk')]
 PATHS = ['src/app/main.c', 'src/ddf/ddf_items.c', 'src/ddf/ddf_commands.c', 'src/ddf/ddf_scan.c',
          'src/ddf/ddf_index.c', 'src/ddf/ddf_load.c', 'src/ddf/ddf_compile.c', 'src/device/device_match.c']
 SYMBOLS = ['DdfScan_Constants', 'DdfItems_Load', 'DdfScan_Items', 'DdfCommands_Load', 'DdfScan_Commands',

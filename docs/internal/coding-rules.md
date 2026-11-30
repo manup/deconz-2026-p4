@@ -35,10 +35,12 @@ reader's review.
 - Every public symbol carries its module's prefix. `U_` and `AM_` are the vendored
   libraries', the stack's prefixes the stack's; the tree's substrate is `Dc_`, the
   platform `Pl_`. No name of `src/` copies one of `vendor/`.
-- A thing of a specification or of legacy is named as they name it: the radio
+- A thing of a specification or of deCONZ v2 is named as they name it: the radio
   co-processor is the RCP (2026-11-16); the Cluster Library's identifiers
   live once, in `zcl/zcl_spec.h`, the device profile's in `zdp/zdp_spec.h`, under their
   names, never a raw number (2026-11-28).
+- The deCONZ this tree follows is deCONZ v2 in names and comments, never "legacy": the
+  name says which major version (2026-11-30, `docs-plan.md` §2).
 - A name says what the code does now: one a module, a type or a function has outgrown is
   changed, an earlier choice of it no reason to keep it (2026-11-28).
 - A module of several files has one header for its users and `<module>_inner.h` for its
@@ -112,7 +114,7 @@ module's header aside. It is judged by a reader, never counted (2026-11-28).
 Settled 2026-11-16 and 2026-11-17.
 
 - Text is UTF-8. A ZCL string becomes text only through `ZclCodec_StringText`, as
-  legacy's reader makes it.
+  deCONZ v2's reader makes it.
 - Text is passed as a view, `DcStr`. No loop walks text to its terminator outside
   `src/base/` and `src/platform/`.
 - Text that never changes once made is an atom of the process's table; text from outside

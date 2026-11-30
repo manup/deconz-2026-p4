@@ -6,9 +6,9 @@
 
 A group is a Zigbee group: its id is its group address, and each light keeps its own list of the groups it is in. The gateway sends a light Add Group or Remove Group when a client changes the group's lights, and checks now and then that each light still has its groups. A switch of the group is one message to the group's address, which every light in it hears. Afterwards, the gateway reads back what each light did.
 
-![A tree of the paths rooted at /api/<apikey>/groups, each with its method beside it. GET on /groups returns every group by its id, POST on it makes a group. GET on /groups/<id> returns one group, /groups/0 the All group; PUT changes its name, lights, class and hidden; DELETE deletes it. PUT on /groups/<id>/action switches its lights at once. GET on /groups/<id>/scenes returns its scenes by their id, POST makes a scene of its lights. GET on /groups/<id>/scenes/<sid> returns one scene with each light's state, PUT renames it, DELETE deletes it. PUT on …/store takes its lights' state anew, PUT on …/recall recalls it, next and prev too. All paths are legacy deCONZ's.](../images/api-groups-paths.png)
+![A tree of the paths rooted at /api/<apikey>/groups, each with its method beside it. GET on /groups returns every group by its id, POST on it makes a group. GET on /groups/<id> returns one group, /groups/0 the All group; PUT changes its name, lights, class and hidden; DELETE deletes it. PUT on /groups/<id>/action switches its lights at once. GET on /groups/<id>/scenes returns its scenes by their id, POST makes a scene of its lights. GET on /groups/<id>/scenes/<sid> returns one scene with each light's state, PUT renames it, DELETE deletes it. PUT on …/store takes its lights' state anew, PUT on …/recall recalls it, next and prev too. All paths are deCONZ v2's.](../images/api-groups-paths.png)
 
-The calls answer as legacy deCONZ does ([coverage](../rest-api.md)).
+The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -18,7 +18,7 @@ The calls answer as legacy deCONZ does ([coverage](../rest-api.md)).
 
 Returns every group, by its id, as Get a group returns each. A deleted group and the All group are left out.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**: none besides the key.
 
@@ -30,13 +30,13 @@ Returns every group, by its id, as Get a group returns each. A deleted group and
 
 Returns one group: its name, its lights, its scenes, the values of the last switch sent to it, and whether any or all of its lights are on.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `id` | string | The group's id, as List groups gives it. `0` is legacy deCONZ's All group. |
+| `id` | string | The group's id, as List groups gives it. `0` is deCONZ v2's All group. |
 
 **Example**
 
@@ -86,7 +86,7 @@ Host: localhost:8080
 
 Makes a group at the lowest free address from 1.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Body**
 
@@ -124,7 +124,7 @@ Host: localhost:8080
 
 Changes a group's name, class, lights and Phoscon's own keys. Each key answers on its own.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Body**
 
@@ -163,7 +163,7 @@ Host: localhost:8080
 
 Deletes the group and its scenes, and takes every light out of it.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Example**
 
@@ -179,7 +179,7 @@ Deletes the group and its scenes, and takes every light out of it.
 
 Switches all the group's lights at once. Each command is one message to the group's address. Afterwards, each light that is reachable is read back, so its state shows what the light did.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Body**
 
@@ -210,7 +210,7 @@ Host: localhost:8080
 
 | Status | Error | When |
 | --- | --- | --- |
-| 400 | 6, `parameter, <key>, not available` | A key legacy deCONZ has and the gateway doesn't serve yet, such as `hue`. Nothing is sent. |
+| 400 | 6, `parameter, <key>, not available` | A key deCONZ v2 has and the gateway doesn't serve yet, such as `hue`. Nothing is sent. |
 | 400 | 7, `invalid value, <value>, for parameter, <key>` | A value of the wrong type, or out of range. Nothing is sent. |
 
 ### List a group's scenes
@@ -219,7 +219,7 @@ Host: localhost:8080
 
 Returns each scene of the group, by its id: its `name`, its `lights` and its `transitiontime`. A group without scenes answers `{}`.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ### Get a scene
 
@@ -227,7 +227,7 @@ Returns each scene of the group, by its id: its `name`, its `lights` and its `tr
 
 Returns one scene: its name, and each light's state in it.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Example**
 
@@ -246,7 +246,7 @@ Returns one scene: its name, and each light's state in it.
 
 Makes a scene of the group's lights as they are now. Each light that is reachable stores its own state for the scene.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Body**
 
@@ -267,7 +267,7 @@ Makes a scene of the group's lights as they are now. Each light that is reachabl
 
 `PUT /api/<apikey>/groups/<id>/scenes/<sid>` with `{"name": "Night"}`.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ### Store a scene
 
@@ -275,7 +275,7 @@ Makes a scene of the group's lights as they are now. Each light that is reachabl
 
 Takes the lights' state anew into the scene. `transitiontime`, in tenths of a second, sets the scene's.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ### Recall a scene
 
@@ -283,7 +283,7 @@ Takes the lights' state anew into the scene. `transitiontime`, in tenths of a se
 
 Recalls the scene, one message to the group's address. `next` and `prev` in place of `<sid>` step through the group's scenes from the one recalled last. Afterwards, each light that is reachable is read back.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ### Delete a scene
 
@@ -291,7 +291,7 @@ Recalls the scene, one message to the group's address. `next` and `prev` in plac
 
 Deletes the scene and sends each light of the group Remove Scene.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ## Events
 
@@ -308,5 +308,5 @@ Every error answer is a list, as on [/sensors](sensors.md#errors). Besides a cal
 ## Related docs
 
 - [/lights](lights.md): each light, and its `config.groups`.
-- [REST API overview](../rest-api.md): what is served of legacy deCONZ's API.
+- [REST API overview](../rest-api.md): what is served of deCONZ v2's API.
 - [rest](../modules/rest.md): how the server answers these calls.

@@ -4,7 +4,7 @@
 <text class="f-cap" x="24" y="88">AT THE START, IN THIS ORDER</text>
 <rect class="f-blk" x="24" y="104" width="195.2" height="52" rx="2"/>
 <text class="f-id" x="36" y="127">1 constants</text>
-<text class="f-sub" x="36" y="143">legacy's, then the user's</text>
+<text class="f-sub" x="36" y="143">deCONZ v2's, then the user's</text>
 <rect class="f-blk" x="243.2" y="104" width="195.2" height="52" rx="2"/>
 <text class="f-id" x="255.2" y="127">2 generic items</text>
 <text class="f-sub" x="255.2" y="143">built in, then the user's</text>
@@ -16,7 +16,7 @@
 <text class="f-sub" x="693.6" y="143">built in</text>
 <rect class="f-blk" x="900.8" y="104" width="195.2" height="52" rx="2"/>
 <text class="f-id" x="912.8" y="127">5 the DDFs indexed</text>
-<text class="f-sub" x="912.8" y="143">legacy's, then the user's</text>
+<text class="f-sub" x="912.8" y="143">deCONZ v2's, then the user's</text>
 <path class="f-out" d="M221.2 130 L241.2 130" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M440.4 130 L460.4 130" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M659.6 130 L679.6 130" marker-end="url(#a-ink)"/>

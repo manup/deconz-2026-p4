@@ -29,7 +29,7 @@ A command runs as a request's state change (`state-change-parity.md` §1): sent,
 targets verified by what the device reports or answers to a read, sent again when not at
 their values after the state timeout, failed after the change's timeout, told once.
 
-Legacy has no commands: none of its 484 DDFs and none of its schemas names one; toggle,
+deCONZ v2 has no commands: none of its 484 DDFs and none of its schemas names one; toggle,
 alert, effects, steps and scene recall are C++ of its REST routes.
 
 ## 2. A generic command
@@ -71,14 +71,14 @@ written `_`:
 
 The functions an item's `write` has, with what a command needs:
 
-- **`zcl:cmd`**: `ep` (0: the sub-device's), `cl`, `cmd`, `mf`, `fc`, as legacy's
+- **`zcl:cmd`**: `ep` (0: the sub-device's), `cl`, `cmd`, `mf`, `fc`, as deCONZ v2's
   `writeZclCommand` takes them, sent as its `ZCL_SendCommand` sends: the cluster's own
   command, no default response asked for, the manufacturer's code when `mf` is given,
   `fc` in their place when it is, and no APS acknowledgement; the payload a string of hex
   octets, static or computed, read as `QByteArray::fromHex` reads one, other characters
   skipped (the owner, 2026-11-19, §9):
   - `"payload"`: static, `"0102"`; none, or `""`: no payload;
-  - `"eval"`: computed, its result the string, as legacy's `zcl:cmd` writes give it
+  - `"eval"`: computed, its result the string, as deCONZ v2's `zcl:cmd` writes give it
     (`'01' + ('00' + Item.val.toString(16)).slice(-2)`), so a write function moves over
     as it is: its `Item` is the command's first target at its value (§4). Given both, the
     `eval`'s result is the payload.
@@ -89,9 +89,9 @@ The functions an item's `write` has, with what a command needs:
 A send asks for no default response; a Default Response the device sends anyway, of the
 send's cluster, sequence number and command, with another status than SUCCESS, ends the
 request refused. A command with a send and no targets, an identify or a stop, is done once its
-frame is confirmed, as legacy's task is (§9); one with neither is refused.
+frame is confirmed, as deCONZ v2's task is (§9); one with neither is refused.
 
-A parameter `transitiontime`, in tenths of a second as legacy's, makes the wait after the
+A parameter `transitiontime`, in tenths of a second as deCONZ v2's, makes the wait after the
 request's sends the transition and a second, when that is longer than its state timeout, and
 its change's timeout as much longer as two transitions: a move's targets are judged once it is
 over, not read halfway and sent again, and a move sent again is judged too. A read back is
@@ -109,7 +109,7 @@ as now. What a run has:
 | `Param.<name>` | the parameters, a default where one was not given; **new** | the same |
 | `Attr`, `ZclFrame` | none | none: there is no frame |
 
-A send sees its targets as legacy's write function sees its item (`SC_WriteZclAttribute`
+A send sees its targets as deCONZ v2's write function sees its item (`SC_WriteZclAttribute`
 hands it a copy of the item set to the target): they are its state change's targets, the
 items it verifies. The owner, 2026-11-20, of a send's items: "isnt the send target
 related to StateChange which also has the item(s) to observe?", and of `Item` the first
@@ -123,7 +123,7 @@ start and asked of by no open request, is refused at once (`DEVICE_REFUSED_NOT_K
 its value is not known.
 So two toggles at once leave a light where it was, the second toggling the first's
 target, and a toggle before the light is heard is refused rather than sent from a value
-that may be wrong (**new**: legacy's toggle verifies no target at all).
+that may be wrong (**new**: deCONZ v2's toggle verifies no target at all).
 
 A target's expression gives its value, which is checked against the item as a request's
 value is (its type, its range); a send's `eval` gives the payload. Neither sets
@@ -132,7 +132,7 @@ anything: a run that assigns `Item.val` is refused.
 A target a send sets is verified, never written. A report may be lost or late, and a
 toggle sent again undoes itself: heard not at its value after the state timeout, the
 target is read back first, and only when the read's answer disagrees too do the request's
-sends go again, all of them in order, as legacy calls its function again. One not heard
+sends go again, all of them in order, as deCONZ v2 calls its function again. One not heard
 is read, never sent for.
 
 ## 5. On, off and toggle
@@ -158,7 +158,7 @@ is read, never sent for.
     { "name": "bri", "datatype": "UInt8", "range": [1, 254],
       "description": "The brightness." },
     { "name": "transitiontime", "datatype": "UInt16", "default": 4,
-      "description": "In tenths of a second, as legacy's." }
+      "description": 0 }
   ],
   "targets": {
     "state/bri": "Param.bri",
@@ -169,9 +169,9 @@ is read, never sent for.
             "eval": "('00' + Param.bri.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-2) + ('0000' + Param.transitiontime.toString(16)).slice(-4, -2)" } }
 ```
 
-`bri` is the same without `state/on`: Move to Level (0x00), which leaves a light off as legacy's
+`bri` is the same without `state/on`: Move to Level (0x00), which leaves a light off as deCONZ v2's
 `bri` does, so `config/bri/execute_if_off` only sets the level. A group's `bri` beside `on`, as
-legacy's, and the web app's slider are `bri/on`.
+deCONZ v2's, and the web app's slider are `bri/on`.
 
 ## 6. A DDF's changes
 
@@ -236,7 +236,7 @@ of it comes from the compiled DDF; nothing is kept beside it.
 
 ## 8. Where the generic commands are
 
-They cannot be legacy's: `--ddf-root` points at de_web's `devices`, which this tree never
+They cannot be deCONZ v2's: `--ddf-root` points at de_web's `devices`, which this tree never
 edits. In this tree (the owner, 2026-11-19: "this tree"): `devices/generic/commands/`,
 built into the program as the web app's files are (`cmake/embed_files.cmake`,
 `src/ddf/ddf_commands.h`), which needs no installing; then the user's,
@@ -248,8 +248,8 @@ request asks for them, so a user's file reaches every DDF.
 
 | Question | Answer |
 | --- | --- |
-| 1. The payload: typed fields, or legacy's hex `eval` | "yes plain hex payload and eval", and "what I mean is that the payload might be a static value or a computed one": a string of hex octets, static in `payload` or computed by an `eval`, as legacy's; no typed fields (§3) |
-| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": Decided 2026-11-29, at the owner's word ("please judge and decide on your own"): done once confirmed, as legacy's tasks, for `alert`, the steps and their stop; a Default Response asked for would add a frame each, which legacy never asks. The bench may still show a send that needs one; it would then say so |
+| 1. The payload: typed fields, or deCONZ v2's hex `eval` | "yes plain hex payload and eval", and "what I mean is that the payload might be a static value or a computed one": a string of hex octets, static in `payload` or computed by an `eval`, as deCONZ v2's; no typed fields (§3) |
+| 2. A command with no targets: a default response asked for, or done once confirmed | "needs to be figured out, both might be reasonable in real networks. a response could be useful to be sure": Decided 2026-11-29, at the owner's word ("please judge and decide on your own"): done once confirmed, as deCONZ v2's tasks, for `alert`, the steps and their stop; a Default Response asked for would add a frame each, which deCONZ v2 never asks. The bench may still show a send that needs one; it would then say so |
 | 3. Where the files are | "this tree": §8 |
 | 4. Offered by `requires`, or listed in the generic sub-devices | "as proposed for now": by `requires` (§6) |
 | 5. The names | "ok": `resourcecommand1.schema.json`, ids as items are named, a DDF's own under a vendor's prefix |
@@ -265,14 +265,14 @@ for comment.
 | --- | --- | --- |
 | A generic command's file, and a DDF's `commands` | `DdfGeneric_AddCommandFile`, `ddf_compile.c` | `unit.ddf_compile` |
 | `on`, `off`, `toggle`, built in; a user's of the same id in its place | `devices/generic/commands/`, `DdfCommands_Load`, `DdfScan_Commands` | `sim.model` commands |
-| `bri` (1 to 254, Move to Level), `bri/on` (§5's, Move to Level with On/Off) and `ct` (153 to 500 mired, Move to Color Temperature), each with legacy's `transitiontime`, 4 by default, built in 2026-11-24 for the web app's controls | `devices/generic/commands/` | `unit.model` level commands |
+| `bri` (1 to 254, Move to Level), `bri/on` (§5's, Move to Level with On/Off) and `ct` (153 to 500 mired, Move to Color Temperature), each with deCONZ v2's `transitiontime`, 4 by default, built in 2026-11-24 for the web app's controls | `devices/generic/commands/` | `unit.model` level commands |
 | What a sub-device is offered: by `requires`, a DDF's changes field by field, `disabled`, its own | `Device_CommandAt`, `Device_CommandOf` | `unit.model` commands; `sim.model` commands |
 | `Param`; a send's `Item` its first target, `R.item()` its others, at their values | `js_run.h`, `device_parse.c` | `unit.js`; `unit.model` commands |
 | A request of commands: each checked, its targets from the items as they are to be, its frames | `Device_RequestCommands` | `sim.model` commands |
 | A state change with sends: sent in order, verified, read back when heard wrong, sent again only when the read disagrees | `state_change.h` | `unit.state_change`, `fuzz.state_change`; `sim.model` commands, a stale report |
-| One ZCL sequence number for reads and a request's frames, as legacy's `zclNextSequenceNumber`, so a Default Response to Off (0x00, as Read Attributes) is taken by its own | `model.c` | |
+| One ZCL sequence number for reads and a request's frames, as deCONZ v2's `zclNextSequenceNumber`, so a Default Response to Off (0x00, as Read Attributes) is taken by its own | `model.c` | |
 | A send's Default Response with another status: refused | `device_request.c` | `unit.state_change` |
-| The REST face (2026-11-20): `GET …/devices/<uniqueid>/subdevices/<uniqueid>/commands`, the listing of §7; `POST` of the same, a list of `{"command", "params"}`, answered `[{"success":{"id":<id>}}]`, a request refused whole answered with legacy's error, the command's index and why in its description; `GET /devices/requests/<id>`, `{"id", "state", "targets": [{"item", "value", "verified"}]}`, its state queued, sending, reading or verifying; `DELETE` of it, `[{"success":{"id":<id>}}]`; an id not open, legacy's resource not available. The answers' shapes are p4's choice, legacy's success and error lists kept, for the owner to confirm | `rest_devices.c`, `rest_actor.c` | `unit.rest`; `sim.model` commands; `integration.rest_actor` |
-| A request's handled event (2026-11-20): on a WebSocket of `/api/<key>/devices/requests`, its key known, a stream of the API's site the legacy stream never has; `{"e": "handled", "id", "r": "requests", "result", "t": "event", "targets", "uniqueid"}`, for the owner to confirm (`state-change-parity.md` §7) | `RestDevices_Handled`, `rest_actor.c`, `CoreActor_Watch`; the streams in `http_msg.h`, `http_actor.c` | `sim.model` commands; `integration.rest_actor`; `integration.http_actor` |
-| Colour and the rest of a light's state (2026-11-29): `xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`, `bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`, `off/effect`, each legacy's frame; a command of a send alone done once confirmed; a move's wait after its sends its transition and a second | `devices/generic/commands/`, `state_change.h`, `Device_RequestCommands` | `unit.model` colour state; `fuzz.state_change`; `sim.model` plug's state |
+| The REST face (2026-11-20): `GET …/devices/<uniqueid>/subdevices/<uniqueid>/commands`, the listing of §7; `POST` of the same, a list of `{"command", "params"}`, answered `[{"success":{"id":<id>}}]`, a request refused whole answered with deCONZ v2's error, the command's index and why in its description; `GET /devices/requests/<id>`, `{"id", "state", "targets": [{"item", "value", "verified"}]}`, its state queued, sending, reading or verifying; `DELETE` of it, `[{"success":{"id":<id>}}]`; an id not open, deCONZ v2's resource not available. The answers' shapes are p4's choice, deCONZ v2's success and error lists kept, for the owner to confirm | `rest_devices.c`, `rest_actor.c` | `unit.rest`; `sim.model` commands; `integration.rest_actor` |
+| A request's handled event (2026-11-20): on a WebSocket of `/api/<key>/devices/requests`, its key known, a stream of the API's site the deCONZ v2 stream never has; `{"e": "handled", "id", "r": "requests", "result", "t": "event", "targets", "uniqueid"}`, for the owner to confirm (`state-change-parity.md` §7) | `RestDevices_Handled`, `rest_actor.c`, `CoreActor_Watch`; the streams in `http_msg.h`, `http_actor.c` | `sim.model` commands; `integration.rest_actor`; `integration.http_actor` |
+| Colour and the rest of a light's state (2026-11-29): `xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`, `bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`, `off/effect`, each deCONZ v2's frame; a command of a send alone done once confirmed; a move's wait after its sends its transition and a second | `devices/generic/commands/`, `state_change.h`, `Device_RequestCommands` | `unit.model` colour state; `fuzz.state_change`; `sim.model` plug's state |
 | **open** | `zcl:attr` and `tuya` sends; whether a command of a send alone asks for a default response (§9); the interview's and the binding rounds' frames on the same sequence count | |

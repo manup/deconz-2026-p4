@@ -4,9 +4,9 @@
 
 `/devices` lists the devices the gateway knows and shows each one with its sub-devices. A client can also send commands to a sub-device and follow them until the device has carried them out. Every path starts with `/api/<apikey>`.
 
-![A tree of seven paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, and a single device, where GET is legacy deCONZ's and DELETE deletes it, are legacy deCONZ's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
+![A tree of seven paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, and a single device, where GET is deCONZ v2's and DELETE deletes it, are deCONZ v2's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
-Reading devices works as in legacy deCONZ, except that a device has no `productid` or `ddf_hash` yet. A `<uniqueid>` in a path is read as legacy reads it: either case, and a sub-device's uniqueid names its device. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
+Reading devices works as in deCONZ v2, except that a device has no `productid` or `ddf_hash` yet. A `<uniqueid>` in a path is read as deCONZ v2 reads it: either case, and a sub-device's uniqueid names its device. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
 
 The new calls and their event are a draft, open for comment: their paths and answers may still change.
 
@@ -18,7 +18,7 @@ The new calls and their event are a draft, open for comment: their paths and ans
 
 Returns the uniqueid of every device the gateway knows.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**: none besides the key.
 
@@ -58,7 +58,7 @@ Host: localhost
 
 Returns one device: its names at the top, then each of its sub-devices with their items.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -441,7 +441,7 @@ Host: localhost
 
 ## Events
 
-**Origin**: new, a draft like the calls above. These events come only on this socket, never on legacy's event stream.
+**Origin**: new, a draft like the calls above. These events come only on this socket, never on deCONZ v2's event stream.
 
 Open a WebSocket on `/api/<apikey>/devices/requests`, on the same port as the REST API:
 
@@ -476,15 +476,15 @@ The `off` request above, once the plug has switched off:
 
 ### APS events
 
-**Origin**: new, a draft like the calls above. These come on legacy's event stream, but only to a socket that asks for them.
+**Origin**: new, a draft like the calls above. These come on deCONZ v2's event stream, but only to a socket that asks for them.
 
-On a WebSocket of legacy's event stream (any path but `/api/<apikey>/devices/requests`), send a text frame:
+On a WebSocket of deCONZ v2's event stream (any path but `/api/<apikey>/devices/requests`), send a text frame:
 
 ```json
 {"aps": true}
 ```
 
-From then on that socket gets an event for each APS indication the gateway receives and each APS request it sends; `{"aps": false}` stops them. The gateway takes one such text from a socket at most every 250 ms, the latest one sent winning. Other sockets get none, so a legacy client sees nothing new. At most 20 a second become events; the rest are dropped, as are events a slow socket has no room for.
+From then on that socket gets an event for each APS indication the gateway receives and each APS request it sends; `{"aps": false}` stops them. The gateway takes one such text from a socket at most every 250 ms, the latest one sent winning. Other sockets get none, so a deCONZ v2 client sees nothing new. At most 20 a second become events; the rest are dropped, as are events a slow socket has no room for.
 
 ```json
 {"at": 1834512, "cluster": "0x0006", "dst": "0x0000", "e": "aps_ind", "lqi": 200, "profile": "0x0104", "src": "0x3b31", "t": "event"}
@@ -517,7 +517,7 @@ Errors come as a list with one error:
 [{"error": {"address": "/devices", "description": "unauthorized user", "type": 1}}]
 ```
 
-`address` is the path after the key. `type` is legacy deCONZ's error number. Three errors have no body: the 404 of Get a device, the 404 of Get a device's neighbours, and the 503 with `Retry-After` below.
+`address` is the path after the key. `type` is deCONZ v2's error number. Three errors have no body: the 404 of Get a device, the 404 of Get a device's neighbours, and the 503 with `Retry-After` below.
 
 Any call can give:
 
@@ -530,5 +530,5 @@ Any call can give:
 
 ## Related docs
 
-- Getting a key with `POST /api` works as in legacy deCONZ.
+- Getting a key with `POST /api` works as in deCONZ v2.
 - [rest](../modules/rest.md): how the server answers these calls.

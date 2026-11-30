@@ -32,7 +32,7 @@ SYMBOLS = ['lights', 'state']
 
 def build():
     f = figure.Fig(W, 400, 'THE PATHS OF /lights',
-                   'every path is legacy deCONZ\'s')
+                   'every path is deCONZ v2\'s')
     y = f.top + 8
     tops = {}
     for depth, path, method, what in ROWS:

@@ -4,18 +4,18 @@ The owner, 2026-11-27, of whether `/groups` comes before rules and schedules: "g
 api should also be a part of the plan yes" (`rules-plan.md` §4). Sensors are
 `sensors-plan.md`.
 
-Legacy's `/groups` and its scenes served from the model's groups (`model_group.h`, which
-already keeps legacy's `groups` table for `config/group`), a light's membership and its
+deCONZ v2's `/groups` and its scenes served from the model's groups (`model_group.h`, which
+already keeps deCONZ v2's `groups` table for `config/group`), a light's membership and its
 scenes kept on the light by a `group` behaviour (`layers-plan.md` §1). **After reading**
-you know what legacy does, how p4 maps it, what is the owner's to decide, and the order
+you know what deCONZ v2 does, how p4 maps it, what is the owner's to decide, and the order
 it is built in.
 
-## 1. What legacy does
+## 1. What deCONZ v2 does
 
 `rest_groups.cpp`, about 3 600 lines; `/scenes` at the top is a stub that answers `{}`.
-Legacy is de_web `ebb7216`.
+deCONZ v2 is de_web `ebb7216`.
 
-| Call | Legacy |
+| Call | deCONZ v2 |
 | --- | --- |
 | `GET /groups`, `GET /groups/<id>` | every group but the deleted and the "All" group, or one; `/groups/0` is "All", its id its address; 304 against the ETag |
 | The object | `action` (the last command's values, not the lights'), `state` `any_on` and `all_on`, `name`, `type`, `class` of a Room, `uniqueid`, `id`, `etag`, `devicemembership`, `lights`, `scenes` (`id`, `name`, `transitiontime`, `lightcount`); with Phoscon's `Accept: vnd.ddel.v1` also `hidden`, `multideviceids`, `lightsequence` |
@@ -30,12 +30,12 @@ Legacy is de_web `ebb7216`.
 | Events | `changed` of `state` and of `name` or `class`; `deleted`; never `added`; `scene-called` only for a Recall Scene heard on air |
 | zll.db | `groups` (`gid` in hex, name, state, mids, devicemembership, lightsequence, hidden, type, class, uniqueid), a deleted one kept; `scenes` (`gsid`, gid, sid, name, transitiontime, `lights` as JSON); a light's groups in `nodes.groups` |
 
-Legacy learns no scene from a device: `readSceneMembership` has no caller.
+deCONZ v2 learns no scene from a device: `readSceneMembership` has no caller.
 
 ## 2. The shape
 
-- **Groups in the model**, as now (`model_group.h`): legacy's rows read and written, ids
-  as legacy draws them; a group's lights from the lights' memberships, which the model
+- **Groups in the model**, as now (`model_group.h`): deCONZ v2's rows read and written, ids
+  as deCONZ v2 draws them; a group's lights from the lights' memberships, which the model
   holds as data.
 - **A `group` behaviour** keeps each light's membership and scenes on the light: Add
   Group, Remove Group, Get Group Membership, the Scenes cluster's commands, each a command
@@ -48,11 +48,11 @@ Legacy learns no scene from a device: `readSceneMembership` has no caller.
 - **REST**: `rest_groups.c`, a face of the model's groups as `/lights` is of its lights;
   a write through `api_write` once it exists (`rules-plan.md`).
 
-## 3. Legacy's bugs: kept or not
+## 3. deCONZ v2's bugs: kept or not
 
 Each a proposed row of `http-parity.md`, the owner's to settle in the golden rules.
 
-| Legacy | Proposed |
+| deCONZ v2 | Proposed |
 | --- | --- |
 | `{"on": false, "bri": N}` turns the lights on (Move to Level with On/Off) | **deviation**: off, as `/lights` already is |
 | An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, as `/lights` |
@@ -66,14 +66,14 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
 
 ## 4. Questions for the owner
 
-1. **The members' state after a group action.** Legacy sets every member's items at once,
+1. **The members' state after a group action.** deCONZ v2 sets every member's items at once,
    unreachable ones too, and a report corrects them later; p4's items are what the device
    said (`state-change-parity.md`). Proposed: each reachable member read back once its
    groupcast is confirmed, paced, its items set from the answers; nothing set at once.
-2. **The "All" group.** Legacy adds every light to it, a write to every light. Proposed: as
-   legacy, since Phoscon's app and rules use `/groups/0`.
+2. **The "All" group.** deCONZ v2 adds every light to it, a write to every light. Proposed: as
+   deCONZ v2, since Phoscon's app and rules use `/groups/0`.
 3. **Phoscon's own keys** (`hidden`, `lightsequence`, `multideviceids`). Proposed: kept and
-   answered with `Accept: vnd.ddel.v1` alone, as legacy.
+   answered with `Accept: vnd.ddel.v1` alone, as deCONZ v2.
 
 Step 1 built 2026-11-27: `GET /groups`, `/groups/<id>`, `groups` in `GET /api/<key>` and a
 light's `config.groups`, from the groups' rows and the lights' `nodes.groups`
@@ -82,11 +82,11 @@ light's `config.groups`, from the groups' rows and the lights' `nodes.groups`
 4. **bri and ct at once on IKEA bulbs.** On the bench (2026-11-27) bulbs 5 and 6 (IKEA)
    given Move to Level with On/Off and Move to Colour Temperature one after the other end
    at bri 3 to 5, whatever bri was asked; each alone lands where asked. `/lights` does the
-   same to one bulb, so it is not the groupcast's. Legacy spaces a group's frames 50 ms apart
+   same to one bulb, so it is not the groupcast's. deCONZ v2 spaces a group's frames 50 ms apart
    (`groupdelay`) and a light's by its task queue, neither waiting for a transition.
    Proposed: a light's or a group's next command sent once the last one's transition has
    passed, for every light; until the owner says, p4 sends a group's frames one after the
-   other as the network takes them, without legacy's 50 ms between them.
+   other as the network takes them, without deCONZ v2's 50 ms between them.
 
 The owner, 2026-11-27, of the plans as a whole: "ok proceed till finished". The
 first three questions above are built as proposed, pending the owner's confirmation, not as
@@ -111,7 +111,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    listed and deleted, its row left `deleted` (2026-11-28).
    On the bench (9d9489d): a group made, bulb 5 added and removed, each command one request
    and one answer, no Default Response back; the group deleted, its row left `deleted` as
-   legacy leaves it. The membership reads learnt nothing; light 8 answers Get Group
+   deCONZ v2 leaves it. The membership reads learnt nothing; light 8 answers Get Group
    Membership with UNSUP_COMMAND, which ends its read.
 3. **The action**: a request to a group address; `PUT /groups/<id>/action` for the keys
    `/lights` serves; `any_on`, `all_on` and the events (`unit.rest_groups`, `sim.model` a
@@ -125,17 +125,17 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    and the group's `any_on` and `all_on` events as they changed; then bri 120 with ct 400 left
    the bulbs at bri 100 and 3, ct 400 (§4.4).
 4. **"All"**, after §4.2. *Built 2026-11-27*, behind `--all-group`, off by default: with it
-   every light is added to the All group as legacy adds each, the group is kept as any other,
+   every light is added to the All group as deCONZ v2 adds each, the group is kept as any other,
    and `/groups/0/action` is served; without it the group is read and left alone, as the
    bench runs (`unit.group`, `unit.rest_groups`, `unit.args`).
 5. **Scenes**: `scenes` kept; create, store, recall, a light's state, delete; `scene-called`
    for a Recall heard (`unit.scene`, `unit.rest_groups` scenes, `sim.model`). *Built
    2026-11-27*, but a light's state in a scene (`…/lights/<lid>/state`) and `scene-called`:
-   the scenes in the model (`model_scene.h`) and legacy's table, rows as legacy writes them;
-   made, stored and recalled by groupcast as legacy's, deleted by Remove Scene to each member,
+   the scenes in the model (`model_scene.h`) and deCONZ v2's table, rows as deCONZ v2 writes them;
+   made, stored and recalled by groupcast as deCONZ v2's, deleted by Remove Scene to each member,
    whose answers the group behaviour takes; a recall's members read back as §4.1 proposes
    (`unit.model_keep`, `unit.group`, `unit.rest_groups`). On the bench (ec7a661): a scene of
-   bulbs 5 and 6 made, its row as legacy writes one; the group dimmed to 60 and the scene
+   bulbs 5 and 6 made, its row as deCONZ v2 writes one; the group dimmed to 60 and the scene
    recalled, both bulbs back at 254 and their colour temperatures; deleted, each bulb's
    Remove Scene answered and its row deleted; no Default Response UNSUP_COMMAND in the run.
 6. **Later**: `DELETE /lights/<id>/groups` and `…/scenes`, a window covering's `open`, cascade

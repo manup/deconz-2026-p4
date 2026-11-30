@@ -6,7 +6,7 @@ This project is a research prototype for an upcoming deCONZ version.
 
 ## Should I try this
 
-No. This is a prototype, it works surprisingly well and can be debugged including the Zigbee stack, but a lot of features like parts of the REST-API and dozens of device quirks from legacy deCONZ are missing. More of these will be part of the p5 prototype. So don't run this with your production network yet. And only for experiments, ideally using a coding agent for debugging.
+No. This is a prototype, it works surprisingly well and can be debugged including the Zigbee stack, but a lot of features like parts of the REST-API and dozens of device quirks from deCONZ v2 are missing. More of these will be part of the p5 prototype. So don't run this with your production network yet. And only for experiments, ideally using a coding agent for debugging.
 
 My testing network for p4 is rather small with just lights, plugs and sensors.
 

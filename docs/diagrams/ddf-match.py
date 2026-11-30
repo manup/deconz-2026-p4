@@ -51,9 +51,9 @@ def build():
     yc = yg + 24
     cw = (W - 2 * MX - 2 * 48) / 3.0
     cx = [MX + i * (cw + 48) for i in range(3)]
-    f.block(cx[0], yc, cw, BH, "legacy's, Gold", 'read first: chosen so far')
-    f.block(cx[1], yc, cw, BH, "legacy's, Gold", 'no better than the first: passed over')
-    f.block(cx[2], yc, cw, BH, "the user's, Gold", "the user's over legacy's: chosen", 'amb')
+    f.block(cx[0], yc, cw, BH, "deCONZ v2's, Gold", 'read first: chosen so far')
+    f.block(cx[1], yc, cw, BH, "deCONZ v2's, Gold", 'no better than the first: passed over')
+    f.block(cx[2], yc, cw, BH, "the user's, Gold", "the user's over deCONZ v2's: chosen", 'amb')
     ym = yc + BH / 2.0
     for a, b in zip(cx, cx[1:]):
         f.arrow([(a + cw + 2, ym), (b - 2, ym)])

@@ -2,9 +2,9 @@
 
 ## Overview
 
-The REST module is deCONZ's REST API. It reads the model to answer HTTP requests, in the same JSON legacy deCONZ sends, so existing apps keep working.
+The REST module is deCONZ's REST API. It reads the model to answer HTTP requests, in the same JSON deCONZ v2 sends, so existing apps keep working.
 
-![Three thread bands side by side, the core thread the widest, in the middle. rest_actor, highlighted, sits on the core thread with the supervisor above it and core_actor, which runs the model, at the bottom; between them are the module's helpers and its resources, which reach core_actor by plain calls to read the model and ask for commands. Everything outside the core thread is reached only through rest_actor's messages: the http actor on the left, which brings requests from REST clients over HTTP and WebSocket and takes answers and events back, and the store on the right, which reads the keys from zll.db's auth table and writes new ones. zll.db is shared with legacy deCONZ.](../images/rest-overview.png)
+![Three thread bands side by side, the core thread the widest, in the middle. rest_actor, highlighted, sits on the core thread with the supervisor above it and core_actor, which runs the model, at the bottom; between them are the module's helpers and its resources, which reach core_actor by plain calls to read the model and ask for commands. Everything outside the core thread is reached only through rest_actor's messages: the http actor on the left, which brings requests from REST clients over HTTP and WebSocket and takes answers and events back, and the store on the right, which reads the keys from zll.db's auth table and writes new ones. zll.db is shared with deCONZ v2.](../images/rest-overview.png)
 
 The module runs on the core thread, next to the model. So it reads the model with plain calls and keeps no copy of it. Everything on other threads it reaches by messages, and only rest_actor sends or takes them.
 
@@ -12,13 +12,13 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_actor** handles every message. It also holds the table of resources: to add one, write its call function and add a line to that table.
 
-**rest_keys** holds the API keys in memory. They come from zll.db's `auth` table, and a new key goes back there, so legacy deCONZ and p4 accept the same keys.
+**rest_keys** holds the API keys in memory. They come from zll.db's `auth` table, and a new key goes back there, so deCONZ v2 and p4 accept the same keys.
 
 **rest_api** is the contract between rest_actor and a resource. A resource gets a request and writes its answer. Errors that every resource can return are written here, once.
 
 **rest_devices_api** answers everything under `/devices`: the devices, their commands, and the requests those commands start. **rest_devices** writes the JSON for it. It needs no threads, so tests call it directly.
 
-**rest_lights_api** and **rest_sensors_api** answer `/lights` and `/sensors` as legacy deCONZ does; **rest_lights** and **rest_sensors** write a light or a sensor from its sub-device's items. **rest_resource_json** holds what every legacy resource's object shares: its keys, their order, its etag and its event. **rest_id** reads, writes and orders legacy's ids as text. A path of `/lights`, `/sensors`, `/groups`, `/rules` or `/schedules` is routed by api_path's table of legacy's paths, and every call of one dispatched alike: a write carried out by api_write, which gives back legacy's answers for REST to write out, a GET of an object api_state finds answered by the resource's module from what the call reads, which the actor gathers once a call.
+**rest_lights_api** and **rest_sensors_api** answer `/lights` and `/sensors` as deCONZ v2 does; **rest_lights** and **rest_sensors** write a light or a sensor from its sub-device's items. **rest_resource_json** holds what every deCONZ v2 resource's object shares: its keys, their order, its etag and its event. **rest_id** reads, writes and orders deCONZ v2's ids as text. A path of `/lights`, `/sensors`, `/groups`, `/rules` or `/schedules` is routed by api_path's table of deCONZ v2's paths, and every call of one dispatched alike: a write carried out by api_write, which gives back deCONZ v2's answers for REST to write out, a GET of an object api_state finds answered by the resource's module from what the call reads, which the actor gathers once a call.
 
 **rest_aps** keeps the APS indications and requests waiting for their events, at most 20 a second, writes each one's event and reads a socket's `{"aps": true}` or `{"aps": false}`. It needs no threads either.
 
@@ -42,16 +42,16 @@ An event is written as soon as the model reports it, because the request is gone
 
 ### APS events
 
-A client on legacy's stream that sends `{"aps": true}` gets an event for each APS indication the model receives and each APS request it sends, for the web app's network map. core_actor hands rest_actor each one while any socket wants them, and none while none does. At most 20 a second become events, sent after any events that must arrive, and only while the store has room to spare; the rest are dropped and counted.
+A client on deCONZ v2's stream that sends `{"aps": true}` gets an event for each APS indication the model receives and each APS request it sends, for the web app's network map. core_actor hands rest_actor each one while any socket wants them, and none while none does. At most 20 a second become events, sent after any events that must arrive, and only while the store has room to spare; the rest are dropped and counted.
 
 ## Rules
 
 - rest stays on the core thread. Its resources call core_actor directly; on any other thread that is a data race.
 - Every request gets exactly one answer, even an error. The answer also hands back the body slot the http actor lent.
-- Answers and errors keep legacy deCONZ's JSON, because existing apps parse it.
-- Handled events go only to the requests stream. Legacy clients on the other sockets don't know them.
-- APS events go only to the sockets that asked for them, as droppable events: a legacy client never sees one.
-- p4 only adds rows to the `auth` table and keeps legacy's columns, so legacy deCONZ can still read the keys.
+- Answers and errors keep deCONZ v2's JSON, because existing apps parse it.
+- Handled events go only to the requests stream. deCONZ v2 clients on the other sockets don't know them.
+- APS events go only to the sockets that asked for them, as droppable events: a deCONZ v2 client never sees one.
+- p4 only adds rows to the `auth` table and keeps deCONZ v2's columns, so deCONZ v2 can still read the keys.
 - A key is made only for a request from this host whose Host is `localhost` or `127.0.0.1`.
 - A key is never logged.
 - rest starts before the http actor and reports started only once the keys are loaded. The other way round, the port opens with no keys and every request is refused.

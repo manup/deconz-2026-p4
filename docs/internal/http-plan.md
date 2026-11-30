@@ -2,16 +2,16 @@
 
 2026-11-18. Written for the owner to decide on, as `ddf-js-survey.md` was, and decided
 the same day: §8 holds the owner's answers. **After reading** you know what
-legacy deCONZ does on the wire, the shape of M5's http actor and REST layer, how HTTPS
+deCONZ v2 does on the wire, the shape of M5's http actor and REST layer, how HTTPS
 and a reverse proxy fit it, and the steps.
 
-Legacy is deCONZ `d35ca41` and de_web `ebb7216` (2026-11-14), paths below relative to
+deCONZ v2 is deCONZ `d35ca41` and de_web `ebb7216` (2026-11-14), paths below relative to
 `deconz/src`. What was read is marked with its file and line; the five claims the
 design rests on were read twice (§1, ✓).
 
-## 1. What legacy does
+## 1. What deCONZ v2 does
 
-| Subject | Legacy | |
+| Subject | deCONZ v2 | |
 | --- | --- | --- |
 | HTTP | a Qt `QTcpServer` (`zm_http_server.h:37`), port `--http-port` or `config.ini`'s `http/port`, compiled default 8080 (80 on Windows), the systemd units pass 80; a port that fails tries 80, 8080, 8090, 9042; bound to `--http-listen`, default `0.0.0.0`, IPv4 only | |
 | HTTPS | a port of its own, `--https-port` (443), `--https-cert`, `--https-key`, else `<appdata>/cert.pem` and `key.pem`, made self-signed when missing (RSA 4096, CN=localhost); libssl opened at run time; served by a thread of its own that **relays every TLS client in plain text to `127.0.0.1:<httpPort>`** (`zm_http_server.cpp:212`); its bind ignores the address (`n_tcp_unix.c:130`) | ✓ |
@@ -28,12 +28,12 @@ design rests on were read twice (§1, ✓).
 
 What follows from it:
 
-- **Every HTTPS client is local to legacy**, as is every client behind a proxy on the
+- **Every HTTPS client is local to deCONZ v2**, as is every client behind a proxy on the
   same host: both reach the REST code from 127.0.0.1, and with nginx's default upstream
   `Host` (`127.0.0.1:8080`) a key can be made without the link button.
 - **Behind a TLS proxy on 443, Phoscon opens `wss://host:<websocketport>`**, the HTTP
   port, which the proxy does not serve: `/config` has to say 443 to that client.
-- The upgrade on the HTTP port, legacy's default, is what lets one proxied port carry
+- The upgrade on the HTTP port, deCONZ v2's default, is what lets one proxied port carry
   both. It stays the default.
 - `GET /<anything ending in>deCONZ.tar.gz` serves the data directory's backup without
   authorisation (`zm_http_client.cpp:722`). p4 serves it behind authorisation (§8).
@@ -67,9 +67,9 @@ What follows from it:
   call the store's room, sends what was written and answers 503 or 500 when it does not
   fit or fails. Each resource under `/api/<key>/` is a row of its table, its name and its
   module: `rest_devices_api.c` for `/devices`. The module parses the paths after its
-  name (`RestDevices_Route`, pure) and answers in JSON, with legacy's errors from
+  name (`RestDevices_Route`, pure) and answers in JSON, with deCONZ v2's errors from
   `rest_api.h`. A path it has not, or a method it has not, it hands back, and the actor
-  answers legacy's "not available". A legacy resource to come is one module and one row.
+  answers deCONZ v2's "not available". A deCONZ v2 resource to come is one module and one row.
 - **A request is a notification, not an AM request**: the service answers requests
   itself after 400 ms (R5), and a full GET of a large network, or a write the model
   waits on the network for, may take longer. The http actor arms its own deadline per
@@ -80,12 +80,12 @@ What follows from it:
   lends a job. Two size classes, named constants: 32 slots of 16 KiB and 4 of 1 MiB,
   4.5 MiB in all, within the memory budget (`coding-rules.md` §4). An answer that does not fit its
   small slot is retried once in a large one; one that fits neither, or finds none free,
-  is a 503 with legacy's error JSON, logged and counted. Never cut.
+  is a 503 with deCONZ v2's error JSON, logged and counted. Never cut.
 - **The io thread polls**: `Pl_Poll` over the sockets with a 5 ms timeout, then drains
   its queue, as net0 turns every 5 ms; 5 ms is then the worst added latency of a
   WebSocket event and the idle cost a wake-up each 5 ms. R1 on the actor service's
   branch (a queue wait with a limit, or a wake-up the poll sees) is what removes it.
-- **JSON is written by a writer of our own on `U_SStream`** (`coding-rules.md` §8), as CJ only parses. Objects are written in legacy's key order, sorted as a QMap sorts its
+- **JSON is written by a writer of our own on `U_SStream`** (`coding-rules.md` §8), as CJ only parses. Objects are written in deCONZ v2's key order, sorted as a QMap sorts its
   `QString` keys, so the compat suite compares bodies octet for octet; the writer
   refuses a key out of order in the suites. Numbers as `Json::serialize` writes them
   (to be read before step 7: its double format).
@@ -96,7 +96,7 @@ Memory (G11), all static, sized by named constants:
 | --- | --- |
 | connections | 64, of them at most 16 TLS (the bound on OpenSSL's heap, `architecture.md` §6); each a 16 KiB input buffer and a 16 KiB output ring |
 | body slots | 32 × 16 KiB, 4 × 1 MiB |
-| a request head | 8 KiB, at most 64 header lines: the 2048 octets of legacy are short behind a proxy that adds its own |
+| a request head | 8 KiB, at most 64 header lines: the 2048 octets of deCONZ v2 are short behind a proxy that adds its own |
 | a request body | 64 KiB (a REST body); uploads later, streamed |
 | WebSocket | an event that must arrive 16 KiB at most, copied to each client's 16 KiB queue; one that replaces the last sent from its slot, at most 4 slots the events' |
 
@@ -106,20 +106,20 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
 
 - **Listeners**, each an address, a port and whether it is TLS: the HTTP port, the
   HTTPS port, and the ws port when `--ws-port` names one. Every one takes the WebSocket
-  upgrade. Legacy's options and their defaults are kept (`architecture.md` §7): `--http-port`,
+  upgrade. deCONZ v2's options and their defaults are kept (`architecture.md` §7): `--http-port`,
   `--http-listen`, `--https-port`, `--https-cert`, `--https-key`, `--ws-port`,
   `--allow-local`, and `--http-root` accepted unused (§8); the HTTP port's fallbacks
-  as legacy's. Without `--http-listen`, each port listens on IPv4 and IPv6 (§8).
+  as deCONZ v2's. Without `--http-listen`, each port listens on IPv4 and IPv6 (§8).
 - **TLS terminates in the http actor**, on the same connection as the plain one, with
   `tls.h` between the socket and the parser (`architecture.md` §6). No relay: an HTTPS client keeps
   its own address, and `wss://` on the HTTPS port works directly. No OpenSSL, no HTTPS,
-  logged, as `architecture.md` §6 says; legacy's certificate files and its self-signed one when they are
+  logged, as `architecture.md` §6 says; deCONZ v2's certificate files and its self-signed one when they are
   missing (`Tls_MakeSelfSigned`).
 - **Each connection is a pure state machine** (`http_conn.c`, G7), time a parameter:
   TLS handshake, reading the head, reading the body, waiting for the answer, writing,
   open as a WebSocket, closing. Its timeouts are deadlines from the state's start, not
   timers restarted on every octet: 10 s for a TLS handshake and for a whole head, 10 s
-  idle between requests as legacy's, 30 s for a body.
+  idle between requests as deCONZ v2's, 30 s for a body.
 - **HTTP/1.1 as RFC 9112 asks**: requests one after another on a kept connection,
   pipelined ones answered in order; a chunked body read; `Expect: 100-continue`
   answered; HEAD answered as GET without the body; an absolute-form target taken; a
@@ -128,8 +128,8 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   be off), the `Upgrade` token compared without case, frames fragmented and unmasked
   as the RFC says, close codes; a ping every 30 s, which keeps an idle socket open
   through a proxy (nginx closes one after 60 s); a client whose ring is full is closed
-  with 1008, logged and counted (legacy buffers without bound).
-- **One port for the page, the API and the WebSocket**, as legacy's (the owner,
+  with 1008, logged and counted (deCONZ v2 buffers without bound).
+- **One port for the page, the API and the WebSocket**, as deCONZ v2's (the owner,
   2026-11-20: "ideally this could all run on the same port, webapp, rest api and
   websocket", then "it's good to just expose minimal ports"). Phoscon's web app is not
   served (§8); p4's own page, the owner's live overview (`webapp-plan.md`), is a site
@@ -137,11 +137,11 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   path: a GET or HEAD of one of the page's files, its; `/stats`, a WebSocket's too, its
   handler's; every other path, method and upgrade the API's, so a client's socket on
   `/`, as Phoscon and Home Assistant open it, is the API's. Each answer carries its
-  site's headers, the page's Content-Security-Policy or legacy's CORS origin, and
+  site's headers, the page's Content-Security-Policy or deCONZ v2's CORS origin, and
   each site's events go to its own sockets from slots of its own, so the snapshot and
   the API's events do not wait for each other. The page has no port of its own
   (`webapp-plan.md` §6).
-  The backup legacy serves at `…deCONZ.tar.gz` comes with the REST routes, behind
+  The backup deCONZ v2 serves at `…deCONZ.tar.gz` comes with the REST routes, behind
   authorisation (§8).
 
 ## 4. Behind a reverse proxy
@@ -149,7 +149,7 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
 - **Trusted proxies are named**, `--http-trusted-proxy=<address>[/<prefix>],…`, none by
   default. Only from a peer among them are `Forwarded` (RFC 7239) and
   `X-Forwarded-For`, `-Proto`, `-Host`, `-Port` and `-Prefix` read; from any other peer
-  they are ignored, as legacy ignores them all.
+  they are ignored, as deCONZ v2 ignores them all.
 - **Each request gets its public view**: the client's address, the scheme, the host,
   the port and a path prefix, from the peer and the socket, or from those headers of a
   trusted proxy. Everything that names the gateway to a client takes it from the view:
@@ -157,20 +157,20 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   `description.xml`. One module, pure, with a unit suite of real proxies' heads.
 - **Local is decided on the view**, not on the socket: a request is local only when its
   client is the loopback and it came neither through TLS from elsewhere nor through a
-  proxy with a client elsewhere. That closes legacy's hole (§1) for HTTPS at once, and
+  proxy with a client elsewhere. That closes deCONZ v2's hole (§1) for HTTPS at once, and
   for a same-host proxy once it is named trusted; an untrusted peer that sends
   forwarding headers is never local (§8).
-- **One port carries all**: the upgrade on the HTTP port, as legacy's default, is what a
+- **One port carries all**: the upgrade on the HTTP port, as deCONZ v2's default, is what a
   proxy forwards, with no second location for the socket.
 
 ## 5. Kept and changed
 
-The full list goes into `docs/internal/http-parity.md`, begun with step 1's JSON, a row per legacy
+The full list goes into `docs/internal/http-parity.md`, begun with step 1's JSON, a row per deCONZ v2
 behaviour with its file and line, as `interview-parity.md` and `binding-parity.md` are
-kept. What G4 needs is the wire as clients see it; where legacy breaks HTTP, p4 does
+kept. What G4 needs is the wire as clients see it; where deCONZ v2 breaks HTTP, p4 does
 not, and says so:
 
-| Legacy | p4 |
+| deCONZ v2 | p4 |
 | --- | --- |
 | HEAD answered as OPTIONS | answered as GET without the body |
 | a pipelined request swallowed into the previous body | each answered, in order |
@@ -183,7 +183,7 @@ not, and says so:
 | IPv4 only by default | IPv4 and IPv6 by default |
 | the backup served to anyone | to an authorised request only |
 | the web app's files, with a session hash | not served |
-| JSON keys sorted, headers as legacy writes them | the same octets for bodies; headers equal by RFC, not by octet (no space after `ETag:` in legacy) |
+| JSON keys sorted, headers as deCONZ v2 writes them | the same octets for bodies; headers equal by RFC, not by octet (no space after `ETag:` in deCONZ v2) |
 
 ## 6. Tests
 
@@ -196,7 +196,7 @@ not, and says so:
   (`testing.md` §2), with `pl_net.h` and `tls.h` clients: keep-alive, pipelining, TLS,
   the upgrade on each listener, slow and trickling clients cut at their deadlines, a full
   ring, every pool refused and counted.
-- **compat** (the level planned for M5): the answers of legacy deCONZ on the bench,
+- **compat** (the level planned for M5): the answers of deCONZ v2 on the bench,
   recorded once per route and compared octet for octet for bodies, by RFC for heads.
 - **bench**: Phoscon App and Home Assistant against p4, directly and behind nginx,
   installed with Homebrew when needed (§8); none was on the bench on 2026-11-18.
@@ -235,24 +235,24 @@ Each ends green in the three builds, as M4's did.
    events and answers are objects of the store (§9): a socket's queue holds their ids,
    32 at most, and the slots, 4 of 16 KiB, hold the requests' bodies only.
 7. the rest actor: the request and answer messages, the body slots, the router, the
-   error shapes, legacy's `auth` table (`apikey`, `devicetype`, `createdate`,
-   `lastusedate`) through the store, with the digests legacy's authorisation takes:
+   error shapes, deCONZ v2's `auth` table (`apikey`, `devicetype`, `createdate`,
+   `lastusedate`) through the store, with the digests deCONZ v2's authorisation takes:
    SHA-256 and its HMAC for the challenge, and MD5-crypt (`$1$`), as `crypt()` makes the
    `gwpassword` kept in zll.db (`crypto/password.cpp`); `POST /api` with the link button, `GET /api/config`,
    `GET /api/<key>/config`; the compat level begun. **Begun 2026-11-20** (the owner: "lets
    do the rest actor and /devices"): the API's site on `--http-port`, 8080, every method
-   with its body, legacy's preflight and origin; the rest actor on core, its router,
-   legacy's errors, the keys of the `auth` table and a key made from this host
+   with its body, deCONZ v2's preflight and origin; the rest actor on core, its router,
+   deCONZ v2's errors, the keys of the `auth` table and a key made from this host
    (`http-parity.md`); `/devices` (`state-change-parity.md`). Left for later: the link
    button, Basic and the challenge with their digests, `/config`, the ETag, the 64
    connections (32 now, as the events' masks are of 32 bits), and the compat level, whose
-   recordings need legacy deCONZ on the stick, so a switch-over the owner schedules.
+   recordings need deCONZ v2 on the stick, so a switch-over the owner schedules.
    The page joined the API's port the same day (§3).
-8. events: the model's item changes as legacy's `changed` events for lights and sensors,
+8. events: the model's item changes as deCONZ v2's `changed` events for lights and sensors,
    `websocketnotifyall` honoured: the WebSocket "basic". A site's events go to every
    socket of the site, and a site is known by its handler (§3), so a socket of the
-   API's for a request's "handled" event would have the legacy stream's events, and the
-   legacy stream its: a legacy client such as pydeconz fails on an event it does not
+   API's for a request's "handled" event would have the deCONZ v2 stream's events, and the
+   deCONZ v2 stream its: a deCONZ v2 client such as pydeconz fails on an event it does not
    know. **Built 2026-11-20** (the owner: "Ok let's fix these"): a site's sockets are of
    streams, the handler naming a socket's in its 101 and each event the stream it goes
    to (`http_msg.h`), a latest event of the site's own stream alone; the rest actor
@@ -263,7 +263,7 @@ Each ends green in the three builds, as M4's did.
 9. the bench, direct and behind a proxy.
 
 Then `/devices` (G4) extended with writes and commands, each a state change in the
-model (`state-change-parity.md`), and the legacy resources one by one on top of it
+model (`state-change-parity.md`), and the deCONZ v2 resources one by one on top of it
 (§8, 2026-11-19); the backup behind authorisation (§8), discovery (`description.xml`,
 SSDP) as an actor of its own.
 
@@ -273,16 +273,16 @@ SSDP) as an actor of its own.
 | --- | --- |
 | the shape of §2, and with it `docs/internal/plan.md` Q16 and Q14 for the io thread | as proposed: "as you suggest, I like the plan so far" |
 | local, behind TLS and proxies | as §4 proposes: "we can change later if it is a problem" |
-| IPv6 | "both ipv4 and ipv6" by default, where legacy's `0.0.0.0` takes IPv4 alone |
+| IPv6 | "both ipv4 and ipv6" by default, where deCONZ v2's `0.0.0.0` takes IPv4 alone |
 | a proxy on the bench | "nginx is fine": installed with Homebrew when the bench step or its fixtures need it |
 | the backup at `…deCONZ.tar.gz` | "behind auth is better" |
-| a write's answer (2026-11-19) | as legacy's, at once, its outcome told later: "Yes Rest api should keep mostly the same to not break clients. I'd internally use the StateChange fully since the concept is sound but can be improved" (`state-change-parity.md`) |
-| the legacy resources and `/devices` (2026-11-19) | "the legacy api should ideally be mapped on top of the modern /devices api which aims for a clean implementation but needs to be extended with commands and similar functionality" |
+| a write's answer (2026-11-19) | as deCONZ v2's, at once, its outcome told later: "Yes Rest api should keep mostly the same to not break clients. I'd internally use the StateChange fully since the concept is sound but can be improved" (`state-change-parity.md`) |
+| the deCONZ v2 resources and `/devices` (2026-11-19) | "the legacy api should ideally be mapped on top of the modern /devices api which aims for a clean implementation but needs to be extended with commands and similar functionality" |
 | the web app | "ignore web ap for now, we'll make a new one on our own later on": Phoscon's is not served, so its static files and the session hash are not M5's. The new one has begun as a live overview on port 3700, read only (the owner, the same day; `webapp-plan.md`) |
 
 ## 9. The store of what HTTP sends (2026-11-23)
 
-An answer had to fit one 64 KiB slot, so legacy's full state, `/lights` and `/sensors` of
+An answer had to fit one 64 KiB slot, so deCONZ v2's full state, `/lights` and `/sensors` of
 a large network would not have fitted, and slots and queues held 1.1 MB whether used or
 not. The owner, after a review: "lets explore a different approach, a shared bump
 allocator for http/rest/websockets"; after answers in chunks, an arena and a ring
@@ -308,7 +308,7 @@ and "ok lets implement this in a feature branch".
   and a short one over the entries, held by every read of a piece. The http actor never
   writes, so never waits for a writer.
 - **Sizes**: 2 MiB by default, for one or two clients at once of a network of up to 350
-  devices, whose full state in legacy's shape is estimated at 0.5 to 1 MB (one device of
+  devices, whose full state in deCONZ v2's shape is estimated at 0.5 to 1 MB (one device of
   p4's `/devices` is 0.4 to 1.1 KB on the bench); a build may raise it
   (`DECONZ_HTTP_STORE_BYTES`). An answer that does not fit is 503 with `Retry-After: 1`.
 - **In steps**, on a branch merged the same day: the store; bodies in pieces in the

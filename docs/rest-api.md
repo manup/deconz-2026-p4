@@ -2,13 +2,13 @@
 
 ## Overview
 
-This page lists legacy deCONZ's REST API calls and says, for each one, whether deCONZ p4 serves it.
+This page lists deCONZ v2's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Nine amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; and the event stream, which tells lights', sensors' and groups' changes. Under them, nine dashed blocks are not served yet: every other legacy resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Nine amber blocks on top are partly served: /api, where a key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; and the event stream, which tells lights', sensors' and groups' changes. Under them, nine dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
 
-A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules and rules, and follow lights', sensors' and groups' changes on the event stream. Nothing else from legacy works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make a key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules and rules, and follow lights', sensors' and groups' changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
-Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where legacy takes both.
+Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
 A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve answers 404: error 3 for a GET, error 4 for any other method.
 
@@ -63,7 +63,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| any call on `/scenes` | Legacy answers `{}`; scenes are under `/groups` | not served |
+| any call on `/scenes` | deCONZ v2 answers `{}`; scenes are under `/groups` | not served |
 
 ## /sensors
 
@@ -127,7 +127,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 | `GET /capabilities` | Read how many more lights, sensors and groups fit | not served |
 | `GET /info/timezones` | List the time zones | not served |
 | `GET /userparameter`, `GET`, `POST`, `PUT` and `DELETE /userparameter/<name>` | Store a client's own values | not served |
-| `GET /gateways`, `GET /gateways/<id>`, `PUT /gateways/<id>/state`, `POST` and `DELETE /gateways/<id>/cascadegroup` | Link other gateways; only in legacy builds with `USE_GATEWAY_API` | not served |
+| `GET /gateways`, `GET /gateways/<id>`, `PUT /gateways/<id>/state`, `POST` and `DELETE /gateways/<id>/cascadegroup` | Link other gateways; only in deCONZ v2 builds with `USE_GATEWAY_API` | not served |
 
 ## WebSocket
 
@@ -137,7 +137,7 @@ A call with a key p4 doesn't know answers 403, error 1. A call p4 doesn't serve 
 
 ## New calls
 
-These calls are new: legacy deCONZ has none of them. They are a draft, open for comment, so their paths and answers may still change.
+These calls are new: deCONZ v2 has none of them. They are a draft, open for comment, so their paths and answers may still change.
 
 | Call | What it does | p4 |
 | --- | --- | --- |

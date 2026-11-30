@@ -2,7 +2,7 @@
 
 ## Overview
 
-The device layer decides what happens to each device on the network. It interviews a device that joins, matches it to its DDF, binds it, reads its items and carries out REST commands. It behaves like legacy deCONZ, the older program p4 replaces, so a device acts the same under both.
+The device layer decides what happens to each device on the network. It interviews a device that joins, matches it to its DDF, binds it, reads its items and carries out REST commands. It behaves like deCONZ v2, the older program p4 replaces, so a device acts the same under both.
 
 ![The device layer as a band in the middle, its neighbours above and below. Above, the core actor hands it the network's events and the time, and takes back the requests to send and the layer's events through its sink. Beside the core actor, the REST API sends commands and cancels through the core actor, and reads the commands on offer and the open requests straight from the layer. Inside the band, one entry part hands each frame, confirm and deadline to its concern. Four of the concerns are a file of glue over a pure machine, and the four machines are highlighted: interview, bind round, item read and state change. The neighbour round, the frame parsing and the match have no machine; the match sits below the round, above the DDFs it reads. Below the band, the layer sets the model's tables, frames its messages with the ZCL and ZDP codecs, reads the DDFs without changing them, and runs their scripts through js.](../images/device-overview.png)
 

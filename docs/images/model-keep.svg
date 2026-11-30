@@ -11,7 +11,7 @@
 <text class="f-id" x="818" y="216.5" text-anchor="middle">tables</text>
 <rect class="f-blk" x="136" y="118" width="132" height="52" rx="2"/>
 <text class="f-id" x="202" y="141" text-anchor="middle">model_keep</text>
-<text class="f-sub" x="202" y="157" text-anchor="middle">reads legacy's rows</text>
+<text class="f-sub" x="202" y="157" text-anchor="middle">reads deCONZ v2 rows</text>
 <rect class="f-amb" x="296" y="118" width="132" height="52" rx="2"/>
 <text class="f-aid" x="362" y="141" text-anchor="middle">the load</text>
 <text class="f-asub" x="362" y="157" text-anchor="middle">every kept device</text>
@@ -38,7 +38,7 @@
 <text class="f-asub" x="362" y="293" text-anchor="middle">one device's rows</text>
 <rect class="f-blk" x="136" y="254" width="132" height="52" rx="2"/>
 <text class="f-id" x="202" y="277" text-anchor="middle">model_keep</text>
-<text class="f-sub" x="202" y="293" text-anchor="middle">writes as legacy does</text>
+<text class="f-sub" x="202" y="293" text-anchor="middle">writes as deCONZ v2</text>
 <path class="f-out" d="M775 280 L750 280" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M615 280 L590 280" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M455 280 L430 280" marker-end="url(#a-ink)"/>
@@ -52,5 +52,5 @@
 <rect class="f-band" x="287.68" y="345" width="18" height="12" rx="1"/>
 <text class="f-sub" x="313.68" y="354">the thread it runs on</text>
 <rect class="f-keep" x="448.56" y="345" width="18" height="12" rx="1"/>
-<text class="f-sub" x="474.56" y="354">legacy's file</text>
+<text class="f-sub" x="474.56" y="354">deCONZ v2's file</text>
 </svg>

@@ -20,7 +20,7 @@ beside it, since 2026-11-20; 3700 is no longer its default.
 So: one page, read only, for the owner, that shows what p4 holds and uses while it
 runs, from the http actor of `http-plan.md` on a port of its own. It is the start of
 the web app that `http-plan.md` §8 left for later, not Phoscon's: the REST API on the
-HTTP port stays legacy's, and this page uses none of it. What is still open is in §9.
+HTTP port stays deCONZ v2's, and this page uses none of it. What is still open is in §9.
 
 ## 1. What it shows
 
@@ -292,7 +292,7 @@ brings its page.
 - **What an item is, from p4.** A DDF's item, merged with its generic item, says its
   datatype, its access (R, W, RW), whether it is public, and its range; p4 compiles
   that (`DdfItem`) and the model checks values against its range, from p4's own item
-  files, which carry legacy's descriptor table's ranges (`item-definitions.md`). So the page takes an item's description from p4,
+  files, which carry deCONZ v2's descriptor table's ranges (`item-definitions.md`). So the page takes an item's description from p4,
   as p4 enforces it, never from a copy of the DDF JSON: a catalogue of the items p4
   knows, `{id, type, access, public, range, values}`, fetched once, as the DDFs do not
   change while it runs. `values`, an enumeration's choices, are in 12 generic items
@@ -313,10 +313,10 @@ brings its page.
   is never skipped as a snapshot may be.
 - **Control writes with a key pasted.** A write goes through the REST API on the HTTP
   port with a key, as Phoscon's do. The owner, 2026-11-24, of how the page has one,
-  choosing "Paste a key" over legacy's login (HTTP Basic with the gateway's password)
+  choosing "Paste a key" over deCONZ v2's login (HTTP Basic with the gateway's password)
   and write routes of the page's own: the page asks for a key once and keeps it in the
   browser (`localStorage`); without one it shows the controls' place and sends nothing.
-  Legacy's login stays open (`http-parity.md`).
+  deCONZ v2's login stays open (`http-parity.md`).
 - **Where the controls are**, the owner, 2026-11-24, choosing "Devices table + header"
   over a page a device: in a light's row of the Devices table, a switch for on and off,
   sliders for brightness and colour temperature where its sub-device is offered those
@@ -358,7 +358,7 @@ brings its page.
 2026-11-25 (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway").
 
 A port that cannot be bound is logged and left out; p4 runs on. `--http-root`
-stays legacy's, accepted and unused (`http-plan.md` §3). `architecture.md` §7 gets
+stays deCONZ v2's, accepted and unused (`http-plan.md` §3). `architecture.md` §7 gets
 both rows when they land.
 
 ## 7. Tests

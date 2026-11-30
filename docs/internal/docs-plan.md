@@ -43,6 +43,10 @@ current fact only.
 The project's own pages are `docs/internal/`, `plan.md` and `status.md` among them, and the
 architecture's module figure is the map of the modules (2026-11-25).
 
+The deCONZ this tree follows is deCONZ v2, never "legacy" (the owner, 2026-11-30: "in code,
+comments and the docs legacy deCONZ should be called deCONZ v2 to make it clear which major
+version we refer to"); the owner's words quoted keep theirs.
+
 The owner, 2026-11-25, on contributions: "its a prototype, no contribution but open
 source". The README says so.
 

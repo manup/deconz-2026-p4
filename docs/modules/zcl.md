@@ -26,14 +26,14 @@ Only the type says where a value ends. After a value of unknown length the next 
 
 ### Strings as text
 
-![Two flows, left to right. A character string: its octets, with the NULs at the end dropped, go to legacy's UTF-8 test, which is highlighted. If the test passes, the text is UTF-8 up to the first NUL, with ill-formed parts as U+FFFD. If not, a Latin-1 test asks whether every octet is printable. If yes, the octets are read as Latin-1 and made UTF-8, a no-break space becoming a space and a soft hyphen a minus. If no, the text is "0x" and the octets in hex. An octet string keeps its NULs and goes to legacy's own octet test, also highlighted. If the test passes, the text is UTF-8 up to the first NUL. If not, it is "0x" and every octet in hex, NULs included.](../images/zcl-text.png)
+![Two flows, left to right. A character string: its octets, with the NULs at the end dropped, go to deCONZ v2's UTF-8 test, which is highlighted. If the test passes, the text is UTF-8 up to the first NUL, with ill-formed parts as U+FFFD. If not, a Latin-1 test asks whether every octet is printable. If yes, the octets are read as Latin-1 and made UTF-8, a no-break space becoming a space and a soft hyphen a minus. If no, the text is "0x" and the octets in hex. An octet string keeps its NULs and goes to deCONZ v2's own octet test, also highlighted. If the test passes, the text is UTF-8 up to the first NUL. If not, it is "0x" and every octet in hex, NULs included.](../images/zcl-text.png)
 
-The DDFs were written against legacy deCONZ, so a script gets the same text legacy deCONZ gave it. Legacy's UTF-8 tests are looser than the standard: text the standard rejects can pass them, and its ill-formed parts then become U+FFFD.
+The DDFs were written against deCONZ v2, so a script gets the same text deCONZ v2 gave it. deCONZ v2's UTF-8 tests are looser than the standard: text the standard rejects can pass them, and its ill-formed parts then become U+FFFD.
 
 ## Rules
 
-- String text and the Xiaomi walk read as legacy deCONZ does, even where the specification differs. The Xiaomi walk keeps legacy's type lengths, not the frame reader's. The test fixtures hold legacy's answers, so a "fix" toward the specification changes what DDF scripts see.
-- Writing is where the codec differs from legacy on purpose: a number its type can't hold is refused, never cut to fit.
+- String text and the Xiaomi walk read as deCONZ v2 does, even where the specification differs. The Xiaomi walk keeps deCONZ v2's type lengths, not the frame reader's. The test fixtures hold deCONZ v2's answers, so a "fix" toward the specification changes what DDF scripts see.
+- Writing is where the codec differs from deCONZ v2 on purpose: a number its type can't hold is refused, never cut to fit.
 - An attribute read one at a time points into the caller's frame, so the frame must outlive it.
 - A new parser reads through a bounded stream and gets a fuzz target, because every octet a device sends is untrusted.
 
@@ -44,7 +44,7 @@ cd build
 ctest -R zcl_codec
 ```
 
-This runs the codec's unit test, and its fuzz target on fixed inputs. The cluster library tests take the files in `test/fixtures/zcl` as arguments, so run them through ctest. Those files are legacy deCONZ's answers to the same octets; `test/fixtures/zcl/README.md` says how they were made.
+This runs the codec's unit test, and its fuzz target on fixed inputs. The cluster library tests take the files in `test/fixtures/zcl` as arguments, so run them through ctest. Those files are deCONZ v2's answers to the same octets; `test/fixtures/zcl/README.md` says how they were made.
 
 ## Related docs
 
@@ -52,5 +52,5 @@ This runs the codec's unit test, and its fuzz target on fixed inputs. The cluste
 - [device](device.md): the module that sends and reads every frame.
 - [zdp](zdp.md): the device profile's frames.
 - [Zigbee frames, in and out](../flows/zigbee.md): a frame's way through p4 in both directions.
-- [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [read parity](../internal/read-parity.md), [state change parity](../internal/state-change-parity.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match legacy deCONZ.
+- [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [read parity](../internal/read-parity.md), [state change parity](../internal/state-change-parity.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match deCONZ v2.
 - The headers: `zcl_codec.h` and `zcl_spec.h` in `src/zcl`.

@@ -1,10 +1,10 @@
 # The public release: what parity still needs
 
-2026-11-29. What p4 lacks before it is made public, measured against legacy deCONZ:
+2026-11-29. What p4 lacks before it is made public, measured against deCONZ v2:
 the REST plugin at `a844cd16`, the app at `654b80e` and `std_otau2`, read from their
 dispatch and handlers, not from their documentation. What p4 has is `status.md` §1 and
 the parity documents. A public release is a tech demo, not open to contribution
-(`AGENTS.local.md`). It keeps G4: existing apps work unchanged on it, and a legacy
+(`AGENTS.local.md`). It keeps G4: existing apps work unchanged on it, and a deCONZ v2
 installation's zll.db is used further without a device paired again.
 
 ## 1. What a client breaks on
@@ -14,7 +14,7 @@ The gaps an app meets in its first hour, in the order they hurt.
 1. **A group's colour.** A light's state is whole but Philips' and Müller's effects,
    `gradient`, `music_sync`, `speed` and `ontime` (2026-11-29, `lights-plan.md`). A group's
    `action` takes `on`, `bri`, `ct`, `transitiontime` and `toggle` only; still to come there:
-   legacy's other keys, through the same commands. Then a light renamed and deleted
+   deCONZ v2's other keys, through the same commands. Then a light renamed and deleted
    (`PUT` and `DELETE /lights/<id>`), `PUT /lights/<id>/config` and a light's state in a
    scene (`…/scenes/<sid>/lights/<lid>/state`).
 2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's
@@ -27,17 +27,17 @@ The gaps an app meets in its first hour, in the order they hurt.
    are not parsed from its frames once it is interviewed, so a change of firmware matches
    no new DDF. `productid` needs the compiled DDF to keep its product.
 4. **Size.** The device table holds 64 devices (`MODEL_DEVICE_MAX`), the core queue 64
-   messages, and the runtime 2 MiB. A legacy installation with 150 devices does not fit.
+   messages, and the runtime 2 MiB. A deCONZ v2 installation with 150 devices does not fit.
    Size them for a stated network size within the memory budget (`coding-rules.md` §4),
    then run a full bench network for a day.
-5. **Joining through a router.** `permitjoin` opens the coordinator alone. Legacy also
+5. **Joining through a router.** `permitjoin` opens the coordinator alone. deCONZ v2 also
    broadcasts Mgmt_Permit_Joining_req to 0xFFFC (`status.md` §2).
 6. **Keys from another host.** p4 has the unlock. It lacks the gateway password's HTTP
    Basic, the HMAC challenge (`GET /api/challenge`), `DELETE /config/whitelist/<key>`, and
    `PUT` and `DELETE /config/password` (`http-parity.md`, keys).
 7. **`/config` whole.** p4 gives the keys a client needs to find it. Still to come:
    `name`, `zigbeechannel`, `panid`, `fwversion`, `rfconnected`, `otauactive`,
-   `networkopenduration`, `groupdelay` and legacy's other read and written keys; the
+   `networkopenduration`, `groupdelay` and deCONZ v2's other read and written keys; the
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
    headers.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
@@ -52,12 +52,12 @@ The gaps an app meets in its first hour, in the order they hurt.
 - **What the compiler skips**: an item's `values`, `numtostr` and `time` parses, time
   items, the clock in scripts (`new Date()` reads 0), `R.hasCluster`'s client side, and
   Latin-1 strings across the host (`status.md` §2).
-- **Per-device C in legacy** that a DDF or a quirk takes over as each device asks:
+- **Per-device C in deCONZ v2** that a DDF or a quirk takes over as each device asks:
   thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), window
   coverings, warning devices, door locks, fan control, Hue effects and gradients, the
   LIDL Xmas strip, Tuya's 15 s read throttle (`sensors-plan.md` §5, `ddf-quirks.md`).
-- **A light without a DDF**, which legacy makes from its descriptors.
-- **The corpus measured**: how many of legacy's 484 DDFs a device of each runs end to end
+- **A light without a DDF**, which deCONZ v2 makes from its descriptors.
+- **The corpus measured**: how many of deCONZ v2's 484 DDFs a device of each runs end to end
   in the sim, as `unit.js_corpus` measures the engine.
 
 ## 3. The network
@@ -72,7 +72,7 @@ The gaps an app meets in its first hour, in the order they hurt.
 - **Green Power**: ZGPSwitch sensors, proxy commissioning, GPD keys. Needs Green Power
   from phoscon_zbstack.
 - **A device's NWK frame counter forgotten** at its delete (`Zb_CoreForgetDevice`); the
-  leave tried as legacy's 10 times; the `deleted` event (`delete-plan.md` §3).
+  leave tried as deCONZ v2's 10 times; the `deleted` event (`delete-plan.md` §3).
 - **Install codes** (`PUT /devices/<u>/installcode`).
 
 Each phoscon_zbstack need goes to that project as the clause of the specification it
@@ -89,10 +89,10 @@ needs, and is entered in `status.md` §3.
   and webhooks with `http_client` (`rules-plan.md` §5).
 - `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload`, `…/ddf/policy` and `…/introspect`.
 - `GET /lights/<id>/data` and `/sensors/<id>/data`, from `zcl_values`.
-- `PUT /config`'s `timezone` and `localtime`, which legacy writes to the system clock.
+- `PUT /config`'s `timezone` and `localtime`, which deCONZ v2 writes to the system clock.
 - HTTPS (`--https-port`, `websocketport_wss`). The TLS layer is built; no listener uses it.
 - API versions 2 and 3 and the `Accept: vnd.ddel` fields (`hidden`, `lightsequence`,
-  `multideviceids`); legacy's client modes (Hue, Echo, iConnect), and Echo's repeated
+  `multideviceids`); deCONZ v2's client modes (Hue, Echo, iConnect), and Echo's repeated
   `POST /api`.
 - `rules`: `gt` and `lt` of `state/localtime` (`http-parity.md` /rules).
 
@@ -102,23 +102,23 @@ needs, and is entered in `status.md` §3.
   "before a public release"). Windows is a stub: `pl_win32.c`, `u_threads_ex_win32.c`,
   with no toolchain on the bench. Not run yet: an x86_64 Linux, a RaspBee II, and the
   web app's suite on the Pi.
-- **Measured against legacy**: the compat recordings of `http-plan.md` §7 step 7 need
-  legacy deCONZ on the stick, a switch-over the owner schedules; and Home Assistant's
+- **Measured against deCONZ v2**: the compat recordings of `http-plan.md` §7 step 7 need
+  deCONZ v2 on the stick, a switch-over the owner schedules; and Home Assistant's
   deCONZ integration run against p4 on the bench.
 - **Robustness**: the `integration.net_actor` failure not reproduced; fuzz corpora kept
   and a libFuzzer run on Linux; the queues polled where they could wait (R1).
 - **Packaging**: a version, a build per platform, a Debian package and a systemd unit for
   the Pi, the documentation site published (`docs-plan.md`), and a page of where p4
-  differs from legacy for a user coming from it.
+  differs from deCONZ v2 for a user coming from it.
 
 **Out of scope**, as p4 has no place for them: the stick's firmware update (GCFFlasher),
 `/config/wifi` and homebridge (the Phoscon gateway image's), `/gateways` (compiled out
-in legacy), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart` and
+in deCONZ v2), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart` and
 `/shutdown` of the host.
 
 ## 6. Questions for the owner
 
-1. **The Phoscon App.** p4 serves its own page where legacy serves Phoscon's files from
+1. **The Phoscon App.** p4 serves its own page where deCONZ v2 serves Phoscon's files from
    `--http-root`. The owner, 2026-11-29: "The release will just contain our webapp not
    phoscon app for now", so what only Phoscon's app uses, `--http-root`, the `vnd.ddel`
    fields, `/userparameter` and phoscon.de's discovery, waits in §4.
@@ -126,10 +126,10 @@ Questions 2 to 4 decided 2026-11-29 at the owner's word, "please judge and decid
 own":
 
 2. **What blocks the release**: none of OTA, Touchlink, Green Power, backup and alarm
-   systems. A tech demo is judged by the lights and remotes a client drives (§1); a legacy
+   systems. A tech demo is judged by the lights and remotes a client drives (§1); a deCONZ v2
    installation's backup is its zll.db, which p4 takes as it is. OTA and backup come first
    after it, as §7 has them.
-3. **The size of network**: 150 devices, a legacy installation's size that §1.4 names. The
+3. **The size of network**: 150 devices, a deCONZ v2 installation's size that §1.4 names. The
    model and devices take 4.4 MiB for 64 today and would take some 10 MiB for 150, about
    58 MiB in all: within `coding-rules.md` §4's ceiling of 64, above its aim of 32, the
    DDF arena's 32 MiB the place to win it back. A target until §1.4's sizing and the day
@@ -139,7 +139,7 @@ own":
 4. **The platforms and packages**: the platforms are the owner's of 2026-11-25, Linux
    (x86_64 and the Pi with a RaspBee on its UART) and Windows, macOS beside them as G3's
    first tier. Every one is released as source that builds and runs there; a Debian
-   package for the Pi and x86_64 is the one binary, as legacy's users install it so.
+   package for the Pi and x86_64 is the one binary, as deCONZ v2's users install it so.
 
 ## 7. Order
 
@@ -151,4 +151,4 @@ Proposed, each step green in the three builds with its parity rows:
 3. §1.6 keys, §1.7 `/config`, §1.8 discovery.
 4. §2's bundles and reload; OTA; backup.
 5. What question 2 puts before the release from §3 and §4; the rest after it.
-6. §5: platforms, the recordings against legacy, packaging.
+6. §5: platforms, the recordings against deCONZ v2, packaging.

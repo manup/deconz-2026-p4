@@ -10,4 +10,4 @@ Arrows:    the handshake on /devices/requests answered with 101 and the requests
            request, so the old one ends in the middle of the new one's answer; its event waits and goes
            out once the answer is committed, just before HTTP_M_ANSWER
 Highlight: the event that ends while an answer is being written
-Left out:  the queue's length, the stale time, dropped events, the legacy event stream, message fields
+Left out:  the queue's length, the stale time, dropped events, the deCONZ v2 event stream, message fields

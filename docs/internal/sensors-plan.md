@@ -4,18 +4,18 @@ The owner, 2026-11-27: "lets plan to make more feature parity for a public relea
 rest-api should support sensors rules and schedules as well, for sensors in the same
 manner as lights layered on top of /devices". Rules and schedules are `rules-plan.md`.
 
-So: legacy's `/sensors` served as a face of `/devices`, as `/lights` is (`lights-plan.md`).
-A route reads its sensor by legacy's id, finds the sub-device, and answers from its items
-in legacy's words; a write becomes the sub-device's item writes or a request. Nothing
-below the route knows `/sensors`. **After reading** you know what legacy serves, how p4
+So: deCONZ v2's `/sensors` served as a face of `/devices`, as `/lights` is (`lights-plan.md`).
+A route reads its sensor by deCONZ v2's id, finds the sub-device, and answers from its items
+in deCONZ v2's words; a write becomes the sub-device's item writes or a request. Nothing
+below the route knows `/sensors`. **After reading** you know what deCONZ v2 serves, how p4
 maps it, what is the owner's to decide, and the order it is built in.
 
-## 1. What legacy does
+## 1. What deCONZ v2 does
 
-`rest_sensors.cpp`, about 3 600 lines, a third of them per device (§5). Legacy is de_web
+`rest_sensors.cpp`, about 3 600 lines, a third of them per device (§5). deCONZ v2 is de_web
 `ebb7216`.
 
-| Call | Legacy |
+| Call | deCONZ v2 |
 | --- | --- |
 | `GET /sensors`, `GET /sensors/<id>` | every sensor, or one, by its id or a uniqueid of 26 characters or more; deleted ones and those without a modelid left out; 304 against its ETag |
 | The object | its public items, `attr/` ones at the top, `cap/` as `capabilities`, `state` and `config` by prefix; `ep` when it has one, `mode` for a switch's only, no `reachable` for a ZGP sensor; the device's items merged where set (not `state/reachable`, `ddf_hash`, `ddf_policy`); `lastupdated` `"none"` or `yyyy-MM-ddTHH:mm:ss.zzz`; `lastseen` and `lastannounced` the device's creation time while unset |
@@ -42,9 +42,9 @@ public source.
 
 ## 3. The shape
 
-- **An id table in the model**, as lights': legacy's `sensors.sid` read at the start by
-  uniqueid, a new sensor's drawn as legacy's `getFreeSensorId` draws it and written back,
-  so legacy deCONZ and every client keep their ids. A sensor is a sub-device whose DDF
+- **An id table in the model**, as lights': deCONZ v2's `sensors.sid` read at the start by
+  uniqueid, a new sensor's drawn as deCONZ v2's `getFreeSensorId` draws it and written back,
+  so deCONZ v2 and every client keep their ids. A sensor is a sub-device whose DDF
   says `restapi` `/sensors` (392 DDFs of the corpus have one).
 - **The object from its items**, by the writer `/lights` uses, made common to both:
   `rest_lights.c`'s object of a resource becomes `rest_resource_json.c`, its per-face
@@ -52,41 +52,41 @@ public source.
 - **A config write is an item write.** Each key of `PUT …/config` is the sub-device's
   item: one with a DDF write function a request, as `/lights` state is
   (`state-change-parity.md`); one without, stored only, set at once. Which is which is
-  the DDF's and the item files', never a name in C (`layers-plan.md` §2). Legacy's keys
+  the DDF's and the item files', never a name in C (`layers-plan.md` §2). deCONZ v2's keys
   that are C for a vendor (§5) are served once their DDFs write them, as the owner's
   rule for vendors asks (`ddf-quirks.md`).
-- **Events legacy's**, from the model's item events: `changed` per prefix, a state one on
-  every set of a state item, as each stamps `state/lastupdated` in legacy, so a repeated
+- **Events deCONZ v2's**, from the model's item events: `changed` per prefix, a state one on
+  every set of a state item, as each stamps `state/lastupdated` in deCONZ v2, so a repeated
   `buttonevent` is told; config and attr ones on a change.
 - **Virtual sensors** (CLIP, Daylight) are resources without a device, which the model
   holds as `layers-plan.md` §1 says it will ("a virtual sensor"); Daylight's state a
-  behaviour's, from the sun's times at `lat` and `long` (legacy's `daylight.cpp`).
+  behaviour's, from the sun's times at `lat` and `long` (deCONZ v2's `daylight.cpp`).
 
 ## 4. Questions for the owner
 
-1. **The `sensors` table in a zll.db without one.** p4 reads legacy's older tables but
-   never makes `sensors` (`model_keep.c`); `nodes` it makes, with legacy's columns, for
+1. **The `sensors` table in a zll.db without one.** p4 reads deCONZ v2's older tables but
+   never makes `sensors` (`model_keep.c`); `nodes` it makes, with deCONZ v2's columns, for
    lights' ids. Proposed: the same for `sensors`, so a sensor's id survives in a file
-   legacy never had, and legacy deCONZ reads p4's file back.
-2. **Virtual sensors kept where?** Proposed: in `sensors` as legacy keeps them (`state`
+   deCONZ v2 never had, and deCONZ v2 reads p4's file back.
+2. **Virtual sensors kept where?** Proposed: in `sensors` as deCONZ v2 keeps them (`state`
    and `config` as JSON), since the owner's "the dev_resource_items and resource_items
    tables … are the more modern approach" (`keep-parity.md`) speaks of a device's items,
    and a CLIP sensor has no device.
 3. **`DELETE /sensors/<id>` of a device's sensor.** p4 deletes a device whole
-   (`delete-plan.md`); legacy deletes the one sensor, which comes back with a new id when
+   (`delete-plan.md`); deCONZ v2 deletes the one sensor, which comes back with a new id when
    the device joins again. Proposed: `reset: true` as `DELETE /devices/<uniqueid>`;
    without it, the sensor's row deleted and the sub-device hidden until its device joins
-   again, as legacy's comes back.
+   again, as deCONZ v2's comes back.
 4. **A switch on the bench.** None of the bench's devices sends `buttonevent`; the sim's
    RODRET does. A switch paired on network 12 would hold step 3 on air.
 
 The owner's answers, 2026-11-27: of 1, "yes"; of 2, "for now yes"; of 3, "ok"; of 4,
-"I'll join some switches but later in 2 days or so". So p4 makes `sensors` with legacy's
+"I'll join some switches but later in 2 days or so". So p4 makes `sensors` with deCONZ v2's
 columns where it is not, keeps virtual sensors there, and deletes a sensor as proposed.
 
 ## 5. Later, per device
 
-Legacy's C for single products in `rest_sensors.cpp`: Tuya thermostats (`HY369`, `GS361A`,
+deCONZ v2's C for single products in `rest_sensors.cpp`: Tuya thermostats (`HY369`, `GS361A`,
 `BRT-100`, …: offset, heatsetpoint, mode, preset, locked, windowopen), the NAS-AB02B0
 siren, Tuya's thresholds, Eurotronic's double heatsetpoint write, Danfoss, eCozy,
 Legrand's cable outlet, TRÅDFRI motion's duration, `lumi.motion.agl04`'s delay, EMIZB-1,
@@ -116,19 +116,19 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 
 Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
 (`model_rest_id.h`), `sensors` read, made and written (`keep-parity.md`, a sensor's id and
-name). On the bench (f03ee9c): legacy's four rows of two devices kept their ids, no row more;
-the seven sensors legacy never had got 6 to 12, after its largest.
+name). On the bench (f03ee9c): deCONZ v2's four rows of two devices kept their ids, no row more;
+the seven sensors deCONZ v2 never had got 6 to 12, after its largest.
 
 Step 7 built 2026-11-27: `DELETE /sensors/<id>` of a device's sensor, alone or, with a
 reset, its device (`http-parity.md` /sensors). Every step of this plan is built; §5's
 per-device keys are left for their DDFs.
 
 Step 6 begun 2026-11-27: virtual sensors read (6a), each type a resource file of
-`devices/generic/resources/` (`"virtual": true`), legacy's rows restored into the model's
+`devices/generic/resources/` (`"virtual": true`), deCONZ v2's rows restored into the model's
 table of them (`model_virtual.h`) by their type, served by `/sensors` (`keep-parity.md`, a
 virtual sensor's row). 6b the same day: a CLIP sensor made, written and deleted, its row merged into
 (`keep-parity.md`), its events held by `integration.rest_actor`, which also holds the
-coalesced event path. 6c the same day: the Daylight sensor made where legacy left none and
+coalesced event path. 6c the same day: the Daylight sensor made where deCONZ v2 left none and
 reckoned every 10 s from suncalc's times (`core_daylight.h`), its `modelid`, `manufacturername` and
 `swversion` its resource file's (the owner, 2026-11-27: "the c code shouldn't know about Busch
 Jaeger or vendors", `layers-plan.md`).

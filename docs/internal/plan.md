@@ -8,15 +8,15 @@ maintained; the first draft was `deconz/tmp/deconz_next.md`.
 ## 0. Why
 
 Prototypes 1–3 (their plans are `deconz/tmp/zbstack.md`, `zbstack_02.md` …
-`zbstack_07.md`, untracked in the deCONZ tree) run legacy deCONZ on Phoscon RCP firmware and the host-side stack `phoscon_zbstack`.
+`zbstack_07.md`, untracked in the deCONZ tree) run deCONZ v2 on Phoscon RCP firmware and the host-side stack `phoscon_zbstack`.
 Their purpose is to gather experience. The goal they move towards is a cleaner
 deCONZ, written new, that keeps what users and integrations depend on and
-drops what holds the legacy code back.
+drops what holds the deCONZ v2 code back.
 
 Prototype 4 is the first of these: a completely new project from scratch in
 this repository (deCONZ prototype 4, 2026). More prototypes will follow.
 
-Anything below about the legacy code that hasn't been checked against the code
+Anything below about the deCONZ v2 code that hasn't been checked against the code
 is marked **unverified**.
 
 ## 1. Goals
@@ -33,35 +33,35 @@ Numbered so later sections and decisions can refer to them.
 - **G3 Cross platform.** Linux, macOS and Windows are first tier. Others, such as
   the BSDs, should be easy to port. The same code base builds and runs on every
   platform; differences live only behind the platform abstraction (G9).
-- **G4 REST API and WebSocket 100 % compatible with legacy deCONZ.** Same
+- **G4 REST API and WebSocket 100 % compatible with deCONZ v2.** Same
   resources, attributes, value ranges, error codes and event shapes, so existing
   apps (Phoscon App, Home Assistant, ioBroker, …) work unchanged. There are two
   API surfaces:
-  - the **legacy resources** (`/lights`, `/sensors`, `/groups`, …), kept
+  - the **deCONZ v2 resources** (`/lights`, `/sensors`, `/groups`, …), kept
     compatible;
   - the **general `/devices` path**, which will be extended in future (commands,
     better abstraction, robustness).
 
-  The legacy resources are mapped on top of `/devices`, and every write is a state
+  The deCONZ v2 resources are mapped on top of `/devices`, and every write is a state
   change in the model (the owner, 2026-11-19: "the legacy api should ideally be mapped
   on top of the modern /devices api which aims for a clean implementation but needs to
   be extended with commands and similar functionality";
   `docs/internal/state-change-parity.md`).
 - **G5 Full DDF support.** Existing DDF files and bundles load and behave as in
-  legacy deCONZ, including the DDF JavaScript expressions (G12). Device-specific
+  deCONZ v2, including the DDF JavaScript expressions (G12). Device-specific
   behaviour lives in DDF/JS, not in code.
   Commands are a new part of the format, defined as items are, in JSON and
   JavaScript, a generic default per command and a DDF's changes (the owner,
   2026-11-19; `docs/internal/state-change-parity.md` §7).
 
 Compatibility is measured by tests, and by comparing against a live network and
-legacy deCONZ side by side (the owner, 2026-11-15), on bench setups built for it, the
-bench network of prototypes 1–3 first. Legacy has many device-specific quirks in its
+deCONZ v2 side by side (the owner, 2026-11-15), on bench setups built for it, the
+bench network of prototypes 1–3 first. deCONZ v2 has many device-specific quirks in its
 C++ code; the new code handles them through DDF/JS, so what DDF must be extended with
 is found out. They come later: first the many devices that already work fully through
-DDF. The quirks are spread over the legacy code and are found by its heavy use of
+DDF. The quirks are spread over the deCONZ v2 code and are found by its heavy use of
 modelid and manufacturer code checks. `/devices` is extended first, with writes and
-commands, as the legacy resources stand on it (2026-11-19, G4).
+commands, as the deCONZ v2 resources stand on it (2026-11-19, G4).
 
 ### Zigbee
 
@@ -89,7 +89,7 @@ owner's public clone. Its history starts anew there, so
 older notes' commit ids name the private branch of their time. What it was asked for
 and when is `docs/internal/status.md` §3.
 
-**The firmware is Phoscon RCP only** (the owner, 2026-11-15): no legacy deCONZ
+**The firmware is Phoscon RCP only** (the owner, 2026-11-15): no deCONZ v2
 firmware protocol.
 
 ### Code
@@ -106,9 +106,9 @@ firmware protocol.
   lifetimes (per request, per event, per DDF load, …). Limits are explicit and
   visible, and running out is a handled, logged condition, not a crash.
 - **G12 TLS and JavaScript behind interfaces.**
-  - **TLS:** the SSL backend is abstracted as in legacy deCONZ, so it can be
+  - **TLS:** the SSL backend is abstracted as in deCONZ v2, so it can be
     switched. OpenSSL is the default.
-  - **JavaScript for DDF:** instead of an external JS engine as in legacy deCONZ,
+  - **JavaScript for DDF:** instead of an external JS engine as in deCONZ v2,
     our own minimal interpreter, which only covers what DDF scripts use; it fits
     G10 and G11 (no hidden heap). Decided on the survey,
     `docs/internal/ddf-js-survey.md`.
@@ -116,7 +116,7 @@ firmware protocol.
   kept structured instead of growing into a pile of random tests. Each test has
   a reason to exist and a place in the structure (unit tests of state machines
   and libraries, simulated network and devices, REST/WebSocket compatibility
-  against legacy deCONZ, DDF behaviour, hardware-in-the-loop on the bench).
+  against deCONZ v2, DDF behaviour, hardware-in-the-loop on the bench).
 - **G14 Very clean architecture.** Small components with one job each, clear
   ownership of data, defined interfaces between them and dependencies in one
   direction only. A newcomer can find where something happens.
@@ -146,7 +146,7 @@ or dropped over time (2026-11-28). Where to look:
 | items' definitions, what may be set on one | `docs/internal/item-definitions.md` |
 | what is kept in zll.db of a device's items | `docs/internal/keep-parity.md` |
 | the REST API and WebSocket | `docs/internal/http-plan.md` §8 |
-| writes, state changes, the legacy resources on `/devices`, the tree | `docs/internal/state-change-parity.md` |
+| writes, state changes, the deCONZ v2 resources on `/devices`, the tree | `docs/internal/state-change-parity.md` |
 | commands in DDFs, their format | `docs/internal/ddf-commands.md` |
 | a DDF's vendor functions as JavaScript, `zcl:cmd` for items | `docs/internal/ddf-function-scripts.md` |
 | vendor quirks, what the coordinator answers a device unlike every other | `docs/internal/ddf-quirks.md` |
@@ -259,14 +259,14 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   unless a measurement asks for one.
 - **Q17 DDF reload.** DDFs reload without a restart (the owner, 2026-11-16: "legacy
   deCONZ supported hot reload of DDFs in order to update/add them without having to
-  restart the application, this should be supported too"), as legacy's
+  restart the application, this should be supported too"), as deCONZ v2's
   `DeviceDescriptions` reloads them: `DDF_ReloadWhat`, a debounce of 2 s, the devices
   of a reloaded DDF told to take it again, a DDF handle that knows a stale reload. Not
   built yet. The compiled DDFs share one arena, rewound only as a
   whole, and a device holds pointers into it. How is one DDF replaced while devices
   run on the old one: an arena per DDF from a pool of slots, or the whole set
   compiled into a second arena and swapped, and a device's references as handles
-  checked against the DDF's reload count, as legacy's are?
+  checked against the DDF's reload count, as deCONZ v2's are?
 
 ## 5. Prototype 4
 
@@ -298,7 +298,7 @@ updated with what it taught.
   (A7), and the JavaScript survey that decides the interpreter (G12). In steps,
   each ending green:
   1. a simulated device (`docs/internal/testing.md` §2), the bench's LEDVANCE plug from its DDF and the
-     descriptors legacy deCONZ kept of it, on the loopback radio first; its frames
+     descriptors deCONZ v2 kept of it, on the loopback radio first; its frames
      written as bytes from the ZCL tables, not with the model's codec, so a codec bug
      cannot cancel out (done 2026-11-15: in the sim, `sim.devices`, and on air on a
      XIAO ESP32-C6, joined and restored on the bench network);
@@ -318,41 +318,41 @@ updated with what it taught.
      interpreter built: Duktape's answers on 176 cases and on every DDF script against 18
      scripted hosts, every DDF's JavaScript compiled).
   5. the host binding (2026-11-16): a matched device's resources and items, its frames
-     through each item's `zcl:attr` parse function and script as legacy's
-     `parseZclAttribute` and `DeviceJs` take them, the item set as legacy's `setValue`
+     through each item's `zcl:attr` parse function and script as deCONZ v2's
+     `parseZclAttribute` and `DeviceJs` take them, the item set as deCONZ v2's `setValue`
      under Qt; in the sim the plug's On/Off reports reach `state/on`. `xiaomi:special`
-     since 2026-11-18, as legacy's `parseXiaomiSpecial`: a Xiaomi sleeper's hourly
-     special report, which comes with its poll. Reads since 2026-11-19, as legacy's
+     since 2026-11-18, as deCONZ v2's `parseXiaomiSpecial`: a Xiaomi sleeper's hourly
+     special report, which comes with its poll. Reads since 2026-11-19, as deCONZ v2's
      device tick polls (`docs/internal/read-parity.md`): `zcl:attr` read functions, so
      a restart's state comes within seconds. The other parse functions, the `zcl:cmd`
      and `tuya` reads, and write are to come.
   6. bindings and reporting (2026-11-16): a device's DDF bindings made, its reports
-     read back and configured, in rounds an hour apart, as legacy's binding sub-state
+     read back and configured, in rounds an hour apart, as deCONZ v2's binding sub-state
      machine runs them (`src/device/bind_round.h`), with the removal `binding-parity.md` states; in the sim
      the model binds the plug and configures its six reports, and an hour later finds
      them as it left them.
-  7. devices kept between runs (2026-11-16), the first of `binding-parity.md`'s steps: in legacy's own
+  7. devices kept between runs (2026-11-16), the first of `binding-parity.md`'s steps: in deCONZ v2's own
      tables of zll.db as its `database.cpp` writes them (`src/model/model_keep.h`), read
      before the network comes up, so that a kept device is matched and bound at startup
-     as legacy's are. On air, the bench's real devices got their first rounds from p4,
-     and the rows legacy wrote came back unchanged.
+     as deCONZ v2's are. On air, the bench's real devices got their first rounds from p4,
+     and the rows deCONZ v2 wrote came back unchanged.
   8. groups and groupcast bindings (2026-11-16), `binding-parity.md`'s second step: `config/group`
-     allocated as legacy's `DEV_AllocateGroup` does (`src/model/model_group.h`) and kept
-     in legacy's `groups` and `resource_items`; groupcast bindings made to it, and a
+     allocated as deCONZ v2's `DEV_AllocateGroup` does (`src/model/model_group.h`) and kept
+     in deCONZ v2's `groups` and `resource_items`; groupcast bindings made to it, and a
      group binding to another group removed. In the sim a RODRET dimmer is bound to its
      group, and a restart finds it as it was. No bench device has a groupcast binding.
-  9. legacy's removal of a binding to a device the network does not know (2026-11-16),
+  9. deCONZ v2's removal of a binding to a device the network does not know (2026-11-16),
      `binding-parity.md`'s last removal: only while every node is known, the kept devices read whole
      and nothing refused room since. On air no real device held such a binding.
   10. interviewing a device the model first hears from (2026-11-17): added on its first
-     frame when the network knows its IEEE address, where legacy's core adds one from
+     frame when the network knows its IEEE address, where deCONZ v2's core adds one from
      routers' neighbour tables (a deviation, `docs/internal/interview-parity.md`), and a
      kept one without names asked, a sleeper once heard (`docs/internal/interview-parity.md`);
-     a sleeper's MAC Data Requests seen as awake events since v0.7.0 (Z7), as legacy's.
+     a sleeper's MAC Data Requests seen as awake events since v0.7.0 (Z7), as deCONZ v2's.
   11. the DDF match by matchexpr (2026-11-23), the step the owner asked for ("lets proceed
      with m4"): each DDF's matchexpr evaluated as it is found, against the device's own
-     resource, as legacy's `DeviceDescriptions::get` does (`docs/internal/interview-parity.md`),
-     its OTA version and zone type as legacy's `zcl_values` keep them; in the sim the
+     resource, as deCONZ v2's `DeviceDescriptions::get` does (`docs/internal/interview-parity.md`),
+     its OTA version and zone type as deCONZ v2's `zcl_values` keep them; in the sim the
      SNZB-03 gets its motion or water leak DDF by its kept zone type.
   12. what a matchexpr reads asked in the interview (2026-11-23, the owner: "yes I'd do
      that during interview, we need to determine the "needs to be read as well" from the
@@ -361,22 +361,22 @@ updated with what it taught.
      Query Next Image Request, answered with no image, and a changed one matching the device
      again; both kept in `dev_resource_items` (the owner: "the dev_resource_items and
      resource_items tables should be used further and are the more modern approach"),
-     `zcl_values` the fallback and a copy for legacy.
+     `zcl_values` the fallback and a copy for deCONZ v2.
   13. items kept between runs (2026-11-23, the owner: "the dev_resource_items and
-     resource_items tables should be used further"): each sub-device's items in legacy's
+     resource_items tables should be used further"): each sub-device's items in deCONZ v2's
      `resource_items`, written as its `DB_StoreSubDeviceItem` writes them, read back with
      the device, a restored item heard at its row's time (`docs/internal/keep-parity.md`).
   Later in M4: the device's own items parsed from its frames, and its DDF matched again
   when they change; bundles; the other parse functions.
-- **M5 The REST API:** the http actor (A6), the legacy resources and `/devices`,
-  compared against legacy deCONZ on the bench (§1). Its foundation and steps are
+- **M5 The REST API:** the http actor (A6), the deCONZ v2 resources and `/devices`,
+  compared against deCONZ v2 on the bench (§1). Its foundation and steps are
   `docs/internal/http-plan.md` (decided 2026-11-18).
 - **M6 The bench:** the same on a real RCP. The bench is free since the old
   prototypes' deCONZ was stopped (the owner allowed it, 2026-11-15). Done towards it: the options and their
   defaults (`docs/internal/architecture.md` §7); the store and network 0 run from them; a new network's channel
   chosen by the stack's energy scan; the first run on the bench's RCP
   (2026-11-15), which took over the network p3 left without a re-pairing.
-- **M7 The public release:** what parity with legacy still lacks, and the release
+- **M7 The public release:** what parity with deCONZ v2 still lacks, and the release
   itself, `docs/internal/release-plan.md` (2026-11-29).
 
 ### 5.2 Lessons from M1
@@ -449,7 +449,7 @@ updated with what it taught.
 - A simulated device's descriptors are worth checking octet for octet against the real
   one's: the stack sets only the manufacturer code of the node descriptor, and a
   device that answered UNSUPPORTED_CLUSTER for clusters it advertises would mislead an
-  interview. The real values are in legacy deCONZ's `device_descriptors` table.
+  interview. The real values are in deCONZ v2's `device_descriptors` table.
 - A simulated device that comes back needs its own saved state as much as the
   coordinator does: the restore moves its counters a bank on, and the coordinator's
   window shows it took them.
@@ -465,9 +465,9 @@ updated with what it taught.
   (`R.endpoints`, `R.hasCluster`, items such as `attr/zonetype` or `attr/otaversion`),
   so the interview must have read what the matchexprs ask before the match can be
   made. Until the interpreter runs them, such DDFs are reported and not chosen.
-- Legacy's own order of things can leave a DDF out of reach (2026-11-23): an SNZB-03's
+- deCONZ v2's own order of things can leave a DDF out of reach (2026-11-23): an SNZB-03's
   zone type reaches `zcl_values` only from the parse of a device that has a DDF, and its
-  two DDFs ask for a zone type, so a new one gets neither, in legacy. Reading what a
+  two DDFs ask for a zone type, so a new one gets neither, in deCONZ v2. Reading what a
   matchexpr asks before the match is a deviation, which the owner took the same day:
   what a DDF's matchexpr reads is read as a step of the interview
   (`docs/internal/interview-parity.md`).
@@ -477,8 +477,8 @@ updated with what it taught.
   sent `STOPPED`: `integration.net_actor` failed five times from 2026-11-17 to 2026-11-23,
   mostly under load, in all three builds. A delay put between the two made it fail every
   time, and once the client is sent the state first it passes with the delay too.
-- What legacy does is best taken from the engine and the library it runs on, not from a
-  reading of them. Legacy's own Duktape, run over every DDF script, found four `padStart`
+- What deCONZ v2 does is best taken from the engine and the library it runs on, not from a
+  reading of them. deCONZ v2's own Duktape, run over every DDF script, found four `padStart`
   and `R.item()` edges p4 had wrong; the bench's Qt contradicted what would have been
   written from memory (0.1 is false as a bool, a half rounds away from zero, 100000 is
   `"1e+05"` as text); and reading the code it runs showed that no generic item's range is
@@ -488,24 +488,24 @@ updated with what it taught.
   without ASan and overflowed with it; the corpus needs 12, and 64 is kept.
 - A fuzz target over a path behind gates needs real inputs to damage: random frames
   reached a script 13 times in 20 000, damaged real ones 13 903 times.
-- Legacy's "first DDF read wins" depends on the order its directory listing gives;
+- deCONZ v2's "first DDF read wins" depends on the order its directory listing gives;
   p4 reads each directory in byte order, so the first is the same on every system.
-- A DDF item is half of itself: legacy completes it from the generic item of its name
+- A DDF item is half of itself: deCONZ v2 completes it from the generic item of its name
   (its functions unless static, its refresh interval, access, visibility and default),
   so compiling a DDF needs `generic/items` first. Compiling all of them at the start is
-  63 ms and 6.2 MB for legacy's corpus, which keeps the disk off the model's thread.
+  63 ms and 6.2 MB for deCONZ v2's corpus, which keeps the disk off the model's thread.
   Since 2026-11-30 a DDF is compiled when a device first asks for it (§5.9).
-- Legacy leaves a malformed report out of a binding and keeps the DDF; reading its code
+- deCONZ v2 leaves a malformed report out of a binding and keeps the DDF; reading its code
   found that it also leaves out a report whose change is written as a JSON number. p4
   does the same, and such DDFs are listed to be fixed, not worked around.
 - An interpreter checked against itself proves nothing: its expected values come from
-  legacy's own Duktape 2.7.0, built outside the tree as a throwaway oracle, so that what
+  deCONZ v2's own Duktape 2.7.0, built outside the tree as a throwaway oracle, so that what
   the survey had to leave open (number to string, completion values, `==`) was settled
   by the engine the DDFs were written against.
-- Legacy reads a script after merging the generic items, relative to the DDF, so a
+- deCONZ v2 reads a script after merging the generic items, relative to the DDF, so a
   generic item's script is named relative to whichever DDF takes it; and `let` works
-  only through a textual rewrite. p4 does both as legacy does; both are listed to fix.
-- Legacy's binding rounds lean on its core's state: the core adds a binding to its
+  only through a textual rewrite. p4 does both as deCONZ v2 does; both are listed to fix.
+- deCONZ v2's binding rounds lean on its core's state: the core adds a binding to its
   table on a Bind_rsp, and without that copy the round would bind again forever (the
   mutation that drops it never ends a round). And its busy mark, set on every report
   asked and cleared by any valid read, means a later round reads back only the first
@@ -516,14 +516,14 @@ updated with what it taught.
 - A fuzz target over a round of many states reaches its end only if it answers what
   each state waits for: 20 000 random inputs never reached an Unbind_req until half the
   events were the awaited answer (246 then).
-- Legacy's tolerance of odd answers is in its dispatcher (`de_web_plugin.cpp`), not in
+- deCONZ v2's tolerance of odd answers is in its dispatcher (`de_web_plugin.cpp`), not in
   `device.cpp`: there a Bind_rsp is any ZDP response of the sequence number, and a Read
   Reporting Configuration Response any one of the device's. Read off `device.cpp` alone,
   p4 had matched cluster, endpoint and sequence number. A device answering from another
-  endpoint would have stalled every round where legacy carried on.
-- Legacy keeps a device's manufacturer and model only as its sub-devices' items: its
+  endpoint would have stalled every round where deCONZ v2 carried on.
+- deCONZ v2 keeps a device's manufacturer and model only as its sub-devices' items: its
   write of device-level items is commented out. A device with no DDF, so no
-  sub-device, comes back without them and is interviewed again, in legacy and in p4.
+  sub-device, comes back without them and is interviewed again, in deCONZ v2 and in p4.
 - A suite that talks to an actor before the supervisor started it hides what the
   actor needs at its start: the model's actor suite did, until the model loaded kept
   devices at its start. The scripted network is now a component, started after the
@@ -531,9 +531,9 @@ updated with what it taught.
 - A log line has 160 characters: a kept device's line lost its DDF's path at the end
   until the sub-device types moved to the resources line. A long line is cut, not
   wrapped.
-- A group has two spellings in legacy's file: `groups.gid` in hex (`0x4E20`), and
+- A group has two spellings in deCONZ v2's file: `groups.gid` in hex (`0x4E20`), and
   `config/group` in decimal (`20000`, `Group::id()`), compared as text. A group row
-  needs a name, or legacy's load skips it.
+  needs a name, or deCONZ v2's load skips it.
 - A test of a restart that allocates nothing proves little when a fresh allocation
   would land on the same id: the kept id has to be one a fresh allocation would not
   choose.
@@ -545,7 +545,7 @@ updated with what it taught.
   router that "left" in the sim was still known through the address the stack learnt
   when it joined, so the test of the leave proved nothing until the device was one
   only the kept file named.
-- A DDF's parameters are not all read: legacy's `xiaomi:special` checks neither `mf`
+- A DDF's parameters are not all read: deCONZ v2's `xiaomi:special` checks neither `mf`
   (75 of its 161 items name one) nor `at` (its walk takes the frame's first special
   attribute, so three items naming 0xff07 read 0xff01's tags), and its endpoint is any
   where `zcl:attr`'s is the sub-device's. Only its code says so: the DDFs read as if
@@ -557,11 +557,11 @@ updated with what it taught.
   over millions of random inputs, finds what the suites do not: it was the same for
   ZDP, but for ZCL it showed a cap the old code got wrong, and for config/group that
   its cut of each entry to 15 octets had hidden that the list's 64 could overflow.
-- Legacy's reading of text is only learnt by measuring it. Its UTF-8 walk takes
+- deCONZ v2's reading of text is only learnt by measuring it. Its UTF-8 walk takes
   `C5 44` as valid, Qt's `fromUtf8` makes a U+FFFD of a lead alone (not of a maximal
   subpart), and the DDFs carry the result (IKEA's `WS\ufffdclear`). A throwaway oracle
-  running legacy's code on Qt gave `test/fixtures/zcl`, 442 cases.
-- Legacy trims a device's manufacturer and model (`Item.val = Attr.val`, then
+  running deCONZ v2's code on Qt gave `test/fixtures/zcl`, 442 cases.
+- deCONZ v2 trims a device's manufacturer and model (`Item.val = Attr.val`, then
   `setValue`); p4 read them past the item and kept a padding space, which would have
   matched no DDF.
 - A counted field declared `char[]` compiles where a C string is due and is read from
@@ -601,8 +601,8 @@ updated with what it taught.
 ### 5.9 Lessons from compiling a DDF when a device asks (2026-11-30)
 
 - Which generic items a DDF copies depended on when it was compiled. Compiled at the
-  start, legacy's DDFs took only the items loaded before them; compiled on demand they
-  take all, as legacy's merge after both directories gives them. `sim.model` showed it:
+  start, deCONZ v2's DDFs took only the items loaded before them; compiled on demand they
+  take all, as deCONZ v2's merge after both directories gives them. `sim.model` showed it:
   the plug's `attr/swversion` gained its generic parse, and each version answered now
   runs a script in each of its three sub-devices.
 - A static the memory map does not name is counted as "everything else" and makes the

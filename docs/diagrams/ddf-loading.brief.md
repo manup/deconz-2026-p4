@@ -3,7 +3,7 @@
 Question:  In what order is everything loaded, and what happens to one DDF?
 Point:     The start loads the generic part, the user's included, and indexes every DDF, in a fixed
            order; a DDF is compiled only when a device's match first asks for it, so every DDF
-           copies in what it leaves out from all the generic items, as legacy merges them.
+           copies in what it leaves out from all the generic items, as deCONZ v2 merges them.
 Boxes:     the order: constants, generic items, commands and functions, quirks, the DDFs indexed;
            one DDF asked for: its file, ddf_load, ddf_compile, the compiled DDF; the generic item
            of the same name; js

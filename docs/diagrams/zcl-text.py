@@ -3,7 +3,7 @@
 # Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh
 """The text a DDF script gets for a string attribute. The brief is zcl-text.brief.md.
 
-A character string and an octet string, each through legacy deCONZ's own UTF-8 test, in amber;
+A character string and an octet string, each through deCONZ v2's own UTF-8 test, in amber;
 what fails it is Latin-1 for a character string when it can be, else the octets in hex.
 
     python3 diagrams/zcl-text.py          # images/zcl-text.png
@@ -33,7 +33,7 @@ def right(f, a, b, y, label=None):
 
 def build():
     f = figure.Fig(W, 760, 'A STRING ATTRIBUTE AS TEXT',
-                   'what a DDF script gets is what legacy deCONZ makes of the octets, quirks included')
+                   'what a DDF script gets is what deCONZ v2 makes of the octets, quirks included')
 
     # ---- a character string
     y = f.top + 14
@@ -43,7 +43,7 @@ def build():
     r2 = r1 + BH + 40
     f.block(C[0], r0, CW[0], BH, 'its octets', 'after the length')
     f.block(C[1], r0, CW[1], BH, 'drop the NULs', 'at the end')
-    f.block(C[2], r0, CW[2], BH, 'legacy\'s UTF-8 test', 'takes every octet?', 'amb')
+    f.block(C[2], r0, CW[2], BH, 'deCONZ v2\'s UTF-8 test', 'takes every octet?', 'amb')
     f.block(C[3], r0, CW[3], BH, 'UTF-8', 'up to a NUL; ill-formed parts U+FFFD')
     f.block(C[2], r1, CW[2], BH, 'Latin-1 test', 'every octet printable?')
     f.block(C[3], r1, CW[3], BH, 'Latin-1, made UTF-8', 'no-break space a space, soft hyphen a minus')
@@ -66,7 +66,7 @@ def build():
     q1 = q0 + BH + 40
     f.block(C[0], q0, CW[0], BH, 'its octets', 'after the length')
     f.block(C[1], q0, CW[1], BH, 'keep the NULs', 'none dropped')
-    f.block(C[2], q0, CW[2], BH, 'legacy\'s octet test', 'takes them to a NUL?', 'amb')
+    f.block(C[2], q0, CW[2], BH, 'deCONZ v2\'s octet test', 'takes them to a NUL?', 'amb')
     f.block(C[3], q0, CW[3], BH, 'UTF-8', 'up to a NUL; ill-formed parts U+FFFD')
     f.block(C[3], q1, CW[3], BH, '"0x" and hex', 'the octets, NULs too')
     n0, n1 = q0 + BH / 2.0, q1 + BH / 2.0
@@ -76,7 +76,7 @@ def build():
     f.line([(x, q0 + BH + 2), (x, n1), (C[3] - 2, n1)], 'f-out', 'ink')
     f.text(x + S2, q0 + BH + 24, 'no', 'f-sub')
 
-    ly = f.legend(q1 + BH + 40, [('amb', 'legacy\'s own test, where the codec follows legacy'),
+    ly = f.legend(q1 + BH + 40, [('amb', 'deCONZ v2\'s own test, where the codec follows deCONZ v2'),
                                   ('blk', 'a step, or the text that comes out')])
     f.h = ly + S4
     return f

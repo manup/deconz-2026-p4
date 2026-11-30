@@ -95,7 +95,7 @@ def build():
     f.block(ix0, sy, iw, ih, 'schedule', 'behaviour: commands at their time')
     f.block(ix0, ry, iw, ih, 'rule', "behaviour: actions on items' events")
     ay = ry + ih + ivg
-    f.block(ix0, ay, iw, ih, 'api_write', "legacy's writes, through one sink")
+    f.block(ix0, ay, iw, ih, 'api_write', "deCONZ v2's writes, one sink")
     f.block(ix0 + iw + gap, iy, iw, 6 * ih + 5 * ivg, 'model', 'data: devices, resources, items')
     for y in (iy + ih / 2.0, zy + ih / 2.0, gy + ih / 2.0):
         f.arrow([(ix0 + iw + 2, y), (ix0 + iw + gap - 2, y)])

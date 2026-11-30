@@ -37,7 +37,7 @@ SYMBOLS = ['devices', 'subdevices', 'commands', 'neighbors', 'position', 'reques
 
 def build():
     f = figure.Fig(W, 600, 'THE PATHS OF /devices',
-                   'amber paths are new in this server; the others are legacy deCONZ\'s')
+                   'amber paths are new in this server; the others are deCONZ v2\'s')
     y = f.top + 8
     tops = {}
     for depth, path, methods, what, new in ROWS:
@@ -59,7 +59,7 @@ def build():
             f.fits(t, 'f-sub', W - MX - TCOL, 'the row %r' % path)
         y += STEP
 
-    ly = f.legend(y + 16, [('blk', 'legacy deCONZ\'s path'), ('amb', 'new in this server'),
+    ly = f.legend(y + 16, [('blk', 'deCONZ v2\'s path'), ('amb', 'new in this server'),
                            ('tag', 'a method')])
     f.h = ly + S4
     return f

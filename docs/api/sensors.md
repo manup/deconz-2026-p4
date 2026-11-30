@@ -6,9 +6,9 @@
 
 Besides its devices' sensors, the gateway has virtual ones of no device: the Daylight sensor, which tells the sun's phase at the place its `lat` and `long` say, and the CLIP sensors a client makes to keep a value of its own, a flag or a status, that rules can read.
 
-![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches or makes a virtual sensor. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, PUT renames it and DELETE deletes it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets its state. GET on /sensors/new returns the sensors the search found. All paths are legacy deCONZ's.](../images/api-sensors-paths.png)
+![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches or makes a virtual sensor. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, PUT renames it and DELETE deletes it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets its state. GET on /sensors/new returns the sensors the search found. All paths are deCONZ v2's.](../images/api-sensors-paths.png)
 
-The calls answer as legacy deCONZ does ([coverage](../rest-api.md)).
+The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -16,9 +16,9 @@ The calls answer as legacy deCONZ does ([coverage](../rest-api.md)).
 
 `GET /api/<apikey>/sensors`
 
-Returns every sensor, by its id. A sensor whose device hasn't told its model id yet is left out, as legacy deCONZ leaves it out.
+Returns every sensor, by its id. A sensor whose device hasn't told its model id yet is left out, as deCONZ v2 leaves it out.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**: none besides the key.
 
@@ -68,7 +68,7 @@ Host: localhost:8080
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| each key | string | A sensor's id. It stays the same across restarts. On a gateway that ran legacy deCONZ before, it is the id legacy gave the sensor. |
+| each key | string | A sensor's id. It stays the same across restarts. On a gateway that ran deCONZ v2 before, it is the id deCONZ v2 gave the sensor. |
 | each value | object | The sensor, as Get a sensor returns it. |
 
 **Errors**: only the shared ones.
@@ -79,7 +79,7 @@ Host: localhost:8080
 
 Returns one sensor: its names, its settings and its state.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -135,10 +135,10 @@ Which fields a sensor has depends on its type: a temperature sensor has `state.t
 | `lastannounced` | string | When the device last joined or was powered on, in UTC to the second. `null` if not known. |
 | `lastseen` | string | When the gateway last heard from the device, in UTC to the minute. `null` if not known. |
 | `manufacturername`, `modelid`, `swversion` | string | The device's own names and firmware version. `""` while not known. |
-| `mode` | number | Only on a switch: `1`, as legacy deCONZ has it. |
+| `mode` | number | Only on a switch: `1`, as deCONZ v2 has it. |
 | `name` | string | The sensor's name. A new sensor's is its type without `ZHA` and its id, such as `Temperature 4`. |
 | `state.lastupdated` | string | When the gateway last heard a state value of the sensor, in UTC to the millisecond, or `"none"`. |
-| `state.temperature` and other `state` fields | any | The sensor's values, as legacy deCONZ writes them: a temperature in hundredths of a degree. `null` while not known. |
+| `state.temperature` and other `state` fields | any | The sensor's values, as deCONZ v2 writes them: a temperature in hundredths of a degree. `null` while not known. |
 | `type` | string | The sensor's type, such as `ZHATemperature`. |
 | `uniqueid` | string | The device's MAC address, the endpoint and the cluster. |
 
@@ -154,7 +154,7 @@ Which fields a sensor has depends on its type: a temperature sensor has `state.t
 
 Gives the sensor a new name. A body may also hold `config`, which is changed as Change a sensor's settings changes it.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -194,7 +194,7 @@ The first such key's error comes alone, and nothing is changed.
 
 Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way. A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device; the answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -235,7 +235,7 @@ Host: localhost:8080
 
 Sets a switch's `buttonevent`, as if the button had been pressed: rules and clients that follow the switch see it. Another state field of a device's sensor is left alone.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -273,7 +273,7 @@ With nothing set, the answer is `[{}]`.
 
 With no body, or an empty object, opens the network for 60 seconds so that new sensors can join.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Example**
 
@@ -298,7 +298,7 @@ Host: localhost:8080
 
 Makes a CLIP sensor: one of no device whose state the client sets.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -341,7 +341,7 @@ Set a sensor's state then sets any of its state fields, and Change a sensor's se
 
 Deletes a virtual sensor. A device's sensor is deleted alone: it comes back, with a new id, when its device joins again. With `{"reset": true}` the whole device is deleted, as Delete a device in [/devices](devices.md) deletes it.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ```json
 [{"success": {"id": "13"}}]
@@ -362,7 +362,7 @@ With a reset: `[{"success": {"/sensors/5/reset": true}}]`.
 
 Returns the sensors that joined since the last search began, by their ids, and when that search was.
 
-**Origin**: legacy
+**Origin**: deCONZ v2
 
 ```json
 {"7": {"name": "Switch 7"}, "lastscan": "active"}
@@ -381,7 +381,7 @@ Every error answer is a list:
 [{"error": {"address": "/sensors/9", "description": "resource, /sensors/9, not available", "type": 3}}]
 ```
 
-`address` is the path the error is about. `type` is legacy deCONZ's error number.
+`address` is the path the error is about. `type` is deCONZ v2's error number.
 
 Besides a call's own errors:
 
@@ -396,5 +396,5 @@ Besides a call's own errors:
 
 - [/devices](devices.md): each sensor as a sub-device of its device.
 - [/lights](lights.md): the lights, written the same way.
-- [REST API overview](../rest-api.md): what is served of legacy deCONZ's API.
+- [REST API overview](../rest-api.md): what is served of deCONZ v2's API.
 - [rest](../modules/rest.md): how the server answers these calls.

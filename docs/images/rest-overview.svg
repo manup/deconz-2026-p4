@@ -78,5 +78,5 @@
 <rect class="f-band" x="570" y="653" width="18" height="12" rx="1"/>
 <text class="f-sub" x="596" y="662">the thread it runs on</text>
 <rect class="f-keep" x="730.88" y="653" width="18" height="12" rx="1"/>
-<text class="f-sub" x="756.88" y="662">shared with legacy deCONZ</text>
+<text class="f-sub" x="756.88" y="662">shared with deCONZ v2</text>
 </svg>

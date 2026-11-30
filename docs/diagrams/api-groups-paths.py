@@ -42,7 +42,7 @@ SYMBOLS = ['scenes', 'recall', 'store', 'action']
 
 def build():
     f = figure.Fig(W, 1000, 'THE PATHS OF /groups',
-                   'every path is legacy deCONZ\'s')
+                   'every path is deCONZ v2\'s')
     y = f.top + 8
     tops = {}
     for depth, path, method, what in ROWS:

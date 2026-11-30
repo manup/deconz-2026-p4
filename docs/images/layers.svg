@@ -17,7 +17,7 @@
 <text class="f-sub" x="92" y="241">the model's actor</text>
 <rect class="f-blk" x="80" y="258" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="277">api_write</text>
-<text class="f-sub" x="92" y="293">legacy's writes: a client's, a rule's, a schedule's</text>
+<text class="f-sub" x="92" y="293">deCONZ v2's writes: a client's, a rule's, a schedule's</text>
 <rect class="f-blk" x="80" y="310" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="329">api_state</text>
 <text class="f-sub" x="92" y="345">what the API reads: the object a path names</text>
@@ -26,7 +26,7 @@
 <text class="f-sub" x="92" y="397">what devices do: interview, bind, read, ask</text>
 <rect class="f-blk" x="80" y="414" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="433">api_path</text>
-<text class="f-sub" x="92" y="449">legacy's API paths: what a path names for a method</text>
+<text class="f-sub" x="92" y="449">deCONZ v2's API paths: what a path names for a method</text>
 <rect class="f-blk" x="80" y="466" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="485">model</text>
 <text class="f-sub" x="92" y="501">what devices are, and what is kept of them</text>

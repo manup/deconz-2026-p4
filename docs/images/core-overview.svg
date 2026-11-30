@@ -55,7 +55,7 @@
 <text class="f-sub" x="284" y="627">behaviour: actions on items' events</text>
 <rect class="f-blk" x="272" y="656" width="218" height="56" rx="2"/>
 <text class="f-id" x="284" y="681">api_write</text>
-<text class="f-sub" x="284" y="697">legacy's writes, through one sink</text>
+<text class="f-sub" x="284" y="697">deCONZ v2's writes, one sink</text>
 <rect class="f-blk" x="538" y="306" width="218" height="406" rx="2"/>
 <text class="f-id" x="550" y="506">model</text>
 <text class="f-sub" x="550" y="522">data: devices, resources, items</text>

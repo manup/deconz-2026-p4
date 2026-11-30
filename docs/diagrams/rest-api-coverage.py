@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Legacy deCONZ's resources as blocks: the four partly served and the event stream in amber, the rest not served.
+"""deCONZ v2's resources as blocks: the four partly served and the event stream in amber, the rest not served.
 
     python3 diagrams/rest-api-coverage.py --root <deconz-2026-p4>     # images/rest-api-coverage.png
 Brief: rest-api-coverage.brief.md
@@ -45,7 +45,7 @@ SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestGroupsApi_Call', 'R
 
 
 def build():
-    f = figure.Fig(W, 600, 'LEGACY deCONZ\'S API IN p4',
+    f = figure.Fig(W, 600, 'THE deCONZ v2 API IN p4',
                    'eight resources and the event stream are partly served; the others are not yet')
 
     y = f.top + 22

@@ -9,32 +9,32 @@ part goes. The same in pictures, without the detail: `docs/architecture.md`.
 
 Each layer is one CMake library and links only the layers below it; the source
 audit fails on an include that goes upwards. Where they go, and what lands where as
-legacy's features come: `layers-plan.md`.
+deCONZ v2's features come: `layers-plan.md`.
 
 | Layer | Library | Holds |
 | --- | --- | --- |
 | app | `deconz_app` | the supervisor (`sup.c`, its pure state machine; `supervisor.c`, its actor), the options (`args.c`) and what they and their defaults settle (`app_setup.c`), and `main.c` in the executable |
 | webapp | `deconz_webapp` | the web app's page built into the program (`webapp_files.h`, made by `cmake/embed_files.cmake`); its stats actor (`stats_actor.c`), the http actor's handler, and the snapshot's JSON (`stats_json.c`, pure) (`webapp-plan.md`) |
-| rest | `deconz_rest` | the REST API (`http-plan.md`): its router, which tells a key made from a resource of a key, its path split by `api_path` (`rest_route.c`, pure), legacy's answers and errors every resource gives, and one dispatch of a call api_path routes: its 404 or 405, a write carried out by api_write, a GET answered by the resource's own function from what the call reads, the core's state and the clocks at the call, the actor's (`rest_api.c`, pure), a module of each resource, the `/devices` one's calls answered from the model (`rest_devices_api.c`) and their JSON written (`rest_devices.c`, pure, its paths parsed too), legacy's keys (`rest_keys.c`, pure but for its reads and writes on the store's thread) and its actor (`rest_actor.c`), which checks the key, finds the resource by its name in its table and sends the answer from the store |
+| rest | `deconz_rest` | the REST API (`http-plan.md`): its router, which tells a key made from a resource of a key, its path split by `api_path` (`rest_route.c`, pure), deCONZ v2's answers and errors every resource gives, and one dispatch of a call api_path routes: its 404 or 405, a write carried out by api_write, a GET answered by the resource's own function from what the call reads, the core's state and the clocks at the call, the actor's (`rest_api.c`, pure), a module of each resource, the `/devices` one's calls answered from the model (`rest_devices_api.c`) and their JSON written (`rest_devices.c`, pure, its paths parsed too), deCONZ v2's keys (`rest_keys.c`, pure but for its reads and writes on the store's thread) and its actor (`rest_actor.c`), which checks the key, finds the resource by its name in its table and sends the answer from the store |
 | core | `deconz_core` | the core thread's actor (`core_actor.c`): it owns the model, turns the device layer with the network's messages and the time, and gives the model's events to who watches them; network 0's client |
-| api_write | `deconz_api_write` | every write of the REST API's but `/devices` as legacy makes it, an address, a method and a body, a client's and a rule's or schedule's alike (`api_write.c` a rule's address and answers, `api_write_route.c` a route's write, a file a resource, pure): what it reads and the sink of the core's calls its effects go through in one inputs struct the core gives (`core_action.c`), legacy's answers and status given back for REST to write (`rules-plan.md` §6) |
+| api_write | `deconz_api_write` | every write of the REST API's but `/devices` as deCONZ v2 makes it, an address, a method and a body, a client's and a rule's or schedule's alike (`api_write.c` a rule's address and answers, `api_write_route.c` a route's write, a file a resource, pure): what it reads and the sink of the core's calls its effects go through in one inputs struct the core gives (`core_action.c`), deCONZ v2's answers and status given back for REST to write (`rules-plan.md` §6) |
 | api_state | `deconz_api_state` | what the API reads of the core, the model, the devices, the rules and the schedules, read only, and the object a route names found in it (`api_state.c`, pure): a light or a sensor, of an id or a sensor's uniqueid, a group, a scene, a rule, a schedule, which REST's GET writes and a rule's GET action asks is there |
-| api_path | `deconz_api_path` | legacy's API paths (`api_path.c`, pure): a path split as legacy splits a request's, empty parts skipped, and what it names for a method, its ids read, the one table REST's calls and a rule's or schedule's actions are routed by, as legacy's rule actions are requests to the same handlers |
-| device | `deconz_device` | the devices' behaviour on the model's data, its state a table of its own beside the model (`Devices`, `device.h`: each device's interview, match, binding round, reads and sends, the open requests, the read tick, the nodes learnt; beside each model item its DDF item, `device_item.h`, and each resource its sub-device), one file a concern sharing `device_inner.h`, a concern's pure state machine a module beside it (`layers-plan.md`): the network's events taken and given to each concern, the turn (`device.c`); a device asked what it is, or given back as zll.db kept it (`device_interview.c`; the interview, `interview.c`, a pure state machine); its DDF chosen, and again when its OTA version changes (`device_match.c`); its bindings in rounds (`device_bind.c`; the round, `bind_round.c`, a pure state machine, `binding-parity.md`); its items read as legacy's device tick polls them (`device_read.c`; `item_read.c`, a pure state machine, `read-parity.md`); requests and commands (`device_request.c`), a request's items set and verified as legacy's StateChange does it (`state_change.c`, a pure state machine, `state-change-parity.md`); its frames through the items' parse functions and their scripts (`device_parse.c`); its time items stamped on the events their item files name (`device_stamp.c`); the tag a request carries back in its confirm (`device_tag.c`, pure) |
+| api_path | `deconz_api_path` | deCONZ v2's API paths (`api_path.c`, pure): a path split as deCONZ v2 splits a request's, empty parts skipped, and what it names for a method, its ids read, the one table REST's calls and a rule's or schedule's actions are routed by, as deCONZ v2's rule actions are requests to the same handlers |
+| device | `deconz_device` | the devices' behaviour on the model's data, its state a table of its own beside the model (`Devices`, `device.h`: each device's interview, match, binding round, reads and sends, the open requests, the read tick, the nodes learnt; beside each model item its DDF item, `device_item.h`, and each resource its sub-device), one file a concern sharing `device_inner.h`, a concern's pure state machine a module beside it (`layers-plan.md`): the network's events taken and given to each concern, the turn (`device.c`); a device asked what it is, or given back as zll.db kept it (`device_interview.c`; the interview, `interview.c`, a pure state machine); its DDF chosen, and again when its OTA version changes (`device_match.c`); its bindings in rounds (`device_bind.c`; the round, `bind_round.c`, a pure state machine, `binding-parity.md`); its items read as deCONZ v2's device tick polls them (`device_read.c`; `item_read.c`, a pure state machine, `read-parity.md`); requests and commands (`device_request.c`), a request's items set and verified as deCONZ v2's StateChange does it (`state_change.c`, a pure state machine, `state-change-parity.md`); its frames through the items' parse functions and their scripts (`device_parse.c`); its time items stamped on the events their item files name (`device_stamp.c`); the tag a request carries back in its confirm (`device_tag.c`, pure) |
 | ddf | `deconz_ddf` | the DDFs: each one's identity, its file's length and hash, and the match of a device to it (`ddf_index.c`, pure), indexed at the start by the scan of a directory tree (`ddf_scan.c`); one compiled with the generic items merged in, into an arena (`ddf_compile.c`, pure), the first time a device's match asks for it, on the core thread (`ddf_load.c`); their files read through the platform's file calls (`ddf_reader.c`), their JSON with the json layer's parser, and this tree's generic commands and items built into the program (`ddf_commands.c`, `ddf_items.c`, `deconz_ddf_builtin`; `ddf-commands.md`, `item-definitions.md`) |
 | js | `deconz_js` | the DDF JavaScript, an interpreter of our own (`ddf-js-survey.md`): its tokens (`js_lex.c`), its tree (`js_parse.c`), its values and conversions (`js_value.c`), its run (`js_run.c`) and its built-ins and host objects (`js_native.c`), all pure; the host answers for Item, Attr, R and ZclFrame through `JsHost`, and for a command's Param |
 | net | `deconz_net` | a network (`net.c`) on phoscon_zbstack, its request table (`net_flow.c`), its messages (`net_msg.c`), its tables (`net_state_db.c`), its save policy (`net_save.c`) and keeper (`net_keeper.c`), and its actor (`net_actor.c`) |
-| model | `deconz_model` | the data, passive (`model.c`: the devices, their resources and items, the names; `model_restore.c`: the kept items given back and chosen to be kept; `model_device.c`: the device's own resource, its sub-devices nested in it, its items mirroring the device's fields as `devices/generic/resources/device.json` names them; sharing `model_inner.h`): what is kept between runs in legacy's tables (`model_keep.c`, the groups' and scenes', the rules' and schedules' and the sensors' tables each a file beside it, `model_keep_inner.h` what they share, run on the store's thread), the groups `config/group` names (`model_group.c`, pure), legacy's uniqueids (`model_uid.c`), an item, its definition from its item file and its value as legacy reads and sets it (`model_item.c`), the definitions a table of the model's, its resources made from specs the device layer gives (`item-definitions.md`) |
+| model | `deconz_model` | the data, passive (`model.c`: the devices, their resources and items, the names; `model_restore.c`: the kept items given back and chosen to be kept; `model_device.c`: the device's own resource, its sub-devices nested in it, its items mirroring the device's fields as `devices/generic/resources/device.json` names them; sharing `model_inner.h`): what is kept between runs in deCONZ v2's tables (`model_keep.c`, the groups' and scenes', the rules' and schedules' and the sensors' tables each a file beside it, `model_keep_inner.h` what they share, run on the store's thread), the groups `config/group` names (`model_group.c`, pure), deCONZ v2's uniqueids (`model_uid.c`), an item, its definition from its item file and its value as deCONZ v2 reads and sets it (`model_item.c`), the definitions a table of the model's, its resources made from specs the device layer gives (`item-definitions.md`) |
 | zcl | `deconz_zcl` | the Cluster Library's frames, made and read, bytes both ways (`zcl_codec.c`, pure), and its identifiers (`zcl_spec.h`) |
 | zdp | `deconz_zdp` | the device profile's frames, made and read, bytes both ways (`zdp_codec.c`, pure) |
 | store | `deconz_store` | the database seam (`sql.c`, the only file that sees SQLite) and the store actor (`store.c`) |
 | http | `deconz_http` | HTTP/1.1 as RFC 9112 asks: the request head's reader (`http_parse.c`), the answer head's writer (`http_answer.c`), the connection machine (`http_conn.c`), all pure; files built in (`http_files.c`); the http actor on the io thread (`http_actor.c`) and its messages (`http_msg.c`) |
 | runtime | `deconz_runtime` | the actor runtime (`rt.c`) and its stats protocol (`stats.h`: STATS_M_ASK and STATS_M_REPORT, each owner reporting on its own thread), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
-| tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as legacy makes them |
+| tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as deCONZ v2 makes them |
 | log | `deconz_log` | the process log and its ring |
-| json | `deconz_json` | JSON written as legacy's `Json::serialize` writes it, keys in its order, for the REST API and the http actor (`json_write.h`, `http-parity.md`); and JSON parsed with CJ, for the DDFs and the REST API's request bodies (`json_parse.h`, `cj_ex.h` its `_ex` module of CJ); one object's keys typed as legacy walks a PUT's body (`json_keys.h`); a value written again as `Json::serialize` orders it (`json_canon.h`) |
+| json | `deconz_json` | JSON written as deCONZ v2's `Json::serialize` writes it, keys in its order, for the REST API and the http actor (`json_write.h`, `http-parity.md`); and JSON parsed with CJ, for the DDFs and the REST API's request bodies (`json_parse.h`, `cj_ex.h` its `_ex` module of CJ); one object's keys typed as deCONZ v2 walks a PUT's body (`json_keys.h`); a value written again as `Json::serialize` orders it (`json_canon.h`) |
 | platform | `deconz_platform` | `pl.h`: time, the console, stop signals, files, the C library's numbers (`pl_math.c`) and paths joined (`pl_path.c`), both on every platform; `pl_posix.c`, `pl_win32.c` (a stub); `pl_net.h`: non-blocking TCP sockets, numeric addresses and one poll over many sockets (§6), `pl_net_posix.c`, `pl_net_win32.c` (a stub) |
-| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), SHA-1 (`dc_digest.h`), legacy's times, a time of day and a weekday (`dc_time.h`), texts in slots packed in the caller's memory (`dc_text_pool.h`), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream, u_sstream and u_base64 (`u_bstream_ex.h`, `u_sstream_ex.h`, `u_base64_ex.h`) |
+| base | `deconz_base` | `DcStatus`, the byte primitives, the arena, text as views and counted fields (`dc_str.h`, `coding-rules.md` §8), SHA-1 (`dc_digest.h`), deCONZ v2's times, a time of day and a weekday (`dc_time.h`), texts in slots packed in the caller's memory (`dc_text_pool.h`), the atom table over the caller's storage, its lock the owner's (`dc_atom.h`), the additions to u_bstream, u_sstream and u_base64 (`u_bstream_ex.h`, `u_sstream_ex.h`, `u_base64_ex.h`) |
 | vendor | `u_bstream`, `u_sstream`, `u_base64`, `u_threads`, `am_service`, `cj` | the owner's libraries, pinned (`vendor/MANIFEST`) |
 
 Later layers go between model and app as they come (`docs/internal/plan.md` §5.1). The http
@@ -134,7 +134,7 @@ supervisor      component 0 … n-1 started in order, each within its deadline
 
 - **zll.db is kept** (the owner, 2026-11-15): existing installations keep their
   database. It is extended, never migrated or replaced. Its modern part, the
-  reference, is everything legacy does with the `devices` and resource items tables,
+  reference, is everything deCONZ v2 does with the `devices` and resource items tables,
   with the reads that code makes from the older tables; the boundary is blurry.
 - **The store knows no table.** An actor lends it a job (`StoreJob`: a function and
   its context) with `Store_Submit`; the job runs on the store's thread against the
@@ -168,14 +168,14 @@ Settled by the owner on 2026-11-17. TCP is the platform's (`src/platform/pl_net.
 "We wont use deconz-lib directly N_* is just a inspiration for our own platform
 abstraction"): non-blocking sockets, numeric IPv4 and IPv6 addresses, one poll over
 many sockets with a timeout, for an io thread that cannot wait on its queue. Kept from
-legacy's `n_tcp`, `n_ssl` and `n_ssl_openssl` (deconz-lib 46b6999): the TLS backend
+deCONZ v2's `n_tcp`, `n_ssl` and `n_ssl_openssl` (deconz-lib 46b6999): the TLS backend
 behind an interface, its state over memory buffers and apart from the socket. Not kept:
 blocking reads, writes and accepts, a zero-timeout `select` per socket, fd 0 as
 "none", a bind that ignores its address, and a client that checks no server
-certificate. Legacy ignores SIGPIPE for the whole process; p4 asks each socket not to
+certificate. deCONZ v2 ignores SIGPIPE for the whole process; p4 asks each socket not to
 raise it.
 
-TLS is OpenSSL, opened at run time by its versioned name as legacy opens it, with the
+TLS is OpenSSL, opened at run time by its versioned name as deCONZ v2 opens it, with the
 few types and constants p4 uses declared by p4, so a build needs no OpenSSL and a
 system without one runs HTTP without HTTPS, logged. OpenSSL 4 (`libssl.4`) or 3
 (`libssl.3`), of two in one place the newer ("OpenSsl 4 support yes"); 1.1.1 is out of
@@ -188,23 +188,23 @@ connections, its failures counted.
 
 ## 7. Options and defaults
 
-Without options `deconz` runs on reasonable defaults (the owner, 2026-11-15): legacy
-deCONZ's data directory and the first ConBee found, by its serial number as
-phoscon_zbstack's locator names it. Legacy's command-line form (`--name=value`) and
+Without options `deconz` runs on reasonable defaults (the owner, 2026-11-15): deCONZ
+v2's data directory and the first ConBee found, by its serial number as
+phoscon_zbstack's locator names it. deCONZ v2's command-line form (`--name=value`) and
 its options are kept, those not used yet accepted. A new network's channel is chosen
 by an energy-detection scan among the primary channels 11, 15, 20 and 25, which
 Phoscon RCP measures: the scan is the stack's, the choice deCONZ's (`net_channel.c`).
 `--permit-join=<seconds>`, 0 to 254, closed by default, opens joining once the network
 is up, so a simulated device can join before the REST API exists (the owner,
-2026-11-15: "feel free to do anything needed to proceed"); legacy opens joining only
-through the API. `--http-port=<n>`, legacy's 8080 by default, 0 for none, and
+2026-11-15: "feel free to do anything needed to proceed"); deCONZ v2 opens joining only
+through the API. `--http-port=<n>`, deCONZ v2's 8080 by default, 0 for none, and
 `--http-listen=<address>`, every IPv4 and IPv6 address by default, serve the REST API
 and the web app's page on one port (`http-plan.md` §3; the owner, 2026-11-20: "it's
 good to just expose minimal ports"). The page's port of its own, 3700 until then and
 `--webapp-port` after, is gone (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway"). `--pan=<0xnnnn>`, p4's own as `--channel` is, names a new network's PAN, the stack drawing
 one without it; a kept network keeps its own (the owner, 2026-11-25, for the RaspBee on
-skynet11, so a new network forms on channel 11 / PAN 0x4b1d as the bench allows). `--baudrate=<n>`, legacy's, sets the RCP's serial rate, one the stack's link takes (9600 to
+skynet11, so a new network forms on channel 11 / PAN 0x4b1d as the bench allows). `--baudrate=<n>`, deCONZ v2's, sets the RCP's serial rate, one the stack's link takes (9600 to
 921600); without it a ConBee I runs at 57600 and every other RCP at 115200, so a RaspBee I on
 its UART needs `--baudrate=57600` (the owner, 2026-11-25: "note the baudrate is 57600"). A port that cannot be bound is logged and
-left out, the rest runs. `--all-group`, off by default, keeps every light in legacy's All group,
-as legacy does, and serves `/groups/0/action` (`groups-plan.md` §4.2).
+left out, the rest runs. `--all-group`, off by default, keeps every light in deCONZ v2's All group,
+as deCONZ v2 does, and serves `/groups/0/action` (`groups-plan.md` §4.2).

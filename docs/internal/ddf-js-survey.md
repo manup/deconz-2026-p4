@@ -1,12 +1,12 @@
 # DDF JavaScript survey
 
-This document lists the JavaScript that the legacy DDFs use, so the owner can decide
+This document lists the JavaScript that the deCONZ v2 DDFs use, so the owner can decide
 what a minimal interpreter must cover (G12). It makes no recommendation. All DDFs are
-in the legacy tree under `src/plugins/de_web/devices/` (761 `.json` and 53 `.js` files
+in the deCONZ v2 tree under `src/plugins/de_web/devices/` (761 `.json` and 53 `.js` files
 on 2026-11-15).
 
 **Decided** (the owner, 2026-11-15): a minimal interpreter of our own, instead of an
-external engine as in legacy, covering what the DDFs use: ES5 statements and
+external engine as in deCONZ v2, covering what the DDFs use: ES5 statements and
 operators without functions, about 30 built-ins and the host objects. The quirks some
 DDFs depend on are reproduced and listed in `ddf-fixes.md`, so those DDFs can be
 corrected later; correcting them is not the prototypes' work.
@@ -56,7 +56,7 @@ which does not resolve on disk; the bundle loader (`DDF_ResolveBundleParamScript
 matches by base name, so it is counted as used. No DDF references
 `xiaomi/xiaomi_rtczcgq11lm_presenceevent.js`.
 
-Legacy runs all of it in Duktape 2.7.0 (`device_js/device_js_duktape.cpp`), so
+deCONZ v2 runs all of it in Duktape 2.7.0 (`device_js/device_js_duktape.cpp`), so
 the corpus is the ES5.1 that Duktape accepts. Duktape parses `const` as `var` and
 has no `let`, which `DDF_TryCompileAndFixJavascript` rewrites to `var` as text.
 No script depends on block scoping. The one redeclared name, `const pl0` in
@@ -247,7 +247,7 @@ Inline evals by shape (occurrences / distinct):
    `.val` on such an `RItem` throws ("item not defined"). The 649 `R.item` calls in
    non-generic DDFs were checked against the items listed in their sub-device,
    not counting `attr/*` and `state/lastupdated`. 21 name an item that is not
-   listed. Only `state/humidiy` is certainly absent at runtime, because legacy C++
+   listed. Only `state/humidiy` is certainly absent at runtime, because deCONZ v2 C++
    may add unlisted items. 20 of the 21 are `fc03_state.js` branches, guarded by
    mode bits, on white or ambiance Philips lights (`state/gradient`, `colormode`,
    `x`, `y`, `ct`). **unverified**: whether those items exist there and whether the

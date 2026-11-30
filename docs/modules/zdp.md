@@ -15,7 +15,7 @@ The zdp module turns the frames of Zigbee's device profile into fields, and fiel
 - **The network map:** the neighbour table each router reports, a page at a time.
 - **Leave:** the request that tells a device to leave the network when it is deleted.
 
-The model also uses it to read and store a simple descriptor in zll.db the way legacy deCONZ keeps it.
+The model also uses it to read and store a simple descriptor in zll.db the way deCONZ v2 keeps it.
 
 **zdp_spec** names the device profile's identifiers as the specification names them: the profile, its request and response clusters, status codes and a binding's address modes. Every module takes them from here.
 
@@ -27,7 +27,7 @@ The Overview shows everything that crosses the boundary. The codec takes and ret
 
 - Every response is untrusted: a response cut short is refused, and a refusal leaves the output as it was.
 - What a response holds is taken only up to the codec's limits on endpoints and clusters, beyond which it is refused.
-- A simple descriptor is kept as legacy deCONZ keeps it, so zll.db stays readable by both.
+- A simple descriptor is kept as deCONZ v2 keeps it, so zll.db stays readable by both.
 - A new parser reads through a bounded stream and gets a fuzz target.
 
 ## Testing
@@ -45,5 +45,5 @@ This runs the codec's unit test, and its fuzz target on fixed inputs.
 - [device](device.md): the module that sends and reads every frame.
 - [model](model.md): what is kept in zll.db, descriptors among it.
 - [zcl](zcl.md): the Cluster Library's frames.
-- [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [network map plan](../internal/network-map-plan.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match legacy deCONZ.
+- [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [network map plan](../internal/network-map-plan.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match deCONZ v2.
 - The headers: `zdp_codec.h` and `zdp_spec.h` in `src/zdp`.

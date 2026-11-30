@@ -65,7 +65,7 @@ reads the snapshot already, with no key).
 
 **Frames.** The net actor sees every APS indication and confirm. An event each, lean:
 `{"e": "aps_ind"|"aps_req", "src", "dst", "cluster", "lqi", "t"}`, addresses as short
-hex, on a stream of its own (as the requests' is), never on legacy's. Delivery only while
+hex, on a stream of its own (as the requests' is), never on deCONZ v2's. Delivery only while
 asked for, and at most so many a second, the rest counted, so a busy network does not flood
 the page or the core thread.
 
@@ -89,11 +89,11 @@ The owner, 2026-11-26:
   page asks `GET …/devices/<uniqueid>/neighbors` device by device, as it draws them, and
   keeps what it has; the snapshot carries no links.
 - On switching frames: "there is only one websocket. and on it a command to turn aps events
-  on/off can be send from a client". So the frames go on legacy's stream, the one socket,
+  on/off can be send from a client". So the frames go on deCONZ v2's stream, the one socket,
   and only to a socket that asked: a client sends a command on its socket (proposed
   `{"aps": true}`, `{"aps": false}`), and that socket alone gets them from then on. The
   http actor passes a socket's text frames to its handler and keeps, per socket, which
-  kinds of event it takes; a legacy client, which asks for nothing, gets none of them.
+  kinds of event it takes; a deCONZ v2 client, which asks for nothing, gets none of them.
   The net actor makes no frame event while no socket asked.
 - On the Mgmt_Lqi round: "Slow, always": one router a minute in the background.
 - On step 5 before step 6 (2026-11-26): "Don't do the docs for now, first we need a working
@@ -114,7 +114,7 @@ The owner, 2026-11-26:
   deselected". So a device's node dragged is pinned where it is dropped, the others laid
   out around it, kept in `device_gui` (`keep-parity.md`) through p4's own
   `…/devices/<uniqueid>/position` (`http-parity.md`); the panel's Place automatically
-  lets it go. Legacy's GUI never reads `flags`, so a bit of it marks a pin, and a node its
+  lets it go. deCONZ v2's GUI never reads `flags`, so a bit of it marks a pin, and a node its
   GUI moves is placed by the map again. The coordinator stays at the centre, as it is no
   device of the model. Names are drawn whole, the drawing fitted to them; a press on the
   map beside the nodes lets the chosen go. The places are read before the map is first
@@ -141,7 +141,7 @@ The owner, 2026-11-26:
   title and in the panel's network part.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
-frames, a socket's event kinds), the frame events on legacy's stream to the sockets that
+frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
 asked, their rate.
 
 ## 6. Where it stands
@@ -166,7 +166,7 @@ the GU10 naming the plug its parent; an absent repeater fails its turn and costs
 The owner, 2026-11-26, of the design below: "yes build it, we'll make a review later on".
 
 - **The command.** A client sends `{"aps": true}` or `{"aps": false}` as a text frame on its
-  legacy stream socket. The http actor hands a whole, unfragmented text frame of at most
+  deCONZ v2 stream socket. The http actor hands a whole, unfragmented text frame of at most
   128 octets to its site's handler (a new `HTTP_M_SOCKET_TEXT`: the socket's id and the
   text); a longer or fragmented one is ignored and counted. The handler parses it and
   answers with the socket's kinds of event (`HTTP_M_SOCKET_KINDS`: its id and a mask). The
@@ -177,7 +177,7 @@ The owner, 2026-11-26, of the design below: "yes build it, we'll make a review l
 - **A droppable kind of event.** Today a queued event must arrive, and a socket whose queue
   is full is closed. Frames get a third kind, `HTTP_MSG_EVENT_DROPPABLE`, sent only to
   sockets whose mask asks for it. It is queued while the socket's queue is under half full
-  and the store keeps a reserve for legacy's events; otherwise it is dropped and counted,
+  and the store keeps a reserve for deCONZ v2's events; otherwise it is dropped and counted,
   and the socket is never closed for it. So a burst of frames can't push out a `changed`
   event or drop the client that asked.
 - **The producer: the core actor, not the net actor.** It already sees every indication
@@ -188,7 +188,7 @@ The owner, 2026-11-26, of the design below: "yes build it, we'll make a review l
   rest actor writes one event per frame.
 - **The event:** `{"t": "event", "e": "aps_ind"|"aps_req", "src", "dst", "cluster",
   "profile", "lqi", "at"}`, addresses and ids as hex strings, `at` in ms since the start.
-  "t" is already legacy's key for the message type, so the plan's "t" for the time becomes
+  "t" is already deCONZ v2's key for the message type, so the plan's "t" for the time becomes
   "at". A request sent carries `ok`, whether its confirm told it delivered. The event is
   named for the APS primitive, not "frame", and so needs no `dir` (the owner, 2026-11-26:
   "I'd prefer if we call "e" not frame but what it actually is, like aps_ind or aps_req").

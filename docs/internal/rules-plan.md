@@ -5,18 +5,18 @@ rest-api should support sensors rules and schedules as well, for sensors in the 
 manner as lights layered on top of /devices". Sensors are `sensors-plan.md`.
 
 A rule runs actions when its conditions on items hold; a schedule runs one command at a
-time. Both are legacy's REST writes, run by p4 itself. **After reading** you know what
-legacy does, where each part sits in p4's layers, which of legacy's bugs p4 is proposed
+time. Both are deCONZ v2's REST writes, run by p4 itself. **After reading** you know what
+deCONZ v2 does, where each part sits in p4's layers, which of deCONZ v2's bugs p4 is proposed
 to keep, and the order it is built in.
 
-## 1. What legacy does
+## 1. What deCONZ v2 does
 
-`rest_rules.cpp` and `rule.cpp`, about 2 400 lines; `rest_schedules.cpp`, 1 400. Legacy is
+`rest_rules.cpp` and `rule.cpp`, about 2 400 lines; `rest_schedules.cpp`, 1 400. deCONZ v2 is
 de_web `ebb7216`.
 
 **Rules.**
 
-| Part | Legacy |
+| Part | deCONZ v2 |
 | --- | --- |
 | Calls | `GET /rules`, `GET /rules/<id>`, `POST /rules`, `PUT` (or `PATCH`) and `DELETE /rules/<id>`; 1 to 8 conditions and actions (5, 11), a name of 1 to 64 characters, `status` `enabled` or `disabled`, `periodic` an integer; a PUT's success per key, `periodic` none |
 | The object | `name`, `owner` (the key that made it), `created`, `lasttriggered` (`"none"` until then), `timestriggered`, `status`, `periodic`, `conditions` (each `value` as text), `actions`, `etag` |
@@ -28,7 +28,7 @@ de_web `ebb7216`.
 
 **Schedules.**
 
-| Part | Legacy |
+| Part | deCONZ v2 |
 | --- | --- |
 | Calls | `GET /schedules`, `GET /schedules/<id>`, `POST /schedules`, `PUT` (or `PATCH`) and `DELETE /schedules/<id>`; `command` (`address`, `method`, `body`) and `time` or `localtime` required (5) |
 | The object | `name`, `description`, `command`, `time`, `localtime` when set, `status`, `activation`, `autodelete`, `created`, `starttime` of a timer, `etag` |
@@ -38,14 +38,14 @@ de_web `ebb7216`.
 | Events | none |
 
 Neither Home Assistant's library nor any other public client found reads rules or
-schedules; Phoscon's app writes rules for switches, and a gateway moved from legacy brings
-its file's rules and schedules with it, which p4 has to run as legacy ran them.
+schedules; Phoscon's app writes rules for switches, and a gateway moved from deCONZ v2 brings
+its file's rules and schedules with it, which p4 has to run as deCONZ v2 ran them.
 
 ## 2. The shape
 
 As `layers-plan.md` §1 lays it out:
 
-- **`api_write`** makes a legacy write, an address, a method and a body, a typed action
+- **`api_write`** makes a deCONZ v2 write, an address, a method and a body, a typed action
   once, and gives it to the behaviour that owns it. REST's own writes go through it too
   ("Read the view; write through `api_write`"), so a rule's action and a client's PUT of
   the same address are one path: `PUT /lights/<id>/state` today, sensors' and groups'
@@ -56,8 +56,8 @@ As `layers-plan.md` §1 lays it out:
   deadline (`layers-plan.md`, `core`).
 - **REST** holds the routes `rest_rules.c` and `rest_schedules.c`: validation and the
   objects, the rule or schedule given to its behaviour.
-- **`keep`** reads and writes `rules` and `schedules` as legacy's columns, its values
-  bound, never spliced into the SQL as legacy's are.
+- **`keep`** reads and writes `rules` and `schedules` as deCONZ v2's columns, its values
+  bound, never spliced into the SQL as deCONZ v2's are.
 - **Local time** is the platform's (`pl_posix.c`, `DcTime_OffsetAt` across a change),
   `config/localtime` and `config/timezone` the gateway's.
 
@@ -65,11 +65,11 @@ What the model has not yet: an item's value before its last set, which `eq`, `gt
 and `dx` compare against (`ModelEvent` carries the item, not its previous value); the
 wall time of its last set, beside `changedAtS`, for `stable` and `ddx`. Both are step 1's.
 
-## 3. Legacy's bugs: kept or not
+## 3. deCONZ v2's bugs: kept or not
 
 Each a proposed row of `http-parity.md`; the owner's to settle in the golden rules.
 
-| Legacy | Proposed |
+| deCONZ v2 | Proposed |
 | --- | --- |
 | `not stable` not parsed: 607 on a POST, the condition dropped when read back | **deviation**: parsed |
 | `gt` and `lt` of `state/localtime` against a localtime compare the other way round | **open**: kept until what Phoscon's app writes is known |
@@ -95,7 +95,7 @@ Each a proposed row of `http-parity.md`; the owner's to settle in the golden rul
    them a rule or schedule can act on lights and sensors only. Proposed: a plan of
    `/groups` and scenes, as a face of the model's groups (`model_group.c`), between
    sensors' steps 1 to 5 and schedules.
-2. **Sizes.** Legacy's caps are 500 rules and 500 schedules, which it never enforces, 8
+2. **Sizes.** deCONZ v2's caps are 500 rules and 500 schedules, which it never enforces, 8
    conditions and 8 actions; a body has no bound. Proposed: 500 of each, each body 512
    octets at most (7 past it), the text in one pool, a full pool 502 (list full),
    counted; checked against the budget with `memory-map.py`.
@@ -117,15 +117,15 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 `keep-parity.md`.
 
 1. **The model's part**: an item's previous value with its set event, the time of its last
-   set; legacy's `config/localtime` and `config/timezone` (`unit.model`). *Built 2026-11-27*:
+   set; deCONZ v2's `config/localtime` and `config/timezone` (`unit.model`). *Built 2026-11-27*:
    `ModelEvent.previous`, `ModelItem.setAtS`; `/config`'s `UTC`, `localtime` and `timezone`
    from the system's zone.
 2. **`api_write`**: an address, a method and a body a typed action; `PUT /lights/<id>/state`
    through it, unchanged on the wire (`unit.api_write`, `unit.rest_lights`). *Begun 2026-11-28*,
    as the owner chose: `src/api_write/` reads `PUT /lights/<id>/state` and
-   `PUT /groups/<id>/action`, with legacy's `/api/<key>` or without, into a light's or a group's
+   `PUT /groups/<id>/action`, with deCONZ v2's `/api/<key>` or without, into a light's or a group's
    commands, which REST's calls and a rule's or a schedule's action both take; a light not
-   reachable or a request refused answers 200 as legacy's, so a rule's next action runs.
+   reachable or a request refused answers 200 as deCONZ v2's, so a rule's next action runs.
    *Built 2026-11-28*: every write of the API's but `/devices` mapped (§6), the runner and its
    placeholder key removed; each write's effects through one sink the core gives
    (`core_action.c`), the REST API's calls and a rule's or a schedule's action alike
@@ -162,11 +162,11 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 Every write a rule's or a schedule's action can reach: each of the REST API's but `/devices`, a
 rule's of the resources `Rules_CheckActions` takes, a schedule's of any. PATCH is PUT where p4's
 REST API takes it. `/alarmsystems` and a top-level `/scenes` have no route in p4: a 404 either
-way. A path is routed by `api_path`'s one table of legacy's paths, the REST API's calls and a
+way. A path is routed by `api_path`'s one table of deCONZ v2's paths, the REST API's calls and a
 rule's or a schedule's action alike. A GET changes nothing and answers 200 for a path that has GET
-and its object there, a scene its own; a rule never runs one, as legacy's `triggerRule` runs PUT
+and its object there, a scene its own; a rule never runs one, as deCONZ v2's `triggerRule` runs PUT
 and POST alone, and a schedule's answer is only counted. Each write's answers are given by `api_write`
-as legacy's list, its errors and its successes with their values, and the status legacy answers
+as deCONZ v2's list, its errors and its successes with their values, and the status deCONZ v2 answers
 with, which a rule's next action depends on; the REST API writes them out.
 
 | Write | Made by | Pinned by |
@@ -183,9 +183,9 @@ A rule's or a schedule's action that writes rules or schedules runs while they a
 (`unit.api_write`): a rule's action disabling the rule itself or another, each counted once; a
 schedule's command making a rule, its owner the key in the command's address; one deleting its
 own schedule, gone; one giving its own timer a new time, ended with the run as a timer's last
-run is. A rule's action of `/rules` alone is refused, as legacy's address of fewer than two
+run is. A rule's action of `/rules` alone is refused, as deCONZ v2's address of fewer than two
 parts, so a rule makes no rule.
 
 Schedules come first: one command, no conditions, and the time and `api_write` they need
-are the rules'. A gateway moved from legacy runs its rules and schedules once steps 1 to 4
+are the rules'. A gateway moved from deCONZ v2 runs its rules and schedules once steps 1 to 4
 and `/groups` are built.

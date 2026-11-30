@@ -4,7 +4,7 @@
 
 The network module runs deCONZ's Zigbee network and keeps it between runs. It knows nothing about devices; that is the model's job.
 
-![The network's own thread is a band in the middle, the store's thread a band beside it, the supervisor and the model above, the RCP below. Highlighted in the middle of the network's thread is net, which knows no thread, clock or actor; net_actor sits between it and the rest of the process, turning the supervisor's start and stop and the model's messages into calls on net, and net's events back into messages. net reaches the RCP through phoscon_zbstack's stack over a serial port. net_keeper keeps the network by handing jobs to the store, whose thread writes it to zll.db, a file legacy deCONZ also uses.](../images/net-overview.png)
+![The network's own thread is a band in the middle, the store's thread a band beside it, the supervisor and the model above, the RCP below. Highlighted in the middle of the network's thread is net, which knows no thread, clock or actor; net_actor sits between it and the rest of the process, turning the supervisor's start and stop and the model's messages into calls on net, and net's events back into messages. net reaches the RCP through phoscon_zbstack's stack over a serial port. net_keeper keeps the network by handing jobs to the store, whose thread writes it to zll.db, a file deCONZ v2 also uses.](../images/net-overview.png)
 
 net has no thread or clock of its own, so a simulation can run it on one thread next to simulated devices. The parts around it deal with threads, messages and the database.
 

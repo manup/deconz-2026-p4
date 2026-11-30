@@ -36,7 +36,7 @@ Each module is a library that links only the modules below it.
 
 **api_state** is what the API reads of the core, and finds in it the light, sensor, group, scene, rule or schedule a path names, for REST's GETs and the rules alike.
 
-**api_path** reads legacy's API paths: what a path such as `/lights/5/state` names for a method, for REST and the rules alike.
+**api_path** reads deCONZ v2's API paths: what a path such as `/lights/5/state` names for a method, for REST and the rules alike.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.
 
@@ -75,12 +75,12 @@ A command is answered as soon as the model has taken it. Whether it reached the 
 
 - **The logic stays pure.** net, model and device know no threads, messages or clocks. The actors call them and pass in the time. Keep it that way, or the tests can no longer drive them by hand.
 - **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
-- **Stay compatible with legacy deCONZ.** zll.db uses legacy's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as legacy does, so existing clients keep working.
+- **Stay compatible with deCONZ v2.** zll.db uses deCONZ v2's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as deCONZ v2 does, so existing clients keep working.
 
 ## Related docs
 
 - [internal/coding-rules.md](internal/coding-rules.md): the coding rules
 - [internal/http-plan.md](internal/http-plan.md) and [internal/webapp-plan.md](internal/webapp-plan.md): the http actor, the REST API and the web app
 - [internal/ddf-commands.md](internal/ddf-commands.md) and [internal/ddf-js-survey.md](internal/ddf-js-survey.md): device descriptions, their commands and their JavaScript
-- internal/*-parity.md: how each part compares with legacy deCONZ
+- internal/*-parity.md: how each part compares with deCONZ v2
 - [internal/status.md](internal/status.md): what is built and what is not

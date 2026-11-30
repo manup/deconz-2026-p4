@@ -3,7 +3,7 @@
 The C code knows no vendor: a quirk is data, in this tree's `devices/quirks/`, one file
 a quirk, built into the program (`cmake/embed_files.cmake`). The owner, 2026-11-27: "the
 c code shouldn't know about Busch Jaeger or vendors (at least as general rule) so
-ideally vendor specific quirks are part of the DDFs"; asked where, since legacy's DDFs
+ideally vendor specific quirks are part of the DDFs"; asked where, since deCONZ v2's DDFs
 are never edited here, Legrand has five and Busch-Jaeger none: an overlay in this tree,
 files matched as a DDF is that hold only p4's keys. Without the devices to try, the
 owner: "assume that it works for now and keep in DDF".
@@ -30,7 +30,7 @@ asked where it should live, the owner, 2026-11-27: "devices/quirks is ok lets do
 
 - **Its match**: `manufacturername`, a `$MF_` constant resolved, compared as a DDF's is,
   but for case; `modelid`, only beside a manufacturer; `manufacturercode`, the node
-  descriptor's, for a vendor whose devices Basic does not name (legacy names
+  descriptor's, for a vendor whose devices Basic does not name (deCONZ v2 names
   Busch-Jaeger's by it). One at least, every one given must hold. Of the files that
   match a device, the one naming its model is its, then one naming its manufacturer,
   then one naming its code alone.
@@ -42,7 +42,7 @@ asked where it should live, the owner, 2026-11-27: "devices/quirks is ok lets do
 - **`ota`**: the status a Query Next Image Request is answered with in place of
   NO_IMAGE_AVAILABLE, by R8's name: `ABORT` or `NO_IMAGE_AVAILABLE`.
 
-A quirk of a frame names no device and answers every one that sends the frame, as legacy
+A quirk of a frame names no device and answers every one that sends the frame, as deCONZ v2
 answers Tuya's time sync whoever sends it:
 
 ```json
@@ -65,7 +65,7 @@ A file of another shape is refused whole, and the start's log names the first re
 
 ## The quirks
 
-| File | What | Legacy |
+| File | What | deCONZ v2 |
 | --- | --- | --- |
 | `ikea_tradfri_remote_control.json` | Basic's application version 17: its left and right buttons send no hold or long press without it (firmware 2.3.014 and later) | `basic.cpp` |
 | `legrand.json` | Basic's 0xF000, manufacturer specific to Legrand's 0x1021, as 0x000000D5, which its devices read to pair | `basic.cpp`, by the frame's manufacturer code |

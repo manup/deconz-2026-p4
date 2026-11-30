@@ -70,7 +70,7 @@ def build():
     hw = (X1 - MXL - 2 * S3) / 3.0
     f.block(MXL, yh, hw, BH, 'model_item', 'a value and its rules')
     f.block(MXL + hw + S3, yh, hw, BH, 'model_group', 'config/group\'s groups')
-    f.block(MXL + 2 * (hw + S3), yh, hw, BH, 'model_uid', 'legacy\'s uniqueids')
+    f.block(MXL + 2 * (hw + S3), yh, hw, BH, 'model_uid', 'deCONZ v2 uniqueids')
     core_bottom = yh + BH + S4
 
     # arrows from the neighbours down to the model
@@ -91,7 +91,7 @@ def build():
     # ---- the store's thread: model_keep alone
     ys = core_bottom + 66
     yk = ys + 34
-    f.block(X0, yk, LW, BH, 'model_keep', 'legacy\'s tables, read and written')
+    f.block(X0, yk, LW, BH, 'model_keep', 'deCONZ v2\'s tables, read and written')
     under(f, MX, ys, LW + 48, BH + 34 + S4, 'STORE THREAD')
     f.line([(cx, yt + BH + 2), (cx, yk - 2)], 'f-out', 'ink', tail=True)
     label(f, cx + S2, core_bottom + 24, 'copies', 'lent to the store by the core actor')
@@ -100,7 +100,7 @@ def build():
     yz = yk + BH + S4 + 56
     f.line([(cx, yk + BH + 2), (cx, yz - 2)], 'f-out', 'ink', tail=True)
     f.block(X0, yz, LW, BH, 'zll.db', None, 'keep', center=True)
-    f.block(MXL, yz, 300, BH, 'legacy deCONZ', 'reads and writes the same rows', 'tag')
+    f.block(MXL, yz, 300, BH, 'deCONZ v2', 'reads and writes the same rows', 'tag')
     f.line([(X0 + LW + 2, yz + BH / 2.0), (MXL - 2, yz + BH / 2.0)], 'f-out', 'ink', tail=True)
 
     ly = f.legend(yz + BH + 40, [('amb', 'the subject: the tables'), ('blk', 'a part of the model'),

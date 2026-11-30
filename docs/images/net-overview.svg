@@ -54,7 +54,7 @@
 <text class="f-sub" x="778" y="410">runs</text>
 <rect class="f-keep" x="640" y="532" width="260" height="50" rx="2"/>
 <text class="f-id" x="652" y="554">zll.db</text>
-<text class="f-sub" x="652" y="570">shared with legacy deCONZ</text>
+<text class="f-sub" x="652" y="570">shared with deCONZ v2</text>
 <path class="f-out" d="M770 472 L770 530" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="782" y="505">read · write</text>
 <rect class="f-brd" x="40" y="654" width="290" height="50" rx="2"/>

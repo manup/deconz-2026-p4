@@ -109,7 +109,7 @@ def build():
 
     ly = f.legend(bend + 44, [('amb', 'the only part that sends or takes messages'), ('blk', 'a part'),
                               ('tag', 'another module, or a client'), ('band', 'the thread it runs on'),
-                              ('keep', 'shared with legacy deCONZ')])
+                              ('keep', 'shared with deCONZ v2')])
     f.h = ly + S4
     return f
 

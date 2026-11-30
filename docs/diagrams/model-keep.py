@@ -39,8 +39,8 @@ def build():
     f.block(MX, rt, EW, rb + BH - rt, 'zll.db', None, 'keep', center=True)
     f.block(XR, rt, EW, rb + BH - rt, 'tables', None, 'blk', center=True)
 
-    # at the start: legacy's rows become devices and values
-    f.block(X[0], rt, BW, BH, 'model_keep', 'reads legacy\'s rows', center=True)
+    # at the start: deCONZ v2's rows become devices and values
+    f.block(X[0], rt, BW, BH, 'model_keep', 'reads deCONZ v2 rows', center=True)
     f.block(X[1], rt, BW, BH, 'the load', 'every kept device', 'amb', center=True)
     f.block(X[2], rt, BW, BH, 'device layer', 'adds each, matches', center=True)
     f.block(X[3], rt, BW, BH, 'model_restore', 'gives values back', center=True)
@@ -54,7 +54,7 @@ def build():
     f.block(X[3], rb, BW, BH, 'model_restore', 'picks what is due', center=True)
     f.block(X[2], rb, BW, BH, 'core actor', 'lends it, one by one', center=True)
     f.block(X[1], rb, BW, BH, 'a save', 'one device\'s rows', 'amb', center=True)
-    f.block(X[0], rb, BW, BH, 'model_keep', 'writes as legacy does', center=True)
+    f.block(X[0], rb, BW, BH, 'model_keep', 'writes as deCONZ v2', center=True)
     ym = rb + BH / 2.0
     for a, b in ((XR, X[3] + BW), (X[3], X[2] + BW), (X[2], X[1] + BW), (X[1], X[0] + BW),
                  (X[0], MX + EW)):
@@ -63,7 +63,7 @@ def build():
 
     ly = f.legend(rb + BH + pad + 36, [('amb', 'a copy, lent to the store'), ('blk', 'a step'),
                                        ('band', 'the thread it runs on'),
-                                       ('keep', 'legacy\'s file')])
+                                       ('keep', 'deCONZ v2\'s file')])
     f.h = ly + S4
     return f
 

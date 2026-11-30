@@ -1,7 +1,7 @@
 # paths
 
 Question:  Which paths does /devices have, what can I do on each, and which are new?
-Point:     Two paths are legacy deCONZ's (the list and a device); the commands of a sub-device,
+Point:     Two paths are deCONZ v2's (the list and a device); the commands of a sub-device,
            a device's neighbours, the open requests and their WebSocket are new.
 Boxes:     one box per path, as a tree under /api/<apikey>/devices: <uniqueid>, its
            subdevices/<subdevice>/commands, its neighbors, requests, requests/<id>

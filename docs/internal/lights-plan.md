@@ -7,17 +7,17 @@ just a parameter for a command like brightness", and of `alert` and the effects:
 the end these are commands which end up being ZCL commands" (`state-change-parity.md` §5,
 §8).
 
-So: legacy's `/lights` served as a face of `/devices`. A route reads its light by legacy's
+So: deCONZ v2's `/lights` served as a face of `/devices`. A route reads its light by deCONZ v2's
 id, finds the sub-device, and turns its body into one `/devices` request; the request runs
 as every command does (`ddf-commands.md`, `state-change-parity.md` §7), and the route
-answers in legacy's words. Nothing below the route knows `/lights`.
+answers in deCONZ v2's words. Nothing below the route knows `/lights`.
 
-## 1. What legacy does
+## 1. What deCONZ v2 does
 
 `rest_lights.cpp`, about 4 100 lines, most of them per device: window coverings, Tuya,
 warning devices and door locks have state setters of their own beside the light's.
 
-| Call | Legacy |
+| Call | deCONZ v2 |
 | --- | --- |
 | `GET /lights`, `GET /lights/<id>` | every light, or one: `state`, `name`, `type`, `modelid`, `manufacturername`, `uniqueid`, `swversion`, `etag`, `hascolor`, `capabilities`, `config`, `lastannounced`, `lastseen`, from the light's items |
 | `PUT /lights/<id>/state` | `on`, `bri`, `ct`, `xy`, `hue`, `sat`, `bri_inc`, `ct_inc`, `hue_inc`, `sat_inc`, `alert`, `effect`, `colorloopspeed`, `transitiontime`, `toggle`; one success per key (`/lights/<id>/state/on`), the good keys run when others fail |
@@ -30,22 +30,22 @@ warning devices and door locks have state setters of their own beside the light'
 
 ## 2. The shape
 
-- **An id table in the model**, legacy's ids read from `nodes` at the start, a new light's
-  drawn as legacy draws it and written back, so legacy deCONZ and every client keep their
+- **An id table in the model**, deCONZ v2's ids read from `nodes` at the start, a new light's
+  drawn as deCONZ v2 draws it and written back, so deCONZ v2 and every client keep their
   ids. A light is a sub-device whose DDF says `restapi` `/lights` (`isLight`, already
   compiled).
 - **A light's object from its items**, a table of names and sources as `/devices`' top
   (`rest_devices.c`): no copy, read from the model as every answer is.
 - **A body into commands**: each key of `PUT …/state` is a command of the sub-device,
   `transitiontime` a parameter of each that takes one, the whole body one request. The
-  route checks every key first; legacy runs the good ones when others fail, and so does
+  route checks every key first; deCONZ v2 runs the good ones when others fail, and so does
   the route, its answer a success or an error per key.
 - **Commands as files**: `xy`, `hue_sat`, `bri_inc`, `ct_inc`, `alert`, `effect` beside
   `on`, `bri` and `ct` in `devices/generic/commands/`, each a ZCL command with its
   parameters; one without a target ends when its frame is confirmed.
 - **A failed change** falls back to the last value heard, and a `changed` event says so
   (`state-change-parity.md` §8, the owner's "for now").
-- **The event stream legacy's**: the model's item changes as legacy's `changed` events of
+- **The event stream deCONZ v2's**: the model's item changes as deCONZ v2's `changed` events of
   `lights`, on the HTTP port's WebSocket, which `GET /config`'s `websocketport` names.
 
 ## 3. Steps
@@ -54,7 +54,7 @@ Each with its suites, green in the three builds, and its parity rows.
 
 1. Ids: read, kept, a new light's drawn and written (`unit.model_keep`, `sim.model`).
 2. `GET /lights` and `GET /lights/<id>` (`unit.rest`, `integration.rest_actor`).
-3. `PUT /lights/<id>/state` for `on`, `bri`, `ct`, `toggle`, `transitiontime`; legacy's
+3. `PUT /lights/<id>/state` for `on`, `bri`, `ct`, `toggle`, `transitiontime`; deCONZ v2's
    answers per key (`unit.rest`, `sim.model` commands).
 4. The event stream for lights, and `GET /config` as far as clients need it to find it.
 5. Colour and the rest of a light's state: `xy`, `hue`, `sat`, the steps, `alert`,
@@ -70,14 +70,14 @@ checked before step 4 is built, as a partial `/config` a client refuses is worse
 ## 4. Where it stands, 2026-11-25
 
 Steps 1 to 3 are built on `feature/lights` (`keep-parity.md`, `http-parity.md` /lights):
-legacy's ids read, drawn and written; `GET /lights` and `GET /lights/<id>`; `PUT …/state`
-for `on`, `bri`, `ct` and `transitiontime`. Legacy's `setLightState` has no `toggle`, so it
+deCONZ v2's ids read, drawn and written; `GET /lights` and `GET /lights/<id>`; `PUT …/state`
+for `on`, `bri`, `ct` and `transitiontime`. deCONZ v2's `setLightState` has no `toggle`, so it
 is not among them. Step 4 waits for the owner.
 
 Step 4 built 2026-11-26 (63dcc55, 37ebbce, c23b553): `PUT /config`'s unlock and the web app's
 Gateway figure, as the owner chose ("the unlock can be done with a webapp unlock gateway
 button thats also how the phoscon app does it"); `GET /config` and `GET /api/<key>`;
-legacy's event stream with lights' changed events. On the bench a WebSocket on `/` got
+deCONZ v2's event stream with lights' changed events. On the bench a WebSocket on `/` got
 bulb 5's state events as it moved to a brightness and back.
 
 The owner, 2026-11-25, on what step 3 left open: of a light's `state/reachable`, which
@@ -93,8 +93,8 @@ whats needed".
 Read from its deCONZ library's source (`pydeconz` 120, which Home Assistant pins) and the
 integration's, 2026-11-25. Phoscon's app has no public source.
 
-- **A key**: `POST /api`, legacy's error 101 until the gateway is unlocked. p4 makes keys
-  only from its own host, so a Home Assistant elsewhere needs legacy's unlock (the link
+- **A key**: `POST /api`, deCONZ v2's error 101 until the gateway is unlocked. p4 makes keys
+  only from its own host, so a Home Assistant elsewhere needs deCONZ v2's unlock (the link
   button, `PUT /config {"unlock": <s>}`) or the web app's.
 - **Setup reads `GET /api/<key>/config` for `bridgeid`** (12 hex digits), then at every
   start **one `GET /api/<key>`**, the whole state: `config`, `groups`, `lights` and
@@ -113,14 +113,14 @@ integration's, 2026-11-25. Phoscon's app has no public source.
 
 So step 4 grows: `GET /api/<key>` and `GET /api/<key>/config` with `bridgeid` and
 `websocketport` (the HTTP port, as p4 serves its WebSocket there), empty `groups` and
-`sensors`, the legacy stream's `changed` events of lights, and a way to unlock key making.
+`sensors`, the deCONZ v2 stream's `changed` events of lights, and a way to unlock key making.
 `state.reachable` comes with the cascade (`item-definitions.md` §7), built 2026-11-26 (80bed60) and run on the bench: an absent plug's light turned unreachable through it.
 
 Step 5 built 2026-11-29 (the owner: "Let's proceed with lights and color modes"): `xy`, `hue`,
 `sat`, `bri_inc` with `wrap`, `ct_inc`, `effect` `none` and `colorloop` with `colorloopspeed`,
 and `alert`, each a generic command (`xy`, `hue`, `sat`, `hs`, `colorloop`, `bri/step`,
 `bri/stop`, `ct/step`, `ct/stop`, `identify`, `identify/effect`; `bri/on` and `off/effect` where
-the light's capabilities ask) as legacy's tasks send them, in legacy's order and with its
+the light's capabilities ask) as deCONZ v2's tasks send them, in deCONZ v2's order and with its
 answers (`http-parity.md` /lights); a light named by its uniqueid too. Left: the vendors' effects,
 `gradient` and `music_sync` (DDF commands of their own), `speed`, `ontime`, and the same keys of
 a group's `action`.
