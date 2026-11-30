@@ -1017,6 +1017,12 @@ static void testResourceLinks(uint16_t port)
                     "{\"name\": \"homebridge-deconz\", \"description\": \"migration\", \"classid\": 1, "
                     "\"links\": [\"/lights/1\", \"/sensors/2\"]}");
     CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "POST /resourcelinks: made at id 1");
+    body = testCall(port, "GET", "/resourcelinks", "");
+    CHECK(testIs(body, "HTTP/1.1 200",
+                 "{\"1\":{\"classid\":1,\"description\":\"migration\",\"links\":[\"/lights/1\",\"/sensors/2\"],"
+                 "\"name\":\"homebridge-deconz\",\"owner\":\"" TEST_KEY "\",\"recycle\":false,\"type\":\"Link\"},"
+                 "\"3\":" TEST_LINK_PIR "}"),
+          "GET /resourcelinks: the link made beside zll.db's");
     body = testCall(port, "GET", "/resourcelinks/1", "");
     CHECK(testIs(body, "HTTP/1.1 200",
                  "{\"classid\":1,\"description\":\"migration\",\"links\":[\"/lights/1\",\"/sensors/2\"],"

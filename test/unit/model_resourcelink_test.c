@@ -173,34 +173,29 @@ static void testFull(void)
               refusal == MODEL_RESOURCELINK_REFUSED_FULL,
           "every entry taken: refused full");
 
+    /* a short link first, then links near the longest until the pool, smaller than as many of them as
+       the entries hold, has no room for one more */
     ModelResourceLinks_Init(&s_links);
+    CHECK(ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) == 1, "a short link made");
     input.links = DcStr_Bounded(testLongLinks(MODEL_RESOURCELINK_TEXT_MAX - 200), sizeof(s_long));
     made = 0;
     refusal = MODEL_RESOURCELINK_REFUSED_NONE;
 
-    for (i = 0; i < MODEL_RESOURCELINKS_MAX && refusal == MODEL_RESOURCELINK_REFUSED_NONE; i++)
+    for (i = 1; i < MODEL_RESOURCELINKS_MAX && refusal == MODEL_RESOURCELINK_REFUSED_NONE; i++)
         made += ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) != 0;
 
-    CHECK(refusal == MODEL_RESOURCELINK_REFUSED_FULL && made < MODEL_RESOURCELINKS_MAX && s_links.stats.full == 1,
-          "links of the longest: refused full once the pool has no room, counted");
+    CHECK(refusal == MODEL_RESOURCELINK_REFUSED_FULL && made + 1 < MODEL_RESOURCELINKS_MAX && s_links.stats.full == 1,
+          "links near the longest: refused full once the pool has no room, before the entries run out; counted");
 
-    /* the room left filled with short links */
-    input.links = DC_STR("[]");
-    refusal = MODEL_RESOURCELINK_REFUSED_NONE;
-
-    while (refusal == MODEL_RESOURCELINK_REFUSED_NONE)
-        (void)ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal);
-
-    input.links = DcStr_Bounded(testLongLinks(MODEL_RESOURCELINK_TEXT_MAX - 200), sizeof(s_long));
     Dc_memset(&grown, 0, sizeof(grown));
-    grown.links = DcStr_Bounded(testLongLinks(MODEL_RESOURCELINK_TEXT_MAX - 100), sizeof(s_long));
-    before = ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 2)).length;
-    CHECK(ModelResourceLinks_Set(&s_links, 2, &grown) == MODEL_RESOURCELINK_REFUSED_FULL &&
-              ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 2)).length == before,
-          "a link grown past the pool's room: refused full, the link as it was");
-    CHECK(ModelResourceLinks_Delete(&s_links, 1) &&
+    grown.links = input.links;
+    before = ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 1)).length;
+    CHECK(ModelResourceLinks_Set(&s_links, 1, &grown) == MODEL_RESOURCELINK_REFUSED_FULL &&
+              ModelResourceLinks_Text(&s_links, ModelResourceLinks_Find(&s_links, 1)).length == before,
+          "the short link grown past the pool's room: refused full, the link as it was");
+    CHECK(ModelResourceLinks_Delete(&s_links, 2) &&
               ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) != 0,
-          "one deleted: its room taken by the next");
+          "a long one deleted: its room taken by the next");
 }
 
 /* a list of ones of length octets, length 4 or more: nearly a token an octet */
