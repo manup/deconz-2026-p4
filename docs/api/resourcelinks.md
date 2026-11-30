@@ -27,7 +27,7 @@ Makes a link at the lowest id from 1 not given since the gateway started; a dele
 | `recycle` | bool | `false` when not given. |
 | `type` | string | Taken but not kept: a link's type is always `"Link"`. |
 
-A link's JSON may be up to 4096 octets, room for about 300 addresses.
+A link's JSON, as the gateway writes it with its owner and type, may be up to 4096 octets: room for about 300 addresses.
 
 **Example**
 
@@ -50,12 +50,12 @@ Every missing key is listed, in the order `name`, `classid`, `links`, and nothin
 
 | Status | Error | When |
 | --- | --- | --- |
-| 400 | 2, `body contains invalid JSON` | The body isn't JSON. A body that is JSON but no object counts as one without keys. |
+| 400 | 2, `body contains invalid JSON` | The body isn't JSON, has more than 24 keys, or a key name longer than 31 octets. A body that is JSON but no object counts as one without keys. |
 | 400 | 5, `invalid/missing parameters in body` | `name`, `classid` or `links` is missing; the address is `/resourcelinks/<key>`. |
 | 400 | 6, `parameter, <key>, not available` | A key not in the table above. |
-| 400 | 7, `invalid value, <value>, for parameter, <key>` | A key of the wrong type, such as a `name` of `5`. `<value>` is empty for a list, an object or `null`. |
+| 400 | 7, `invalid value, <value>, for parameter, <key>` | A key of the wrong type, such as a `name` of `5`. `<value>` is empty for a list, an object or `null`, and at most 47 octets of what was sent. |
 | 400 | 7, `resource link too long` | The link would be longer than 4096 octets. |
-| 400 | 11, `too many items in list` | The gateway holds 100 links already. |
+| 400 | 11, `too many items in list` | The gateway holds as many links as it keeps, 100 unless it was built for another count, or has no room left for their text, which links near the longest fill after about 30. |
 
 ### Get every link
 
@@ -137,7 +137,7 @@ Content-Length: 24
 
 **Errors**
 
-As for making a link, but the address of error 7 `resource link too long` is `/resourcelinks/<id>`, and:
+As for making a link, but the address of error 7 `resource link too long` and of error 11 is `/resourcelinks/<id>`: a change that makes the link too long, or that needs more room than is left, is refused and the link stays as it was. And:
 
 | Status | Error | When |
 | --- | --- | --- |

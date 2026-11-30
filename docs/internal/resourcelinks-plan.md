@@ -59,9 +59,8 @@ As `layers-plan.md` §1 lays it out:
 - **The model** holds the links as data (`model_resourcelink.c`, `ModelResourceLinks`),
   beside its groups and scenes: a link has no behaviour, so no behaviour module owns it.
   Each link is its id, its JSON in deCONZ v2's order (`json_canon.h`) in one pool of text,
-  and whether its row is to be inserted, updated or deleted. It takes typed values (a name,
-  a description, a `classid`, the links' text, `recycle`, each with whether it is given),
-  never a body. Pure, the caller's struct.
+  and whether its row is to be written or deleted. It takes the values a call gives, each a JSON
+  value as deCONZ v2 writes it, never a body. Pure, the caller's struct.
 - **`api_path`** routes `/resourcelinks` and `/resourcelinks/<id>` in its one table
   (`API_ROUTE_RESOURCELINKS`, `API_ROUTE_RESOURCELINK`), the id by `ModelRestId_Parse`.
 - **`api_write`** reads and checks a body and answers it (`api_write_resourcelink.c`): every
