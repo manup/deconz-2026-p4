@@ -115,13 +115,13 @@ static int apiWriteRouteResourceLinkWrite(ApiWrite *write, const ApiRoute *route
     return ApiWriteResourceLink_Set(write, route->id, body);
 }
 
-/* a light's state, the light of its id or its uniqueid */
+/* a light's state or config, the light of its id or its uniqueid */
 static int apiWriteRouteLight(ApiWrite *write, const ApiRoute *route, DcStr body)
 {
     uint16_t id = Model_PathRestId(write->in->state.model, MODEL_REST_KIND_LIGHTS, route->idText);
 
     if (route->kind == API_ROUTE_LIGHT_CONFIG)
-        return ApiWriteLight_Config(write, id, body);
+        return ApiWriteLightConfig_Set(write, id, body);
 
     return ApiWriteLight_State(write, id, body);
 }

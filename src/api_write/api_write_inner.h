@@ -172,8 +172,8 @@ typedef enum ApiWriteSceneCall
 int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body);
 
 /* PUT /lights/<id>/config as deCONZ v2's setLightConfig: each leaf of the body an item of the
-   light's, written through its DDF. 0 for no such light. */
-int ApiWriteLight_Config(ApiWrite *write, uint16_t id, DcStr body);
+   light's, written through its DDF; a light not known answered 404 too. */
+int ApiWriteLightConfig_Set(ApiWrite *write, uint16_t id, DcStr body);
 
 /* PUT /groups/<id>/action as deCONZ v2's setGroupState: one groupcast, the group's
    action set. 0 for no such group, or the All group, which p4 does not switch. */

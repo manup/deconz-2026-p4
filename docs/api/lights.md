@@ -6,7 +6,7 @@
 
 ![A tree of four paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. PUT on /lights/<id>/config sets how the light starts and whether it takes a change while off. All four paths are deCONZ v2's.](../images/api-lights-paths.png)
 
-The three calls answer as deCONZ v2 does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
+The calls answer as deCONZ v2 does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -280,7 +280,7 @@ An error with status 200 is an entry of the answer's list. Its address is its ke
 
 `PUT /api/<apikey>/lights/<id>/config`
 
-Sets the light's configuration: how it starts after power returns, whether it takes a brightness or a colour while off, and its limits. Each key is one of the light's `config` items, written to the light through its DDF, so a light has the keys its DDF gives it. The light reports the new value back, and `config` changes then.
+Sets the light's configuration: how it starts after power returns, whether it takes a brightness or a colour while off, and its limits. Each key is one of the light's `config` items, so a light has the keys its DDF gives it. An item the DDF writes to the light changes in `config` once the light reports the new value back; any other is kept as asked at once.
 
 **Parameters**
 
@@ -320,8 +320,11 @@ Each key is answered at its own address, in the order of the keys' names, with t
 | 404 | 3, `resource, /lights/<id>/config, is not modifyable. Device is not managed through DDF.` | The light has no DDF. |
 | 200 | 202, `resource, /lights/<id>/config, is not modifiable. Device is not reachable.` | The light isn't reachable. This is the whole answer. |
 | 200 | 6, `parameter, <key>, not available` | The light has no such item, or the key is none of the above. |
-| 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range. A key just below `color` is named `color/<key>`. |
-| 200 | 8, `parameter, <key>, is not modifiable.` | `groups`, or an item whose value comes from the light. |
+| 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range, or the light's DDF refuses it. A key just below `color` is named `color/<key>`. |
+| 200 | 8, `parameter, groups, is not modifiable.` | `groups`, followed by its success, as deCONZ v2 answers it. |
+| 200 | 8, `parameter, <key>, not modifiable` | An item whose value comes from the light and that its DDF doesn't write. |
+| 200 | 901, `Internal error, 951` | The gateway couldn't take the request just now. Ask again. |
+| 200 | 608, `Could not set attribute` | The light's DDF refused the write. |
 
 ## Errors
 

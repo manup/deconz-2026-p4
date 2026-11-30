@@ -42,7 +42,9 @@ static const TestItem s_items[] = {
     { "config/color/ct/startup", "UInt16", 0, 1 },
     { "config/color/xy/startup_x", "UInt16", 0, 1 },
     { "config/color/xy/startup_y", "UInt16", 0, 1 },
-    { "config/locked", "Bool", 0, 0 }
+    { "config/locked", "Bool", 0, 0 },
+    { "config/bri/min", "UInt8", 0, 1 },
+    { "config/bri/onoff_transitiontime", "UInt16", 0, 1 }
 };
 
 static Model s_model;
@@ -57,6 +59,7 @@ static DeviceTarget s_targets[2];
 static char s_names[2][40];
 static uint32_t s_targetCount;
 static uint32_t s_requests;
+static DeviceRefusal s_refusal;         /* the request's, none: taken */
 
 static void testEvent(void *context, const ModelEvent *event)
 {
@@ -71,9 +74,14 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceTarget
 
     (void)ieee;
     (void)resource;
-    (void)refusal;
     s_targetCount = count;
     s_requests++;
+
+    if (s_refusal != DEVICE_REFUSED_NONE)
+    {
+        *refusal = s_refusal;
+        return 0;
+    }
 
     for (i = 0; i < count && i < 2; i++)
     {
@@ -195,6 +203,19 @@ static void testLeaves(void)
                               "[{\"success\":{\"/lights/8/config/locked\":true}}]") &&
               testItem("config/locked")->number == 1,
           "an item its DDF does not write: held as asked");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config",
+                              "{\"bri\": {\"min\": 300, \"onoff_transitiontime\": 7}, \"on\": {\"startup\": false}}",
+                              200, 0) &&
+              strstr(s_rest.json, "{\"error\":{\"address\":\"/lights/8/config/bri/min\",\"description\":\"invalid "
+                                  "value, 300, for parameter, min\",\"type\":7}}") &&
+              strstr(s_rest.json, "{\"success\":{\"/lights/8/config/bri/onoff_transitiontime\":7}}") &&
+              Dc_streq(s_names[0], "config/on/startup") && s_targets[0].value.number == 0,
+          "a level past 255 refused; a number of two octets; on's startup false 0");
+    testItem("config/locked")->isPublic = 0;
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config", "{\"locked\": false}", 200,
+                              "[{\"success\":{\"/lights/8/config/locked\":false}}]"),
+          "a hidden item set as deCONZ v2 sets one");
+    testItem("config/locked")->isPublic = 1;
 }
 
 static void testErrors(void)
@@ -212,12 +233,38 @@ static void testErrors(void)
                               "{\"error\":{\"address\":\"/lights/8/config/color\",\"description\":\"invalid value, "
                               "5, for parameter, color\",\"type\":7}},"
                               "{\"error\":{\"address\":\"/lights/8/config/groups\",\"description\":\"parameter, "
-                              "groups, is not modifiable.\",\"type\":8}},"
+                              "groups, is not modifiable.\",\"type\":8}},{\"success\":{\"/lights/8/config/groups\":[]}},"
                               "{\"error\":{\"address\":\"/lights/8/config/nokey\",\"description\":\"parameter, "
                               "nokey, not available\",\"type\":6}}]") &&
               s_requests == requests,
           "each leaf's error in a QMap's order, 200: one the light has not, a value of the wrong kind, an object "
-          "that is none, groups, an unknown key; nothing asked");
+          "that is none, groups not modifiable and then its success as deCONZ v2's, an unknown key; nothing asked");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config",
+                              "{\"bri/startup\": 254, \"color\": {\"xy\": {\"startup\": [1.5, 0]}, \"nokey\": 1}}", 200,
+                              "[{\"error\":{\"address\":\"/lights/8/config/bri/startup\",\"description\":"
+                              "\"parameter, bri/startup, not available\",\"type\":6}},"
+                              "{\"error\":{\"address\":\"/lights/8/config/color/nokey\",\"description\":"
+                              "\"parameter, nokey, not available\",\"type\":6}},"
+                              "{\"error\":{\"address\":\"/lights/8/config/color/xy/startup\",\"description\":"
+                              "\"invalid value, , for parameter, startup\",\"type\":7}}]") &&
+              s_requests == requests,
+          "a name with a slash none, as deCONZ v2 compares names whole; a nested unknown key; xy out of range");
+    s_refusal = DEVICE_REFUSED_INVALID_VALUE;
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config", "{\"bri\": {\"min\": 10}}", 200,
+                              "[{\"error\":{\"address\":\"/lights/8/config/bri/min\",\"description\":\"invalid "
+                              "value, 10, for parameter, min\",\"type\":7}}]"),
+          "a value its write refuses: invalid value");
+    s_refusal = DEVICE_REFUSED_FULL;
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config", "{\"bri\": {\"min\": 10}}", 200,
+                              "[{\"error\":{\"address\":\"/lights/8/config/bri/min\",\"description\":\"Internal "
+                              "error, 951\",\"type\":901}}]"),
+          "no request free: deCONZ v2's bridge busy");
+    s_refusal = DEVICE_REFUSED_NO_SEND;
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config", "{\"bri\": {\"min\": 10}}", 200,
+                              "[{\"error\":{\"address\":\"/lights/8/config/bri/min\",\"description\":\"Could "
+                              "not set attribute\",\"type\":608}}]"),
+          "a write refused for another reason: could not set attribute");
+    s_refusal = DEVICE_REFUSED_NONE;
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config", "{\"color\": {\"execute_if_off\": 1}}",
                               200,
                               "[{\"error\":{\"address\":\"/lights/8/config/color/execute_if_off\",\"description\":"
@@ -227,8 +274,11 @@ static void testErrors(void)
                               "[{\"error\":{\"address\":\"/lights/8/config\",\"description\":\"body contains "
                               "invalid JSON\",\"type\":2}}]"),
           "a body of no key: invalid JSON");
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/9/config", "{\"locked\": true}", 404, 0),
-          "no such light: not available");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/9/config", "{\"locked\": true}", 404,
+                              "[{\"error\":{\"address\":\"/lights/9\",\"description\":\"resource, /lights/9, "
+                              "not available\",\"type\":3}}]") &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/9/config", "{}", 400, 0),
+          "no such light: not available, after the body's check, as deCONZ v2's order");
 
     Device_StateOf(&s_devices, s_device)->ddfDevice = 0;
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/lights/8/config", "{\"locked\": true}", 404,

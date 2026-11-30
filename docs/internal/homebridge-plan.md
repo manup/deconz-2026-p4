@@ -108,7 +108,7 @@ Steps:
      `on`, `bri` and `xy` at once: the colour taken, the brightness not, the xy stopping the
      level's move (`groups-plan.md` §4.4, open). The lights set back after.
 3. **A light's config** (degrades). *Built 2026-11-30.* `PUT /lights/<id>/config` through each item's DDF
-   `write`, as `/sensors`' config is written (`unit.api_write_light_config`, new).
+   `write`, as `/sensors`' config is written (`unit.api_write_light_config`).
    - Bench: light 8's `color.execute_if_off` set and set back.
    - Passes when the success and the `config` event show the value and the light reads it
      back.
