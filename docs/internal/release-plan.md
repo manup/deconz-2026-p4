@@ -84,7 +84,7 @@ needs, and is entered in `status.md` §3.
   `deCONZ.tar.gz` served. It holds the network's state, so it sits behind authorisation
   (`http-plan.md` §8).
 - `--http-root` with Phoscon's files, and phoscon.de's discovery (§6.1).
-- `/resourcelinks` (answered `{}` today), `/capabilities`, `/info/timezones`,
+- `/capabilities`, `/info/timezones`,
   `/userparameter`, `/alarmsystems` with its `changed` events (`zcl-server-plan.md` §4),
   and webhooks with `http_client` (`rules-plan.md` §5).
 - `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload`, `…/ddf/policy` and `…/introspect`.

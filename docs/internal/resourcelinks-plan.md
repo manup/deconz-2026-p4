@@ -148,29 +148,29 @@ checked against the budget with `memory-map.py`, at 100 and at a build's own cou
 ## 5. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md`,
-`keep-parity.md`, `testing.md` and `status.md`.
+`keep-parity.md` and `status.md`. Steps 1 to 4 *built 2026-11-30* on `feature/resourcelinks`.
 
-1. **The model's links**: `model_resourcelink.c`, the typed values, the ids, the pool and
-   the bounds (`unit.model` resource links: the lowest id, an id not given again, a full
-   table, a link too long left as it was); `DECONZ_RESOURCELINKS_MAX` in `CMakeLists.txt`
-   and the README's build notes; `model-overview.py` and `modules/model.md`.
-2. **Keep**: the table made where it is not; a row read and written whole, a deleted one's
-   row deleted (`unit.model_keep` resource links: a row as Phoscon's app writes it, key
-   `12345`, the same after a PUT but for what it set; rows of bad JSON, of no object, of
-   an id `x`, of a member twice, each skipped and counted, the rows after them read).
-3. **The calls**: `api_path`'s routes, `api_write_resourcelink.c`, the core's sink,
-   `api_state`'s find, `rest_resourcelinks.c` and its routes, the full state
-   (`unit.api_path`, `unit.rest_routes` every path and method, `unit.api_write` every
-   check of §1 and its order, a body of no object, a schedule's command making a link,
-   `unit.rest_rules` a rule's action on `/resourcelinks` 608, `unit.rest_resourcelinks`,
-   `unit.rest_config`, `integration.rest_actor`: a link made, read, changed, deleted,
-   served again after a restart, its key in no log line; homebridge-deconz's way: its link
-   made, its `links` set, its `owner` its key, after a restart too). The tests that
-   expect `"resourcelinks":{}` change; `integration.rest_actor`'s case of a resource p4 has not
-   moves to `/touchlink`.
-4. **The documentation**: `docs/api/resourcelinks.md`, no call of it tagged, as they are
-   deCONZ v2's; `docs/rest-api.md`'s rows, the coverage figure, `http-parity.md`'s full
-   state row, `release-plan.md` §4; `all.py --check`.
+1. **The model's links**: `model_resourcelink.c`, the ids, the pool and the bounds
+   (`unit.model_resourcelink`: made in deCONZ v2's order with its defaults, set, deleted, the
+   lowest id never given twice in a run, rows taken back and refused, too long, full);
+   `DECONZ_RESOURCELINKS_MAX` in `CMakeLists.txt` and the README; `modules/model.md`. The
+   model's figure shows none of its smaller parts, scenes neither, so it is unchanged.
+2. **Keep**: `model_keep_resourcelink.c`, the table in the schema; rows read by their ids'
+   number, every id held, written whole and bound (`unit.model_keep` resource links: a row as
+   Phoscon's app writes it, ids `x` and `05`, a row of no JSON, a quote, a delete).
+3. **The calls**: `api_path`'s routes, `api_write_resourcelink.c` reading a body into the
+   values the model takes (`JsonKeys_Read` of a parsed object, its own tokens for a link's
+   longest list), the core's sink, its restore and its save, `api_state`'s find,
+   `rest_resourcelinks.c` and its routes, the full state (`unit.api_path`, `unit.api_state`,
+   `unit.api_write_resourcelink` every check and its order, a body of no object, too long,
+   full, a schedule's command; `unit.rest_rules` a rule's action 608; `unit.rest_config`;
+   `integration.rest_actor` homebridge-deconz's way: a row of zll.db served, a link made,
+   read with its owner, changed, deleted, its id not given again, its row after the run).
+   No log line is written of a link. `integration.rest_actor`'s case of a resource p4 has
+   not is `/touchlink`.
+4. **The documentation**: `docs/api/resourcelinks.md` and its figure of paths, no call of it
+   tagged, as they are deCONZ v2's; `docs/rest-api.md`'s rows, the coverage figure,
+   `modules/rest.md`, `release-plan.md` §4.
 5. **On the bench**: a link made through p4's API, read back after a restart; with the
    owner's yes, a copy of a zll.db with Phoscon's links served.
 

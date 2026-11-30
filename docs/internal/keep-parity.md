@@ -95,6 +95,18 @@ The schedules (`schedule.h`) from deCONZ v2's `schedules` table. 2026-11-27.
 | A row read: `id`, `json` read by `jsonToSchedule`, its times from the start | the same | `unit.model_keep` schedules, `unit.schedule` |
 | A row written: `REPLACE INTO schedules (id, json)`, the JSON its map serialised, a deleted one's row deleted; its values spliced into the SQL | the same, the JSON in deCONZ v2's order (`json_canon.h`); **deviation:** values bound, so a `'` in a name is kept | `unit.model_keep` schedules |
 
+## A resource link's row
+
+The resource links (`model_resourcelink.h`) from deCONZ v2's `resourcelinks` table, read and
+written by p4's own JSON (the owner, 2026-11-30, `resourcelinks-plan.md` §2). 2026-11-30.
+
+| deCONZ v2 | p4 | Suite |
+| --- | --- | --- |
+| The table made where it is not, `id TEXT PRIMARY KEY, json TEXT` | the same | `unit.model_keep` resource links |
+| A row read whole, served by its id as it is, an empty or NULL id's too; JSON that does not parse skipped; an empty or NULL `json` a link of `description` alone; `description` `""` where it is missing, null, a list or an object | read by the ids' number, the first `DECONZ_RESOURCELINKS_MAX` served, written again in deCONZ v2's order; **deviations:** a row of an id that is no number from 1 to 65535, of no JSON object, of a member twice or past 4096 octets skipped, counted and left in the table | `unit.model_keep` resource links, `unit.model_resourcelink` |
+| A deleted link's id not given again until a restart, then free | the same; every id of the table that is a number held, a skipped row's too, so no row is replaced | `unit.model_keep` resource links, `unit.model_resourcelink` |
+| A row written by `REPLACE INTO resourcelinks (id, json)`, its owner in it; a deleted one's row deleted; values spliced into the SQL | the same; **deviation:** values bound, so a `'` in a name is kept | `unit.model_keep` resource links, `integration.rest_actor` |
+
 ## A scene's row
 
 The groups' scenes (`model_scene.h`) from deCONZ v2's `scenes` table. 2026-11-27.

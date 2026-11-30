@@ -57,7 +57,7 @@ dispatch of `de_web_plugin.cpp`; p4's `src/rest/`. 2026-11-20.
 | The same devicetype again within 30 s: the key made then, given again (Amazon Echo's glitch) | **open** | |
 | A key's `lastusedate` written on every request, the table saved every 30 minutes | **deviation**: written with the key only, as it was made; nothing written per request | |
 | A key inserted into `auth` | the same, the table made with deCONZ v2's columns when zll.db has none | `integration.rest_actor` |
-| A resource it has not: 404, resource not available (3); a method one has not: method not available (4), their texts; a GET of a module's path it leaves, one of other methods alone too, 3 | the same | `integration.rest_actor`; each path's shape of `/lights`, `/sensors`, `/groups`, `/rules`, `/schedules` and `/config` for each method, `unit.rest_routes` |
+| A resource it has not: 404, resource not available (3); a method one has not: method not available (4), their texts; a GET of a module's path it leaves, one of other methods alone too, 3 | the same | `integration.rest_actor`; each path's shape of `/lights`, `/sensors`, `/groups`, `/rules`, `/schedules` and `/config` for each method, `unit.rest_routes`; `/resourcelinks`', `unit.api_path` |
 | OPTIONS on any path: 200, the request's Origin or `*`, its methods and headers, `Gateway-Name` and `Gateway-Uuid`, the connection closed | the same, **open** `Gateway-Name` and `Gateway-Uuid`: p4 has no gateway name yet | `integration.rest_actor` |
 | Every answer `Access-Control-Allow-Origin: *`, JSON `application/json; charset=utf-8` | the same | `integration.rest_actor` |
 | An ETag on every answer | **open** | |
@@ -121,7 +121,7 @@ A face of `/devices` (`lights-plan.md`): a light is a sub-device whose DDF says 
 | `on`, `bri` and `ct` each a task of deCONZ v2's queue | **deviation**: one request of p4's (`ddf-commands.md` §7), verified as every request is; its answer at once | `unit.model` light state |
 | `PUT …/state` of a light not known: 404, resource not available (3), at `/lights/<id>` | the same | `integration.rest_actor`; `sim.model` |
 | `GET /api/<key>/config` (`configToMap`): some 70 keys of the gateway, its network, its software, its WiFi and its portal | **partly**: the ones a client needs, in a QMap's order: `apiversion` and `swversion` p4's version, `bridgeid` the coordinator's IEEE address in 16 hex digits as deCONZ v2's, `datastoreversion`, `factorynew`, `linkbutton` (unlocked), `modelid` `deCONZ`, `name` deCONZ v2's default `Phoscon-GW`, `panid`, `permitjoin`, `replacesbridgeid`, `starterkitid`, `websocketnotifyall`, `websocketport` (the HTTP port, p4's one), `zigbeechannel`; `whitelist` `{}`, as deCONZ v2 lists every key there | `integration.rest_actor` |
-| `GET /api/<key>` (`getFullState`): `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules`, `sensors` | the same, `resourcelinks` `{}` | `unit.rest_config`; `integration.rest_actor` |
+| `GET /api/<key>` (`getFullState`): `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules`, `sensors` | the same | `unit.rest_config`; `integration.rest_actor` |
 | The event stream: a WebSocket on its own port (`websocketport`), every client every event, no key | on the HTTP port, `websocketport` saying so, on any path but `/api/<key>/devices/requests` (`/` as Home Assistant opens it), no key | `integration.rest_actor` |
 | A light's `changed` event: `{"e", "id", "r": "lights", "state"|"config"|"attr", "t": "event", "uniqueid"}`, the whole object of its prefix with `websocketnotifyall`, on each change of an item of it | the same, on a change of an item of the light, and of its state when its device turns unreachable or is heard again (its reachable the device's, `item-definitions.md` §7); told once the frame that set it is done, one event a part, from the values the frame left, as deCONZ v2's event queue tells it after the frame | `unit.rest_lights` events |
 | A `cap/` item's change: a `changed` event of `capabilities` | **open**: a light's events are of `state`, `config` and `attr` | |
@@ -181,6 +181,23 @@ The schedules (`schedule.h`, deCONZ v2's `schedules` table), as `rules-plan.md` 
 | `DELETE /schedules/<id>`: `[{"success": "/schedules/<id> deleted."}]`; an unknown one two errors | the same; **deviation:** an unknown one resource not available alone | `integration.rest_actor` |
 | Firing: a tick each second; a schedule due fires its command as a REST call to the lights', groups' and sensors' handlers, without a key check; a time once then deleted (`autodelete`) or disabled; a timer's repeats counted, its next run from now; late by 5 s or more not fired, a time once or a timer disabled; one schedule a tick | the same through `api_write`, every write of the API's; **deviations:** fired at its time on the core's deadline, no tick; every schedule due fires; a timer's next run from its last | `unit.schedule`, `integration.rest_actor` |
 | `schedules` in `GET /api/<key>` | the same | `integration.rest_actor` |
+
+## /resourcelinks
+
+The resource links (`model_resourcelink.h`, deCONZ v2's `resourcelinks` table), as
+`resourcelinks-plan.md` maps them. 2026-11-30.
+
+| deCONZ v2 | p4 | Suite |
+| --- | --- | --- |
+| `GET /resourcelinks`: each link by its id, a QMap's order of the ids' text; `{}` for none; `GET /resourcelinks/<id>` the link, its id as text, else 3 | the same; an id of a leading zero names none, as no link deCONZ v2 makes has one | `integration.rest_actor`, `unit.api_state` |
+| The object: the body as posted, `type` `"Link"`, `owner` the path's key, `description` `""` and `recycle` false when not given; a QMap's order of the members; numbers and strings written again | the same, `owner` served to every key (the owner, 2026-11-30); `classid` as deCONZ v2 writes a double; **deviations:** a number within `links` and a string's escapes as written | `unit.model_resourcelink`, `unit.api_write_resourcelink` |
+| A body: any JSON value, one of no object as no key; one that does not parse 2 at `/resourcelinks` | the same; **deviations:** more than 24 keys or a name past 31 octets 2, as every write of p4's; an error's value text cut at 47 octets; a body past 2049 tokens 7, `resource link too long` | `unit.api_write_resourcelink` |
+| `POST /resourcelinks` (`createResourcelinks`): `name`, `classid`, `links` each missing 5 at `/resourcelinks/<key>`, in that order, nothing else checked then; then each key in its name's order, every fault listed: one not taken 6, one of the wrong type 7 with `QVariant::toString`'s text; the lowest id from 1 none has, a deleted one's included; `[{"success": {"id"}}]` | the same; **deviations:** a link past 4096 octets 7, `resource link too long`; `DECONZ_RESOURCELINKS_MAX` links, 100 unless a build sets it, or the pool full, then 11, `too many items in list`; every id a row of zll.db holds never given, a row not served among them | `unit.api_write_resourcelink`, `unit.model_resourcelink`, `integration.rest_actor` |
+| `PUT /resourcelinks/<id>` (`updateResourcelinks`): an unknown one 3 before its body; `type` 6, the other checks a POST's; each key's success with its value, the keys' order; no key `[]`, the link saved again | the same; the success's value as the link keeps it | `unit.api_write_resourcelink`, `integration.rest_actor` |
+| `DELETE /resourcelinks/<id>`: `[{"success": "/resourcelinks/<id> deleted."}]`; an unknown one 3 | the same | `unit.api_write_resourcelink`, `integration.rest_actor` |
+| A rule's action of `/resourcelinks` (`checkActions`) 608 | the same | `unit.rest_rules` |
+| A schedule's command of `/resourcelinks` does nothing (`scheduleTimerFired`) | **deviation:** the link written, as p4's schedules reach every write; its owner the key of the command's address, else `""` | `unit.api_write_resourcelink` |
+| No event | the same | |
 
 ## /rules
 

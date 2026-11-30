@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""deCONZ v2's resources as blocks: the four partly served and the event stream in amber, the rest not served.
+"""deCONZ v2's resources as blocks: the nine partly served and the event stream in amber, the rest not served.
 
     python3 diagrams/rest-api-coverage.py --root <deconz-2026-p4>     # images/rest-api-coverage.png
 Brief: rest-api-coverage.brief.md
@@ -29,24 +29,26 @@ PARTLY = [
     ('/groups', 'read, make, change, delete, switch'),
     ('/schedules', 'read, make, change, delete, run'),
     ('/rules', 'read, make, change, delete, run'),
+    ('/resourcelinks', 'read, make, change, delete'),
     ('event stream', 'lights, sensors, groups changed'),
 ]
 
 NOT_SERVED = [
     '/scenes',
-    '/resourcelinks', '/touchlink', '/alarmsystems', '/capabilities',
+    '/touchlink', '/alarmsystems', '/capabilities',
     '/info', '/gateways', '/userparameter', '/ddf',
 ]
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c',
-         'src/rest/rest_lights_api.c', 'src/rest/rest_sensors_api.c', 'src/rest/rest_groups_api.c']
+         'src/rest/rest_lights_api.c', 'src/rest/rest_sensors_api.c', 'src/rest/rest_groups_api.c',
+         'src/rest/rest_resourcelinks_api.c']
 SYMBOLS = ['RestConfigApi_Call', 'RestDevicesApi_Call', 'RestGroupsApi_Call', 'RestLightsApi_Call', 'RestSensorsApi_Call',
-           'restCreateUser']
+           'RestResourceLinksApi_Call', 'restCreateUser']
 
 
 def build():
     f = figure.Fig(W, 600, 'THE deCONZ v2 API IN p4',
-                   'eight resources and the event stream are partly served; the others are not yet')
+                   'nine resources and the event stream are partly served; the others are not yet')
 
     y = f.top + 22
     f.text(MX, y - 10, 'PARTLY SERVED', 'f-cap')

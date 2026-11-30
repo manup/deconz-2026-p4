@@ -4,9 +4,9 @@
 
 This page lists deCONZ v2's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Nine amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; and the event stream, which tells lights', sensors' and groups' changes. Under them, nine dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Ten amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; and the event stream, which tells lights', sensors' and groups' changes. Under them, eight dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
 
-A client can make an API key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules and rules, and follow lights', sensors' and groups' changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make an API key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, rules and resource links, and follow lights', sensors' and groups' changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
@@ -18,7 +18,7 @@ A call with an API key p4 doesn't know answers 403, error 1. A call p4 doesn't s
 | --- | --- | --- |
 | `POST /api` | Make an API key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
 | `GET /api/challenge` | Get a challenge to make an API key with | not served: 403, error 1 |
-| `GET /api/<apikey>` | Read everything at once | served: `config`, `groups`, `lights`, `rules`, `schedules` and `sensors`; resourcelinks empty |
+| `GET /api/<apikey>` | Read everything at once | served: `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules` and `sensors` |
 
 ## /config
 
@@ -84,7 +84,7 @@ A call with an API key p4 doesn't know answers 403, error 1. A call p4 doesn't s
 | --- | --- | --- |
 | `GET` and `POST /schedules`, `GET`, `PUT` and `DELETE /schedules/<id>` | Read, make, change, delete schedules | served; a schedule's command to any resource p4 serves |
 | `GET` and `POST /rules`, `GET`, `PUT` and `DELETE /rules/<id>` | Read, make, change, delete rules | served; every operator; no webhooks yet |
-| `GET` and `POST /resourcelinks`, `GET`, `PUT` and `DELETE /resourcelinks/<id>` | Read, make, change, delete resource links | not served |
+| `GET` and `POST /resourcelinks`, `GET`, `PUT` and `DELETE /resourcelinks/<id>` | Read, make, change, delete resource links | served; at most 100 links of 4096 octets each |
 
 ## /touchlink
 
@@ -156,3 +156,4 @@ These calls are new: deCONZ v2 has none of them. They are a draft, open for comm
 - [/config](api/config.md): opening and closing joining.
 - [/sensors](api/sensors.md): reading sensors.
 - [/groups](api/groups.md): groups, switching them, and their scenes.
+- [/resourcelinks](api/resourcelinks.md): the links clients keep on the gateway.
