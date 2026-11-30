@@ -22,6 +22,7 @@
 #define API_WRITE_GROUP_BRI_MIN 1         /* a group's bri command at least, as legacy's */
 #define API_WRITE_TT_MAX 0xfffe           /* a transitiontime at most, as legacy's */
 #define API_WRITE_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as legacy's */
+#define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
 #define API_WRITE_GROUP_UID_SHORT 11      /* legacy's two lengths of a group's uniqueid */
 #define API_WRITE_GROUP_UID_LONG 14
 #define API_WRITE_BUSY_TEXT "Internal error, 951"   /* legacy's text of ERR_BRIDGE_BUSY in an internal error */
@@ -94,6 +95,31 @@ int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max);
 /* A key's number rounded as legacy's toInt or toUInt of a JSON number rounds it, Qt 6's qRound64:
    1 and it in *value when that is in min to max; 0 for any other value. */
 int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *value);
+
+/* deCONZ v2's alert values, each an identify for a time or a Trigger Effect */
+typedef struct ApiWriteAlert
+{
+    const char *name;
+    int isEffect;
+    uint8_t value;                        /* the identify's seconds, or the effect's id */
+} ApiWriteAlert;
+
+/* A key's alert, 0 when it is no string of one. */
+const ApiWriteAlert *ApiWriteInner_Alert(const JsonKey *key);
+
+typedef enum ApiWriteXy
+{
+    API_WRITE_XY_NONE = 0,                /* no list of two numbers */
+    API_WRITE_XY_OUT = 1,                 /* one out of 0 to 1, the list's text written */
+    API_WRITE_XY_GOOD = 2                 /* x and y, each at most deCONZ v2's 0.9961 */
+} ApiWriteXy;
+
+/* A key's xy as deCONZ v2 reads one. */
+ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, double *x, double *y, char *text, uint32_t cap);
+/* x or y as the Color cluster's CurrentX, as deCONZ v2's addTaskSetXyColor scales it, 1 to 65279 */
+int64_t ApiWriteInner_XyLevel(double value);
+/* [x,y] as a success writes it */
+DcStr ApiWriteInner_XyText(double x, double y, char *out, uint32_t cap);
 
 /* A command with its parameter when it has one; another parameter of the last, transitiontime
    one. DC_ERR_NO_SPACE, and the write marked full, when its pool is: the caller's handler then

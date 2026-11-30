@@ -16,29 +16,8 @@
 #include "zcl_spec.h"
 
 #define API_WRITE_SAT_MAX 254             /* a sat of a command at most, legacy's 255 lowered to it */
-#define API_WRITE_XY_MAX 0.9961           /* legacy's highest x or y of a body taken */
-#define API_WRITE_XY_SCALE 65535.0        /* x as the Color cluster's CurrentX, as legacy scales it */
 #define API_WRITE_LOOP_SPEED 25           /* legacy's colour loop speed when none is given */
 #define API_WRITE_BRI_FROM_OFF 2          /* a light that moves with on/off switched on at it, legacy's */
-#define API_WRITE_SELECT_S 2              /* alert select's identify time: Hue lights take no 1 */
-#define API_WRITE_LSELECT_S 15            /* lselect's, the Hue bridge's */
-#define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
-
-/* legacy's RStateAlertValuesTriggerEffect, each an identify's time or a Trigger Effect's id */
-static const struct
-{
-    const char *name;
-    int isEffect;
-    uint8_t value;
-} s_alerts[] = {
-    { "none", 0, 0 },        { "select", 0, API_WRITE_SELECT_S }, { "lselect", 0, API_WRITE_LSELECT_S },
-    { "blink", 1, ZCL_IDENTIFY_EFFECT_BLINK },
-    { "breathe", 1, ZCL_IDENTIFY_EFFECT_BREATHE },
-    { "okay", 1, ZCL_IDENTIFY_EFFECT_OKAY },
-    { "channelchange", 1, ZCL_IDENTIFY_EFFECT_CHANNEL_CHANGE },
-    { "finish", 1, ZCL_IDENTIFY_EFFECT_FINISH },
-    { "stop", 1, ZCL_IDENTIFY_EFFECT_STOP }
-};
 
 static const ModelItem *apiWriteLightItem(const ApiWrite *write, const char *name)
 {
@@ -166,74 +145,25 @@ typedef struct ApiWriteLightKeys
     const char *effect;             /* "none", "colorloop" or none given */
     int hasSpeed;
     int64_t speed;
-    int alert;                      /* its index in s_alerts, -1 none */
+    const ApiWriteAlert *alert;     /* none given: 0 */
     int hasTt;
     int64_t tt;
 } ApiWriteLightKeys;
 
-/* xy: a list of two numbers; 1 with *out's in 0 to 1, legacy's own error when out of it, 0
-   when no such list */
+/* xy: 1 with *out's when it is a list of two numbers in 0 to 1, deCONZ v2's own error when one is
+   out of it; 0 when it is no such list */
 static int apiWriteLightXy(ApiWrite *write, uint16_t id, const JsonKey *key, ApiWriteLightKeys *out)
 {
     char address[API_WRITE_ADDRESS_MAX];
     char text[JSON_KEY_TEXT_MAX];
-    JsonParseToken tokens[8];
-    JsonParse json;
-    U_SStream ss;
-    DcStr raw[2];
-    double value[2];
-    uint32_t used;
-    uint32_t i;
+    ApiWriteXy xy = ApiWriteInner_Xy(key, &out->x, &out->y, text, sizeof(text));
 
-    if (JsonParse_Document(&json, key->raw.text, key->raw.length, tokens, 8) != DC_OK ||
-        !JsonParse_IsArray(&json, 0) || JsonParse_Count(&json, 0) < 2)
-        return 0;
-
-    for (i = 0; i < 2; i++)
-    {
-        raw[i] = JsonParse_Raw(&json, JsonParse_Element(&json, 0, i));
-
-        if (!JsonParse_IsPrimitive(&json, JsonParse_Element(&json, 0, i)) ||
-            Pl_ParseDecimal(raw[i].text, raw[i].length, &value[i], &used) != DC_OK || used != raw[i].length)
-            return 0;
-    }
-
-    if (value[0] < 0.0 || value[0] > 1.0 || value[1] < 0.0 || value[1] > 1.0)
-    {
-        U_sstream_init(&ss, text, sizeof(text));
-        U_sstream_put_char(&ss, '[');
-        U_sstream_put_strn(&ss, raw[0].text, raw[0].length);
-        U_sstream_put_char(&ss, ',');
-        U_sstream_put_strn(&ss, raw[1].text, raw[1].length);
-        U_sstream_put_char(&ss, ']');
+    if (xy == API_WRITE_XY_OUT)
         ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, apiWriteLightAddress(write, id, "xy", address, sizeof(address)),
                               "invalid value, ", text, ", for parameter, xy", "");
-        return 1;
-    }
 
-    for (i = 0; i < 2; i++)
-    {
-        if (value[i] > API_WRITE_XY_MAX)
-            value[i] = API_WRITE_XY_MAX;
-    }
-
-    out->hasXy = 1;
-    out->x = value[0];
-    out->y = value[1];
-    return 1;
-}
-
-static int apiWriteLightAlert(const char *text)
-{
-    uint32_t i;
-
-    for (i = 0; i < sizeof(s_alerts) / sizeof(s_alerts[0]); i++)
-    {
-        if (Dc_streq(s_alerts[i].name, text))
-            return (int)i;
-    }
-
-    return -1;
+    out->hasXy = xy == API_WRITE_XY_GOOD;
+    return xy != API_WRITE_XY_NONE;
 }
 
 /* the command a key of legacy's needs the light to be offered; 0 for a key every light takes */
@@ -351,10 +281,10 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
         out->hasSpeed = 1;
         out->speed = ApiWriteInner_Clamp(out->speed, 1, UINT16_MAX);
     }
-    else if (Dc_streq(name, "alert") && key->value == JSON_KEY_STRING && apiWriteLightAlert(key->text) >= 0)
+    else if (Dc_streq(name, "alert") && ApiWriteInner_Alert(key))
     {
         isGood = 1;
-        out->alert = apiWriteLightAlert(key->text);
+        out->alert = ApiWriteInner_Alert(key);
     }
     else if (Dc_streq(name, "wrap") && key->value == JSON_KEY_BOOL)
     {
@@ -381,7 +311,6 @@ static void apiWriteLightKeys(ApiWrite *write, uint16_t id, ApiWriteLightKeys *o
     uint32_t i;
 
     Dc_memset(out, 0, sizeof(*out));
-    out->alert = -1;
     out->speed = API_WRITE_LOOP_SPEED;
 
     for (i = 0; i < write->keys.count; i++)
@@ -486,31 +415,15 @@ static int apiWriteLightColorRefused(ApiWrite *write, uint16_t id, const char *k
     return 0;
 }
 
-/* x or y as CurrentX, as legacy's addTaskSetXyColor: scaled, cut, within 1 to 65279 */
-static int64_t apiWriteLightXyLevel(double value)
-{
-    return ApiWriteInner_Clamp((int64_t)(value * API_WRITE_XY_SCALE), 1, ZCL_COLOR_XY_MAX);
-}
-
 static void apiWriteLightXyCommand(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];
     char text[API_WRITE_XY_TEXT_MAX];
-    U_SStream ss;
-    uint32_t length;
 
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_char(&ss, '[');
-    length = JsonWrite_DoubleText(keys->x, &text[U_sstream_pos(&ss)], sizeof(text) - U_sstream_pos(&ss));
-    ss.pos += length;
-    U_sstream_put_char(&ss, ',');
-    length = JsonWrite_DoubleText(keys->y, &text[U_sstream_pos(&ss)], sizeof(text) - U_sstream_pos(&ss));
-    ss.pos += length;
-    U_sstream_put_char(&ss, ']');
     ApiWriteInner_Success(write, apiWriteLightAddress(write, id, "xy", address, sizeof(address)),
-                          DcStr_Make(text, U_sstream_pos(&ss)), 0);
-    ApiWriteInner_Command(write, "xy", "x", apiWriteLightXyLevel(keys->x));
-    ApiWriteInner_Param(write, "y", Js_Number((double)apiWriteLightXyLevel(keys->y)));
+                          ApiWriteInner_XyText(keys->x, keys->y, text, sizeof(text)), 0);
+    ApiWriteInner_Command(write, "xy", "x", ApiWriteInner_XyLevel(keys->x));
+    ApiWriteInner_Param(write, "y", Js_Number((double)ApiWriteInner_XyLevel(keys->y)));
     apiWriteLightTransition(write, "xy", keys->hasTt, keys->tt);
 }
 
@@ -700,7 +613,7 @@ static void apiWriteLightAlertCommand(ApiWrite *write, uint16_t id, const ApiWri
     char address[API_WRITE_ADDRESS_MAX];
     const char *name = "identify";
 
-    if (s_alerts[keys->alert].isEffect)
+    if (keys->alert->isEffect)
         name = "identify/effect";
 
     if (!apiWriteLightHas(write, name))
@@ -710,12 +623,12 @@ static void apiWriteLightAlertCommand(ApiWrite *write, uint16_t id, const ApiWri
     }
 
     ApiWriteInner_SuccessText(write, apiWriteLightAddress(write, id, "alert", address, sizeof(address)),
-                              DcStr_Bounded(s_alerts[keys->alert].name, 16));
+                              DcStr_Bounded(keys->alert->name, 16));
 
-    if (s_alerts[keys->alert].isEffect)
-        ApiWriteInner_Command(write, name, "effect", s_alerts[keys->alert].value);
+    if (keys->alert->isEffect)
+        ApiWriteInner_Command(write, name, "effect", keys->alert->value);
     else
-        ApiWriteInner_Command(write, name, "time", s_alerts[keys->alert].value);
+        ApiWriteInner_Command(write, name, "time", keys->alert->value);
 }
 
 /* the on or the off command, and its success, as legacy's: a light off that moves with on/off
@@ -797,7 +710,7 @@ static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLi
     if (keys->effect && Dc_streq(keys->effect, "colorloop") && apiWriteLightEffect(write, id, keys, isOn, 1))
         isLoop = 1;
 
-    if (keys->alert >= 0)
+    if (keys->alert)
         apiWriteLightAlertCommand(write, id, keys);
 
     if (keys->hasOn && !keys->isTargetOn)
