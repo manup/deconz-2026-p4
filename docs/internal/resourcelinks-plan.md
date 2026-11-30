@@ -35,14 +35,22 @@ command of one does nothing, as `scheduleTimerFired` hands lights, groups and se
 **Who writes them.** Phoscon's app: a switch's setup (`classid` 3001 to 3100) links its
 group, its sensor, the rules it made and links of its own; a motion sensor's control (2020)
 links a group and a `/userparameter/<id>`. The app reads `classid`, `links`, `name` and
-`description`, never `owner`. Hue-style apps write their own classids. In the reference
+`description`, never `owner`. homebridge-deconz (`lib/DeconzAccessory/Gateway.js`,
+`0d82ea5`) reads `GET /resourcelinks` at every poll but the first, which reads the full
+state; it keeps a link of its own, `name` `homebridge-deconz`, `description` `migration`,
+`classid` 1, its `links` every resource it shows, sorted, made by a POST, its `links` set
+by a PUT at each change, deleted at the end; it takes that link for its own only while
+`owner` is its own key, and makes a new one when not. It also reads links of that name
+with `description` `blacklist` or `splitdevice` that a user makes, their `links` the
+lights and sensors to hide or to split. Hue-style apps write their own classids. In the reference
 `zll.db` of `phoscon_analyzer`: 43 links, ids up to 65, each a number, each JSON at most
 382 octets and 18 addresses, every address a string of `/groups`, `/lights`, `/sensors`,
 `/scenes`, `/rules`, `/resourcelinks` or `/userparameter`, every row of the seven members
 deCONZ v2 writes.
 
 p4 today answers `{}` in the full state and 404 for `/resourcelinks`, and leaves the table
-as it is: a gateway moved from deCONZ v2 keeps its links, unseen.
+as it is: a gateway moved from deCONZ v2 keeps its links, unseen, and homebridge-deconz's
+every poll after the first ends at the 404.
 
 ## 2. The shape
 
@@ -87,6 +95,9 @@ JSON is read by p4's own parser alone, never by SQLite's JSON functions (the own
   `owner` set (`""` where the row had none), the row updated with it, bound. The row is
   p4's text in deCONZ v2's order, its owner as it was; the key in keep's buffers for that
   write alone.
+- A link holds its owner as a 64-bit digest of the key (`DcFnv1a_64`), the row's taken
+  by keep as it reads it, a new link's from its path: enough to tell the key that made it
+  (§4.1), whose own text the answer then names, never a key's text kept.
 - A new link's key is held in its entry until its row is inserted, then dropped; a PUT
   before then keeps it. It is never logged, a failed write's included, nor any row's text.
 
@@ -119,19 +130,24 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
 
 1. **A link's `owner`.** deCONZ v2 serves it, one client's key, to every API key, and a
    rule's `owner` likewise; p4 serves a rule made in the run its maker's key, a kept one
-   `""`. Phoscon's app never reads a link's `owner`; a Hue-style app may tell its own links
-   by it. Proposed, for links and rules alike: `owner` served to the key equal to it, `""`
-   to every other key, a **deviation**: no answer hands one client's key to another, and
-   "is this mine" still works. A kept link's or rule's owner is never read, so it serves
-   `""` to all.
+   `""`. Phoscon's app never reads a link's `owner`; homebridge-deconz does, and makes a new
+   link whenever its own does not show its key, so `""` served to all would make it one
+   link more at every change until the list is full, and rules' way one more at every
+   restart of p4. Proposed, for links and rules alike: `owner` served to the key whose
+   digest it holds, as that key's text from the request's path, `""` to every other key, a
+   **deviation**: no answer hands one client's key to another, and "is this mine" works
+   across restarts. A digest that two keys share would show each its own key, harmless. A
+   kept rule's `owner` column is then read for its digest alone, where today it is never
+   read (`keep-parity.md`).
 2. **Sizes.** Proposed: 100 links, deCONZ v2's cap; a link's JSON without its owner at most
-   1024 octets, about three times the largest of the reference `zll.db`; a pool of 100 KiB,
-   so the count is the only limit a client meets. A POST past 100, or with no id left below
-   1024, refused 11, `too many items in list`, at `/resourcelinks`; a POST or a PUT whose
-   link would pass 1024 octets refused 7 at `/resourcelinks` or `/resourcelinks/<id>`, the
-   link unchanged. Each counted, and checked against the budget with `memory-map.py`. A
+   4096 octets, room for homebridge-deconz's link of about 300 resources, ten times the
+   largest of the reference `zll.db`; a pool of 128 KiB, Phoscon's 43 links taking about
+   10 KiB. A POST past 100, with no id left below 1024 or the pool full, refused 11,
+   `too many items in list`, at `/resourcelinks`; a POST or a PUT whose link would pass
+   4096 octets refused 7 at `/resourcelinks` or `/resourcelinks/<id>`, the link
+   unchanged. Each counted, and checked against the budget with `memory-map.py`. A
    kept table of more rows: the first 100 by id's number served, the rest counted and left;
-   a kept row past 1024 octets skipped, counted and left.
+   a kept row past 4096 octets skipped, counted and left.
    deCONZ v2 has no code for a full list of links; p4's caps answer 601 for rules,
    deCONZ v2's, and 502 for schedules, p4's choice; 11 is proposed here as the one
    deCONZ v2 code that names a list too long, schedules' to follow if the owner agrees.
@@ -147,7 +163,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 2. **Keep**: the table made where it is not; read without the owner, a new link inserted,
    a kept one updated, a deleted one's row deleted (`unit.model_keep` resource links: a row
    as Phoscon's app writes it, key `12345`, its owner still in the row after a PUT and
-   never in the model; rows of bad JSON, of no object, of an id `x`, and two `owner`
+   never in the model, its digest there; rows of bad JSON, of no object, of an id `x`, and two `owner`
    members, each skipped or cleaned, counted, the rows after them read).
 3. **The calls**: `api_path`'s routes, `api_write_resourcelink.c`, the core's sink,
    `api_state`'s find, `rest_resourcelinks.c` and its routes, the full state
@@ -155,7 +171,9 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    check of §1 and its order, a body of no object, a schedule's command making a link,
    `unit.rest_rules` a rule's action on `/resourcelinks` 608, `unit.rest_resourcelinks`,
    `unit.rest_config`, `integration.rest_actor`: a link made, read, changed, deleted,
-   served again after a restart, its key in no log line). The tests that expect
+   served again after a restart, its key in no log line; homebridge-deconz's way: its link
+   made, its `links` set, its `owner` its own key and `""` to another key, after a restart
+   too). The tests that expect
    `"resourcelinks":{}` change; `integration.rest_actor`'s case of a resource p4 has not
    moves to `/touchlink`.
 4. **The documentation**: `docs/api/resourcelinks.md`, no call of it tagged, as they are
