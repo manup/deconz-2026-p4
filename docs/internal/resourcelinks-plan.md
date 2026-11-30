@@ -107,31 +107,42 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
 | Every key of a body listed whole, its error text whole | **deviation**: the body's reader's 24 keys and names of 32 octets, as every write of p4's; the text of a value cut at 47 octets |
 | Text after a body's JSON ignored | as p4's other writes read a body |
 | An id not given again in a run, given again after a restart | the same: a link naming `/resourcelinks/<id>` of one deleted names no new one in the run; every id of the table marked at the read, a row skipped or past the cap included, so no row is overwritten |
-| A row of an empty, NULL or non-numeric id, or an id past 1023, served by it | **deviation**: skipped, counted, left in the table, its id held; deCONZ v2 draws numbers alone |
+| A row of an empty, NULL or non-numeric id, or an id past 65535, served by it | **deviation**: skipped, counted, left in the table, its id held; deCONZ v2 draws numbers alone |
 | A row of empty, NULL or non-object `json` served as a link of `description` alone | **deviation**: skipped, counted, left in the table |
 | A row of a member twice read as its last | **deviation**: skipped, counted, left in the table |
 | `description` `""` where null, a list or an object | the same |
-| `MAX_RESOURCELINKS` never enforced; no bound on a link | **deviation**: bounds, §4.1 |
+| `MAX_RESOURCELINKS` never enforced; no bound on a link | **deviation**: bounds, §4 |
 | Numbers written as a double (`classid` `3001.0` as `3001`), a POST's, a PUT's echo and a kept row's | the same for `classid`; **deviation**: a number within `links`, which no client writes, as it was written |
 | Strings written again (`\/` as `/`, `é` as `é`) | **deviation**: as they were written, as `json_canon.h` keeps them |
 | A `'` in a name or a description breaks the SQL; the link served, its row never written | **deviation**: values bound |
 | A schedule's command of `/resourcelinks` does nothing | **deviation**: it writes the link, as p4's schedules reach every write (`http-parity.md` /schedules); its `owner` the key in the command's address, else `""` |
 | `owner` served to every API key | the same (§2) |
 
-## 4. Questions for the owner
+## 4. Sizes
 
-1. **Sizes.** Proposed: 100 links, deCONZ v2's cap; a link's JSON at most
-   4096 octets, room for homebridge-deconz's link of about 300 resources, ten times the
-   largest of the reference `zll.db`; a pool of 128 KiB, Phoscon's 43 links taking about
-   10 KiB. A POST past 100, with no id left below 1024 or the pool full, refused 11,
-   `too many items in list`, at `/resourcelinks`; a POST or a PUT whose link would pass
-   4096 octets refused 7 at `/resourcelinks` or `/resourcelinks/<id>`, the link
-   unchanged. Each counted, and checked against the budget with `memory-map.py`. A
-   kept table of more rows: the first 100 by id's number served, the rest counted and left;
-   a kept row past 4096 octets skipped, counted and left.
-   deCONZ v2 has no code for a full list of links; p4's caps answer 601 for rules,
-   deCONZ v2's, and 502 for schedules, p4's choice; 11 is proposed here as the one
-   deCONZ v2 code that names a list too long, schedules' to follow if the owner agrees.
+The owner, 2026-11-30: "lets go with 100 for now but make this a cmake compile time
+option". So the count is `MODEL_RESOURCELINKS_MAX`, 100, deCONZ v2's cap, set by the cache
+variable `DECONZ_RESOURCELINKS_MAX` (empty: 100), as `DECONZ_HTTP_STORE_BYTES` sets the
+http actor's store, but defined `PUBLIC` on the model's target, so every module and suite
+that includes the model's header sees one value. The pool is sized from it.
+
+Proposed besides, the owner's to confirm:
+
+1. **A link's size.** Its JSON at most 4096 octets, room for homebridge-deconz's link of
+   about 300 resources, ten times the largest of the reference `zll.db`; the pool 1280
+   octets a link, 128 KiB at 100, Phoscon's 43 links taking about 10 KiB. A POST or a PUT
+   whose link would pass 4096 octets refused 7 at `/resourcelinks` or
+   `/resourcelinks/<id>`, the link unchanged; a kept row past it skipped, counted and left.
+2. **Full.** A POST past the count, or with the pool full, refused 11, `too many items in
+   list`, at `/resourcelinks`. deCONZ v2 has no code for a full list of links; p4's caps
+   answer 601 for rules, deCONZ v2's, and 502 for schedules, p4's choice; 11 is proposed
+   as the one deCONZ v2 code that names a list too long, schedules' to follow if the owner
+   agrees. A kept table of more rows than the count: the first by id's number served, the
+   rest counted and left.
+
+Ids are those `ModelRestId_Parse` reads, 1 to 65535, an id given in the run marked in a
+bitmap of 8 KiB, so no id bound follows from the count. Each refusal counted; the sizes
+checked against the budget with `memory-map.py`, at 100 and at a build's own count.
 
 ## 5. Steps
 
@@ -140,7 +151,8 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 
 1. **The model's links**: `model_resourcelink.c`, the typed values, the ids, the pool and
    the bounds (`unit.model` resource links: the lowest id, an id not given again, a full
-   table, a link too long left as it was); `model-overview.py` and `modules/model.md`.
+   table, a link too long left as it was); `DECONZ_RESOURCELINKS_MAX` in `CMakeLists.txt`
+   and the README's build notes; `model-overview.py` and `modules/model.md`.
 2. **Keep**: the table made where it is not; a row read and written whole, a deleted one's
    row deleted (`unit.model_keep` resource links: a row as Phoscon's app writes it, key
    `12345`, the same after a PUT but for what it set; rows of bad JSON, of no object, of
