@@ -199,21 +199,21 @@ A number given with a fraction, such as a `bri` of 99.6, is rounded to the neare
 
 One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
 
-**A window covering** (`type` "Window covering device") takes other keys, each only when it has the state item named:
+**A window covering** (`type` "Window covering device" or "Window covering controller") takes other keys, each only when it has the state item named:
 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `open` | bool | `true` opens all the way, `false` closes. Needs `state.open`. |
-| `on` | bool | The same as `open` the other way round: `true` closes. |
+| `on` | bool | The same as `open` the other way round: `true` closes. Needs `state.on`. |
 | `stop` | bool | Stops where it is. Needs `state.open`. |
 | `lift` | number or string | Percent closed, 0 to 100, or `"stop"`. Needs `state.lift`. |
-| `lift_inc` | number | Only 0, a stop. |
+| `lift_inc` | number | Only 0, a stop. Needs `state.lift`. |
 | `bri`, `bri_inc` | number or string | `bri` a lift of `bri × 100 / 254`, or `"stop"`; `bri_inc` only 0. Need `state.bri`. |
 | `tilt` | number | Percent tilted, 0 to 100. Needs `state.tilt`. |
 | `sat` | number | A tilt of `sat × 100 / 254`. Needs `state.sat`. |
-| `alert` | string | `select` or `none`. |
+| `alert` | string | `select` or `none`. Needs `state.alert`. |
 
-One of `stop`, `lift` and `open` is carried out, in that order; `tilt` and `alert` beside it. The answer's success is at the key carried out, such as `/lights/<id>/state/lift` for a `bri`. Any key the covering can't take, or a value out of range, gives its error at `/lights/<id>/state` with status 400, and nothing is sent. The position in `state.lift` follows the covering's own reports.
+One of `stop`, `lift` and `open` is carried out, in that order; `tilt` and `alert` beside it. The answer's success is at the key carried out, such as `/lights/<id>/state/lift` for a `bri`. Any key the covering can't take, or a value out of range, gives its error at `/lights/<id>/state` with status 400, and nothing is sent. The position in `state.lift` follows the covering's own reports. A covering is sent the lift as asked, so a model that counts its lift the other way round moves to the wrong position, and one without the Window Covering cluster, such as Aqara's curtain motors, isn't moved at all.
 
 **A warning device** (`type` "Warning device") takes `alert`: `select` warns for a second, `lselect` and `blink` for `ontime` seconds, 300 without it, `none` stops; `all` as `select`, or for `ontime`. `ontime` without `alert` is error 5, any other key error 6, with status 400.
 

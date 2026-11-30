@@ -56,21 +56,45 @@ static int64_t apiWriteWarningSeconds(int alert, int hasOntime, int64_t ontime)
     return s_alerts[alert].seconds;
 }
 
-/* alert none or select, which a DDF that writes state/alert takes as deCONZ v2's state change does */
-static int apiWriteWarningByItem(ApiWrite *write, int alert)
+/* 1 when the siren's DDF writes state/alert, which deCONZ v2 sends none and select through */
+static int apiWriteWarningIsWritten(const ApiWrite *write)
 {
     const ModelItem *item = Model_ObjectItem(write->in->state.model, &write->object, "state/alert");
+
+    return item && Device_IsItemWritten(write->in->state.devices, item);
+}
+
+/* none or select through the DDF's write of state/alert, its verdict's answer */
+static void apiWriteWarningByItem(ApiWrite *write, uint16_t id, int alert)
+{
+    char address[API_WRITE_ADDRESS_MAX];
+    DcStr at = apiWriteWarningAddress(write, id, "alert", address, sizeof(address));
+    ApiWriteItemVerdict verdict;
     DeviceTarget target;
-
-    if (!Dc_streq(s_alerts[alert].name, "none") && !Dc_streq(s_alerts[alert].name, "select"))
-        return 0;
-
-    if (!item || !Device_IsItemWritten(write->in->state.devices, item))
-        return 0;
 
     target.name = DC_STR("state/alert");
     target.value = Js_StaticString(s_alerts[alert].name, Dc_strnlen(s_alerts[alert].name, 8));
-    return ApiWriteInner_SetObjectItems(write, &target, 1, 0) == API_WRITE_ITEM_SET;
+    verdict = ApiWriteInner_SetObjectItems(write, &target, 1, 1);
+
+    if (verdict == API_WRITE_ITEM_SET)
+        ApiWriteInner_SuccessText(write, at, DcStr_Bounded(s_alerts[alert].name, 8));
+    else
+        ApiWriteInner_ItemError(write, verdict, at, "alert", s_alerts[alert].name, "alert");
+}
+
+/* a Start Warning of alert; refused, deCONZ v2's bridge busy in its success's place, 200 */
+static void apiWriteWarningCommand(ApiWrite *write, uint16_t id, int alert, int64_t seconds)
+{
+    char address[API_WRITE_ADDRESS_MAX];
+
+    ApiWriteInner_Command(write, "warning", "options", s_alerts[alert].options);
+    ApiWriteInner_Param(write, "duration", Js_Number((double)seconds));
+    ApiWriteInner_SuccessText(write, apiWriteWarningAddress(write, id, "alert", address, sizeof(address)),
+                              DcStr_Bounded(s_alerts[alert].name, 8));
+
+    if (write->isFull || write->in->sink->requestLight(write->object.device->ieee, write->object.resource,
+                                                         write->commands, write->commandCount) == 0)
+        ApiWriteInner_BusyAt(write, 0);
 }
 
 void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state)
@@ -87,7 +111,13 @@ void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state)
     {
         key = &write->keys.keys[i];
 
-        if (Dc_streq(key->name, "alert"))
+        if (Dc_streq(key->name, "alert") &&
+            !Model_ObjectItem(write->in->state.model, &write->object, "state/alert"))
+        {
+            ApiWriteInner_Error(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, state, "parameter, alert, not available",
+                                  "", "", "");
+        }
+        else if (Dc_streq(key->name, "alert"))
         {
             hasAlert = 1;
             alert = apiWriteWarningAlert(key);
@@ -99,9 +129,10 @@ void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state)
         }
         else if (Dc_streq(key->name, "ontime"))
         {
-            hasOntime = ApiWriteInner_Whole(key, 0, API_WRITE_WARNING_ONTIME_MAX, &ontime);
-
-            if (!hasOntime)
+            /* an ontime of 0 none, as deCONZ v2 takes only one above it */
+            if (ApiWriteInner_Whole(key, 0, API_WRITE_WARNING_ONTIME_MAX, &ontime))
+                hasOntime = ontime > 0;
+            else
                 ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE,
                                       apiWriteWarningAddress(write, id, "ontime", address, sizeof(address)),
                                       "invalid value, ", key->text, ", for parameter, ", "ontime");
@@ -127,19 +158,9 @@ void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state)
         return;
     }
 
-    if (!apiWriteWarningByItem(write, alert))
-    {
-        ApiWriteInner_Command(write, "warning", "options", s_alerts[alert].options);
-        ApiWriteInner_Param(write, "duration", Js_Number((double)apiWriteWarningSeconds(alert, hasOntime, ontime)));
-
-        if (write->isFull || write->in->sink->requestLight(write->object.device->ieee, write->object.resource,
-                                                             write->commands, write->commandCount) == 0)
-        {
-            ApiWriteInner_Busy(write, apiWriteWarningAddress(write, id, "alert", address, sizeof(address)));
-            return;
-        }
-    }
-
-    ApiWriteInner_SuccessText(write, apiWriteWarningAddress(write, id, "alert", address, sizeof(address)),
-                              DcStr_Bounded(s_alerts[alert].name, 8));
+    if (apiWriteWarningIsWritten(write) &&
+        (Dc_streq(s_alerts[alert].name, "none") || Dc_streq(s_alerts[alert].name, "select")))
+        apiWriteWarningByItem(write, id, alert);
+    else
+        apiWriteWarningCommand(write, id, alert, apiWriteWarningSeconds(alert, hasOntime, ontime));
 }

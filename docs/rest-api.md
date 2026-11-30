@@ -43,7 +43,7 @@ A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, 
 | --- | --- | --- |
 | `GET /lights`, `GET /lights/<id>` | Read lights | served; its `etag` is p4's own |
 | `POST /lights`, `GET /lights/new` | Search for new lights | not served |
-| `PUT /lights/<id>/state` | Switch, dim, change colour, move a covering, sound a siren | partly: all but Philips' and Müller's effects, `gradient`, `music_sync`, a fan's `speed` and a light's `ontime`, which answer error 6 |
+| `PUT /lights/<id>/state` | Switch, dim, change colour, move a covering, sound a siren | partly: all but Philips' and Müller's effects, `gradient`, `music_sync`, a fan's or a covering's `speed` and a light's `ontime`, which answer error 6, and a covering's `lift_inc` steps, error 7 |
 | `PUT /lights/<id>` | Rename | not served |
 | `PUT /lights/<id>/config` | Configure | served, each key an item of the light's DDF |
 | `DELETE /lights/<id>`, `/groups`, `/scenes` | Delete a light, or take it out of all its groups or scenes | not served |

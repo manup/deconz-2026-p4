@@ -95,8 +95,11 @@ static int apiWriteCoveringValue(const JsonKey *key, ApiWriteCoveringKeys *out)
 
     if (Dc_streq(name, "lift_inc") || Dc_streq(name, "bri_inc"))
     {
-        out->hasStop = ApiWriteInner_Whole(key, 0, 0, &value);
-        return out->hasStop;
+        if (!ApiWriteInner_Whole(key, 0, 0, &value))
+            return 0;
+
+        out->hasStop = 1;
+        return 1;
     }
 
     if (Dc_streq(name, "lift") || Dc_streq(name, "tilt"))

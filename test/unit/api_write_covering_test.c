@@ -33,8 +33,8 @@ typedef struct TestItem
 } TestItem;
 
 static const TestItem s_covering[] = {
-    { "state/reachable", "Bool" }, { "state/open", "Bool" }, { "state/lift", "UInt8" },
-    { "state/tilt", "UInt8" },     { "state/bri", "UInt8" }, { "state/alert", "String" }
+    { "state/reachable", "Bool" }, { "state/open", "Bool" }, { "state/lift", "UInt8" }, { "state/tilt", "UInt8" },
+    { "state/bri", "UInt8" },      { "state/sat", "UInt8" }, { "state/on", "Bool" },    { "state/alert", "String" }
 };
 
 static const TestItem s_siren[] = { { "state/reachable", "Bool" }, { "state/alert", "String" } };
@@ -86,6 +86,8 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceComman
 
 static char s_item[32];                /* a request of an item's: its name=its text */
 
+static DeviceRefusal s_itemRefusal;     /* the item's request's, none: taken */
+
 static uint32_t testRequestItem(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
                                 DeviceRefusal *refusal)
 {
@@ -94,7 +96,13 @@ static uint32_t testRequestItem(uint64_t ieee, uint32_t resource, const DeviceTa
     (void)ieee;
     (void)resource;
     (void)count;
-    (void)refusal;
+
+    if (s_itemRefusal != DEVICE_REFUSED_NONE)
+    {
+        *refusal = s_itemRefusal;
+        return 0;
+    }
+
     U_sstream_init(&ss, s_item, sizeof(s_item));
     U_sstream_put_strn(&ss, targets[0].name.text, targets[0].name.length);
     U_sstream_put_char(&ss, '=');
@@ -192,14 +200,22 @@ static void testCovering(void)
     CHECK(testPut("/lights/3/state", "{\"alert\": \"select\"}", 200, "[{\"success\":{\"/lights/3/state/alert\":\"select\"}}]",
                   "identify=2"),
           "alert select: an identify of 2 s");
-    CHECK(testPut("/lights/3/state", "{\"lift\": 101, \"sat\": 10, \"lift_inc\": 5, \"alert\": \"blink\"}", 400,
+    CHECK(testPut("/lights/3/state", "{\"on\": true, \"sat\": 127}", 200,
+                  "[{\"success\":{\"/lights/3/state/open\":false}},{\"success\":{\"/lights/3/state/tilt\":50}}]",
+                  "close tilt=50") &&
+              testPut("/lights/3/state", "{\"bri\": 255}", 200, "[{\"success\":{\"/lights/3/state/lift\":100}}]",
+                      "lift=100") &&
+              testPut("/lights/3/state", "{\"bri\": \"stop\"}", 200, 0, "lift/stop") &&
+              testPut("/lights/3/state", "{\"bri_inc\": 0}", 200, 0, "lift/stop"),
+          "on true a close, sat a tilt, bri 255 a lift of 100, bri stop and bri_inc 0 a stop");
+    CHECK(testPut("/lights/3/state", "{\"lift\": 101, \"tilt\": 10, \"lift_inc\": 5, \"alert\": \"blink\", \"speed\": 1}", 400,
                   "[{\"error\":{\"address\":\"/lights/3/state\",\"description\":\"invalid value, blink, for parameter, "
                   "alert\",\"type\":7}},"
                   "{\"error\":{\"address\":\"/lights/3/state\",\"description\":\"invalid value, 101, for parameter, "
                   "lift\",\"type\":7}},"
                   "{\"error\":{\"address\":\"/lights/3/state\",\"description\":\"invalid value, 5, for parameter, "
                   "lift_inc\",\"type\":7}},"
-                  "{\"error\":{\"address\":\"/lights/3/state\",\"description\":\"parameter, sat, not available\","
+                  "{\"error\":{\"address\":\"/lights/3/state\",\"description\":\"parameter, speed, not available\","
                   "\"type\":6}}]",
                   ""),
           "every fault listed at the state, a key it has no item for not available, 400, nothing sent");
@@ -222,6 +238,20 @@ static void testSiren(void)
               testPut("/lights/4/state", "{\"alert\": \"select\", \"ontime\": 20}", 200, 0, "warning=23,1") &&
               testPut("/lights/4/state", "{\"alert\": \"none\"}", 200, 0, "warning=0,0"),
           "blink 300 s without ontime; select 1 s whatever ontime; none stops");
+    CHECK(testPut("/lights/4/state", "{\"alert\": \"lselect\", \"ontime\": 0}", 200, 0, "warning=23,300") &&
+              testPut("/lights/4/state", "{\"alert\": \"all\", \"ontime\": 7}", 200, 0, "warning=23,7") &&
+              testPut("/lights/4/state", "{\"ontime\": 0}", 400,
+                      "[{\"error\":{\"address\":\"/lights/4/state\",\"description\":\"missing parameter to set "
+                      "warning device state\",\"type\":5}}]",
+                      ""),
+          "an ontime of 0 none, as deCONZ v2 takes only one above it; all for its ontime");
+    s_requestId = 0;
+    CHECK(testPut("/lights/4/state", "{\"alert\": \"select\"}", 200,
+                  "[{\"error\":{\"address\":\"/lights/4/state/alert\",\"description\":\"Internal error, 951\","
+                  "\"type\":901}}]",
+                  "warning=23,1"),
+          "the request refused: bridge busy at the alert, 200, as deCONZ v2's");
+    s_requestId = 5;
     CHECK(testPut("/lights/4/state", "{\"ontime\": 20}", 400,
                   "[{\"error\":{\"address\":\"/lights/4/state\",\"description\":\"missing parameter, alert, for "
                   "parameter, ontime\",\"type\":5}}]",
@@ -244,6 +274,13 @@ static void testSiren(void)
               testPut("/lights/4/state", "{\"alert\": \"lselect\"}", 200, 0, "warning=23,300"),
           "a siren whose DDF writes state/alert: select through its write, as deCONZ v2's state change; lselect a "
           "Start Warning still");
+    s_itemRefusal = DEVICE_REFUSED_FULL;
+    CHECK(testPut("/lights/4/state", "{\"alert\": \"none\"}", 200,
+                  "[{\"error\":{\"address\":\"/lights/4/state/alert\",\"description\":\"Internal error, 951\","
+                  "\"type\":901}}]",
+                  ""),
+          "its write refused: its verdict, no Start Warning in its place");
+    s_itemRefusal = DEVICE_REFUSED_NONE;
 }
 
 int main(void)

@@ -86,10 +86,15 @@ The gaps an app meets in its first hour, in the order they hurt.
   control, Hue effects and gradients, the LIDL Xmas strip, Tuya's 15 s read throttle
   (`sensors-plan.md` §5, `ddf-quirks.md`). Window coverings and warning devices are served
   by generic commands (2026-11-30, `homebridge-plan.md` step 4), but their models' own C is
-  not: Aqara's, Tuya's and "Motor Controller" coverings are sent a lift not inverted, so
-  they move to the wrong position; `lumi.curtain` takes Multistate Output and Tuya's take
-  data points, so they do not move at all; Legrand's quirks and the sirens' own options are
-  left out.
+  not:
+  - Coverings whose DDF parses an inverted lift, `lumi.curtain.agl001`, Tuya's TS130F and
+    Sunricher's "Motor Controller", are sent the lift as asked, so they move to the wrong
+    position; a model's own `lift` command (`100 - Param.lift`) in its DDF or a quirk would
+    put that right.
+  - `lumi.curtain.acn002` serves no Window Covering (deCONZ v2 drives it by Analog and
+    Multistate Output), so it is offered none of the commands and its calls are refused;
+    whether `lumi.curtain` takes Window Covering commands is not known.
+  - Legrand's quirks, `lift_inc`'s steps and the sirens' own options are left out.
 - **A light without a DDF**, which deCONZ v2 makes from its descriptors.
 - **The corpus measured**: how many of deCONZ v2's 484 DDFs a device of each runs end to end
   in the sim, as `unit.js_corpus` measures the engine.
