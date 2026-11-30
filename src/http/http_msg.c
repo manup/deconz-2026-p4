@@ -47,6 +47,42 @@ static DcStr httpMsgGetText(struct am_message *msg)
     return DcStr_Make((const char *)text.data, text.size);
 }
 
+static void httpMsgPutAddress(struct am_message *msg, const PlAddress *address)
+{
+    uint64_t high = 0;
+    uint64_t low = 0;
+    uint32_t i;
+
+    for (i = 0; i < 8; i++)
+    {
+        high = high << 8 | address->octets[i];
+        low = low << 8 | address->octets[8 + i];
+    }
+
+    AM_MessagePutU8(msg, address->family);
+    AM_MessagePutU16(msg, address->port);
+    AM_MessagePutU64(msg, high);
+    AM_MessagePutU64(msg, low);
+}
+
+static void httpMsgGetAddress(struct am_message *msg, PlAddress *address)
+{
+    uint64_t high;
+    uint64_t low;
+    uint32_t i;
+
+    address->family = AM_MessageGetU8(msg);
+    address->port = AM_MessageGetU16(msg);
+    high = AM_MessageGetU64(msg);
+    low = AM_MessageGetU64(msg);
+
+    for (i = 0; i < 8; i++)
+    {
+        address->octets[7 - i] = (uint8_t)(high >> (8 * i));
+        address->octets[15 - i] = (uint8_t)(low >> (8 * i));
+    }
+}
+
 void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request)
 {
     AM_MessagePutU32(msg, request->tag);
@@ -58,6 +94,7 @@ void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request)
     AM_MessagePutU32(msg, request->bodyLength);
     AM_MessagePutU8(msg, (uint8_t)(request->isLocal != 0));
     httpMsgPutText(msg, request->host);
+    httpMsgPutAddress(msg, &request->local);
 }
 
 DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
@@ -71,6 +108,7 @@ DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
     request->bodyLength = AM_MessageGetU32(msg);
     request->isLocal = AM_MessageGetU8(msg) != 0;
     request->host = httpMsgGetText(msg);
+    httpMsgGetAddress(msg, &request->local);
     return httpMsgEnd(msg);
 }
 

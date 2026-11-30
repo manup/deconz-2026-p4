@@ -62,6 +62,7 @@ typedef struct HttpClient
     uint64_t textAtMs;              /* the last passed */
     uint8_t text[HTTP_CONN_TEXT_MAX];
     PlAddress peer;
+    PlAddress local;                /* the host's address the client reached */
     uint8_t sending;                /* HTTP_SEND_* */
     uint32_t object;                /* in the store: its answer's body or its frame's, being sent; HTTP_STORE_NONE */
     uint8_t ownsObject;             /* an answer's, let go once sent; a frame's is its queue's or its place's */
@@ -523,6 +524,7 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
         host.length = 0;
 
     request.host = host;
+    request.local = client->local;
     HttpMsg_PutRequest(msg, &request);
 
     if (Rt_Send(msg) != DC_OK)
@@ -841,6 +843,10 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->hasText = 0;
         client->textAtMs = 0;
         client->peer = peer;
+
+        if (Pl_SocketAddress(&socket, &client->local) != DC_OK)
+            client->local.family = 0;
+
         client->sending = HTTP_SEND_NONE;
         client->object = HTTP_STORE_NONE;
         client->ownsObject = 0;

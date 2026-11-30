@@ -48,10 +48,12 @@
 #include "actor/plugin.h"
 #include "dc_status.h"
 #include "dc_str.h"
+#include "pl_net.h"
 
 /* notify, http actor to handler: u32 tag, u8 method, string path, string query,
    u32 slot, u8 upgrade: 1 for a WebSocket handshake, which the handler takes with a
-   101 or refuses with any other status */
+   101 or refuses with any other status; u32 body length, u8 local, string host, and the
+   address its client reached: u8 family, u16 port, its 16 octets as two u64 */
 #define HTTP_M_REQUEST  AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 object: the body's id
    in the store, HTTP_STORE_NONE for none, string Content-Type, string Cache-Control, u8
@@ -95,6 +97,7 @@ typedef struct HttpMsgRequest
     uint32_t bodyLength;            /* the request's body, at the slot's start */
     int isLocal;                    /* its client is this host (http_view.h) */
     DcStr host;                     /* its Host field, at most HTTP_MSG_HOST_MAX; empty: none */
+    PlAddress local;                /* the host's address its client reached; family 0: not known */
 } HttpMsgRequest;
 
 typedef struct HttpMsgAnswer

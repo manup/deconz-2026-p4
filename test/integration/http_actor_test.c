@@ -271,6 +271,7 @@ static int testOnSecond(struct am_message *msg)
 
 static int testOnMessage(struct am_message *msg)
 {
+    char local[PL_ADDRESS_TEXT_MAX];
     HttpMsgRequest request;
     uint32_t slot;
     int isHeld;
@@ -336,7 +337,17 @@ static int testOnMessage(struct am_message *msg)
         }
 
         if (DcStr_Equal(request.query, DC_STR("q=1")))
+        {
             testAnswer(&request, 200, "{\"q\":1}");
+        }
+        else if (DcStr_Equal(request.query, DC_STR("local=1")))
+        {
+            /* the address its client reached, as text */
+            if (Pl_AddressText(&request.local, local, sizeof(local)) != DC_OK)
+                local[0] = '\0';
+
+            testAnswer(&request, 200, local);
+        }
         else
             testAnswer(&request, 200, "{\"stats\":true}");
 
@@ -578,6 +589,8 @@ static void testFiles(uint16_t port)
     Pl_SocketClose(&socket);
 }
 
+static char s_expected[64];
+
 static void testForwarded(uint16_t port)
 {
     PlSocket socket;
@@ -589,6 +602,9 @@ static void testForwarded(uint16_t port)
               strstr(s_reply, "Content-Type: application/json\r\nContent-Length: 7\r\n") &&
               strstr(s_reply, "Cache-Control: no-store\r\n") && strstr(s_reply, "\r\n\r\n{\"q\":1}"),
           "a path not in the table goes to the handler, its query with it, the body from the slot");
+    snprintf(s_expected, sizeof(s_expected), "\r\n\r\n127.0.0.1:%u", port);
+    testWrite(&socket, "GET /stats?local=1 HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && strstr(s_reply, s_expected), "the handler told the address its client reached");
 
     testWrite(&socket, "GET /slow HTTP/1.1\r\nHost: p4\r\n\r\n");
     CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 504 ", 13) == 0, "an answer too late: 504");
@@ -1038,8 +1054,8 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 13 && s_test.secondRequests == 4 && stats.forwarded == 17 && stats.answerTimeouts == 1,
-          "seven requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
+    CHECK(s_test.requests == 14 && s_test.secondRequests == 4 && stats.forwarded == 18 && stats.answerTimeouts == 1,
+          "eight requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
     CHECK(stats.upgrades == 9 && stats.socketsOpen == 0, "nine sockets, none open");
     /* of the burst's 21 texts the last is passed (its kind told, above), each other passed or
        replaced: the first passed alone when the actor read it before the rest came, replaced
