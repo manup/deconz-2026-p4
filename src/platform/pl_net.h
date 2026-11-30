@@ -92,8 +92,8 @@ DcStatus Pl_TcpRead(PlSocket *socket, uint8_t *out, uint32_t cap, uint32_t *got)
 DcStatus Pl_TcpWrite(PlSocket *socket, const uint8_t *data, uint32_t length, uint32_t *sent);
 /* A UDP socket bound to address, port 0 for one the system picks, which other sockets may bind
    too, as every SSDP listener of a host binds 1900; joined to the IPv4 multicast group when
-   group is given, on every interface, and its own sends not looped back: DC_ERR_IO when it
-   cannot be bound or joined. */
+   group is given, on the interface the system routes the group by, its sends to the group
+   heard by the host's own listeners too: DC_ERR_IO when it cannot be bound or joined. */
 DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *group);
 /* One datagram of length octets to address: DC_OK sent whole; DC_ERR_WOULD_BLOCK when the
    system takes none now; DC_ERR_IO else. */

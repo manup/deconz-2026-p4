@@ -541,7 +541,6 @@ DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *gr
     struct sockaddr_storage addr;
     struct ip_mreq membership;
     socklen_t length;
-    unsigned char loop = 0;
     int on = 1;
     int fd;
 
@@ -568,8 +567,7 @@ DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *gr
         setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &on, sizeof(on)) != 0 ||
 #endif
         bind(fd, (struct sockaddr *)&addr, length) != 0 ||
-        (group && (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &membership, sizeof(membership)) != 0 ||
-                   setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &loop, sizeof(loop)) != 0)))
+        (group && setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &membership, sizeof(membership)) != 0))
     {
         close(fd);
         return DC_ERR_IO;
