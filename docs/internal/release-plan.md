@@ -29,7 +29,12 @@ The gaps an app meets in its first hour, in the order they hurt.
 4. **Size.** The device table holds 64 devices (`MODEL_DEVICE_MAX`), the core queue 64
    messages, and the runtime 2 MiB. A deCONZ v2 installation with 150 devices does not fit.
    Size them for a stated network size within the memory budget (`coding-rules.md` §4),
-   then run a full bench network for a day.
+   then run a full bench network for a day. The owner's channel 15 network (a copy of its
+   zll.db run with `--dev=none`, 2026-11-30): 79 devices, of which 64 kept and 7 left
+   out, so 21 of its 42 lights and 47 of its 101 sensors served; and 3505 API keys in
+   `auth`, of which `REST_KEYS_MAX` 256 taken in the table's own order, the oldest, so
+   the clients in use now are refused. Proposed: the keys read most recently used first
+   (`lastusedate`), as deCONZ v2 keeps every one.
 5. **Joining through a router.** `permitjoin` opens the coordinator alone. deCONZ v2 also
    broadcasts Mgmt_Permit_Joining_req to 0xFFFC (`status.md` §2).
 6. **Keys from another host.** p4 has the unlock. It lacks the gateway password's HTTP

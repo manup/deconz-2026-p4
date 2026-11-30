@@ -171,7 +171,10 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    tagged, as they are deCONZ v2's; `docs/rest-api.md`'s rows, the coverage figure,
    `modules/rest.md`, `release-plan.md` §4.
 5. **On the bench**: a link made through p4's API, read back after a restart; with the
-   owner's yes, a copy of a zll.db with Phoscon's links served.
+   owner's yes, a copy of a zll.db with Phoscon's links served. *Done 2026-11-30* on a copy
+   of the owner's channel 15 network's zll.db, run with `--dev=none` (7566aee): its 43
+   links served whole, classids 3002 to 3011 and 6000 among them, the longest 412 octets;
+   a link made at id 24, the lowest free, and read back after a restart.
 
 `/userparameter`, which a motion sensor's link names, and `/capabilities`, which shows the
 cap, stay `release-plan.md` §4's.
