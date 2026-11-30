@@ -31,7 +31,7 @@ PROCESS = [
     ('devices', 'interviewed, read and driven as their DDFs say'),
     ('Zigbee network', 'phoscon_zbstack: the whole Zigbee stack runs here'),
 ]
-FILES = [('DDFs', 'read once, at the start', False),
+FILES = [('DDFs', 'indexed at the start', False),
          ('zll.db', 'devices %s keys %s the network' % (D, D), True)]
 
 # What the figure claims is in the tree: each box that stands for code.

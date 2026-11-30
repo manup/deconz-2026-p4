@@ -69,11 +69,11 @@ def build():
     for cx in (rx + bw / 2.0, sx + bw / 2.0):
         two_way(f, cx, y1 + LAB + BH + 2, cx, top_row - 2)
     f.chip(rx + bw / 2.0 + S3, y1 + LAB + BH + PAD + 14, 'http_msg.h')
-    # the DDFs, read before any actor runs
+    # the DDFs, indexed before any actor runs, each compiled when a device asks
     dx = 700
     f.arrow([(dx, y0 + BH + 2), (dx, low_row - 2)])
-    f.text(dx + S2, y1 + 30, 'read once, at start;', 'f-sub')
-    f.text(dx + S2, y1 + 44, 'read-only after', 'f-sub')
+    f.text(dx + S2, y1 + 30, 'indexed at start, each', 'f-sub')
+    f.text(dx + S2, y1 + 44, 'compiled when asked for', 'f-sub')
 
     # ---- net0, store, timer
     y3 = y2 + core_h + 56

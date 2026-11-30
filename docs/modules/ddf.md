@@ -38,7 +38,7 @@ The app runs the start's loading and hands ddf_load to the core actor. The devic
 
 ![Two parts. At the top, five steps of the start from left to right: the constants, legacy's then the user's; the generic items, built in then the user's; the commands and functions, built in then the user's; the quirks, built in; and the DDFs indexed, legacy's then the user's. Below, a DDF the first time a device's match asks for it: the index's entry, its path, length and hash, leads to its .json, read again; ddf_load refuses it when its text changed; ddf_compile turns it into the compiled DDF, kept until the stop. The highlighted generic item of each item's name, all of them and the user's too, flows into the compile and fills in whatever the DDF's item leaves out. Below the compile, js turns each script into a program.](../images/ddf-loading.png)
 
-Every generic item is loaded before any DDF is compiled, so every DDF, legacy's too, sees the user's generic items and constants, as legacy merges them.
+Every generic item is loaded before any DDF is compiled, so every DDF sees the user's generic items and constants, as legacy merges them.
 
 ### Matching
 

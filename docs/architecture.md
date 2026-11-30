@@ -4,7 +4,7 @@ deCONZ prototype 4 is one process. It runs a Zigbee network through a ConBee or 
 
 ## Overview
 
-![Threads stacked as bands between what lies outside the process: HTTP clients above, the radio and the database below, the device descriptions feeding in once at start. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
+![Threads stacked as bands between what lies outside the process: HTTP clients above, the radio and the database below, the device descriptions feeding in, indexed at start and each compiled when a device asks for it. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
 
 Each thread owns what it talks to, and threads only exchange messages. Everything known about the devices lives in one place, the core actor.
 

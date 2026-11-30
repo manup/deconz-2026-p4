@@ -1,7 +1,7 @@
 # js-overview
 
 Question:  What are the interpreter's parts, and who calls it?
-Point:     A DDF's JavaScript is compiled once, at startup, into a tree that every later run only
+Point:     A DDF's JavaScript is compiled once, with its DDF, into a tree that every later run only
            reads; a run walks that tree in the caller's scratch memory and asks the device layer
            for every item, attribute and frame it touches.
 Boxes:     outside: the DDF loader (compiles), the device layer (runs, answers the host calls),

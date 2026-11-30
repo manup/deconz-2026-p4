@@ -22,7 +22,7 @@
 <text class="f-asub" x="48" y="304">phoscon_zbstack: the whole Zigbee stack runs here</text>
 <rect class="f-tag" x="632" y="214" width="184" height="46" rx="2"/>
 <text class="f-id" x="644" y="234">DDFs</text>
-<text class="f-sub" x="644" y="250">read once, at the start</text>
+<text class="f-sub" x="644" y="250">indexed at the start</text>
 <path class="f-out" d="M630 237 L562 237" marker-end="url(#a-ink)"/>
 <rect class="f-tag" x="632" y="268" width="184" height="46" rx="2"/>
 <text class="f-id" x="644" y="288">zll.db</text>

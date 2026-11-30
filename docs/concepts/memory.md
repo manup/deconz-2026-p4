@@ -8,7 +8,7 @@ Data that crosses to another thread is copied into a message. Anything too big f
 
 ## Memory sizes
 
-![Two horizontal bars, drawn to scale. The top bar is all of src/'s static memory: the DDF arena, in amber, on the left, SQLite's hatched heap of the same size on the right, and a dashed segment between them, the rest, a little larger than either, opened up below. The lower bar shows the rest at its own scale, grouped by owner under brackets. The core thread's model and devices come first, with a thin amber sliver for the script scratch, and the table and reader of the DDFs it compiles. Next are the io thread's connections, its body slots, and the grey answer store. The runtime's queues and messages, in amber, and the atoms sit under a bracket for every thread. The start-up DDF index follows, and last comes everything else: net, rest, log and the smaller parts. Each segment is labelled with its size.](../images/memory-map.png)
+![Two horizontal bars, drawn to scale. The top bar is all of src/'s static memory: the DDF arena, in amber, on the left, SQLite's hatched heap of the same size on the right, and a dashed segment between them, the rest, larger than either, opened up below. The lower bar shows the rest at its own scale, grouped by owner under brackets. The core thread's model and devices come first, with a thin amber sliver for the script scratch, and the table and reader of the DDFs it compiles. Next are the io thread's connections, its body slots, and the grey answer store. The runtime's queues and messages, in amber, and the atoms sit under a bracket for every thread. The start-up DDF index follows, and last comes everything else: net, rest, log and the smaller parts. Each segment is labelled with its size.](../images/memory-map.png)
 
 The DDF arena and SQLite's heap hold most of the memory: the DDFs devices asked for, each compiled once and then only read, and the database's pages. The shares the threads work in are small beside them. The whole application may take 32 MiB, and 64 MiB at most.
 
@@ -56,6 +56,6 @@ The main shares report their size, use, peak and refusals to the web app's stats
 - [Architecture](../architecture.md): the threads, the actors and the principle of no heap.
 - [http](../modules/http.md): the body slots and the answer store.
 - [model](../modules/model.md): the device tables.
-- [ddf](../modules/ddf.md): how the DDFs are loaded into their arena at start-up.
+- [ddf](../modules/ddf.md): how a DDF is compiled into its arena when a device asks for it.
 - [js](../modules/js.md): a script run in the scratch arena.
 - [runtime](../modules/runtime.md): the queues, and the runtime's arena for the actor service.

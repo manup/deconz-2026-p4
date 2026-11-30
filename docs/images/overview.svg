@@ -36,8 +36,8 @@
 <rect class="f-tag" x="148" y="268" width="94.26" height="24" rx="1"/>
 <text class="f-id" x="156" y="284.5">http_msg.h</text>
 <path class="f-out" d="M700 134 L700 414" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="708" y="202">read once, at start;</text>
-<text class="f-sub" x="708" y="216">read-only after</text>
+<text class="f-sub" x="708" y="202">indexed at start, each</text>
+<text class="f-sub" x="708" y="216">compiled when asked for</text>
 <rect class="f-band" x="24" y="530" width="296" height="82" rx="3"/>
 <text class="f-cap" x="32" y="544">NET0 THREAD</text>
 <rect class="f-blk" x="36" y="554" width="116" height="46" rx="2"/>
