@@ -84,6 +84,7 @@ typedef struct ModelItemDef
 {
     DcAtom name;
     uint8_t type;                   /* ModelItemType, of its datatype */
+    uint8_t datatype;               /* its datatype's row in the item files' datatypes, from 1; 0: none known */
     int64_t valueMin;               /* an integer's, its datatype's */
     int64_t valueMax;
     char access;                    /* 'R', 'W', 'B' for RW; 0: not stated */
@@ -132,6 +133,9 @@ typedef struct ModelItem
 ModelItemType ModelItem_TypeOf(const char *datatype);
 /* 1 and an integer datatype's bounds in *min, *max; 0 for any other. */
 int ModelItem_BoundsOf(const char *datatype, int64_t *min, int64_t *max);
+/* Its datatype as deCONZ v2's introspection names it, "uint8" for UInt8, "time" for an ISO 8601
+   timestamp; "unknown" for none known. */
+const char *ModelItem_ApiType(const ModelItemDef *def);
 /* A definition of name of the item files' datatype, its type and an integer's bounds;
    the rest of it the caller's. */
 void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype);

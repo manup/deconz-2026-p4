@@ -23,6 +23,7 @@
 typedef struct ModelDatatype
 {
     const char *name;
+    const char *apiName;            /* deCONZ v2's ApiDataType as its introspection names it */
     uint8_t type;                   /* ModelItemType */
     int64_t min;                    /* an integer's */
     int64_t max;
@@ -30,19 +31,19 @@ typedef struct ModelDatatype
 
 /* The item files' datatypes; a UInt64 is kept as an int64, so its half above INT64_MAX is not. */
 static const ModelDatatype s_datatypes[] = {
-    { "Bool", MODEL_ITEM_BOOL, 0, 0 },
-    { "UInt8", MODEL_ITEM_INTEGER, 0, 255 },
-    { "UInt16", MODEL_ITEM_INTEGER, 0, 65535 },
-    { "UInt32", MODEL_ITEM_INTEGER, 0, 4294967295LL },
-    { "UInt64", MODEL_ITEM_INTEGER64, 0, INT64_MAX },
-    { "Int8", MODEL_ITEM_INTEGER, -128, 127 },
-    { "Int16", MODEL_ITEM_INTEGER, -32768, 32767 },
-    { "Int32", MODEL_ITEM_INTEGER, -2147483647LL - 1, 2147483647LL },
-    { "Int64", MODEL_ITEM_INTEGER64, INT64_MIN, INT64_MAX },
-    { "Double", MODEL_ITEM_REAL, 0, 0 },
-    { "String", MODEL_ITEM_STRING, 0, 0 },
-    { "TimePattern", MODEL_ITEM_STRING, 0, 0 },
-    { "ISO 8601 timestamp", MODEL_ITEM_TIME, 0, 0 }
+    { "Bool", "bool", MODEL_ITEM_BOOL, 0, 0 },
+    { "UInt8", "uint8", MODEL_ITEM_INTEGER, 0, 255 },
+    { "UInt16", "uint16", MODEL_ITEM_INTEGER, 0, 65535 },
+    { "UInt32", "uint32", MODEL_ITEM_INTEGER, 0, 4294967295LL },
+    { "UInt64", "uint64", MODEL_ITEM_INTEGER64, 0, INT64_MAX },
+    { "Int8", "int8", MODEL_ITEM_INTEGER, -128, 127 },
+    { "Int16", "int16", MODEL_ITEM_INTEGER, -32768, 32767 },
+    { "Int32", "int32", MODEL_ITEM_INTEGER, -2147483647LL - 1, 2147483647LL },
+    { "Int64", "int64", MODEL_ITEM_INTEGER64, INT64_MIN, INT64_MAX },
+    { "Double", "double", MODEL_ITEM_REAL, 0, 0 },
+    { "String", "string", MODEL_ITEM_STRING, 0, 0 },
+    { "TimePattern", "timepattern", MODEL_ITEM_STRING, 0, 0 },
+    { "ISO 8601 timestamp", "time", MODEL_ITEM_TIME, 0, 0 }
 };
 
 static const ModelDatatype *modelDatatype(const char *datatype)
@@ -92,8 +93,17 @@ void ModelItem_Define(ModelItemDef *def, DcAtom name, const char *datatype)
         return;
 
     def->type = found->type;
+    def->datatype = (uint8_t)(found - s_datatypes + 1);
     def->valueMin = found->min;
     def->valueMax = found->max;
+}
+
+const char *ModelItem_ApiType(const ModelItemDef *def)
+{
+    if (def->datatype == 0 || def->datatype > sizeof(s_datatypes) / sizeof(s_datatypes[0]))
+        return "unknown";
+
+    return s_datatypes[def->datatype - 1].apiName;
 }
 
 /* The formats a time item's file may give, without their Z. */
