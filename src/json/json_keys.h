@@ -41,6 +41,7 @@ typedef struct JsonKey
     uint8_t isInteger;              /* a number without a fraction */
     double number;                  /* a bool's 0 or 1 */
     DcStr raw;                      /* the whole value as the body writes it, in the body */
+    JsonParseRef ref;               /* the value's token, while the read's tokens live */
 } JsonKey;
 
 /* A body read: its keys in a QMap's order of their names, as legacy walks them. */
@@ -55,6 +56,10 @@ typedef struct JsonKeys
    invalid JSON; DC_ERR_NO_SPACE for a body too large for its tokens, more keys than it holds, or
    a name too long. */
 DcStatus JsonKeys_Parse(DcStr body, JsonKeys *out);
+
+/* The members of object, a JSON object json holds, into out, none among them: DC_ERR_NO_SPACE for
+   more keys than it holds, or a name too long. */
+DcStatus JsonKeys_Read(JsonParse *json, JsonParseRef object, JsonKeys *out);
 
 /* A key's text, a string's unescaped or a value's as written. */
 DcStr JsonKey_Text(const JsonKey *key);

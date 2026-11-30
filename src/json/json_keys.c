@@ -25,6 +25,7 @@ static int restBodyValue(JsonParse *json, JsonParseRef ref, JsonKey *key)
     key->value = JSON_KEY_OTHER;
     key->text[0] = '\0';
     key->raw = JsonParse_Extent(json, ref);
+    key->ref = ref;
 
     if (JsonParse_IsString(json, ref))
     {
@@ -67,39 +68,28 @@ static int restBodyValue(JsonParse *json, JsonParseRef ref, JsonKey *key)
     return 1;
 }
 
-DcStatus JsonKeys_Parse(DcStr body, JsonKeys *out)
+DcStatus JsonKeys_Read(JsonParse *json, JsonParseRef object, JsonKeys *out)
 {
     JsonKey key;
-    JsonParse json;
     JsonParseRef name = JSON_PARSE_NONE;
     JsonParseRef value;
-    DcStatus status;
     uint32_t i;
     uint32_t j;
 
     out->count = 0;
 
-    status = JsonParse_Document(&json, body.text, body.length, out->tokens, JSON_KEYS_TOKENS);
-
-    /* a body too large for the tokens is no space, not invalid */
-    if (status != DC_OK)
-        return status;
-
-    if (!JsonParse_IsObject(&json, 0))
-        return DC_ERR_INVALID;
-
     /* each member: its name, then its value */
-    while ((name = JsonParse_NextMember(&json, 0, name, &value)) != JSON_PARSE_NONE)
+    while ((name = JsonParse_NextMember(json, object, name, &value)) != JSON_PARSE_NONE)
     {
         if (out->count == JSON_KEYS_MAX)
             return DC_ERR_NO_SPACE;
 
         Dc_memset(&key, 0, sizeof(key));
 
-        if (!JsonParse_String(&json, name, key.name, sizeof(key.name)))
+        if (!JsonParse_String(json, name, key.name, sizeof(key.name)))
             return DC_ERR_NO_SPACE;
 
-        (void)restBodyValue(&json, value, &key);
+        (void)restBodyValue(json, value, &key);
 
         /* in a QMap's order of the names; a name twice, the last */
         i = 0;
@@ -122,10 +112,30 @@ DcStatus JsonKeys_Parse(DcStr body, JsonKeys *out)
         }
     }
 
-    if (out->count == 0)
+    return DC_OK;
+}
+
+DcStatus JsonKeys_Parse(DcStr body, JsonKeys *out)
+{
+    JsonParse json;
+    DcStatus status;
+
+    out->count = 0;
+    status = JsonParse_Document(&json, body.text, body.length, out->tokens, JSON_KEYS_TOKENS);
+
+    /* a body too large for the tokens is no space, not invalid */
+    if (status != DC_OK)
+        return status;
+
+    if (!JsonParse_IsObject(&json, 0))
         return DC_ERR_INVALID;
 
-    return DC_OK;
+    status = JsonKeys_Read(&json, 0, out);
+
+    if (status == DC_OK && out->count == 0)
+        return DC_ERR_INVALID;
+
+    return status;
 }
 
 const JsonKey *JsonKeys_Find(const JsonKeys *keys, const char *name)
