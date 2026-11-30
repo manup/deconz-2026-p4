@@ -179,7 +179,7 @@ Switches all the group's lights at once. Each command is one message to the grou
 | `ct` | number | Colour temperature in mired, taken into the lights' range. |
 | `transitiontime` | number | In tenths of a second, for `bri` and `ct`. |
 
-`/groups/0`, the All group, isn't switched: 404, 3.
+**Errors**: 404, 3, for a group not known, or the All group, by `0` or by its own id.
 
 **Example**
 

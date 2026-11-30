@@ -566,8 +566,11 @@ static void testWrites(void)
                               "951\",\"type\":901}}]"),
           "the groupcast refused: 503, bridge busy");
     s_isActBusy = 0;
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 404, 0),
-          "deCONZ v2's All group: never switched, not available");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/0/action", "{\"on\": true}", 404,
+                              "[{\"error\":{\"address\":\"/groups/0/action\",\"description\":\"resource, "
+                              "/groups/0/action, not available\",\"type\":3}}]") &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/65520/action", "{\"on\": true}", 404, 0),
+          "the All group not switched, by 0 nor by its address: not available");
     s_isRemoveBusy = 1;
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/groups/1", "", 503,
                               "[{\"error\":{\"address\":\"/groups\",\"description\":\"Internal error, 951\","
@@ -578,7 +581,7 @@ static void testWrites(void)
               !ModelGroups_ById(&s_model.groups, 1),
           "DELETE /groups/<id>: gone");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/groups/0", "", 404, 0),
-          "legacy's All group is not deleted");
+          "the All group is not deleted");
 }
 
 int main(void)

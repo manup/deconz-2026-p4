@@ -462,6 +462,31 @@ static void testAllGroup(void)
     CHECK(s_sentCount == 1, "the All group and a deleted group listed, not held: neither added again");
 }
 
+/* the All group left alone where only it would make a difference */
+static void testAllGroupLeftAlone(void)
+{
+    static const uint8_t listed[] = { 0x10, 0x01, 0xf0, 0xff };
+    static const uint8_t none[] = { 0x10, 0x00 };
+    ModelGroup all;
+
+    testInit(1, "8");
+    s_model.groups.allAddress = 0xfff0;
+    Group_Turn(&s_groups, 2000);
+    CHECK(testAnswer(0x02, listed, sizeof(listed)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 && s_made == 0 &&
+              testLight()->groupCount == 1 && testLight()->groups[0] == 8,
+          "the All group listed by a light that does not hold it: not learnt");
+
+    testInit(1, "65520");
+    Dc_memset(&all, 0, sizeof(all));
+    all.address = 0xfff0;
+    Model_RestoreGroups(&s_model, &all, 1);
+    s_model.groups.allAddress = 0xfff0;
+    Group_Turn(&s_groups, 2000);
+    CHECK(testAnswer(0x02, none, sizeof(none)) == ZCL_CODEC_TAKEN, "a membership without the All group");
+    Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
+    CHECK(s_sentCount == 1, "the All group held but not listed: not added again");
+}
+
 int main(void)
 {
     testAddRemove();
@@ -469,6 +494,7 @@ int main(void)
     testMembership();
     testUnreachable();
     testAllGroup();
+    testAllGroupLeftAlone();
     testDefaultResponse();
     testLostRemove();
     testReadBackAfterAction();

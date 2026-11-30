@@ -24,7 +24,7 @@
      GROUP_READ_EVERY_MS, as legacy's idle check asks it: a group it has that it does not list
      is learnt, one the model has no row of made as legacy's "Group <id>"; one it lists that the
      light lost is added again. A group a client removed the light from is removed again
-     while the light still holds it, until a read shows it gone, where legacy gives up a lost
+     while the light still holds it, until a read shows it gone, where deCONZ v2 gives up a lost
      Remove Group; a deleted group it holds is removed, not learnt. Nothing else is removed for
      what the light holds: only a client removes a light from a group.
    - deCONZ v2's All group is left alone.
