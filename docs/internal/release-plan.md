@@ -66,8 +66,9 @@ The gaps an app meets in its first hour, in the order they hurt.
      firmware itself, so we need to have a minimal parser to extract the version").
    - `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's,
      `"0000000000000000"` when none is kept.
-8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
-   own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1). SSDP's answers
+8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, an actor of its
+   own, built 2026-11-30 (`homebridge-plan.md` step 5); phoscon.de's internet discovery
+   waits (§6.1). SSDP's answers
    carry `GWID.phoscon.de`, which homebridge-deconz keeps an answer by; `/description.xml`
    carries no `<deconz:info><httpsPort>` while p4 has no HTTPS listener, as the plugin
    turns to HTTPS when it has one.

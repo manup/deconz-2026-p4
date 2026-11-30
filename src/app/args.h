@@ -25,6 +25,7 @@
 #define ARGS_CHANNEL_MAX 26
 #define ARGS_PERMIT_MAX 254          /* 255 would be for ever (Mgmt_Permit_Joining_req) */
 #define ARGS_HTTP_PORT 8080          /* the REST API's and the web app's, legacy's compiled default */
+#define ARGS_UPNP_MAX 255
 
 typedef struct AppArgs
 {
@@ -37,6 +38,7 @@ typedef struct AppArgs
     uint8_t permitSeconds;      /* --permit-join=<0..254>, once the network is up; 0: closed */
     uint16_t httpPort;          /* --http-port=<0..65535>; ARGS_HTTP_PORT by default, 0: no REST API, the web app not on it */
     const char *httpListen;     /* --http-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
+    uint8_t upnp;               /* --upnp=<n>, legacy's: 0 for no SSDP; 1 by default */
     uint32_t baud;              /* --baudrate=<n>, legacy's, one of the RCP link's rates; 0: by the RCP's kind */
     int isHelp;                 /* --help */
     int isVersion;              /* --version */

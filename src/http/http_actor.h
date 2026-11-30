@@ -71,7 +71,7 @@
 #define HTTP_ACTOR_POLL_MS 5
 #define HTTP_ACTOR_QUEUE_CAPACITY 32
 #define HTTP_ACTOR_LISTENER_MAX 6
-#define HTTP_ACTOR_SITE_MAX 2               /* the web app's and the REST API's */
+#define HTTP_ACTOR_SITE_MAX 3               /* the web app's, the REST API's and /description.xml's */
 #define HTTP_ACTOR_CONN_MAX 32              /* every site's together: no more while the events' masks are 32 bits */
 #define HTTP_ACTOR_SLOT_COUNT 4             /* requests at the handlers at once, each its body's slot */
 #define HTTP_ACTOR_SLOT_BYTES HTTP_CONN_IN_MAX
@@ -79,7 +79,7 @@
 #define HTTP_ACTOR_TEXT_MS 250u             /* a socket's texts passed at most so often, the latest kept */
 #define HTTP_ACTOR_QUEUE_MAX 32u            /* a socket's events that must arrive, not sent yet */
 #define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default, as many as its slow readers need */
-#define HTTP_ACTOR_EVENTS_MAX (HTTP_ACTOR_EVENT_SLOTS + 1u)  /* every site's places: the web app's slots, the REST API's one */
+#define HTTP_ACTOR_EVENTS_MAX (HTTP_ACTOR_EVENT_SLOTS + 2u)  /* every site's places: the web app's slots, one each of the others' */
 #define HTTP_ACTOR_BACKLOG 16
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 

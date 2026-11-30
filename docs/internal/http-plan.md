@@ -23,7 +23,7 @@ design rests on were read twice (§1, ✓).
 | JSON | `Json::serialize` of a `QVariantMap` (`json.cpp:117`): **keys in QMap order, sorted**; errors `[{"error":{"type","address","description"}}]` | |
 | Routes | `/api…` split on `/`, the key `path[1]`; unauthenticated: `POST /api`, `GET /api/challenge`, `GET /api/config`, `GET /api/<any>/config`; `/description.xml`; anything else a static file of the web app (`--http-root`), whose `.js` and `.html` get a session hash written in, which Phoscon needs | |
 | Authorisation | the peer address only, `peerAddress()` (`authorisation.cpp:134`): **127.0.0.1 is `ApiAuthLocal`**; a key made with the link button, or from 127.0.0.1 with a `Host` of localhost and `--allow-local` (default on), or HTTP Basic (`delight:delight` by default), or an HMAC over a challenge | ✓ |
-| Proxies | no `Forwarded` or `X-Forwarded-*`; `Host` read only when a key is made; addresses in `/config` and `description.xml` from the interfaces, never the request | |
+| Proxies | no `Forwarded` or `X-Forwarded-*`; `Host` read only when a key is made; addresses in `/config` and `description.xml` from the interfaces or the socket a client reached, never the request's `Host` | |
 | Limits | none on connections, bodies or clients; the idle timer restarts on every read, so a trickling client is never cut off | |
 
 What follows from it:
@@ -264,8 +264,8 @@ Each ends green in the three builds, as M4's did.
 
 Then `/devices` (G4) extended with writes and commands, each a state change in the
 model (`state-change-parity.md`), and the deCONZ v2 resources one by one on top of it
-(§8, 2026-11-19); the backup behind authorisation (§8), discovery (`description.xml`,
-SSDP) as an actor of its own.
+(§8, 2026-11-19); the backup behind authorisation (§8). Discovery (`description.xml`,
+SSDP) is an actor of its own since 2026-11-30 (`homebridge-plan.md` step 5).
 
 ## 8. The owner's answers (2026-11-18)
 

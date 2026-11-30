@@ -1,27 +1,38 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="862" viewBox="-40 0 1120 862"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">OVERVIEW: THE ACTORS ON THEIR THREADS</text>
 <text class="f-lead" x="24" y="54">each thread owns what it talks to; threads meet only in messages</text>
-<rect class="f-tag" x="24" y="86" width="448" height="46" rx="2"/>
-<text class="f-id" x="36" y="106">HTTP clients</text>
-<text class="f-sub" x="36" y="122">the web app's page · REST clients</text>
-<rect class="f-tag" x="568" y="86" width="448" height="46" rx="2"/>
-<text class="f-id" x="580" y="106">DDF directories</text>
-<text class="f-sub" x="580" y="122">what each device is, as JSON and JavaScript</text>
-<rect class="f-band" x="24" y="172" width="448" height="82" rx="3"/>
+<rect class="f-tag" x="24" y="86" width="636" height="46" rx="2"/>
+<text class="f-id" x="36" y="106">clients on the LAN</text>
+<text class="f-sub" x="36" y="122">the web app's page · REST clients · those that find the gateway</text>
+<rect class="f-tag" x="680" y="86" width="336" height="46" rx="2"/>
+<text class="f-id" x="692" y="106">DDF directories</text>
+<text class="f-sub" x="692" y="122">what each device is, as JSON and JavaScript</text>
+<rect class="f-band" x="24" y="172" width="400" height="82" rx="3"/>
 <text class="f-cap" x="32" y="186">IO THREAD</text>
-<rect class="f-blk" x="36" y="196" width="424" height="46" rx="2"/>
+<rect class="f-blk" x="36" y="196" width="376" height="46" rx="2"/>
 <text class="f-id" x="48" y="216">http</text>
 <text class="f-sub" x="48" y="232">every socket: HTTP/1.1 and WebSockets</text>
-<path class="f-out" d="M248 134 L248 170" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<text class="f-sub" x="256" y="156">HTTP · WebSocket</text>
+<path class="f-out" d="M224 134 L224 170" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="232" y="156">HTTP · WebSocket</text>
+<rect class="f-band" x="472" y="172" width="188" height="82" rx="3"/>
+<text class="f-cap" x="480" y="186">DISCOVERY THREAD</text>
+<rect class="f-blk" x="484" y="196" width="164" height="46" rx="2"/>
+<text class="f-id" x="496" y="216">discovery</text>
+<text class="f-sub" x="496" y="232">SSDP, description.xml</text>
+<path class="f-out" d="M566 134 L566 170" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="574" y="156">SSDP</text>
+<path class="f-out" d="M414 219 L482 219" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <rect class="f-band" x="24" y="306" width="992" height="168" rx="3"/>
 <text class="f-cap" x="32" y="320">CORE THREAD</text>
-<rect class="f-blk" x="36" y="330" width="200" height="46" rx="2"/>
-<text class="f-id" x="48" y="350">rest</text>
-<text class="f-sub" x="48" y="366">the REST API</text>
 <rect class="f-blk" x="260" y="330" width="200" height="46" rx="2"/>
-<text class="f-id" x="272" y="350">stats</text>
-<text class="f-sub" x="272" y="366">the web app's overview</text>
+<text class="f-id" x="272" y="350">rest</text>
+<text class="f-sub" x="272" y="366">the REST API</text>
+<rect class="f-blk" x="36" y="330" width="200" height="46" rx="2"/>
+<text class="f-id" x="48" y="350">stats</text>
+<text class="f-sub" x="48" y="366">the web app's overview</text>
+<path class="f-out" d="M566 256 L566 353 L462 353" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<rect class="f-tag" x="578" y="268" width="133.39" height="24" rx="1"/>
+<text class="f-id" x="586" y="284.5">discovery_msg.h</text>
 <rect class="f-amb" x="36" y="416" width="724" height="46" rx="2"/>
 <text class="f-aid" x="48" y="436">core</text>
 <text class="f-asub" x="48" y="452">the model and the device layer: everything known about the devices</text>
@@ -35,9 +46,9 @@
 <path class="f-out" d="M360 244 L360 328" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <rect class="f-tag" x="148" y="268" width="94.26" height="24" rx="1"/>
 <text class="f-id" x="156" y="284.5">http_msg.h</text>
-<path class="f-out" d="M700 134 L700 414" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="708" y="202">indexed at start, each</text>
-<text class="f-sub" x="708" y="216">compiled when asked for</text>
+<path class="f-out" d="M740 134 L740 414" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="748" y="202">indexed at start, each</text>
+<text class="f-sub" x="748" y="216">compiled when asked for</text>
 <rect class="f-band" x="24" y="530" width="296" height="82" rx="3"/>
 <text class="f-cap" x="32" y="544">NET0 THREAD</text>
 <rect class="f-blk" x="36" y="554" width="116" height="46" rx="2"/>

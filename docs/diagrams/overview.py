@@ -18,14 +18,16 @@ BH = 46
 LAB = 24                       # a band's caps label and the air under it
 PAD = 12
 
-PATHS = ['src/http/http_actor.c', 'src/rest/rest_actor.c', 'src/webapp/stats_actor.c',
+PATHS = ['src/http/http_actor.c', 'src/discovery/discovery_actor.c', 'src/discovery/discovery_msg.h',
+         'src/rest/rest_actor.c', 'src/webapp/stats_actor.c',
          'src/core/core_actor.c', 'src/app/supervisor.c', 'src/net/net_actor.c',
          'src/store/store.c', 'src/store/sql.c', 'src/runtime/timer.c',
          'src/platform/pl_posix.c', 'src/platform/pl_win32.c',
          'src/http/http_msg.h', 'src/net/net_msg.h', 'src/store/store.h',
          'vendor/phoscon_zbstack', 'vendor/sqlite3']
 # the thread names Rt_StartThread is given, and the calls rest and stats make into the model
-SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_NET0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO', 'RT_QUEUE_TIMER',
+SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_NET0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO', 'RT_QUEUE_TIMER', 'RT_QUEUE_DISCOVERY',
+           'DISCOVERY_M_ASK',
            'CoreActor_Model', 'CoreActor_RequestCommands', 'HTTP_M_REQUEST', 'NET_M_DATA_REQUEST',
            'STORE_M_JOB', 'LIFECYCLE_M_START', 'TIMER_M_EXPIRED']
 
@@ -40,15 +42,24 @@ def build():
     y0 = f.top + S2
 
     # ---- outside, above
-    f.block(MX, y0, 448, BH, 'HTTP clients', 'the web app\'s page %s REST clients' % D, 'tag')
-    f.block(568, y0, W - MX - 568, BH, 'DDF directories', 'what each device is, as JSON and JavaScript', 'tag')
+    f.block(MX, y0, 660 - MX, BH, 'clients on the LAN', 'the web app\'s page %s REST clients %s '
+            'those that find the gateway' % (D, D), 'tag')
+    f.block(680, y0, W - MX - 680, BH, 'DDF directories', 'what each device is, as JSON and JavaScript', 'tag')
 
     # ---- io
     y1 = y0 + BH + 40
-    f.band(MX, y1, 448, LAB + BH + PAD, 'IO THREAD')
-    f.block(MX + PAD, y1 + LAB, 448 - 2 * PAD, BH, 'http', 'every socket: HTTP/1.1 and WebSockets')
-    two_way(f, MX + 224, y0 + BH + 2, MX + 224, y1 - 2)
-    f.text(MX + 224 + S2, y0 + BH + 24, 'HTTP %s WebSocket' % D, 'f-sub')
+    f.band(MX, y1, 400, LAB + BH + PAD, 'IO THREAD')
+    f.block(MX + PAD, y1 + LAB, 400 - 2 * PAD, BH, 'http', 'every socket: HTTP/1.1 and WebSockets')
+    two_way(f, MX + 200, y0 + BH + 2, MX + 200, y1 - 2)
+    f.text(MX + 200 + S2, y0 + BH + 24, 'HTTP %s WebSocket' % D, 'f-sub')
+
+    # ---- discovery, beside io: SSDP's socket, and the handler of /description.xml's site
+    gx, gw = MX + 400 + 48, 660 - MX - 400 - 48
+    f.band(gx, y1, gw, LAB + BH + PAD, 'DISCOVERY THREAD')
+    f.block(gx + PAD, y1 + LAB, gw - 2 * PAD, BH, 'discovery', 'SSDP, description.xml')
+    two_way(f, gx + gw / 2.0, y0 + BH + 2, gx + gw / 2.0, y1 - 2)
+    f.text(gx + gw / 2.0 + S2, y0 + BH + 24, 'SSDP', 'f-sub')
+    two_way(f, MX + 400 - PAD + 2, y1 + LAB + BH / 2.0, gx + PAD - 2, y1 + LAB + BH / 2.0)
 
     # ---- core
     y2 = y1 + LAB + BH + PAD + 52
@@ -56,8 +67,13 @@ def build():
     f.band(MX, y2, W - 2 * MX, core_h, 'CORE THREAD')
     rx, sx, bw = MX + PAD, 260, 200
     top_row, low_row = y2 + LAB, y2 + LAB + BH + 40
-    f.block(rx, top_row, bw, BH, 'rest', 'the REST API')
-    f.block(sx, top_row, bw, BH, 'stats', 'the web app\'s overview')
+    f.block(sx, top_row, bw, BH, 'rest', 'the REST API')
+    f.block(rx, top_row, bw, BH, 'stats', 'the web app\'s overview')
+    # discovery asks rest for the gateway's identity
+    ix = gx + gw / 2.0
+    f.line([(ix, y1 + LAB + BH + PAD + 2), (ix, top_row + BH / 2.0), (sx + bw + 2, top_row + BH / 2.0)],
+           'f-out', 'ink', tail=True)
+    f.chip(ix + S3, y1 + LAB + BH + PAD + 14, 'discovery_msg.h')
     f.block(rx, low_row, 760 - rx, BH, 'core', 'the model and the device layer: '
             'everything known about the devices', 'amb')
     f.block(776, low_row, W - MX - PAD - 776, BH, 'supervisor', 'starts and stops each actor')
@@ -70,7 +86,7 @@ def build():
         two_way(f, cx, y1 + LAB + BH + 2, cx, top_row - 2)
     f.chip(rx + bw / 2.0 + S3, y1 + LAB + BH + PAD + 14, 'http_msg.h')
     # the DDFs, indexed before any actor runs, each compiled when a device asks
-    dx = 700
+    dx = 740
     f.arrow([(dx, y0 + BH + 2), (dx, low_row - 2)])
     f.text(dx + S2, y1 + 30, 'indexed at start, each', 'f-sub')
     f.text(dx + S2, y1 + 44, 'compiled when asked for', 'f-sub')

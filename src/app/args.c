@@ -17,7 +17,7 @@
 
 /* legacy deCONZ's options with a value that this tree does not use yet */
 static const char *const s_legacyOptions[] = {
-    "--ws-port", "--auto-connect", "--upnp"
+    "--ws-port", "--auto-connect"
 };
 
 /* The rates the RCP's serial link takes (phoscon_zbstack's port), so a rate mistyped is refused
@@ -219,6 +219,11 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
     if (value)
         return argsPort(value, &args->httpPort);
 
+    value = argsValue(arg, "--upnp");
+
+    if (value)
+        return argsDecimal(value, 3, 0, ARGS_UPNP_MAX, &args->upnp);
+
     value = argsValue(arg, "--http-listen");
 
     if (value)
@@ -249,6 +254,7 @@ DcStatus Args_Parse(int argc, char **argv, AppArgs *args, int *bad)
 
     Dc_memset(args, 0, sizeof(*args));
     args->httpPort = ARGS_HTTP_PORT;
+    args->upnp = 1;
     *bad = 0;
 
     while (i < argc)

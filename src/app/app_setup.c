@@ -11,6 +11,7 @@
 #include "u_sstream.h"
 #include "dc_log.h"
 #include "dc_mem.h"
+#include "discovery_ssdp.h"
 #include "pl.h"
 #include "rt_ids.h"
 #include "webapp_files.h"
@@ -28,6 +29,7 @@
 
 #define APP_SITE_WEBAPP 0               /* the http actor's sites, in the order it looks */
 #define APP_SITE_API 1
+#define APP_SITE_DISCOVERY 2
 
 /* The page loads nothing from elsewhere and runs no inline script. */
 static const char s_webappPolicy[] =
@@ -211,11 +213,15 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
     http->sites[APP_SITE_API].isApi = 1;
     http->sites[APP_SITE_API].eventSlots = 1;   /* legacy's events must all arrive: queued */
-    http->siteCount = 2;
+    http->sites[APP_SITE_DISCOVERY].handler = RT_ACTOR_DISCOVERY;
+    http->sites[APP_SITE_DISCOVERY].path = DC_STR("/description.xml");
+    http->sites[APP_SITE_DISCOVERY].eventSlots = 1;
+    http->siteCount = 3;
 
     if (args->httpPort == 0)
         DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no REST API (--http-port=0)");
-    else if (!appListen(http, args->httpListen, args->httpPort, 1u << APP_SITE_WEBAPP | 1u << APP_SITE_API))
+    else if (!appListen(http, args->httpListen, args->httpPort,
+                        1u << APP_SITE_WEBAPP | 1u << APP_SITE_API | 1u << APP_SITE_DISCOVERY))
         appLog(DC_LOG_LEVEL_WARN, "no REST API: --http-listen=", args->httpListen, " is no numeric address");
     else
     {
@@ -224,6 +230,47 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
         setup->httpPort = args->httpPort;
         appLogNumber("the web app and the REST API on port ", args->httpPort);
     }
+}
+
+/* 1 for the loopback's address, IPv4's or IPv6's */
+static int appIsLoopback(const PlAddress *address)
+{
+    static const uint8_t loopback6[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
+
+    if (address->family == PL_AF_IPV4)
+        return address->octets[0] == 127;
+
+    return address->family == PL_AF_IPV6 && Dc_memcmp(address->octets, loopback6, 16) == 0;
+}
+
+/* The discovery actor with the REST API, its /description.xml; SSDP on 1900 unless --upnp=0
+   or the API listens on the loopback alone, where no client of the LAN reaches it. */
+static void appDiscovery(const AppArgs *args, AppSetup *setup)
+{
+    DiscoveryActorConfig *discovery = &setup->discovery;
+
+    if (!setup->hasRest)
+        return;
+
+    setup->hasDiscovery = 1;
+    discovery->identity = RT_ACTOR_REST;
+
+    if (args->upnp == 0)
+    {
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no SSDP (--upnp=0)");
+        return;
+    }
+
+    if (args->httpListen && appIsLoopback(&setup->http.listeners[0]))
+    {
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no SSDP: the REST API listens on the loopback");
+        return;
+    }
+
+    discovery->hasSsdp = 1;
+    discovery->hasGroup = 1;
+    Pl_AddressParse("0.0.0.0", 7, DISCOVERY_SSDP_PORT, &discovery->bind);
+    appLogNumber("SSDP on port ", DISCOVERY_SSDP_PORT);
 }
 
 static void appComponent(AppSetup *setup, const char *name, am_actor_id actor, uint32_t startMs, uint32_t stopMs)
@@ -258,6 +305,11 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
 
     if (setup->hasWebapp || setup->hasRest)
         appComponent(setup, "http", RT_ACTOR_HTTP, APP_HTTP_DEADLINE_MS, APP_HTTP_DEADLINE_MS);
+
+    appDiscovery(args, setup);
+
+    if (setup->hasDiscovery)
+        appComponent(setup, "discovery", RT_ACTOR_DISCOVERY, APP_HTTP_DEADLINE_MS, APP_HTTP_DEADLINE_MS);
 
     appDevice(args, setup);
 

@@ -26,10 +26,11 @@ Handlers never touch a socket, and the io thread never runs a handler's code. Th
 
 ## Interface
 
-A **site** is a handler, its built-in files and the one path it takes. App setup describes two of them at start-up:
+A **site** is a handler, its built-in files and the one path it takes. App setup describes three of them at start-up:
 
 - The **web app**: its built-in files, and the stats actor as its handler for `/stats` and the page's WebSocket.
 - The **REST API**: no files. The REST actor handles every path no other site takes.
+- **Discovery**: the discovery actor, for `/description.xml`.
 
 A GET or HEAD of a built-in file gets the file. Anything else goes to the site whose path it is, and otherwise to the REST API.
 

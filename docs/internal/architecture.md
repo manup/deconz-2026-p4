@@ -71,6 +71,7 @@ Every id is in `src/runtime/rt_ids.h`.
 | net0 | `RT_QUEUE_NET0` | network 0's actor, which also turns its `Net` every 5 ms |
 | store | `RT_QUEUE_STORE` | the store actor, the only owner of the database connection |
 | io | `RT_QUEUE_IO` | the http actor: polls its sockets for 5 ms, then serves its queue (`http_actor.h`) |
+| discovery | `RT_QUEUE_DISCOVERY` | the discovery actor: polls its SSDP socket for 20 ms, then serves its queue; the handler of `/description.xml` (`discovery_actor.h`) |
 | log | none | the log writer (not an actor: it drains the ring) |
 
 - **Messages are encoded**, not structs: the sender writes typed fields with the
@@ -199,7 +200,8 @@ is up, so a simulated device can join before the REST API exists (the owner,
 2026-11-15: "feel free to do anything needed to proceed"); deCONZ v2 opens joining only
 through the API. `--http-port=<n>`, deCONZ v2's 8080 by default, 0 for none, and
 `--http-listen=<address>`, every IPv4 and IPv6 address by default, serve the REST API
-and the web app's page on one port (`http-plan.md` §3; the owner, 2026-11-20: "it's
+and the web app's page on one port, and `/description.xml`; `--upnp=<n>`, deCONZ v2's, 0
+for no SSDP, which is off too when `--http-listen` is a loopback address (`http-plan.md` §3; the owner, 2026-11-20: "it's
 good to just expose minimal ports"). The page's port of its own, 3700 until then and
 `--webapp-port` after, is gone (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway"). `--pan=<0xnnnn>`, p4's own as `--channel` is, names a new network's PAN, the stack drawing
 one without it; a kept network keeps its own (the owner, 2026-11-25, for the RaspBee on

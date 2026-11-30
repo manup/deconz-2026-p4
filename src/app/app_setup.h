@@ -35,11 +35,12 @@
 #include "args.h"
 #include "net_actor.h"
 #include "net_rcp.h"
+#include "discovery_actor.h"
 #include "http_actor.h"
 #include "supervisor.h"
 
 #define APP_PATH_MAX 1024
-#define APP_COMPONENT_MAX 5
+#define APP_COMPONENT_MAX 6
 
 typedef struct AppSetup
 {
@@ -56,6 +57,8 @@ typedef struct AppSetup
     HttpActorConfig http;
     int hasRest;                    /* on --http-port: the rest actor */
     uint16_t httpPort;              /* --http-port, legacy's websocketport too: one port serves both */
+    int hasDiscovery;               /* with the REST API: the discovery actor, /description.xml */
+    DiscoveryActorConfig discovery;
     uint32_t componentCount;
     SupervisorComponent components[APP_COMPONENT_MAX];
 } AppSetup;

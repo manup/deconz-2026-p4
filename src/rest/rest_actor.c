@@ -13,6 +13,7 @@
 #include "dc_log.h"
 #include "dc_mem.h"
 #include "dc_time.h"
+#include "discovery_msg.h"
 #include "json_parse.h"
 #include "http_actor.h"
 #include "http_msg.h"
@@ -1123,6 +1124,20 @@ static void restLogKeys(void)
     DcLog_LineEnd(&line);
 }
 
+/* the gateway's identity to the discovery actor, which asked */
+static void restTellIdentity(void)
+{
+    DiscoveryIdentity identity;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_DISCOVERY, DISCOVERY_M_IDENTITY);
+
+    if (!msg)
+        return;
+
+    RestConfigApi_Identity(CoreActor_Model(), &identity);
+    DiscoveryMsg_PutIdentity(msg, &identity);
+    (void)Rt_Send(msg);
+}
+
 static int restOnMessage(struct am_message *msg)
 {
     DcStatus status;
@@ -1144,6 +1159,12 @@ static int restOnMessage(struct am_message *msg)
     if (msg->id == HTTP_M_KINDS_WANTED && msg->src == RT_ACTOR_HTTP)
     {
         restOnKindsWanted(msg);
+        return AM_CB_STATUS_OK;
+    }
+
+    if (msg->id == DISCOVERY_M_ASK && msg->src == RT_ACTOR_DISCOVERY)
+    {
+        restTellIdentity();
         return AM_CB_STATUS_OK;
     }
 

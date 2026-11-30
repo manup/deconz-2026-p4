@@ -4,7 +4,7 @@ deCONZ prototype 4 is one process. It runs a Zigbee network through a ConBee or 
 
 ## Overview
 
-![Threads stacked as bands between what lies outside the process: HTTP clients above, the radio and the database below, the device descriptions feeding in, indexed at start and each compiled when a device asks for it. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
+![Threads stacked as bands between what lies outside the process: clients on the LAN above, the radio and the database below, the device descriptions feeding in, indexed at start and each compiled when a device asks for it. Beside the io thread, the discovery thread answers SSDP and asks the REST API for the gateway's identity. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
 
 Each thread owns what it talks to, and threads only exchange messages. Everything known about the devices lives in one place, the core actor.
 
@@ -48,6 +48,8 @@ Each module is a library that links only the modules below it.
 
 **store** owns the one database connection. It has no tables of its own; each actor sends the work it wants done on the database.
 
+**discovery** lets a client on the LAN find the gateway, by SSDP and `/description.xml`, on a thread of its own.
+
 **http** handles every socket: HTTP/1.1 and WebSockets. It has no routes of its own and passes each request to the module that serves it.
 
 **runtime** provides the actors: the threads they run on, the timer, and starting and stopping. It is built on the vendored actor service.
@@ -59,7 +61,8 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 ## Seams
 
 - **net_msg.h**, core and net0: data requests and permit-join go down; network state, confirms, incoming frames, joins and leaves come up. No Zigbee stack type crosses.
-- **http_msg.h**, http and the handlers rest and stats: requests go to the handler and answers come back; WebSocket events go from the handler to http.
+- **http_msg.h**, http and the handlers rest, stats and discovery: requests go to the handler and answers come back; WebSocket events go from the handler to http.
+- **discovery_msg.h**, discovery and rest: discovery asks for the gateway's identity, and rest tells it.
 - **store.h**, core, net0 and rest to store: work on the database goes in, and the answer comes back once it is saved.
 - **lifecycle.h**, the supervisor and every actor: start and stop go down; started, failed or stopped come back.
 - **timer.h**, the timer to any actor: a timeout arrives as a message.

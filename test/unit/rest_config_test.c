@@ -141,11 +141,36 @@ static void testFullState(void)
           "a resource link there: in the full state by its id, as GET /resourcelinks lists it");
 }
 
+/* what the discovery actor is told: the bridge id as /config tells it, the uuid kept, the name
+   and the port */
+static void testIdentity(void)
+{
+    DiscoveryIdentity identity;
+
+    s_model.coordinator = 0;
+    s_model.keptBridgeId = 0;
+    RestConfigApi_Identity(&s_model, &identity);
+    CHECK(identity.bridgeId == 0 && identity.uuid[0] == '\0' && strcmp(identity.name, "Phoscon-GW") == 0 &&
+              identity.httpPort == 8080,
+          "neither coordinator nor id kept: no bridge id, no uuid; the name and the port");
+    s_model.keptBridgeId = 0x00212EFFFF0E212Eu;
+    memcpy(s_model.keptUuid, "4238efb5-566d-481b-a0db-a9e972c9f4c3", MODEL_UUID_SIZE);
+    RestConfigApi_Identity(&s_model, &identity);
+    CHECK(identity.bridgeId == 0x00212EFFFF0E212Eu && strcmp(identity.uuid, "4238efb5-566d-481b-a0db-a9e972c9f4c3") == 0,
+          "the id and the uuid kept");
+    s_model.coordinator = TEST_COORDINATOR;
+    RestConfigApi_Identity(&s_model, &identity);
+    CHECK(identity.bridgeId == TEST_COORDINATOR, "the coordinator's before the id kept");
+    s_model.keptBridgeId = 0;
+    s_model.keptUuid[0] = '\0';
+}
+
 int main(void)
 {
     testInit();
     testConfig();
     testBasic();
     testFullState();
+    testIdentity();
     return Harness_Finish("rest_config");
 }

@@ -24,6 +24,7 @@
 #include "store.h"
 #include "net_actor.h"
 #include "core_actor.h"
+#include "discovery_actor.h"
 #include "http_actor.h"
 #include "stats_actor.h"
 #include "ddf_scan.h"
@@ -87,6 +88,8 @@ static const char s_usage[] =
     "                    115200 for the others\n"
     "  --http-port=<n>   the REST API's port, the web app's page on it too; 8080 by default, 0 for none\n"
     "  --http-listen=<address>  the address it listens on, numeric; every IPv4 and IPv6 one by default\n"
+    "  --upnp=<n>        0 for no SSDP, which tells the gateway on the LAN; on by default, off when\n"
+    "                    --http-listen is a loopback address\n"
     "  --help, --version\n"
     "legacy deCONZ's other options (-platform, --ws-port, --dbg-*, ...) are accepted and not used yet\n";
 
@@ -400,6 +403,9 @@ static DcStatus mainStartRuntime(void)
 
     if (status == DC_OK && (s_setup.hasWebapp || s_setup.hasRest))
         status = HttpActor_Init(&s_setup.http);
+
+    if (status == DC_OK && s_setup.hasDiscovery)
+        status = DiscoveryActor_Init(&s_setup.discovery);
 
     if (status == DC_OK)
         status = Supervisor_Init(s_setup.components, s_setup.componentCount, mainOnDone);

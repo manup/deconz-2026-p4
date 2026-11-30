@@ -30,8 +30,8 @@ static void testDefaults(void)
     CHECK(testParse(1, argv) == DC_OK, "no option is fine");
     CHECK(!s_args.appdata && !s_args.dev && !s_args.hasNoNetwork && s_args.channel == 0 && s_args.permitSeconds == 0,
           "and leaves every choice to its default");
-    CHECK(s_args.httpPort == ARGS_HTTP_PORT && !s_args.httpListen,
-          "the REST API and the web app on 8080, every address; no port of the web app's own");
+    CHECK(s_args.httpPort == ARGS_HTTP_PORT && !s_args.httpListen && s_args.upnp == 1,
+          "the REST API and the web app on 8080, every address; no port of the web app's own; SSDP on");
 }
 
 static void testOptions(void)
@@ -106,7 +106,8 @@ static void testHttp(void)
     static const char *const off[] = { "deconz", "--http-port=0" };
     static const char *const refused[] = { "--http-port=65536", "--http-port=", "--http-port=08080",
                                            "--http-port=-1", "--http-port=80a0", "--http-listen=",
-                                           "--webapp-port=3700", "--webapp-listen=0.0.0.0" };
+                                           "--webapp-port=3700", "--webapp-listen=0.0.0.0", "--upnp=256",
+                                           "--upnp=" };
     const char *one[2];
     uint32_t i;
     int isRefused = 1;
@@ -125,8 +126,8 @@ static void testHttp(void)
             isRefused = 0;
     }
 
-    CHECK(isRefused, "a port past 65535, with a leading zero or not decimal, an empty address, and the web app's "
-          "port of its own, which is no more, are refused");
+    CHECK(isRefused, "a port past 65535, with a leading zero or not decimal, an empty address, the web app's "
+          "port of its own, which is no more, and --upnp past 255 or empty are refused");
 }
 
 static void testBaud(void)
@@ -188,8 +189,8 @@ static void testLegacy(void)
     static const char *const dangling[] = { "deCONZ", "-platform" };
 
     CHECK(testParse(9, argv) == DC_OK, "a legacy deCONZ service file's options are accepted");
-    CHECK(s_args.legacyIgnored == 6 && s_args.httpPort == 80,
-          "and counted as not used yet, -platform with its value; --http-port taken");
+    CHECK(s_args.legacyIgnored == 5 && s_args.httpPort == 80 && s_args.upnp == 0,
+          "and counted as not used yet, -platform with its value; --http-port and --upnp taken");
     CHECK(testParse(2, dangling) == DC_ERR_INVALID, "-platform with no value is refused");
 }
 

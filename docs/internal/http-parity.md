@@ -38,6 +38,20 @@ machine and the routes are marked open.
 | Incoming messages ignored; Qt's frames as Qt reads them | the same, read and left; a frame RFC 6455 forbids (unmasked, a continuation of nothing, a reserved bit, a broken close) closed with 1002, one past 16 KiB with 1009; a ping answered, a close given back | `unit.http_conn`, `fuzz.http_conn` |
 | No server ping; a socket buffered without bound | **Deviation:** a ping after 30 s idle, which keeps a proxy's socket open; an event that must arrive queued per socket, 32 at most (since 2026-11-23 the store's objects, `http_store.h`), a socket whose queue is full closed with 1008 and counted; one that replaces the last sent as the newest only, so a slow reader skips and holds no other back; a socket that takes no frame in 30 s gone | `unit.http_events`, `unit.http_store`, `unit.http_conn`, `integration.http_actor` |
 
+### Discovery
+
+deCONZ v2's `upnp.cpp` and `/description.xml` in `de_web_plugin.cpp`; p4's `src/discovery/`
+(2026-11-30, `homebridge-plan.md` step 5).
+
+| deCONZ v2 | p4 | Held by |
+| --- | --- | --- |
+| Bound to 0.0.0.0:1900, shared, joined to 239.255.255.250; off with `--upnp=0` | the same; **deviation:** off too when `--http-listen` is a loopback address, which no client on the LAN reaches | `unit.args`, `process` |
+| An M-SEARCH's first ST line holding `ssdp:all`, `upnp:rootdevice`, `ST: uuid:<uuid>` or a lower-case `basic:1`, each target answered apart, at once | the same | `unit.discovery_ssdp`, `integration.discovery` |
+| The answer and the NOTIFY: `max-age=100`, `LOCATION`, the Hue `SERVER`, `GWID.phoscon.de` and `hue-bridgeid`, ST or NT and USN | the same to the octet; **deviation:** the address the host's one on the requester's subnet, not the one address deCONZ v2 keeps | `unit.discovery_ssdp`, `integration.discovery` |
+| NOTIFYs every second while starting, then every 20 s | three every 20 s once the bridge id is known, none before; nothing answered before it either | `integration.discovery` |
+| `/description.xml`: its template, `application/xml`, `Connection: close`; nothing while it is empty | the same, 404 while the bridge id is not known; **deviations:** the address the one the client reached; the name XML-escaped; no `httpsPort` without HTTPS, as deCONZ v2 with none | `unit.discovery_ssdp`, `integration.discovery`, `process` |
+| `uuid` from config2, braces left out; a new one drawn when none is kept, and saved | the same read; **deviation:** none kept, one made of the bridge id, the same every run, not saved | `unit.model_keep`, `unit.discovery_ssdp` |
+
 ## The REST API: keys, errors and the preflight
 
 deCONZ v2's `authorisation.cpp`, `rest_configuration.cpp` (`createUser`) and the request

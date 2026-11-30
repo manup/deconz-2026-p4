@@ -45,19 +45,34 @@ void RestConfigApi_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
     restConfigCopy(s_deviceName, sizeof(s_deviceName), deviceName);
 }
 
-/* deCONZ v2's gwBridgeId: the coordinator's IEEE address in hex, the id kept in zll.db until
-   the network is up, zeros while neither is known */
+/* deCONZ v2's gwBridgeId: the coordinator's IEEE address, the id kept in zll.db until the
+   network is up, 0 while neither is known */
+static uint64_t restConfigBridgeIdOf(const Model *model)
+{
+    if (model->coordinator != 0)
+        return model->coordinator;
+
+    return model->keptBridgeId;
+}
+
+/* the bridge id in hex, zeros while it is not known */
 static DcStr restConfigBridgeId(const Model *model, char *out)
 {
-    uint64_t id = model->keptBridgeId;
     U_SStream ss;
 
-    if (model->coordinator != 0)
-        id = model->coordinator;
-
     U_sstream_init(&ss, out, REST_CONFIG_BRIDGE_ID_SIZE);
-    U_sstream_put_hex_u64(&ss, id, 16, 1);
+    U_sstream_put_hex_u64(&ss, restConfigBridgeIdOf(model), 16, 1);
     return DcStr_Make(out, U_sstream_pos(&ss));
+}
+
+void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+    out->bridgeId = restConfigBridgeIdOf(model);
+    Dc_memcpy(out->uuid, model->keptUuid, sizeof(out->uuid));
+    out->uuid[sizeof(out->uuid) - 1] = '\0';
+    Dc_memcpy(out->name, REST_CONFIG_NAME, sizeof(REST_CONFIG_NAME));
+    out->httpPort = s_httpPort;
 }
 
 /* deCONZ v2's fwversion, "0x" and 8 hex digits: phoscon_rcp's minor and patch in the first two

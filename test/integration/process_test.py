@@ -129,6 +129,21 @@ def ws_frame(sock):
     return first & 0x0F, take(length)
 
 
+def check_description(port):
+    """/description.xml at its own site: 404 while no bridge id is known, as with no network
+    and none kept."""
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/description.xml", timeout=RUN_TIMEOUT_S)
+        print("/description.xml: answered without a bridge id")
+        return 1
+    except urllib.error.HTTPError as answer:
+        if answer.code != 404:
+            print(f"/description.xml: {answer.code}")
+            return 1
+
+    return 0
+
+
 def check_socket(port):
     """/stats as a WebSocket: the handshake's answer as RFC 6455 asks, a snapshot within
     1.5 s and the next a second later, a close given back."""
@@ -192,7 +207,8 @@ def check_stop(executable, scratch, sig, extra, http_port=0):
 
         if " running" in line:
             if http_port:
-                failed = check_webapp(http_port) or check_socket(http_port) or check_api(http_port)
+                failed = (check_webapp(http_port) or check_socket(http_port) or check_api(http_port)
+                          or check_description(http_port))
 
             proc.send_signal(sig)
             break
@@ -214,6 +230,11 @@ def check_stop(executable, scratch, sig, extra, http_port=0):
 
     if " stopped\n" not in output:
         print("no 'stopped' line: the supervisor did not finish its stop")
+        return 1
+
+    # the suites listen on the loopback, where no client of the LAN reaches SSDP's answer
+    if http_port and "no SSDP: the REST API listens on the loopback" not in output:
+        print("SSDP not left off on the loopback")
         return 1
 
     if not (pathlib.Path(scratch) / "zll.db").is_file():
