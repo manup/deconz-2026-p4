@@ -56,7 +56,6 @@ typedef struct DdfScan
     DdfReader *reader;
     char names[DDF_SCAN_DEPTH][DDF_SCAN_NAMES][DDF_SCAN_NAME_MAX];
     uint8_t isDirectory[DDF_SCAN_DEPTH][DDF_SCAN_NAMES];
-    char path[PL_PATH_MAX];
     DdfScanStats stats;
 } DdfScan;
 

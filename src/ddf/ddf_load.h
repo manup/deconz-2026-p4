@@ -37,7 +37,7 @@ typedef enum DdfLoadState
     DDF_LOAD_FULL = 5               /* the arena had no room for it */
 } DdfLoadState;
 
-typedef struct DdfLoaded
+typedef struct DdfLoadEntry
 {
     const DdfDevice *device;        /* when compiled */
     const char *refusal;            /* the compile's, when invalid or full */
@@ -45,7 +45,7 @@ typedef struct DdfLoaded
     uint16_t scriptsRefused;
     uint16_t functionsUnknown;      /* of its items, neither native nor of a function file */
     uint8_t state;                  /* DdfLoadState */
-} DdfLoaded;
+} DdfLoadEntry;
 
 typedef struct DdfLoadStats
 {
@@ -66,7 +66,7 @@ typedef struct DdfLoad
     Arena *arena;
     DdfReader *reader;
     const char *roots[2];           /* by DdfLocation; 0: none, its files not read */
-    DdfLoaded entries[DDF_INDEX_MAX];
+    DdfLoadEntry entries[DDF_INDEX_MAX];
     uint32_t triedCount;
     uint16_t tried[DDF_INDEX_MAX];  /* the entries in the order they were first asked for */
     DdfLoadStats stats;
@@ -81,13 +81,14 @@ void DdfLoad_Init(DdfLoad *load, const DdfIndex *index, const DdfGeneric *generi
    DC_ERR_INVALID invalid, DC_ERR_NO_SPACE full. */
 DcStatus DdfLoad_Device(DdfLoad *load, uint32_t entry, const DdfDevice **device);
 
-/* The entry's DDF compiled from text, for an entry not asked for yet: the file is not read,
-   its scripts are, from its location's root. Asked again, as DdfLoad_Device. */
-DcStatus DdfLoad_Compile(DdfLoad *load, uint32_t entry, const char *text, uint32_t length, const DdfDevice **device);
+/* For the suites, which give a DDF's text instead of its file: the entry's DDF compiled
+   from text when it was not asked for yet, its scripts read from its location's root, its
+   length and hash not checked. Asked again, as DdfLoad_Device. */
+DcStatus DdfLoad_CompileText(DdfLoad *load, uint32_t entry, const char *text, uint32_t length, const DdfDevice **device);
 
 /* The entry's DDF when it is compiled; 0 otherwise, nothing compiled. */
 const DdfDevice *DdfLoad_Compiled(const DdfLoad *load, uint32_t entry);
 
-const DdfLoaded *DdfLoad_Entry(const DdfLoad *load, uint32_t entry);
+const DdfLoadEntry *DdfLoad_Entry(const DdfLoad *load, uint32_t entry);
 
 #endif /* DDF_LOAD_H */

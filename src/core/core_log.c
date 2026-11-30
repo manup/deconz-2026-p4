@@ -53,9 +53,9 @@ static void coreLogPutDdf(DcLogLine *line, const Devices *devices, const ModelDe
     if (state->ddf.hasChoice)
     {
         U_sstream_put_str(&line->ss, ", DDF ");
-        U_sstream_put_str(&line->ss, DdfIndex_Path(devices->ddf, state->ddf.chosen));
+        U_sstream_put_str(&line->ss, DdfIndex_Path(devices->ddfIndex, state->ddf.chosen));
 
-        if (DdfIndex_MatchExpr(devices->ddf, state->ddf.chosen))
+        if (DdfIndex_MatchExpr(devices->ddfIndex, state->ddf.chosen))
             U_sstream_put_str(&line->ss, " (its matchexpr true)");
     }
     else
@@ -548,12 +548,12 @@ static const char *coreLogLoadRefusal(DdfLoadState state)
     if (state == DDF_LOAD_FULL)
         return "the DDF arena is full";
 
-    return "refused";
+    return "the compile refused it";
 }
 
 static void coreLogCompile(const DdfLoad *load, uint32_t entry)
 {
-    const DdfLoaded *loaded = DdfLoad_Entry(load, entry);
+    const DdfLoadEntry *loaded = DdfLoad_Entry(load, entry);
     DcLogLine line;
 
     if (loaded->state == DDF_LOAD_COMPILED && loaded->scriptsRefused == 0 && loaded->functionsUnknown == 0)
@@ -611,10 +611,10 @@ void CoreLog_Compiles(const DdfLoad *load, CoreLogRefusals *logged)
     if (!load)
         return;
 
-    while (logged->ddfsTried < load->triedCount)
+    while (logged->ddfsLogged < load->triedCount)
     {
-        coreLogCompile(load, load->tried[logged->ddfsTried]);
-        logged->ddfsTried++;
+        coreLogCompile(load, load->tried[logged->ddfsLogged]);
+        logged->ddfsLogged++;
     }
 }
 

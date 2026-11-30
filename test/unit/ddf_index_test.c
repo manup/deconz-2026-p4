@@ -233,11 +233,11 @@ static void testChoiceTested(void)
               Dc_streq(DdfIndex_Path(&s_index, match.chosen), "1.json"),
           "one whose DDF cannot be compiled is left out, counted apart from the false ones");
     s_refused = DDF_INDEX_MAX;
-    DdfIndex_Drop(&s_index, &match);
+    DdfIndex_RefuseChosen(&s_index, &match);
     CHECK(match.count == 1 && match.refused == 2 && match.hasChoice &&
               Dc_streq(DdfIndex_Path(&s_index, match.chosen), "2.json"),
           "a chosen one dropped gives way to the next");
-    DdfIndex_Drop(&s_index, &match);
+    DdfIndex_RefuseChosen(&s_index, &match);
     CHECK(match.count == 0 && !match.hasChoice && match.refused == 3, "and the last leaves no choice");
 
     DdfIndex_Match(&s_index, "M", "script", DDF_STATUS_DEFAULT, &match);

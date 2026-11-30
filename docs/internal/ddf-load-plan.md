@@ -60,7 +60,7 @@ SHA-256.
    - `DcStatus DdfLoad_Device(load, entry, &device)` gives an entry's compiled DDF,
      compiling it the first time it is asked for: the file is read from its location's
      root, and when its length and hash are the index's, it is compiled with its scripts
-     (`DdfLoad_Compile`, which the suites also call with text of their own).
+     (`DdfLoad_CompileText`, which the suites also call with text of their own).
    - `DdfLoad_Compiled(load, entry)` gives what is compiled, never compiling.
    - The refusals, each kept on the entry, counted and not tried again:
      - **unreadable**: the file is gone;
@@ -109,7 +109,7 @@ SHA-256.
   - a user's generic item and constant reach a system DDF.
 - `unit.model`: a refused chosen candidate gives way to the next.
 - `unit.ddf_scan` indexes only.
-- `unit.model` and `fuzz_device_parse` give their DDFs through `DdfLoad_Compile` where
+- `unit.model` and `fuzz_device_parse` give their DDFs through `DdfLoad_CompileText` where
   they set `entries[i].device` today.
 - `sim.model`'s devices compile through the device layer, never ahead in a loop: one that
   joins and one that is restored.
@@ -158,7 +158,7 @@ Built 2026-11-30 as §3 to §6 say, but for these:
   compiles, which the index no longer keeps (`DdfIndex_AddFile` takes the caller's).
 - `Device_SetDdf` and `CoreActor_Init` take the load alone, which carries its index.
 - The match's test answers true, false or refused (`DdfMatchVerdict`), and
-  `DdfIndex_Drop` leaves the chosen candidate out and chooses again; both count in
+  `DdfIndex_RefuseChosen` leaves the chosen candidate out and chooses again; both count in
   `DdfMatch.refused`, apart from the false matchexprs.
 - `ddfscan` compiles every DDF of a directory and prints the median, the 90th percentile
   and the largest, not every DDF's bytes.

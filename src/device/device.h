@@ -216,7 +216,7 @@ typedef struct Devices
     Model *model;
     DeviceSink sink;
     NetInfo network;                /* the network's state as it told it last */
-    const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
+    const DdfIndex *ddfIndex;       /* the DDFs, read-only; 0: none */
     DdfLoad *ddfLoad;               /* those compiled, compiling a match's when asked for */
     const DdfGeneric *generic;      /* the generic commands and items, read-only; 0: none */
     uint32_t ddfStatusMask;

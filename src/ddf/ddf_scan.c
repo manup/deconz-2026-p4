@@ -34,10 +34,10 @@ static int ddfScanJoin(char *out, const char *root, const char *relative)
     return Pl_PathJoin(out, PL_PATH_MAX, root, relative) == DC_OK;
 }
 
-/* A file of root's into the reader's file; 0 when it cannot be read. */
-static int ddfScanRead(DdfScan *scan, const char *root, const char *relative, uint32_t *length)
+/* A file of root's read; 0 when it cannot be read. */
+static int ddfScanRead(DdfScan *scan, const char *root, const char *relative, const char **text, uint32_t *length)
 {
-    if (DdfReader_File(scan->reader, root, relative, length) != DC_OK)
+    if (DdfReader_File(scan->reader, root, relative, text, length) != DC_OK)
     {
         scan->stats.unreadable++;
         return 0;
@@ -65,13 +65,14 @@ static void ddfScanTally(DdfScan *scan, const DdfCompileReport *report, const ch
 
 static void ddfScanFile(DdfScan *scan, DdfIndex *index, const char *root, const char *relative, DdfLocation location)
 {
+    const char *text = 0;
     uint32_t length = 0;
 
-    if (!ddfScanRead(scan, root, relative, &length))
+    if (!ddfScanRead(scan, root, relative, &text, &length))
         return;
 
     scan->stats.files++;
-    (void)DdfIndex_AddFile(index, scan->reader->file, length, relative, location, scan->reader->tokens, DDF_TOKEN_MAX);
+    (void)DdfIndex_AddFile(index, text, length, relative, location, scan->reader->tokens, DDF_TOKEN_MAX);
 }
 
 /* The names of one directory into level, sorted; how many. */
@@ -172,6 +173,7 @@ DcStatus DdfScan_Items(DdfScan *scan, DdfGeneric *generic, Arena *arena, const c
     char directory[PL_PATH_MAX];
     char relative[PL_PATH_MAX];
     DdfCompileReport report;
+    const char *text = 0;
     uint32_t length = 0;
     uint32_t count;
     uint32_t i;
@@ -185,10 +187,10 @@ DcStatus DdfScan_Items(DdfScan *scan, DdfGeneric *generic, Arena *arena, const c
     {
         if (scan->isDirectory[0][i] || !ddfScanEndsWith(scan->names[0][i], ".json") ||
             !ddfScanJoin(relative, DDF_SCAN_GENERIC_ITEMS, scan->names[0][i]) ||
-            !ddfScanRead(scan, root, relative, &length))
+            !ddfScanRead(scan, root, relative, &text, &length))
             continue;
 
-        if (DdfGeneric_AddFile(generic, scan->reader->file, length, relative, 0, arena, scan->reader->tokens,
+        if (DdfGeneric_AddFile(generic, text, length, relative, 0, arena, scan->reader->tokens,
                                DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericItems++;
         else
@@ -210,8 +212,9 @@ DcStatus DdfScan_Commands(DdfScan *scan, DdfGeneric *generic, Arena *arena, cons
 {
     char directory[PL_PATH_MAX];
     char relative[PL_PATH_MAX];
-    DdfScriptReader scripts = DdfReader_Scripts(scan->reader, root);
+    DdfReaderScripts scripts;
     DdfCompileReport report;
+    const char *text = 0;
     uint32_t length = 0;
     uint32_t count;
     uint32_t i;
@@ -219,16 +222,18 @@ DcStatus DdfScan_Commands(DdfScan *scan, DdfGeneric *generic, Arena *arena, cons
     if (!ddfScanJoin(directory, root, DDF_SCAN_GENERIC_COMMANDS))
         return DC_ERR_NOT_FOUND;
 
+    DdfReader_Scripts(&scripts, scan->reader, root);
+
     count = ddfScanList(scan, directory, 0);
 
     for (i = 0; i < count; i++)
     {
         if (scan->isDirectory[0][i] || !ddfScanEndsWith(scan->names[0][i], ".json") ||
             !ddfScanJoin(relative, DDF_SCAN_GENERIC_COMMANDS, scan->names[0][i]) ||
-            !ddfScanRead(scan, root, relative, &length))
+            !ddfScanRead(scan, root, relative, &text, &length))
             continue;
 
-        if (DdfGeneric_AddCommandFile(generic, scan->reader->file, length, relative, &scripts, arena,
+        if (DdfGeneric_AddCommandFile(generic, text, length, relative, &scripts.scripts, arena,
                                       scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericCommands++;
         else
@@ -244,8 +249,9 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, con
 {
     char directory[PL_PATH_MAX];
     char relative[PL_PATH_MAX];
-    DdfScriptReader scripts = DdfReader_Scripts(scan->reader, root);
+    DdfReaderScripts scripts;
     DdfCompileReport report;
+    const char *text = 0;
     uint32_t length = 0;
     uint32_t count;
     uint32_t i;
@@ -253,16 +259,18 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, con
     if (!ddfScanJoin(directory, root, DDF_SCAN_GENERIC_FUNCTIONS))
         return DC_ERR_NOT_FOUND;
 
+    DdfReader_Scripts(&scripts, scan->reader, root);
+
     count = ddfScanList(scan, directory, 0);
 
     for (i = 0; i < count; i++)
     {
         if (scan->isDirectory[0][i] || !ddfScanEndsWith(scan->names[0][i], ".json") ||
             !ddfScanJoin(relative, DDF_SCAN_GENERIC_FUNCTIONS, scan->names[0][i]) ||
-            !ddfScanRead(scan, root, relative, &length))
+            !ddfScanRead(scan, root, relative, &text, &length))
             continue;
 
-        if (DdfGeneric_AddFunctionFile(generic, scan->reader->file, length, relative, &scripts, arena,
+        if (DdfGeneric_AddFunctionFile(generic, text, length, relative, &scripts.scripts, arena,
                                        scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericFunctions++;
         else
@@ -276,12 +284,13 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, con
 
 DcStatus DdfScan_Constants(DdfScan *scan, DdfIndex *index, const char *root)
 {
+    const char *text = 0;
     uint32_t length = 0;
 
-    if (DdfReader_File(scan->reader, root, DDF_SCAN_CONSTANTS, &length) != DC_OK)
+    if (DdfReader_File(scan->reader, root, DDF_SCAN_CONSTANTS, &text, &length) != DC_OK)
         return DC_ERR_NOT_FOUND;
 
-    return DdfIndex_AddConstants(index, scan->reader->file, length, scan->reader->tokens, DDF_TOKEN_MAX);
+    return DdfIndex_AddConstants(index, text, length, scan->reader->tokens, DDF_TOKEN_MAX);
 }
 
 DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, const char *root, DdfLocation location)

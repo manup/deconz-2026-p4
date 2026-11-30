@@ -11,19 +11,22 @@
 #include "ddf_reader.h"
 #include "dc_mem.h"
 
-DcStatus DdfReader_File(DdfReader *reader, const char *root, const char *relative, uint32_t *length)
+DcStatus DdfReader_File(DdfReader *reader, const char *root, const char *relative, const char **text,
+                        uint32_t *length)
 {
     if (Pl_PathJoin(reader->path, PL_PATH_MAX, root, relative) != DC_OK ||
         Pl_ReadFile(reader->path, (uint8_t *)reader->file, DDF_READER_FILE_MAX, length) != DC_OK)
         return DC_ERR_NOT_FOUND;
 
+    *text = reader->file;
     return DC_OK;
 }
 
 static DcStatus ddfReaderScript(void *context, const char *path, const char *script, const char **text,
                                 uint32_t *length)
 {
-    DdfReader *reader = (DdfReader *)context;
+    DdfReaderScripts *scripts = (DdfReaderScripts *)context;
+    DdfReader *reader = scripts->reader;
     char relative[PL_PATH_MAX];
     uint32_t directory = Dc_strnlen(path, PL_PATH_MAX);
     uint32_t scriptLength = Dc_strnlen(script, PL_PATH_MAX);
@@ -37,7 +40,7 @@ static DcStatus ddfReaderScript(void *context, const char *path, const char *scr
     Dc_memcpy(relative, path, directory);
     Dc_memcpy(relative + directory, script, scriptLength + 1);
 
-    if (Pl_PathJoin(reader->scriptPath, PL_PATH_MAX, reader->scriptRoot, relative) != DC_OK ||
+    if (Pl_PathJoin(reader->scriptPath, PL_PATH_MAX, scripts->root, relative) != DC_OK ||
         Pl_ReadFile(reader->scriptPath, (uint8_t *)reader->script, DDF_READER_FILE_MAX, length) != DC_OK)
         return DC_ERR_NOT_FOUND;
 
@@ -45,12 +48,10 @@ static DcStatus ddfReaderScript(void *context, const char *path, const char *scr
     return DC_OK;
 }
 
-DdfScriptReader DdfReader_Scripts(DdfReader *reader, const char *root)
+void DdfReader_Scripts(DdfReaderScripts *scripts, DdfReader *reader, const char *root)
 {
-    DdfScriptReader scripts;
-
-    reader->scriptRoot = root;
-    scripts.read = ddfReaderScript;
-    scripts.context = reader;
-    return scripts;
+    scripts->scripts.read = ddfReaderScript;
+    scripts->scripts.context = scripts;
+    scripts->reader = reader;
+    scripts->root = root;
 }

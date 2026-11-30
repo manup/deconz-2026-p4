@@ -614,7 +614,7 @@ void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
 
 void Device_SetDdf(Devices *devices, DdfLoad *load, uint32_t statusMask)
 {
-    devices->ddf = load->index;
+    devices->ddfIndex = load->index;
     devices->ddfLoad = load;
     devices->ddfStatusMask = statusMask;
 }

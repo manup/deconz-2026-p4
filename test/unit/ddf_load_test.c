@@ -79,12 +79,13 @@ static int testWrite(const char *root, const char *relative, const char *text, u
 static int testCopy(const char *fixtures, const char *root, const char *relative, int32_t change)
 {
     static char text[DDF_READER_FILE_MAX];
+    const char *read = 0;
     uint32_t length = 0;
 
-    if (DdfReader_File(&s_reader, fixtures, relative, &length) != DC_OK)
+    if (DdfReader_File(&s_reader, fixtures, relative, &read, &length) != DC_OK)
         return 0;
 
-    Dc_memcpy(text, s_reader.file, length);
+    Dc_memcpy(text, read, length);
 
     if (change >= 0 && (uint32_t)change < length)
         text[change]++;
@@ -110,7 +111,7 @@ static int testIndex(const char *fixtures, const char *work)
 {
     const char *refusal = 0;
     uint32_t i;
-    int isMade = 1;
+    int isMade;
 
     isMade = Pl_PathJoin(s_system, sizeof(s_system), work, "system") == DC_OK &&
              Pl_PathJoin(s_user, sizeof(s_user), work, "user") == DC_OK;
@@ -162,11 +163,21 @@ static void testUsersReachSystem(void)
     uint32_t plug = testEntry("ledvance/ledvance_plug_eu_em_t.json", DDF_LOCATION_SYSTEM);
     uint32_t typed = testEntry("m/typed.json", DDF_LOCATION_SYSTEM);
     const DdfDevice *device = DdfLoad_Compiled(&s_load, plug);
+    const DdfItem *on = 0;
     DcAtom string = 0;
     DcAtom thing = 0;
+    DcAtom name = 0;
+    uint32_t i;
 
-    CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("String"), &string) == DC_OK && device &&
-              device->subDevices[0].items[11].datatype == string,
+    (void)DcAtoms_Find(Harness_Atoms(), DC_STR("state/on"), &name);
+
+    for (i = 0; device && i < device->subDevices[0].itemCount; i++)
+    {
+        if (device->subDevices[0].items[i].name == name)
+            on = &device->subDevices[0].items[i];
+    }
+
+    CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("String"), &string) == DC_OK && on && on->datatype == string,
           "a user's generic item reaches a system DDF compiled after it");
     device = 0;
     CHECK(DdfLoad_Device(&s_load, typed, &device) == DC_OK &&
@@ -195,11 +206,12 @@ static void testRefusals(const char *fixtures)
     uint32_t used = s_arena.used;
     const DdfDevice *device = 0;
     static char longer[DDF_READER_FILE_MAX];
+    const char *read = 0;
     uint32_t length = 0;
 
-    if (DdfReader_File(&s_reader, fixtures, "xiaomi/xiaomi_wsdcgq01lm_temp_hum_sensor.json", &length) == DC_OK)
+    if (DdfReader_File(&s_reader, fixtures, "xiaomi/xiaomi_wsdcgq01lm_temp_hum_sensor.json", &read, &length) == DC_OK)
     {
-        Dc_memcpy(longer, s_reader.file, length);
+        Dc_memcpy(longer, read, length);
         longer[length] = '\n';
     }
 
@@ -268,7 +280,7 @@ static void testCompileGiven(void)
 
     DdfLoad_Init(&s_other, &s_index, &s_generic, &s_arena, &s_reader, 0, 0);
     CHECK(DdfIndex_AddFile(&s_index, text, sizeof(text) - 1, "m/given.json", DDF_LOCATION_SYSTEM, s_reader.tokens, DDF_TOKEN_MAX) == DC_OK &&
-              DdfLoad_Compile(&s_other, s_index.entryCount - 1, text, sizeof(text) - 1, &device) == DC_OK && device &&
+              DdfLoad_CompileText(&s_other, s_index.entryCount - 1, text, sizeof(text) - 1, &device) == DC_OK && device &&
               DdfLoad_Device(&s_other, s_index.entryCount - 1, &again) == DC_OK && again == device,
           "a DDF given as text is compiled without its file, and asked for after is the same");
 }

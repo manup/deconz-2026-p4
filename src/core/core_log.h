@@ -26,7 +26,7 @@ typedef struct CoreLogRefusals
     uint32_t names;
     uint32_t groupsOverlong;
     uint32_t groupsRefused;
-    uint32_t ddfsTried;
+    uint32_t ddfsLogged;            /* of the DDFs tried, those told */
 } CoreLogRefusals;
 
 void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event);

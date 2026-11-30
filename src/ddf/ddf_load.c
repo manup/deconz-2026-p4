@@ -24,7 +24,7 @@ void DdfLoad_Init(DdfLoad *load, const DdfIndex *index, const DdfGeneric *generi
     load->roots[DDF_LOCATION_USER] = userRoot;
 }
 
-static DcStatus ddfLoadStatusOf(const DdfLoaded *loaded)
+static DcStatus ddfLoadStatusOf(const DdfLoadEntry *loaded)
 {
     if (loaded->state == DDF_LOAD_COMPILED)
         return DC_OK;
@@ -38,10 +38,10 @@ static DcStatus ddfLoadStatusOf(const DdfLoaded *loaded)
     return DC_ERR_NOT_FOUND;
 }
 
-/* The entry's first try, in the order told, its state counted. */
+/* The entry's first try: its outcome kept, appended to tried and counted. */
 static DcStatus ddfLoadTried(DdfLoad *load, uint32_t entry, DdfLoadState state)
 {
-    DdfLoaded *loaded = &load->entries[entry];
+    DdfLoadEntry *loaded = &load->entries[entry];
 
     loaded->state = (uint8_t)state;
     load->tried[load->triedCount] = (uint16_t)entry;
@@ -64,16 +64,16 @@ static DcStatus ddfLoadTried(DdfLoad *load, uint32_t entry, DdfLoadState state)
 static DcStatus ddfLoadCompile(DdfLoad *load, uint32_t entry, const char *text, uint32_t length)
 {
     const char *root = load->roots[load->index->entries[entry].location];
-    DdfLoaded *loaded = &load->entries[entry];
-    DdfScriptReader scripts;
+    DdfLoadEntry *loaded = &load->entries[entry];
+    DdfReaderScripts scripts;
     const DdfScriptReader *reader = 0;
     DdfCompileReport report;
     DcStatus status;
 
     if (root)
     {
-        scripts = DdfReader_Scripts(load->reader, root);
-        reader = &scripts;
+        DdfReader_Scripts(&scripts, load->reader, root);
+        reader = &scripts.scripts;
     }
 
     status = Ddf_Compile(text, length, DdfIndex_Path(load->index, entry), load->index, load->generic, reader,
@@ -101,24 +101,25 @@ DcStatus DdfLoad_Device(DdfLoad *load, uint32_t entry, const DdfDevice **device)
 {
     const DdfEntry *indexed = &load->index->entries[entry];
     const char *root = load->roots[indexed->location];
+    const char *text = 0;
     uint32_t length = 0;
 
     if (load->entries[entry].state == DDF_LOAD_NOT_TRIED)
     {
-        if (!root || DdfReader_File(load->reader, root, DdfIndex_Path(load->index, entry), &length) != DC_OK)
+        if (!root || DdfReader_File(load->reader, root, DdfIndex_Path(load->index, entry), &text, &length) != DC_OK)
             (void)ddfLoadTried(load, entry, DDF_LOAD_UNREADABLE);
         else if (length != indexed->length ||
-                 DcFnv1a_64(DC_FNV1A_64_OFFSET, load->reader->file, length) != indexed->hash)
+                 DcFnv1a_64(DC_FNV1A_64_OFFSET, text, length) != indexed->hash)
             (void)ddfLoadTried(load, entry, DDF_LOAD_CHANGED);
         else
-            (void)ddfLoadCompile(load, entry, load->reader->file, length);
+            (void)ddfLoadCompile(load, entry, text, length);
     }
 
     *device = load->entries[entry].device;
     return ddfLoadStatusOf(&load->entries[entry]);
 }
 
-DcStatus DdfLoad_Compile(DdfLoad *load, uint32_t entry, const char *text, uint32_t length, const DdfDevice **device)
+DcStatus DdfLoad_CompileText(DdfLoad *load, uint32_t entry, const char *text, uint32_t length, const DdfDevice **device)
 {
     if (load->entries[entry].state == DDF_LOAD_NOT_TRIED)
         (void)ddfLoadCompile(load, entry, text, length);
@@ -132,7 +133,7 @@ const DdfDevice *DdfLoad_Compiled(const DdfLoad *load, uint32_t entry)
     return load->entries[entry].device;
 }
 
-const DdfLoaded *DdfLoad_Entry(const DdfLoad *load, uint32_t entry)
+const DdfLoadEntry *DdfLoad_Entry(const DdfLoad *load, uint32_t entry)
 {
     return &load->entries[entry];
 }

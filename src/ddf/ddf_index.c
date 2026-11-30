@@ -358,7 +358,7 @@ static void ddfChoose(const DdfIndex *index, DdfMatch *match, int isTested)
 }
 
 /* 1 when the entry was tested false already: a DDF of two pairs that both match is evaluated once */
-static int ddfWasFalse(const uint32_t *falseEntries, uint32_t count, uint32_t entry)
+static int ddfWasLeftOut(const uint32_t *falseEntries, uint32_t count, uint32_t entry)
 {
     uint32_t i;
 
@@ -401,7 +401,7 @@ static void ddfMatch(const DdfIndex *index, DcAtom manufacturer, DcStr manufactu
 
         if (test && entry->matchExpr != 0)
         {
-            if (ddfWasFalse(falseEntries, leftOut, pair->entry))
+            if (ddfWasLeftOut(falseEntries, leftOut, pair->entry))
                 continue;
 
             verdict = test(context, pair->entry);
@@ -435,7 +435,7 @@ void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom mode
     ddfMatch(index, manufacturer, DcAtoms_Text(index->atoms, manufacturer), model, statusMask, test, context, match);
 }
 
-void DdfIndex_Drop(const DdfIndex *index, DdfMatch *match)
+void DdfIndex_RefuseChosen(const DdfIndex *index, DdfMatch *match)
 {
     uint32_t i;
     uint32_t kept = 0;

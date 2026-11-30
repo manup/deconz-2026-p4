@@ -31,16 +31,25 @@ typedef struct DdfReader
     char script[DDF_READER_FILE_MAX];
     char path[PL_PATH_MAX];
     char scriptPath[PL_PATH_MAX];
-    const char *scriptRoot;         /* of the files whose scripts are read */
     cj_token tokens[DDF_TOKEN_MAX];
 } DdfReader;
 
-/* root/relative into reader->file: DC_OK and its length; DC_ERR_NOT_FOUND when it cannot
-   be read, or is larger than the reader. */
-DcStatus DdfReader_File(DdfReader *reader, const char *root, const char *relative, uint32_t *length);
+/* A script reader of the files under one root, through a reader: the caller's, as long as
+   a compile uses it. */
+typedef struct DdfReaderScripts
+{
+    DdfScriptReader scripts;        /* what the compile is given */
+    DdfReader *reader;
+    const char *root;
+} DdfReaderScripts;
 
-/* The scripts of the files under root, each relative to its file's directory, as legacy
-   reads one (canonicalPath + "/" + script), into reader->script. */
-DdfScriptReader DdfReader_Scripts(DdfReader *reader, const char *root);
+/* root/relative read: DC_OK, its text, valid until the reader's next file, and its length;
+   DC_ERR_NOT_FOUND when it cannot be read, or is larger than the reader. */
+DcStatus DdfReader_File(DdfReader *reader, const char *root, const char *relative, const char **text,
+                        uint32_t *length);
+
+/* Scripts read from root, each relative to its file's directory, as legacy reads one
+   (canonicalPath + "/" + script). */
+void DdfReader_Scripts(DdfReaderScripts *scripts, DdfReader *reader, const char *root);
 
 #endif /* DDF_READER_H */

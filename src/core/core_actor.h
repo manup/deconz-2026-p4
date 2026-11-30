@@ -28,10 +28,10 @@
 #include "api_write.h"
 #include "schedule.h"
 
-/* Registers the actor on the core queue, which main.c creates and serves; ddf, 0 for
+/* Registers the actor on the core queue, which main.c creates and serves; load, 0 for
    none, compiles a device's DDF on the core thread from then on and outlives the actor,
    as atoms, the process's table its index is of, does. */
-DcStatus CoreActor_Init(DdfLoad *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms);
+DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms);
 
 /* The model, for a test that has stopped the runtime; its devices and counters. Also
    for an actor beside it on the core queue, the REST API's, which reads it there. */

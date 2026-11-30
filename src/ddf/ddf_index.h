@@ -155,9 +155,9 @@ DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, co
    not 0, evaluates the matchexprs. */
 void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom model, uint32_t statusMask,
                          DdfMatchTest test, void *context, DdfMatch *match);
-/* The chosen candidate of a match made with a test left out, as one the caller could not
-   compile, and the choice made again among the rest. */
-void DdfIndex_Drop(const DdfIndex *index, DdfMatch *match);
+/* The chosen candidate, which the caller could not compile, left out and counted, and the
+   choice made again among the rest. For a match made with a test. */
+void DdfIndex_RefuseChosen(const DdfIndex *index, DdfMatch *match);
 /* The same for the texts, which no device need have been named by yet, without a test. */
 void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,
                     DdfMatch *match);

@@ -45,16 +45,16 @@ void DeviceMatch_Match(Devices *devices, ModelDevice *device)
     const DdfDevice *ddf = 0;
     DeviceMatchRun run;
 
-    if (!devices->ddf || device->manufacturer == 0 || device->model == 0)
+    if (!devices->ddfIndex || device->manufacturer == 0 || device->model == 0)
         return;
 
     run.devices = devices;
     run.device = device;
-    DdfIndex_MatchAtoms(devices->ddf, device->manufacturer, device->model, devices->ddfStatusMask, deviceMatchTest, &run,
+    DdfIndex_MatchAtoms(devices->ddfIndex, device->manufacturer, device->model, devices->ddfStatusMask, deviceMatchTest, &run,
                         &state->ddf);
 
     while (state->ddf.hasChoice && DdfLoad_Device(devices->ddfLoad, state->ddf.chosen, &ddf) != DC_OK)
-        DdfIndex_Drop(devices->ddf, &state->ddf);
+        DdfIndex_RefuseChosen(devices->ddfIndex, &state->ddf);
 
     state->isMatched = 1;
 }
@@ -149,14 +149,14 @@ void DeviceMatch_Reads(Devices *devices, ModelDevice *device)
 
     state->matchReadCount = 0;
 
-    if (!devices->ddf || !devices->generic || device->manufacturer == 0 || device->model == 0)
+    if (!devices->ddfIndex || !devices->generic || device->manufacturer == 0 || device->model == 0)
         return;
 
-    DdfIndex_MatchAtoms(devices->ddf, device->manufacturer, device->model, devices->ddfStatusMask, 0, 0, &match);
+    DdfIndex_MatchAtoms(devices->ddfIndex, device->manufacturer, device->model, devices->ddfStatusMask, 0, 0, &match);
 
     for (i = 0; i < match.count; i++)
     {
-        if (!DdfIndex_MatchExpr(devices->ddf, match.candidates[i]) ||
+        if (!DdfIndex_MatchExpr(devices->ddfIndex, match.candidates[i]) ||
             DdfLoad_Device(devices->ddfLoad, match.candidates[i], &ddf) != DC_OK)
             continue;
 

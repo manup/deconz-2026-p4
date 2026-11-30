@@ -133,7 +133,7 @@ static void mainLogArena(void)
     U_sstream_put_ulonglong(&line.ss, s_ddfArena.used);
     U_sstream_put_str(&line.ss, " of ");
     U_sstream_put_ulonglong(&line.ss, MAIN_DDF_ARENA_BYTES);
-    U_sstream_put_str(&line.ss, " bytes for the generic items, commands and quirks; a DDF is compiled when a device asks for it");
+    U_sstream_put_str(&line.ss, " bytes, the generic items, commands and quirks");
     DcLog_LineEnd(&line);
 }
 
@@ -196,7 +196,7 @@ static void mainLoadItems(void)
     U_sstream_put_ulonglong(&line.ss, taken);
     U_sstream_put_str(&line.ss, " built in, ");
     U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericItems);
-    U_sstream_put_str(&line.ss, " the user's; the DDF directory's not read");
+    U_sstream_put_str(&line.ss, " the user's; legacy's generic items not read");
 
     if (refusal)
     {
