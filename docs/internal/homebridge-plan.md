@@ -112,6 +112,9 @@ Steps:
    - Bench: light 8's `color.execute_if_off` set and set back.
    - Passes when the success and the `config` event show the value and the light reads it
      back.
+   - On the bench (285527c, 2026-11-30): light 8's `color.execute_if_off` set true, the
+     attribute written and read back; light 8 switched off took `xy` [0.3, 0.3] and came back
+     on in it, as Adaptive Lighting needs; then its colour and `execute_if_off` set back.
 4. **Coverings and sirens** (degrades). Generic commands for Window Covering's open, stop,
    lift and tilt and IAS WD's Start Warning, and a light's state keys for each as deCONZ v2
    takes them; `lift_inc` and `speed` where a DDF offers their command (`ddf-commands.md`,
