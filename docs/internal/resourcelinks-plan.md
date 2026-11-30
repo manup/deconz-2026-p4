@@ -77,29 +77,21 @@ As `layers-plan.md` §1 lays it out:
   the rows due to the store with the schedules'.
 - **Keep**: `model_keep_resourcelink.c`, `ModelKeptResourceLinks` in `ModelKept`, the table
   in `model_keep.c`'s schema, `CREATE TABLE IF NOT EXISTS` as deCONZ v2 makes it, values
-  bound. A new link's row is inserted, a kept one's updated, as a rule's (`isNew`).
+  bound.
 
-**A link's `owner` is an API key**, inside `json`. p4 holds the keys of `auth` already; what
-the design keeps is that no link's key is served, logged or held beyond its write.
+**A link's `owner` is an API key**, the one of the path that made it, inside `json`, kept
+and served as deCONZ v2 does, to every API key (the owner, 2026-11-30: "lets keep it
+simple for now and dont use a hash but the actual field like v2 does"). Phoscon's app
+never reads it; homebridge-deconz takes its link for its own while `owner` is its key, so
+it finds it again after a restart of p4 as after one of deCONZ v2. As every key, it is
+never logged, nor any row's text, a failed write's included.
 
 JSON is read by p4's own parser alone, never by SQLite's JSON functions (the owner,
-2026-11-30: "lets not use sqlite json functions but our own").
-
-- A row is read as `SELECT id, json FROM resourcelinks` into keep's buffer and written
-  again by `json_canon.h` with its `owner` taken out, so the model never has it. A row of
-  bad JSON, of no object or of none is skipped and counted, and the read goes on; so is
-  one holding `owner` twice, which only a hand can write, as `JsonCanon_Write` takes out
-  one member of a name.
-- A kept link's row is written in one transaction: its `json` read by its id, its `owner`
-  member's text taken by `json_parse.h`, p4's JSON written by `json_canon.h` with that
-  `owner` set (`""` where the row had none), the row updated with it, bound. The row is
-  p4's text in deCONZ v2's order, its owner as it was; the key in keep's buffers for that
-  write alone.
-- A link holds its owner as a 64-bit digest of the key (`DcFnv1a_64`), the row's taken
-  by keep as it reads it, a new link's from its path: enough to tell the key that made it
-  (§4.1), whose own text the answer then names, never a key's text kept.
-- A new link's key is held in its entry until its row is inserted, then dropped; a PUT
-  before then keeps it. It is never logged, a failed write's included, nor any row's text.
+2026-11-30: "lets not use sqlite json functions but our own"). A row is read as
+`SELECT id, json FROM resourcelinks`, written again by `json_canon.h` in deCONZ v2's
+order, and kept whole; a row of bad JSON, of no object, of none or of a member twice is
+skipped and counted, and the read goes on. A link's row is written whole, bound, as
+deCONZ v2's `REPLACE INTO`.
 
 A link's addresses are kept as text: p4 checks none, follows none and changes none when a
 group, a rule or a sensor they name is deleted, as deCONZ v2.
@@ -117,29 +109,18 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
 | An id not given again in a run, given again after a restart | the same: a link naming `/resourcelinks/<id>` of one deleted names no new one in the run; every id of the table marked at the read, a row skipped or past the cap included, so no row is overwritten |
 | A row of an empty, NULL or non-numeric id, or an id past 1023, served by it | **deviation**: skipped, counted, left in the table, its id held; deCONZ v2 draws numbers alone |
 | A row of empty, NULL or non-object `json` served as a link of `description` alone | **deviation**: skipped, counted, left in the table |
-| A row of `owner` twice read as its last | **deviation**: skipped, counted, left in the table |
+| A row of a member twice read as its last | **deviation**: skipped, counted, left in the table |
 | `description` `""` where null, a list or an object | the same |
-| `MAX_RESOURCELINKS` never enforced; no bound on a link | **deviation**: bounds, §4.2 |
+| `MAX_RESOURCELINKS` never enforced; no bound on a link | **deviation**: bounds, §4.1 |
 | Numbers written as a double (`classid` `3001.0` as `3001`), a POST's, a PUT's echo and a kept row's | the same for `classid`; **deviation**: a number within `links`, which no client writes, as it was written |
 | Strings written again (`\/` as `/`, `é` as `é`) | **deviation**: as they were written, as `json_canon.h` keeps them |
 | A `'` in a name or a description breaks the SQL; the link served, its row never written | **deviation**: values bound |
 | A schedule's command of `/resourcelinks` does nothing | **deviation**: it writes the link, as p4's schedules reach every write (`http-parity.md` /schedules); its `owner` the key in the command's address, else `""` |
-| `owner` served to every API key | **open**, §4.1 |
+| `owner` served to every API key | the same (§2) |
 
 ## 4. Questions for the owner
 
-1. **A link's `owner`.** deCONZ v2 serves it, one client's key, to every API key, and a
-   rule's `owner` likewise; p4 serves a rule made in the run its maker's key, a kept one
-   `""`. Phoscon's app never reads a link's `owner`; homebridge-deconz does, and makes a new
-   link whenever its own does not show its key, so `""` served to all would make it one
-   link more at every change until the list is full, and rules' way one more at every
-   restart of p4. Proposed, for links and rules alike: `owner` served to the key whose
-   digest it holds, as that key's text from the request's path, `""` to every other key, a
-   **deviation**: no answer hands one client's key to another, and "is this mine" works
-   across restarts. A digest that two keys share would show each its own key, harmless. A
-   kept rule's `owner` column is then read for its digest alone, where today it is never
-   read (`keep-parity.md`).
-2. **Sizes.** Proposed: 100 links, deCONZ v2's cap; a link's JSON without its owner at most
+1. **Sizes.** Proposed: 100 links, deCONZ v2's cap; a link's JSON at most
    4096 octets, room for homebridge-deconz's link of about 300 resources, ten times the
    largest of the reference `zll.db`; a pool of 128 KiB, Phoscon's 43 links taking about
    10 KiB. A POST past 100, with no id left below 1024 or the pool full, refused 11,
@@ -160,11 +141,10 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 1. **The model's links**: `model_resourcelink.c`, the typed values, the ids, the pool and
    the bounds (`unit.model` resource links: the lowest id, an id not given again, a full
    table, a link too long left as it was); `model-overview.py` and `modules/model.md`.
-2. **Keep**: the table made where it is not; read without the owner, a new link inserted,
-   a kept one updated, a deleted one's row deleted (`unit.model_keep` resource links: a row
-   as Phoscon's app writes it, key `12345`, its owner still in the row after a PUT and
-   never in the model, its digest there; rows of bad JSON, of no object, of an id `x`, and two `owner`
-   members, each skipped or cleaned, counted, the rows after them read).
+2. **Keep**: the table made where it is not; a row read and written whole, a deleted one's
+   row deleted (`unit.model_keep` resource links: a row as Phoscon's app writes it, key
+   `12345`, the same after a PUT but for what it set; rows of bad JSON, of no object, of
+   an id `x`, of a member twice, each skipped and counted, the rows after them read).
 3. **The calls**: `api_path`'s routes, `api_write_resourcelink.c`, the core's sink,
    `api_state`'s find, `rest_resourcelinks.c` and its routes, the full state
    (`unit.api_path`, `unit.rest_routes` every path and method, `unit.api_write` every
@@ -172,9 +152,8 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    `unit.rest_rules` a rule's action on `/resourcelinks` 608, `unit.rest_resourcelinks`,
    `unit.rest_config`, `integration.rest_actor`: a link made, read, changed, deleted,
    served again after a restart, its key in no log line; homebridge-deconz's way: its link
-   made, its `links` set, its `owner` its own key and `""` to another key, after a restart
-   too). The tests that expect
-   `"resourcelinks":{}` change; `integration.rest_actor`'s case of a resource p4 has not
+   made, its `links` set, its `owner` its key, after a restart too). The tests that
+   expect `"resourcelinks":{}` change; `integration.rest_actor`'s case of a resource p4 has not
    moves to `/touchlink`.
 4. **The documentation**: `docs/api/resourcelinks.md`, no call of it tagged, as they are
    deCONZ v2's; `docs/rest-api.md`'s rows, the coverage figure, `http-parity.md`'s full
