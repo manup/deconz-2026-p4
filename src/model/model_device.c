@@ -110,6 +110,23 @@ const ModelItem *Model_DeviceItemOf(const Model *model, const ModelDevice *devic
     return 0;
 }
 
+int Model_ServesAt(const ModelDevice *device, uint32_t endpoint, uint16_t cluster)
+{
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < device->simpleCount; i++)
+    {
+        for (j = 0; device->simple[i].endpoint == endpoint && j < device->simple[i].inputCount; j++)
+        {
+            if (device->simple[i].inputClusters[j] == cluster)
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
 static int modelServes(const ModelDevice *device, uint16_t cluster)
 {
     uint32_t i;

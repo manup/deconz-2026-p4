@@ -4,6 +4,7 @@
   "description": "Opens a window covering all the way: Window Covering's Up/Open.",
   "params": [],
   "requires": [ "state/open" ],
+  "clusters": [ "0x0102" ],
   "send": {
     "fn": "zcl:cmd",
     "ep": 0,

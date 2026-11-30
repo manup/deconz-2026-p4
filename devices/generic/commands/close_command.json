@@ -4,6 +4,7 @@
   "description": "Closes a window covering all the way: Window Covering's Down/Close.",
   "params": [],
   "requires": [ "state/open" ],
+  "clusters": [ "0x0102" ],
   "send": {
     "fn": "zcl:cmd",
     "ep": 0,

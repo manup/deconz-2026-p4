@@ -329,6 +329,8 @@ void Model_Tell(Model *model, ModelEventType type, const ModelDevice *device, ui
 DcAtom Model_Name(Model *model, DcStr text);
 /* 1 when the endpoint serves the Basic cluster. */
 int Model_ServesBasic(const ZdpSimpleDesc *desc);
+/* 1 when the device's endpoint has cluster on its server side, by its simple descriptor. */
+int Model_ServesAt(const ModelDevice *device, uint32_t endpoint, uint16_t cluster);
 /* An item's definition into the table, one of its name taking the place of the one there;
    0 when the table is full, counted. */
 const ModelItemDef *Model_DefineItem(Model *model, const ModelItemDef *def);

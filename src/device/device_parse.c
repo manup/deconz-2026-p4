@@ -437,22 +437,8 @@ static DcStatus deviceScriptedParamGet(void *context, Arena *arena, const char *
 static int deviceHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
 {
     const DeviceRun *run = (const DeviceRun *)context;
-    const ZdpSimpleDesc *simple;
-    uint32_t i;
-    uint32_t j;
 
-    for (i = 0; i < run->device->simpleCount; i++)
-    {
-        simple = &run->device->simple[i];
-
-        for (j = 0; simple->endpoint == endpoint && j < simple->inputCount; j++)
-        {
-            if (simple->inputClusters[j] == cluster)
-                return 1;
-        }
-    }
-
-    return 0;
+    return cluster <= UINT16_MAX && Model_ServesAt(run->device, endpoint, (uint16_t)cluster);
 }
 
 /* R.item(name).val of a matchexpr: an item of the device's own resource, as legacy's

@@ -747,27 +747,6 @@ static void deviceCommandMerge(const DdfCommand *generic, const DdfCommand *entr
     }
 }
 
-/* 1 when the device's endpoint has cluster on its server side, by its simple descriptor */
-static int deviceServes(const ModelDevice *device, uint8_t endpoint, uint16_t cluster)
-{
-    const ZdpSimpleDesc *simple;
-    uint32_t i;
-    uint32_t j;
-
-    for (i = 0; i < device->simpleCount; i++)
-    {
-        simple = &device->simple[i];
-
-        for (j = 0; simple->endpoint == endpoint && j < simple->inputCount; j++)
-        {
-            if (simple->inputClusters[j] == cluster)
-                return 1;
-        }
-    }
-
-    return 0;
-}
-
 /* A generic command is offered when the sub-device has its required items, its targets'
    when it names none, and its endpoint the clusters it requires; one the DDF names, unless it
    takes it away. */
@@ -785,7 +764,7 @@ static int deviceIsOffered(const Devices *devices, const ModelDevice *device, ui
 
     for (i = 0; i < command->clusterCount; i++)
     {
-        if (!deviceServes(device, endpoint, command->clusters[i]))
+        if (!Model_ServesAt(device, endpoint, command->clusters[i]))
             return 0;
     }
 

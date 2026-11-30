@@ -64,7 +64,7 @@ written `_`:
 | `params` | may be `[]` | each `{"name", "datatype", "range", "default", "description"}`: `datatype` one of the items' (`Bool`, `UInt8`, `Int16`, `String`, …), `range` `[min, max]` as an item's; without `default` it must be given |
 | `targets` | optional | an object: an item's name, and a JavaScript expression of its value (§4). None: nothing to verify, as for `alert` |
 | `requires` | optional | the items a sub-device must have to be offered it; none: the targets' items |
-| `clusters` | optional | the server clusters the sub-device's endpoint must have, by its simple descriptor: the siren's IAS WD, which `state/alert` alone would offer to every light |
+| `clusters` | optional | of a generic command, the server clusters the sub-device's endpoint must have, by its simple descriptor: a covering's Window Covering, which `state/open` alone would offer to a contact sensor, a siren's IAS WD, which `state/alert` would offer to every light; a command a DDF names is offered as it names it |
 | `send` | optional | a function object, as an item's `write` is (§3). None: each target written by its item's own write function, as a request of items is now |
 | `state.timeout`, `change.timeout` | optional | seconds, as a write function's; a move over a transition time longer than 5 s needs a longer state timeout |
 

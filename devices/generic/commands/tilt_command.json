@@ -6,6 +6,7 @@
     { "name": "tilt", "datatype": "UInt8", "range": [0, 100], "description": "Percent tilted." }
   ],
   "requires": [ "state/tilt" ],
+  "clusters": [ "0x0102" ],
   "send": {
     "fn": "zcl:cmd",
     "ep": 0,

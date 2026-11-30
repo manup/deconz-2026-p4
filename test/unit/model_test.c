@@ -1758,17 +1758,18 @@ static const char s_ddfX10[] =
     "{\"name\": \"cap/color/ct/max\", \"static\": 454}, {\"name\": \"config/color/execute_if_off\"}, "
     "{\"name\": \"cap/bri/move_with_onoff\", \"static\": false}, {\"name\": \"cap/on/off_with_effect\", \"static\": false}]}]}";
 
-/* the colour light's item of name set to text, heard from it */
-/* A window covering and a siren: endpoint 1 serving Window Covering, and IAS WD. */
+/* A window covering and a siren: endpoint 1 serving Window Covering, and IAS WD; each has an item
+   of the other's commands, which only the endpoint's clusters keep from it. */
 static const char s_ddfCovering[] =
-    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X10\", \"status\": \"Gold\", "
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X12\", \"status\": \"Gold\", "
     "\"subdevices\": [{\"type\": \"Window covering device\", \"restapi\": \"/lights\", "
     "\"uuid\": [\"$address.ext\", \"0x01\"], "
-    "\"items\": [{\"name\": \"state/open\"}, {\"name\": \"state/lift\"}, {\"name\": \"state/tilt\"}]}]}";
+    "\"items\": [{\"name\": \"state/open\"}, {\"name\": \"state/lift\"}, {\"name\": \"state/tilt\"}, "
+    "{\"name\": \"state/alert\"}]}]}";
 static const char s_ddfSiren[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X11\", \"status\": \"Gold\", "
     "\"subdevices\": [{\"type\": \"Warning device\", \"restapi\": \"/lights\", "
-    "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"state/alert\"}]}]}";
+    "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"state/alert\"}, {\"name\": \"state/open\"}]}]}";
 static const uint8_t s_coveringSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x02, 0x02, 0x00, 0x02, 0x00, 0x00, 0x02, 0x01, 0x00 };
 static const uint8_t s_sirenSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x03, 0x04, 0x00, 0x02, 0x00, 0x00, 0x02, 0x05, 0x00 };
 
@@ -1817,7 +1818,7 @@ static void testCoveringCommands(void)
     CHECK(testBuiltInItem("/state_open_item.json") && testBuiltInItem("/state_lift_item.json") &&
               testBuiltInItem("/state_tilt_item.json") && testBuiltInItem("/state_alert_item.json") &&
               DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
-              DdfIndex_AddFile(&s_ddf, s_ddfCovering, sizeof(s_ddfCovering) - 1, "m/x10.json", DDF_LOCATION_SYSTEM,
+              DdfIndex_AddFile(&s_ddf, s_ddfCovering, sizeof(s_ddfCovering) - 1, "m/x12.json", DDF_LOCATION_SYSTEM,
                                s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfCovering, sizeof(s_ddfCovering) - 1, &ddf) ==
                   DC_OK &&
@@ -1827,7 +1828,7 @@ static void testCoveringCommands(void)
           "a covering, a siren and the built-in commands read");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
-    testInterviewWith(0, "M", "X10", s_coveringSimple, sizeof(s_coveringSimple));
+    testInterviewWith(0, "M", "X12", s_coveringSimple, sizeof(s_coveringSimple));
     testInterviewWith(1, "M", "X11", s_sirenSimple, sizeof(s_sirenSimple));
 
     request = testCommandOf(0, "open", 0, 0, 0, 0);
@@ -1854,9 +1855,11 @@ static void testCoveringCommands(void)
           "warning: Start Warning, its options, 300 s, deCONZ v2's strobe duty 10 and level 0");
     CHECK(!Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("warning"), &offered) &&
               !Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("open"), &offered),
-          "the covering offered no warning, the siren no covering's command");
+          "the covering offered no warning, the siren no covering's command: neither endpoint serves the other's "
+          "cluster");
 }
 
+/* the colour light's item of name set to text, heard from it */
 static void testColorItem(const char *name, const char *text)
 {
     const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(0), 0, name);

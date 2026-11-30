@@ -6,6 +6,7 @@
     { "name": "lift", "datatype": "UInt8", "range": [0, 100], "description": "Percent closed, 0 open." }
   ],
   "requires": [ "state/lift" ],
+  "clusters": [ "0x0102" ],
   "send": {
     "fn": "zcl:cmd",
     "ep": 0,

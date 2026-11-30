@@ -4,6 +4,7 @@
   "description": "Stops a window covering where it is: Window Covering's Stop.",
   "params": [],
   "requires": [ "state/open" ],
+  "clusters": [ "0x0102" ],
   "send": {
     "fn": "zcl:cmd",
     "ep": 0,
