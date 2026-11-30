@@ -176,6 +176,13 @@ deconz_target_rules(unit_ddf_scan)
 add_test(NAME unit.ddf_scan COMMAND unit_ddf_scan ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
 set_tests_properties(unit.ddf_scan PROPERTIES LABELS unit TIMEOUT 30)
 
+# a DDF compiled when it is asked for, from a copy of the fixtures it changes
+add_executable(unit_ddf_load unit/ddf_load_test.c)
+target_link_libraries(unit_ddf_load PRIVATE deconz_harness deconz_ddf_builtin)
+deconz_target_rules(unit_ddf_load)
+add_test(NAME unit.ddf_load COMMAND unit_ddf_load ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf ${CMAKE_CURRENT_BINARY_DIR}/ddf_load)
+set_tests_properties(unit.ddf_load PROPERTIES LABELS unit TIMEOUT 30)
+
 # ---- sim: the network against simulated devices, on one thread on the suite's own time
 
 add_library(deconz_sim STATIC sim/sim.c)
