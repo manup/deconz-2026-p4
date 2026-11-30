@@ -1248,6 +1248,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             coreActorRestoreRules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.keptBridgeId = s_coreActor.kept.bridgeId;
+            Dc_memcpy(s_coreActor.model.keptUuid, s_coreActor.kept.uuid, sizeof(s_coreActor.model.keptUuid));
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
             s_coreActor.isRestored = 1;

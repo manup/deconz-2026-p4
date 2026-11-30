@@ -8,11 +8,13 @@
  *
  */
 
+#include "dc_mem.h"
 #include "model_keep.h"
 #include "model_keep_inner.h"
 #include "u_sstream_ex.h"
 
 #define MODEL_KEEP_BRIDGE_ID_DIGITS 16
+#define MODEL_KEEP_UUID_LENGTH (MODEL_UUID_SIZE - 1)
 
 /* config2's value of key, its text and length in *out; 0 when there is no such row or it does not
    fit; DC_ERR_IO when the read failed */
@@ -60,6 +62,39 @@ static uint64_t modelKeepConfigNumber(const char *text, uint32_t length, unsigne
     return value;
 }
 
+/* a uuid's 36 characters, hex digits and its four dashes, kept into out; braces around it, as
+   deCONZ v2 may keep it, left out; out empty when it is none */
+static void modelKeepConfigUuid(const char *text, uint32_t length, char *out)
+{
+    uint32_t i;
+    char c;
+    int isDash;
+
+    out[0] = '\0';
+
+    if (length == MODEL_KEEP_UUID_LENGTH + 2 && text[0] == '{' && text[length - 1] == '}')
+    {
+        text++;
+        length -= 2;
+    }
+
+    if (length != MODEL_KEEP_UUID_LENGTH)
+        return;
+
+    for (i = 0; i < length; i++)
+    {
+        c = text[i];
+        isDash = i == 8 || i == 13 || i == 18 || i == 23;
+
+        if (isDash != (c == '-') ||
+            (!isDash && !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))))
+            return;
+    }
+
+    Dc_memcpy(out, text, length);
+    out[length] = '\0';
+}
+
 DcStatus ModelKeepInner_ReadConfig(SqlDb *db, ModelKept *kept)
 {
     char text[MODEL_KEEP_TEXT_MAX];
@@ -83,5 +118,9 @@ DcStatus ModelKeepInner_ReadConfig(SqlDb *db, ModelKept *kept)
     if (length == MODEL_KEEP_BRIDGE_ID_DIGITS)
         kept->bridgeId = modelKeepConfigNumber(text, length, 16);
 
+    if (modelKeepConfigValue(db, "uuid", text, sizeof(text), &length) != DC_OK)
+        return DC_ERR_IO;
+
+    modelKeepConfigUuid(text, length, kept->uuid);
     return DC_OK;
 }

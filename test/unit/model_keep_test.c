@@ -565,7 +565,7 @@ static void testResourceLinkRows(SqlDb *db)
           "deleted: its row deleted");
 }
 
-/* config2's rows p4 reads: the All group's address and the bridge's id, each only in its form */
+/* config2's rows p4 reads: the All group's address, the bridge's id and the gateway's uuid, each only in its form */
 static void testConfigRows(SqlDb *db)
 {
     CHECK(Sql_Exec(db, "CREATE TABLE config2 (key text PRIMARY KEY, value text)") == DC_OK &&
@@ -579,6 +579,17 @@ static void testConfigRows(SqlDb *db)
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '00212EFFFF0E212X' WHERE key = 'bridgeid'") == DC_OK &&
               ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0,
           "nor one that is no hex number");
+    CHECK(s_kept.uuid[0] == '\0' &&
+              Sql_Exec(db, "INSERT INTO config2 VALUES ('uuid', '{4238EFB5-566d-481b-a0db-a9e972c9f4c3}')") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && Dc_streq(s_kept.uuid, "4238EFB5-566d-481b-a0db-a9e972c9f4c3"),
+          "no uuid row: none; a uuid in braces kept without them");
+    CHECK(Sql_Exec(db, "UPDATE config2 SET value = '4238efb5-566d-481b-a0db-a9e972c9f4c' WHERE key = 'uuid'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.uuid[0] == '\0' &&
+              Sql_Exec(db, "UPDATE config2 SET value = '4238efb5-566d-481b-a0db-a9e972c9f4cg' WHERE key = 'uuid'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.uuid[0] == '\0' &&
+              Sql_Exec(db, "UPDATE config2 SET value = '4238efb5-566d-481b-a0db.a9e972c9f4c3' WHERE key = 'uuid'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.uuid[0] == '\0',
+          "a uuid short of a digit, with no hex digit or a dash out of place: none");
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '0' WHERE key = 'group0'") == DC_OK &&
               ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0 &&
               Sql_Exec(db, "UPDATE config2 SET value = '65528' WHERE key = 'group0'") == DC_OK &&

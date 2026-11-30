@@ -265,6 +265,7 @@ typedef struct ModelKept
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
     uint64_t bridgeId;                  /* deCONZ v2's bridge id, config2's bridgeid; 0: none */
+    char uuid[MODEL_UUID_SIZE];         /* deCONZ v2's gateway uuid, config2's, without braces; empty: none */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
     ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */

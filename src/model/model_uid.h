@@ -24,6 +24,7 @@
 
 #define MODEL_UID_MAC_MAX 24                /* eight octets in hex, seven colons, the terminator */
 #define MODEL_UID_MAX 32                    /* a sub-device's longest and its terminator */
+#define MODEL_UUID_SIZE 37                  /* the gateway's uuid, 36 characters, and the terminator */
 
 void ModelUid_Mac(uint64_t ieee, char out[MODEL_UID_MAC_MAX]);
 /* A mac in either case: DC_OK and the IEEE address, or DC_ERR_INVALID. */

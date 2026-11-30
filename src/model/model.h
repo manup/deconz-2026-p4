@@ -243,6 +243,7 @@ typedef struct Model
     ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     uint64_t keptBridgeId;          /* deCONZ v2's bridge id kept in zll.db; 0: none */
+    char keptUuid[MODEL_UUID_SIZE]; /* deCONZ v2's gateway uuid kept in zll.db; empty: none */
     uint32_t defCount;
     ModelItemDef defs[MODEL_ITEM_DEF_MAX];
     ModelDevice devices[MODEL_DEVICE_MAX];
