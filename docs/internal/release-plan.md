@@ -17,8 +17,14 @@ The gaps an app meets in its first hour, in the order they hurt.
    `homebridge-plan.md` step 2); `PUT /lights/<id>/config` takes deCONZ v2's leaves (step 3). Then a
    light renamed and deleted (`PUT` and `DELETE /lights/<id>`) and a light's state in a scene
    (`…/scenes/<sid>/lights/<lid>/state`).
-2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's
-   `meta` and buttons, which the DDF compiler skips today. Then the
+2. **Switches.** `buttonevent` from what a switch sends, by the DDF alone: a sub-device's
+   `meta` and buttons, which the DDF compiler skips today but for `buttonevents`
+   (`homebridge-plan.md` step 6). deCONZ v2's `button_maps.json` is not read: its switches are
+   to be ported to DDFs, as the Hue dimmer's already is, the C++ handlers' the harder part (the
+   owner, 2026-11-30: "we'll ignore button_maps.json a goal for later is to get rid of it by
+   bringing all the file does to DDFs itself. for some switches like the Hue dimmer this is
+   already done. the ones in button_maps.json can often be ported more easy to DDF only, the
+   tricker part are some in C++ hard coded handlers. But that's not a problem for today"). Then the
    switch-to-group bindings, `devicemembership`, and `scene-called` when a switch recalls
    a scene. The parse already takes `zcl:cmd`. Remotes are the most common sensor, and no
    remote works without this.

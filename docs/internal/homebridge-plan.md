@@ -134,9 +134,11 @@ Steps:
      program), so the M-SEARCH to the group was not tried. The owner, 2026-11-30: "if the current
      state is enough for home bridge-deconz can discover our project with it, that's good enough for
      the prototype".
-6. **Switches' introspect** (degrades), after `release-plan.md` §1.2 holds a DDF's
-   `buttonevents`: `GET /devices/<uniqueid>/<item>/introspect` (`unit.rest_devices`, new,
-   and `sim.model` with the simulated RODRET).
+6. **Switches' introspect** (degrades): the DDF compiler keeps a sub-device's
+   `buttonevents`, and `GET /devices/<uniqueid>/<item>/introspect` answers from them and the
+   item's definition, as deCONZ v2's first way does; its second, `button_maps.json`, is not
+   read (`release-plan.md` §1.2, the owner, 2026-11-30), so a switch whose DDF lists no
+   `buttonevents` (83 of 100) shows no buttons.
    - Bench: a paired switch's `state/buttonevent`.
    - Passes when its buttons and values match its DDF.
 7. **Alarm systems** (degrades). A plan of their own first, then built as it says.
