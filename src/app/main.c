@@ -65,6 +65,7 @@ static uint16_t s_atomSlots[DC_ATOM_SLOTS];
 static U_Mutex s_atomMutex;
 static DcAtoms s_atoms;                         /* the process's, for every thread, never frozen */
 static DdfScan s_ddfScan;
+static DdfReader s_ddfReader;
 static DdfGeneric s_ddfGeneric;
 static DdfQuirks s_ddfQuirks;
 static Arena s_ddfArena;
@@ -204,8 +205,8 @@ static void mainLoadCommands(void)
     const char *functionRefusal = 0;
     uint32_t functions = DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &functionRefusal);
 
-    (void)DdfScan_Commands(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
-    (void)DdfScan_Functions(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
+    (void)DdfScan_Commands(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
+    (void)DdfScan_Functions(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_str(&line.ss, "commands: ");
     U_sstream_put_ulonglong(&line.ss, taken);
@@ -269,6 +270,7 @@ static void mainLoadDdf(void)
     DdfIndex_Init(&s_ddf, &s_atoms);
     DdfGeneric_Init(&s_ddfGeneric, &s_atoms);
     Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
+    DdfScan_Init(&s_ddfScan, &s_ddfReader);
     mainLoadItems();
     mainLoadCommands();
 

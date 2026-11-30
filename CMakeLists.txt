@@ -145,7 +145,8 @@ target_include_directories(deconz_js PUBLIC src/js)
 target_link_libraries(deconz_js PUBLIC deconz_platform)
 deconz_target_rules(deconz_js)
 
-add_library(deconz_ddf STATIC src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_scan.c src/ddf/ddf_quirks.c)
+add_library(deconz_ddf STATIC src/ddf/ddf_index.c src/ddf/ddf_compile.c src/ddf/ddf_reader.c src/ddf/ddf_scan.c
+            src/ddf/ddf_quirks.c)
 target_include_directories(deconz_ddf PUBLIC src/ddf)
 target_link_libraries(deconz_ddf PUBLIC deconz_js deconz_json deconz_zcl deconz_http)
 deconz_target_rules(deconz_ddf)

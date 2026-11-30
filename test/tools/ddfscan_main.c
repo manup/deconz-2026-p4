@@ -24,6 +24,7 @@
 
 static DdfIndex s_index;
 static DdfScan s_scan;
+static DdfReader s_reader;
 static DdfGeneric s_generic;
 static Arena s_arena;
 ARENA_STORAGE(s_arenaStorage, DDFSCAN_ARENA_BYTES);
@@ -104,6 +105,7 @@ int main(int argc, char **argv)
     DdfIndex_Init(&s_index, Harness_Atoms());
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_arenaStorage, DDFSCAN_ARENA_BYTES);
+    DdfScan_Init(&s_scan, &s_reader);
     builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
 
     if (refusal)

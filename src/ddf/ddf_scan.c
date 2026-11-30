@@ -43,43 +43,16 @@ static int ddfScanJoin(char *out, const char *root, const char *relative)
     return Pl_PathJoin(out, PL_PATH_MAX, root, relative) == DC_OK;
 }
 
-/* A file of root's into scan->file; 0 when it cannot be read. */
+/* A file of root's into the reader's file; 0 when it cannot be read. */
 static int ddfScanRead(DdfScan *scan, const char *root, const char *relative, uint32_t *length)
 {
-    if (!ddfScanJoin(scan->path, root, relative) ||
-        Pl_ReadFile(scan->path, (uint8_t *)scan->file, DDF_SCAN_FILE_MAX, length) != DC_OK)
+    if (DdfReader_File(scan->reader, root, relative, length) != DC_OK)
     {
         scan->stats.unreadable++;
         return 0;
     }
 
     return 1;
-}
-
-/* A script relative to the directory of the file at path, both under the scan's root (legacy: canonicalPath + "/" + script). */
-static DcStatus ddfScanScript(void *context, const char *path, const char *script, const char **text,
-                              uint32_t *length)
-{
-    DdfScan *scan = (DdfScan *)context;
-    char relative[PL_PATH_MAX];
-    uint32_t directory = Dc_strnlen(path, PL_PATH_MAX);
-    uint32_t scriptLength = Dc_strnlen(script, PL_PATH_MAX);
-
-    while (directory > 0 && path[directory - 1] != '/')
-        directory--;
-
-    if (directory + scriptLength + 1 > PL_PATH_MAX)
-        return DC_ERR_NO_SPACE;
-
-    Dc_memcpy(relative, path, directory);
-    Dc_memcpy(relative + directory, script, scriptLength + 1);
-
-    if (!ddfScanJoin(scan->scriptPath, scan->root, relative) ||
-        Pl_ReadFile(scan->scriptPath, (uint8_t *)scan->script, DDF_SCAN_FILE_MAX, length) != DC_OK)
-        return DC_ERR_NOT_FOUND;
-
-    *text = scan->script;
-    return DC_OK;
 }
 
 /* What a compile met, into the scan's counts. */
@@ -99,19 +72,16 @@ static void ddfScanTally(DdfScan *scan, const DdfCompileReport *report, const ch
     }
 }
 
-static void ddfScanCompile(DdfScan *scan, const DdfScanTarget *target, const char *relative, uint32_t length)
+static void ddfScanCompile(DdfScan *scan, const DdfScanTarget *target, const char *root, const char *relative,
+                           uint32_t length)
 {
+    DdfScriptReader scripts = DdfReader_Scripts(scan->reader, root);
     DdfCompileReport report;
     const DdfDevice *device = 0;
     DdfIndex *index = target->index;
 
-    DdfScriptReader reader;
-
-    reader.read = ddfScanScript;
-    reader.context = scan;
-
-    if (Ddf_Compile(scan->file, length, relative, index, target->generic, &reader, target->arena, index->tokens,
-                    DDF_TOKEN_MAX, &device, &report) == DC_OK)
+    if (Ddf_Compile(scan->reader->file, length, relative, index, target->generic, &scripts, target->arena,
+                    scan->reader->tokens, DDF_TOKEN_MAX, &device, &report) == DC_OK)
     {
         index->entries[index->entryCount - 1].device = device;
         scan->stats.compiled++;
@@ -135,8 +105,9 @@ static void ddfScanFile(DdfScan *scan, const DdfScanTarget *target, const char *
 
     scan->stats.files++;
 
-    if (DdfIndex_AddFile(target->index, scan->file, length, relative, target->location) == DC_OK && target->arena)
-        ddfScanCompile(scan, target, relative, length);
+    if (DdfIndex_AddFile(target->index, scan->reader->file, length, relative, target->location) == DC_OK &&
+        target->arena)
+        ddfScanCompile(scan, target, root, relative, length);
 }
 
 /* The names of one directory into level, sorted; how many. */
@@ -254,8 +225,8 @@ static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const cha
             !ddfScanRead(scan, root, relative, &length))
             continue;
 
-        if (DdfGeneric_AddFile(target->generic, scan->file, length, relative, 0, target->arena,
-                               target->index->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
+        if (DdfGeneric_AddFile(target->generic, scan->reader->file, length, relative, 0, target->arena,
+                               scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericItems++;
         else
             scan->stats.compileRefused++;
@@ -264,12 +235,18 @@ static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const cha
     }
 }
 
-DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root)
+void DdfScan_Init(DdfScan *scan, DdfReader *reader)
+{
+    scan->reader = reader;
+    Dc_memset(&scan->stats, 0, sizeof(scan->stats));
+}
+
+DcStatus DdfScan_Commands(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root)
 {
     char directory[PL_PATH_MAX];
     char relative[PL_PATH_MAX];
+    DdfScriptReader scripts = DdfReader_Scripts(scan->reader, root);
     DdfCompileReport report;
-    DdfScriptReader reader;
     uint32_t length = 0;
     uint32_t count;
     uint32_t i;
@@ -277,9 +254,6 @@ DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, A
     if (!ddfScanJoin(directory, root, DDF_SCAN_GENERIC_COMMANDS))
         return DC_ERR_NOT_FOUND;
 
-    reader.read = ddfScanScript;
-    reader.context = scan;
-    scan->root = root;
     count = ddfScanList(scan, directory, 0);
 
     for (i = 0; i < count; i++)
@@ -289,8 +263,8 @@ DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, A
             !ddfScanRead(scan, root, relative, &length))
             continue;
 
-        if (DdfGeneric_AddCommandFile(generic, scan->file, length, relative, &reader, arena, index->tokens,
-                                      DDF_TOKEN_MAX, &report) == DC_OK)
+        if (DdfGeneric_AddCommandFile(generic, scan->reader->file, length, relative, &scripts, arena,
+                                      scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericCommands++;
         else
             scan->stats.compileRefused++;
@@ -301,12 +275,12 @@ DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, A
     return DC_OK;
 }
 
-DcStatus DdfScan_Functions(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root)
+DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root)
 {
     char directory[PL_PATH_MAX];
     char relative[PL_PATH_MAX];
+    DdfScriptReader scripts = DdfReader_Scripts(scan->reader, root);
     DdfCompileReport report;
-    DdfScriptReader reader;
     uint32_t length = 0;
     uint32_t count;
     uint32_t i;
@@ -314,9 +288,6 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
     if (!ddfScanJoin(directory, root, DDF_SCAN_GENERIC_FUNCTIONS))
         return DC_ERR_NOT_FOUND;
 
-    reader.read = ddfScanScript;
-    reader.context = scan;
-    scan->root = root;
     count = ddfScanList(scan, directory, 0);
 
     for (i = 0; i < count; i++)
@@ -326,8 +297,8 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
             !ddfScanRead(scan, root, relative, &length))
             continue;
 
-        if (DdfGeneric_AddFunctionFile(generic, scan->file, length, relative, &reader, arena, index->tokens,
-                                      DDF_TOKEN_MAX, &report) == DC_OK)
+        if (DdfGeneric_AddFunctionFile(generic, scan->reader->file, length, relative, &scripts, arena,
+                                       scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericFunctions++;
         else
             scan->stats.compileRefused++;
@@ -353,14 +324,12 @@ DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
     target.generic = generic;
     target.arena = arena;
     target.location = location;
-    scan->root = root;
 
     if (!generic)
         target.arena = 0;
 
-    if (ddfScanJoin(scan->path, root, DDF_SCAN_CONSTANTS) &&
-        Pl_ReadFile(scan->path, (uint8_t *)scan->file, DDF_SCAN_FILE_MAX, &length) == DC_OK)
-        DdfIndex_AddConstants(index, scan->file, length);
+    if (DdfReader_File(scan->reader, root, DDF_SCAN_CONSTANTS, &length) == DC_OK)
+        DdfIndex_AddConstants(index, scan->reader->file, length);
 
     /* the user's items take the place of those of the same id; the program's are read
        when none are built in */

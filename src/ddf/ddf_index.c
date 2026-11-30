@@ -9,6 +9,7 @@
  */
 
 #include "ddf_index.h"
+#include "dc_digest.h"
 #include "dc_mem.h"
 #include "dc_str.h"
 
@@ -226,7 +227,8 @@ static DcStatus ddfAddPairs(DdfIndex *index, JsonParse *json, cj_token_ref model
     return DC_OK;
 }
 
-static DcStatus ddfAddEntry(DdfIndex *index, JsonParse *json, const char *path, DdfLocation location)
+static DcStatus ddfAddEntry(DdfIndex *index, JsonParse *json, const char *text, uint32_t length, const char *path,
+                            DdfLocation location)
 {
     char matchExpr[DDF_MATCHEXPR_MAX];
     cj_token_ref models = JsonParse_Member(json, DDF_ROOT, "modelid");
@@ -241,6 +243,8 @@ static DcStatus ddfAddEntry(DdfIndex *index, JsonParse *json, const char *path, 
         return DC_ERR_NO_SPACE;
 
     Dc_memset(&entry, 0, sizeof(entry));
+    entry.length = length;
+    entry.hash = DcFnv1a_64(DC_FNV1A_64_OFFSET, text, length);
     entry.location = (uint8_t)location;
     entry.status = (uint8_t)ddfStatusOf(json, JsonParse_Member(json, DDF_ROOT, "status"));
     entry.isSleeper = (uint8_t)ddfIsTrue(json, JsonParse_Member(json, DDF_ROOT, "sleeper"));
@@ -285,7 +289,7 @@ DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, co
         status = DC_ERR_INVALID;
 
     if (status == DC_OK)
-        status = ddfAddEntry(index, &json, path, location);
+        status = ddfAddEntry(index, &json, text, length, path, location);
 
     /* a file not taken leaves nothing of itself */
     if (status != DC_OK)

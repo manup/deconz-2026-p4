@@ -69,6 +69,8 @@ struct DdfDevice;
 typedef struct DdfEntry
 {
     const struct DdfDevice *device; /* compiled (ddf_compile.h), 0 when it was not */
+    uint32_t length;                /* its file's, as indexed */
+    uint64_t hash;                  /* of its file's text, FNV-1a: is it the one indexed */
     uint32_t path;                  /* pool offsets */
     uint32_t matchExpr;             /* 0: none */
     uint32_t firstPair;

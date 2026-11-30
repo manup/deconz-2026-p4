@@ -49,6 +49,7 @@ REGIONS = [
     ('src/app/main.c', 's_ddf', 'DDF index', 'table', 'start-up'),
     ('src/app/main.c', 's_ddfGeneric', 'DDF index', 'table', 'start-up'),
     ('src/app/main.c', 's_ddfScan', 'DDF index', 'table', 'start-up'),
+    ('src/app/main.c', 's_ddfReader', 'DDF index', 'table', 'start-up'),
 ]
 WHOLE = ['DDF arena', "SQLite's heap"]          # drawn in the first bar; the rest in the second
 OWNERS = [('core', 'core thread'), ('io', 'io thread'), ('runtime', 'every thread'),

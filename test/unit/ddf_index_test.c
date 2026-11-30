@@ -13,6 +13,7 @@
 
 #include "harness.h"
 #include "ddf_index.h"
+#include "dc_digest.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
 
@@ -52,6 +53,12 @@ static void testConstantsAndIdentity(void)
     CHECK(s_index.entryCount == 2 && s_index.pairCount == 3, "three pairs in two entries");
     CHECK(s_index.entries[1].isSleeper && !s_index.entries[0].isSleeper, "a sleeper is told");
     CHECK(s_index.entries[1].status == DDF_STATUS_GOLD, "a status is read but for case");
+    CHECK(s_index.entries[0].length == 109 &&
+              s_index.entries[0].hash == DcFnv1a_64(DC_FNV1A_64_OFFSET,
+                                                    "{\"manufacturername\": \"$MF_IKEA\", \"modelid\": "
+                                                    "\"TRADFRI bulb GU10 WS 400lm\", \"status\": \"Gold\", "
+                                                    "\"sleeper\": false}", 109),
+          "and its file's length and hash, to tell the text compiled is the one indexed");
 
     DdfIndex_Match(&s_index, "IKEA of Sweden", "TRADFRI bulb GU10 WS 400lm", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice && Dc_streq(DdfIndex_Path(&s_index, match.chosen), "ikea/gu10.json"),

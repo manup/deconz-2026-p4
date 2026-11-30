@@ -15,17 +15,17 @@
    its generic/constants.json first, when it has one, then every .json below it, the
    names of each directory in byte order so that "the first read" is the same on every
    system. generic/ holds items and sub-devices, not devices, and is not read here.
-   Bundles (.ddb) are counted, not read yet. The workspace is the caller's and large:
-   static storage. What it compiles is immutable once the scan is over. */
+   Bundles (.ddb) are counted, not read yet. Its files are read by the caller's reader
+   (ddf_reader.h); what it compiles is immutable once the scan is over. */
 
 #include <stdint.h>
 #include "dc_status.h"
 #include "arena.h"
 #include "ddf_compile.h"
 #include "ddf_index.h"
+#include "ddf_reader.h"
 #include "pl.h"
 
-#define DDF_SCAN_FILE_MAX (64 * 1024)   /* the largest legacy DDF is 22 KB */
 #define DDF_SCAN_DEPTH 4                /* devices/<vendor>/<file>, with room */
 #define DDF_SCAN_NAMES 256              /* in one directory: legacy's largest holds 150 */
 #define DDF_SCAN_NAME_MAX 96
@@ -56,15 +56,15 @@ typedef struct DdfScanStats
 
 typedef struct DdfScan
 {
-    char file[DDF_SCAN_FILE_MAX];
-    char script[DDF_SCAN_FILE_MAX];   /* a script being compiled */
-    char scriptPath[PL_PATH_MAX];
-    const char *root;               /* of the scan going on, for its scripts */
+    DdfReader *reader;
     char names[DDF_SCAN_DEPTH][DDF_SCAN_NAMES][DDF_SCAN_NAME_MAX];
     uint8_t isDirectory[DDF_SCAN_DEPTH][DDF_SCAN_NAMES];
     char path[PL_PATH_MAX];
     DdfScanStats stats;
 } DdfScan;
+
+/* A scan through reader, its counts zero. */
+void DdfScan_Init(DdfScan *scan, DdfReader *reader);
 
 /* DC_ERR_NOT_FOUND when root is no directory; anything below it that fails is counted.
    With generic and arena, the generic items of root/generic/items are read when generic
@@ -77,10 +77,10 @@ DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, 
 /* The generic commands of root/generic/commands, each file one, in name order, into
    generic: one of an id it has takes its place (DdfGeneric_AddCommandFile). Read before
    any request is taken; DC_ERR_NOT_FOUND only for a root too long. */
-DcStatus DdfScan_Commands(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
+DcStatus DdfScan_Commands(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root);
 /* The user's function files, each .json of root's generic/functions/, taking the place of the
    built-in one of its function's name, its
    scripts read beside it. */
-DcStatus DdfScan_Functions(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root);
+DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root);
 
 #endif /* DDF_SCAN_H */

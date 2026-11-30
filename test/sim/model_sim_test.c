@@ -171,6 +171,7 @@ static ApiWrite s_action;    /* a call's write, its answers */
 
 static DdfIndex s_ddf;
 static DdfScan s_ddfScan;
+static DdfReader s_ddfReader;
 static DdfGeneric s_ddfGeneric;
 static Arena s_ddfArena;
 ARENA_STORAGE(s_ddfStorage, TEST_DDF_ARENA_BYTES);
@@ -2515,6 +2516,7 @@ int main(int argc, char **argv)
     DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_ddfGeneric, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
+    DdfScan_Init(&s_ddfScan, &s_ddfReader);
     CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 18 && !refusal,
           "the program's commands are read as it builds them in");
     CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,

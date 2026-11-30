@@ -24,6 +24,7 @@
 
 static DdfIndex s_index;
 static DdfScan s_scan;
+static DdfReader s_reader;
 static DdfGeneric s_generic;
 static Arena s_arena;
 ARENA_STORAGE(s_storage, TEST_ARENA_BYTES);
@@ -82,7 +83,7 @@ static void testBuiltIn(const char *root)
     DdfIndex_Init(&s_index, Harness_Atoms());
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
-    Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
+    DdfScan_Init(&s_scan, &s_reader);
     builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
     CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
     CHECK(s_generic.deviceItemCount == 14, "and the device's own resource with them, its fourteen items");
@@ -99,7 +100,7 @@ static void testBuiltIn(const char *root)
           "then the program's directory's items are not read, and its DDFs compile with the built-in ones");
 
     DdfIndex_Init(&s_index, Harness_Atoms());
-    Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
+    DdfScan_Init(&s_scan, &s_reader);
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_USER) == DC_OK &&
           s_scan.stats.genericItems == 19 && s_generic.count == builtIn,
           "a user's are, each in the place of the built-in one of its id");
@@ -118,6 +119,7 @@ static void testScan(const char *root)
     DdfMatch match;
 
     DdfIndex_Init(&s_index, Harness_Atoms());
+    DdfScan_Init(&s_scan, &s_reader);
     CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, root, DDF_LOCATION_SYSTEM) == DC_OK, "the fixtures are read");
     CHECK(s_scan.stats.files == 8 && s_index.entryCount == 8 && s_index.stats.refused == 0,
           "every DDF in them, and none refused");
@@ -149,7 +151,7 @@ static void testScan(const char *root)
     DdfIndex_Init(&s_index, Harness_Atoms());
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
-    Dc_memset(&s_scan.stats, 0, sizeof(s_scan.stats));
+    DdfScan_Init(&s_scan, &s_reader);
     CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
           s_scan.stats.genericItems == 19 && s_scan.stats.compiled == 8 && s_scan.stats.compileRefused == 0,
           "with them, the generic items are read and every DDF is compiled");
