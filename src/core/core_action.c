@@ -59,6 +59,9 @@ static const ApiWriteSink s_sink = {
     .makeSchedule = CoreActor_MakeSchedule,
     .setSchedule = CoreActor_SetSchedule,
     .deleteSchedule = CoreActor_DeleteSchedule,
+    .makeResourceLink = CoreActor_MakeResourceLink,
+    .setResourceLink = CoreActor_SetResourceLink,
+    .deleteResourceLink = CoreActor_DeleteResourceLink,
 };
 
 const ApiWriteSink *CoreAction_Sink(void)

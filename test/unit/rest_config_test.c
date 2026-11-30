@@ -79,6 +79,8 @@ static void testConfig(void)
 static void testFullState(void)
 {
     static const char head[] = "{\"config\":{\"UTC\":";
+    ModelResourceLinkInput link;
+    ModelResourceLinkRefusal refusal;
     JsonWrite out;
     DcStr text;
 
@@ -88,6 +90,16 @@ static void testFullState(void)
               strstr(s_json, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{},\"rules\":{},\"schedules\":{},"
                              "\"sensors\":{}}") != 0,
           "the full state: config, then each resource in a QMap's order, empty ones as objects");
+
+    Dc_memset(&link, 0, sizeof(link));
+    link.name = DC_STR("\"n\"");
+    (void)ModelResourceLinks_Make(&s_model.resourceLinks, &link, DC_STR("KEY"), &refusal);
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestConfigApi_FullState(&s_reads, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
+              strstr(s_json, "\"resourcelinks\":{\"1\":{\"classid\":0,\"description\":\"\",\"links\":[],\"name\":"
+                             "\"n\",\"owner\":\"KEY\",\"recycle\":false,\"type\":\"Link\"}},\"rules\":{}") != 0,
+          "a resource link there: in the full state by its id, as GET /resourcelinks lists it");
 }
 
 int main(void)

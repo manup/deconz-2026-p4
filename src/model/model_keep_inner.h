@@ -35,6 +35,10 @@ DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept);
 /* legacy's schedules: each row's id and JSON, into the pool */
 DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept);
 
+/* deCONZ v2's resourcelinks: each row's id and JSON, by its id's number, into the pool; every id
+   of the table held */
+DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept);
+
 /* 1 when sensors has the columns a sensor's row is read by; with write, every column legacy's saveDb
    writes, which its older versions add themselves, as nodes'. */
 int ModelKeepInner_HasSensorColumns(SqlDb *db, int write);

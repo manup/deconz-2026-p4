@@ -40,10 +40,11 @@ typedef struct ApiStateFound
     const ModelScene *scene;
     const Rule *rule;
     const Schedule *schedule;
+    const ModelResourceLink *resourceLink;
 } ApiStateFound;
 
-/* 1 and *out when the object route names is there: its light, sensor, group, scene, rule or
-   schedule; of a list or the config, 1. */
+/* 1 and *out when the object route names is there: its light, sensor, group, scene, rule, schedule
+   or resource link; of a list or the config, 1. */
 int ApiState_Find(const ApiState *state, const ApiRoute *route, ApiStateFound *out);
 
 #endif /* API_STATE_H */

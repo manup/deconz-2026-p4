@@ -208,6 +208,8 @@ void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
         apiRouteList(API_ROUTE_RULES, API_ROUTE_RULE, parts, count, method, out);
     else if (DcStr_EqualText(resource, "schedules"))
         apiRouteList(API_ROUTE_SCHEDULES, API_ROUTE_SCHEDULE, parts, count, method, out);
+    else if (DcStr_EqualText(resource, "resourcelinks"))
+        apiRouteList(API_ROUTE_RESOURCELINKS, API_ROUTE_RESOURCELINK, parts, count, method, out);
     else if (DcStr_EqualText(resource, "config") && count == 0)
         apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, 0));
 }
@@ -229,6 +231,7 @@ static int apiRouteIdNamed(const ApiRoute *route)
     case API_ROUTE_SCENE_RECALL:
     case API_ROUTE_RULE:
     case API_ROUTE_SCHEDULE:
+    case API_ROUTE_RESOURCELINK:
         return route->hasId;
 
     default:

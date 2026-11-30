@@ -100,6 +100,21 @@ static int apiWriteRouteScheduleWrite(ApiWrite *write, const ApiRoute *route, Ht
     return ApiWriteSchedule_Set(write, route->id, body);
 }
 
+static int apiWriteRouteResourceLinkWrite(ApiWrite *write, const ApiRoute *route, HttpMethod method, DcStr owner,
+                                          DcStr body)
+{
+    if (route->kind == API_ROUTE_RESOURCELINKS)
+    {
+        ApiWriteResourceLink_Create(write, owner, body);
+        return 1;
+    }
+
+    if (method == HTTP_METHOD_DELETE)
+        return ApiWriteResourceLink_Delete(write, route->id);
+
+    return ApiWriteResourceLink_Set(write, route->id, body);
+}
+
 /* a light's state, the light of its id or its uniqueid */
 static int apiWriteRouteLightState(ApiWrite *write, const ApiRoute *route, DcStr body)
 {
@@ -143,6 +158,10 @@ int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in, const ApiRoute *rou
     case API_ROUTE_SCHEDULES:
     case API_ROUTE_SCHEDULE:
         return apiWriteRouteScheduleWrite(write, route, method, body);
+
+    case API_ROUTE_RESOURCELINKS:
+    case API_ROUTE_RESOURCELINK:
+        return apiWriteRouteResourceLinkWrite(write, route, method, key, body);
 
     case API_ROUTE_CONFIG:
         ApiWriteConfig_Put(write, body);

@@ -535,6 +535,35 @@ static void testScheduleRows(SqlDb *db)
           "deleted: its row deleted");
 }
 
+/* resource links' rows: read by their ids' number, their JSON as written; a row of an id that is no
+   number left out, every number's id held, a row of no JSON's too; written with a quote bound,
+   replaced, deleted */
+static void testResourceLinkRows(SqlDb *db)
+{
+    static const char phoscon[] = "{\"classid\":3001,\"description\":\"Resourcelink for switch rule\","
+                                  "\"links\":[\"/groups/1\",\"/sensors/2\"],\"name\":\"opt_x\",\"owner\":\"12345\","
+                                  "\"recycle\":false,\"type\":\"Link\"}";
+    static const char quoted[] = "{\"name\":\"O'Neil\"}";
+    const ModelKeptResourceLinks *links = &s_kept.resourceLinks;
+
+    CHECK(Sql_Exec(db, "INSERT INTO resourcelinks (id, json) VALUES ('10', '{\"name\":\"ten\"}'), "
+                       "('x', '{}'), ('05', '{}'), ('7', NULL), ('3', '{\"name\":')") == DC_OK &&
+              ModelKeep_WriteResourceLink(db, 2, DcStr_Make(phoscon, sizeof(phoscon) - 1), 0) == DC_OK,
+          "rows as deCONZ v2 and Phoscon's app leave them, one written");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && links->count == 3 && links->ids[0] == 2 && links->ids[1] == 3 &&
+              links->ids[2] == 10 && links->length[0] == sizeof(phoscon) - 1 &&
+              Dc_memcmp(links->pool + links->at[0], phoscon, sizeof(phoscon) - 1) == 0 && links->dropped == 3,
+          "read by their ids' number, the JSON as written; ids x and 05 and a row of no JSON left out, counted");
+    CHECK((links->held[0] & 0x8c) == 0x8c && (links->held[1] & 0x04) == 0x04 && (links->held[0] & 0x20) == 0,
+          "every id that is a number held, 7's of no JSON among them; 05 not, being no id deCONZ v2 draws");
+    CHECK(ModelKeep_WriteResourceLink(db, 2, DcStr_Make(quoted, sizeof(quoted) - 1), 0) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM resourcelinks WHERE id = '2' AND json = '{\"name\":\"O''Neil\"}'") == 1,
+          "written again: replaced, a quote bound");
+    CHECK(ModelKeep_WriteResourceLink(db, 2, DC_STR(""), 1) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM resourcelinks WHERE id = '2'") == 0,
+          "deleted: its row deleted");
+}
+
 /* a rule's row: written new with its owner, read back without it, updated leaving it */
 static void testRuleRows(SqlDb *db)
 {
@@ -821,6 +850,7 @@ int main(void)
         testLights(db);
         testSceneRows(db);
         testScheduleRows(db);
+        testResourceLinkRows(db);
         testRuleRows(db);
         testGroupRow(db);
         testSensors(db);

@@ -32,6 +32,7 @@
 #include "rest_sensors_api.h"
 #include "rest_groups_api.h"
 #include "rest_rules_api.h"
+#include "rest_resourcelinks_api.h"
 #include "rest_schedules_api.h"
 #include "rest_aps.h"
 #include "rest_keys.h"
@@ -292,6 +293,7 @@ static const RestRouteRow s_resources[] = {
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
     { "groups", RestGroupsApi_Call, 0 },
     { "lights", RestLightsApi_Call, 0 },
+    { "resourcelinks", RestResourceLinksApi_Call, 0 },
     { "rules", RestRulesApi_Call, 0 },
     { "schedules", RestSchedulesApi_Call, 0 },
     { "sensors", RestSensorsApi_Call, 0 },

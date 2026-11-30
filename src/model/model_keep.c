@@ -33,6 +33,7 @@ static const char s_schema[] =
     "CREATE TABLE IF NOT EXISTS scenes (gsid TEXT PRIMARY KEY, gid TEXT, sid TEXT, name TEXT, transitiontime TEXT, "
     "lights TEXT);"
     "CREATE TABLE IF NOT EXISTS schedules (id TEXT PRIMARY KEY, json TEXT);"
+    "CREATE TABLE IF NOT EXISTS resourcelinks (id TEXT PRIMARY KEY, json TEXT);"
     "CREATE TABLE IF NOT EXISTS rules (rid TEXT PRIMARY KEY, name TEXT, created TEXT, etag TEXT, lasttriggered TEXT, "
     "owner TEXT, status TEXT, timestriggered TEXT, actions TEXT, conditions TEXT, periodic TEXT);"
     "CREATE TABLE IF NOT EXISTS dev_resource_items ( device_id TEXT REFERENCES devices(id) ON DELETE CASCADE, item "
@@ -735,6 +736,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = ModelKeepInner_ReadRules(db, out);
+
+    if (status == DC_OK)
+        status = ModelKeepInner_ReadResourceLinks(db, out);
 
     if (status == DC_OK)
         status = modelKeepReadNodes(db, out);

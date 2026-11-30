@@ -117,6 +117,13 @@ uint16_t CoreActor_MakeSchedule(DcStr body, ScheduleFault *fault);
 int CoreActor_SetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out);
 int CoreActor_DeleteSchedule(uint16_t id);
 
+/* A client's calls of the resource links (model_resourcelink.h), each its row written; a link's
+   owner the key of the call that made it. */
+uint16_t CoreActor_MakeResourceLink(const ModelResourceLinkInput *input, DcStr owner,
+                                    ModelResourceLinkRefusal *refusal);
+ModelResourceLinkRefusal CoreActor_SetResourceLink(uint16_t id, const ModelResourceLinkInput *input);
+int CoreActor_DeleteResourceLink(uint16_t id);
+
 /* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the
    key of the call that made it. */
 const Rules *CoreActor_Rules(void);

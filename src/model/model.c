@@ -429,6 +429,7 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms)
     (void)DcAtoms_Add(atoms, DC_STR("attr/name"), &model->names.name);
     ModelRestIds_Init(&model->lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&model->sensors, MODEL_REST_ID_AFTER_LARGEST);
+    ModelResourceLinks_Init(&model->resourceLinks);
 
     for (i = 0; i < MODEL_CASCADE_MAX; i++)
     {

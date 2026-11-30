@@ -52,6 +52,8 @@ typedef enum ApiRouteKind
     API_ROUTE_RULE,                     /* GET, PUT and DELETE /rules/<id> */
     API_ROUTE_SCHEDULES,                /* GET and POST /schedules */
     API_ROUTE_SCHEDULE,                 /* GET, PUT and DELETE /schedules/<id> */
+    API_ROUTE_RESOURCELINKS,            /* GET and POST /resourcelinks */
+    API_ROUTE_RESOURCELINK,             /* GET, PUT and DELETE /resourcelinks/<id> */
     API_ROUTE_CONFIG                    /* GET and PUT /config */
 } ApiRouteKind;
 
@@ -71,7 +73,8 @@ typedef struct ApiRoute
    them, a leading slash among them; 0 for more parts than it holds. */
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
-/* 0 when route names a light, a group, a scene, a rule or a schedule by text that is no id;
+/* 0 when route names a light, a group, a scene, a rule, a schedule or a resource link by text that
+   is no id;
    else 1. A scene's next or prev counts as an id for a recall only. */
 int ApiRoute_IsNamed(const ApiRoute *route);
 

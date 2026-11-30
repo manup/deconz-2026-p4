@@ -161,10 +161,17 @@ target_include_directories(deconz_zdp PUBLIC src/zdp)
 target_link_libraries(deconz_zdp PUBLIC deconz_base)
 deconz_target_rules(deconz_zdp)
 
-add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_keep_group.c src/model/model_keep_rule.c src/model/model_keep_sensor.c src/model/model_group.c src/model/model_scene.c src/model/model_rest_id.c src/model/model_virtual.c src/model/model_neighbor.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
+add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_keep_group.c src/model/model_keep_rule.c src/model/model_keep_resourcelink.c src/model/model_keep_sensor.c src/model/model_group.c src/model/model_scene.c src/model/model_resourcelink.c src/model/model_rest_id.c src/model/model_virtual.c src/model/model_neighbor.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
 target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_zdp deconz_store deconz_json)
 deconz_target_rules(deconz_model)
+
+# the resource links a build keeps, deCONZ v2's 100 unless it asks for another count (model_resourcelink.h)
+set(DECONZ_RESOURCELINKS_MAX "" CACHE STRING "the REST API's resource links at most; empty: 100")
+
+if (DECONZ_RESOURCELINKS_MAX)
+    target_compile_definitions(deconz_model PUBLIC MODEL_RESOURCELINKS_MAX=${DECONZ_RESOURCELINKS_MAX})
+endif ()
 
 add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/device/bind_round.c src/device/item_read.c src/device/state_change.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_request.c src/device/device_parse.c src/device/device_tag.c src/device/device_stamp.c src/device/device_neighbors.c)
 target_include_directories(deconz_device PUBLIC src/device)
@@ -204,7 +211,7 @@ deconz_target_rules(deconz_api_state)
 add_library(deconz_api_write STATIC src/api_write/api_write.c src/api_write/api_write_light.c
             src/api_write/api_write_group.c src/api_write/api_write_scene.c
             src/api_write/api_write_sensor.c src/api_write/api_write_rule.c
-            src/api_write/api_write_schedule.c src/api_write/api_write_config.c
+            src/api_write/api_write_schedule.c src/api_write/api_write_resourcelink.c src/api_write/api_write_config.c
             src/api_write/api_write_route.c)
 target_include_directories(deconz_api_write PUBLIC src/api_write)
 target_link_libraries(deconz_api_write PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_model
@@ -288,7 +295,7 @@ target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_builtin)
 
-add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_config_api.c src/rest/rest_id.c src/rest/rest_resource_json.c src/rest/rest_lights.c src/rest/rest_lights_api.c src/rest/rest_sensors.c src/rest/rest_sensors_api.c src/rest/rest_groups.c src/rest/rest_groups_api.c src/rest/rest_schedules.c src/rest/rest_schedules_api.c src/rest/rest_rules.c src/rest/rest_rules_api.c src/rest/rest_aps.c src/rest/rest_actor.c)
+add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_config_api.c src/rest/rest_id.c src/rest/rest_resource_json.c src/rest/rest_lights.c src/rest/rest_lights_api.c src/rest/rest_sensors.c src/rest/rest_sensors_api.c src/rest/rest_groups.c src/rest/rest_groups_api.c src/rest/rest_schedules.c src/rest/rest_schedules_api.c src/rest/rest_resourcelinks.c src/rest/rest_resourcelinks_api.c src/rest/rest_rules.c src/rest/rest_rules_api.c src/rest/rest_aps.c src/rest/rest_actor.c)
 target_include_directories(deconz_rest PUBLIC src/rest)
 target_link_libraries(deconz_rest PUBLIC deconz_core deconz_http deconz_store)
 deconz_target_rules(deconz_rest)

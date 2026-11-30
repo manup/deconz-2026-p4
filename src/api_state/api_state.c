@@ -52,6 +52,10 @@ int ApiState_Find(const ApiState *state, const ApiRoute *route, ApiStateFound *o
         out->schedule = Schedules_Find(state->schedules, route->id);
         return out->schedule != 0;
 
+    case API_ROUTE_RESOURCELINK:
+        out->resourceLink = ModelResourceLinks_Find(&model->resourceLinks, route->id);
+        return out->resourceLink != 0;
+
     default:
         return route->kind != API_ROUTE_NONE;
     }

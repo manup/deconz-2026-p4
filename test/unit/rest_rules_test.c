@@ -152,6 +152,11 @@ static void testMake(void)
                           "action on a unsupported resource\",\"type\":608}}]"),
           "an action on a resource legacy takes not (608)");
     CHECK(testMakeRefused("{\"name\": \"x\", \"conditions\": [" TEST_CONDITION "], \"actions\": [{\"address\": "
+                          "\"/resourcelinks/1\", \"method\": \"PUT\", \"body\": {}}]}",
+                          "[{\"error\":{\"address\":\"/resourcelinks/1\",\"description\":\"Rule actions contain errors "
+                          "or an action on a unsupported resource\",\"type\":608}}]"),
+          "an action on a resource link (608), as deCONZ v2's checkActions has no such resource");
+    CHECK(testMakeRefused("{\"name\": \"x\", \"conditions\": [" TEST_CONDITION "], \"actions\": [{\"address\": "
                           "\"http://x/y\", \"method\": \"POST\", \"body\": {}}]}",
                           "[{\"error\":{\"address\":\"http://x/y\",\"description\":\"Rule actions contain errors or an "
                           "action on a unsupported resource\",\"type\":608}}]"),

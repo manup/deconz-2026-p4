@@ -11,6 +11,7 @@
 #include "dc_mem.h"
 #include "rest_groups.h"
 #include "rest_rules.h"
+#include "rest_resourcelinks.h"
 #include "rest_schedules.h"
 #include "rest_lights.h"
 #include "rest_sensors.h"
@@ -100,13 +101,6 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-static void restConfigEmpty(JsonWrite *out, DcStr name)
-{
-    JsonWrite_Key(out, name);
-    JsonWrite_ObjectBegin(out);
-    JsonWrite_ObjectEnd(out);
-}
-
 void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
 {
     /* in a QMap's order of the resources */
@@ -117,7 +111,8 @@ void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
     RestGroups_List(reads->state->model, out);
     JsonWrite_Key(out, DC_STR("lights"));
     RestLights_List(reads->state->model, out);
-    restConfigEmpty(out, DC_STR("resourcelinks"));
+    JsonWrite_Key(out, DC_STR("resourcelinks"));
+    RestResourceLinks_List(&reads->state->model->resourceLinks, out);
     JsonWrite_Key(out, DC_STR("rules"));
     RestRules_List(reads->state->rules, out);
     JsonWrite_Key(out, DC_STR("schedules"));

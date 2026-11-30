@@ -61,6 +61,7 @@
 #include "model_group.h"
 #include "model_rest_id.h"
 #include "model_scene.h"
+#include "model_resourcelink.h"
 #include "model_virtual.h"
 #include "model_uid.h"
 #include "zdp_codec.h"
@@ -212,6 +213,20 @@ typedef struct ModelKeptSchedules
     uint32_t dropped;                   /* beyond the rows or the pool, or an id not a number */
 } ModelKeptSchedules;
 
+/* deCONZ v2's resourcelinks rows, each its id and its JSON as it was written, by its id's number;
+   every id the table holds, a row's not taken among them */
+typedef struct ModelKeptResourceLinks
+{
+    uint32_t count;
+    uint16_t ids[MODEL_RESOURCELINKS_MAX];
+    uint32_t at[MODEL_RESOURCELINKS_MAX];
+    uint32_t length[MODEL_RESOURCELINKS_MAX];
+    char pool[MODEL_RESOURCELINK_POOL_BYTES];
+    uint32_t poolUsed;
+    uint8_t held[MODEL_RESOURCELINK_IDS / 8];
+    uint32_t dropped;                   /* beyond the rows or the pool, past a link's length, or an id not a number */
+} ModelKeptResourceLinks;
+
 #define MODEL_KEEP_RULES_MAX 500             /* legacy's rules rows */
 #define MODEL_KEEP_RULES_POOL (192u * 1024u)  /* their conditions and actions */
 
@@ -253,6 +268,7 @@ typedef struct ModelKept
     ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */
     ModelKeptSchedules schedules;
     ModelKeptRules rules;
+    ModelKeptResourceLinks resourceLinks;
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */
     ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
     uint32_t virtualCount;              /* sensors' virtual sensors, by their type: CLIP…, Daylight */
@@ -305,6 +321,10 @@ DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row);
 /* A schedule's row of schedules, as legacy's saveDb writes one: its id and its JSON, the
    row replaced; a deleted one's row deleted. */
 DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted);
+
+/* A resource link's row of resourcelinks, as deCONZ v2's saveDb writes one: its id and its JSON,
+   the row replaced; a deleted one's row deleted. */
+DcStatus ModelKeep_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isDeleted);
 
 /* A scene's row of scenes, as legacy's saveDb writes one: gsid "0x" and its group's address
    and its id in hex, gid and sid, its name, its transition time and its lights as legacy's

@@ -31,6 +31,7 @@
 #define API_WRITE_COMMANDS_MAX 8     /* on, bri, a loop stopped, a colour, a loop, an alert, a loop stopped, off */
 #define API_WRITE_PARAMS_MAX (API_WRITE_COMMANDS_MAX * 2)   /* their parameters: xy's three the most */
 #define API_WRITE_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
+#define API_WRITE_NUMBER_MAX 352     /* a double in fixed notation, its longest */
 #define API_WRITE_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
 
 /* What one answer of a write tells. */
@@ -69,6 +70,14 @@ typedef struct ApiWriteRuleBody
     char statusRaw[API_WRITE_RULE_RAW_MAX];
     uint32_t statusRawLength;
 } ApiWriteRuleBody;
+
+/* A resource link call's values as deCONZ v2 writes them, each of the body's text or of this. */
+typedef struct ApiWriteResourceLinkBody
+{
+    ModelResourceLinkInput input;
+    char classid[API_WRITE_NUMBER_MAX];
+    char links[MODEL_RESOURCELINK_TEXT_MAX];
+} ApiWriteResourceLinkBody;
 
 /* Where a write's effects go: the core's calls, the same for the REST API and for a rule's or a
    schedule's action. Every entry a write reaches is required. */
@@ -126,6 +135,11 @@ typedef struct ApiWriteSink
     uint16_t (*makeSchedule)(DcStr body, ScheduleFault *fault);
     int (*setSchedule)(uint16_t id, DcStr body, ScheduleSetResult *out);
     int (*deleteSchedule)(uint16_t id);
+    /* a resource link made: its id, or 0 and *refusal */
+    uint16_t (*makeResourceLink)(const ModelResourceLinkInput *input, DcStr owner,
+                                 ModelResourceLinkRefusal *refusal);
+    ModelResourceLinkRefusal (*setResourceLink)(uint16_t id, const ModelResourceLinkInput *input);
+    int (*deleteResourceLink)(uint16_t id);
 } ApiWriteSink;
 
 /* What a write reads and where its effects go: the core's, the same for the REST API and for a
@@ -145,7 +159,8 @@ typedef struct ApiWrite
     ApiWriteAnswer answers[API_WRITE_ANSWERS_MAX];
     JsonKeys keys;
     JsonKeys inner;                         /* an object of the body's, a sensor's config or state */
-    JsonParseToken tokens[API_WRITE_TOKENS];  /* a body read whole, or a list of its */
+    JsonParseToken tokens[MODEL_RESOURCELINK_TOKENS];   /* a body read whole, or a list of its: a resource
+                                                           link's all, any other's API_WRITE_TOKENS */
     uint32_t commandCount;
     DeviceCommandIn commands[API_WRITE_COMMANDS_MAX];
     DeviceTarget params[API_WRITE_PARAMS_MAX];
@@ -159,6 +174,7 @@ typedef struct ApiWrite
                                                uniqueid: a light's or a sensor's answers name it so */
     ApiWriteRuleBody rule;
     ScheduleSetResult schedule;             /* a schedule's PUT's keys */
+    ApiWriteResourceLinkBody resourceLink;
 } ApiWrite;
 
 /* The write of route by method carried out: 1, its answers and status in write. 0, nothing done,

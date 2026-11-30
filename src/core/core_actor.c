@@ -57,6 +57,11 @@ typedef struct CoreActorSave
     uint8_t isScheduleDeleted;
     uint32_t scheduleLength;
     char scheduleText[SCHEDULE_TEXT_MAX];
+    int hasResourceLink;            /* a resource link's row to write, or to delete */
+    uint16_t resourceLinkId;
+    uint8_t isResourceLinkDeleted;
+    uint32_t resourceLinkLength;
+    char resourceLinkText[MODEL_RESOURCELINK_TEXT_MAX];
     int hasVirtual;
     ModelKeptVirtualWrite virtual;
     uint16_t deleteSensor;          /* a sensor deleted alone, its row to delete; 0: none */
@@ -509,6 +514,44 @@ static void coreActorRestoreSchedules(void)
     }
 }
 
+/* deCONZ v2's resourcelinks rows taken back, every id the table holds kept from being given */
+static void coreActorRestoreResourceLinks(void)
+{
+    const ModelKeptResourceLinks *kept = &s_coreActor.kept.resourceLinks;
+    uint32_t i;
+
+    ModelResourceLinks_HoldIds(&s_coreActor.model.resourceLinks, kept->held);
+
+    for (i = 0; i < kept->count; i++)
+        (void)ModelResourceLinks_Restore(&s_coreActor.model.resourceLinks, kept->ids[i],
+                                         DcStr_Make(kept->pool + kept->at[i], kept->length[i]));
+}
+
+uint16_t CoreActor_MakeResourceLink(const ModelResourceLinkInput *input, DcStr owner,
+                                    ModelResourceLinkRefusal *refusal)
+{
+    uint16_t id = ModelResourceLinks_Make(&s_coreActor.model.resourceLinks, input, owner, refusal);
+
+    coreActorArm(coreActorNowMs());
+    return id;
+}
+
+ModelResourceLinkRefusal CoreActor_SetResourceLink(uint16_t id, const ModelResourceLinkInput *input)
+{
+    ModelResourceLinkRefusal refusal = ModelResourceLinks_Set(&s_coreActor.model.resourceLinks, id, input);
+
+    coreActorArm(coreActorNowMs());
+    return refusal;
+}
+
+int CoreActor_DeleteResourceLink(uint16_t id)
+{
+    int isDeleted = ModelResourceLinks_Delete(&s_coreActor.model.resourceLinks, id);
+
+    coreActorArm(coreActorNowMs());
+    return isDeleted;
+}
+
 const Schedules *CoreActor_Schedules(void)
 {
     return &s_coreActor.schedules;
@@ -889,6 +932,11 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
         status = ModelKeep_WriteSchedule(db, save->scheduleId, save->scheduleText, save->scheduleLength,
                                          save->isScheduleDeleted);
 
+    if (status == DC_OK && save->hasResourceLink)
+        status = ModelKeep_WriteResourceLink(db, save->resourceLinkId,
+                                             DcStr_Make(save->resourceLinkText, save->resourceLinkLength),
+                                             save->isResourceLinkDeleted);
+
     if (status == DC_OK && save->hasVirtual)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
@@ -949,6 +997,41 @@ static int coreActorSaveSchedule(CoreActorSave *save)
         if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
         {
             Schedules_Saved(&s_coreActor.schedules, schedule);
+            s_coreActor.isSaving = 1;
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
+
+/* a resource link's row, 1 when one was due; a deleted one's entry freed once its delete is with the
+   store */
+static int coreActorSaveResourceLink(CoreActorSave *save)
+{
+    ModelResourceLinks *links = &s_coreActor.model.resourceLinks;
+    ModelResourceLink *link;
+    DcStr text;
+    uint32_t i;
+
+    for (i = 0; i < MODEL_RESOURCELINKS_MAX; i++)
+    {
+        link = &links->entries[i];
+
+        if (link->id == 0 || !link->isSaveDue)
+            continue;
+
+        text = ModelResourceLinks_Text(links, link);
+        save->resourceLinkId = link->id;
+        save->isResourceLinkDeleted = link->isDeleted;
+        save->resourceLinkLength = text.length;
+        Dc_memcpy(save->resourceLinkText, text.text, text.length);
+        save->hasResourceLink = 1;
+
+        if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+        {
+            ModelResourceLinks_Saved(links, link);
             s_coreActor.isSaving = 1;
         }
 
@@ -1062,7 +1145,7 @@ static void coreActorSaveSensor(CoreActorSave *save)
 }
 
 /* The next row due of those not a device's, one a turn, lent to the store once no device is
-   due: a rule's, a schedule's, a scene's, a group's, then a virtual sensor's. */
+   due: a rule's, a schedule's, a resource link's, a scene's, a group's, then a virtual sensor's. */
 static void coreActorSaveRows(void)
 {
     CoreActorSave *save = &s_coreActor.lent;
@@ -1074,10 +1157,12 @@ static void coreActorSaveRows(void)
     save->hasGroup = 0;
     save->hasScene = 0;
     save->hasSchedule = 0;
+    save->hasResourceLink = 0;
     save->hasRule = 0;
     save->deleteSensor = 0;
 
-    if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveScene(save) || coreActorSaveGroup(save))
+    if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveResourceLink(save) ||
+        coreActorSaveScene(save) || coreActorSaveGroup(save))
         return;
 
     coreActorSaveSensor(save);
@@ -1105,6 +1190,7 @@ static void coreActorSaveNext(void)
         save->hasGroup = 0;
         save->hasScene = 0;
         save->hasSchedule = 0;
+        save->hasResourceLink = 0;
         save->hasRule = 0;
         save->deleteSensor = 0;
 
@@ -1158,6 +1244,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
             s_coreActor.model.scenes = s_coreActor.kept.scenes;
             coreActorRestoreSchedules();
+            coreActorRestoreResourceLinks();
             coreActorRestoreRules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.groups.isAllGroup = s_coreActor.isAllGroup;

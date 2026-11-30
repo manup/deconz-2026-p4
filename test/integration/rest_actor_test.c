@@ -46,6 +46,8 @@
 #define TEST_PROBE RT_ACTOR_TEST_FIRST
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_KEY "1234567890"
+#define TEST_LINK_PIR "{\"classid\":2020,\"description\":\"\",\"links\":[\"/groups/1\"],\"name\":\"pir\"," \
+                      "\"owner\":\"" TEST_KEY "\",\"recycle\":false,\"type\":\"Link\"}"
 #define TEST_POLICY "default-src 'self'"
 
 static const uint8_t s_index[] = "<!doctype html><title>p</title>";
@@ -154,7 +156,8 @@ static void testOnDone(int hasFailed)
     U_thread_semaphore_post(&s_test.done);
 }
 
-/* A zll.db as legacy left one: its auth table, one key in it. */
+/* A zll.db as legacy left one: its auth table, one key in it; a resource link Phoscon's app made, and
+   a row of an id that is none. */
 static int testSeed(const char *path)
 {
     SqlDb *db = 0;
@@ -165,7 +168,11 @@ static int testSeed(const char *path)
                Sql_Exec(db, "CREATE TABLE auth (apikey TEXT PRIMARY KEY, devicetype TEXT, createdate TEXT, "
                             "lastusedate TEXT, useragent TEXT)") == DC_OK &&
                Sql_Exec(db, "INSERT INTO auth VALUES ('" TEST_KEY "', 'legacy#client', '2025-01-01T00:00:00', "
-                            "'2025-01-01T00:00:00', 'curl')") == DC_OK;
+                            "'2025-01-01T00:00:00', 'curl')") == DC_OK &&
+               Sql_Exec(db, "CREATE TABLE resourcelinks (id TEXT PRIMARY KEY, json TEXT)") == DC_OK &&
+               Sql_Exec(db, "INSERT INTO resourcelinks VALUES ('3', '{\"classid\": 2020, \"links\": "
+                            "[\"/groups/1\"], \"name\": \"pir\", \"owner\": \"" TEST_KEY "\", \"recycle\": false, "
+                            "\"type\": \"Link\"}'), ('x', '{}')") == DC_OK;
 
     if (db)
         Sql_Close(db);
@@ -402,8 +409,8 @@ static void testKeys(uint16_t port, uint16_t port6)
           "GET /config: legacy's keys a client needs, in a QMap's order; no network yet, so no bridge id");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY " HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, s_stateFirst, sizeof(s_stateFirst) - 1) == 0 &&
-              strstr(body, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{},\"rules\":{},\"schedules\":{},"
-                           "\"sensors\":{}}"),
+              strstr(body, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{\"3\":" TEST_LINK_PIR "},"
+                           "\"rules\":{},\"schedules\":{},\"sensors\":{}}"),
           "GET /api/<key>: the whole state, every resource there, as Home Assistant needs them");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
                                       "Content-Length: 13\r\n\r\n{\"unlock\":60}");
@@ -468,8 +475,8 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/devices/requests/7 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "nor to be cancelled");
 
-    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/resourcelinks HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/resourcelinks\",\"description\":\"resource, /resourcelinks, not available\",\"type\":3}}]"),
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/touchlink HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/touchlink\",\"description\":\"resource, /touchlink, not available\",\"type\":3}}]"),
           "a resource this tree has not yet: legacy's resource not available");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no schedules: an empty object, as legacy's");
@@ -971,6 +978,72 @@ static const char *testCall(uint16_t port, const char *method, const char *path,
     return testAsk("127.0.0.1", port, request);
 }
 
+/* 1 when the resourcelinks table holds count rows of id */
+static int testLinkKept(const char *path, const char *id, uint32_t count)
+{
+    SqlStatement *statement = 0;
+    SqlDb *db = 0;
+    uint32_t kept = 0xffffffffu;
+
+    if (Sql_Open(path, &db) == DC_OK &&
+        Sql_Prepare(db, "SELECT count(*) FROM resourcelinks WHERE id = ?1", &statement) == DC_OK)
+    {
+        Sql_BindText(statement, 1, id);
+
+        if (Sql_Step(statement) == SQL_STEP_ROW)
+            kept = (uint32_t)Sql_ColumnInt64(statement, 0);
+    }
+
+    if (statement)
+        Sql_Finalize(statement);
+
+    if (db)
+        Sql_Close(db);
+
+    return kept == count;
+}
+
+/* /resourcelinks through the core, as homebridge-deconz keeps its own: the link of zll.db served,
+   one made at the lowest id no row holds, its owner the key, its links set, a body of no key and
+   one lacking what a POST needs, deleted, its id not given again */
+static void testResourceLinks(uint16_t port)
+{
+    const char *body;
+
+    body = testCall(port, "GET", "/resourcelinks", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "{\"3\":" TEST_LINK_PIR "}"),
+          "GET /resourcelinks: zll.db's link in deCONZ v2's order, the row of id x not");
+    body = testCall(port, "POST", "/resourcelinks",
+                    "{\"name\": \"homebridge-deconz\", \"description\": \"migration\", \"classid\": 1, "
+                    "\"links\": [\"/lights/1\", \"/sensors/2\"]}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "POST /resourcelinks: made at id 1");
+    body = testCall(port, "GET", "/resourcelinks/1", "");
+    CHECK(testIs(body, "HTTP/1.1 200",
+                 "{\"classid\":1,\"description\":\"migration\",\"links\":[\"/lights/1\",\"/sensors/2\"],"
+                 "\"name\":\"homebridge-deconz\",\"owner\":\"" TEST_KEY "\",\"recycle\":false,\"type\":\"Link\"}"),
+          "GET /resourcelinks/<id>: its owner the key that made it, as homebridge-deconz finds its own");
+    body = testCall(port, "PUT", "/resourcelinks/1", "{\"links\": [\"/lights/1\"]}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/resourcelinks/1/links\":[\"/lights/1\"]}}]"),
+          "PUT: its links set, the value as kept");
+    body = testCall(port, "PUT", "/resourcelinks/1", "{}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[]"), "PUT of no key: [], as deCONZ v2's");
+    body = testCall(port, "PUT", "/resourcelinks/9", "{\"name\": 5}");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/resourcelinks/9\","
+                                      "\"description\":\"resource, /resourcelinks/9, not available\",\"type\":3}}]"),
+          "PUT of a link not there: not available, before its body");
+    body = testCall(port, "POST", "/resourcelinks", "{\"name\": \"n\", \"owner\": \"me\"}");
+    CHECK(testIs(body, "HTTP/1.1 400",
+                 "[{\"error\":{\"address\":\"/resourcelinks/classid\",\"description\":\"invalid/missing parameters in body\","
+                 "\"type\":5}},{\"error\":{\"address\":\"/resourcelinks/links\",\"description\":\"invalid/missing "
+                 "parameters in body\",\"type\":5}}]"),
+          "POST lacking classid and links: each missing one listed, nothing else checked");
+    body = testCall(port, "DELETE", "/resourcelinks/1", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/resourcelinks/1 deleted.\"}]"), "DELETE: deCONZ v2's answer");
+    body = testCall(port, "POST", "/resourcelinks", "{\"name\": \"n\", \"classid\": 1, \"links\": []}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"2\"}}]"),
+          "made again: id 2, the deleted one's not given in the run");
+}
+
 /* /groups through the core: a group made at the lowest free address, read, renamed, listed,
    its scenes asked of a group of no lights, deleted */
 static void testGroups(uint16_t port)
@@ -1027,6 +1100,7 @@ int main(int argc, char **argv)
     testRuleFires(port);
     testSwitchRule(port);
     testGroups(port);
+    testResourceLinks(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();
@@ -1034,6 +1108,8 @@ int main(int argc, char **argv)
     CHECK(!s_test.hasFailed, "every component starts and stops");
     CHECK(testGroupKept(argv[1], "0x0001", "Hall", "deleted"),
           "the group's row as legacy writes it: its name, deleted");
+    CHECK(testLinkKept(argv[1], "2", 1) && testLinkKept(argv[1], "1", 0) && testLinkKept(argv[1], "x", 1),
+          "the link made in its row after the run, the deleted one's row deleted, the row of id x left");
     CHECK(testKeysKept(argv[1]) == 3, "the keys made, from this host and unlocked, are in the auth table after the run, beside legacy's");
     return Harness_Finish("integration.rest_actor");
 }

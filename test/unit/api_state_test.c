@@ -57,7 +57,8 @@ static uint16_t testFoundId(const ApiState *state, const char *path)
     return found.id;
 }
 
-/* group 3 and its scene 1, rule 1, schedule 1 and schedule 2 deleted */
+/* group 3 and its scene 1, rule 1, schedule 1 and schedule 2 deleted, resource link 1 and link 2
+   deleted */
 static void testInit(void)
 {
     static const char conditions[] = "[{\"address\":\"/sensors/7/state/flag\",\"operator\":\"dx\"}]";
@@ -69,6 +70,8 @@ static void testInit(void)
     RuleSink rules;
     ScheduleSink schedules;
     ScheduleFault fault;
+    ModelResourceLinkInput link;
+    ModelResourceLinkRefusal refusal;
 
     sink.event = testNoEvent;
     sink.context = 0;
@@ -88,6 +91,12 @@ static void testInit(void)
     (void)Schedules_Make(&s_schedules, DC_STR(timer), TEST_NOW, &fault);
     (void)Schedules_Make(&s_schedules, DC_STR(timer), TEST_NOW, &fault);
     (void)Schedules_Delete(&s_schedules, 2);
+
+    Dc_memset(&link, 0, sizeof(link));
+    link.name = DC_STR("\"n\"");
+    (void)ModelResourceLinks_Make(&s_model.resourceLinks, &link, DC_STR("KEY"), &refusal);
+    (void)ModelResourceLinks_Make(&s_model.resourceLinks, &link, DC_STR("KEY"), &refusal);
+    (void)ModelResourceLinks_Delete(&s_model.resourceLinks, 2);
 }
 
 int main(void)
@@ -128,5 +137,8 @@ int main(void)
     CHECK(testFound(&state, "/rules/1") && !testFound(&state, "/rules/99"), "a rule there, and one not");
     CHECK(testFound(&state, "/schedules/1") && !testFound(&state, "/schedules/2"),
           "a schedule there, and one deleted");
+    CHECK(testFound(&state, "/resourcelinks") && testFound(&state, "/resourcelinks/1") &&
+              !testFound(&state, "/resourcelinks/2") && !testFound(&state, "/resourcelinks/01"),
+          "a resource link there; one deleted, and an id of a leading zero, which no link has");
     return Harness_Finish("unit.api_state");
 }

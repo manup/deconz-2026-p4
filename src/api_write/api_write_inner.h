@@ -157,6 +157,16 @@ int ApiWriteSchedule_Set(ApiWrite *write, uint16_t id, DcStr body);
 /* DELETE /schedules/<id>: legacy's success of "/schedules/<id> deleted.". 0 for no such schedule. */
 int ApiWriteSchedule_Delete(ApiWrite *write, uint16_t id);
 
+/* POST /resourcelinks as deCONZ v2's createResourcelinks, owner the key that makes it: its id. */
+void ApiWriteResourceLink_Create(ApiWrite *write, DcStr owner, DcStr body);
+
+/* PUT /resourcelinks/<id> as deCONZ v2's updateResourcelinks. 0 for no such link. */
+int ApiWriteResourceLink_Set(ApiWrite *write, uint16_t id, DcStr body);
+
+/* DELETE /resourcelinks/<id>: deCONZ v2's success of "/resourcelinks/<id> deleted.". 0 for no such
+   link. */
+int ApiWriteResourceLink_Delete(ApiWrite *write, uint16_t id);
+
 /* PUT /config's permitjoin and unlock as legacy's putConfig takes them. */
 void ApiWriteConfig_Put(ApiWrite *write, DcStr body);
 
