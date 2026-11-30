@@ -494,6 +494,7 @@ updated with what it taught.
   (its functions unless static, its refresh interval, access, visibility and default),
   so compiling a DDF needs `generic/items` first. Compiling all of them at the start is
   63 ms and 6.2 MB for legacy's corpus, which keeps the disk off the model's thread.
+  Since 2026-11-30 a DDF is compiled when a device first asks for it (§5.9).
 - Legacy leaves a malformed report out of a binding and keeps the DDF; reading its code
   found that it also leaves out a report whose change is written as a JSON number. p4
   does the same, and such DDFs are listed to be fixed, not worked around.
@@ -596,3 +597,15 @@ updated with what it taught.
   address; the group behaviour took none of a bulb's answers on the bench, and zcl_server
   answered each with a Default Response. The APS events of the web app's stream showed it:
   a request, its answer, and a request back at the answer's time.
+
+### 5.9 Lessons from compiling a DDF when a device asks (2026-11-30)
+
+- Which generic items a DDF copies depended on when it was compiled. Compiled at the
+  start, legacy's DDFs took only the items loaded before them; compiled on demand they
+  take all, as legacy's merge after both directories gives them. `sim.model` showed it:
+  the plug's `attr/swversion` gained its generic parse, and each version answered now
+  runs a script in each of its three sub-devices.
+- A static the memory map does not name is counted as "everything else" and makes the
+  figure stale; `all.py --check` belongs in every commit's checks, not the milestone's.
+- In a non-interactive shell a background job ignores SIGINT: a test run of the program
+  is stopped with TERM.

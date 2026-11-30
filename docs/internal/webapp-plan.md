@@ -40,7 +40,7 @@ The regions, each with its owner and the constant that sizes it:
 | Region | Thread | Size | Kept today |
 | --- | --- | --- | --- |
 | the runtime's messages and allocations | any (the service's lock) | `RT_MEMORY_BYTES`, 2 MiB | used, peak, refused (`RtStats`) |
-| the DDFs and their scripts | filled before any actor runs, read only after | `MAIN_DDF_ARENA_BYTES`, 32 MiB | used, peak, refused (`Arena`) |
+| the DDFs and their scripts | the generic part before any actor runs, then each DDF on the core thread when a device first asks for it, read only after | `MAIN_DDF_ARENA_BYTES`, 8 MiB | used, peak, refused (`Arena`) |
 | a DDF script's scratch | core | `DEVICE_SCRATCH_BYTES`, 64 KiB | used, peak, refused (`Arena`) |
 | devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX` 64, `MODEL_RESOURCE_MAX` 256, `MODEL_ITEM_MAX` 2048, `DEVICE_LEARNED_MAX` 128 | used; peak new |
 | the atom table | its lock | `DcAtoms` pool and slots | `DcAtomStats` |
@@ -218,7 +218,7 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
   its size divided into suitable chunks where we can see how much is filled"): above
   the table, a band per region of bytes, its name hung left of its cells. A region is
   cut into cells of a power of two, their number growing with the square root of its
-  size (16 to 256: a region 16 times another has 4 times its cells), so the 32 MiB of
+  size (16 to 256: a region 16 times another has 4 times its cells), so the 8 MiB of
   the DDFs do not hide the 64 KiB of a script's scratch; a region not a power of two
   ends in a smaller cell. A cell is filled left to right as far as the region is used,
   and tinted beyond that as far as its peak went. That is where the bytes lie for an

@@ -68,7 +68,7 @@ def build():
     # ---- what they make
     y2 = y1 + BH + 56
     f.block(LX, y2, CW, BH, 'the compiled program',
-            'a tree in the DDF arena ' + D + ' read-only after startup', 'amb')
+            'a tree in the DDF arena ' + D + ' read-only once made', 'amb')
     f.arrow([(parseX + HW / 2.0, y1 + BH + 1), (parseX + HW / 2.0, y2 - 2)])
 
     f.block(RX, y2, CW, BH, 'scratch arena',

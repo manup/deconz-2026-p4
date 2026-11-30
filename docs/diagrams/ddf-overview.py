@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ddf in one picture: three sources read once at start, one read-only result, its readers.
+"""ddf in one picture: three sources indexed at start, each DDF compiled on the core thread when asked, its readers.
 
     python3 diagrams/ddf-overview.py --root <deconz-2026-p4>    # images/ddf-overview.png
 Brief: ddf-overview.brief.md
@@ -16,10 +16,11 @@ W = 1072
 BH = 52
 X0, X1 = 48, 788            # the module's column
 JX, JW = 874, 150           # js, beside the compile
-PATHS = ['src/ddf/ddf_scan.c', 'src/ddf/ddf_index.c', 'src/ddf/ddf_compile.c', 'src/ddf/ddf_items.c',
-         'src/ddf/ddf_commands.c', 'src/ddf/ddf_functions.c', 'src/ddf/ddf_quirks.c', 'src/js', 'devices/generic/items',
-         'devices/generic/commands', 'devices/quirks', 'src/device/device_match.c', 'src/zcl_server/zcl_server.c',
-         'src/rest/rest_devices.c', 'src/webapp/stats_actor.c']
+PATHS = ['src/ddf/ddf_scan.c', 'src/ddf/ddf_index.c', 'src/ddf/ddf_load.c', 'src/ddf/ddf_reader.c',
+         'src/ddf/ddf_compile.c', 'src/ddf/ddf_items.c', 'src/ddf/ddf_commands.c', 'src/ddf/ddf_functions.c',
+         'src/ddf/ddf_quirks.c', 'src/js', 'devices/generic/items', 'devices/generic/commands', 'devices/quirks',
+         'src/device/device_match.c', 'src/zcl_server/zcl_server.c', 'src/rest/rest_devices.c',
+         'src/webapp/stats_actor.c']
 
 
 def down(f, x, y0, y1, label=None, sub=None):
@@ -37,8 +38,9 @@ def band(f, y0, y1, label):
 
 
 def build():
-    f = figure.Fig(W, 900, 'DDF',
-                   'device descriptions, read once before any actor runs; read-only for the rest of the run')
+    f = figure.Fig(W, 960, 'DDF',
+                   'device descriptions: indexed before any actor runs, each compiled on the core thread '
+                   'when a device first asks for it')
 
     # ---- the sources
     ys = f.top + 8
@@ -54,45 +56,47 @@ def build():
     band(f, bt, bb, 'AT START, BEFORE ANY ACTOR RUNS')
     f.group(X0, bt + 26, X1 - X0, 'src/ddf/')
 
-    f.block(48, ya, 488, BH, 'ddf_scan', 'walks a directory in name order, one file at a time')
+    f.block(48, ya, 488, BH, 'ddf_scan', 'constants, the user\'s generic files, every DDF in name order')
     f.block(560, ya, 228, BH, 'ddf_items, _commands,', '_functions, _quirks: built in')
     down(f, 164, ys + BH, ya)
     down(f, 420, ys + BH, ya)
     down(f, 674, ys + BH, ya)
 
-    f.block(48, yb, 200, BH, 'ddf_index', 'which DDF is for which device')
-    f.block(272, yb, 516, BH, 'ddf_compile', 'a DDF into structs, its generic items merged in')
-    down(f, 148, ya + BH, yb, '1 identity')
-    down(f, 420, ya + BH, yb, '2 the whole DDF')
-    down(f, 674, ya + BH, yb, 'generic items, commands')
+    f.block(48, yb, 340, BH, 'ddf_index', 'which DDF is for which device, read-only')
+    f.block(412, yb, 376, BH, 'the generic part', 'items, commands, quirks: read-only')
+    down(f, 218, ya + BH, yb, 'identities')
+    down(f, 474, ya + BH, yb, 'generic files')
+    down(f, 674, ya + BH, yb)
 
-    f.block(JX, yb, JW, BH, 'js', 'the interpreter', 'tag')
-    ym = yb + BH / 2.0
+    # ---- on the core thread
+    ct = bb + 40
+    yu = ct + 34
+    yl = yu + BH + 60
+    yr = yl + BH + 60
+    cb = yr + BH + 4 + 20
+    band(f, ct, cb, 'CORE THREAD')
+    f.block(48, yu, 232, BH, 'device layer ' + D + ' zcl_server', 'match a device; follow its DDF', 'tag')
+    f.block(304, yu, 232, BH, 'REST API', "lists a resource's commands", 'tag')
+    f.block(560, yu, 228, BH, 'stats page', 'shows the compiles', 'tag')
+    down(f, 218, yb + BH, yu, 'the match')
+
+    f.block(48, yl, 740, BH, 'ddf_load', 'a DDF the first time a match asks: its file read again, refused when changed, '
+            'compiled with the generic part')
+    down(f, 164, yu + BH, yl, 'asks')
+
+    f.block(JX, yl, JW, BH, 'js', 'the interpreter', 'tag')
+    ym = yl + BH / 2.0
     f.line([(X1 + 2, ym), (JX - 2, ym)], 'f-out', 'ink', tail=True)
     f.text((X1 + JX) / 2.0, ym - 7, 'scripts', 'f-sub', 'middle')
     f.text((X1 + JX) / 2.0, ym + 15, 'programs', 'f-sub', 'middle')
 
-    # ---- the result
-    yr = bb + 40
-    f.block(48, yr, X1 - 48, BH + 4, 'the loaded DDFs',
-            'the index ' + D + ' generic items and commands ' + D + ' compiled DDFs ' + D + ' quirks', 'amb')
-    down(f, 148, yb + BH, yr)
-    down(f, 530, yb + BH, yr)
-    f.text(X1 + S4, yr + 24, 'never written again', 'f-sub')
+    f.block(48, yr, X1 - 48, BH + 4, 'the compiled DDFs',
+            'ddf_compile\'s structs, the generic items merged in, in the DDF arena', 'amb')
+    down(f, 418, yl + BH, yr, 'compiles once')
+    f.text(X1 + S4, yr + 24, 'kept, never written again,', 'f-sub')
     f.text(X1 + S4, yr + 38, 'until the program stops', 'f-sub')
 
-    # ---- on the core thread
-    ct = yr + BH + 4 + 40
-    yu = ct + 34
-    cb = yu + BH + 20
-    band(f, ct, cb, 'CORE THREAD')
-    f.block(48, yu, 232, BH, 'device layer ' + D + ' zcl_server', 'follow its DDF; answer by its quirk', 'tag')
-    f.block(304, yu, 232, BH, 'REST API', "lists a resource's commands", 'tag')
-    f.block(560, yu, 228, BH, 'stats page', 'shows what was loaded', 'tag')
-    for x in (164, 420, 674):
-        down(f, x, yr + BH + 4, yu)
-
-    ly = f.legend(cb + 34, [('amb', 'the subject: what ddf leaves behind'), ('blk', 'a part of ddf'),
+    ly = f.legend(cb + 34, [('amb', 'the subject: what ddf compiles'), ('blk', 'a part of ddf'),
                             ('tag', 'a neighbour or a source'), ('keep', "legacy's files, never edited"),
                             ('band', 'when or where it runs')])
     f.h = ly + S4

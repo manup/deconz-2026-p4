@@ -59,7 +59,7 @@ shares no code with `src/`, so a codec bug cannot cancel out between the two sid
 
 **Fixtures** are real data a suite reads, under `test/fixtures/`, each with a README
 saying where it came from: `test/fixtures/ddf/` holds legacy DDFs, unchanged, for
-`unit.ddf_scan` and `sim.model`; `test/fixtures/js/` holds one-line programs and what
+`unit.ddf_scan`, `unit.ddf_load` and `sim.model`; `test/fixtures/js/` holds one-line programs and what
 legacy's own Duktape gives for them, the expected values of `unit.js`, and every
 distinct script of legacy's DDFs with what Duktape gives for each against 18 scripted
 hosts, those of `unit.js_corpus`; `test/fixtures/items/` the values a script sets on

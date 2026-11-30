@@ -44,7 +44,7 @@ Each module is a library that links only the modules below it.
 
 **zcl** and **zdp** turn frames into fields and back: zcl the Cluster Library's, which read, write and report a device's attributes and carry its commands; zdp the device profile's, which describe a device and bind it. Both keep nothing and send nothing.
 
-**ddf** loads the device description files once at start. A description says what a device is and how to talk to it, partly in JavaScript, which **js** runs.
+**ddf** indexes the device description files at start and compiles one the first time a device needs it. A description says what a device is and how to talk to it, partly in JavaScript, which **js** runs.
 
 **store** owns the one database connection. It has no tables of its own; each actor sends the work it wants done on the database.
 

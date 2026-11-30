@@ -4,7 +4,7 @@
 
 The js module runs the JavaScript in DDFs, the files that describe how to read and drive each kind of device. It is a small interpreter for just the part of the language the DDFs use. It gives the same answers as Duktape, the engine legacy deCONZ uses, so a DDF works the same in both.
 
-![Two paths side by side. On the left, the DDF loader compiles each script once into the highlighted compiled program, a tree that stays read-only after startup. On the right, the device layer starts a run; js_run walks that same tree and asks js_native for built-ins and host objects, and js_native calls back up into the device layer for every Item, Attr or ZclFrame access. What a run makes goes into the caller's scratch arena. js_value sits under both paths.](../images/js-overview.png)
+![Two paths side by side. On the left, the DDF loader compiles each script once into the highlighted compiled program, a tree that stays read-only once made. On the right, the device layer starts a run; js_run walks that same tree and asks js_native for built-ins and host objects, and js_native calls back up into the device layer for every Item, Attr or ZclFrame access. What a run makes goes into the caller's scratch arena. js_value sits under both paths.](../images/js-overview.png)
 
 The module has no thread, no timer and no memory of its own, and keeps nothing from one run to the next.
 
@@ -20,7 +20,7 @@ The module has no thread, no timer and no memory of its own, and keeps nothing f
 
 ## Interface
 
-The **DDF loader** compiles every script at startup and keeps the programs with the DDF. A script that doesn't compile leaves its DDF without that program.
+The **DDF loader** compiles a DDF's scripts when it compiles the DDF, the first time a device asks for it, and keeps the programs with the DDF. A script that doesn't compile leaves its DDF without that program.
 
 The **device layer** runs a program whenever a device needs a value, and answers the host objects. It decides which host objects a run has, depending on what the script is for. It gets back a result, or an error saying what went wrong.
 

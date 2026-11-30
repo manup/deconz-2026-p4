@@ -2,17 +2,21 @@
 
 ## Overview
 
-ddf reads the device description files (DDFs) that say what a device is and how to talk to it. It reads them once at start and turns each one into C structs that the device layer follows for the rest of the run. It also answers which DDF fits a device.
+ddf reads the device description files (DDFs) that say what a device is and how to talk to it. At start it indexes every DDF and answers from the index which DDF fits a device. The first time a device's match asks for a DDF, ddf turns it into C structs that the device layer follows for the rest of the run.
 
-![Three rows from top to bottom. At the top are the three sources: legacy deCONZ's DDF directory, hatched as never edited; the user's DDFs; and this tree's devices/generic/, built into the program. In the middle, a band for start-up, before any actor runs, holds the parts of src/ddf/. ddf_scan walks the two directories, and ddf_items and ddf_commands load the built-in files. ddf_scan hands each file first to ddf_index for its identity, then to ddf_compile for the whole DDF. ddf_compile also takes the generic items and commands, and has js turn the DDF's scripts into programs. Index and compile both feed the highlighted loaded DDFs: the index, the generic items and commands, and the compiled DDFs, in one arena that is never written again. At the bottom, on the core thread, the device layer, the REST API and the stats page read them.](../images/ddf-overview.png)
+![Three rows from top to bottom. At the top are the three sources: legacy deCONZ's DDF directory, hatched as never edited; the user's DDFs; and this tree's devices/ generic and quirks files, built into the program. In a band for start-up, before any actor runs, ddf_scan reads constants, the user's generic files and every DDF in name order, and ddf_items, ddf_commands, ddf_functions and ddf_quirks load the built-in files. The scan hands each DDF's identity to ddf_index; the generic files make the generic part of items, commands and quirks. Both are read-only from then on. In the core thread's band below, the index serves the device layer's match. The device layer asks ddf_load for a DDF the first time it needs one: ddf_load reads the file again, refuses it when it changed, and compiles it with the generic part, js turning its scripts into programs. It compiles once into the highlighted compiled DDFs, kept until the program stops. The REST API and the stats page sit beside the device layer.](../images/ddf-overview.png)
 
-Everything ddf makes is finished before the first actor starts, and nobody writes to it after that. So the core thread reads it without copies or locks, and the device layer can keep pointers into it for the whole run.
+The index and the generic part are finished before the first actor starts, and nobody writes to them after that. A compiled DDF is made on the core thread and never written again. So the core thread reads it without copies or locks, and the device layer can keep pointers into it for the whole run.
 
 ## Parts
 
-**ddf_scan** walks a DDF directory and hands each file to the index and then the compiler. It reads the files in name order, so the order is the same on every system. That matters, because the first DDF read wins a match.
+**ddf_scan** walks a DDF directory at start and hands each file to the index. It reads the files in name order, so the order is the same on every system. That matters, because the first DDF read wins a match. It also reads each directory's constants and the user's generic items, commands and function files.
 
-**ddf_index** records which devices each DDF is for, without compiling it. Matching a device only needs the index.
+**ddf_load** compiles a DDF the first time a device's match asks for it. It reads the file again and compiles it only when its length and hash are still the index's. A DDF it cannot compile, because its file is gone or changed, the compiler refuses it or the arena is full, is kept as refused, never tried again, and left out of the match. It keeps what it compiles until the program stops.
+
+**ddf_reader** reads a DDF's file and its scripts through the platform's file calls, and holds the tokens to parse one. The scan uses it at start, ddf_load after.
+
+**ddf_index** records which devices each DDF is for, without compiling it, and its file's length and hash. Matching a device only needs the index.
 
 **ddf_compile** turns one DDF into the structs the device layer follows. Whatever a DDF's item leaves out comes from the generic item of the same name. The generic items and commands are compiled here too.
 
@@ -26,15 +30,15 @@ The parts read a DDF's JSON with the json module's parser, which the REST API us
 
 ## Interface
 
-The app runs the loading and hands the result to the core actor. The device layer asks which DDF fits a device, and ddf asks it back to run each candidate's matchexpr on the device. The REST API and the stats page only read.
+The app runs the start's loading and hands ddf_load to the core actor. The device layer asks which DDF fits a device, and ddf asks it back to run each candidate's matchexpr on the device; the device layer compiles that candidate through ddf_load first. The REST API and the stats page only read.
 
 ## How it works
 
 ### Loading
 
-![Two parts. At the top, five steps from left to right: built-in items and the device's own resource; built-in commands; the user's commands; legacy's DDFs; and the user's DDFs, after the user's own generic items. Below is the path of each DDF file from steps four and five. The file goes to ddf_index, which records which devices it is for, then to ddf_compile, and comes out as the compiled DDF kept with its index entry. The highlighted generic item of each item's name flows into the compile, as loaded so far, and fills in whatever the DDF's item leaves out. Below the compile, js turns each script into a program.](../images/ddf-loading.png)
+![Two parts. At the top, five steps of the start from left to right: the constants, legacy's then the user's; the generic items, built in then the user's; the commands and functions, built in then the user's; the quirks, built in; and the DDFs indexed, legacy's then the user's. Below, a DDF the first time a device's match asks for it: the index's entry, its path, length and hash, leads to its .json, read again; ddf_load refuses it when its text changed; ddf_compile turns it into the compiled DDF, kept until the stop. The highlighted generic item of each item's name, all of them and the user's too, flows into the compile and fills in whatever the DDF's item leaves out. Below the compile, js turns each script into a program.](../images/ddf-loading.png)
 
-A DDF copies its generic items when it is compiled. So legacy's DDFs get the built-in generic items, and only the user's DDFs also see the user's.
+Every generic item is loaded before any DDF is compiled, so every DDF, legacy's too, sees the user's generic items and constants, as legacy merges them.
 
 ### Matching
 
@@ -44,20 +48,20 @@ The first candidate read wins. A later one takes its place only when it is the u
 
 ## Rules
 
-- Keep the load order. Moving a step quietly changes which generic items the DDFs after it copy.
+- Load the whole generic part before any DDF is compiled. A compile copies the generic items there are, so one compiled earlier would lack the later ones.
 - The index, the generic items and the model share one atom table. Names are compared by atom, so a second table would quietly match nothing.
-- An index entry can lack a compiled DDF, because the compile refused it. Matching can still choose that entry, so whoever reads the result must check for a missing DDF.
+- Compile through ddf_load on the core thread only: it writes the arena and its table without a lock. A match's chosen entry is always compiled; anything else asks ddf_load whether it is.
 - Legacy deCONZ's DDFs are read unchanged, so ddf must treat them as legacy does: the same choice of DDF, the same fill-in from generic items, and a script that doesn't compile costs only its own function, never the whole DDF.
 
 ## Testing
 
 ```sh
 cd build
-ctest -R ddf     # the index, the compiler and the scan, and their fuzz replays
+ctest -R ddf     # the index, the compiler, the scan and the load, and their fuzz replays
 test/ddfscan <directory> [<manufacturer> <model> [gold|all]]
 ```
 
-ddfscan reads a DDF directory the way the program does. Given a manufacturer and a model, it also shows which DDF they match.
+ddfscan indexes a DDF directory the way the program does, then compiles every DDF in it and prints what one takes. Given a manufacturer and a model, it also shows which DDF they match.
 
 ## Related docs
 

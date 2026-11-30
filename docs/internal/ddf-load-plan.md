@@ -2,7 +2,7 @@
 
 The owner, 2026-11-30: "since you mentioned earlier we can trim the memory usage for DDFs
 by only loading for actually present devices, I'd like to explore this. please make a
-plan". A plan, not built yet.
+plan". Built 2026-11-30, as §7 says.
 
 ## 1. Today
 
@@ -149,3 +149,18 @@ The owner, 2026-11-30, on the four questions the plan put:
    no corpus suite and no option to compile everything at the start.
 4. **The matchexprs are compiled with their DDFs** ("not now"), so a candidate whose
    matchexpr is false stays compiled.
+
+## 7. Built
+
+Built 2026-11-30 as §3 to §6 say, but for these:
+
+- The reader (`ddf_reader.h`) holds the token scratch too: one for the start and the
+  compiles, which the index no longer keeps (`DdfIndex_AddFile` takes the caller's).
+- `Device_SetDdf` and `CoreActor_Init` take the load alone, which carries its index.
+- The match's test answers true, false or refused (`DdfMatchVerdict`), and
+  `DdfIndex_Drop` leaves the chosen candidate out and chooses again; both count in
+  `DdfMatch.refused`, apart from the false matchexprs.
+- `ddfscan` compiles every DDF of a directory and prints the median, the 90th percentile
+  and the largest, not every DDF's bytes.
+- At the start legacy's 484 DDFs are indexed in 75 ms; the arena holds the generic part's
+  230 KB until a device asks for a DDF.

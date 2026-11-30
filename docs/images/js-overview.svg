@@ -36,7 +36,7 @@
 <text class="f-sub" x="960" y="197">ZclFrame · Param</text>
 <rect class="f-amb" x="24" y="332" width="440" height="52" rx="2"/>
 <text class="f-aid" x="36" y="355">the compiled program</text>
-<text class="f-asub" x="36" y="371">a tree in the DDF arena · read-only after startup</text>
+<text class="f-asub" x="36" y="371">a tree in the DDF arena · read-only once made</text>
 <path class="f-out" d="M368 277 L368 330" marker-end="url(#a-ink)"/>
 <rect class="f-gap" x="608" y="332" width="440" height="52" rx="2"/>
 <text class="f-id" x="620" y="355">scratch arena</text>
