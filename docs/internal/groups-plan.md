@@ -56,7 +56,8 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
 | --- | --- |
 | `{"on": false, "bri": N}` turns the lights on (Move to Level with On/Off) | **deviation**: off, as `/lights` already is |
 | An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, as `/lights` |
-| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: `ct` taken into range, `xy` out of 0 to 1 error 7 and the call refused, as `/lights` |
+| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: `ct` taken into range, `xy` out of 0 to 1 error 7, as `/lights` |
+| `open` of the wrong type: error 7 naming `on` | **deviation**: naming `open` |
 | `ct_inc`'s success at `/action/ct`, with the group's `ct` | the same |
 | `POST /groups` takes a name of any length, PUT 32 | **deviation**: 32 both |
 | A PUT to a deleted group answered | **deviation**: resource not available (3) |
@@ -92,6 +93,9 @@ light's `config.groups`, from the groups' rows and the lights' `nodes.groups`
    Proposed: a light's or a group's next command sent once the last one's transition has
    passed, for every light; until the owner says, p4 sends a group's frames one after the
    other as the network takes them, without deCONZ v2's 50 ms between them.
+   homebridge-deconz sends such a pair with `transitiontime` 0 to a light whose
+   `capabilities.transition_block` is true, a `cap/` item its DDF may list; other clients
+   do not.
 
 The owner, 2026-11-27, of the plans as a whole: "ok proceed till finished". The
 first three questions above are built as proposed, pending the owner's confirmation, not as

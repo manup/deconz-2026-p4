@@ -39,15 +39,24 @@ The gaps an app meets in its first hour, in the order they hurt.
    `name`, `zigbeechannel`, `panid`, `fwversion`, `rfconnected`, `otauactive`,
    `networkopenduration`, `groupdelay` and deCONZ v2's other read and written keys; the
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
-   headers. `devicename` and `fwversion`, in the basic config too, which homebridge-deconz
-   needs before anything (`homebridge-plan.md` §2): the stick's name carried from p4's
-   setup to the core, the firmware's version from phoscon_zbstack's radio, asked of it as
-   numbers. `fwversion` puts the major in the third pair of digits and minor and patch in
-   the first two, so 0.3.1 is `"0x03010000"`, as homebridge-deconz reads it; `"0x00000000"`
-   until the radio answers (the owner, 2026-11-30: "yes 0x03010000 format is fine").
-   `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's.
+   headers. What homebridge-deconz checks before anything:
+   - The basic config, to a caller without a known API key (`http-plan.md` §7 step 7),
+     with no `UTC` and no `whitelist`, which the plugin reads as a key it lost.
+   - `devicename` in it and in `/config`: the radio's name the core already holds for its
+     Basic cluster (`RaspBee` for a UART). **Deviation**: always there, where deCONZ v2
+     leaves it out when its core has no name, as the plugin refuses a gateway without it.
+   - `fwversion` in `/config` alone, as deCONZ v2's: the major in the third pair of digits,
+     minor and patch in the first two, so 0.3.1 is `"0x03010000"`; `"0x00000000"` until the
+     radio answers, which the plugin takes for "not ready" at every poll (the owner,
+     2026-11-30: "yes 0x03010000 format is fine"). The numbers are asked of phoscon_zbstack
+     (`status.md` §3, Z9). deCONZ v2's own firmware has its platform in the third pair.
+   - `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's,
+     `"0000000000000000"` when none is kept, where p4 writes `""` today.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
-   own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1).
+   own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1). SSDP's answers
+   carry `GWID.phoscon.de`, which homebridge-deconz keeps an answer by; `/description.xml`
+   carries no `<deconz:info><httpsPort>` while p4 has no HTTPS listener, as the plugin
+   turns to HTTPS when it has one.
 
 ## 2. Devices: DDF parity
 
@@ -123,7 +132,7 @@ needs, and is entered in `status.md` §3.
   differs from deCONZ v2 for a user coming from it.
 
 **Out of scope**, as p4 has no place for them: the stick's firmware update (GCFFlasher),
-`/config/wifi` and homebridge (the Phoscon gateway image's), `/gateways` (compiled out
+`/config/wifi` and `/config/homebridge` (the Phoscon gateway image's), `/gateways` (compiled out
 in deCONZ v2), the Qt GUI and its DDF editor, and `POST /config/update`, `/restart` and
 `/shutdown` of the host.
 
