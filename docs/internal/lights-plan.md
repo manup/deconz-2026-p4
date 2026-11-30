@@ -59,7 +59,8 @@ Each with its suites, green in the three builds, and its parity rows.
 4. The event stream for lights, and `GET /config` as far as clients need it to find it.
 5. Colour and the rest of a light's state: `xy`, `hue`, `sat`, the steps, `alert`,
    `effect`, `colorloopspeed`, each a command file.
-6. `PUT /lights/<id>` (name), `POST /lights` and `GET /lights/new`, `PUT …/config`.
+6. `PUT /lights/<id>` (name), `POST /lights` and `GET /lights/new`, `PUT …/config`. `PUT …/config`
+   *built 2026-11-30* (`homebridge-plan.md` step 3, `unit.api_write_light_config`).
 7. Later: window coverings, Tuya, warning devices, door locks; `DELETE /lights/<id>` and
    its groups and scenes once `/groups` and scenes are served.
 

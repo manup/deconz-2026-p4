@@ -4,7 +4,7 @@
 
 `/lights` lists the gateway's lights by their ids and shows each one. A client can also switch a light, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`.
 
-![A tree of three paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. All three paths are deCONZ v2's.](../images/api-lights-paths.png)
+![A tree of four paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. PUT on /lights/<id>/config sets how the light starts and whether it takes a change while off. All four paths are deCONZ v2's.](../images/api-lights-paths.png)
 
 The three calls answer as deCONZ v2 does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
 
@@ -275,6 +275,53 @@ An error with status 200 is an entry of the answer's list. Its address is its ke
 | 200 | 5, `missing parameter, bri_inc, for parameter, wrap` | `wrap` without `bri_inc`. `colorloopspeed` without `"effect": "colorloop"` gets the same, of `effect`. The other keys are still carried out. |
 | 200 | 201, `parameter, <key>, is not modifiable. Device is set to off.` | `bri`, `bri_inc`, a colour or `effect` while the light is off, without `"on": true` in the same body, unless its `config.bri.execute_if_off` or `config.color.execute_if_off` is `true`. It comes in the key's place among the successes. |
 | 200 | 901, `Internal error, 951` | Of the whole body, the gateway couldn't take the commands just now: it comes in the place of every success, and nothing is sent. Ask again. Of one key, the light can't do it, such as `effect` on a light without a colour loop: it comes in that key's place, and the other keys are still carried out. |
+
+### Configure a light
+
+`PUT /api/<apikey>/lights/<id>/config`
+
+Sets the light's configuration: how it starts after power returns, whether it takes a brightness or a colour while off, and its limits. Each key is one of the light's `config` items, written to the light through its DDF, so a light has the keys its DDF gives it. The light reports the new value back, and `config` changes then.
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `bri` | object | `execute_if_off` and `couple_ct`, bools; `min`, `max`, a brightness, 254 at most; `on_level` and `startup`, a brightness, 254 at most, or `"previous"`; `onoff_transitiontime`, tenths of a second. |
+| `color` | object | `execute_if_off`, a bool; `ct.startup`, mired, taken into the light's range, or `"previous"`; `xy.startup`, `[x, y]` or `"previous"`; `gradient.reversed`, a bool, and `gradient.pixel_count`, a number. |
+| `on` | object | `startup`: `true`, `false` or `"previous"`. |
+| `locked`, `reversed` | bool | |
+| `speed` | number | |
+
+**Example**
+
+Let the light take a colour while it is off, as HomeKit's Adaptive Lighting asks:
+
+```http
+PUT /api/<apikey>/lights/8/config HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+Content-Length: 35
+
+{"color": {"execute_if_off": true}}
+```
+
+```json
+[{"success": {"/lights/8/config/color/execute_if_off": true}}]
+```
+
+Each key is answered at its own address, in the order of the keys' names, with the value set: a brightness above 254 as 254, a startup colour temperature as taken into the light's range, a startup `xy` to four decimals.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object, or has no keys. |
+| 404 | 3, `resource, /lights/<id>, not available` | No light has this id. |
+| 404 | 3, `resource, /lights/<id>/config, is not modifyable. Device is not managed through DDF.` | The light has no DDF. |
+| 200 | 202, `resource, /lights/<id>/config, is not modifiable. Device is not reachable.` | The light isn't reachable. This is the whole answer. |
+| 200 | 6, `parameter, <key>, not available` | The light has no such item, or the key is none of the above. |
+| 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range. A key just below `color` is named `color/<key>`. |
+| 200 | 8, `parameter, <key>, is not modifiable.` | `groups`, or an item whose value comes from the light. |
 
 ## Errors
 

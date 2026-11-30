@@ -114,6 +114,8 @@ static void apiRouteLights(const DcStr *parts, uint32_t count, HttpMethod method
         apiRouteIs(out, API_ROUTE_LIGHT, apiRouteHas(method, 1, 0, 0, 0));
     else if (count == 2 && DcStr_EqualText(parts[1], "state"))
         apiRouteIs(out, API_ROUTE_LIGHT_STATE, apiRouteIsPut(method));
+    else if (count == 2 && DcStr_EqualText(parts[1], "config"))
+        apiRouteIs(out, API_ROUTE_LIGHT_CONFIG, apiRouteIsPut(method));
 
     if (out->kind != API_ROUTE_NONE && count > 0)
         apiRouteId(parts, out);
@@ -221,6 +223,7 @@ static int apiRouteIdNamed(const ApiRoute *route)
     {
     case API_ROUTE_LIGHT:
     case API_ROUTE_LIGHT_STATE:
+    case API_ROUTE_LIGHT_CONFIG:
         return route->hasId || route->idText.length >= MODEL_REST_UNIQUEID_MIN;
 
     case API_ROUTE_GROUP:

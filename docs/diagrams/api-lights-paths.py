@@ -24,10 +24,11 @@ ROWS = [
     (0, '/api/<apikey>/lights', 'GET', 'every light, by its id'),
     (1, '/<id>', 'GET', 'one light'),
     (2, '/state', 'PUT', 'switch, dim, colour, alert'),
+    (2, '/config', 'PUT', 'how it starts, works while off'),
 ]
 
-PATHS = ['src/rest/rest_lights.c', 'src/rest/rest_lights_api.c']
-SYMBOLS = ['lights', 'state']
+PATHS = ['src/rest/rest_lights.c', 'src/rest/rest_lights_api.c', 'src/api_path/api_path.c']
+SYMBOLS = ['lights', 'state', 'config']
 
 
 def build():

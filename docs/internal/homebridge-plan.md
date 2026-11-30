@@ -27,7 +27,7 @@ it in API version 1, as p4 does.
 | The WebSocket on `websocketport`: `changed` with `state`, `config` or `attr`, `added`, `deleted` | works | |
 | `PUT /lights/<id>/state` with any of `on`, `bri`, `bri_inc`, `ct`, `xy`, `hue`, `sat`, `effect`, `colorloopspeed`, `alert`, `transitiontime` in one call; a scene's recall | works | |
 | `PUT /groups/<id>/action`, a light's keys in one call | every key, each command made with the first light offered it (step 2) | works |
-| `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | error 4 | **degrades**: Adaptive Lighting waits until the light is on |
+| `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | served (step 3) | works |
 | `{bri, ct}` or `{bri, xy}` at once, from HomeKit's scenes, colour changes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
 | `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; deCONZ v2's C per device is missing (`release-plan.md` §2) | **degrades** for those devices |
 | A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | no command | **degrades**: no covering works |
@@ -107,8 +107,8 @@ Steps:
      answered; `hue`, `sat` and the colour loop left out, no member offering them. HomeKit's
      `on`, `bri` and `xy` at once: the colour taken, the brightness not, the xy stopping the
      level's move (`groups-plan.md` §4.4, open). The lights set back after.
-3. **A light's config** (degrades). `PUT /lights/<id>/config` through each item's DDF
-   `write`, as `/sensors`' config is written (`unit.api_write`, `unit.model_keep`).
+3. **A light's config** (degrades). *Built 2026-11-30.* `PUT /lights/<id>/config` through each item's DDF
+   `write`, as `/sensors`' config is written (`unit.api_write_light_config`, new).
    - Bench: light 8's `color.execute_if_off` set and set back.
    - Passes when the success and the `config` event show the value and the light reads it
      back.

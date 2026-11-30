@@ -81,6 +81,9 @@ static const TestRow s_rows[] = {
     { "/lights/5/state", HTTP_METHOD_DELETE, "light-state 5 not" },
     { "/lights/5/state", HTTP_METHOD_OPTIONS, "light-state 5 not" },
     { "/lights/5/state", HTTP_METHOD_PATCH, "light-state 5 known" },
+    { "/lights/5/config", HTTP_METHOD_GET, "light-config 5 not" },
+    { "/lights/5/config", HTTP_METHOD_PUT, "light-config 5 known" },
+    { "/lights/5/config", HTTP_METHOD_PATCH, "light-config 5 known" },
     { "/lights/5/x", HTTP_METHOD_OTHER, "none" },
     { "/lights/5/x", HTTP_METHOD_GET, "none" },
     { "/lights/5/x", HTTP_METHOD_HEAD, "none" },
@@ -425,6 +428,7 @@ static const char *const s_kinds[] = {
     [API_ROUTE_LIGHTS] = "lights",
     [API_ROUTE_LIGHT] = "light",
     [API_ROUTE_LIGHT_STATE] = "light-state",
+    [API_ROUTE_LIGHT_CONFIG] = "light-config",
     [API_ROUTE_SENSORS] = "sensors",
     [API_ROUTE_SENSORS_NEW] = "sensors-new",
     [API_ROUTE_SENSOR] = "sensor",
@@ -494,6 +498,7 @@ static void testRouted(const char *path, HttpMethod method, char *out, uint32_t 
     case API_ROUTE_LIGHTS:
     case API_ROUTE_LIGHT:
     case API_ROUTE_LIGHT_STATE:
+    case API_ROUTE_LIGHT_CONFIG:
         U_sstream_put_str(&ss, " ");
         U_sstream_put_ulonglong(&ss, route.id);
         break;

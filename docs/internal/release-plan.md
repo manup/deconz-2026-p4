@@ -14,9 +14,9 @@ The gaps an app meets in its first hour, in the order they hurt.
 1. **A group's colour.** A light's state is whole but Philips' and Müller's effects,
    `gradient`, `music_sync`, `speed` and `ontime` (2026-11-29, `lights-plan.md`). A group's
    `action` takes deCONZ v2's keys but `ontime`, `onoffcontrol`, `bri` `"stop"` and a covering's `open` (2026-11-30,
-   `homebridge-plan.md` step 2). Then a light renamed and deleted
-   (`PUT` and `DELETE /lights/<id>`), `PUT /lights/<id>/config` and a light's state in a
-   scene (`…/scenes/<sid>/lights/<lid>/state`).
+   `homebridge-plan.md` step 2), and `PUT /lights/<id>/config` its leaves (step 3). Then a
+   light renamed and deleted (`PUT` and `DELETE /lights/<id>`) and a light's state in a scene
+   (`…/scenes/<sid>/lights/<lid>/state`).
 2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's
    `meta` and buttons, which the DDF compiler skips today. Then the
    switch-to-group bindings, `devicemembership`, and `scene-called` when a switch recalls
