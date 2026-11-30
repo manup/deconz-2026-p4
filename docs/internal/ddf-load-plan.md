@@ -40,7 +40,7 @@ SHA-256.
    - The generic items, commands, functions, quirks and the device's resource file load
      as today, the user's included, before any DDF is compiled.
    - Every DDF is indexed: its pairs, status, location, matchexpr text, sleeper flag and
-     path.
+     path, and its file's length and FNV-1a hash (`DcFnv1a_64`).
    - Every DDF is therefore merged with the generic items whole and resolves the user's
      constants, as legacy does. Today a system DDF is compiled before the user's generic
      items and constants are read.
@@ -59,13 +59,12 @@ SHA-256.
      (compiled, refused, scripts, unknown functions).
    - `DcStatus DdfLoad_Device(load, entry, &device)` gives an entry's compiled DDF,
      compiling it the first time it is asked for: the file is read from its location's
-     root and its identity is indexed again into scratch. When it still equals the
-     entry's, the text is compiled with its scripts (`DdfLoad_Compile`, which the suites
-     also call with text of their own).
+     root, and when its length and hash are the index's, it is compiled with its scripts
+     (`DdfLoad_Compile`, which the suites also call with text of their own).
    - `DdfLoad_Compiled(load, entry)` gives what is compiled, never compiling.
    - The refusals, each kept on the entry, counted and not tried again:
      - **unreadable**: the file is gone;
-     - **changed**: its identity is no longer the index's;
+     - **changed**: its text is no longer the one indexed (§6.2);
      - **invalid**: the compile refused it;
      - **full** (`DC_ERR_NO_SPACE`): the arena is full.
 5. **The match compiles, `device.c` reads.**
@@ -89,6 +88,8 @@ SHA-256.
    - A full arena is a new failure: first come, first compiled, so the restored devices
      win and a model that joins later is refused.
    - The stats page shows the arena and the counts of item 4.
+   - A DDF of legacy's that no longer compiles shows when a device asks for it, as
+     item 5's log line (§6.3).
 8. **What waits for the reload** of `release-plan.md` §2:
    - Unloading. A compiled DDF stays until the stop, as legacy keeps it. Rewinding one
      means first releasing every pointer into it (items, bind rounds, parse states).
@@ -101,10 +102,9 @@ SHA-256.
   passes it) and changes it there through `pl.h`, so production code has no test path.
   - an entry is indexed and not compiled until it is asked for;
   - asked twice, it gives the same DDF and is compiled once;
-  - each refusal: unreadable (a file removed after the index), changed (its pairs
-    edited), invalid, full;
+  - each refusal: unreadable (a file removed after the index), changed (a file edited
+    after it), invalid, full;
   - a refused entry is asked twice and tried once;
-  - a file edited without changing its identity is compiled from its new text;
   - a user's entry is compiled from the user's root, with a script relative to it;
   - a user's generic item and constant reach a system DDF.
 - `unit.model`: a refused chosen candidate gives way to the next.
@@ -133,28 +133,19 @@ SHA-256.
   - the `ddf-loading` and `memory-map` figures and their page;
   - the headers of `ddf_scan.h` and `ddf_index.h`, and `main.c`'s `mainLoadDdf`.
 
-## 6. For the owner
+## 6. Decided
 
-1. **The arena's size: 8 MiB** (recommended), or 18 MiB.
-   - 8 MiB holds the generic part plus 150 DDFs at the p90 size (7.7 MB), or about 320 at
-     the mean. The static total falls from about 52 to 28 MiB today, and from about 58 to
-     34 MiB at 150 devices (`release-plan.md` §6.3).
-   - 18 MiB holds 150 of the largest.
-2. **A DDF edited after the start**, among three choices:
-   - **compiled from its new text while its identity holds**, refused as changed when it
-     does not (recommended);
-   - refused whenever its text changed, which leaves a DDF author's device without
-     resources until a restart;
-   - every DDF's text kept from the start and compiled from memory. Nothing changes under
-     it and nothing is read on the core thread, but it costs 2.3 MB, which grows with the
-     corpus.
-3. **Where a DDF of legacy's that does not compile shows**, now that the start no longer
-   compiles them all:
-   - **a suite, `corpus.ddf`**, registered when CMake is given the corpus's directory. It
-     compiles every entry through `DdfLoad_Device` and fails on any refusal (recommended);
-   - an option that compiles everything at the start;
-   - a manual `ddfscan` run.
-4. **The matchexprs compiled at the start, apart from their DDFs.** The match then
-   compiles no candidate it does not choose, and only the chosen DDF is compiled. It moves
-   the matchexpr out of `Ddf_Compile`, for 25 DDFs and a few KB saved. Not now
-   (recommended).
+The owner, 2026-11-30, on the four questions the plan put:
+
+1. **The arena is 8 MiB** ("yes lets use 8mb"). It holds the generic part plus 150 DDFs
+   at the p90 size (7.7 MB), or about 320 at the mean. The static total falls from about
+   52 to 28 MiB today, and from about 58 to 34 MiB at 150 devices (`release-plan.md`
+   §6.3).
+2. **A DDF whose text changed after the start is refused** ("always refused, I think this
+   is very unlikely to happen"), and the match chooses the next candidate. Neither
+   compiling the new text while its identity holds nor keeping every DDF's text (2.3 MB)
+   was taken.
+3. **A DDF that does not compile is logged** ("just log it") when a device asks for it:
+   no corpus suite and no option to compile everything at the start.
+4. **The matchexprs are compiled with their DDFs** ("not now"), so a candidate whose
+   matchexpr is false stays compiled.

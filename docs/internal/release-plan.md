@@ -133,7 +133,8 @@ own":
    model and devices take 4.4 MiB for 64 today and would take some 10 MiB for 150, about
    58 MiB in all: within `coding-rules.md` §4's ceiling of 64, above its aim of 32, the
    DDF arena's 32 MiB the place to win it back. A target until §1.4's sizing and the day
-   on the full bench confirm it.
+   on the full bench confirm it. The owner, 2026-11-30: the arena becomes 8 MiB, a DDF
+   compiled when a device needs it (`ddf-load-plan.md`), about 34 MiB in all.
 4. **The platforms and packages**: the platforms are the owner's of 2026-11-25, Linux
    (x86_64 and the Pi with a RaspBee on its UART) and Windows, macOS beside them as G3's
    first tier. Every one is released as source that builds and runs there; a Debian
