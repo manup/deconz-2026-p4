@@ -12,7 +12,7 @@
 #define PL_NET_H
 
 /* TCP and UDP sockets and the host's interfaces, the platform layer's own: pl_net_posix.c, or pl_net_win32.c,
-   which answers DC_ERR_UNSUPPORTED. Legacy deCONZ's n_tcp is the inspiration, not the code.
+   which answers DC_ERR_UNSUPPORTED. deCONZ v2's n_tcp is the inspiration, not the code.
 
    Every socket is non-blocking: an accept, a read or a write that would wait answers
    DC_ERR_WOULD_BLOCK, and Pl_Poll waits on many sockets at once, with a timeout, which is
@@ -91,16 +91,21 @@ DcStatus Pl_TcpRead(PlSocket *socket, uint8_t *out, uint32_t cap, uint32_t *got)
    length; DC_ERR_WOULD_BLOCK when it takes none; DC_ERR_CLOSED when the peer is gone. */
 DcStatus Pl_TcpWrite(PlSocket *socket, const uint8_t *data, uint32_t length, uint32_t *sent);
 /* A UDP socket bound to address, port 0 for one the system picks, which other sockets may bind
-   too, as every SSDP listener of a host binds 1900; joined to the IPv4 multicast group when
-   group is given, on the interface the system routes the group by, its sends to the group
-   heard by the host's own listeners too: DC_ERR_IO when it cannot be bound or joined. */
-DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *group);
+   too, as every SSDP listener of a host binds 1900: DC_ERR_IO when it cannot be bound. */
+DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address);
+/* The socket joined to an IPv4 multicast group on the interface the system routes the group by,
+   its sends to the group heard by the host's own listeners too: DC_ERR_IO when it cannot be
+   joined, as before a host has its route. */
+DcStatus Pl_UdpJoin(PlSocket *socket, const PlAddress *group);
+/* The host's address the system sends to an IPv4 address from, without sending: DC_ERR_IO when
+   there is no route to it. */
+DcStatus Pl_UdpSource(const PlAddress *to, PlAddress *out);
 /* One datagram of length octets to address: DC_OK sent whole; DC_ERR_WOULD_BLOCK when the
    system takes none now; DC_ERR_IO else. */
 DcStatus Pl_UdpSend(PlSocket *socket, const PlAddress *to, const uint8_t *data, uint32_t length);
 /* The next datagram, its first cap octets, and its sender: DC_ERR_WOULD_BLOCK when none waits. */
 DcStatus Pl_UdpReceive(PlSocket *socket, uint8_t *out, uint32_t cap, uint32_t *got, PlAddress *from);
-/* The host's IPv4 interfaces that are up, at most max of them into out: their count. */
+/* The host's IPv4 interfaces that are up and running, at most max of them into out: their count. */
 uint32_t Pl_NetInterfaces(PlInterface *out, uint32_t max);
 
 /* Closes the socket, if open. */

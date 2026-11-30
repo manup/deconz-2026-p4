@@ -16,7 +16,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <ifaddrs.h>
+#include <sys/ioctl.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -26,6 +26,8 @@
 #include <unistd.h>
 
 #include "pl_net.h"
+
+#define PL_NET_IFREQ_MAX 128      /* SIOCGIFCONF's entries read: a host's every address, the BSDs' link ones among them */
 
 /* Linux and the BSDs but macOS take it per send; macOS only per socket */
 #ifdef MSG_NOSIGNAL
@@ -536,17 +538,16 @@ DcStatus Pl_Poll(PlPoll *entries, uint32_t count, uint32_t timeoutMs, uint32_t *
     return DC_OK;
 }
 
-DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *group)
+DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address)
 {
     struct sockaddr_storage addr;
-    struct ip_mreq membership;
     socklen_t length;
     int on = 1;
     int fd;
 
     out->isOpen = 0;
 
-    if (plSockaddr(address, &addr, &length) != DC_OK || (group && group->family != PL_AF_IPV4))
+    if (plSockaddr(address, &addr, &length) != DC_OK)
         return DC_ERR_INVALID;
 
     fd = plOpen(address, SOCK_DGRAM);
@@ -554,20 +555,11 @@ DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *gr
     if (fd < 0)
         return DC_ERR_IO;
 
-    memset(&membership, 0, sizeof(membership));
-
-    if (group)
-    {
-        memcpy(&membership.imr_multiaddr.s_addr, group->octets, 4);
-        membership.imr_interface.s_addr = htonl(INADDR_ANY);
-    }
-
     if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) != 0 ||
 #ifdef SO_REUSEPORT
         setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &on, sizeof(on)) != 0 ||
 #endif
-        bind(fd, (struct sockaddr *)&addr, length) != 0 ||
-        (group && setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &membership, sizeof(membership)) != 0))
+        bind(fd, (struct sockaddr *)&addr, length) != 0)
     {
         close(fd);
         return DC_ERR_IO;
@@ -575,6 +567,50 @@ DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *gr
 
     plSetOpen(out, fd);
     return DC_OK;
+}
+
+DcStatus Pl_UdpJoin(PlSocket *socket, const PlAddress *group)
+{
+    struct ip_mreq membership;
+
+    if (!socket->isOpen || group->family != PL_AF_IPV4)
+        return DC_ERR_INVALID;
+
+    memset(&membership, 0, sizeof(membership));
+    memcpy(&membership.imr_multiaddr.s_addr, group->octets, 4);
+    membership.imr_interface.s_addr = htonl(INADDR_ANY);
+
+    if (setsockopt(plFd(socket), IPPROTO_IP, IP_ADD_MEMBERSHIP, &membership, sizeof(membership)) != 0)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+DcStatus Pl_UdpSource(const PlAddress *to, PlAddress *out)
+{
+    struct sockaddr_storage addr;
+    struct sockaddr_storage local;
+    socklen_t length;
+    socklen_t localLength = sizeof(local);
+    DcStatus status = DC_ERR_IO;
+    int fd;
+
+    if (to->family != PL_AF_IPV4 || plSockaddr(to, &addr, &length) != DC_OK)
+        return DC_ERR_INVALID;
+
+    fd = socket(AF_INET, SOCK_DGRAM, 0);
+
+    if (fd < 0)
+        return DC_ERR_IO;
+
+    /* a datagram socket's connect sends nothing; it picks the route and the source */
+    if (connect(fd, (struct sockaddr *)&addr, length) == 0 &&
+        getsockname(fd, (struct sockaddr *)&local, &localLength) == 0 && plAddress(&local, out) == DC_OK &&
+        out->family == PL_AF_IPV4 && (out->octets[0] | out->octets[1] | out->octets[2] | out->octets[3]) != 0)
+        status = DC_OK;
+
+    close(fd);
+    return status;
 }
 
 DcStatus Pl_UdpSend(PlSocket *socket, const PlAddress *to, const uint8_t *data, uint32_t length)
@@ -626,7 +662,7 @@ static uint8_t plPrefix(const struct sockaddr *mask)
     uint32_t bits;
     uint8_t prefix = 0;
 
-    if (!mask || mask->sa_family != AF_INET)
+    if (mask->sa_family != AF_INET && mask->sa_family != AF_UNSPEC)
         return 0;
 
     bits = ntohl(((const struct sockaddr_in *)(const void *)mask)->sin_addr.s_addr);
@@ -637,32 +673,75 @@ static uint8_t plPrefix(const struct sockaddr *mask)
     return prefix;
 }
 
+/* an entry's length in SIOCGIFCONF's answer: fixed on Linux, its address's own on the BSDs,
+   which packs the entries unaligned */
+static size_t plIfreqLength(const struct ifreq *entry)
+{
+#ifdef _SIZEOF_ADDR_IFREQ
+    return _SIZEOF_ADDR_IFREQ(*entry);
+#else
+    (void)entry;
+    return sizeof(struct ifreq);
+#endif
+}
+
+/* the system's list read into the caller's stack, not getifaddrs, which allocates */
 uint32_t Pl_NetInterfaces(PlInterface *out, uint32_t max)
 {
-    struct ifaddrs *list = 0;
-    struct ifaddrs *entry;
+    struct ifreq entries[PL_NET_IFREQ_MAX];
+    struct ifreq query;
+    struct ifreq entry;
+    struct ifconf list;
     struct sockaddr_storage addr;
+    size_t at;
+    size_t length;
     uint32_t count = 0;
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
 
-    if (getifaddrs(&list) != 0)
+    if (fd < 0)
         return 0;
 
-    for (entry = list; entry && count < max; entry = entry->ifa_next)
+    list.ifc_len = (int)sizeof(entries);
+    list.ifc_req = entries;
+
+    if (ioctl(fd, SIOCGIFCONF, &list) != 0)
     {
-        if (!entry->ifa_addr || entry->ifa_addr->sa_family != AF_INET || (entry->ifa_flags & IFF_UP) == 0)
+        close(fd);
+        return 0;
+    }
+
+    for (at = 0; at < (size_t)list.ifc_len && count < max; at += plIfreqLength(&entry))
+    {
+        /* copied out, as an entry may lie unaligned and run past the answer's end when short */
+        length = (size_t)list.ifc_len - at;
+
+        if (length > sizeof(entry))
+            length = sizeof(entry);
+
+        memset(&entry, 0, sizeof(entry));
+        memcpy(&entry, (const char *)entries + at, length);
+
+        if (entry.ifr_addr.sa_family != AF_INET)
             continue;
 
+        memset(&query, 0, sizeof(query));
+        memcpy(query.ifr_name, entry.ifr_name, sizeof(query.ifr_name));
+
+        if (ioctl(fd, SIOCGIFFLAGS, &query) != 0 || (query.ifr_flags & IFF_UP) == 0 ||
+            (query.ifr_flags & IFF_RUNNING) == 0)
+            continue;
+
+        out[count].isLoopback = (query.ifr_flags & IFF_LOOPBACK) != 0;
         memset(&addr, 0, sizeof(addr));
-        memcpy(&addr, entry->ifa_addr, sizeof(struct sockaddr_in));
+        memcpy(&addr, &entry.ifr_addr, sizeof(struct sockaddr_in));
 
-        if (plAddress(&addr, &out[count].address) != DC_OK)
+        if (plAddress(&addr, &out[count].address) != DC_OK || ioctl(fd, SIOCGIFNETMASK, &query) != 0)
             continue;
 
-        out[count].prefix = plPrefix(entry->ifa_netmask);
-        out[count].isLoopback = (entry->ifa_flags & IFF_LOOPBACK) != 0;
+        out[count].prefix = plPrefix(&query.ifr_addr);
         count++;
     }
 
-    freeifaddrs(list);
+    close(fd);
     return count;
 }

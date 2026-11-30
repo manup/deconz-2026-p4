@@ -13,6 +13,7 @@
    a full send buffer, the peer's close as a status and never a signal, a refused connect,
    and one poll over several sockets with its timeout. One thread. */
 
+#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "pl.h"
@@ -246,7 +247,7 @@ static void testUdp(void)
     uint32_t ready = 0;
 
     Pl_AddressParse("127.0.0.1", 9, 0, &address);
-    CHECK(Pl_UdpOpen(&first, &address, 0) == DC_OK && Pl_UdpOpen(&second, &address, 0) == DC_OK &&
+    CHECK(Pl_UdpOpen(&first, &address) == DC_OK && Pl_UdpOpen(&second, &address) == DC_OK &&
               Pl_SocketAddress(&first, &bound) == DC_OK && bound.port != 0,
           "two UDP sockets at ports the system picks");
     CHECK(Pl_UdpReceive(&first, got, sizeof(got), &length, &from) == DC_ERR_WOULD_BLOCK, "none waiting: would block");
@@ -258,10 +259,40 @@ static void testUdp(void)
     CHECK(Pl_UdpReceive(&first, got, sizeof(got), &length, &from) == DC_OK && length == sizeof(datagram) - 1 &&
               memcmp(got, datagram, length) == 0 && from.family == PL_AF_IPV4 && from.port != 0,
           "received whole, with its sender's address");
-    CHECK(Pl_UdpOpen(&beside, &bound, 0) == DC_OK, "another socket bound to the same port beside it");
+    CHECK(Pl_UdpOpen(&beside, &bound) == DC_OK, "another socket bound to the same port beside it");
     Pl_SocketClose(&beside);
     Pl_SocketClose(&second);
     Pl_SocketClose(&first);
+}
+
+/* SSDP's group joined, where the host has a route to it; the loopback's own source the
+   loopback */
+static void testMulticast(void)
+{
+    PlAddress any;
+    PlAddress group;
+    PlAddress source;
+    PlAddress loopback;
+    PlAddress ipv6;
+    PlSocket socket;
+
+    Pl_AddressParse("0.0.0.0", 7, 0, &any);
+    Pl_AddressParse("239.255.255.250", 15, 1900, &group);
+    Pl_AddressParse("127.0.0.1", 9, 1900, &loopback);
+    Pl_AddressParse("ff02::c", 7, 1900, &ipv6);
+    CHECK(Pl_UdpSource(&loopback, &source) == DC_OK && source.family == PL_AF_IPV4 && source.octets[0] == 127,
+          "the address the system sends to the loopback from: the loopback's");
+    CHECK(Pl_UdpOpen(&socket, &any) == DC_OK && Pl_UdpJoin(&socket, &ipv6) == DC_ERR_INVALID,
+          "a socket at every address; an IPv6 group refused");
+
+    /* a host with no route to the group, as a builder's sandbox, cannot join: told, not failed */
+    if (Pl_UdpSource(&group, &source) != DC_OK)
+        fprintf(stderr, "pl_net: no route to 239.255.255.250, its join left untried\n");
+    else
+        CHECK(Pl_UdpJoin(&socket, &group) == DC_OK, "joined to SSDP's group by the routed interface");
+
+    Pl_SocketClose(&socket);
+    CHECK(Pl_UdpJoin(&socket, &group) == DC_ERR_INVALID, "a closed socket joins nothing");
 }
 
 /* the host's interfaces: the loopback's among them, 127.0.0.1 of eight bits */
@@ -288,6 +319,7 @@ int main(void)
     testBothFamilies();
     testPoll();
     testUdp();
+    testMulticast();
     testInterfaces();
     return Harness_Finish("pl_net");
 }

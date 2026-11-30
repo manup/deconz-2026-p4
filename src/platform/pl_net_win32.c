@@ -100,11 +100,24 @@ DcStatus Pl_Poll(PlPoll *entries, uint32_t count, uint32_t timeoutMs, uint32_t *
     return DC_ERR_UNSUPPORTED;
 }
 
-DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address, const PlAddress *group)
+DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address)
 {
     (void)address;
-    (void)group;
     out->isOpen = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_UdpJoin(PlSocket *socket, const PlAddress *group)
+{
+    (void)socket;
+    (void)group;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_UdpSource(const PlAddress *to, PlAddress *out)
+{
+    (void)to;
+    (void)out;
     return DC_ERR_UNSUPPORTED;
 }
 
