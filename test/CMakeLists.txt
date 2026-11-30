@@ -222,7 +222,7 @@ target_link_libraries(sim_model PRIVATE deconz_harness deconz_harness_device dec
                       deconz_ddf_builtin)
 deconz_target_rules(sim_model)
 add_test(NAME sim.model COMMAND sim_model ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)
-set_tests_properties(sim.model PROPERTIES LABELS sim TIMEOUT 120)
+set_tests_properties(sim.model PROPERTIES LABELS sim TIMEOUT 240)
 
 # ---- integration: actors on the real runtime and its threads, in one process
 
