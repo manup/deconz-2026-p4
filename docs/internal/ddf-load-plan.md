@@ -8,7 +8,7 @@ plan". A plan, not built yet.
 
 At the start every DDF of both directories is indexed and compiled into the DDF arena,
 `MAIN_DDF_ARENA_BYTES`, 32 MiB of static storage. That reservation is what the budget
-counts (`coding-rules.md` §4). Measured on legacy's corpus, 2026-11-30, debug build:
+counts (`coding-rules.md` §4). Measured on legacy's corpus, 2026-11-30:
 
 | What | Bytes |
 | --- | --- |
@@ -18,15 +18,16 @@ counts (`coding-rules.md` §4). Measured on legacy's corpus, 2026-11-30, debug b
 | the bench's 9 models | 230 304 |
 | the DDFs' text, their scripts | 2 325 551, 25 891 |
 
-The arena is 12.4 MB used after the scan. `status.md` and `main.c` still say 10.8 MB.
-Compiling all 484 takes 87 ms.
+Compiling all 484 takes 87 ms. No suite compiles the corpus: `unit.ddf_scan` and
+`sim.model` read 8 fixture DDFs, so the start is the only place where a DDF of legacy's
+that no longer compiles shows.
 
 ## 2. Legacy
 
 `DeviceDescriptions::prepare` reads the manufacturer and model pairs of the devices in
-zll.db (`DB_LoadIdentifierPairs`) as load records. `readAllRawJson` reads every file of
-both locations and keeps a DDF only when one of its pairs has a record. `get` adds a
-record for a pair it does not find and reads the directories again
+zll.db (`DB_LoadIdentifierPairs`) as load records. `readAllRawJson` reads both locations'
+constants first, then every file, and keeps a DDF only when one of its pairs has a record.
+`get` adds a record for a pair it does not find and reads the directories again
 (`loadDDFAndBundlesFromDisc`), once per pair. Every DDF kept is merged with the generic
 items after both locations are read (`DDF_MergeGenericItems`), so the user's generic
 items reach the system's DDFs too. Nothing is unloaded; a DDF read again is known by its
@@ -34,83 +35,126 @@ SHA-256.
 
 ## 3. p4
 
-1. **The start indexes and compiles nothing.** Every DDF is indexed as today: its pairs,
-   status, location, matchexpr text and path. The index also keeps each file's length and
-   FNV-1a hash. The generic items, commands, functions, quirks and the device's resource
-   file load as today, all of them before any DDF is compiled.
-2. **A module `ddf_load`** (`src/ddf/`) owns the index, the scan's workspace, both roots
-   and the arena once the start is over. `DdfLoad_Device(load, entry)` gives an entry's
-   compiled DDF, compiling it the first time it is asked for: the file is read again from
-   its location's root, its length and hash are checked against the index, and it is
-   compiled with its scripts. A refusal is marked on the entry, counted by kind and logged
-   once with the path; the entry is not tried again. The kinds: changed, unreadable, not
-   compiled, arena full. Files are read through `pl.h`.
-3. **The device layer asks `ddf_load`, never the index's `device` field.** Three places
-   read that field today, and all three go through `DdfLoad_Device`:
-   - `DeviceMatch_Reads`, for the candidates whose entry has a matchexpr, since it needs
-     their `matchItems`;
-   - the matchexpr test of `DeviceMatch_Match`;
-   - `device.c`'s use of the chosen DDF.
-
-   A restored device and a joining one take the same path, so nothing like `prepare` is
-   needed. `core_log` reads what is compiled and does not compile.
-4. **Every DDF is merged with the generic items whole**, the user's included, as legacy
-   merges it. Today a system DDF is compiled before the user's generic items load and does
-   not get them.
-5. **The core thread owns the DDFs after the start.** Every reader is on it already: the
-   core actor, the REST actor and the stats actor (`architecture.md` §2). The arena and
-   the index stop being read-only once the actors run and become the core thread's; there
-   is no lock and no message. The comments and the `webapp-plan.md` row that say
-   read-only change with them.
-6. **The arena shrinks to 8 MiB.** That holds the generic part plus 150 distinct models at
-   the p90 size (7.5 MB), or about 300 at the mean. The static total falls from about 52 to
-   28 MiB today and from about 58 to 34 MiB at 150 devices (`release-plan.md` §6.3).
-   - A full arena is a new failure: the device stays without a DDF, counted and logged.
-     Today every DDF is compiled or refused before the first device arrives.
-   - The stats page shows the arena and the counts of item 2.
-7. **A compiled DDF stays until the stop**, as legacy keeps it. A deleted device leaves its
-   DDF; a run that meets more models than fit refuses the rest until a restart. Rewinding
-   one DDF means first releasing every pointer into it (items, bind rounds, parse states),
-   which is the reload work of `release-plan.md` §2.
-8. **A DDF added to a directory after the start** is not seen until a restart, as today.
-   Legacy reads the directories again on a miss. That also waits for the reload.
-
-The alternative to item 2's reading again is to keep every DDF's text from the start and
-compile from memory: no file read on the core thread and no hash. It costs 2.3 MB, which
-grows with the corpus, against at most 22 KB read once per model per run. Legacy reads on
-its main thread too, so reading again is the choice.
+1. **The start reads, indexes and compiles nothing of a DDF beyond its identity.**
+   - Both locations' `constants.json` are read before either is indexed.
+   - The generic items, commands, functions, quirks and the device's resource file load
+     as today, the user's included, before any DDF is compiled.
+   - Every DDF is indexed: its pairs, status, location, matchexpr text, sleeper flag and
+     path.
+   - Every DDF is therefore merged with the generic items whole and resolves the user's
+     constants, as legacy does. Today a system DDF is compiled before the user's generic
+     items and constants are read.
+2. **The index becomes an identity table, read-only after the start.** `DdfEntry.device`
+   and the index's token scratch leave it.
+3. **Reading a DDF with its scripts leaves the directory walk.**
+   - A reader of its own holds the file and script buffers. Its script reader takes the
+     root on each call; today it takes the scan's hidden `root`.
+   - The scan uses it at the start, and `ddf_load` keeps it.
+   - `DdfScan_Directory` indexes only (index, root, location). The user's generic items
+     get a `DdfScan_Items`, beside `DdfScan_Commands` and `DdfScan_Functions`.
+4. **A module `ddf_load`** (`src/ddf/`) is the caller's struct, initialised by
+   `DdfLoad_Init` with the index, the generic items, the arena, the reader and both roots.
+   - It keeps a table beside the index: per entry, the compiled DDF or why it was refused.
+   - It keeps its own token scratch, and the compile counts the scan keeps today
+     (compiled, refused, scripts, unknown functions).
+   - `DcStatus DdfLoad_Device(load, entry, &device)` gives an entry's compiled DDF,
+     compiling it the first time it is asked for: the file is read from its location's
+     root and its identity is indexed again into scratch. When it still equals the
+     entry's, the text is compiled with its scripts (`DdfLoad_Compile`, which the suites
+     also call with text of their own).
+   - `DdfLoad_Compiled(load, entry)` gives what is compiled, never compiling.
+   - The refusals, each kept on the entry, counted and not tried again:
+     - **unreadable**: the file is gone;
+     - **changed**: its identity is no longer the index's;
+     - **invalid**: the compile refused it;
+     - **full** (`DC_ERR_NO_SPACE`): the arena is full.
+5. **The match compiles, `device.c` reads.**
+   - `DeviceMatch_Reads` and the matchexpr test compile the candidates that have a
+     matchexpr; `DeviceMatch_Match` compiles the one it chooses.
+   - A refused candidate drops out as a false matchexpr does, and the choice is made
+     again. A user's DDF deleted mid-run thus gives way to the system's.
+   - A restored device, a joining one and a rematch take the same path; nothing like
+     `prepare` is needed.
+   - `Device_MakeResources` and `core_log` read with `DdfLoad_Compiled`.
+   - `core_log` logs a refusal once per entry, with its kind and path. It also logs the
+     start's reports that move to the compile: unknown functions and scripts that do not
+     compile. Nothing below `core` logs.
+6. **The core thread owns `ddf_load` and the arena after the start.** Every reader is on
+   it already: the core actor, the REST actor and the stats actor (`architecture.md` §2).
+   There is no lock and no message.
+7. **The arena shrinks** (§6.1). It holds the generic part, the quirks and the DDFs
+   compiled.
+   - That is the chosen DDFs plus the candidates whose matchexpr was false, which stay.
+     Of the corpus's 484 DDFs, 25 have a matchexpr, and at most 3 share a pair.
+   - A full arena is a new failure: first come, first compiled, so the restored devices
+     win and a model that joins later is refused.
+   - The stats page shows the arena and the counts of item 4.
+8. **What waits for the reload** of `release-plan.md` §2:
+   - Unloading. A compiled DDF stays until the stop, as legacy keeps it. Rewinding one
+     means first releasing every pointer into it (items, bind rounds, parse states).
+   - A DDF added to a directory after the start, which legacy finds by reading the
+     directories again on a miss.
 
 ## 4. Tests
 
-- `unit.ddf_load`, new, over a fixture directory:
+- `unit.ddf_load`, new. It copies a fixture directory into the build directory (CMake
+  passes it) and changes it there through `pl.h`, so production code has no test path.
   - an entry is indexed and not compiled until it is asked for;
   - asked twice, it gives the same DDF and is compiled once;
-  - a file changed after the index is refused as changed;
-  - an arena too small is refused as full, counted and not tried again;
-  - a user's generic item reaches a system DDF.
-- `unit.ddf_scan` indexes only. Legacy's corpus whole (484 compiled, none refused, 2396
-  evals, scripts and matchexprs) goes through `DdfLoad_Device` for every entry.
-- `unit.js_corpus`, `sim.model` and the suites that compile DDFs eagerly use that same
-  loop. `sim.model` gains a device whose DDF is compiled when it joins, the arena growing
-  by it.
+  - each refusal: unreadable (a file removed after the index), changed (its pairs
+    edited), invalid, full;
+  - a refused entry is asked twice and tried once;
+  - a file edited without changing its identity is compiled from its new text;
+  - a user's entry is compiled from the user's root, with a script relative to it;
+  - a user's generic item and constant reach a system DDF.
+- `unit.model`: a refused chosen candidate gives way to the next.
+- `unit.ddf_scan` indexes only.
+- `unit.model` and `fuzz_device_parse` give their DDFs through `DdfLoad_Compile` where
+  they set `entries[i].device` today.
+- `sim.model`'s devices compile through the device layer, never ahead in a loop: one that
+  joins and one that is restored.
 - `ddfscan` prints each DDF's compiled bytes, so §1's numbers come from the tree.
 
-## 5. Documents
+## 5. What else changes
 
-These change with the code:
-- `status.md`'s DDF row: identities at the start, the corpus compiled in the suite;
-- `webapp-plan.md`'s memory row;
-- `release-plan.md` §1.4 and §6.3;
-- `interview-parity.md`'s match rows: a DDF compiled when its pair is first asked for, as
-  legacy loads it;
-- the `ddf-loading` and `memory-map` figures and their page;
-- the headers of `ddf_scan.h` and `ddf_index.h`, and `main.c`'s `mainLoadDdf`.
+- The signatures:
+  - `Devices` holds `const DdfIndex *` for the match and `DdfLoad *` for the DDFs;
+    `Device_SetDdf` and `CoreActor_Init` take both;
+  - `StatsActorConfig.ddfArena` loses "read-only once the actors run", and its report's
+    thread becomes `core`.
+- The documents:
+  - `status.md`'s DDF rows (lines 25 and 26 give 6.2 and 10.8 MB; 12.3 MB and 2294
+    scripts are today's);
+  - `webapp-plan.md`'s memory row;
+  - `release-plan.md` §1.4 and §6.3;
+  - `interview-parity.md`'s match rows: a DDF compiled when its pair is first asked for,
+    as legacy loads it;
+  - `architecture.md`'s ddf row and `docs/architecture.md`;
+  - the `ddf-loading` and `memory-map` figures and their page;
+  - the headers of `ddf_scan.h` and `ddf_index.h`, and `main.c`'s `mainLoadDdf`.
 
 ## 6. For the owner
 
-1. **The arena's size: 8 MiB** (recommended), or 18 MiB for 150 models of the largest size.
-2. **A file changed after the start is refused** (recommended). The other way is to
-   compile its new text when its pairs still hold.
-3. **The start no longer reports a DDF that does not compile.** It shows when a device asks
-   for it; legacy's corpus is held by the suite. No option to compile everything at the
-   start (recommended).
+1. **The arena's size: 8 MiB** (recommended), or 18 MiB.
+   - 8 MiB holds the generic part plus 150 DDFs at the p90 size (7.7 MB), or about 320 at
+     the mean. The static total falls from about 52 to 28 MiB today, and from about 58 to
+     34 MiB at 150 devices (`release-plan.md` §6.3).
+   - 18 MiB holds 150 of the largest.
+2. **A DDF edited after the start**, among three choices:
+   - **compiled from its new text while its identity holds**, refused as changed when it
+     does not (recommended);
+   - refused whenever its text changed, which leaves a DDF author's device without
+     resources until a restart;
+   - every DDF's text kept from the start and compiled from memory. Nothing changes under
+     it and nothing is read on the core thread, but it costs 2.3 MB, which grows with the
+     corpus.
+3. **Where a DDF of legacy's that does not compile shows**, now that the start no longer
+   compiles them all:
+   - **a suite, `corpus.ddf`**, registered when CMake is given the corpus's directory. It
+     compiles every entry through `DdfLoad_Device` and fails on any refusal (recommended);
+   - an option that compiles everything at the start;
+   - a manual `ddfscan` run.
+4. **The matchexprs compiled at the start, apart from their DDFs.** The match then
+   compiles no candidate it does not choose, and only the chosen DDF is compiled. It moves
+   the matchexpr out of `Ddf_Compile`, for 25 DDFs and a few KB saved. Not now
+   (recommended).
