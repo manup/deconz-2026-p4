@@ -15,7 +15,6 @@
 #include "api_write_inner.h"
 #include "zcl_spec.h"
 
-#define API_WRITE_SAT_MAX 254             /* a sat of a command at most, legacy's 255 lowered to it */
 #define API_WRITE_LOOP_SPEED 25           /* legacy's colour loop speed when none is given */
 #define API_WRITE_BRI_FROM_OFF 2          /* a light that moves with on/off switched on at it, legacy's */
 

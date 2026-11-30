@@ -23,6 +23,7 @@
 #define API_WRITE_TT_MAX 0xfffe           /* a transitiontime at most, as legacy's */
 #define API_WRITE_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as legacy's */
 #define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
+#define API_WRITE_SAT_MAX 254             /* a sat of a command at most, deCONZ v2's 255 lowered to it */
 #define API_WRITE_GROUP_UID_SHORT 11      /* legacy's two lengths of a group's uniqueid */
 #define API_WRITE_GROUP_UID_LONG 14
 #define API_WRITE_BUSY_TEXT "Internal error, 951"   /* legacy's text of ERR_BRIDGE_BUSY in an internal error */

@@ -422,7 +422,7 @@ int main(void)
     s_groupRefusal = DEVICE_REFUSED_FULL;
     CHECK(!testAct("/groups/3/action", "{\"on\": false}"), "the groupcast refused: not 200, the actions end");
     s_groupRefusal = DEVICE_REFUSED_NONE;
-    CHECK(!testAct("/groups/3/action", "{\"hue\": 5}") && s_write.answers[0].type == 6, "a key not served: refused");
+    CHECK(!testAct("/groups/3/action", "{\"scene\": 5}") && s_write.answers[0].type == 6, "a key not served: refused");
     CHECK(!testAct("/groups/9/action", "{\"on\": true}") && !testAct("/groups/0/action", "{\"on\": true}"),
           "no such group, and the All group: none");
 

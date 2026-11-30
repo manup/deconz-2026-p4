@@ -474,6 +474,77 @@ static void testLongLights(void)
     CHECK(errors == 40 && testLight(3)->groupCount > 0, "each its error, none removed");
 }
 
+/* the action's colour keys and the rest of deCONZ v2's, each its generic command to the group */
+static void testColorKeys(void)
+{
+    const ModelGroupAction *action;
+
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"hue\": 300}", 200,
+                              "[{\"success\":{\"/groups/1/action/hue\":300}}]") &&
+              strcmp(s_acted, "hue=300") == 0,
+          "hue alone: Enhanced Move to Hue");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
+                              "{\"hue\": 65535, \"sat\": 255, \"transitiontime\": 5}", 200,
+                              "[{\"success\":{\"/groups/1/action/hue\":65535}},"
+                              "{\"success\":{\"/groups/1/action/sat\":254}},"
+                              "{\"success\":{\"/groups/1/action/transitiontime\":5}}]") &&
+              strcmp(s_acted, "hs=255") == 0,
+          "hue and sat: Move to Hue and Saturation of the hue's upper octet, sat's 255 as 254");
+    action = &ModelGroups_ByAddress(&s_model.groups, 1)->action;
+    CHECK(action->hue == 65535 && action->sat == 254 && Dc_streq(action->colormode, "hs"), "its action: hs");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"xy\": [0.5, 0.4]}", 200,
+                              "[{\"success\":{\"/groups/1/action/xy\":[0.5,0.4]}}]") &&
+              strcmp(s_acted, "xy=32767") == 0 && Dc_streq(action->colormode, "xy") && action->y == 26214,
+          "xy: Move to Color, its action xy");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"xy\": [1.5, 0.4]}", 400,
+                              "[{\"error\":{\"address\":\"/groups/1/action/xy\",\"description\":\"invalid "
+                              "value, [1.5,0.4], for parameter, xy\",\"type\":7}}]"),
+          "xy out of 0 to 1: invalid value and nothing sent, as a light's");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct\": 300}", 200, 0) &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct_inc\": 20}", 200,
+                                  "[{\"success\":{\"/groups/1/action/ct\":320}}]") &&
+              strcmp(s_acted, "ct/step=20") == 0,
+          "ct_inc: a step, its success at ct with the colour temperature it leaves, as deCONZ v2's");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"ct\": 300, \"ct_inc\": 5}", 400,
+                              "[{\"error\":{\"address\":\"/groups/1/action/ct_inc\",\"description\":"
+                              "\"parameter, ct_inc, is not modifiable. ct was specified.\",\"type\":8}}]"),
+          "ct_inc beside ct: not modifiable");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri_inc\": -10}", 200,
+                              "[{\"success\":{\"/groups/1/action/bri_inc\":-10}}]") &&
+              strcmp(s_acted, "bri/step=-10") == 0,
+          "bri_inc: a step, its success the step");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri_inc\": 0}", 200, 0) &&
+              strcmp(s_acted, "bri/stop") == 0,
+          "a step of 0 stops the move");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 50, \"bri_inc\": 10}", 200,
+                              "[{\"success\":{\"/groups/1/action/bri\":50}}]") &&
+              strcmp(s_acted, "bri=50") == 0,
+          "bri_inc beside bri: left out, as deCONZ v2");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"wrap\": true}", 400, 0) &&
+              strstr(s_rest.json, "missing parameter, bri_inc, for parameter, wrap"),
+          "wrap without bri_inc: missing parameter");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"alert\": \"select\"}", 200,
+                              "[{\"success\":{\"/groups/1/action/alert\":\"select\"}}]") &&
+              strcmp(s_acted, "identify=2") == 0 &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"alert\": \"breathe\"}", 200, 0) &&
+              strcmp(s_acted, "identify/effect=1") == 0,
+          "alert: an identify, or a Trigger Effect");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
+                              "{\"effect\": \"colorloop\", \"colorloopspeed\": 20}", 200,
+                              "[{\"success\":{\"/groups/1/action/effect\":\"colorloop\"}}]") &&
+              strcmp(s_acted, "colorloop=20") == 0 &&
+              HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"effect\": \"none\"}", 200, 0) &&
+              strcmp(s_acted, "colorloop=15") == 0,
+          "effect: the colour loop, deCONZ v2's speed of a group 15 when none is given");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"colorloopspeed\": 20}", 400, 0) &&
+              strstr(s_rest.json, "missing parameter, effect, for parameter, colorloopspeed"),
+          "a loop's speed without the loop: missing parameter, as a light's");
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action",
+                              "{\"on\": true, \"xy\": [0.3, 0.3], \"bri\": 100}", 200, 0) &&
+              strcmp(s_acted, "bri/on=100 xy=19660") == 0,
+          "HomeKit's call of on, a colour and a brightness at once: one Move to Level with On/Off, then the colour");
+}
+
 static void testWrites(void)
 {
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_POST, "/groups",
@@ -542,9 +613,10 @@ static void testWrites(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"toggle\": true}", 200,
                               "[{\"success\":{\"/groups/1/action/on\":true}}]") && strcmp(s_acted, "on") == 0,
           "toggle: on, none of its lights on");
-    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"hue\": 300}", 400, 0) &&
-              strstr(s_rest.json, "parameter, hue, not available") && strstr(s_rest.json, "\"type\":6"),
-          "a key not served: not available, nothing sent");
+    testColorKeys();
+    CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"scene\": \"1\"}", 400, 0) &&
+              strstr(s_rest.json, "parameter, scene, not available") && strstr(s_rest.json, "\"type\":6"),
+          "a key deCONZ v2 does not take: not available, nothing sent");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 256}", 400, 0) &&
               strstr(s_rest.json, "invalid value, 256, for parameter, bri"),
           "bri past 255: invalid value");

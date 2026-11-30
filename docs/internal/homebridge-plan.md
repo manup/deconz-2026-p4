@@ -26,7 +26,7 @@ it in API version 1, as p4 does.
 | The full state at the first poll and after an `added` or `deleted` event, `/alarmsystems` with it; then `/config`, `/lights`, `/sensors`, `/resourcelinks`, `/groups` when groups are shown, `/schedules` when schedules are | works but `/alarmsystems` (404, caught) | |
 | The WebSocket on `websocketport`: `changed` with `state`, `config` or `attr`, `added`, `deleted` | works | |
 | `PUT /lights/<id>/state` with any of `on`, `bri`, `bri_inc`, `ct`, `xy`, `hue`, `sat`, `effect`, `colorloopspeed`, `alert`, `transitiontime` in one call; a scene's recall | works | |
-| `PUT /groups/<id>/action`, a light's keys in one call | `on`, `bri`, `ct`, `toggle`, `transitiontime`; any other key error 6, which refuses the call, its `on` too | **degrades**: a group's colour, and any call that carries it |
+| `PUT /groups/<id>/action`, a light's keys in one call | every key, each command made with the first light offered it (step 2) | works |
 | `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | error 4 | **degrades**: Adaptive Lighting waits until the light is on |
 | `{bri, ct}` at once, from HomeKit's scenes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
 | `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; deCONZ v2's C per device is missing (`release-plan.md` §2) | **degrades** for those devices |
@@ -93,7 +93,7 @@ Steps:
    - On the bench (6d54e39, 2026-11-30): `deconz config` exits 0 with bridge id
      `00212EFFFF0E212E` and `ConBee II`; `/config`'s `fwversion` `0x03010000`, phoscon-rcp
      0.3.1; `eventlog` showed the plug's and the light sensor's `changed` events.
-2. **Groups** (degrades). The action takes deCONZ v2's other keys, each a command p4 has:
+2. **Groups** (degrades). *Built 2026-11-30.* The action takes deCONZ v2's other keys, each a command p4 has:
    `hue`, `sat`, `xy`, `ct_inc`, `bri_inc`, `alert`, `effect`, `colorloopspeed`
    (`unit.api_write`, `unit.rest_groups`, `sim.model`).
    - Bench, a group of lights 5, 6 and 8, made and deleted after. Light 8's Add Group is

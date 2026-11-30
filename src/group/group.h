@@ -132,6 +132,10 @@ void Group_RemoveGroup(Groups *groups, uint16_t address);
    handleGroupEvent counts them. 0, and neither, for no such group. */
 int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn);
 
+/* The lowest and highest state/bri of the group's reachable lights, as deCONZ v2's wrap of a
+   group's bri_inc reads them; 0 when none has one. */
+int Group_BriRange(const Model *model, uint16_t address, int64_t *lowest, int64_t *highest);
+
 /* Each light listing the group of address read back once delayMs have passed. */
 void Group_ReadBack(Groups *groups, uint16_t address, uint32_t delayMs, uint32_t nowMs);
 

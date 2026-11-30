@@ -82,30 +82,31 @@ static void testMade(void *context, uint16_t address)
     s_made = address;
 }
 
-static ModelItemDef s_stateDefs[2];
+static ModelItemDef s_stateDefs[3];
 
 static ModelItemSpec s_ownSpecs[1];
-static ModelItemSpec s_lightSpecs[2];
+static ModelItemSpec s_lightSpecs[3];
 
-static const ModelItemDef *testDefine(uint32_t i, const char *name)
+static const ModelItemDef *testDefine(uint32_t i, const char *name, const char *type)
 {
     DcAtom atom = 0;
 
     (void)DcAtoms_Add(Harness_Atoms(), DcStr_Bounded(name, 40), &atom);
-    ModelItem_Define(&s_stateDefs[i], atom, "Bool");
+    ModelItem_Define(&s_stateDefs[i], atom, type);
     return Model_DefineItem(&s_model, &s_stateDefs[i]);
 }
 
-/* the device's own state/reachable, and a light's state/on and its reachable, the device's */
+/* the device's own state/reachable, and a light's state/on, state/bri and its reachable, the device's */
 static void testDefineItems(void)
 {
     static const uint8_t sources[1] = { MODEL_SOURCE_REACHABLE };
 
     Dc_memset(s_ownSpecs, 0, sizeof(s_ownSpecs));
     Dc_memset(s_lightSpecs, 0, sizeof(s_lightSpecs));
-    s_ownSpecs[0].def = testDefine(0, "state/reachable");
+    s_ownSpecs[0].def = testDefine(0, "state/reachable", "Bool");
     s_lightSpecs[0] = s_ownSpecs[0];
-    s_lightSpecs[1].def = testDefine(1, "state/on");
+    s_lightSpecs[1].def = testDefine(1, "state/on", "Bool");
+    s_lightSpecs[2].def = testDefine(2, "state/bri", "UInt8");
     s_lightSpecs[1].hasSource = 1;
     (void)Model_DefineDevice(&s_model, s_ownSpecs, sources, 1);
 }
@@ -408,7 +409,10 @@ static void testState(void)
     ModelGroup group;
     ModelDevice *device;
     ModelItem *on;
+    ModelItem *bri;
     DcAtom type = 0;
+    int64_t lowest = 0;
+    int64_t highest = 0;
     int anyOn = 1;
     int allOn = 1;
 
@@ -418,7 +422,7 @@ static void testState(void)
     resource.type = type;
     resource.isLight = 1;
     resource.endpoint = 0x01;
-    resource.itemCount = 2;
+    resource.itemCount = 3;
     resource.items = s_lightSpecs;
     device = Model_ByIeee(&s_model, TEST_BULB);
     CHECK(device && Model_MakeResources(&s_model, device, &resource, 1, 0, 1000, &first), "a light of the group");
@@ -436,9 +440,16 @@ static void testState(void)
     on->number = 1;
     CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && anyOn && allOn,
           "its light on and reachable by its device's item: any_on and all_on");
+    CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "no brightness told: no range");
+    bri = &s_model.items[Model_ItemOf(&s_model, device, 0, "state/bri") - s_model.items];
+    bri->isSet = 1;
+    bri->number = 40;
+    CHECK(Group_BriRange(&s_model, 5, &lowest, &highest) && lowest == 40 && highest == 40,
+          "its one light's brightness: lowest and highest");
     device->isUnreachable = 1;
     Model_SyncDevice(&s_model, device);
     CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && !anyOn && !allOn, "the device unreachable: neither");
+    CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "nor a range");
 }
 
 /* the All group and a group deleted: neither learnt nor added again */

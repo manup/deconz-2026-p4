@@ -13,8 +13,8 @@ The gaps an app meets in its first hour, in the order they hurt.
 
 1. **A group's colour.** A light's state is whole but Philips' and Müller's effects,
    `gradient`, `music_sync`, `speed` and `ontime` (2026-11-29, `lights-plan.md`). A group's
-   `action` takes `on`, `bri`, `ct`, `transitiontime` and `toggle` only; still to come there:
-   deCONZ v2's other keys, through the same commands. Then a light renamed and deleted
+   `action` takes deCONZ v2's keys but `ontime` and a covering's `open` (2026-11-30,
+   `homebridge-plan.md` step 2). Then a light renamed and deleted
    (`PUT` and `DELETE /lights/<id>`), `PUT /lights/<id>/config` and a light's state in a
    scene (`…/scenes/<sid>/lights/<lid>/state`).
 2. **Switches.** `buttonevent` from what a switch sends: the button maps, a sub-device's

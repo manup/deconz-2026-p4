@@ -176,8 +176,19 @@ Switches all the group's lights at once. Each command is one message to the grou
 | `on` | bool | On or off. |
 | `toggle` | bool | `true` switches the group on when none of its lights is on, else off. |
 | `bri` | number | Brightness, 0 to 255; 255 is 254. It switches the lights on. |
+| `bri_inc` | number | A brightness step, -254 to 254; 0 stops a move. Left out beside `bri`. |
+| `wrap` | bool | With `bri_inc`: a step past the brightest or the dimmest light becomes a whole step the other way. |
 | `ct` | number | Colour temperature in mired, taken into the lights' range. |
-| `transitiontime` | number | In tenths of a second, for `bri` and `ct`. |
+| `ct_inc` | number | A colour temperature step, -65534 to 65534; 0 stops a move. Its success is at `ct`, with the colour temperature it leaves. Not beside `ct`. |
+| `hue` | number | Hue, 0 to 65535. |
+| `sat` | number | Saturation, 0 to 255; 255 is 254. |
+| `xy` | list | The CIE colour `[x, y]`, each 0 to 1. |
+| `alert` | string | `none`, `select` or `lselect` identify the lights; `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are Trigger Effects. |
+| `effect` | string | `colorloop` starts the colour loop, `none` stops it. |
+| `colorloopspeed` | number | With `effect` `colorloop`: the seconds of one loop, 1 to 255; 15 when not given. |
+| `transitiontime` | number | In tenths of a second, for every key that changes a level or a colour. |
+
+Every key is sent to the group as one message, in deCONZ v2's order: on, bri, hue and sat, xy, ct_inc, bri_inc, ct, alert, effect, with off last. A command none of the group's lights takes, such as `xy` to colour temperature lights, isn't sent; its key is answered as the others.
 
 **Errors**: 404, 3, for a group not known, or the All group, by `0` or by its own id.
 
@@ -198,8 +209,10 @@ Host: localhost:8080
 
 | Status | Error | When |
 | --- | --- | --- |
-| 400 | 6, `parameter, <key>, not available` | A key deCONZ v2 has and the gateway doesn't serve yet, such as `hue`. Nothing is sent. |
+| 400 | 6, `parameter, <key>, not available` | A key deCONZ v2 doesn't take either, such as `scene`. Nothing is sent. |
 | 400 | 7, `invalid value, <value>, for parameter, <key>` | A value of the wrong type, or out of range. Nothing is sent. |
+| 400 | 8, `parameter, ct_inc, is not modifiable. ct was specified.` | `ct_inc` beside `ct`. Nothing is sent. |
+| 400 | 5, `missing parameter, …` | `wrap` without `bri_inc`, `colorloopspeed` without `effect` `colorloop`, or no key that sends anything. Nothing is sent. |
 
 ### List a group's scenes
 

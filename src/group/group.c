@@ -307,6 +307,45 @@ int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn)
     return 1;
 }
 
+int Group_BriRange(const Model *model, uint16_t address, int64_t *lowest, int64_t *highest)
+{
+    const ModelRestId *light;
+    const ModelDevice *device;
+    const ModelItem *bri;
+    const ModelItem *reachable;
+    uint32_t resource = 0;
+    int isFound = 0;
+    uint32_t i;
+
+    for (i = 0; i < model->lights.count; i++)
+    {
+        light = &model->lights.entries[i];
+        device = 0;
+
+        if (ModelRestId_HasGroup(light, address))
+            device = Model_ByRestId(model, MODEL_REST_KIND_LIGHTS, light->id, &resource);
+
+        if (!device)
+            continue;
+
+        bri = Model_Value(model, Model_ItemOf(model, device, resource, "state/bri"));
+        reachable = Model_Value(model, Model_ItemOf(model, device, resource, "state/reachable"));
+
+        if (!bri || !bri->isSet || !reachable || !reachable->isSet || reachable->number == 0)
+            continue;
+
+        if (!isFound || bri->number < *lowest)
+            *lowest = bri->number;
+
+        if (!isFound || bri->number > *highest)
+            *highest = bri->number;
+
+        isFound = 1;
+    }
+
+    return isFound;
+}
+
 void Group_ReadBack(Groups *groups, uint16_t address, uint32_t delayMs, uint32_t nowMs)
 {
     GroupOp *op;
