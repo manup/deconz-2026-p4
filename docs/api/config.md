@@ -4,6 +4,8 @@
 
 `/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get a key. It has two calls.
 
+The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
+
 ## Calls
 
 ### Read the configuration
@@ -11,8 +13,6 @@
 `GET /api/<apikey>/config`
 
 The gateway's configuration: the keys a client needs of deCONZ v2's, in its order. `GET /api/<apikey>` gives the same object as its `config`, beside the lights.
-
-**Origin**: deCONZ v2
 
 **Example**
 
@@ -45,8 +45,6 @@ Host: localhost:8080
 `PUT /api/<apikey>/config`
 
 Opens the network for joining for a number of seconds, or closes it with 0. Unlike deCONZ v2, only the gateway opens, not its routers, so a new device has to join within reach of the gateway.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 

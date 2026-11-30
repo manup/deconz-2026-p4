@@ -18,8 +18,6 @@ The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 Returns every group, by its id, as Get a group returns each. A deleted group and the All group are left out.
 
-**Origin**: deCONZ v2
-
 **Parameters**: none besides the key.
 
 **Errors**: only the shared ones.
@@ -29,8 +27,6 @@ Returns every group, by its id, as Get a group returns each. A deleted group and
 `GET /api/<apikey>/groups/<id>`
 
 Returns one group: its name, its lights, its scenes, the values of the last switch sent to it, and whether any or all of its lights are on.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -86,8 +82,6 @@ Host: localhost:8080
 
 Makes a group at the lowest free address from 1.
 
-**Origin**: deCONZ v2
-
 **Body**
 
 | Key | Type | Meaning |
@@ -123,8 +117,6 @@ Host: localhost:8080
 `PUT /api/<apikey>/groups/<id>`
 
 Changes a group's name, class, lights and Phoscon's own keys. Each key answers on its own.
-
-**Origin**: deCONZ v2
 
 **Body**
 
@@ -163,8 +155,6 @@ Host: localhost:8080
 
 Deletes the group and its scenes, and takes every light out of it.
 
-**Origin**: deCONZ v2
-
 **Example**
 
 ```json
@@ -178,8 +168,6 @@ Deletes the group and its scenes, and takes every light out of it.
 `PUT /api/<apikey>/groups/<id>/action`
 
 Switches all the group's lights at once. Each command is one message to the group's address. Afterwards, each light that is reachable is read back, so its state shows what the light did.
-
-**Origin**: deCONZ v2
 
 **Body**
 
@@ -219,15 +207,11 @@ Host: localhost:8080
 
 Returns each scene of the group, by its id: its `name`, its `lights` and its `transitiontime`. A group without scenes answers `{}`.
 
-**Origin**: deCONZ v2
-
 ### Get a scene
 
 `GET /api/<apikey>/groups/<id>/scenes/<sid>`
 
 Returns one scene: its name, and each light's state in it.
-
-**Origin**: deCONZ v2
 
 **Example**
 
@@ -245,8 +229,6 @@ Returns one scene: its name, and each light's state in it.
 `POST /api/<apikey>/groups/<id>/scenes`
 
 Makes a scene of the group's lights as they are now. Each light that is reachable stores its own state for the scene.
-
-**Origin**: deCONZ v2
 
 **Body**
 
@@ -267,15 +249,11 @@ Makes a scene of the group's lights as they are now. Each light that is reachabl
 
 `PUT /api/<apikey>/groups/<id>/scenes/<sid>` with `{"name": "Night"}`.
 
-**Origin**: deCONZ v2
-
 ### Store a scene
 
 `PUT /api/<apikey>/groups/<id>/scenes/<sid>/store`
 
 Takes the lights' state anew into the scene. `transitiontime`, in tenths of a second, sets the scene's.
-
-**Origin**: deCONZ v2
 
 ### Recall a scene
 
@@ -283,15 +261,11 @@ Takes the lights' state anew into the scene. `transitiontime`, in tenths of a se
 
 Recalls the scene, one message to the group's address. `next` and `prev` in place of `<sid>` step through the group's scenes from the one recalled last. Afterwards, each light that is reachable is read back.
 
-**Origin**: deCONZ v2
-
 ### Delete a scene
 
 `DELETE /api/<apikey>/groups/<id>/scenes/<sid>`
 
 Deletes the scene and sends each light of the group Remove Scene.
-
-**Origin**: deCONZ v2
 
 ## Events
 

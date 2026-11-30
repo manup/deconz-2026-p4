@@ -47,6 +47,10 @@ The deCONZ this tree follows is deCONZ v2, never "legacy" (the owner, 2026-11-30
 comments and the docs legacy deCONZ should be called deCONZ v2 to make it clear which major
 version we refer to"); the owner's words quoted keep theirs.
 
+An API page tags a call's **Origin** only when it is new, p4's own; a call deCONZ v2 has
+carries no tag, its page saying once that the calls answer as deCONZ v2 does (the owner,
+2026-11-30: "perhaps we should just mark the fcuntionality here which actually is new").
+
 The owner, 2026-11-25, on contributions: "its a prototype, no contribution but open
 source". The README says so.
 

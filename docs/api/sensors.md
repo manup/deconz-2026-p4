@@ -18,8 +18,6 @@ The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 Returns every sensor, by its id. A sensor whose device hasn't told its model id yet is left out, as deCONZ v2 leaves it out.
 
-**Origin**: deCONZ v2
-
 **Parameters**: none besides the key.
 
 **Example**
@@ -78,8 +76,6 @@ Host: localhost:8080
 `GET /api/<apikey>/sensors/<id>`
 
 Returns one sensor: its names, its settings and its state.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -154,8 +150,6 @@ Which fields a sensor has depends on its type: a temperature sensor has `state.t
 
 Gives the sensor a new name. A body may also hold `config`, which is changed as Change a sensor's settings changes it.
 
-**Origin**: deCONZ v2
-
 **Parameters**
 
 | Name | Type | Meaning |
@@ -193,8 +187,6 @@ The first such key's error comes alone, and nothing is changed.
 `PUT /api/<apikey>/sensors/<id>/config`
 
 Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way. A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device; the answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -235,8 +227,6 @@ Host: localhost:8080
 
 Sets a switch's `buttonevent`, as if the button had been pressed: rules and clients that follow the switch see it. Another state field of a device's sensor is left alone.
 
-**Origin**: deCONZ v2
-
 **Parameters**
 
 | Name | Type | Meaning |
@@ -273,8 +263,6 @@ With nothing set, the answer is `[{}]`.
 
 With no body, or an empty object, opens the network for 60 seconds so that new sensors can join.
 
-**Origin**: deCONZ v2
-
 **Example**
 
 ```http
@@ -297,8 +285,6 @@ Host: localhost:8080
 `POST /api/<apikey>/sensors` with a body
 
 Makes a CLIP sensor: one of no device whose state the client sets.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -341,8 +327,6 @@ Set a sensor's state then sets any of its state fields, and Change a sensor's se
 
 Deletes a virtual sensor. A device's sensor is deleted alone: it comes back, with a new id, when its device joins again. With `{"reset": true}` the whole device is deleted, as Delete a device in [/devices](devices.md) deletes it.
 
-**Origin**: deCONZ v2
-
 ```json
 [{"success": {"id": "13"}}]
 ```
@@ -361,8 +345,6 @@ With a reset: `[{"success": {"/sensors/5/reset": true}}]`.
 `GET /api/<apikey>/sensors/new`
 
 Returns the sensors that joined since the last search began, by their ids, and when that search was.
-
-**Origin**: deCONZ v2
 
 ```json
 {"7": {"name": "Switch 7"}, "lastscan": "active"}

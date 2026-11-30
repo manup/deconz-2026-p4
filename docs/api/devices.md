@@ -18,8 +18,6 @@ The new calls and their event are a draft, open for comment: their paths and ans
 
 Returns the uniqueid of every device the gateway knows.
 
-**Origin**: deCONZ v2
-
 **Parameters**: none besides the key.
 
 **Example**
@@ -57,8 +55,6 @@ Host: localhost
 `GET /api/<apikey>/devices/<uniqueid>`
 
 Returns one device: its names at the top, then each of its sub-devices with their items.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 

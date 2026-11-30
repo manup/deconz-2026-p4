@@ -16,8 +16,6 @@ The three calls answer as deCONZ v2 does. Of a light's state, everything is set 
 
 Returns every light, by its id.
 
-**Origin**: deCONZ v2
-
 **Parameters**: none besides the key.
 
 **Example**
@@ -92,8 +90,6 @@ Host: localhost:8080
 `GET /api/<apikey>/lights/<id>`
 
 Returns one light: its names, what it can do, its settings and its state.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 
@@ -179,8 +175,6 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 `PUT /api/<apikey>/lights/<id>/state`
 
 Switches a light, dims it, sets its colour or makes it alert, in one go.
-
-**Origin**: deCONZ v2
 
 **Parameters**
 
