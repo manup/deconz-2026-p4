@@ -729,6 +729,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         status = ModelKeepInner_ReadGroups(db, out);
 
     if (status == DC_OK)
+        status = ModelKeepInner_ReadConfig(db, out);
+
+    if (status == DC_OK)
         status = ModelKeepInner_ReadScenes(db, out);
 
     if (status == DC_OK)

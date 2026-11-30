@@ -117,6 +117,14 @@ The groups' scenes (`model_scene.h`) from deCONZ v2's `scenes` table. 2026-11-27
 | A row written by `saveDb`: `REPLACE INTO scenes`, `gsid` "0x" and the group's address and the scene's id, upper-case hex; `lights` as `lightsToString` writes them, a QVariantMap's keys in order, numbers in their shortest form | the same; a row in deCONZ v2's text read and written back is the same text | `unit.model_keep` scenes |
 | A deleted scene's row deleted; a deleted group's scenes' rows deleted with its row | the same | `unit.model_keep` scenes |
 
+## The gateway's own keys
+
+deCONZ v2's `config2`, as far as p4 reads it. 2026-11-30.
+
+| deCONZ v2 | p4 | Held by |
+| --- | --- | --- |
+| The bridge's id, `bridgeid`, 16 hex digits, read at the start and served before the network is up; written by `saveDb` | read the same, a value of another form none; not written yet | `unit.model_keep` |
+
 ## A group's row and a light's groups
 
 `/groups`' (`groups-plan.md`) from deCONZ v2's `groups` table, its lights' `nodes.groups`, and the
@@ -126,7 +134,7 @@ All group's address in `config2`. 2026-11-27.
 | --- | --- | --- |
 | A group's `type`, `class`, `hidden`, `lightsequence`, `mids` and `devicemembership` read with it | the same, a text longer than 96 octets left out | `unit.rest_groups` |
 | A light's groups its `nodes` row's `groups`, decimal ids | the same, 16 at most | `unit.rest_groups` |
-| The All group's address, config `group0`, decimal | the same, read from `config2` | |
+| The All group's address, config `group0`, decimal | the same, read from `config2` | `unit.model_keep` |
 | A group's row written by `saveDb`: `gid` `0x%04X`, name, state `normal` or `deleted`, mids, devicemembership, lightsequence, hidden, type, class, uniqueid | the same, by its own save when a client or a light's membership changed it; inserted where none is | `unit.model_keep` |
 | A light's `nodes.groups` written with its row, decimal ids | the same, only when its groups changed in this run, so a row's own text is not rewritten | `unit.model_keep` |
 

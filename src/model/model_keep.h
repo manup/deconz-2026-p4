@@ -264,6 +264,7 @@ typedef struct ModelKept
     uint32_t rulesUnreadable;           /* a rule's conditions that could not be read: their sensor ids may be drawn */
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
+    uint64_t bridgeId;                  /* deCONZ v2's bridge id, config2's bridgeid; 0: none */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
     ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */

@@ -76,12 +76,6 @@ DcStatus ModelKeepInner_ReadGroups(SqlDb *db, ModelKept *kept)
     SqlStatement *statement;
     SqlStep step;
 
-    char text[MODEL_KEEP_TEXT_MAX];
-    unsigned long long address;
-    const char *end;
-    uint32_t length;
-    int err;
-
     if (Sql_Prepare(db, "SELECT gid, name, state, uniqueid, type, class, hidden, lightsequence, mids, devicemembership "
                         "FROM groups",
                     &statement) != DC_OK &&
@@ -100,22 +94,6 @@ DcStatus ModelKeepInner_ReadGroups(SqlDb *db, ModelKept *kept)
 
     if (step != SQL_STEP_DONE)
         return DC_ERR_IO;
-
-    /* legacy's All group, its config's group0 in decimal */
-    if (ModelKeepInner_HasTable(db, "config2") &&
-                                Sql_Prepare(db, "SELECT value FROM config2 WHERE key = 'group0'", &statement) == DC_OK)
-    {
-        if (Sql_Step(statement) == SQL_STEP_ROW)
-        {
-            length = Sql_ColumnText(statement, 0, text, sizeof(text));
-            address = U_strtou64(text, length, 10, &end, &err);
-
-            if (length > 0 && err == 0 && end == text + length && address > 0 && address < 0xfff8)
-                kept->allGroup = (uint16_t)address;
-        }
-
-        Sql_Finalize(statement);
-    }
 
     return DC_OK;
 }

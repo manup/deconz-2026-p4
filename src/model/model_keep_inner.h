@@ -26,6 +26,10 @@ int ModelKeepInner_HasTable(SqlDb *db, const char *name);
 
 DcStatus ModelKeepInner_ReadGroups(SqlDb *db, ModelKept *kept);
 
+/* deCONZ v2's config2: the All group's address, group0 in decimal, and the bridge's id,
+   bridgeid in 16 hex digits; a value of another form none */
+DcStatus ModelKeepInner_ReadConfig(SqlDb *db, ModelKept *kept);
+
 /* legacy's scenes: a row by its gid and sid, its name, transition time and lights */
 DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept);
 

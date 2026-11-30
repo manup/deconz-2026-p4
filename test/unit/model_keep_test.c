@@ -565,6 +565,25 @@ static void testResourceLinkRows(SqlDb *db)
           "deleted: its row deleted");
 }
 
+/* config2's rows p4 reads: the All group's address and the bridge's id, each only in its form */
+static void testConfigRows(SqlDb *db)
+{
+    CHECK(Sql_Exec(db, "CREATE TABLE config2 (key text PRIMARY KEY, value text)") == DC_OK &&
+              Sql_Exec(db, "INSERT INTO config2 VALUES ('group0', '65520'), ('bridgeid', '00212EFFFF0E212E')") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0xfff0 &&
+              s_kept.bridgeId == 0x00212EFFFF0E212Eu,
+          "the All group's address in decimal, the bridge's id in 16 hex digits");
+    CHECK(Sql_Exec(db, "UPDATE config2 SET value = '00212EFFFF0E212' WHERE key = 'bridgeid'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0,
+          "a bridge id of 15 digits: none");
+    CHECK(Sql_Exec(db, "UPDATE config2 SET value = '00212EFFFF0E212X' WHERE key = 'bridgeid'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0,
+          "nor one that is no hex number");
+    CHECK(Sql_Exec(db, "DROP TABLE config2") == DC_OK && ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0 &&
+              s_kept.allGroup == 0,
+          "no config2: neither");
+}
+
 /* a rule's row: written new with its owner, read back without it, updated leaving it */
 static void testRuleRows(SqlDb *db)
 {
@@ -852,6 +871,7 @@ int main(void)
         testSceneRows(db);
         testScheduleRows(db);
         testResourceLinkRows(db);
+        testConfigRows(db);
         testRuleRows(db);
         testGroupRow(db);
         testSensors(db);
