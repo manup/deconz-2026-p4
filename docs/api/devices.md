@@ -6,7 +6,7 @@
 
 ![A tree of nine paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, a single device, where GET is deCONZ v2's and DELETE deletes it, and its two introspect paths, GET each, are deCONZ v2's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
-Reading devices works as in deCONZ v2, except that a device has no `productid` or `ddf_hash` yet. A `<uniqueid>` in a path is read as deCONZ v2 reads it: either case, and a sub-device's uniqueid names its device. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
+Reading devices works as in deCONZ v2, except that a device has no `productid` or `ddf_hash` yet. A `<uniqueid>` in a path is read in either case, and a sub-device's uniqueid names its device, as deCONZ v2 reads a device's; deCONZ v2's introspect takes a sensor's in its own case alone. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
 
 The new calls and their event are a draft, open for comment: their paths and answers may still change.
 
@@ -322,7 +322,7 @@ Host: localhost
 
 `GET /api/<apikey>/devices/<uniqueid>/<item>/introspect`
 
-Describes an item: its type and, when its definition has one, its range. For `state/buttonevent` it also lists the switch's buttons and the events each one sends, taken from the switch's DDF. A switch whose DDF lists no `buttonevents` shows no buttons. homebridge-deconz reads this for a switch it has no table of its own for.
+Describes an item of a sensor: its type and, for the items deCONZ v2 gives one, its range. For `state/buttonevent` it also lists the switch's buttons and the events each one sends, taken from the switch's DDF. A switch whose DDF lists no `buttonevents` shows no buttons. homebridge-deconz reads this for a switch it has no table of its own for.
 
 `GET /api/<apikey>/devices/<uniqueid>/introspect` answers `{"introspect": false}` for any uniqueid, as deCONZ v2 does.
 
@@ -332,13 +332,13 @@ Describes an item: its type and, when its definition has one, its range. For `st
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `uniqueid` | string | A sub-device's uniqueid, as `/sensors` and `/lights` show it. |
+| `uniqueid` | string | A sensor's uniqueid, as `/sensors` shows it. A light's answers 404, as in deCONZ v2. |
 | `item` | string | The item's name, its slashes as they are: `state/buttonevent`, `config/on/startup`. Any item the gateway knows, not only the sub-device's own. |
 
 **Example**
 
 ```http
-GET /api/<apikey>/devices/00:17:88:01:0b:0c:0d:0e-02-fc00/state/buttonevent/introspect HTTP/1.1
+GET /api/<apikey>/devices/00:21:2e:ff:ff:00:00:01-01-0006/state/buttonevent/introspect HTTP/1.1
 Host: localhost
 ```
 
@@ -351,7 +351,7 @@ Host: localhost
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `type` | string | The item's type: `bool`, `uint8` to `uint64`, `int8` to `int64`, `double`, `string`, `time` or `timepattern`. |
-| `minval`, `maxval` | number | Its range, when its definition has one other than 0 to 0. |
+| `minval`, `maxval` | number | Its range, for the items deCONZ v2 gives one: battery, temperature, humidity, pressure, light level, setpoints, offsets, the alarm delays and a few more. |
 | `buttons` | object | Of `state/buttonevent`: each button by its number, its name `Button <n>`. |
 | `values` | object | Of `state/buttonevent`: each event the switch sends, its button (the event's thousands) and its action (its last three digits: `INITIAL_PRESS`, `HOLD`, `SHORT_RELEASE`, `LONG_RELEASE`, `DOUBLE_PRESS` and so on, `UNKNOWN` past `MANY_PRESS`). |
 
@@ -359,7 +359,7 @@ Host: localhost
 
 | Status | Error | When |
 | --- | --- | --- |
-| 404 | none, an empty body | No sub-device has this uniqueid, or no item has this name. |
+| 404 | none, an empty body | No sensor has this uniqueid, or no item has this name. |
 
 ### Get a device's neighbours
 

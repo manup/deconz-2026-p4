@@ -124,10 +124,11 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
    ~0 when the body is no list; DC_ERR_NO_SPACE for more than out holds. */
 DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_t *bad);
 
-/* GET /devices/<uniqueid>/<item>/introspect as deCONZ v2's: the item's type and its range, and
-   for state/buttonevent the buttons and values of the first sub-device of the device's DDF that
-   lists buttonevents, each button "Button <n>", in a QMap's order; 0, a 404, for a sub-device or
-   an item not known. */
+/* GET /devices/<uniqueid>/<item>/introspect as deCONZ v2's: the item's type and the range of
+   deCONZ v2's built-in descriptor, and for state/buttonevent the buttons and values of the first
+   sub-device of the device's DDF that lists buttonevents, each button "Button <n>", in a QMap's
+   order; 0, a 404, for a sub-device or an item not known, a light's and a sensor deleted alone,
+   which deCONZ v2 finds none of. */
 int RestDevices_Introspect(const Model *model, const Devices *devices, DcStr uniqueId, DcStr item, JsonWrite *out);
 
 #endif /* REST_DEVICES_H */

@@ -1869,6 +1869,11 @@ static const char s_ddfSwitch[] =
     "\"buttonevents\": {\"2002\": {}, \"1002\": {}, \"10002\": {}, \"1001\": {}, \"2011\": {}}, "
     "\"items\": [{\"name\": \"state/buttonevent\"}]}]}";
 static const uint8_t s_switchSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x20, 0x08, 0x00, 0x01, 0x00, 0x00, 0x01, 0x06, 0x00 };
+/* the same switch, its DDF listing no buttonevents */
+static const char s_ddfPlainSwitch[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X14\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0006\"], \"items\": [{\"name\": \"state/buttonevent\"}]}]}";
 
 /* introspect of device i's sub-device of uniqueid suffix, item, as text in s_introspect; 0 for a 404 */
 static char s_introspect[1024];
@@ -1897,8 +1902,8 @@ static int testIntrospect(uint32_t i, const char *suffix, const char *item)
 }
 
 /* GET …/<item>/introspect, deCONZ v2's: a switch's buttons and values from its DDF's buttonevents,
-   in a QMap's order, its keys' text ordered; another item its type and its range; a sub-device or
-   an item not known a 404 */
+   in a QMap's order, its keys' text ordered; another item its type, and the range of deCONZ v2's
+   built-in descriptor alone; a sub-device or an item not known, and a light's, a 404 */
 static void testIntrospects(void)
 {
     const DdfDevice *ddf = 0;
@@ -1907,14 +1912,28 @@ static void testIntrospects(void)
     testInit();
     testLoadDdf();
     CHECK(testBuiltInItem("/state_buttonevent_item.json") && testBuiltInItem("/config_battery_item.json") &&
+              testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/config_offset_item.json") &&
+              testBuiltInItem("/attr_lastseen_item.json") && testBuiltInItem("/attr_name_item.json") &&
+              testBuiltInItem("/state_open_item.json") && testBuiltInItem("/state_lift_item.json") &&
+              testBuiltInItem("/state_tilt_item.json") && testBuiltInItem("/state_alert_item.json") &&
               DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, "m/x13.json", DDF_LOCATION_SYSTEM,
                                s_tokens, 512) == DC_OK &&
-              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, &ddf) == DC_OK,
-          "a switch with buttonevents read");
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, &ddf) == DC_OK &&
+              DdfIndex_AddFile(&s_ddf, s_ddfCovering, sizeof(s_ddfCovering) - 1, "m/x12.json", DDF_LOCATION_SYSTEM,
+                               s_tokens, 512) == DC_OK &&
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfCovering, sizeof(s_ddfCovering) - 1, &ddf) ==
+                  DC_OK &&
+              DdfIndex_AddFile(&s_ddf, s_ddfPlainSwitch, sizeof(s_ddfPlainSwitch) - 1, "m/x14.json", DDF_LOCATION_SYSTEM,
+                               s_tokens, 512) == DC_OK &&
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfPlainSwitch, sizeof(s_ddfPlainSwitch) - 1, &ddf) ==
+                  DC_OK,
+          "a switch with buttonevents, one without and a covering read");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewWith(0, "M", "X13", s_switchSimple, sizeof(s_switchSimple));
+    testInterviewWith(1, "M", "X12", s_coveringSimple, sizeof(s_coveringSimple));
+    testInterviewWith(2, "M", "X14", s_switchSimple, sizeof(s_switchSimple));
 
     CHECK(testIntrospect(0, "-01-0006", "state/buttonevent") &&
               Dc_streq(s_introspect, "{\"buttons\":{\"1\":{\"name\":\"Button 1\"},\"10\":{\"name\":\"Button 10\"},"
@@ -1928,8 +1947,18 @@ static void testIntrospects(void)
     CHECK(testIntrospect(0, "-01-0006", "config/battery") &&
               Dc_streq(s_introspect, "{\"maxval\":100,\"minval\":0,\"type\":\"uint8\"}"),
           "an item with a range: its bounds and type, an item of no other sub-device as deCONZ v2 takes any known");
-    CHECK(!testIntrospect(0, "-01-0006", "state/nothing") && !testIntrospect(0, "-02-0006", "state/buttonevent"),
-          "an item not known, or a sub-device not known: a 404");
+    CHECK(testIntrospect(0, "-01-0006", "state/bri") && Dc_streq(s_introspect, "{\"type\":\"uint8\"}") &&
+              testIntrospect(0, "-01-0006", "config/offset") &&
+              Dc_streq(s_introspect, "{\"maxval\":32767,\"minval\":-32768,\"type\":\"int16\"}"),
+          "the range of deCONZ v2's built-in descriptor alone: none of bri's item file, offset's negative one");
+    CHECK(testIntrospect(0, "-01-0006", "attr/lastseen") && Dc_streq(s_introspect, "{\"type\":\"time\"}") &&
+              testIntrospect(0, "-01-0006", "attr/name") && Dc_streq(s_introspect, "{\"type\":\"string\"}"),
+          "a timestamp's type time, a string's string");
+    CHECK(testIntrospect(2, "-01-0006", "state/buttonevent") && Dc_streq(s_introspect, "{\"type\":\"int32\"}"),
+          "a switch whose DDF lists no buttonevents: its type alone");
+    CHECK(!testIntrospect(0, "-01-0006", "state/nothing") && !testIntrospect(0, "-02-0006", "state/buttonevent") &&
+              !testIntrospect(1, "-01", "state/lift"),
+          "an item not known, a sub-device not known, or a light's, which deCONZ v2 finds none of: a 404");
 }
 
 /* the colour light's item of name set to text, heard from it */

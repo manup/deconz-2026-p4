@@ -1044,6 +1044,49 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
     return DC_OK;
 }
 
+/* deCONZ v2's ranges in introspect: its built-in descriptors' alone, as the item files' are
+   numbers its reader takes for none */
+static const struct
+{
+    const char *name;
+    int32_t min;
+    int32_t max;
+} s_ranges[] = {
+    { "state/battery", 0, 100 },
+    { "state/floortemperature", -27315, 32767 },
+    { "state/humidity", 0, 10000 },
+    { "state/humidity_bis", 0, 10000 },
+    { "state/lightlevel", 0, 0xfffe },
+    { "state/pressure", 0, 32767 },
+    { "state/pressure_bis", 0, 32767 },
+    { "state/speed", 0, 255 },
+    { "state/temperature", -27315, 32767 },
+    { "state/temperature_bis", -27315, 32767 },
+    { "config/armed_away_entry_delay", 0, 255 },
+    { "config/armed_away_exit_delay", 0, 255 },
+    { "config/armed_away_trigger_duration", 0, 255 },
+    { "config/armed_night_entry_delay", 0, 255 },
+    { "config/armed_night_exit_delay", 0, 255 },
+    { "config/armed_night_trigger_duration", 0, 255 },
+    { "config/armed_stay_entry_delay", 0, 255 },
+    { "config/armed_stay_exit_delay", 0, 255 },
+    { "config/armed_stay_trigger_duration", 0, 255 },
+    { "config/battery", 0, 100 },
+    { "config/battery_bis", 0, 100 },
+    { "config/color/gradient/pixel_count", 5, 50 },
+    { "config/coolsetpoint", 700, 3500 },
+    { "config/disarmed_entry_delay", 0, 255 },
+    { "config/disarmed_exit_delay", 0, 255 },
+    { "config/heatsetpoint", 500, 3200 },
+    { "config/unoccupiedheatsetpoint", 500, 3200 },
+    { "config/offset", -32768, 32767 },
+    { "config/sunriseoffset", -120, 120 },
+    { "config/sunsetoffset", -120, 120 },
+    { "config/temperature", -27315, 32767 },
+    { "config/tholddark", 0, 0xfffe },
+    { "config/tholdoffset", 1, 0xfffe },
+};
+
 /* deCONZ v2's actions of a button event, by its last three digits */
 static const char *const s_buttonActions[] = { "INITIAL_PRESS", "HOLD",           "SHORT_RELEASE", "LONG_RELEASE",
                                                "DOUBLE_PRESS",  "TREBLE_PRESS",   "QUADRUPLE_PRESS", "SHAKE",
@@ -1181,13 +1224,21 @@ static void restButtonValues(const DdfSubDevice *sub, JsonWrite *out)
 int RestDevices_Introspect(const Model *model, const Devices *devices, DcStr uniqueId, DcStr item, JsonWrite *out)
 {
     const ModelDevice *device = RestDevices_Find(model, uniqueId);
+    const ModelResource *found;
     const DdfSubDevice *buttons = 0;
     const ModelItemDef *def = 0;
     uint32_t resource;
+    uint32_t i;
     DcAtom name;
 
     if (!device || !RestDevices_SubDevice(model, device, uniqueId, &resource) ||
         DcAtoms_Find(model->atoms, item, &name) != DC_OK)
+        return 0;
+
+    /* deCONZ v2 finds a sensor that is not deleted alone, its lookup of a light's result lost */
+    found = &model->resources[device->firstResource + resource];
+
+    if (found->isLight || found->isRestHidden)
         return 0;
 
     def = Model_ItemDef(model, name);
@@ -1203,13 +1254,15 @@ int RestDevices_Introspect(const Model *model, const Devices *devices, DcStr uni
     if (buttons)
         restButtons(buttons, out);
 
-    /* deCONZ v2 names a range only when it is not 0 to 0 */
-    if (def->hasRange && (def->rangeMin != 0 || def->rangeMax != 0))
+    for (i = 0; i < sizeof(s_ranges) / sizeof(s_ranges[0]); i++)
     {
+        if (!DcStr_EqualText(item, s_ranges[i].name))
+            continue;
+
         JsonWrite_Key(out, DC_STR("maxval"));
-        JsonWrite_Int(out, def->rangeMax);
+        JsonWrite_Int(out, s_ranges[i].max);
         JsonWrite_Key(out, DC_STR("minval"));
-        JsonWrite_Int(out, def->rangeMin);
+        JsonWrite_Int(out, s_ranges[i].min);
     }
 
     JsonWrite_Key(out, DC_STR("type"));

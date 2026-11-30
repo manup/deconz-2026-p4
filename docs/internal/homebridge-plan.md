@@ -32,7 +32,7 @@ it in API version 1, as p4 does.
 | `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; deCONZ v2's C per device is missing (`release-plan.md` §2) | **degrades** for those devices |
 | A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | built (step 4), not tried on air; Aqara's `lumi.curtain.acn002` serves no Window Covering, so its `lift`, `open` and `stop` are refused and its `lift_inc` steps 400; its `config/speed` written | **degrades**: built, not tried on air; the ubisys and IKEA blinds take every call |
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
-| `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (83 of 100) and whose model is not in the plugin's own table shows no buttons |
+| `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (81 of 98) and whose model is not in the plugin's own table shows no buttons |
 | With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | SSDP and `/description.xml` (step 5); phoscon.de not | works on a LAN, by SSDP |
 | `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
 | `GET /devices/<mac>/ddf` when an accessory is first added | 404, caught | a log line |
@@ -138,9 +138,10 @@ Steps:
    `buttonevents`, and `GET /devices/<uniqueid>/<item>/introspect` answers from them and the
    item's definition, as deCONZ v2's first way does; its second, `button_maps.json`, is not
    read (`release-plan.md` §1.2, the owner, 2026-11-30), so a switch whose DDF lists no
-   `buttonevents` (83 of 100) shows no buttons.
+   `buttonevents` (81 of the 98 switch DDFs) shows no buttons.
    - **Built 2026-12-01** (`unit.model` introspect, `unit.ddf_compile`, `unit.rest`,
-     `integration.rest_actor`). The bench has no switch: there an item's introspect is tried.
+     `integration.rest_actor`). The bench has no switch: there the motion sensor's items answered
+     deCONZ v2's shapes, a switch's buttons only in `unit.model`.
    - Bench: a paired switch's `state/buttonevent`.
    - Passes when its buttons and values match its DDF.
 7. **Alarm systems** (degrades). A plan of their own first, then built as it says.
