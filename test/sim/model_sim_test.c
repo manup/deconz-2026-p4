@@ -2537,14 +2537,14 @@ int main(int argc, char **argv)
     DdfGeneric_Init(&s_ddfGeneric, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, TEST_DDF_ARENA_BYTES);
     DdfScan_Init(&s_ddfScan, &s_ddfReader);
-    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) == 18 && !refusal,
+    CHECK(DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX, &refusal) == 18 && !refusal,
           "the program's commands are read as it builds them in");
-    CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,
+    CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,
           "and its function files, xiaomi:special's among them");
     s_hasDdf = argc == 2 && DdfScan_Constants(&s_ddfScan, &s_ddf, argv[1]) == DC_OK &&
                DdfScan_Items(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, argv[1]) == DC_OK &&
                DdfScan_Directory(&s_ddfScan, &s_ddf, argv[1], DDF_LOCATION_SYSTEM) == DC_OK;
-    CHECK(Harness_DeviceResource(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX) == DC_OK,
+    CHECK(Harness_DeviceResource(&s_ddfGeneric, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX) == DC_OK,
           "and the device's own resource, of the program's");
     DdfLoad_Init(&s_ddfLoad, &s_ddf, &s_ddfGeneric, &s_ddfArena, &s_ddfReader, argv[1], 0);
     CHECK(s_ddfLoad.triedCount == 0, "the DDFs indexed, none compiled before a device asks");

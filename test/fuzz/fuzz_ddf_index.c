@@ -31,6 +31,7 @@ static const char s_template[] =
 static const char s_constants[] = "{\"manufacturers\": {\"$MF_IKEA\": \"IKEA of Sweden\"}, \"device-types\": {}}";
 
 static DdfIndex s_index;
+static cj_token s_tokens[DDF_TOKEN_MAX];
 
 static uint32_t fuzzText(const uint8_t *data, size_t size, char *text)
 {
@@ -82,9 +83,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     DcStatus status;
 
     DdfIndex_Init(&s_index, Fuzz_Atoms());
-    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
+    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1, s_tokens, DDF_TOKEN_MAX);
     pool = s_index.poolUsed;
-    status = DdfIndex_AddFile(&s_index, text, length, "fuzz.json", DDF_LOCATION_SYSTEM);
+    status = DdfIndex_AddFile(&s_index, text, length, "fuzz.json", DDF_LOCATION_SYSTEM, s_tokens, DDF_TOKEN_MAX);
 
     if (status != DC_OK)
     {

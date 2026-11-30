@@ -232,7 +232,7 @@ static void testUnreadable(void)
     static const char gone[] = "{\"manufacturername\": \"M\", \"modelid\": \"gone\", \"status\": \"Gold\"}";
     const DdfDevice *device = 0;
 
-    CHECK(DdfIndex_AddFile(&s_index, gone, sizeof(gone) - 1, "m/gone.json", DDF_LOCATION_SYSTEM) == DC_OK,
+    CHECK(DdfIndex_AddFile(&s_index, gone, sizeof(gone) - 1, "m/gone.json", DDF_LOCATION_SYSTEM, s_reader.tokens, DDF_TOKEN_MAX) == DC_OK,
           "a DDF indexed whose file is not there");
     DdfLoad_Init(&s_other, &s_index, &s_generic, &s_arena, &s_reader, s_system, 0);
     CHECK(DdfLoad_Device(&s_other, s_index.entryCount - 1, &device) == DC_ERR_NOT_FOUND &&
@@ -267,7 +267,7 @@ static void testCompileGiven(void)
     const DdfDevice *again = 0;
 
     DdfLoad_Init(&s_other, &s_index, &s_generic, &s_arena, &s_reader, 0, 0);
-    CHECK(DdfIndex_AddFile(&s_index, text, sizeof(text) - 1, "m/given.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+    CHECK(DdfIndex_AddFile(&s_index, text, sizeof(text) - 1, "m/given.json", DDF_LOCATION_SYSTEM, s_reader.tokens, DDF_TOKEN_MAX) == DC_OK &&
               DdfLoad_Compile(&s_other, s_index.entryCount - 1, text, sizeof(text) - 1, &device) == DC_OK && device &&
               DdfLoad_Device(&s_other, s_index.entryCount - 1, &again) == DC_OK && again == device,
           "a DDF given as text is compiled without its file, and asked for after is the same");

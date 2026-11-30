@@ -101,12 +101,13 @@ static DcStatus ddfAddConstantGroup(DdfIndex *index, JsonParse *json, const char
     return DC_OK;
 }
 
-DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length)
+DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length, cj_token *tokens,
+                               uint32_t tokenMax)
 {
     JsonParse json;
     DcStatus status;
 
-    status = JsonParse_Document(&json, text, length, index->tokens, DDF_TOKEN_MAX);
+    status = JsonParse_Document(&json, text, length, tokens, tokenMax);
 
     if (status == DC_OK)
         status = ddfAddConstantGroup(index, &json, "manufacturers");
@@ -277,13 +278,14 @@ static DcStatus ddfAddEntry(DdfIndex *index, JsonParse *json, const char *text, 
     return DC_OK;
 }
 
-DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location)
+DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location,
+                          cj_token *tokens, uint32_t tokenMax)
 {
     uint32_t poolBefore = index->poolUsed;
     JsonParse json;
     DcStatus status;
 
-    status = JsonParse_Document(&json, text, length, index->tokens, DDF_TOKEN_MAX);
+    status = JsonParse_Document(&json, text, length, tokens, tokenMax);
 
     if (status == DC_OK && !JsonParse_IsObject(&json, DDF_ROOT))
         status = DC_ERR_INVALID;

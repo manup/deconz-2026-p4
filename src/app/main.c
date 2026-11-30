@@ -188,7 +188,7 @@ static void mainLoadItems(void)
 {
     const char *refusal = 0;
     DcLogLine line;
-    uint32_t taken = DdfItems_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal);
+    uint32_t taken = DdfItems_Load(&s_ddfGeneric, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX, &refusal);
 
     (void)DdfScan_Items(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
@@ -213,9 +213,9 @@ static void mainLoadCommands(void)
 {
     const char *refusal = 0;
     DcLogLine line;
-    uint32_t taken = DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal);
+    uint32_t taken = DdfCommands_Load(&s_ddfGeneric, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX, &refusal);
     const char *functionRefusal = 0;
-    uint32_t functions = DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &functionRefusal);
+    uint32_t functions = DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX, &functionRefusal);
 
     (void)DdfScan_Commands(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
     (void)DdfScan_Functions(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
@@ -256,7 +256,7 @@ static void mainLoadQuirks(void)
 {
     const char *refused = 0;
     DcLogLine line;
-    uint32_t taken = DdfQuirks_Load(&s_ddfQuirks, &s_atoms, &s_ddf, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX,
+    uint32_t taken = DdfQuirks_Load(&s_ddfQuirks, &s_atoms, &s_ddf, &s_ddfArena, s_ddfReader.tokens, DDF_TOKEN_MAX,
                                     &refused);
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);

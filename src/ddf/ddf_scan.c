@@ -71,7 +71,7 @@ static void ddfScanFile(DdfScan *scan, DdfIndex *index, const char *root, const 
         return;
 
     scan->stats.files++;
-    (void)DdfIndex_AddFile(index, scan->reader->file, length, relative, location);
+    (void)DdfIndex_AddFile(index, scan->reader->file, length, relative, location, scan->reader->tokens, DDF_TOKEN_MAX);
 }
 
 /* The names of one directory into level, sorted; how many. */
@@ -281,7 +281,7 @@ DcStatus DdfScan_Constants(DdfScan *scan, DdfIndex *index, const char *root)
     if (DdfReader_File(scan->reader, root, DDF_SCAN_CONSTANTS, &length) != DC_OK)
         return DC_ERR_NOT_FOUND;
 
-    return DdfIndex_AddConstants(index, scan->reader->file, length);
+    return DdfIndex_AddConstants(index, scan->reader->file, length, scan->reader->tokens, DDF_TOKEN_MAX);
 }
 
 DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, const char *root, DdfLocation location)

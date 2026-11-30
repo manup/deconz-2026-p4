@@ -110,7 +110,6 @@ typedef struct DdfIndex
     DdfConstant constants[DDF_CONSTANT_MAX];
     uint32_t poolUsed;
     char pool[DDF_POOL_BYTES];
-    cj_token tokens[DDF_TOKEN_MAX]; /* scratch for one file */
     DdfIndexStats stats;
 } DdfIndex;
 
@@ -140,14 +139,16 @@ typedef DdfMatchVerdict (*DdfMatchTest)(void *context, uint32_t entry);
 /* An empty index whose pairs are atoms of atoms, which outlives it. */
 void DdfIndex_Init(DdfIndex *index, DcAtoms *atoms);
 
-/* generic/constants.json: its "manufacturers" and "device-types". */
-DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length);
+/* generic/constants.json: its "manufacturers" and "device-types", parsed into the caller's tokens. */
+DcStatus DdfIndex_AddConstants(DdfIndex *index, const char *text, uint32_t length, cj_token *tokens,
+                               uint32_t tokenMax);
 /* The constant's value, or text itself when it names none. */
 const char *DdfIndex_Resolve(const DdfIndex *index, const char *text);
 
-/* One JSON file: DC_OK added; DC_ERR_NOT_FOUND no device DDF; DC_ERR_INVALID malformed;
-   DC_ERR_NO_SPACE no room. Each is counted in stats. */
-DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location);
+/* One JSON file, parsed into the caller's tokens: DC_OK added; DC_ERR_NOT_FOUND no device
+   DDF; DC_ERR_INVALID malformed; DC_ERR_NO_SPACE no room. Each is counted in stats. */
+DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, const char *path, DdfLocation location,
+                          cj_token *tokens, uint32_t tokenMax);
 
 /* The DDFs for a device of manufacturer and model, atoms of the index's table: a pair
    of its model, and of its manufacturer or one equal to it but for case. test, when

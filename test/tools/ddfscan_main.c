@@ -161,7 +161,7 @@ int main(int argc, char **argv)
     Arena_Init(&s_arena, s_arenaStorage, DDFSCAN_ARENA_BYTES);
     DdfScan_Init(&s_scan, &s_reader);
     (void)DdfScan_Constants(&s_scan, &s_index, argv[1]);
-    builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
+    builtIn = DdfItems_Load(&s_generic, &s_arena, s_reader.tokens, DDF_TOKEN_MAX, &refusal);
 
     if (refusal)
         printf("built-in item refused: %s\n", refusal);

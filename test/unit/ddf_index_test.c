@@ -18,6 +18,7 @@
 #include "harness_atoms.h"
 
 static DdfIndex s_index;
+static cj_token s_tokens[DDF_TOKEN_MAX];
 
 static const char s_constants[] = "{ \"schema\": \"constants1.schema.json\", "
                                   "\"manufacturers\": { \"$MF_IKEA\": \"IKEA of Sweden\", \"$MF_LUMI\": \"LUMI\" }, "
@@ -25,13 +26,13 @@ static const char s_constants[] = "{ \"schema\": \"constants1.schema.json\", "
 
 static DcStatus testAdd(const char *json, const char *path, DdfLocation location)
 {
-    return DdfIndex_AddFile(&s_index, json, Dc_strnlen(json, 4096), path, location);
+    return DdfIndex_AddFile(&s_index, json, Dc_strnlen(json, 4096), path, location, s_tokens, DDF_TOKEN_MAX);
 }
 
 static void testInit(void)
 {
     DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
+    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1, s_tokens, DDF_TOKEN_MAX);
 }
 
 static void testConstantsAndIdentity(void)

@@ -125,7 +125,7 @@ static void fuzzLoad(void)
         FUZZ_REQUIRE(DdfGeneric_AddFile(&s_genericItems, s_generic[i], (uint32_t)strlen(s_generic[i]), "generic/items/x.json",
                                         0, &s_arena, s_tokens, 512, &report) == DC_OK);
 
-    FUZZ_REQUIRE(DdfIndex_AddFile(&s_ddfIndex, s_ddf, sizeof(s_ddf) - 1, "m/f.json", DDF_LOCATION_SYSTEM) == DC_OK);
+    FUZZ_REQUIRE(DdfIndex_AddFile(&s_ddfIndex, s_ddf, sizeof(s_ddf) - 1, "m/f.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK);
     DdfLoad_Init(&s_ddfLoad, &s_ddfIndex, &s_genericItems, &s_arena, &s_reader, 0, 0);
     FUZZ_REQUIRE(DdfLoad_Compile(&s_ddfLoad, 0, s_ddf, sizeof(s_ddf) - 1, &device) == DC_OK);
     s_isLoaded = 1;

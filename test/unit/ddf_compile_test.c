@@ -77,7 +77,7 @@ static void testInit(void)
     DdfCompileReport report;
 
     DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
+    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1, s_tokens, TEST_TOKENS);
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/x.json", 0, &s_arena,

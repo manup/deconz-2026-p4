@@ -654,7 +654,7 @@ static void testLoadDdf(void)
     {
         device = 0;
         isLoaded = isLoaded && DdfIndex_AddFile(&s_ddf, texts[i], Dc_strnlen(texts[i], 4096), paths[i],
-                                                DDF_LOCATION_SYSTEM) == DC_OK &&
+                                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                    DdfLoad_Compile(&s_ddfLoad, i, texts[i], Dc_strnlen(texts[i], 4096), &device) == DC_OK;
     }
 
@@ -960,7 +960,7 @@ static void testZoneStatusParse(void)
                testBuiltInItem("/state_lowbattery_item.json");
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
-               DdfIndex_AddFile(&s_ddf, s_ddfZone, sizeof(s_ddfZone) - 1, "m/x9.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfZone, sizeof(s_ddfZone) - 1, "m/x9.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                DdfLoad_Compile(&s_ddfLoad, first, s_ddfZone, sizeof(s_ddfZone) - 1, &ddf) == DC_OK;
     CHECK(isLoaded && ddf && ddf->subDevices[0].itemCount == 3 &&
               Dc_streq(ddf->subDevices[0].items[1].parse.mask, "tamper") &&
@@ -1039,9 +1039,9 @@ static void testZclCommandParse(void)
     isLoaded = testBuiltInItem("/state_buttonevent_item.json");
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
-               DdfIndex_AddFile(&s_ddf, s_ddfRemote, sizeof(s_ddfRemote) - 1, "m/r1.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfRemote, sizeof(s_ddfRemote) - 1, "m/r1.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                DdfLoad_Compile(&s_ddfLoad, first, s_ddfRemote, sizeof(s_ddfRemote) - 1, &ddf) == DC_OK &&
-               DdfIndex_AddFile(&s_ddf, s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, "m/r2.json", DDF_LOCATION_SYSTEM) ==
+               DdfIndex_AddFile(&s_ddf, s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, "m/r2.json", DDF_LOCATION_SYSTEM, s_tokens, 512) ==
                    DC_OK &&
                DdfLoad_Compile(&s_ddfLoad, first + 1, s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, &ddfAny) == DC_OK;
     CHECK(isLoaded && ddf && ddfAny, "both remotes compiled");
@@ -1114,7 +1114,7 @@ static void testZclCommandRead(void)
     isLoaded = testBuiltInItem("/state_open_item.json");
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
-               DdfIndex_AddFile(&s_ddf, s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", DDF_LOCATION_SYSTEM) ==
+               DdfIndex_AddFile(&s_ddf, s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", DDF_LOCATION_SYSTEM, s_tokens, 512) ==
                    DC_OK &&
                DdfLoad_Compile(&s_ddfLoad, first, s_ddfQueried, sizeof(s_ddfQueried) - 1, &ddf) == DC_OK;
     CHECK(isLoaded && ddf, "compiled");
@@ -1249,7 +1249,7 @@ static void testTuyaPlug(void)
                DdfFunctions_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) >= 2 && !refusal;
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
-               DdfIndex_AddFile(&s_ddf, s_ddfTuya, sizeof(s_ddfTuya) - 1, "m/t1.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfTuya, sizeof(s_ddfTuya) - 1, "m/t1.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                DdfLoad_Compile(&s_ddfLoad, first, s_ddfTuya, sizeof(s_ddfTuya) - 1, &ddf) == DC_OK;
     CHECK(isLoaded && ddf, "the function files and the plug's DDF compiled");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
@@ -1651,7 +1651,7 @@ static void testLevelCommands(void)
     testLoadDdf();
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
               DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
-              DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+              DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
               DdfLoad_Compile(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX8, sizeof(s_ddfX8) - 1, &ddf) == DC_OK,
           "a light and the built-in commands read");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
@@ -2051,7 +2051,7 @@ static void testColorCommands(void)
 
     CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
               DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
-              DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+              DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
               DdfLoad_Compile(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX10, sizeof(s_ddfX10) - 1, &ddf) == DC_OK,
           "a colour light and the built-in commands read");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
@@ -2270,7 +2270,7 @@ static void testMatchExpr(void)
         ddf = 0;
         isLoaded = isLoaded &&
                    DdfIndex_AddFile(&s_ddf, s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), "m/x.json",
-                                    DDF_LOCATION_SYSTEM) == DC_OK &&
+                                    DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                    DdfLoad_Compile(&s_ddfLoad, first + i, s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), &ddf) == DC_OK;
     }
 
@@ -2339,7 +2339,7 @@ static void testRefusedGivesWay(void)
 
     for (i = 0; i < 3; i++)
         isLoaded = isLoaded && DdfIndex_AddFile(&s_ddf, s_refusedDdfs[i], Dc_strnlen(s_refusedDdfs[i], 4096),
-                                                "m/x12.json", locations[i]) == DC_OK;
+                                                "m/x12.json", locations[i], s_tokens, 512) == DC_OK;
 
     isLoaded = isLoaded &&
                DdfLoad_Compile(&s_ddfLoad, first + 2, s_refusedDdfs[2], Dc_strnlen(s_refusedDdfs[2], 4096), &ddf) == DC_OK;
@@ -2433,7 +2433,7 @@ static void testReadBeforeMatch(void)
         ddf = 0;
         isLoaded = isLoaded &&
                    DdfIndex_AddFile(&s_ddf, s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), "m/x7.json",
-                                    DDF_LOCATION_SYSTEM) == DC_OK &&
+                                    DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                    DdfLoad_Compile(&s_ddfLoad, first + i, s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), &ddf) == DC_OK;
     }
 
@@ -2579,7 +2579,7 @@ static void testOtaVersion(void)
         ddf = 0;
         isLoaded = isLoaded &&
                    DdfIndex_AddFile(&s_ddf, s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), "m/x8.json",
-                                    DDF_LOCATION_SYSTEM) == DC_OK &&
+                                    DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                    DdfLoad_Compile(&s_ddfLoad, first + i, s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), &ddf) == DC_OK;
     }
 
@@ -2690,7 +2690,7 @@ static void testItemsKept(void)
     testLoadDdf();
     isLoaded = DdfGeneric_AddFile(&s_generic, s_genericConfigOn, sizeof(s_genericConfigOn) - 1,
                                   "generic/items/config_on_item.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
-               DdfIndex_AddFile(&s_ddf, s_ddfX9, sizeof(s_ddfX9) - 1, "m/x9.json", DDF_LOCATION_SYSTEM) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfX9, sizeof(s_ddfX9) - 1, "m/x9.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
                DdfLoad_Compile(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX9, sizeof(s_ddfX9) - 1, &ddf) == DC_OK;
     CHECK(isLoaded, "a plug of a state/ and a config/ item");
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);

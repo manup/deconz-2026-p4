@@ -84,7 +84,7 @@ static void testBuiltIn(const char *root)
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     DdfScan_Init(&s_scan, &s_reader);
-    builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
+    builtIn = DdfItems_Load(&s_generic, &s_arena, s_reader.tokens, DDF_TOKEN_MAX, &refusal);
     CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
     CHECK(s_generic.deviceItemCount == 14, "and the device's own resource with them, its fourteen items");
     CHECK(testTimes() == 8, "the built-in times' formats are p4's, eight of them served");
@@ -100,7 +100,7 @@ static void testBuiltIn(const char *root)
           "a user's are read, each in the place of the built-in one of its id");
 
     CHECK(DdfGeneric_AddFile(&s_generic, userOn, sizeof(userOn) - 1, "generic/items/state_on_item.json", 0,
-                             &s_arena, s_index.tokens, DDF_TOKEN_MAX, &report) == DC_OK &&
+                             &s_arena, s_reader.tokens, DDF_TOKEN_MAX, &report) == DC_OK &&
           s_generic.count == builtIn, "an item of an id taken replaces it");
     CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("state/on"), &on) == DC_OK &&
           DcAtoms_Find(Harness_Atoms(), DC_STR("String"), &string) == DC_OK, "their names are atoms");

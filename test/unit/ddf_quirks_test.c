@@ -24,6 +24,7 @@
 #define TEST_ARENA_BYTES (64u * 1024u)
 
 static DdfIndex s_index;
+static cj_token s_tokens[TEST_TOKENS];
 static DdfQuirks s_quirks;
 static uint8_t s_arenaStorage[TEST_ARENA_BYTES];
 static Arena s_arena;
@@ -33,7 +34,7 @@ static const char s_constants[] = "{ \"manufacturers\": { \"$MF_IKEA\": \"IKEA o
 static DcStatus testAdd(const char *text)
 {
     return DdfQuirks_Add(&s_quirks, Harness_Atoms(), &s_index, text, Dc_strnlen(text, 1024), "/test.json", 0,
-                         &s_arena, s_index.tokens,
+                         &s_arena, s_tokens,
                          TEST_TOKENS);
 }
 
@@ -49,7 +50,7 @@ static void testInit(void)
 {
     Arena_Init(&s_arena, s_arenaStorage, sizeof(s_arenaStorage));
     DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1);
+    DdfIndex_AddConstants(&s_index, s_constants, sizeof(s_constants) - 1, s_tokens, TEST_TOKENS);
     Dc_memset(&s_quirks, 0, sizeof(s_quirks));
 }
 
@@ -211,7 +212,7 @@ static void testBuiltIn(void)
         files += DcStr_EndsWith(DcStr_Make(DdfQuirkFiles()->files[i].path, DdfQuirkFiles()->files[i].pathLength),
                                 DC_STR(".json"));
 
-    taken = DdfQuirks_Load(&s_quirks, Harness_Atoms(), &s_index, &s_arena, s_index.tokens, TEST_TOKENS, &refused);
+    taken = DdfQuirks_Load(&s_quirks, Harness_Atoms(), &s_index, &s_arena, s_tokens, TEST_TOKENS, &refused);
     CHECK(taken == files && taken >= 4 && refused == 0, "every .json of devices/quirks/ taken, its script with it");
     sync = DdfQuirks_FrameReply(&s_quirks, 0xef00, 0x24);
     CHECK(sync && sync->reply && sync->replyCommand == 0x24 && sync->replyControl == 0x11 &&
