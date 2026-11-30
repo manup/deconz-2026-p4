@@ -193,7 +193,7 @@ v2's data directory and the first ConBee found, by its serial number as
 phoscon_zbstack's locator names it. deCONZ v2's command-line form (`--name=value`) and
 its options are kept, those not used yet accepted. A new network's channel is chosen
 by an energy-detection scan among the primary channels 11, 15, 20 and 25, which
-Phoscon RCP measures: the scan is the stack's, the choice deCONZ's (`net_channel.c`).
+Phoscon RCP measures: the scan is the stack's, the choice p4's (`net_channel.c`).
 `--permit-join=<seconds>`, 0 to 254, closed by default, opens joining once the network
 is up, so a simulated device can join before the REST API exists (the owner,
 2026-11-15: "feel free to do anything needed to proceed"); deCONZ v2 opens joining only

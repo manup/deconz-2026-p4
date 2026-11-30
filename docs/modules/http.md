@@ -2,7 +2,7 @@
 
 ## Overview
 
-The http module is deCONZ's web server. It serves the web app and the REST API on one port, over HTTP/1.1 and WebSockets. It owns the sockets and the protocol. What a request means is up to the actor that answers it.
+The http module is p4's web server. It serves the web app and the REST API on one port, over HTTP/1.1 and WebSockets. It owns the sockets and the protocol. What a request means is up to the actor that answers it.
 
 ![Three columns: the io thread on the left, the core thread on the right, and two highlighted pieces of memory between them. Clients outside the module talk HTTP/1.1 and WebSocket to http_actor on the io thread. http_actor runs one http_conn per connection and answers built-in files itself. Everything else crosses to a site's handler on the core thread, which is the stats actor for the web app and the REST actor for the API. Requests and answers cross as messages. A request's body goes over through a body slot, and answer and event bodies come back through the store, by id. The supervisor on the core thread starts and stops the module.](../images/http-overview.png)
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The REST module is deCONZ's REST API. It reads the model to answer HTTP requests, in the same JSON deCONZ v2 sends, so existing apps keep working.
+The REST module is p4's REST API. It reads the model to answer HTTP requests, in the same JSON deCONZ v2 sends, so existing apps keep working.
 
 ![Three thread bands side by side, the core thread the widest, in the middle. rest_actor, highlighted, sits on the core thread with the supervisor above it and core_actor, which runs the model, at the bottom; between them are the module's helpers and its resources, which reach core_actor by plain calls to read the model and ask for commands. Everything outside the core thread is reached only through rest_actor's messages: the http actor on the left, which brings requests from REST clients over HTTP and WebSocket and takes answers and events back, and the store on the right, which reads the keys from zll.db's auth table and writes new ones. zll.db is shared with deCONZ v2.](../images/rest-overview.png)
 

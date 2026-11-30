@@ -2,7 +2,7 @@
 
 ## Overview
 
-The runtime hosts every actor in deCONZ. It runs the vendored actor service and gives each message queue a thread of its own. It also holds the few messages all actors share: timeouts, starting and stopping, and stats reports.
+The runtime hosts every actor in p4. It runs the vendored actor service and gives each message queue a thread of its own. It also holds the few messages all actors share: timeouts, starting and stopping, and stats reports.
 
 ![Five thread bands in a row across the top: core, timer, net0, store and io. Each band ends in its own highlighted queue, and the thread calls the actors above it from that queue. The core thread carries four actors, the supervisor, the model, the REST API and the web app's stats. The timer thread carries the timer, which is part of the runtime. The other three each carry one actor of another module: the network, the store and http. Under the bands, one wide block, the vendored actor service, connects to every queue: a message sent is copied into its receiver's queue. At the bottom, main sets up rt, and rt gives the service its memory. Beside rt are the runtime's other parts: lifecycle, stats and rt_ids.](../images/runtime-overview.png)
 

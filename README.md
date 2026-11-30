@@ -4,11 +4,11 @@ deCONZ p4 is a prototype of a new deCONZ, the Zigbee gateway. It is one C progra
 
 ![Four rows, read top-down. At the top, a browser and a REST client talk HTTP to the deconz process on one port. The process is highlighted and holds three parts: the web app and REST API, the devices, and the Zigbee network. Beside it, it reads the DDFs and reads and writes zll.db. Below it, over Spinel on USB or a UART, is the ConBee or RaspBee running Phoscon RCP firmware, which is only the radio. At the bottom, it reaches the Zigbee devices over 802.15.4. Everything Zigbee happens in the one process on the host.](docs/images/readme-overview.png)
 
-DDFs are deCONZ's device description files. They tell the program how to read and drive each kind of device. `zll.db` is deCONZ's database.
+DDFs are deCONZ v2's device description files. They tell the program how to read and drive each kind of device. `zll.db` is deCONZ v2's database.
 
 ## Supported
 
-- **Radio**: a ConBee or RaspBee running Phoscon RCP firmware instead of the usual deCONZ firmware. Tested on a ConBee II with Phoscon RCP 0.3.1, and a RaspBee I on a Raspberry Pi 5 (`--dev=/dev/ttyAMA0 --baudrate=57600`).
+- **Radio**: a ConBee or RaspBee running Phoscon RCP firmware instead of the firmware deCONZ v2 uses. Tested on a ConBee II with Phoscon RCP 0.3.1, and a RaspBee I on a Raspberry Pi 5 (`--dev=/dev/ttyAMA0 --baudrate=57600`).
 - **Host**: macOS, and Linux on a Raspberry Pi 5 (Debian 13, aarch64).
 - **To build**: CMake 3.16 or newer, a C99 compiler, Python 3.
 
@@ -31,7 +31,7 @@ Run it with a directory of DDFs, such as `devices/` from [deconz-rest-plugin](ht
 
 It finds a ConBee by itself. Open http://localhost:8080 to see it running.
 
-It keeps its data where deCONZ does, so it writes its devices into an installed deCONZ's `zll.db`. Quit deCONZ first, or keep the data apart with `--appdata=<dir>`. `./build/deconz --help` lists every option.
+It keeps its data where deCONZ v2 does, so it writes its devices into an installed deCONZ v2's `zll.db`. Quit deCONZ v2 first, or keep the data apart with `--appdata=<dir>`. `./build/deconz --help` lists every option.
 
 ## Use it
 
@@ -77,7 +77,7 @@ The other labels are `sim` (the network against simulated devices), `integration
 
 ## Status
 
-An early prototype, version 0.1.0. The REST API serves keys, `/devices`, joining, and reading and switching `/lights`, but not deCONZ's `/sensors`, `/groups` or event stream, so apps written for deCONZ don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ formed, so devices have to be paired again.
+An early prototype, version 0.1.0. The REST API serves keys, `/devices`, joining, and reading and switching `/lights`, but not deCONZ v2's `/sensors`, `/groups` or event stream, so apps written for deCONZ v2 don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ v2 formed, so devices have to be paired again.
 
 ## Documentation
 
@@ -85,7 +85,7 @@ An early prototype, version 0.1.0. The REST API serves keys, `/devices`, joining
 - [Zigbee flow](docs/flows/zigbee.md): a Zigbee frame's way in and out
 - [APS requests](docs/concepts/aps.md): how frames to devices are sent, confirmed and held back
 - [Memory](docs/concepts/memory.md): every byte reserved at the start, each thread with its own share
-- [REST API coverage](docs/rest-api.md): which of deCONZ's calls p4 serves, and which not yet
+- [REST API coverage](docs/rest-api.md): which of deCONZ v2's calls p4 serves, and which not yet
 - [Devices API](docs/api/devices.md): `/devices` and sending commands
 - [Lights API](docs/api/lights.md): `/lights`, reading and switching lights
 - [Config API](docs/api/config.md): `/config`, opening and closing joining
