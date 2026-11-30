@@ -112,11 +112,15 @@ typedef enum ApiWriteXy
 {
     API_WRITE_XY_NONE = 0,                /* no list of two numbers */
     API_WRITE_XY_OUT = 1,                 /* one out of 0 to 1, the list's text written */
-    API_WRITE_XY_GOOD = 2                 /* x and y, each at most deCONZ v2's 0.9961 */
+    API_WRITE_XY_GOOD = 2                 /* x and y */
 } ApiWriteXy;
 
-/* A key's xy as deCONZ v2 reads one. */
-ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, double *x, double *y, char *text, uint32_t cap);
+/* A key's xy as deCONZ v2 reads one: a light's of a list of two numbers or more, a group's, isPair,
+   of two alone. */
+ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, int isPair, double *x, double *y, char *text, uint32_t cap);
+
+/* A key's effect of deCONZ v2's two: "none" or "colorloop"; 0 for any other value. */
+const char *ApiWriteInner_Effect(const JsonKey *key);
 /* x or y as the Color cluster's CurrentX, as deCONZ v2's addTaskSetXyColor scales it, 1 to 65279 */
 int64_t ApiWriteInner_XyLevel(double value);
 /* [x,y] as a success writes it */

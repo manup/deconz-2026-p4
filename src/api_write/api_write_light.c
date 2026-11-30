@@ -15,6 +15,8 @@
 #include "api_write_inner.h"
 #include "zcl_spec.h"
 
+#define API_WRITE_XY_MAX 0.9961           /* deCONZ v2's highest x or y of a light's body taken */
+
 #define API_WRITE_LOOP_SPEED 25           /* legacy's colour loop speed when none is given */
 #define API_WRITE_BRI_FROM_OFF 2          /* a light that moves with on/off switched on at it, legacy's */
 
@@ -155,13 +157,20 @@ static int apiWriteLightXy(ApiWrite *write, uint16_t id, const JsonKey *key, Api
 {
     char address[API_WRITE_ADDRESS_MAX];
     char text[JSON_KEY_TEXT_MAX];
-    ApiWriteXy xy = ApiWriteInner_Xy(key, &out->x, &out->y, text, sizeof(text));
+    ApiWriteXy xy = ApiWriteInner_Xy(key, 0, &out->x, &out->y, text, sizeof(text));
 
     if (xy == API_WRITE_XY_OUT)
         ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, apiWriteLightAddress(write, id, "xy", address, sizeof(address)),
                               "invalid value, ", text, ", for parameter, xy", "");
 
     out->hasXy = xy == API_WRITE_XY_GOOD;
+
+    if (out->x > API_WRITE_XY_MAX)
+        out->x = API_WRITE_XY_MAX;
+
+    if (out->y > API_WRITE_XY_MAX)
+        out->y = API_WRITE_XY_MAX;
+
     return xy != API_WRITE_XY_NONE;
 }
 
@@ -265,14 +274,10 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
         out->hasSat = 1;
         out->sat = ApiWriteInner_Clamp(out->sat, 0, API_WRITE_SAT_MAX);
     }
-    else if (Dc_streq(name, "effect") && key->value == JSON_KEY_STRING &&
-             (Dc_streq(key->text, "none") || Dc_streq(key->text, "colorloop")))
+    else if (Dc_streq(name, "effect"))
     {
-        isGood = 1;
-        out->effect = "colorloop";
-
-        if (Dc_streq(key->text, "none"))
-            out->effect = "none";
+        out->effect = ApiWriteInner_Effect(key);
+        isGood = out->effect != 0;
     }
     else if (Dc_streq(name, "colorloopspeed") && ApiWriteInner_Whole(key, 0, UINT16_MAX, &out->speed))
     {
@@ -280,10 +285,10 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
         out->hasSpeed = 1;
         out->speed = ApiWriteInner_Clamp(out->speed, 1, UINT16_MAX);
     }
-    else if (Dc_streq(name, "alert") && ApiWriteInner_Alert(key))
+    else if (Dc_streq(name, "alert"))
     {
-        isGood = 1;
         out->alert = ApiWriteInner_Alert(key);
+        isGood = out->alert != 0;
     }
     else if (Dc_streq(name, "wrap") && key->value == JSON_KEY_BOOL)
     {

@@ -16,7 +16,6 @@
 #include "api_write_inner.h"
 #include "zcl_spec.h"
 
-#define API_WRITE_XY_MAX 0.9961           /* deCONZ v2's highest x or y of a body taken */
 #define API_WRITE_XY_SCALE 65535.0        /* x as the Color cluster's CurrentX, as deCONZ v2 scales it */
 #define API_WRITE_SELECT_S 2              /* alert select's identify time: Hue lights take no 1 */
 #define API_WRITE_LSELECT_S 15            /* lselect's, the Hue bridge's */
@@ -48,7 +47,21 @@ const ApiWriteAlert *ApiWriteInner_Alert(const JsonKey *key)
     return 0;
 }
 
-ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, double *x, double *y, char *text, uint32_t cap)
+const char *ApiWriteInner_Effect(const JsonKey *key)
+{
+    if (key->value != JSON_KEY_STRING)
+        return 0;
+
+    if (Dc_streq(key->text, "none"))
+        return "none";
+
+    if (Dc_streq(key->text, "colorloop"))
+        return "colorloop";
+
+    return 0;
+}
+
+ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, int isPair, double *x, double *y, char *text, uint32_t cap)
 {
     JsonParseToken tokens[8];
     JsonParse json;
@@ -59,7 +72,7 @@ ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, double *x, double *y, char *text
     uint32_t i;
 
     if (JsonParse_Document(&json, key->raw.text, key->raw.length, tokens, 8) != DC_OK ||
-        !JsonParse_IsArray(&json, 0) || JsonParse_Count(&json, 0) < 2)
+        !JsonParse_IsArray(&json, 0) || JsonParse_Count(&json, 0) < 2 || (isPair && JsonParse_Count(&json, 0) != 2))
         return API_WRITE_XY_NONE;
 
     for (i = 0; i < 2; i++)
@@ -80,12 +93,6 @@ ApiWriteXy ApiWriteInner_Xy(const JsonKey *key, double *x, double *y, char *text
         U_sstream_put_strn(&ss, raw[1].text, raw[1].length);
         U_sstream_put_char(&ss, ']');
         return API_WRITE_XY_OUT;
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        if (value[i] > API_WRITE_XY_MAX)
-            value[i] = API_WRITE_XY_MAX;
     }
 
     *x = value[0];
