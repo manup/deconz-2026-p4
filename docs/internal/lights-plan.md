@@ -62,7 +62,8 @@ Each with its suites, green in the three builds, and its parity rows.
 6. `PUT /lights/<id>` (name), `POST /lights` and `GET /lights/new`, `PUT …/config` (*built 2026-11-30*,
    `homebridge-plan.md` step 3).
 7. Later: window coverings, Tuya, warning devices, door locks; `DELETE /lights/<id>` and
-   its groups and scenes once `/groups` and scenes are served.
+   its groups and scenes once `/groups` and scenes are served. Window coverings and warning
+   devices *built 2026-11-30*, by generic commands (`homebridge-plan.md` step 4).
 
 A client that lists and switches lights needs steps 1 to 3; one that follows them, as Home
 Assistant does, needs step 4 too. Which `GET /config` fields such a client reads is to be

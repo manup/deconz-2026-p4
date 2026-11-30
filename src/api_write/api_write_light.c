@@ -736,6 +736,7 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     DcStr light = ApiWriteInner_ObjectAddress(write, "/lights/", id, "", 0, lightText, sizeof(lightText));
     const ModelItem *reachable;
     ApiWriteLightKeys keys;
+    DcStr type;
     uint32_t requestId = 0;
     uint32_t i;
 
@@ -762,6 +763,22 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, state, "body contains invalid JSON", "", "",
                               "");
+        return 1;
+    }
+
+    /* a window covering's and a warning device's keys their own, as deCONZ v2 hands them on */
+    type = DcAtoms_Text(in->state.model->atoms,
+                        in->state.model->resources[write->object.device->firstResource + write->object.resource].type);
+
+    if (DcStr_EqualText(type, "Window covering device") || DcStr_EqualText(type, "Window covering controller"))
+    {
+        ApiWriteCovering_State(write, id, state);
+        return 1;
+    }
+
+    if (DcStr_EqualText(type, "Warning device"))
+    {
+        ApiWriteWarning_State(write, id, state);
         return 1;
     }
 

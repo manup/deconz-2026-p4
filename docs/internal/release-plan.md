@@ -82,9 +82,14 @@ The gaps an app meets in its first hour, in the order they hurt.
   items, the clock in scripts (`new Date()` reads 0), `R.hasCluster`'s client side, and
   Latin-1 strings across the host (`status.md` §2).
 - **Per-device C in deCONZ v2** that a DDF or a quirk takes over as each device asks:
-  thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), window
-  coverings, warning devices, door locks, fan control, Hue effects and gradients, the
-  LIDL Xmas strip, Tuya's 15 s read throttle (`sensors-plan.md` §5, `ddf-quirks.md`).
+  thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), door locks, fan
+  control, Hue effects and gradients, the LIDL Xmas strip, Tuya's 15 s read throttle
+  (`sensors-plan.md` §5, `ddf-quirks.md`). Window coverings and warning devices are served
+  by generic commands (2026-11-30, `homebridge-plan.md` step 4), but their models' own C is
+  not: Aqara's, Tuya's and "Motor Controller" coverings are sent a lift not inverted, so
+  they move to the wrong position; `lumi.curtain` takes Multistate Output and Tuya's take
+  data points, so they do not move at all; Legrand's quirks and the sirens' own options are
+  left out.
 - **A light without a DDF**, which deCONZ v2 makes from its descriptors.
 - **The corpus measured**: how many of deCONZ v2's 484 DDFs a device of each runs end to end
   in the sim, as `unit.js_corpus` measures the engine.

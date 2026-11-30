@@ -171,6 +171,16 @@ typedef enum ApiWriteSceneCall
    request. 0 for no such light. */
 int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body);
 
+/* PUT /lights/<id>/state of a window covering, as deCONZ v2's setWindowCoveringState: every key
+   checked, each fault listed at state, 400, nothing sent; else one of stop, lift and open, then
+   tilt and alert, each its command and its success. */
+void ApiWriteCovering_State(ApiWrite *write, uint16_t id, DcStr state);
+
+/* PUT /lights/<id>/state of a warning device, as deCONZ v2's setWarningDeviceState: alert, with
+   ontime its seconds, one Start Warning; none or select through the DDF's write of state/alert
+   where it has one. */
+void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state);
+
 /* PUT /lights/<id>/config as deCONZ v2's setLightConfig: each leaf of the body an item of the
    light's, written through its DDF; a light not known answered 404 too. */
 int ApiWriteLightConfig_Set(ApiWrite *write, uint16_t id, DcStr body);

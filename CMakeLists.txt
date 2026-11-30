@@ -208,7 +208,7 @@ target_include_directories(deconz_api_state PUBLIC src/api_state)
 target_link_libraries(deconz_api_state PUBLIC deconz_device deconz_rule deconz_schedule deconz_model deconz_api_path)
 deconz_target_rules(deconz_api_state)
 
-add_library(deconz_api_write STATIC src/api_write/api_write.c src/api_write/api_write_light.c src/api_write/api_write_values.c src/api_write/api_write_light_config.c
+add_library(deconz_api_write STATIC src/api_write/api_write.c src/api_write/api_write_light.c src/api_write/api_write_values.c src/api_write/api_write_light_config.c src/api_write/api_write_covering.c src/api_write/api_write_warning.c
             src/api_write/api_write_group.c src/api_write/api_write_scene.c
             src/api_write/api_write_sensor.c src/api_write/api_write_rule.c
             src/api_write/api_write_schedule.c src/api_write/api_write_resourcelink.c src/api_write/api_write_config.c

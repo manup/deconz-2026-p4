@@ -30,8 +30,8 @@ it in API version 1, as p4 does.
 | `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | served (step 3) | works |
 | `{bri, ct}` or `{bri, xy}` at once, from HomeKit's scenes, colour changes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
 | `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; deCONZ v2's C per device is missing (`release-plan.md` §2) | **degrades** for those devices |
-| A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | no command | **degrades**: no covering works |
-| A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | no command | **degrades**: no siren works |
+| A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | built (step 4), not tried on air; Aqara's lift not inverted, so wrong, and its `lift_inc` steps not | **degrades**: built, not tried on air |
+| A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | 404, caught | **degrades**: a switch whose model is not in the plugin's own table shows no buttons |
 | With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | neither | **degrades**: a host must be configured |
 | `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
@@ -115,12 +115,14 @@ Steps:
    - On the bench (285527c, 2026-11-30): light 8's `color.execute_if_off` set true, the
      attribute written and read back; light 8 switched off took `xy` [0.3, 0.3] and came back
      on in it, as Adaptive Lighting needs; then its colour and `execute_if_off` set back.
-4. **Coverings and sirens** (degrades). Generic commands for Window Covering's open, stop,
-   lift and tilt and IAS WD's Start Warning, and a light's state keys for each as deCONZ v2
-   takes them; `lift_inc` and `speed` where a DDF offers their command (`ddf-commands.md`,
-   `unit.api_write`, `sim.model`).
-   - New simulated devices of `testing.md` §2: a covering and an IAS WD siren. The bench has
-     neither.
+4. **Coverings and sirens** (degrades). *Built 2026-11-30, not tried on air.* Generic
+   commands for Window Covering's open, close, stop, lift and tilt and IAS WD's Start
+   Warning, the siren's offered only to an endpoint that serves IAS WD (a command's
+   `clusters`), and a light's state keys for each as deCONZ v2 takes them (`ddf-commands.md`,
+   `unit.model`, `unit.api_write_covering`). `lift_inc` other than 0 and the models' own C
+   are not built (`release-plan.md` §2).
+   - **Open**: simulated devices of `testing.md` §2 for a covering and an IAS WD siren; the
+     bench has neither.
 5. **Discovery** (degrades). SSDP and `/description.xml` as an actor of their own
    (`integration.discovery`, new). The actor goes into the architecture's figure and its
    page, and `all.py --check` passes.
