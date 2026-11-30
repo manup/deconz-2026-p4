@@ -39,7 +39,10 @@ The gaps an app meets in its first hour, in the order they hurt.
    `name`, `zigbeechannel`, `panid`, `fwversion`, `rfconnected`, `otauactive`,
    `networkopenduration`, `groupdelay` and deCONZ v2's other read and written keys; the
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
-   headers.
+   headers. `devicename` and `fwversion`, in the basic config too, which homebridge-deconz
+   needs before anything (`homebridge-plan.md` §2): the stick's name carried from p4's
+   setup to the core, the firmware's version from phoscon_zbstack's radio. `bridgeid` the
+   one kept in zll.db until the coordinator is known, as deCONZ v2's.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its
    own (`http-plan.md` §7); phoscon.de's internet discovery waits (§6.1).
 
@@ -87,6 +90,7 @@ needs, and is entered in `status.md` §3.
 - `/capabilities`, `/info/timezones`,
   `/userparameter`, `/alarmsystems` with its `changed` events (`zcl-server-plan.md` §4),
   and webhooks with `http_client` (`rules-plan.md` §5).
+- `POST /config/restartapp` (`homebridge-plan.md` §4, question 2).
 - `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload`, `…/ddf/policy` and `…/introspect`.
 - `GET /lights/<id>/data` and `/sensors/<id>/data`, from `zcl_values`.
 - `PUT /config`'s `timezone` and `localtime`, which deCONZ v2 writes to the system clock.

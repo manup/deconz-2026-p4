@@ -61,7 +61,8 @@ Each with its suites, green in the three builds, and its parity rows.
    `effect`, `colorloopspeed`, each a command file.
 6. `PUT /lights/<id>` (name), `POST /lights` and `GET /lights/new`, `PUT …/config`.
 7. Later: window coverings, Tuya, warning devices, door locks; `DELETE /lights/<id>` and
-   its groups and scenes once `/groups` and scenes are served.
+   its groups and scenes once `/groups` and scenes are served. A covering's `open` of the
+   wrong type answers error 7 naming `open`, where deCONZ v2's names `on` (proposed).
 
 A client that lists and switches lights needs steps 1 to 3; one that follows them, as Home
 Assistant does, needs step 4 too. Which `GET /config` fields such a client reads is to be

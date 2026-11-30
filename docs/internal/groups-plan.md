@@ -56,7 +56,8 @@ Each a proposed row of `http-parity.md`, the owner's to settle in the golden rul
 | --- | --- |
 | `{"on": false, "bri": N}` turns the lights on (Move to Level with On/Off) | **deviation**: off, as `/lights` already is |
 | An action's keys checked one by one, the ones before a bad one sent | **deviation**: every key checked first, as `/lights` |
-| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: taken into range, as `/lights` |
+| `ct` unchecked; `xy` out of range an error and 200 | **deviation**: `ct` taken into range, `xy` out of 0 to 1 error 7 and the call refused, as `/lights` |
+| `ct_inc`'s success at `/action/ct`, with the group's `ct` | the same |
 | `POST /groups` takes a name of any length, PUT 32 | **deviation**: 32 both |
 | A PUT to a deleted group answered | **deviation**: resource not available (3) |
 | No `added` event | **deviation**: sent, as a light's |
