@@ -579,6 +579,13 @@ static void testConfigRows(SqlDb *db)
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '00212EFFFF0E212X' WHERE key = 'bridgeid'") == DC_OK &&
               ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0,
           "nor one that is no hex number");
+    CHECK(Sql_Exec(db, "UPDATE config2 SET value = '0' WHERE key = 'group0'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0 &&
+              Sql_Exec(db, "UPDATE config2 SET value = '65528' WHERE key = 'group0'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0 &&
+              Sql_Exec(db, "UPDATE config2 SET value = 'abc' WHERE key = 'group0'") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0,
+          "an All group of 0, of a reserved address or of no number: none");
     CHECK(Sql_Exec(db, "DROP TABLE config2") == DC_OK && ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0 &&
               s_kept.allGroup == 0,
           "no config2: neither");

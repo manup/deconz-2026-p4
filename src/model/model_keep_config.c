@@ -12,50 +12,76 @@
 #include "model_keep_inner.h"
 #include "u_sstream_ex.h"
 
-#define MODEL_KEEP_CONFIG_VALUE_MAX 24
+#define MODEL_KEEP_BRIDGE_ID_DIGITS 16
 
-/* config2's value of key as a number of digits in base, 0 when there is none or it is no such number */
-static uint64_t modelKeepConfigNumber(SqlDb *db, const char *key, unsigned base, uint32_t digits)
+/* config2's value of key, its text and length in *out; 0 when there is no such row or it does not
+   fit; DC_ERR_IO when the read failed */
+static DcStatus modelKeepConfigValue(SqlDb *db, const char *key, char *out, uint32_t cap, uint32_t *length)
 {
-    char text[MODEL_KEEP_CONFIG_VALUE_MAX];
     SqlStatement *statement;
-    unsigned long long value = 0;
-    const char *end = text;
-    uint32_t length;
-    int err = 1;
+    SqlStep step;
+
+    *length = 0;
 
     if (Sql_Prepare(db, "SELECT value FROM config2 WHERE key = ?1", &statement) != DC_OK)
-        return 0;
+        return DC_ERR_IO;
 
     Sql_BindText(statement, 1, key);
+    step = Sql_Step(statement);
 
-    if (Sql_Step(statement) == SQL_STEP_ROW)
+    if (step == SQL_STEP_ROW)
     {
-        length = Sql_ColumnText(statement, 0, text, sizeof(text));
+        *length = Sql_ColumnText(statement, 0, out, cap);
 
-        if (length > 0 && length < sizeof(text) && (digits == 0 || length == digits))
-            value = U_strtou64(text, length, base, &end, &err);
-
-        if (err != 0 || end != text + length)
-            value = 0;
+        if (*length >= cap)
+            *length = 0;
     }
 
     Sql_Finalize(statement);
+
+    if (step != SQL_STEP_ROW && step != SQL_STEP_DONE)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* text of length as a number in base, all of it; 0 when it is none */
+static uint64_t modelKeepConfigNumber(const char *text, uint32_t length, unsigned base)
+{
+    unsigned long long value;
+    const char *end;
+    int err;
+
+    value = U_strtou64(text, length, base, &end, &err);
+
+    if (err != 0 || end != text + length)
+        return 0;
+
     return value;
 }
 
 DcStatus ModelKeepInner_ReadConfig(SqlDb *db, ModelKept *kept)
 {
+    char text[MODEL_KEEP_TEXT_MAX];
     uint64_t allGroup;
+    uint32_t length;
 
     if (!ModelKeepInner_HasTable(db, "config2"))
         return DC_OK;
 
-    allGroup = modelKeepConfigNumber(db, "group0", 10, 0);
+    if (modelKeepConfigValue(db, "group0", text, sizeof(text), &length) != DC_OK)
+        return DC_ERR_IO;
+
+    allGroup = modelKeepConfigNumber(text, length, 10);
 
     if (allGroup > 0 && allGroup < 0xfff8)
         kept->allGroup = (uint16_t)allGroup;
 
-    kept->bridgeId = modelKeepConfigNumber(db, "bridgeid", 16, 16);
+    if (modelKeepConfigValue(db, "bridgeid", text, sizeof(text), &length) != DC_OK)
+        return DC_ERR_IO;
+
+    if (length == MODEL_KEEP_BRIDGE_ID_DIGITS)
+        kept->bridgeId = modelKeepConfigNumber(text, length, 16);
+
     return DC_OK;
 }
