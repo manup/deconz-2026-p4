@@ -18,7 +18,7 @@ The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 Returns every sensor, by its id. A sensor whose device hasn't told its model id yet is left out, as deCONZ v2 leaves it out.
 
-**Parameters**: none besides the key.
+**Parameters**: none besides the API key.
 
 **Example**
 
@@ -369,7 +369,7 @@ Besides a call's own errors:
 
 | Status | Error | When |
 | --- | --- | --- |
-| 403 | 1, `unauthorized user` | The key isn't known. |
+| 403 | 1, `unauthorized user` | The API key isn't known. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path `/sensors` doesn't have or doesn't read, such as `/sensors/new` or `/sensors/5/state`. |
 | 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/sensors` doesn't have, or a method a path doesn't take, such as `PUT /sensors`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |

@@ -24,7 +24,7 @@ SYMBOLS = ['RestDevicesApi_Call', 'RestConfigApi_Call', 'CoreActor_RequestComman
 def build():
     f = figure.Fig(1060, 1100, 'A CONTROL',
                    'a write goes through the REST API; what the control shows comes back in a snapshot')
-    seq = figure.Seq(f, {'page': (140, 'page', 'a key held'),
+    seq = figure.Seq(f, {'page': (140, 'page', 'an API key held'),
                          'rest': (420, 'core thread', 'REST actor ' + D + ' model'),
                          'snap': (680, 'stats actor', 'the snapshot'),
                          'dev': (930, 'the device', 'over the network')},

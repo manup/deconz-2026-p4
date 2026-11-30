@@ -35,28 +35,28 @@ It keeps its data where deCONZ v2 does, so it writes its devices into an install
 
 ## Use it
 
-**Make a key.** The REST API and the web app's controls need a key. Make one from the same machine:
+**Make an API key.** The REST API and the web app's controls need an API key. Make one from the same machine:
 
 ```sh
 curl -X POST -d '{"devicetype":"my-script"}' http://localhost:8080/api
-# [{"success":{"username":"<key>"}}]
+# [{"success":{"username":"<apikey>"}}]
 ```
 
-**Use the web app.** The page at http://localhost:8080 shows the network, the Zigbee traffic, and every device with its latest values. Paste the key into it to open joining and to switch lights, dim them and set their colour temperature.
+**Use the web app.** The page at http://localhost:8080 shows the network, the Zigbee traffic, and every device with its latest values. Paste the API key into it to open joining and to switch lights, dim them and set their colour temperature.
 
 **Join devices.** Joining is closed by default. Open it with `--permit-join` at the start, with the web app's Joining button, or through the REST API. It opens for up to 254 seconds at a time, and 0 closes it:
 
 ```sh
-curl -X PUT -d '{"permitjoin":120}' http://localhost:8080/api/<key>/config
+curl -X PUT -d '{"permitjoin":120}' http://localhost:8080/api/<apikey>/config
 ```
 
 **Drive devices.** List the devices, ask a sub-device which commands it takes, then send it some. The commands calls are new to p4 and still a draft:
 
 ```sh
-curl http://localhost:8080/api/<key>/devices
-curl http://localhost:8080/api/<key>/devices/<uniqueid>/subdevices/<sub-uniqueid>/commands
+curl http://localhost:8080/api/<apikey>/devices
+curl http://localhost:8080/api/<apikey>/devices/<uniqueid>/subdevices/<sub-uniqueid>/commands
 curl -X POST -d '[{"command":"bri","params":{"bri":128}}]' \
-     http://localhost:8080/api/<key>/devices/<uniqueid>/subdevices/<sub-uniqueid>/commands
+     http://localhost:8080/api/<apikey>/devices/<uniqueid>/subdevices/<sub-uniqueid>/commands
 ```
 
 ## Development
@@ -73,11 +73,11 @@ The other labels are `sim` (the network against simulated devices), `integration
 
 - **Sanitizers:** configure a second build with `-DDECONZ_SANITIZE=address` or `-DDECONZ_SANITIZE=thread`.
 - **Fuzzing:** `-DDECONZ_FUZZ=ON` builds libFuzzer targets and needs LLVM's own clang, not Apple's. Without it, the fuzz tests replay their saved inputs.
-- **Web app:** `python3 -I test/tools/webapp_preview.py` serves the page with made-up devices on http://127.0.0.1:3701, without a build. Its controls work with the key `PREVIEWKEY01`.
+- **Web app:** `python3 -I test/tools/webapp_preview.py` serves the page with made-up devices on http://127.0.0.1:3701, without a build. Its controls work with the API key `PREVIEWKEY01`.
 
 ## Status
 
-An early prototype, version 0.1.0. The REST API serves keys, `/devices`, joining, and reading and switching `/lights`, but not deCONZ v2's `/sensors`, `/groups` or event stream, so apps written for deCONZ v2 don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ v2 formed, so devices have to be paired again.
+An early prototype, version 0.1.0. The REST API serves API keys, `/devices`, joining, and reading and switching `/lights`, but not deCONZ v2's `/sensors`, `/groups` or event stream, so apps written for deCONZ v2 don't work with it yet. It forms a network of its own and doesn't take over one that deCONZ v2 formed, so devices have to be paired again.
 
 ## Documentation
 

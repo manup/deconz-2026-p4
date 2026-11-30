@@ -26,7 +26,7 @@ def build():
                          'rest': (700, 'rest_actor', 'core thread'),
                          'core': (980, 'core_actor', 'core thread')}, f.top + 8, head_w=190)
     seq.msg('client', 'http', 'GET …/devices/requests', 'a WebSocket handshake')
-    seq.msg('http', 'rest', 'HTTP_M_REQUEST', 'an upgrade, its key known')
+    seq.msg('http', 'rest', 'HTTP_M_REQUEST', 'an upgrade, its API key known')
     seq.msg('rest', 'http', 'HTTP_M_ANSWER', '101: a socket of the requests stream', back=True)
     seq.msg('http', 'rest', 'HTTP_M_EVENT_READY', 'a place for the next event')
 

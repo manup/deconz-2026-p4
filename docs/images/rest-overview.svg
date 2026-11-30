@@ -12,7 +12,7 @@
 <text class="f-sub" x="308" y="149">starts and stops it</text>
 <rect class="f-amb" x="296" y="226" width="528" height="56" rx="2"/>
 <text class="f-aid" x="308" y="251">rest_actor</text>
-<text class="f-asub" x="308" y="267">takes each request, sends its answer; keeps the keys; queues the events</text>
+<text class="f-asub" x="308" y="267">takes each request, sends its answer; keeps the API keys; queues the events</text>
 <rect class="f-blk" x="296" y="330" width="168" height="52" rx="2"/>
 <text class="f-id" x="308" y="353">rest_route</text>
 <text class="f-sub" x="308" y="369">what a path names</text>
@@ -23,7 +23,7 @@
 <text class="f-id" x="668" y="353">rest_api</text>
 <text class="f-sub" x="668" y="369">a call and its answer</text>
 <text class="f-lab" x="296" y="408">RESOURCES</text>
-<text class="f-sub" x="369.016" y="408">one per name after /api/&lt;key&gt;/</text>
+<text class="f-sub" x="369.016" y="408">one per name after /api/&lt;apikey&gt;/</text>
 <path class="f-rule" d="M296 415 L824 415"/>
 <rect class="f-blk" x="296" y="422" width="168" height="52" rx="2"/>
 <text class="f-id" x="308" y="445">rest_config_api</text>
@@ -62,8 +62,8 @@
 <text class="f-sub" x="940" y="267">runs jobs on zll.db</text>
 <path class="f-out" d="M826 254 L926 254" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-msg" x="876" y="246" text-anchor="middle">jobs</text>
-<text class="f-sub" x="876" y="272" text-anchor="middle">read the keys</text>
-<text class="f-sub" x="876" y="286" text-anchor="middle">write a key</text>
+<text class="f-sub" x="876" y="272" text-anchor="middle">read the API keys</text>
+<text class="f-sub" x="876" y="286" text-anchor="middle">write an API key</text>
 <rect class="f-keep" x="928" y="360" width="156" height="52" rx="2"/>
 <text class="f-id" x="940" y="383">zll.db</text>
 <text class="f-sub" x="940" y="399">its auth table</text>

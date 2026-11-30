@@ -4,9 +4,9 @@
 
 The web app is a page the process serves itself. It shows a live view of the running process: its memory, each layer's counters, the devices, and the APS traffic on the network. Whoever pastes a REST API key also gets controls: opening and closing joining, and switching, dimming or changing the colour temperature of a light.
 
-![Four horizontal bands, one per place things run: the browser at the top, then the io thread, the core thread, and the threads that own the rest of the state. The left side is the read path: the page gets snapshots from the stats actor through /stats, with no key, and the stats actor asks the other threads for reports. The right side is the write path: the page calls /api/<key>/ and the REST actor changes core's state. The two paths meet only there.](../images/webapp-overview.png)
+![Four horizontal bands, one per place things run: the browser at the top, then the io thread, the core thread, and the threads that own the rest of the state. The left side is the read path: the page gets snapshots from the stats actor through /stats, with no API key, and the stats actor asks the other threads for reports. The right side is the write path: the page calls /api/<apikey>/ and the REST actor changes core's state. The two paths meet only there.](../images/webapp-overview.png)
 
-The page reads snapshots, which need no key. It writes through the REST API like any other client, so the web app adds no write path of its own.
+The page reads snapshots, which need no API key. It writes through the REST API like any other client, so the web app adds no write path of its own.
 
 ## Parts
 
@@ -22,7 +22,7 @@ The page reads snapshots, which need no key. It writes through the REST API like
 
 **views** draw the state: the Stats page and the Devices page. Only the page on screen is redrawn.
 
-**api** is the page's REST client. It keeps the pasted key in the browser and forgets it once the API refuses it. The device table draws a control only for a command the REST API says the device takes.
+**api** is the page's REST client. It keeps the pasted API key in the browser and forgets it once the API refuses it. The device table draws a control only for a command the REST API says the device takes.
 
 ## Interface
 
@@ -38,7 +38,7 @@ Nothing is gathered until someone waits for a snapshot, so a process with no pag
 
 ### A control
 
-![A sequence diagram with four lifelines: the page with a key held, the core thread with the REST actor and the model, the stats actor, and the device over the network. First, once for each interviewed device, the page asks the REST API for the device and for each sub-device's commands, and gets on, off, bri and ct with their ranges; a control is drawn only where a command is offered. Then a slider is let go: the page POSTs the command and gets back only that it was taken. An amber bar on the page's lifeline shows that from here the page holds the value it asked for. The core thread sends the command to the device, the device reports the new brightness into the model on the core thread, the stats actor reads the model in its next round, and the next snapshot carries it to the page, which lets the hold go and shows what the device reported. If no report comes for a while, the hold lapses and the reported value shows. Below, joining works the same way: a PUT of /config permitjoin, and the next snapshot says joining is open and how long it stays open.](../images/webapp-controls.png)
+![A sequence diagram with four lifelines: the page with an API key held, the core thread with the REST actor and the model, the stats actor, and the device over the network. First, once for each interviewed device, the page asks the REST API for the device and for each sub-device's commands, and gets on, off, bri and ct with their ranges; a control is drawn only where a command is offered. Then a slider is let go: the page POSTs the command and gets back only that it was taken. An amber bar on the page's lifeline shows that from here the page holds the value it asked for. The core thread sends the command to the device, the device reports the new brightness into the model on the core thread, the stats actor reads the model in its next round, and the next snapshot carries it to the page, which lets the hold go and shows what the device reported. If no report comes for a while, the hold lapses and the reported value shows. Below, joining works the same way: a PUT of /config permitjoin, and the next snapshot says joining is open and how long it stays open.](../images/webapp-controls.png)
 
 The REST API's answer only means the command was taken. A control shows what the device last reported, and the hold covers the time in between, so a light that reports late doesn't make the slider jump back.
 
@@ -52,7 +52,7 @@ The REST API's answer only means the command was taken. A control shows what the
 - `node --test webapp/test/` runs the page's suites without a browser. ctest runs them under the label `webapp` when it finds Node.
 - `unit.stats_json` checks the JSON against `test/fixtures/webapp/snapshot.json`, the shape the page reads.
 - `audit.webapp` checks the page's rules a machine can check, such as no eval and nothing loaded from another host.
-- `python3 -I test/tools/webapp_preview.py` serves the page with made-up values and a stand-in REST API that takes the key `PREVIEWKEY01`. It has no WebSocket, so the page polls.
+- `python3 -I test/tools/webapp_preview.py` serves the page with made-up values and a stand-in REST API that takes the API key `PREVIEWKEY01`. It has no WebSocket, so the page polls.
 
 ## Related docs
 

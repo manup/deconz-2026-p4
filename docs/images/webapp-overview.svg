@@ -16,7 +16,7 @@
 <text class="f-asub" x="632" y="153">Stats · Devices</text>
 <rect class="f-amb" x="833" y="114" width="189" height="52" rx="2"/>
 <text class="f-aid" x="845" y="137">api</text>
-<text class="f-asub" x="845" y="153">the REST API, a pasted key</text>
+<text class="f-asub" x="845" y="153">the REST API, a pasted API key</text>
 <path class="f-out" d="M384 140 L405 140" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M597 140 L618 140" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M810 140 L831 140" marker-end="url(#a-ink)"/>
@@ -35,9 +35,9 @@
 <path class="f-out" d="M619 316 L598 316" marker-end="url(#a-ink)"/>
 <path class="f-back" d="M288.5 288 L288.5 168" marker-end="url(#a-line)"/>
 <text class="f-msg" x="296.5" y="212">a snapshot</text>
-<text class="f-sub" x="296.5" y="227">no key asked</text>
+<text class="f-sub" x="296.5" y="227">no API key asked</text>
 <path class="f-out" d="M927.5 168 L927.5 288" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="935.5" y="212">/api/&lt;key&gt;/…</text>
+<text class="f-msg" x="935.5" y="212">/api/&lt;apikey&gt;/…</text>
 <text class="f-sub" x="935.5" y="227">commands, joining</text>
 <rect class="f-band" x="180" y="434" width="856" height="98" rx="3"/>
 <text class="f-lab" x="24" y="456">core thread</text>

@@ -21,15 +21,15 @@
 <rect class="f-hd" x="910" y="86" width="180" height="40" rx="2"/>
 <text class="f-head" x="1000" y="103" text-anchor="middle">core_actor</text>
 <text class="f-sub" x="1000" y="119" text-anchor="middle">core thread</text>
-<text class="f-msg" x="122" y="158">GET /api/&lt;key&gt;/devices/…</text>
+<text class="f-msg" x="122" y="158">GET /api/&lt;apikey&gt;/devices/…</text>
 <path class="f-out" d="M112 164 L328 164" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="122" y="179">any path that is not a file</text>
 <text class="f-msg" x="342" y="204">HTTP_M_REQUEST</text>
 <path class="f-out" d="M332 210 L778 210" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="342" y="225">with a body slot, lent until the answer</text>
 <path class="f-out" d="M782 250 L808 250 L808 264 L782 264" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="816" y="261">route · key · resource</text>
-<text class="f-sub" x="816" y="275">a key not known: 403</text>
+<text class="f-msg" x="816" y="261">route · API key · resource</text>
+<text class="f-sub" x="816" y="275">an API key not known: 403</text>
 <text class="f-msg" x="792" y="300">reads the model</text>
 <path class="f-out" d="M782 306 L998 306" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="792" y="321">a plain call</text>

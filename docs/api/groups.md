@@ -18,7 +18,7 @@ The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 Returns every group, by its id, as Get a group returns each. A deleted group and the All group are left out.
 
-**Parameters**: none besides the key.
+**Parameters**: none besides the API key.
 
 **Errors**: only the shared ones.
 
@@ -277,7 +277,7 @@ On the event stream, a group's `changed` event tells its `state` whenever one of
 
 ## Errors
 
-Every error answer is a list, as on [/sensors](sensors.md#errors). Besides a call's own errors, the shared ones apply: 403 for a key not known, 404 for a path `/groups` doesn't have, and 503 with `Retry-After: 1` when the gateway has no room for the answer.
+Every error answer is a list, as on [/sensors](sensors.md#errors). Besides a call's own errors, the shared ones apply: 403 for an API key not known, 404 for a path `/groups` doesn't have, and 503 with `Retry-After: 1` when the gateway has no room for the answer.
 
 ## Related docs
 

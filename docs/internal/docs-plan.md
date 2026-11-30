@@ -51,6 +51,9 @@ An API page tags a call's **Origin** only when it is new, p4's own; a call deCON
 carries no tag, its page saying once that the calls answer as deCONZ v2 does (the owner,
 2026-11-30: "perhaps we should just mark the fcuntionality here which actually is new").
 
+The REST API's key is the API key, `<apikey>` in a path, never a bare "key", which a
+body's JSON keys, the network key and the link keys also are (the owner, 2026-11-30).
+
 The owner, 2026-11-25, on contributions: "its a prototype, no contribution but open
 source". The README says so.
 

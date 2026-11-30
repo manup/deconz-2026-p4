@@ -18,7 +18,7 @@ The new calls and their event are a draft, open for comment: their paths and ans
 
 Returns the uniqueid of every device the gateway knows.
 
-**Parameters**: none besides the key.
+**Parameters**: none besides the API key.
 
 **Example**
 
@@ -450,7 +450,7 @@ Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
 Sec-WebSocket-Version: 13
 ```
 
-The answer is `101`, or `403` with no body if the key isn't known. A plain GET of the path, without the upgrade, gives 404.
+The answer is `101`, or `403` with no body if the API key isn't known. A plain GET of the path, without the upgrade, gives 404.
 
 When a request ends, for any reason, its handled event comes once, as a text frame. Every socket on this path gets every request's event, so match them by `id`. Events aren't replayed, so open the socket before you send commands.
 
@@ -513,18 +513,18 @@ Errors come as a list with one error:
 [{"error": {"address": "/devices", "description": "unauthorized user", "type": 1}}]
 ```
 
-`address` is the path after the key. `type` is deCONZ v2's error number. Three errors have no body: the 404 of Get a device, the 404 of Get a device's neighbours, and the 503 with `Retry-After` below.
+`address` is the path after the API key. `type` is deCONZ v2's error number. Three errors have no body: the 404 of Get a device, the 404 of Get a device's neighbours, and the 503 with `Retry-After` below.
 
 Any call can give:
 
 | Status | Error | When |
 | --- | --- | --- |
-| 403 | 1, `unauthorized user` | The key isn't known. |
+| 403 | 1, `unauthorized user` | The API key isn't known. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path `/devices` doesn't have. |
 | 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/devices` doesn't have, or a method the path doesn't take, such as `PUT /devices`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
 
 ## Related docs
 
-- Getting a key with `POST /api` works as in deCONZ v2.
+- Getting an API key with `POST /api` works as in deCONZ v2.
 - [rest](../modules/rest.md): how the server answers these calls.

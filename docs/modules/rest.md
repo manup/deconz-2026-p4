@@ -4,7 +4,7 @@
 
 The REST module is p4's REST API. It reads the model to answer HTTP requests, in the same JSON deCONZ v2 sends, so existing apps keep working.
 
-![Three thread bands side by side, the core thread the widest, in the middle. rest_actor, highlighted, sits on the core thread with the supervisor above it and core_actor, which runs the model, at the bottom; between them are the module's helpers and its resources, which reach core_actor by plain calls to read the model and ask for commands. Everything outside the core thread is reached only through rest_actor's messages: the http actor on the left, which brings requests from REST clients over HTTP and WebSocket and takes answers and events back, and the store on the right, which reads the keys from zll.db's auth table and writes new ones. zll.db is shared with deCONZ v2.](../images/rest-overview.png)
+![Three thread bands side by side, the core thread the widest, in the middle. rest_actor, highlighted, sits on the core thread with the supervisor above it and core_actor, which runs the model, at the bottom; between them are the module's helpers and its resources, which reach core_actor by plain calls to read the model and ask for commands. Everything outside the core thread is reached only through rest_actor's messages: the http actor on the left, which brings requests from REST clients over HTTP and WebSocket and takes answers and events back, and the store on the right, which reads the API keys from zll.db's auth table and writes new ones. zll.db is shared with deCONZ v2.](../images/rest-overview.png)
 
 The module runs on the core thread, next to the model. So it reads the model with plain calls and keeps no copy of it. Everything on other threads it reaches by messages, and only rest_actor sends or takes them.
 
@@ -12,7 +12,7 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_actor** handles every message. It also holds the table of resources: to add one, write its call function and add a line to that table.
 
-**rest_keys** holds the API keys in memory. They come from zll.db's `auth` table, and a new key goes back there, so deCONZ v2 and p4 accept the same keys.
+**rest_keys** holds the API keys in memory. They come from zll.db's `auth` table, and a new API key goes back there, so deCONZ v2 and p4 accept the same API keys.
 
 **rest_api** is the contract between rest_actor and a resource. A resource gets a request and writes its answer. Errors that every resource can return are written here, once.
 
@@ -24,13 +24,13 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 ## Interface
 
-The Overview shows each neighbour and what goes each way. A REST client can get a key, read and delete the devices, send them commands and open joining. A WebSocket on `/api/<key>/devices/requests` tells the client when each request is done.
+The Overview shows each neighbour and what goes each way. A REST client can get an API key, read and delete the devices, send them commands and open joining. A WebSocket on `/api/<apikey>/devices/requests` tells the client when each request is done.
 
 ## How it works
 
 ### A request
 
-![A sequence with five lifelines from left to right: REST client, http actor, http store, rest_actor and core_actor. The client sends a GET for a path under /api/<key>/ to the http actor. The http actor passes it to rest_actor as HTTP_M_REQUEST, with the body in a slot it lends until the answer. rest_actor routes the path, checks the key (an unknown key gets 403) and calls the resource. The resource reads the model with a plain call to core_actor. rest_actor writes the answer's JSON straight into the http store; this step is highlighted. It then sends HTTP_M_ANSWER back with the status and the answer's id, which also returns the slot. The http actor copies the answer out of the store in pieces, lets it go, and sends 200 and the JSON to the client.](../images/rest-request.png)
+![A sequence with five lifelines from left to right: REST client, http actor, http store, rest_actor and core_actor. The client sends a GET for a path under /api/<apikey>/ to the http actor. The http actor passes it to rest_actor as HTTP_M_REQUEST, with the body in a slot it lends until the answer. rest_actor routes the path, checks the API key (an unknown API key gets 403) and calls the resource. The resource reads the model with a plain call to core_actor. rest_actor writes the answer's JSON straight into the http store; this step is highlighted. It then sends HTTP_M_ANSWER back with the status and the answer's id, which also returns the slot. The http actor copies the answer out of the store in pieces, lets it go, and sends 200 and the JSON to the client.](../images/rest-request.png)
 
 The answer is never copied between threads. rest_actor writes it into the http actor's store, however long it is, and sends back only its id.
 
@@ -51,10 +51,10 @@ A client on deCONZ v2's stream that sends `{"aps": true}` gets an event for each
 - Answers and errors keep deCONZ v2's JSON, because existing apps parse it.
 - Handled events go only to the requests stream. deCONZ v2 clients on the other sockets don't know them.
 - APS events go only to the sockets that asked for them, as droppable events: a deCONZ v2 client never sees one.
-- p4 only adds rows to the `auth` table and keeps deCONZ v2's columns, so deCONZ v2 can still read the keys.
-- A key is made only for a request from this host whose Host is `localhost` or `127.0.0.1`.
-- A key is never logged.
-- rest starts before the http actor and reports started only once the keys are loaded. The other way round, the port opens with no keys and every request is refused.
+- p4 only adds rows to the `auth` table and keeps deCONZ v2's columns, so deCONZ v2 can still read the API keys.
+- An API key is made only for a request from this host whose Host is `localhost` or `127.0.0.1`.
+- An API key is never logged.
+- rest starts before the http actor and reports started only once the API keys are loaded. The other way round, the port opens with no API keys and every request is refused.
 
 ## Testing
 

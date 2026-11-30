@@ -51,7 +51,7 @@ def build():
     # the core thread
     f.block(bx, ysup, 240, BH, 'supervisor', 'starts and stops it', 'tag')
     f.block(bx, yact, bw, BH + 4, 'rest_actor', 'takes each request, sends its answer; '
-            'keeps the keys; queues the events', 'amb')
+            'keeps the API keys; queues the events', 'amb')
     cw = (bw - 2 * S3) / 3.0
     row1 = [('rest_route', 'what a path names'), ('rest_keys', 'the API keys'),
             ('rest_api', 'a call and its answer')]
@@ -59,7 +59,7 @@ def build():
             ('rest_devices', '/devices: the JSON')]
     for i, (name, sub) in enumerate(row1):
         f.block(bx + i * (cw + S3), yr1, cw, BH, name, sub)
-    f.group(bx, yr2 - 14, bw, 'RESOURCES', 'one per name after /api/<key>/')
+    f.group(bx, yr2 - 14, bw, 'RESOURCES', 'one per name after /api/<apikey>/')
     for i, (name, sub) in enumerate(row2):
         f.block(bx + i * (cw + S3), yr2, cw, BH, name, sub)
     f.block(bx, ycore, bw, BH, 'core_actor', 'runs the model and the devices',
@@ -99,8 +99,8 @@ def build():
     f.line([(bx + bw + 2, ym), (sx - 2, ym)], 'f-out', 'ink', tail=True)
     mid = (bx + bw + sx) / 2.0
     f.text(mid, ym - 8, 'jobs', 'f-msg', 'middle')
-    f.text(mid, ym + 18, 'read the keys', 'f-sub', 'middle')
-    f.text(mid, ym + 32, 'write a key', 'f-sub', 'middle')
+    f.text(mid, ym + 18, 'read the API keys', 'f-sub', 'middle')
+    f.text(mid, ym + 32, 'write an API key', 'f-sub', 'middle')
     ydb = yr1 + 30
     f.block(sx, ydb, sw, BH, 'zll.db', 'its auth table', 'keep')
     ax = sx + sw / 2.0

@@ -7,7 +7,7 @@
 <text class="f-lead" x="24" y="54">a write goes through the REST API; what the control shows comes back in a snapshot</text>
 <rect class="f-hd" x="45" y="86" width="190" height="40" rx="2"/>
 <text class="f-head" x="140" y="103" text-anchor="middle">page</text>
-<text class="f-sub" x="140" y="119" text-anchor="middle">a key held</text>
+<text class="f-sub" x="140" y="119" text-anchor="middle">an API key held</text>
 <rect class="f-hd" x="325" y="86" width="190" height="40" rx="2"/>
 <text class="f-head" x="420" y="103" text-anchor="middle">core thread</text>
 <text class="f-sub" x="420" y="119" text-anchor="middle">REST actor · model</text>

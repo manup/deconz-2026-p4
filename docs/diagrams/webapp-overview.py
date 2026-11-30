@@ -59,7 +59,7 @@ def build():
     f.block(col(0), y, CW, BH, 'live', 'WebSocket, or polls', 'amb')
     f.block(col(1), y, CW, BH, 'state', 'snapshots folded in', 'amb')
     f.block(col(2), y, CW, BH, 'views', 'Stats ' + D + ' Devices', 'amb')
-    f.block(col(3), y, CW, BH, 'api', 'the REST API, a pasted key', 'amb')
+    f.block(col(3), y, CW, BH, 'api', 'the REST API, a pasted API key', 'amb')
     ym = y + BH / 2.0
     for i in range(3):
         f.arrow([(col(i) + CW + 1, ym), (col(i + 1) - 2, ym)])
@@ -81,10 +81,10 @@ def build():
     x = mid(0)
     f.arrow([(x, yi0 - 2), (x, yl + 2)], back=True)
     f.text(x + S2, yb1 + 32, 'a snapshot', 'f-msg')
-    f.text(x + S2, yb1 + 47, 'no key asked', 'f-sub')
+    f.text(x + S2, yb1 + 47, 'no API key asked', 'f-sub')
     x = mid(3)
     f.arrow([(x, yl + 2), (x, yi0 - 2)])
-    f.text(x + S2, yb1 + 32, '/api/<key>/…', 'f-msg')
+    f.text(x + S2, yb1 + 32, '/api/<apikey>/…', 'f-msg')
     f.text(x + S2, yb1 + 47, 'commands, joining', 'f-sub')
 
     # ---- the core thread

@@ -22,7 +22,7 @@
 <text class="f-sub" x="132" y="179">a WebSocket handshake</text>
 <text class="f-msg" x="412" y="204">HTTP_M_REQUEST</text>
 <path class="f-out" d="M402 210 L698 210" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="412" y="225">an upgrade, its key known</text>
+<text class="f-sub" x="412" y="225">an upgrade, its API key known</text>
 <text class="f-msg" x="688" y="250" text-anchor="end">HTTP_M_ANSWER</text>
 <path class="f-back" d="M698 256 L402 256" marker-end="url(#a-line)"/>
 <text class="f-sub" x="688" y="271" text-anchor="end">101: a socket of the requests stream</text>

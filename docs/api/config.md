@@ -2,7 +2,7 @@
 
 ## Overview
 
-`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get a key. It has two calls.
+`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key. It has two calls.
 
 The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
@@ -34,11 +34,11 @@ Host: localhost:8080
 | --- | --- | --- |
 | `bridgeid` | string | The coordinator's IEEE address in 16 hex digits, as deCONZ v2's. `""` before the network is up. |
 | `websocketport` | number | The port of the event stream: the REST API's own, as p4 serves both on one. |
-| `linkbutton` | bool | Whether the gateway is unlocked for making keys. |
+| `linkbutton` | bool | Whether the gateway is unlocked for making API keys. |
 | `panid`, `zigbeechannel` | number | The network's PAN id and channel. |
 | `permitjoin` | number | The seconds joining stays open, 0 when closed. |
 | `apiversion`, `swversion` | string | p4's version. |
-| `whitelist` | object | Empty: deCONZ v2 lists every key here, p4 lists none. |
+| `whitelist` | object | Empty: deCONZ v2 lists every API key here, p4 lists none. |
 
 ### Open or close joining, unlock the gateway
 
@@ -51,7 +51,7 @@ Opens the network for joining for a number of seconds, or closes it with 0. Unli
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `permitjoin` | number | How many seconds joining stays open, a whole number from 0 to 254. 0 closes it now. A new PUT replaces the time left. deCONZ v2 takes larger values too; here they give error 7. |
-| `unlock` | number | How many seconds a client on any host may get a key with `POST /api`, a whole number from 0 to 600; 0 locks it now. The web app's Unlock button sends 60, as the Phoscon App does. |
+| `unlock` | number | How many seconds a client on any host may get an API key with `POST /api`, a whole number from 0 to 600; 0 locks it now. The web app's Unlock button sends 60, as the Phoscon App does. |
 
 Either key, or both. Other keys in the body are ignored. The answer has a success for each, `permitjoin`'s first.
 
@@ -118,7 +118,7 @@ Besides a call's own errors:
 
 | Status | Error | When |
 | --- | --- | --- |
-| 403 | 1, `unauthorized user` | The key isn't known. `GET /api/config`, without a key, gives this too. |
+| 403 | 1, `unauthorized user` | The API key isn't known. `GET /api/config`, without an API key, gives this too. |
 | 404 | 4, `method, <method>, not available for resource, <path>` | A method other than GET, PUT or PATCH on `/config`, such as `POST`, or other than GET on a path below it. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path below `/config`, such as `/config/whitelist`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
@@ -126,5 +126,5 @@ Besides a call's own errors:
 ## Related docs
 
 - [/devices](devices.md): the devices that joined.
-- Getting a key: `POST /api`, as in deCONZ v2.
+- Getting an API key: `POST /api`, as in deCONZ v2.
 - [rest](../modules/rest.md): how the server answers these calls.

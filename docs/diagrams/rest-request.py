@@ -25,9 +25,9 @@ def build():
                          'store': (550, 'http store', 'both threads use it'),
                          'rest': (780, 'rest_actor', 'core thread'),
                          'core': (1000, 'core_actor', 'core thread')}, f.top + 8, head_w=180)
-    seq.msg('client', 'http', 'GET /api/<key>/devices/…', 'any path that is not a file')
+    seq.msg('client', 'http', 'GET /api/<apikey>/devices/…', 'any path that is not a file')
     seq.msg('http', 'rest', 'HTTP_M_REQUEST', 'with a body slot, lent until the answer')
-    seq.self_msg('rest', 'route ' + D + ' key ' + D + ' resource', 'a key not known: 403')
+    seq.self_msg('rest', 'route ' + D + ' API key ' + D + ' resource', 'an API key not known: 403')
     seq.msg('rest', 'core', 'reads the model', 'a plain call')
     seq.msg('rest', 'store', 'the answer\'s JSON', 'written in place, however long', amber=True)
     seq.msg('rest', 'http', 'HTTP_M_ANSWER', 'status and the answer\'s id; the slot back', back=True)
