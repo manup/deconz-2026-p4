@@ -1,0 +1,13 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "open",
+  "description": "Opens a window covering all the way: Window Covering's Up/Open.",
+  "params": [],
+  "requires": [ "state/open" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0102",
+    "cmd": "0x00"
+  }
+}

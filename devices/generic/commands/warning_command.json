@@ -1,0 +1,18 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "warning",
+  "description": "Starts or stops a warning device's warning: IAS WD's Start Warning, its strobe as deCONZ v2 sends it.",
+  "params": [
+    { "name": "options", "datatype": "UInt8", "description": "The warning mode, strobe and siren level, ZCL's octet." },
+    { "name": "duration", "datatype": "UInt16", "description": "In seconds; 0 stops." }
+  ],
+  "requires": [ "state/alert" ],
+  "clusters": [ "0x0502" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0502",
+    "cmd": "0x00",
+    "eval": "('00' + Param.options.toString(16)).slice(-2) + ('0000' + Param.duration.toString(16)).slice(-2) + ('0000' + Param.duration.toString(16)).slice(-4, -2) + '0a00'"
+  }
+}

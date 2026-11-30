@@ -111,6 +111,14 @@ static const char s_bri[] =
     "\"send\": {\"fn\": \"zcl:cmd\", \"ep\": 0, \"cl\": \"0x0008\", \"cmd\": \"0x04\", "
     "\"eval\": \"('00' + Param.bri.toString(16)).slice(-2)\"}, \"state.timeout\": 8}";
 
+static const char s_warn[] =
+    "{\"schema\": \"resourcecommand1.schema.json\", \"id\": \"warn\", \"params\": [], \"requires\": [\"state/alert\"], "
+    "\"clusters\": [\"0x0502\", 3], \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0502\", \"cmd\": \"0x00\"}}";
+
+static const char s_warnBad[] =
+    "{\"schema\": \"resourcecommand1.schema.json\", \"id\": \"warn\", \"params\": [], \"clusters\": \"0x0502\", "
+    "\"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0502\", \"cmd\": \"0x00\"}}";
+
 static const char s_briAgain[] =
     "{\"schema\": \"resourcecommand1.schema.json\", \"id\": \"bri\", \"description\": \"The user's.\", "
     "\"params\": [], \"targets\": {\"state/bri\": \"254\"}, "
@@ -250,6 +258,17 @@ static void testCommands(void)
     CHECK(sub->commands[1].isDisabled && sub->commands[2].hasTargets && sub->commands[2].targetCount == 0 &&
           sub->commands[2].send.hasMf && sub->commands[2].send.mf == 0x1234 && report.unknownKeys == 0,
           "one taken away, and one of the DDF's own");
+
+    CHECK(DdfGeneric_AddCommandFile(&s_generic, s_warn, sizeof(s_warn) - 1, "generic/commands/warn_command.json", 0,
+                                    &s_arena, s_tokens, TEST_TOKENS, &report) == DC_OK &&
+              DdfGeneric_Command(&s_generic, testAtom("warn"))->hasClusters &&
+              DdfGeneric_Command(&s_generic, testAtom("warn"))->clusterCount == 2 &&
+              DdfGeneric_Command(&s_generic, testAtom("warn"))->clusters[0] == 0x0502 &&
+              DdfGeneric_Command(&s_generic, testAtom("warn"))->clusters[1] == 3,
+          "the server clusters a command requires, of hex text or a number");
+    CHECK(DdfGeneric_AddCommandFile(&s_generic, s_warnBad, sizeof(s_warnBad) - 1, "generic/commands/warn_command.json",
+                                    0, &s_arena, s_tokens, TEST_TOKENS, &report) == DC_ERR_INVALID,
+          "clusters that is no list: refused");
 }
 
 static void testPlug(void)

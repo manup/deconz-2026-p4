@@ -603,6 +603,9 @@ static const char s_commandOff[] =
 static const char s_commandMeter[] =
     "{\"id\": \"meter\", \"description\": \"Meters.\", \"params\": [], \"targets\": {\"state/on\": \"true\"}, "
     "\"requires\": [\"state/power\"], \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0b04\", \"cmd\": \"0x00\"}}";
+static const char s_commandSiren[] =
+    "{\"id\": \"siren\", \"description\": \"Warns.\", \"params\": [], \"requires\": [\"state/on\"], "
+    "\"clusters\": [\"0x0502\"], \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0502\", \"cmd\": \"0x00\"}}";
 /* A third whose state/on names a command as well as its attribute: legacy's gate takes the command first. */
 static const char s_ddfX3[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X3\", \"status\": \"Gold\", "
@@ -664,7 +667,9 @@ static void testLoadDdf(void)
                DdfGeneric_AddCommandFile(&s_generic, s_commandOff, sizeof(s_commandOff) - 1,
                                          "generic/commands/off.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
                DdfGeneric_AddCommandFile(&s_generic, s_commandMeter, sizeof(s_commandMeter) - 1,
-                                         "generic/commands/meter.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK;
+                                         "generic/commands/meter.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
+               DdfGeneric_AddCommandFile(&s_generic, s_commandSiren, sizeof(s_commandSiren) - 1,
+                                         "generic/commands/siren.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK;
     CHECK(isLoaded && s_ddf.entryCount == 3, "three DDFs, their generic items and commands are read and compiled");
     testSetCommands();
 }
@@ -829,6 +834,7 @@ static int testIsCommand(const DdfCommand *command, const char *name)
 static void testCommandLookup(void)
 {
     DdfCommand command;
+    ZdpSimpleDesc *simple;
 
     testInit();
     testLoadDdf();
@@ -852,6 +858,16 @@ static void testCommandLookup(void)
           Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("off"), &command) &&
           !Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("nothing"), &command) &&
           !Device_CommandOf(&s_test.devices, testDevice(0), 1, DC_STR("on"), &command), "and by name the same");
+
+    simple = &Model_ByIeee(&s_test.model, testIeee(0))->simple[0];
+    CHECK(testDevice(0)->simpleCount > 0 && simple->endpoint == s_test.model.resources[testDevice(0)->firstResource].endpoint &&
+              !Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("siren"), &command),
+          "siren, which requires IAS WD's server cluster: not offered while the endpoint has none");
+    simple->inputClusters[simple->inputCount] = 0x0502;
+    simple->inputCount++;
+    CHECK(Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("siren"), &command) && command.clusterCount == 1,
+          "offered once its endpoint serves it");
+    simple->inputCount--;
 }
 
 /* A send's eval: its Item the command's first target at
@@ -1677,7 +1693,7 @@ static void testLevelCommands(void)
     testInit();
     testLoadDdf();
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX8, sizeof(s_ddfX8) - 1, &ddf) == DC_OK,
           "a light and the built-in commands read");
@@ -1743,6 +1759,104 @@ static const char s_ddfX10[] =
     "{\"name\": \"cap/bri/move_with_onoff\", \"static\": false}, {\"name\": \"cap/on/off_with_effect\", \"static\": false}]}]}";
 
 /* the colour light's item of name set to text, heard from it */
+/* A window covering and a siren: endpoint 1 serving Window Covering, and IAS WD. */
+static const char s_ddfCovering[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X10\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Window covering device\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], "
+    "\"items\": [{\"name\": \"state/open\"}, {\"name\": \"state/lift\"}, {\"name\": \"state/tilt\"}]}]}";
+static const char s_ddfSiren[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X11\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"Warning device\", \"restapi\": \"/lights\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\"], \"items\": [{\"name\": \"state/alert\"}]}]}";
+static const uint8_t s_coveringSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x02, 0x02, 0x00, 0x02, 0x00, 0x00, 0x02, 0x01, 0x00 };
+static const uint8_t s_sirenSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x03, 0x04, 0x00, 0x02, 0x00, 0x00, 0x02, 0x05, 0x00 };
+
+/* the command of name with up to two parameters asked of device i: its request, 0 when refused */
+static const DeviceRequest *testCommandOf(uint32_t i, const char *name, const char *param, double value,
+                                          const char *param2, double value2)
+{
+    DeviceCommandIn command;
+    DeviceTarget params[2];
+    DeviceRefusal refused;
+    uint32_t bad;
+
+    Dc_memset(&command, 0, sizeof(command));
+    Dc_memset(params, 0, sizeof(params));
+    command.name = DcStr_Bounded(name, 16);
+    command.params = params;
+
+    if (param)
+    {
+        params[0].name = DcStr_Bounded(param, 16);
+        params[0].value = Js_Number(value);
+        command.paramCount = 1;
+    }
+
+    if (param2)
+    {
+        params[1].name = DcStr_Bounded(param2, 16);
+        params[1].value = Js_Number(value2);
+        command.paramCount = 2;
+    }
+    return Device_RequestOf(&s_test.devices, Device_RequestCommands(&s_test.devices, testIeee(i), 0, &command, 1,
+                                                                    s_test.nowMs, &refused, &bad));
+}
+
+/* A covering's commands, Window Covering's, and a siren's Start Warning, as deCONZ v2 sends them;
+   the siren's only to a sub-device whose endpoint serves IAS WD */
+static void testCoveringCommands(void)
+{
+    const DdfDevice *ddf = 0;
+    const DeviceRequest *request;
+    DdfCommand offered;
+    const char *refusal = 0;
+
+    testInit();
+    testLoadDdf();
+    CHECK(testBuiltInItem("/state_open_item.json") && testBuiltInItem("/state_lift_item.json") &&
+              testBuiltInItem("/state_tilt_item.json") && testBuiltInItem("/state_alert_item.json") &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
+              DdfIndex_AddFile(&s_ddf, s_ddfCovering, sizeof(s_ddfCovering) - 1, "m/x10.json", DDF_LOCATION_SYSTEM,
+                               s_tokens, 512) == DC_OK &&
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfCovering, sizeof(s_ddfCovering) - 1, &ddf) ==
+                  DC_OK &&
+              DdfIndex_AddFile(&s_ddf, s_ddfSiren, sizeof(s_ddfSiren) - 1, "m/x11.json", DDF_LOCATION_SYSTEM, s_tokens,
+                               512) == DC_OK &&
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfSiren, sizeof(s_ddfSiren) - 1, &ddf) == DC_OK,
+          "a covering, a siren and the built-in commands read");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(0, "M", "X10", s_coveringSimple, sizeof(s_coveringSimple));
+    testInterviewWith(1, "M", "X11", s_sirenSimple, sizeof(s_sirenSimple));
+
+    request = testCommandOf(0, "open", 0, 0, 0, 0);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0102 && request->sends[0].command == 0x00 &&
+              request->sends[0].length == 0,
+          "open: Up/Open");
+    request = testCommandOf(0, "close", 0, 0, 0, 0);
+    CHECK(request && request->sends[0].command == 0x01, "close: Down/Close");
+    request = testCommandOf(0, "lift/stop", 0, 0, 0, 0);
+    CHECK(request && request->sends[0].command == 0x02, "lift/stop: Stop");
+    request = testCommandOf(0, "lift", "lift", 40, 0, 0);
+    CHECK(request && request->sends[0].command == 0x05 && request->sends[0].length == 1 &&
+              request->sends[0].payload[0] == 40,
+          "lift 40: Go To Lift Percentage");
+    request = testCommandOf(0, "tilt", "tilt", 70, 0, 0);
+    CHECK(request && request->sends[0].command == 0x08 && request->sends[0].payload[0] == 70,
+          "tilt 70: Go To Tilt Percentage");
+    CHECK(!testCommandOf(0, "lift", "lift", 101, 0, 0), "a lift past 100 refused, its range");
+    request = testCommandOf(1, "warning", "options", 0x17, "duration", 300);
+    CHECK(request && request->sends[0].cluster == 0x0502 && request->sends[0].command == 0x00 &&
+              request->sends[0].length == 5 && request->sends[0].payload[0] == 0x17 &&
+              request->sends[0].payload[1] == 0x2c && request->sends[0].payload[2] == 0x01 &&
+              request->sends[0].payload[3] == 0x0a && request->sends[0].payload[4] == 0x00,
+          "warning: Start Warning, its options, 300 s, deCONZ v2's strobe duty 10 and level 0");
+    CHECK(!Device_CommandOf(&s_test.devices, testDevice(0), 0, DC_STR("warning"), &offered) &&
+              !Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("open"), &offered),
+          "the covering offered no warning, the siren no covering's command");
+}
+
 static void testColorItem(const char *name, const char *text)
 {
     const ModelItem *item = Model_ItemOf(&s_test.model, testDevice(0), 0, name);
@@ -2077,7 +2191,7 @@ static void testColorCommands(void)
         loaded += (uint32_t)testBuiltInItem(items[i]);
 
     CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX10, sizeof(s_ddfX10) - 1, &ddf) == DC_OK,
           "a colour light and the built-in commands read");
@@ -2996,6 +3110,7 @@ int main(void)
     testSpecDefaults();
     testKeepRules();
     testLevelCommands();
+    testCoveringCommands();
     testColorCommands();
     testRestIds();
     return Harness_Finish("unit.model");

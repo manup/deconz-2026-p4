@@ -1,0 +1,13 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "lift/stop",
+  "description": "Stops a window covering where it is: Window Covering's Stop.",
+  "params": [],
+  "requires": [ "state/open" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0102",
+    "cmd": "0x02"
+  }
+}

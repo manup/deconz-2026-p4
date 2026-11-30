@@ -1,0 +1,16 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "tilt",
+  "description": "Tilts a window covering's slats: Window Covering's Go To Tilt Percentage.",
+  "params": [
+    { "name": "tilt", "datatype": "UInt8", "range": [0, 100], "description": "Percent tilted." }
+  ],
+  "requires": [ "state/tilt" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0102",
+    "cmd": "0x08",
+    "eval": "('00' + Param.tilt.toString(16)).slice(-2)"
+  }
+}

@@ -720,6 +720,13 @@ static void deviceCommandMerge(const DdfCommand *generic, const DdfCommand *entr
         Dc_memcpy(out->requires, entry->requires, sizeof(out->requires));
     }
 
+    if (entry->hasClusters)
+    {
+        out->hasClusters = 1;
+        out->clusterCount = entry->clusterCount;
+        Dc_memcpy(out->clusters, entry->clusters, sizeof(out->clusters));
+    }
+
     if (entry->hasSend)
     {
         out->hasSend = 1;
@@ -740,10 +747,34 @@ static void deviceCommandMerge(const DdfCommand *generic, const DdfCommand *entr
     }
 }
 
-/* A generic command is offered when the sub-device has its required items, its targets'
-   when it names none; one the DDF names, unless it takes it away. */
-static int deviceIsOffered(const DdfSubDevice *sub, const DdfCommand *command, int isNamed)
+/* 1 when the device's endpoint has cluster on its server side, by its simple descriptor */
+static int deviceServes(const ModelDevice *device, uint8_t endpoint, uint16_t cluster)
 {
+    const ZdpSimpleDesc *simple;
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < device->simpleCount; i++)
+    {
+        simple = &device->simple[i];
+
+        for (j = 0; simple->endpoint == endpoint && j < simple->inputCount; j++)
+        {
+            if (simple->inputClusters[j] == cluster)
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* A generic command is offered when the sub-device has its required items, its targets'
+   when it names none, and its endpoint the clusters it requires; one the DDF names, unless it
+   takes it away. */
+static int deviceIsOffered(const Devices *devices, const ModelDevice *device, uint32_t resource,
+                           const DdfSubDevice *sub, const DdfCommand *command, int isNamed)
+{
+    uint8_t endpoint = devices->model->resources[device->firstResource + resource].endpoint;
     uint32_t i;
 
     if (command->isDisabled)
@@ -751,6 +782,12 @@ static int deviceIsOffered(const DdfSubDevice *sub, const DdfCommand *command, i
 
     if (isNamed)
         return 1;
+
+    for (i = 0; i < command->clusterCount; i++)
+    {
+        if (!deviceServes(device, endpoint, command->clusters[i]))
+            return 0;
+    }
 
     for (i = 0; command->hasRequires && i < command->requiresCount; i++)
     {
@@ -791,7 +828,7 @@ int Device_CommandAt(const Devices *devices, const ModelDevice *device, uint32_t
         entry = deviceEntryOf(sub, devices->generic->commands[i].name);
         deviceCommandMerge(&devices->generic->commands[i], entry, out);
 
-        if (!deviceIsOffered(sub, out, entry != 0))
+        if (!deviceIsOffered(devices, device, resource, sub, out, entry != 0))
             continue;
 
         if (n == index)
@@ -808,7 +845,7 @@ int Device_CommandAt(const Devices *devices, const ModelDevice *device, uint32_t
 
         deviceCommandMerge(0, &sub->commands[i], out);
 
-        if (!deviceIsOffered(sub, out, 1))
+        if (!deviceIsOffered(devices, device, resource, sub, out, 1))
             continue;
 
         if (n == index)
@@ -841,7 +878,7 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
         return 0;
 
     deviceCommandMerge(generic, entry, out);
-    return deviceIsOffered(sub, out, entry != 0);
+    return deviceIsOffered(devices, device, resource, sub, out, entry != 0);
 }
 
 /* What a request asks: its items' targets, or its commands. */

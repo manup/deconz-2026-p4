@@ -1,0 +1,16 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "lift",
+  "description": "Moves a window covering to a lift: Window Covering's Go To Lift Percentage.",
+  "params": [
+    { "name": "lift", "datatype": "UInt8", "range": [0, 100], "description": "Percent closed, 0 open." }
+  ],
+  "requires": [ "state/lift" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0102",
+    "cmd": "0x05",
+    "eval": "('00' + Param.lift.toString(16)).slice(-2)"
+  }
+}

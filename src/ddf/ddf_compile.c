@@ -1136,6 +1136,26 @@ static int ddfRequires(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
     return 1;
 }
 
+static int ddfClusters(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
+{
+    uint32_t count = JsonParse_Count(&c->json, ref);
+    uint32_t i;
+
+    if (!JsonParse_IsArray(&c->json, ref) || count > DDF_COMMAND_CLUSTERS_MAX)
+        return ddfRefuse(c, "clusters that is no list, or longer than a command holds");
+
+    command->hasClusters = 1;
+    command->clusterCount = count;
+
+    for (i = 0; i < count; i++)
+    {
+        if (!ddfU16(c, JsonParse_Element(&c->json, ref, i), &command->clusters[i]))
+            return 0;
+    }
+
+    return 1;
+}
+
 /* Its send: a function as an item's write is, and a static payload. */
 static int ddfSend(DdfCompiler *c, cj_token_ref ref, DdfCommand *command)
 {
@@ -1188,6 +1208,9 @@ static int ddfCommandMember(DdfCompiler *c, cj_size name, cj_token_ref value, Dd
 
     if (ddfKeyIs(c, name, "requires"))
         return ddfRequires(c, value, command);
+
+    if (ddfKeyIs(c, name, "clusters"))
+        return ddfClusters(c, value, command);
 
     if (ddfKeyIs(c, name, "send"))
         return ddfSend(c, value, command);

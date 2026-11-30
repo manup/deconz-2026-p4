@@ -1,0 +1,13 @@
+{
+  "schema": "resourcecommand1.schema.json",
+  "id": "close",
+  "description": "Closes a window covering all the way: Window Covering's Down/Close.",
+  "params": [],
+  "requires": [ "state/open" ],
+  "send": {
+    "fn": "zcl:cmd",
+    "ep": 0,
+    "cl": "0x0102",
+    "cmd": "0x01"
+  }
+}

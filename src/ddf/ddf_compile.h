@@ -50,6 +50,7 @@
 #define DDF_COMMAND_PARAM_MAX 8
 #define DDF_COMMAND_TARGET_MAX 8        /* as a state change's (STATE_CHANGE_TARGET_MAX) */
 #define DDF_COMMAND_REQUIRES_MAX 8
+#define DDF_COMMAND_CLUSTERS_MAX 4
 #define DDF_MATCH_ITEMS_MAX 4           /* items a matchexpr names: the corpus's most is 1 */
 #define DDF_EP_ANY 0xff                 /* a function's endpoint: any */
 #define DDF_EP_AUTO 0x00                /* the sub-device's own */
@@ -202,6 +203,7 @@ typedef struct DdfCommand
     uint8_t hasParams;              /* the fields it gives, which take the generic's place whole */
     uint8_t hasTargets;
     uint8_t hasRequires;
+    uint8_t hasClusters;
     uint8_t hasSend;
     uint8_t hasStateTimeout;
     uint8_t hasChangeTimeout;
@@ -213,6 +215,8 @@ typedef struct DdfCommand
     DdfTarget targets[DDF_COMMAND_TARGET_MAX];
     uint32_t requiresCount;
     DcAtom requires[DDF_COMMAND_REQUIRES_MAX];
+    uint32_t clusterCount;
+    uint16_t clusters[DDF_COMMAND_CLUSTERS_MAX];   /* the server clusters its endpoint must have */
     DdfFunction send;               /* fn DDF_FN_ABSENT: none */
     const char *payload;            /* the send's static payload, hex; 0: none */
 } DdfCommand;
