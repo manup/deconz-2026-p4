@@ -43,7 +43,7 @@ test('without a key nothing is asked', async () => {
     const api = createApi({fetch, storage: fakeStorage()});
 
     assert.equal(api.hasKey(), false);
-    await assert.rejects(api.permitJoin(254), /no key/);
+    await assert.rejects(api.permitJoin(254), /no API key/);
     assert.equal(calls.length, 0);
 });
 

@@ -64,7 +64,7 @@ export function createApi({fetch, storage, onKey}) {
     /* The answer's JSON, or an Error with its status and legacy's description. */
     async function call(method, path, body) {
         if (!key)
-            throw Object.assign(new Error('no key'), {status: 0});
+            throw Object.assign(new Error('no API key'), {status: 0});
 
         const answer = await fetch('/api/' + key + path, {
             method,

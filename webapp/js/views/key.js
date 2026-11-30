@@ -19,8 +19,8 @@ export function create(root, api, say) {
     const toggle = h('button', {type: 'button', class: 'tool', 'aria-expanded': 'false', 'aria-controls': 'key-pop'}, 'API key');
     const field = h('input', {type: 'password', class: 'field mono', placeholder: 'API key', autocomplete: 'off',
                               'aria-label': 'API key', spellcheck: 'false'});
-    const use = h('button', {type: 'button', class: 'button'}, 'Use key');
-    const forget = h('button', {type: 'button', class: 'button'}, 'Forget key');
+    const use = h('button', {type: 'button', class: 'button'}, 'Use API key');
+    const forget = h('button', {type: 'button', class: 'button'}, 'Forget API key');
     const form = h('span', {class: 'key-form'}, field, use);
     const pop = h('div', {class: 'key-pop', id: 'key-pop', hidden: ''}, form, forget);
     const element = h('div', {class: 'tool-key'}, toggle, pop);
@@ -31,7 +31,7 @@ export function create(root, api, say) {
         const hasKey = api.hasKey();
 
         setText(toggle, hasKey ? 'Key' : 'API key');
-        toggle.title = hasKey ? 'This browser holds a key' : 'Enter a REST API key';
+        toggle.title = hasKey ? 'This browser holds an API key' : 'Enter a REST API key';
         form.hidden = hasKey;
         forget.hidden = !hasKey;
     }
@@ -51,7 +51,7 @@ export function create(root, api, say) {
             open(false);
             toggle.focus();
         } else {
-            say('Not a key');
+            say('Not an API key');
         }
 
         field.value = '';
