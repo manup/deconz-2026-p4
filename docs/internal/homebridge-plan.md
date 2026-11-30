@@ -75,7 +75,7 @@ on 5037 with the plugin's own client, hb-deconz-tools' `deconz` command:
 Steps:
 
 0. **`feature/resourcelinks` on main**, at the owner's word.
-1. **Connect** (blocks).
+1. **Connect** (blocks). *Built 2026-11-30.*
    - The basic config to a caller without a known API key, `devicename` from the core's
      identity, the kept `bridgeid`.
    - `fwversion` from the firmware's `NCP_VERSION` text, read by a minimal parser beside

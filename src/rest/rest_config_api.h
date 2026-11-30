@@ -23,8 +23,13 @@ RestCallResult RestConfigApi_Call(const RestCall *call);
 void RestConfigApi_Get(const ApiRoute *route, const ApiStateFound *found, const RestReads *reads,
                        JsonWrite *out);
 
-/* What GET /config tells of the process: the port its WebSocket is on, its version. */
-void RestConfigApi_Init(uint16_t httpPort, DcStr version);
+/* What GET /config tells of the process: the port its WebSocket is on, its version, the
+   radio's name. */
+void RestConfigApi_Init(uint16_t httpPort, DcStr version, DcStr deviceName);
+
+/* GET /api/config and GET /api/<any>/config to a caller without a known API key, as deCONZ
+   v2's basicConfigToMap: what a client finds a gateway by, no UTC and no whitelist. */
+void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out);
 
 /* GET /api/<key> as legacy's getFullState: config, and groups, lights, resourcelinks, rules,
    schedules and sensors, each an object of its resources, those p4 does not serve empty. */

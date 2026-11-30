@@ -2,7 +2,7 @@
 
 ## Overview
 
-`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key. It has two calls.
+`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key. It has three calls.
 
 The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
@@ -22,23 +22,47 @@ Host: localhost:8080
 ```
 
 ```json
-{"apiversion": "0.1.0", "bridgeid": "00212EFFFF00ABCD", "datastoreversion": "93", "factorynew": false,
- "linkbutton": false, "modelid": "deCONZ", "name": "Phoscon-GW", "panid": 16951, "permitjoin": 0,
- "replacesbridgeid": null, "starterkitid": "", "swversion": "0.1.0", "websocketnotifyall": true,
- "websocketport": 8080, "whitelist": {}, "zigbeechannel": 12}
+{"UTC": "2026-11-28T12:00:00", "apiversion": "0.1.0", "bridgeid": "00212EFFFF00ABCD", "datastoreversion": "93",
+ "devicename": "ConBee II", "factorynew": false, "fwversion": "0x03010000", "linkbutton": false,
+ "localtime": "2026-11-28T13:00:00", "modelid": "deCONZ", "name": "Phoscon-GW", "panid": 16951, "permitjoin": 0,
+ "replacesbridgeid": null, "starterkitid": "", "swversion": "0.1.0", "timezone": "Europe/Berlin",
+ "websocketnotifyall": true, "websocketport": 8080, "whitelist": {}, "zigbeechannel": 12}
 ```
 
 **Fields**
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `bridgeid` | string | The coordinator's IEEE address in 16 hex digits, as deCONZ v2's. `""` before the network is up. |
+| `bridgeid` | string | The coordinator's IEEE address in 16 hex digits, as deCONZ v2's. Before the network is up, the id deCONZ v2 kept in zll.db, else 16 zeros. |
+| `devicename` | string | The radio's name: `ConBee I`, `ConBee II`, `ConBee III`, or `RaspBee` for a serial port that is none of them; `""` without a radio. |
+| `fwversion` | string | The radio's phoscon_rcp version as deCONZ v2 writes its firmware's: `0x`, then minor, patch and major in two hex digits each, then `00`. 0.3.1 is `0x03010000`. `0x00000000` until the network is up. |
 | `websocketport` | number | The port of the event stream: the REST API's own, as p4 serves both on one. |
 | `linkbutton` | bool | Whether the gateway is unlocked for making API keys. |
 | `panid`, `zigbeechannel` | number | The network's PAN id and channel. |
 | `permitjoin` | number | The seconds joining stays open, 0 when closed. |
 | `apiversion`, `swversion` | string | p4's version. |
 | `whitelist` | object | Empty: deCONZ v2 lists every API key here, p4 lists none. |
+
+### Read the short configuration
+
+`GET /api/config`, `GET /api/<anything>/config`
+
+What a client finds the gateway by, without an API key or with one the gateway doesn't know, as deCONZ v2's. It has no `UTC` and no `whitelist`, which tells a client its API key isn't known.
+
+**Example**
+
+```http
+GET /api/config HTTP/1.1
+Host: localhost:8080
+```
+
+```json
+{"apiversion": "0.1.0", "bridgeid": "00212EFFFF0E212E", "datastoreversion": "93", "devicename": "ConBee II",
+ "factorynew": false, "modelid": "deCONZ", "name": "Phoscon-GW", "replacesbridgeid": null, "starterkitid": "",
+ "swversion": "0.1.0"}
+```
+
+The fields are those of Read the configuration. deCONZ v2 also gives the host's `mac`, which p4 doesn't read.
 
 ### Open or close joining, unlock the gateway
 
@@ -118,7 +142,7 @@ Besides a call's own errors:
 
 | Status | Error | When |
 | --- | --- | --- |
-| 403 | 1, `unauthorized user` | The API key isn't known. `GET /api/config`, without an API key, gives this too. |
+| 403 | 1, `unauthorized user` | The API key isn't known, for any call but Read the short configuration. |
 | 404 | 4, `method, <method>, not available for resource, <path>` | A method other than GET, PUT or PATCH on `/config`, such as `POST`, or other than GET on a path below it. |
 | 404 | 3, `resource, <path>, not available` | A GET of a path below `/config`, such as `/config/whitelist`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |

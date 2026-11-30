@@ -395,7 +395,8 @@ static DcStatus mainStartRuntime(void)
         status = mainStartWebapp();
 
     if (status == DC_OK && s_setup.hasRest)
-        status = RestActor_Init(s_setup.httpPort, DC_STR(DECONZ_VERSION));
+        status = RestActor_Init(s_setup.httpPort, DC_STR(DECONZ_VERSION),
+                                DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)));
 
     if (status == DC_OK && (s_setup.hasWebapp || s_setup.hasRest))
         status = HttpActor_Init(&s_setup.http);

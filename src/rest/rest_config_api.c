@@ -22,41 +22,100 @@
 #define REST_CONFIG_VERSION_MAX 32
 #define REST_CONFIG_NAME "Phoscon-GW"   /* legacy's gateway name until one is set */
 
-#define REST_CONFIG_BRIDGE_ID_SIZE 17   /* the coordinator's IEEE address in hex, and its end */
+#define REST_CONFIG_DEVICE_NAME_MAX 32
+#define REST_CONFIG_BRIDGE_ID_SIZE 17   /* 16 hex digits, and their end */
+#define REST_CONFIG_FIRMWARE_SIZE 11    /* "0x" and 8 hex digits, and their end */
 
 static uint16_t s_httpPort;
 static char s_version[REST_CONFIG_VERSION_MAX];
+static char s_deviceName[REST_CONFIG_DEVICE_NAME_MAX];
 
-void RestConfigApi_Init(uint16_t httpPort, DcStr version)
+static void restConfigCopy(char *out, uint32_t cap, DcStr text)
 {
-    s_httpPort = httpPort;
-    Dc_memset(s_version, 0, sizeof(s_version));
+    Dc_memset(out, 0, cap);
 
-    if (version.length < sizeof(s_version))
-        Dc_memcpy(s_version, version.text, version.length);
+    if (text.length < cap)
+        Dc_memcpy(out, text.text, text.length);
 }
 
-/* GET /config, its keys in a QMap's order as legacy's: the bridge's id the coordinator's
-   IEEE address in hex, as legacy's gwBridgeId; the WebSocket on the HTTP port, as p4 serves
-   both on one; the whitelist without its keys, which legacy lists to any key's holder. */
+void RestConfigApi_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
+{
+    s_httpPort = httpPort;
+    restConfigCopy(s_version, sizeof(s_version), version);
+    restConfigCopy(s_deviceName, sizeof(s_deviceName), deviceName);
+}
+
+/* deCONZ v2's gwBridgeId: the coordinator's IEEE address in hex, the id kept in zll.db until
+   the network is up, zeros while neither is known */
+static DcStr restConfigBridgeId(const Model *model, char *out)
+{
+    uint64_t id = model->keptBridgeId;
+    U_SStream ss;
+
+    if (model->coordinator != 0)
+        id = model->coordinator;
+
+    U_sstream_init(&ss, out, REST_CONFIG_BRIDGE_ID_SIZE);
+    U_sstream_put_hex_u64(&ss, id, 16, 1);
+    return DcStr_Make(out, U_sstream_pos(&ss));
+}
+
+/* deCONZ v2's fwversion, "0x" and 8 hex digits: phoscon_rcp's minor, patch and major in the
+   first three octets, no platform in the fourth; zeros until the radio's version is known */
+static DcStr restConfigFirmware(const NetVersion *firmware, char *out)
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, REST_CONFIG_FIRMWARE_SIZE);
+    U_sstream_put_str(&ss, "0x");
+    U_sstream_put_hex_u64(&ss, (uint64_t)firmware->minor << 24 | (uint64_t)firmware->patch << 16 |
+                                   (uint64_t)firmware->major << 8, 8, 0);
+    return DcStr_Make(out, U_sstream_pos(&ss));
+}
+
+void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out)
+{
+    char bridgeId[REST_CONFIG_BRIDGE_ID_SIZE];
+    DcStr version = DcStr_Bounded(s_version, sizeof(s_version));
+
+    JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("apiversion"));
+    JsonWrite_String(out, version);
+    JsonWrite_Key(out, DC_STR("bridgeid"));
+    JsonWrite_String(out, restConfigBridgeId(reads->state->model, bridgeId));
+    JsonWrite_Key(out, DC_STR("datastoreversion"));
+    JsonWrite_String(out, DC_STR("93"));
+    JsonWrite_Key(out, DC_STR("devicename"));
+    JsonWrite_String(out, DcStr_Bounded(s_deviceName, sizeof(s_deviceName)));
+    JsonWrite_Key(out, DC_STR("factorynew"));
+    JsonWrite_Bool(out, 0);
+    JsonWrite_Key(out, DC_STR("modelid"));
+    JsonWrite_String(out, DC_STR("deCONZ"));
+    JsonWrite_Key(out, DC_STR("name"));
+    JsonWrite_String(out, DC_STR(REST_CONFIG_NAME));
+    JsonWrite_Key(out, DC_STR("replacesbridgeid"));
+    JsonWrite_Null(out);
+    JsonWrite_Key(out, DC_STR("starterkitid"));
+    JsonWrite_String(out, DC_STR(""));
+    JsonWrite_Key(out, DC_STR("swversion"));
+    JsonWrite_String(out, version);
+    JsonWrite_ObjectEnd(out);
+}
+
+/* GET /config, its keys in a QMap's order as legacy's: the WebSocket on the HTTP port, as p4
+   serves both on one; the whitelist without its keys, which legacy lists to any key's holder. */
 static void restConfig(const RestReads *reads, JsonWrite *out)
 {
-    const Model *model = reads->state->model;
     const NetInfo *network = &reads->state->devices->network;
     char bridgeId[REST_CONFIG_BRIDGE_ID_SIZE];
+    char firmware[REST_CONFIG_FIRMWARE_SIZE];
     char utc[DC_TIME_TEXT_LENGTH + 1];
     char local[DC_TIME_TEXT_LENGTH + 1];
-    U_SStream ss;
     DcStr version = DcStr_Bounded(s_version, sizeof(s_version));
 
     /* legacy's UTC, localtime and timezone, the wall clock in UTC and in the zone's time */
     DcTime_UtcText(reads->wallMs, utc);
     DcTime_UtcText((uint64_t)((int64_t)reads->wallMs + (int64_t)reads->utcOffsetS * 1000), local);
-
-    U_sstream_init(&ss, bridgeId, sizeof(bridgeId));
-
-    if (model->coordinator != 0)
-        U_sstream_put_hex_u64(&ss, model->coordinator, 16, 1);
 
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("UTC"));
@@ -64,11 +123,15 @@ static void restConfig(const RestReads *reads, JsonWrite *out)
     JsonWrite_Key(out, DC_STR("apiversion"));
     JsonWrite_String(out, version);
     JsonWrite_Key(out, DC_STR("bridgeid"));
-    JsonWrite_String(out, DcStr_Make(bridgeId, U_sstream_pos(&ss)));
+    JsonWrite_String(out, restConfigBridgeId(reads->state->model, bridgeId));
     JsonWrite_Key(out, DC_STR("datastoreversion"));
     JsonWrite_String(out, DC_STR("93"));
+    JsonWrite_Key(out, DC_STR("devicename"));
+    JsonWrite_String(out, DcStr_Bounded(s_deviceName, sizeof(s_deviceName)));
     JsonWrite_Key(out, DC_STR("factorynew"));
     JsonWrite_Bool(out, 0);
+    JsonWrite_Key(out, DC_STR("fwversion"));
+    JsonWrite_String(out, restConfigFirmware(&network->firmware, firmware));
     JsonWrite_Key(out, DC_STR("linkbutton"));
     JsonWrite_Bool(out, reads->isUnlocked);
     JsonWrite_Key(out, DC_STR("localtime"));

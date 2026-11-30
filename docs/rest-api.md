@@ -24,8 +24,8 @@ A call with an API key p4 doesn't know answers 403, error 1. A call p4 doesn't s
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /config` | Read the configuration | partly: the keys a client needs, `bridgeid`, `websocketport`, the network's channel and PAN among them |
-| `GET /api/config`, `GET /api/<anything>/config` | Read the short configuration, without an API key | not served: 403, error 1 |
+| `GET /config` | Read the configuration | partly: the keys a client needs, `bridgeid`, `devicename`, `fwversion`, `websocketport`, the network's channel and PAN among them |
+| `GET /api/config`, `GET /api/<anything>/config` | Read the short configuration, without an API key | served, but `mac` |
 | `PUT /config` | Change the configuration | partly: only `permitjoin`, 0 to 254 seconds, and `unlock`, 0 to 600, and only by PUT |
 | `DELETE /config/whitelist/<apikey>` | Delete an API key | not served |
 | `PUT /config/password` | Change the password | not served |

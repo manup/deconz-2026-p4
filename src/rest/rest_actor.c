@@ -325,6 +325,20 @@ static void restReadsNow(RestReads *out)
     out->searchRound = CoreActor_SearchRound(&out->searchStartMs);
 }
 
+/* GET /api/config or GET /api/<any>/config, which deCONZ v2 answers without a key */
+static int restIsBasicConfig(const HttpMsgRequest *request, const RestRoute *route)
+{
+    const ApiPath *path = &route->path;
+
+    if (!Http_IsGet(request->method))
+        return 0;
+
+    if (path->resource.length == 0)
+        return DcStr_EqualText(path->key, "config");
+
+    return DcStr_EqualText(path->resource, "config") && path->partCount == 0;
+}
+
 static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
 {
     const RestRouteRow *resource;
@@ -352,7 +366,17 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
 
     if (!RestKeys_Has(&s_rest.keys, route.path.key))
     {
-        RestApi_Error(answer, 403, REST_ERR_UNAUTHORIZED, route.path.address, DC_STR("unauthorized user"));
+        if (restIsBasicConfig(request, &route))
+        {
+            answer->status = 200;
+            restReadsNow(&s_rest.reads);
+            RestConfigApi_Basic(&s_rest.reads, &answer->json);
+        }
+        else
+        {
+            RestApi_Error(answer, 403, REST_ERR_UNAUTHORIZED, route.path.address, DC_STR("unauthorized user"));
+        }
+
         return;
     }
 
@@ -1193,11 +1217,11 @@ static int restOnMessage(struct am_message *msg)
     return AM_CB_STATUS_UNSUPPORTED;
 }
 
-DcStatus RestActor_Init(uint16_t httpPort, DcStr version)
+DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
 {
     Dc_memset(&s_rest, 0, sizeof(s_rest));
     s_rest.startMs = (uint32_t)Pl_MonotonicMs();
-    RestConfigApi_Init(httpPort, version);
+    RestConfigApi_Init(httpPort, version, deviceName);
     s_rest.loadJob.run = restLoadJob;
     s_rest.loadJob.context = &s_rest.keys;
     s_rest.writeJob.run = restWriteJob;

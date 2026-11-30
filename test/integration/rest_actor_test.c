@@ -10,7 +10,9 @@
 
 /* The REST API on loopback (src/rest/rest_actor.h): the store, the model, the rest actor
    and the http actor started by the supervisor, a zll.db with a key of legacy's auth
-   table. A key not known is legacy's unauthorized user, the key known lists the devices;
+   table and deCONZ v2's kept bridge id. A key not known is legacy's unauthorized user but
+   for GET /config, which answers what homebridge-deconz finds a gateway by; the key known
+   lists the devices;
    POST /api from this host with a Host of localhost makes a key, which then lists them
    too and is in the table after the run; from elsewhere, a body that is no JSON or
    lacks its devicetype, legacy's errors; a resource or method this tree has not,
@@ -46,6 +48,10 @@
 #define TEST_PROBE RT_ACTOR_TEST_FIRST
 #define TEST_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_KEY "1234567890"
+#define TEST_BASIC_CONFIG                                                                                     \
+    "{\"apiversion\":\"0.1.0\",\"bridgeid\":\"00212EFFFF0E212E\",\"datastoreversion\":\"93\",\"devicename\":"        \
+    "\"ConBee II\",\"factorynew\":false,\"modelid\":\"deCONZ\",\"name\":\"Phoscon-GW\",\"replacesbridgeid\":null," \
+    "\"starterkitid\":\"\",\"swversion\":\"0.1.0\"}"
 #define TEST_LINK_PIR "{\"classid\":2020,\"description\":\"\",\"links\":[\"/groups/1\"],\"name\":\"pir\"," \
                       "\"owner\":\"" TEST_KEY "\",\"recycle\":false,\"type\":\"Link\"}"
 #define TEST_POLICY "default-src 'self'"
@@ -172,7 +178,9 @@ static int testSeed(const char *path)
                Sql_Exec(db, "CREATE TABLE resourcelinks (id TEXT PRIMARY KEY, json TEXT)") == DC_OK &&
                Sql_Exec(db, "INSERT INTO resourcelinks VALUES ('3', '{\"classid\": 2020, \"links\": "
                             "[\"/groups/1\"], \"name\": \"pir\", \"owner\": \"" TEST_KEY "\", \"recycle\": false, "
-                            "\"type\": \"Link\"}'), ('x', '{}'), ('4', '{\"name\":')") == DC_OK;
+                            "\"type\": \"Link\"}'), ('x', '{}'), ('4', '{\"name\":')") == DC_OK &&
+               Sql_Exec(db, "CREATE TABLE config2 (key text PRIMARY KEY, value text)") == DC_OK &&
+               Sql_Exec(db, "INSERT INTO config2 VALUES ('bridgeid', '00212EFFFF0E212E')") == DC_OK;
 
     if (db)
         Sql_Close(db);
@@ -263,7 +271,7 @@ static int testStart(const char *path)
 
     if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
         DdfItems_Load(&s_generic, &s_genericArena, s_genericTokens, DDF_TOKEN_MAX, &refusal) == 0 ||
-        CoreActor_Init(0, 0, &s_generic, Harness_Atoms()) != DC_OK || RestActor_Init(8080, DC_STR("0.1.0")) != DC_OK ||
+        CoreActor_Init(0, 0, &s_generic, Harness_Atoms()) != DC_OK || RestActor_Init(8080, DC_STR("0.1.0"), DC_STR("ConBee II")) != DC_OK ||
         HttpActor_Init(&config) != DC_OK)
         return 0;
 
@@ -372,6 +380,17 @@ static void testKeys(uint16_t port, uint16_t port6)
     CHECK(strstr(s_reply, "Access-Control-Allow-Origin: *\r\n") && strstr(s_reply, "Content-Type: application/json; charset=utf-8\r\n") &&
           !strstr(s_reply, "Content-Security-Policy"),
           "with legacy's CORS origin and its type, not the page's policy");
+    body = testAsk("127.0.0.1", port, "GET /api/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", TEST_BASIC_CONFIG),
+          "GET /api/config without a key: the basic config, its bridge id the one kept while no network is up, a "
+          "radio's name; no UTC, no whitelist, as homebridge-deconz needs to find the gateway and to tell a lost key");
+    body = testAsk("127.0.0.1", port, "GET /api/NOTAKEY000/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", TEST_BASIC_CONFIG), "and with a key not known");
+    body = testAsk("127.0.0.1", port, "PUT /api/config HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
+    CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/\",\"description\":\"unauthorized user\",\"type\":1}}]"),
+          "a PUT without a key: unauthorized");
+    body = testAsk("127.0.0.1", port, "GET /api/NOTAKEY000/config/whitelist HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 403", 12) == 0, "a path below /config without a key: unauthorized");
 
     body = testAsk("::1", port6, "GET /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: [::1]:8080\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "[]"), "the key of zll.db's auth table: the devices, none yet");
@@ -402,11 +421,13 @@ static void testKeys(uint16_t port, uint16_t port6)
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 &&
               strncmp(body, s_configFirst, sizeof(s_configFirst) - 1) == 0 &&
-              strstr(body, "\",\"apiversion\":\"0.1.0\",\"bridgeid\":\"\",\"datastoreversion\":\"93\"") &&
+              strstr(body, "\",\"apiversion\":\"0.1.0\",\"bridgeid\":\"00212EFFFF0E212E\",\"datastoreversion\":\"93\","
+                           "\"devicename\":\"ConBee II\",\"factorynew\":false,\"fwversion\":\"0x00000000\",") &&
               strstr(body, "\"linkbutton\":false,\"localtime\":\"") && strstr(body, "\"timezone\":\"") &&
               strstr(body, "\",\"modelid\":\"deCONZ\",\"name\":\"Phoscon-GW\"") &&
               strstr(body, "\"websocketnotifyall\":true,\"websocketport\":8080,\"whitelist\":{},\"zigbeechannel\":0}"),
-          "GET /config: legacy's keys a client needs, in a QMap's order; no network yet, so no bridge id");
+          "GET /config: legacy's keys a client needs, in a QMap's order; no network yet, so the bridge id kept and "
+          "no firmware's version, which homebridge-deconz reads as a string of ten");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY " HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, s_stateFirst, sizeof(s_stateFirst) - 1) == 0 &&
               strstr(body, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{\"3\":" TEST_LINK_PIR "},"

@@ -47,7 +47,10 @@ static void testInit(void)
     s_model.coordinator = TEST_COORDINATOR;
     s_devices.network.panId = 0x4237;
     s_devices.network.channel = 12;
-    RestConfigApi_Init(8080, DC_STR("2.27.0"));
+    s_devices.network.firmware.major = 0;
+    s_devices.network.firmware.minor = 3;
+    s_devices.network.firmware.patch = 1;
+    RestConfigApi_Init(8080, DC_STR("2.27.0"), DC_STR("ConBee II"));
     s_reads.wallMs = TEST_WALL_MS;
     s_reads.utcOffsetS = 3600;
     Dc_memcpy(s_reads.timeZone, "Europe/Berlin", sizeof("Europe/Berlin"));
@@ -70,10 +73,41 @@ static void testConfig(void)
               strstr(s_rest.json, "\"panid\":16951") && strstr(s_rest.json, "\"zigbeechannel\":12"),
           "the gateway's windows and the network");
 
+    CHECK(strstr(s_rest.json, "\"datastoreversion\":\"93\",\"devicename\":\"ConBee II\",\"factorynew\":false,"
+                              "\"fwversion\":\"0x03010000\",\"linkbutton\":") != 0,
+          "the radio's name, and its firmware's version as deCONZ v2 writes one: minor, patch, major, no platform");
+
     s_model.coordinator = 0;
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
-    CHECK(strstr(s_rest.json, "\"bridgeid\":\"\"") != 0, "no coordinator yet: an empty bridge id");
+    CHECK(strstr(s_rest.json, "\"bridgeid\":\"0000000000000000\"") != 0, "no coordinator yet and none kept: zeros");
+    s_model.keptBridgeId = 0x00212EFFFF0E212Eu;
+    (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
+    CHECK(strstr(s_rest.json, "\"bridgeid\":\"00212EFFFF0E212E\"") != 0, "no coordinator yet: the id kept");
     s_model.coordinator = TEST_COORDINATOR;
+    (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
+    CHECK(strstr(s_rest.json, "\"bridgeid\":\"00212EFFFF0012AB\"") != 0, "the coordinator's before the id kept");
+    s_model.keptBridgeId = 0;
+
+    Dc_memset(&s_devices.network.firmware, 0, sizeof(s_devices.network.firmware));
+    (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
+    CHECK(strstr(s_rest.json, "\"fwversion\":\"0x00000000\"") != 0, "the firmware's version not known: zeros");
+    s_devices.network.firmware.minor = 3;
+    s_devices.network.firmware.patch = 1;
+}
+
+static void testBasic(void)
+{
+    JsonWrite out;
+    DcStr text;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestConfigApi_Basic(&s_reads, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
+              strcmp(s_json, "{\"apiversion\":\"2.27.0\",\"bridgeid\":\"00212EFFFF0012AB\",\"datastoreversion\":\"93\","
+                             "\"devicename\":\"ConBee II\",\"factorynew\":false,\"modelid\":\"deCONZ\","
+                             "\"name\":\"Phoscon-GW\",\"replacesbridgeid\":null,\"starterkitid\":\"\","
+                             "\"swversion\":\"2.27.0\"}") == 0,
+          "the basic config: deCONZ v2's keys but mac, in a QMap's order; no UTC, no whitelist");
 }
 
 static void testFullState(void)
@@ -106,6 +140,7 @@ int main(void)
 {
     testInit();
     testConfig();
+    testBasic();
     testFullState();
     return Harness_Finish("rest_config");
 }
