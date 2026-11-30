@@ -109,7 +109,6 @@ static uint32_t testEntry(const char *path, DdfLocation location)
 static int testIndex(const char *fixtures, const char *work)
 {
     const char *refusal = 0;
-    DdfCompileReport report;
     uint32_t i;
     int isMade = 1;
 
@@ -122,6 +121,7 @@ static int testIndex(const char *fixtures, const char *work)
     isMade = isMade && testWrite(s_system, "m/invalid.json", s_invalid, sizeof(s_invalid) - 1) &&
              testWrite(s_system, "m/typed.json", s_userTyped, sizeof(s_userTyped) - 1) &&
              testWrite(s_user, "generic/constants.json", s_userConstants, sizeof(s_userConstants) - 1) &&
+             testWrite(s_user, "generic/items/state_on_item.json", s_userOn, sizeof(s_userOn) - 1) &&
              testCopy(fixtures, s_user, "xiaomi/xiaomi_wsdcgq11lm_temp_hum_sensor.json", -1) &&
              testCopy(fixtures, s_user, "xiaomi/xiaomi_battery.js", -1);
 
@@ -129,11 +129,12 @@ static int testIndex(const char *fixtures, const char *work)
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
     DdfScan_Init(&s_scan, &s_reader);
-    isMade = isMade && DdfItems_Load(&s_generic, &s_arena, s_reader.tokens, DDF_TOKEN_MAX, &refusal) > 0 &&
-             DdfScan_Directory(&s_scan, &s_index, 0, 0, s_system, DDF_LOCATION_SYSTEM) == DC_OK &&
-             DdfScan_Directory(&s_scan, &s_index, 0, 0, s_user, DDF_LOCATION_USER) == DC_OK &&
-             DdfGeneric_AddFile(&s_generic, s_userOn, sizeof(s_userOn) - 1, "generic/items/state_on_item.json", 0,
-                                &s_arena, s_reader.tokens, DDF_TOKEN_MAX, &report) == DC_OK;
+    isMade = isMade && DdfScan_Constants(&s_scan, &s_index, s_system) == DC_OK &&
+             DdfScan_Constants(&s_scan, &s_index, s_user) == DC_OK &&
+             DdfItems_Load(&s_generic, &s_arena, s_reader.tokens, DDF_TOKEN_MAX, &refusal) > 0 &&
+             DdfScan_Items(&s_scan, &s_generic, &s_arena, s_user) == DC_OK && s_scan.stats.genericItems == 1 &&
+             DdfScan_Directory(&s_scan, &s_index, s_system, DDF_LOCATION_SYSTEM) == DC_OK &&
+             DdfScan_Directory(&s_scan, &s_index, s_user, DDF_LOCATION_USER) == DC_OK;
     DdfLoad_Init(&s_load, &s_index, &s_generic, &s_arena, &s_reader, s_system, s_user);
     return isMade && s_index.entryCount == 7;
 }

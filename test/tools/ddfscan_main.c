@@ -8,15 +8,17 @@
  *
  */
 
-/* ddfscan: a DDF directory read as deconz reads it (src/ddf/), after the built-in generic
-   items (ddf_items.h), with what was read and, given a manufacturer and a model, which
-   DDF they match.
+/* ddfscan: a DDF directory indexed as deconz indexes it (src/ddf/), after the built-in
+   generic items (ddf_items.h), then every DDF of it compiled as a device would ask for it,
+   with what was read, the bytes each DDF takes in the arena and, given a manufacturer and
+   a model, which DDF they match.
 
      ddfscan <directory> [<manufacturer> <model> [gold|all]] */
 
 #include <stdio.h>
 #include <string.h>
 #include "ddf_items.h"
+#include "ddf_load.h"
 #include "ddf_scan.h"
 #include "harness_atoms.h"
 
@@ -25,6 +27,8 @@
 static DdfIndex s_index;
 static DdfScan s_scan;
 static DdfReader s_reader;
+static DdfLoad s_load;
+static uint32_t s_bytes[DDF_INDEX_MAX];     /* each DDF compiled, in the arena */
 static DdfGeneric s_generic;
 static Arena s_arena;
 ARENA_STORAGE(s_arenaStorage, DDFSCAN_ARENA_BYTES);
@@ -85,8 +89,58 @@ static void ddfscanMatch(const char *manufacturer, const char *model, uint32_t m
     else
         printf("chosen: %s\n", DdfIndex_Path(&s_index, match.chosen));
 
-    if (match.hasChoice && s_index.entries[match.chosen].device)
-        ddfscanDevice(s_index.entries[match.chosen].device);
+    if (match.hasChoice && DdfLoad_Compiled(&s_load, match.chosen))
+        ddfscanDevice(DdfLoad_Compiled(&s_load, match.chosen));
+}
+
+/* Every DDF compiled, and what each takes: the median, the 90th percentile, the largest. */
+static void ddfscanCompile(void)
+{
+    const DdfDevice *device;
+    const char *refusal;
+    uint32_t largest = 0;
+    uint32_t count = 0;
+    uint32_t total = 0;
+    uint32_t before;
+    uint32_t bytes;
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < s_index.entryCount; i++)
+    {
+        before = s_arena.used;
+
+        if (DdfLoad_Device(&s_load, i, &device) != DC_OK)
+        {
+            refusal = DdfLoad_Entry(&s_load, i)->refusal;
+
+            if (!refusal)
+                refusal = "unreadable or changed";
+
+            printf("not compiled: %s: %s\n", DdfIndex_Path(&s_index, i), refusal);
+            continue;
+        }
+
+        bytes = s_arena.used - before;
+        total += bytes;
+
+        if (count == 0 || bytes > s_bytes[count - 1])
+            largest = i;
+
+        /* insertion into ascending order */
+        for (j = count; j > 0 && s_bytes[j - 1] > bytes; j--)
+            s_bytes[j] = s_bytes[j - 1];
+
+        s_bytes[j] = bytes;
+        count++;
+    }
+
+    if (count == 0)
+        return;
+
+    printf("DDFs compiled %u, %u bytes; one: median %u, 90th percentile %u, largest %u (%s)\n", (unsigned)count,
+           (unsigned)total, (unsigned)s_bytes[count / 2], (unsigned)s_bytes[count * 9 / 10],
+           (unsigned)s_bytes[count - 1], DdfIndex_Path(&s_index, largest));
 }
 
 int main(int argc, char **argv)
@@ -106,12 +160,13 @@ int main(int argc, char **argv)
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_arena, s_arenaStorage, DDFSCAN_ARENA_BYTES);
     DdfScan_Init(&s_scan, &s_reader);
+    (void)DdfScan_Constants(&s_scan, &s_index, argv[1]);
     builtIn = DdfItems_Load(&s_generic, &s_arena, s_index.tokens, DDF_TOKEN_MAX, &refusal);
 
     if (refusal)
         printf("built-in item refused: %s\n", refusal);
 
-    if (DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, argv[1], DDF_LOCATION_SYSTEM) != DC_OK)
+    if (DdfScan_Directory(&s_scan, &s_index, argv[1], DDF_LOCATION_SYSTEM) != DC_OK)
     {
         printf("ddfscan: %s is no directory\n", argv[1]);
         return 1;
@@ -124,22 +179,18 @@ int main(int argc, char **argv)
            (unsigned)s_index.entryCount, (unsigned)s_index.pairCount, (unsigned)s_index.constantCount,
            (unsigned)s_index.poolUsed, (unsigned)DDF_POOL_BYTES, (unsigned)s_index.stats.notDevices,
            (unsigned)s_index.stats.refused, (unsigned)s_index.stats.full);
-    printf("generic items %u, %u built in, %u of the directory; compiled %u, refused %u; parts skipped %u, unknown keys %u, reports dropped %u; "
-           "arena %u bytes\n", (unsigned)s_generic.count, (unsigned)builtIn,
-           (unsigned)s_scan.stats.genericItems, (unsigned)s_scan.stats.compiled,
-           (unsigned)s_scan.stats.compileRefused, (unsigned)s_scan.stats.compileSkipped,
-           (unsigned)s_scan.stats.unknownKeys, (unsigned)s_scan.stats.droppedReports, (unsigned)s_arena.peak);
+    printf("generic items %u built in, arena %u bytes\n", (unsigned)builtIn, (unsigned)s_arena.used);
+    DdfLoad_Init(&s_load, &s_index, &s_generic, &s_arena, &s_reader, argv[1], 0);
+    ddfscanCompile();
+    printf("refused: %u unreadable, %u changed, %u invalid, %u full; arena %u bytes\n",
+           (unsigned)s_load.stats.unreadable, (unsigned)s_load.stats.changed, (unsigned)s_load.stats.invalid,
+           (unsigned)s_load.stats.full, (unsigned)s_arena.used);
 
     DcAtoms_Stats(s_index.atoms, &atoms);
     printf("atoms %u, %u of %u bytes; refused full %u, long %u\n", (unsigned)atoms.count, (unsigned)atoms.poolUsed,
            (unsigned)DC_ATOM_POOL_BYTES, (unsigned)atoms.refusedFull, (unsigned)atoms.refusedLong);
-    printf("JavaScript: %u compiled, %u not\n", (unsigned)s_scan.stats.scripts, (unsigned)s_scan.stats.scriptsRefused);
-
-    if (s_scan.stats.firstScriptRefusal)
-        printf("first not compiled: %s: %s\n", s_scan.stats.firstScriptRefusedPath, s_scan.stats.firstScriptRefusal);
-
-    if (s_scan.stats.lastRefusal)
-        printf("last refused: %s: %s\n", s_scan.stats.lastRefusedPath, s_scan.stats.lastRefusal);
+    printf("JavaScript: %u compiled, %u not; functions unknown %u\n", (unsigned)s_load.stats.scripts,
+           (unsigned)s_load.stats.scriptsRefused, (unsigned)s_load.stats.functionsUnknown);
 
     if (argc == 5 && strcmp(argv[4], "all") == 0)
         mask = 0xffffffffu;

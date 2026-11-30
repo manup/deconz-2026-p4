@@ -78,6 +78,8 @@ static DdfIndex s_ddfIndex;
 static DdfGeneric s_genericItems;
 static Arena s_arena;
 static cj_token s_tokens[512];
+static DdfReader s_reader;
+static DdfLoad s_ddfLoad;
 ARENA_STORAGE(s_storage, 128 * 1024);
 static int s_isLoaded;
 static ModelItem s_madeItems[8];
@@ -124,9 +126,8 @@ static void fuzzLoad(void)
                                         0, &s_arena, s_tokens, 512, &report) == DC_OK);
 
     FUZZ_REQUIRE(DdfIndex_AddFile(&s_ddfIndex, s_ddf, sizeof(s_ddf) - 1, "m/f.json", DDF_LOCATION_SYSTEM) == DC_OK);
-    FUZZ_REQUIRE(Ddf_Compile(s_ddf, sizeof(s_ddf) - 1, "m/f.json", &s_ddfIndex, &s_genericItems, 0, &s_arena, s_tokens,
-                             512, &device, &report) == DC_OK);
-    s_ddfIndex.entries[0].device = device;
+    DdfLoad_Init(&s_ddfLoad, &s_ddfIndex, &s_genericItems, &s_arena, &s_reader, 0, 0);
+    FUZZ_REQUIRE(DdfLoad_Compile(&s_ddfLoad, 0, s_ddf, sizeof(s_ddf) - 1, &device) == DC_OK);
     s_isLoaded = 1;
 }
 
@@ -162,7 +163,7 @@ static const ModelDevice *fuzzDevice(void)
     sink.context = 0;
     Model_Init(&s_model, &sink, s_atoms);
     Device_Init(&s_devices, &s_model, &deviceSink);
-    Device_SetDdf(&s_devices, &s_ddfIndex, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     joined.ieee = FUZZ_PARSE_IEEE;
     joined.networkAddress = FUZZ_PARSE_ADDRESS;
     joined.capability = 0x8e;

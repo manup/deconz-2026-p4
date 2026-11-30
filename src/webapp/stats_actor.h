@@ -30,6 +30,7 @@
 #include "dc_atom.h"
 #include "arena.h"
 #include "ddf_index.h"
+#include "ddf_load.h"
 
 #define STATS_ACTOR_WAIT_MS 250u
 #define STATS_ACTOR_PUSH_MS 1000u
@@ -39,8 +40,9 @@ typedef struct StatsActorConfig
     DcStr version;                  /* must outlive the actor */
     int hasNetwork;                 /* network 0 runs, and is asked */
     int hasHttp;
-    const Arena *ddfArena;          /* read-only once the actors run; 0: none */
+    const Arena *ddfArena;          /* the core thread's, as the actor's; 0: none */
     const DdfIndex *ddf;
+    const DdfLoad *ddfLoad;         /* 0: none */
     DcAtoms *atoms;
     uint64_t startMs;               /* Pl_MonotonicMs() at the start, from which t counts */
 } StatsActorConfig;

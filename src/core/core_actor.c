@@ -602,6 +602,7 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
                              (event->type == MODEL_EVENT_ITEM_CHANGED && event->item &&
                               event->item->def->name == s_coreActor.model.names.name));
 
+    CoreLog_Compiles(s_coreActor.devices.ddfLoad, &s_coreActor.logged);
     CoreLog_ModelEvent(&s_coreActor.devices, event);
 }
 
@@ -625,6 +626,7 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
     if (s_coreActor.watch)
         s_coreActor.watch(s_coreActor.watchContext, event);
 
+    CoreLog_Compiles(s_coreActor.devices.ddfLoad, &s_coreActor.logged);
     CoreLog_DeviceEvent(&s_coreActor.devices, event);
 }
 
@@ -1312,12 +1314,13 @@ static int coreActorOnMessage(struct am_message *msg)
     }
 
     CoreLog_Refusals(&s_coreActor.model, &s_coreActor.logged);
+    CoreLog_Compiles(s_coreActor.devices.ddfLoad, &s_coreActor.logged);
     coreActorArm(nowMs);
     coreActorSaveNext();
     return status;
 }
 
-DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
+DcStatus CoreActor_Init(DdfLoad *ddf, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
 {
     ModelSink sink;
     DeviceSink deviceSink;
@@ -1366,7 +1369,8 @@ DcStatus CoreActor_Init(const DdfIndex *ddf, uint32_t ddfStatusMask, const DdfGe
     s_coreActor.actionInputs.state.rules = &s_coreActor.rules;
     s_coreActor.actionInputs.state.schedules = &s_coreActor.schedules;
     s_coreActor.actionInputs.sink = CoreAction_Sink();
-    Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
+    if (ddf)
+        Device_SetDdf(&s_coreActor.devices, ddf, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;
     s_coreActor.loadJob.context = &s_coreActor.kept;

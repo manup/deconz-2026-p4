@@ -302,7 +302,7 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
     if (!state->ddf.hasChoice || device->resourceCount > 0)
         return;
 
-    ddf = devices->ddf->entries[state->ddf.chosen].device;
+    ddf = DdfLoad_Compiled(devices->ddfLoad, state->ddf.chosen);
 
     if (!ddf)
         return;
@@ -612,9 +612,10 @@ void Device_SetCommands(Devices *devices, const DdfGeneric *generic)
     deviceDefineVirtuals(devices, generic);
 }
 
-void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask)
+void Device_SetDdf(Devices *devices, DdfLoad *load, uint32_t statusMask)
 {
-    devices->ddf = ddf;
+    devices->ddf = load->index;
+    devices->ddfLoad = load;
     devices->ddfStatusMask = statusMask;
 }
 

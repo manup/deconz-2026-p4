@@ -22,6 +22,7 @@
 #include "zcl_codec.h"
 #include "model.h"
 #include "ddf_index.h"
+#include "ddf_load.h"
 #include "net_types.h"
 #include "device_item.h"
 #include "interview.h"
@@ -216,6 +217,7 @@ typedef struct Devices
     DeviceSink sink;
     NetInfo network;                /* the network's state as it told it last */
     const DdfIndex *ddf;            /* the DDFs, read-only; 0: none */
+    DdfLoad *ddfLoad;               /* those compiled, compiling a match's when asked for */
     const DdfGeneric *generic;      /* the generic commands and items, read-only; 0: none */
     uint32_t ddfStatusMask;
     uint32_t running;               /* interviews running now */
@@ -283,9 +285,10 @@ int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item);
 ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                const ModelValue *value);
 
-/* The DDFs an interviewed device is matched to, of the statuses in statusMask; ddf
-   outlives the model and does not change while it is used. */
-void Device_SetDdf(Devices *devices, const DdfIndex *ddf, uint32_t statusMask);
+/* The DDFs an interviewed device is matched to, of the statuses in statusMask, each compiled
+   by load when a match first asks for it; load outlives the model, and its index does not
+   change while it is used. */
+void Device_SetDdf(Devices *devices, DdfLoad *load, uint32_t statusMask);
 
 /* The generic commands a sub-device is offered, with its DDF's changes, and the generic items whose reads the interview takes before the match, each
    item defined in the model (Model_DefineItem), and the device's own resource's

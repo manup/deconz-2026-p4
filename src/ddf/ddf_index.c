@@ -376,6 +376,8 @@ static void ddfMatch(const DdfIndex *index, DcAtom manufacturer, DcStr manufactu
     uint32_t falseEntries[DDF_MATCH_MAX];
     const DdfPair *pair;
     const DdfEntry *entry;
+    DdfMatchVerdict verdict;
+    uint32_t leftOut = 0;
     uint32_t i;
 
     Dc_memset(match, 0, sizeof(*match));
@@ -397,15 +399,23 @@ static void ddfMatch(const DdfIndex *index, DcAtom manufacturer, DcStr manufactu
 
         if (test && entry->matchExpr != 0)
         {
-            if (ddfWasFalse(falseEntries, match->scriptsFalse, pair->entry))
+            if (ddfWasFalse(falseEntries, leftOut, pair->entry))
                 continue;
 
-            if (!test(context, pair->entry))
-            {
-                if (match->scriptsFalse < DDF_MATCH_MAX)
-                    falseEntries[match->scriptsFalse] = pair->entry;
+            verdict = test(context, pair->entry);
 
-                match->scriptsFalse++;
+            if (verdict != DDF_MATCH_TRUE)
+            {
+                if (leftOut < DDF_MATCH_MAX)
+                    falseEntries[leftOut] = pair->entry;
+
+                leftOut++;
+
+                if (verdict == DDF_MATCH_REFUSED)
+                    match->refused++;
+                else
+                    match->scriptsFalse++;
+
                 continue;
             }
         }
@@ -421,6 +431,27 @@ void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom mode
                          DdfMatchTest test, void *context, DdfMatch *match)
 {
     ddfMatch(index, manufacturer, DcAtoms_Text(index->atoms, manufacturer), model, statusMask, test, context, match);
+}
+
+void DdfIndex_Drop(const DdfIndex *index, DdfMatch *match)
+{
+    uint32_t i;
+    uint32_t kept = 0;
+
+    for (i = 0; i < match->count; i++)
+    {
+        if (match->candidates[i] == match->chosen)
+            continue;
+
+        match->candidates[kept] = match->candidates[i];
+        kept++;
+    }
+
+    match->count = kept;
+    match->refused++;
+    match->hasChoice = 0;
+    match->withScript = 0;
+    ddfChoose(index, match, 1);
 }
 
 void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char *model, uint32_t statusMask,

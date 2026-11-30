@@ -172,6 +172,7 @@ static ApiWrite s_action;    /* a call's write, its answers */
 static DdfIndex s_ddf;
 static DdfScan s_ddfScan;
 static DdfReader s_ddfReader;
+static DdfLoad s_ddfLoad;
 static DdfGeneric s_ddfGeneric;
 static Arena s_ddfArena;
 ARENA_STORAGE(s_ddfStorage, TEST_DDF_ARENA_BYTES);
@@ -368,7 +369,7 @@ static void testSetUp(void)
     Device_Init(&s_test.devices, &s_test.model, &deviceSink);
 
     if (s_hasDdf)
-        Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+        Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
 
     Device_SetCommands(&s_test.devices, &s_ddfGeneric);
 
@@ -447,9 +448,10 @@ static void testPlugIsInterviewed(void)
     CHECK(device && Device_StateOf(&s_test.devices, device)->isMatched && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && !Device_StateOf(&s_test.devices, device)->ddf.isTentative &&
           strcmp(DdfIndex_Path(&s_ddf, Device_StateOf(&s_test.devices, device)->ddf.chosen), "ledvance/ledvance_plug_eu_em_t.json") == 0,
           "and what it told the model matches it to its own DDF, among the real ones");
-    CHECK(device && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && s_ddf.entries[Device_StateOf(&s_test.devices, device)->ddf.chosen].device &&
-          s_ddf.entries[Device_StateOf(&s_test.devices, device)->ddf.chosen].device->subDeviceCount == 3,
-          "compiled: a smart plug, a consumption sensor and a power sensor");
+    CHECK(device && Device_StateOf(&s_test.devices, device)->ddf.hasChoice &&
+              DdfLoad_Compiled(&s_ddfLoad, Device_StateOf(&s_test.devices, device)->ddf.chosen) &&
+              DdfLoad_Compiled(&s_ddfLoad, Device_StateOf(&s_test.devices, device)->ddf.chosen)->subDeviceCount == 3,
+          "compiled as it joined: a smart plug, a consumption sensor and a power sensor");
 
     testRunFor(5000);
     CHECK(testCount(DEVICE_EVENT_INTERVIEWED) == 1, "nor started again");
@@ -483,6 +485,13 @@ static uint32_t testItemEvents(int type, const char *name)
     }
 
     return count;
+}
+
+/* attr/swversion set by its script, in any sub-device */
+static uint32_t testVersionEvents(void)
+{
+    return testItemEvents(MODEL_EVENT_ITEM_SET, "attr/swversion") +
+           testItemEvents(MODEL_EVENT_ITEM_CHANGED, "attr/swversion");
 }
 
 /* A frame from the plug as the network gives it, straight to the model. */
@@ -651,6 +660,7 @@ static void testReportsReachItems(void)
     uint32_t changes;
     uint32_t runs;
     uint32_t reads;
+    uint32_t versions;              /* attr/swversion set, then the version's answers: the plug's three sub-devices each have it */
 
     testSetUp();
     testStartPlug();
@@ -698,6 +708,7 @@ static void testReportsReachItems(void)
           "the first report, on as the plug starts, changes state/on from its default to true");
     runs = s_test.model.stats.scriptRuns;
     reads = s_test.model.stats.readsAnswered;
+    versions = testVersionEvents();
 
     testSend(0x0104, DEV_PLUG_ENDPOINT, 0x0006, toggle, sizeof(toggle));
     testRunFor(TEST_REPORT_WITHIN_MS);
@@ -708,10 +719,12 @@ static void testReportsReachItems(void)
     testRunFor(TEST_REPORT_WITHIN_MS);
     CHECK(plugOn && plugOn->value[0] == 1 && on->number == 1 && testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/on") == 3,
           "and the next, on, back");
-    CHECK(s_test.model.stats.scriptErrors == 0 &&
-          s_test.model.stats.scriptRuns == runs + 6 + (s_test.model.stats.readsAnswered - reads),
+    versions = (testVersionEvents() - versions) / 3;
+    CHECK(versions > 0 && s_test.model.stats.scriptErrors == 0 &&
+              s_test.model.stats.scriptRuns ==
+                  runs + 6 + (s_test.model.stats.readsAnswered - reads - versions) + 3 * versions,
           "each toggle's three reports, On/Off, current and power, ran their items' scripts once, without an error, "
-          "and each read answered meanwhile its item's");
+          "each read answered meanwhile its item's, and the version's the attr/swversion of each sub-device");
 
     testIndication(DEV_PLUG_ENDPOINT, reportOn, sizeof(reportOn));
     CHECK(on->number == 1 && testItemEvents(MODEL_EVENT_ITEM_SET, "state/on") == 1 &&
@@ -1018,7 +1031,7 @@ static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
     Device_Init(&s_test.devices, &s_test.model, &deviceSink);
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     Device_SetCommands(&s_test.devices, &s_ddfGeneric);
     Model_SetWallClock(&s_test.model, s_wallMs);
     s_test.modelEventCount = 0;
@@ -2484,6 +2497,7 @@ static void testMatchedByZoneType(void)
 {
     ModelKeptDevice kept[4];
     const ModelDevice *device;
+    DdfMatch match;
 
     if (!s_hasDdf)
         return;
@@ -2493,7 +2507,13 @@ static void testMatchedByZoneType(void)
     testKeepSnzb03(&kept[1], 0x00124B0000000002u, 1, 0x002a);
     testKeepSnzb03(&kept[2], 0x00124B0000000003u, 1, 0);
     testKeepSnzb03(&kept[3], 0x00124B0000000004u, 0, 0);
+    DdfIndex_Match(&s_ddf, "eWeLink", "SNZB-03", DDF_STATUS_DEFAULT, &match);
+    CHECK(match.count == 2 && !DdfLoad_Compiled(&s_ddfLoad, match.candidates[0]) &&
+              !DdfLoad_Compiled(&s_ddfLoad, match.candidates[1]),
+          "no SNZB-03 has been heard yet: neither of its DDFs is compiled");
     testNewRun(kept, 4);
+    CHECK(DdfLoad_Compiled(&s_ddfLoad, match.candidates[0]) && DdfLoad_Compiled(&s_ddfLoad, match.candidates[1]),
+          "the kept ones' restore compiles both, to evaluate their matchexprs");
     CHECK(strcmp(testChosen(0x00124B0000000001u), "sonoff/snzb-03_motion_sensor.json") == 0,
           "a zone type 0x000d kept: the motion sensor's DDF");
     CHECK(strcmp(testChosen(0x00124B0000000002u), "sonoff/snzb-03_water_leak_sensor.json") == 0,
@@ -2521,10 +2541,13 @@ int main(int argc, char **argv)
           "the program's commands are read as it builds them in");
     CHECK(DdfFunctions_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal) >= 1 && !refusal,
           "and its function files, xiaomi:special's among them");
-    s_hasDdf = argc == 2 && DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, argv[1],
-                                              DDF_LOCATION_SYSTEM) == DC_OK;
+    s_hasDdf = argc == 2 && DdfScan_Constants(&s_ddfScan, &s_ddf, argv[1]) == DC_OK &&
+               DdfScan_Items(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, argv[1]) == DC_OK &&
+               DdfScan_Directory(&s_ddfScan, &s_ddf, argv[1], DDF_LOCATION_SYSTEM) == DC_OK;
     CHECK(Harness_DeviceResource(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX) == DC_OK,
           "and the device's own resource, of the program's");
+    DdfLoad_Init(&s_ddfLoad, &s_ddf, &s_ddfGeneric, &s_ddfArena, &s_ddfReader, argv[1], 0);
+    CHECK(s_ddfLoad.triedCount == 0, "the DDFs indexed, none compiled before a device asks");
     testPlugIsInterviewed();
     testReportsReachItems();
     testDefaultResponses();

@@ -144,25 +144,30 @@ static void testChoice(void)
     CHECK(DdfIndex_MatchExpr(&s_index, match.chosen) == 0, "the choice never has a matchexpr of its own");
 }
 
-/* a test of the matchexprs: true for the entries of s_true, each call counted */
+/* a test of the matchexprs: true for the entries of s_true, refused for s_refused's, each
+   call counted */
 static uint32_t s_true[4];
 static uint32_t s_trueCount;
+static uint32_t s_refused = DDF_INDEX_MAX;
 static uint32_t s_tested;
 
-static int testTrueOf(void *context, uint32_t entry)
+static DdfMatchVerdict testTrueOf(void *context, uint32_t entry)
 {
     uint32_t i;
 
     (void)context;
     s_tested++;
 
+    if (entry == s_refused)
+        return DDF_MATCH_REFUSED;
+
     for (i = 0; i < s_trueCount; i++)
     {
         if (s_true[i] == entry)
-            return 1;
+            return DDF_MATCH_TRUE;
     }
 
-    return 0;
+    return DDF_MATCH_FALSE;
 }
 
 static void testMatchTested(const char *manufacturer, const char *model, DdfMatch *match)
@@ -217,6 +222,22 @@ static void testChoiceTested(void)
     testMatchTested("M", "twice", &match);
     CHECK(s_tested == 1 && match.scriptsFalse == 1 && match.count == 0 && !match.hasChoice,
           "a DDF two of whose pairs match is tested once, and false is no match");
+
+    s_true[0] = 1;
+    s_true[1] = 3;
+    s_trueCount = 2;
+    s_refused = 3;
+    testMatchTested("M", "script", &match);
+    CHECK(match.count == 2 && match.refused == 1 && match.scriptsFalse == 1 &&
+              Dc_streq(DdfIndex_Path(&s_index, match.chosen), "1.json"),
+          "one whose DDF cannot be compiled is left out, counted apart from the false ones");
+    s_refused = DDF_INDEX_MAX;
+    DdfIndex_Drop(&s_index, &match);
+    CHECK(match.count == 1 && match.refused == 2 && match.hasChoice &&
+              Dc_streq(DdfIndex_Path(&s_index, match.chosen), "2.json"),
+          "a chosen one dropped gives way to the next");
+    DdfIndex_Drop(&s_index, &match);
+    CHECK(match.count == 0 && !match.hasChoice && match.refused == 3, "and the last leaves no choice");
 
     DdfIndex_Match(&s_index, "M", "script", DDF_STATUS_DEFAULT, &match);
     CHECK(match.count == 4 && match.withScript == 3 && match.isTentative && match.scriptsFalse == 0,

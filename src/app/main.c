@@ -27,6 +27,7 @@
 #include "http_actor.h"
 #include "stats_actor.h"
 #include "ddf_scan.h"
+#include "ddf_load.h"
 #include "ddf_commands.h"
 #include "ddf_items.h"
 #include "ddf_functions.h"
@@ -69,6 +70,7 @@ static DdfReader s_ddfReader;
 static DdfGeneric s_ddfGeneric;
 static DdfQuirks s_ddfQuirks;
 static Arena s_ddfArena;
+static DdfLoad s_ddfLoad;
 ARENA_STORAGE(s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
 
 static const char s_usage[] =
@@ -116,15 +118,22 @@ static void mainLogDdf(const char *root, uint32_t before)
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_ulonglong(&line.ss, s_ddf.stats.added - before);
-    U_sstream_put_str(&line.ss, " DDFs read from ");
+    U_sstream_put_str(&line.ss, " DDFs indexed from ");
     U_sstream_put_str(&line.ss, root);
-    U_sstream_put_str(&line.ss, ", ");
-    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.compiled);
-    U_sstream_put_str(&line.ss, " compiled so far, ");
-    U_sstream_put_ulonglong(&line.ss, s_ddfGeneric.count);
-    U_sstream_put_str(&line.ss, " generic items, ");
+    DcLog_LineEnd(&line);
+}
+
+/* The arena once the generic part is in it, before any DDF is compiled. */
+static void mainLogArena(void)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
+    U_sstream_put_str(&line.ss, "DDF arena: ");
     U_sstream_put_ulonglong(&line.ss, s_ddfArena.used);
-    U_sstream_put_str(&line.ss, " bytes");
+    U_sstream_put_str(&line.ss, " of ");
+    U_sstream_put_ulonglong(&line.ss, MAIN_DDF_ARENA_BYTES);
+    U_sstream_put_str(&line.ss, " bytes for the generic items, commands and quirks; a DDF is compiled when a device asks for it");
     DcLog_LineEnd(&line);
 }
 
@@ -152,7 +161,7 @@ static DcStatus mainMakeAtoms(void)
     return DcAtoms_Init(&s_atoms, s_atomPool, sizeof(s_atomPool), s_atomOffsets, s_atomSlots, DC_ATOM_SLOTS, &lock);
 }
 
-/* How full the atom table is once the DDFs are in it. */
+/* How full the atom table is once the DDFs are indexed. */
 static void mainLogAtoms(void)
 {
     DcAtomStats atoms;
@@ -173,18 +182,21 @@ static void mainLogAtoms(void)
     DcLog_LineEnd(&line);
 }
 
-/* The generic items: this tree's, built in; the user's, one of the same id taking its
-   place, come with the user's DDFs. */
+/* The generic items: this tree's, built in, then the user's, one of the same id taking its
+   place. */
 static void mainLoadItems(void)
 {
     const char *refusal = 0;
     DcLogLine line;
     uint32_t taken = DdfItems_Load(&s_ddfGeneric, &s_ddfArena, s_ddf.tokens, DDF_TOKEN_MAX, &refusal);
 
+    (void)DdfScan_Items(&s_ddfScan, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser);
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_str(&line.ss, "items: ");
     U_sstream_put_ulonglong(&line.ss, taken);
-    U_sstream_put_str(&line.ss, " built in; the DDF directory's not read");
+    U_sstream_put_str(&line.ss, " built in, ");
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericItems);
+    U_sstream_put_str(&line.ss, " the user's; the DDF directory's not read");
 
     if (refusal)
     {
@@ -239,7 +251,7 @@ static void mainLoadCommands(void)
     DcLog_LineEnd(&line);
 }
 
-/* The vendor quirks, this tree's, built in; once the DDF directory's constants are known. */
+/* The vendor quirks, this tree's, built in; once the DDF directories' constants are known. */
 static void mainLoadQuirks(void)
 {
     const char *refused = 0;
@@ -261,9 +273,12 @@ static void mainLoadQuirks(void)
     DcLog_LineEnd(&line);
 }
 
-/* The DDFs, read before any actor runs and read-only after: the program's, then the user's. */
+/* The DDFs indexed before any actor runs, the index read-only after: both directories'
+   constants first, then the generic part, the user's included, then the program's DDFs
+   and the user's. A DDF is compiled on the core thread when a device asks for it. */
 static void mainLoadDdf(void)
 {
+    const char *systemRoot = 0;
     DcLogLine line;
     uint32_t before;
 
@@ -271,57 +286,58 @@ static void mainLoadDdf(void)
     DdfGeneric_Init(&s_ddfGeneric, &s_atoms);
     Arena_Init(&s_ddfArena, s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
     DdfScan_Init(&s_ddfScan, &s_ddfReader);
-    mainLoadItems();
-    mainLoadCommands();
 
     if (s_setup.hasDdfRoot)
     {
-        if (DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfRoot, DDF_LOCATION_SYSTEM) == DC_OK)
-            mainLogDdf(s_setup.ddfRoot, 0);
+        systemRoot = s_setup.ddfRoot;
+        (void)DdfScan_Constants(&s_ddfScan, &s_ddf, systemRoot);
+    }
+
+    (void)DdfScan_Constants(&s_ddfScan, &s_ddf, s_setup.ddfUser);
+    mainLoadItems();
+    mainLoadCommands();
+    mainLoadQuirks();
+
+    if (systemRoot)
+    {
+        if (DdfScan_Directory(&s_ddfScan, &s_ddf, systemRoot, DDF_LOCATION_SYSTEM) == DC_OK)
+            mainLogDdf(systemRoot, 0);
         else
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "the DDF directory cannot be read: devices are not matched");
     }
 
     before = s_ddf.stats.added;
 
-    if (DdfScan_Directory(&s_ddfScan, &s_ddf, &s_ddfGeneric, &s_ddfArena, s_setup.ddfUser, DDF_LOCATION_USER) == DC_OK)
+    if (DdfScan_Directory(&s_ddfScan, &s_ddf, s_setup.ddfUser, DDF_LOCATION_USER) == DC_OK)
         mainLogDdf(s_setup.ddfUser, before);
 
-    mainLoadQuirks();
+    DdfLoad_Init(&s_ddfLoad, &s_ddf, &s_ddfGeneric, &s_ddfArena, &s_ddfReader, systemRoot, s_setup.ddfUser);
+    mainLogArena();
     mainLogAtoms();
 
     if (s_ddfScan.stats.functionsUnknown != 0)
     {
         DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP);
-        U_sstream_put_str(&line.ss, "DDF functions neither native nor of a function file: ");
+        U_sstream_put_str(&line.ss, "generic functions neither native nor of a function file: ");
         U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.functionsUnknown);
         U_sstream_put_str(&line.ss, ", their items not parsed, read or written");
         DcLog_LineEnd(&line);
     }
 
     if (s_ddf.stats.refused == 0 && s_ddf.stats.full == 0 && s_ddfScan.stats.unreadable == 0 &&
-        s_ddfScan.stats.compileRefused == 0)
+        s_ddfScan.stats.genericRefused == 0)
         return;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP);
-    U_sstream_put_str(&line.ss, "DDFs left out: ");
+    U_sstream_put_str(&line.ss, "DDF files left out: ");
     U_sstream_put_ulonglong(&line.ss, s_ddf.stats.refused);
     U_sstream_put_str(&line.ss, " malformed, ");
     U_sstream_put_ulonglong(&line.ss, s_ddf.stats.full);
     U_sstream_put_str(&line.ss, " beyond the index, ");
     U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.unreadable);
     U_sstream_put_str(&line.ss, " unreadable, ");
-    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.compileRefused);
-    U_sstream_put_str(&line.ss, " not compiled");
-
-    if (s_ddfScan.stats.lastRefusal)
-    {
-        U_sstream_put_str(&line.ss, ", the last ");
-        U_sstream_put_str(&line.ss, s_ddfScan.stats.lastRefusedPath);
-        U_sstream_put_str(&line.ss, ": ");
-        U_sstream_put_str(&line.ss, s_ddfScan.stats.lastRefusal);
-    }
-
+    U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericRefused);
+    U_sstream_put_str(&line.ss, " generic files refused");
     DcLog_LineEnd(&line);
 }
 
@@ -336,6 +352,7 @@ static DcStatus mainStartWebapp(void)
     stats.hasHttp = 1;
     stats.ddfArena = &s_ddfArena;
     stats.ddf = &s_ddf;
+    stats.ddfLoad = &s_ddfLoad;
     stats.atoms = &s_atoms;
     stats.startMs = s_startMs;
     status = StatsActor_Init(&stats);
@@ -363,7 +380,7 @@ static DcStatus mainStartRuntime(void)
         status = Store_Init(s_setup.database);
 
     if (status == DC_OK)
-        status = CoreActor_Init(&s_ddf, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
+        status = CoreActor_Init(&s_ddfLoad, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
 
     if (status == DC_OK)
     {

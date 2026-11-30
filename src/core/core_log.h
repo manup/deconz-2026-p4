@@ -19,12 +19,14 @@
 #include "device.h"
 #include "zcl_server.h"
 
-/* The model's refusals of text logged so far, so that each new count is logged once. */
+/* The model's refusals of text logged so far, so that each new count is logged once, and
+   the DDFs whose compile was told. */
 typedef struct CoreLogRefusals
 {
     uint32_t names;
     uint32_t groupsOverlong;
     uint32_t groupsRefused;
+    uint32_t ddfsTried;
 } CoreLogRefusals;
 
 void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event);
@@ -33,6 +35,8 @@ void CoreLog_DefaultResponse(const ZclServerEvent *event);   /* a device's first
 void CoreLog_Coordinator(const Model *model);                /* binding rounds start once it is known */
 void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status);
 void CoreLog_Refusals(const Model *model, CoreLogRefusals *logged);
+/* Each DDF tried since: one refused, or compiled with a script or function it lacks. */
+void CoreLog_Compiles(const DdfLoad *load, CoreLogRefusals *logged);
 void CoreLog_Deleted(const ModelDevice *device, uint64_t ieee); /* device 0: known to the network alone */
 void CoreLog_PermitJoin(uint8_t seconds);
 void CoreLog_Stopped(const Model *model);                    /* the run's items kept, polls and Default Responses */

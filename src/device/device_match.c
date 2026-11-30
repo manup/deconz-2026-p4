@@ -22,23 +22,27 @@ typedef struct DeviceMatchRun
     ModelDevice *device;
 } DeviceMatchRun;
 
-static int deviceMatchTest(void *context, uint32_t entry)
+static DdfMatchVerdict deviceMatchTest(void *context, uint32_t entry)
 {
     DeviceMatchRun *run = (DeviceMatchRun *)context;
-    const DdfDevice *ddf = run->devices->ddf->entries[entry].device;
-    const JsProgram *program = 0;
+    const DdfDevice *ddf = 0;
 
-    if (ddf)
-        program = ddf->matchExpr;
+    if (DdfLoad_Device(run->devices->ddfLoad, entry, &ddf) != DC_OK)
+        return DDF_MATCH_REFUSED;
 
-    return DeviceParse_MatchExpr(run->devices, run->device, program);
+    if (DeviceParse_MatchExpr(run->devices, run->device, ddf->matchExpr))
+        return DDF_MATCH_TRUE;
+
+    return DDF_MATCH_FALSE;
 }
 
 /* The DDFs asked for the device's manufacturer and model, when it named both, each
-   matchexpr evaluated against the device as it is now. */
+   matchexpr evaluated against the device as it is now, and the one chosen compiled: one
+   that cannot be gives way to the next. */
 void DeviceMatch_Match(Devices *devices, ModelDevice *device)
 {
     DeviceState *state = Device_StateOf(devices, device);
+    const DdfDevice *ddf = 0;
     DeviceMatchRun run;
 
     if (!devices->ddf || device->manufacturer == 0 || device->model == 0)
@@ -48,6 +52,10 @@ void DeviceMatch_Match(Devices *devices, ModelDevice *device)
     run.device = device;
     DdfIndex_MatchAtoms(devices->ddf, device->manufacturer, device->model, devices->ddfStatusMask, deviceMatchTest, &run,
                         &state->ddf);
+
+    while (state->ddf.hasChoice && DdfLoad_Device(devices->ddfLoad, state->ddf.chosen, &ddf) != DC_OK)
+        DdfIndex_Drop(devices->ddf, &state->ddf);
+
     state->isMatched = 1;
 }
 
@@ -128,13 +136,13 @@ static void deviceAddMatchRead(Devices *devices, ModelDevice *device, DcAtom nam
 
 /* What the interview reads before the match: the
    device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
-   it, where it serves IAS Zone. Its OTA version is not read: it comes with its Query Next
-   Image Request (DeviceMatch_OtaFrame). */
+   it, where it serves IAS Zone; those DDFs are compiled to tell. Its OTA version is not
+   read: it comes with its Query Next Image Request (DeviceMatch_OtaFrame). */
 void DeviceMatch_Reads(Devices *devices, ModelDevice *device)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
-    const DdfDevice *ddf;
+    const DdfDevice *ddf = 0;
     DdfMatch match;
     uint32_t i;
     uint32_t j;
@@ -148,9 +156,11 @@ void DeviceMatch_Reads(Devices *devices, ModelDevice *device)
 
     for (i = 0; i < match.count; i++)
     {
-        ddf = devices->ddf->entries[match.candidates[i]].device;
+        if (!DdfIndex_MatchExpr(devices->ddf, match.candidates[i]) ||
+            DdfLoad_Device(devices->ddfLoad, match.candidates[i], &ddf) != DC_OK)
+            continue;
 
-        for (j = 0; ddf && j < ddf->matchItemCount; j++)
+        for (j = 0; j < ddf->matchItemCount; j++)
         {
             if (ddf->matchItems[j] == model->names.zoneType)
                 deviceAddMatchRead(devices, device, ddf->matchItems[j]);

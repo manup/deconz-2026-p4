@@ -9,9 +9,9 @@
  */
 
 /* src/ddf/ddf_scan over test/fixtures/ddf, real DDFs of legacy deCONZ's, whose path is
-   the suite's argument: they are read as deconz reads them, and the bench's devices
-   match theirs; and the built-in generic items (ddf_items.h) before them, a user's taking
-   their place. */
+   the suite's argument: they are indexed as deconz indexes them, and the bench's devices
+   match theirs; and the built-in generic items (ddf_items.h), a user's taking their
+   place. */
 
 #include "harness.h"
 #include "ddf_items.h"
@@ -66,8 +66,8 @@ static int testTimes(void)
     return served;
 }
 
-/* The built-in items first: the program's directory's are not read then, a user's are,
-   each taking the place of the built-in one of its id. */
+/* The built-in items first, then a user's, each taking the place of the built-in one of
+   its id. */
 static void testBuiltIn(const char *root)
 {
     static const char userOn[] = "{\"schema\": \"resourceitem1.schema.json\", \"id\": \"state/on\", "
@@ -95,15 +95,9 @@ static void testBuiltIn(const char *root)
               (item = DdfGeneric_Item(&s_generic, on)) != 0 && !item->isNotKept && item->keepExceptCount == 1 &&
               item->keepExcept[0] == 1,
           "presence is not kept, attr/mode not in scenes mode, as their item files say");
-    CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
-          s_scan.stats.genericItems == 0 && s_scan.stats.compiled == 8 && s_generic.count == builtIn,
-          "then the program's directory's items are not read, and its DDFs compile with the built-in ones");
-
-    DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfScan_Init(&s_scan, &s_reader);
-    CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_USER) == DC_OK &&
-          s_scan.stats.genericItems == 19 && s_generic.count == builtIn,
-          "a user's are, each in the place of the built-in one of its id");
+    CHECK(DdfScan_Items(&s_scan, &s_generic, &s_arena, root) == DC_OK && s_scan.stats.genericItems == 19 &&
+              s_generic.count == builtIn,
+          "a user's are read, each in the place of the built-in one of its id");
 
     CHECK(DdfGeneric_AddFile(&s_generic, userOn, sizeof(userOn) - 1, "generic/items/state_on_item.json", 0,
                              &s_arena, s_index.tokens, DDF_TOKEN_MAX, &report) == DC_OK &&
@@ -120,10 +114,12 @@ static void testScan(const char *root)
 
     DdfIndex_Init(&s_index, Harness_Atoms());
     DdfScan_Init(&s_scan, &s_reader);
-    CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, root, DDF_LOCATION_SYSTEM) == DC_OK, "the fixtures are read");
-    CHECK(s_scan.stats.files == 8 && s_index.entryCount == 8 && s_index.stats.refused == 0,
-          "every DDF in them, and none refused");
-    CHECK(s_index.constantCount == 56, "the constants come from generic/, which is not read as DDFs");
+    CHECK(DdfScan_Constants(&s_scan, &s_index, root) == DC_OK && s_index.constantCount == 56,
+          "the constants come from generic/");
+    CHECK(DdfScan_Directory(&s_scan, &s_index, root, DDF_LOCATION_SYSTEM) == DC_OK, "the fixtures are read");
+    CHECK(s_scan.stats.files == 8 && s_index.entryCount == 8 && s_index.stats.refused == 0 &&
+              s_index.constantCount == 56,
+          "every DDF in them, none refused, and generic/ is not read as DDFs");
 
     DdfIndex_Match(&s_index, "LEDVANCE", "PLUG EU EM T", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice && Dc_streq(DdfIndex_Path(&s_index, match.chosen), "ledvance/ledvance_plug_eu_em_t.json"),
@@ -146,26 +142,10 @@ static void testScan(const char *root)
     DdfIndex_Match(&s_index, "LiXee", "ZLinky_TIC", 0xffffffffu, &match);
     CHECK(match.count >= 1, "and found when Drafts are enabled");
 
-    CHECK(s_index.entries[0].device == 0, "read without a generic table and an arena, nothing is compiled");
-
-    DdfIndex_Init(&s_index, Harness_Atoms());
-    DdfGeneric_Init(&s_generic, Harness_Atoms());
-    Arena_Init(&s_arena, s_storage, TEST_ARENA_BYTES);
-    DdfScan_Init(&s_scan, &s_reader);
-    CHECK(DdfScan_Directory(&s_scan, &s_index, &s_generic, &s_arena, root, DDF_LOCATION_SYSTEM) == DC_OK &&
-          s_scan.stats.genericItems == 19 && s_scan.stats.compiled == 8 && s_scan.stats.compileRefused == 0,
-          "with them, the generic items are read and every DDF is compiled");
-    DdfIndex_Match(&s_index, "LEDVANCE", "PLUG EU EM T", DDF_STATUS_DEFAULT, &match);
-    CHECK(match.hasChoice && s_index.entries[match.chosen].device &&
-          s_index.entries[match.chosen].device->subDeviceCount == 3, "the plug's DDF compiled, beside its identity");
-    CHECK(match.hasChoice && s_index.entries[match.chosen].device &&
-          s_index.entries[match.chosen].device->subDevices[0].items[11].parse.cluster == 0x0006,
-          "its state/on took its parse function from the generic item");
-
     testBuiltIn(root);
 
     DdfIndex_Init(&s_index, Harness_Atoms());
-    CHECK(DdfScan_Directory(&s_scan, &s_index, 0, 0, "/nonexistent/ddf", DDF_LOCATION_SYSTEM) == DC_ERR_NOT_FOUND,
+    CHECK(DdfScan_Directory(&s_scan, &s_index, "/nonexistent/ddf", DDF_LOCATION_SYSTEM) == DC_ERR_NOT_FOUND,
           "a directory that is not there is told");
 }
 

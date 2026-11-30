@@ -160,7 +160,7 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("sendsFailed"), rt.sendsFailed);
 
     report = &s_stats.sources[STATS_SOURCE_DDF].report;
-    Stats_Begin(report, DC_STR("ddf"), DC_STR("start"));
+    Stats_Begin(report, DC_STR("ddf"), DC_STR("core"));
 
     if (s_stats.config.ddfArena)
         statsRegionOfArena(report, DC_STR("ddfs"), s_stats.config.ddfArena);
@@ -170,6 +170,15 @@ static void statsReadLocal(void)
         Stats_Counter(report, DC_STR("added"), s_stats.config.ddf->stats.added);
         Stats_Counter(report, DC_STR("refused"), s_stats.config.ddf->stats.refused);
         Stats_Counter(report, DC_STR("full"), s_stats.config.ddf->stats.full);
+    }
+
+    if (s_stats.config.ddfLoad)
+    {
+        Stats_Counter(report, DC_STR("compiled"), s_stats.config.ddfLoad->stats.compiled);
+        Stats_Counter(report, DC_STR("unreadable"), s_stats.config.ddfLoad->stats.unreadable);
+        Stats_Counter(report, DC_STR("changed"), s_stats.config.ddfLoad->stats.changed);
+        Stats_Counter(report, DC_STR("invalid"), s_stats.config.ddfLoad->stats.invalid);
+        Stats_Counter(report, DC_STR("arenaFull"), s_stats.config.ddfLoad->stats.full);
     }
 
     report = &s_stats.sources[STATS_SOURCE_MODEL].report;

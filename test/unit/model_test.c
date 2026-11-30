@@ -620,6 +620,8 @@ static DdfIndex s_ddf;
 static DdfGeneric s_generic;
 static Arena s_ddfArena;
 static cj_token s_tokens[512];
+static DdfReader s_ddfReader;
+static DdfLoad s_ddfLoad;
 ARENA_STORAGE(s_ddfStorage, 256 * 1024);
 
 /* The generic items and commands, and the device's own resource of the program's (harness_device.h). */
@@ -642,6 +644,7 @@ static void testLoadDdf(void)
     DdfIndex_Init(&s_ddf, Harness_Atoms());
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_ddfArena, s_ddfStorage, sizeof(s_ddfStorage));
+    DdfLoad_Init(&s_ddfLoad, &s_ddf, &s_generic, &s_ddfArena, &s_ddfReader, 0, 0);
     isLoaded = DdfGeneric_AddFile(&s_generic, s_genericOn, sizeof(s_genericOn) - 1, "generic/items/on.json", 0,
                                   &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
                DdfGeneric_AddFile(&s_generic, s_genericPower, sizeof(s_genericPower) - 1, "generic/items/power.json", 0,
@@ -652,9 +655,7 @@ static void testLoadDdf(void)
         device = 0;
         isLoaded = isLoaded && DdfIndex_AddFile(&s_ddf, texts[i], Dc_strnlen(texts[i], 4096), paths[i],
                                                 DDF_LOCATION_SYSTEM) == DC_OK &&
-                   Ddf_Compile(texts[i], Dc_strnlen(texts[i], 4096), paths[i], &s_ddf, &s_generic, 0, &s_ddfArena,
-                               s_tokens, 512, &device, &report) == DC_OK;
-        s_ddf.entries[i].device = device;
+                   DdfLoad_Compile(&s_ddfLoad, i, texts[i], Dc_strnlen(texts[i], 4096), &device) == DC_OK;
     }
 
     isLoaded = isLoaded &&
@@ -777,7 +778,7 @@ static void testResources(void)
 
     testInit();
     testLoadDdf();
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testInterview(0, '1');
     testInterview(1, '2');
     testInterview(2, '1');
@@ -785,8 +786,8 @@ static void testResources(void)
     b = testDevice(1);
     c = testDevice(2);
     CHECK(a && b && c && a->resourceCount == 1 && b->resourceCount == 1 && c->resourceCount == 1 &&
-          Device_StateOf(&s_test.devices, a)->ddfDevice == s_ddf.entries[0].device &&
-          Device_StateOf(&s_test.devices, b)->ddfDevice == s_ddf.entries[1].device,
+          Device_StateOf(&s_test.devices, a)->ddfDevice == DdfLoad_Compiled(&s_ddfLoad, 0) &&
+          Device_StateOf(&s_test.devices, b)->ddfDevice == DdfLoad_Compiled(&s_ddfLoad, 1),
           "each interviewed device gets the resources of its DDF");
     CHECK(s_test.model.resourceCount == 3 && s_test.model.itemCount == 4 && c->firstResource == 2 &&
           s_test.model.resources[2].firstItem == 3, "packed in the pools in the order they came");
@@ -813,7 +814,7 @@ static void testResources(void)
     testInterviewNamed(3, " M\t", "X2 \0");
     CHECK(testDevice(3) && Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->manufacturer).text, "M") &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->model).text, "X2") &&
-          Device_StateOf(&s_test.devices, testDevice(3))->ddfDevice == s_ddf.entries[1].device,
+          Device_StateOf(&s_test.devices, testDevice(3))->ddfDevice == DdfLoad_Compiled(&s_ddfLoad, 1),
           "a manufacturer and model padded with space are trimmed as legacy's attr/ items are, and match");
 }
 
@@ -831,7 +832,7 @@ static void testCommandLookup(void)
 
     testInit();
     testLoadDdf();
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterview(0, '1');
     testInterview(1, '2');
@@ -866,7 +867,7 @@ static void testCommandSend(void)
 
     testInit();
     testLoadDdf();
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterview(0, '2');
     Dc_memset(&command, 0, sizeof(command));
@@ -950,7 +951,6 @@ static int testZoneItem(uint32_t i, const char *name)
    DDF's, else its generic item's, where legacy chooses by the item's name */
 static void testZoneStatusParse(void)
 {
-    DdfCompileReport report;
     const DdfDevice *ddf = 0;
     uint32_t first;
     int isLoaded;
@@ -961,14 +961,12 @@ static void testZoneStatusParse(void)
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
                DdfIndex_AddFile(&s_ddf, s_ddfZone, sizeof(s_ddfZone) - 1, "m/x9.json", DDF_LOCATION_SYSTEM) == DC_OK &&
-               Ddf_Compile(s_ddfZone, sizeof(s_ddfZone) - 1, "m/x9.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
-                           512, &ddf, &report) == DC_OK;
-    s_ddf.entries[first].device = ddf;
+               DdfLoad_Compile(&s_ddfLoad, first, s_ddfZone, sizeof(s_ddfZone) - 1, &ddf) == DC_OK;
     CHECK(isLoaded && ddf && ddf->subDevices[0].itemCount == 3 &&
               Dc_streq(ddf->subDevices[0].items[1].parse.mask, "tamper") &&
               Dc_streq(ddf->subDevices[0].items[2].parse.mask, "battery"),
           "compiled: tampered without a mask takes its generic item's, low battery its generic parse");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewWith(1, "M", "X9", s_doorSimple, sizeof(s_doorSimple));
     CHECK(testDevice(1) && testDevice(1)->resourceCount == 1, "the door sensor matched, one sub-device");
@@ -1032,7 +1030,6 @@ static int64_t testButtonEvent(uint32_t i)
    or of any with "any", runs the eval with ZclFrame, no Attr */
 static void testZclCommandParse(void)
 {
-    DdfCompileReport report;
     const DdfDevice *ddf = 0;
     const DdfDevice *ddfAny = 0;
     uint32_t first;
@@ -1043,16 +1040,12 @@ static void testZclCommandParse(void)
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
                DdfIndex_AddFile(&s_ddf, s_ddfRemote, sizeof(s_ddfRemote) - 1, "m/r1.json", DDF_LOCATION_SYSTEM) == DC_OK &&
-               Ddf_Compile(s_ddfRemote, sizeof(s_ddfRemote) - 1, "m/r1.json", &s_ddf, &s_generic, 0, &s_ddfArena,
-                           s_tokens, 512, &ddf, &report) == DC_OK &&
+               DdfLoad_Compile(&s_ddfLoad, first, s_ddfRemote, sizeof(s_ddfRemote) - 1, &ddf) == DC_OK &&
                DdfIndex_AddFile(&s_ddf, s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, "m/r2.json", DDF_LOCATION_SYSTEM) ==
                    DC_OK &&
-               Ddf_Compile(s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, "m/r2.json", &s_ddf, &s_generic, 0, &s_ddfArena,
-                           s_tokens, 512, &ddfAny, &report) == DC_OK;
-    s_ddf.entries[first].device = ddf;
-    s_ddf.entries[first + 1].device = ddfAny;
+               DdfLoad_Compile(&s_ddfLoad, first + 1, s_ddfRemoteAny, sizeof(s_ddfRemoteAny) - 1, &ddfAny) == DC_OK;
     CHECK(isLoaded && ddf && ddfAny, "both remotes compiled");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewWith(1, "M", "R1", s_doorSimple, sizeof(s_doorSimple));
     testInterviewWith(2, "M", "R2", s_doorSimple, sizeof(s_doorSimple));
@@ -1101,7 +1094,6 @@ static const NetDataRequest *testLastOf(uint16_t cluster)
 static void testZclCommandRead(void)
 {
     static const uint8_t query[] = { 0x11, 0x00, 0x03, 0x0a, 0x0b };
-    DdfCompileReport report;
     const NetDataRequest *read;
     const DdfDevice *ddf = 0;
     NetDataIndication answer;
@@ -1124,11 +1116,9 @@ static void testZclCommandRead(void)
     isLoaded = isLoaded &&
                DdfIndex_AddFile(&s_ddf, s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", DDF_LOCATION_SYSTEM) ==
                    DC_OK &&
-               Ddf_Compile(s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", &s_ddf, &s_generic, 0, &s_ddfArena,
-                           s_tokens, 512, &ddf, &report) == DC_OK;
-    s_ddf.entries[first].device = ddf;
+               DdfLoad_Compile(&s_ddfLoad, first, s_ddfQueried, sizeof(s_ddfQueried) - 1, &ddf) == DC_OK;
     CHECK(isLoaded && ddf, "compiled");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewWith(1, "M", "Q1", s_doorSimple, sizeof(s_doorSimple));
 
@@ -1240,7 +1230,6 @@ static void testTuyaReport(uint32_t i, uint8_t on)
 
 static void testTuyaPlug(void)
 {
-    DdfCompileReport report;
     const NetDataRequest *sent;
     const DdfDevice *ddf = 0;
     const char *refusal = 0;
@@ -1261,11 +1250,9 @@ static void testTuyaPlug(void)
     first = s_ddf.entryCount;
     isLoaded = isLoaded &&
                DdfIndex_AddFile(&s_ddf, s_ddfTuya, sizeof(s_ddfTuya) - 1, "m/t1.json", DDF_LOCATION_SYSTEM) == DC_OK &&
-               Ddf_Compile(s_ddfTuya, sizeof(s_ddfTuya) - 1, "m/t1.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
-                           512, &ddf, &report) == DC_OK;
-    s_ddf.entries[first].device = ddf;
+               DdfLoad_Compile(&s_ddfLoad, first, s_ddfTuya, sizeof(s_ddfTuya) - 1, &ddf) == DC_OK;
     CHECK(isLoaded && ddf, "the function files and the plug's DDF compiled");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewWith(1, "M", "T1", s_doorSimple, sizeof(s_doorSimple));
     device = Model_ByIeee(&s_test.model, testIeee(1));
@@ -1330,7 +1317,7 @@ static void testDeviceDeleted(void)
 
     testInit();
     testLoadDdf();
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterview(1, '1');
     address = testAddress(1);
@@ -1653,7 +1640,6 @@ static void testLevelCommands(void)
 {
     const DeviceRequest *request;
     const char *refusal = 0;
-    DdfCompileReport report;
     const DdfDevice *ddf = 0;
     DeviceCommandIn command;
     DeviceTarget params[2];
@@ -1666,11 +1652,9 @@ static void testLevelCommands(void)
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
               DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM) == DC_OK &&
-              Ddf_Compile(s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
-                          &ddf, &report) == DC_OK,
+              DdfLoad_Compile(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX8, sizeof(s_ddfX8) - 1, &ddf) == DC_OK,
           "a light and the built-in commands read");
-    s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewNamed(0, "M", "X8");
 
@@ -2055,7 +2039,6 @@ static void testColorCommands(void)
                                          "/cap_color_ct_max_item.json", "/config_color_execute_if_off_item.json",
                                          "/cap_bri_move_with_onoff_item.json", "/cap_on_off_with_effect_item.json" };
     const char *refusal = 0;
-    DdfCompileReport report;
     const DdfDevice *ddf = 0;
     uint32_t loaded = 0;
     uint32_t i;
@@ -2069,11 +2052,9 @@ static void testColorCommands(void)
     CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
               DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 18 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM) == DC_OK &&
-              Ddf_Compile(s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens,
-                          512, &ddf, &report) == DC_OK,
+              DdfLoad_Compile(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX10, sizeof(s_ddfX10) - 1, &ddf) == DC_OK,
           "a colour light and the built-in commands read");
-    s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewNamed(0, "M", "X10");
     testColorState();
@@ -2088,7 +2069,7 @@ static void testLatch(void)
 
     testInit();
     testLoadDdf();
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testInterview(0, '3');
     on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
     CHECK(on && !Device_ItemOfConst(&s_test.devices, on)->isParseReady, "an item's parse function starts unlatched");
@@ -2273,7 +2254,6 @@ static const char *const s_matchDdfs[] = {
 
 static void testMatchExpr(void)
 {
-    DdfCompileReport report;
     ModelKeptDevice kept;
     const DdfDevice *ddf;
     const ModelDevice *device;
@@ -2291,13 +2271,11 @@ static void testMatchExpr(void)
         isLoaded = isLoaded &&
                    DdfIndex_AddFile(&s_ddf, s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), "m/x.json",
                                     DDF_LOCATION_SYSTEM) == DC_OK &&
-                   Ddf_Compile(s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), "m/x.json", &s_ddf, &s_generic, 0,
-                               &s_ddfArena, s_tokens, 512, &ddf, &report) == DC_OK;
-        s_ddf.entries[first + i].device = ddf;
+                   DdfLoad_Compile(&s_ddfLoad, first + i, s_matchDdfs[i], Dc_strnlen(s_matchDdfs[i], 4096), &ddf) == DC_OK;
     }
 
     CHECK(isLoaded && s_ddf.entryCount == first + 9, "DDFs with matchexprs are read and compiled");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
 
     testInterview(4, '4');
     device = testDevice(4);
@@ -2333,6 +2311,55 @@ static void testMatchExpr(void)
     device = testDevice(6);
     CHECK(device && Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.chosen == first + 6 && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 1,
           "0.4 and the text 'false' are true, undefined false: the first true is chosen");
+}
+
+/* A user's DDFs whose files cannot be read, a plain one and one of a matchexpr, beside the
+   system's plain one, which is compiled. */
+static const char *const s_refusedDdfs[] = {
+    "{\"manufacturername\": \"M\", \"modelid\": \"X12\", \"status\": \"Gold\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X12\", \"status\": \"Gold\", \"matchexpr\": \"true\", " TEST_PLUG "}",
+    "{\"manufacturername\": \"M\", \"modelid\": \"X12\", \"status\": \"Gold\", " TEST_PLUG "}",
+};
+
+/* A DDF that cannot be compiled is left out of the match, chosen or not, and the next one
+   taken. */
+static void testRefusedGivesWay(void)
+{
+    static const DdfLocation locations[] = { DDF_LOCATION_USER, DDF_LOCATION_USER, DDF_LOCATION_SYSTEM };
+    const DeviceState *state;
+    const DdfDevice *ddf = 0;
+    const ModelDevice *device;
+    uint32_t first;
+    uint32_t i;
+    int isLoaded = 1;
+
+    testInit();
+    testLoadDdf();
+    first = s_ddf.entryCount;
+
+    for (i = 0; i < 3; i++)
+        isLoaded = isLoaded && DdfIndex_AddFile(&s_ddf, s_refusedDdfs[i], Dc_strnlen(s_refusedDdfs[i], 4096),
+                                                "m/x12.json", locations[i]) == DC_OK;
+
+    isLoaded = isLoaded &&
+               DdfLoad_Compile(&s_ddfLoad, first + 2, s_refusedDdfs[2], Dc_strnlen(s_refusedDdfs[2], 4096), &ddf) == DC_OK;
+    CHECK(isLoaded, "two DDFs of the user's indexed and not compiled, the system's compiled");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+
+    testInterviewNamed(0, "M", "X12");
+    device = testDevice(0);
+    CHECK(device != 0, "the device is interviewed");
+
+    if (!device)
+        return;
+
+    state = Device_StateOf(&s_test.devices, device);
+    CHECK(state->ddf.hasChoice && state->ddf.chosen == first + 2 && state->ddf.refused == 2 &&
+              state->ddf.scriptsFalse == 0 && device->resourceCount == 1,
+          "the user's would be chosen, but neither compiles: the system's is, and gives the resources");
+    CHECK(DdfLoad_Entry(&s_ddfLoad, first)->state == DDF_LOAD_UNREADABLE &&
+              DdfLoad_Entry(&s_ddfLoad, first + 1)->state == DDF_LOAD_UNREADABLE,
+          "both tried, and kept as unreadable");
 }
 
 /* The FireAngel alarm's three DDFs as legacy's, told apart by the zone type, and the
@@ -2407,15 +2434,13 @@ static void testReadBeforeMatch(void)
         isLoaded = isLoaded &&
                    DdfIndex_AddFile(&s_ddf, s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), "m/x7.json",
                                     DDF_LOCATION_SYSTEM) == DC_OK &&
-                   Ddf_Compile(s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), "m/x7.json", &s_ddf, &s_generic, 0,
-                               &s_ddfArena, s_tokens, 512, &ddf, &report) == DC_OK;
-        s_ddf.entries[first + i].device = ddf;
+                   DdfLoad_Compile(&s_ddfLoad, first + i, s_zoneDdfs[i], Dc_strnlen(s_zoneDdfs[i], 4096), &ddf) == DC_OK;
     }
 
     CHECK(isLoaded && ddf && ddf->matchItemCount == 1 &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), ddf->matchItems[0]).text, "attr/zonetype"),
           "the alarm's DDFs compiled, each naming the item its matchexpr reads");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
 
     testInterview(1, '1');
@@ -2455,7 +2480,7 @@ static void testReadBeforeMatch(void)
 
     /* kept, and the next run's model restores it */
     testInit();
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     kept.zoneTypeEndpoint = 0;
     Device_Restore(&s_test.devices, &kept, 1, s_test.nowMs);
@@ -2555,13 +2580,11 @@ static void testOtaVersion(void)
         isLoaded = isLoaded &&
                    DdfIndex_AddFile(&s_ddf, s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), "m/x8.json",
                                     DDF_LOCATION_SYSTEM) == DC_OK &&
-                   Ddf_Compile(s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), "m/x8.json", &s_ddf, &s_generic, 0,
-                               &s_ddfArena, s_tokens, 512, &ddf, &report) == DC_OK;
-        s_ddf.entries[first + i].device = ddf;
+                   DdfLoad_Compile(&s_ddfLoad, first + i, s_otaDdfs[i], Dc_strnlen(s_otaDdfs[i], 4096), &ddf) == DC_OK;
     }
 
     CHECK(isLoaded, "the switch's two DDFs are read and compiled");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
 
     testInterview(5, '8');
@@ -2668,11 +2691,9 @@ static void testItemsKept(void)
     isLoaded = DdfGeneric_AddFile(&s_generic, s_genericConfigOn, sizeof(s_genericConfigOn) - 1,
                                   "generic/items/config_on_item.json", 0, &s_ddfArena, s_tokens, 512, &report) == DC_OK &&
                DdfIndex_AddFile(&s_ddf, s_ddfX9, sizeof(s_ddfX9) - 1, "m/x9.json", DDF_LOCATION_SYSTEM) == DC_OK &&
-               Ddf_Compile(s_ddfX9, sizeof(s_ddfX9) - 1, "m/x9.json", &s_ddf, &s_generic, 0, &s_ddfArena, s_tokens, 512,
-                           &ddf, &report) == DC_OK;
-    s_ddf.entries[s_ddf.entryCount - 1].device = ddf;
+               DdfLoad_Compile(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX9, sizeof(s_ddfX9) - 1, &ddf) == DC_OK;
     CHECK(isLoaded, "a plug of a state/ and a config/ item");
-    Device_SetDdf(&s_test.devices, &s_ddf, DDF_STATUS_DEFAULT);
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     Model_SetWallClock(&s_test.model, (uint64_t)TEST_WALL_S * 1000u);
 
     Dc_memset(&kept, 0, sizeof(kept));
@@ -2935,6 +2956,7 @@ int main(void)
     testReachable();
     testRequestsOut();
     testMatchExpr();
+    testRefusedGivesWay();
     testReadBeforeMatch();
     testOtaVersion();
     testZoneStatusParse();

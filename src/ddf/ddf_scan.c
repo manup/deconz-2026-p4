@@ -18,15 +18,6 @@
 #define DDF_SCAN_GENERIC_COMMANDS "generic/commands"
 #define DDF_SCAN_GENERIC_FUNCTIONS "generic/functions"
 
-/* What one scan compiles into, when it compiles. */
-typedef struct DdfScanTarget
-{
-    DdfIndex *index;
-    DdfGeneric *generic;
-    Arena *arena;
-    DdfLocation location;
-} DdfScanTarget;
-
 static int ddfScanCompare(const char *a, const char *b)
 {
     return DcStr_Compare(DcStr_Bounded(a, DDF_SCAN_NAME_MAX), DcStr_Bounded(b, DDF_SCAN_NAME_MAX));
@@ -72,31 +63,7 @@ static void ddfScanTally(DdfScan *scan, const DdfCompileReport *report, const ch
     }
 }
 
-static void ddfScanCompile(DdfScan *scan, const DdfScanTarget *target, const char *root, const char *relative,
-                           uint32_t length)
-{
-    DdfScriptReader scripts = DdfReader_Scripts(scan->reader, root);
-    DdfCompileReport report;
-    const DdfDevice *device = 0;
-    DdfIndex *index = target->index;
-
-    if (Ddf_Compile(scan->reader->file, length, relative, index, target->generic, &scripts, target->arena,
-                    scan->reader->tokens, DDF_TOKEN_MAX, &device, &report) == DC_OK)
-    {
-        index->entries[index->entryCount - 1].device = device;
-        scan->stats.compiled++;
-    }
-    else
-    {
-        scan->stats.compileRefused++;
-        scan->stats.lastRefusal = report.refusal;
-        Dc_memcpy(scan->stats.lastRefusedPath, relative, Dc_strnlen(relative, PL_PATH_MAX - 1) + 1);
-    }
-
-    ddfScanTally(scan, &report, relative);
-}
-
-static void ddfScanFile(DdfScan *scan, const DdfScanTarget *target, const char *root, const char *relative)
+static void ddfScanFile(DdfScan *scan, DdfIndex *index, const char *root, const char *relative, DdfLocation location)
 {
     uint32_t length = 0;
 
@@ -104,10 +71,7 @@ static void ddfScanFile(DdfScan *scan, const DdfScanTarget *target, const char *
         return;
 
     scan->stats.files++;
-
-    if (DdfIndex_AddFile(target->index, scan->reader->file, length, relative, target->location) == DC_OK &&
-        target->arena)
-        ddfScanCompile(scan, target, root, relative, length);
+    (void)DdfIndex_AddFile(index, scan->reader->file, length, relative, location);
 }
 
 /* The names of one directory into level, sorted; how many. */
@@ -157,7 +121,7 @@ static uint32_t ddfScanList(DdfScan *scan, const char *directory, uint32_t level
     return count;
 }
 
-static void ddfScanTree(DdfScan *scan, const DdfScanTarget *target, const char *root, const char *relative,
+static void ddfScanTree(DdfScan *scan, DdfIndex *index, const char *root, const char *relative, DdfLocation location,
                         uint32_t level)
 {
     char child[PL_PATH_MAX];
@@ -190,11 +154,11 @@ static void ddfScanTree(DdfScan *scan, const DdfScanTarget *target, const char *
         if (scan->isDirectory[level][i])
         {
             if (level != 0 || !Dc_streq(name, DDF_SCAN_GENERIC))
-                ddfScanTree(scan, target, root, child, level + 1);
+                ddfScanTree(scan, index, root, child, location, level + 1);
         }
         else if (ddfScanEndsWith(name, ".json"))
         {
-            ddfScanFile(scan, target, root, child);
+            ddfScanFile(scan, index, root, child, location);
         }
         else if (ddfScanEndsWith(name, ".ddb"))
         {
@@ -203,8 +167,7 @@ static void ddfScanTree(DdfScan *scan, const DdfScanTarget *target, const char *
     }
 }
 
-/* root/generic/items, each file one generic item, in name order. */
-static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const char *root)
+DcStatus DdfScan_Items(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root)
 {
     char directory[PL_PATH_MAX];
     char relative[PL_PATH_MAX];
@@ -214,7 +177,7 @@ static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const cha
     uint32_t i;
 
     if (!ddfScanJoin(directory, root, DDF_SCAN_GENERIC_ITEMS))
-        return;
+        return DC_ERR_NOT_FOUND;
 
     count = ddfScanList(scan, directory, 0);
 
@@ -225,14 +188,16 @@ static void ddfScanGeneric(DdfScan *scan, const DdfScanTarget *target, const cha
             !ddfScanRead(scan, root, relative, &length))
             continue;
 
-        if (DdfGeneric_AddFile(target->generic, scan->reader->file, length, relative, 0, target->arena,
-                               scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
+        if (DdfGeneric_AddFile(generic, scan->reader->file, length, relative, 0, arena, scan->reader->tokens,
+                               DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericItems++;
         else
-            scan->stats.compileRefused++;
+            scan->stats.genericRefused++;
 
         ddfScanTally(scan, &report, relative);
     }
+
+    return DC_OK;
 }
 
 void DdfScan_Init(DdfScan *scan, DdfReader *reader)
@@ -267,7 +232,7 @@ DcStatus DdfScan_Commands(DdfScan *scan, DdfGeneric *generic, Arena *arena, cons
                                       scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericCommands++;
         else
-            scan->stats.compileRefused++;
+            scan->stats.genericRefused++;
 
         ddfScanTally(scan, &report, relative);
     }
@@ -301,7 +266,7 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, con
                                        scan->reader->tokens, DDF_TOKEN_MAX, &report) == DC_OK)
             scan->stats.genericFunctions++;
         else
-            scan->stats.compileRefused++;
+            scan->stats.genericRefused++;
 
         ddfScanTally(scan, &report, relative);
     }
@@ -309,33 +274,24 @@ DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, con
     return DC_OK;
 }
 
-DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root,
-                           DdfLocation location)
+DcStatus DdfScan_Constants(DdfScan *scan, DdfIndex *index, const char *root)
 {
-    DdfScanTarget target;
     uint32_t length = 0;
+
+    if (DdfReader_File(scan->reader, root, DDF_SCAN_CONSTANTS, &length) != DC_OK)
+        return DC_ERR_NOT_FOUND;
+
+    return DdfIndex_AddConstants(index, scan->reader->file, length);
+}
+
+DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, const char *root, DdfLocation location)
+{
     PlDir dir;
 
     if (Pl_DirOpen(&dir, root) != DC_OK)
         return DC_ERR_NOT_FOUND;
 
     Pl_DirClose(&dir);
-    target.index = index;
-    target.generic = generic;
-    target.arena = arena;
-    target.location = location;
-
-    if (!generic)
-        target.arena = 0;
-
-    if (DdfReader_File(scan->reader, root, DDF_SCAN_CONSTANTS, &length) == DC_OK)
-        DdfIndex_AddConstants(index, scan->reader->file, length);
-
-    /* the user's items take the place of those of the same id; the program's are read
-       when none are built in */
-    if (target.arena && (generic->count == 0 || location == DDF_LOCATION_USER))
-        ddfScanGeneric(scan, &target, root);
-
-    ddfScanTree(scan, &target, root, "", 0);
+    ddfScanTree(scan, index, root, "", location, 0);
     return DC_OK;
 }

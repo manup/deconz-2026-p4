@@ -55,9 +55,6 @@ static void coreLogPutDdf(DcLogLine *line, const Devices *devices, const ModelDe
         U_sstream_put_str(&line->ss, ", DDF ");
         U_sstream_put_str(&line->ss, DdfIndex_Path(devices->ddf, state->ddf.chosen));
 
-        if (!devices->ddf->entries[state->ddf.chosen].device)
-            U_sstream_put_str(&line->ss, " (not compiled)");
-
         if (DdfIndex_MatchExpr(devices->ddf, state->ddf.chosen))
             U_sstream_put_str(&line->ss, " (its matchexpr true)");
     }
@@ -71,6 +68,13 @@ static void coreLogPutDdf(DcLogLine *line, const Devices *devices, const ModelDe
         U_sstream_put_str(&line->ss, ", ");
         U_sstream_put_ulonglong(&line->ss, state->ddf.scriptsFalse);
         U_sstream_put_str(&line->ss, " left out by their matchexpr");
+    }
+
+    if (state->ddf.refused != 0)
+    {
+        U_sstream_put_str(&line->ss, ", ");
+        U_sstream_put_ulonglong(&line->ss, state->ddf.refused);
+        U_sstream_put_str(&line->ss, " left out, not compiled");
     }
 }
 
@@ -530,6 +534,87 @@ void CoreLog_Refusals(const Model *model, CoreLogRefusals *logged)
     {
         logged->groupsRefused = model->groups.refused;
         coreLogRefusal(model, "a group config/group names had no room", logged->groupsRefused);
+    }
+}
+
+static const char *coreLogLoadRefusal(DdfLoadState state)
+{
+    if (state == DDF_LOAD_UNREADABLE)
+        return "its file cannot be read";
+
+    if (state == DDF_LOAD_CHANGED)
+        return "its file changed since the start";
+
+    if (state == DDF_LOAD_FULL)
+        return "the DDF arena is full";
+
+    return "refused";
+}
+
+static void coreLogCompile(const DdfLoad *load, uint32_t entry)
+{
+    const DdfLoaded *loaded = DdfLoad_Entry(load, entry);
+    DcLogLine line;
+
+    if (loaded->state == DDF_LOAD_COMPILED && loaded->scriptsRefused == 0 && loaded->functionsUnknown == 0)
+        return;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, "DDF ");
+
+    if (load->index->entries[entry].location == DDF_LOCATION_USER)
+        U_sstream_put_str(&line.ss, "of the user's ");
+
+    U_sstream_put_str(&line.ss, DdfIndex_Path(load->index, entry));
+
+    if (loaded->state != DDF_LOAD_COMPILED)
+    {
+        U_sstream_put_str(&line.ss, " not compiled, its devices matched without it: ");
+        U_sstream_put_str(&line.ss, coreLogLoadRefusal((DdfLoadState)loaded->state));
+
+        if (loaded->refusal)
+        {
+            U_sstream_put_str(&line.ss, ": ");
+            U_sstream_put_str(&line.ss, loaded->refusal);
+        }
+
+        DcLog_LineEnd(&line);
+        return;
+    }
+
+    U_sstream_put_str(&line.ss, " compiled");
+
+    if (loaded->scriptsRefused != 0)
+    {
+        U_sstream_put_str(&line.ss, "; JavaScript not compiled: ");
+        U_sstream_put_ulonglong(&line.ss, loaded->scriptsRefused);
+
+        if (loaded->scriptRefusal)
+        {
+            U_sstream_put_str(&line.ss, ", the first: ");
+            U_sstream_put_str(&line.ss, loaded->scriptRefusal);
+        }
+    }
+
+    if (loaded->functionsUnknown != 0)
+    {
+        U_sstream_put_str(&line.ss, "; functions neither native nor of a function file: ");
+        U_sstream_put_ulonglong(&line.ss, loaded->functionsUnknown);
+        U_sstream_put_str(&line.ss, ", their items not parsed, read or written");
+    }
+
+    DcLog_LineEnd(&line);
+}
+
+void CoreLog_Compiles(const DdfLoad *load, CoreLogRefusals *logged)
+{
+    if (!load)
+        return;
+
+    while (logged->ddfsTried < load->triedCount)
+    {
+        coreLogCompile(load, load->tried[logged->ddfsTried]);
+        logged->ddfsTried++;
     }
 }
 

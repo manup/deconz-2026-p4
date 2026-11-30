@@ -11,12 +11,12 @@
 #ifndef DDF_SCAN_H
 #define DDF_SCAN_H
 
-/* A DDF directory read into an index (ddf_index.h), through the platform's file calls:
-   its generic/constants.json first, when it has one, then every .json below it, the
-   names of each directory in byte order so that "the first read" is the same on every
-   system. generic/ holds items and sub-devices, not devices, and is not read here.
-   Bundles (.ddb) are counted, not read yet. Its files are read by the caller's reader
-   (ddf_reader.h); what it compiles is immutable once the scan is over. */
+/* A DDF directory read at the start, through the caller's reader (ddf_reader.h): its
+   generic/constants.json, its generic items, commands and function files compiled, and
+   every .json below it indexed (ddf_index.h), the names of each directory in byte order
+   so that "the first read" is the same on every system. generic/ holds items and
+   sub-devices, not devices, and is not indexed. A DDF is compiled later, when a device
+   asks for it (ddf_load.h). Bundles (.ddb) are counted, not read yet. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -37,11 +37,10 @@ typedef struct DdfScanStats
     uint32_t bundles;               /* .ddb files, not read yet */
     uint32_t unreadable;            /* could not be read, or too large */
     uint32_t skipped;               /* too deep, a name too long, or a directory too full */
-    uint32_t genericItems;
+    uint32_t genericItems;          /* read by DdfScan_Items */
     uint32_t genericCommands;       /* read by DdfScan_Commands */
     uint32_t genericFunctions;      /* read by DdfScan_Functions */
-    uint32_t compiled;
-    uint32_t compileRefused;        /* DDFs whose identity was read and whose compile was refused */
+    uint32_t genericRefused;        /* of their files, refused */
     uint32_t compileSkipped;        /* parts of them known and not used yet */
     uint32_t unknownKeys;
     uint32_t functionsUnknown;      /* items' functions neither native nor of a function file */
@@ -50,8 +49,6 @@ typedef struct DdfScanStats
     uint32_t scriptsRefused;
     const char *firstScriptRefusal;
     char firstScriptRefusedPath[PL_PATH_MAX];
-    const char *lastRefusal;        /* why the last compile was refused, and where */
-    char lastRefusedPath[PL_PATH_MAX];
 } DdfScanStats;
 
 typedef struct DdfScan
@@ -66,13 +63,19 @@ typedef struct DdfScan
 /* A scan through reader, its counts zero. */
 void DdfScan_Init(DdfScan *scan, DdfReader *reader);
 
-/* DC_ERR_NOT_FOUND when root is no directory; anything below it that fails is counted.
-   With generic and arena, the generic items of root/generic/items are read when generic
-   has none yet (the built-in ones, ddf_items.h, come first), and a user's location's
-   always, each taking the place of one of its id; every DDF added is compiled into arena
-   and kept with its entry. Without, only the identities are read. */
-DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, DdfGeneric *generic, Arena *arena, const char *root,
-                           DdfLocation location);
+/* root/generic/constants.json into index, read before any directory is indexed, as its
+   DDFs' manufacturers name them: the first read of a name stands. DC_ERR_NOT_FOUND for
+   none. */
+DcStatus DdfScan_Constants(DdfScan *scan, DdfIndex *index, const char *root);
+
+/* Every DDF below root indexed, of location: DC_ERR_NOT_FOUND when root is no directory;
+   anything below it that fails is counted. */
+DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, const char *root, DdfLocation location);
+
+/* The generic items of root/generic/items, each file one, in name order, into generic, each
+   taking the place of one of its id: the user's, read after the built-in ones (ddf_items.h).
+   DC_ERR_NOT_FOUND only for a root too long. */
+DcStatus DdfScan_Items(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root);
 
 /* The generic commands of root/generic/commands, each file one, in name order, into
    generic: one of an id it has takes its place (DdfGeneric_AddCommandFile). Read before

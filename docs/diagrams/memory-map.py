@@ -36,9 +36,11 @@ FORMS = {
 
 # (file, static) -> (region, form, owner); a region may gather several statics
 REGIONS = [
-    ('src/app/main.c', 's_ddfArenaStorage', 'DDF arena', 'arena', 'start-up'),
+    ('src/app/main.c', 's_ddfArenaStorage', 'DDF arena', 'arena', 'core'),
     ('src/store/sql.c', 's_heap', "SQLite's heap", 'heap', 'store'),
     ('src/core/core_actor.c', 's_coreActor', 'model and devices', 'table', 'core'),
+    ('src/app/main.c', 's_ddfReader', 'DDF compiles', 'table', 'core'),
+    ('src/app/main.c', 's_ddfLoad', 'DDF compiles', 'table', 'core'),
     ('src/http/http_actor.c', 's_http', 'connections', 'table', 'io'),
     ('src/http/http_actor.c', 's_slots', 'body slots', 'lent', 'io'),
     ('src/http/http_actor.c', 's_storeMemory', 'answer store', 'lent', 'io'),
@@ -49,7 +51,6 @@ REGIONS = [
     ('src/app/main.c', 's_ddf', 'DDF index', 'table', 'start-up'),
     ('src/app/main.c', 's_ddfGeneric', 'DDF index', 'table', 'start-up'),
     ('src/app/main.c', 's_ddfScan', 'DDF index', 'table', 'start-up'),
-    ('src/app/main.c', 's_ddfReader', 'DDF index', 'table', 'start-up'),
 ]
 WHOLE = ['DDF arena', "SQLite's heap"]          # drawn in the first bar; the rest in the second
 OWNERS = [('core', 'core thread'), ('io', 'io thread'), ('runtime', 'every thread'),
