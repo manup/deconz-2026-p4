@@ -128,21 +128,12 @@ static DcStr apiWriteSensorName(const char *prefix, const JsonKey *key, char *ou
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-/* each verdict of an item's but its set as deCONZ v2 answers a config key */
-static const uint32_t s_verdictErrors[] = {
-    0,
-    API_WRITE_ERR_PARAMETER_NOT_AVAILABLE,
-    API_WRITE_ERR_INVALID_VALUE,
-    API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE,
-    API_WRITE_ERR_INTERNAL,
-    API_WRITE_ERR_ACTION
-};
-
 /* One config key, its success or error. */
 static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
 {
     const ApiWriteSink *sink = write->in->sink;
     char name[API_WRITE_SENSOR_KEY_MAX];
+    char address[API_WRITE_ADDRESS_MAX];
     const ModelItem *item;
     ModelValue value;
     DeviceTarget target;
@@ -187,9 +178,13 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
     verdict = ApiWriteInner_SetObjectItems(write, &target, 1, 0);
 
     if (verdict == API_WRITE_ITEM_SET)
+    {
         apiWriteSensorSuccess(write, "config/", key, 0);
-    else
-        apiWriteSensorError(write, s_verdictErrors[verdict], "config/", key);
+        return;
+    }
+
+    ApiWriteInner_ItemError(write, verdict, apiWriteSensorAddress(write, "config/", key->name, address, sizeof(address)),
+                            key->name, key->text, key->name);
 }
 
 /* a delete's success, its id as the path writes it, as legacy's req.path[3]: a sensor found by

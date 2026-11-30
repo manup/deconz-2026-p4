@@ -146,10 +146,15 @@ typedef enum ApiWriteItemVerdict
 } ApiWriteItemVerdict;
 
 /* The write object's items of targets set as a client asks, each name terminated: by one request
-   through each item's DDF write when the first has one, else each held as asked; a hidden item
-   counts as none, unless isHiddenTaken; API_WRITE_ITEMS_MAX at most. */
+   through their DDF's write when they have one, else each held as asked, items of both kinds
+   refused; a hidden item counts as none, unless isHiddenTaken; API_WRITE_ITEMS_MAX at most. */
 ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTarget *targets, uint32_t count,
                                                  int isHiddenTaken);
+
+/* A verdict but API_WRITE_ITEM_SET as deCONZ v2 answers a key's: at at, of the key's name, its
+   value's text and the parameter an invalid value names. */
+void ApiWriteInner_ItemError(ApiWrite *write, ApiWriteItemVerdict verdict, DcStr at, const char *name,
+                             const char *text, const char *parameter);
 
 /* What a write of a scene does. */
 typedef enum ApiWriteSceneCall

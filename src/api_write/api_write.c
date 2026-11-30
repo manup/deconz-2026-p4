@@ -368,6 +368,12 @@ ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTa
             return API_WRITE_ITEM_NOT_AVAILABLE;
     }
 
+    for (i = 1; i < count; i++)
+    {
+        if (Device_IsItemWritten(devices, items[i]) != Device_IsItemWritten(devices, items[0]))
+            return API_WRITE_ITEM_REFUSED;
+    }
+
     if (Device_IsItemWritten(devices, items[0]))
     {
         if (sink->requestItems(write->object.device->ieee, write->object.resource, targets, count, &refusal) != 0)
@@ -392,4 +398,37 @@ ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTa
     }
 
     return API_WRITE_ITEM_SET;
+}
+
+void ApiWriteInner_ItemError(ApiWrite *write, ApiWriteItemVerdict verdict, DcStr at, const char *name,
+                             const char *text, const char *parameter)
+{
+    switch (verdict)
+    {
+    case API_WRITE_ITEM_NOT_AVAILABLE:
+        ApiWriteInner_Error(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, at, "parameter, ", name, ", not available",
+                              "");
+        break;
+
+    case API_WRITE_ITEM_INVALID:
+        ApiWriteInner_Error(write, API_WRITE_ERR_INVALID_VALUE, at, "invalid value, ", text, ", for parameter, ",
+                              parameter);
+        break;
+
+    case API_WRITE_ITEM_NOT_MODIFIABLE:
+        ApiWriteInner_Error(write, API_WRITE_ERR_PARAMETER_NOT_MODIFIABLE, at, "parameter, ", name,
+                              ", not modifiable", "");
+        break;
+
+    case API_WRITE_ITEM_BUSY:
+        ApiWriteInner_Error(write, API_WRITE_ERR_INTERNAL, at, API_WRITE_BUSY_TEXT, "", "", "");
+        break;
+
+    case API_WRITE_ITEM_REFUSED:
+        ApiWriteInner_Error(write, API_WRITE_ERR_ACTION, at, "Could not set attribute", "", "", "");
+        break;
+
+    default:
+        break;
+    }
 }
