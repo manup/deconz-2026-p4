@@ -162,58 +162,44 @@ const char *NetRcp_Name(NetRcpKind kind)
     }
 }
 
-/* a version's part at text[*at]: decimal, at most 255, *at moved past it; 0 when none is */
-static int netRcpVersionPart(const char *text, uint32_t length, uint32_t *at, uint8_t *part)
+/* a version's part at the stream's position, at most 255; 0 when there is none */
+static int netRcpVersionPart(U_SStream *ss, uint8_t *part)
 {
-    const char *end;
-    unsigned long long value;
-    int err = 0;
+    unsigned long long value = U_sstream_get_u64(ss, 10);
 
-    if (*at >= length || text[*at] < '0' || text[*at] > '9')
+    if (ss->status != U_SSTREAM_OK || value > 255)
         return 0;
 
-    value = U_strtou64(text + *at, length - *at, 10, &end, &err);
-
-    if (err != 0 || value > 255)
-        return 0;
-
-    *at = (uint32_t)(end - text);
     *part = (uint8_t)value;
     return 1;
 }
 
-/* the dot between a version's parts at text[*at], *at moved past it; 0 when there is none */
-static int netRcpVersionDot(const char *text, uint32_t length, uint32_t *at)
+/* the dot between a version's parts, the stream moved past it; 0 when there is none */
+static int netRcpVersionDot(U_SStream *ss)
 {
-    if (*at >= length || text[*at] != '.')
+    if (U_sstream_peek_char(ss) != '.')
         return 0;
 
-    *at += 1;
+    U_sstream_seek(ss, U_sstream_pos(ss) + 1);
     return 1;
 }
 
-DcStatus NetRcp_Version(const char *text, uint32_t length, NetVersion *version)
+DcStatus NetRcp_Version(DcStr text, NetVersion *version)
 {
-    static const uint32_t markLength = sizeof(NET_RCP_VERSION_MARK) - 1;
-    uint32_t at;
+    U_SStream ss;
 
     Dc_memset(version, 0, sizeof(*version));
+    U_sstream_init_read(&ss, text.text, text.length);
 
-    for (at = 0; at + markLength <= length; at++)
+    if (U_sstream_find(&ss, NET_RCP_VERSION_MARK))
     {
-        if (Dc_memcmp(text + at, NET_RCP_VERSION_MARK, markLength) == 0)
-            break;
+        U_sstream_seek(&ss, U_sstream_pos(&ss) + sizeof(NET_RCP_VERSION_MARK) - 1);
+
+        if (netRcpVersionPart(&ss, &version->major) && netRcpVersionDot(&ss) &&
+            netRcpVersionPart(&ss, &version->minor) && netRcpVersionDot(&ss) &&
+            netRcpVersionPart(&ss, &version->patch))
+            return DC_OK;
     }
-
-    if (at + markLength > length)
-        return DC_ERR_NOT_FOUND;
-
-    at += markLength;
-
-    if (netRcpVersionPart(text, length, &at, &version->major) && netRcpVersionDot(text, length, &at) &&
-        netRcpVersionPart(text, length, &at, &version->minor) && netRcpVersionDot(text, length, &at) &&
-        netRcpVersionPart(text, length, &at, &version->patch))
-        return DC_OK;
 
     Dc_memset(version, 0, sizeof(*version));
     return DC_ERR_NOT_FOUND;

@@ -33,7 +33,7 @@
 #define NET_M_FORGET            AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
 
 /* network to client: u8 state, u32 stackStatus, u16 networkAddress, u16 panId, u64 extendedPanId,
-   u8 channel, u64 ieee, u16 capacity */
+   u8 channel, u64 ieee, u16 capacity, u8 firmware major, u8 minor, u8 patch */
 #define NET_M_STATE             AM_MESSAGE_ID_SPECIFIC_NOTIFY(10)
 /* network to client: u16 tag, u8 status, u8 apsStatus, u8 stackStatus, u8 dstAddrMode, u16 dstAddress,
    u8 dstEndpoint, u8 srcEndpoint */

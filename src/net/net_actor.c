@@ -59,6 +59,23 @@ static uint32_t netActorNowMs(void)
     return (uint32_t)Pl_MonotonicMs();
 }
 
+/* the radio's version, or that its firmware's text names none, which /config then shows as zeros */
+static void netActorPutFirmware(U_SStream *ss, const NetVersion *firmware)
+{
+    if (firmware->major == 0 && firmware->minor == 0 && firmware->patch == 0)
+    {
+        U_sstream_put_str(ss, ", no phoscon-rcp version in the firmware's text");
+        return;
+    }
+
+    U_sstream_put_str(ss, ", phoscon-rcp ");
+    U_sstream_put_ulonglong(ss, firmware->major);
+    U_sstream_put_char(ss, '.');
+    U_sstream_put_ulonglong(ss, firmware->minor);
+    U_sstream_put_char(ss, '.');
+    U_sstream_put_ulonglong(ss, firmware->patch);
+}
+
 static void netActorLogState(const NetInfo *info)
 {
     static const char *const names[] = { "idle", "starting", "up", "lost", "stopping", "stopped", "failed", "scanning" };
@@ -81,6 +98,7 @@ static void netActorLogState(const NetInfo *info)
         U_sstream_put_ulonglong(&line.ss, info->channel);
         U_sstream_put_str(&line.ss, ", PAN 0x");
         U_sstream_put_hex_u64(&line.ss, info->panId, 4, 1);
+        netActorPutFirmware(&line.ss, &info->firmware);
     }
 
     if (info->stackStatus != 0)

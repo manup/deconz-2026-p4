@@ -148,7 +148,10 @@ static void netOnUp(Net *net, const Zb_StackNetwork *network)
     net->info.channel = (uint8_t)network->channel;
     net->info.ieee = network->ieee;
     versionLength = RcpRadio_VersionText(&net->stack.rcp, version, sizeof(version));
-    (void)NetRcp_Version((const char *)version, versionLength, &net->info.firmware);
+
+    /* a text the stack cut short may have lost the end of its version */
+    if (versionLength < sizeof(version))
+        (void)NetRcp_Version(DcStr_Make((const char *)version, versionLength), &net->info.firmware);
     netEmitState(net, NET_STATE_UP);
 }
 

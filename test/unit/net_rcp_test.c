@@ -20,7 +20,7 @@ static int testVersion(const char *text, int major, int minor, int patch)
 {
     NetVersion version;
 
-    return NetRcp_Version(text, Dc_strnlen(text, 64), &version) == DC_OK && version.major == major &&
+    return NetRcp_Version(DcStr_Make(text, Dc_strnlen(text, 64)), &version) == DC_OK && version.major == major &&
            version.minor == minor && version.patch == patch;
 }
 
@@ -28,7 +28,7 @@ static int testNoVersion(const char *text)
 {
     NetVersion version;
 
-    return NetRcp_Version(text, Dc_strnlen(text, 64), &version) == DC_ERR_NOT_FOUND && version.major == 0 &&
+    return NetRcp_Version(DcStr_Make(text, Dc_strnlen(text, 64)), &version) == DC_ERR_NOT_FOUND && version.major == 0 &&
            version.minor == 0 && version.patch == 0;
 }
 
