@@ -279,6 +279,22 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     {
         restCommands(call, &path);
     }
+    else if (path.kind == REST_DEVICES_INTROSPECT)
+    {
+        /* deCONZ v2's: of any device, known or not */
+        answer->status = 200;
+        JsonWrite_Raw(&answer->json, DC_STR("{\"introspect\": false}"));
+    }
+    else if (path.kind == REST_DEVICES_ITEM_INTROSPECT)
+    {
+        /* a sub-device or an item not known: a 404 of no body */
+        answer->status = 404;
+        answer->isEmpty = !RestDevices_Introspect(CoreActor_Model(), CoreActor_Devices(), path.device, path.item,
+                                                  &answer->json);
+
+        if (!answer->isEmpty)
+            answer->status = 200;
+    }
     else if (path.kind == REST_DEVICES_REQUEST)
     {
         restGetRequest(call, &path);

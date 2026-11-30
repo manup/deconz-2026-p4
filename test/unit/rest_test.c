@@ -345,9 +345,28 @@ static void testPositions(void)
           "no JSON object");
 }
 
+/* both introspect paths, GET alone; the item's name of any parts, a view into the path */
+static void testIntrospectRoutes(void)
+{
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/introspect", HTTP_METHOD_GET);
+    CHECK(s_devices.kind == REST_DEVICES_INTROSPECT && s_devices.isMethodKnown &&
+              testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"),
+          "a device's introspect");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01-01-1000/state/buttonevent/introspect", HTTP_METHOD_GET);
+    CHECK(s_devices.kind == REST_DEVICES_ITEM_INTROSPECT && s_devices.isMethodKnown &&
+              testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01-01-1000") && testIs(s_devices.item, "state/buttonevent"),
+          "an item's, its name the parts between");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01-01/config/on/startup/introspect", HTTP_METHOD_GET);
+    CHECK(s_devices.kind == REST_DEVICES_ITEM_INTROSPECT && testIs(s_devices.item, "config/on/startup"),
+          "of three parts too");
+    testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01-01/state/on/introspect", HTTP_METHOD_PUT);
+    CHECK(s_devices.kind == REST_DEVICES_ITEM_INTROSPECT && !s_devices.isMethodKnown, "no PUT of it");
+}
+
 int main(void)
 {
     testRoutes();
+    testIntrospectRoutes();
     testNeighborTables();
     testPositions();
     testLegacyAnswers();

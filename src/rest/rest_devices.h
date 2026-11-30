@@ -45,7 +45,9 @@ typedef enum RestDevicesKind
     REST_DEVICES_REQUEST = 4,       /* GET, DELETE /devices/requests/<id> */
     REST_DEVICES_REQUESTS = 5,      /* GET /devices/requests: the WebSocket of their handled events */
     REST_DEVICES_NEIGHBORS = 6,     /* GET /devices/<uniqueid>/neighbors, the coordinator's too */
-    REST_DEVICES_POSITION = 7       /* GET, PUT /devices/<uniqueid>/position */
+    REST_DEVICES_POSITION = 7,      /* GET, PUT /devices/<uniqueid>/position */
+    REST_DEVICES_INTROSPECT = 8,    /* GET /devices/<uniqueid>/introspect */
+    REST_DEVICES_ITEM_INTROSPECT = 9 /* GET /devices/<uniqueid>/<item>/introspect, the item's name of any parts */
 } RestDevicesKind;
 
 /* What a path under /devices names, as legacy's and this tree's extension have it; views into the path. */
@@ -56,6 +58,7 @@ typedef struct RestDevicesRoute
     DcStr device;                   /* a device's uniqueid */
     DcStr subDevice;                /* a sub-device's */
     DcStr requestId;
+    DcStr item;                     /* an introspect's item, "state/buttonevent" */
 } RestDevicesRoute;
 
 /* What route, a path of /devices, names for method; *out always written. */
@@ -120,5 +123,11 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
    DC_ERR_INVALID with *bad the index of the first element that is no such object, or
    ~0 when the body is no list; DC_ERR_NO_SPACE for more than out holds. */
 DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_t *bad);
+
+/* GET /devices/<uniqueid>/<item>/introspect as deCONZ v2's: the item's type and its range, and
+   for state/buttonevent the buttons and values of the first sub-device of the device's DDF that
+   lists buttonevents, each button "Button <n>", in a QMap's order; 0, a 404, for a sub-device or
+   an item not known. */
+int RestDevices_Introspect(const Model *model, const Devices *devices, DcStr uniqueId, DcStr item, JsonWrite *out);
 
 #endif /* REST_DEVICES_H */

@@ -125,6 +125,8 @@ static const char *const s_kinds[] = {
     [REST_DEVICES_REQUESTS] = "requests",
     [REST_DEVICES_NEIGHBORS] = "neighbors",
     [REST_DEVICES_POSITION] = "position",
+    [REST_DEVICES_INTROSPECT] = "introspect",
+    [REST_DEVICES_ITEM_INTROSPECT] = "item introspect",
 };
 
 static void testText(U_SStream *ss, DcStr text)

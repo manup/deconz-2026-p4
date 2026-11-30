@@ -395,6 +395,12 @@ static void testKeys(uint16_t port, uint16_t port6)
 
     body = testAsk("::1", port6, "GET /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: [::1]:8080\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "[]"), "the key of zll.db's auth table: the devices, none yet");
+    body = testAsk("::1", port6, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:09/introspect HTTP/1.1\r\n"
+                                 "Host: [::1]:8080\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 200", "{\"introspect\": false}"), "a device's introspect, deCONZ v2's of any device");
+    body = testAsk("::1", port6, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:09-01-1000/state/buttonevent/introspect "
+                                 "HTTP/1.1\r\nHost: [::1]:8080\r\n\r\n");
+    CHECK(testIs(body, "HTTP/1.1 404", ""), "an item's of a sub-device not known: a 404 of no body");
 
     body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost:8080\r\nContent-Length: 24\r\n\r\n"
                                       "{\"devicetype\":\"p4#test\"}");

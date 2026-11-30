@@ -85,6 +85,21 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
         out->device = parts[0];
         out->isMethodKnown = isGet || method == HTTP_METHOD_PUT;
     }
+    else if (route->path.partCount == 2 && DcStr_EqualText(parts[1], "introspect"))
+    {
+        out->kind = REST_DEVICES_INTROSPECT;
+        out->device = parts[0];
+        out->isMethodKnown = method == HTTP_METHOD_GET;
+    }
+    else if (route->path.partCount >= 3 && DcStr_EqualText(parts[route->path.partCount - 1], "introspect"))
+    {
+        /* the item's name the parts between, the address's own text */
+        out->kind = REST_DEVICES_ITEM_INTROSPECT;
+        out->device = parts[0];
+        out->item = DcStr_Make(parts[1].text, (uint32_t)(parts[route->path.partCount - 2].text +
+                                                          parts[route->path.partCount - 2].length - parts[1].text));
+        out->isMethodKnown = method == HTTP_METHOD_GET;
+    }
     else if (route->path.partCount == 4 && DcStr_EqualText(parts[1], "subdevices") &&
              DcStr_EqualText(parts[3], "commands"))
     {
@@ -1027,4 +1042,182 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
     out->count = count;
     *bad = 0xffffffffu;
     return DC_OK;
+}
+
+/* deCONZ v2's actions of a button event, by its last three digits */
+static const char *const s_buttonActions[] = { "INITIAL_PRESS", "HOLD",           "SHORT_RELEASE", "LONG_RELEASE",
+                                               "DOUBLE_PRESS",  "TREBLE_PRESS",   "QUADRUPLE_PRESS", "SHAKE",
+                                               "DROP",          "TILT",           "MANY_PRESS" };
+
+static DcStr restDecimal(uint32_t value, char *out, uint32_t cap)
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, cap);
+    U_sstream_put_ulonglong(&ss, value);
+    return DcStr_Make(out, U_sstream_pos(&ss));
+}
+
+/* 1 when a's decimal text orders before b's, as a QMap orders its keys */
+static int restIsBefore(uint32_t a, uint32_t b)
+{
+    char textA[12];
+    char textB[12];
+
+    return DcStr_Compare(restDecimal(a, textA, sizeof(textA)), restDecimal(b, textB, sizeof(textB))) < 0;
+}
+
+/* values into order by their text, count of them */
+static void restSortByText(uint32_t *values, uint32_t count)
+{
+    uint32_t value;
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 1; i < count; i++)
+    {
+        value = values[i];
+
+        for (j = i; j > 0 && restIsBefore(value, values[j - 1]); j--)
+            values[j] = values[j - 1];
+
+        values[j] = value;
+    }
+}
+
+/* the first sub-device of the device's DDF with buttonevents; 0: none */
+static const DdfSubDevice *restButtonSubDevice(const Devices *devices, const ModelDevice *device)
+{
+    const DeviceState *state = Device_StateOfConst(devices, device);
+    uint32_t i;
+
+    for (i = 0; state && state->ddfDevice && i < state->ddfDevice->subDeviceCount; i++)
+    {
+        if (state->ddfDevice->subDevices[i].buttonEventCount > 0)
+            return &state->ddfDevice->subDevices[i];
+    }
+
+    return 0;
+}
+
+static void restButtons(const DdfSubDevice *sub, JsonWrite *out)
+{
+    char name[24];
+    char key[12];
+    uint32_t buttons[DDF_BUTTON_EVENT_MAX];
+    uint32_t count = 0;
+    uint32_t button;
+    uint32_t i;
+    uint32_t j;
+    int isKnown;
+    U_SStream ss;
+
+    for (i = 0; i < sub->buttonEventCount; i++)
+    {
+        button = sub->buttonEvents[i] / 1000;
+        isKnown = 0;
+
+        for (j = 0; j < count; j++)
+            isKnown |= buttons[j] == button;
+
+        if (!isKnown)
+        {
+            buttons[count] = button;
+            count++;
+        }
+    }
+
+    restSortByText(buttons, count);
+    JsonWrite_Key(out, DC_STR("buttons"));
+    JsonWrite_ObjectBegin(out);
+
+    for (i = 0; i < count; i++)
+    {
+        JsonWrite_Key(out, restDecimal(buttons[i], key, sizeof(key)));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("name"));
+        U_sstream_init(&ss, name, sizeof(name));
+        U_sstream_put_str(&ss, "Button ");
+        U_sstream_put_ulonglong(&ss, buttons[i]);
+        JsonWrite_String(out, DcStr_Make(name, U_sstream_pos(&ss)));
+        JsonWrite_ObjectEnd(out);
+    }
+
+    JsonWrite_ObjectEnd(out);
+}
+
+static void restButtonValues(const DdfSubDevice *sub, JsonWrite *out)
+{
+    char key[12];
+    uint32_t events[DDF_BUTTON_EVENT_MAX];
+    uint32_t action;
+    uint32_t i;
+
+    Dc_memcpy(events, sub->buttonEvents, sub->buttonEventCount * (uint32_t)sizeof(events[0]));
+    restSortByText(events, sub->buttonEventCount);
+    JsonWrite_Key(out, DC_STR("values"));
+    JsonWrite_ObjectBegin(out);
+
+    for (i = 0; i < sub->buttonEventCount; i++)
+    {
+        action = events[i] % 1000;
+        JsonWrite_Key(out, restDecimal(events[i], key, sizeof(key)));
+        JsonWrite_ObjectBegin(out);
+        JsonWrite_Key(out, DC_STR("action"));
+
+        if (action < sizeof(s_buttonActions) / sizeof(s_buttonActions[0]))
+            JsonWrite_String(out, DcStr_Bounded(s_buttonActions[action], 16));
+        else
+            JsonWrite_String(out, DC_STR("UNKNOWN"));
+
+        JsonWrite_Key(out, DC_STR("button"));
+        JsonWrite_UInt(out, events[i] / 1000);
+        JsonWrite_ObjectEnd(out);
+    }
+
+    JsonWrite_ObjectEnd(out);
+}
+
+int RestDevices_Introspect(const Model *model, const Devices *devices, DcStr uniqueId, DcStr item, JsonWrite *out)
+{
+    const ModelDevice *device = RestDevices_Find(model, uniqueId);
+    const DdfSubDevice *buttons = 0;
+    const ModelItemDef *def = 0;
+    uint32_t resource;
+    DcAtom name;
+
+    if (!device || !RestDevices_SubDevice(model, device, uniqueId, &resource) ||
+        DcAtoms_Find(model->atoms, item, &name) != DC_OK)
+        return 0;
+
+    def = Model_ItemDef(model, name);
+
+    if (!def)
+        return 0;
+
+    if (DcStr_EqualText(item, "state/buttonevent"))
+        buttons = restButtonSubDevice(devices, device);
+
+    JsonWrite_ObjectBegin(out);
+
+    if (buttons)
+        restButtons(buttons, out);
+
+    /* deCONZ v2 names a range only when it is not 0 to 0 */
+    if (def->hasRange && (def->rangeMin != 0 || def->rangeMax != 0))
+    {
+        JsonWrite_Key(out, DC_STR("maxval"));
+        JsonWrite_Int(out, def->rangeMax);
+        JsonWrite_Key(out, DC_STR("minval"));
+        JsonWrite_Int(out, def->rangeMin);
+    }
+
+    JsonWrite_Key(out, DC_STR("type"));
+    JsonWrite_String(out, DcStr_Bounded(ModelItem_ApiType(def), 16));
+
+    if (buttons)
+        restButtonValues(buttons, out);
+
+    JsonWrite_ObjectEnd(out);
+    return 1;
 }

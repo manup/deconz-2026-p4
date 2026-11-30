@@ -4,7 +4,7 @@
 
 `/devices` lists the devices the gateway knows and shows each one with its sub-devices. A client can also send commands to a sub-device and follow them until the device has carried them out. Every path starts with `/api/<apikey>`.
 
-![A tree of seven paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, and a single device, where GET is deCONZ v2's and DELETE deletes it, are deCONZ v2's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
+![A tree of nine paths rooted at /api/<apikey>/devices, each with its methods beside it. The list of devices, GET, a single device, where GET is deCONZ v2's and DELETE deletes it, and its two introspect paths, GET each, are deCONZ v2's paths. The five highlighted paths are new: a sub-device's commands, where GET lists them and POST sends them as one request; a device's neighbours, GET its neighbour table; its position, where GET reads its place on the map and PUT pins it or lets it go; requests, a WebSocket that brings each request's handled event; and a request by its id, where GET reads it and DELETE cancels it.](../images/api-devices-paths.png)
 
 Reading devices works as in deCONZ v2, except that a device has no `productid` or `ddf_hash` yet. A `<uniqueid>` in a path is read as deCONZ v2 reads it: either case, and a sub-device's uniqueid names its device. Sending commands is new: a POST makes a request, and you follow it by its id until its handled event comes. So is reading a router's neighbour table, for a map of the network.
 
@@ -317,6 +317,49 @@ Host: localhost
 | Status | Error | When |
 | --- | --- | --- |
 | 404 | 3, `resource, <path>, not available` | No open request has this id; it may have ended already. |
+
+### Introspect an item
+
+`GET /api/<apikey>/devices/<uniqueid>/<item>/introspect`
+
+Describes an item: its type and, when its definition has one, its range. For `state/buttonevent` it also lists the switch's buttons and the events each one sends, taken from the switch's DDF. A switch whose DDF lists no `buttonevents` shows no buttons. homebridge-deconz reads this for a switch it has no table of its own for.
+
+`GET /api/<apikey>/devices/<uniqueid>/introspect` answers `{"introspect": false}` for any uniqueid, as deCONZ v2 does.
+
+**Origin**: deCONZ v2, "unstable API to experiment"
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `uniqueid` | string | A sub-device's uniqueid, as `/sensors` and `/lights` show it. |
+| `item` | string | The item's name, its slashes as they are: `state/buttonevent`, `config/on/startup`. Any item the gateway knows, not only the sub-device's own. |
+
+**Example**
+
+```http
+GET /api/<apikey>/devices/00:17:88:01:0b:0c:0d:0e-02-fc00/state/buttonevent/introspect HTTP/1.1
+Host: localhost
+```
+
+```json
+{"buttons": {"1": {"name": "Button 1"}, "2": {"name": "Button 2"}}, "type": "int32", "values": {"1002": {"action": "SHORT_RELEASE", "button": 1}, "2002": {"action": "SHORT_RELEASE", "button": 2}}}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `type` | string | The item's type: `bool`, `uint8` to `uint64`, `int8` to `int64`, `double`, `string`, `time` or `timepattern`. |
+| `minval`, `maxval` | number | Its range, when its definition has one other than 0 to 0. |
+| `buttons` | object | Of `state/buttonevent`: each button by its number, its name `Button <n>`. |
+| `values` | object | Of `state/buttonevent`: each event the switch sends, its button (the event's thousands) and its action (its last three digits: `INITIAL_PRESS`, `HOLD`, `SHORT_RELEASE`, `LONG_RELEASE`, `DOUBLE_PRESS` and so on, `UNKNOWN` past `MANY_PRESS`). |
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | none, an empty body | No sub-device has this uniqueid, or no item has this name. |
 
 ### Get a device's neighbours
 

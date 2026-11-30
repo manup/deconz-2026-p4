@@ -138,7 +138,7 @@ needs, and is entered in `status.md` §3.
   from its setup on. The owner, 2026-11-30: "ideally this wouldn't depend on systemd doing
   this. code 41 is more a internal thing which we don't need. since we have state machines
   I think it should be "easy" to tear down the app and let it start fresh again?"
-- `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload`, `…/ddf/policy` and `…/introspect`.
+- `/devices`: `…/ddf`, `…/ddffull`, `…/ddf/reload` and `…/ddf/policy`.
 - `GET /lights/<id>/data` and `/sensors/<id>/data`, from `zcl_values`.
 - `PUT /config`'s `timezone` and `localtime`, which deCONZ v2 writes to the system clock.
 - HTTPS (`--https-port`, `websocketport_wss`). The TLS layer is built; no listener uses it.

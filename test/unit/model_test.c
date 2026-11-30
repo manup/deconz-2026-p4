@@ -26,6 +26,7 @@
 #include "harness_atoms.h"
 #include "harness_device.h"
 #include "harness_rest.h"
+#include "rest_devices.h"
 #include "rest_lights.h"
 #include "api_write.h"
 #include "ddf_items.h"
@@ -1859,6 +1860,78 @@ static void testCoveringCommands(void)
           "cluster");
 }
 
+/* A switch of three buttons, its events in no order, one of button 10; endpoint 1 a client of
+   On/Off. */
+static const char s_ddfSwitch[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X13\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0006\"], "
+    "\"buttonevents\": {\"2002\": {}, \"1002\": {}, \"10002\": {}, \"1001\": {}, \"2011\": {}}, "
+    "\"items\": [{\"name\": \"state/buttonevent\"}]}]}";
+static const uint8_t s_switchSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x20, 0x08, 0x00, 0x01, 0x00, 0x00, 0x01, 0x06, 0x00 };
+
+/* introspect of device i's sub-device of uniqueid suffix, item, as text in s_introspect; 0 for a 404 */
+static char s_introspect[1024];
+
+static int testIntrospect(uint32_t i, const char *suffix, const char *item)
+{
+    char uniqueId[MODEL_UID_MAX + 8];
+    char mac[MODEL_UID_MAC_MAX];
+    JsonWrite out;
+    DcStr text;
+    U_SStream ss;
+
+    ModelUid_Mac(testDevice(i)->ieee, mac);
+    U_sstream_init(&ss, uniqueId, sizeof(uniqueId));
+    U_sstream_put_str(&ss, mac);
+    U_sstream_put_str(&ss, suffix);
+    JsonWrite_Init(&out, s_introspect, sizeof(s_introspect));
+
+    if (!RestDevices_Introspect(&s_test.model, &s_test.devices, DcStr_Make(uniqueId, U_sstream_pos(&ss)),
+                                DcStr_Bounded(item, 64), &out) ||
+        JsonWrite_Finish(&out, &text) != DC_OK)
+        return 0;
+
+    s_introspect[text.length] = '\0';
+    return 1;
+}
+
+/* GET …/<item>/introspect, deCONZ v2's: a switch's buttons and values from its DDF's buttonevents,
+   in a QMap's order, its keys' text ordered; another item its type and its range; a sub-device or
+   an item not known a 404 */
+static void testIntrospects(void)
+{
+    const DdfDevice *ddf = 0;
+    const char *refusal = 0;
+
+    testInit();
+    testLoadDdf();
+    CHECK(testBuiltInItem("/state_buttonevent_item.json") && testBuiltInItem("/config_battery_item.json") &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
+              DdfIndex_AddFile(&s_ddf, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, "m/x13.json", DDF_LOCATION_SYSTEM,
+                               s_tokens, 512) == DC_OK &&
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, &ddf) == DC_OK,
+          "a switch with buttonevents read");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(0, "M", "X13", s_switchSimple, sizeof(s_switchSimple));
+
+    CHECK(testIntrospect(0, "-01-0006", "state/buttonevent") &&
+              Dc_streq(s_introspect, "{\"buttons\":{\"1\":{\"name\":\"Button 1\"},\"10\":{\"name\":\"Button 10\"},"
+                                     "\"2\":{\"name\":\"Button 2\"}},\"type\":\"int32\",\"values\":{"
+                                     "\"10002\":{\"action\":\"SHORT_RELEASE\",\"button\":10},"
+                                     "\"1001\":{\"action\":\"HOLD\",\"button\":1},"
+                                     "\"1002\":{\"action\":\"SHORT_RELEASE\",\"button\":1},"
+                                     "\"2002\":{\"action\":\"SHORT_RELEASE\",\"button\":2},"
+                                     "\"2011\":{\"action\":\"UNKNOWN\",\"button\":2}}}"),
+          "state/buttonevent: each button named by its number, each event its button and action, keys in text order");
+    CHECK(testIntrospect(0, "-01-0006", "config/battery") &&
+              Dc_streq(s_introspect, "{\"maxval\":100,\"minval\":0,\"type\":\"uint8\"}"),
+          "an item with a range: its bounds and type, an item of no other sub-device as deCONZ v2 takes any known");
+    CHECK(!testIntrospect(0, "-01-0006", "state/nothing") && !testIntrospect(0, "-02-0006", "state/buttonevent"),
+          "an item not known, or a sub-device not known: a 404");
+}
+
 /* the colour light's item of name set to text, heard from it */
 static void testColorItem(const char *name, const char *text)
 {
@@ -3114,6 +3187,7 @@ int main(void)
     testKeepRules();
     testLevelCommands();
     testCoveringCommands();
+    testIntrospects();
     testColorCommands();
     testRestIds();
     return Harness_Finish("unit.model");
