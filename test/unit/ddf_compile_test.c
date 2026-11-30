@@ -281,13 +281,19 @@ static void testButtonEvents(void)
         "\"buttonevents\": {\"2002\": {}, \"1002\": {\"action\": \"SHORT_RELEASE\", \"button\": 1}, \"x1\": {}, "
         "\"1002\": {}, \"-1\": {}, \"\": {}, \"10002\": {}}, \"items\": [{\"name\": \"state/buttonevent\"}]}, "
         "{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", \"uuid\": [\"$address.ext\", \"0x02\"], "
-        "\"buttonevents\": [1002], \"items\": [{\"name\": \"state/buttonevent\"}]}]}";
+        "\"buttonevents\": [1002], \"items\": [{\"name\": \"state/buttonevent\"}]}, "
+        "{\"type\": \"ZHASwitch\", \"restapi\": \"/sensors\", \"uuid\": [\"$address.ext\", \"0x03\"], "
+        "\"buttonevents\": {\"1001\": {}, \"4294967296\": {}, \"4294967295\": {}}, \"buttonevents\": {\"1001\": {}, "
+        "\"1\": {}, \"2\": {}, \"3\": {}, \"4\": {}, \"5\": {}, \"6\": {}, \"7\": {}, \"8\": {}, \"9\": {}, \"10\": {}, "
+        "\"11\": {}, \"12\": {}, \"13\": {}, \"14\": {}, \"15\": {}, \"16\": {}, \"17\": {}, \"18\": {}, \"19\": {}, "
+        "\"20\": {}, \"21\": {}, \"22\": {}, \"23\": {}, \"24\": {}, \"25\": {}, \"26\": {}, \"27\": {}, \"28\": {}, "
+        "\"29\": {}, \"30\": {}, \"31\": {}}, \"items\": [{\"name\": \"state/buttonevent\"}]}]}";
     const DdfDevice *device = 0;
     const DdfSubDevice *sub;
     DdfCompileReport report;
 
     testInit();
-    CHECK(testCompile(s_switch, &device, &report) == DC_OK && device && device->subDeviceCount == 2,
+    CHECK(testCompile(s_switch, &device, &report) == DC_OK && device && device->subDeviceCount == 3,
           "a switch with buttonevents compiles");
 
     if (!device)
@@ -297,8 +303,14 @@ static void testButtonEvents(void)
     CHECK(sub->buttonEventCount == 3 && sub->buttonEvents[0] == 2002 && sub->buttonEvents[1] == 1002 &&
               sub->buttonEvents[2] == 10002,
           "its button events, each once, in the file's order; a key of no decimal number left out");
-    CHECK(device->subDevices[1].buttonEventCount == 0 && report.skipped == 1,
-          "buttonevents of no object: none, counted as skipped");
+    CHECK(device->subDevices[1].buttonEventCount == 0,
+          "buttonevents of no object: none");
+    sub = &device->subDevices[2];
+    CHECK(sub->buttonEventCount == DDF_BUTTON_EVENT_MAX && sub->buttonEvents[0] == 1001 &&
+              sub->buttonEvents[1] == 0xffffffffu && sub->buttonEvents[2] == 1 && sub->buttonEvents[31] == 30 &&
+              report.skipped == 2,
+          "a second buttonevents adds to the first; a key past 32 bits left out; past DDF_BUTTON_EVENT_MAX skipped, "
+          "as the list of no object is");
 }
 
 static void testPlug(void)

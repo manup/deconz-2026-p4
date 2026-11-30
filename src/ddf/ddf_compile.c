@@ -1313,17 +1313,19 @@ static int ddfType(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
     return 1;
 }
 
-/* buttonevents' keys, as deCONZ v2 takes them: each decimal one once; a value of no object
-   ignored, as it ignores one, and a key past DDF_BUTTON_EVENT_MAX skipped */
+/* buttonevents' keys, as deCONZ v2 takes them: each decimal one once, its value not read;
+   buttonevents of no object skipped, as it ignores them, and a key past DDF_BUTTON_EVENT_MAX
+   skipped; a second buttonevents of the sub-device adds to the first */
 static int ddfButtonEvents(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
 {
-    char text[12];
+    const char *end;
     cj_size at = ref + 1;
     cj_size name;
     uint64_t event;
-    uint32_t length;
     uint32_t i;
+    DcStr key;
     int isKnown;
+    int err;
 
     if (!JsonParse_IsObject(&c->json, ref))
     {
@@ -1331,24 +1333,19 @@ static int ddfButtonEvents(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
         return 1;
     }
 
-    sub->buttonEvents = (uint32_t *)Arena_Alloc(c->arena, DDF_BUTTON_EVENT_MAX * (uint32_t)sizeof(uint32_t),
-                                                (uint32_t)sizeof(uint32_t));
+    if (!sub->buttonEvents)
+        sub->buttonEvents = (uint32_t *)Arena_Alloc(c->arena, DDF_BUTTON_EVENT_MAX * (uint32_t)sizeof(uint32_t),
+                                                    (uint32_t)sizeof(uint32_t));
 
     if (!sub->buttonEvents)
         return ddfRefuse(c, "no room for its button events");
 
     while (ddfNextMember(c, ref, &at, &name))
     {
-        event = 0;
-        length = 0;
+        key = JsonParse_Raw(&c->json, name);
+        event = U_strtou64(key.text, key.length, 10, &end, &err);
 
-        if (JsonParse_String(&c->json, name, text, sizeof(text)))
-            length = Dc_strnlen(text, sizeof(text));
-
-        for (i = 0; i < length && text[i] >= '0' && text[i] <= '9'; i++)
-            event = event * 10 + (uint64_t)(text[i] - '0');
-
-        if (length == 0 || i < length || event > 0xffffffffu)
+        if (err != 0 || key.length == 0 || end != key.text + key.length || event > 0xffffffffu)
             continue;
 
         isKnown = 0;
