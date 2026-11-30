@@ -48,8 +48,13 @@ The gaps an app meets in its first hour, in the order they hurt.
    - `fwversion` in `/config` alone, as deCONZ v2's: the major in the third pair of digits,
      minor and patch in the first two, so 0.3.1 is `"0x03010000"`; `"0x00000000"` until the
      radio answers, which the plugin takes for "not ready" at every poll (the owner,
-     2026-11-30: "yes 0x03010000 format is fine"). The numbers are asked of phoscon_zbstack
-     (`status.md` §3, Z9). deCONZ v2's own firmware has its platform in the third pair.
+     2026-11-30: "yes 0x03010000 format is fine"). No platform field, where deCONZ v2's
+     own firmware has one in the third pair (the owner, 2026-11-30: "let our firmware
+     version not have platform field for now"). The numbers are parsed from the firmware's
+     `NCP_VERSION` text, which phoscon_zbstack forwards as it is
+     (`DSPINEL/1.0; AT86RF233; phoscon-rcp 0.3.1`), by a minimal parser of p4's (the owner,
+     2026-11-30: "the firmware version text from zbstack is actually just forwarded from
+     firmware itself, so we need to have a minimal parser to extract the version").
    - `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's,
      `"0000000000000000"` when none is kept, where p4 writes `""` today.
 8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, as an actor of its

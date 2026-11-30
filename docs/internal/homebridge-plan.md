@@ -43,7 +43,7 @@ it in API version 1, as p4 does.
 
 | Gap | Owner |
 | --- | --- |
-| The basic config, `devicename`, `fwversion`, `bridgeid` kept | `release-plan.md` §1.7, `http-plan.md` §7 step 7; the version's numbers `status.md` §3, Z9 |
+| The basic config, `devicename`, `fwversion`, `bridgeid` kept | `release-plan.md` §1.7, `http-plan.md` §7 step 7 |
 | A group's colour | `groups-plan.md` step 3 and §3, `release-plan.md` §1.1 |
 | `{bri, ct}` on IKEA bulbs | `groups-plan.md` §4.4, open |
 | A light's config, a light's name | `lights-plan.md` step 6, `release-plan.md` §1.1 |
@@ -78,9 +78,9 @@ Steps:
 1. **Connect** (blocks).
    - The basic config to a caller without a known API key, `devicename` from the core's
      identity, the kept `bridgeid`.
-   - `fwversion` `"0x00000000"`, deCONZ v2's value of a firmware not read, until step 2.
-     The first poll then makes the accessories and the events flow; the later polls stop
-     at "not ready".
+   - `fwversion` from the firmware's `NCP_VERSION` text, read by a minimal parser beside
+     `net_rcp`'s names of the radio (`unit.net_rcp`: each board's text, a text of no
+     version), carried with the radio's name to the core.
    - Suites: `unit.rest_config`, and `integration.rest_actor` with the plugin's checks as
      cases: `Discovery.js`'s fields; no `UTC` and no `whitelist` without a known API key;
      `fwversion` a string of 10 octets; `whitelist` and `websocketport` with one.
@@ -88,11 +88,9 @@ Steps:
      redrawn.
    - Bench, which passes when the plugin's checks pass on the bench's answers:
      - `deconz config` exits 0 with the bench's bridge id;
-     - `get /config` shows `fwversion` and `devicename`;
+     - `get /config` shows the stick's `fwversion` and `devicename`;
      - `eventlog` shows a bulb's `changed` event.
-2. **`fwversion` from Z9's numbers**, once phoscon_zbstack has them. The later polls then
-   run. Bench: `get /config` shows the stick's firmware.
-3. **Groups** (degrades). The action takes deCONZ v2's other keys, each a command p4 has:
+2. **Groups** (degrades). The action takes deCONZ v2's other keys, each a command p4 has:
    `hue`, `sat`, `xy`, `ct_inc`, `bri_inc`, `alert`, `effect`, `colorloopspeed`
    (`unit.api_write`, `unit.rest_groups`, `sim.model`).
    - Bench, a group of lights 5, 6 and 8, made and deleted after. Light 8's Add Group is
@@ -100,37 +98,36 @@ Steps:
    - The plugin's keys: light 8 for `xy`, `hue` and `effect`, bulbs 5 and 6 for `bri_inc`
      and `alert`.
    - Passes when each answer is a success and each bulb reports the value asked.
-4. **A light's config** (degrades). `PUT /lights/<id>/config` through each item's DDF
+3. **A light's config** (degrades). `PUT /lights/<id>/config` through each item's DDF
    `write`, as `/sensors`' config is written (`unit.api_write`, `unit.model_keep`).
    - Bench: light 8's `color.execute_if_off` set and set back.
    - Passes when the success and the `config` event show the value and the light reads it
      back.
-5. **Coverings and sirens** (degrades). Generic commands for Window Covering's open, stop,
+4. **Coverings and sirens** (degrades). Generic commands for Window Covering's open, stop,
    lift and tilt and IAS WD's Start Warning, and a light's state keys for each as deCONZ v2
    takes them; `lift_inc` and `speed` where a DDF offers their command (`ddf-commands.md`,
    `unit.api_write`, `sim.model`).
    - New simulated devices of `testing.md` §2: a covering and an IAS WD siren. The bench has
      neither.
-6. **Discovery** (degrades). SSDP and `/description.xml` as an actor of their own
+5. **Discovery** (degrades). SSDP and `/description.xml` as an actor of their own
    (`integration.discovery`, new). The actor goes into the architecture's figure and its
    page, and `all.py --check` passes.
    - Bench: `deconz discover --stealth`, SSDP alone.
    - Passes when it finds the bench's bridge id at its address.
-7. **Switches' introspect** (degrades), after `release-plan.md` §1.2 holds a DDF's
+6. **Switches' introspect** (degrades), after `release-plan.md` §1.2 holds a DDF's
    `buttonevents`: `GET /devices/<uniqueid>/<item>/introspect` (`unit.rest_devices`, new,
    and `sim.model` with the simulated RODRET).
    - Bench: a paired switch's `state/buttonevent`.
    - Passes when its buttons and values match its DDF.
-8. **Alarm systems** (degrades). A plan of their own first, then built as it says.
-9. **The rest, as parity**, each in its owner's order: a light's name,
+7. **Alarm systems** (degrades). A plan of their own first, then built as it says.
+8. **The rest, as parity**, each in its owner's order: a light's name,
    `DELETE /config/whitelist/<apikey>`, `restartapp`, `/devices/<mac>/ddf`, `capabilities`
    and `scene-called` events, HTTPS.
 
-After step 1 the plugin connects and drives lights and sensors, with events but without
-its later polls; after step 2 with them. After step 3 it drives groups, after step 5
-coverings and sirens.
+After step 1 the plugin connects and drives lights and sensors. After step 2 it drives
+groups, after step 4 coverings and sirens.
 
-Homebridge itself is run against p4 after step 3, as the owner allowed. In that run:
+Homebridge itself is run against p4 after step 2, as the owner allowed. In that run:
 - its host is configured, so it never asks phoscon.de;
 - its Search is not used, as it opens joining;
 - the zll.db is copied first, and the API key and link it makes are removed after.
