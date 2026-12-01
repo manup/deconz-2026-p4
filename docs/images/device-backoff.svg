@@ -19,7 +19,7 @@
 <text class="f-num" x="285.083" y="269.33" text-anchor="middle">20 s</text>
 <text class="f-num" x="285.083" y="344" text-anchor="middle">3</text>
 <rect class="f-blk" x="330.5" y="252.995" width="70.8333" height="75.0048" rx="2"/>
-<text class="f-num" x="365.917" y="246.995" text-anchor="middle">40 s</text>
+<text class="f-num" x="365.917" y="233.93" text-anchor="middle">40 s</text>
 <text class="f-num" x="365.917" y="344" text-anchor="middle">4</text>
 <rect class="f-blk" x="411.333" y="230.66" width="70.8333" height="97.3398" rx="2"/>
 <text class="f-num" x="446.75" y="224.66" text-anchor="middle">80 s</text>
@@ -37,7 +37,7 @@
 <text class="f-num" x="770.083" y="135.32" text-anchor="middle">21 min</text>
 <text class="f-num" x="770.083" y="344" text-anchor="middle">9</text>
 <rect class="f-blk" x="815.5" y="118.986" width="70.8333" height="209.014" rx="2"/>
-<text class="f-num" x="850.917" y="112.986" text-anchor="middle">43 min</text>
+<text class="f-num" x="850.917" y="102" text-anchor="middle">43 min</text>
 <text class="f-num" x="850.917" y="344" text-anchor="middle">10</text>
 <rect class="f-gap" x="896.333" y="108" width="70.8333" height="220" rx="2"/>
 <text class="f-num" x="931.75" y="102" text-anchor="middle">1 h</text>

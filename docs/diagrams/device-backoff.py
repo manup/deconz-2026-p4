@@ -38,8 +38,10 @@ def build():
     def yof(t):
         return base - 8 - H * math.log(t / 5.0) / math.log(720.0)
 
+    grid = []
     for t, name in [(5, '5 s'), (60, '1 min'), (600, '10 min'), (3600, '1 h')]:
         y = yof(t)
+        grid.append(y)
         f.line([(ax0 - 6, y), (ax1, y)], 'f-rule')
         f.text(ax0 - 12, y + 4, name, 'f-axl', 'end')
     xs, ys = [], []
@@ -49,7 +51,12 @@ def build():
         xs.append(x)
         ys.append(y)
         f.rect(x, y, bw, base - y, 'f-gap' if t == 3600 else 'f-blk')
-        f.text(x + bw / 2.0, y - 6, WAITS[i], 'f-num', 'middle')
+        # a label that a gridline would strike through sits just above the line
+        ly = y - 6
+        for gy in grid:
+            if ly - 11 < gy < ly + 3:
+                ly = gy - 6
+        f.text(x + bw / 2.0, ly, WAITS[i], 'f-num', 'middle')
         f.text(x + bw / 2.0, base + 16, str(i + 1), 'f-num', 'middle')
     f.text(ax0, base + 36, 'the failure in a row, and the wait before the next try, on a log scale; dashed: at the cap', 'f-sub')
 
