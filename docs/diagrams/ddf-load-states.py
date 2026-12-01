@@ -40,7 +40,7 @@ def build():
     sm.state('changed', XS[2], Y2, 'CHANGED', 'edited since the start', w=200)
     sm.state('invalid', XS[3] - 75, YL, 'INVALID', 'the compiler refused it', w=190)
     sm.state('full', XS[3] + 112, YL, 'FULL', 'no room left', w=130)
-    sm.state('compiled', XS[3], YC, 'COMPILED', 'kept until the stop', w=200, kind='amb')
+    sm.state('compiled', XS[3], YC, 'COMPILED', 'kept until the stop', w=200)
     sm.start('nt', 'w', 30)
 
     e = {}
@@ -80,6 +80,7 @@ def build():
     f.fits(still2, 'f-sub', W - 2 * MX, 'the still readout')
     m.still(motion.text(jx, jy, still1, 'f-msg'))
     m.still(motion.text(jx, jy + 20, still2, 'f-sub'))
+    m.still(sm.hot('compiled'))
 
     def go(edge, t, run=0.4):
         m.at(t - run, t, motion.hotEdge(e[edge]))

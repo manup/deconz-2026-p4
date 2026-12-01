@@ -8,17 +8,17 @@
 <text class="f-id" x="300" y="141">DeviceRead_Heard</text>
 <text class="f-sub" x="300" y="157">heard: reachable, reads' rest over</text>
 <rect class="f-blk" x="552" y="118" width="232" height="52" rx="2"/>
-<text class="f-id" x="564" y="141">DeviceInterview_Handle</text>
-<text class="f-sub" x="564" y="157">the answer an interview awaits</text>
+<text class="f-id" x="564" y="141">DeviceMatch_OtaFrame</text>
+<text class="f-sub" x="564" y="157">a new OTA version: matched again</text>
 <rect class="f-blk" x="816" y="118" width="232" height="52" rx="2"/>
-<text class="f-id" x="828" y="141">DeviceMatch_OtaFrame</text>
-<text class="f-sub" x="828" y="157">a new OTA version: matched again</text>
+<text class="f-id" x="828" y="141">DeviceInterview_Handle</text>
+<text class="f-sub" x="828" y="157">the answer an interview awaits</text>
 <rect class="f-blk" x="816" y="226" width="232" height="52" rx="2"/>
 <text class="f-id" x="828" y="249">DeviceBind_Answer</text>
 <text class="f-sub" x="828" y="265">the answer a round awaits</text>
-<rect class="f-amb" x="552" y="226" width="232" height="52" rx="2"/>
-<text class="f-aid" x="564" y="249">DeviceParse_Indication</text>
-<text class="f-asub" x="564" y="265">its items set by their parse</text>
+<rect class="f-blk" x="552" y="226" width="232" height="52" rx="2"/>
+<text class="f-id" x="564" y="249">DeviceParse_Indication</text>
+<text class="f-sub" x="564" y="265">its items set by their parse</text>
 <rect class="f-blk" x="288" y="226" width="232" height="52" rx="2"/>
 <text class="f-id" x="300" y="249">DeviceRead_Answer</text>
 <text class="f-sub" x="300" y="265">the answer a read awaits</text>
@@ -49,13 +49,14 @@
 <path class="f-out" d="M258 360 L286 360" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M522 360 L550 360" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M786 360 L814 360" marker-end="url(#a-ink)"/>
-<path class="f-back" d="M930 198 L782 198" marker-end="url(#a-line)"/>
-<text class="f-sub" x="776" y="202" text-anchor="end">no resources yet, no answer: nothing more</text>
+<path class="f-back" d="M800 144 L800 198 L740 198" marker-end="url(#a-line)"/>
+<text class="f-sub" x="734" y="202" text-anchor="end">no resources yet, and no interview's answer: nothing more</text>
 <text class="f-lab" x="24" y="430">an attribute report</text>
 <text class="f-sub" x="169.256" y="430">state/on true, from a plug a toggle was sent to</text>
 <path class="f-rule" d="M24 437 L1048 437"/>
 <g class="mo-device-indication-still"><text class="f-msg" x="24" y="464">one report sets the items, and gives a request its verdict, in the same turn</text></g>
 <g class="mo-device-indication-still"><text class="f-sub" x="24" y="484">a sleeper heard is awake: what waited for it, a round, a request, its reads, goes now</text></g>
+<g class="mo-device-indication-still"><rect class="f-amb" x="552" y="226" width="232" height="52" rx="2"/><text class="f-aid" x="564" y="249">DeviceParse_Indication</text><text class="f-asub" x="564" y="265">its items set by their parse</text></g>
 <g class="mo-device-indication mo-device-indication-0"><rect class="f-now" x="24" y="118" width="232" height="52" rx="2"/></g>
 <g class="mo-device-indication mo-device-indication-1"><text class="f-aid" x="36" y="141">Model_ByAddress</text></g>
 <g class="mo-device-indication mo-device-indication-2"><text class="f-asub" x="36" y="157">its device, by the address</text></g>
@@ -69,16 +70,16 @@
 <g class="mo-device-indication mo-device-indication-10"><text class="f-sub" x="24" y="484">heard: its reads' rest, if any, is over</text></g>
 <g class="mo-device-indication mo-device-indication-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-12"><rect class="f-now" x="552" y="118" width="232" height="52" rx="2"/></g>
-<g class="mo-device-indication mo-device-indication-13"><text class="f-aid" x="564" y="141">DeviceInterview_Handle</text></g>
-<g class="mo-device-indication mo-device-indication-14"><text class="f-asub" x="564" y="157">the answer an interview awaits</text></g>
-<g class="mo-device-indication mo-device-indication-15"><text class="f-msg" x="24" y="464">DeviceInterview_Handle</text></g>
-<g class="mo-device-indication mo-device-indication-16"><text class="f-sub" x="24" y="484">no interview runs: passed</text></g>
+<g class="mo-device-indication mo-device-indication-13"><text class="f-aid" x="564" y="141">DeviceMatch_OtaFrame</text></g>
+<g class="mo-device-indication mo-device-indication-14"><text class="f-asub" x="564" y="157">a new OTA version: matched again</text></g>
+<g class="mo-device-indication mo-device-indication-15"><text class="f-msg" x="24" y="464">DeviceMatch_OtaFrame</text></g>
+<g class="mo-device-indication mo-device-indication-16"><text class="f-sub" x="24" y="484">no OTA frame: passed</text></g>
 <g class="mo-device-indication mo-device-indication-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-18"><rect class="f-now" x="816" y="118" width="232" height="52" rx="2"/></g>
-<g class="mo-device-indication mo-device-indication-19"><text class="f-aid" x="828" y="141">DeviceMatch_OtaFrame</text></g>
-<g class="mo-device-indication mo-device-indication-20"><text class="f-asub" x="828" y="157">a new OTA version: matched again</text></g>
-<g class="mo-device-indication mo-device-indication-21"><text class="f-msg" x="24" y="464">DeviceMatch_OtaFrame</text></g>
-<g class="mo-device-indication mo-device-indication-22"><text class="f-sub" x="24" y="484">no OTA frame: passed</text></g>
+<g class="mo-device-indication mo-device-indication-19"><text class="f-aid" x="828" y="141">DeviceInterview_Handle</text></g>
+<g class="mo-device-indication mo-device-indication-20"><text class="f-asub" x="828" y="157">the answer an interview awaits</text></g>
+<g class="mo-device-indication mo-device-indication-21"><text class="f-msg" x="24" y="464">DeviceInterview_Handle</text></g>
+<g class="mo-device-indication mo-device-indication-22"><text class="f-sub" x="24" y="484">no interview runs: passed</text></g>
 <g class="mo-device-indication mo-device-indication-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-24"><rect class="f-now" x="816" y="226" width="232" height="52" rx="2"/></g>
 <g class="mo-device-indication mo-device-indication-25"><text class="f-aid" x="828" y="249">DeviceBind_Answer</text></g>

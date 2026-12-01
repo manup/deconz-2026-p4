@@ -34,9 +34,9 @@
 <text class="f-lab" x="24" y="450">the result</text>
 <text class="f-sub" x="104.24" y="450">from any state, at once</text>
 <path class="f-rule" d="M24 457 L1048 457"/>
-<rect class="f-amb" x="24" y="474" width="244" height="48" rx="2"/>
-<text class="f-aid" x="36" y="495">FINISHED</text>
-<text class="f-asub" x="36" y="511">every target heard at its value</text>
+<rect class="f-blk" x="24" y="474" width="244" height="48" rx="2"/>
+<text class="f-id" x="36" y="495">FINISHED</text>
+<text class="f-sub" x="36" y="511">every target heard at its value</text>
 <rect class="f-blk" x="284" y="474" width="244" height="48" rx="2"/>
 <text class="f-id" x="296" y="495">FAILED</text>
 <text class="f-sub" x="296" y="511">180 s after the start</text>
@@ -51,6 +51,7 @@
 <path class="f-rule" d="M24 577 L1048 577"/>
 <g class="mo-device-state-change-still"><text class="f-msg" x="24" y="604">target 200 · heard 120, a report from before the write · written again · heard 200</text></g>
 <g class="mo-device-state-change-still"><text class="f-sub" x="24" y="624">the change ends the moment every target is heard at its value</text></g>
+<g class="mo-device-state-change-still"><rect class="f-amb" x="24" y="474" width="244" height="48" rx="2"/><text class="f-aid" x="36" y="495">FINISHED</text><text class="f-asub" x="36" y="511">every target heard at its value</text></g>
 <g class="mo-device-state-change mo-device-state-change-0"><text class="f-msg" x="24" y="604">target 200 · not heard since</text></g>
 <g class="mo-device-state-change mo-device-state-change-1"><text class="f-sub" x="24" y="624">the request taken: its change started</text></g>
 <g class="mo-device-state-change mo-device-state-change-2"><path d="M35 200 L75 200" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>

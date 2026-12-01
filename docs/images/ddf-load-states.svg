@@ -15,7 +15,7 @@
 <rect class="f-blk" x="500" y="341" width="200" height="50" rx="25"/><text class="f-id" x="600" y="363" text-anchor="middle">CHANGED</text><text class="f-sub" x="600" y="379" text-anchor="middle">edited since the start</text>
 <rect class="f-blk" x="680" y="421" width="190" height="50" rx="25"/><text class="f-id" x="775" y="443" text-anchor="middle">INVALID</text><text class="f-sub" x="775" y="459" text-anchor="middle">the compiler refused it</text>
 <rect class="f-blk" x="897" y="421" width="130" height="50" rx="25"/><text class="f-id" x="962" y="443" text-anchor="middle">FULL</text><text class="f-sub" x="962" y="459" text-anchor="middle">no room left</text>
-<rect class="f-amb" x="750" y="101" width="200" height="50" rx="25"/><text class="f-aid" x="850" y="123" text-anchor="middle">COMPILED</text><text class="f-asub" x="850" y="139" text-anchor="middle">kept until the stop</text>
+<rect class="f-blk" x="750" y="101" width="200" height="50" rx="25"/><text class="f-id" x="850" y="123" text-anchor="middle">COMPILED</text><text class="f-sub" x="850" y="139" text-anchor="middle">kept until the stop</text>
 <circle class="k-ink" cx="15" cy="236" r="5"/>
 <path class="f-out" d="M15 236 L45 236" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M215 236 L258 236" marker-end="url(#a-ink)"/>
@@ -39,6 +39,7 @@
 <path class="f-rule" d="M24 523 L1048 523"/>
 <g class="mo-ddf-load-states-still"><text class="f-msg" x="24" y="550">asked again, DdfLoad_Device answers from what it kept: no file is read twice</text></g>
 <g class="mo-ddf-load-states-still"><text class="f-sub" x="24" y="570">a refused compile leaves the arena as it was</text></g>
+<g class="mo-ddf-load-states-still"><rect class="f-now" x="750" y="101" width="200" height="50" rx="25"/><text class="f-aid" x="850" y="123" text-anchor="middle">COMPILED</text><text class="f-asub" x="850" y="139" text-anchor="middle">kept until the stop</text></g>
 <g class="mo-ddf-load-states mo-ddf-load-states-0"><rect class="f-now" x="45" y="211" width="170" height="50" rx="25"/><text class="f-aid" x="130" y="233" text-anchor="middle">NOT_TRIED</text><text class="f-asub" x="130" y="249" text-anchor="middle">indexed only</text></g>
 <g class="mo-ddf-load-states mo-ddf-load-states-1"><text class="f-msg" x="24" y="550">DdfLoad_Device · a plug's DDF</text></g>
 <g class="mo-ddf-load-states mo-ddf-load-states-2"><text class="f-sub" x="24" y="570">a device's match names it for the first time</text></g>

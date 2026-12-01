@@ -69,7 +69,7 @@ def build():
     f.group(MX, ry, W - 2 * MX, 'the result', 'from any state, at once')
     by = ry + 24
     bw = (W - 2 * MX - 3 * 16) / 4.0
-    res = [('FINISHED', 'every target heard at its value', 'amb'),
+    res = [('FINISHED', 'every target heard at its value', 'blk'),
            ('FAILED', '180 s after the start', 'blk'),
            ('REFUSED', 'a status not SUCCESS', 'blk'),
            ('CANCELLED, REPLACED, GONE', 'ended from outside', 'blk')]
@@ -88,6 +88,8 @@ def build():
     f.fits(still2, 'f-sub', W - 2 * MX, 'the still readout')
     m.still(motion.text(jx, jy, still1, 'f-msg'))
     m.still(motion.text(jx, jy + 20, still2, 'f-sub'))
+    m.still(motion.rect(bx[0], by, bw, 48, 'f-amb') + motion.text(bx[0] + 12, by + 21, 'FINISHED', 'f-aid') +
+            motion.text(bx[0] + 12, by + 37, 'every target heard at its value', 'f-asub'))
 
     tr = 0.3
 

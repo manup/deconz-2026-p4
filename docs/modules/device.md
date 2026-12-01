@@ -20,7 +20,7 @@ The core actor turns the layer, and everything the layer wants sent leaves throu
 
 **device_request** checks a whole REST command before it sends anything, so a request is either taken whole or refused with a reason. **state_change** then sees it through until the device shows the new values.
 
-**device_neighbors** reads the coordinator's and each reachable router's neighbour table in turn, one a minute, page by page. A table replaces the old one in the model only once it is read whole.
+**device_neighbors** reads the coordinator's and each reachable router's neighbour table in turn, one a minute, page by page with ZDP's Mgmt_Lqi_req. The coordinator answers its own through the stack's loopback. A table replaces the old one in the model only once it is read whole.
 
 **device_parse** runs the DDF's scripts: the parse functions a frame sets items through, the match expressions, the writes and the command values.
 
@@ -36,7 +36,7 @@ The Overview shows what crosses to the core actor and the REST API. The one thin
 
 ### A frame from a device
 
-![Twelve steps in a snake of three rows, a frame passing through each in turn: its device found by its address; heard, so it is reachable and its reads stop resting; the answer an interview waits for; an OTA frame; the answer a binding round waits for; then, highlighted, its items set by their parse functions; the answer a read waits for; the open requests' verdicts; and, because a device heard is awake, a round that waited starts, a request that waited goes and its items due are read; last, the devices' own items are brought up to date. A dashed exit after the OTA step: a device without resources whose frame no interview took goes no further. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
+![A chain of twelve calls in a snake of three rows, which every frame from a device passes in the same order. First the device is found and counted as heard; then come the answers a machine may be waiting for, the items set by their parse functions, highlighted, and the open requests' verdicts; last, because a device heard is awake, whatever waited for it goes. A dashed exit early on: a device without resources goes no further, unless its interview awaits the frame. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
 
 ### One step of a machine
 
@@ -54,7 +54,7 @@ A full network costs no attempt: the interview tries the same step again a secon
 
 ### Binding rounds
 
-![A binding round's states. OFF leads to READY when the round is started; READY, when due, reads the binding table page by page in READ_TABLE. A shaded band holds what is done for each binding in turn: from a junction, CREATE sends Bind_req when the binding is not in the table or was made over 30 minutes ago, else its reports are read back straight away in READ_CONFIG; reports not as the DDF has them go to CONFIGURE and are read back again; then the next binding. A device without Mgmt_Bind_req skips the table. After the last binding, a stray binding of a table read whole goes to REMOVE, whose success starts a new round at once; otherwise the round is done and READY waits an hour. A dashed line from the band back to READY: any step that fails ends the round, tried again in 5 seconds, then 10, 20 and on up to an hour. On the site it plays a first round of two bindings with one stray, and the short round the removal starts.](../images/device-bind-round.png)
+![A binding round as a state machine that loops back to READY. A round reads the device's binding table, then a shaded band repeats for each binding: it is made only when missing or over 30 minutes old, then its reports are read back and configured until they are as the DDF has them. After the last binding a stray binding is removed, which starts a new round at once; otherwise the round is done and the next comes in an hour. A dashed line from the band back to READY: any step that fails ends the whole round, tried again in 5 seconds, then later each time, up to an hour. On the site it plays a first round of two bindings with one stray, and the short round the removal starts.](../images/device-bind-round.png)
 
 ![A bar chart on a log scale: the wait after the first to the twelfth failure in a row, 5 seconds doubling each time, until the eleventh and twelfth reach the cap of one hour, drawn dashed. Below, two columns: binding rounds count failed rounds and start over when a round is done; reads count visits with nothing answered and start over at any frame from the device. On the site the bars rise one by one, then the count falls back to the first when the device is heard.](../images/device-backoff.png)
 

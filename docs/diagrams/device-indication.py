@@ -24,8 +24,8 @@ BW, BH, G = 232, 52, 32
 ST = [  # name, what it does, what it does for the report played
     ('Model_ByAddress', 'its device, by the address', 'plug 2, by its network address'),
     ('DeviceRead_Heard', 'heard: reachable, reads\' rest over', 'heard: its reads\' rest, if any, is over'),
-    ('DeviceInterview_Handle', 'the answer an interview awaits', 'no interview runs: passed'),
     ('DeviceMatch_OtaFrame', 'a new OTA version: matched again', 'no OTA frame: passed'),
+    ('DeviceInterview_Handle', 'the answer an interview awaits', 'no interview runs: passed'),
     ('DeviceBind_Answer', 'the answer a round awaits', 'no round runs: passed'),
     ('DeviceParse_Indication', 'its items set by their parse', 'state/on set to true by its parse'),
     ('DeviceRead_Answer', 'the answer a read awaits', 'no read awaited: passed'),
@@ -50,7 +50,7 @@ def build():
             c = cols - 1 - c
         pos.append((MX + c * (BW + G), y0 + r * (BH + 56)))
     for i, ((name, sub, _), (x, y)) in enumerate(zip(ST, pos)):
-        f.block(x, y, BW, BH, name, sub, 'amb' if name == 'DeviceParse_Indication' else 'blk')
+        f.block(x, y, BW, BH, name, sub, 'blk')
     f.text(MX, y0 - 14, 'an indication in', 'f-sub')
 
     # the way between the stations
@@ -67,11 +67,11 @@ def build():
         f.arrow(pts)
         way.append(pts)
 
-    # no resources: the frame stops after the interview's and OTA's turns
-    xo, yo = pos[3]
-    xm, ym = xo + BW / 2.0, yo + BH + 28
-    f.arrow([(xm - 2, ym), (xm - 150, ym)], back=True)
-    f.text(xm - 156, ym + 4, 'no resources yet, no answer: nothing more', 'f-sub', 'end')
+    # no resources: the frame stops after the OTA check, unless an interview awaits it
+    xo, yo = pos[2]
+    xm, ym = xo + BW + G / 2.0, yo + BH + 28
+    f.arrow([(xm, yo + BH / 2.0), (xm, ym), (xm - 60, ym)], back=True)
+    f.text(xm - 66, ym + 4, 'no resources yet, and no interview\'s answer: nothing more', 'f-sub', 'end')
 
     ry = pos[-1][1] + BH + 44
     f.group(MX, ry, W - 2 * MX, 'an attribute report', 'state/on true, from a plug a toggle was sent to')
@@ -83,6 +83,9 @@ def build():
     f.fits(still2, 'f-sub', W - 2 * MX, 'the still readout')
     m.still(motion.text(jx, jy, still1, 'f-msg'))
     m.still(motion.text(jx, jy + 20, still2, 'f-sub'))
+    px, py = pos[5]
+    m.still(motion.rect(px, py, BW, BH, 'f-amb') + motion.text(px + 12, py + BH / 2.0 - 3, ST[5][0], 'f-aid') +
+            motion.text(px + 12, py + BH / 2.0 + 13, ST[5][1], 'f-asub'))
 
     t = 0.6
     for i, ((name, sub, words), (x, y)) in enumerate(zip(ST, pos)):
