@@ -14,7 +14,7 @@ Each thread owns what it talks to, and threads only exchange messages. Everythin
 
 Each module is a library that links only the modules below it.
 
-**app** is the program itself. It reads the options, decides which actors run, and starts and stops them.
+**app** is the program itself. It reads the options, decides which actors run, and starts and stops them; between the two, main only waits for a stop signal.
 
 **rest** is the REST API. It runs on the core thread and reads the devices straight from the core actor, so there is no copy that can go out of date.
 
@@ -71,8 +71,6 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 - **lifecycle.h**, the supervisor and every actor: start and stop go down; started, failed or stopped come back.
 - **timer.h**, the timer to any actor: a timeout arrives as a message.
 - **core_actor.h**, rest and stats to core: plain function calls on the core thread, the one seam that is not a message.
-
-![A timeline of the process across eight phases of main: options, setup, the DDF index, the runtime, the start, running, the stop and the shutdown. Under it, six thread lanes, core, timer, store, net0, io and discovery, each a bar from its actor's start in the runtime phase, the core's last, to its join at the shutdown. Running is highlighted: between the start and the stop main does nothing but wait for a signal. On the site a cursor walks the phases, each with a line on what main does in it. Not to scale.](images/arch-life.png)
 
 ## Data flow
 
